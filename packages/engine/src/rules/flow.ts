@@ -46,6 +46,7 @@ import { hasOptionalUntap, hasRestriction } from './restrictions';
 import { addLoreCounters } from './saga';
 import { setPending } from './set-pending';
 import { settle } from './settle';
+import { extraTurnIsSkipped } from './skip-turns';
 import { resolveTop } from './stack';
 import { keepsDamage, maximumHandSizeOf } from './statics';
 import { collectTriggers } from './triggers';
@@ -565,25 +566,34 @@ function startNextTurn(input: GameState): Outcome {
   // not taken (CR 800.4a: nothing of that player goes on).
   let waiting = input.extraTurns ?? [];
   let state = input;
+  const skipped: GameEvent[] = [];
   while (waiting.length > 0) {
     const seat = waiting[waiting.length - 1];
     waiting = waiting.slice(0, -1);
     const { extraTurns: _taken, ...rest } = state;
     state = waiting.length === 0 ? rest : { ...rest, extraTurns: waiting };
     if (seat !== undefined && seatsInOrder(state, seat).includes(seat)) {
-      return startTurn(state, seat, { resumeAfter });
+      // CR 614.10: "If an opponent would begin an extra turn, that player skips that turn instead": the turn is taken off the waiting ones and does not begin.
+      if (extraTurnIsSkipped(state, seat)) {
+        skipped.push({ kind: 'turnSkipped', seat });
+        continue;
+      }
+      return join({ state, events: skipped }, startTurn(state, seat, { resumeAfter }));
     }
   }
   const count = state.seats.length;
   const first = (resumeAfter + 1) % count;
   const next = seatsInOrder(state, first)[0];
-  if (next === undefined) return { state, events: [] };
+  if (next === undefined) return { state, events: skipped };
   // CR 800.4m (issue 507): the seats passed over on the way to `next` have left the game, and the turn each would have had begins now, so what lasted until it ends.
   const passedOver: SeatId[] = [];
   for (let i = 0; i < count && (first + i) % count !== next; i += 1)
     passedOver.push((first + i) % count);
   const expired = expireLeftSeatTurnStartEffects(state, passedOver);
-  return join({ state: expired.state, events: expired.events }, startTurn(expired.state, next));
+  return join(
+    { state: expired.state, events: [...skipped, ...expired.events] },
+    startTurn(expired.state, next),
+  );
 }
 
 /** The seat holding priority passes (CR 117.3d, 117.4). */

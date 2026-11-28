@@ -66,6 +66,7 @@ import { PT_COUNTERS_ON_SOURCE_STATIC_RULES } from './pt-counters-on-source';
 import { RESTRICTION_STATIC_RULES } from './restrictions';
 import { SAME_NAME_GOADED_STATIC_RULES } from './same-name-goaded';
 import { SHALAI_STATIC_RULES } from './shalai';
+import { SKIP_EXTRA_TURNS_STATIC_RULES } from './skip-extra-turns';
 import { SKYBONDER_STATIC_RULES } from './skybonder';
 import { SLIVER_LORDS_STATIC_RULES } from './sliver-lords';
 import { SPELL_KEYWORD_GRANT_STATIC_RULES } from './spell-keyword-grant';
@@ -198,6 +199,8 @@ export const STATIC_RULES = [
   ...HOFRI_STATIC_RULES,
   // Hashaton deck, group 2 (D-363): "Your opponents can't gain life."
   ...HASHATON_G2_STATIC_RULES,
+  // Blame Game deck, counting group (Trouble in Pairs): "If an opponent would begin an extra turn, that player skips that turn instead."
+  ...SKIP_EXTRA_TURNS_STATIC_RULES,
   // Everlasting Torment: "Players can't gain life.", "Damage can't be prevented.", "All damage is dealt as though its source had wither."
   ...WORLD_RULES_STATIC_RULES,
   // Sludge Monster: "Non-Horror creatures with slime counters on them lose all abilities and have base power and toughness 2/2."

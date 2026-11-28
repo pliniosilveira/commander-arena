@@ -2505,6 +2505,8 @@ export type IrStaticEffect =
   | { readonly kind: 'cantLoseGame' }
   /** "your opponents can't win the game" (stage P33, D-150, CR 104.2). The subject is `you`. */
   | { readonly kind: 'opponentsCantWin' }
+  /** "If an opponent would begin an extra turn, that player skips that turn instead." (Trouble in Pairs, CR 614.10, 500.7). The subject is `you`, the controller of the permanent. */
+  | { readonly kind: 'opponentsSkipExtraTurns' }
   /**
    * "You have protection from the chosen card type." (Hashaton deck group 6, D-377, CR 702.16a, 702.16b, 702.16e): the controller of the permanent has
    * protection from the card type it chose as it entered. The subject is `you`; the statement's `also` gives the same to "creatures you control".

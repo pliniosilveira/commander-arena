@@ -761,6 +761,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cast-only-during-step': asIs,
   // Hashaton deck, group 2 (D-363 to D-365): the static is a line of its own; the amount follows "loses life"; the cost follows "you may" in a life gain trigger.
   'static.opponents-cant-gain-life': asIs,
+  'static.opponents-skip-extra-turns': asIs,
   // Everlasting Torment: each line stands alone.
   'static.players-cant-gain-life': asIs,
   'static.damage-cant-be-prevented': asIs,
@@ -1392,6 +1393,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.that-player-chooses-attacking-creature': permanent(
     (e) => `Whenever a player attacks, ${e}. It gets +2/+0 until end of turn.`,
   ),
+  'trigger.opponent-attacks-draws-casts': whenever,
   'trigger.opponent-attacks-you': whenever,
   'trigger.opponent-attacks-you-or-planeswalkers': whenever,
   'trigger.you-attack-initiative-holder': whenever,
