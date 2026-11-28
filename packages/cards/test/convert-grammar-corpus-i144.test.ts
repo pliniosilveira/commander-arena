@@ -81,7 +81,7 @@ const UNREAD: readonly Line[] = [
   {
     kind: 'enchantment',
     text: 'Whenever another Goblin you control dies, you may have target creature deal 1 damage to any target.',
-    expect: no('deal 1 damage to any target.', 'effect.fight'),
+    expect: no('deal 1 damage to any target.', 'effect.have-target-gain-keyword'),
     note: 'only ~ and "it" are made to deal the damage',
   },
   {
