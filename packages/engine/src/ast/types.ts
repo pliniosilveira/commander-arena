@@ -821,7 +821,7 @@ export type ControllerFilter =
   | 'triggerPlayer'
   | 'defendingPlayer'
   | 'monarch'
-  // CR 607.2d ("the chosen player's graveyard", Sewer Nemesis): the player the permanent with the ability chose as it entered (`asEntersChoose` of `player`); with no choice nothing matches.
+  // CR 607.2d ("the chosen player's graveyard", Sewer Nemesis): the player the permanent with the ability chose as it entered (`asEntersChoose` of `player`), or, in an `objectMatches` of an ability the permanent itself carries (Stalking Leonin), the player it chose secretly (`GameObject.secretChoice`); with no choice nothing matches.
   | 'chosenPlayer';
 
 /**
@@ -2209,6 +2209,12 @@ export type Cost =
    * card is.
    */
   | { readonly kind: 'revealThis' }
+  /**
+   * "Reveal the player you chose" (Stalking Leonin; CR 701.20a, 118.1, 602.2b): the player the permanent's controller chose secretly as it entered (`choosePlayer.secret`) is shown to every
+   * player as the cost is paid. It can be paid only by the player who chose, while the permanent is on the battlefield: with no choice (a copy of the permanent, a permanent another player took
+   * control of) it cannot. The effect then reads the player as `ObjectFilter.controller` 'chosenPlayer' in an `objectMatches`, even after the permanent left (CR 113.7a).
+   */
+  | { readonly kind: 'revealChosenPlayer' }
   /**
    * "Exile this card from your graveyard" (CR 118.1, 400.7, D-185): the source itself goes from its owner's graveyard to exile, so there is no
    * choice to make; paid with the rest of the cost that needs no mana and no choice. Only the cost of an activated ability that functions from
@@ -6209,6 +6215,13 @@ export type Effect =
       readonly among: 'mostLife' | 'opponent';
       /** "Choose an opponent at random" (Vial Smasher the Fierce; CR 701.13, 102.2): one opponent still in the game, picked by the seeded generator, nobody is asked. Only with `among` "opponent". */
       readonly random?: true;
+      /**
+       * "When this creature enters, secretly choose an opponent" (Stalking Leonin; CR 102.2: an opponent; the CR has no rule for choosing a player secretly): the controller of the effect chooses an opponent still in the game
+       * and nobody else is told which: the answer is kept on the permanent with the ability (`GameObject.secretChoice`), shown to its controller only until `revealChosenPlayer` pays it
+       * (CR 701.20a), and the sample an agent plays on does not hold it for another seat. Only with `among` "opponent", without `random`, in an ability of a permanent; a permanent that
+       * has left the battlefield keeps nothing (CR 400.7). It is not the player "that player" means afterwards.
+       */
+      readonly secret?: true;
     }
   /**
    * "~ deals damage equal to that spell's mana value to that player or a planeswalker that player controls" (Vial Smasher the Fierce; CR 120.2, 608.2d): the damage of `amount`, read as
@@ -10831,7 +10844,7 @@ export type Ability =
        */
       readonly oncePerTurn?: true;
       /**
-       * "Exhaust — {10}{R}{G}: ..." (issue 345, CR 702.177a): "Activate only once", the whole life of the object: once this ability of this object has been activated it cannot be
+       * "Exhaust — {10}{R}{G}: ..." (issue 345, CR 702.177a) and "Activate only once." (Stalking Leonin): "Activate only once", the whole life of the object: once this ability of this object has been activated it cannot be
        * activated again, in any turn. It is the object's own count (`GameObject.exhaustUsed`): a permanent that left and came back is a new object (CR 400.7). Counted when the
        * activation is complete. Only an ordinary activated ability, never a mana ability or a loyalty ability.
        */

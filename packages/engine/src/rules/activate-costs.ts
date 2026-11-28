@@ -42,6 +42,7 @@ import { type RemoveCountersSpec, removeCountersRefusal } from './remove-counter
 import { controlledCandidates, sacrificeCandidates, tapCandidates } from './sacrifice';
 import { canAssignDistinct } from './sacrifice-groups';
 import { cantBeSacrificed } from './sacrifice-prevention';
+import { revealChosenPlayerRefusal, revealSecretChoice } from './secret-choice';
 import { STUN_COUNTER, untapPermanent } from './untap';
 import { untapCandidates, untappableByMana } from './untap-cost-candidates';
 import { abilityXCost, hasX, withX } from './x-value';
@@ -63,6 +64,8 @@ export interface CostBreakdown {
   readonly discardThis: boolean;
   /** "Reveal this card from your hand" (D-462, CR 701.20a): the card is shown to every player as the cost is paid and stays in the hand. */
   readonly revealThis: boolean;
+  /** "Reveal the player you chose" (CR 701.20a): the player the controller chose secretly for the source is shown to every player as the cost is paid (`rules/secret-choice.ts`). */
+  readonly revealChosenPlayer: boolean;
   /** The card itself is exiled from the graveyard (D-185, CR 702.141a: the cost of Encore) or, since D-229, the permanent from the battlefield ("Exile this artifact"). */
   readonly exileThis: boolean;
   /** "Mill a card" as the cost of an ordinary ability (D-229, CR 701.17, 118.3): the top cards of the library, none when 0. */
@@ -131,6 +134,7 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
   let energy = 0;
   let discardThis = false;
   let revealThis = false;
+  let revealChosenPlayer = false;
   let exileThis = false;
   let mill = 0;
   let cycling = false;
@@ -235,6 +239,9 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
         break;
       case 'revealThis':
         revealThis = true;
+        break;
+      case 'revealChosenPlayer':
+        revealChosenPlayer = true;
         break;
       case 'exileThis':
         exileThis = true;
@@ -348,6 +355,7 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
     loyalty,
     discardThis,
     revealThis,
+    revealChosenPlayer,
     exileThis,
     mill,
     cycling,
@@ -441,6 +449,11 @@ function immediateRefusal(
   if (costs.discardThis && source.zone !== 'hand') return 'the card is not in your hand';
   // D-462 (CR 701.20a): only a card in the hand can be revealed from it.
   if (costs.revealThis && source.zone !== 'hand') return 'the card is not in your hand';
+  // CR 701.20a (Stalking Leonin): only the player who chose can reveal the choice; a copy or a permanent taken from another player has none.
+  if (costs.revealChosenPlayer) {
+    const why = revealChosenPlayerRefusal(state, seat, source);
+    if (why !== null) return why;
+  }
   // D-185: "Exile this card from your graveyard" is paid from the graveyard; D-229: "Exile this artifact" from the battlefield.
   if (costs.exileThis && source.zone !== 'graveyard' && source.zone !== 'battlefield') {
     return 'it is not in a zone it can be exiled from';
@@ -548,6 +561,12 @@ export function payImmediateCosts(
         from: 'hand',
       });
     }
+  }
+  if (costs.revealChosenPlayer) {
+    // CR 701.20a: the player the controller chose secretly is shown to every player, and the permanent keeps the choice (`revealed`).
+    const shown = revealSecretChoice(state, seat, source);
+    state = shown.state;
+    events.push(...shown.events);
   }
   if (costs.mill > 0) {
     // CR 701.17 (D-229): the top cards of the library go to the graveyard as a cost.

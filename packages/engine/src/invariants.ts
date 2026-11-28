@@ -465,6 +465,20 @@ export function checkInvariants(state: GameState): string[] {
         }
       }
     }
+    // Stalking Leonin (CR 400.7): a player chosen secretly belongs to a permanent on the battlefield, and is another seat of the game than the one who chose.
+    if (obj.secretChoice !== undefined) {
+      const { player, by } = obj.secretChoice;
+      if (obj.zone !== 'battlefield' && obj.zone !== 'phased') {
+        problems.push(`${id} has a secret choice but is not on the battlefield`);
+      }
+      if (
+        !state.seats.some((s) => s.id === player) ||
+        !state.seats.some((s) => s.id === by) ||
+        player === by
+      ) {
+        problems.push(`${id} secretly chose player ${player} for ${by}, which it cannot have`);
+      }
+    }
     if (obj.transformedAt !== undefined && obj.zone !== 'battlefield') {
       problems.push(`${id} has transformed but is not on the battlefield`);
     }

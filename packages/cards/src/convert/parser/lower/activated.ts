@@ -802,6 +802,8 @@ interface Restrictions {
   readonly costReducedBy?: { readonly amount: Amount };
   /** "Activate only once each turn." (stage P31, D-140, CR 602.5b). */
   readonly oncePerTurn?: true;
+  /** "Activate only once." (Stalking Leonin): once in the life of the object, the engine's `exhaust` count. */
+  readonly once?: true;
   /** "Only your opponents may activate this ability" (CR 602.2). */
   readonly activator?: 'opponents';
 }
@@ -822,6 +824,7 @@ function restrictionsOf(
   let costReducedIf: Restrictions['costReducedIf'];
   let costReducedBy: Restrictions['costReducedBy'];
   let oncePerTurn = false;
+  let once = false;
   let activator: 'opponents' | undefined;
   // CR 702.142a (Boast): "Boast — [Cost]: [Effect]" means "[Cost]: [Effect]. Activate only if this creature attacked this turn and only once each turn."
   if (ability.boast === true) {
@@ -865,6 +868,14 @@ function restrictionsOf(
       const blocked = gate(restriction, ['ability:oncePerTurn']);
       if (blocked !== null) return blocked;
       oncePerTurn = true;
+      continue;
+    }
+    // "Activate only once." (Stalking Leonin): the ability of this object may be activated once, whenever; the engine counts it as it counts Exhaust (CR 702.177a). An ordinary activation only.
+    if (restriction.once !== undefined) {
+      if (!allowTiming || once) return failure(restriction);
+      const blocked = gate(restriction, ['ability:exhaust']);
+      if (blocked !== null) return blocked;
+      once = true;
       continue;
     }
     // "This ability costs {4} less to activate if an opponent controls four or more nonbasic lands." (stage P30, CR 601.2f): the
@@ -918,6 +929,7 @@ function restrictionsOf(
     ...(costReducedIf === undefined ? {} : { costReducedIf }),
     ...(costReducedBy === undefined ? {} : { costReducedBy }),
     ...(oncePerTurn ? { oncePerTurn: true as const } : {}),
+    ...(once ? { once: true as const } : {}),
     ...(activator === undefined ? {} : { activator }),
   };
   return { ok: true, value, rule: ability.rule };
@@ -1027,6 +1039,7 @@ function restrictionFields(restrictions: Restrictions) {
       ? {}
       : { costReducedBy: restrictions.costReducedBy }),
     ...(restrictions.oncePerTurn === true ? { oncePerTurn: true as const } : {}),
+    ...(restrictions.once === true ? { exhaust: true as const } : {}),
     ...(restrictions.activator === undefined ? {} : { activator: restrictions.activator }),
   };
 }

@@ -30,6 +30,7 @@ import type {
   PriorityDecision,
 } from '@commander-arena/engine';
 import { chooseActivation, chooseRegenerateActivation } from './casual-activations';
+import { chooseSecretReveal } from './casual-secret-player';
 import { alternativeSpend, chooseNamedAlternative, wantsBlitz } from './casual-alt-costs';
 import {
   auraHasHost,
@@ -361,6 +362,10 @@ export function choosePriorityAction(
   // 0. A creature of ours about to die that can regenerate does so first, with the mana that is there.
   const saving = chooseRegenerateActivation(view, d, activations);
   if (saving !== null) return saving;
+
+  // 0b. The player a permanent of ours chose secretly has a creature attacking us: reveal it and exile that creature (`casual-secret-player.ts`).
+  const secret = chooseSecretReveal(view, d);
+  if (secret !== null) return secret;
 
   // 1. A land, if one is playable.
   const land = chooseLand(landPlays(view, d), draw);

@@ -163,6 +163,20 @@ export type GameEvent =
       readonly choice?: true;
     }
   /**
+   * `seat` chose a player secretly for the permanent `object` ("secretly choose an opponent", `choosePlayer.secret`): the log tells that a choice was made and nothing of which; the player is
+   * kept on the permanent (`GameObject.secretChoice`), shown to `seat` only until `playerRevealed`.
+   */
+  | { readonly kind: 'secretlyChose'; readonly seat: SeatId; readonly object: ObjectId }
+  /**
+   * `seat` revealed the player it had chosen secretly for the permanent `object` (the cost "Reveal the player you chose", CR 701.20a): `player` is the player chosen, now shown to every player.
+   */
+  | {
+      readonly kind: 'playerRevealed';
+      readonly seat: SeatId;
+      readonly object: ObjectId;
+      readonly player: SeatId;
+    }
+  /**
    * CR 705.2: `seat` flipped a coin after calling `call`; `result` is the side that came up, drawn from the seeded generator of the game, and `won` is whether the call matched it
    * (the player wins the flip). A random event: the host does not let the player undo past it, as for a die.
    */

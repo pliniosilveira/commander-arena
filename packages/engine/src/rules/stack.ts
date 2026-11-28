@@ -503,7 +503,8 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
             }
           : {}),
         // The Black Gate: the player chosen is what "that player" means for the rest of the resolution.
-        ...(head.kind === 'choosePlayer' && head.chosen !== null
+        // A secret choice (Stalking Leonin) is not "that player": it stays on the permanent.
+        ...(head.kind === 'choosePlayer' && head.chosen !== null && head.secret !== true
           ? { chosenPlayer: head.chosen }
           : {}),
         // CR 608.2d, 801.5b: the opponent the controller chose is what the effect queued right after reads as it starts.
@@ -1530,6 +1531,7 @@ export function answerResolutionChoosePlayer(
   }
   const seat = Number(option.slice('seat:'.length));
   const updated: Instruction = { ...head, chosen: seat };
+  // "Secretly choose an opponent" (Stalking Leonin): the log says nothing of the answer (`secretlyChose` tells that one was made).
   const event: GameEvent = {
     kind: 'optionChosen',
     seat: d.seat,
@@ -1539,7 +1541,7 @@ export function answerResolutionChoosePlayer(
   };
   return continueResolution(
     { ...state, pending: null, resolution: { ...res, queue: [updated, ...res.queue.slice(1)] } },
-    [event],
+    head.secret === true ? [] : [event],
   );
 }
 

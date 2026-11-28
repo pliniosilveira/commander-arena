@@ -359,6 +359,12 @@ export interface GameObject {
    */
   readonly chosen?: ChosenValues;
   /**
+   * The player this permanent's controller chose "secretly" as it entered ("When this creature enters, secretly choose an opponent", `choosePlayer.secret`). Hidden: it is shown only to the
+   * player who chose it (`by`) until it is revealed (`revealed`, the cost "Reveal the player you chose"), then to everyone; the sample an agent plays on does not hold it for another
+   * seat (`determinize`). It is the new object's own (CR 400.7): gone when the permanent leaves the battlefield, and not copied (CR 707.2). Absent when nothing was chosen.
+   */
+  readonly secretChoice?: SecretChoice;
+  /**
    * Present (true) on a permanent that chose haste instead of the counter as it entered, for an instance of riot (CR 702.136a, D-185): "If you
    * don't, it gains haste." `derive` gives it haste while this is set (`rules/derive-alt.ts`), so a later "loses all abilities" takes the haste
    * away as it does the haste of a dashed creature. It is the new object's own (CR 400.7) and is not copied (CR 707.2). Absent otherwise.
@@ -371,6 +377,16 @@ export interface GameObject {
  * it is turned face up for its morph cost). Megamorph and Disguise would be more values.
  */
 export type FaceDownBy = 'manifest' | 'cloak' | 'morph' | 'forestLand';
+
+/** A player chosen secretly for a permanent (`GameObject.secretChoice`): who is chosen, who chose, and whether it was revealed since. */
+export interface SecretChoice {
+  /** The player chosen, a seat of the game. */
+  readonly player: SeatId;
+  /** The player who chose it (the controller of the permanent when it entered); only they know it until it is revealed. */
+  readonly by: SeatId;
+  /** The choice was revealed to every player. */
+  readonly revealed?: true;
+}
 
 /** The choices made as a permanent entered (D-100). A face asks at most one question, so one field is set. */
 export interface ChosenValues {
@@ -1344,6 +1360,8 @@ export type Instruction =
       readonly among: 'mostLife' | 'opponent';
       /** "Choose an opponent at random": picked by the seeded generator, nobody asked. */
       readonly random?: true;
+      /** "Secretly choose an opponent": the answer is kept on the source permanent (`GameObject.secretChoice`), not logged, and read by nothing else. */
+      readonly secret?: true;
       readonly chosen: SeatId | null;
     }
   /**

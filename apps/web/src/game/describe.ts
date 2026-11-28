@@ -1929,6 +1929,24 @@ export function describeEvent(
         [event.object],
         'CR 702.139a',
       );
+    case 'secretlyChose':
+      // The log says that a player chose, never whom: the choice is the chooser's own until it is revealed.
+      return line(
+        'major',
+        `${who(event.seat)} secretly ${verb(event.seat, 'choose', 'chooses')} a player (${label(event.object)}).`,
+        event.seat,
+        [event.object],
+        'CR 102.2',
+      );
+    case 'playerRevealed':
+      // CR 701.20a: the player chosen secretly is shown to every player as the cost is paid.
+      return line(
+        'major',
+        `${who(event.seat)} ${verb(event.seat, 'reveal', 'reveals')} the player ${verb(event.seat, 'you', 'they')} chose for ${name(event.object)}: ${who(event.player)}.`,
+        event.seat,
+        [event.object],
+        'CR 701.20a',
+      );
     case 'votesRevealed': {
       // CR 701.38a ("secretly"): nothing was shown while the votes were cast; now they are all revealed together. A public vote was logged vote by vote already.
       if (!event.secret) return null;

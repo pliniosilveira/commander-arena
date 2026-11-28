@@ -33,6 +33,7 @@ import { manaValueOfCost } from './mana-value';
 import { ownsAndControlsNamedHolds } from './meld-condition';
 import { partnerOf } from './pairing';
 import { isRingBearerOf, ringBearerOf, ringLevel } from './ring-bearer';
+import { secretChoiceOf } from './secret-choice';
 import { matchesFilter, resolveObjects, resolvePlayers } from './select';
 import { soulbondReadyHolds } from './soulbond';
 import { objectOrLki } from './source-info';
@@ -371,6 +372,8 @@ export function evaluateCondition(
       );
       // Issue 159: "If at least one Zombie card is milled this way": any of the objects the instruction before it moved; otherwise the first.
       const candidates = condition.any === true ? ids : ids.slice(0, 1);
+      // CR 113.7a (Stalking Leonin): "if it's controlled by the chosen player" reads the player the source chose secretly, as the source is or as it last was.
+      const secret = condition.filter.controller === 'chosenPlayer' ? secretChoiceOf(state, ctx.source) : undefined;
       return candidates.some((id) => {
         const named = objectOrLki(state, id);
         return (
@@ -386,6 +389,7 @@ export function evaluateCondition(
               source: ctx.source,
               // CR 205.2a: "shares a card type with that spell" reads the spell the trigger is about.
               ...(ctx.triggerSubject === undefined ? {} : { triggerSubject: ctx.triggerSubject }),
+              ...(secret === undefined ? {} : { sourceChosen: { player: secret.player } }),
             },
           )
         );
