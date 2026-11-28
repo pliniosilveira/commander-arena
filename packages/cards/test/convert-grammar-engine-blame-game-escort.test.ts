@@ -154,7 +154,14 @@ describe('Otherworldly Escort, the destroy ability (CR 120.3, 400.7, 608.2b)', (
       .library(...LIBRARY)
       .battlefield(ESCORT, { counters: { charge: 4 } })
       .battlefield('Plains', { count: 2 });
-    return (seats === 4 ? b.seat(3).library(...LIBRARY).battlefield(BEARS, { label: 'bears3' }) : b)
+    return (
+      seats === 4
+        ? b
+            .seat(3)
+            .library(...LIBRARY)
+            .battlefield(BEARS, { label: 'bears3' })
+        : b
+    )
       .at('precombatMain', { active: 1, turn: 3 })
       .build();
   };

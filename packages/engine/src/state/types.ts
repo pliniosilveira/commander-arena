@@ -2201,7 +2201,7 @@ export type Instruction =
       /**
        * Feather, Radiant Arbiter (`copySpell.chooseAndPay`): what runs when the payment is made, in place of `effect` (a computed list of instructions no effect of a card can write).
        */
-      readonly then?: readonly Instruction[];
+      readonly whenPaid?: readonly Instruction[];
       readonly optional: boolean;
       /** A sacrifice cost of `{ kind: 'target', id }` (CR 701.21a): the one permanent, worked out as the effect began, that the payer may sacrifice. */
       readonly sacrificeOnly?: ObjectId;

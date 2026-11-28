@@ -269,16 +269,18 @@ export const CONDITION_IT_IS_NOT_A_TYPE = defineRule<IrCondition>({
   parse: (ctx, pos) => {
     const lead = spanned(pattern(/it(?:['’]s not| is not| isn['’]t) an? /iu))(ctx, pos);
     if (!lead.ok) return lead;
-    const what = map(SUBTYPE_RUN, (words): IrFilter =>
-      whatItIs(
-        [],
-        words.map((word) => word.subtype),
-        [],
-        '',
-      ),
+    const what = map(
+      SUBTYPE_RUN,
+      (words): IrFilter =>
+        whatItIs(
+          [],
+          words.map((word) => word.subtype),
+          [],
+          '',
+        ),
     )(ctx, lead.pos);
     if (!what.ok) return what;
-    const end = pattern(new RegExp(`(?![\\p{L}\\p{N}])(?! card)`, 'iu'))(ctx, what.pos);
+    const end = pattern(/(?![\p{L}\p{N}])(?! card)/iu)(ctx, what.pos);
     if (!end.ok) return end;
     const it: IrNoun = {
       kind: 'noun',

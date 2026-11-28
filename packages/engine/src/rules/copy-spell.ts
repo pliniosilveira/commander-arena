@@ -150,9 +150,7 @@ function chooseAndPay(
   }
   const chosen = ins.chosen.filter((id) => candidates.includes(id));
   if (chosen.length === 0) return done(state);
-  const cost: Cost[] = [
-    { kind: 'mana', symbols: chosen.flatMap(() => [...(ins.payEach ?? [])]) },
-  ];
+  const cost: Cost[] = [{ kind: 'mana', symbols: chosen.flatMap(() => [...(ins.payEach ?? [])]) }];
   if (!canPayUnless(state, copier, cost, res.source)) return done(state);
   return done(
     state,
@@ -164,7 +162,7 @@ function chooseAndPay(
         cost,
         stage: 'pay',
         effect: { kind: 'sequence', effects: [] },
-        then: chosen.map((id) => copyFor(ins, id)),
+        whenPaid: chosen.map((id) => copyFor(ins, id)),
         optional: false,
         ifPaid: true,
       },

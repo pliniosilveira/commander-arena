@@ -72,7 +72,7 @@ function upkeepField(head: UnlessInstruction): { readonly upkeep?: 'echo' | 'cum
  */
 function paid(head: UnlessInstruction, rest: readonly Instruction[]): readonly Instruction[] {
   if (head.kind !== 'unlessPays' || head.ifPaid !== true) return rest;
-  return [...(head.then ?? [{ kind: 'effect' as const, effect: head.effect }]), ...rest];
+  return [...(head.whenPaid ?? [{ kind: 'effect' as const, effect: head.effect }]), ...rest];
 }
 
 /** What happens when the payer does not pay (declines, cannot, or backs out of the payment). */
