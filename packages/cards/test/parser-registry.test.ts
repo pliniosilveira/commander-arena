@@ -1836,6 +1836,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `When ~ enters, starting with you, each player votes for time or knowledge. If ${e}, draw a card.`,
   ),
+  // Prisoner's Dilemma: what a choice came to.
+  'condition.each-opponent-chose': spell(
+    (e) =>
+      `Each opponent secretly chooses silence or snitch, then the choices are revealed. If ${e}, ~ deals 4 damage to each of them.`,
+  ),
   // Lorehold Spirit deck, group 3 (issue 86): "a player has one or fewer cards in hand" in the intervening "if" of an upkeep trigger.
   'condition.a-player-cards-in-hand': permanent(
     (e) => `At the beginning of your upkeep, if ${e}, ~ becomes prepared.`,

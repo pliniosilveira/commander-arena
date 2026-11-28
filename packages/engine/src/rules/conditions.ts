@@ -758,6 +758,11 @@ export function evaluateCondition(
       const most = Math.max(0, ...Object.values(ctx.votes));
       return most > 0 && Object.values(ctx.votes).filter((n) => n === most).length > 1;
     }
+    case 'allChose': {
+      // CR 101.4: "if each opponent chose silence": every choice of the latest `eachPlayerChooses` of this resolution (its tally) was the option, and somebody chose.
+      const tally = Object.entries(ctx.votes ?? {});
+      return tally.length > 0 && tally.every(([option]) => option === condition.option);
+    }
     case 'clashWon':
       // CR 701.30d: the controller revealed a card with a higher mana value than every other card revealed in the clash earlier in this resolution.
       return ctx.clashWon === true;

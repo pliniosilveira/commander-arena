@@ -309,6 +309,7 @@ import { RING_EFFECT_RULES } from './ring';
 import { SACRIFICE_RULES } from './sacrifice';
 import { SEARCH_RULES } from './search';
 import { SEARCH_PAIR_RULES } from './search-pair';
+import { SECRET_CHOICES_EFFECT_RULES } from './secret-choices';
 import { SECRET_VOTES_EFFECT_RULES } from './secret-votes';
 import { SEEK_OUT_EFFECT_RULES } from './seek-out';
 import { SHELL_GAME_EFFECT_RULES } from './shell-game';
@@ -1614,6 +1615,8 @@ export const EFFECT_RULES = [
   // CR 402.1: "it deals damage to each opponent equal to the number of cards in that player's hand", before the plain damage rules it starts like.
   ...DAMAGE_HAND_EFFECT_RULES,
   ...DAMAGE_IT_COUNT_EFFECT_RULES,
+  // Mob Verdict, Prisoner's Dilemma: damage for the votes received and to the opponents who chose a word, before the plain damage rules they start like.
+  ...SECRET_CHOICES_EFFECT_RULES,
   ...DAMAGE_THEIR_CREATURES_EFFECT_RULES,
   ...DAMAGE_UNPREVENTABLE_EFFECT_RULES,
   ...SPELLS_CANT_BE_COUNTERED_THIS_TURN_EFFECT_RULES,

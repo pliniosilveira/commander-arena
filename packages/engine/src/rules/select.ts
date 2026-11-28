@@ -1533,6 +1533,7 @@ export function isPlayerSelector(sel: ObjectSelector | PlayerSelector): sel is P
     sel.kind === 'playersWithTurnCount' ||
     sel.kind === 'lifeBelowHalfStarting' ||
     sel.kind === 'combatDamagedThisTurn' ||
-    sel.kind === 'giftRecipient'
+    sel.kind === 'giftRecipient' ||
+    sel.kind === 'eachPlayerWhoChose'
   );
 }

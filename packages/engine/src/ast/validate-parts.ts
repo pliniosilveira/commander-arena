@@ -5013,6 +5013,7 @@ export function checkCondition(
         'clashWon reads the clash earlier in the same resolution: it is only valid in a conditional effect after a clash of the same sequence',
       );
       break;
+    case 'allChose':
     case 'voteMost':
     case 'voteTied':
       // CR 701.38a: the tally of a vote is read in the `conditional` effect after the vote (`checkEffectCondition`), nowhere else.
@@ -6637,6 +6638,24 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
           out,
           `${path}.option`,
           `"${c.option}" is not an option of the vote (${scope.voteOptions.join(', ')})`,
+        );
+      }
+      break;
+    case 'allChose':
+      // CR 101.4: "If each opponent chose silence": an option of the `eachPlayerChooses` earlier in the same sequence.
+      if (typeof c.option !== 'string' || c.option.trim() === '') {
+        issue(out, `${path}.option`, 'allChose names the option that was chosen');
+      } else if (scope.choiceOptions === undefined) {
+        issue(
+          out,
+          path,
+          'allChose needs an eachPlayerChooses effect before it in the same sequence',
+        );
+      } else if (!scope.choiceOptions.includes(c.option)) {
+        issue(
+          out,
+          `${path}.option`,
+          `"${c.option}" is not an option of the choice (${scope.choiceOptions.join(', ')})`,
         );
       }
       break;

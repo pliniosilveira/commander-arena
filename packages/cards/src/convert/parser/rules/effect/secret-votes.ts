@@ -27,7 +27,7 @@ function nameArg(name: string, span: Span, rule: string): IrNameArg {
 /**
  * `effect.secret-vote`: "each player secretly votes for a player / a creature you don't control / fellowship or aid, then those votes are revealed" (CR 701.38a: each player, in turn
  * order from the controller, chooses; "secretly": nobody sees a vote before all are cast, and then they are revealed together; CR 701.38b: the choices may be objects, here players or
- * creatures, or words with no rules meaning). The engine's `voteFor` or `vote` with `secret`. Not read: a vote that is not secret (`effect.vote`), another starting player, another kind of
+ * creatures ("another player": not themselves), or words with no rules meaning). The engine's `voteFor` or `vote` with `secret`. Not read: a vote that is not secret (`effect.vote`), another starting player, another kind of
  * object, one option, "an additional time", words after "revealed".
  */
 export const EFFECT_SECRET_VOTE = defineRule<Clauses>({
@@ -42,6 +42,7 @@ export const EFFECT_SECRET_VOTE = defineRule<Clauses>({
   ],
   examples: [
     'each player secretly votes for a player, then those votes are revealed',
+    'each player secretly votes for another player, then those votes are revealed',
     "each player secretly votes for a creature you don't control, then those votes are revealed",
     'each player secretly votes for fellowship or aid, then those votes are revealed',
     'Each player secretly votes for gold, iron or ash, then those votes are revealed',
@@ -51,6 +52,8 @@ export const EFFECT_SECRET_VOTE = defineRule<Clauses>({
     'each player secretly votes for a player',
     'each player secretly votes for a player, then those votes are revealed and',
     'each player secretly votes for a planeswalker, then those votes are revealed',
+    'each player secretly votes for another creature, then those votes are revealed',
+    'each player secretly votes for another player',
     'each player secretly votes for fellowship, then those votes are revealed',
     'each opponent secretly votes for a player, then those votes are revealed',
     'each player secretly votes for a creature, then those votes are revealed',
@@ -63,7 +66,7 @@ export const EFFECT_SECRET_VOTE = defineRule<Clauses>({
       literal('each player secretly votes for '),
       spanned(
         choice(
-          pattern(/a player(?= ?,)/u),
+          pattern(/(?:a|another) player(?= ?,)/u),
           pattern(/a creature you don['’]t control(?= ?,)/u),
           pattern(OPTION_LIST),
         ),
@@ -72,13 +75,11 @@ export const EFFECT_SECRET_VOTE = defineRule<Clauses>({
     ),
     ([, listed]) => {
       const text = listed.value[0];
-      if (text === 'a player' || text.startsWith('a creature')) {
-        return {
-          verb: 'voteSecret',
-          args: {
-            choice: nameArg(text === 'a player' ? 'player' : 'creature', listed.span, RULE_VOTE),
-          },
-        };
+      if (text === 'a player' || text === 'another player' || text.startsWith('a creature')) {
+        // CR 701.38b: "another player" leaves out the voter themselves (Mob Verdict).
+        const name =
+          text === 'a player' ? 'player' : text === 'another player' ? 'otherPlayer' : 'creature';
+        return { verb: 'voteSecret', args: { choice: nameArg(name, listed.span, RULE_VOTE) } };
       }
       const options = text.split(/,? or |, /u);
       const choiceArg: IrChoiceArg = {

@@ -510,6 +510,11 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
     case 'voteTied':
       // CR 701.38a: "if the vote is tied".
       return negate ? 'the vote is not tied' : 'the vote is tied';
+    case 'allChose':
+      // CR 101.4: "if each opponent chose silence".
+      return negate
+        ? `not every player chose ${condition.option}`
+        : `each player chose ${condition.option}`;
     case 'clashWon':
       // CR 701.30d: "if you win" the clash.
       return negate ? 'you did not win the clash' : 'you win the clash';

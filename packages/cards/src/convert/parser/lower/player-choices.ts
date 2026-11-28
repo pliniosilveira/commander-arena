@@ -33,6 +33,7 @@ export const EACH_PLAYER_CHOOSES: Lowering<IrClause, Effects> = {
       kind: 'eachPlayerChooses',
       players: { kind: who.name === 'opponent' ? 'eachOpponent' : 'eachPlayer' },
       options: options.options,
+      ...(arg(clause, 'secret')?.kind === 'flag' ? { secret: true as const } : {}),
     };
     return { ok: true, value: [effect], rule: clause.rule };
   },

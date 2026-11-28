@@ -9,7 +9,7 @@
  * gives some is not read by the parser.
  */
 import type { ObjectFilter } from '../ast/types';
-import type { ObjectId } from '../ids';
+import type { ObjectId, SeatId } from '../ids';
 import { getObject, objectsInZone, seatsInOrder } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { controllerOf } from './control';
@@ -58,6 +58,7 @@ function choicesOf(
   state: GameState,
   res: ResolutionContext,
   instruction: VoteInstruction,
+  voter: SeatId,
 ): {
   readonly options: readonly string[];
   readonly labels?: NonNullable<
@@ -67,7 +68,10 @@ function choicesOf(
   const choices = instruction.choices;
   if (choices === undefined) return { options: instruction.options };
   if (choices.kind === 'players') {
-    const seats = seatsInOrder(state, res.controller);
+    // CR 701.38b ("votes for another player"): with `other` a voter's own seat is not offered.
+    const seats = seatsInOrder(state, res.controller).filter(
+      (seat) => instruction.other !== true || seat !== voter,
+    );
     return {
       options: seats.map(seatOption),
       labels: seats.map((seat) => ({ kind: 'player' as const, seat })),
@@ -91,15 +95,17 @@ export function runVote(
   instruction: VoteInstruction,
 ): StepOutcome {
   const voted = new Set(instruction.cast.map((c) => c.seat));
-  const { options, labels } = choicesOf(state, res, instruction);
-  // CR 701.38a: starting with the player named (the controller) and proceeding in turn order. With no choice to vote for (no permanent matches) nobody votes.
+  // CR 701.38a: starting with the player named (the controller) and proceeding in turn order. A voter with no choice to vote for (no permanent matches) does not vote.
   // `eachPlayerChooses` (CR 101.4): the players the effect named, in the order it gave; not a vote (CR 701.38c).
   const voters = instruction.voters ?? seatsInOrder(state, res.controller);
-  const next = options.length === 0 ? undefined : voters.find((seat) => !voted.has(seat));
+  const next = voters.find(
+    (seat) => !voted.has(seat) && choicesOf(state, res, instruction, seat).options.length > 0,
+  );
   if (next === undefined) {
     const cast = instruction.cast;
     const revealed =
-      cast.length === 0 || instruction.voters !== undefined
+      // CR 701.38c: a secret choice (`eachPlayerChooses`) is revealed together too, but it is not a vote (`choice`), so no "players finish voting" trigger reads it.
+      cast.length === 0 || (instruction.voters !== undefined && instruction.secret !== true)
         ? []
         : [
             {
@@ -108,6 +114,7 @@ export function runVote(
               controller: res.controller,
               cast,
               secret: instruction.secret === true,
+              ...(instruction.voters === undefined ? {} : { choice: true as const }),
             },
           ];
     return {
@@ -116,6 +123,7 @@ export function runVote(
       voteCast: cast,
     };
   }
+  const { options, labels } = choicesOf(state, res, instruction, next);
   const info = sourceInfo(state, res.source);
   return {
     state,

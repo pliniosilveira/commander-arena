@@ -1032,6 +1032,13 @@ export function lowerCondition(
         ? failure(c, blocked)
         : ok({ kind: 'voteMost', option: test.option });
     }
+    case 'allChose': {
+      // CR 101.4 (Prisoner's Dilemma): "if each opponent chose silence", read as the instruction comes up; `validateCard` refuses a word the choice before it does not offer.
+      const blocked = missingFeatures(['condition:allChose']);
+      return blocked.length > 0
+        ? failure(c, blocked)
+        : ok({ kind: 'allChose', option: test.option });
+    }
     case 'voteTied': {
       // CR 701.38a (issue 17): "if the vote is tied": more than one option got the most votes.
       const blocked = missingFeatures(['condition:voteTied']);
@@ -1261,4 +1268,5 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   // Issue 17 (Elven Council): "if time gets more votes", "if the vote is tied".
   'condition:voteMost',
   'condition:voteTied',
+  'condition:allChose',
 ];

@@ -4,7 +4,7 @@
  * turn", "for each player who chose fortune, you draw a card and create a Treasure token". Each phrase is one template of that card, written whole: the engine's `eachPlayerChooses`,
  * `chooseObjects` with `perChoice`, `eachPlayerWhoChose` (`lower/player-choices.ts`). A choice is not a vote (CR 701.38c); the votes are `effect.vote`.
  */
-import { fail, literal, pattern, sequence } from '../../combinators';
+import { fail, pattern, sequence } from '../../combinators';
 import type { IrChoiceArg, IrNameArg, Span } from '../../ir/types';
 import { defineRule, spanned } from '../registry';
 import { NOT_AN_OPTION, VOTE_OPTION } from '../vote-words';
@@ -36,6 +36,8 @@ export const EFFECT_EACH_PLAYER_CHOOSES_WORDS = defineRule<Clauses>({
     'each opponent chooses fame or fortune',
     'Each player chooses gold, iron or ash',
     'each opponent chooses left-handed or right-handed',
+    'each opponent secretly chooses silence or snitch, then the choices are revealed',
+    'Each player secretly chooses gold, iron or ash, then the choices are revealed',
   ],
   rejects: [
     'each opponent chooses fame',
@@ -44,6 +46,9 @@ export const EFFECT_EACH_PLAYER_CHOOSES_WORDS = defineRule<Clauses>({
     'each opponent chooses fame or fortune, then draws a card',
     'each opponent may choose fame or fortune',
     'each opponent secretly chooses fame or fortune',
+    'each opponent secretly chooses fame or fortune, then the choices are revealed and',
+    'each opponent chooses fame or fortune, then the choices are revealed',
+    'each opponent secretly chooses fame or fortune, then the votes are revealed',
     'target opponent chooses fame or fortune',
     'each opponent chooses a creature type',
     'each opponent chooses a color or a card type',
@@ -51,11 +56,15 @@ export const EFFECT_EACH_PLAYER_CHOOSES_WORDS = defineRule<Clauses>({
   ],
   parse: (ctx, pos) => {
     const r = sequence(
-      pattern(/each (opponent|player)(?= chooses )/iu),
-      literal(' chooses '),
+      pattern(/each (opponent|player)(?= (?:secretly )?chooses )/iu),
+      pattern(/ (secretly )?chooses /u),
       spanned(pattern(OPTION_LIST)),
+      pattern(new RegExp(`(, then the choices are revealed)?${WORD_END}`, 'u')),
     )(ctx, pos);
     if (!r.ok) return r;
+    // CR 701.38a read for a choice: "secretly ... then the choices are revealed" go together; one without the other is not this template.
+    const secret = r.value[1][1] !== undefined;
+    if (secret !== (r.value[3][1] !== undefined)) return fail(ctx, pos);
     const text = r.value[2].value[0];
     const options = text.split(/,? or |, /u);
     // "an or a": the article words are not options.
@@ -76,7 +85,11 @@ export const EFFECT_EACH_PLAYER_CHOOSES_WORDS = defineRule<Clauses>({
         {
           kind: 'clause',
           verb: 'eachPlayerChooses',
-          args: { options: optionsArg, who: nameArg(who, span, rule) },
+          args: {
+            options: optionsArg,
+            who: nameArg(who, span, rule),
+            ...(secret ? { secret: { kind: 'flag' as const, value: true, span, rule } } : {}),
+          },
           optional: false,
           span,
           rule,

@@ -1932,10 +1932,12 @@ export function describeEvent(
     case 'votesRevealed': {
       // CR 701.38a ("secretly"): nothing was shown while the votes were cast; now they are all revealed together. A public vote was logged vote by vote already.
       if (!event.secret) return null;
+      // CR 701.38c: a secret choice ("each opponent secretly chooses ...") is revealed together too, but it is a choice, not a vote.
+      const verbs = event.choice === true ? 'chose' : 'voted for';
       return line(
         'major',
-        `The votes are revealed (${label(event.source)}): ${event.cast
-          .map((c) => `${who(c.seat)} voted for ${voteChoiceText(c.option)}`)
+        `The ${event.choice === true ? 'choices' : 'votes'} are revealed (${label(event.source)}): ${event.cast
+          .map((c) => `${who(c.seat)} ${verbs} ${voteChoiceText(c.option)}`)
           .join(', ')}.`,
         null,
         [],

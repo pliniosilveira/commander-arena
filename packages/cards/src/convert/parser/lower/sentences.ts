@@ -3460,12 +3460,14 @@ function lowerStep(
       run.unshift(only);
     }
     const head = run[0];
-    const same = run.every(
-      (c) =>
-        c.condition.kind === 'objectMatches' &&
-        head?.condition.kind === 'objectMatches' &&
-        JSON.stringify(c.condition.of) === JSON.stringify(head.condition.of),
-    );
+    // "If each opponent chose silence, ... If each opponent chose snitch, ... Otherwise, ..." (Prisoner's Dilemma): the same, for the tests of one choice.
+    const same =
+      run.every(
+        (c) =>
+          c.condition.kind === 'objectMatches' &&
+          head?.condition.kind === 'objectMatches' &&
+          JSON.stringify(c.condition.of) === JSON.stringify(head.condition.of),
+      ) || run.every((c) => c.condition.kind === 'allChose');
     if (run.length >= 2 && same) {
       steps.push({
         effects: [

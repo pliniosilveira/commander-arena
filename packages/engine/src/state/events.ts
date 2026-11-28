@@ -159,6 +159,8 @@ export type GameEvent =
       readonly controller: SeatId;
       readonly cast: readonly VoteCast[];
       readonly secret: boolean;
+      /** A secret choice of `eachPlayerChooses` (CR 701.38c): revealed together but not a vote, so `votingFinished` does not trigger. */
+      readonly choice?: true;
     }
   /**
    * CR 705.2: `seat` flipped a coin after calling `call`; `result` is the side that came up, drawn from the seeded generator of the game, and `won` is whether the call matched it
