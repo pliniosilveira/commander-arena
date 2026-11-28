@@ -33,6 +33,7 @@ import { AMOUNT_FOR_EACH_COLOR_SPENT, AMOUNT_FOR_EACH_MANA_SPENT } from './mana-
 import { OPPONENTS_WHO_CONTROL_AMOUNT_RULES } from './opponents-who-control';
 import { PARTY_AMOUNT_RULES } from './party';
 import { PLAYERS_WHO_AMOUNT_RULES } from './players-who';
+import { PLAYERS_WITH_COUNT_AMOUNT_RULES } from './players-with-count';
 import { QUANDRIX_G_AMOUNT_RULES } from './quandrix-g';
 import { SPELLS_CAST_EACH_AMOUNT_RULES } from './spells-cast-each';
 import { THAT_NUMBER_AMOUNT_RULES } from './that-number';
@@ -550,6 +551,7 @@ export const AMOUNT_RULES = [
   ...DAMAGED_PLAYERS_AMOUNT_RULES,
   // Scions & Spellcraft deck, group A: "for each player who lost life this turn", "the number of your opponents who were dealt combat damage by ~ this turn".
   ...PLAYERS_WHO_AMOUNT_RULES,
+  ...PLAYERS_WITH_COUNT_AMOUNT_RULES,
   ...OPPONENTS_WHO_CONTROL_AMOUNT_RULES,
   ...CHOSEN_PLAYER_LEAD_AMOUNT_RULES,
   // Lock and Load (issue 121): "for each other instant and sorcery spell you've cast this turn".

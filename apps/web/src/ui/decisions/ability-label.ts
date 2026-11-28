@@ -627,6 +627,10 @@ function recipientText(
       return `each opponent dealt combat damage this game by a creature named ${to.name}`;
     case 'lostLifeThisTurn':
       return `each player who lost life this turn`;
+    case 'playersWithTurnCount':
+      return to.what === 'cardsDrawn'
+        ? `each player who drew ${to.atLeast} or more cards this turn`
+        : `each player who had ${to.atLeast} or more lands enter the battlefield under their control this turn`;
     case 'combatDamagedThisTurn':
       return `each player who was dealt combat damage this turn`;
     case 'all':
@@ -833,6 +837,7 @@ function payerWords(player: PlayerSelector): { readonly who: string; readonly th
     case 'eachPlayerWhoChose':
     case 'attackedPlayers':
     case 'lostLifeThisTurn':
+    case 'playersWithTurnCount':
     case 'combatDamagedThisTurn':
     case 'combatDamagedByNamed':
       return { who: 'they', third: false };

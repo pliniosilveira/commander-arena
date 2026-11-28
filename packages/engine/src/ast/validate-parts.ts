@@ -1995,6 +1995,7 @@ export function selectsSeveralPlayers(sel: PlayerSelector | undefined): boolean 
     case 'triggerDamagedPlayers':
     case 'combatDamagedByNamed':
     case 'lostLifeThisTurn':
+    case 'playersWithTurnCount':
     case 'combatDamagedThisTurn':
     case 'discardedThisWay':
     case 'actedThisWay':
@@ -2122,6 +2123,22 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
       // CR 120.2a: "each opponent dealt combat damage this game by a creature named X": a non-empty name, read from the game history anywhere.
       if (typeof sel.name !== 'string' || sel.name === '') {
         issue(out, `${path}.name`, "'combatDamagedByNamed' needs the name of the creature");
+      }
+      break;
+    case 'playersWithTurnCount':
+      // CR 121.1, 400.7: the players of a group (every player or every opponent) with at least a whole number of cards drawn, or lands entered under their control, this turn.
+      if (kindOf(sel.of) !== 'eachPlayer' && kindOf(sel.of) !== 'eachOpponent') {
+        issue(
+          out,
+          `${path}.of`,
+          "'playersWithTurnCount' reads the group 'eachPlayer' or 'eachOpponent'",
+        );
+      }
+      if (sel.what !== 'cardsDrawn' && sel.what !== 'landsEntered') {
+        issue(out, `${path}.what`, "'playersWithTurnCount' counts 'cardsDrawn' or 'landsEntered'");
+      }
+      if (!Number.isInteger(sel.atLeast) || sel.atLeast < 1) {
+        issue(out, `${path}.atLeast`, 'atLeast is a whole number of 1 or more');
       }
       break;
     case 'lostLifeThisTurn':
@@ -2299,6 +2316,7 @@ export const PLAYER_ONLY = [
   'attackedPlayers',
   'combatDamagedByNamed',
   'lostLifeThisTurn',
+  'playersWithTurnCount',
   'combatDamagedThisTurn',
   'discardedThisWay',
   'actedThisWay',

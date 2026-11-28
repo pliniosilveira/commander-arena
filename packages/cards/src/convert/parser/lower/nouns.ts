@@ -73,6 +73,8 @@ export const SELECTOR_NEEDS: Readonly<Partial<Record<IrNoun['det'], FeatureRef>>
   combatDamagedByNamed: 'selector:combatDamagedByNamed',
   // CR 119.3: "each opponent who lost life this turn"; CR 120.2a: "each opponent who was dealt combat damage by ~ this turn".
   lostLifeThisTurn: 'selector:lostLifeThisTurn',
+  // CR 121.1: "each opponent who drew two or more cards this turn".
+  playersWithTurnCount: 'selector:playersWithTurnCount',
   combatDamagedThisTurn: 'selector:combatDamagedThisTurn',
   // CR 102.1: "each player who controls a creature with power 4 or greater".
   eachPlayerControlling: 'selector:eachPlayerControlling',
@@ -1907,6 +1909,20 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       if (noun.whoGroup === undefined) return failure(noun, []);
       const blocked = gate(noun, need === undefined ? [] : [need]);
       return blocked ?? ok({ kind: 'lostLifeThisTurn', of: { kind: noun.whoGroup } });
+    }
+    case 'playersWithTurnCount': {
+      // CR 121.1, 400.7, 102.2: the players of the group (every player or every opponent) with at least a number of cards drawn, or lands that entered under their control, this turn.
+      if (noun.whoGroup === undefined || noun.turnCount === undefined) return failure(noun, []);
+      const blocked = gate(noun, need === undefined ? [] : [need]);
+      return (
+        blocked ??
+        ok({
+          kind: 'playersWithTurnCount',
+          of: { kind: noun.whoGroup },
+          what: noun.turnCount.what,
+          atLeast: noun.turnCount.atLeast,
+        })
+      );
     }
     case 'combatDamagedThisTurn': {
       // CR 120.2a, 510.2: the players of the group dealt combat damage this turn by the permanent of the ability (an ability of a permanent: a spell is no source of combat damage it

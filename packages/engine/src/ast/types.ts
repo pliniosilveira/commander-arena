@@ -1769,6 +1769,18 @@ export type PlayerSelector =
    */
   | { readonly kind: 'lostLifeThisTurn'; readonly of: PlayerSelector }
   /**
+   * "Each opponent who drew two or more cards this turn", "each opponent who had two or more lands enter the battlefield under their control this turn" (CR 121.1, 400.7, 102.2): the
+   * players `of` names (`eachPlayer` or `eachOpponent`) for whom the turn's count `what` is `atLeast` (a whole number from 1): `cardsDrawn` is the cards the player has drawn this turn
+   * (`SeatState.cardsDrawnThisTurn`), `landsEntered` the lands that entered the battlefield under their control this turn, however they came (`TurnLog.entered`, which keeps a permanent
+   * that has since left). Still in the game, in the order of CR 101.4. Read as the effect applies.
+   */
+  | {
+      readonly kind: 'playersWithTurnCount';
+      readonly of: PlayerSelector;
+      readonly what: 'cardsDrawn' | 'landsEntered';
+      readonly atLeast: number;
+    }
+  /**
    * "Each of your opponents who was dealt combat damage by this creature or a Dragon this turn" (CR 120.2a, 510.2): the players `of` names (`eachPlayer` or `eachOpponent`) who were
    * dealt combat damage this turn by `byThis` (the permanent of the ability, read under the id it has, CR 608.2h) or by a source that matches `by` as it was when it dealt the damage
    * (its card types, subtypes and, with `controller`, who controlled it relative to the controller of the ability: `you` or `opponent`), still in the game, in the order of CR 101.4.

@@ -1968,6 +1968,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.for-each-opponent-who-controls': permanent(
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
   ),
+  // Blame Game deck, counting group.
+  'amount.for-each-opponent-with-count': permanent(
+    (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
+  ),
   'keyword.escalate-tap': asIs,
   // Abzan Armor deck.
   'condition.n-cards-exiled-with-self': permanent(

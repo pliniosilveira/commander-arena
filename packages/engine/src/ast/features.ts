@@ -1285,6 +1285,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'combatDamagedByNamed',
     // "Each opponent who lost life this turn", "your opponents who were dealt combat damage by ~ or a Dragon this turn" (CR 119.3, 120.2a).
     'lostLifeThisTurn',
+    'playersWithTurnCount',
     'combatDamagedThisTurn',
     // D-648: "that opponent" of a `playerAttacksOpponent` trigger.
     'triggerAttackedPlayer',
@@ -2642,6 +2643,8 @@ export const SELECTOR_KINDS = [
   'combatDamagedByNamed',
   /** "Each opponent who lost life this turn" (CR 119.3): the players of a group who lost life this turn. */
   'lostLifeThisTurn',
+  /** "Each opponent who drew two or more cards this turn", "who had two or more lands enter the battlefield under their control this turn" (CR 121.1): the players of a group with that count this turn. */
+  'playersWithTurnCount',
   /** "Each of your opponents who was dealt combat damage by ~ or a Dragon this turn" (CR 120.2a, 510.2): the players of a group the turn log says that source hurt. */
   'combatDamagedThisTurn',
   /** "That opponent" of a `playerAttacksOpponent` trigger (CR 508.6, D-648): the engine's `triggerAttackedPlayer`. */
