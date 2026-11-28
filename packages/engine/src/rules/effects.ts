@@ -132,6 +132,7 @@ import { runGoad } from './goad';
 import { landCardsToGraveyard } from './graveyard-lands';
 import { runGraveyardPair, startGraveyardPair } from './graveyard-pair';
 import { runHandCards, startHandCards } from './hand-cards';
+import { runHeldByCounter } from './held-by-counter';
 import { bakeStillExiled, runExileTop, runMayPlay } from './impulse';
 import { takeInitiative } from './initiative';
 import { costWithHandSizeX, lifeAmountFor, resolveMayPayCost } from './life-amounts';
@@ -5180,6 +5181,10 @@ function runEffect(
     case 'goad':
       // CR 701.15a-d (D-639): the creatures are goaded until the controller's next turn (`rules/goad.ts`).
       return runGoad(state, effect, ctx, targets);
+
+    case 'heldByCounter':
+      // CR 611.2b (Immortal Obligation): goaded and barred from attacking and blocking for as long as the creature has the counter (`rules/held-by-counter.ts`).
+      return runHeldByCounter(state, effect, ctx, targets);
 
     case 'removeFromCombat':
       // CR 506.4: the creatures are taken out of the combat in progress (`rules/remove-from-combat.ts`).

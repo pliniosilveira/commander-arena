@@ -7697,6 +7697,21 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.forever`, 'forever must be true when present');
       }
       break;
+    case 'heldByCounter':
+      // CR 611.2b (Immortal Obligation): the creatures the selector names, a counter kind, and at least one of the three things they get.
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      if (typeof e.counter !== 'string' || e.counter === '') {
+        issue(out, `${path}.counter`, 'heldByCounter names a kind of counter');
+      }
+      for (const flag of ['goaded', 'cantAttackYou', 'cantBlockYours'] as const) {
+        if (e[flag] !== undefined && e[flag] !== true) {
+          issue(out, `${path}.${flag}`, `${flag} must be true when present`);
+        }
+      }
+      if (e.goaded !== true && e.cantAttackYou !== true && e.cantBlockYours !== true) {
+        issue(out, path, 'heldByCounter gives the creature at least one of the three');
+      }
+      break;
     case 'removeFromCombat':
       // CR 506.4: each creature the selector names is taken out of the combat in progress.
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);

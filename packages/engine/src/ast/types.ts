@@ -5444,6 +5444,21 @@ export type Effect =
    */
   | { readonly kind: 'goad'; readonly objects: ObjectSelector; readonly forever?: true }
   /**
+   * "For as long as that creature has a duty counter on it, it is goaded, can't attack you or a permanent you control, and can't block creatures you control." (Immortal Obligation;
+   * CR 611.2b, 122.1, 701.15a, 508.1a, 509.1a): each creature `objects` names that is on the battlefield with a counter of the kind `counter` as the effect resolves (CR 611.2b: with none
+   * it does nothing) gets, for as long as it has such a counter, whichever of these the node says: `goaded` (goaded by the controller of the effect, as `goad` does, but ending with the
+   * counter), `cantAttackYou` (can't attack the controller of the effect as a player, nor a planeswalker they control; battles are not attackable in this engine), `cantBlockYours` (can't
+   * block creatures the controller of the effect controls). One continuous effect for each, ending for good as the counter is gone or the creature leaves the battlefield. At least one.
+   */
+  | {
+      readonly kind: 'heldByCounter';
+      readonly objects: ObjectSelector;
+      readonly counter: string;
+      readonly goaded?: true;
+      readonly cantAttackYou?: true;
+      readonly cantBlockYours?: true;
+    }
+  /**
    * "Remove enchanted creature from combat" (CR 506.4, Observed Stasis): each creature `objects` names that is attacking or blocking is taken out of the combat in progress, as a
    * permanent that changes controller is (`rules/combat-removal.ts`): it stops attacking or blocking, a creature it blocked stays blocked (CR 509.1h) and no combat damage is dealt by or
    * to it. It is not tapped, untapped or dealt anything else. A permanent that is in no combat, or is not on the battlefield, is not changed.
