@@ -2917,6 +2917,12 @@ export type Effect =
        * counter on), among those the filter matches. After an effect that produces `moved` (`validateCard`).
        */
       readonly fromMoved?: true;
+      /**
+       * "A source of your choice" (Deflecting Palm, CR 609.7a): the candidates are the sources of damage the player may choose: the permanents on the battlefield and the spells on the stack
+       * (the filter, which names no zone, is read for each), whoever controls them. The choice is made as the effect resolves; the source is fixed then (CR 609.7a). A card in another zone,
+       * an ability on the stack and a face-up object in the command zone are not offered. With `count` 1 and `exactly`, the controller must choose when there is a candidate.
+       */
+      readonly damageSource?: true;
     }
   /**
    * "Choose a creature type" as the effect resolves (CR 205.3m, 608.2d): the controller chooses. With `players` (Harsh Mercy: "Each player chooses a creature type", CR 101.4): each player the
@@ -3070,8 +3076,32 @@ export type Effect =
        * shield prevents. Only for a recipient that is a permanent, and with `amount: 'all'`. Not with `perPrevented`.
        */
       readonly countersPrevented?: string;
+      /**
+       * "The next time a source of your choice would deal damage to you this turn, prevent that damage" (Deflecting Palm, CR 615.8, 609.7a): the shield is used up by the first
+       * damage event it prevents, whatever the amount (the next instance of damage from that source); damage dealt after it is dealt normally. Only with `amount: 'all'`.
+       */
+      readonly once?: true;
+      /**
+       * "If damage is prevented this way, ~ deals that much damage to that source's controller" (Deflecting Palm, CR 615.5): the additional effect of the prevention, which happens as
+       * the damage is prevented. The spell or ability that made the shield is the source of the new damage (not the original source, so its keywords do not apply, and it is not
+       * combat damage), dealt in an amount equal to the damage prevented. `sourceController`: to the controller of the source of the prevented damage (read as it last was when it has
+       * left, CR 113.7a). `creatureOrController` (Comeuppance): to that source when it is a creature, if it is still on the battlefield, otherwise to its controller. Only with `amount: 'all'`.
+       */
+      readonly reflect?: 'sourceController' | 'creatureOrController';
       /** `forAsLongAsThisRemains` (D-207, CR 611.2b, 615): the shield ends when the permanent with the ability leaves the battlefield; only in an ability of a permanent. */
       readonly duration: 'untilEndOfTurn' | 'forAsLongAsThisRemains';
+    }
+  /**
+   * "All damage that would be dealt this turn to you and permanents you control is dealt to the chosen permanent instead (if it's still on the battlefield)." (Gideon's Sacrifice,
+   * CR 614.9, 614.5, 616.1, 120.3): a redirection effect, a continuous effect until end of turn. The damage that would be dealt to the controller of the effect and to the other
+   * permanents they control is dealt by the same source to `to`, a permanent an earlier `chooseObjects` of the resolution chose, as long as it is on the battlefield and a creature,
+   * planeswalker or battle when the damage would be redirected (CR 614.9); it does not apply to damage dealt to `to` itself. With nothing chosen, nothing happens. It gets one
+   * opportunity for each damage event (CR 614.5) and is one of the effects the affected player orders (CR 616.1, `rules/damage-order.ts`). `to` is a `chosen` reference.
+   */
+  | {
+      readonly kind: 'redirectDamageTo';
+      readonly to: ObjectRef;
+      readonly duration: 'untilEndOfTurn';
     }
   /**
    * CR 120.3: damage is dealt by a source to a recipient. Left out, the source is the spell or ability's own (a spell

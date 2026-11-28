@@ -153,7 +153,7 @@ import { GISA_G3_EFFECT_RULES } from './gisa-g3';
 import { GISA_G4_EFFECT_RULES } from './gisa-g4';
 import { GISA_G5_EFFECT_RULES } from './gisa-g5';
 import { GOAD_EFFECT_RULES } from './goad';
-import { GOAD_DRACONIC_EFFECT_RULES } from './goad-draconic';
+import { GOAD_DRACONIC_EFFECT_RULES, GOAD_FIRST_EFFECT_RULES } from './goad-draconic';
 import { GRAND_LARCENY_B_EFFECT_RULES } from './grand-larceny-b';
 import { GRAND_LARCENY_C_EFFECT_RULES } from './grand-larceny-c';
 import { GRANTED_STATIC_EFFECT_RULES } from './granted-static';
@@ -1511,6 +1511,8 @@ export const EFFECT_UNTAP = tapRule('untap');
 export const EFFECT_RULES = [
   // Finale of Promise (issue 121): the four sentences of its one instruction start like a plain "you may cast", and are tried first.
   ...QUICK_DRAW_FIRST_EFFECT_RULES,
+  // Take the Bait: "untap all attacking creatures and goad them" starts like the plain untap rule, and is tried first.
+  ...GOAD_FIRST_EFFECT_RULES,
   // Grand Larceny deck, group A: "look at the top card of that player's library, then exile it face down" and "you may play that card for as long as it remains exiled, and ..." start like the plain look, exile and may-play rules, and are tried first.
   ...IMPULSE_EXILE_EFFECT_RULES,
   // Grand Larceny deck, group B: "that player exiles the top card of their library", "target opponent chooses X cards from their hand", "look at that player's hand" and the rest start like the plain player, look and may rules, and are tried first.

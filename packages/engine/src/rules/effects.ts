@@ -12,6 +12,7 @@ import type {
   ObjectRef,
   ObjectSelector,
   Trigger,
+  Zone,
 } from '../ast/types';
 import { CREATURE_TYPES } from '../data/creature-types';
 import { PLANESWALKER_TYPES } from '../data/planeswalker-types';
@@ -182,6 +183,7 @@ import {
   runProtectionCardType,
   runProtectionColor,
 } from './protection-choice';
+import { runRedirectDamageTo } from './redirect-effect';
 import { runRegenerate } from './regenerate';
 import { runRemoveFromCombat } from './remove-from-combat';
 import { runReplaceEnchant } from './replace-enchant';
@@ -325,14 +327,28 @@ export function runInstruction(
       instruction.fromMoved === true
         ? new Set((res.lastMoved ?? []).filter((id) => state.objects[id]?.zone === 'battlefield'))
         : null;
-    const candidates = objectsInZone(state, instruction.filter.zone ?? 'battlefield').filter(
-      (id) =>
-        (among === null || among.has(id)) &&
-        matchesFilter(state, getObject(state, id), instruction.filter, readFor) &&
-        // CR 101.4 (`perChoice`): only what the player who chose controls.
-        (instruction.ofPlayer === undefined ||
-          controllerOf(state, getObject(state, id)) === instruction.ofPlayer.seat),
-    );
+    // CR 609.7a (Deflecting Palm): "a source of your choice" is a permanent or a spell on the stack, the filter read in the zone each is in.
+    const zones: readonly Zone[] =
+      instruction.damageSource === true
+        ? ['battlefield', 'stack']
+        : [instruction.filter.zone ?? 'battlefield'];
+    const candidates = zones
+      .flatMap((zone) => objectsInZone(state, zone))
+      .filter(
+        (id) =>
+          (among === null || among.has(id)) &&
+          matchesFilter(
+            state,
+            getObject(state, id),
+            instruction.damageSource === true
+              ? { ...instruction.filter, zone: getObject(state, id).zone }
+              : instruction.filter,
+            readFor,
+          ) &&
+          // CR 101.4 (`perChoice`): only what the player who chose controls.
+          (instruction.ofPlayer === undefined ||
+            controllerOf(state, getObject(state, id)) === instruction.ofPlayer.seat),
+      );
     if (candidates.length === 0) return { ...done(state), front: [{ ...instruction, chosen: [] }] };
     const max =
       instruction.anyNumber === true
@@ -1161,6 +1177,7 @@ function runEffect(
             ...(chooser === undefined ? {} : { seat: chooser }),
             ...(effect.anyNumber === true ? { anyNumber: true as const } : {}),
             ...(effect.fromMoved === true ? { fromMoved: true as const } : {}),
+            ...(effect.damageSource === true ? { damageSource: true as const } : {}),
             chosen: null,
           },
         ],
@@ -5162,6 +5179,10 @@ function runEffect(
     case 'preventDamage':
       // CR 615: a prevention shield, read where damage is dealt (`rules/prevention.ts`).
       return runPreventDamage(state, effect, ctx, targets);
+
+    case 'redirectDamageTo':
+      // CR 614.9 (Gideon's Sacrifice): a redirection effect until end of turn (`rules/redirect-effect.ts`).
+      return runRedirectDamageTo(state, effect, ctx, targets);
 
     case 'grantPlayerHexproof':
       // CR 702.11b, 611.2 (Hylda group 3): the players have hexproof until end of turn (`rules/player-hexproof.ts`).

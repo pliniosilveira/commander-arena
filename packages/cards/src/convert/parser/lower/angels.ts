@@ -370,7 +370,12 @@ export function lowerAngelStatic(
           ...(effect.unlessOpponentLostLife === true
             ? (['condition:aPlayerLostLifeThisTurn', 'condition:not'] as const)
             : effect.onlyDuring !== undefined
-              ? (['condition:duringStep', 'condition:yourTurn', 'condition:not'] as const)
+              ? ([
+                  'condition:duringStep',
+                  'condition:yourTurn',
+                  'condition:not',
+                  ...(effect.onlyDuring.step === 'combat' ? (['condition:or'] as const) : []),
+                ] as const)
               : (['condition:ownTurnNumber'] as const)),
         ]);
         if (blocked.length > 0) return failure(ability, blocked);
@@ -399,10 +404,26 @@ export function lowerAngelStatic(
  * `opponentsTurn`, the active player is not the player who would cast it (every other player is an opponent in a free-for-all game, CR 102.2): `cantCastThis` while that is not so.
  */
 function castOnlyDuring(only: {
-  readonly step: 'declareAttackers' | 'declareBlockers';
+  readonly step: 'declareAttackers' | 'declareBlockers' | 'combat';
   readonly opponentsTurn?: true;
 }): Condition {
-  const during: Condition = { kind: 'duringStep', step: only.step };
+  // "Only during combat" (Take the Bait, CR 506.1): any step of the combat phase.
+  const during: Condition =
+    only.step === 'combat'
+      ? {
+          kind: 'or',
+          terms: (
+            [
+              'beginningOfCombat',
+              'declareAttackers',
+              'declareBlockers',
+              'firstStrikeDamage',
+              'combatDamage',
+              'endOfCombat',
+            ] as const
+          ).map((step) => ({ kind: 'duringStep', step })),
+        }
+      : { kind: 'duringStep', step: only.step };
   return {
     kind: 'not',
     term:
@@ -431,6 +452,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:cantCastThis',
   'condition:ownTurnNumber',
   'condition:duringStep',
+  'condition:or',
   'condition:yourTurn',
   'replacement:othersEnterWithCounters',
   'replacement:lifeGainBonus',

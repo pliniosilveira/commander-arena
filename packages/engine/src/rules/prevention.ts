@@ -77,6 +77,12 @@ export function runPreventDamage(
     ...(node.byFilter === undefined
       ? {}
       : { sourceFilter: { filter: node.byFilter, controller: ctx.controller } }),
+    // CR 615.8 (Deflecting Palm): "the next time a source ... would deal damage": used up by the first event it prevents.
+    ...(node.once === true ? { once: true as const } : {}),
+    // CR 615.5 (Comeuppance, Deflecting Palm): "~ deals that much damage to ...": the spell or ability is the source of the new damage.
+    ...(node.reflect === undefined || ctx.source === null
+      ? {}
+      : { reflect: { to: node.reflect, origin: ctx.source } }),
     // CR 615.5 (Gatta and Luzzu): "prevent that damage and put that many +1/+1 counters on it": the controller of the effect puts them.
     ...(node.countersPrevented === undefined
       ? {}

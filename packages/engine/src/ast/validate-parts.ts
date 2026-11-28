@@ -6839,6 +6839,25 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.filter.zone !== undefined && e.filter.zone !== 'battlefield') {
         issue(out, `${path}.filter.zone`, 'chooseObjects selects permanents on the battlefield');
       }
+      // CR 609.7a (Deflecting Palm): "a source of your choice": a permanent or a spell on the stack, whoever controls it; the filter names no zone.
+      if (e.damageSource !== undefined) {
+        if (
+          e.damageSource !== true ||
+          e.filter.zone !== undefined ||
+          e.chooser !== undefined ||
+          e.perVote !== undefined ||
+          e.perChoice !== undefined ||
+          e.perPlayer !== undefined ||
+          e.anyNumber !== undefined ||
+          e.fromMoved !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.damageSource`,
+            'damageSource is true, with a filter that names no zone and no chooser, perVote, perChoice, perPlayer, anyNumber or fromMoved',
+          );
+        }
+      }
       // CR 608.2d (Mirkwood Trapper): "that player chooses": a player other than the controller makes the choice; the permanents are not limited to the controller's.
       if (e.chooser !== undefined) checkPlayerSelector(e.chooser, `${path}.chooser`, scope, out);
       // A permanent of any player may be chosen only when the choice is not forced ("You may put a +1/+1 counter on a creature": none is a way to decline); `exactly` is for the
@@ -6848,6 +6867,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.chooser === undefined &&
         e.perChoice === undefined &&
         e.perPlayer === undefined &&
+        e.damageSource !== true &&
         e.filter.controller !== 'you' &&
         !(e.filter.controller === undefined && e.exactly !== true) &&
         !(e.filter.controller === undefined && e.filter.attachedTo?.kind === 'sacrificedCost')
@@ -10363,6 +10383,21 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'restrict':
     case 'preventDamage':
       scope.checkContinuous(e, path, scope, out);
+      break;
+    case 'redirectDamageTo':
+      // CR 614.9 (Gideon's Sacrifice): the permanent an earlier `chooseObjects` chose, for the rest of the turn.
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(out, `${path}.duration`, "a redirection effect lasts 'untilEndOfTurn' (CR 514.2)");
+      }
+      if (kindOf(e.to) !== 'chosen') {
+        issue(
+          out,
+          `${path}.to`,
+          "the permanent the damage is redirected to is a 'chosen' reference",
+        );
+      } else {
+        checkRef(e.to, 'object', `${path}.to`, scope, out);
+      }
       break;
     case 'doubleTokens':
       // Issue 101: the tokens as they would be on the battlefield, read for the controller: no zone, owner, stack kind, combat, tapped state or trigger player.

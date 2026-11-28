@@ -23,6 +23,11 @@ import {
   PEACE_OFFERING_QUAD_JOINS,
   PEACE_OFFERING_TRIPLE_JOINS,
 } from './segment-peace-offering';
+import {
+  CHOOSE_REDIRECT_DAMAGE_SPELL,
+  PREVENT_REFLECT_PAIR_JOINS,
+  PREVENT_REFLECT_TRIPLE_JOINS,
+} from './segment-prevent-reflect';
 
 export type FaceKind = 'spell' | 'permanent';
 
@@ -1567,7 +1572,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     } else if (
       a !== undefined &&
       c !== undefined &&
-      PEACE_OFFERING_TRIPLE_JOINS.some(
+      [...PEACE_OFFERING_TRIPLE_JOINS, ...PREVENT_REFLECT_TRIPLE_JOINS].some(
         ([first, second, third]) => said(a, first) && said(b, second) && said(c, third),
       )
     ) {
@@ -1859,7 +1864,9 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         // Counter Blitz deck, group C (Summon: Valefor): each opponent's choice and the move of the permanents chosen.
         COUNTER_BLITZ_C_JOINS.some(([first, second]) => said(a, first) && said(b, second)) ||
         // Tempt with Bunnies: the offer to each opponent and what the controller does for each who accepts.
-        PEACE_OFFERING_PAIR_JOINS.some(([first, second]) => said(a, first) && said(b, second)) ||
+        [...PEACE_OFFERING_PAIR_JOINS, ...PREVENT_REFLECT_PAIR_JOINS].some(
+          ([first, second]) => said(a, first) && said(b, second),
+        ) ||
         (said(a, EXILE_TOP_CARD_SENTENCE) && said(b, PLAY_UNTIL_EXILE_ANOTHER)) ||
         (said(a, EXILE_AT_RANDOM) && said(b, PLAY_THE_EXILED_CARD)) ||
         (said(a, CHOOSE_EXILED_WITH) && said(b, MAY_CAST_THAT_FREE)) ||
@@ -2499,6 +2506,12 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
   if (ACTIVATED_CAST_EXILED_RIDER.test(text)) {
     const colon = costColon(text);
     if (colon > 0) return activatedSkeleton(text, colon, base);
+  }
+
+  // Gideon's Sacrifice (CR 614.9): "... is dealt to the chosen permanent instead" belongs to the redirection effect the spell makes, not to a replacement effect of a permanent: the text is a spell of
+  // two sentences (`effect.choose-redirect-damage`).
+  if (CHOOSE_REDIRECT_DAMAGE_SPELL.test(text) && costColon(text) <= 0) {
+    return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
   }
 
   if (SPELL_LEAVE_EXILE_RIDER.test(text)) {

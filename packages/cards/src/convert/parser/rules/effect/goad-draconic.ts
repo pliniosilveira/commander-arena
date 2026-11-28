@@ -1,11 +1,11 @@
 /**
  * Effect rules of the Draconic Dissent deck (issue 167) about goad and what is said with it.
  */
-import { choice, literal, map, pattern, sequence } from '../../combinators';
-import type { IrArg, IrCounterSpec, IrDuration } from '../../ir/types';
-import { defineRule, spanned } from '../registry';
+import { choice, fail, literal, map, pattern, sequence } from '../../combinators';
+import type { IrArg, IrCounterSpec, IrDuration, IrNoun } from '../../ir/types';
+import { defineRule, family, spanned } from '../registry';
 import { COUNTER_NAME } from './counters';
-import { type Clauses, single } from './operands';
+import { type Clauses, makeClause, single } from './operands';
 import { targetCreatures } from './restrict';
 
 const ID_UNBLOCKABLE = 'effect.restrict-unblockable-until-next-turn';
@@ -132,6 +132,69 @@ export const EFFECT_GOAD_COUNTERED = defineRule<Clauses>({
     },
   ),
 });
+
+const ID_UNTAP_GOAD = 'effect.untap-attackers-and-goad';
+
+/**
+ * `effect.untap-attackers-and-goad`: "Untap all attacking creatures and goad them." (Take the Bait; CR 701.26a, 701.15a, 506.4: untapping and goading do not remove a creature from combat):
+ * every creature that is attacking as the effect resolves is untapped and goaded by the controller of the effect. The engine's `untap` and `goad` of the same group, which untapping does
+ * not change. Not read: another group ("all creatures", "all attacking creatures you control"), "them" for something else, "untap" alone, another order, a duration.
+ */
+export const EFFECT_UNTAP_ATTACKERS_AND_GOAD = defineRule<Clauses>({
+  id: ID_UNTAP_GOAD,
+  family: 'effect',
+  leading: ['untap'],
+  cites: [
+    'CR 701.26a (Tap and Untap)',
+    'CR 701.15a (Goad)',
+    'CR 506.4 (Combat Phase)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    'untap all attacking creatures and goad them',
+    'Untap all attacking creatures and goad them',
+  ],
+  rejects: [
+    'untap all attacking creatures',
+    'untap all creatures and goad them',
+    'untap all attacking creatures you control and goad them',
+    'untap all attacking creatures and goad it',
+    'untap target attacking creature and goad it',
+    'untap all attacking creatures and goad them until end of turn',
+    'goad all attacking creatures and untap them',
+  ],
+  parse: (ctx, pos) => {
+    const lead = literal('untap ')(ctx, pos);
+    if (!lead.ok) return lead;
+    const group = family<IrNoun>('noun', { only: ['noun.all-permanents'] })(ctx, lead.pos);
+    if (!group.ok) return fail(ctx, pos);
+    // Every attacking creature, whoever controls it: no controller, no other property.
+    const { types, attacking, controller, zone: _zone, raw: _raw, ...rest } = group.value.filter;
+    void _zone;
+    void _raw;
+    const everyAttacker =
+      attacking === true &&
+      controller === undefined &&
+      types?.length === 1 &&
+      types[0] === 'creature' &&
+      Object.keys(rest).length === 0;
+    if (!everyAttacker) return fail(ctx, pos);
+    const tail = pattern(/ and goad them(?![\p{L}\p{N}])/iu)(ctx, group.pos);
+    if (!tail.ok) return fail(ctx, pos);
+    const span = { start: pos, end: tail.pos };
+    return {
+      ok: true,
+      value: [
+        makeClause(ID_UNTAP_GOAD, 'untap', { objects: group.value }, span),
+        makeClause(ID_UNTAP_GOAD, 'goad', { objects: group.value }, span),
+      ],
+      pos: tail.pos,
+    };
+  },
+});
+
+/** Tried before the plain untap rule, whose first words it shares. */
+export const GOAD_FIRST_EFFECT_RULES = [EFFECT_UNTAP_ATTACKERS_AND_GOAD];
 
 export const GOAD_DRACONIC_EFFECT_RULES = [
   EFFECT_RESTRICT_UNBLOCKABLE_NEXT_TURN,
