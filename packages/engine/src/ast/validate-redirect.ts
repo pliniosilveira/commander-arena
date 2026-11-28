@@ -34,7 +34,11 @@ function checkDamageBonus(
       issue(out, `${path}.recipients`, `unknown recipients ${JSON.stringify(r.recipients)}`);
     }
     if (r.sources.controller !== undefined) {
-      issue(out, `${path}.sources.controller`, 'with recipients the source is any source: no controller');
+      issue(
+        out,
+        `${path}.sources.controller`,
+        'with recipients the source is any source: no controller',
+      );
     }
   } else if (r.sources.controller !== 'you') {
     issue(

@@ -6,7 +6,6 @@
 import { describe, expect, test } from 'vitest';
 import { syntheticCard, validateCard } from '../src/index';
 import { scenario } from '../src/testing/index';
-import { chooseOptionDecision } from './pending-helpers';
 
 const DUO = 'SYNTHETIC Twin Fiend';
 const ANGEL = 'SYNTHETIC Blade Angel';
