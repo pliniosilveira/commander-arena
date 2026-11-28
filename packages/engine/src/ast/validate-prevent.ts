@@ -88,6 +88,28 @@ export function checkPreventDamage(
       }
     }
   }
+  // CR 615.8, 615.5 (Deflecting Palm, Comeuppance): a shield used up by the first damage it prevents, and the damage the spell then deals; both with a shield that prevents all.
+  if (e.once !== undefined && (e.once !== true || e.amount !== 'all')) {
+    issue(out, `${path}.once`, "once is true, and goes with amount 'all' (CR 615.8)");
+  }
+  if (e.reflect !== undefined) {
+    if (e.reflect !== 'sourceController' && e.reflect !== 'creatureOrController') {
+      issue(out, `${path}.reflect`, 'reflect is sourceController or creatureOrController');
+    }
+    if (e.amount !== 'all') {
+      issue(out, `${path}.reflect`, 'the damage dealt back goes with a shield that prevents all');
+    }
+    if (e.perPrevented !== undefined || e.countersPrevented !== undefined) {
+      issue(out, `${path}.reflect`, 'name one additional effect for the prevented damage');
+    }
+    if (e.duration !== 'untilEndOfTurn') {
+      issue(
+        out,
+        `${path}.reflect`,
+        'the damage dealt back is the effect of a spell or ability that resolves',
+      );
+    }
+  }
   // CR 615.5 (Gatta and Luzzu): "prevent that damage and put that many +1/+1 counters on it": the counters go on the permanent that would have been damaged.
   if (e.countersPrevented !== undefined) {
     if (typeof e.countersPrevented !== 'string' || e.countersPrevented === '') {

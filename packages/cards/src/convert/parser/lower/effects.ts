@@ -201,6 +201,7 @@ import { PLAYER_MANA_ABILITY_LOWERINGS } from './player-mana-ability';
 import { POPULATE_LOWERINGS } from './populate';
 import { PREPARE_LOWERINGS } from './prepare';
 import { PREVENT_DAMAGE } from './prevent';
+import { PREVENT_REFLECT_LOWERINGS } from './prevent-reflect';
 import { PRIMORDIAL_LOWERINGS } from './primordial';
 import { PRISMARI_G1_LOWERINGS } from './prismari-g1';
 import { PRISMARI_G2_LOWERINGS } from './prismari-g2';
@@ -3287,6 +3288,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...JESKAI_CASTFREE_LOWERINGS,
   ...COUNTER_EXILE_CAST_WHILE_EXILED_LOWERINGS,
   ...ANGEL_LOWERINGS,
+  ...PREVENT_REFLECT_LOWERINGS,
   ...QUANDRIX_D1_LOWERINGS,
   ...ARDEN_LOWERINGS,
   ...CLASH_DEFENDING_LOWERINGS,

@@ -2571,7 +2571,7 @@ export type IrStaticEffect =
        * only on a turn of an opponent.
        */
       readonly onlyDuring?: {
-        readonly step: 'declareAttackers' | 'declareBlockers';
+        readonly step: 'declareAttackers' | 'declareBlockers' | 'combat';
         readonly opponentsTurn?: true;
       };
     }

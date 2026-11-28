@@ -1324,6 +1324,8 @@ export type Instruction =
       readonly asChooser?: true;
       readonly anyNumber?: true;
       readonly fromMoved?: true;
+      /** `chooseObjects.damageSource` (CR 609.7a): the candidates are the permanents and the spells on the stack the filter matches. */
+      readonly damageSource?: true;
       readonly chosen: readonly ObjectId[] | null;
     }
   /**
@@ -3141,6 +3143,23 @@ export type ContinuousChange =
       readonly perPrevented?: { readonly definition: TokenDefinition; readonly controller: SeatId };
       /** "Prevent that damage and put that many +1/+1 counters on it" (CR 615.5): the counters `controller` puts on the permanent that would have been damaged, as many as this shield prevents. */
       readonly countersPrevented?: { readonly counter: string; readonly controller: SeatId };
+      /** The shield is used up by the first damage event it prevents (CR 615.8, `preventDamage.once`). */
+      readonly once?: true;
+      /** "... deals that much damage to that source's controller" (CR 615.5, `preventDamage.reflect`): `origin` is the spell or ability that made the shield, the source of the new damage. */
+      readonly reflect?: {
+        readonly to: 'sourceController' | 'creatureOrController';
+        readonly origin: ObjectId;
+      };
+    }
+  /**
+   * "All damage that would be dealt this turn to you and permanents you control is dealt to the chosen permanent instead" (Gideon's Sacrifice, CR 614.9, 616.1): a redirection effect
+   * made by a resolving spell or ability. Damage that would be dealt to `controller` and to the other permanents `controller` controls is dealt to `target` instead, by the same
+   * source, while `target` is on the battlefield and a creature, planeswalker or battle (CR 614.9: otherwise the effect does nothing); it applies once to a damage event (CR 614.5).
+   */
+  | {
+      readonly kind: 'redirectDamage';
+      readonly controller: SeatId;
+      readonly target: ObjectId;
     };
 
 /**

@@ -45,6 +45,7 @@ import type {
 } from '../../ir/types';
 import { defineRule, family, spanned } from '../registry';
 import { type Clauses, LIST_SEPARATOR, makeClause, single } from './operands';
+import { PREVENT_REFLECT_RULES } from './prevent-reflect';
 
 const ALL = 'effect.prevent-all';
 const NEXT = 'effect.prevent-next';
@@ -138,10 +139,30 @@ interface Tail {
  * group of permanents, never one object, read as each damage event would happen. The words are those of a permanent phrase (a type, a
  * creature type, "non-Spider", a controller).
  */
-const SOURCE_FILTER: Parser<IrNoun> = strict(
+const PLAIN_SOURCE_FILTER: Parser<IrNoun> = strict(
   family<IrNoun>('noun', { only: ['noun.plain-permanents'] }),
   (noun) => noun.plural && noun.filter.anyOf === undefined,
 );
+
+/**
+ * "by sources you don't control" (Comeuppance, CR 609.7, 102.2): every source another player controls, a permanent or a spell on the stack, read as the damage would be dealt. "Sources you
+ * control" is not read (the plain group above says what a controller of its own is).
+ */
+const SOURCES_YOU_DONT_CONTROL: Parser<IrNoun> = map(
+  spanned(pattern(/sources you don['’]t control(?![\p{L}\p{N}])/iu)),
+  ({ value, span }): IrNoun => ({
+    kind: 'noun',
+    det: 'each',
+    filter: { controller: 'opponent', raw: value[0] },
+    upTo: false,
+    plural: true,
+    other: false,
+    span,
+    rule: ALL,
+  }),
+);
+
+const SOURCE_FILTER: Parser<IrNoun> = choice(PLAIN_SOURCE_FILTER, SOURCES_YOU_DONT_CONTROL);
 
 /**
  * " to him", " to her" (stage P47, D-202): the pronoun of a legendary card for itself ("Until end of turn, ~ becomes a 6/6 ... creature that's still a
@@ -242,6 +263,9 @@ export const EFFECT_PREVENT_ALL = defineRule<Clauses>({
     'prevent all damage that would be dealt by creatures you control this turn',
     "prevent all combat damage that would be dealt by creatures you don't control this turn",
     'prevent all combat damage that would be dealt by Dragons this turn',
+    // Comeuppance (CR 609.7): every source another player controls.
+    "prevent all damage that would be dealt to you this turn by sources you don't control",
+    "prevent all damage that would be dealt to you and planeswalkers you control this turn by sources you don't control",
     // Stage P50 (D-207): for as long as the permanent with the ability remains on the battlefield.
     'prevent all damage that would be dealt by up to one target creature for as long as ~ remains on the battlefield',
     'prevent all damage that would be dealt by target creature for as long as ~ remains on the battlefield',
@@ -598,6 +622,7 @@ export const EFFECT_PREVENT_DAMAGE_PUT_COUNTERS = defineRule<Clauses>({
 });
 
 export const PREVENT_RULES = [
+  ...PREVENT_REFLECT_RULES,
   EFFECT_PREVENT_DAMAGE_PUT_COUNTERS,
   EFFECT_PREVENT_ALL_CREATE_TOKENS,
   EFFECT_PREVENT_ALL,

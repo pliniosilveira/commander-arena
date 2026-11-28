@@ -3299,9 +3299,15 @@ function checkSpellText(
  * combat step (`duringStep`, alone or as a term of an `and`). The spell then resolves in that step, since the stack empties before a step ends.
  */
 function castOnlyDuringCombatStep(face: CardFace): boolean {
-  const needsStep = (c: Condition | undefined): boolean =>
+  // "Only during combat" (Take the Bait) is an `or` of every step of combat.
+  const inSteps = (c: Condition | undefined): boolean =>
     c?.kind === 'duringStep' ||
-    (c?.kind === 'and' && Array.isArray(c.terms) && c.terms.some((t) => t?.kind === 'duringStep'));
+    (c?.kind === 'or' &&
+      Array.isArray(c.terms) &&
+      c.terms.length > 0 &&
+      c.terms.every((t) => t?.kind === 'duringStep'));
+  const needsStep = (c: Condition | undefined): boolean =>
+    inSteps(c) || (c?.kind === 'and' && Array.isArray(c.terms) && c.terms.some((t) => inSteps(t)));
   return face.abilities.some(
     (a) =>
       a.kind === 'static' &&

@@ -501,6 +501,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'unlessPays',
     'becomeCopy',
     'preventDamage',
+    // CR 614.9 (Gideon's Sacrifice): "all damage that would be dealt this turn to you and permanents you control is dealt to the chosen permanent instead" (`redirectDamageTo`).
+    'redirectDamageTo',
     // D-120: regenerate (CR 701.19), "you may pay [cost]. If you do" (Extort) and Cascade (CR 702.85a).
     'regenerate',
     'mayPay',
@@ -1409,6 +1411,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'tokensPerPrevented',
     // CR 615.5, 122.6: "prevent that damage and put that many +1/+1 counters on it" (`preventDamage.countersPrevented`).
     'countersPerPrevented',
+    // CR 615.5, 615.8: "prevent that damage. If damage is prevented this way, ~ deals that much damage to that source's controller" (`preventDamage.reflect`, `once`).
+    'damageReflected',
+    // CR 609.7a: "a source of your choice" (`chooseObjects.damageSource`).
+    'damageSourceChoice',
     'moved',
     // CR 608.2c: "each creature that had a double strike counter put on it this way" (`ObjectRef` `putCountersOn`).
     'putCountersOn',
@@ -2761,6 +2767,10 @@ export const SELECTOR_KINDS = [
   'tokensPerPrevented',
   /** "Prevent that damage and put that many +1/+1 counters on it" (CR 615.5, 122.6): the engine's `preventDamage.countersPrevented`. */
   'countersPerPrevented',
+  /** "If damage is prevented this way, ~ deals that much damage to that source's controller" (CR 615.5) and "the next time a source would deal damage" (CR 615.8): the engine's `preventDamage.reflect` and `once`. */
+  'damageReflected',
+  /** "A source of your choice" (CR 609.7a): the engine's `chooseObjects.damageSource`, a permanent or a spell on the stack. */
+  'damageSourceChoice',
   /** "Target spell or ability with a single target" (CR 115.9a, D-181): the engine's `ObjectFilter.singleTarget`. */
   'singleTarget',
   /** "with one or more targets" on a cast trigger (D-574). */
@@ -3936,6 +3946,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   unlessPays: true,
   becomeCopy: true,
   preventDamage: true,
+  redirectDamageTo: true,
   regenerate: true,
   mayPay: true,
   cascade: true,
