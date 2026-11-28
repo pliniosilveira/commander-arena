@@ -313,6 +313,30 @@ describe('Nelly Borca, second ability: "you and the controller of those creature
     expect(handSize(g, 1)).toBe((before[1] ?? 0) + 1);
   });
 
+  test('a creature that dies in the same damage step still counts: its controller draws (last-known information, CR 608.2h)', () => {
+    const TRAMPLER = parsed('SYNTHETIC Frail Trampler', 'Creature — Beast', 'Trample', {
+      manaCost: '{R}',
+      power: '2',
+      toughness: '1',
+    });
+    const b = scenario({ seats: 3 }).define(NELLY).define(TRAMPLER);
+    for (let seat = 0; seat < 3; seat += 1) b.seat(seat).library(...FILLER);
+    b.seat(0).battlefield(NELLY.name);
+    b.seat(1).battlefield(TRAMPLER.name, { label: 'a' });
+    b.seat(2).battlefield('Llanowar Elves', { label: 'elf' });
+    const g = toAttackers(b.at('precombatMain', { active: 1, turn: 5 }).build());
+    const before = [handSize(g, 0), handSize(g, 1)];
+    g.act(1).declareAttackers([{ attacker: 'a', target: { player: 2 } }]);
+    g.advanceTo('declareBlockers', { block: false });
+    g.act(2).declareBlockers([{ blocker: 'elf', attacker: 'a' }]);
+    g.advanceTo('combatDamage', { attack: false, block: false });
+    if (g.state.pending?.kind === 'assignDamage') g.act(1).defaultDamage();
+    g.passAll();
+    g.expect.noObject(TRAMPLER.name, { zone: 'battlefield' });
+    expect(handSize(g, 0)).toBe((before[0] ?? 0) + 1);
+    expect(handSize(g, 1)).toBe((before[1] ?? 0) + 1);
+  });
+
   test('a creature of your own does not trigger it: only the creatures an opponent controls count', () => {
     const b = scenario({ seats: 3 }).define(NELLY);
     for (let seat = 0; seat < 3; seat += 1) b.seat(seat).library(...FILLER);

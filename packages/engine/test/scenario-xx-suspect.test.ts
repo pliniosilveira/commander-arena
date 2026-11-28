@@ -87,6 +87,8 @@ describe('CR 701.60a-c: "Suspect target creature."', () => {
     for (const seat of [0, 1, 2] as const) {
       expect(viewOf(g, 'b1', seat)?.suspected).toBe(true);
       expect(viewOf(g, 'b1', seat)?.keywords).toContain('menace');
+      // The restriction the AI and the interface read to know it can not block.
+      expect(viewOf(g, 'b1', seat)?.restrictions).toContain('cantBlock');
     }
     expect(viewOf(g, 'b2')?.suspected).toBeUndefined();
     expect(viewOf(g, 'mine')?.suspected).toBeUndefined();
