@@ -2198,6 +2198,10 @@ export type Instruction =
       readonly cost: readonly Cost[];
       readonly stage: 'ask' | 'discard' | 'blight' | 'sacrifice' | 'pay';
       readonly effect: Effect;
+      /**
+       * Feather, Radiant Arbiter (`copySpell.chooseAndPay`): what runs when the payment is made, in place of `effect` (a computed list of instructions no effect of a card can write).
+       */
+      readonly then?: readonly Instruction[];
       readonly optional: boolean;
       /** A sacrifice cost of `{ kind: 'target', id }` (CR 701.21a): the one permanent, worked out as the effect began, that the payer may sacrifice. */
       readonly sacrificeOnly?: ObjectId;
@@ -2252,8 +2256,15 @@ export type Instruction =
       readonly spell: ObjectId;
       readonly count: number;
       readonly newTargets: 'may' | 'no';
-      readonly stage: 'make' | 'targets' | 'each';
+      readonly stage: 'make' | 'targets' | 'each' | 'choose';
       readonly copy: ObjectId | null;
+      /**
+       * Feather, Radiant Arbiter (CR 707.10e, 601.2h): the stage `choose` finds the permanents `forEach` names that are a legal target for the spell's targets and asks the controller which
+       * of them to copy the spell for (a `choosePermanent` decision of purpose 'effect', none allowed); the answer is `chosen`. The controller then pays `payEach` (the mana symbols of one
+       * payment) once for each, and the copies are made when the payment is.
+       */
+      readonly payEach?: readonly string[];
+      readonly chosen?: readonly ObjectId[] | null;
       /**
        * D-438 (CR 707.10e): "for each other creature you control that the spell could target": the stage `each` finds the permanents this filter names that are a legal target
        * for the spell's targets, and makes a copy for each (`retarget`: the one permanent that copy targets in every instance of the word "target"). `controller` is the player
@@ -3362,6 +3373,12 @@ export interface TurnLog {
    * this turn" (`ObjectFilter.dealtDamageThisTurn`). Damage that was prevented was never dealt. Absent until some permanent was dealt damage, so the state of a game without any hashes as before.
    */
   readonly damagedObjects?: readonly ObjectId[];
+  /**
+   * Each source that dealt damage to a player this turn, combat or not (CR 120.3: damage that was prevented was never dealt), with the player dealt it and each pair once, by the id the source
+   * had as it dealt the damage (CR 400.7: a source that has left is a new object if it returns), for "a creature that dealt damage to you this turn"
+   * (`ObjectFilter.dealtDamageToYouThisTurn`). Absent until some player was dealt damage by a source, so the state of a game without any hashes as before.
+   */
+  readonly damagedPlayersBy?: readonly { readonly source: ObjectId; readonly player: SeatId }[];
   /**
    * The damage each permanent has been dealt this turn (CR 120.3, after prevention, combat or not), by the id it had as it was dealt the damage and then by the seat of the player who
    * controlled the source as the damage was dealt (CR 608.2h: a source that changes controller or leaves afterwards changes nothing), for "the amount of damage dealt to this creature

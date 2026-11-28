@@ -992,6 +992,12 @@ export interface ObjectFilter {
    */
   readonly dealtDamageThisTurn?: true;
   /**
+   * "Destroy target creature that dealt damage to you this turn" (Otherworldly Escort, CR 120.3, 400.7): the permanent dealt damage this turn (combat or not, damage that was prevented
+   * excluded) to the controller of the ability or spell the filter is read for, and is still the same object as it dealt it. Read from the turn log where the filter is matched against
+   * the game (a target slot, an `each` selector); refused in a static ability, as `enteredThisTurn` is, and for a zone other than the battlefield.
+   */
+  readonly dealtDamageToYouThisTurn?: true;
+  /**
    * "Target card exiled with this creature" (Lorehold group 2, CR 607.2a, 400.7): the object is a card in exile that the permanent the ability belongs to exiled with its linked
    * ability (`exile.linked`, `GameObject.linkedExile`): a card another permanent exiled, or that this one exiled before it left the battlefield and came back (a new object, CR 400.7),
    * does not match. Read where the filter is matched against the game with the source (a target slot, an `each` selector); the filter's zone is `exile`. Refused in a static ability,
@@ -4221,6 +4227,19 @@ export type Effect =
        * nothing. Only with one copy made by the effect of a trigger about a cast spell (no `count`, `forEach`, `copier` or `newTarget`).
        */
       readonly permanentGains?: readonly Ability[];
+      /**
+       * "You may choose any number of other creatures that spell could target and pay {2} for each of those creatures. If you do, for each of those creatures, copy that spell. The copy
+       * targets that creature." (Feather, Radiant Arbiter; CR 707.10, 707.10e, 115.3, 601.2h, 118.3): the controller of the ability chooses none, some or all of the permanents `filter`
+       * names (read for them, with the source of the ability as the source: "other" leaves it out) that are a legal target for each instance of the word "target" the spell's targets stand for
+       * (the permanents CR 707.10e would give a copy), pays `cost` once for each one chosen (the mana of one payment: its symbols are paid again for each creature), and, when the whole payment is
+       * made, a copy of the spell is put onto the stack for each one chosen, each with that one permanent as the target of every instance (nobody chooses new targets). A player who chose
+       * none, or cannot pay for all of those chosen, or backs out of the payment, makes no copy. Only one copy-making form of the effect: the spell is the `triggerSubject`, `newTargets`
+       * is `no`, and there is no `count`, `forEach`, `copier`, `newTarget` or `permanentGains`.
+       */
+      readonly chooseAndPay?: {
+        readonly filter: ObjectFilter;
+        readonly cost: readonly ManaSymbol[];
+      };
     }
   /**
    * "Exile that card instead of putting it into your graveyard as it resolves. If you do, return it to your hand at the beginning of the next end step." (CR 614.1a, 608.2n,

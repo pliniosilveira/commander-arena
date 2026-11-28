@@ -638,6 +638,8 @@ export const EFFECT_DESTROY = defineRule<Clauses>({
     // Maelstrom Pulse (CR 201.2, 608.2c): the target and the other permanents with the same name.
     'destroy target nonland permanent and all other permanents with the same name as that permanent',
     "destroy target creature with power less than ~'s power",
+    // Otherworldly Escort (CR 120.3): a creature that dealt damage to you.
+    'destroy target creature that dealt damage to you this turn',
   ],
   rejects: [
     'destroy it',
@@ -657,6 +659,8 @@ export const EFFECT_DESTROY = defineRule<Clauses>({
           'noun.target-permanent-of-that-player',
           // "destroy target nonland permanent of that player's choice that one of your opponents controls" (Bladegriff Prototype, CR 603.3d).
           'noun.target-permanent-of-that-players-choice',
+          // Otherworldly Escort (CR 120.3): "destroy target creature that dealt damage to you this turn".
+          'noun.target-creature-dealt-damage-to-you',
         ],
         'effect.destroy',
       ),
@@ -961,6 +965,22 @@ const WITH_A_COUNTER = map(
   }),
 );
 
+/** " with four charge counters on it" (Otherworldly Escort, CR 122.6, 122.1h): several counters of one kind, the count said in a word. */
+const WITH_N_COUNTERS = map(
+  sequence(
+    pattern(/ with (two|three|four|five|six|seven|eight|nine|ten) /iu),
+    pattern(/[+-]\d+\/[+-]\d+|[a-z]+/i),
+    pattern(/ counters on it(?![\p{L}\p{N}])/iu),
+  ),
+  ([count, name]) => ({
+    count:
+      ['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'].indexOf(
+        (count[1] ?? '').toLowerCase(),
+      ) + 2,
+    counter: name[0].toLowerCase(),
+  }),
+);
+
 /**
  * " under their control" after a card of an opponent's graveyard (Immortal Obligation, CR 110.2a, 108.3): "their" is the player whose graveyard it lies in, who owns the card, so it
  * is the owner's control. `RETURN_FROM_GRAVEYARD` refuses it for any other card.
@@ -977,7 +997,7 @@ const TO_THE_BATTLEFIELD: Parser<IrZoneSpec> = map(
       literal(' to the battlefield'),
       optional(literal(' tapped'), null),
       optional(choice(UNDER_CONTROL, UNDER_THEIR_CONTROL), null),
-      optional(WITH_A_COUNTER, null),
+      optional(choice(WITH_A_COUNTER, WITH_N_COUNTERS), null),
     ),
   ),
   ({ value: [, tapped, whose, counters], span }) =>
@@ -1237,6 +1257,8 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     "return it to its owner's hand",
     "return it to the battlefield tapped under its owner's control",
     "return it to the battlefield tapped under its owner's control with a +1/+1 counter on it",
+    // Otherworldly Escort (CR 122.6): several counters of one kind.
+    "return it to the battlefield under its owner's control with four charge counters on it",
     // Gilraen, Dúnedain Protector (CR 122.6): two kinds of counter it enters with.
     "return it to the battlefield under its owner's control with a vigilance counter and a lifelink counter on it",
     // Echoing Return (CR 201.2, 608.2c): the target card and every card of your graveyard with its name.
@@ -1312,6 +1334,8 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     'return target creature card from a graveyard to the battlefield under their control',
     'return target creature card from your graveyard to the battlefield under their control',
     'return target creature card from a graveyard to the battlefield at the beginning of the next end step',
+    "return it to the battlefield under its owner's control with four charge counter on it",
+    "return it to the battlefield under its owner's control with one charge counters on it",
     'return the chosen cards to your hand',
     "return the chosen cards to their owners' hands",
     'return the chosen cards to the battlefield under their owners control',

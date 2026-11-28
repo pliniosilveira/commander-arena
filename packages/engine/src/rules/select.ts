@@ -403,6 +403,14 @@ export function matchesFilter(
     ...(filter.dealtDamageThisTurn === true
       ? { damagedObjects: state.turnLog.damagedObjects ?? [] }
       : {}),
+    // CR 120.3 (Otherworldly Escort): the sources that dealt damage to the controller of the ability this turn.
+    ...(filter.dealtDamageToYouThisTurn === true
+      ? {
+          damagedYouBy: (state.turnLog.damagedPlayersBy ?? [])
+            .filter((d) => d.player === ctx.controller)
+            .map((d) => d.source),
+        }
+      : {}),
     // CR 607.2a, 400.7 (Lorehold group 2): the cards the source exiled with its linked ability; a source that left the battlefield is a new object with none.
     ...(filter.exiledWithSource === true
       ? { linkedExile: ctx.source === null ? [] : (state.objects[ctx.source]?.linkedExile ?? []) }
@@ -459,6 +467,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.putFromLibraryThisTurn === true ||
     f.enteredThisTurn === true ||
     f.dealtDamageThisTurn === true ||
+    f.dealtDamageToYouThisTurn === true ||
     f.exiledWithSource === true ||
     f.exiledThisWay === true ||
     f.powerAtMostMoved === true ||

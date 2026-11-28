@@ -26,7 +26,7 @@
  * Both stages are one instruction (`Instruction` `copySpell`) so that a decision can be asked in the middle of a resolution
  * (CR 903.9b, 608.2d) and the resolution go on with the answer.
  */
-import type { Ability, ObjectFilter } from '../ast/types';
+import type { Ability, Cost, ObjectFilter } from '../ast/types';
 import type { ObjectId } from '../ids';
 import type { TargetsDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
@@ -42,6 +42,7 @@ import { becameTargetEvents } from './becomes-target';
 import { type CopySpellInstruction, copiedSpell } from './copy-source';
 import { faceOf, targetSpecsOf } from './legality';
 import { modalOfAbility, modalOfSpellText, specModes } from './modes';
+import { canPayUnless } from './pay-unless';
 import { legalTargets, matchesFilter, type SelectContext, sameTarget } from './select';
 import { done, type StepOutcome } from './step-outcome';
 import { targetChoiceSpecs } from './target-choice';
@@ -53,24 +54,21 @@ export function runCopySpell(
   ins: CopySpellInstruction,
 ): StepOutcome {
   if (ins.stage === 'each') return expandEach(state, res, ins);
+  if (ins.stage === 'choose') return chooseAndPay(state, res, ins);
   return ins.stage === 'make' ? makeCopy(state, res, ins) : askTargets(state, res, ins);
 }
 
 /**
- * CR 707.10, 707.10e, 115.3 (D-438): "copy that spell for each other creature you control that the spell could target. Each copy targets a different one of those creatures."
- * The permanents the effect's filter names are looked at in the order of the battlefield; each that is a legal target for every instance of the word "target" the spell's targets stand for
- * (read for the player the copies belong to, with the spell as the source, so that hexproof, shroud, protection and the wording of the slot count) gets a copy that has it, and
- * only it, as the target of each of those instances. One that is not a legal target for one of them gets none (CR 707.10e: the copy is not created). Nothing is asked.
+ * CR 707.10e, 115.3: the permanents a copy of the spell could be aimed at, in the order of the battlefield. `forEach` names them (read for the controller of the effect, with the
+ * source of the ability as the source), or `among` lists them; each must be a legal target for every instance of the word "target" the spell's targets stand for, read for the
+ * player the copies belong to with the spell as the source (hexproof, shroud, protection and the wording of the slot count). One that is not gets no copy (CR 707.10e).
  */
-function expandEach(
+function copyCandidates(
   state: GameState,
   res: ResolutionContext,
   ins: CopySpellInstruction,
-): StepOutcome {
-  const original = copiedSpell(state, ins.spell);
-  if (original === null || (ins.forEach === undefined && ins.among === undefined)) {
-    return done(state);
-  }
+  original: GameObject,
+): ObjectId[] {
   const copier = ins.controller ?? res.controller;
   const chosen = original.stack?.chosenTargets ?? [];
   const used = new Set(chosen.map((t) => t.specId));
@@ -90,34 +88,110 @@ function expandEach(
     legal.every((list) => list.some((t) => t.kind === 'object' && t.id === id));
   const forEach = ins.forEach;
   // CR 707.10e (Frontline Heroism): the copy targets the one object the effect names, the first that is a legal target for each instance of "target"; none, and no copy.
-  const candidates =
-    forEach === undefined
-      ? (ins.among ?? [])
-          .filter((id) => state.objects[id]?.zone === 'battlefield' && isLegalForEach(id))
-          .slice(0, 1)
-      : state.battlefield.filter((id) => {
-          const obj = state.objects[id];
-          return (
-            obj !== undefined &&
-            matchesFilter(state, obj, forEach as ObjectFilter, finding) &&
-            isLegalForEach(id)
-          );
-        });
+  return forEach === undefined
+    ? (ins.among ?? [])
+        .filter((id) => state.objects[id]?.zone === 'battlefield' && isLegalForEach(id))
+        .slice(0, 1)
+    : state.battlefield.filter((id) => {
+        const obj = state.objects[id];
+        return (
+          obj !== undefined &&
+          matchesFilter(state, obj, forEach as ObjectFilter, finding) &&
+          isLegalForEach(id)
+        );
+      });
+}
+
+/** The instruction that makes the copy of `spell` that has `target` as the target of every instance of the word "target" (CR 707.10e). */
+function copyFor(ins: CopySpellInstruction, target: ObjectId): CopySpellInstruction {
+  return {
+    kind: 'copySpell',
+    spell: ins.spell,
+    count: 1,
+    newTargets: 'no',
+    stage: 'make',
+    copy: null,
+    retarget: target,
+    ...(ins.controller === undefined ? {} : { controller: ins.controller }),
+  };
+}
+
+/**
+ * CR 707.10, 707.10e, 601.2h (Feather, Radiant Arbiter): "you may choose any number of other creatures that spell could target and pay {2} for each of those creatures. If you do,
+ * for each of those creatures, copy that spell." The controller chooses among the permanents a copy could be aimed at (none, some or all: a `choosePermanent` decision of purpose
+ * 'effect' with no minimum, asked only when there is one to choose); the answer comes back as `chosen`. With none chosen, or when the payer cannot pay for all of them (CR 118.3), nothing
+ * more happens; otherwise the payment of the whole cost is asked (`unlessPays` that pays, `cancel` meaning not to), and when it is made a copy is made for each one chosen.
+ */
+function chooseAndPay(
+  state: GameState,
+  res: ResolutionContext,
+  ins: CopySpellInstruction,
+): StepOutcome {
+  const original = copiedSpell(state, ins.spell);
+  if (original === null || ins.forEach === undefined) return done(state);
+  const copier = ins.controller ?? res.controller;
+  const candidates = copyCandidates(state, res, ins, original);
+  if (candidates.length === 0) return done(state);
+  if (ins.chosen === null || ins.chosen === undefined) {
+    return {
+      state,
+      events: [],
+      front: [],
+      needs: {
+        kind: 'choosePermanent',
+        seat: copier,
+        source: res.object,
+        purpose: 'effect',
+        min: 0,
+        max: candidates.length,
+        legal: candidates,
+      },
+    };
+  }
+  const chosen = ins.chosen.filter((id) => candidates.includes(id));
+  if (chosen.length === 0) return done(state);
+  const cost: Cost[] = [
+    { kind: 'mana', symbols: chosen.flatMap(() => [...(ins.payEach ?? [])]) },
+  ];
+  if (!canPayUnless(state, copier, cost, res.source)) return done(state);
   return done(
     state,
     [],
-    candidates.map(
-      (id): CopySpellInstruction => ({
-        kind: 'copySpell',
-        spell: ins.spell,
-        count: 1,
-        newTargets: 'no',
-        stage: 'make',
-        copy: null,
-        retarget: id,
-        ...(ins.controller === undefined ? {} : { controller: ins.controller }),
-      }),
-    ),
+    [
+      {
+        kind: 'unlessPays',
+        seat: copier,
+        cost,
+        stage: 'pay',
+        effect: { kind: 'sequence', effects: [] },
+        then: chosen.map((id) => copyFor(ins, id)),
+        optional: false,
+        ifPaid: true,
+      },
+    ],
+  );
+}
+
+/**
+ * CR 707.10, 707.10e, 115.3 (D-438): "copy that spell for each other creature you control that the spell could target. Each copy targets a different one of those creatures."
+ * The permanents the effect's filter names are looked at in the order of the battlefield; each that is a legal target for every instance of the word "target" the spell's targets stand for
+ * (read for the player the copies belong to, with the spell as the source, so that hexproof, shroud, protection and the wording of the slot count) gets a copy that has it, and
+ * only it, as the target of each of those instances. One that is not a legal target for one of them gets none (CR 707.10e: the copy is not created). Nothing is asked.
+ */
+function expandEach(
+  state: GameState,
+  res: ResolutionContext,
+  ins: CopySpellInstruction,
+): StepOutcome {
+  const original = copiedSpell(state, ins.spell);
+  if (original === null || (ins.forEach === undefined && ins.among === undefined)) {
+    return done(state);
+  }
+  const candidates = copyCandidates(state, res, ins, original);
+  return done(
+    state,
+    [],
+    candidates.map((id) => copyFor(ins, id)),
   );
 }
 

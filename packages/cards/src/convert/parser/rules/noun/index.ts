@@ -28,6 +28,7 @@ import { AJANI_NOUN_RULES } from './ajani';
 import { ANGEL_NOUN_RULES } from './angels';
 import { NOUN_ATTACKED_BY_IT } from './attacked';
 import { ATTACKING_YOU_NOUN_RULES } from './attacking-you';
+import { DEALT_DAMAGE_TO_YOU_NOUN_RULES } from './dealt-damage-to-you';
 import { AURA_GRAVEYARD_NOUN_RULES } from './aura-graveyard';
 import { CHOOSE_NOUN_RULES, NOUN_UP_TO_GRAVEYARD_CARDS, NOUN_UP_TO_ONE_PERMANENT } from './choose';
 import { CHOSEN_BY_PLAYER_NOUN_RULES } from './chosen-by-player';
@@ -1262,6 +1263,8 @@ export const NOUN_RULES = [
   ...SAME_CONTROLLER_TARGET_NOUN_RULES,
   // Soul Snare: "target creature that's attacking you or a planeswalker you control", whose first words are those of `noun.target-permanent`.
   ...ATTACKING_YOU_NOUN_RULES,
+  // Otherworldly Escort: "target creature that dealt damage to you this turn", whose first words are those of `noun.target-permanent`.
+  ...DEALT_DAMAGE_TO_YOU_NOUN_RULES,
   // Quandrix Unlimited deck, group G: "target creature token", before `noun.target-permanent`.
   ...QUANDRIX_G_TARGET_NOUN_RULES,
   // Hazel of the Rootbloom: "target token you control", before `noun.target-permanent`.
