@@ -3007,6 +3007,8 @@ export type ContinuousChange =
       readonly controller: SeatId;
       /** "That opponent can't attack you this combat": only the creatures this player controls (fixed as the effect was made). */
       readonly of?: SeatId;
+      /** "can't attack you or planeswalkers you control": the planeswalkers `controller` controls are barred too (CR 508.1a, 506.3). */
+      readonly planeswalkers?: true;
     }
   /**
    * "Until your next turn, creatures can't attack you unless their controller pays {2} for each of those creatures" (`creaturesCantAttackYou` with `tax`, CR 508.1d, 508.1h, 611.2c): no

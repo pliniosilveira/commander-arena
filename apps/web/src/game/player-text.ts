@@ -104,6 +104,9 @@ export function playerSubject(
         base: false,
       };
     }
+    case 'putCountersThisWay':
+      // CR 608.2c (Orzhov Advokist): "if a player does".
+      return { text: 'each player who put counters on a creature this way', base: false };
     case 'eachPlayerWhoChose':
       // CR 101.4 (Seize the Spotlight).
       return { text: `each player who chose ${player.option}`, base: false };

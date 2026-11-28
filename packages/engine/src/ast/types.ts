@@ -1733,7 +1733,13 @@ export type PlayerSelector =
       readonly of?: PlayerSelector;
     }
   /**
-   * "Each player who can't" after "each player sacrifices a creature or planeswalker of their choice" (CR 701.21a, 101.4, Plaguecrafter): the players for whom a `sacrifice` effect of
+   * "If a player does, creatures that player controls can't attack you ..." after "each player may put two +1/+1 counters on a creature they control" (Orzhov Advokist; CR 608.2c, 122.6,
+   * 101.4): the players who control a creature the `addCounters` effects of this same resolution really put counters on (of the kind `counter`, any kind when left out), each once, in the
+   * order CR 101.4 gives, those still in the game. A player who accepted and had no creature to choose is not one of them. Valid after an `addCounters` effect in the same sequence.
+   */
+  | { readonly kind: 'putCountersThisWay'; readonly counter?: string }
+  /**
+   * "Each player who can't" after "each player sacrifices a creature or planeswalker of their choice"(CR 701.21a, 101.4, Plaguecrafter): the players for whom a `sacrifice` effect of
    * this same resolution had nothing to sacrifice (no permanent they control matched, so they sacrificed nothing), in the order CR 101.4 gives. A player who chose to sacrifice nothing
    * ("any number") is not one of them. Valid after a `sacrifice` effect in the same sequence.
    */
@@ -5361,6 +5367,17 @@ export type Effect =
        * then; `creatures` still narrows them, as it does without this). Nobody is named once that player has left the game: nothing is barred.
        */
       readonly player?: PlayerSelector;
+      /**
+       * "If a player does, creatures that player controls can't attack you or planeswalkers you control until your next turn." (Orzhov Advokist; CR 508.1a, 611.2a, 608.2c): the
+       * restriction is made for each player this selector names as the effect runs (one effect for each, fixed then), each barring only the creatures that player controls from attacking
+       * the controller of the effect; `creatures` still narrows them. Not with `player` or `tax`.
+       */
+      readonly players?: PlayerSelector;
+      /**
+       * "... can't attack you or planeswalkers you control" (Orzhov Advokist; CR 508.1a, 506.3): the planeswalkers the controller of the effect controls are barred too, not only the player.
+       * Not with `tax`.
+       */
+      readonly planeswalkers?: true;
       /**
        * "Until your next turn, creatures can't attack you unless their controller pays {2} for each of those creatures." (CR 508.1d, 508.1h, 611.2c; Summon: Yojimbo): the creatures are not barred
        * but taxed: each creature `creatures` matches that is declared attacking the controller of the effect as a player costs `tax` (mana only, no {X}) to its own controller, as an `attackTax`

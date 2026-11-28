@@ -1567,6 +1567,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'couldntSacrificeThisWay',
     // Kwain, Itinerant Meddler; Tempt with Discovery (CR 121.1, 701.23): "each player who drew a card this way", "who searched a library this way" (`PlayerSelector` `actedThisWay`).
     'actedThisWay',
+    // CR 608.2c, 122.6 (Orzhov Advokist): "if a player does" after counters were put on creatures they control (`PlayerSelector` `putCountersThisWay`).
+    'putCountersThisWay',
     'discardTogether',
     // CR 701.9 (Cathartic Pyre): "discard up to two cards" (`discard.upTo`).
     'discardUpTo',
@@ -2964,6 +2966,8 @@ export const SELECTOR_KINDS = [
   'couldntSacrificeThisWay',
   /** "Each player who drew a card this way", "each player who searched a library this way" (CR 121.1, 701.23): the engine's `PlayerSelector` `actedThisWay`. */
   'actedThisWay',
+  /** "If a player does" after each player may put counters on a creature they control (CR 608.2c, 122.6): the engine's `PlayerSelector` `putCountersThisWay`. */
+  'putCountersThisWay',
   /** "Each player who can't discards a card" (CR 701.9, 101.4): all the cards chosen are discarded at once, the engine's `discard.together`. */
   'discardTogether',
   /** "Discard up to two cards" (CR 701.9, 107.1c, Cathartic Pyre): the player chooses none to N, the engine's `discard.upTo`. */

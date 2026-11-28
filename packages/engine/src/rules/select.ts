@@ -1367,6 +1367,22 @@ export function resolvePlayers(
         ),
       );
     }
+    case 'putCountersThisWay': {
+      // CR 608.2c, 122.6, 101.4 (Orzhov Advokist): "if a player does": the controllers of the creatures the `addCounters` effects of this resolution really put counters on (of the
+      // kind the text names, when it names one), each once, in the order of CR 101.4. They are read as the effect runs: the same resolution, so no one else has had control meanwhile.
+      const byKind = ctx.thisWay?.countersPutOn ?? {};
+      const kinds = selector.counter === undefined ? Object.keys(byKind) : [selector.counter];
+      const seats = new Set<SeatId>();
+      for (const id of new Set(kinds.flatMap((kind) => byKind[kind] ?? []))) {
+        const obj = state.objects[id];
+        if (obj === undefined || obj.zone !== 'battlefield') continue;
+        seats.add(controllerOf(state, obj));
+      }
+      return apnapOrder(
+        state,
+        [...seats].filter((seat) => !getSeat(state, seat).hasLost),
+      );
+    }
     case 'couldntSacrificeThisWay':
       // CR 701.21a, 101.4 (Plaguecrafter): "each player who can't": the players the `sacrifice` effects of this resolution found nothing to sacrifice for, in the order of CR 101.4.
       return apnapOrder(
@@ -1472,6 +1488,7 @@ export function isPlayerSelector(sel: ObjectSelector | PlayerSelector): sel is P
     sel.kind === 'discardedThisWay' ||
     sel.kind === 'couldntSacrificeThisWay' ||
     sel.kind === 'actedThisWay' ||
+    sel.kind === 'putCountersThisWay' ||
     sel.kind === 'attackedPlayers' ||
     sel.kind === 'combatDamagedByNamed' ||
     sel.kind === 'lostLifeThisTurn' ||

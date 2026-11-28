@@ -610,6 +610,9 @@ function recipientText(
         ? `each ${group} who drew a card this way`
         : `each ${group} who searched a library this way`;
     }
+    case 'putCountersThisWay':
+      // CR 608.2c (Orzhov Advokist): "if a player does".
+      return 'each player who put counters on a creature this way';
     case 'eachPlayerWithoutVotes':
       return 'each player who received no votes';
     case 'eachPlayerWhoChose':
@@ -828,6 +831,7 @@ function payerWords(player: PlayerSelector): { readonly who: string; readonly th
     case 'discardedThisWay':
     case 'couldntSacrificeThisWay':
     case 'actedThisWay':
+    case 'putCountersThisWay':
     case 'eachPlayerWithoutVotes':
     case 'eachOpponentWhoVoted':
     case 'eachPlayerWhoChose':

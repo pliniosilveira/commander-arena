@@ -1998,6 +1998,7 @@ export function selectsSeveralPlayers(sel: PlayerSelector | undefined): boolean 
     case 'combatDamagedThisTurn':
     case 'discardedThisWay':
     case 'actedThisWay':
+    case 'putCountersThisWay':
     case 'opponentsAttackingTriggerPlayer':
     case 'eachPlayerWithoutVotes':
     case 'eachOpponentWhoVoted':
@@ -2226,6 +2227,19 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
         issue(out, `${path}.of`, "'actedThisWay' reads the group 'eachPlayer' or 'eachOpponent'");
       }
       break;
+    case 'putCountersThisWay':
+      // CR 608.2c, 122.6 (Orzhov Advokist): "if a player does": an addCounters effect before it in the same sequence.
+      if (!(scope.thisWay ?? []).includes('countersPut')) {
+        issue(
+          out,
+          path,
+          "'putCountersThisWay' needs an addCounters effect before it in the same sequence",
+        );
+      }
+      if (sel.counter !== undefined && (typeof sel.counter !== 'string' || sel.counter === '')) {
+        issue(out, `${path}.counter`, 'a counter kind is a non-empty name');
+      }
+      break;
     case 'couldntSacrificeThisWay':
       // CR 701.21a (Plaguecrafter): "each player who can't": a sacrifice before it in the same sequence.
       if (!(scope.thisWay ?? []).includes('sacrificed')) {
@@ -2302,6 +2316,7 @@ export const PLAYER_ONLY = [
   'combatDamagedThisTurn',
   'discardedThisWay',
   'actedThisWay',
+  'putCountersThisWay',
   'eachPlayerWithoutVotes',
   'eachOpponentWhoVoted',
   'eachPlayerWhoChose',
@@ -10355,6 +10370,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.player !== undefined) {
         checkPlayerSelector(e.player, `${path}.player`, scope, out);
         checkSinglePlayer(e.player, `${path}.player`, 'creaturesCantAttackYou', out);
+      }
+      // Orzhov Advokist (CR 508.1a, 608.2c): one restriction for each player the selector names; the bar is the player's own creatures, so not with `player` (one player) or `tax`.
+      if (e.players !== undefined) {
+        checkPlayerSelector(e.players, `${path}.players`, scope, out);
+        if (e.player !== undefined || e.tax !== undefined) {
+          issue(out, `${path}.players`, 'players does not go with player or tax');
+        }
+      }
+      if (e.planeswalkers !== undefined && (e.planeswalkers !== true || e.tax !== undefined)) {
+        issue(out, `${path}.planeswalkers`, 'planeswalkers is true, and does not go with tax');
       }
       // CR 508.1d, 508.1h (Summon: Yojimbo): "... unless their controller pays {2} for each of those creatures": a mana cost of at least one symbol, no X.
       if (e.tax !== undefined) {
