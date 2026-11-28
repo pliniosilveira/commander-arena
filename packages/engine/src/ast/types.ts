@@ -662,7 +662,10 @@ export type ThisWayKind =
   | 'returned'
   // Disorienting Choice (CR 608.2c, 400.7): "the chosen permanents ... still on the battlefield": the permanents a `controllersMayExile` effect of this resolution named that are, as this is read, still on the
   // battlefield as the same objects (one that was exiled, or left any other way, is a new object and is not counted).
-  | 'chosenStillOnBattlefield';
+  | 'chosenStillOnBattlefield'
+  // Havoc Eater (CR 701.15a, 701.15d, 608.2c): "the total power of creatures goaded this way": the power, as each was goaded, of the creatures the `goad` effects of this resolution goaded
+  // (one the same player had goaded already is not goaded again, so it is not counted).
+  | 'goadedPower';
 
 /**
  * A designation a player can have (CR 725.1, D-131): the monarch (one player at most, `GameState.monarch`) and the city's blessing (CR 702.131c, D-264:
@@ -1093,6 +1096,17 @@ export interface ObjectFilter {
    * `modified` is, because `derive` matches those before the designation is known.
    */
   readonly goaded?: true;
+  /**
+   * "A suspected creature", "all suspected creatures" (CR 701.60a, 701.60b): the permanent has the suspected designation (`GameObject.suspected`), which no layer changes. Read where
+   * the filter is matched against the game (a target slot, an `each` selector, a trigger's subject); refused in a static ability's subject and in a count a static ability reads, as
+   * `goaded` is, because `derive` matches those before the designation is known.
+   */
+  readonly suspected?: true;
+  /**
+   * "All goaded and/or suspected creatures" (Hot Pursuit, CR 701.15b, 701.60a): the permanent is goaded (`goaded`) or suspected (`suspected`) or both. Read where the filter is matched
+   * against the game, and refused in a static ability's subject, as `goaded` is.
+   */
+  readonly goadedOrSuspected?: true;
   /**
    * "Face-down permanents", "face-up nontoken creatures" (CR 708.2, 701.40): `down` is a face-down permanent, `up` a face-up one (the status the permanent has now, which no
    * layer changes, CR 708.2). Only a permanent on the battlefield is face down; read where the filter is matched against the game (a count, a selector, a trigger's subject), never in the
@@ -1711,6 +1725,12 @@ export type PlayerSelector =
    * damage to in the one event, in the order of CR 101.4, those still in the game. Valid only in the effect of such a trigger.
    */
   | { readonly kind: 'triggerDamagedPlayers' }
+  /**
+   * "The controller of those creatures" in a `combatDamageBatch` trigger (Nelly Borca, Impulsive Accuser; CR 603.2c, 510.2, 608.2h): the controller of each permanent that dealt the combat
+   * damage that triggered the ability (`triggerSources`), each player once, in the order of CR 101.4, those still in the game. A source that has left the battlefield by now is read as
+   * it last was (its controller as it dealt the damage), so a creature that died in the same damage step still counts. Valid only in the effect of such a trigger.
+   */
+  | { readonly kind: 'triggerSourceControllers' }
   /**
    * "The chosen player", "they" in the gift ability (CR 702.174a, D-135): the opponent the caster chose when they promised the
    * gift, read from the spell on the stack, from the permanent that remembers it, or from last-known information (CR 113.7a).
@@ -5425,7 +5445,23 @@ export type Effect =
    * when the effect resolves (CR 611.2c); a creature already goaded by the same player is not goaded again and the first goad keeps its end (CR 701.15d).
    * `forever` (CR 701.15a, 611.2b): "The tokens are goaded for the rest of the game": the goad has no end, so the creatures stay goaded as long as they are in the game.
    */
-  | { readonly kind: 'goad'; readonly objects: ObjectSelector; readonly forever?: true }
+  | {
+      readonly kind: 'goad';
+      readonly objects: ObjectSelector;
+      readonly forever?: true;
+      /**
+       * "As long as this enchantment remains on the battlefield, that creature is also goaded" (Hot Pursuit, CR 701.15a, 611.2b): the goad ends, for good, as the permanent with the
+       * ability leaves the battlefield instead of at the goader's next turn; when it has left already as the effect resolves, nothing is goaded. Only in an ability of a permanent
+       * (`validateCard`), and not with `forever`.
+       */
+      readonly whileSourceRemains?: true;
+    }
+  /**
+   * "Suspect target creature" (CR 701.60a-d): each creature `objects` names that is on the battlefield becomes suspected: it has the designation (`GameObject.suspected`) until it
+   * leaves the battlefield, and has menace and "this creature can't block" for as long as it is suspected (CR 701.60c, `rules/derive.ts`). A permanent that is suspected already can't
+   * become suspected again (CR 701.60d): it is left as it is. Suspecting a creature does not stop any other from being suspected. The set is fixed when the effect resolves (CR 611.2c).
+   */
+  | { readonly kind: 'suspect'; readonly objects: ObjectSelector }
   /**
    * "Remove enchanted creature from combat" (CR 506.4, Observed Stasis): each creature `objects` names that is attacking or blocking is taken out of the combat in progress, as a
    * permanent that changes controller is (`rules/combat-removal.ts`): it stops attacking or blocking, a creature it blocked stays blocked (CR 509.1h) and no combat damage is dealt by or
@@ -8086,6 +8122,11 @@ export type Condition =
    */
   | { readonly kind: 'ownsAndControlsNamed'; readonly name: string; readonly type: CardType }
   | { readonly kind: 'opponentsAtLeast'; readonly count: number }
+  /**
+   * "If two or more players have lost the game" (Hot Pursuit, CR 104.3, 800.4a): at least `count` players, whoever they are, have lost the game (they are out of it: a player who
+   * lost stays counted for the rest of the game). Read as the ability triggers (an intervening "if", CR 603.4) and again as it resolves.
+   */
+  | { readonly kind: 'playersLostAtLeast'; readonly count: number }
   /** "An opponent has three or more poison counters" (D-601): true when any opponent meets the threshold. */
   | { readonly kind: 'opponentPoisonAtLeast'; readonly count: number }
   /**

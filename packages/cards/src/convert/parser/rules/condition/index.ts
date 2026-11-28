@@ -94,6 +94,7 @@ import { SACRIFICED_THIS_TURN_CONDITION_RULES } from './sacrificed-this-turn';
 import { SELF_STATE_CONDITION_RULES } from './self-state';
 import { SPELLS_CAST_CONDITION_RULES } from './spells-cast';
 import { SUBJECT_GREATER_CONDITION_RULES } from './subject-greater';
+import { SUSPECT_CONDITION_RULES } from './suspect';
 import {
   CONDITION_THAT_OBJECT_GREATER_POWER_THAN_SELF,
   CONDITION_THAT_OBJECT_POWER,
@@ -658,6 +659,8 @@ export const CONDITION_RULES = [
   ...CHOOSER_CONDITION_RULES,
   // Death Toll deck, group D: "a creature is destroyed this way".
   ...DEATH_TOLL_D_CONDITION_RULES,
+  // Blame Game deck (Hot Pursuit): "two or more players have lost the game".
+  ...SUSPECT_CONDITION_RULES,
   // Stage P63 (D-216): "you created a token this turn".
   ...EDHREC_CONDITION_RULES,
   // Stage P68 (D-229): "there are fewer than eight cards in your graveyard".

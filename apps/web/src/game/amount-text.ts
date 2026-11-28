@@ -217,6 +217,9 @@ function thisWayPhrase(what: ThisWayKind): string {
     case 'discardedValue':
       // Summon: Kujata (CR 608.2c): "damage equal to that card's mana value" after a discard.
       return 'the total mana value of the cards discarded this way';
+    case 'goadedPower':
+      // Havoc Eater (CR 701.15a, 608.2c): "the total power of creatures goaded this way".
+      return 'the total power of the creatures goaded this way';
     case 'destroyedValue':
       // Convert to Slime: "the total mana value of permanents destroyed this way".
       return 'the total mana value of the permanents destroyed this way';

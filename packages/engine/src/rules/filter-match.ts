@@ -54,6 +54,8 @@ export interface FilterSubject {
   readonly modified?: boolean;
   /** Whether the permanent is goaded (`goaded`, CR 701.15b); left out where the caller does not know, which fails the test closed. */
   readonly goaded?: boolean;
+  /** Whether the permanent is suspected (`suspected`, CR 701.60a); left out where the caller does not know, which fails the test closed. */
+  readonly suspected?: boolean;
   /** Whether the permanent is face down (`facing`, CR 708.2); left out where the caller does not know, which fails the test closed (a face-up test as well). */
   readonly isFaceDown?: boolean;
 }
@@ -407,6 +409,10 @@ export function matchesFilterWith(
   if (filter.modified === true && d.modified !== true) return false;
   // CR 701.15b: "goaded": a creature some player's goad effect still holds.
   if (filter.goaded === true && d.goaded !== true) return false;
+  // CR 701.60a: "suspected": a permanent with the designation.
+  if (filter.suspected === true && d.suspected !== true) return false;
+  // CR 701.15b, 701.60a: "goaded and/or suspected": either designation, or both.
+  if (filter.goadedOrSuspected === true && d.goaded !== true && d.suspected !== true) return false;
   // CR 708.2, 701.40: "face-down" (true) or "face-up" (false) is the status the permanent has now.
   if (filter.facing !== undefined && d.isFaceDown !== (filter.facing === 'down')) return false;
   if (filter.keywords && !filter.keywords.every((k) => d.keywords?.includes(k) === true)) {

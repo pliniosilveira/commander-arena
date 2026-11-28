@@ -809,6 +809,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.exchange-control-of-all': spell((e) => `Target opponent loses 1 life. ${cap(e)}.`),
   'effect.double-tokens-this-turn': permanent((e) => `When ~ enters, ${e}.`),
   'trigger.opponents-dealt-combat-damage': whenever,
+  // Blame Game deck (Nelly Borca, Impulsive Accuser): the combat damage the creatures of the opponents deal to the other opponents.
+  'trigger.opponents-creatures-damage-opponents': whenever,
+  // Blame Game deck (Hot Pursuit): "two or more players have lost the game" in an intervening "if".
+  'condition.players-have-lost': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'condition.damage-dealt-by-type': permanent(
     (e) => `Whenever your opponents are dealt combat damage, if ${e}, you gain 1 life.`,
   ),

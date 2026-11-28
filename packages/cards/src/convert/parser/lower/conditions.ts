@@ -56,6 +56,13 @@ export function lowerCondition(
       if (test.atLeast.kind !== 'number' || test.atLeast.value < 1) return failure(c, []);
       return ok({ kind: 'opponentsAtLeast', count: test.atLeast.value });
     }
+    case 'playersLostAtLeast': {
+      // CR 104.3 (Hot Pursuit): the engine's `playersLostAtLeast`, the players who have lost the game, whoever they are.
+      const blocked = missingFeatures(['condition:playersLostAtLeast']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (test.atLeast.kind !== 'number' || test.atLeast.value < 1) return failure(c, []);
+      return ok({ kind: 'playersLostAtLeast', count: test.atLeast.value });
+    }
     case 'opponentPoisonAtLeast': {
       const blocked = missingFeatures(['condition:opponentPoisonAtLeast']);
       if (blocked.length > 0) return failure(c, blocked);
@@ -1157,6 +1164,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:thisPowerParity',
   'condition:opponentsAtLeast',
   'condition:opponentPoisonAtLeast',
+  'condition:playersLostAtLeast',
   'condition:kicked',
   'condition:castInOwnMainPhase',
   'condition:additionalCostPaid',

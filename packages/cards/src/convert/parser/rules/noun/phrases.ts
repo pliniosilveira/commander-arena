@@ -59,6 +59,10 @@ export interface FilterParts {
   readonly modified: boolean;
   /** "goaded" (CR 701.15b): a creature some player's goad effect still holds. */
   readonly goaded: boolean;
+  /** "suspected" (CR 701.60a): a creature with the suspected designation. */
+  readonly suspected: boolean;
+  /** "goaded and/or suspected" (CR 701.15b, 701.60a): a creature that is goaded, suspected or both. */
+  readonly goadedOrSuspected: boolean;
   /** "face-down" and "face-up" (CR 708.2): the status the permanent has now. */
   readonly facing: 'down' | 'up' | undefined;
   /** "equipped" (CR 301.5): a permanent with an Equipment attached to it. */
@@ -92,6 +96,8 @@ export const NO_PARTS: FilterParts = {
   historic: false,
   modified: false,
   goaded: false,
+  suspected: false,
+  goadedOrSuspected: false,
   facing: undefined,
   equipped: false,
   commander: false,
@@ -154,7 +160,11 @@ export const MODIFIER: Parser<Modifier> = choice(
   // D-416 (Danitha deck, CR 700.9): "modified creature".
   word('modified', (p) => ({ ...p, modified: true })),
   // CR 701.15b (Goad): "goaded creature".
+  // CR 701.15b, 701.60a (Hot Pursuit): "goaded and/or suspected creatures", before "goaded", of which it is the start.
+  word('goaded and/or suspected', (p) => ({ ...p, goadedOrSuspected: true })),
   word('goaded', (p) => ({ ...p, goaded: true })),
+  // CR 701.60a (Nelly Borca): "suspected creature".
+  word('suspected', (p) => ({ ...p, suspected: true })),
   // CR 708.2 (Manifest): "face-down permanent", "face-up nontoken creature".
   word('face-down', (p) => ({ ...p, facing: 'down' })),
   word('face-up', (p) => ({ ...p, facing: 'up' })),
@@ -275,6 +285,8 @@ export function toFilter(
     ...(p.historic ? { historic: true as const } : {}),
     ...(p.modified ? { modified: true as const } : {}),
     ...(p.goaded ? { goaded: true as const } : {}),
+    ...(p.suspected ? { suspected: true as const } : {}),
+    ...(p.goadedOrSuspected ? { goadedOrSuspected: true as const } : {}),
     ...(p.facing !== undefined ? { facing: p.facing } : {}),
     ...(p.equipped ? { equipped: true as const } : {}),
     ...(p.commander ? { commander: true as const } : {}),
@@ -1054,6 +1066,8 @@ export function spellPhrase(plural = false): Parser<IrFilter> {
           !parts.modified &&
           !parts.equipped &&
           !parts.goaded &&
+          !parts.suspected &&
+          !parts.goadedOrSuspected &&
           parts.facing === undefined,
       ),
       optional(
@@ -1102,6 +1116,8 @@ export function spellPhrase(plural = false): Parser<IrFilter> {
           parts.modified ||
           parts.equipped ||
           parts.goaded ||
+          parts.suspected ||
+          parts.goadedOrSuspected ||
           parts.facing !== undefined ||
           parts.outlaw !== undefined
         )
@@ -1468,6 +1484,8 @@ export function graveyardPhrase(
       !parts.historic &&
       !parts.modified &&
       !parts.goaded &&
+      !parts.suspected &&
+      !parts.goadedOrSuspected &&
       parts.facing === undefined &&
       !parts.equipped &&
       parts.outlaw === undefined &&

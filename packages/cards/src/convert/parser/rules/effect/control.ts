@@ -50,6 +50,8 @@ const GAIN_CONTROL_OBJECT = // One permanent: a target, or "that artifact" and "
         'noun.all-permanents-of-target-player',
         // Hosts of Mordor deck (Subjugate the Hobbits): "gain control of each noncommander creature with mana value 3 or less", a group of the battlefield.
         'noun.each-permanent',
+        // Blame Game deck (Hot Pursuit): "gain control of all goaded and/or suspected creatures", a group of the battlefield named by its designations.
+        'noun.all-permanents',
         // Hosts of Mordor deck (Grishnákh): "target nonlegendary creature an opponent controls with power less than or equal to the amassed Army's power".
         'noun.target-permanent-power-at-most-amassed',
         'noun.that-object',
@@ -61,7 +63,8 @@ const GAIN_CONTROL_OBJECT = // One permanent: a target, or "that artifact" and "
       (!n.plural ||
         n.rule === 'noun.all-permanents-of-that-player' ||
         n.rule === 'noun.all-permanents-of-target-player' ||
-        n.rule === 'noun.each-permanent') &&
+        n.rule === 'noun.each-permanent' ||
+        (n.rule === 'noun.all-permanents' && n.filter.goadedOrSuspected === true)) &&
       // CR 601.2c, 115.1 (Pyreswipe Hawk): "up to one target artifact", a single target that may be left unchosen; then the effect names nothing and does nothing. More than one
       // ("up to two target creatures") is a plural and stays unread.
       !n.upTo &&
@@ -121,6 +124,8 @@ export const EFFECT_GAIN_CONTROL = defineRule<Clauses>({
     // Riders of Rohan deck, group B (Call for Aid, CR 613.1b, 611.2c): every creature of the player chosen as a target, for the turn.
     'gain control of all creatures target opponent controls until end of turn',
     'gain control of all creatures target player controls',
+    // Blame Game deck (Hot Pursuit, CR 701.15b, 701.60a, 613.1b): every goaded and/or suspected creature, whoever controls it.
+    'gain control of all goaded and/or suspected creatures until end of turn',
     'gain control of target nonland permanent controlled by a player who was dealt combat damage by three or more Pirates this turn',
   ],
   rejects: [
@@ -132,6 +137,8 @@ export const EFFECT_GAIN_CONTROL = defineRule<Clauses>({
     'gain control of target creatures until end of turn',
     'gain control of up to two target creatures until end of turn',
     'gain control of all creatures until end of turn',
+    'gain control of all goaded creatures until end of turn',
+    'gain control of all suspected creatures until end of turn',
     'gain control of target player until end of turn',
     'gain control of target creature until end of turn, then',
     'gains control of target creature until end of turn',

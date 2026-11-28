@@ -460,6 +460,8 @@ export function checkFilter(
     'singleTarget',
     'modified',
     'goaded',
+    'suspected',
+    'goadedOrSuspected',
   ] as const) {
     if (f[key] !== undefined && f[key] !== true)
       issue(out, `${path}.${key}`, `${key} must be true`);
@@ -648,6 +650,16 @@ export function checkFilter(
   // CR 701.15b: only a permanent is goaded.
   if (f.goaded === true && f.zone !== undefined && f.zone !== 'battlefield') {
     issue(out, `${path}.goaded`, 'only a permanent on the battlefield can be goaded');
+  }
+  // CR 701.60b: only a permanent is suspected.
+  for (const key of ['suspected', 'goadedOrSuspected'] as const) {
+    if (f[key] === true && f.zone !== undefined && f.zone !== 'battlefield') {
+      issue(
+        out,
+        `${path}.${key}`,
+        'only a permanent on the battlefield can be suspected or goaded',
+      );
+    }
   }
   // CR 708.2: only a permanent is face down or face up.
   if (f.facing !== undefined) {
@@ -1079,6 +1091,8 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.singleTarget !== undefined ||
   f.modified !== undefined ||
   f.goaded !== undefined ||
+  f.suspected !== undefined ||
+  f.goadedOrSuspected !== undefined ||
   f.facing !== undefined ||
   f.named !== undefined ||
   f.targetsObject !== undefined ||
@@ -1993,6 +2007,7 @@ export function selectsSeveralPlayers(sel: PlayerSelector | undefined): boolean 
     case 'eachPlayerControllingMore':
     case 'attackedPlayers':
     case 'triggerDamagedPlayers':
+    case 'triggerSourceControllers':
     case 'combatDamagedByNamed':
     case 'lostLifeThisTurn':
     case 'combatDamagedThisTurn':
@@ -2099,6 +2114,16 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
           out,
           path,
           "'triggerDamagedPlayers' needs the effect of a trigger of damage dealt to your opponents by a group of sources (damageBatch to 'opponents')",
+        );
+      }
+      break;
+    case 'triggerSourceControllers':
+      // CR 603.2c: "the controller of those creatures": the controllers of the sources of a batch of combat damage.
+      if (scope.triggerSources !== true) {
+        issue(
+          out,
+          path,
+          "'triggerSourceControllers' needs the effect of a combatDamageBatch trigger: the controllers of the creatures that dealt the damage",
         );
       }
       break;
@@ -2296,6 +2321,7 @@ export const PLAYER_ONLY = [
   'triggerPlayer',
   'declinedPlayer',
   'triggerDamagedPlayers',
+  'triggerSourceControllers',
   'attackedPlayers',
   'combatDamagedByNamed',
   'lostLifeThisTurn',
@@ -2387,6 +2413,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   exiledCreatureCards: 'an exile effect',
   discardedTypeCount: 'a discard effect',
   chosenStillOnBattlefield: 'a controllersMayExile effect',
+  goadedPower: 'a goad effect',
 };
 
 /** Every `thisWay` count, one source of truth for the validator (the conditions and the amounts both read them from `ThisWayCounts`, D-131, D-210, D-358). */
@@ -2449,6 +2476,8 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
   if (e?.kind === 'search') return ['searched'];
   // Disorienting Choice: "if one or more of the chosen permanents are still on the battlefield".
   if (e?.kind === 'controllersMayExile') return ['chosenStillOnBattlefield'];
+  // Havoc Eater (CR 701.15a): "the total power of creatures goaded this way".
+  if (e?.kind === 'goad') return ['goadedPower'];
   // D-210: what the players asked do is counted whether or not anyone accepts (the counts are 0 then).
   // "Discard a card or sacrifice a permanent" (Eumidian Wastewaker): what the declined (otherwise) effect does is counted too.
   if (e?.kind === 'playersMay') {
@@ -4363,6 +4392,7 @@ function namesSeveralPlayers(player: PlayerSelector | undefined): boolean {
     player?.kind === 'eachPlayerExcept' ||
     player?.kind === 'attackedPlayers' ||
     player?.kind === 'triggerDamagedPlayers' ||
+    player?.kind === 'triggerSourceControllers' ||
     player?.kind === 'combatDamagedByNamed' ||
     player?.kind === 'all'
   );
@@ -4447,6 +4477,7 @@ export function checkCondition(
       }
       break;
     case 'opponentsAtLeast':
+    case 'playersLostAtLeast':
       if (!positive(c.count)) issue(out, `${path}.count`, 'count must be a positive integer');
       break;
     case 'opponentPoisonAtLeast':
@@ -7681,6 +7712,30 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.forever !== undefined && e.forever !== true) {
         issue(out, `${path}.forever`, 'forever must be true when present');
       }
+      // CR 611.2b (Hot Pursuit): "as long as this enchantment remains on the battlefield" is the effect of an ability of a permanent, and replaces the end at the next turn.
+      if (e.whileSourceRemains !== undefined) {
+        if (e.whileSourceRemains !== true) {
+          issue(out, `${path}.whileSourceRemains`, 'whileSourceRemains must be true when present');
+        }
+        if (scope.owner !== 'ability') {
+          issue(
+            out,
+            `${path}.whileSourceRemains`,
+            '"as long as this remains on the battlefield" is the effect of an ability of a permanent',
+          );
+        }
+        if (e.forever === true) {
+          issue(
+            out,
+            `${path}.whileSourceRemains`,
+            'a goad has one end: forever or while the source remains',
+          );
+        }
+      }
+      break;
+    case 'suspect':
+      // CR 701.60a: each creature the selector names becomes suspected.
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
       break;
     case 'removeFromCombat':
       // CR 506.4: each creature the selector names is taken out of the combat in progress.

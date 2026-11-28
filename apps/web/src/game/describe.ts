@@ -708,6 +708,15 @@ export function describeEvent(
         [event.object],
         'CR 719.3',
       );
+    case 'becameSuspected':
+      // CR 701.60a: the creature is suspected: menace and "can't block" until it leaves the battlefield.
+      return line(
+        'major',
+        `${label(event.object)} became suspected.`,
+        null,
+        [event.object],
+        'CR 701.60',
+      );
     case 'becameMonstrous':
       // CR 701.37a, 701.37b (D-445): the monstrosity action finished; the permanent is monstrous until it leaves the battlefield.
       return line(

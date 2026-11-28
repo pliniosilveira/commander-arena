@@ -160,6 +160,9 @@ export function evaluateCondition(
     }
     case 'opponentsAtLeast':
       return opponentsOf(state, ctx.controller).length >= condition.count;
+    case 'playersLostAtLeast':
+      // CR 104.3, 800.4a: every player who has lost the game counts, the controller included.
+      return state.seats.filter((seat) => seat.hasLost).length >= condition.count;
     case 'opponentPoisonAtLeast':
       return state.seats.some(
         (seat) => seat.id !== ctx.controller && !seat.hasLost && seat.poison >= condition.count,

@@ -429,6 +429,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'grantPlayerManaAbility',
     // D-639: "Goad target creature" (CR 701.15).
     'goad',
+    // CR 701.60: "Suspect target creature."
+    'suspect',
     // CR 506.4 (Observed Stasis): "Remove enchanted creature from combat."
     'removeFromCombat',
     'grantPlayerProtectionEverything',
@@ -1289,6 +1291,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // D-648: "that opponent" of a `playerAttacksOpponent` trigger.
     'triggerAttackedPlayer',
     'triggerDamagedPlayers',
+    // CR 603.2c (Nelly Borca): "the controller of those creatures" of a `combatDamageBatch` trigger (`PlayerSelector` `triggerSourceControllers`).
+    'triggerSourceControllers',
     'controllerOf',
     'ownerOf',
     'anyOf',
@@ -1590,6 +1594,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'modified',
     // CR 701.15b: "a goaded creature" (`ObjectFilter.goaded`).
     'goaded',
+    // CR 701.60a: "a suspected creature" (`ObjectFilter.suspected`) and "goaded and/or suspected creatures" (`ObjectFilter.goadedOrSuspected`).
+    'suspected',
+    'goadedOrSuspected',
     // CR 708.2: "a face-down permanent", "a face-up creature" (`ObjectFilter.facing`).
     'faceDown',
   ],
@@ -1599,6 +1606,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
   conditionKinds: [
     'controlsAtLeast',
     'opponentsAtLeast',
+    // CR 104.3 (Hot Pursuit): "if two or more players have lost the game" (`playersLostAtLeast`).
+    'playersLostAtLeast',
     // D-601 (CR 122.1): "an opponent has three or more poison counters".
     'opponentPoisonAtLeast',
     'kicked',
@@ -2648,6 +2657,8 @@ export const SELECTOR_KINDS = [
   'triggerAttackedPlayer',
   /** "Each of those opponents" of a `damageBatch` trigger to your opponents (CR 603.2c): the engine's `triggerDamagedPlayers`. */
   'triggerDamagedPlayers',
+  /** "The controller of those creatures" of a `combatDamageBatch` trigger (CR 603.2c): the engine's `triggerSourceControllers`. */
+  'triggerSourceControllers',
   'controllerOf',
   'ownerOf',
   'anyOf',
@@ -2990,6 +3001,10 @@ export const SELECTOR_KINDS = [
   'modified',
   /** "A goaded creature" (CR 701.15b): the engine's `ObjectFilter.goaded`. */
   'goaded',
+  /** "A suspected creature" (CR 701.60a): the engine's `ObjectFilter.suspected`. */
+  'suspected',
+  /** "Goaded and/or suspected creatures" (CR 701.15b, 701.60a): the engine's `ObjectFilter.goadedOrSuspected`. */
+  'goadedOrSuspected',
   /** "A face-down permanent", "a face-up creature" (CR 708.2): the engine's `ObjectFilter.facing`. */
   'faceDown',
 ] as const;
@@ -3002,6 +3017,8 @@ export const CONDITION_KINDS = [
   'controlsAtLeast',
   /** "You have two or more opponents": the engine's `opponentsAtLeast`. */
   'opponentsAtLeast',
+  /** "Two or more players have lost the game" (CR 104.3, Hot Pursuit): the engine's `playersLostAtLeast`. */
+  'playersLostAtLeast',
   /** "An opponent has three or more poison counters" (D-601). */
   'opponentPoisonAtLeast',
   /** "If this spell was kicked", "if it was kicked" (CR 702.33d): the engine's `kicked`. */
@@ -3893,6 +3910,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   grantAbility: true,
   restrict: true,
   goad: true,
+  suspect: true,
   removeFromCombat: true,
   requireAttack: true,
   attackRandomOpponent: true,

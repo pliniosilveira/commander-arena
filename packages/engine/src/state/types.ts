@@ -188,6 +188,13 @@ export interface GameObject {
    */
   readonly solved?: true;
   /**
+   * The suspected designation (CR 701.60a, 701.60b): the timestamp (CR 613.7) of the moment a spell or ability suspected this permanent, kept until it leaves the battlefield. It is
+   * neither an ability nor part of the copiable values; the menace and "this creature can't block" it brings (CR 701.60c) are given in layer 6 at that timestamp (`rules/derive.ts`),
+   * so a permanent that loses all abilities later stays suspected without them. A suspected permanent can't become suspected again (CR 701.60d); a new object after any zone change
+   * (CR 400.7) is not suspected.
+   */
+  readonly suspected?: number;
+  /**
    * The X of the monstrosity action that made this permanent monstrous (CR 701.37c: "other abilities of that permanent may also refer to X", with the value of X as the permanent became
    * monstrous), `monstrousX` of an amount. Set with `monstrous`; a new object after any zone change (CR 400.7) has none.
    */
@@ -2732,6 +2739,8 @@ export interface ThisWayCounts {
   readonly removedFromCombat?: readonly ObjectId[];
   /** Not kept by a resolution: set for the one object an `addCounters` with `perController` reads, to the total of the player who controls it (`exiledPowerBy`). */
   readonly exiledPowerOwn?: number;
+  /** The total power, as each was goaded, of the creatures `goad` effects goaded (Havoc Eater: "the total power of creatures goaded this way", CR 701.15a); left out until some are goaded. */
+  readonly goadedPower?: number;
 }
 
 /** An attacking creature (CR 508.1k). `blocked` stays true even if its blockers leave (CR 509.1h). */

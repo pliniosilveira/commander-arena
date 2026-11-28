@@ -64,6 +64,7 @@ function ariaLabel(o: ObjectView, count: number, role: CombatRole | undefined): 
   if (isBackFaceUp(o)) parts.push('back face');
   if (isMelded(o)) parts.push(`melded from ${meldedFrom(o)}`);
   if (o.goadedBy !== undefined) parts.push('goaded');
+  if (o.suspected === true) parts.push('suspected');
   if (o.pairedWith !== undefined) parts.push('paired with another creature');
   else if (o.pairedPhasedOut === true)
     parts.push('paired, on hold while one of the two is phased out');
@@ -289,6 +290,15 @@ export function Tile({ object: o, w, h, role, count = 1, onActivate }: TileProps
                 data-goaded={o.goadedBy.join(',')}
               >
                 goaded
+              </span>
+            )}
+            {o.suspected === true && (
+              <span
+                className="board-flag board-flag-goad"
+                title="Suspected (CR 701.60): has menace and can't block until it leaves the battlefield."
+                data-suspected="true"
+              >
+                suspected
               </span>
             )}
             {o.pairedWith !== undefined && (

@@ -73,6 +73,9 @@ export function playerSubject(
     case 'triggerDamagedPlayers':
       // CR 603.2c: the opponents a batch of sources damaged.
       return { text: 'each of those opponents', base: false };
+    case 'triggerSourceControllers':
+      // CR 603.2c (Nelly Borca): the controller of each creature that dealt the combat damage of the trigger.
+      return { text: 'the controller of those creatures', base: false };
     case 'declinedPlayer':
       // D-576: a player who declined a choice, named in its `otherwise` effect.
       return { text: 'the player who declined', base: false };

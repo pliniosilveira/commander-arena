@@ -200,6 +200,10 @@ function describeObject(state: GameState, obj: GameObject): FilterSubject {
         ) || d.goadedBy.length > 0
       );
     },
+    // CR 701.60a: only a filter that says "suspected" reads it; only a permanent on the battlefield is suspected.
+    get suspected() {
+      return obj.zone === 'battlefield' && obj.suspected !== undefined;
+    },
     // CR 708.2: only a filter that says "face-down" or "face-up" reads it; only a permanent on the battlefield is face down.
     get isFaceDown() {
       return obj.zone === 'battlefield' && isFaceDown(obj);
@@ -1301,6 +1305,17 @@ export function resolvePlayers(
       return apnapOrder(
         state,
         (ctx.triggerDamaged ?? []).filter((seat) => !getSeat(state, seat).hasLost),
+      );
+    case 'triggerSourceControllers':
+      // CR 603.2c, 608.2h: the controller of each creature that dealt the combat damage, read from the permanent or from its last-known information when it has left, in the order of CR 101.4.
+      return apnapOrder(
+        state,
+        (ctx.triggerCards ?? []).flatMap((id) => {
+          const obj = state.objects[id] ?? state.lki[id]?.object;
+          if (obj === undefined) return [];
+          const seat = controllerOf(state, obj);
+          return getSeat(state, seat).hasLost ? [] : [seat];
+        }),
       );
     case 'declinedPlayer':
       return ctx.declinedPlayer === undefined || getSeat(state, ctx.declinedPlayer).hasLost

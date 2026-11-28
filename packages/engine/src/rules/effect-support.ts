@@ -47,6 +47,7 @@ export const PLAYER_ONLY_KINDS: readonly string[] = [
   // CR 608.2d (Star Athlete): "deals 5 damage to that player" of the player who declined an offer.
   'declinedPlayer',
   'triggerDamagedPlayers',
+  'triggerSourceControllers',
   'discardedThisWay',
   'couldntSacrificeThisWay',
   'actedThisWay',

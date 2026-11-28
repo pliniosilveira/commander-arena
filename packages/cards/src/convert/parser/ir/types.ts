@@ -387,6 +387,10 @@ export interface IrFilter {
   readonly modified?: true;
   /** "goaded" (CR 701.15b): a creature some player's goad effect still holds (the engine's `goaded`). */
   readonly goaded?: true;
+  /** "suspected" (CR 701.60a): a creature with the suspected designation (the engine's `suspected`). */
+  readonly suspected?: true;
+  /** "goaded and/or suspected" (Hot Pursuit, CR 701.15b, 701.60a): goaded, suspected or both (the engine's `goadedOrSuspected`). */
+  readonly goadedOrSuspected?: true;
   /** "face-down" or "face-up" (CR 708.2): the status the permanent has now (the engine's `facing`). */
   readonly facing?: 'down' | 'up';
   /** "with the same name as ~" (Mocking Doppelganger, CR 201.2): the creature has the name of the permanent with the static ability (the engine's `sameNameAsSource`), read in the subject of a static ability only. */
@@ -806,6 +810,7 @@ export type IrAmount =
         | 'destroyedNontokenCreatures'
         | 'destroyedCreaturesOfAffected'
         | 'destroyedValue'
+        | 'goadedPower'
         | 'playersDrew'
         | 'cardsDrawn'
         | 'tapped'
@@ -940,6 +945,8 @@ export interface IrCondition extends IrNode {
     // "you have two or more opponents" (CR 102.1: the players you play against)
     | { readonly kind: 'opponentsAtLeast'; readonly atLeast: IrAmount }
     | { readonly kind: 'opponentPoisonAtLeast'; readonly atLeast: IrAmount }
+    // "two or more players have lost the game" (CR 104.3)
+    | { readonly kind: 'playersLostAtLeast'; readonly atLeast: IrAmount }
     // "~ was kicked", "it was kicked" (CR 702.33d); `who` is the word the text used for the object
     | { readonly kind: 'kicked'; readonly who: 'self' | 'it' }
     // "~ was foretold" (CR 702.143a): the spell was cast for its foretell cost

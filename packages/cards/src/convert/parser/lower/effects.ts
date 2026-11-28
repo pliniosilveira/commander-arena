@@ -229,6 +229,7 @@ import { SLIVER_D_LOWERINGS } from './sliver-d';
 import { SPELL_GAINS_KEYWORD } from './spell-keyword-grant';
 import { SPELLS_CANT_BE_COUNTERED_THIS_TURN_LOWERINGS } from './spells-cant-be-countered-this-turn';
 import { SQUIRRELED_G4_LOWERINGS } from './squirreled-g4';
+import { SUSPECT_LOWERINGS } from './suspect';
 import { THE_TOKEN_LOWERINGS } from './the-token';
 import { THEN_MAY_RETURN_LOWERINGS } from './then-may-return';
 import { lowerTokenAbility, tokenRulesText } from './tokens';
@@ -319,6 +320,8 @@ const GOAD: Lowering<IrClause, Effects> = {
     if (!object.ok) return object;
     // "The tokens are goaded for the rest of the game" (CR 701.15a, 611.2b): no end.
     const forever = arg(clause, 'forever');
+    // "As long as ~ remains on the battlefield, that creature is also goaded" (Hot Pursuit, CR 611.2b): only in the ability of a permanent (`validateCard` checks it).
+    const whileSource = arg(clause, 'whileSourceRemains');
     return {
       ok: true,
       value: [
@@ -326,6 +329,9 @@ const GOAD: Lowering<IrClause, Effects> = {
           kind: 'goad',
           objects: object.value,
           ...(forever?.kind === 'flag' && forever.value ? { forever: true as const } : {}),
+          ...(whileSource?.kind === 'flag' && whileSource.value
+            ? { whileSourceRemains: true as const }
+            : {}),
         },
       ],
       rule: clause.rule,
@@ -3401,6 +3407,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...QUANDRIX_D2_LOWERINGS,
   ...EXILE_UNTIL_CAST_LOWERINGS,
   ...DAMAGE_BATCH_LOWERINGS,
+  ...SUSPECT_LOWERINGS,
   ...MONARCH_LOWERINGS,
   ...ADAPT_LOWERINGS,
   ...ABZAN_SPELLS_LOWERINGS,

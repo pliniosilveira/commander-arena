@@ -31,11 +31,16 @@ export const EFFECT_GOAD = defineRule<Clauses>({
     'goad all creatures your opponents control',
     'goad each creature your opponents control',
     'goad all creatures target opponent controls',
+    // Blame Game deck (Nelly Borca, CR 701.60a): every suspected creature, whoever controls it.
+    'goad all suspected creatures',
+    'goad each suspected creature',
   ],
   rejects: [
     'goad each creature',
     'goad all creatures',
     'goad all artifacts your opponents control',
+    'goad all suspected artifacts',
+    'goad all goaded creatures',
     'goad all creatures your opponents control until end of turn',
     'goad them',
     'goad that land',
@@ -70,7 +75,7 @@ export const EFFECT_GOAD = defineRule<Clauses>({
               ? /^that creature$/iu.test(n.filter.raw)
               : n.rule !== 'noun.all-permanents' && n.rule !== 'noun.each-permanent'
                 ? true
-                : n.filter.controller !== undefined &&
+                : (n.filter.controller !== undefined || n.filter.suspected === true) &&
                   n.filter.types?.length === 1 &&
                   n.filter.types[0] === 'creature',
           locate: (n) => n.span.start,

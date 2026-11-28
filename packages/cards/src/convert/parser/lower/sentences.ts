@@ -2843,6 +2843,9 @@ function countsWhatHappened(
         (word === 'permanent' || names(earlier.args.objects).every((n) => n === word))
       );
     }
+    case 'goadedPower':
+      // Havoc Eater (CR 701.15a, 608.2c): "the total power of creatures goaded this way": a `goad` before it in the same text.
+      return earlier.verb === 'goad';
     case 'destroyedValue':
       // Death Toll deck, group D (CR 202.3, 608.2h): "the total mana value of permanents destroyed this way": every permanent a `destroy` before it destroyed.
       return earlier.verb === 'destroy';
