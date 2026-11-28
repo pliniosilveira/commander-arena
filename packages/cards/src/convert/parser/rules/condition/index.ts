@@ -71,6 +71,7 @@ import { JUMP_SCARE_C_CONDITION_RULES } from './jump-scare-c';
 import { CONDITION_KICKED } from './kicked';
 import { KORVOLD_CONDITION_RULES } from './korvold';
 import { LIBRARY_CONDITION_RULES } from './library';
+import { LIFE_BELOW_HALF_CONDITION_RULES } from './life-below-half';
 import { LIMIT_BREAK_G4_CONDITION_RULES } from './limit-break-g4';
 import { LOREHOLD_G1_CONDITION_RULES } from './lorehold-g1';
 import { LOREHOLD_G3_CONDITION_RULES } from './lorehold-g3';
@@ -617,6 +618,7 @@ export const CONDITION_RULES = [
   ...GAME_STATE_CONDITION_RULES,
   ...CHOSEN_PLAYER_CONDITION_RULES,
   ...SELF_STATE_CONDITION_RULES,
+  ...LIFE_BELOW_HALF_CONDITION_RULES,
   ...NO_COUNTERS_CONDITION_RULES,
   ...COUNTER_COUNT_CONDITION_RULES,
   // Sauron deck (Uglúk of the White Hand): "that creature was a Goblin or Orc", before `condition.it-matches`, which would stop after "a Goblin".

@@ -2010,6 +2010,8 @@ export function selectsSeveralPlayers(sel: PlayerSelector | undefined): boolean 
     case 'triggerSourceControllers':
     case 'combatDamagedByNamed':
     case 'lostLifeThisTurn':
+    case 'playersWithTurnCount':
+    case 'lifeBelowHalfStarting':
     case 'combatDamagedThisTurn':
     case 'discardedThisWay':
     case 'actedThisWay':
@@ -2148,6 +2150,32 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
       // CR 120.2a: "each opponent dealt combat damage this game by a creature named X": a non-empty name, read from the game history anywhere.
       if (typeof sel.name !== 'string' || sel.name === '') {
         issue(out, `${path}.name`, "'combatDamagedByNamed' needs the name of the creature");
+      }
+      break;
+    case 'lifeBelowHalfStarting':
+      // CR 119.1, 903.7: the players of a group (every player or every opponent) below half the starting life total.
+      if (kindOf(sel.of) !== 'eachPlayer' && kindOf(sel.of) !== 'eachOpponent') {
+        issue(
+          out,
+          `${path}.of`,
+          "'lifeBelowHalfStarting' reads the group 'eachPlayer' or 'eachOpponent'",
+        );
+      }
+      break;
+    case 'playersWithTurnCount':
+      // CR 121.1, 400.7: the players of a group (every player or every opponent) with at least a whole number of cards drawn, or lands entered under their control, this turn.
+      if (kindOf(sel.of) !== 'eachPlayer' && kindOf(sel.of) !== 'eachOpponent') {
+        issue(
+          out,
+          `${path}.of`,
+          "'playersWithTurnCount' reads the group 'eachPlayer' or 'eachOpponent'",
+        );
+      }
+      if (sel.what !== 'cardsDrawn' && sel.what !== 'landsEntered') {
+        issue(out, `${path}.what`, "'playersWithTurnCount' counts 'cardsDrawn' or 'landsEntered'");
+      }
+      if (!Number.isInteger(sel.atLeast) || sel.atLeast < 1) {
+        issue(out, `${path}.atLeast`, 'atLeast is a whole number of 1 or more');
       }
       break;
     case 'lostLifeThisTurn':
@@ -2339,6 +2367,8 @@ export const PLAYER_ONLY = [
   'attackedPlayers',
   'combatDamagedByNamed',
   'lostLifeThisTurn',
+  'playersWithTurnCount',
+  'lifeBelowHalfStarting',
   'combatDamagedThisTurn',
   'discardedThisWay',
   'actedThisWay',
@@ -3700,6 +3730,17 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
+  // CR 119.1, 903.7 (Anya, Merciless Angel): "for each opponent whose life total is less than half their starting life total": plain (+N/+N) only.
+  if (amount?.kind === 'opponentsBelowHalfStartingLife') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not opponents');
+    }
+    const factor = (a as { factor?: unknown }).factor;
+    if (factor !== undefined && (!Number.isSafeInteger(factor) || factor === 0)) {
+      issue(out, `${path}.factor`, 'factor is a whole number other than 0');
+    }
+    return;
+  }
   // CR 122.1 (Call for Unity): "for each unity counter on this enchantment": plain (+N/+N) only, the counters of one kind on the permanent that has the ability.
   if (amount?.kind === 'countersOnSource') {
     if (!plain) {
@@ -4908,6 +4949,12 @@ export function checkCondition(
       }
       if (c.opponent !== undefined && c.opponent !== true) {
         issue(out, `${path}.opponent`, 'opponent, when given, must be true');
+      }
+      break;
+    case 'lifeBelowHalfStarting':
+      // CR 119.1, 903.7: "an opponent's life total is less than half their starting life total".
+      if (c.player !== undefined && c.player !== 'opponent') {
+        issue(out, `${path}.player`, 'player must be opponent when present');
       }
       break;
     case 'lifeGainedAndLostThisTurn':

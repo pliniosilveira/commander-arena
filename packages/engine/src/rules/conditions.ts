@@ -18,6 +18,7 @@ import {
   combatDamagedByHolds,
   controlsCommander,
   enteredThisTurnHolds,
+  lifeBelowHalfStartingHolds,
   lifeGainedThisTurnHolds,
   lifeTotalHolds,
   playerDealtDamageHolds,
@@ -264,6 +265,9 @@ export function evaluateCondition(
       // CR 903.3d: "controlling a commander" is a permanent on the battlefield that is a commander
       // (a card designated as one, CR 903.3: a token, or a permanent copying a commander, is not).
       return controlsCommander(state, ctx.controller, condition);
+    case 'lifeBelowHalfStarting':
+      // CR 119.1, 903.7: some opponent's life total (or the controller's) is less than half the starting life total.
+      return lifeBelowHalfStartingHolds(state, ctx.controller, condition);
     case 'lifeTotal':
       // D-133, CR 119.1: the controller's life total, or its difference from the starting life total.
       return lifeTotalHolds(state, ctx.controller, condition);

@@ -155,6 +155,8 @@ export interface IrNoun extends IrNode {
     | 'attackedPlayers' // "each player ~ attacked this turn" (D-269, CR 508.6): the players this permanent was declared attacking
     | 'combatDamagedByNamed' // "each opponent dealt combat damage this game by a creature named ~" (CR 120.2a): the opponents a creature of the permanent's name hurt in combat
     | 'lostLifeThisTurn' // "each opponent who lost life this turn" (CR 119.3): the players of the group `whoGroup` who lost life this turn
+    | 'lifeBelowHalfStarting' // "each opponent whose life total is less than half their starting life total" (CR 119.1): the players of the group `whoGroup` below half the starting life total
+    | 'playersWithTurnCount' // "each opponent who drew two or more cards this turn" (CR 121.1): the players of the group `whoGroup` whose count `turnCount` reaches the number this turn
     | 'combatDamagedThisTurn' // "your opponents who were dealt combat damage by ~ or a Dragon this turn" (CR 120.2a): the players of the group `whoGroup` that source hurt
     | 'eachPlayerControllingMore' // "the number of players who control more lands than you" (CR 102.1): the other players with more battlefield permanents like `of` than the controller
     | 'eachPlayerControlling' // "each player who controls a creature with power 4 or greater" (CR 102.1): the players with a battlefield permanent like `of`
@@ -243,7 +245,9 @@ export interface IrNoun extends IrNode {
   readonly dealtCombatDamageToYou?: true;
   /** "target player's graveyard" has `of` = target player. */
   readonly of?: IrNoun;
-  /** `det` `lostLifeThisTurn` and `combatDamagedThisTurn`: the group the players are of, every player or every opponent (CR 102.1, 102.2). */
+  /** `det` `playersWithTurnCount`: what is counted this turn, cards drawn or lands that entered under the player's control, and the least number that counts (CR 121.1, 400.7). */
+  readonly turnCount?: { readonly what: 'cardsDrawn' | 'landsEntered'; readonly atLeast: number };
+  /** `det` `lostLifeThisTurn`, `playersWithTurnCount` and `combatDamagedThisTurn`: the group the players are of, every player or every opponent (CR 102.1, 102.2). */
   readonly whoGroup?: 'eachPlayer' | 'eachOpponent';
   /** `det` `discardedThisWay`: "who discarded their hand this way" (CR 701.9a): the players whose discard of their hand ran, an empty hand included; `whoGroup` narrows them. */
   readonly discardedHand?: true;
@@ -991,6 +995,8 @@ export interface IrCondition extends IrNode {
     // "you've cast a spell from a graveyard or activated an ability of a card in a graveyard this turn" (issue 159, CR 601.2a, 602.2): read from the turn log
     | { readonly kind: 'castFromGraveyardThisTurn' }
     | { readonly kind: 'lifeGainedAndLostThisTurn' }
+    // "an opponent's life total is less than half their starting life total" (Anya, Merciless Angel, CR 119.1, 903.7)
+    | { readonly kind: 'lifeBelowHalfStarting'; readonly player?: 'opponent' }
     // "a player lost 4 or more life this turn" (CR 119.3, 603.4): some player, any player
     | {
         readonly kind: 'aPlayerLostLifeThisTurn';
@@ -2506,6 +2512,8 @@ export type IrStaticEffect =
   | { readonly kind: 'cantLoseGame' }
   /** "your opponents can't win the game" (stage P33, D-150, CR 104.2). The subject is `you`. */
   | { readonly kind: 'opponentsCantWin' }
+  /** "If an opponent would begin an extra turn, that player skips that turn instead." (Trouble in Pairs, CR 614.10, 500.7). The subject is `you`, the controller of the permanent. */
+  | { readonly kind: 'opponentsSkipExtraTurns' }
   /**
    * "You have protection from the chosen card type." (Hashaton deck group 6, D-377, CR 702.16a, 702.16b, 702.16e): the controller of the permanent has
    * protection from the card type it chose as it entered. The subject is `you`; the statement's `also` gives the same to "creatures you control".

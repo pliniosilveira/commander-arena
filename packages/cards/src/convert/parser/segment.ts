@@ -175,6 +175,24 @@ function insideEventList(text: string, at: number): boolean {
   );
 }
 
+/**
+ * Whether the comma at `at` separates two events of the list of one opponent ("Whenever an opponent attacks you with two or more creatures, draws their second card each turn, or casts
+ * their second spell each turn, you draw a card"; Trouble in Pairs, CR 603.2c): an event of the sentence's opponent ends right before it and "draws" or "casts" with an ordinal follows.
+ * The comma that ends the list is followed by the effect.
+ */
+function insideOpponentEventList(text: string, at: number): boolean {
+  return /\ban opponent attacks you with [^,]{0,40}$/iu.test(
+    text.slice(Math.max(0, at - 60), at),
+  ) ||
+    /\ban opponent attacks you with [^,]{0,40}, draws their \w+ card each turn$/iu.test(
+      text.slice(Math.max(0, at - 120), at),
+    )
+    ? /^, (?:or )?(?:draws their \w+ card|casts their \w+ spell) each turn(?![\p{L}\p{N}])/iu.test(
+        text.slice(at, at + 60),
+      )
+    : false;
+}
+
 /** The words that end a clause of a trigger that lists whole clauses ("another creature dies, or a creature card leaves your graveyard"; CR 603.2c). */
 const GRAVEYARD_EVENT_END =
   '(?:dies|leaves your graveyard|is put into a graveyard from anywhere other than the battlefield)';
@@ -265,6 +283,7 @@ function topLevelCommas(text: string, start: number, end: number): number[] {
       ) &&
       // D-448 (CR 603.2c): "Whenever ~ attacks, blocks, or becomes the target of a spell, ...": a comma between the events of a list is not the end of the trigger condition.
       !insideEventList(text, i) &&
+      !insideOpponentEventList(text, i) &&
       !insideGraveyardEventList(text, i) &&
       // D-644: "Whenever you cast an Aura, Equipment, or Vehicle spell, ...": a comma between the types of a list of spells is not the end of the trigger condition.
       !insideSpellTypeList(text, i) &&
@@ -2508,6 +2527,10 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
       !/^if you would lose unspent mana, that mana becomes colorless instead\.$/iu.test(text) &&
       // Aven Mindcensor: "If an opponent would search a library, that player searches the top four cards of that library instead." is a static ability of the permanent (`static.opponent-search-top-only`).
       !/^if an opponent would search a library, that player searches the top \w+ cards of that library instead\.$/iu.test(
+        text,
+      ) &&
+      // Trouble in Pairs: "If an opponent would begin an extra turn, that player skips that turn instead." is a static ability of the permanent (`static.opponents-skip-extra-turns`).
+      !/^if an opponent would begin an extra turn, that player skips that turn instead\.$/iu.test(
         text,
       ))
   ) {

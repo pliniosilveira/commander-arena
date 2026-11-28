@@ -18,9 +18,10 @@
 import type { Ability, DefinedPtAmount, Keyword, ObjectFilter, StaticPtAmount } from '../ast/types';
 import type { Color } from '../characteristics';
 import { manaValue } from '../mana';
-import { definitionOf, getSeat, objectsInZone } from '../state/ops';
+import { definitionOf, getSeat, objectsInZone, opponentsOf } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { chosenOf } from './chosen';
+import { lifeBelowHalfStarting } from './condition-reads';
 import { controllerOf } from './control';
 import { copiableValues } from './copiable';
 import { countersOfKind } from './counters-of-kind';
@@ -360,6 +361,15 @@ export function staticAmountOf(
   // CR 122.1, 613.4c (Call for Unity): the counters of the kind on the permanent that has the ability.
   // Gavel of the Righteous: with no kind named, the counters of every kind on it added together.
   if (amount.kind === 'countersOnSource') return countersOfKind(source.counters, amount.counter);
+  // CR 119.1, 102.2, 903.7 (Anya, Merciless Angel): the opponents of the controller below half the starting life total, as the characteristics are worked out.
+  if (amount.kind === 'opponentsBelowHalfStartingLife') {
+    const you = controllerOf(state, source);
+    return (
+      opponentsOf(state, you).filter(
+        (seat) => !getSeat(state, seat).hasLost && lifeBelowHalfStarting(state, seat),
+      ).length * (amount.factor ?? 1)
+    );
+  }
   if (amount.kind === 'commanderManaValue')
     return commandersManaValue(state, controllerOf(state, source));
   if (amount.kind === 'commanderCasts')

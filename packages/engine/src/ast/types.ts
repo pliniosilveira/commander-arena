@@ -767,6 +767,12 @@ export type StaticPtAmount =
    * Gavel of the Righteous): the counters of every kind on it added together. Plain (+N/+N) only, in a `modifyPt` of any subject.
    */
   | { readonly kind: 'countersOnSource'; readonly counter?: string }
+  /**
+   * "Anya gets +3/+3 for each opponent whose life total is less than half their starting life total" (CR 119.1, 102.2, 903.7, 613.4c, 611.3a): the number of opponents of the controller of
+   * the ability, still in the game, whose life total is below half the life total the players started with, times `factor` (a whole number, not 0; 1 when left out), read each time the
+   * characteristics are worked out so it follows each change of life. Plain (+N/+N) only, in a `modifyPt`.
+   */
+  | { readonly kind: 'opponentsBelowHalfStartingLife'; readonly factor?: number }
   | CountAmount
   | { readonly kind: 'times'; readonly factor: number; readonly of: CountAmount }
   | { readonly kind: 'sum'; readonly of: readonly (CountAmount | StaticPtSumPart)[] };
@@ -1794,6 +1800,24 @@ export type PlayerSelector =
    * life lost after the ability went on the stack counts.
    */
   | { readonly kind: 'lostLifeThisTurn'; readonly of: PlayerSelector }
+  /**
+   * "Each opponent whose life total is less than half their starting life total" (CR 119.1, 102.2, 903.7): the players `of` names (`eachPlayer` or `eachOpponent`), still in the game,
+   * whose life total is below half the life total the players started with (`GameSettings.startingLife`), in the order of CR 101.4. Read as it is asked, so the amount of a static
+   * ability follows each change of life.
+   */
+  | { readonly kind: 'lifeBelowHalfStarting'; readonly of: PlayerSelector }
+  /**
+   * "Each opponent who drew two or more cards this turn", "each opponent who had two or more lands enter the battlefield under their control this turn" (CR 121.1, 400.7, 102.2): the
+   * players `of` names (`eachPlayer` or `eachOpponent`) for whom the turn's count `what` is `atLeast` (a whole number from 1): `cardsDrawn` is the cards the player has drawn this turn
+   * (`SeatState.cardsDrawnThisTurn`), `landsEntered` the lands that entered the battlefield under their control this turn, however they came (`TurnLog.entered`, which keeps a permanent
+   * that has since left). Still in the game, in the order of CR 101.4. Read as the effect applies.
+   */
+  | {
+      readonly kind: 'playersWithTurnCount';
+      readonly of: PlayerSelector;
+      readonly what: 'cardsDrawn' | 'landsEntered';
+      readonly atLeast: number;
+    }
   /**
    * "Each of your opponents who was dealt combat damage by this creature or a Dragon this turn" (CR 120.2a, 510.2): the players `of` names (`eachPlayer` or `eachOpponent`) who were
    * dealt combat damage this turn by `byThis` (the permanent of the ability, read under the id it has, CR 608.2h) or by a source that matches `by` as it was when it dealt the damage
@@ -8233,6 +8257,12 @@ export type Condition =
       readonly aboveStarting?: true;
     }
   /**
+   * "As long as an opponent's life total is less than half their starting life total" (CR 119.1, 103.4, 903.7, 107.1c: half of an odd number is a fraction): some player still in the game,
+   * an opponent of the condition's controller (`player`: `opponent`) or the controller itself (absent), has a life total below half the life total the players started the game with
+   * (`GameSettings.startingLife`, the same for every player). Read from the seat's life as it is now, so a static ability reads it continuously.
+   */
+  | { readonly kind: 'lifeBelowHalfStarting'; readonly player?: 'opponent' }
+  /**
    * "As long as it's untapped", "if this is a Zombie" (D-133): the permanent the condition belongs to (`this`) matches
    * the filter (its types, subtypes, colors, tapped status, ...), read as it is now, or as it last was when it has left.
    * The filter's `zone`, `owner` and `controller: 'opponent'` have no meaning here: it is checked against the one
@@ -10217,6 +10247,13 @@ export type StaticEffect =
    * permanents on the battlefield after the layers (`rules/player-protection.ts`); a permanent that lost its abilities protects nobody. No condition.
    */
   | { readonly kind: 'cantGainLife'; readonly who: 'opponents' | 'players' }
+  /**
+   * "If an opponent would begin an extra turn, that player skips that turn instead." (CR 614.10, 500.7; Trouble in Pairs): while the permanent has the ability, an extra turn of an
+   * opponent of its controller that would begin is skipped: it is taken off the turns waiting and does not begin (`turnSkipped` event), and the turn order goes on with the next extra turn
+   * waiting or with the next player. An extra turn is created whether or not the permanent is there; only the turn about to begin is skipped (CR 614.10: once a turn has started it
+   * can no longer be skipped). Read from the abilities of the permanents on the battlefield after the layers (`rules/skip-turns.ts`); a permanent that lost its abilities skips nothing.
+   */
+  | { readonly kind: 'opponentsSkipExtraTurns' }
   /**
    * "Each opponent can't draw more than one card each turn." (CR 121.2b, 604.1; Narset, Parter of Veils): while the permanent has the ability, no player `who` names (the opponents of its
    * controller, or every player) draws more than `max` cards in a turn. It applies to individual card draws, so an instruction to draw several cards draws up to the limit and the

@@ -56,6 +56,8 @@ export const PLAYER_ONLY_KINDS: readonly string[] = [
   'attackedPlayers',
   'combatDamagedByNamed',
   'lostLifeThisTurn',
+  'playersWithTurnCount',
+  'lifeBelowHalfStarting',
   'combatDamagedThisTurn',
 ];
 

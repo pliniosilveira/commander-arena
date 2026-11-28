@@ -140,6 +140,22 @@ export function playerSubject(
         text: `${playerSubject(player.of, target).text} who lost life this turn`,
         base: false,
       };
+    case 'lifeBelowHalfStarting':
+      // CR 119.1, 903.7: "each opponent whose life total is less than half their starting life total".
+      return {
+        text: `${playerSubject(player.of, target).text} whose life total is less than half their starting life total`,
+        base: false,
+      };
+    case 'playersWithTurnCount':
+      // CR 121.1, 400.7: "each opponent who drew two or more cards this turn".
+      return {
+        text: `${playerSubject(player.of, target).text} who ${
+          player.what === 'cardsDrawn'
+            ? `drew ${player.atLeast} or more cards`
+            : `had ${player.atLeast} or more lands enter the battlefield under their control`
+        } this turn`,
+        base: false,
+      };
     case 'combatDamagedThisTurn':
       // CR 120.2a: "each opponent who was dealt combat damage by this creature this turn".
       return {

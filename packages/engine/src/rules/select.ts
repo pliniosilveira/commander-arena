@@ -25,6 +25,7 @@ import {
 } from '../state/ops';
 import type { ChosenTarget, GameObject, GameState, ThisWayCounts } from '../state/types';
 import { chosenOf } from './chosen';
+import { lifeBelowHalfStarting } from './condition-reads';
 import { controllerOf } from './control';
 import { countersOfKind } from './counters-of-kind';
 import { defendingPlayerOfAbility } from './defending';
@@ -1436,6 +1437,28 @@ export function resolvePlayers(
           (seat) => !getSeat(state, seat).hasLost && getSeat(state, seat).lifeLostThisTurn > 0,
         ),
       );
+    case 'lifeBelowHalfStarting':
+      // CR 119.1, 903.7, 101.4: the players of the group whose life total is less than half the starting life total, still in the game.
+      return apnapOrder(
+        state,
+        resolvePlayers(state, selector.of, ctx, targets).filter(
+          (seat) => !getSeat(state, seat).hasLost && lifeBelowHalfStarting(state, seat),
+        ),
+      );
+    case 'playersWithTurnCount':
+      // CR 121.1, 400.7, 101.4: the players of the group whose count of cards drawn, or of lands that entered under their control, this turn reaches the number, still in the game.
+      return apnapOrder(
+        state,
+        resolvePlayers(state, selector.of, ctx, targets).filter(
+          (seat) =>
+            !getSeat(state, seat).hasLost &&
+            (selector.what === 'cardsDrawn'
+              ? getSeat(state, seat).cardsDrawnThisTurn
+              : state.turnLog.entered.filter(
+                  (e) => e.controller === seat && e.types.includes('land'),
+                ).length) >= selector.atLeast,
+        ),
+      );
     case 'combatDamagedThisTurn': {
       // CR 120.2a, 510.2: the players of the group dealt combat damage this turn by the permanent of the ability or by a source of the kind, as it was when it dealt it.
       const by = selector.by;
@@ -1507,6 +1530,8 @@ export function isPlayerSelector(sel: ObjectSelector | PlayerSelector): sel is P
     sel.kind === 'attackedPlayers' ||
     sel.kind === 'combatDamagedByNamed' ||
     sel.kind === 'lostLifeThisTurn' ||
+    sel.kind === 'playersWithTurnCount' ||
+    sel.kind === 'lifeBelowHalfStarting' ||
     sel.kind === 'combatDamagedThisTurn' ||
     sel.kind === 'giftRecipient'
   );

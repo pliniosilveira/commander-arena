@@ -63,6 +63,7 @@ export type AngelStaticEffect = Extract<
       | 'playerHexproof'
       | 'cantLoseGame'
       | 'opponentsCantWin'
+      | 'opponentsSkipExtraTurns'
       | 'cantGainLife'
       | 'damageCantBePrevented'
       | 'damageAsThoughWither'
@@ -82,6 +83,7 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'playerHexproof' ||
     effect.kind === 'cantLoseGame' ||
     effect.kind === 'opponentsCantWin' ||
+    effect.kind === 'opponentsSkipExtraTurns' ||
     effect.kind === 'cantGainLife' ||
     effect.kind === 'damageCantBePrevented' ||
     effect.kind === 'damageAsThoughWither' ||
@@ -258,6 +260,7 @@ export function lowerAngelStatic(
     switch (effect.kind) {
       case 'playerHexproof':
       case 'cantLoseGame':
+      case 'opponentsSkipExtraTurns':
       case 'opponentsCantWin': {
         // The controller of the permanent is the player: "You" is the subject, and "your opponents" are said of them.
         if (subject.det !== 'you') return failure(ability);
@@ -415,6 +418,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:playerHexproof',
   'static:cantLoseGame',
   'static:opponentsCantWin',
+  'static:opponentsSkipExtraTurns',
   'static:cantGainLife',
   'static:damageCantBePrevented',
   'static:damageAsThoughWither',

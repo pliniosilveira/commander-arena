@@ -86,6 +86,14 @@ function partOf(amount: PtAmount | StaticPtAmount, ctx: AmountContext = {}): Par
     const each = eachPhrase(amount.filter);
     return each === null ? { sign: '+', mag: 'X', where: UNKNOWN } : { sign: '+', mag: '1', each };
   }
+  if (amount.kind === 'opponentsBelowHalfStartingLife') {
+    // CR 119.1, 903.7 (Anya, Merciless Angel): "+3/+3 for each opponent whose life total is less than half their starting life total".
+    return {
+      sign: '+',
+      mag: String(amount.factor ?? 1),
+      each: 'for each opponent whose life total is less than half their starting life total',
+    };
+  }
   if (amount.kind === 'timesAttacked') {
     // D-187 (CR 508.1): "+1/+0 for each time it has attacked this turn".
     return { sign: '+', mag: '1', each: 'for each time it has attacked this turn' };

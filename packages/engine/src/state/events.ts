@@ -25,6 +25,8 @@ export type GameEvent =
     }
   /** An effect gave `seat` an extra turn after the current one (CR 500.7). */
   | { readonly kind: 'extraTurnAdded'; readonly seat: SeatId }
+  /** An extra turn of `seat` that would have begun was skipped instead (CR 614.10, 500.7). */
+  | { readonly kind: 'turnSkipped'; readonly seat: SeatId }
   | { readonly kind: 'stepBegan'; readonly step: StepId; readonly seat: SeatId }
   | {
       readonly kind: 'zoneChanged';

@@ -77,6 +77,7 @@ import { MIND_FLAYARRRS_G8_TRIGGER_RULES } from './mind-flayarrrs-g8';
 import { NONCOMBAT_DAMAGE_TRIGGER_RULES } from './noncombat-damage';
 import { NOT_OWNED_DIES_TRIGGER_RULES } from './not-owned-dies';
 import { OPPONENT_ATTACKS_TRIGGER_RULES } from './opponent-attacks';
+import { OPPONENT_ATTACKS_DRAWS_CASTS_TRIGGER_RULES } from './opponent-attacks-draws-casts';
 import { OPPONENT_ATTACKS_YOU_TRIGGER_RULES } from './opponent-attacks-you';
 import { PARTY_TIME_LIBRARY_TRIGGER_RULES } from './party-time-library';
 import { PLAYER_ATTACKS_TRIGGER_RULES } from './player-attacks';
@@ -1700,6 +1701,8 @@ export const TRIGGER_RULES = [
   ...ENCHANTED_PLAYER_TRIGGER_RULES,
   // Mirkwood Trapper: "a player attacks you" and "a player attacks".
   ...PLAYER_ATTACKS_TRIGGER_RULES,
+  // Trouble in Pairs: "an opponent attacks you with two or more creatures, draws their second card each turn, or casts their second spell each turn".
+  ...OPPONENT_ATTACKS_DRAWS_CASTS_TRIGGER_RULES,
   ...OPPONENT_ATTACKS_YOU_TRIGGER_RULES,
   ...ATTACKS_YOU_OR_WALKERS_TRIGGER_RULES,
   ...LOOT_DISPUTE_TRIGGER_RULES,

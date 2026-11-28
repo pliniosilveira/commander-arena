@@ -115,6 +115,25 @@ export function lifeTotalHolds(state: GameState, seat: SeatId, condition: LifeCo
 }
 
 /**
+ * CR 119.1, 103.4, 903.7: whether `seat`'s life total is less than half the life total the players started the game with (CR 107.1c: half of an odd number is a fraction, so it is
+ * twice the life total that is compared).
+ */
+export function lifeBelowHalfStarting(state: GameState, seat: SeatId): boolean {
+  return getSeat(state, seat).life * 2 < state.settings.startingLife;
+}
+
+/** CR 119.1, 800.4a: some opponent of `seat` (`player: opponent`), or `seat` itself, is below half the starting life total; a player who has left the game is not an opponent any more. */
+export function lifeBelowHalfStartingHolds(
+  state: GameState,
+  seat: SeatId,
+  condition: Extract<Condition, { kind: 'lifeBelowHalfStarting' }>,
+): boolean {
+  return condition.player === 'opponent'
+    ? opponentsOf(state, seat).some((other) => lifeBelowHalfStarting(state, other))
+    : lifeBelowHalfStarting(state, seat);
+}
+
+/**
  * CR 903.3d: `seat` controls a permanent on the battlefield that is a commander (a card designated as one, CR 903.3: a token,
  * or a permanent copying a commander, is not). With `yours` (D-133) it is also one of `seat`'s own commanders: a card they own.
  */
@@ -286,6 +305,8 @@ export function plainConditionHolds(
       );
     case 'lifeTotal':
       return lifeTotalHolds(state, controller, condition);
+    case 'lifeBelowHalfStarting':
+      return lifeBelowHalfStartingHolds(state, controller, condition);
     case 'controlCommander':
       return controlsCommander(state, controller, condition);
     case 'enteredThisTurn':

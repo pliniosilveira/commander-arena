@@ -32,6 +32,8 @@ const STATIC_CONDITIONS = [
   'condition.control-commander',
   'condition.control-your-commander',
   'condition.life-total',
+  // Blame Game deck, counting group (Anya, Merciless Angel).
+  'condition.life-below-half-starting',
   'condition.opponent-poison-at-least',
   'condition.this-tapped',
   'condition.designation',
