@@ -88,6 +88,7 @@ import { PLAYER_NOUN_RULES } from './players';
 import { PLAYERS_WHO_NOUN_RULES } from './players-who';
 import { PLAYERS_WHO_CONTROL_NOUN_RULES } from './players-who-control';
 import { POWER_ABOVE_TARGET_NOUN_RULES } from './power-above-target';
+import { CREATURES_NAMED_NOUN_RULES } from './creatures-named';
 import { PRISMARI_G2_NOUN_RULES } from './prismari-g2';
 import { NOUN_EACH_OF_THEM, NOUN_IT, NOUN_THAT_TOKEN, NOUN_THE_TOKEN } from './pronoun';
 import { QUANDRIX_NOUN_RULES } from './quandrix';
@@ -1218,6 +1219,8 @@ export const NOUN_RULES = [
   ...DINOSAUR_NOUN_RULES,
   // Prismari deck, group 2 (D-656, D-657): "creatures named ~" before `noun.plain-permanents`, and "any number of targets" after `noun.any-number-targets`.
   ...PRISMARI_G2_NOUN_RULES,
+  // Blame Game deck (Rite of the Raging Storm): "creatures named Lightning Rager", before `noun.plain-permanents`.
+  ...CREATURES_NAMED_NOUN_RULES,
   // Stage P34 (D-152): "each other opponent" and "each of up to two other targets".
   ...DRAGON_NOUN_RULES,
   // D-295: "each of one or two targets".

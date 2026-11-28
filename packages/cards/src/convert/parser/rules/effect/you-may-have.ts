@@ -86,11 +86,17 @@ export const EFFECT_HAVE_TARGET_GAIN_KEYWORD = defineRule<Clauses>({
     map(
       sequence(
         literal('have '),
-        satisfy(family<IrNoun>('noun', { only: SINGLE_SUBJECTS }), (n) => n.rule === 'noun.target-permanent'),
+        satisfy(
+          family<IrNoun>('noun', { only: SINGLE_SUBJECTS }),
+          (n) => n.rule === 'noun.target-permanent',
+        ),
       ),
       ([, noun]) => noun,
     ),
   ),
 });
 
-export const YOU_MAY_HAVE_EFFECT_RULES = [EFFECT_HAVE_PLAYER_LOSE_LIFE, EFFECT_HAVE_TARGET_GAIN_KEYWORD];
+export const YOU_MAY_HAVE_EFFECT_RULES = [
+  EFFECT_HAVE_PLAYER_LOSE_LIFE,
+  EFFECT_HAVE_TARGET_GAIN_KEYWORD,
+];
