@@ -74,7 +74,13 @@ describe('putCountersThisWay and the group bar of creaturesCantAttackYou', () =>
         kind: 'sequence',
         effects: [
           OFFER,
-          { ...BAR, tax: [{ kind: 'mana', symbols: ['2'] }], planeswalkers: undefined },
+          {
+            kind: 'creaturesCantAttackYou',
+            creatures: { types: ['creature'] },
+            duration: 'untilYourNextTurn',
+            players: { kind: 'putCountersThisWay' },
+            tax: [{ kind: 'mana', symbols: ['2'] }],
+          },
         ],
       }).join(),
     ).toContain('players does not go with player or tax');
@@ -84,7 +90,15 @@ describe('putCountersThisWay and the group bar of creaturesCantAttackYou', () =>
     expect(
       messages({
         kind: 'sequence',
-        effects: [OFFER, { ...BAR, players: undefined, player: { kind: 'putCountersThisWay' } }],
+        effects: [
+          OFFER,
+          {
+            kind: 'creaturesCantAttackYou',
+            creatures: { types: ['creature'] },
+            duration: 'untilYourNextTurn',
+            player: { kind: 'putCountersThisWay' },
+          },
+        ],
       }).join(),
     ).toContain('reads one player');
   });
@@ -132,11 +146,10 @@ describe('heldByCounter', () => {
   });
 
   test('a counter kind and at least one of the three are needed', () => {
-    const none = {
-      ...HELD,
-      goaded: undefined,
-      cantAttackYou: undefined,
-      cantBlockYours: undefined,
+    const none: Effect = {
+      kind: 'heldByCounter',
+      objects: { kind: 'moved' },
+      counter: 'duty',
     };
     expect(messages({ kind: 'sequence', effects: [RETURN, none] }).join()).toContain(
       'at least one of the three',
