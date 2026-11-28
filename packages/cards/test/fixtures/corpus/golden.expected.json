@@ -7651,26 +7651,10 @@
     "6ec98a34-5c04-423c-98e5-8cf3047135c1": {
       "name": "Stalking Leonin",
       "group": "acceptance",
-      "status": "unsupported",
-      "unparsed": [
-        {
-          "face": 0,
-          "ability": 0,
-          "text": "When ~ enters, secretly choose an opponent.",
-          "reason": "unrecognised",
-          "slot": "effect",
-          "closestRule": "ability.triggered"
-        },
-        {
-          "face": 0,
-          "ability": 1,
-          "text": "Reveal the player you chose: Exile target creature that's attacking you if it's controlled by the chosen player. Activate only once.",
-          "reason": "unrecognised",
-          "closestRule": "none"
-        }
-      ],
+      "status": "supported",
+      "unparsed": [],
       "reasons": [],
-      "ast": "f22aa36f"
+      "ast": "5cd1312d"
     },
     "6ede28a7-57ea-47d6-a5fb-b0f061da2689": {
       "name": "Sword of the Squeak",
@@ -17736,7 +17720,7 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 1917,
+      "supported": 1918,
       "total": 1934
     }
   }
