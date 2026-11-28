@@ -87,5 +87,3 @@ Mainboard
 1x Winds of Rath
 7x Mountain
 9x Plains
-
----
