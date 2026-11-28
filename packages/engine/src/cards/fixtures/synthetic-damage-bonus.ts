@@ -152,8 +152,8 @@ export const SYNTHETIC_DAMAGE_BONUS_LIST: readonly CardDefinition[] = [
     manaCost: ['4', 'R', 'W', 'W'],
     types: ['creature'],
     subtypes: ['Angel'],
-    colors: ['R', 'W'],
-    colorIdentity: ['R', 'W'],
+    colors: ['W', 'R'],
+    colorIdentity: ['W', 'R'],
     power: 5,
     toughness: 5,
     oracleText:
