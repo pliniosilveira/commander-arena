@@ -83,7 +83,11 @@ function modifiersFor(
   const { source, to, combat } = event;
   // "Prevent all but 1 of that damage" leaves damage behind, so it is applied to the event once (CR 614.5, 615.1); a prevention of all of it leaves nothing to apply it to.
   const statics: DamageModifier[] = staticPreventions(state, to, combat, source)
-    .filter((prevention) => prevention.keep === undefined || !used.includes(staticKey(prevention)))
+    .filter(
+      (prevention) =>
+        (prevention.keep === undefined && prevention.half !== true) ||
+        !used.includes(staticKey(prevention)),
+    )
     .map((prevention) => ({
       kind: 'prevent',
       key: staticKey(prevention),
@@ -272,8 +276,13 @@ export function applyModifier(current: Settling, modifier: DamageModifier): Sett
     // Issue 159 (Unbreathing Horde): "prevent that damage and remove a +1/+1 counter from it": one counter for each event the ability prevents.
     const removal = origin.kind === 'static' ? counterRemoval(current, origin.prevention) : null;
     // "Prevent all but 1 of that damage" (Ajani Steadfast's emblem, CR 615.1): the damage that is left is dealt, what is more than it is prevented.
+    // "Prevent half that damage, rounded up" (Gisela, CR 615.1): the half that is dealt is the one rounded down.
     const kept =
-      origin.kind === 'static' ? Math.min(current.amount, origin.prevention.keep ?? 0) : 0;
+      origin.kind !== 'static'
+        ? 0
+        : origin.prevention.half === true
+          ? Math.floor(current.amount / 2)
+          : Math.min(current.amount, origin.prevention.keep ?? 0);
     return {
       ...current,
       ...(removal === null

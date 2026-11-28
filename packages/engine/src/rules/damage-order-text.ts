@@ -51,6 +51,9 @@ export function modifierText(
     if (prevention.around === 'dealtByThis') {
       return `Prevent all ${SCOPE_WORDS[prevention.scope]} that would be dealt by ${nameOf(state, prevention.object)}`;
     }
+    if (prevention.around === 'dealtToYouAndYourPermanents') {
+      return `Prevent half of the ${SCOPE_WORDS[prevention.scope]} that would be dealt to its controller and their permanents, rounded up (${nameOf(state, prevention.object)})`;
+    }
     if (prevention.around === 'dealtToYouAndYourPlaneswalkers') {
       const but = prevention.keep === undefined ? 'all' : `all but ${prevention.keep} of the`;
       return `Prevent ${but} ${SCOPE_WORDS[prevention.scope]} that would be dealt to its controller and their planeswalkers`;
