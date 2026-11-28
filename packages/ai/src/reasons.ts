@@ -70,6 +70,10 @@ export const REASONS = [
   'protect-commander',
   /** A protection spell was cast in response to a spell or ability that names a permanent of the agent's. */
   'protect-threatened',
+  /** A sacrifice outlet was activated for a creature about to die (removal names it, or it loses its fight; `heuristic-sacrifice.ts`). */
+  'sacrifice-response',
+  /** A burn ability was activated at an opponent its repeated activations kill this turn (`heuristic-reach.ts`). */
+  'reach',
   /** A play was held back for a better window. */
   'hold',
   /** The target of a removal spell is the opposing commander. */

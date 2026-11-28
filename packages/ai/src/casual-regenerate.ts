@@ -42,7 +42,7 @@ function stackThreatens(view: GameView, me: ObjectView): boolean {
 }
 
 /** Whether `me` is in a fight in this combat that kills it (plain damage; deathtouch counts). */
-function losesCombat(view: GameView, me: ObjectView): boolean {
+export function losesCombat(view: GameView, me: ObjectView): boolean {
   const combat = view.combat;
   if (combat === null || view.step !== 'declareBlockers') return false;
   const byId = (id: string): ObjectView | undefined => view.battlefield.find((o) => o.id === id);

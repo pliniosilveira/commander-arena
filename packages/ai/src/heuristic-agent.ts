@@ -72,8 +72,10 @@ import { type Inner, type SimAgents, type Window, windowOf } from './heuristic-p
 import type { Line, PlayOutPool } from './heuristic-plan-types';
 import type { PlanWork } from './heuristic-plan-work';
 import { isProtectionSpell, payHolding, protectedTarget } from './heuristic-protect';
+import { reachAim, reachPlay } from './heuristic-reach';
 import { chooseReplacementByOutcome } from './heuristic-replacement';
 import { pickRemovalTargets } from './heuristic-response-look';
+import { sacrificeDoomedFirst } from './heuristic-sacrifice';
 import { creatureToHelp } from './heuristic-targets';
 import { chooseVoteByOutcome } from './heuristic-vote';
 import { firstSafeAction } from './legal';
@@ -212,6 +214,11 @@ export class HeuristicAgent implements ExplainingAgent {
   ): Generator<PlanQuery, PriorityChoice, Planning> {
     if (this.plan !== null && view.activeSeat === view.viewer && view.turn > this.plan.turn) {
       this.plan = null;
+    }
+    // CR 104.3a, 120.3: burn abilities whose repeated activations kill an opponent now come before any plan.
+    if (planning) {
+      const kill = reachPlay(view, d, think, answer);
+      if (kill !== null) return { action: kill, reason: 'reach' };
     }
     const when = planning ? windowOf(view, d) : null;
     // The own activations ranked on the sample (`heuristic-activations.ts`), once a decision and only when
@@ -395,6 +402,9 @@ export class HeuristicAgent implements ExplainingAgent {
         const source = findObject(view, d.source);
         const plain = d.forTrigger !== true && d.forCopy !== true && d.forChange !== true;
         const simple = d.specs.every((s) => s.mode === undefined && s.divide === undefined);
+        // A burn ability whose activations this turn kill an opponent goes at that opponent (`heuristic-reach.ts`).
+        const aim = reachAim(view, d);
+        if (aim !== null) return { kind: 'chooseTargets', targets: [aim] };
         if (source !== undefined && plain && simple) {
           const picked = pickRemovalTargets(
             view,
@@ -451,10 +461,11 @@ export class HeuristicAgent implements ExplainingAgent {
         return choice.action;
       },
       // CR 701.54a (D-196): the Ring-bearer, the creature the designation helps most; the other permanents are chosen as the casual agent does.
+      // A sacrifice takes the creatures about to die first (`heuristic-sacrifice.ts`).
       choosePermanent: (d) =>
         d.purpose === 'ringBearer'
           ? chooseRingBearerWithEvasion(view, d)
-          : casual.choosePermanent(d),
+          : (sacrificeDoomedFirst(view, d) ?? casual.choosePermanent(d)),
       // CR 616.1 (D-191): the order of prevention effects on a damage event, chosen by what each leads to; the other options are the casual ones.
       // CR 701.38a (D-194): a vote, by playing each option out on a sample.
       chooseOption: (d) =>
