@@ -448,6 +448,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:cantCastThis',
   'condition:ownTurnNumber',
   'condition:duringStep',
+  'condition:or',
   'condition:yourTurn',
   'replacement:othersEnterWithCounters',
   'replacement:lifeGainBonus',
