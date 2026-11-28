@@ -213,6 +213,7 @@ import { increaseSpeed } from './speed';
 import { runPlayerSpellsCostLess } from './spell-discount';
 import { runSpellEntersWithCounters } from './spell-enters-counters';
 import { done, type StepOutcome } from './step-outcome';
+import { runSuspect } from './suspect';
 import { runChooseTap } from './tap-choice';
 import { TIME_COUNTER } from './time-counter';
 import { makeSettled } from './token-batch';
@@ -5185,6 +5186,10 @@ function runEffect(
     case 'heldByCounter':
       // CR 611.2b (Immortal Obligation): goaded and barred from attacking and blocking for as long as the creature has the counter (`rules/held-by-counter.ts`).
       return runHeldByCounter(state, effect, ctx, targets);
+
+    case 'suspect':
+      // CR 701.60a-d: the creatures become suspected, which gives them menace and "can't block" (`rules/suspect.ts`).
+      return runSuspect(state, effect, ctx, targets);
 
     case 'removeFromCombat':
       // CR 506.4: the creatures are taken out of the combat in progress (`rules/remove-from-combat.ts`).

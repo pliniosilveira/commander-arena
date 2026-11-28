@@ -40,6 +40,7 @@ import { AMASSED_ARMY_POWER, EXCESS_DAMAGE_OF_TRIGGER } from './amassed';
 import { CARD_TYPES_AMONG_THOSE_VALUE, CARD_TYPES_AMONG_VALUE } from './card-types';
 import { countAmount, counted } from './count';
 import { DESTROYED_VALUE_AMOUNT } from './death-toll-d';
+import { GOADED_POWER_AMOUNT } from './goaded-power';
 import { HISTORY_VALUE } from './history';
 import { DAMAGE_DEALT_AMOUNT } from './hofri';
 import { TIMES_KICKED_VALUE } from './kicked';
@@ -699,6 +700,8 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     LIFE_PAID_AS_ENTERED,
     // Death Toll deck, group D (CR 202.3, 608.2h): "the total mana value of permanents destroyed this way".
     DESTROYED_VALUE_AMOUNT,
+    // Blame Game deck (Havoc Eater, CR 701.15a): "the total power of creatures goaded this way".
+    GOADED_POWER_AMOUNT,
     // Surrounded by Orcs (CR 701.47a, 701.47b): "the amassed Army's power".
     AMASSED_ARMY_POWER,
     // Fall of Cair Andros (CR 120.10): "that excess damage".

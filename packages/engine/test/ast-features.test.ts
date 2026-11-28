@@ -106,6 +106,7 @@ describe('the dimensions', () => {
     expect(SUPPORTED_FEATURES.conditionKinds).toEqual([
       'controlsAtLeast',
       'opponentsAtLeast',
+      'playersLostAtLeast',
       // D-599: corrupted checks an opponent's poison counters.
       'opponentPoisonAtLeast',
       'kicked',

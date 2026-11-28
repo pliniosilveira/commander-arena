@@ -152,6 +152,9 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:modified',
   // CR 701.15b: "a goaded creature".
   'selector:goaded',
+  // CR 701.60a: "a suspected creature", "goaded and/or suspected creatures".
+  'selector:suspected',
+  'selector:goadedOrSuspected',
   // CR 708.2: "a face-down permanent", "a face-up creature".
   'selector:faceDown',
   // CR 201.2 (Mocking Doppelganger): "with the same name as ~", in the subject of a static ability.
@@ -474,6 +477,15 @@ function lowerFilterAt(
     if (inner) return bad([]);
     parts.push('selector:goaded');
   }
+  // CR 701.60a: "suspected", and CR 701.15b, 701.60a "goaded and/or suspected", read where the filter is matched against the game; never a member of a choice.
+  if (filter.suspected === true) {
+    if (inner) return bad([]);
+    parts.push('selector:suspected');
+  }
+  if (filter.goadedOrSuspected === true) {
+    if (inner) return bad([]);
+    parts.push('selector:goadedOrSuspected');
+  }
   // CR 708.2: "face-down" and "face-up", read where the filter is matched against the game (a count, a target slot, an `each` selector); never a member of a choice.
   if (filter.facing !== undefined) {
     if (inner) return bad([]);
@@ -773,6 +785,8 @@ function lowerFilterAt(
     ...(filter.putWithSelf === true ? { putWithSource: true as const } : {}),
     ...(filter.modified === true ? { modified: true as const } : {}),
     ...(filter.goaded === true ? { goaded: true as const } : {}),
+    ...(filter.suspected === true ? { suspected: true as const } : {}),
+    ...(filter.goadedOrSuspected === true ? { goadedOrSuspected: true as const } : {}),
     ...(filter.facing === undefined ? {} : { facing: filter.facing }),
     ...(filter.sameNameAsSource === true ? { sameNameAsSource: true as const } : {}),
     ...(filter.powerAboveBase === true ? { powerAboveBase: true as const } : {}),

@@ -200,6 +200,10 @@ function PreviewDetails({ object }: { object: ObjectView }) {
         : ` by ${object.goadedBy.map((seat) => seatLabel(view, seat)).join(' and ')}`;
     facts.push(`Goaded${by}: attacks each combat if able, another player if able (CR 701.15)`);
   }
+  // CR 701.60 (suspect): the designation, with what it gives.
+  if (object.suspected === true) {
+    facts.push("Suspected: menace and can't block (CR 701.60)");
+  }
   // CR 702.95b (D-286): the creature this one is paired with, while the pair stands (the engine says it only then).
   if (object.pairedWith !== undefined && view !== null) {
     const partner = findObject(view, object.pairedWith);

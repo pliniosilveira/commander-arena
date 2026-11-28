@@ -396,6 +396,12 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                         (res.thisWay?.discardedValue ?? 0) + (out.thisWay.discardedValue ?? 0),
                     }),
                 searched: (res.thisWay?.searched ?? 0) + (out.thisWay.searched ?? 0),
+                // Havoc Eater: the power of the creatures goaded; left out until some are.
+                ...(res.thisWay?.goadedPower === undefined && out.thisWay.goadedPower === undefined
+                  ? {}
+                  : {
+                      goadedPower: (res.thisWay?.goadedPower ?? 0) + (out.thisWay.goadedPower ?? 0),
+                    }),
                 // Disorienting Choice: the permanents a `controllersMayExile` named; left out until there are some.
                 ...(res.thisWay?.chosenPermanents === undefined &&
                 out.thisWay.chosenPermanents === undefined

@@ -27,11 +27,20 @@ export function runGoad(
     const obj = state.objects[id];
     return obj?.zone === 'battlefield' && derive(state, obj).types.includes('creature');
   });
+  // CR 611.2b (Hot Pursuit): "As long as this enchantment remains on the battlefield, that creature is also goaded": the permanent with the ability must still be there as the effect
+  // resolves, or nothing is goaded at all (the official ruling: it leaves before the ability resolves, the creature is not goaded).
+  if (node.whileSourceRemains === true) {
+    const source = ctx.source === null ? undefined : state.objects[ctx.source];
+    if (ctx.source === null || source?.zone !== 'battlefield') return done(state);
+  }
   let next = state;
   const made: ContinuousEffect[] = [];
+  let power = 0;
   const taken = state.seats[ctx.controller]?.turnsTaken ?? 0;
   for (const id of affected) {
     if (effectGoaders(next, id).includes(ctx.controller)) continue;
+    const goaded = state.objects[id];
+    if (goaded !== undefined) power += derive(state, goaded).power ?? 0;
     const [timestamp, stamped] = allocateTimestamp(next);
     next = stamped;
     made.push({
@@ -42,12 +51,18 @@ export function runGoad(
       until:
         node.forever === true
           ? 'permanent'
-          : { kind: 'turnStart', seat: ctx.controller, turnsTaken: taken + 1 },
+          : node.whileSourceRemains === true && ctx.source !== null
+            ? { kind: 'whileOnBattlefield', source: ctx.source }
+            : { kind: 'turnStart', seat: ctx.controller, turnsTaken: taken + 1 },
       change: { kind: 'goaded', by: ctx.controller },
     });
   }
   if (made.length === 0) return done(state);
-  return done({ ...next, continuousEffects: [...next.continuousEffects, ...made] });
+  // Havoc Eater (CR 608.2c): "the total power of creatures goaded this way", for the `thisWay` count `goadedPower`.
+  return {
+    ...done({ ...next, continuousEffects: [...next.continuousEffects, ...made] }),
+    thisWay: { goadedPower: Math.max(0, power) },
+  };
 }
 
 /** The players whose spells or abilities have goaded `id` and whose turn has not begun since (CR 701.15a). */

@@ -591,6 +591,9 @@ function recipientText(
     case 'triggerDamagedPlayers':
       // CR 603.2c: the opponents a batch of sources damaged.
       return 'each of those opponents';
+    case 'triggerSourceControllers':
+      // CR 603.2c (Nelly Borca): the controller of each creature that dealt the combat damage.
+      return 'the controller of those creatures';
     case 'declinedPlayer':
       return 'the player who declined';
     case 'giftRecipient':
@@ -824,6 +827,8 @@ function payerWords(player: PlayerSelector): { readonly who: string; readonly th
       return { who: 'they', third: false };
     case 'triggerDamagedPlayers':
       return { who: 'each of those opponents', third: true };
+    case 'triggerSourceControllers':
+      return { who: 'the controller of those creatures', third: true };
     case 'declinedPlayer':
       return { who: 'the player who declined', third: true };
     case 'giftRecipient':
