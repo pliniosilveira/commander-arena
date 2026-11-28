@@ -1,5 +1,5 @@
 {
-  "parserVersion": 229,
+  "parserVersion": 230,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -40,6 +40,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "a73dc4d0"
+    },
+    "00bf9859-d5bf-455a-a4be-965ea4250c7e": {
+      "name": "Hot Pursuit",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "bd9610a0"
     },
     "00c0543c-2a1f-4425-8283-4062d74a1637": {
       "name": "Solemn Simulacrum",
@@ -170,6 +178,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "e15064e5"
+    },
+    "01f29158-2dc9-4b9d-b726-add5d3fd5782": {
+      "name": "Comeuppance",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "bff2ecec"
     },
     "02090581-61aa-4348-ad57-451be8ee91c2": {
       "name": "Ponder",
@@ -517,6 +533,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "d8a653a4"
+    },
+    "0665daf5-e12a-4b59-81fc-63fec2807571": {
+      "name": "Anya, Merciless Angel",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "34586933"
     },
     "06bb4272-25d1-46db-8585-15f919267e1e": {
       "name": "One with the Multiverse",
@@ -1617,6 +1641,14 @@
       "reasons": [],
       "ast": "0f1038c6"
     },
+    "17b29350-4f37-4552-8192-4856b15345f9": {
+      "name": "Smuggler's Share",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a2a1e318"
+    },
     "17b4778b-82b1-4845-ad08-00f3ff66877b": {
       "name": "Perpetual Timepiece",
       "group": "acceptance",
@@ -1752,6 +1784,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "a5375ef5"
+    },
+    "1af63a5e-2bec-4f8d-a373-d9ce43a7d242": {
+      "name": "Gideon's Sacrifice",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "021e77ff"
     },
     "1b162dd3-3be6-406d-bf86-f7cc9eff098d": {
       "name": "Eshki, Temur's Roar",
@@ -6294,6 +6334,14 @@
       "reasons": [],
       "ast": "d3847c8d"
     },
+    "5cdc4654-b8c5-4599-a1d2-9e9d5f6509cb": {
+      "name": "Duelist's Heritage",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "80aaaf33"
+    },
     "5d2acd3e-4782-42e3-bcd5-80f8b439cc28": {
       "name": "Rhonas the Indomitable",
       "group": "training",
@@ -6301,6 +6349,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "2771cf2a"
+    },
+    "5d39cce9-afa1-422a-8e6c-8f50c710a681": {
+      "name": "Take the Bait",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "84bd97b0"
     },
     "5dba7746-c087-4ec1-92ca-ab9882dea24d": {
       "name": "Great Oak Guardian",
@@ -6478,6 +6534,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "bc9399d0"
+    },
+    "5f981cca-5cd9-49e4-ab1a-bbbf6fc7e737": {
+      "name": "Ancient Stone Idol",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "646fe6a3"
     },
     "60040023-7bf0-42e0-ab30-46a730675564": {
       "name": "Hoarder's Greed",
@@ -7048,6 +7112,14 @@
       "reasons": [],
       "ast": "e75848cd"
     },
+    "66f9f325-5e8e-4ebf-b5b3-c6410d80f2c5": {
+      "name": "Gisela, Blade of Goldnight",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4f826571"
+    },
     "66fa2326-1b5d-41fb-b919-83bf9f383577": {
       "name": "Blooming Marsh",
       "group": "training",
@@ -7576,6 +7648,30 @@
       "reasons": [],
       "ast": "12d9f5fb"
     },
+    "6ec98a34-5c04-423c-98e5-8cf3047135c1": {
+      "name": "Stalking Leonin",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [
+        {
+          "face": 0,
+          "ability": 0,
+          "text": "When ~ enters, secretly choose an opponent.",
+          "reason": "unrecognised",
+          "slot": "effect",
+          "closestRule": "ability.triggered"
+        },
+        {
+          "face": 0,
+          "ability": 1,
+          "text": "Reveal the player you chose: Exile target creature that's attacking you if it's controlled by the chosen player. Activate only once.",
+          "reason": "unrecognised",
+          "closestRule": "none"
+        }
+      ],
+      "reasons": [],
+      "ast": "f22aa36f"
+    },
     "6ede28a7-57ea-47d6-a5fb-b0f061da2689": {
       "name": "Sword of the Squeak",
       "group": "acceptance",
@@ -8072,6 +8168,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "7b9cedee"
+    },
+    "769c511c-37ce-4a9d-85f8-1ba91c2daf82": {
+      "name": "Havoc Eater",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9551f110"
     },
     "76bc6518-dea4-4a5c-a8a7-352cd297197b": {
       "name": "Ominous Harvest",
@@ -8700,6 +8804,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "a414ce33"
+    },
+    "7ef5b2b6-86da-4e4a-9456-dcbb878936c4": {
+      "name": "Nelly Borca, Impulsive Accuser",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "55dc5da8"
     },
     "7f268b15-ac92-4e98-821b-78d15d9285d9": {
       "name": "Loyal Apprentice",
@@ -10121,6 +10233,14 @@
       "reasons": [],
       "ast": "e7660e6c"
     },
+    "957413ae-e756-4afe-886a-b57bf59d5f8d": {
+      "name": "Feather, Radiant Arbiter",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "3961297f"
+    },
     "95b53836-18aa-451a-992d-2a111deeeab2": {
       "name": "Yarok, the Desecrated",
       "group": "acceptance",
@@ -10336,6 +10456,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "59ec418c"
+    },
+    "984f92dd-cb9b-4421-a8e6-75bfe566be10": {
+      "name": "Rite of the Raging Storm",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "715960e1"
     },
     "985f9dd7-e693-48ff-9dd6-a1a3cbaa236b": {
       "name": "Magma Opus",
@@ -10888,6 +11016,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "4ece150a"
+    },
+    "9ec5a487-d8ed-459a-8f58-56f6e9a2dfe8": {
+      "name": "Labyrinth of Skophos",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c0cd264a"
     },
     "9ecbc7de-9399-42f4-9c39-b9255080f48c": {
       "name": "Harper Recruiter",
@@ -11714,6 +11850,14 @@
       "reasons": [],
       "ast": "f8ca8a2c"
     },
+    "ab0dfae5-b9d4-417b-8a0d-2525ae3a73b9": {
+      "name": "Fiendish Duo",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "426651c8"
+    },
     "ab1cc360-b9de-48d9-9983-4dfe4a7d2a37": {
       "name": "Arcane Denial",
       "group": "acceptance",
@@ -12309,6 +12453,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "386c40d3"
+    },
+    "b34080fe-69d1-4cc9-9feb-c37762f26a23": {
+      "name": "Immortal Obligation",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "fb6b5a3e"
     },
     "b349f018-c20b-48b0-9e65-d5fd56b24b88": {
       "name": "Entreat the Angels",
@@ -13063,6 +13215,14 @@
       "reasons": [],
       "ast": "dc6ef299"
     },
+    "bfed67f3-70d2-49c2-8f25-16e4d10fa5be": {
+      "name": "Vow of Lightning",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a08bd5ee"
+    },
     "bff416bb-d193-4c45-b2c1-7c297dbfad08": {
       "name": "Thriving Moor",
       "group": "acceptance",
@@ -13150,6 +13310,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "66b1e534"
+    },
+    "c0ebc1df-51ea-413b-bb88-7666a53ad783": {
+      "name": "Otherworldly Escort",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "109c8a15"
     },
     "c14bcef2-6d49-4430-86d0-e5a87ba442d9": {
       "name": "Lazav, the Multifarious",
@@ -13887,6 +14055,14 @@
       "reasons": [],
       "ast": "2c960723"
     },
+    "cb91e09e-f7fb-44bc-b78f-de29705bd2d6": {
+      "name": "Mob Verdict",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "55a4d6d6"
+    },
     "cb923c4d-1d2e-4039-90bb-72d1981b9738": {
       "name": "Endless Atlas",
       "group": "training",
@@ -14238,6 +14414,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "9bb0f07f"
+    },
+    "d05336cb-6157-47e7-942f-43becd67a5bf": {
+      "name": "Darien, King of Kjeldor",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "6eb1410e"
     },
     "d05db2c1-a19a-4803-8e8a-fa2f9b798181": {
       "name": "Bard, King of Dale",
@@ -14646,6 +14830,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "79a18505"
+    },
+    "d5e9942e-096f-433f-8668-4b594f3c1b02": {
+      "name": "Orzhov Advokist",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "cf821c17"
     },
     "d65728cf-e9ce-46d8-a890-e1295b18cfbe": {
       "name": "Endless Detour",
@@ -15151,6 +15343,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "b13d84d1"
+    },
+    "dc5dffc8-fac5-4956-bac4-1ad2cc16f6be": {
+      "name": "Deflecting Palm",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4368eb04"
     },
     "dca51281-fb21-45b6-beb4-1f13397caee2": {
       "name": "Blackblade Reforged",
@@ -15775,6 +15975,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "9e6982a5"
+    },
+    "e7bb8160-0a4b-4e46-b196-7a19fb388d8e": {
+      "name": "Needle Spires",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "85c3cdaf"
     },
     "e7e41303-69a8-4617-b418-142cf41edb9b": {
       "name": "Maester Seymour",
@@ -16636,6 +16844,14 @@
       "reasons": [],
       "ast": "013fe4ec"
     },
+    "f349f58b-8cc8-45e4-9565-2b46fdf976c9": {
+      "name": "Trouble in Pairs",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e63448e3"
+    },
     "f36d1d8b-8303-44a9-ab56-531931641ea2": {
       "name": "Academy Manufactor",
       "group": "acceptance",
@@ -17421,6 +17637,14 @@
       "reasons": [],
       "ast": "8b19cb6f"
     },
+    "fecbbc79-2f74-46b3-a049-45736f904f58": {
+      "name": "Prisoner's Dilemma",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "eb2bef80"
+    },
     "ff3de07d-86c3-49e1-9de0-97c85301ff93": {
       "name": "Parasitic Impetus",
       "group": "acceptance",
@@ -17512,8 +17736,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 1892,
-      "total": 1908
+      "supported": 1917,
+      "total": 1934
     }
   }
 }
