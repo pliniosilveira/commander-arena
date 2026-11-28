@@ -155,6 +155,8 @@ describe('the dimensions', () => {
       // D-235: "Activate only if this Class is level N".
       'classLevelIs',
       'lifeTotal',
+      // CR 119.1: "as long as an opponent's life total is less than half their starting life total".
+      'lifeBelowHalfStarting',
       'thisMatches',
       'didPrevious',
       'movedTotalManaValue',
@@ -327,6 +329,8 @@ describe('the dimensions', () => {
       'opponentsCantWin',
       'cantAttackItsOwner',
       'cantGainLife',
+      // CR 614.10: "If an opponent would begin an extra turn, that player skips that turn instead."
+      'opponentsSkipExtraTurns',
       'drawLimit',
       'combatCreatureLimit',
       'damageCantBePrevented',
