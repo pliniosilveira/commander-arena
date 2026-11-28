@@ -54,6 +54,7 @@ import { PAY_LIFE_ABOVE } from './casual-permanents';
 import { grantsLandDrops } from './casual-play-rules';
 import { isPreventionSpell, preventionKey, worthCastingPrevention } from './casual-prevention';
 import { chooseUnlockDoor } from './casual-rooms';
+import { chooseSecretReveal } from './casual-secret-player';
 import { chooseTapForMana } from './casual-tap-mana';
 import {
   asFace,
@@ -361,6 +362,10 @@ export function choosePriorityAction(
   // 0. A creature of ours about to die that can regenerate does so first, with the mana that is there.
   const saving = chooseRegenerateActivation(view, d, activations);
   if (saving !== null) return saving;
+
+  // 0b. The player a permanent of ours chose secretly has a creature attacking us: reveal it and exile that creature (`casual-secret-player.ts`).
+  const secret = chooseSecretReveal(view, d);
+  if (secret !== null) return secret;
 
   // 1. A land, if one is playable.
   const land = chooseLand(landPlays(view, d), draw);

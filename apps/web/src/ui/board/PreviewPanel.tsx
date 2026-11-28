@@ -200,6 +200,14 @@ function PreviewDetails({ object }: { object: ObjectView }) {
         : ` by ${object.goadedBy.map((seat) => seatLabel(view, seat)).join(' and ')}`;
     facts.push(`Goaded${by}: attacks each combat if able, another player if able (CR 701.15)`);
   }
+  // Stalking Leonin: the player this permanent's controller chose secretly. The engine sends it to that player only, until it is revealed.
+  if (object.secretChoice !== undefined && view !== null) {
+    facts.push(
+      object.secretChoice.revealed
+        ? `Chose ${seatLabel(view, object.secretChoice.player)} (revealed)`
+        : `You secretly chose ${seatLabel(view, object.secretChoice.player)}: only you can see this`,
+    );
+  }
   // CR 701.60 (suspect): the designation, with what it gives.
   if (object.suspected === true) {
     facts.push("Suspected: menace and can't block (CR 701.60)");

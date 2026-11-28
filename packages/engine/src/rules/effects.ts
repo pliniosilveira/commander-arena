@@ -200,6 +200,7 @@ import { runEachPlayerRollsBarHighest } from './roll-off';
 import { controlledCandidates, sacrificeCandidates, sacrificePermanent } from './sacrifice';
 import { runChooseSacrifice, sacrificeInstructions } from './sacrifice-choice';
 import { runDiscard, runSearch } from './search';
+import { rememberSecretChoice } from './secret-choice';
 import {
   apnapOrder,
   matchesFilter,
@@ -262,7 +263,12 @@ export function runInstruction(
   }
   if (instruction.kind === 'choosePlayer') {
     // CR 608.2d, 119.1 (The Black Gate): the controller of the effect chooses among the players with the most life; with one candidate nothing is asked.
-    if (instruction.chosen !== null) return done(state);
+    // "Secretly choose an opponent" (Stalking Leonin): the answer is kept on the permanent, hidden from the other players (`rules/secret-choice.ts`).
+    if (instruction.chosen !== null) {
+      return instruction.secret === true
+        ? rememberSecretChoice(state, res, instruction.chosen)
+        : done(state);
+    }
     const alive = Object.keys(state.seats)
       .map(Number)
       .filter((seat) => !getSeat(state, seat).hasLost);
@@ -5273,6 +5279,7 @@ function runEffect(
             kind: 'choosePlayer',
             among: effect.among,
             ...(effect.random === true ? { random: true as const } : {}),
+            ...(effect.secret === true ? { secret: true as const } : {}),
             chosen: null,
           },
         ],

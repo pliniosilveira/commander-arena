@@ -349,6 +349,12 @@ export interface ObjectView {
    */
   readonly chosen?: ChosenValues;
   /**
+   * The player this permanent's controller chose secretly as it entered ("secretly choose an opponent", Stalking Leonin): `player`, and `revealed` once the cost "Reveal the player you chose"
+   * was paid. Shown only to the player who chose it until then (the other seats' views have no such field, so they cannot tell which player was chosen), to everyone after. Absent when
+   * nothing was chosen, and for everything but a permanent.
+   */
+  readonly secretChoice?: { readonly player: SeatId; readonly revealed: boolean };
+  /**
    * For a card in a hand or a command zone with a mana cost: what casting its front face would cost
    * now in mana symbols, after commander tax and cost reductions (CR 601.2f, D-095): the cost the
    * engine would ask, not the printed one. Kicker, additional costs and alternative costs are not in
@@ -981,6 +987,16 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
           ),
         }),
     ...(obj.chosen === undefined ? {} : { chosen: obj.chosen }),
+    // The secret choice is the chooser's own until it is revealed (CR 701.20a).
+    ...(obj.secretChoice === undefined ||
+    (obj.secretChoice.revealed !== true && obj.secretChoice.by !== viewer)
+      ? {}
+      : {
+          secretChoice: {
+            player: obj.secretChoice.player,
+            revealed: obj.secretChoice.revealed === true,
+          },
+        }),
     ...castCostFields(state, obj),
     // CR 712.4b, 712.8a (D-277): the combined back face of a meld card is only the characteristics of a melded permanent, so a meld card is not shown
     // as a card with two faces; the melded permanent says what it is made of (`meld`).

@@ -42,6 +42,7 @@ import { createCasualHandlers } from './casual-agent';
 import { isHelpfulSpell } from './casual-helpful';
 import { noteCast, withoutTriedCasts } from './casual-no-target';
 import { chooseRingBearerWithEvasion } from './casual-ring';
+import { chooseSecretRevealTarget } from './casual-secret-player';
 import { findObject } from './casual-view';
 import { chooseHeuristicAttack } from './heuristic-attacks';
 import { chooseHeuristicBlocks } from './heuristic-blocks';
@@ -373,6 +374,9 @@ export class HeuristicAgent implements ExplainingAgent {
         return choice.action;
       },
       targets: (d) => {
+        // The exile of the reveal ability of a permanent that chose a player secretly: the attacker of that player, not the removal pick.
+        const secretTarget = chooseSecretRevealTarget(view, d);
+        if (secretTarget !== null) return secretTarget;
         const source = findObject(view, d.source);
         const plain = d.forTrigger !== true && d.forCopy !== true && d.forChange !== true;
         const simple = d.specs.every((s) => s.mode === undefined && s.divide === undefined);

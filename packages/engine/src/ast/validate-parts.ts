@@ -4166,6 +4166,9 @@ export function checkCost(cost: Cost, path: string, out: Out, allowTarget = fals
     case 'revealThis':
       // D-462 (CR 701.20a): no operand; paid from the hand (`checkActivationCosts`).
       break;
+    case 'revealChosenPlayer':
+      // CR 701.20a (Stalking Leonin): no operand; the choice it reveals is the one `choosePlayer.secret` of the same permanent made.
+      break;
     case 'discardThis':
       // D-179: the engine marks the cost of a cycling ability itself; a card does not say that its own discard is a cycling.
       if (cost.cycling !== undefined) {
@@ -6478,20 +6481,21 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
         undefined,
         ofKind === 'triggerSubject' && scope.triggerSubject === 'stack' ? { onStack: true } : {},
       );
+      // Stalking Leonin ("if it's controlled by the chosen player"): the one controller an `objectMatches` may name is the player the permanent chose secretly.
       if (
         filterSome(
           c.filter,
           (f) =>
             f.zone !== undefined ||
             f.stackKind !== undefined ||
-            f.controller !== undefined ||
+            (f.controller !== undefined && f.controller !== 'chosenPlayer') ||
             f.owner !== undefined,
         )
       ) {
         issue(
           out,
           `${path}.filter`,
-          'objectMatches describes the object (type, subtype, color, ...): no zone, controller, owner or stackKind',
+          "objectMatches describes the object (type, subtype, color, ...): no zone, owner or stackKind, and no controller but 'chosenPlayer'",
         );
       }
       // D-412: "If you put a Town card into your hand this way": the card is where the earlier instruction put it.
@@ -11339,6 +11343,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       if (e.random !== undefined && (e.random !== true || e.among !== 'opponent')) {
         issue(out, `${path}.random`, 'random is true and only for choosing among the opponents');
+      }
+      // Stalking Leonin: a secret choice is of an opponent, made by the controller (nobody is picked at random).
+      if (
+        e.secret !== undefined &&
+        (e.secret !== true || e.among !== 'opponent' || e.random === true)
+      ) {
+        issue(
+          out,
+          `${path}.secret`,
+          'secret is true and only for choosing an opponent, not at random',
+        );
       }
       break;
     case 'dealDamageToChosenPlayerOrPlaneswalker':

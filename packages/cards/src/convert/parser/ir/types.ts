@@ -1329,6 +1329,8 @@ export type IrCost = IrNode &
     | { readonly kind: 'discardHand' }
     // "Reveal this card from your hand" (Gisa deck, group 4, D-462, CR 701.20a, 113.6b): the card itself is shown, from the hand
     | { readonly kind: 'revealThis' }
+    // "Reveal the player you chose" (Stalking Leonin, CR 701.20a, 602.2b): the player the permanent's controller chose secretly as it entered, shown to every player
+    | { readonly kind: 'revealChosenPlayer' }
     | { readonly kind: 'exileThis' }
     // "Exile this card from your graveyard" marks the activated ability as functioning there.
     | { readonly kind: 'exileThisFromGraveyard' }
@@ -2058,6 +2060,8 @@ export interface IrRestriction extends IrNode {
   readonly timing?: 'sorcery';
   /** Activate only once each turn. */
   readonly perTurn?: number;
+  /** "Activate only once." (Stalking Leonin): once in the life of the object. */
+  readonly once?: true;
   /** "Only your opponents may activate this ability." (CR 602.2): who may activate it. */
   readonly activator?: 'opponents';
   /** "Activate only if you control a Swamp." (stage P14, CR 602.5b): the test, read like any other. */

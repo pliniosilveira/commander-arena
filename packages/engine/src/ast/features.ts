@@ -1230,6 +1230,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'discardThis',
     // D-462: "Reveal this card from your hand" as the cost of an ability that functions from the hand (CR 701.20a).
     'revealThis',
+    // CR 701.20a (Stalking Leonin): "Reveal the player you chose", the player the permanent's controller chose secretly as it entered.
+    'revealChosenPlayer',
     'discard',
     'tapCreatures',
     // D-133: "Tap three untapped Zombies you control".
@@ -1492,6 +1494,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 607.2d (Sewer Nemesis): `ObjectFilter.controller` 'chosenPlayer', "cards in the chosen player's graveyard", and the cast trigger's `by: 'chosenPlayer'`.
     'chosenPlayerController',
     'castByChosenPlayer',
+    // Stalking Leonin: `choosePlayer.secret`, "secretly choose an opponent" (the choice is kept hidden on the permanent), read back as 'chosenPlayer' in an `objectMatches`.
+    'choosePlayerSecret',
     'restrictBlockers',
     // D-431: "with power greater than its base power" (`ObjectFilter.powerAboveBase`).
     'powerAboveBase',
@@ -2907,6 +2911,8 @@ export const SELECTOR_KINDS = [
   'chosenPlayerController',
   /** "Whenever the chosen player casts a spell" (CR 607.2d, 603.2): the engine's `castSpell` trigger with `by: 'chosenPlayer'`. */
   'castByChosenPlayer',
+  /** "Secretly choose an opponent" (Stalking Leonin): the engine's `choosePlayer` with `secret`, kept hidden on the permanent until revealed. */
+  'choosePlayerSecret',
   /** "Can't be blocked this turn except by Spirits" (CR 509.1b, 611.2a): the engine's `restrict.blockers`. */
   'restrictBlockers',
   /** "With power greater than its base power" (CR 208.4b, D-431): the engine's `ObjectFilter.powerAboveBase`. */
@@ -4391,6 +4397,7 @@ const COST_TABLE: KindTable<Cost['kind']> = {
   behold: true,
   discardThis: true,
   revealThis: true,
+  revealChosenPlayer: true,
   exileThis: true,
   tapCreatures: true,
   tapPermanents: true,

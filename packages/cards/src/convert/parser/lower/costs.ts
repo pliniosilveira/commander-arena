@@ -262,6 +262,9 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
     case 'revealThis':
       // CR 701.20a, 113.6b (Gisa deck, group 4, D-462): the card itself is shown from the hand: the cost of an ordinary activated ability, which then works from the hand.
       return options.ordinary === true ? ok({ kind: 'revealThis' }) : failure(cost);
+    case 'revealChosenPlayer':
+      // CR 701.20a, 602.2b (Stalking Leonin): the choice the permanent made secretly as it entered is shown: the cost of an ordinary activated ability.
+      return options.ordinary === true ? ok({ kind: 'revealChosenPlayer' }) : failure(cost);
     case 'behold': {
       if (options.additional !== true) return failure(cost);
       const filter = lowerFilter(cost.what);

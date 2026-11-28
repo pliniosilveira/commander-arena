@@ -32,7 +32,7 @@ import { faceDownPermanents } from './rules/face-down';
 import { isCommanderCardId } from './rules/melded';
 import { foretellCostOf } from './rules/special-legality';
 import { topCardVisibleTo } from './rules/statics';
-import { definitionOf, getObject } from './state/ops';
+import { definitionOf, getObject, getSeat, opponentsOf } from './state/ops';
 import type { GameObject, GameState, SeatState } from './state/types';
 import { isFaceDownTo } from './view';
 
@@ -176,6 +176,7 @@ function sample(state: GameState, viewer: SeatId, rng: RngState): GameState {
           ...state.casting,
           snapshot: sample(state.casting.snapshot, viewer, createRng(snapshotWord)),
         };
+  hideSecretChoices(state, viewer, objects, r);
   return {
     ...hideSecretVotes(state, viewer),
     objects,
@@ -184,6 +185,31 @@ function sample(state: GameState, viewer: SeatId, rng: RngState): GameState {
     seed: seedWord,
     rng: createRng(rngWord),
   };
+}
+
+/**
+ * A player another seat chose secretly for a permanent (`GameObject.secretChoice`, "secretly choose an opponent") and has not revealed is not known to the viewer: the sample gives it a
+ * player drawn from `rng` among the opponents of the seat that chose (any of them may be the one), so nothing of the real choice leaks. `objects` is the sample's own table, changed in place.
+ */
+function hideSecretChoices(
+  state: GameState,
+  viewer: SeatId,
+  objects: Record<ObjectId, GameObject>,
+  rng: RngState,
+): void {
+  let r = rng;
+  for (const obj of Object.values(objects)) {
+    const choice = obj.secretChoice;
+    if (choice === undefined || choice.revealed === true || choice.by === viewer) continue;
+    const candidates = opponentsOf(state, choice.by).filter((s) => !getSeat(state, s).hasLost);
+    if (candidates.length === 0) continue;
+    const [pick, next] = nextInt(r, candidates.length);
+    r = next;
+    objects[obj.id] = {
+      ...obj,
+      secretChoice: { ...choice, player: candidates[pick] ?? choice.player },
+    };
+  }
 }
 
 /**

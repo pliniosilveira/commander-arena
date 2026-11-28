@@ -23,6 +23,7 @@ import { HASHATON_G10_COST_RULES } from './hashaton-group-10';
 import { HOFRI_COST_RULES } from './hofri';
 import { PAY_ENERGY_COST_RULES } from './pay-energy';
 import { PUT_LINKED_EXILE_COST_RULES } from './put-linked-exile';
+import { SECRET_PLAYER_COST_RULES } from './secret-player';
 import { TAP_PERMANENTS_X_COST_RULES } from './tap-permanents-x';
 import { UNTAP_PERMANENTS_COST_RULES } from './untap-permanents';
 
@@ -968,6 +969,8 @@ export const COST_RULES = [
   ...GRAND_LARCENY_C_COST_RULES,
   // Gisa deck, group 4 (D-462): "Reveal this card from your hand".
   ...GISA_G4_COST_RULES,
+  // Stalking Leonin: "Reveal the player you chose", the choice a permanent made secretly as it entered.
+  ...SECRET_PLAYER_COST_RULES,
   COST_MILL,
   COST_ENERGY,
   // Aetherdrift energy deck (issue 105): "Pay {E}{E}", "Pay six {E}".

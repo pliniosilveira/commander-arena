@@ -48,6 +48,7 @@ import { PLAYER_CHOICES_NEEDS } from './player-choices';
 import { REVEAL_TOP_CARD_NEEDS } from './reveal-top-card';
 import { REVEAL_TOP_DUEL_NEEDS } from './reveal-top-duel';
 import { SECRET_CHOICES_NEEDS } from './secret-choices';
+import { SECRET_PLAYER_NEEDS } from './secret-player';
 import { SECRET_VOTES_NEEDS } from './secret-votes';
 import {
   COMBAT_DAMAGE_BATCH_NEEDS,
@@ -193,6 +194,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     ...COUNCIL_VOTES_NEEDS,
     ...SECRET_VOTES_NEEDS,
     ...SECRET_CHOICES_NEEDS,
+    ...SECRET_PLAYER_NEEDS,
     ...VOTE_PERMANENTS_NEEDS,
     ...PLAYER_CHOICES_NEEDS,
     ...FINALE_NEEDS,
