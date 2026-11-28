@@ -205,7 +205,10 @@ function hideSecretChoices(
     if (candidates.length === 0) continue;
     const [pick, next] = nextInt(r, candidates.length);
     r = next;
-    objects[obj.id] = { ...obj, secretChoice: { ...choice, player: candidates[pick] ?? choice.player } };
+    objects[obj.id] = {
+      ...obj,
+      secretChoice: { ...choice, player: candidates[pick] ?? choice.player },
+    };
   }
 }
 

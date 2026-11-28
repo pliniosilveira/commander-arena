@@ -200,6 +200,7 @@ import { runEachPlayerRollsBarHighest } from './roll-off';
 import { controlledCandidates, sacrificeCandidates, sacrificePermanent } from './sacrifice';
 import { runChooseSacrifice, sacrificeInstructions } from './sacrifice-choice';
 import { runDiscard, runSearch } from './search';
+import { rememberSecretChoice } from './secret-choice';
 import {
   apnapOrder,
   matchesFilter,
@@ -223,7 +224,6 @@ import type { TokenBatch } from './token-replacement';
 import { runTransform } from './transform';
 import { runTurnFaceUp } from './turn-face-up';
 import { untapPermanent } from './untap';
-import { rememberSecretChoice } from './secret-choice';
 import { runVote } from './vote';
 import { winTheGame } from './win-game';
 import { moveObject } from './zones';

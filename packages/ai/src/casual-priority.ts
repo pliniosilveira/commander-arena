@@ -30,7 +30,6 @@ import type {
   PriorityDecision,
 } from '@commander-arena/engine';
 import { chooseActivation, chooseRegenerateActivation } from './casual-activations';
-import { chooseSecretReveal } from './casual-secret-player';
 import { alternativeSpend, chooseNamedAlternative, wantsBlitz } from './casual-alt-costs';
 import {
   auraHasHost,
@@ -55,6 +54,7 @@ import { PAY_LIFE_ABOVE } from './casual-permanents';
 import { grantsLandDrops } from './casual-play-rules';
 import { isPreventionSpell, preventionKey, worthCastingPrevention } from './casual-prevention';
 import { chooseUnlockDoor } from './casual-rooms';
+import { chooseSecretReveal } from './casual-secret-player';
 import { chooseTapForMana } from './casual-tap-mana';
 import {
   asFace,

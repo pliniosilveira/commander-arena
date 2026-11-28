@@ -373,7 +373,10 @@ export function evaluateCondition(
       // Issue 159: "If at least one Zombie card is milled this way": any of the objects the instruction before it moved; otherwise the first.
       const candidates = condition.any === true ? ids : ids.slice(0, 1);
       // CR 113.7a (Stalking Leonin): "if it's controlled by the chosen player" reads the player the source chose secretly, as the source is or as it last was.
-      const secret = condition.filter.controller === 'chosenPlayer' ? secretChoiceOf(state, ctx.source) : undefined;
+      const secret =
+        condition.filter.controller === 'chosenPlayer'
+          ? secretChoiceOf(state, ctx.source)
+          : undefined;
       return candidates.some((id) => {
         const named = objectOrLki(state, id);
         return (

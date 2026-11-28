@@ -11345,8 +11345,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.random`, 'random is true and only for choosing among the opponents');
       }
       // Stalking Leonin: a secret choice is of an opponent, made by the controller (nobody is picked at random).
-      if (e.secret !== undefined && (e.secret !== true || e.among !== 'opponent' || e.random === true)) {
-        issue(out, `${path}.secret`, 'secret is true and only for choosing an opponent, not at random');
+      if (
+        e.secret !== undefined &&
+        (e.secret !== true || e.among !== 'opponent' || e.random === true)
+      ) {
+        issue(
+          out,
+          `${path}.secret`,
+          'secret is true and only for choosing an opponent, not at random',
+        );
       }
       break;
     case 'dealDamageToChosenPlayerOrPlaneswalker':

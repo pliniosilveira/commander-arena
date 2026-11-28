@@ -67,7 +67,10 @@ function table(
     .battlefield(WALKER, { label: 'walker' });
   for (const name of options.onBattlefield ?? []) b = b.seat(0).battlefield(name);
   for (let seat = 1; seat < seats; seat += 1) {
-    b = b.seat(seat).battlefield(BEARS, { label: `b${seat}` }).battlefield('Island', { count: 2 });
+    b = b
+      .seat(seat)
+      .battlefield(BEARS, { label: `b${seat}` })
+      .battlefield('Island', { count: 2 });
   }
   b = b.seat(1).hand(...(options.seat1Hand ?? []));
   return b.at('precombatMain', { active: 0, turn: seats + 1 }).build();
@@ -116,9 +119,9 @@ const reveal = (g: Game, leonin: string, target: string) => {
 };
 
 /** The engine refuses the activation for `seat`, for this reason and not for another one (a seat that is not deciding is refused with another message). */
-function refused(g: Game, seat: number, leonin: string, targets: readonly string[], why: string) {
+function refused(g: Game, seat: number, leonin: string, why: string) {
   give(g, seat);
-  const tried = g.act(seat).try.activate(leonin, { targets });
+  const tried = g.act(seat).try.activate(leonin);
   expect(tried.ok).toBe(false);
   if (!tried.ok) expect(tried.error).toContain(why);
 }
@@ -173,13 +176,13 @@ describe.each([3, 4] as const)('Stalking Leonin, %s seats', (seats) => {
     }
     g.passAll();
     g.expect.zone(BEARS, 'exile', { seat: 1 });
-    expect(
-      g.eventsSince(mark).filter((e) => e.kind === 'playerRevealed'),
-    ).toEqual([{ kind: 'playerRevealed', seat: 0, object: id, player: 1 }]);
+    expect(g.eventsSince(mark).filter((e) => e.kind === 'playerRevealed')).toEqual([
+      { kind: 'playerRevealed', seat: 0, object: id, player: 1 },
+    ]);
     g.expect.invariants();
   });
 
-  test("an attacker of another opponent is a legal target but is not exiled: the controller is checked as the ability resolves (CR 608.2b)", () => {
+  test('an attacker of another opponent is a legal target but is not exiled: the controller is checked as the ability resolves (CR 608.2b)', () => {
     const g = table(seats);
     const { id } = enter(g, 1);
     attack(g, 2, [{ attacker: 'b2', target: { player: 0 } }]);
@@ -189,7 +192,7 @@ describe.each([3, 4] as const)('Stalking Leonin, %s seats', (seats) => {
     g.expect.noObject(BEARS, { zone: 'exile' });
     // The choice was revealed all the same and the ability is used up.
     expect(secretOf(g, 2, id)).toEqual({ player: 1, revealed: true });
-    refused(g, 0, id, ['b2'], 'already activated');
+    refused(g, 0, id, 'already activated');
     g.expect.invariants();
   });
 
@@ -197,7 +200,7 @@ describe.each([3, 4] as const)('Stalking Leonin, %s seats', (seats) => {
     const g = table(seats);
     const { id } = enter(g, 1);
     attack(g, 1, [{ attacker: 'b1', target: 'walker' }]);
-    refused(g, 0, id, ['b1'], 'no legal targets');
+    refused(g, 0, id, 'no legal targets');
     // Nothing was paid: the choice is still hidden from the others.
     expect(secretOf(g, 1, id)).toBeUndefined();
   });
@@ -208,13 +211,13 @@ describe.each([3, 4] as const)('Stalking Leonin, %s seats', (seats) => {
     attack(g, 1, [{ attacker: 'b1', target: { player: 0 } }]);
     reveal(g, id, 'b1');
     g.passAll();
-    refused(g, 0, id, ['b1'], 'already activated');
+    refused(g, 0, id, 'already activated');
   });
 
   test('it can only be activated while a creature is attacking you', () => {
     const g = table(seats);
     const { id } = enter(g, 1);
-    refused(g, 0, id, [], 'no legal targets');
+    refused(g, 0, id, 'no legal targets');
   });
 
   test('the creature leaves and returns: a new object, with a new choice and a new use (ruling 2017-08-25)', () => {
@@ -268,7 +271,7 @@ describe.each([3, 4] as const)('Stalking Leonin, %s seats', (seats) => {
     g.passAll();
     expect(g.view(0).battlefield.find((o) => o.id === id)?.controller).toBe(1);
     attack(g, 2, [{ attacker: 'b2', target: { player: 1 } }], 1);
-    refused(g, 1, id, ['b2'], 'you did not choose a player for it');
+    refused(g, 1, id, 'you did not choose a player for it');
     // The new controller learns nothing, and the choice is not theirs to reveal.
     expect(secretOf(g, 1, id)).toBeUndefined();
     expect(secretOf(g, 0, id)).toEqual({ player: 1, revealed: false }); // the one who chose still knows it
@@ -277,7 +280,7 @@ describe.each([3, 4] as const)('Stalking Leonin, %s seats', (seats) => {
   test('a Leonin that made no choice (it did not enter by its own ability) cannot pay the cost (ruling 2017-08-25)', () => {
     const g = table(seats, [], { onBattlefield: [NAME] });
     attack(g, 1, [{ attacker: 'b1', target: { player: 0 } }]);
-    refused(g, 0, NAME, ['b1'], 'you did not choose a player for it');
+    refused(g, 0, NAME, 'you did not choose a player for it');
   });
 
   test('what the sample of an agent holds: the choice of another seat is replaced, the chooser and a revealed choice are kept (CR 701.20a)', () => {

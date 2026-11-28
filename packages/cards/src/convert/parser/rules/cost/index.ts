@@ -16,7 +16,6 @@ import { EXILE_PERMANENT_COST_RULES } from './exile-permanent';
 import { EXTRA_TURN_COST_RULES } from './extra-turns';
 import { FEDERATION_D_COST_RULES } from './federation-d';
 import { GISA_G4_COST_RULES } from './gisa-g4';
-import { SECRET_PLAYER_COST_RULES } from './secret-player';
 import { GRAND_LARCENY_C_COST_RULES } from './grand-larceny-c';
 import { HASHATON_G2_COST_RULES } from './hashaton-group-2';
 import { HASHATON_G9_COST_RULES } from './hashaton-group-9';
@@ -24,6 +23,7 @@ import { HASHATON_G10_COST_RULES } from './hashaton-group-10';
 import { HOFRI_COST_RULES } from './hofri';
 import { PAY_ENERGY_COST_RULES } from './pay-energy';
 import { PUT_LINKED_EXILE_COST_RULES } from './put-linked-exile';
+import { SECRET_PLAYER_COST_RULES } from './secret-player';
 import { TAP_PERMANENTS_X_COST_RULES } from './tap-permanents-x';
 import { UNTAP_PERMANENTS_COST_RULES } from './untap-permanents';
 

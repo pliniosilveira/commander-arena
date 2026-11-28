@@ -992,7 +992,10 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
     (obj.secretChoice.revealed !== true && obj.secretChoice.by !== viewer)
       ? {}
       : {
-          secretChoice: { player: obj.secretChoice.player, revealed: obj.secretChoice.revealed === true },
+          secretChoice: {
+            player: obj.secretChoice.player,
+            revealed: obj.secretChoice.revealed === true,
+          },
         }),
     ...castCostFields(state, obj),
     // CR 712.4b, 712.8a (D-277): the combined back face of a meld card is only the characteristics of a melded permanent, so a meld card is not shown

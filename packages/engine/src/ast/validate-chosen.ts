@@ -268,12 +268,12 @@ export function chosenIssues(
                   : choice === 'secretPlayer'
                     ? 'it refers to the player it chose secretly but does not choose one when it enters'
                     : choice === 'player'
-                    ? 'it refers to the chosen player but does not choose one as it enters (CR 607.2d)'
-                    : choice === 'cardName'
-                      ? 'it refers to the chosen name but does not choose one as it enters (CR 607.2d)'
-                      : choice === 'option'
-                        ? 'it refers to the chosen option but does not choose one as it enters (CR 607.2d)'
-                        : 'it refers to the chosen color but does not choose one as it enters (CR 607.2d)',
+                      ? 'it refers to the chosen player but does not choose one as it enters (CR 607.2d)'
+                      : choice === 'cardName'
+                        ? 'it refers to the chosen name but does not choose one as it enters (CR 607.2d)'
+                        : choice === 'option'
+                          ? 'it refers to the chosen option but does not choose one as it enters (CR 607.2d)'
+                          : 'it refers to the chosen color but does not choose one as it enters (CR 607.2d)',
       });
     }
   }

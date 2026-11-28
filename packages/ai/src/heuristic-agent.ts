@@ -42,6 +42,7 @@ import { createCasualHandlers } from './casual-agent';
 import { isHelpfulSpell } from './casual-helpful';
 import { noteCast, withoutTriedCasts } from './casual-no-target';
 import { chooseRingBearerWithEvasion } from './casual-ring';
+import { chooseSecretRevealTarget } from './casual-secret-player';
 import { findObject } from './casual-view';
 import { chooseHeuristicAttack } from './heuristic-attacks';
 import { chooseHeuristicBlocks } from './heuristic-blocks';
@@ -54,7 +55,6 @@ import {
   type Think,
 } from './heuristic-budget';
 import type { LookRecord } from './heuristic-combat-look';
-import { chooseSecretRevealTarget } from './casual-secret-player';
 import { choosePriorityHeuristic, type PriorityChoice } from './heuristic-main';
 import { OpponentModel } from './heuristic-model';
 import { chooseHeuristicMulligan } from './heuristic-mulligan';

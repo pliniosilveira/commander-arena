@@ -328,6 +328,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'restriction.during-your-turn-and-if': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.opponents-only': permanent((e) => `{1}: Draw a card. ${e}`),
   'cost.reveal-this': permanent((e) => `{B}, ${e}: Draw a card.`),
+  // Stalking Leonin: the cost of the ability that reveals the player the permanent chose secretly.
+  'cost.reveal-chosen-player': permanent((e) => `${e}: Draw a card.`),
   'static.creature-ability-cost-reduction-power': asIs,
   'static.graveyard-ability-cost-reduction': asIs,
   // Food and Fellowship deck, group B: the reduction of the abilities of a group of permanents (Sam).
@@ -711,6 +713,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.enters-during': whenever,
   'condition.control-greatest': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'restriction.once-each-turn': permanent((e) => `{1}: Draw a card. ${e}`),
+  'restriction.once': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.cost-reduced-by': permanent((e) => `{4}: Draw a card. ${e}`),
   'noun.attacked-by-it': permanent((e) => `Whenever ~ attacks, ~ deals 1 damage to ${e}.`),
   'noun.all-they-control': spell((e) => `Each player sacrifices ${e}.`),

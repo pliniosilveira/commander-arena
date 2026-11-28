@@ -12,7 +12,10 @@ import { controllerOf } from './control';
 import { done, type StepOutcome } from './step-outcome';
 
 /** The secret choice of `source`, as the permanent is or as it last was once it has left (CR 113.7a, 608.2h); undefined when it made none. */
-export function secretChoiceOf(state: GameState, source: ObjectId | null): SecretChoice | undefined {
+export function secretChoiceOf(
+  state: GameState,
+  source: ObjectId | null,
+): SecretChoice | undefined {
   if (source === null) return undefined;
   return (state.objects[source] ?? state.lki[source]?.object)?.secretChoice;
 }

@@ -63,6 +63,7 @@ describe('the dimensions', () => {
       'removeCounters',
       'discardThis',
       'revealThis',
+      'revealChosenPlayer',
       'discard',
       'tapCreatures',
       'tapPermanents',

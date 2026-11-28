@@ -79,11 +79,17 @@ export const EFFECT_EXILE_ATTACKER_IF_CHOSEN_PLAYER = defineRule<Clauses>({
     'effect.exile-attacker-if-chosen-player',
     sequence(
       literal('exile '),
-      operands(['noun.target-creature-attacking-you-plain'], 'effect.exile-attacker-if-chosen-player', {
-        accept: (n) => attackerOfYou(n),
-        locate: (n) => n.span.start,
-      }),
-      pattern(new RegExp(` if it['’]s controlled by the chosen player${BOUNDARY}(?!\\s+and)`, 'iu')),
+      operands(
+        ['noun.target-creature-attacking-you-plain'],
+        'effect.exile-attacker-if-chosen-player',
+        {
+          accept: (n) => attackerOfYou(n),
+          locate: (n) => n.span.start,
+        },
+      ),
+      pattern(
+        new RegExp(` if it['’]s controlled by the chosen player${BOUNDARY}(?!\\s+and)`, 'iu'),
+      ),
     ),
     ([, objects]) => ({ verb: 'exileIfChosenPlayerControls', args: { objects } }),
   ),
