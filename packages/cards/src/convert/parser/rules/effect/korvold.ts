@@ -18,6 +18,7 @@ import { quantity } from '../amount/index';
 import { graveyardPhrase } from '../noun/phrases';
 import { defineRule, family, spanned } from '../registry';
 import { TOKEN_QUOTED_ABILITY } from '../static/quoted';
+import { tokenWith } from '../token/index';
 import { BOUNDARY } from './dragons';
 import { gainParser } from './gain';
 import { type Clauses, makeClause, single } from './operands';
@@ -40,20 +41,69 @@ export const EFFECT_IT_HAS_ABILITY = defineRule<Clauses>({
     'it has "Sacrifice ~: Add {C}."',
     'It has "When ~ dies, you gain 1 life."',
     'it has "{T}: You gain 1 life."',
+    // Rite of the Raging Storm (CR 702.19, 702.10, 111.4): keywords of the token and then an ability in quotes.
+    'It has trample, haste, and "At the beginning of the end step, sacrifice ~."',
+    'it has flying and "Sacrifice ~: Add {C}."',
   ],
   rejects: [
     'it has flying',
+    'it has trample, haste',
     'it has "Sacrifice ~: Add {C}"',
     'it has "Flying."',
     'its "Sacrifice ~: Add {C}."',
     'it gains "Sacrifice ~: Add {C}."',
     'it has "Sacrifice ~: Add {C}." and flying',
+    'it has trample, haste, and',
+    'it has trample, trample, and "Sacrifice ~: Add {C}."',
   ],
-  parse: single(
-    'effect.it-has-ability',
-    sequence(literal('it has '), TOKEN_QUOTED_ABILITY),
-    ([, ability]) => ({ verb: 'hasAbility', args: { ability } }),
-  ),
+  parse: (ctx, pos) => {
+    const lead = literal('it has ')(ctx, pos);
+    if (!lead.ok) return lead;
+    const quoted = TOKEN_QUOTED_ABILITY(ctx, lead.pos);
+    if (quoted.ok) {
+      return {
+        ok: true,
+        value: [
+          makeClause(
+            'effect.it-has-ability',
+            'hasAbility',
+            { ability: quoted.value },
+            quoted.value.span,
+          ),
+        ],
+        pos: quoted.pos,
+      };
+    }
+    // The keywords the token has come first: they are folded into its description with the ability.
+    const withs = satisfy(
+      tokenWith(TOKEN_QUOTED_ABILITY),
+      (w) => w.keywords.length > 0 && w.abilities.length === 1,
+    )(ctx, lead.pos);
+    if (!withs.ok) return withs;
+    const ability = withs.value.abilities[0];
+    if (ability === undefined) return fail(ctx, pos);
+    const span = { start: lead.pos, end: withs.pos };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.it-has-ability',
+          'hasAbility',
+          {
+            ability,
+            keywords: {
+              kind: 'keywordList',
+              names: withs.value.keywords,
+              span,
+              rule: 'effect.it-has-ability',
+            },
+          },
+          span,
+        ),
+      ],
+      pos: withs.pos,
+    };
+  },
 });
 
 /**

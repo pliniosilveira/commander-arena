@@ -361,6 +361,73 @@ const GOAD_COUNTERED: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "If a player does, creatures that player controls can't attack you or planeswalkers you control until your next turn." (Orzhov Advokist, CR 508.1a, 506.3, 608.2c): the engine's
+ * `creaturesCantAttackYou` for each player of `putCountersThisWay`, the controllers of the creatures the counters of the instruction before it really went on. Only right after an
+ * `addCounters` (inside the offer to each player): after any other instruction "does" names nothing the engine tracks.
+ */
+const PLAYERS_WHO_DID_CANT_ATTACK_YOU: Lowering<IrClause, Effects> = {
+  head: 'playersWhoDidCantAttackYou',
+  id: 'lower.players-who-did-cant-attack-you',
+  needs: ['effect:creaturesCantAttackYou', 'selector:putCountersThisWay'],
+  lower(clause, ctx) {
+    if (ctx.lastEffectKind !== 'addCounters') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'creaturesCantAttackYou',
+          creatures: { types: ['creature'] },
+          duration: 'untilYourNextTurn',
+          players: { kind: 'putCountersThisWay' },
+          planeswalkers: true,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
+ * "For as long as that creature has a duty counter on it, it is goaded, can't attack you or a permanent you control, and can't block creatures you control." (Immortal Obligation, CR
+ * 611.2b, 701.15a, 508.1a, 509.1a): the engine's `heldByCounter` of the creature the instruction before it put onto the battlefield (the engine's `moved`). Only right after a
+ * `moveToZone` to the battlefield that puts a counter of that kind on it: "that creature" names nothing else the engine tracks.
+ */
+const HELD_BY_COUNTER: Lowering<IrClause, Effects> = {
+  head: 'heldByCounter',
+  id: 'lower.held-by-counter',
+  needs: ['effect:heldByCounter', 'selector:moved'],
+  lower(clause, ctx) {
+    if (ctx.lastEffectKind !== 'moveToZone') return failure(clause);
+    const counter = arg(clause, 'counter');
+    if (counter?.kind !== 'name') return failure(clause);
+    const flag = (key: string) => {
+      const f = arg(clause, key);
+      return f?.kind === 'flag' && f.value ? true : undefined;
+    };
+    const goaded = flag('goaded');
+    const cantAttackYou = flag('cantAttackYou');
+    const cantBlockYours = flag('cantBlockYours');
+    if (goaded === undefined && cantAttackYou === undefined && cantBlockYours === undefined) {
+      return failure(clause);
+    }
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'heldByCounter',
+          objects: { kind: 'moved' },
+          counter: counter.name,
+          ...(goaded === undefined ? {} : { goaded: true as const }),
+          ...(cantAttackYou === undefined ? {} : { cantAttackYou: true as const }),
+          ...(cantBlockYours === undefined ? {} : { cantBlockYours: true as const }),
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 /** "Remove enchanted creature from combat", "remove target creature from combat" (CR 506.4, Observed Stasis): the engine's `removeFromCombat` on what the operand names. */
 const REMOVE_FROM_COMBAT: Lowering<IrClause, Effects> = {
   head: 'removeFromCombat',
@@ -3200,6 +3267,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   simple('untap'),
   GOAD,
   GOAD_COUNTERED,
+  PLAYERS_WHO_DID_CANT_ATTACK_YOU,
+  HELD_BY_COUNTER,
   REMOVE_FROM_COMBAT,
   ATTACK_RANDOM_OPPONENT,
   ATTACK_RANDOM_OPPONENT_ANY,

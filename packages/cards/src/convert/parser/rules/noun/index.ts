@@ -39,6 +39,7 @@ import {
 } from './controller';
 import { COUNTER_BLITZ_C_NOUN_RULES } from './counter-blitz-c';
 import { CREATURE_LAND_PAIR_NOUN_RULES } from './creature-land-pair';
+import { CREATURES_NAMED_NOUN_RULES } from './creatures-named';
 import { CROSS_ZONE_NOUN_RULES } from './cross-zone';
 import { DANITHA_G3_NOUN_RULES } from './danitha-g3';
 import { DESERT_BLOOM_NOUN_RULES } from './desert-bloom';
@@ -1218,6 +1219,8 @@ export const NOUN_RULES = [
   ...DINOSAUR_NOUN_RULES,
   // Prismari deck, group 2 (D-656, D-657): "creatures named ~" before `noun.plain-permanents`, and "any number of targets" after `noun.any-number-targets`.
   ...PRISMARI_G2_NOUN_RULES,
+  // Blame Game deck (Rite of the Raging Storm): "creatures named Lightning Rager", before `noun.plain-permanents`.
+  ...CREATURES_NAMED_NOUN_RULES,
   // Stage P34 (D-152): "each other opponent" and "each of up to two other targets".
   ...DRAGON_NOUN_RULES,
   // D-295: "each of one or two targets".

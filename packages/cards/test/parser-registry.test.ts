@@ -726,6 +726,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.any-number-targets': spell((e) => `~ deals X damage divided as you choose among ${e}.`),
   'noun.each-of-any-number-targets': spell((e) => `Put a +1/+1 counter on ${e}.`),
   // Prismari deck, group 2 (D-656, D-657): "creatures named ~" is the group of a restriction, "any number of targets" the targets of a divided damage.
+  // Rite of the Raging Storm: a static ability of a group named by name (a card name cannot be the tilde here).
+  'noun.creatures-named': permanent(
+    (e) => `${cap(e)} can't attack you or planeswalkers you control.`,
+  ),
   'noun.creatures-named-self': permanent((e) => `{2}{U}: ${cap(e)} can't be blocked this turn.`),
   // Issue 145 (Gruff Triplets): "each creature you control named ~" is the objects of a counters effect.
   'noun.each-creature-you-control-named-self': permanent(

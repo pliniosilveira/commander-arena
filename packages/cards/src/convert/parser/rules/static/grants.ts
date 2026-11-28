@@ -572,6 +572,8 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
     'Creatures you control assign combat damage equal to their toughness rather than their power.',
     // Tetsuko Umezawa, Fugitive (CR 509.1b, 208.1): a group named by its power or its toughness, a restriction read after the layers.
     "Creatures you control with power or toughness 1 or less can't be blocked.",
+    // Rite of the Raging Storm (CR 508.1a, 201.2): the creatures with a name.
+    "Creatures named Lightning Rager can't attack you or planeswalkers you control.",
   ],
   rejects: [
     "Creatures you control with power or toughness 1 or less can't be blocked",
@@ -613,6 +615,8 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
   parse: statement(
     'static.permanents',
     [
+      // Blame Game deck (Rite of the Raging Storm): before `noun.plain-permanents`, which would stop after "creatures".
+      'noun.creatures-named',
       // Desert Bloom deck, group G5 (Dune Chanter): before `noun.plain-permanents`, which would stop after "lands you control".
       'noun.permanents-and-cards-off-battlefield',
       // Miracle Worker deck (Secret Arcade): before `noun.plain-permanents`, which would stop after "nonland permanents you control".
