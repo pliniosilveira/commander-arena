@@ -123,6 +123,8 @@ describe('amounts that read an object', () => {
       'unspentMana',
       // Call for Unity: "for each unity counter on ~".
       'countersOnSource',
+      // CR 119.1 (Anya): +3/+3 for each opponent whose life total is less than half their starting life total.
+      'opponentsBelowHalfStartingLife',
       'affected',
       'half',
       'multiple',
