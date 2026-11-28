@@ -764,6 +764,12 @@ export type StaticPtAmount =
    * Gavel of the Righteous): the counters of every kind on it added together. Plain (+N/+N) only, in a `modifyPt` of any subject.
    */
   | { readonly kind: 'countersOnSource'; readonly counter?: string }
+  /**
+   * "Anya gets +3/+3 for each opponent whose life total is less than half their starting life total" (CR 119.1, 102.2, 903.7, 613.4c, 611.3a): the number of opponents of the controller of
+   * the ability, still in the game, whose life total is below half the life total the players started with, times `factor` (a whole number, not 0; 1 when left out), read each time the
+   * characteristics are worked out so it follows each change of life. Plain (+N/+N) only, in a `modifyPt`.
+   */
+  | { readonly kind: 'opponentsBelowHalfStartingLife'; readonly factor?: number }
   | CountAmount
   | { readonly kind: 'times'; readonly factor: number; readonly of: CountAmount }
   | { readonly kind: 'sum'; readonly of: readonly (CountAmount | StaticPtSumPart)[] };
@@ -1768,6 +1774,12 @@ export type PlayerSelector =
    * life lost after the ability went on the stack counts.
    */
   | { readonly kind: 'lostLifeThisTurn'; readonly of: PlayerSelector }
+  /**
+   * "Each opponent whose life total is less than half their starting life total" (CR 119.1, 102.2, 903.7): the players `of` names (`eachPlayer` or `eachOpponent`), still in the game,
+   * whose life total is below half the life total the players started with (`GameSettings.startingLife`), in the order of CR 101.4. Read as it is asked, so the amount of a static
+   * ability follows each change of life.
+   */
+  | { readonly kind: 'lifeBelowHalfStarting'; readonly of: PlayerSelector }
   /**
    * "Each opponent who drew two or more cards this turn", "each opponent who had two or more lands enter the battlefield under their control this turn" (CR 121.1, 400.7, 102.2): the
    * players `of` names (`eachPlayer` or `eachOpponent`) for whom the turn's count `what` is `atLeast` (a whole number from 1): `cardsDrawn` is the cards the player has drawn this turn
@@ -8171,6 +8183,12 @@ export type Condition =
       readonly player?: 'opponent';
       readonly aboveStarting?: true;
     }
+  /**
+   * "As long as an opponent's life total is less than half their starting life total" (CR 119.1, 103.4, 903.7, 107.1c: half of an odd number is a fraction): some player still in the game,
+   * an opponent of the condition's controller (`player`: `opponent`) or the controller itself (absent), has a life total below half the life total the players started the game with
+   * (`GameSettings.startingLife`, the same for every player). Read from the seat's life as it is now, so a static ability reads it continuously.
+   */
+  | { readonly kind: 'lifeBelowHalfStarting'; readonly player?: 'opponent' }
   /**
    * "As long as it's untapped", "if this is a Zombie" (D-133): the permanent the condition belongs to (`this`) matches
    * the filter (its types, subtypes, colors, tapped status, ...), read as it is now, or as it last was when it has left.

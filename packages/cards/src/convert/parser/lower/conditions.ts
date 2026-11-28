@@ -155,6 +155,16 @@ export function lowerCondition(
         ...(test.aboveStarting === true ? { aboveStarting: true as const } : {}),
       });
     }
+    case 'lifeBelowHalfStarting': {
+      // CR 119.1, 903.7: some opponent's (or the controller's) life total is below half the starting life total.
+      const blocked = missingFeatures(['condition:lifeBelowHalfStarting']);
+      return blocked.length > 0
+        ? failure(c, blocked)
+        : ok({
+            kind: 'lifeBelowHalfStarting',
+            ...(test.player === undefined ? {} : { player: test.player }),
+          });
+    }
     case 'lifeGainedThisTurn': {
       // CR 119.3, 603.4 (D-252): the life the controller gained this turn, from the turn log.
       const blocked = missingFeatures(['condition:lifeGainedThisTurn']);
@@ -1205,6 +1215,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:attackersTotalPower',
   'condition:playerDealtDamage',
   'condition:lifeGainedThisTurn',
+  'condition:lifeBelowHalfStarting',
   'condition:lifeGainedAndLostThisTurn',
   'condition:aPlayerLostLifeThisTurn',
   'condition:spellsCastThisTurn',

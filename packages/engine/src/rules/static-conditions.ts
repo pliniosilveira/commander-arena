@@ -17,6 +17,7 @@ import {
   cardsInLibraryHolds,
   controlsCommander,
   enteredThisTurnHolds,
+  lifeBelowHalfStartingHolds,
   lifeGainedThisTurnHolds,
   lifeTotalHolds,
   playerDealtDamageHolds,
@@ -81,6 +82,8 @@ export function staticConditionHolds(
       return controlsCommander(state, controllerOf(state, source), condition);
     case 'lifeTotal':
       return lifeTotalHolds(state, controllerOf(state, source), condition);
+    case 'lifeBelowHalfStarting': // CR 119.1: the seats' life totals, which no layer changes
+      return lifeBelowHalfStartingHolds(state, controllerOf(state, source), condition);
     case 'opponentPoisonAtLeast':
       return state.seats.some(
         (seat) =>

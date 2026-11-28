@@ -134,6 +134,12 @@ export function playerSubject(
         text: `${playerSubject(player.of, target).text} who lost life this turn`,
         base: false,
       };
+    case 'lifeBelowHalfStarting':
+      // CR 119.1, 903.7: "each opponent whose life total is less than half their starting life total".
+      return {
+        text: `${playerSubject(player.of, target).text} whose life total is less than half their starting life total`,
+        base: false,
+      };
     case 'playersWithTurnCount':
       // CR 121.1, 400.7: "each opponent who drew two or more cards this turn".
       return {

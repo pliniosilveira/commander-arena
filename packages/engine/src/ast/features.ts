@@ -1286,6 +1286,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // "Each opponent who lost life this turn", "your opponents who were dealt combat damage by ~ or a Dragon this turn" (CR 119.3, 120.2a).
     'lostLifeThisTurn',
     'playersWithTurnCount',
+    'lifeBelowHalfStarting',
     'combatDamagedThisTurn',
     // D-648: "that opponent" of a `playerAttacksOpponent` trigger.
     'triggerAttackedPlayer',
@@ -1672,6 +1673,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'classLevelIs',
     // D-133: "as long as you have 30 or more life", "as long as it's untapped" (also "if you control your commander").
     'lifeTotal',
+    // CR 119.1: "as long as an opponent's life total is less than half their starting life total".
+    'lifeBelowHalfStarting',
     'thisMatches',
     // D-135: "if you do" (CR 603.12), "if it's a Zombie card", "if the gift was promised", "if an opponent controls four or
     // more nonbasic lands".
@@ -2065,6 +2068,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'unspentMana',
     // CR 122.1: "for each unity counter on this enchantment" (a static ability's +N/+N).
     'countersOnSource',
+    // CR 119.1, 903.7 (Anya, Merciless Angel): "for each opponent whose life total is less than half their starting life total" (a static ability's +N/+N).
+    'opponentsBelowHalfStartingLife',
     'affected',
     'half',
     'multiple',
@@ -2645,6 +2650,8 @@ export const SELECTOR_KINDS = [
   'lostLifeThisTurn',
   /** "Each opponent who drew two or more cards this turn", "who had two or more lands enter the battlefield under their control this turn" (CR 121.1): the players of a group with that count this turn. */
   'playersWithTurnCount',
+  /** "Each opponent whose life total is less than half their starting life total" (CR 119.1, 903.7): the players of a group below half the starting life total. */
+  'lifeBelowHalfStarting',
   /** "Each of your opponents who was dealt combat damage by ~ or a Dragon this turn" (CR 120.2a, 510.2): the players of a group the turn log says that source hurt. */
   'combatDamagedThisTurn',
   /** "That opponent" of a `playerAttacksOpponent` trigger (CR 508.6, D-648): the engine's `triggerAttackedPlayer`. */
@@ -3073,6 +3080,8 @@ export const CONDITION_KINDS = [
   'classLevelIs',
   /** "As long as you have 30 or more life", "7 life more than your starting life total" (CR 119.1, D-133): the engine's `lifeTotal`. */
   'lifeTotal',
+  /** "As long as an opponent's life total is less than half their starting life total" (CR 119.1, 903.7): the engine's `lifeBelowHalfStarting`. */
+  'lifeBelowHalfStarting',
   /** "As long as it's untapped", "if this is a Zombie" (D-133): the engine's `thisMatches`. */
   'thisMatches',
   /** "If it's a Zombie card", "if it's an Angel" (D-135): the engine's `objectMatches`. */
@@ -3536,6 +3545,8 @@ export const AMOUNT_KINDS = [
   'unspentMana',
   /** "For each unity counter on this enchantment" (CR 122.1, 613.4c): the engine's `countersOnSource`, a static ability's +N/+N. */
   'countersOnSource',
+  /** "For each opponent whose life total is less than half their starting life total" (CR 119.1, 903.7): the engine's `opponentsBelowHalfStartingLife`, a static ability's +N/+N. */
+  'opponentsBelowHalfStartingLife',
   /** "Double the power and toughness of each creature you control" (CR 701.10, D-145): the engine's `affected` power or toughness amount. */
   'affected',
   /** "Half the number of ..., rounded down" (D-131): the engine's `half`. */

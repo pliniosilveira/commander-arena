@@ -636,7 +636,9 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'pt':
       return ['static:modifyPt'];
     case 'ptCount':
-      return ['static:modifyPt', 'amount:countOf'];
+      return effect.count.kind === 'playerCount' && effect.count.of.det === 'lifeBelowHalfStarting'
+        ? ['static:modifyPt']
+        : ['static:modifyPt', 'amount:countOf'];
     case 'definesPt':
       return [
         'static:characteristicPt',

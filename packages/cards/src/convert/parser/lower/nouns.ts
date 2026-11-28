@@ -75,6 +75,8 @@ export const SELECTOR_NEEDS: Readonly<Partial<Record<IrNoun['det'], FeatureRef>>
   lostLifeThisTurn: 'selector:lostLifeThisTurn',
   // CR 121.1: "each opponent who drew two or more cards this turn".
   playersWithTurnCount: 'selector:playersWithTurnCount',
+  // CR 119.1: "each opponent whose life total is less than half their starting life total".
+  lifeBelowHalfStarting: 'selector:lifeBelowHalfStarting',
   combatDamagedThisTurn: 'selector:combatDamagedThisTurn',
   // CR 102.1: "each player who controls a creature with power 4 or greater".
   eachPlayerControlling: 'selector:eachPlayerControlling',
@@ -1909,6 +1911,12 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       if (noun.whoGroup === undefined) return failure(noun, []);
       const blocked = gate(noun, need === undefined ? [] : [need]);
       return blocked ?? ok({ kind: 'lostLifeThisTurn', of: { kind: noun.whoGroup } });
+    }
+    case 'lifeBelowHalfStarting': {
+      // CR 119.1, 102.2, 903.7: the players of the group (every player or every opponent) whose life total is below half the starting one.
+      if (noun.whoGroup === undefined) return failure(noun, []);
+      const blocked = gate(noun, need === undefined ? [] : [need]);
+      return blocked ?? ok({ kind: 'lifeBelowHalfStarting', of: { kind: noun.whoGroup } });
     }
     case 'playersWithTurnCount': {
       // CR 121.1, 400.7, 102.2: the players of the group (every player or every opponent) with at least a number of cards drawn, or lands that entered under their control, this turn.

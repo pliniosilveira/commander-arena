@@ -105,6 +105,8 @@ export const FOR_EACH_AMOUNTS = [
   'amount.for-each-opponent-who-controls',
   // Blame Game deck, counting group: the opponents with a count of cards drawn or lands entered this turn.
   'amount.for-each-opponent-with-count',
+  // Blame Game deck, counting group (Anya, Merciless Angel): the opponents below half the starting life total.
+  'amount.for-each-opponent-below-half-life',
   // Lock and Load (issue 121): the other instants and sorceries the controller has cast this turn.
   'amount.for-each-other-spell-cast',
   // D-654 (Hateful Eidolon): the Auras the controller controlled that were attached to the creature that died.

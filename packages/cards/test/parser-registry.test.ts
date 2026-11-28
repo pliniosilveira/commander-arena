@@ -615,6 +615,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.tap-permanents-x': permanent((e) => `{T}, ${e}: Add X mana in any combination of colors.`),
   'condition.control-your-commander': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.life-total': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
+  'condition.life-below-half-starting': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.this-tapped': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   // Azula deck (issue 597): "~ is attacking", the "while" of a cast trigger.
   'condition.this-attacking': permanent(
@@ -1970,6 +1971,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Blame Game deck, counting group.
   'amount.for-each-opponent-with-count': permanent(
+    (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
+  ),
+  'amount.for-each-opponent-below-half-life': permanent(
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
   ),
   'keyword.escalate-tap': asIs,
