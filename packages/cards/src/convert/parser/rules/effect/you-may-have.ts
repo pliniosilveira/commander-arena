@@ -5,8 +5,8 @@
 import { literal, map, satisfy, sequence } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
 import { defineRule, family } from '../registry';
-import type { Clauses } from './operands';
 import { gainParser } from './gain';
+import type { Clauses } from './operands';
 import { lifeAction } from './player';
 import { SINGLE_SUBJECTS } from './pump';
 

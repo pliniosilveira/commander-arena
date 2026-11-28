@@ -361,6 +361,33 @@ const GOAD_COUNTERED: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "If a player does, creatures that player controls can't attack you or planeswalkers you control until your next turn." (Orzhov Advokist, CR 508.1a, 506.3, 608.2c): the engine's
+ * `creaturesCantAttackYou` for each player of `putCountersThisWay`, the controllers of the creatures the counters of the instruction before it really went on. Only right after an
+ * `addCounters` (inside the offer to each player): after any other instruction "does" names nothing the engine tracks.
+ */
+const PLAYERS_WHO_DID_CANT_ATTACK_YOU: Lowering<IrClause, Effects> = {
+  head: 'playersWhoDidCantAttackYou',
+  id: 'lower.players-who-did-cant-attack-you',
+  needs: ['effect:creaturesCantAttackYou', 'selector:putCountersThisWay'],
+  lower(clause, ctx) {
+    if (ctx.lastEffectKind !== 'addCounters') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'creaturesCantAttackYou',
+          creatures: { types: ['creature'] },
+          duration: 'untilYourNextTurn',
+          players: { kind: 'putCountersThisWay' },
+          planeswalkers: true,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 /** "Remove enchanted creature from combat", "remove target creature from combat" (CR 506.4, Observed Stasis): the engine's `removeFromCombat` on what the operand names. */
 const REMOVE_FROM_COMBAT: Lowering<IrClause, Effects> = {
   head: 'removeFromCombat',
@@ -3200,6 +3227,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   simple('untap'),
   GOAD,
   GOAD_COUNTERED,
+  PLAYERS_WHO_DID_CANT_ATTACK_YOU,
   REMOVE_FROM_COMBAT,
   ATTACK_RANDOM_OPPONENT,
   ATTACK_RANDOM_OPPONENT_ANY,

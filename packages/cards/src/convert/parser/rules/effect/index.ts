@@ -27,6 +27,7 @@ import { ABZAN_SPELLS_EFFECT_RULES } from './abzan-spells';
 import { ADAPT_EFFECT_RULES } from './adapt';
 import { ADD_MANA_COMBINATION_EFFECT_RULES } from './add-mana-combination';
 import { ADDITIONAL_LAND_EFFECT_RULES } from './additional-land';
+import { ADVOKIST_EFFECT_RULES } from './advokist';
 import { AHOY_G1B_EFFECT_RULES } from './ahoy-g1b';
 import { AHOY_G2_EFFECT_RULES } from './ahoy-g2';
 import { AHOY_G3_EFFECT_RULES } from './ahoy-g3';
@@ -1663,6 +1664,8 @@ export const EFFECT_RULES = [
   ...GAIN_NEXT_TURN_EFFECT_RULES,
   // Draconic Dissent deck (issue 167): "Until your next turn, target creature can't be blocked".
   ...GOAD_DRACONIC_EFFECT_RULES,
+  // Blame Game deck (Orzhov Advokist): the rider of the counters each player may put on a creature they control.
+  ...ADVOKIST_EFFECT_RULES,
   ...RETURNED_LAND_EFFECT_RULES,
   // Death Toll deck, group C: "reveal the top four cards ... put all land cards revealed this way into your hand", "look at the top three cards ... the rest into your graveyard".
   ...DEATH_TOLL_C_EFFECT_RULES,
