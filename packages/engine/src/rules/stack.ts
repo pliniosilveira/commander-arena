@@ -945,6 +945,7 @@ export function answerResolutionChoice(
     head.kind !== 'empowerJace' &&
     head.kind !== 'amass' &&
     head.kind !== 'populate' &&
+    head.kind !== 'copySpell' &&
     head.kind !== 'moveCounters' &&
     head.kind !== 'blight' &&
     head.kind !== 'conniveNext' &&

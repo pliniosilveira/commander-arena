@@ -491,6 +491,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.target-creature-attacking-you-plain': permanent(
     (e) => `Whenever you gain life, choose ${e}.`,
   ),
+  'noun.target-creature-dealt-damage-to-you': permanent((e) => `{W}, {T}: Destroy ${e}.`),
   'noun.target-permanent': spell((e) => `Destroy ${e}.`),
   'noun.all-permanents': spell((e) => `Destroy ${e}.`),
   'noun.all-tokens': spell((e) => `Destroy ${e}.`),
@@ -655,6 +656,13 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.that-was-either': permanent(
     (e) =>
       `Whenever another creature you control dies, put a +1/+1 counter on ~. If ${e}, put two +1/+1 counters on ~ instead.`,
+  ),
+  'condition.it-is-not-a-type': permanent(
+    (e) => `When ~ dies, if ${e}, return it to the battlefield under its owner's control.`,
+  ),
+  'effect.choose-creatures-pay-copy-spell': permanent(
+    (e) =>
+      `Whenever you cast a noncreature spell that targets only ~, ${/^you may/i.test(e) ? e : `you may ${e}`}.`,
   ),
   'condition.discarded-card-matches': permanent(
     (e) => `{T}, Discard a card: Draw a card. If ${e}, you gain 1 life.`,

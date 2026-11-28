@@ -3,7 +3,7 @@
  */
 import type { Effect } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
-import { type Effects, failure } from './clauses';
+import { arg, type Effects, failure } from './clauses';
 import type { Lowering } from './types';
 
 /**
@@ -26,4 +26,27 @@ const BECOMES_ONLY_ENCHANTMENT: Lowering<IrClause, Effects> = {
   },
 };
 
-export const ENDURING_LOWERINGS = [BECOMES_ONLY_ENCHANTMENT];
+/**
+ * "It's a Spirit Detective." (Otherworldly Escort, CR 205.3d, 613.1d, 611.2a): the permanent the instruction before put onto the battlefield (the engine's `moved`) has exactly these
+ * creature types for good, the card types staying. After any other instruction "it" may name something else, so the sentence is not lowered.
+ */
+const BECOMES_CREATURE_TYPES: Lowering<IrClause, Effects> = {
+  head: 'becomesCreatureTypes',
+  id: 'lower.becomes-creature-types',
+  needs: ['effect:setTypes', 'selector:moved'],
+  lower: (clause, ctx) => {
+    const types = arg(clause, 'types');
+    if (ctx.movedOnto === null || types?.kind !== 'typeList' || types.subtypes.length === 0) {
+      return failure(clause);
+    }
+    const effect: Effect = {
+      kind: 'setTypes',
+      objects: { kind: 'moved' },
+      subtypes: types.subtypes,
+      duration: 'permanent',
+    };
+    return { ok: true, value: [effect], rule: clause.rule };
+  },
+};
+
+export const ENDURING_LOWERINGS = [BECOMES_ONLY_ENCHANTMENT, BECOMES_CREATURE_TYPES];

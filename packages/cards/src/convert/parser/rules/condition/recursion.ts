@@ -236,6 +236,83 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
 });
 
 /**
+ * `condition.it-is-not-a-type`: "it's not a Spirit", "it isn't an Angel" (Otherworldly Escort: "When this creature dies, if it's not a Spirit, ...", CR 603.4, 603.10a, 113.7a, 205.3):
+ * the denial of `condition.it-matches` for a creature type, said of the object the ability is about, as it last was (the engine's `not` of `objectMatches`, which an intervening "if" of an
+ * ability about itself reads as `thisMatches`). Only the present tense and only a creature type with no card type or modifier after it (a token, a color or a card type is another rule).
+ */
+export const CONDITION_IT_IS_NOT_A_TYPE = defineRule<IrCondition>({
+  id: 'condition.it-is-not-a-type',
+  family: 'condition',
+  leading: ['it', 'it’s', "it's"],
+  cites: [
+    'CR 603.4 (Handling Triggered Abilities)',
+    'CR 113.7a (Abilities)',
+    'CR 205.3 (Subtypes)',
+  ],
+  examples: [
+    "it's not a Spirit",
+    'it’s not a Spirit',
+    "it isn't an Angel",
+    'it is not an Elf Warrior',
+  ],
+  rejects: [
+    "it's a Spirit",
+    "it's not a token",
+    "it's not a Spirits",
+    "it's not a creature card",
+    "it's not Spirit",
+    'it was not a Spirit',
+    "it's not a Spirit or a Human",
+    "it's not a Spirit card",
+    "it's not a Banana",
+  ],
+  parse: (ctx, pos) => {
+    const lead = spanned(pattern(/it(?:['’]s not| is not| isn['’]t) an? /iu))(ctx, pos);
+    if (!lead.ok) return lead;
+    const what = map(
+      SUBTYPE_RUN,
+      (words): IrFilter =>
+        whatItIs(
+          [],
+          words.map((word) => word.subtype),
+          [],
+          '',
+        ),
+    )(ctx, lead.pos);
+    if (!what.ok) return what;
+    const end = pattern(/(?![\p{L}\p{N}])(?! card)/iu)(ctx, what.pos);
+    if (!end.ok) return end;
+    const it: IrNoun = {
+      kind: 'noun',
+      det: 'anaphor',
+      filter: { raw: 'it' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: pos + 2 },
+      rule: 'condition.it-is-not-a-type',
+    };
+    const span = { start: pos, end: what.pos };
+    const matches: IrCondition = {
+      kind: 'condition',
+      test: { kind: 'objectMatches', who: it, filter: what.value },
+      span,
+      rule: 'condition.it-is-not-a-type',
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'not', term: matches },
+        span,
+        rule: 'condition.it-is-not-a-type',
+      },
+      pos: what.pos,
+    };
+  },
+});
+
+/**
  * `condition.its-mana-value`: "its mana value was 3 or less", "its mana value is 4 or greater", "its mana value was 2" (D-298, CR 202.3, 608.2c, 113.7a: an
  * instruction later in the text asks the mana value of an object an earlier one named, as it is or, once it has left, as it last was). "It" is an object
  * the binding pass finds (a target of the text; the lowering refuses what it cannot find); the number is a digit string and the direction "or less" or "or
@@ -567,6 +644,7 @@ export const RECURSION_CONDITION_RULES = [
   CONDITION_DISCARDED_CARD_MATCHES,
   CONDITION_EXILED_THIS_WAY,
   CONDITION_IT_MATCHES,
+  CONDITION_IT_IS_NOT_A_TYPE,
   CONDITION_ITS_MANA_VALUE,
   CONDITION_THAT_SPELLS_STAT,
   CONDITION_GIFT_PROMISED,

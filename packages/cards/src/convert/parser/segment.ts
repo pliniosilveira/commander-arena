@@ -1354,6 +1354,15 @@ const THAT_PLAYER_ADDS_PRODUCED_TYPE =
   /(?:^|, )that player adds one mana of any type that land produced\.$/i;
 const THEN_THAT_LAND_DEALS_DAMAGE = /^then that land deals \d+ damage to that player\.$/i;
 
+/**
+ * "..., you may choose any number of other creatures that spell could target and pay {2} for each of those creatures. If you do, for each of those creatures, copy that spell. The copy
+ * targets that creature." (Feather, Radiant Arbiter, CR 707.10e): three sentences, one instruction (`effect.choose-creatures-pay-copy-spell`).
+ */
+const CHOOSE_CREATURES_AND_PAY =
+  /(?:^|, )you may choose any number of other creatures that spell could target and pay (?:\{[^}]+\})+ for each of those creatures\.$/i;
+const IF_YOU_DO_COPY_FOR_EACH = /^if you do, for each of those creatures, copy that spell\.$/i;
+const THE_COPY_TARGETS_THAT_CREATURE = /^the copy targets that creature\.$/i;
+
 function joinLookAtTop(text: string, spans: Span[]): Span[] {
   const out: Span[] = [];
   for (let i = 0; i < spans.length; i++) {
@@ -1386,6 +1395,18 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: d.end });
       i += 3;
+      continue;
+    }
+    // Feather, Radiant Arbiter: the choice and payment, the copies, and what each copy targets.
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, CHOOSE_CREATURES_AND_PAY) &&
+      said(b, IF_YOU_DO_COPY_FOR_EACH) &&
+      said(c, THE_COPY_TARGETS_THAT_CREATURE)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
       continue;
     }
     // Barbflare Gremlin: the mana the player who tapped the land adds, and the damage the land deals to them.

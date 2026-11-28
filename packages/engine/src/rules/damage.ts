@@ -339,6 +339,23 @@ export function dealDamageAsking(
         },
       };
     }
+    // CR 120.3: this source has dealt damage to this player this turn ("a creature that dealt damage to you this turn").
+    if (
+      !(state.turnLog.damagedPlayersBy ?? []).some(
+        (d) => d.source === source && d.player === to.seat,
+      )
+    ) {
+      state = {
+        ...state,
+        turnLog: {
+          ...state.turnLog,
+          damagedPlayersBy: [
+            ...(state.turnLog.damagedPlayersBy ?? []),
+            { source, player: to.seat },
+          ],
+        },
+      };
+    }
     // D-151, CR 120.3: the damage each player has been dealt this turn ("an opponent was dealt 7 or more damage this turn").
     const taken = [...state.turnLog.damageTaken];
     for (let i = taken.length; i < state.seats.length; i += 1) taken[i] = 0;

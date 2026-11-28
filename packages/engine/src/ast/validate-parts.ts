@@ -452,6 +452,7 @@ export function checkFilter(
     'firstOfTypeThisTurn',
     'enteredThisTurn',
     'dealtDamageThisTurn',
+    'dealtDamageToYouThisTurn',
     'exiledWithSource',
     'exiledThisWay',
     'powerAtMostMoved',
@@ -741,6 +742,13 @@ export function checkFilter(
       out,
       `${path}.dealtDamageThisTurn`,
       'only a permanent on the battlefield was dealt damage this turn',
+    );
+  }
+  if (f.dealtDamageToYouThisTurn === true && f.zone !== undefined && f.zone !== 'battlefield') {
+    issue(
+      out,
+      `${path}.dealtDamageToYouThisTurn`,
+      'only a permanent on the battlefield dealt damage to a player this turn',
     );
   }
   if (f.enteredThisTurn === true && f.zone !== undefined && f.zone !== 'battlefield') {
@@ -1084,6 +1092,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.putFromLibraryThisTurn !== undefined ||
   f.enteredThisTurn !== undefined ||
   f.dealtDamageThisTurn !== undefined ||
+  f.dealtDamageToYouThisTurn !== undefined ||
   f.exiledWithSource !== undefined ||
   f.exiledThisWay !== undefined ||
   f.powerAtMostMoved !== undefined ||
@@ -8292,6 +8301,44 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             out,
             `${path}.forEach`,
             'the objects a copy of a spell is aimed at are permanents on the battlefield',
+          );
+        }
+      }
+      // Feather, Radiant Arbiter (CR 707.10e, 601.2h): the controller chooses which permanents the spell of the trigger could target and pays the mana of `cost` for each, then a copy is made for each.
+      if (e.chooseAndPay !== undefined) {
+        const pay = e.chooseAndPay;
+        checkFilter(pay.filter, `${path}.chooseAndPay.filter`, out);
+        if (filterSome(pay.filter, (f) => f.zone !== undefined && f.zone !== 'battlefield')) {
+          issue(
+            out,
+            `${path}.chooseAndPay.filter`,
+            'the objects a copy of a spell is aimed at are permanents on the battlefield',
+          );
+        }
+        if (
+          !Array.isArray(pay.cost) ||
+          pay.cost.length === 0 ||
+          pay.cost.some((s) => typeof s !== 'string' || !/^(?:\d+|[WUBRGC])$/u.test(s))
+        ) {
+          issue(
+            out,
+            `${path}.chooseAndPay.cost`,
+            'cost is the mana symbols of one payment: numbers and colors',
+          );
+        }
+        if (
+          e.newTargets !== 'no' ||
+          e.count !== undefined ||
+          e.forEach !== undefined ||
+          e.copier !== undefined ||
+          e.newTarget !== undefined ||
+          e.permanentGains !== undefined ||
+          kindOf(e.spell) !== 'triggerSubject'
+        ) {
+          issue(
+            out,
+            `${path}.chooseAndPay`,
+            'a copy for each chosen object is made for the spell of the trigger (triggerSubject), newTargets "no", with no count, forEach, copier, newTarget or permanentGains',
           );
         }
       }

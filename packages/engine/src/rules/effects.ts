@@ -2043,6 +2043,27 @@ function runEffect(
           performed: spells.length,
         };
       }
+      // Feather, Radiant Arbiter (CR 707.10e, 601.2h): the controller chooses which of the permanents the spell could target to copy it for, and pays for each (`rules/copy-spell.ts`).
+      if (effect.chooseAndPay !== undefined) {
+        return {
+          ...done(
+            state,
+            [],
+            spells.map((id) => ({
+              kind: 'copySpell' as const,
+              spell: id,
+              count: 0,
+              newTargets: 'no' as const,
+              stage: 'choose' as const,
+              copy: null,
+              forEach: effect.chooseAndPay?.filter as ObjectFilter,
+              payEach: effect.chooseAndPay?.cost ?? [],
+              chosen: null,
+            })),
+          ),
+          performed: spells.length,
+        };
+      }
       if (effect.forEach !== undefined) {
         const copier = effect.copier === 'triggerPlayer' ? ctx.triggerPlayer : undefined;
         if (effect.copier === 'triggerPlayer' && copier === undefined) return done(state);

@@ -152,6 +152,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:commander',
   'selector:enteredThisTurn',
   'selector:dealtDamageThisTurn',
+  'selector:dealtDamageToYouThisTurn',
   'selector:controllerDealtCombatDamageByAtLeast',
   'selector:modified',
   // CR 701.15b: "a goaded creature".
@@ -444,6 +445,11 @@ function lowerFilterAt(
   if (filter.dealtDamageThisTurn === true) {
     if (inner) return bad([]);
     parts.push('selector:dealtDamageThisTurn');
+  }
+  // Otherworldly Escort: "that dealt damage to you this turn" (CR 120.3), read where the filter is matched against the game; never a member of a choice.
+  if (filter.dealtDamageToYouThisTurn === true) {
+    if (inner) return bad([]);
+    parts.push('selector:dealtDamageToYouThisTurn');
   }
   // Ahoy Mateys group 7: "controlled by a player who was dealt combat damage by three or more Pirates this turn" (CR 510.2), read where the filter is matched against the game (a target slot, an `each` selector); never a member of a choice.
   if (filter.controllerDealtCombatDamageBy !== undefined) {
@@ -775,6 +781,9 @@ function lowerFilterAt(
     ...(filter.firstOfTypeThisTurn === true ? { firstOfTypeThisTurn: true as const } : {}),
     ...(filter.enteredThisTurn === true ? { enteredThisTurn: true as const } : {}),
     ...(filter.dealtDamageThisTurn === true ? { dealtDamageThisTurn: true as const } : {}),
+    ...(filter.dealtDamageToYouThisTurn === true
+      ? { dealtDamageToYouThisTurn: true as const }
+      : {}),
     ...(filter.controllerDealtCombatDamageBy === undefined
       ? {}
       : {
