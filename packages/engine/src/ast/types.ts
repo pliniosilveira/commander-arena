@@ -9273,8 +9273,15 @@ export type Replacement =
    * event (CR 614.5) and the player dealt the damage orders it with the other effects that change the event (CR 616.1, `rules/damage-order.ts`). It is the ability of the permanent.
    * With `zone: 'battlefield'` in `sources`, "If a creature you control would deal damage ..." (Gratuitous Violence, CR 109.2): only a permanent, as it is or as it last
    * was on the battlefield, never a spell or a card elsewhere.
+   * With `recipients`, only damage dealt to the opponents of the controller (every opponent, at any number of seats, CR 102.2): `opponentPlayers` "to an opponent" (Fiendish Duo:
+   * players only), `opponents` "to an opponent or a permanent an opponent controls" (Gisela, Blade of Goldnight: also a creature, planeswalker or battle such an opponent
+   * controls). Then `sources` names no controller: the source is any source, whoever controls it, and the doubled damage is still dealt by it (CR 120.3).
    */
-  | { readonly kind: 'damageDouble'; readonly sources: ObjectFilter }
+  | {
+      readonly kind: 'damageDouble';
+      readonly sources: ObjectFilter;
+      readonly recipients?: 'opponents' | 'opponentPlayers';
+    }
   /**
    * "If you would draw a card, skip that draw instead." (D-332, CR 614.1a, 614.11, 121.6): a replacement effect of a permanent on the battlefield
    * for every card its controller would draw, by an effect or by the draw step. The draw simply does not happen: no card moves, nothing was
@@ -10271,12 +10278,19 @@ export type StaticEffect =
       readonly events:
         | 'dealtByThis'
         | 'dealtToYouAndYourOtherPermanents'
-        | 'dealtToYouAndYourPlaneswalkers';
+        | 'dealtToYouAndYourPlaneswalkers'
+        | 'dealtToYouAndYourPermanents';
       /**
        * "Prevent all but 1 of that damage" (CR 615.1): the damage of an event that is more than `keep` is prevented but for `keep` of it; the damage of 0 or of `keep` or less is not
        * touched. Left out, all of it is prevented. A whole number of 1 or more.
        */
       readonly keep?: number;
+      /**
+       * "Prevent half that damage, rounded up" (Gisela, Blade of Goldnight, CR 615.1, 107.1a): half of the damage of an event, rounded up, is prevented and the rest is dealt. Applied
+       * once to an event (CR 614.5), whatever else changes the amount before or after it. Not with `keep`.
+       * `dealtToYouAndYourPermanents`: the recipient is the controller or any permanent on the battlefield they control, this one included.
+       */
+      readonly half?: true;
     }
   /**
    * "Damage isn't removed from this creature during cleanup steps." (CR 514.2, 113.6, D-192): a static ability of a permanent: at the cleanup

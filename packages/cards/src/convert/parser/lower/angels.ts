@@ -348,6 +348,7 @@ export function lowerAngelStatic(
             scope: effect.scope,
             events: effect.events,
             ...(effect.keep === undefined ? {} : { keep: effect.keep }),
+            ...(effect.half === true ? { half: true as const } : {}),
           },
         });
         break;

@@ -179,7 +179,10 @@ export interface StaticPrevention {
   readonly around?:
     | 'dealtByThis'
     | 'dealtToYouAndYourOtherPermanents'
-    | 'dealtToYouAndYourPlaneswalkers';
+    | 'dealtToYouAndYourPlaneswalkers'
+    | 'dealtToYouAndYourPermanents';
+  /** "Prevent half that damage, rounded up" (Gisela, Blade of Goldnight): half of the damage of an event, rounded up, is prevented. */
+  readonly half?: true;
   /** "Prevent all but N of that damage": the damage this prevention leaves (Ajani Steadfast's emblem). */
   readonly keep?: number;
   /** The counter this prevention removes from the permanent for each damage event it prevents (issue 159). */
@@ -285,7 +288,8 @@ function aroundPreventions(
               controllerOf(state, recipient) === controller &&
               (a.static.events === 'dealtToYouAndYourOtherPermanents'
                 ? recipient.id !== obj.id
-                : derive(state, recipient).types.includes('planeswalker'));
+                : a.static.events === 'dealtToYouAndYourPermanents' ||
+                  derive(state, recipient).types.includes('planeswalker'));
       if (covers) {
         found.push({
           object: obj.id,
@@ -293,6 +297,7 @@ function aroundPreventions(
           scope: a.static.scope,
           around: a.static.events,
           ...(a.static.keep === undefined ? {} : { keep: a.static.keep }),
+          ...(a.static.half === true ? { half: true as const } : {}),
         });
       }
     });

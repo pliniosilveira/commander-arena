@@ -126,4 +126,52 @@ export const SYNTHETIC_DAMAGE_BONUS_LIST: readonly CardDefinition[] = [
       effect: { kind: 'dealDamage', amount: 2, to: { kind: 'target', id: 't1' } },
     },
   }),
+  // "If a source would deal damage to an opponent, it deals double that damage to that player instead." (`damageDouble` to the opponents, players only)
+  singleFace({
+    name: 'SYNTHETIC Twin Fiend',
+    manaCost: ['4', 'R', 'R'],
+    types: ['creature'],
+    subtypes: ['Devil'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    power: 5,
+    toughness: 5,
+    oracleText:
+      'If a source would deal damage to an opponent, it deals double that damage to that player instead.',
+    abilities: [
+      {
+        kind: 'replacement',
+        replacement: { kind: 'damageDouble', sources: {}, recipients: 'opponentPlayers' },
+      },
+    ],
+  }),
+  // "If a source would deal damage to an opponent or a permanent an opponent controls, that source deals double that damage to that player or permanent instead. If a source would
+  // deal damage to you or a permanent you control, prevent half that damage, rounded up."
+  singleFace({
+    name: 'SYNTHETIC Blade Angel',
+    manaCost: ['4', 'R', 'W', 'W'],
+    types: ['creature'],
+    subtypes: ['Angel'],
+    colors: ['R', 'W'],
+    colorIdentity: ['R', 'W'],
+    power: 5,
+    toughness: 5,
+    oracleText:
+      'If a source would deal damage to an opponent or a permanent an opponent controls, that source deals double that damage to that player or permanent instead. If a source would deal damage to you or a permanent you control, prevent half that damage, rounded up.',
+    abilities: [
+      {
+        kind: 'replacement',
+        replacement: { kind: 'damageDouble', sources: {}, recipients: 'opponents' },
+      },
+      {
+        kind: 'static',
+        static: {
+          kind: 'preventDamageAround',
+          scope: 'all',
+          events: 'dealtToYouAndYourPermanents',
+          half: true,
+        },
+      },
+    ],
+  }),
 ];

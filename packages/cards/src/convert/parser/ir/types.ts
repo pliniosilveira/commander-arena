@@ -2541,9 +2541,12 @@ export type IrStaticEffect =
       readonly events:
         | 'dealtByThis'
         | 'dealtToYouAndYourOtherPermanents'
-        | 'dealtToYouAndYourPlaneswalkers';
+        | 'dealtToYouAndYourPlaneswalkers'
+        | 'dealtToYouAndYourPermanents';
       /** "Prevent all but 1 of that damage" (Ajani Steadfast's emblem): the damage left. */
       readonly keep?: number;
+      /** "Prevent half that damage, rounded up" (Gisela, Blade of Goldnight). */
+      readonly half?: true;
     }
   /**
    * "Each opponent can't draw more than one card each turn." (Narset, Parter of Veils, CR 121.2b): the engine's `drawLimit`. The subject is `~`.

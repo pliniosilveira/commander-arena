@@ -488,12 +488,16 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
           'dealtByThis',
           'dealtToYouAndYourOtherPermanents',
           'dealtToYouAndYourPlaneswalkers',
+          'dealtToYouAndYourPermanents',
         ])
       ) {
         issue(out, `${path}.events`, `unknown events ${JSON.stringify(s.events)}`);
       }
       if (s.keep !== undefined && (!isCount(s.keep) || s.keep < 1)) {
         issue(out, `${path}.keep`, 'the damage left is a whole number of at least 1');
+      }
+      if (s.half !== undefined && (s.half !== true || s.keep !== undefined)) {
+        issue(out, `${path}.half`, 'half is true, and not together with keep');
       }
       return true;
     case 'blockTax':
