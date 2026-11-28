@@ -10,7 +10,7 @@ import { BOUNDARY } from './phrases';
 type Bare = Omit<IrNoun, 'span' | 'rule'>;
 
 /** A proper name: capitalised words, with the small words of a title ("of the") and commas between them ("Gollum, Obsessed Stalker"). */
-const NAME = "[A-Z][\\p{L}'’-]*(?:(?:,? | (?:of|the|and|to|in) )[A-Z][\\p{L}'’-]*)*";
+const NAME = "[A-Z][\\p{L}'’-]*(?:(?:,? | (?:(?:of|the|and|to|in|a) )+)[A-Z][\\p{L}'’-]*)*";
 
 /**
  * `noun.creatures-named`: "creatures named Lightning Rager" (CR 201.2, 611.2c): every creature on the battlefield with exactly that name, whoever controls it (the engine's filter `named`).
