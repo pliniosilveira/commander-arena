@@ -3316,6 +3316,11 @@ export type Effect =
       readonly kind: 'eachPlayerChooses';
       readonly players: PlayerSelector;
       readonly options: readonly string[];
+      /**
+       * "Each opponent secretly chooses silence or snitch, then the choices are revealed" (CR 701.38a read for a choice, Prisoner's Dilemma): no player sees the choices of the players before
+       * them, nothing is logged until every player has chosen, then one `votesRevealed` event (marked `choice`: not a vote, CR 701.38c, so no "players finish voting" trigger) shows them all.
+       */
+      readonly secret?: true;
     }
   /**
    * "Each player votes for a player" / "each player secretly votes for a creature you don't control" (CR 701.38a, 701.38b, Círdan the Shipwright, Trap the Trespassers): a vote whose choices
@@ -3331,6 +3336,8 @@ export type Effect =
         | { readonly kind: 'objects'; readonly filter: ObjectFilter };
       readonly startingWith: 'you';
       readonly secret?: true;
+      /** "Each player votes for another player" (CR 701.38b, Mob Verdict): a voter may not vote for themselves (`players` only); a voter with nobody to vote for does not vote. */
+      readonly other?: true;
     }
   /**
    * A reflexive triggered ability (CR 603.12, D-135): "When you do, [effect]" after a `may` effect of the same
@@ -8899,6 +8906,11 @@ export type Condition =
    * may trail behind (a tie is only between the options that lead). Only in a `conditional` after a `vote` of the same sequence (`validateCard` checks it).
    */
   | { readonly kind: 'voteTied' }
+  /**
+   * "If each opponent chose silence" (CR 101.4, 608.2d, Prisoner's Dilemma): every player who made a choice in the latest `eachPlayerChooses` of this resolution (the players it named who
+   * are still in the game) chose `option`, and at least one did. Only in a `conditional` after an `eachPlayerChooses` of the same sequence that offers `option` (`validateCard` checks it).
+   */
+  | { readonly kind: 'allChose'; readonly option: string }
   /**
    * "If this card is in your graveyard" (CR 113.6b, 603.4, D-271): the source of the condition is an object that is in its owner's graveyard, and the
    * controller of the condition is that owner. Read from the object itself (not from last-known information: once the card leaves, it is a new object

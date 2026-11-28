@@ -3162,6 +3162,7 @@ function runEffect(
             voters: resolvePlayers(state, effect.players, ctx, targets).filter(
               (seat) => !getSeat(state, seat).hasLost,
             ),
+            ...(effect.secret === true ? { secret: true as const } : {}),
           },
         ],
       );
@@ -3178,6 +3179,7 @@ function runEffect(
             cast: [],
             choices: effect.choices,
             ...(effect.secret === true ? { secret: true as const } : {}),
+            ...(effect.other === true ? { other: true as const } : {}),
           },
         ],
       );

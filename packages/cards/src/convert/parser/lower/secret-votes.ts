@@ -32,12 +32,13 @@ export const VOTE_SECRET: Lowering<IrClause, Effects> = {
     }
     const choice = arg(clause, 'choice');
     if (choice?.kind !== 'name') return failure(clause);
-    if (choice.name === 'player') {
+    if (choice.name === 'player' || choice.name === 'otherPlayer') {
       const effect: Effect = {
         kind: 'voteFor',
         choices: { kind: 'players' },
         startingWith: 'you',
         secret: true,
+        ...(choice.name === 'otherPlayer' ? { other: true as const } : {}),
       };
       return { ok: true, value: [effect], rule: clause.rule };
     }

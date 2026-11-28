@@ -229,6 +229,7 @@ describe('the dimensions', () => {
       'clashWon',
       'voteMost',
       'voteTied',
+      'allChose',
       // CR 107.3: "If X is 10 or more".
       'thisInYourGraveyard',
       'thisOnBattlefield',

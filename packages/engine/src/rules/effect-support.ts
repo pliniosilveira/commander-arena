@@ -59,6 +59,8 @@ export const PLAYER_ONLY_KINDS: readonly string[] = [
   'playersWithTurnCount',
   'lifeBelowHalfStarting',
   'combatDamagedThisTurn',
+  // CR 101.4, 608.2d (Prisoner's Dilemma): "deals 12 damage to each opponent who chose silence".
+  'eachPlayerWhoChose',
 ];
 
 /**

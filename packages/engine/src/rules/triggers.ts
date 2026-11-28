@@ -933,7 +933,7 @@ function occurrences(
       return [];
     case 'votingFinished':
       // CR 701.38a (Erestor of the Council): every player has voted in a vote of any spell or ability; the record of the votes goes to the ability.
-      return event.kind === 'votesRevealed'
+      return event.kind === 'votesRevealed' && event.choice !== true
         ? [{ subject: null, seat: null, votes: event.cast }]
         : [];
     case 'cleanupStep':

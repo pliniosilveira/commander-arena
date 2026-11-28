@@ -224,6 +224,8 @@ const LEAD_CONDITIONS = [
   'condition.didnt-draw-this-way',
   // Elven Council deck: "If time gets more votes, ..." after a vote.
   'condition.vote-result',
+  // Prisoner's Dilemma: "If each opponent chose silence, ..." after a choice.
+  'condition.each-opponent-chose',
   // Death Toll deck, group B: "If two cards that share all their card types were milled this way, sacrifice ~." after a mill.
   'condition.two-milled-cards-share-all-types',
   // Death Toll deck, group D: "If a creature is destroyed this way, you gain life equal to its toughness." after a destroy.

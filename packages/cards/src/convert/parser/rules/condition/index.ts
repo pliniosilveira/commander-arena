@@ -31,6 +31,7 @@ import { ARVINOX_CONDITION_RULES } from './arvinox';
 import { ATTACKING_OPPONENTS_CONDITION_RULES } from './attacking-opponents';
 import { BRUNA_CONDITION_RULES } from './bruna';
 import { CONDITION_CAST_IN_OWN_MAIN_PHASE } from './cast-phase';
+import { CHOICE_RESULT_CONDITION_RULES } from './choice-results';
 import { CHOOSER_CONDITION_RULES } from './choosers';
 import { CHOSEN_PLAYER_CONDITION_RULES } from './chosen-player';
 import { COUNTER_COUNT_CONDITION_RULES } from './counter-count';
@@ -707,6 +708,8 @@ export const CONDITION_RULES = [
   ...LOREHOLD_G1_CONDITION_RULES,
   // Issue 17 (Elven Council): "if time gets more votes", "if the vote is tied".
   ...VOTE_RESULT_CONDITION_RULES,
+  // Prisoner's Dilemma: "if each opponent chose silence" after a choice.
+  ...CHOICE_RESULT_CONDITION_RULES,
   // Lorehold Spirit deck, group 3 (issue 86): "a player has one or fewer cards in hand".
   ...LOREHOLD_G3_CONDITION_RULES,
   // Ahoy Mateys deck, group 10 (Arm-Mounted Anchor): "you have one or fewer cards in hand".
