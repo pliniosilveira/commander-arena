@@ -182,7 +182,7 @@ const NOUNS: readonly Line[] = [
   {
     kind: 'creature',
     text: '{T}: Untap another creature.',
-    expect: no('another creature.', 'effect.untap'),
+    expect: no('another creature.', 'effect.untap-attackers-and-goad'),
     note: 'SYNTHETIC; "another" belongs to a target ("another target creature")',
   },
   {
