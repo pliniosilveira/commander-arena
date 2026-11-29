@@ -676,6 +676,7 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       // CR 120.2: damage of any kind, to an opponent or a player.
       const what = subjectPhrase(trigger.what, ctx);
       if (what === null) return null;
+      if (trigger.to === 'any') return `Whenever ${what} deals damage`;
       return `Whenever ${what} deals damage to ${trigger.to === 'opponent' ? 'an opponent' : 'a player'}`;
     }
     case 'dealtDamageToPlayer':

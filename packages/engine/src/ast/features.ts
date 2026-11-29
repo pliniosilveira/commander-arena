@@ -1511,6 +1511,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'powerAboveBase',
     // "Creatures you control with base power 0" (`ObjectFilter.basePowerIs`).
     'basePowerIs',
+    // "Creatures you control with base power and toughness 2/2" (`ObjectFilter.baseToughnessIs`).
+    'baseToughnessIs',
     // "Creatures you control with base power or toughness 1" (`ObjectFilter.basePowerOrToughnessIs`).
     'basePowerOrToughnessIs',
     // "Destroy all creatures with power greater than target creature's power" (`ObjectFilter.powerGreaterThan`).
@@ -2931,6 +2933,8 @@ export const SELECTOR_KINDS = [
   'powerAboveBase',
   /** "With base power 0" (CR 208.4b): the engine's `ObjectFilter.basePowerIs`. */
   'basePowerIs',
+  /** "With base power and toughness 2/2" (CR 208.4b): the engine's `ObjectFilter.baseToughnessIs`. */
+  'baseToughnessIs',
   /** "With base power or toughness 1" (CR 208.4b): the engine's `ObjectFilter.basePowerOrToughnessIs`. */
   'basePowerOrToughnessIs',
   /** "With power greater than target creature's power" (CR 208.1, 608.2c): the engine's `ObjectFilter.powerGreaterThan`. */

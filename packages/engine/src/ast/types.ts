@@ -1265,6 +1265,8 @@ export interface ObjectFilter {
    * without their own static abilities, as `basePowerOrToughnessIs` does (CR 613.8); not in a characteristic-defining ability.
    */
   readonly basePowerIs?: number;
+  /** "Creatures you control with base power and toughness 2/2" (Duskana, CR 208.4b), beside `basePowerIs`: the object's base toughness is this whole number. Read as `basePowerIs` is. */
+  readonly baseToughnessIs?: number;
   /**
    * "Creatures you control with base power or toughness 1" (CR 208.4b): the object's base power or its base toughness (what layer 7b leaves, before counters and "+N/+N"
    * effects) is this whole number. An object with no power and toughness matches nothing. Read from the object as it is, or as it last was when it has left (CR 113.7a). A count a
@@ -6942,8 +6944,11 @@ export type Trigger =
   | {
       readonly kind: 'dealsDamage';
       readonly what: TriggerSubject;
-      /** `you` ("Whenever a permanent deals damage to you", Dissipation Field): the controller of this ability. */
-      readonly to: 'opponent' | 'player' | 'you';
+      /**
+       * `any` (Exalted Angel, "Whenever ~ deals damage, you gain that much life"): damage to a player, a creature, a planeswalker or a battle, once for each recipient (CR 120.2, 603.2c).
+       * `you` ("Whenever a permanent deals damage to you", Dissipation Field): the controller of this ability.
+       */
+      readonly to: 'opponent' | 'player' | 'you' | 'any';
     }
   /**
    * "Whenever a source you control deals noncombat damage to an opponent" (CR 120.2b, 603.2, 603.2c, D-333): once for each source and each player it

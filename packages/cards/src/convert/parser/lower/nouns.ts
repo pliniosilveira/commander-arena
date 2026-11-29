@@ -177,6 +177,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:targetsOnly',
   'selector:powerAboveBase',
   'selector:basePowerIs',
+  'selector:baseToughnessIs',
   'selector:basePowerOrToughnessIs',
   'selector:named',
   'selector:sharesCreatureTypeWith',
@@ -509,6 +510,7 @@ function lowerFilterAt(
   // D-431: "with power greater than its base power" (CR 208.4b), read from the object where the filter is matched against the game.
   if (filter.powerAboveBase === true) parts.push('selector:powerAboveBase');
   if (filter.basePowerIs !== undefined) parts.push('selector:basePowerIs');
+  if (filter.baseToughnessIs !== undefined) parts.push('selector:baseToughnessIs');
   if (filter.basePowerOrToughnessIs !== undefined) parts.push('selector:basePowerOrToughnessIs');
   // Expel the Interlopers (CR 208.1, 608.2c): "with power greater than or equal to the chosen number", read where an effect's `each` selector is read (the engine checks the choice).
   if (filter.powerAtLeastChosenNumber === true) {
@@ -804,6 +806,7 @@ function lowerFilterAt(
     ...(filter.sameNameAsSource === true ? { sameNameAsSource: true as const } : {}),
     ...(filter.powerAboveBase === true ? { powerAboveBase: true as const } : {}),
     ...(filter.basePowerIs === undefined ? {} : { basePowerIs: filter.basePowerIs }),
+    ...(filter.baseToughnessIs === undefined ? {} : { baseToughnessIs: filter.baseToughnessIs }),
     ...(filter.basePowerOrToughnessIs === undefined
       ? {}
       : { basePowerOrToughnessIs: filter.basePowerOrToughnessIs }),

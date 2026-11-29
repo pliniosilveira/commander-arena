@@ -499,6 +499,9 @@ export function checkFilter(
   if (f.basePowerIs !== undefined && !Number.isInteger(f.basePowerIs)) {
     issue(out, `${path}.basePowerIs`, 'basePowerIs must be a whole number');
   }
+  if (f.baseToughnessIs !== undefined && !Number.isInteger(f.baseToughnessIs)) {
+    issue(out, `${path}.baseToughnessIs`, 'baseToughnessIs must be a whole number');
+  }
   // CR 208.4b: "with base power or toughness 1" is a whole number.
   if (f.basePowerOrToughnessIs !== undefined && !Number.isInteger(f.basePowerOrToughnessIs)) {
     issue(out, `${path}.basePowerOrToughnessIs`, 'basePowerOrToughnessIs must be a whole number');
@@ -1081,6 +1084,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.powerGreaterThanSource === true ||
   f.powerAboveBase === true ||
   f.basePowerIs !== undefined ||
+  f.baseToughnessIs !== undefined ||
   f.basePowerOrToughnessIs !== undefined ||
   f.powerGreaterThan !== undefined ||
   f.sameNameAs !== undefined ||

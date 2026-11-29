@@ -566,6 +566,8 @@ export interface IrFilter {
   readonly powerAboveBase?: true;
   /** "with base power 0" (CR 208.4b): the engine's `basePowerIs`. */
   readonly basePowerIs?: number;
+  /** "with base power and toughness 2/2" (CR 208.4b): the engine's `baseToughnessIs`, beside `basePowerIs`. */
+  readonly baseToughnessIs?: number;
   /** "with base power or toughness 1" (CR 208.4b): the engine's `basePowerOrToughnessIs`. */
   readonly basePowerOrToughnessIs?: number;
   /**
