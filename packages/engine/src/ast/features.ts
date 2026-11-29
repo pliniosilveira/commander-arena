@@ -1073,6 +1073,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'entersTappedUnlessReveals',
     // D-214: "This creature enters prepared." (CR 722.3a).
     'entersPrepared',
+    // CR 701.40b, 708.8 (Hooded Hydra): "As ~ is turned face up, put five +1/+1 counters on it."
+    'asTurnedFaceUp',
     'asEntersChoose',
     // Sin, Unending Cataclysm: "As this enters, remove all counters from any number of artifacts, creatures, and enchantments".
     'asEntersRemoveCounters',
@@ -1356,6 +1358,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'enteredThisTurn',
     // Bitter Downfall: "a creature that was dealt damage this turn" (`ObjectFilter.dealtDamageThisTurn`).
     'dealtDamageThisTurn',
+    // Kaust: "a creature you control that was turned face up this turn" (`ObjectFilter.turnedFaceUpThisTurn`).
+    'turnedFaceUpThisTurn',
     // Otherworldly Escort: "target creature that dealt damage to you this turn" (`ObjectFilter.dealtDamageToYouThisTurn`).
     'dealtDamageToYouThisTurn',
     // Lorehold group 2: "target card exiled with this creature" (`ObjectFilter.exiledWithSource`).
@@ -2739,6 +2743,8 @@ export const SELECTOR_KINDS = [
   'enteredThisTurn',
   /** "A creature that was dealt damage this turn" (CR 120.3, Bitter Downfall): the engine's `ObjectFilter.dealtDamageThisTurn`. */
   'dealtDamageThisTurn',
+  /** "A creature that was turned face up this turn" (CR 701.40b, Kaust): the engine's `ObjectFilter.turnedFaceUpThisTurn`. */
+  'turnedFaceUpThisTurn',
   /** "Target creature that dealt damage to you this turn" (CR 120.3, Otherworldly Escort): the engine's `ObjectFilter.dealtDamageToYouThisTurn`. */
   'dealtDamageToYouThisTurn',
   /** "Target card exiled with this creature" (CR 607.2a, Lorehold group 2): the engine's `ObjectFilter.exiledWithSource`. */
@@ -4359,6 +4365,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   entersTappedUnlessPays: true,
   entersTappedUnlessReveals: true,
   entersPrepared: true,
+  asTurnedFaceUp: true,
   asEntersChoose: true,
   asEntersRemoveCounters: true,
   wouldDie: true,

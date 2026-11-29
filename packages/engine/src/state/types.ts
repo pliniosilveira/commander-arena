@@ -3406,6 +3406,11 @@ export interface TurnLog {
    */
   readonly damagedObjects?: readonly ObjectId[];
   /**
+   * The permanents that were turned face up this turn (CR 701.40b, 708.8: the same object, by the special action or by an effect), each once, for "a creature that was turned face up
+   * this turn" (`ObjectFilter.turnedFaceUpThisTurn`). Absent until a permanent was turned face up, so the state of a game without any hashes as before.
+   */
+  readonly turnedUp?: readonly ObjectId[];
+  /**
    * Each source that dealt damage to a player this turn, combat or not (CR 120.3: damage that was prevented was never dealt), with the player dealt it and each pair once, by the id the source
    * had as it dealt the damage (CR 400.7: a source that has left is a new object if it returns), for "a creature that dealt damage to you this turn"
    * (`ObjectFilter.dealtDamageToYouThisTurn`). Absent until some player was dealt damage by a source, so the state of a game without any hashes as before.

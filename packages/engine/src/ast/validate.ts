@@ -347,6 +347,15 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
     case 'entersTapped':
       if (r.unless !== undefined) checkCondition(r.unless, `${path}.unless`, out);
       break;
+    case 'asTurnedFaceUp':
+      // CR 701.40b, 708.8 (Hooded Hydra): a counter kind and a whole number of them.
+      if (typeof r.counter !== 'string' || r.counter === '') {
+        issue(out, `${path}.counter`, 'counter name must be non-empty');
+      }
+      if (!Number.isInteger(r.count) || r.count < 1) {
+        issue(out, `${path}.count`, 'the number of counters must be a whole number of 1 or more');
+      }
+      break;
     case 'entersPrepared':
       // D-214: where it may stand is checked with the layout (`layoutStructureIssues`).
       break;

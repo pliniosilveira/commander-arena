@@ -523,6 +523,8 @@ export interface IrFilter {
   readonly enteredThisTurn?: true;
   /** "that was dealt damage this turn" (Bitter Downfall, CR 120.3): the permanent has been dealt damage this turn (the engine's `dealtDamageThisTurn`). */
   readonly dealtDamageThisTurn?: true;
+  /** "that was turned face up this turn" (Kaust, Eyes of the Glade, CR 701.40b): the permanent was turned face up this turn (the engine's `turnedFaceUpThisTurn`). */
+  readonly turnedFaceUpThisTurn?: true;
   /** "target creature that dealt damage to you this turn" (Otherworldly Escort, CR 120.3): the permanent dealt damage to the controller this turn (the engine's `dealtDamageToYouThisTurn`). */
   readonly dealtDamageToYouThisTurn?: true;
   /** "controlled by a player who was dealt combat damage by three or more Pirates this turn" (Ahoy Mateys deck group 7, CR 510.2): the engine's `controllerDealtCombatDamageByAtLeast`. */

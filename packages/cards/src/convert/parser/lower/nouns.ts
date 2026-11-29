@@ -152,6 +152,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:commander',
   'selector:enteredThisTurn',
   'selector:dealtDamageThisTurn',
+  'selector:turnedFaceUpThisTurn',
   'selector:dealtDamageToYouThisTurn',
   'selector:controllerDealtCombatDamageByAtLeast',
   'selector:modified',
@@ -445,6 +446,11 @@ function lowerFilterAt(
   if (filter.dealtDamageThisTurn === true) {
     if (inner) return bad([]);
     parts.push('selector:dealtDamageThisTurn');
+  }
+  // Kaust: "that was turned face up this turn" (CR 701.40b), read from the turn log; never a member of a choice.
+  if (filter.turnedFaceUpThisTurn === true) {
+    if (inner) return bad([]);
+    parts.push('selector:turnedFaceUpThisTurn');
   }
   // Otherworldly Escort: "that dealt damage to you this turn" (CR 120.3), read where the filter is matched against the game; never a member of a choice.
   if (filter.dealtDamageToYouThisTurn === true) {
@@ -781,6 +787,7 @@ function lowerFilterAt(
     ...(filter.firstOfTypeThisTurn === true ? { firstOfTypeThisTurn: true as const } : {}),
     ...(filter.enteredThisTurn === true ? { enteredThisTurn: true as const } : {}),
     ...(filter.dealtDamageThisTurn === true ? { dealtDamageThisTurn: true as const } : {}),
+    ...(filter.turnedFaceUpThisTurn === true ? { turnedFaceUpThisTurn: true as const } : {}),
     ...(filter.dealtDamageToYouThisTurn === true
       ? { dealtDamageToYouThisTurn: true as const }
       : {}),

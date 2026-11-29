@@ -997,6 +997,12 @@ export interface ObjectFilter {
    */
   readonly dealtDamageThisTurn?: true;
   /**
+   * "A creature you control that was turned face up this turn" (Kaust, Eyes of the Glade, CR 701.40b, 708.8, 400.7): the permanent was turned face up during this turn, by the special
+   * action or by an effect, and is still the same object (it stays one when it is turned up; one that left and came back is a new one). Read from the turn log where the filter is matched
+   * against the game (a target slot, an `each` selector, the subject of a trigger); refused in a static ability, as `enteredThisTurn` is, and for a zone other than the battlefield.
+   */
+  readonly turnedFaceUpThisTurn?: true;
+  /**
    * "Destroy target creature that dealt damage to you this turn" (Otherworldly Escort, CR 120.3, 400.7): the permanent dealt damage this turn (combat or not, damage that was prevented
    * excluded) to the controller of the ability or spell the filter is read for, and is still the same object as it dealt it. Read from the turn log where the filter is matched against
    * the game (a target slot, an `each` selector); refused in a static ability, as `enteredThisTurn` is, and for a zone other than the battlefield.
@@ -9084,6 +9090,12 @@ export type Replacement =
    * prepare spell in exile. Only on the first face of a card of the layout `prepare` (a permanent cannot be prepared without a prepare spell).
    */
   | { readonly kind: 'entersPrepared' }
+  /**
+   * "As ~ is turned face up, put five +1/+1 counters on it." (CR 701.40b, 708.8, 614.1c; Hooded Hydra): as the permanent is turned face up, by the special action or by an effect, `count`
+   * `counter` counters are put on it, before anything that triggers on its being turned face up is put on the stack. The ability is on the card's face-up side and is read from the
+   * card, since a face-down permanent has no abilities. Only a whole number of 1 or more.
+   */
+  | { readonly kind: 'asTurnedFaceUp'; readonly counter: string; readonly count: number }
   | {
       readonly kind: 'entersTappedUnlessReveals';
       readonly filter: ObjectFilter;

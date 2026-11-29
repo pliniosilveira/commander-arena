@@ -283,10 +283,51 @@ export const EFFECT_TURN_FACE_UP_CHOSEN = defineRule<Clauses>({
   ),
 });
 
+const TARGET_ID = 'effect.turn-target-face-up';
+
+/**
+ * `effect.turn-target-face-up`: "Turn target face-down attacking creature you control face up." (Kaust, Eyes of the Glade; CR 701.40g, 708.8, 115.1): an effect turns the face-down permanent
+ * the ability targets face up, paying nothing. The engine's `turnFaceUp` of a target. A target of one permanent; "face-down" is the filter's `facing`. Not read: a count,
+ * "it", "face down", a trailing clause.
+ */
+export const EFFECT_TURN_TARGET_FACE_UP = defineRule<Clauses>({
+  id: TARGET_ID,
+  family: 'effect',
+  leading: ['turn'],
+  cites: [
+    'CR 701.40g (Manifest)',
+    'CR 708.8 (Face-Down Spells and Permanents)',
+    'CR 115.1 (Targets)',
+  ],
+  examples: [
+    'turn target face-down attacking creature you control face up',
+    'turn target face-down creature you control face up',
+  ],
+  rejects: [
+    'turn target face-down creature you control face down',
+    'turn target face-down creature you control face up and draw a card',
+    'turn target face-down creature you control',
+    'turn that creature face up',
+  ],
+  parse: single(
+    TARGET_ID,
+    map(
+      sequence(
+        literal('turn '),
+        operands(['noun.target-permanent'], TARGET_ID),
+        pattern(/ face up(?![\p{L}\p{N}])/iu),
+      ),
+      ([, noun]) => noun,
+    ),
+    (objects) => ({ verb: 'turnFaceUp', args: { objects } }),
+  ),
+});
+
 export const MANIFEST_COUNTERS_EFFECT_RULES = [
   EFFECT_ADD_COUNTERS_COUNTED_KINDS,
   // Before the plain turning face up, of which it is the start.
   EFFECT_TURN_FACE_UP_OR_COUNTER,
   EFFECT_TURN_FACE_UP,
   EFFECT_TURN_FACE_UP_CHOSEN,
+  EFFECT_TURN_TARGET_FACE_UP,
 ] as const;
