@@ -22,6 +22,7 @@ const OPPOSING = 'SYNTHETIC Opposing Pro'; // The same +1/+1 and combat rule, fo
 const FATTY = 'SYNTHETIC Plain 4/4';
 const CYCLER = 'SYNTHETIC Plain Cycler 2/2'; // cycling {2}: text that works in another zone only
 const TWIN = 'SYNTHETIC Plain 4/4 Twin';
+const MADMAN = 'SYNTHETIC Madness Bear 2/2'; // madness {B}: a cost the card lists that works only from the hand, no entry of its abilities
 const TALKER = 'SYNTHETIC Talker 2/2'; // a mana ability, so it has an ability
 const GRAVE_TARGET = 'SYNTHETIC Graveyard Vanilla 3/3';
 const FILLER = Array.from({ length: 12 }, () => 'Plains');
@@ -126,6 +127,17 @@ const cards = [
     { kind: 'mana', cost: [{ kind: 'tap' }], production: { kind: 'fixed', mana: ['G'] } },
   ]),
   singleFaceCard({
+    name: MADMAN,
+    manaCost: ['1'],
+    types: ['creature'],
+    colors: [],
+    colorIdentity: [],
+    power: 2,
+    toughness: 2,
+    oracleText: '',
+    alternativeCosts: [{ kind: 'madness', cost: [{ kind: 'mana', symbols: ['B'] }] }],
+  }),
+  singleFaceCard({
     name: GRAVE_TARGET,
     manaCost: ['1'],
     types: ['creature'],
@@ -172,7 +184,7 @@ describe('"Creatures you control with no abilities get +1/+1." (CR 113.12, 613.8
   test('a vanilla creature gets it, a creature with a keyword, a triggered ability or an ability that works only in another zone does not', () => {
     const g = build((b) => {
       b.seat(0)
-        .battlefield(LORD, BEARS, FLYER, TALKER, CYCLER)
+        .battlefield(LORD, BEARS, FLYER, TALKER, CYCLER, MADMAN)
         .library(...FILLER);
       b.seat(1).library(...FILLER);
     })
@@ -183,6 +195,8 @@ describe('"Creatures you control with no abilities get +1/+1." (CR 113.12, 613.8
     g.expect.pt(TALKER, 2, 2);
     // Cycling works only from the hand, and it still is an ability of the card (the ruling of 2021-04-16).
     g.expect.pt(CYCLER, 2, 2);
+    // Madness is a cost the card lists, not an ability on the battlefield; it is rules text all the same.
+    g.expect.pt(MADMAN, 2, 2);
   });
 
   test('an ability another effect gives takes the creature out of the group (CR 113.12: "has flying")', () => {
@@ -495,7 +509,7 @@ describe('a card with no abilities in a graveyard (CR 113.12, 613.1f)', () => {
   test('a card that prints no text has none; one that prints cycling has one', () => {
     const g = build((b) => {
       b.seat(0)
-        .graveyard(GRAVE_TARGET, CYCLER, FLYER)
+        .graveyard(GRAVE_TARGET, CYCLER, FLYER, MADMAN)
         .library(...FILLER);
       b.seat(1).library(...FILLER);
     })
@@ -515,5 +529,6 @@ describe('a card with no abilities in a graveyard (CR 113.12, 613.1f)', () => {
     expect(wanted(GRAVE_TARGET)).toBe(true);
     expect(wanted(CYCLER)).toBe(false);
     expect(wanted(FLYER)).toBe(false);
+    expect(wanted(MADMAN)).toBe(false);
   });
 });
