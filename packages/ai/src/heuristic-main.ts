@@ -37,6 +37,9 @@
  *  - in response to an opponent's spell (their object on top of the stack): a counterspell for a spell of
  *    mana value `main.counterMinValue` or more, reason `counter`; with a sample it is held (pass, reason `hold`)
  *    when playing the turn on without it scores better by `main.counterLookMargin` (`heuristic-response-look.ts`).
+ *  - when none of these plays: a creature of the agent's about to die (an opponent's spell or ability names it,
+ *    or it loses its fight after blockers) is given to a sacrifice outlet when that beats passing on the sample
+ *    by `main.trickMargin` (`heuristic-sacrifice.ts`), reason `sacrifice-response`.
  *
  * The numbers named `main.*` are fields of `AgentWeights` (`weights.ts`), read from `Think.weights`.
  */
@@ -64,6 +67,7 @@ import { ownUnits } from './heuristic-mana';
 import { type SimAgents, windowOf } from './heuristic-plan-sim';
 import { protectionPlay, protectionReserve } from './heuristic-protect';
 import { lookAtCounter } from './heuristic-response-look';
+import { sacrificeResponse } from './heuristic-sacrifice';
 import {
   bestSet,
   castAction,
@@ -334,6 +338,9 @@ export function choosePriorityHeuristic(
   if (faceUp !== null) return faceUp;
   const play = windowPlay(view, d, think, activations, answer, agents);
   if (play !== null) return play;
+  // A creature about to die (an opponent's removal names it, or it loses its fight) goes to a sacrifice outlet.
+  const outlet = sacrificeResponse(view, d, think, answer);
+  if (outlet !== null) return { action: outlet, reason: 'sacrifice-response' };
   const rest = casualRemainder(view, d, think, activations);
   if (rest.kind === 'pass' && ranked !== undefined) {
     const spare = spareAbility(view, d, ranked, think.weights.main.trickMargin);

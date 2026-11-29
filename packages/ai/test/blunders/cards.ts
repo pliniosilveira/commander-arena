@@ -125,3 +125,32 @@ export const SERVO_WORKS = permanent(
     ),
   ],
 );
+
+/** SYNTHETIC: a 1/3 creature with "Sacrifice another creature: Create two 2/2 colorless Zombie creature tokens." A sacrifice outlet with value (Gisa-like). */
+export const GRAVE_CALLER = permanent(
+  'SYNTHETIC Grave Caller',
+  ['creature'],
+  'Sacrifice another creature: Create two 2/2 colorless Zombie creature tokens.',
+  [
+    activated([{ kind: 'sacrifice', what: { types: ['creature'], other: true } }], {
+      kind: 'createToken',
+      token: token('Zombie', ['creature'], 2, 2),
+      count: 2,
+    } as Effect),
+  ],
+  { power: 1, toughness: 3 },
+);
+
+/** SYNTHETIC: "Sacrifice a creature: This artifact deals 1 damage to any target." A repeatable burn outlet (Bombardment-like). */
+export const BOMBARD_ENGINE = permanent(
+  'SYNTHETIC Bombard Engine',
+  ['artifact'],
+  'Sacrifice a creature: This artifact deals 1 damage to any target.',
+  [
+    activated(
+      [{ kind: 'sacrifice', what: { types: ['creature'] } }],
+      { kind: 'dealDamage', amount: 1, to: { kind: 'target', id: 't1' } },
+      { targets: [{ id: 't1', what: { kind: 'anyTarget' } }] },
+    ),
+  ],
+);
