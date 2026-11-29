@@ -112,6 +112,12 @@ export function checkAngelsTrigger(t: Trigger, path: string, out: AstIssue[]): b
       if (!isCount(t.atLeast) || t.atLeast < 1) {
         issue(out, `${path}.atLeast`, 'atLeast is a whole number of 1 or more');
       }
+      if (
+        t.totalPowerAtLeast !== undefined &&
+        (!isCount(t.totalPowerAtLeast) || t.totalPowerAtLeast < 1)
+      ) {
+        issue(out, `${path}.totalPowerAtLeast`, 'totalPowerAtLeast is a whole number of 1 or more');
+      }
       if (t.attackedEnchantedPlayer !== undefined && t.attackedEnchantedPlayer !== true) {
         issue(
           out,

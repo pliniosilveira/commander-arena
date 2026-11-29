@@ -1480,6 +1480,8 @@ export interface IrZoneSpec extends IrNode {
   readonly tapped?: boolean;
   /** "to the battlefield face up or face down" (Deathmist Raptor, CR 708.2a, 708.3): the controller chooses as the effect resolves whether the card enters face up or face down. */
   readonly faceChoice?: true;
+  /** "return it to the battlefield face down under your control" (Ashcloud Phoenix, CR 708.2a, 708.3): the card enters face down, as a morph does (`faceDownAs` `morph`). */
+  readonly faceDown?: true;
   /** "onto the battlefield tapped and attacking" (stage P34, D-152, CR 508.4): the permanent enters attacking, never declared as an attacker. */
   readonly attacking?: true;
   /** `top`, `bottom`, or "third from the top" as 3 (stage P30, CR 401.7): a number of 2 or more. */
@@ -2056,6 +2058,8 @@ export interface IrTrigger extends IrNode {
   readonly eachAttackedPlayer?: true;
   /** 'attackBatch' "Whenever one or more Dragons you control attack an opponent" (Firkraag, CR 508.1b, 508.6): once for each opponent attacked, "that player" being that opponent. */
   readonly eachAttackedOpponent?: true;
+  /** 'attackBatch' "Whenever you attack with creatures with total power 6 or greater" (Ugin's Mastery, CR 508.1, 208.1): the creatures declared must have this much power together. */
+  readonly totalPowerAtLeast?: number;
 }
 
 export interface IrRestriction extends IrNode {

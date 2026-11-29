@@ -3232,6 +3232,13 @@ export type Effect =
    */
   | { readonly kind: 'turnFaceUp'; readonly objects: ObjectSelector | ChooseSelector }
   /**
+   * "Turn ~ face down" (CR 708.2a, 708.2b, 712.16, Obscuring Aether): each face-up permanent `objects` names on the battlefield becomes a 2/2 face-down creature with no name, other
+   * types, abilities or mana cost, the same object (nothing enters or leaves, CR 708.8), and the `turnedFaceDown` event comes out. It is face down as a morph is (`morph`): it can be
+   * turned face up for its morph cost if the card has one and never otherwise. A permanent that is already face down, a double-faced permanent (CR 712.16) and a token (no card
+   * stands behind it) are left alone.
+   */
+  | { readonly kind: 'turnFaceDown'; readonly objects: ObjectSelector }
+  /**
    * CR 701.8 (Destroy). `cantBeRegenerated` is "It can't be regenerated" (CR 701.19c, D-120): the
    * regeneration shields of the permanents it destroys are not applied (they stay until they end).
    */
@@ -7450,6 +7457,11 @@ export type Trigger =
        * `attackedEnchantedPlayer`.
        */
       readonly attackingYourOpponents?: true;
+      /**
+       * "Whenever you attack with creatures with total power 6 or greater" (Ugin's Mastery, CR 508.1, 208.1, 603.2c): only when the creatures counted (`what`, as `atLeast` counts them) have this
+       * much power together as they are declared (a whole number of 1 or more); once for the declaration.
+       */
+      readonly totalPowerAtLeast?: number;
     }
   /**
    * "Whenever one or more creatures an opponent controls attack you and aren't blocked" (CR 509.1h, 603.2, 508.1b): once for each player `who` names (relative to the controller

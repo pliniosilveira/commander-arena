@@ -1014,6 +1014,28 @@ const TO_THE_BATTLEFIELD: Parser<IrZoneSpec> = map(
     }),
 );
 
+/** " to the battlefield face down", then the control when the text says it (CR 708.2a, 708.3): the card enters as a face-down 2/2 creature. */
+const TO_THE_BATTLEFIELD_FACE_DOWN: Parser<IrZoneSpec> = map(
+  spanned(sequence(literal(' to the battlefield face down'), optional(UNDER_CONTROL, null))),
+  ({ value: [, whose], span }) =>
+    zone('effect.return', span, 'battlefield', {
+      faceDown: true,
+      ...(whose === null ? {} : { whose }),
+    }),
+);
+
+/** "Return it to the battlefield face down under your control" (Ashcloud Phoenix): the card a creature became, entering face down. */
+const RETURN_IT_FACE_DOWN: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec }> = quiet(
+  map(
+    sequence(
+      literal('return '),
+      operands(['noun.it'], 'effect.return'),
+      TO_THE_BATTLEFIELD_FACE_DOWN,
+    ),
+    ([, objects, to]): { objects: IrNoun | IrNounList; to: IrZoneSpec } => ({ objects, to }),
+  ),
+);
+
 /** A creature's dies trigger may return the card that creature became to the battlefield. */
 const RETURN_IT_TO_BATTLEFIELD: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec }> = quiet(
   map(
@@ -1261,6 +1283,8 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     "return target spell you don't control to its owner's hand",
     // Stage P35 (D-176): "it", the card a permanent became when it went to its owner's graveyard.
     "return it to its owner's hand",
+    // Ashcloud Phoenix (CR 708.2a, 708.3): the card a creature became, back on the battlefield face down.
+    'return it to the battlefield face down under your control',
     "return it to the battlefield tapped under its owner's control",
     "return it to the battlefield tapped under its owner's control with a +1/+1 counter on it",
     // Otherworldly Escort (CR 122.6): several counters of one kind.
@@ -1353,6 +1377,9 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     'return target creature card and up to one target land card from your graveyard to your hand',
     "return target creature card and target land card from an opponent's graveyard to the battlefield",
     'return target creature card and target land card to the battlefield',
+    'return it to the battlefield face down tapped',
+    'return it to the battlefield face up under your control',
+    'return target creature card from your graveyard to the battlefield face down',
   ],
   parse: single(
     'effect.return',
@@ -1360,6 +1387,7 @@ export const EFFECT_RETURN = defineRule<Clauses>({
       RETURN_TO_HAND,
       RETURN_SPELL_OR_CREATURE_TO_HAND,
       RETURN_IT_TO_HAND,
+      RETURN_IT_FACE_DOWN,
       RETURN_IT_TO_BATTLEFIELD,
       RETURN_CHOSEN,
       RETURN_CHOSEN_OWNED,

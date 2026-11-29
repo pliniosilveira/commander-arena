@@ -1,0 +1,38 @@
+/**
+ * The effect "turn ~ face down" (CR 708.2a, 708.2b, 712.16; Obscuring Aether): a face-up permanent on the battlefield becomes a face-down 2/2 creature with no characteristics of its
+ * own (`rules/face-down.ts`). It is the same object (CR 708.8: nothing enters or leaves, so no enters ability triggers), face down by `morph` as the card of a morph is: the card's morph
+ * cost, if it has one, turns it face up; a card without one has no way back (Obscuring Aether's ruling).
+ *
+ * Nothing happens to a permanent that is already face down (CR 708.2b), a double-faced or melded permanent (CR 712.16) or a token (no card stands behind it to be hidden).
+ */
+import type { Effect } from '../ast/types';
+import type { GameEvent } from '../state/events';
+import { definitionOf, setObject } from '../state/ops';
+import type { ChosenTarget, GameState } from '../state/types';
+import { controllerOf } from './control';
+import { isFaceDown, withFaceDown } from './face-down';
+import { isDoubleFaced } from './layouts';
+import { resolveObjects, type SelectContext } from './select';
+import { done, type StepOutcome } from './step-outcome';
+
+/** Turns each face-up permanent the effect names face down, one after the other. */
+export function runTurnFaceDown(
+  state: GameState,
+  effect: Extract<Effect, { kind: 'turnFaceDown' }>,
+  ctx: SelectContext,
+  targets: readonly ChosenTarget[],
+): StepOutcome {
+  let next = state;
+  const events: GameEvent[] = [];
+  let turned = 0;
+  for (const id of resolveObjects(state, effect.objects, ctx, targets)) {
+    const obj = next.objects[id];
+    if (obj === undefined || obj.zone !== 'battlefield' || obj.card === null) continue;
+    if (isFaceDown(obj)) continue; // CR 708.2b
+    if (obj.meldedWith !== undefined || isDoubleFaced(definitionOf(next, obj.card))) continue; // CR 712.16
+    next = setObject(next, withFaceDown(next, obj, 'morph'));
+    events.push({ kind: 'turnedFaceDown', seat: controllerOf(next, obj), object: id });
+    turned += 1;
+  }
+  return { ...done(next, events), performed: turned };
+}

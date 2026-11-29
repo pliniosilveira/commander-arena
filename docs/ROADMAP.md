@@ -280,7 +280,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Meld: when a rule or a cost exiles the melded permanent, the controller of the permanent decides the order of its cards.
 - X spells under Brisela: the least X that passes is read when the spell is cast; a copy of a spell, a spell cast "without paying its mana cost" and an X chosen by another effect are not covered.
 - Brisela: a restriction that appears while a spell is being cast is not re-checked.
-- Face down: no effect turns a permanent face down, so a melded permanent turned face down (CR 712.16) is not built.
+- Turning a permanent face up or face down by an effect gives it no new timestamp (CR 613.7f); a face-down permanent turned down by an effect can only be turned up for a morph cost it has.
 - Meld: only Bruna and Gisela's end-step shape is a real card checked. Pairs using an activated ability, a land that taps, or "if you control ~ and a land named ~" stay unsupported.
 - "If ~ is paired" outside a static ability is not read: in any triggered ability, conditional instruction, activation restriction, replacement, spell or cost. It would need the last-known information of a pair.
 - "Each opponent may return it ... at the beginning of your next upkeep" (a player asked) is not read: the delayed ability would belong to the asked player.
