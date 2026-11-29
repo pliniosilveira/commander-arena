@@ -117,6 +117,8 @@ interface Occurrence {
   readonly targetCount?: number;
   /** For `playsCard`: the zone the land was played from or the spell was cast from (CR 305.1, 601.2a), for "from exile". */
   readonly fromZone?: Zone;
+  /** For `playsCard` with `fromLinkedExile`: the permanent whose `playFromLinkedExile` permission the card was played with (Share the Spoils, CR 607.2a). */
+  readonly viaLinkedExile?: ObjectId;
   /** For `lifeGained`: how many times the player has gained life this turn, this one included (D-149). */
   readonly gainNth?: number;
   /** For `milled`: the cards the instruction milled, as the objects they became in the graveyard (CR 701.17a), which the trigger's filter reads. */
@@ -704,6 +706,7 @@ function occurrences(
             seat: event.seat,
             player: event.seat,
             fromZone: event.fromZone ?? 'hand',
+            ...(event.viaLinkedExile === undefined ? {} : { viaLinkedExile: event.viaLinkedExile }),
           },
         ];
       }
@@ -714,8 +717,16 @@ function occurrences(
               seat: event.seat,
               player: event.seat,
               fromZone: event.fromZone,
+              ...(event.viaLinkedExile === undefined
+                ? {}
+                : { viaLinkedExile: event.viaLinkedExile }),
             },
           ]
+        : [];
+    case 'losesGame':
+      // CR 104.3, 603.2 (Share the Spoils): the player who lost the game, for whatever reason; one occurrence for each player.
+      return event.kind === 'playerLost'
+        ? [{ subject: null, seat: event.seat, player: event.seat }]
         : [];
     case 'tokenCreated':
       // CR 111.2 (D-465): a token enters under the control of the player who creates it; one occurrence for each token.
@@ -1209,6 +1220,8 @@ function matches(
     case 'rollsHighest':
     case 'winsCoinFlip':
     case 'winsClash':
+    case 'losesGame':
+      // CR 104.3 (Share the Spoils): the player who lost the game, relative to the controller of this ability.
       // CR 701.22, 701.25 (D-513): the player who scried or surveilled, relative to the controller of this ability. CR 706.1a: the player who rolled the die.
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
@@ -1380,6 +1393,14 @@ function matches(
       ) {
         return false;
       }
+      // CR 508.1b, 508.6 (Karazikar): "an opponent attacks another one of your opponents": a creature was declared as attacking, as a player, an opponent of the controller who is not
+      // the attacking player (the creatures counted are those, in `attackBatchMembers`).
+      if (
+        trigger.attackedOtherOpponent === true &&
+        !(occ.attacked ?? []).some((p) => p !== occ.seat && p !== candidate.controller)
+      ) {
+        return false;
+      }
       // CR 508.1, 603.2c (Frontline Medic): "Whenever ~ and at least two other creatures attack": the permanent itself is one of the creatures counted.
       const members = attackBatchMembers(
         state,
@@ -1432,7 +1453,12 @@ function matches(
       // (the land on the battlefield, the spell on the stack).
       return (
         subject !== null &&
-        occ.seat === candidate.controller &&
+        // Share the Spoils (CR 603.2): "a player" or "an opponent" plays the card; without `who` it is the controller of the ability.
+        (trigger.who === undefined || trigger.who === 'you'
+          ? occ.seat === candidate.controller
+          : trigger.who === 'any' || occ.seat !== candidate.controller) &&
+        // Share the Spoils (CR 607.2a): a card played with the permission of this very permanent.
+        (trigger.fromLinkedExile !== true || occ.viaLinkedExile === candidate.id) &&
         // Urianger Augurelt (CR 305.1, 601.2a): "a land from exile or a spell from exile".
         (trigger.fromExile !== true || occ.fromZone === 'exile') &&
         derive(state, subject).types.length >= (trigger.minCardTypes ?? 1)
@@ -1531,6 +1557,8 @@ function matches(
       if (damaged.kind !== 'player') return false;
       // CR 113.7a: "an opponent" is an opponent of the controller of the ability (of the host's controller, for an ability the Aura grants); "you" is that controller.
       if (trigger.to === 'you') return damaged.seat === candidate.controller;
+      // CR 603.2, 608.2h (Hellish Rebuke): "deals damage to the player who cast ~": the player the resolving spell wrote into the ability it gave (none: it never triggers).
+      if (trigger.to === 'spellCaster') return damaged.seat === trigger.caster;
       return trigger.to === 'player' || damaged.seat !== candidate.controller;
     }
     case 'damageToPlayerPrevented':
@@ -1628,6 +1656,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'dieRolled': // CR 706.2 (Galadriel group 3): "whenever you roll a die's highest natural result"
     case 'coinFlipped': // CR 705.2 (Setzer): "whenever you win a coin flip"
     case 'clashWon': // CR 701.30d (Marvo, Deep Operative): "whenever you win a clash"
+    case 'playerLost': // CR 104.3 (Share the Spoils): "whenever an opponent loses the game"
     case 'tokenCreated':
     case 'died':
     case 'sacrificed':
@@ -1684,7 +1713,7 @@ function isRelevant(event: GameEvent): boolean {
 function attackBatchMembers(
   state: GameState,
   trigger: Extract<Trigger, { kind: 'attackBatch' }>,
-  occ: Pick<Occurrence, 'attackers' | 'attackersAt' | 'attackersAtPlayer'>,
+  occ: Pick<Occurrence, 'attackers' | 'attackersAt' | 'attackersAtPlayer' | 'seat'>,
   controller: SeatId,
   source: ObjectId,
   ctx: SelectContext,
@@ -1694,6 +1723,12 @@ function attackBatchMembers(
   const members = attackers.filter((id, i) => {
     // CR 508.1b (Trouble in Pairs): "attacks you with two or more creatures": the creatures counted are those declared as attacking the controller of the ability as a player.
     if (trigger.attackedYou === true && occ.attackersAtPlayer?.[i] !== controller) return false;
+    // CR 508.1b, 508.6 (Karazikar): "attacks another one of your opponents": the creatures counted are those declared as attacking, as a player, an opponent of the controller other
+    // than the attacking player.
+    if (trigger.attackedOtherOpponent === true) {
+      const at = occ.attackersAtPlayer?.[i];
+      if (at === undefined || at === null || at === controller || at === occ.seat) return false;
+    }
     if (trigger.attackingYourOpponents === true) {
       const at = occ.attackersAt?.[i];
       if (at === undefined || at === null || !opponents.includes(at)) return false;

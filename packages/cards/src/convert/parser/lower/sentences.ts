@@ -227,6 +227,15 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
     effects.push(...lowered.value);
     ctx.lowered += 1;
     ctx.lastEffectKind = lowered.value[lowered.value.length - 1]?.kind ?? ctx.lastEffectKind;
+    // CR 701.21a, 608.2c (Danse Macabre): "the creature you sacrificed this way" names what the last clause that sacrificed sacrificed, until another clause destroys, exiles or moves something.
+    if (lowered.value.some((e) => e.kind === 'sacrifice')) ctx.sacrificedEarlier = true;
+    else if (
+      lowered.value.some(
+        (e) => e.kind === 'destroy' || e.kind === 'exile' || e.kind === 'moveToZone',
+      )
+    ) {
+      ctx.sacrificedEarlier = false;
+    }
     // CR 608.2c: "Put a +1/+1 counter on each legendary creature you control. They gain ...": "they" is that group, only right after the counters.
     const lastLowered = lowered.value[lowered.value.length - 1];
     ctx.lastCounteredGroup =
@@ -691,6 +700,8 @@ function lowerMayPay(
   ctx: LowerContext,
   /** The sentences after the one of "When you do": they are part of that reflexive ability (CR 603.12), as in "... create a token. Sacrifice it at the beginning of the next end step." */
   rest: readonly IrSentence[] = [],
+  /** Lorcan: the sentence "It's a Warlock in addition to its other types." after the one of "If you do": what the payment buys is both (CR 608.2c, 613.1d). */
+  tail?: IrSentence,
 ): LowerResult<Effects> | null {
   const [clause, ...more] = sentence.clauses;
   if (clause?.verb !== 'pay') return null;
@@ -738,6 +749,13 @@ function lowerMayPay(
       cost.push({ kind: 'energyAmount', amount: energy.value });
       continue;
     }
+    // Lorcan (CR 119.4, 202.3, 608.2c): "you may pay life equal to its mana value": the life is worked out once, as the offer resolves, from the card of the trigger.
+    if (item.kind === 'payLife' && item.amount.kind === 'manaValueOf') {
+      const life = lowerAmount(item.amount, ctx, item.rule);
+      if (!life.ok) return life;
+      cost.push({ kind: 'payLife', amount: life.value });
+      continue;
+    }
     // D-364 (CR 119.4): "you may pay that much life" is the life of a life gain trigger.
     // Issue 105 (CR 107.14): energy is paid for a `mayPay` as an `unlessPays` pays it.
     const lowered = lowerCost(item, {
@@ -772,7 +790,10 @@ function lowerMayPay(
       rule: clause.rule,
     };
   }
-  const inner = lowerClauses(next.clauses, ctx);
+  const inner = lowerClauses(
+    tail === undefined ? next.clauses : [...next.clauses, ...tail.clauses],
+    ctx,
+  );
   if (!inner.ok) return inner;
   if (!lossReadsAreOrdered(inner.value)) return refuse(next);
   return {
@@ -3688,11 +3709,24 @@ function lowerStep(
   }
   // Issue 105 (Saheeli, Radiant Creator): the sentences that follow "When you do, ..." belong to that reflexive ability.
   const afterReflexive = sentences[i + 1]?.reflexive === true ? sentences.slice(i + 2) : [];
-  const offered = lowerMayPay(sentence, sentences[i + 1], ctx, afterReflexive);
+  // Lorcan (CR 608.2c, 613.1d): "you may pay life equal to its mana value. If you do, put it onto the battlefield under your control. It's a Warlock in addition to its other types.":
+  // the last sentence is about what the payment put onto the battlefield, so it is part of what the payment buys.
+  const inAddition = sentences[i + 2];
+  const tail =
+    afterReflexive.length === 0 &&
+    sentences[i + 1]?.reflexive !== true &&
+    inAddition?.clauses.length === 1 &&
+    inAddition.clauses[0]?.verb === 'becomesInAddition' &&
+    inAddition.condition === undefined
+      ? inAddition
+      : undefined;
+  const offered = lowerMayPay(sentence, sentences[i + 1], ctx, afterReflexive, tail);
   if (offered !== null) {
     if (!offered.ok) return stop(offered);
     steps.push({ effects: offered.value, replaceable: false });
-    return { last: afterReflexive.length > 0 ? sentences.length - 1 : i + 1 };
+    return {
+      last: afterReflexive.length > 0 ? sentences.length - 1 : tail === undefined ? i + 1 : i + 2,
+    };
   }
   // "You may discard a card. If you do, draw a card." and "You may exile it. When you do, ..." (stage P30, D-135, CR 608.2c, 603.12).
   const asked = lowerMay(sentence, sentences, i, ctx);
@@ -4151,9 +4185,18 @@ function lowerDieTable(
     if (head === undefined || range === undefined) return refuse(sentences[i] ?? lead);
     let end = i + 1;
     while (end < sentences.length && sentences[end]?.dieRow === undefined) end += 1;
-    if (range.from !== expected || range.to < range.from || range.to > sides) return refuse(head);
-    expected = range.to + 1;
+    // "15+ | ...": every result from 15 up. After a roll with a modifier the result may be above the sides of the die, so the table has no last number and its last row is the open one
+    // (Danse Macabre, CR 706.2); after a plain roll it ends at the sides.
+    const to =
+      range.open === true ? (ctx.dieModified ? Number.POSITIVE_INFINITY : sides) : range.to;
+    if (range.from !== expected || to < range.from) return refuse(head);
+    if (!ctx.dieModified && to > sides) return refuse(head);
+    if (range.open === true && end !== sentences.length) return refuse(head);
+    expected = to + 1;
+    // The rows are alternatives: each reads "this way" as the text before the table left it (CR 706.3a).
+    const sacrificedBefore = ctx.sacrificedEarlier;
     const row = lowerSentences(sentences.slice(i, end).map(withoutRow), ctx);
+    ctx.sacrificedEarlier = sacrificedBefore;
     if (!row.ok) return row;
     const atLeast: Condition = {
       kind: 'dieResult',
@@ -4161,17 +4204,22 @@ function lowerDieTable(
     };
     const atMost: Condition = { kind: 'dieResult', compare: { cmp: 'atMost', value: range.to } };
     const condition: Condition =
-      range.from === range.to
-        ? { kind: 'dieResult', compare: { cmp: 'equal', value: range.from } }
-        : range.from === 1
-          ? atMost
-          : range.to === sides
-            ? atLeast
-            : { kind: 'and', terms: [atLeast, atMost] };
+      range.open === true
+        ? atLeast
+        : range.from === range.to
+          ? { kind: 'dieResult', compare: { cmp: 'equal', value: range.from } }
+          : range.from === 1
+            ? atMost
+            : !ctx.dieModified && range.to === sides
+              ? atLeast
+              : { kind: 'and', terms: [atLeast, atMost] };
     effects.push({ kind: 'conditional', condition, effect: oneEffect(row.value) });
     i = end;
   }
-  if (expected !== sides + 1) return refuse(sentences[sentences.length - 1] ?? lead);
+  // A modified roll must end with its open row; a plain one at the sides of the die.
+  if (ctx.dieModified ? expected !== Number.POSITIVE_INFINITY : expected !== sides + 1) {
+    return refuse(sentences[sentences.length - 1] ?? lead);
+  }
   return { ok: true, value: effects, rule: 'body.sentence' };
 }
 

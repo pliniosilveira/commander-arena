@@ -148,14 +148,15 @@ export type GameEvent =
     }
   | { readonly kind: 'libraryShuffled'; readonly seat: SeatId }
   /**
-   * CR 706.1, 706.2 (D-271): `seat` rolled a die of `sides` sides; `result` is the natural result (the engine has no modifiers of a roll), drawn from the
-   * seeded generator of the game. A random event: the host does not let the player undo past it, as for a draw or a shuffle.
+   * CR 706.1, 706.2 (D-271): `seat` rolled a die of `sides` sides; `result` is the natural result, drawn from the seeded generator of the game, and `modifier` (Danse Macabre) the
+   * number the roll added to it, when it did (the result the abilities read is the sum). A random event: the host does not let the player undo past it, as for a draw or a shuffle.
    */
   | {
       readonly kind: 'dieRolled';
       readonly seat: SeatId;
       readonly sides: number;
       readonly result: number;
+      readonly modifier?: number;
     }
   /**
    * CR 701.38a (Vote): every player has voted in a vote of the spell or ability `source` (controlled by `controller`): `cast` is who voted for what, in the order they voted (an option is a word of
@@ -215,12 +216,16 @@ export type GameEvent =
       readonly face?: number;
       /** The zone the land was played from, only when it is not the hand ("Whenever you play a land from exile", CR 305.1). */
       readonly fromZone?: Zone;
+      /** The permanent whose `playFromLinkedExile` permission the land was played with, when it was (Share the Spoils, CR 607.2a). */
+      readonly viaLinkedExile?: ObjectId;
     }
   | {
       readonly kind: 'spellCast';
       readonly seat: SeatId;
       readonly object: ObjectId;
       readonly fromZone: Zone;
+      /** The permanent whose `playFromLinkedExile` permission the spell was cast with, when it was (Share the Spoils, CR 607.2a). */
+      readonly viaLinkedExile?: ObjectId;
       /** How many spells the caster has cast this turn, this one included (D-229, "their second spell each turn"). */
       readonly nth: number;
       /** Number of targets chosen for this spell as it was cast (D-574). */

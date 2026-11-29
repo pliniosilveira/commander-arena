@@ -106,6 +106,8 @@ export const EFFECT_CAST_FROM_AMONG = defineRule<Clauses>({
     'You may cast an instant or sorcery spell with mana value X or less from among them without paying its mana cost',
     'you may cast up to two spells from among the other cards exiled this way without paying their mana costs',
     'you may cast any number of spells from among those cards without paying their mana costs',
+    // Fevered Suspicion (CR 608.2g, 118.9): the nonland cards among the cards the instruction before it exiled.
+    'You may cast any number of spells from among those nonland cards without paying their mana costs',
     // Villainous Wealth (CR 608.2g, 202.3): any number of spells, whatever their types, with mana value X or less.
     'you may cast any number of spells with mana value X or less from among them without paying their mana costs',
     'you may cast any number of spells from among cards exiled this way without paying their mana costs',
@@ -117,6 +119,8 @@ export const EFFECT_CAST_FROM_AMONG = defineRule<Clauses>({
     'cast any number of cards exiled with ~ without paying its mana cost',
     'you may cast up to three spells from among them without paying their mana costs',
     'you may cast a spell from among them without paying their mana costs',
+    'you may cast a spell from among those nonland cards without paying their mana costs',
+    'you may cast any number of spells from among those nonland cards without paying its mana cost',
     'you may cast any number of spells from among them without paying its mana cost',
     'you may cast any number of spells with mana value Y or less from among them without paying their mana costs',
     'you may cast any number of spells with mana value X or less from among them without paying its mana cost',
@@ -167,7 +171,7 @@ export const EFFECT_CAST_FROM_AMONG = defineRule<Clauses>({
       };
     }
     const head = pattern(
-      /(you may )?cast (a spell|an instant or sorcery spell with mana value X or less|up to two spells|any number of spells(?: with mana value X or less)?|instant and sorcery spells(?: with mana value X or less)?) from among (them|those cards|the other cards exiled this way|cards exiled with ~|cards exiled this way) without paying (its mana cost|their mana costs)(?![\p{L}\p{N}])/iu,
+      /(you may )?cast (a spell|an instant or sorcery spell with mana value X or less|up to two spells|any number of spells(?: with mana value X or less)?|instant and sorcery spells(?: with mana value X or less)?) from among (them|those cards|those nonland cards|the other cards exiled this way|cards exiled with ~|cards exiled this way) without paying (its mana cost|their mana costs)(?![\p{L}\p{N}])/iu,
     )(ctx, pos);
     if (!head.ok) return head;
     const [, may = '', count = '', from = '', cost = ''] = head.value;
@@ -185,6 +189,8 @@ export const EFFECT_CAST_FROM_AMONG = defineRule<Clauses>({
       may: flag(id, may !== '', span),
       // Kefka, Dancing Mad (issue 97): "from among cards exiled this way": the spells cast are remembered for "a spell you cast this way".
       remember: flag(id, from.toLowerCase() === 'cards exiled this way', span),
+      // Fevered Suspicion: "those nonland cards": only the nonland cards among the ones the instruction before it exiled are offered.
+      nonland: flag(id, from.toLowerCase() === 'those nonland cards', span),
     };
     const lower = count.toLowerCase();
     if (lower === 'up to two spells') args.max = number(2, span);
@@ -350,7 +356,8 @@ export const EFFECT_EXILE_TOP_AS_MANY_TIMES = defineRule<Clauses>({
 
 /**
  * `effect.each-player-exiles-until-nonland` (CR 701.13, 101.4: the active player first, then in turn order; each exiles from their own library until a nonland card is exiled, or the
- * library is empty). Not read: "target player", "each opponent", a land card, "a creature card", "a card with ...", the cards put anywhere else.
+ * library is empty). "Each opponent" (Fevered Suspicion) is the same for the opponents of the controller only. Not read: "target player", "an opponent", a land card, "a creature card",
+ * "a card with ...", the cards put anywhere else.
  */
 export const EFFECT_EACH_PLAYER_EXILES_UNTIL_NONLAND = defineRule<Clauses>({
   id: 'effect.each-player-exiles-until-nonland',
@@ -360,9 +367,13 @@ export const EFFECT_EACH_PLAYER_EXILES_UNTIL_NONLAND = defineRule<Clauses>({
   examples: [
     'each player exiles cards from the top of their library until they exile a nonland card',
     'Each player exiles cards from the top of their library until they exile a nonland card',
+    // Fevered Suspicion (CR 701.13, 101.4): each opponent of the controller.
+    'Each opponent exiles cards from the top of their library until they exile a nonland card',
   ],
   rejects: [
-    'each opponent exiles cards from the top of their library until they exile a nonland card',
+    'each opponent exiles cards from the top of their library until they exile a land card',
+    'an opponent exiles cards from the top of their library until they exile a nonland card',
+    'each opponent exiles cards from the top of their library until they exile a nonland card and draws a card',
     'each player exiles cards from the top of their library until they exile a land card',
     'each player exiles cards from the top of their library until they exile a creature card',
     'each player exiles cards from the top of their library until they exile two nonland cards',
@@ -373,12 +384,20 @@ export const EFFECT_EACH_PLAYER_EXILES_UNTIL_NONLAND = defineRule<Clauses>({
   parse: (ctx, pos) => {
     const id = 'effect.each-player-exiles-until-nonland';
     const r = pattern(
-      /each player exiles cards from the top of their library until they exile a nonland card(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
+      /each (player|opponent) exiles cards from the top of their library until they exile a nonland card(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
     )(ctx, pos);
     if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
     return {
       ok: true,
-      value: [makeClause(id, 'exileUntilNonland', {}, { start: pos, end: r.pos })],
+      value: [
+        makeClause(
+          id,
+          'exileUntilNonland',
+          r.value[1]?.toLowerCase() === 'opponent' ? { opponents: flag(id, true, span) } : {},
+          span,
+        ),
+      ],
       pos: r.pos,
     };
   },

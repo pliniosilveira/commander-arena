@@ -732,11 +732,24 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     }
     case 'landfall':
       return 'Whenever a land enters under your control';
-    case 'playsCard':
+    case 'playsCard': {
       // CR 305.1, 601.2 (Death Toll deck, group D): a land played or a spell cast, with at least this many card types.
+      // Share the Spoils (CR 607.2a): by any player or an opponent, with a card from among the cards the permanent exiled.
+      const who =
+        trigger.who === 'any'
+          ? 'a player plays'
+          : trigger.who === 'opponent'
+            ? 'an opponent plays'
+            : 'you play';
+      const from =
+        trigger.fromLinkedExile === true ? ' from among the cards exiled with this permanent' : '';
       return trigger.minCardTypes === undefined || trigger.minCardTypes <= 1
-        ? 'Whenever you play a card'
-        : `Whenever you play a card with ${trigger.minCardTypes} or more card types`;
+        ? `Whenever ${who} a card${from}`
+        : `Whenever ${who} a card with ${trigger.minCardTypes} or more card types${from}`;
+    }
+    case 'losesGame':
+      // CR 104.3 (Share the Spoils): once each time the player loses the game.
+      return `Whenever ${trigger.who === 'you' ? 'you lose' : `${BY_WORDS[trigger.who]} loses`} the game`;
     case 'cycled':
       // D-179 (CR 702.29c): the card that was cycled.
       return 'When you cycle this card';
@@ -859,6 +872,12 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       if (trigger.attackedInitiativeHolder === true) {
         return trigger.who === 'you' && trigger.atLeast === 1 && trigger.what === undefined
           ? 'Whenever you attack the player who has the initiative'
+          : null;
+      }
+      // Karazikar (CR 508.1b, 508.6): "Whenever an opponent attacks another one of your opponents".
+      if (trigger.attackedOtherOpponent === true) {
+        return trigger.who === 'opponent' && trigger.atLeast === 1 && trigger.what === undefined
+          ? 'Whenever an opponent attacks another one of your opponents'
           : null;
       }
       // Frontline Medic (CR 508.1): "Whenever this creature and at least two other creatures attack".

@@ -142,6 +142,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Maximum hand size (CR 613.11): a "no maximum hand size" or "maximum hand size is N" static ability granted by another effect is ordered by its permanent's timestamp, not the later timestamp of the granting effect (CR 613.7a).
 - Offspring given to spells (Zinnia, Valley's Voice): the permanent keeps the token trigger after the giver leaves, and a spell with printed offspring is asked about its own cost only. Rulings and CR 702.156 (Ravenous) numbering unverified.
 - "Put onto the battlefield with this ability" (Kodama of the East Tree) is remembered per source object, not per ability: a permanent with two such abilities would not tell them apart. No card has both.
+- Hellish Rebuke: "the player who cast" a spell that gives a triggered ability is the spell's controller as it resolves, so a spell whose control changed on the stack names the wrong player. A copy gives no trigger.
 - "You may pay {X}. When you do, ..." (Rose Room Treasurer) is a pay-any-amount: paying X = 0 triggers nothing, though the CR would trigger the reflexive ability with X = 0 (missing "becomes the target" triggers).
 - Necromancy's rider tests only the main-phase, empty-stack timing of a sorcery (CR 307.1); an effect that lets sorceries be cast at other times is not read. Scryfall rulings for it were unavailable: unverified.
 - Mirrormade (issue 109): a copy of an Aura that enchants a player (a Curse) is not offered a player to enchant, so the spell goes to the graveyard (CR 303.4g), as for any Aura an effect enters.
@@ -260,7 +261,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - A target slot of two zones: "other" on a dies or leaves-the-battlefield trigger, or on an ability that works from the graveyard, is unsupported; the engine does not leave the source out of the card half.
 - A target slot of two zones: an exile "until this leaves the battlefield" is refused; it would need the return of a graveyard card to the battlefield.
 - Return of a linked exile: only "return the exiled cards to their owners' hands"; "Return the exiled card to its owner's hand", "to the battlefield" with several cards and "exiled with ~" after a different exile phrasing are not.
-- Rolling a die: not built are two or more dice ("roll a d20 twice"), a roll by another player, "you may roll", modifiers and rerolls, results tables with several lines, and a second roll in one ability.
+- Rolling a die: not built are other numbers of dice ("roll a d20 twice"), a roll by another player, "you may roll", rerolls, modifiers other than an added amount, and a second roll in one ability.
 - Rolling a die: not built are a result used as a number ("draw cards equal to the result"), ignored rolls, triggers on a roll ("Whenever you roll a die"), the planar die and stored results.
 - `thisInYourGraveyard` is read only for a trigger that works from the graveyard and returns its own card; "Whenever a creature dies, if ~ is in your graveyard, ..." that does not move the card is not read.
 - A die roll is not shown to the AI as a special decision; the AI plays on.

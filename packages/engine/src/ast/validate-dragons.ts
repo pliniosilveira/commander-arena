@@ -52,12 +52,17 @@ export function checkDragonsEffect(
           !(
             e.from.kind === 'controllerOf' &&
             kindOf((e.from as { of: unknown }).of as never) === 'triggerSubject'
+          ) &&
+          // Dead Man's Chest (CR 108.3, 608.2h, 603.10a): "cards equal to its power from the top of its owner's library": the owner of the permanent the trigger is about, from last-known information.
+          !(
+            e.from.kind === 'ownerOf' &&
+            kindOf((e.from as { of: unknown }).of as never) === 'triggerSubject'
           )
         ) {
           issue(
             out,
             `${path}.from`,
-            "the library whose top cards are exiled is a target, each player's ('eachPlayer'), each opponent's ('eachOpponent'), the player of the event ('triggerPlayer'), the controller of the spell that caused the trigger or the opponents a batch damaged ('triggerDamagedPlayers')",
+            "the library whose top cards are exiled is a target, each player's ('eachPlayer'), each opponent's ('eachOpponent'), the player of the event ('triggerPlayer'), the controller of the spell that caused the trigger, the owner of the permanent it is about or the opponents a batch damaged ('triggerDamagedPlayers')",
           );
         }
       }
@@ -85,7 +90,11 @@ export function checkDragonsEffect(
         if (e.linked !== true) issue(out, `${path}.linked`, 'linked must be true when present');
         // Lobelia, Defender of Bag End (CR 607.2a, 406.3): the cards of each opponent's library, face down, which the controller looked at (`lookAt`).
         const faceDownLooked = e.faceDown === true && e.lookAt === true;
-        if (!faceDownLooked && (e.faceDown === true || e.from !== undefined)) {
+        // Share the Spoils (CR 607.2a): "exile the top card of each player's library" and "of their library" (the player who played the card) with the cards exiled with the permanent, face up.
+        const eachFaceUp =
+          e.faceDown !== true &&
+          (kindOf(e.from) === 'eachPlayer' || kindOf(e.from) === 'triggerPlayer');
+        if (!faceDownLooked && !eachFaceUp && (e.faceDown === true || e.from !== undefined)) {
           issue(
             out,
             `${path}.linked`,
@@ -1007,9 +1016,19 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
     case 'playFromGraveyardEachType':
       return true;
     case 'playSurveiledFromGraveyard':
-    // CR 701.25a (Eye of Duskmantle): no parameters; the permanent's own ability.
+      // CR 701.25a (Eye of Duskmantle): no parameters; the permanent's own ability.
+      return true;
     case 'playFromLinkedExile':
-      // CR 607.2a, 601.2a (Evendo Brushrazer): no parameters; the cards are the ones the permanent exiled with its linked ability (checked by `checkLinkedExile`).
+      // CR 607.2a, 601.2a (Evendo Brushrazer): the cards are the ones the permanent exiled with its linked ability (checked by `checkLinkedExile`).
+      // Share the Spoils (CR 305.1, 609.4b): `turnPlayer`, the player whose turn it is holds the permission, once a turn, and the mana may be spent as of any color.
+      if (s.turnPlayer !== undefined) {
+        const tp = s.turnPlayer as { anyManaColor?: unknown };
+        if (typeof tp !== 'object' || tp === null) {
+          issue(out, `${path}.turnPlayer`, 'turnPlayer is an object');
+        } else if (tp.anyManaColor !== undefined && tp.anyManaColor !== true) {
+          issue(out, `${path}.turnPlayer.anyManaColor`, 'anyManaColor must be true when present');
+        }
+      }
       return true;
     case 'playFromGraveyardOnceEachTurn':
       // CR 601.2a, 305.1 (D-232): the spells (as the card in the graveyard is) and/or the land that may be played from the graveyard, once each turn.

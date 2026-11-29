@@ -52,12 +52,15 @@ export function lowerQuotedGrantedAbility(
   at: At,
   ctx: LowerContext,
   sourceTypes: readonly string[] = ['creature'],
+  /** The ability is given by a resolving spell (`grantAbility` until end of turn): "the player who cast ¤" is that spell's caster (Hellish Rebuke). */
+  bySpell = false,
 ): LowerResult<Granted> {
   const inner: IrAbility = quoted.ability;
   if (inner.kind !== 'activated' && inner.kind !== 'triggered') return failure(at);
   const bound = bind(inner, {});
   if (!bound.ok) return failure(at);
   const own = newContext('ability', sourceTypes, ctx.faceSubtypes, ctx.cardName);
+  own.spellGrant = bySpell;
   const lowerers = lateLowerers();
   if (lowerers === null) return failure(at);
   const lowered =

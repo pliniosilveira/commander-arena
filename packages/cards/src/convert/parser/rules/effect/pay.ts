@@ -118,7 +118,9 @@ export const EFFECT_PAY = defineRule<Clauses>({
         ]),
         // D-364: "pay that much life", the life that caused the trigger of a life gain.
         map(
-          family<IrCost>('cost', { only: ['cost.pay-life', 'cost.pay-life-that-much'] }),
+          family<IrCost>('cost', {
+            only: ['cost.pay-life', 'cost.pay-life-that-much', 'cost.pay-life-amount'],
+          }),
           (cost): readonly IrCost[] => [cost],
         ),
       ),

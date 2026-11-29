@@ -48,11 +48,18 @@ const PUT_MOVED_ONTO_BATTLEFIELD: Lowering<IrClause, Effects> = {
   lower(clause, ctx) {
     const what = operand(clause, 'objects');
     if (what?.kind !== 'noun') return failure(clause);
-    const target = graveyardCardTarget(what, ctx, false);
-    if (!isMovedCard(what) && target === null) return failure(clause);
+    // Lorcan (CR 603.2, 404.1, 110.2a): "Whenever a creature card is put into an opponent's graveyard, put it onto the battlefield under your control": "it" is the card whose entering a
+    // graveyard caused the trigger, the engine's `triggerCard`, still the card while it stays there.
+    const ofTrigger = what.det === 'triggerSubject' && ctx.graveyardCardTrigger;
+    const target = ofTrigger ? null : graveyardCardTarget(what, ctx, false);
+    if (!ofTrigger && !isMovedCard(what) && target === null) return failure(clause);
     const move: Effects[number] = {
       kind: 'moveToZone',
-      objects: target === null ? { kind: 'moved' } : { kind: 'target', id: target },
+      objects: ofTrigger
+        ? { kind: 'triggerCard' }
+        : target === null
+          ? { kind: 'moved' }
+          : { kind: 'target', id: target },
       to: 'battlefield',
       controller: 'you',
     };

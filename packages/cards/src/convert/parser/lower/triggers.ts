@@ -371,6 +371,13 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const blocked = missingFeatures(['trigger:winsClash']);
       return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'winsClash', who });
     }
+    case 'losesGame': {
+      // "Whenever an opponent loses the game" (Share the Spoils, CR 104.3): the player is relative to the controller of the ability.
+      const who = whoOf(t.actor);
+      if (who === null) return failure(t);
+      const blocked = missingFeatures(['trigger:losesGame']);
+      return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'losesGame', who });
+    }
     case 'turnedFaceUp': {
       // CR 701.40b, 708.8: "~ is turned face up", "a permanent you control is turned face up", "you turn a permanent face up" (`by`: the player who turned it).
       const blocked = missingFeatures(['trigger:turnedFaceUp']);
@@ -409,7 +416,9 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     case 'dealsCombatDamage': {
       const what = whatOf(t, ctx);
       // `you` and `opponents` are recipients of the batch trigger only (`combatDamageBatch`).
-      if (t.damaged === 'you' || t.damaged === 'opponents') return failure(t);
+      if (t.damaged === 'you' || t.damaged === 'opponents' || t.damaged === 'spellCaster') {
+        return failure(t);
+      }
       return what.ok
         ? ok({ kind: 'dealsCombatDamage', what: what.value, to: t.damaged ?? 'any' })
         : what;
@@ -418,11 +427,14 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       // "Whenever enchanted creature deals damage to an opponent" (issue 347, CR 120.2, 603.2c): damage of any kind to a player.
       const what = whatOf(t, ctx);
       if (!what.ok) return what;
+      // Hellish Rebuke (CR 603.2, 608.2h): "the player who cast ¤" is a player only the resolving spell that gives the quoted ability knows, so it is read in that quotation alone.
+      if (t.damaged === 'spellCaster' && !ctx.spellGrant) return failure(t);
       if (
         t.damaged !== undefined &&
         t.damaged !== 'player' &&
         t.damaged !== 'opponent' &&
-        t.damaged !== 'you'
+        t.damaged !== 'you' &&
+        t.damaged !== 'spellCaster'
       ) {
         return failure(t);
       }
@@ -876,6 +888,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
           ? { attackedYouOrPlaneswalkers: true as const }
           : {}),
         ...(t.attackedInitiativeHolder === true ? { attackedInitiativeHolder: true as const } : {}),
+        ...(t.attackedOtherOpponent === true ? { attackedOtherOpponent: true as const } : {}),
         ...(t.eachAttackedPlayer === true ? { eachAttackedPlayer: true as const } : {}),
         ...(t.eachAttackedOpponent === true ? { eachAttackedOpponent: true as const } : {}),
         ...(t.includesSource === true ? { includesSource: true as const } : {}),
@@ -1146,6 +1159,7 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
       'rollsHighest',
       'winsCoinFlip',
       'winsClash',
+      'losesGame',
     ].includes(only.event) &&
       only.actor !== undefined) ||
     // Exit from Exile deck (Bonecrusher Giant, CR 603.2, 115.1): the controller of the spell or ability that targeted is the player of the event, said or not ("that spell's controller").
@@ -1836,11 +1850,15 @@ function lowerTriggeredAbility(
     // CR 603.10a (Mask of Griselbrand): "Whenever equipped creature dies, ... its power" is the power the creature had, the trigger's subject, as is the host of an attack trigger.
     triggers.every(
       (t) =>
-        (t.kind === 'attacks' || t.kind === 'dies') &&
+        // Fiendlash (CR 120.3, 603.2): "Whenever equipped creature is dealt damage, it deals damage equal to its power": "it" is the creature that was damaged, the trigger's subject.
+        (t.kind === 'attacks' || t.kind === 'dies' || t.kind === 'dealtDamage') &&
         'kind' in t.what &&
         t.what.kind === 'attached',
     );
   ctx.lifeGainTrigger = triggers.every((t) => t.kind === 'lifeGained');
+  ctx.graveyardCardTrigger =
+    triggers.length > 0 &&
+    triggers.every((t) => t.kind === 'putIntoGraveyard' && t.batch !== true && t.self !== true);
   ctx.scryTrigger = triggers.every((t) => t.kind === 'scries');
   ctx.excessDamageTrigger =
     triggers.length > 0 && triggers.every((t) => t.kind === 'dealtDamage' && t.excess === true);
@@ -2700,6 +2718,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:rollsHighest',
   'trigger:winsCoinFlip',
   'trigger:winsClash',
+  'trigger:losesGame',
   'trigger:votingFinished',
   'ability:oncePerTurn',
   'ability:doOnlyOnceEachTurn',

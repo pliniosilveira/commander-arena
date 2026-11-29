@@ -128,6 +128,7 @@ import { EXILE_TOP_INSTEAD_EFFECT_RULES } from './exile-top-instead';
 import { EXILE_TOP_UNTIL_ANOTHER_EFFECT_RULES } from './exile-top-until-another';
 import { EXILE_UNTIL_CAST_EFFECT_RULES } from './exile-until-cast';
 import { EXILE_UNTIL_PUT_REST_BOTTOM_EFFECT_RULES } from './exile-until-put-rest-bottom';
+import { EXILECAST1_EFFECT_RULES } from './exilecast1';
 import { EXILED_WITH_EFFECT_RULES } from './exiled-with';
 import { EXTRA_TURN_EFFECT_RULES } from './extra-turns';
 import { F144_EFFECT_RULES, F144_FIRST_EFFECT_RULES } from './f144';
@@ -217,6 +218,7 @@ import { MANA_NOT_GENERIC_EFFECT_RULES } from './mana-not-generic';
 import { MANIFEST_COUNTERS_EFFECT_RULES } from './manifest-counters';
 import { MANIFEST_DREAD_EFFECT_RULES } from './manifest-dread';
 import { MARDU_SURGE_EFFECT_RULES } from './mardu-surge';
+import { MAY_BECOME_CREATURE_EFFECT_RULES } from './may-become-creature';
 import { MAY_PLAY_ANY_TYPE_EFFECT_RULES } from './may-play-any-type';
 import { MAY_PLAY_THIS_WAY_FREE_EFFECT_RULES } from './may-play-this-way-free';
 import { MELD_EFFECT_RULES } from './meld';
@@ -1746,6 +1748,7 @@ export const EFFECT_RULES = [
   ...RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES,
   ...LAND_CREATURE_ABILITY_EFFECT_RULES,
   ...LAND_CREATURE_UNBLOCKABLE_EFFECT_RULES,
+  ...MAY_BECOME_CREATURE_EFFECT_RULES,
   ...YOU_MAY_HAVE_EFFECT_RULES,
   ...SONG_FREYALISE_EFFECT_RULES,
   // Most Wanted deck, group 1 (Dead Before Sunrise): "Until end of turn, outlaw creatures you control get +1/+0 and gain \"{T}: ...\"".
@@ -1980,6 +1983,8 @@ export const EFFECT_RULES = [
   ...WITHERBLOOM_C_EFFECT_RULES,
   // D-393, D-394 (Hashaton, group 9): the body of Rona, Tolarian Obliterator.
   ...HASHATON_G9_EFFECT_RULES,
+  // Planar Portal deck, exile-and-cast group 1: "that player exiles a card from their hand", "exile cards equal to its power from the top of its owner's library", "you may cast spells from among them".
+  ...EXILECAST1_EFFECT_RULES,
   ...DANITHA_G1B_EFFECT_RULES,
   // Death Toll deck, group B: "choose a card at random in your graveyard", "return two creature cards at random from your graveyard to the battlefield".
   ...DEATH_TOLL_B_EFFECT_RULES,

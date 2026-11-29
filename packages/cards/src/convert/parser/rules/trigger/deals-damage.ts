@@ -116,4 +116,62 @@ export const TRIGGER_DEALS_DAMAGE = defineRule<IrTrigger>({
   },
 });
 
-export const DEALS_DAMAGE_TRIGGER_RULES = [TRIGGER_DEALS_DAMAGE];
+/**
+ * `trigger.deals-damage-to-spell-caster`: "~ deals damage to the player who cast ¤" (Hellish Rebuke: "...gain \"When this permanent deals damage to the player who cast Hellish Rebuke,
+ * sacrifice this permanent. You lose 2 life.\"", CR 120.2, 603.2, 608.2h). In a quotation that says "this permanent" the card's name is written `¤` (normalization, CR 113.6), the spell
+ * that gives the ability; the player is the one who cast it. The engine's `dealsDamage` of `to` `spellCaster`, which only a resolving `grantAbility` of a spell that was cast fills in. The
+ * damaged player is not "that player" of the body. Not read: another subject than `~`, "an opponent", "a player", "you", the card named any other way, "deals combat damage", more words.
+ */
+export const TRIGGER_DEALS_DAMAGE_TO_SPELL_CASTER = defineRule<IrTrigger>({
+  id: 'trigger.deals-damage-to-spell-caster',
+  family: 'trigger',
+  leading: ['~'],
+  cites: [
+    'CR 120.2 (Damage)',
+    'CR 603.2 (Handling Triggered Abilities)',
+    'CR 608.2h (Resolving Spells and Abilities)',
+  ],
+  examples: ['~ deals damage to the player who cast ¤'],
+  rejects: [
+    '~ deals damage to the player who cast ~',
+    '~ deals damage to the player who cast',
+    '~ deals damage to the players who cast ¤',
+    '~ deals damage to a player who cast ¤',
+    '~ deals damage to an opponent who cast ¤',
+    '~ deals combat damage to the player who cast ¤',
+    '~ deal damage to the player who cast ¤',
+    'a creature deals damage to the player who cast ¤',
+    '~ deals damage to the player who cast ¤ and',
+    '~ deals damage to the player who cast ¤ or',
+    '~ deals damage to the player who cast it',
+  ],
+  parse: (ctx, pos) => {
+    const rule = 'trigger.deals-damage-to-spell-caster';
+    const r = pattern(
+      new RegExp(
+        `~ deals damage to the player who cast ¤${NOT_IN_WORD}(?!\\s+(?:and|or)${NOT_IN_WORD})`,
+        'iu',
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'dealsDamage',
+        subject: makeNoun(rule, { start: pos, end: pos + 1 }, 'self', { raw: '~' }),
+        damaged: 'spellCaster',
+        args: {},
+        span,
+        rule,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const DEALS_DAMAGE_TRIGGER_RULES = [
+  TRIGGER_DEALS_DAMAGE,
+  TRIGGER_DEALS_DAMAGE_TO_SPELL_CASTER,
+];

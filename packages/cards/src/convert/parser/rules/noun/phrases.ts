@@ -984,6 +984,27 @@ export function permanentPhrase(
       pos: r.pos,
     };
   };
+  // Bag of Devouring (CR 111.1, 205.2a): "nontoken artifact or creature": "nontoken" is said once of the whole choice, so the permanent is not a token and is one of the types. Only
+  // "nontoken" is shared this way; other modifiers before a choice ("tapped creature or planeswalker") stay unread.
+  const nontokenChoice: Parser<IrFilter> = (ctx, pos) => {
+    const r = sequence(
+      pattern(/nontoken /i),
+      satisfy(TYPE_CHOICE, (types) => types.length > 1),
+      optional(CONTROL_SUFFIX, undefined),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, types, controller] = r.value;
+    const base = toFilter(
+      'battlefield',
+      { ...NO_PARTS, controller, token: false },
+      ctx.text.slice(pos, r.pos),
+    );
+    return {
+      ok: true,
+      value: { ...base, anyOf: types.map((t): IrFilter => ({ types: [t], raw: t })) },
+      pos: r.pos,
+    };
+  };
   // A choice of types is read for one object ("target artifact or enchantment"); plurals ("all
   // artifacts and enchantments") join with "and" and are not read.
   const phrase: Parser<IrFilter> = plural
@@ -991,6 +1012,7 @@ export function permanentPhrase(
     : choice(
         quiet(legendaryCreatureAndPlaneswalker),
         choose,
+        quiet(nontokenChoice),
         quiet(modifiedChoice),
         quiet(mixedChoice),
         quiet(typeOrSubtype),

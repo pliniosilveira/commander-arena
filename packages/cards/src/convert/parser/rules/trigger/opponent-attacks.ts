@@ -24,6 +24,7 @@ export const TRIGGER_OPPONENT_ATTACKS_BARE = defineRule<IrTrigger>({
     'an opponent attacks with two or more creatures',
     'an opponent attacks you',
     'an opponent attacks alone',
+    'an opponent attacks another one of your opponents',
     'an opponent attacks or',
     'an opponent attacks and',
     'an opponent attack',
@@ -36,7 +37,7 @@ export const TRIGGER_OPPONENT_ATTACKS_BARE = defineRule<IrTrigger>({
     const id = 'trigger.opponent-attacks-bare';
     // What follows ("with ...", "you", "alone", "or ...") belongs to another trigger rule: a rule that reads a prefix would hide it.
     const r = pattern(
-      /an opponent attacks(?![\p{L}\p{N}'’])(?!\s+(?:with|alone|you|or|and)(?![\p{L}\p{N}]))/iu,
+      /an opponent attacks(?![\p{L}\p{N}'’])(?!\s+(?:with|alone|you|or|and|another)(?![\p{L}\p{N}]))/iu,
     )(ctx, pos);
     if (!r.ok) return r;
     const span = { start: pos, end: r.pos };
@@ -56,4 +57,62 @@ export const TRIGGER_OPPONENT_ATTACKS_BARE = defineRule<IrTrigger>({
   },
 });
 
-export const OPPONENT_ATTACKS_TRIGGER_RULES = [TRIGGER_OPPONENT_ATTACKS_BARE].map(quietly);
+/**
+ * `trigger.opponent-attacks-another-opponent`: "an opponent attacks another one of your opponents" (Karazikar, the Eye Tyrant; CR 508.1b, 508.6, 603.2, 603.2c): once for the declaration
+ * of attackers in which at least one creature was declared as attacking, as a player, an opponent of the controller of the ability other than the attacking player (an attack on the
+ * controller, or on a planeswalker or battle, does not count), however many creatures attack. The engine's `attackBatch` of an opponent with `attackedOtherOpponent`; "that player" and
+ * "the attacking player" in the body is the attacking opponent.
+ */
+export const TRIGGER_OPPONENT_ATTACKS_ANOTHER_OPPONENT = defineRule<IrTrigger>({
+  id: 'trigger.opponent-attacks-another-opponent',
+  family: 'trigger',
+  leading: ['an'],
+  cites: [
+    'CR 508.1b (Declare Attackers Step)',
+    'CR 508.6 (Declare Attackers Step)',
+    'CR 603.2 (Handling Triggered Abilities)',
+    'CR 603.2c (Handling Triggered Abilities)',
+  ],
+  examples: ['an opponent attacks another one of your opponents'],
+  rejects: [
+    'an opponent attacks',
+    'an opponent attacks you',
+    'an opponent attacks another one of your opponents with two or more creatures',
+    'an opponent attacks another one of your opponents or',
+    'an opponent attacks another one of your opponents and',
+    'an opponent attacks another one of you opponents',
+    'an opponent attacks another one of your opponent',
+    'an opponent attacks another of your opponents',
+    'a player attacks another one of your opponents',
+    'you attack another one of your opponents',
+    'an opponent attacked another one of your opponents',
+    'each opponent attacks another one of your opponents',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'trigger.opponent-attacks-another-opponent';
+    const r = pattern(
+      /an opponent attacks another one of your opponents(?![\p{L}\p{N}'’])(?!\s+(?:with|alone|or|and)(?![\p{L}\p{N}]))/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'attackBatch',
+        actor: makeNoun(id, span, 'eachOpponent', { raw: 'an opponent' }),
+        atLeast: 1,
+        attackedOtherOpponent: true,
+        args: {},
+        span,
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const OPPONENT_ATTACKS_TRIGGER_RULES = [
+  TRIGGER_OPPONENT_ATTACKS_BARE,
+  TRIGGER_OPPONENT_ATTACKS_ANOTHER_OPPONENT,
+].map(quietly);

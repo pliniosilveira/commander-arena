@@ -7,7 +7,7 @@ import type { IrAmount } from '../../ir/types';
 import { defineRule } from '../registry';
 
 /**
- * `amount.life-lost-this-turn`: "equal to the life that player lost this turn" (CR 119.3, 608.2c). Read after "loses life" only (a gain of life with it is not
+ * `amount.life-lost-this-turn`: "equal to the life that player lost this turn", "equal to the life they lost this turn" (Warlock Class, CR 119.3, 608.2c). Read after "loses life" only (a gain of life with it is not
  * what the engine runs); the lowering names the engine's `lifeLostThisTurn`, which reads each affected player's own number as the instruction applies to
  * them, and refuses it when the instruction is about "you" ("that player" says another one). Not read: "the life you lost this turn", "this way",
  * "the total life lost this turn", a count in front ("twice"), another period ("last turn"), another player word ("that creature's controller").
@@ -17,9 +17,16 @@ export const AMOUNT_LIFE_LOST_THIS_TURN = defineRule<IrAmount>({
   family: 'amount',
   leading: ['equal'],
   cites: ['CR 119.3 (Life)', 'CR 608.2c (Resolving Spells and Abilities)', 'CR 102.2 (Players)'],
-  examples: ['equal to the life that player lost this turn'],
+  examples: [
+    'equal to the life that player lost this turn',
+    'equal to the life they lost this turn',
+  ],
   rejects: [
     'equal to the life you lost this turn',
+    'equal to the life they lost',
+    'equal to the life they lost last turn',
+    'equal to the life they gained this turn',
+    'equal to the life them lost this turn',
     'equal to the life that player lost',
     'equal to the life that player lost last turn',
     'equal to the life lost this turn',
@@ -31,7 +38,10 @@ export const AMOUNT_LIFE_LOST_THIS_TURN = defineRule<IrAmount>({
     'equal to the life that player lost this turn plus 1',
   ],
   parse: (ctx, pos) => {
-    const r = pattern(/equal to the life that player lost this turn(?![\p{L}\p{N}])/iu)(ctx, pos);
+    const r = pattern(/equal to the life (?:that player|they) lost this turn(?![\p{L}\p{N}])/iu)(
+      ctx,
+      pos,
+    );
     if (!r.ok) return r;
     return {
       ok: true,

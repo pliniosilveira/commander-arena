@@ -62,6 +62,19 @@ const MANA_CHOICE = satisfy(
 /** The number words "in any combination of colors" takes. */
 const COMBINATION_COUNT: Readonly<Record<string, number>> = { two: 2, three: 3, four: 4 };
 
+/** The number words "N mana of any one color" takes (CR 106.1b: all of the one color the player chooses; Apex of Power adds ten). */
+const ANY_ONE_COLOR_COUNT: Readonly<Record<string, number>> = {
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+};
+
 /**
  * "two mana in any combination of {U}, {B}, and/or {R}" (CR 106.1b, 605.3b): each mana one of two to four different listed colors.
  * The list is joined by commas and a last "and/or" (or "or"); a color twice is not read, nor are symbols written in a row.
@@ -148,6 +161,9 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
     'add one mana of any color',
     'add two mana of any one color',
     'add three mana of any one color',
+    // Apex of Power (CR 106.1b): ten mana, all of the one color the player chooses.
+    'add ten mana of any one color',
+    'add four mana of any one color',
     "add one mana of any color in your commander's color identity",
     'add {r}{r}, {r}{w}, or {w}{w}',
     'add {g}{g} or {w}{w}',
@@ -198,7 +214,7 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
     'add one mana of any color among creatures you control and then draw a card',
     'add one mana of any color among creature card in your graveyard',
     'add one mana of any colors among creature cards in your graveyard',
-    'add four mana of any one color',
+    'add eleven mana of any one color',
     'add two mana of one color',
     'add {R}{W}, {W}{R}, or {R}{R}',
     'add {R}{R}, {R}{W}',
@@ -272,10 +288,15 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
               count: COMBINATION_COUNT[(m[1] ?? '').toLowerCase()] ?? 2,
             })),
             // Stage P32 (D-147, CR 106.1b): "two mana of any one color" is two mana of one color the player chooses.
-            map(pattern(/(two|three) mana of any one color(?![\p{L}\p{N}])/iu), (m) => ({
-              kind: 'anyColor' as const,
-              count: (m[1] ?? '').toLowerCase() === 'two' ? 2 : 3,
-            })),
+            map(
+              pattern(
+                /(two|three|four|five|six|seven|eight|nine|ten) mana of any one color(?![\p{L}\p{N}])/iu,
+              ),
+              (m) => ({
+                kind: 'anyColor' as const,
+                count: ANY_ONE_COLOR_COUNT[(m[1] ?? '').toLowerCase()] ?? 2,
+              }),
+            ),
             // Stage P33 (D-150): one mana of the color the permanent chose (the engine's `chosenColor`).
             map(pattern(/one mana of the chosen color(?![\p{L}\p{N}])/iu), () => ({
               kind: 'chosenColor' as const,

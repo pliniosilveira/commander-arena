@@ -163,8 +163,17 @@ const RETURN_FROM_DESTROYED: Lowering<IrClause, Effects> = {
   needs: ['effect:moveToZone', 'selector:choose', 'ability:chooseAmongMoved'],
   lower(clause, ctx) {
     const objects = arg(clause, 'objects');
-    // "This way" is the destroy right before: after any other instruction it names something this lowering does not know (CR 608.2c).
-    if (objects?.kind !== 'noun' || !ctx.destroyed) return failure(clause);
+    const upTo = arg(clause, 'upTo');
+    // "This way" is the destroy right before: after any other instruction it names something this lowering does not know (CR 608.2c). Or, since Danse Macabre, the sacrifice of
+    // permanents earlier in the text with nothing moved since (`ctx.sacrificedEarlier`): the cards those permanents became in graveyards (CR 701.21a, 400.7j).
+    const sacrificed = !ctx.destroyed && ctx.sacrificedEarlier;
+    if (objects?.kind !== 'noun' || (!ctx.destroyed && !sacrificed)) return failure(clause);
+    // "Up to two creature cards": none up to that many (CR 608.2d), only of the cards a sacrifice put into graveyards.
+    if (upTo !== undefined && (upTo.kind !== 'number' || !sacrificed)) return failure(clause);
+    if (sacrificed) {
+      const blocked = missingFeatures(['ability:chooseAmongSacrificed']);
+      if (blocked.length > 0) return failure(clause, blocked);
+    }
     const filter = lowerFilter(objects);
     if (!filter.ok) return filter;
     return {
@@ -176,8 +185,9 @@ const RETURN_FROM_DESTROYED: Lowering<IrClause, Effects> = {
             kind: 'choose',
             // `controller` is what the validator asks of a choice; the engine reads the cards of every graveyard (`fromAnyGraveyard`).
             filter: { ...filter.value, zone: 'graveyard', controller: 'you' },
-            fromMoved: true,
+            ...(sacrificed ? { fromSacrificed: true as const } : { fromMoved: true as const }),
             fromAnyGraveyard: true,
+            ...(upTo?.kind === 'number' ? { count: upTo.value, optional: true as const } : {}),
           },
           to: 'battlefield',
           controller: 'you',

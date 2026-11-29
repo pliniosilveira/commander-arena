@@ -181,6 +181,12 @@ export interface LowerContext {
    * reads it. Null before any roll; a second roll in one text is refused.
    */
   dieSides: number | null;
+  /** True after a roll of two dice of which one result is chosen: "the other result" has something to read (CR 706.3). */
+  twoDice: boolean;
+  /** True after a roll that adds an amount to the natural result: the results table that reads it has no last number (CR 706.2, Danse Macabre). */
+  dieModified: boolean;
+  /** True after a clause that sacrificed permanents, until a later clause destroys, exiles or moves something else (Danse Macabre): "the creature you sacrificed this way" and "a creature card put into a graveyard this way" name what it sacrificed. */
+  sacrificedEarlier: boolean;
   /** True once the text clashed (CR 701.30b): "If you win" reads who won it. A second clash in one text is refused. */
   clashed: boolean;
   /**
@@ -332,6 +338,10 @@ export interface LowerContext {
   discardedCardValue: boolean;
   /** True in the body of a triggered ability whose every event is life being gained (D-256, CR 119.9): `triggerDamage` is the life gained. */
   lifeGainTrigger: boolean;
+  /** True in the body of a triggered ability whose every event is one card put into a graveyard (Lorcan, CR 603.2, 404.1): "it" is that card, the engine's `triggerCard`, and its mana value the engine's `triggerSubject`. */
+  graveyardCardTrigger: boolean;
+  /** True while the ability a resolving spell gives ("gain \"When this permanent ...\"") is lowered: only there "the player who cast ¤" has a player to point at (Hellish Rebuke). */
+  spellGrant: boolean;
   /** True in the body of a triggered ability whose every event is a player scrying (D-513, CR 701.22): the cards looked at are the number its event carries. */
   scryTrigger: boolean;
   /** Every trigger of the ability is "is dealt excess damage" (CR 120.10): "that excess damage" is the amount of its event. */
@@ -559,6 +569,8 @@ export function newContext(
     thisWay: 'sacrificed',
     discardedCardValue: false,
     lifeGainTrigger: false,
+    graveyardCardTrigger: false,
+    spellGrant: false,
     scryTrigger: false,
     excessDamageTrigger: false,
     payReflexive: false,
@@ -607,6 +619,9 @@ export function newContext(
     activatedBody: false,
     usedGraveyardSource: false,
     dieSides: null,
+    twoDice: false,
+    dieModified: false,
+    sacrificedEarlier: false,
     clashed: false,
     eachMentions: new Map(),
     chosenObjectRefs: new Set(),
