@@ -52,12 +52,17 @@ export function checkDragonsEffect(
           !(
             e.from.kind === 'controllerOf' &&
             kindOf((e.from as { of: unknown }).of as never) === 'triggerSubject'
+          ) &&
+          // Dead Man's Chest (CR 108.3, 608.2h, 603.10a): "cards equal to its power from the top of its owner's library": the owner of the permanent the trigger is about, from last-known information.
+          !(
+            e.from.kind === 'ownerOf' &&
+            kindOf((e.from as { of: unknown }).of as never) === 'triggerSubject'
           )
         ) {
           issue(
             out,
             `${path}.from`,
-            "the library whose top cards are exiled is a target, each player's ('eachPlayer'), each opponent's ('eachOpponent'), the player of the event ('triggerPlayer'), the controller of the spell that caused the trigger or the opponents a batch damaged ('triggerDamagedPlayers')",
+            "the library whose top cards are exiled is a target, each player's ('eachPlayer'), each opponent's ('eachOpponent'), the player of the event ('triggerPlayer'), the controller of the spell that caused the trigger, the owner of the permanent it is about or the opponents a batch damaged ('triggerDamagedPlayers')",
           );
         }
       }
