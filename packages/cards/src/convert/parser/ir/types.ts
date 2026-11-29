@@ -155,6 +155,8 @@ export interface IrNoun extends IrNode {
     | 'attackedPlayers' // "each player ~ attacked this turn" (D-269, CR 508.6): the players this permanent was declared attacking
     | 'combatDamagedByNamed' // "each opponent dealt combat damage this game by a creature named ~" (CR 120.2a): the opponents a creature of the permanent's name hurt in combat
     | 'lostLifeThisTurn' // "each opponent who lost life this turn" (CR 119.3): the players of the group `whoGroup` who lost life this turn
+    | 'lifeBelowHalfStarting' // "each opponent whose life total is less than half their starting life total" (CR 119.1): the players of the group `whoGroup` below half the starting life total
+    | 'playersWithTurnCount' // "each opponent who drew two or more cards this turn" (CR 121.1): the players of the group `whoGroup` whose count `turnCount` reaches the number this turn
     | 'combatDamagedThisTurn' // "your opponents who were dealt combat damage by ~ or a Dragon this turn" (CR 120.2a): the players of the group `whoGroup` that source hurt
     | 'eachPlayerControllingMore' // "the number of players who control more lands than you" (CR 102.1): the other players with more battlefield permanents like `of` than the controller
     | 'eachPlayerControlling' // "each player who controls a creature with power 4 or greater" (CR 102.1): the players with a battlefield permanent like `of`
@@ -243,7 +245,9 @@ export interface IrNoun extends IrNode {
   readonly dealtCombatDamageToYou?: true;
   /** "target player's graveyard" has `of` = target player. */
   readonly of?: IrNoun;
-  /** `det` `lostLifeThisTurn` and `combatDamagedThisTurn`: the group the players are of, every player or every opponent (CR 102.1, 102.2). */
+  /** `det` `playersWithTurnCount`: what is counted this turn, cards drawn or lands that entered under the player's control, and the least number that counts (CR 121.1, 400.7). */
+  readonly turnCount?: { readonly what: 'cardsDrawn' | 'landsEntered'; readonly atLeast: number };
+  /** `det` `lostLifeThisTurn`, `playersWithTurnCount` and `combatDamagedThisTurn`: the group the players are of, every player or every opponent (CR 102.1, 102.2). */
   readonly whoGroup?: 'eachPlayer' | 'eachOpponent';
   /** `det` `discardedThisWay`: "who discarded their hand this way" (CR 701.9a): the players whose discard of their hand ran, an empty hand included; `whoGroup` narrows them. */
   readonly discardedHand?: true;
@@ -387,6 +391,10 @@ export interface IrFilter {
   readonly modified?: true;
   /** "goaded" (CR 701.15b): a creature some player's goad effect still holds (the engine's `goaded`). */
   readonly goaded?: true;
+  /** "suspected" (CR 701.60a): a creature with the suspected designation (the engine's `suspected`). */
+  readonly suspected?: true;
+  /** "goaded and/or suspected" (Hot Pursuit, CR 701.15b, 701.60a): goaded, suspected or both (the engine's `goadedOrSuspected`). */
+  readonly goadedOrSuspected?: true;
   /** "face-down" or "face-up" (CR 708.2): the status the permanent has now (the engine's `facing`). */
   readonly facing?: 'down' | 'up';
   /** "with the same name as ~" (Mocking Doppelganger, CR 201.2): the creature has the name of the permanent with the static ability (the engine's `sameNameAsSource`), read in the subject of a static ability only. */
@@ -515,6 +523,8 @@ export interface IrFilter {
   readonly enteredThisTurn?: true;
   /** "that was dealt damage this turn" (Bitter Downfall, CR 120.3): the permanent has been dealt damage this turn (the engine's `dealtDamageThisTurn`). */
   readonly dealtDamageThisTurn?: true;
+  /** "target creature that dealt damage to you this turn" (Otherworldly Escort, CR 120.3): the permanent dealt damage to the controller this turn (the engine's `dealtDamageToYouThisTurn`). */
+  readonly dealtDamageToYouThisTurn?: true;
   /** "controlled by a player who was dealt combat damage by three or more Pirates this turn" (Ahoy Mateys deck group 7, CR 510.2): the engine's `controllerDealtCombatDamageByAtLeast`. */
   readonly controllerDealtCombatDamageBy?: { readonly atLeast: number; readonly subtype: string };
   /** "target card exiled with ~" (Lorehold group 2, CR 607.2a): a card in exile that the permanent exiled with its linked ability (the engine's `exiledWithSource`). */
@@ -806,6 +816,7 @@ export type IrAmount =
         | 'destroyedNontokenCreatures'
         | 'destroyedCreaturesOfAffected'
         | 'destroyedValue'
+        | 'goadedPower'
         | 'playersDrew'
         | 'cardsDrawn'
         | 'tapped'
@@ -930,6 +941,8 @@ export interface IrCondition extends IrNode {
     // "If time gets more votes", "if the vote is tied" (issue 17, CR 701.38a): the tally of the vote before it in the same text; the option as the card words it
     | { readonly kind: 'voteMost'; readonly option: string }
     | { readonly kind: 'voteTied' }
+    // "If each opponent chose silence" (Prisoner's Dilemma, CR 101.4): the tally of the choice before it in the same text; the word as the card words it
+    | { readonly kind: 'allChose'; readonly option: string }
     // "If a creature is destroyed this way" (Death Toll deck, CR 608.2c, 701.8): what a destroy before it in the same text did
     | { readonly kind: 'destroyedThisWay' }
     // "If that creature dies this way" (Saw in Half, CR 700.4, 608.2c): the creature a destroy before it in the same text named went to a graveyard; `who` is that creature
@@ -940,6 +953,8 @@ export interface IrCondition extends IrNode {
     // "you have two or more opponents" (CR 102.1: the players you play against)
     | { readonly kind: 'opponentsAtLeast'; readonly atLeast: IrAmount }
     | { readonly kind: 'opponentPoisonAtLeast'; readonly atLeast: IrAmount }
+    // "two or more players have lost the game" (CR 104.3)
+    | { readonly kind: 'playersLostAtLeast'; readonly atLeast: IrAmount }
     // "~ was kicked", "it was kicked" (CR 702.33d); `who` is the word the text used for the object
     | { readonly kind: 'kicked'; readonly who: 'self' | 'it' }
     // "~ was foretold" (CR 702.143a): the spell was cast for its foretell cost
@@ -984,6 +999,8 @@ export interface IrCondition extends IrNode {
     // "you've cast a spell from a graveyard or activated an ability of a card in a graveyard this turn" (issue 159, CR 601.2a, 602.2): read from the turn log
     | { readonly kind: 'castFromGraveyardThisTurn' }
     | { readonly kind: 'lifeGainedAndLostThisTurn' }
+    // "an opponent's life total is less than half their starting life total" (Anya, Merciless Angel, CR 119.1, 903.7)
+    | { readonly kind: 'lifeBelowHalfStarting'; readonly player?: 'opponent' }
     // "a player lost 4 or more life this turn" (CR 119.3, 603.4): some player, any player
     | {
         readonly kind: 'aPlayerLostLifeThisTurn';
@@ -1312,6 +1329,8 @@ export type IrCost = IrNode &
     | { readonly kind: 'discardHand' }
     // "Reveal this card from your hand" (Gisa deck, group 4, D-462, CR 701.20a, 113.6b): the card itself is shown, from the hand
     | { readonly kind: 'revealThis' }
+    // "Reveal the player you chose" (Stalking Leonin, CR 701.20a, 602.2b): the player the permanent's controller chose secretly as it entered, shown to every player
+    | { readonly kind: 'revealChosenPlayer' }
     | { readonly kind: 'exileThis' }
     // "Exile this card from your graveyard" marks the activated ability as functioning there.
     | { readonly kind: 'exileThisFromGraveyard' }
@@ -2043,6 +2062,8 @@ export interface IrRestriction extends IrNode {
   readonly timing?: 'sorcery';
   /** Activate only once each turn. */
   readonly perTurn?: number;
+  /** "Activate only once." (Stalking Leonin): once in the life of the object. */
+  readonly once?: true;
   /** "Only your opponents may activate this ability." (CR 602.2): who may activate it. */
   readonly activator?: 'opponents';
   /** "Activate only if you control a Swamp." (stage P14, CR 602.5b): the test, read like any other. */
@@ -2503,6 +2524,8 @@ export type IrStaticEffect =
   | { readonly kind: 'cantLoseGame' }
   /** "your opponents can't win the game" (stage P33, D-150, CR 104.2). The subject is `you`. */
   | { readonly kind: 'opponentsCantWin' }
+  /** "If an opponent would begin an extra turn, that player skips that turn instead." (Trouble in Pairs, CR 614.10, 500.7). The subject is `you`, the controller of the permanent. */
+  | { readonly kind: 'opponentsSkipExtraTurns' }
   /**
    * "You have protection from the chosen card type." (Hashaton deck group 6, D-377, CR 702.16a, 702.16b, 702.16e): the controller of the permanent has
    * protection from the card type it chose as it entered. The subject is `you`; the statement's `also` gives the same to "creatures you control".
@@ -2545,9 +2568,12 @@ export type IrStaticEffect =
       readonly events:
         | 'dealtByThis'
         | 'dealtToYouAndYourOtherPermanents'
-        | 'dealtToYouAndYourPlaneswalkers';
+        | 'dealtToYouAndYourPlaneswalkers'
+        | 'dealtToYouAndYourPermanents';
       /** "Prevent all but 1 of that damage" (Ajani Steadfast's emblem): the damage left. */
       readonly keep?: number;
+      /** "Prevent half that damage, rounded up" (Gisela, Blade of Goldnight). */
+      readonly half?: true;
     }
   /**
    * "Each opponent can't draw more than one card each turn." (Narset, Parter of Veils, CR 121.2b): the engine's `drawLimit`. The subject is `~`.
@@ -2572,7 +2598,7 @@ export type IrStaticEffect =
        * only on a turn of an opponent.
        */
       readonly onlyDuring?: {
-        readonly step: 'declareAttackers' | 'declareBlockers';
+        readonly step: 'declareAttackers' | 'declareBlockers' | 'combat';
         readonly opponentsTurn?: true;
       };
     }

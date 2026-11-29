@@ -73,6 +73,9 @@ export function playerSubject(
     case 'triggerDamagedPlayers':
       // CR 603.2c: the opponents a batch of sources damaged.
       return { text: 'each of those opponents', base: false };
+    case 'triggerSourceControllers':
+      // CR 603.2c (Nelly Borca): the controller of each creature that dealt the combat damage of the trigger.
+      return { text: 'the controller of those creatures', base: false };
     case 'declinedPlayer':
       // D-576: a player who declined a choice, named in its `otherwise` effect.
       return { text: 'the player who declined', base: false };
@@ -104,6 +107,9 @@ export function playerSubject(
         base: false,
       };
     }
+    case 'putCountersThisWay':
+      // CR 608.2c (Orzhov Advokist): "if a player does".
+      return { text: 'each player who put counters on a creature this way', base: false };
     case 'eachPlayerWhoChose':
       // CR 101.4 (Seize the Spotlight).
       return { text: `each player who chose ${player.option}`, base: false };
@@ -132,6 +138,22 @@ export function playerSubject(
       // CR 119.3: "each opponent who lost life this turn".
       return {
         text: `${playerSubject(player.of, target).text} who lost life this turn`,
+        base: false,
+      };
+    case 'lifeBelowHalfStarting':
+      // CR 119.1, 903.7: "each opponent whose life total is less than half their starting life total".
+      return {
+        text: `${playerSubject(player.of, target).text} whose life total is less than half their starting life total`,
+        base: false,
+      };
+    case 'playersWithTurnCount':
+      // CR 121.1, 400.7: "each opponent who drew two or more cards this turn".
+      return {
+        text: `${playerSubject(player.of, target).text} who ${
+          player.what === 'cardsDrawn'
+            ? `drew ${player.atLeast} or more cards`
+            : `had ${player.atLeast} or more lands enter the battlefield under their control`
+        } this turn`,
         base: false,
       };
     case 'combatDamagedThisTurn':

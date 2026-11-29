@@ -431,6 +431,11 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'grantPlayerManaAbility',
     // D-639: "Goad target creature" (CR 701.15).
     'goad',
+    // CR 611.2b (Immortal Obligation): "For as long as that creature has a duty counter on it, it is goaded, can't attack you or a permanent you control, and can't block creatures you control."
+    'heldByCounter',
+
+    // CR 701.60: "Suspect target creature."
+    'suspect',
     // CR 701.15a (Serene Sleuth): "each creature you control is no longer goaded".
     'endGoad',
     // CR 506.4 (Observed Stasis): "Remove enchanted creature from combat."
@@ -505,6 +510,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'unlessPays',
     'becomeCopy',
     'preventDamage',
+    // CR 614.9 (Gideon's Sacrifice): "all damage that would be dealt this turn to you and permanents you control is dealt to the chosen permanent instead" (`redirectDamageTo`).
+    'redirectDamageTo',
     // D-120: regenerate (CR 701.19), "you may pay [cost]. If you do" (Extort) and Cascade (CR 702.85a).
     'regenerate',
     'mayPay',
@@ -1233,6 +1240,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'discardThis',
     // D-462: "Reveal this card from your hand" as the cost of an ability that functions from the hand (CR 701.20a).
     'revealThis',
+    // CR 701.20a (Stalking Leonin): "Reveal the player you chose", the player the permanent's controller chose secretly as it entered.
+    'revealChosenPlayer',
     'discard',
     'tapCreatures',
     // D-133: "Tap three untapped Zombies you control".
@@ -1295,10 +1304,14 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'combatDamagedByNamed',
     // "Each opponent who lost life this turn", "your opponents who were dealt combat damage by ~ or a Dragon this turn" (CR 119.3, 120.2a).
     'lostLifeThisTurn',
+    'playersWithTurnCount',
+    'lifeBelowHalfStarting',
     'combatDamagedThisTurn',
     // D-648: "that opponent" of a `playerAttacksOpponent` trigger.
     'triggerAttackedPlayer',
     'triggerDamagedPlayers',
+    // CR 603.2c (Nelly Borca): "the controller of those creatures" of a `combatDamageBatch` trigger (`PlayerSelector` `triggerSourceControllers`).
+    'triggerSourceControllers',
     'controllerOf',
     'ownerOf',
     'anyOf',
@@ -1343,6 +1356,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'enteredThisTurn',
     // Bitter Downfall: "a creature that was dealt damage this turn" (`ObjectFilter.dealtDamageThisTurn`).
     'dealtDamageThisTurn',
+    // Otherworldly Escort: "target creature that dealt damage to you this turn" (`ObjectFilter.dealtDamageToYouThisTurn`).
+    'dealtDamageToYouThisTurn',
     // Lorehold group 2: "target card exiled with this creature" (`ObjectFilter.exiledWithSource`).
     'exiledWithSource',
     // Espers to Magicite: "target creature card exiled this way" (`ObjectFilter.exiledThisWay`).
@@ -1407,6 +1422,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyForEach',
     // Issue 144: "copy that spell. The copy targets that token" (`copySpell.newTarget`, CR 707.10e).
     'copyNewTarget',
+    // Feather, Radiant Arbiter: "choose any number of other creatures that spell could target and pay {2} for each ... copy that spell" (`copySpell.chooseAndPay`, CR 707.10e).
+    'copyChooseAndPay',
     // D-489, D-656: "creatures named ~" (`ObjectFilter.named`).
     'named',
     // D-652: "for each opponent, create two 3/3 tokens that attack that opponent this turn if able" (`createToken.forEachOpponent`).
@@ -1419,6 +1436,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'tokensPerPrevented',
     // CR 615.5, 122.6: "prevent that damage and put that many +1/+1 counters on it" (`preventDamage.countersPrevented`).
     'countersPerPrevented',
+    // CR 615.5, 615.8: "prevent that damage. If damage is prevented this way, ~ deals that much damage to that source's controller" (`preventDamage.reflect`, `once`).
+    'damageReflected',
+    // CR 609.7a: "a source of your choice" (`chooseObjects.damageSource`).
+    'damageSourceChoice',
     'moved',
     // CR 608.2c: "each creature that had a double strike counter put on it this way" (`ObjectRef` `putCountersOn`).
     'putCountersOn',
@@ -1483,6 +1504,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 607.2d (Sewer Nemesis): `ObjectFilter.controller` 'chosenPlayer', "cards in the chosen player's graveyard", and the cast trigger's `by: 'chosenPlayer'`.
     'chosenPlayerController',
     'castByChosenPlayer',
+    // Stalking Leonin: `choosePlayer.secret`, "secretly choose an opponent" (the choice is kept hidden on the permanent), read back as 'chosenPlayer' in an `objectMatches`.
+    'choosePlayerSecret',
     'restrictBlockers',
     // D-431: "with power greater than its base power" (`ObjectFilter.powerAboveBase`).
     'powerAboveBase',
@@ -1577,6 +1600,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'couldntSacrificeThisWay',
     // Kwain, Itinerant Meddler; Tempt with Discovery (CR 121.1, 701.23): "each player who drew a card this way", "who searched a library this way" (`PlayerSelector` `actedThisWay`).
     'actedThisWay',
+    // CR 608.2c, 122.6 (Orzhov Advokist): "if a player does" after counters were put on creatures they control (`PlayerSelector` `putCountersThisWay`).
+    'putCountersThisWay',
     'discardTogether',
     // CR 701.9 (Cathartic Pyre): "discard up to two cards" (`discard.upTo`).
     'discardUpTo',
@@ -1600,6 +1625,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'modified',
     // CR 701.15b: "a goaded creature" (`ObjectFilter.goaded`).
     'goaded',
+    // CR 701.60a: "a suspected creature" (`ObjectFilter.suspected`) and "goaded and/or suspected creatures" (`ObjectFilter.goadedOrSuspected`).
+    'suspected',
+    'goadedOrSuspected',
     // CR 708.2: "a face-down permanent", "a face-up creature" (`ObjectFilter.facing`).
     'faceDown',
   ],
@@ -1609,6 +1637,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
   conditionKinds: [
     'controlsAtLeast',
     'opponentsAtLeast',
+    // CR 104.3 (Hot Pursuit): "if two or more players have lost the game" (`playersLostAtLeast`).
+    'playersLostAtLeast',
     // D-601 (CR 122.1): "an opponent has three or more poison counters".
     'opponentPoisonAtLeast',
     'kicked',
@@ -1681,6 +1711,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'classLevelIs',
     // D-133: "as long as you have 30 or more life", "as long as it's untapped" (also "if you control your commander").
     'lifeTotal',
+    // CR 119.1: "as long as an opponent's life total is less than half their starting life total".
+    'lifeBelowHalfStarting',
     'thisMatches',
     // D-135: "if you do" (CR 603.12), "if it's a Zombie card", "if the gift was promised", "if an opponent controls four or
     // more nonbasic lands".
@@ -1769,6 +1801,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 701.38a: "If time gets more votes", "if the vote is tied" after a vote.
     'voteMost',
     'voteTied',
+    // CR 101.4: "If each opponent chose silence" after an `eachPlayerChooses`.
+    'allChose',
     // "If X is 10 or more" (CR 107.3, 608.2c).
     'thisInYourGraveyard',
     // CR 603.4 (Animate Dead): "if it's on the battlefield".
@@ -1914,6 +1948,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cantAttackItsOwner',
     // D-363 (CR 119.7): "Your opponents can't gain life."
     'cantGainLife',
+    // CR 614.10, 500.7 (Trouble in Pairs): "If an opponent would begin an extra turn, that player skips that turn instead."
+    'opponentsSkipExtraTurns',
     // Planeswalker Party deck (CR 121.2b): "Each opponent can't draw more than one card each turn."
     'drawLimit',
     // Silent Arbiter (CR 508.1c, 509.1b): "No more than one creature can attack each combat."
@@ -2074,6 +2110,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'unspentMana',
     // CR 122.1: "for each unity counter on this enchantment" (a static ability's +N/+N).
     'countersOnSource',
+    // CR 119.1, 903.7 (Anya, Merciless Angel): "for each opponent whose life total is less than half their starting life total" (a static ability's +N/+N).
+    'opponentsBelowHalfStartingLife',
     'affected',
     'half',
     'multiple',
@@ -2652,12 +2690,18 @@ export const SELECTOR_KINDS = [
   'combatDamagedByNamed',
   /** "Each opponent who lost life this turn" (CR 119.3): the players of a group who lost life this turn. */
   'lostLifeThisTurn',
+  /** "Each opponent who drew two or more cards this turn", "who had two or more lands enter the battlefield under their control this turn" (CR 121.1): the players of a group with that count this turn. */
+  'playersWithTurnCount',
+  /** "Each opponent whose life total is less than half their starting life total" (CR 119.1, 903.7): the players of a group below half the starting life total. */
+  'lifeBelowHalfStarting',
   /** "Each of your opponents who was dealt combat damage by ~ or a Dragon this turn" (CR 120.2a, 510.2): the players of a group the turn log says that source hurt. */
   'combatDamagedThisTurn',
   /** "That opponent" of a `playerAttacksOpponent` trigger (CR 508.6, D-648): the engine's `triggerAttackedPlayer`. */
   'triggerAttackedPlayer',
   /** "Each of those opponents" of a `damageBatch` trigger to your opponents (CR 603.2c): the engine's `triggerDamagedPlayers`. */
   'triggerDamagedPlayers',
+  /** "The controller of those creatures" of a `combatDamageBatch` trigger (CR 603.2c): the engine's `triggerSourceControllers`. */
+  'triggerSourceControllers',
   'controllerOf',
   'ownerOf',
   'anyOf',
@@ -2693,6 +2737,8 @@ export const SELECTOR_KINDS = [
   'enteredThisTurn',
   /** "A creature that was dealt damage this turn" (CR 120.3, Bitter Downfall): the engine's `ObjectFilter.dealtDamageThisTurn`. */
   'dealtDamageThisTurn',
+  /** "Target creature that dealt damage to you this turn" (CR 120.3, Otherworldly Escort): the engine's `ObjectFilter.dealtDamageToYouThisTurn`. */
+  'dealtDamageToYouThisTurn',
   /** "Target card exiled with this creature" (CR 607.2a, Lorehold group 2): the engine's `ObjectFilter.exiledWithSource`. */
   'exiledWithSource',
   /** "Target creature card exiled this way" (CR 603.12, 400.7j, Espers to Magicite): the engine's `ObjectFilter.exiledThisWay`. */
@@ -2759,6 +2805,8 @@ export const SELECTOR_KINDS = [
   'copyForEach',
   /** "The copy targets that token" (CR 707.10e, Frontline Heroism): the engine's `copySpell.newTarget`. */
   'copyNewTarget',
+  /** "Choose any number of other creatures that spell could target and pay {2} for each of those creatures. If you do, for each of those creatures, copy that spell" (CR 707.10e, Feather, Radiant Arbiter): the engine's `copySpell.chooseAndPay`. */
+  'copyChooseAndPay',
   /** "Creatures named Leitmotif Composer" (CR 201.2, D-489, D-656): the engine's `ObjectFilter.named`, the name of the objects as they are now. */
   'named',
   /** "For each opponent, create two 3/3 tokens that attack that opponent this turn if able" (CR 111.2, 508.1d, D-652): the engine's `createToken.forEachOpponent`. */
@@ -2771,6 +2819,10 @@ export const SELECTOR_KINDS = [
   'tokensPerPrevented',
   /** "Prevent that damage and put that many +1/+1 counters on it" (CR 615.5, 122.6): the engine's `preventDamage.countersPrevented`. */
   'countersPerPrevented',
+  /** "If damage is prevented this way, ~ deals that much damage to that source's controller" (CR 615.5) and "the next time a source would deal damage" (CR 615.8): the engine's `preventDamage.reflect` and `once`. */
+  'damageReflected',
+  /** "A source of your choice" (CR 609.7a): the engine's `chooseObjects.damageSource`, a permanent or a spell on the stack. */
+  'damageSourceChoice',
   /** "Target spell or ability with a single target" (CR 115.9a, D-181): the engine's `ObjectFilter.singleTarget`. */
   'singleTarget',
   /** "with one or more targets" on a cast trigger (D-574). */
@@ -2869,6 +2921,8 @@ export const SELECTOR_KINDS = [
   'chosenPlayerController',
   /** "Whenever the chosen player casts a spell" (CR 607.2d, 603.2): the engine's `castSpell` trigger with `by: 'chosenPlayer'`. */
   'castByChosenPlayer',
+  /** "Secretly choose an opponent" (Stalking Leonin): the engine's `choosePlayer` with `secret`, kept hidden on the permanent until revealed. */
+  'choosePlayerSecret',
   /** "Can't be blocked this turn except by Spirits" (CR 509.1b, 611.2a): the engine's `restrict.blockers`. */
   'restrictBlockers',
   /** "With power greater than its base power" (CR 208.4b, D-431): the engine's `ObjectFilter.powerAboveBase`. */
@@ -2974,6 +3028,8 @@ export const SELECTOR_KINDS = [
   'couldntSacrificeThisWay',
   /** "Each player who drew a card this way", "each player who searched a library this way" (CR 121.1, 701.23): the engine's `PlayerSelector` `actedThisWay`. */
   'actedThisWay',
+  /** "If a player does" after each player may put counters on a creature they control (CR 608.2c, 122.6): the engine's `PlayerSelector` `putCountersThisWay`. */
+  'putCountersThisWay',
   /** "Each player who can't discards a card" (CR 701.9, 101.4): all the cards chosen are discarded at once, the engine's `discard.together`. */
   'discardTogether',
   /** "Discard up to two cards" (CR 701.9, 107.1c, Cathartic Pyre): the player chooses none to N, the engine's `discard.upTo`. */
@@ -3000,6 +3056,10 @@ export const SELECTOR_KINDS = [
   'modified',
   /** "A goaded creature" (CR 701.15b): the engine's `ObjectFilter.goaded`. */
   'goaded',
+  /** "A suspected creature" (CR 701.60a): the engine's `ObjectFilter.suspected`. */
+  'suspected',
+  /** "Goaded and/or suspected creatures" (CR 701.15b, 701.60a): the engine's `ObjectFilter.goadedOrSuspected`. */
+  'goadedOrSuspected',
   /** "A face-down permanent", "a face-up creature" (CR 708.2): the engine's `ObjectFilter.facing`. */
   'faceDown',
 ] as const;
@@ -3012,6 +3072,8 @@ export const CONDITION_KINDS = [
   'controlsAtLeast',
   /** "You have two or more opponents": the engine's `opponentsAtLeast`. */
   'opponentsAtLeast',
+  /** "Two or more players have lost the game" (CR 104.3, Hot Pursuit): the engine's `playersLostAtLeast`. */
+  'playersLostAtLeast',
   /** "An opponent has three or more poison counters" (D-601). */
   'opponentPoisonAtLeast',
   /** "If this spell was kicked", "if it was kicked" (CR 702.33d): the engine's `kicked`. */
@@ -3080,6 +3142,8 @@ export const CONDITION_KINDS = [
   'classLevelIs',
   /** "As long as you have 30 or more life", "7 life more than your starting life total" (CR 119.1, D-133): the engine's `lifeTotal`. */
   'lifeTotal',
+  /** "As long as an opponent's life total is less than half their starting life total" (CR 119.1, 903.7): the engine's `lifeBelowHalfStarting`. */
+  'lifeBelowHalfStarting',
   /** "As long as it's untapped", "if this is a Zombie" (D-133): the engine's `thisMatches`. */
   'thisMatches',
   /** "If it's a Zombie card", "if it's an Angel" (D-135): the engine's `objectMatches`. */
@@ -3182,6 +3246,8 @@ export const CONDITION_KINDS = [
   'voteMost',
   /** "If the vote is tied" after a vote (CR 701.38a): the engine's `voteTied`. */
   'voteTied',
+  /** "If each opponent chose silence" after a choice (CR 101.4, Prisoner's Dilemma): the engine's `allChose`. */
+  'allChose',
   /** "If this card is in your graveyard" (CR 113.6b, D-271): the engine's `thisInYourGraveyard`. */
   'thisInYourGraveyard',
   /** "If it's on the battlefield" (CR 603.4, 400.7, Animate Dead): the engine's `thisOnBattlefield`. */
@@ -3356,6 +3422,8 @@ export const STATIC_KINDS = [
   'cantAttackItsOwner',
   /** "Your opponents can't gain life" (CR 119.7, D-363): the engine's `cantGainLife`. */
   'cantGainLife',
+  /** "If an opponent would begin an extra turn, that player skips that turn instead" (CR 614.10, 500.7): the engine's `opponentsSkipExtraTurns`. */
+  'opponentsSkipExtraTurns',
   /** "Each opponent can't draw more than one card each turn" (CR 121.2b): the engine's `drawLimit`. */
   'drawLimit',
   /** "No more than one creature can attack (or block) each combat" (CR 508.1c, 509.1b): the engine's `combatCreatureLimit`. */
@@ -3543,6 +3611,8 @@ export const AMOUNT_KINDS = [
   'unspentMana',
   /** "For each unity counter on this enchantment" (CR 122.1, 613.4c): the engine's `countersOnSource`, a static ability's +N/+N. */
   'countersOnSource',
+  /** "For each opponent whose life total is less than half their starting life total" (CR 119.1, 903.7): the engine's `opponentsBelowHalfStartingLife`, a static ability's +N/+N. */
+  'opponentsBelowHalfStartingLife',
   /** "Double the power and toughness of each creature you control" (CR 701.10, D-145): the engine's `affected` power or toughness amount. */
   'affected',
   /** "Half the number of ..., rounded down" (D-131): the engine's `half`. */
@@ -3903,6 +3973,9 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   grantAbility: true,
   restrict: true,
   goad: true,
+  heldByCounter: true,
+
+  suspect: true,
   endGoad: true,
   removeFromCombat: true,
   requireAttack: true,
@@ -3947,6 +4020,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   unlessPays: true,
   becomeCopy: true,
   preventDamage: true,
+  redirectDamageTo: true,
   regenerate: true,
   mayPay: true,
   cascade: true,
@@ -4336,6 +4410,7 @@ const COST_TABLE: KindTable<Cost['kind']> = {
   behold: true,
   discardThis: true,
   revealThis: true,
+  revealChosenPlayer: true,
   exileThis: true,
   tapCreatures: true,
   tapPermanents: true,

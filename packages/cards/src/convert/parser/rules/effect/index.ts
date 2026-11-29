@@ -27,6 +27,7 @@ import { ABZAN_SPELLS_EFFECT_RULES } from './abzan-spells';
 import { ADAPT_EFFECT_RULES } from './adapt';
 import { ADD_MANA_COMBINATION_EFFECT_RULES } from './add-mana-combination';
 import { ADDITIONAL_LAND_EFFECT_RULES } from './additional-land';
+import { ADVOKIST_EFFECT_RULES } from './advokist';
 import { AHOY_G1B_EFFECT_RULES } from './ahoy-g1b';
 import { AHOY_G2_EFFECT_RULES } from './ahoy-g2';
 import { AHOY_G3_EFFECT_RULES } from './ahoy-g3';
@@ -56,6 +57,7 @@ import { CAST_AMONG_EXILED_EFFECT_RULES } from './cast-among-exiled';
 import { CAST_FREE_HAND_VALUE_EFFECT_RULES } from './cast-free-hand-value';
 import { CAST_MILLED_EFFECT_RULES } from './cast-milled';
 import { EFFECT_CHANGE_TARGET } from './change-target';
+import { CHOOSE_COPY_PAY_EFFECT_RULES } from './choose-copy-pay';
 import { CHOOSE_ONE_OF_THEM_EFFECT_RULES } from './choose-one-of-them';
 import { CHOOSE_OPPONENT_EFFECT_RULES } from './choose-opponent';
 import { CHOOSE_OPPONENT_LIBRARY_CARD_EFFECT_RULES } from './choose-opponent-library-card';
@@ -154,7 +156,7 @@ import { GISA_G3_EFFECT_RULES } from './gisa-g3';
 import { GISA_G4_EFFECT_RULES } from './gisa-g4';
 import { GISA_G5_EFFECT_RULES } from './gisa-g5';
 import { GOAD_EFFECT_RULES } from './goad';
-import { GOAD_DRACONIC_EFFECT_RULES } from './goad-draconic';
+import { GOAD_DRACONIC_EFFECT_RULES, GOAD_FIRST_EFFECT_RULES } from './goad-draconic';
 import { GRAND_LARCENY_B_EFFECT_RULES } from './grand-larceny-b';
 import { GRAND_LARCENY_C_EFFECT_RULES } from './grand-larceny-c';
 import { GRANTED_STATIC_EFFECT_RULES } from './granted-static';
@@ -174,6 +176,7 @@ import { HASHATON_G9_EFFECT_RULES } from './hashaton-g9';
 import { HASHATON_GROUP_4_EFFECT_RULES } from './hashaton-group-4';
 import { HAVE_DAMAGE_EFFECT_RULES } from './have-damage';
 import { HAVE_GROUP_BECOMES_RULES } from './have-group-becomes';
+import { HELD_BY_COUNTER_EFFECT_RULES } from './held-by-counter';
 import { HEXPROOF_LOSS_EFFECT_RULES } from './hexproof-loss';
 import { HOFRI_EFFECT_RULES } from './hofri';
 import { HYLDA_G1_EFFECT_RULES } from './hylda-g1';
@@ -310,6 +313,8 @@ import { RING_EFFECT_RULES } from './ring';
 import { SACRIFICE_RULES } from './sacrifice';
 import { SEARCH_RULES } from './search';
 import { SEARCH_PAIR_RULES } from './search-pair';
+import { SECRET_CHOICES_EFFECT_RULES } from './secret-choices';
+import { SECRET_PLAYER_EFFECT_RULES } from './secret-player';
 import { SECRET_VOTES_EFFECT_RULES } from './secret-votes';
 import { SEEK_OUT_EFFECT_RULES } from './seek-out';
 import { SHELL_GAME_EFFECT_RULES } from './shell-game';
@@ -319,6 +324,7 @@ import { SPELL_GAINS_EFFECT_RULES } from './spell-gains';
 import { SPELLS_CANT_BE_COUNTERED_THIS_TURN_EFFECT_RULES } from './spells-cant-be-countered-this-turn';
 import { SPEND_QUALITIES_EFFECT_RULES } from './spend-qualities';
 import { SQUIRRELED_G4_EFFECT_RULES } from './squirreled-g4';
+import { SUSPECT_EFFECT_RULES } from './suspect';
 import { THE_TOKEN_EFFECT_RULES } from './the-token';
 import { THEN_MAY_RETURN_EFFECT_RULES } from './then-may-return';
 import { THRONE_EFFECT_RULES } from './throne';
@@ -638,6 +644,8 @@ export const EFFECT_DESTROY = defineRule<Clauses>({
     // Maelstrom Pulse (CR 201.2, 608.2c): the target and the other permanents with the same name.
     'destroy target nonland permanent and all other permanents with the same name as that permanent',
     "destroy target creature with power less than ~'s power",
+    // Otherworldly Escort (CR 120.3): a creature that dealt damage to you.
+    'destroy target creature that dealt damage to you this turn',
   ],
   rejects: [
     'destroy it',
@@ -657,6 +665,8 @@ export const EFFECT_DESTROY = defineRule<Clauses>({
           'noun.target-permanent-of-that-player',
           // "destroy target nonland permanent of that player's choice that one of your opponents controls" (Bladegriff Prototype, CR 603.3d).
           'noun.target-permanent-of-that-players-choice',
+          // Otherworldly Escort (CR 120.3): "destroy target creature that dealt damage to you this turn".
+          'noun.target-creature-dealt-damage-to-you',
         ],
         'effect.destroy',
       ),
@@ -961,14 +971,39 @@ const WITH_A_COUNTER = map(
   }),
 );
 
+/** " with four charge counters on it" (Otherworldly Escort, CR 122.6, 122.1h): several counters of one kind, the count said in a word. */
+const WITH_N_COUNTERS = map(
+  sequence(
+    pattern(/ with (two|three|four|five|six|seven|eight|nine|ten) /iu),
+    pattern(/[+-]\d+\/[+-]\d+|[a-z]+/i),
+    pattern(/ counters on it(?![\p{L}\p{N}])/iu),
+  ),
+  ([count, name]) => ({
+    count:
+      ['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'].indexOf(
+        (count[1] ?? '').toLowerCase(),
+      ) + 2,
+    counter: name[0].toLowerCase(),
+  }),
+);
+
+/**
+ * " under their control" after a card of an opponent's graveyard (Immortal Obligation, CR 110.2a, 108.3): "their" is the player whose graveyard it lies in, who owns the card, so it
+ * is the owner's control. `RETURN_FROM_GRAVEYARD` refuses it for any other card.
+ */
+const UNDER_THEIR_CONTROL: Parser<'owner'> = map(
+  literal(' under their control'),
+  () => 'owner' as const,
+);
+
 /** " to the battlefield", then "tapped" and the control when the text says them, in that order, then the counter it enters with. */
 const TO_THE_BATTLEFIELD: Parser<IrZoneSpec> = map(
   spanned(
     sequence(
       literal(' to the battlefield'),
       optional(literal(' tapped'), null),
-      optional(UNDER_CONTROL, null),
-      optional(WITH_A_COUNTER, null),
+      optional(choice(UNDER_CONTROL, UNDER_THEIR_CONTROL), null),
+      optional(choice(WITH_A_COUNTER, WITH_N_COUNTERS), null),
     ),
   ),
   ({ value: [, tapped, whose, counters], span }) =>
@@ -1109,6 +1144,14 @@ const RETURN_FROM_GRAVEYARD: Parser<{
   )(ctx, pos);
   // Only a card put onto the battlefield is attached as it enters.
   if (r.ok && !toBattlefield && r.value[3] !== null) return fail(ctx, pos);
+  // Immortal Obligation (CR 108.3, 110.2a): "under their control" is the owner's, said of a card of "an opponent's graveyard" (one player's, whose card it is) and of no other.
+  if (
+    r.ok &&
+    / under their control/u.test(ctx.text.slice(r.value[2].span.start, r.value[2].span.end)) &&
+    !/ from an opponent['’]s graveyard$/iu.test(ctx.text.slice(pos, r.value[2].span.start))
+  ) {
+    return fail(ctx, pos);
+  }
   return r.ok
     ? {
         ok: true,
@@ -1210,6 +1253,9 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     "return target creature card from a graveyard to the battlefield under its owner's control",
     'return target creature card from your graveyard to the battlefield tapped under your control',
     "return target creature card from an opponent's graveyard to the battlefield tapped",
+    // Immortal Obligation (CR 110.2a, 122.6): the owner's control, with a counter.
+    "return target creature card from an opponent's graveyard to the battlefield under their control with a duty counter on it",
+    "return target creature card from an opponent's graveyard to the battlefield under their control",
     "return ~ to its owner's hand",
     "return target creature that player controls to its owner's hand",
     "return target spell you don't control to its owner's hand",
@@ -1217,6 +1263,8 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     "return it to its owner's hand",
     "return it to the battlefield tapped under its owner's control",
     "return it to the battlefield tapped under its owner's control with a +1/+1 counter on it",
+    // Otherworldly Escort (CR 122.6): several counters of one kind.
+    "return it to the battlefield under its owner's control with four charge counters on it",
     // Gilraen, Dúnedain Protector (CR 122.6): two kinds of counter it enters with.
     "return it to the battlefield under its owner's control with a vigilance counter and a lifelink counter on it",
     // Echoing Return (CR 201.2, 608.2c): the target card and every card of your graveyard with its name.
@@ -1289,7 +1337,11 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     'return target creature card from a graveyard to the battlefield under his control',
     'return target creature card from a graveyard to the battlefield under your control tapped',
     'return target creature card from a graveyard to the battlefield under your command',
+    'return target creature card from a graveyard to the battlefield under their control',
+    'return target creature card from your graveyard to the battlefield under their control',
     'return target creature card from a graveyard to the battlefield at the beginning of the next end step',
+    "return it to the battlefield under its owner's control with four charge counter on it",
+    "return it to the battlefield under its owner's control with one charge counters on it",
     'return the chosen cards to your hand',
     "return the chosen cards to their owners' hands",
     'return the chosen cards to the battlefield under their owners control',
@@ -1487,8 +1539,12 @@ export const EFFECT_TAP = tapRule('tap');
 export const EFFECT_UNTAP = tapRule('untap');
 
 export const EFFECT_RULES = [
+  // Stalking Leonin: "secretly choose an opponent" and "exile target creature that's attacking you if it's controlled by the chosen player" start like the plain choose and exile rules, and are tried first.
+  ...SECRET_PLAYER_EFFECT_RULES,
   // Finale of Promise (issue 121): the four sentences of its one instruction start like a plain "you may cast", and are tried first.
   ...QUICK_DRAW_FIRST_EFFECT_RULES,
+  // Take the Bait: "untap all attacking creatures and goad them" starts like the plain untap rule, and is tried first.
+  ...GOAD_FIRST_EFFECT_RULES,
   // Grand Larceny deck, group A: "look at the top card of that player's library, then exile it face down" and "you may play that card for as long as it remains exiled, and ..." start like the plain look, exile and may-play rules, and are tried first.
   ...IMPULSE_EXILE_EFFECT_RULES,
   // Grand Larceny deck, group B: "that player exiles the top card of their library", "target opponent chooses X cards from their hand", "look at that player's hand" and the rest start like the plain player, look and may rules, and are tried first.
@@ -1590,6 +1646,8 @@ export const EFFECT_RULES = [
   // CR 402.1: "it deals damage to each opponent equal to the number of cards in that player's hand", before the plain damage rules it starts like.
   ...DAMAGE_HAND_EFFECT_RULES,
   ...DAMAGE_IT_COUNT_EFFECT_RULES,
+  // Mob Verdict, Prisoner's Dilemma: damage for the votes received and to the opponents who chose a word, before the plain damage rules they start like.
+  ...SECRET_CHOICES_EFFECT_RULES,
   ...DAMAGE_THEIR_CREATURES_EFFECT_RULES,
   ...DAMAGE_UNPREVENTABLE_EFFECT_RULES,
   ...SPELLS_CANT_BE_COUNTERED_THIS_TURN_EFFECT_RULES,
@@ -1666,6 +1724,10 @@ export const EFFECT_RULES = [
   ...GAIN_NEXT_TURN_EFFECT_RULES,
   // Draconic Dissent deck (issue 167): "Until your next turn, target creature can't be blocked".
   ...GOAD_DRACONIC_EFFECT_RULES,
+  // Blame Game deck (Orzhov Advokist): the rider of the counters each player may put on a creature they control.
+  ...ADVOKIST_EFFECT_RULES,
+  // Blame Game deck (Immortal Obligation): what a creature is held to for as long as it has a counter.
+  ...HELD_BY_COUNTER_EFFECT_RULES,
   ...RETURNED_LAND_EFFECT_RULES,
   // Death Toll deck, group C: "reveal the top four cards ... put all land cards revealed this way into your hand", "look at the top three cards ... the rest into your graveyard".
   ...DEATH_TOLL_C_EFFECT_RULES,
@@ -1714,6 +1776,8 @@ export const EFFECT_RULES = [
   ...ELVEN_COUNCIL_REVEAL_EFFECT_RULES,
   ...HEXPROOF_LOSS_EFFECT_RULES,
   ...GOAD_EFFECT_RULES,
+  // Blame Game deck: suspect, goad for as long as the permanent remains, goad for each opponent, the draw of Nelly Borca.
+  ...SUSPECT_EFFECT_RULES,
   // Riders of Rohan deck, group B (Taunt from the Rampart, Call for Aid): the sentences about the group the sentence before named.
   ...RIDERS_B_EFFECT_RULES,
   // Issue 25 (the Niv-Mizzet deck): "shuffle ~ and your graveyard into their owner's library".
@@ -1875,6 +1939,7 @@ export const EFFECT_RULES = [
   ...CASE_EFFECT_RULES,
   // Deck support issue 578 (Enduring Tenacity): "It's an enchantment." after the return of a card.
   ...ENDURING_EFFECT_RULES,
+  ...CHOOSE_COPY_PAY_EFFECT_RULES,
   // Issue 258 (D-585): "Target player adds three mana of the chosen color for each artifact sacrificed this way", the sentence after "Choose a color.".
   ...CHOSEN_COLOR_MANA_EFFECT_RULES,
   // CR 105.2, 605.3b (Faeburrow Elder): "for each color among permanents you control, add one mana of that color".

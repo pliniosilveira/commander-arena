@@ -42,6 +42,8 @@ export const FOR_EACH = family<IrAmount>('amount', {
     'amount.for-each',
     'amount.for-each-color',
     'amount.for-each-commander-cast',
+    // Anya, Merciless Angel (CR 119.1, 903.7): the opponents below half the starting life total.
+    'amount.for-each-opponent-below-half-life',
   ],
 });
 

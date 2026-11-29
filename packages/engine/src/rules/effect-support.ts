@@ -47,14 +47,20 @@ export const PLAYER_ONLY_KINDS: readonly string[] = [
   // CR 608.2d (Star Athlete): "deals 5 damage to that player" of the player who declined an offer.
   'declinedPlayer',
   'triggerDamagedPlayers',
+  'triggerSourceControllers',
   'discardedThisWay',
   'couldntSacrificeThisWay',
   'actedThisWay',
+  'putCountersThisWay',
   'giftRecipient',
   'attackedPlayers',
   'combatDamagedByNamed',
   'lostLifeThisTurn',
+  'playersWithTurnCount',
+  'lifeBelowHalfStarting',
   'combatDamagedThisTurn',
+  // CR 101.4, 608.2d (Prisoner's Dilemma): "deals 12 damage to each opponent who chose silence".
+  'eachPlayerWhoChose',
 ];
 
 /**

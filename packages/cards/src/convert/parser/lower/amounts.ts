@@ -1079,6 +1079,8 @@ function staticCannotRead(f: IrNoun['filter'], keywords = false): boolean {
     f.controllerDamagedBySource === true ||
     f.modified === true ||
     f.goaded === true ||
+    f.suspected === true ||
+    f.goadedOrSuspected === true ||
     f.enteredThisTurn === true ||
     // D-149 (CR 613.4c, 613.8): a "+N/+N" count (layer 7c) may name a keyword, read after layer 6; a characteristic-defining ability (7a) may not.
     (!keywords && (f.keywords !== undefined || f.notKeywords !== undefined)) ||
@@ -1165,6 +1167,24 @@ export function lowerStaticPtStep(
     return filter.ok
       ? { ok: true, value: { kind: 'colorsAmong', filter: filter.value }, rule }
       : filter;
+  }
+  // CR 119.1, 903.7 (Anya, Merciless Angel): "+3/+3 for each opponent whose life total is less than half their starting life total": the engine's
+  // `opponentsBelowHalfStartingLife`, which follows each change of life; the step is the factor.
+  if (
+    count.kind === 'playerCount' &&
+    count.of.det === 'lifeBelowHalfStarting' &&
+    count.of.whoGroup === 'eachOpponent'
+  ) {
+    const missing = missingFeatures(['amount:opponentsBelowHalfStartingLife']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    return {
+      ok: true,
+      value: {
+        kind: 'opponentsBelowHalfStartingLife',
+        ...(step === 1 ? {} : { factor: step }),
+      },
+      rule,
+    };
   }
   // D-539 (CR 613.4c): "+1/+1 for each land you control and each land card in your graveyard": the sum of counts; a step other than 1 of a sum is not a multiple the engine reads.
   if (count.kind === 'sum') {

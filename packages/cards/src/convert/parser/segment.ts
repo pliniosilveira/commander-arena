@@ -23,6 +23,11 @@ import {
   PEACE_OFFERING_QUAD_JOINS,
   PEACE_OFFERING_TRIPLE_JOINS,
 } from './segment-peace-offering';
+import {
+  CHOOSE_REDIRECT_DAMAGE_SPELL,
+  PREVENT_REFLECT_PAIR_JOINS,
+  PREVENT_REFLECT_TRIPLE_JOINS,
+} from './segment-prevent-reflect';
 
 export type FaceKind = 'spell' | 'permanent';
 
@@ -96,7 +101,8 @@ const REPLACEMENT_ESCAPES = /^~ escapes with\b/i;
 const REPLACEMENT_UMBRA_ARMOR = /^umbra armor$/i;
 /** "If ~ was kicked, it enters with ...": a conditional replacement of the permanent itself. */
 const REPLACEMENT_IF_ENTERS = /^if [^,]+, (?:~|it) enters\b/i;
-const COST_WORDS = /^(?:sacrifice|discard|pay|remove|exile|tap|reveal this card from your hand)\b/i;
+const COST_WORDS =
+  /^(?:sacrifice|discard|pay|remove|exile|tap|reveal this card from your hand|reveal the player you chose)\b/i;
 /** "Put a -1/-1 counter on ~: Untap ~." (Devoted Druid, CR 118.3, 122.1): counters put on the permanent are a cost with no symbol before it. */
 const COST_PUT_COUNTERS_WORDS = /^put (?:an? |\w+ )[^:,]* counters? on ~$/i;
 /**
@@ -173,6 +179,24 @@ function insideEventList(text: string, at: number): boolean {
     new RegExp(`${EVENT_WORD}$`, 'iu').test(text.slice(Math.max(0, at - 40), at)) &&
     new RegExp(`^, (?:or )?${EVENT_WORD}(?![\\p{L}\\p{N}])`, 'iu').test(text.slice(at, at + 60))
   );
+}
+
+/**
+ * Whether the comma at `at` separates two events of the list of one opponent ("Whenever an opponent attacks you with two or more creatures, draws their second card each turn, or casts
+ * their second spell each turn, you draw a card"; Trouble in Pairs, CR 603.2c): an event of the sentence's opponent ends right before it and "draws" or "casts" with an ordinal follows.
+ * The comma that ends the list is followed by the effect.
+ */
+function insideOpponentEventList(text: string, at: number): boolean {
+  return /\ban opponent attacks you with [^,]{0,40}$/iu.test(
+    text.slice(Math.max(0, at - 60), at),
+  ) ||
+    /\ban opponent attacks you with [^,]{0,40}, draws their \w+ card each turn$/iu.test(
+      text.slice(Math.max(0, at - 120), at),
+    )
+    ? /^, (?:or )?(?:draws their \w+ card|casts their \w+ spell) each turn(?![\p{L}\p{N}])/iu.test(
+        text.slice(at, at + 60),
+      )
+    : false;
 }
 
 /** The words that end a clause of a trigger that lists whole clauses ("another creature dies, or a creature card leaves your graveyard"; CR 603.2c). */
@@ -265,6 +289,7 @@ function topLevelCommas(text: string, start: number, end: number): number[] {
       ) &&
       // D-448 (CR 603.2c): "Whenever ~ attacks, blocks, or becomes the target of a spell, ...": a comma between the events of a list is not the end of the trigger condition.
       !insideEventList(text, i) &&
+      !insideOpponentEventList(text, i) &&
       !insideGraveyardEventList(text, i) &&
       // D-644: "Whenever you cast an Aura, Equipment, or Vehicle spell, ...": a comma between the types of a list of spells is not the end of the trigger condition.
       !insideSpellTypeList(text, i) &&
@@ -1355,6 +1380,15 @@ const THAT_PLAYER_ADDS_PRODUCED_TYPE =
   /(?:^|, )that player adds one mana of any type that land produced\.$/i;
 const THEN_THAT_LAND_DEALS_DAMAGE = /^then that land deals \d+ damage to that player\.$/i;
 
+/**
+ * "..., you may choose any number of other creatures that spell could target and pay {2} for each of those creatures. If you do, for each of those creatures, copy that spell. The copy
+ * targets that creature." (Feather, Radiant Arbiter, CR 707.10e): three sentences, one instruction (`effect.choose-creatures-pay-copy-spell`).
+ */
+const CHOOSE_CREATURES_AND_PAY =
+  /(?:^|, )you may choose any number of other creatures that spell could target and pay (?:\{[^}]+\})+ for each of those creatures\.$/i;
+const IF_YOU_DO_COPY_FOR_EACH = /^if you do, for each of those creatures, copy that spell\.$/i;
+const THE_COPY_TARGETS_THAT_CREATURE = /^the copy targets that creature\.$/i;
+
 function joinLookAtTop(text: string, spans: Span[]): Span[] {
   const out: Span[] = [];
   for (let i = 0; i < spans.length; i++) {
@@ -1387,6 +1421,18 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: d.end });
       i += 3;
+      continue;
+    }
+    // Feather, Radiant Arbiter: the choice and payment, the copies, and what each copy targets.
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, CHOOSE_CREATURES_AND_PAY) &&
+      said(b, IF_YOU_DO_COPY_FOR_EACH) &&
+      said(c, THE_COPY_TARGETS_THAT_CREATURE)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
       continue;
     }
     // Barbflare Gremlin: the mana the player who tapped the land adds, and the damage the land deals to them.
@@ -1573,7 +1619,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     } else if (
       a !== undefined &&
       c !== undefined &&
-      PEACE_OFFERING_TRIPLE_JOINS.some(
+      [...PEACE_OFFERING_TRIPLE_JOINS, ...PREVENT_REFLECT_TRIPLE_JOINS].some(
         ([first, second, third]) => said(a, first) && said(b, second) && said(c, third),
       )
     ) {
@@ -1884,7 +1930,9 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         // Counter Blitz deck, group C (Summon: Valefor): each opponent's choice and the move of the permanents chosen.
         COUNTER_BLITZ_C_JOINS.some(([first, second]) => said(a, first) && said(b, second)) ||
         // Tempt with Bunnies: the offer to each opponent and what the controller does for each who accepts.
-        PEACE_OFFERING_PAIR_JOINS.some(([first, second]) => said(a, first) && said(b, second)) ||
+        [...PEACE_OFFERING_PAIR_JOINS, ...PREVENT_REFLECT_PAIR_JOINS].some(
+          ([first, second]) => said(a, first) && said(b, second),
+        ) ||
         (said(a, EXILE_TOP_CARD_SENTENCE) && said(b, PLAY_UNTIL_EXILE_ANOTHER)) ||
         (said(a, EXILE_AT_RANDOM) && said(b, PLAY_THE_EXILED_CARD)) ||
         (said(a, CHOOSE_EXILED_WITH) && said(b, MAY_CAST_THAT_FREE)) ||
@@ -2526,6 +2574,12 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     if (colon > 0) return activatedSkeleton(text, colon, base);
   }
 
+  // Gideon's Sacrifice (CR 614.9): "... is dealt to the chosen permanent instead" belongs to the redirection effect the spell makes, not to a replacement effect of a permanent: the text is a spell of
+  // two sentences (`effect.choose-redirect-damage`).
+  if (CHOOSE_REDIRECT_DAMAGE_SPELL.test(text) && costColon(text) <= 0) {
+    return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
+  }
+
   if (SPELL_LEAVE_EXILE_RIDER.test(text)) {
     return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
   }
@@ -2552,6 +2606,10 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
       !/^if you would lose unspent mana, that mana becomes colorless instead\.$/iu.test(text) &&
       // Aven Mindcensor: "If an opponent would search a library, that player searches the top four cards of that library instead." is a static ability of the permanent (`static.opponent-search-top-only`).
       !/^if an opponent would search a library, that player searches the top \w+ cards of that library instead\.$/iu.test(
+        text,
+      ) &&
+      // Trouble in Pairs: "If an opponent would begin an extra turn, that player skips that turn instead." is a static ability of the permanent (`static.opponents-skip-extra-turns`).
+      !/^if an opponent would begin an extra turn, that player skips that turn instead\.$/iu.test(
         text,
       ))
   ) {

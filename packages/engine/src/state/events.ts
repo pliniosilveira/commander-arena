@@ -25,6 +25,8 @@ export type GameEvent =
     }
   /** An effect gave `seat` an extra turn after the current one (CR 500.7). */
   | { readonly kind: 'extraTurnAdded'; readonly seat: SeatId }
+  /** An extra turn of `seat` that would have begun was skipped instead (CR 614.10, 500.7). */
+  | { readonly kind: 'turnSkipped'; readonly seat: SeatId }
   | { readonly kind: 'stepBegan'; readonly step: StepId; readonly seat: SeatId }
   | {
       readonly kind: 'zoneChanged';
@@ -157,6 +159,22 @@ export type GameEvent =
       readonly controller: SeatId;
       readonly cast: readonly VoteCast[];
       readonly secret: boolean;
+      /** A secret choice of `eachPlayerChooses` (CR 701.38c): revealed together but not a vote, so `votingFinished` does not trigger. */
+      readonly choice?: true;
+    }
+  /**
+   * `seat` chose a player secretly for the permanent `object` ("secretly choose an opponent", `choosePlayer.secret`): the log tells that a choice was made and nothing of which; the player is
+   * kept on the permanent (`GameObject.secretChoice`), shown to `seat` only until `playerRevealed`.
+   */
+  | { readonly kind: 'secretlyChose'; readonly seat: SeatId; readonly object: ObjectId }
+  /**
+   * `seat` revealed the player it had chosen secretly for the permanent `object` (the cost "Reveal the player you chose", CR 701.20a): `player` is the player chosen, now shown to every player.
+   */
+  | {
+      readonly kind: 'playerRevealed';
+      readonly seat: SeatId;
+      readonly object: ObjectId;
+      readonly player: SeatId;
     }
   /**
    * CR 705.2: `seat` flipped a coin after calling `call`; `result` is the side that came up, drawn from the seeded generator of the game, and `won` is whether the call matched it
@@ -476,6 +494,8 @@ export type GameEvent =
     }
   /** CR 701.37a (D-445): the permanent became monstrous (the monstrosity action; the `counterAdded` event of its counters comes first). */
   | { readonly kind: 'becameMonstrous'; readonly object: ObjectId }
+  /** CR 701.60a: the creature became suspected (the designation was set; a creature that was suspected already does not become suspected again, CR 701.60d). */
+  | { readonly kind: 'becameSuspected'; readonly object: ObjectId }
   /** CR 719.3a, 719.3b: a Case became solved (the designation was set). */
   | { readonly kind: 'becameSolved'; readonly object: ObjectId }
   | {

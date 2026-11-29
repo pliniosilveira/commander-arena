@@ -372,6 +372,64 @@ export const STATIC_PREVENT_ALL_BUT = defineRule<IrStatic>({
 });
 
 /**
+ * `static.prevent-half`: "If a source would deal damage to you or a permanent you control, prevent half that damage, rounded up." (Gisela, Blade of Goldnight; CR 615.1, 120.3): half of the
+ * damage dealt to the controller or to any permanent they control is prevented, rounded up. The engine's `preventDamageAround` with `half`. Not read: another fraction or rounding, another
+ * recipient ("to you", "to a creature you control"), "other permanents", "this turn", a condition.
+ */
+export const STATIC_PREVENT_HALF = defineRule<IrStatic>({
+  id: 'static.prevent-half',
+  family: 'static',
+  leading: ['if'],
+  cites: [
+    'CR 615.1 (Prevention Effects)',
+    'CR 120.3 (Damage)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: [
+    'If a source would deal damage to you or a permanent you control, prevent half that damage, rounded up.',
+  ],
+  rejects: [
+    'If a source would deal damage to you or a permanent you control, prevent half that damage, rounded up',
+    'If a source would deal damage to you or a permanent you control, prevent half that damage, rounded down.',
+    'If a source would deal damage to you or a permanent you control, prevent half that damage.',
+    'If a source would deal damage to you, prevent half that damage, rounded up.',
+    'If a source would deal damage to you or a creature you control, prevent half that damage, rounded up.',
+    'If a source would deal damage to you or a permanent you control, prevent a third of that damage, rounded up.',
+    'If a source would deal damage to you or a permanent you control, prevent half that damage, rounded up this turn.',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      spanned(
+        literal(
+          'if a source would deal damage to you or a permanent you control, prevent half that damage, rounded up',
+        ),
+      ),
+      PERIOD,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [found] = r.value;
+    return {
+      ok: true,
+      value: staticOf(
+        'static.prevent-half',
+        subjectNoun('self', '~', found.span, 'static.prevent-half'),
+        [
+          {
+            kind: 'preventDamageAround',
+            scope: 'all',
+            events: 'dealtToYouAndYourPermanents',
+            half: true,
+          },
+        ],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `static.combat-creature-limit`: "No more than one creature can attack each combat." and "No more than one creature can block each combat." (Silent Arbiter; CR 508.1c, 509.1b, 604.1): a
  * restriction on how many creatures are declared as attackers or as blockers. The engine's `combatCreatureLimit`. Only "creature" and "each combat" and a number of one to three, in
  * words or digits. Not read: another span ("each turn"), "creatures you control", "no more than zero", a condition.
@@ -689,6 +747,7 @@ export const ANGEL_PROTECTION_RULES = [
   STATIC_DRAW_LIMIT,
   STATIC_COMBAT_CREATURE_LIMIT,
   STATIC_PREVENT_ALL_BUT,
+  STATIC_PREVENT_HALF,
   STATIC_PREVENT_DAMAGE_TO_SELF_REMOVE_COUNTER,
   STATIC_CANT_CAST_EARLY,
   STATIC_CANT_CAST_UNLESS_OPPONENT_LOST_LIFE,

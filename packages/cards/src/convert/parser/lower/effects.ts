@@ -40,6 +40,7 @@ import { BLIGHT_LOWERINGS } from './blight';
 import { BOTTOM_GRAVEYARD_LOWERINGS } from './bottom-graveyard';
 import { CASE_LOWERINGS } from './case-solved';
 import { CHANGE_TARGET } from './change-target';
+import { CHOOSE_COPY_PAY_LOWERINGS } from './choose-copy-pay';
 import { CHOOSE_ONE_OF_THEM_LOWERINGS } from './choose-one-of-them';
 import { CHOOSE_PER_OPPONENT_LOWERINGS } from './choose-per-opponent';
 import { CHOSEN_COLOR_MANA_LOWERINGS } from './chosen-color-mana';
@@ -204,6 +205,7 @@ import { PLAYER_MANA_ABILITY_LOWERINGS } from './player-mana-ability';
 import { POPULATE_LOWERINGS } from './populate';
 import { PREPARE_LOWERINGS } from './prepare';
 import { PREVENT_DAMAGE } from './prevent';
+import { PREVENT_REFLECT_LOWERINGS } from './prevent-reflect';
 import { PRIMORDIAL_LOWERINGS } from './primordial';
 import { PRISMARI_G1_LOWERINGS } from './prismari-g1';
 import { PRISMARI_G2_LOWERINGS } from './prismari-g2';
@@ -226,12 +228,15 @@ import { REVEAL_TOP_DUEL_LOWERINGS } from './reveal-top-duel';
 import { REVIVAL_TRANCE_LOWERINGS } from './revival-trance';
 import { RIDERS_B_LOWERINGS } from './riders-b';
 import { SEARCH_PAIR_LOWERINGS } from './search-pair';
+import { SECRET_CHOICES_LOWERINGS } from './secret-choices';
+import { SECRET_PLAYER_LOWERINGS } from './secret-player';
 import { SECRET_VOTES_LOWERINGS } from './secret-votes';
 import { SHELL_GAME_LOWERINGS } from './shell-game';
 import { SLIVER_D_LOWERINGS } from './sliver-d';
 import { SPELL_GAINS_KEYWORD } from './spell-keyword-grant';
 import { SPELLS_CANT_BE_COUNTERED_THIS_TURN_LOWERINGS } from './spells-cant-be-countered-this-turn';
 import { SQUIRRELED_G4_LOWERINGS } from './squirreled-g4';
+import { SUSPECT_LOWERINGS } from './suspect';
 import { THE_TOKEN_LOWERINGS } from './the-token';
 import { THEN_MAY_RETURN_LOWERINGS } from './then-may-return';
 import { lowerTokenAbility, tokenRulesText } from './tokens';
@@ -322,6 +327,8 @@ const GOAD: Lowering<IrClause, Effects> = {
     if (!object.ok) return object;
     // "The tokens are goaded for the rest of the game" (CR 701.15a, 611.2b): no end.
     const forever = arg(clause, 'forever');
+    // "As long as ~ remains on the battlefield, that creature is also goaded" (Hot Pursuit, CR 611.2b): only in the ability of a permanent (`validateCard` checks it).
+    const whileSource = arg(clause, 'whileSourceRemains');
     return {
       ok: true,
       value: [
@@ -329,6 +336,9 @@ const GOAD: Lowering<IrClause, Effects> = {
           kind: 'goad',
           objects: object.value,
           ...(forever?.kind === 'flag' && forever.value ? { forever: true as const } : {}),
+          ...(whileSource?.kind === 'flag' && whileSource.value
+            ? { whileSourceRemains: true as const }
+            : {}),
         },
       ],
       rule: clause.rule,
@@ -371,6 +381,73 @@ const GOAD_COUNTERED: Lowering<IrClause, Effects> = {
             kind: 'putCountersOn',
             ...(counter === undefined ? {} : { counter: counter.name }),
           },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
+ * "If a player does, creatures that player controls can't attack you or planeswalkers you control until your next turn." (Orzhov Advokist, CR 508.1a, 506.3, 608.2c): the engine's
+ * `creaturesCantAttackYou` for each player of `putCountersThisWay`, the controllers of the creatures the counters of the instruction before it really went on. Only right after an
+ * `addCounters` (inside the offer to each player): after any other instruction "does" names nothing the engine tracks.
+ */
+const PLAYERS_WHO_DID_CANT_ATTACK_YOU: Lowering<IrClause, Effects> = {
+  head: 'playersWhoDidCantAttackYou',
+  id: 'lower.players-who-did-cant-attack-you',
+  needs: ['effect:creaturesCantAttackYou', 'selector:putCountersThisWay'],
+  lower(clause, ctx) {
+    if (ctx.lastEffectKind !== 'addCounters') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'creaturesCantAttackYou',
+          creatures: { types: ['creature'] },
+          duration: 'untilYourNextTurn',
+          players: { kind: 'putCountersThisWay' },
+          planeswalkers: true,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
+ * "For as long as that creature has a duty counter on it, it is goaded, can't attack you or a permanent you control, and can't block creatures you control." (Immortal Obligation, CR
+ * 611.2b, 701.15a, 508.1a, 509.1a): the engine's `heldByCounter` of the creature the instruction before it put onto the battlefield (the engine's `moved`). Only right after a
+ * `moveToZone` to the battlefield that puts a counter of that kind on it: "that creature" names nothing else the engine tracks.
+ */
+const HELD_BY_COUNTER: Lowering<IrClause, Effects> = {
+  head: 'heldByCounter',
+  id: 'lower.held-by-counter',
+  needs: ['effect:heldByCounter', 'selector:moved'],
+  lower(clause, ctx) {
+    if (ctx.lastEffectKind !== 'moveToZone') return failure(clause);
+    const counter = arg(clause, 'counter');
+    if (counter?.kind !== 'name') return failure(clause);
+    const flag = (key: string) => {
+      const f = arg(clause, key);
+      return f?.kind === 'flag' && f.value ? true : undefined;
+    };
+    const goaded = flag('goaded');
+    const cantAttackYou = flag('cantAttackYou');
+    const cantBlockYours = flag('cantBlockYours');
+    if (goaded === undefined && cantAttackYou === undefined && cantBlockYours === undefined) {
+      return failure(clause);
+    }
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'heldByCounter',
+          objects: { kind: 'moved' },
+          counter: counter.name,
+          ...(goaded === undefined ? {} : { goaded: true as const }),
+          ...(cantAttackYou === undefined ? {} : { cantAttackYou: true as const }),
+          ...(cantBlockYours === undefined ? {} : { cantBlockYours: true as const }),
         },
       ],
       rule: clause.rule,
@@ -3238,6 +3315,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   GOAD,
   END_GOAD,
   GOAD_COUNTERED,
+  PLAYERS_WHO_DID_CANT_ATTACK_YOU,
+  HELD_BY_COUNTER,
   REMOVE_FROM_COMBAT,
   ATTACK_RANDOM_OPPONENT,
   ATTACK_RANDOM_OPPONENT_ANY,
@@ -3326,6 +3405,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...JESKAI_CASTFREE_LOWERINGS,
   ...COUNTER_EXILE_CAST_WHILE_EXILED_LOWERINGS,
   ...ANGEL_LOWERINGS,
+  ...PREVENT_REFLECT_LOWERINGS,
   ...QUANDRIX_D1_LOWERINGS,
   ...ARDEN_LOWERINGS,
   ...CLASH_DEFENDING_LOWERINGS,
@@ -3339,6 +3419,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...HOFRI_LOWERINGS,
   ...CASE_LOWERINGS,
   ...ENDURING_LOWERINGS,
+  ...CHOOSE_COPY_PAY_LOWERINGS,
   // Witherbloom Witchcraft, group C (issue 190): "for each permanent type, return up to one card of that type from your graveyard to the battlefield".
   ...WITHERBLOOM_C_LOWERINGS,
   // Issue 258 (D-585): the sentence after "Choose a color.", reported alone (the pair is lowered by `lowerStep`).
@@ -3418,6 +3499,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...KORVOLD_LOWERINGS,
   ...COUNCIL_VOTES_LOWERINGS,
   ...SECRET_VOTES_LOWERINGS,
+  ...SECRET_CHOICES_LOWERINGS,
+  ...SECRET_PLAYER_LOWERINGS,
   ...VOTE_PERMANENTS_LOWERINGS,
   ...PLAYER_CHOICES_LOWERINGS,
   // Valakut Exploration: "put them into their owner's graveyard, then ~ deals that much damage to each opponent" after "if there are cards exiled with ~".
@@ -3440,6 +3523,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...QUANDRIX_D2_LOWERINGS,
   ...EXILE_UNTIL_CAST_LOWERINGS,
   ...DAMAGE_BATCH_LOWERINGS,
+  ...SUSPECT_LOWERINGS,
   ...MONARCH_LOWERINGS,
   ...ADAPT_LOWERINGS,
   ...ABZAN_SPELLS_LOWERINGS,

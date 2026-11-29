@@ -73,6 +73,10 @@ export const SELECTOR_NEEDS: Readonly<Partial<Record<IrNoun['det'], FeatureRef>>
   combatDamagedByNamed: 'selector:combatDamagedByNamed',
   // CR 119.3: "each opponent who lost life this turn"; CR 120.2a: "each opponent who was dealt combat damage by ~ this turn".
   lostLifeThisTurn: 'selector:lostLifeThisTurn',
+  // CR 121.1: "each opponent who drew two or more cards this turn".
+  playersWithTurnCount: 'selector:playersWithTurnCount',
+  // CR 119.1: "each opponent whose life total is less than half their starting life total".
+  lifeBelowHalfStarting: 'selector:lifeBelowHalfStarting',
   combatDamagedThisTurn: 'selector:combatDamagedThisTurn',
   // CR 102.1: "each player who controls a creature with power 4 or greater".
   eachPlayerControlling: 'selector:eachPlayerControlling',
@@ -148,10 +152,14 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:commander',
   'selector:enteredThisTurn',
   'selector:dealtDamageThisTurn',
+  'selector:dealtDamageToYouThisTurn',
   'selector:controllerDealtCombatDamageByAtLeast',
   'selector:modified',
   // CR 701.15b: "a goaded creature".
   'selector:goaded',
+  // CR 701.60a: "a suspected creature", "goaded and/or suspected creatures".
+  'selector:suspected',
+  'selector:goadedOrSuspected',
   // CR 708.2: "a face-down permanent", "a face-up creature".
   'selector:faceDown',
   // CR 201.2 (Mocking Doppelganger): "with the same name as ~", in the subject of a static ability.
@@ -438,6 +446,11 @@ function lowerFilterAt(
     if (inner) return bad([]);
     parts.push('selector:dealtDamageThisTurn');
   }
+  // Otherworldly Escort: "that dealt damage to you this turn" (CR 120.3), read where the filter is matched against the game; never a member of a choice.
+  if (filter.dealtDamageToYouThisTurn === true) {
+    if (inner) return bad([]);
+    parts.push('selector:dealtDamageToYouThisTurn');
+  }
   // Ahoy Mateys group 7: "controlled by a player who was dealt combat damage by three or more Pirates this turn" (CR 510.2), read where the filter is matched against the game (a target slot, an `each` selector); never a member of a choice.
   if (filter.controllerDealtCombatDamageBy !== undefined) {
     if (inner) return bad([]);
@@ -473,6 +486,15 @@ function lowerFilterAt(
   if (filter.goaded === true) {
     if (inner) return bad([]);
     parts.push('selector:goaded');
+  }
+  // CR 701.60a: "suspected", and CR 701.15b, 701.60a "goaded and/or suspected", read where the filter is matched against the game; never a member of a choice.
+  if (filter.suspected === true) {
+    if (inner) return bad([]);
+    parts.push('selector:suspected');
+  }
+  if (filter.goadedOrSuspected === true) {
+    if (inner) return bad([]);
+    parts.push('selector:goadedOrSuspected');
   }
   // CR 708.2: "face-down" and "face-up", read where the filter is matched against the game (a count, a target slot, an `each` selector); never a member of a choice.
   if (filter.facing !== undefined) {
@@ -759,6 +781,9 @@ function lowerFilterAt(
     ...(filter.firstOfTypeThisTurn === true ? { firstOfTypeThisTurn: true as const } : {}),
     ...(filter.enteredThisTurn === true ? { enteredThisTurn: true as const } : {}),
     ...(filter.dealtDamageThisTurn === true ? { dealtDamageThisTurn: true as const } : {}),
+    ...(filter.dealtDamageToYouThisTurn === true
+      ? { dealtDamageToYouThisTurn: true as const }
+      : {}),
     ...(filter.controllerDealtCombatDamageBy === undefined
       ? {}
       : {
@@ -773,6 +798,8 @@ function lowerFilterAt(
     ...(filter.putWithSelf === true ? { putWithSource: true as const } : {}),
     ...(filter.modified === true ? { modified: true as const } : {}),
     ...(filter.goaded === true ? { goaded: true as const } : {}),
+    ...(filter.suspected === true ? { suspected: true as const } : {}),
+    ...(filter.goadedOrSuspected === true ? { goadedOrSuspected: true as const } : {}),
     ...(filter.facing === undefined ? {} : { facing: filter.facing }),
     ...(filter.sameNameAsSource === true ? { sameNameAsSource: true as const } : {}),
     ...(filter.powerAboveBase === true ? { powerAboveBase: true as const } : {}),
@@ -1920,6 +1947,26 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       if (noun.whoGroup === undefined) return failure(noun, []);
       const blocked = gate(noun, need === undefined ? [] : [need]);
       return blocked ?? ok({ kind: 'lostLifeThisTurn', of: { kind: noun.whoGroup } });
+    }
+    case 'lifeBelowHalfStarting': {
+      // CR 119.1, 102.2, 903.7: the players of the group (every player or every opponent) whose life total is below half the starting one.
+      if (noun.whoGroup === undefined) return failure(noun, []);
+      const blocked = gate(noun, need === undefined ? [] : [need]);
+      return blocked ?? ok({ kind: 'lifeBelowHalfStarting', of: { kind: noun.whoGroup } });
+    }
+    case 'playersWithTurnCount': {
+      // CR 121.1, 400.7, 102.2: the players of the group (every player or every opponent) with at least a number of cards drawn, or lands that entered under their control, this turn.
+      if (noun.whoGroup === undefined || noun.turnCount === undefined) return failure(noun, []);
+      const blocked = gate(noun, need === undefined ? [] : [need]);
+      return (
+        blocked ??
+        ok({
+          kind: 'playersWithTurnCount',
+          of: { kind: noun.whoGroup },
+          what: noun.turnCount.what,
+          atLeast: noun.turnCount.atLeast,
+        })
+      );
     }
     case 'combatDamagedThisTurn': {
       // CR 120.2a, 510.2: the players of the group dealt combat damage this turn by the permanent of the ability (an ability of a permanent: a spell is no source of combat damage it

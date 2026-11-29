@@ -591,6 +591,9 @@ function recipientText(
     case 'triggerDamagedPlayers':
       // CR 603.2c: the opponents a batch of sources damaged.
       return 'each of those opponents';
+    case 'triggerSourceControllers':
+      // CR 603.2c (Nelly Borca): the controller of each creature that dealt the combat damage.
+      return 'the controller of those creatures';
     case 'declinedPlayer':
       return 'the player who declined';
     case 'giftRecipient':
@@ -610,6 +613,9 @@ function recipientText(
         ? `each ${group} who drew a card this way`
         : `each ${group} who searched a library this way`;
     }
+    case 'putCountersThisWay':
+      // CR 608.2c (Orzhov Advokist): "if a player does".
+      return 'each player who put counters on a creature this way';
     case 'eachPlayerWithoutVotes':
       return 'each player who received no votes';
     case 'eachPlayerWhoChose':
@@ -627,6 +633,12 @@ function recipientText(
       return `each opponent dealt combat damage this game by a creature named ${to.name}`;
     case 'lostLifeThisTurn':
       return `each player who lost life this turn`;
+    case 'lifeBelowHalfStarting':
+      return 'each player whose life total is less than half their starting life total';
+    case 'playersWithTurnCount':
+      return to.what === 'cardsDrawn'
+        ? `each player who drew ${to.atLeast} or more cards this turn`
+        : `each player who had ${to.atLeast} or more lands enter the battlefield under their control this turn`;
     case 'combatDamagedThisTurn':
       return `each player who was dealt combat damage this turn`;
     case 'all':
@@ -821,6 +833,8 @@ function payerWords(player: PlayerSelector): { readonly who: string; readonly th
       return { who: 'they', third: false };
     case 'triggerDamagedPlayers':
       return { who: 'each of those opponents', third: true };
+    case 'triggerSourceControllers':
+      return { who: 'the controller of those creatures', third: true };
     case 'declinedPlayer':
       return { who: 'the player who declined', third: true };
     case 'giftRecipient':
@@ -828,11 +842,14 @@ function payerWords(player: PlayerSelector): { readonly who: string; readonly th
     case 'discardedThisWay':
     case 'couldntSacrificeThisWay':
     case 'actedThisWay':
+    case 'putCountersThisWay':
     case 'eachPlayerWithoutVotes':
     case 'eachOpponentWhoVoted':
     case 'eachPlayerWhoChose':
     case 'attackedPlayers':
     case 'lostLifeThisTurn':
+    case 'playersWithTurnCount':
+    case 'lifeBelowHalfStarting':
     case 'combatDamagedThisTurn':
     case 'combatDamagedByNamed':
       return { who: 'they', third: false };
@@ -1564,10 +1581,10 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
         : `Starting with you, each player votes for ${effect.options.length <= 2 ? effect.options.join(' or ') : `${effect.options.slice(0, -1).join(', ')} or ${effect.options[effect.options.length - 1]}`}`;
     case 'voteFor':
       // CR 701.38a, 701.38b: a vote for a player or for a creature.
-      return `Each player ${effect.secret === true ? 'secretly ' : ''}votes for ${effect.choices.kind === 'players' ? 'a player' : effect.choices.filter.types?.includes('creature') === true ? "a creature you don't control" : "a nonland permanent you don't control"}${effect.secret === true ? ', then those votes are revealed' : ''}`;
+      return `Each player ${effect.secret === true ? 'secretly ' : ''}votes for ${effect.choices.kind === 'players' ? (effect.other === true ? 'another player' : 'a player') : effect.choices.filter.types?.includes('creature') === true ? "a creature you don't control" : "a nonland permanent you don't control"}${effect.secret === true ? ', then those votes are revealed' : ''}`;
     case 'eachPlayerChooses':
       // CR 101.4 (Seize the Spotlight): "Each opponent chooses fame or fortune".
-      return `${effect.players.kind === 'eachOpponent' ? 'Each opponent' : 'Each player'} chooses ${effect.options.length <= 2 ? effect.options.join(' or ') : `${effect.options.slice(0, -1).join(', ')} or ${effect.options[effect.options.length - 1]}`}`;
+      return `${effect.players.kind === 'eachOpponent' ? 'Each opponent' : 'Each player'} ${effect.secret === true ? 'secretly ' : ''}chooses ${effect.options.length <= 2 ? effect.options.join(' or ') : `${effect.options.slice(0, -1).join(', ')} or ${effect.options[effect.options.length - 1]}`}${effect.secret === true ? ', then the choices are revealed' : ''}`;
     case 'pair':
       // D-286 (CR 702.95a): the effect of the two abilities soulbond stands for; the creature is chosen as it resolves.
       return effect.partner === 'choose'

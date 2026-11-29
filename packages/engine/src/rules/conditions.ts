@@ -18,6 +18,7 @@ import {
   combatDamagedByHolds,
   controlsCommander,
   enteredThisTurnHolds,
+  lifeBelowHalfStartingHolds,
   lifeGainedThisTurnHolds,
   lifeTotalHolds,
   playerDealtDamageHolds,
@@ -32,6 +33,7 @@ import { manaValueOfCost } from './mana-value';
 import { ownsAndControlsNamedHolds } from './meld-condition';
 import { partnerOf } from './pairing';
 import { isRingBearerOf, ringBearerOf, ringLevel } from './ring-bearer';
+import { secretChoiceOf } from './secret-choice';
 import { matchesFilter, resolveObjects, resolvePlayers } from './select';
 import { soulbondReadyHolds } from './soulbond';
 import { objectOrLki } from './source-info';
@@ -160,6 +162,9 @@ export function evaluateCondition(
     }
     case 'opponentsAtLeast':
       return opponentsOf(state, ctx.controller).length >= condition.count;
+    case 'playersLostAtLeast':
+      // CR 104.3, 800.4a: every player who has lost the game counts, the controller included.
+      return state.seats.filter((seat) => seat.hasLost).length >= condition.count;
     case 'opponentPoisonAtLeast':
       return state.seats.some(
         (seat) => seat.id !== ctx.controller && !seat.hasLost && seat.poison >= condition.count,
@@ -261,6 +266,9 @@ export function evaluateCondition(
       // CR 903.3d: "controlling a commander" is a permanent on the battlefield that is a commander
       // (a card designated as one, CR 903.3: a token, or a permanent copying a commander, is not).
       return controlsCommander(state, ctx.controller, condition);
+    case 'lifeBelowHalfStarting':
+      // CR 119.1, 903.7: some opponent's life total (or the controller's) is less than half the starting life total.
+      return lifeBelowHalfStartingHolds(state, ctx.controller, condition);
     case 'lifeTotal':
       // D-133, CR 119.1: the controller's life total, or its difference from the starting life total.
       return lifeTotalHolds(state, ctx.controller, condition);
@@ -364,6 +372,11 @@ export function evaluateCondition(
       );
       // Issue 159: "If at least one Zombie card is milled this way": any of the objects the instruction before it moved; otherwise the first.
       const candidates = condition.any === true ? ids : ids.slice(0, 1);
+      // CR 113.7a (Stalking Leonin): "if it's controlled by the chosen player" reads the player the source chose secretly, as the source is or as it last was.
+      const secret =
+        condition.filter.controller === 'chosenPlayer'
+          ? secretChoiceOf(state, ctx.source)
+          : undefined;
       return candidates.some((id) => {
         const named = objectOrLki(state, id);
         return (
@@ -379,6 +392,7 @@ export function evaluateCondition(
               source: ctx.source,
               // CR 205.2a: "shares a card type with that spell" reads the spell the trigger is about.
               ...(ctx.triggerSubject === undefined ? {} : { triggerSubject: ctx.triggerSubject }),
+              ...(secret === undefined ? {} : { sourceChosen: { player: secret.player } }),
             },
           )
         );
@@ -750,6 +764,11 @@ export function evaluateCondition(
       if (ctx.votes === undefined) return false;
       const most = Math.max(0, ...Object.values(ctx.votes));
       return most > 0 && Object.values(ctx.votes).filter((n) => n === most).length > 1;
+    }
+    case 'allChose': {
+      // CR 101.4: "if each opponent chose silence": every choice of the latest `eachPlayerChooses` of this resolution (its tally) was the option, and somebody chose.
+      const tally = Object.entries(ctx.votes ?? {});
+      return tally.length > 0 && tally.every(([option]) => option === condition.option);
     }
     case 'clashWon':
       // CR 701.30d: the controller revealed a card with a higher mana value than every other card revealed in the clash earlier in this resolution.

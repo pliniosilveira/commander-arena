@@ -452,6 +452,7 @@ export function checkFilter(
     'firstOfTypeThisTurn',
     'enteredThisTurn',
     'dealtDamageThisTurn',
+    'dealtDamageToYouThisTurn',
     'exiledWithSource',
     'exiledThisWay',
     'powerAtMostMoved',
@@ -460,6 +461,8 @@ export function checkFilter(
     'singleTarget',
     'modified',
     'goaded',
+    'suspected',
+    'goadedOrSuspected',
   ] as const) {
     if (f[key] !== undefined && f[key] !== true)
       issue(out, `${path}.${key}`, `${key} must be true`);
@@ -649,6 +652,16 @@ export function checkFilter(
   if (f.goaded === true && f.zone !== undefined && f.zone !== 'battlefield') {
     issue(out, `${path}.goaded`, 'only a permanent on the battlefield can be goaded');
   }
+  // CR 701.60b: only a permanent is suspected.
+  for (const key of ['suspected', 'goadedOrSuspected'] as const) {
+    if (f[key] === true && f.zone !== undefined && f.zone !== 'battlefield') {
+      issue(
+        out,
+        `${path}.${key}`,
+        'only a permanent on the battlefield can be suspected or goaded',
+      );
+    }
+  }
   // CR 708.2: only a permanent is face down or face up.
   if (f.facing !== undefined) {
     if (f.facing !== 'down' && f.facing !== 'up') {
@@ -729,6 +742,13 @@ export function checkFilter(
       out,
       `${path}.dealtDamageThisTurn`,
       'only a permanent on the battlefield was dealt damage this turn',
+    );
+  }
+  if (f.dealtDamageToYouThisTurn === true && f.zone !== undefined && f.zone !== 'battlefield') {
+    issue(
+      out,
+      `${path}.dealtDamageToYouThisTurn`,
+      'only a permanent on the battlefield dealt damage to a player this turn',
     );
   }
   if (f.enteredThisTurn === true && f.zone !== undefined && f.zone !== 'battlefield') {
@@ -1072,6 +1092,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.putFromLibraryThisTurn !== undefined ||
   f.enteredThisTurn !== undefined ||
   f.dealtDamageThisTurn !== undefined ||
+  f.dealtDamageToYouThisTurn !== undefined ||
   f.exiledWithSource !== undefined ||
   f.exiledThisWay !== undefined ||
   f.powerAtMostMoved !== undefined ||
@@ -1079,6 +1100,8 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.singleTarget !== undefined ||
   f.modified !== undefined ||
   f.goaded !== undefined ||
+  f.suspected !== undefined ||
+  f.goadedOrSuspected !== undefined ||
   f.facing !== undefined ||
   f.named !== undefined ||
   f.targetsObject !== undefined ||
@@ -1993,11 +2016,15 @@ export function selectsSeveralPlayers(sel: PlayerSelector | undefined): boolean 
     case 'eachPlayerControllingMore':
     case 'attackedPlayers':
     case 'triggerDamagedPlayers':
+    case 'triggerSourceControllers':
     case 'combatDamagedByNamed':
     case 'lostLifeThisTurn':
+    case 'playersWithTurnCount':
+    case 'lifeBelowHalfStarting':
     case 'combatDamagedThisTurn':
     case 'discardedThisWay':
     case 'actedThisWay':
+    case 'putCountersThisWay':
     case 'opponentsAttackingTriggerPlayer':
     case 'eachPlayerWithoutVotes':
     case 'eachOpponentWhoVoted':
@@ -2102,6 +2129,16 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
         );
       }
       break;
+    case 'triggerSourceControllers':
+      // CR 603.2c: "the controller of those creatures": the controllers of the sources of a batch of combat damage.
+      if (scope.triggerSources !== true) {
+        issue(
+          out,
+          path,
+          "'triggerSourceControllers' needs the effect of a combatDamageBatch trigger: the controllers of the creatures that dealt the damage",
+        );
+      }
+      break;
     case 'declinedPlayer':
       if (scope.declinedPlayer !== true) {
         issue(out, path, "'declinedPlayer' is only valid in a playersMay 'otherwise' effect");
@@ -2122,6 +2159,32 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
       // CR 120.2a: "each opponent dealt combat damage this game by a creature named X": a non-empty name, read from the game history anywhere.
       if (typeof sel.name !== 'string' || sel.name === '') {
         issue(out, `${path}.name`, "'combatDamagedByNamed' needs the name of the creature");
+      }
+      break;
+    case 'lifeBelowHalfStarting':
+      // CR 119.1, 903.7: the players of a group (every player or every opponent) below half the starting life total.
+      if (kindOf(sel.of) !== 'eachPlayer' && kindOf(sel.of) !== 'eachOpponent') {
+        issue(
+          out,
+          `${path}.of`,
+          "'lifeBelowHalfStarting' reads the group 'eachPlayer' or 'eachOpponent'",
+        );
+      }
+      break;
+    case 'playersWithTurnCount':
+      // CR 121.1, 400.7: the players of a group (every player or every opponent) with at least a whole number of cards drawn, or lands entered under their control, this turn.
+      if (kindOf(sel.of) !== 'eachPlayer' && kindOf(sel.of) !== 'eachOpponent') {
+        issue(
+          out,
+          `${path}.of`,
+          "'playersWithTurnCount' reads the group 'eachPlayer' or 'eachOpponent'",
+        );
+      }
+      if (sel.what !== 'cardsDrawn' && sel.what !== 'landsEntered') {
+        issue(out, `${path}.what`, "'playersWithTurnCount' counts 'cardsDrawn' or 'landsEntered'");
+      }
+      if (!Number.isInteger(sel.atLeast) || sel.atLeast < 1) {
+        issue(out, `${path}.atLeast`, 'atLeast is a whole number of 1 or more');
       }
       break;
     case 'lostLifeThisTurn':
@@ -2226,6 +2289,19 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
         issue(out, `${path}.of`, "'actedThisWay' reads the group 'eachPlayer' or 'eachOpponent'");
       }
       break;
+    case 'putCountersThisWay':
+      // CR 608.2c, 122.6 (Orzhov Advokist): "if a player does": an addCounters effect before it in the same sequence.
+      if (!(scope.thisWay ?? []).includes('countersPut')) {
+        issue(
+          out,
+          path,
+          "'putCountersThisWay' needs an addCounters effect before it in the same sequence",
+        );
+      }
+      if (sel.counter !== undefined && (typeof sel.counter !== 'string' || sel.counter === '')) {
+        issue(out, `${path}.counter`, 'a counter kind is a non-empty name');
+      }
+      break;
     case 'couldntSacrificeThisWay':
       // CR 701.21a (Plaguecrafter): "each player who can't": a sacrifice before it in the same sequence.
       if (!(scope.thisWay ?? []).includes('sacrificed')) {
@@ -2296,12 +2372,16 @@ export const PLAYER_ONLY = [
   'triggerPlayer',
   'declinedPlayer',
   'triggerDamagedPlayers',
+  'triggerSourceControllers',
   'attackedPlayers',
   'combatDamagedByNamed',
   'lostLifeThisTurn',
+  'playersWithTurnCount',
+  'lifeBelowHalfStarting',
   'combatDamagedThisTurn',
   'discardedThisWay',
   'actedThisWay',
+  'putCountersThisWay',
   'eachPlayerWithoutVotes',
   'eachOpponentWhoVoted',
   'eachPlayerWhoChose',
@@ -2387,6 +2467,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   exiledCreatureCards: 'an exile effect',
   discardedTypeCount: 'a discard effect',
   chosenStillOnBattlefield: 'a controllersMayExile effect',
+  goadedPower: 'a goad effect',
 };
 
 /** Every `thisWay` count, one source of truth for the validator (the conditions and the amounts both read them from `ThisWayCounts`, D-131, D-210, D-358). */
@@ -2449,6 +2530,8 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
   if (e?.kind === 'search') return ['searched'];
   // Disorienting Choice: "if one or more of the chosen permanents are still on the battlefield".
   if (e?.kind === 'controllersMayExile') return ['chosenStillOnBattlefield'];
+  // Havoc Eater (CR 701.15a): "the total power of creatures goaded this way".
+  if (e?.kind === 'goad') return ['goadedPower'];
   // D-210: what the players asked do is counted whether or not anyone accepts (the counts are 0 then).
   // "Discard a card or sacrifice a permanent" (Eumidian Wastewaker): what the declined (otherwise) effect does is counted too.
   if (e?.kind === 'playersMay') {
@@ -3656,6 +3739,17 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
+  // CR 119.1, 903.7 (Anya, Merciless Angel): "for each opponent whose life total is less than half their starting life total": plain (+N/+N) only.
+  if (amount?.kind === 'opponentsBelowHalfStartingLife') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not opponents');
+    }
+    const factor = (a as { factor?: unknown }).factor;
+    if (factor !== undefined && (!Number.isSafeInteger(factor) || factor === 0)) {
+      issue(out, `${path}.factor`, 'factor is a whole number other than 0');
+    }
+    return;
+  }
   // Issue 128 (Knowledge Is Power, CR 121.1): "the number of cards you've drawn this turn": plain (+N/+N) only, the controller's own count now.
   if (amount?.kind === 'cardsDrawnThisTurn') {
     if (!plain) {
@@ -4079,6 +4173,9 @@ export function checkCost(cost: Cost, path: string, out: Out, allowTarget = fals
     case 'revealThis':
       // D-462 (CR 701.20a): no operand; paid from the hand (`checkActivationCosts`).
       break;
+    case 'revealChosenPlayer':
+      // CR 701.20a (Stalking Leonin): no operand; the choice it reveals is the one `choosePlayer.secret` of the same permanent made.
+      break;
     case 'discardThis':
       // D-179: the engine marks the cost of a cycling ability itself; a card does not say that its own discard is a cycling.
       if (cost.cycling !== undefined) {
@@ -4370,6 +4467,7 @@ function namesSeveralPlayers(player: PlayerSelector | undefined): boolean {
     player?.kind === 'eachPlayerExcept' ||
     player?.kind === 'attackedPlayers' ||
     player?.kind === 'triggerDamagedPlayers' ||
+    player?.kind === 'triggerSourceControllers' ||
     player?.kind === 'combatDamagedByNamed' ||
     player?.kind === 'all'
   );
@@ -4454,6 +4552,7 @@ export function checkCondition(
       }
       break;
     case 'opponentsAtLeast':
+    case 'playersLostAtLeast':
       if (!positive(c.count)) issue(out, `${path}.count`, 'count must be a positive integer');
       break;
     case 'opponentPoisonAtLeast':
@@ -4871,6 +4970,12 @@ export function checkCondition(
         issue(out, `${path}.opponent`, 'opponent, when given, must be true');
       }
       break;
+    case 'lifeBelowHalfStarting':
+      // CR 119.1, 903.7: "an opponent's life total is less than half their starting life total".
+      if (c.player !== undefined && c.player !== 'opponent') {
+        issue(out, `${path}.player`, 'player must be opponent when present');
+      }
+      break;
     case 'lifeGainedAndLostThisTurn':
       if (Object.keys(c).some((key) => key !== 'kind')) {
         issue(out, path, 'the gained-and-lost-life condition has no extra fields');
@@ -4927,6 +5032,7 @@ export function checkCondition(
         'clashWon reads the clash earlier in the same resolution: it is only valid in a conditional effect after a clash of the same sequence',
       );
       break;
+    case 'allChose':
     case 'voteMost':
     case 'voteTied':
       // CR 701.38a: the tally of a vote is read in the `conditional` effect after the vote (`checkEffectCondition`), nowhere else.
@@ -6384,20 +6490,21 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
         undefined,
         ofKind === 'triggerSubject' && scope.triggerSubject === 'stack' ? { onStack: true } : {},
       );
+      // Stalking Leonin ("if it's controlled by the chosen player"): the one controller an `objectMatches` may name is the player the permanent chose secretly.
       if (
         filterSome(
           c.filter,
           (f) =>
             f.zone !== undefined ||
             f.stackKind !== undefined ||
-            f.controller !== undefined ||
+            (f.controller !== undefined && f.controller !== 'chosenPlayer') ||
             f.owner !== undefined,
         )
       ) {
         issue(
           out,
           `${path}.filter`,
-          'objectMatches describes the object (type, subtype, color, ...): no zone, controller, owner or stackKind',
+          "objectMatches describes the object (type, subtype, color, ...): no zone, owner or stackKind, and no controller but 'chosenPlayer'",
         );
       }
       // D-412: "If you put a Town card into your hand this way": the card is where the earlier instruction put it.
@@ -6553,6 +6660,24 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
           out,
           `${path}.option`,
           `"${c.option}" is not an option of the vote (${scope.voteOptions.join(', ')})`,
+        );
+      }
+      break;
+    case 'allChose':
+      // CR 101.4: "If each opponent chose silence": an option of the `eachPlayerChooses` earlier in the same sequence.
+      if (typeof c.option !== 'string' || c.option.trim() === '') {
+        issue(out, `${path}.option`, 'allChose names the option that was chosen');
+      } else if (scope.choiceOptions === undefined) {
+        issue(
+          out,
+          path,
+          'allChose needs an eachPlayerChooses effect before it in the same sequence',
+        );
+      } else if (!scope.choiceOptions.includes(c.option)) {
+        issue(
+          out,
+          `${path}.option`,
+          `"${c.option}" is not an option of the choice (${scope.choiceOptions.join(', ')})`,
         );
       }
       break;
@@ -6755,6 +6880,25 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.filter.zone !== undefined && e.filter.zone !== 'battlefield') {
         issue(out, `${path}.filter.zone`, 'chooseObjects selects permanents on the battlefield');
       }
+      // CR 609.7a (Deflecting Palm): "a source of your choice": a permanent or a spell on the stack, whoever controls it; the filter names no zone.
+      if (e.damageSource !== undefined) {
+        if (
+          e.damageSource !== true ||
+          e.filter.zone !== undefined ||
+          e.chooser !== undefined ||
+          e.perVote !== undefined ||
+          e.perChoice !== undefined ||
+          e.perPlayer !== undefined ||
+          e.anyNumber !== undefined ||
+          e.fromMoved !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.damageSource`,
+            'damageSource is true, with a filter that names no zone and no chooser, perVote, perChoice, perPlayer, anyNumber or fromMoved',
+          );
+        }
+      }
       // CR 608.2d (Mirkwood Trapper): "that player chooses": a player other than the controller makes the choice; the permanents are not limited to the controller's.
       if (e.chooser !== undefined) checkPlayerSelector(e.chooser, `${path}.chooser`, scope, out);
       // A permanent of any player may be chosen only when the choice is not forced ("You may put a +1/+1 counter on a creature": none is a way to decline); `exactly` is for the
@@ -6764,6 +6908,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.chooser === undefined &&
         e.perChoice === undefined &&
         e.perPlayer === undefined &&
+        e.damageSource !== true &&
         e.filter.controller !== 'you' &&
         !(e.filter.controller === undefined && e.exactly !== true) &&
         !(e.filter.controller === undefined && e.filter.attachedTo?.kind === 'sacrificedCost')
@@ -7701,6 +7846,45 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.forever !== undefined && e.forever !== true) {
         issue(out, `${path}.forever`, 'forever must be true when present');
       }
+      // CR 611.2b (Hot Pursuit): "as long as this enchantment remains on the battlefield" is the effect of an ability of a permanent, and replaces the end at the next turn.
+      if (e.whileSourceRemains !== undefined) {
+        if (e.whileSourceRemains !== true) {
+          issue(out, `${path}.whileSourceRemains`, 'whileSourceRemains must be true when present');
+        }
+        if (scope.owner !== 'ability') {
+          issue(
+            out,
+            `${path}.whileSourceRemains`,
+            '"as long as this remains on the battlefield" is the effect of an ability of a permanent',
+          );
+        }
+        if (e.forever === true) {
+          issue(
+            out,
+            `${path}.whileSourceRemains`,
+            'a goad has one end: forever or while the source remains',
+          );
+        }
+      }
+      break;
+    case 'suspect':
+      // CR 701.60a: each creature the selector names becomes suspected.
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      break;
+    case 'heldByCounter':
+      // CR 611.2b (Immortal Obligation): the creatures the selector names, a counter kind, and at least one of the three things they get.
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      if (typeof e.counter !== 'string' || e.counter === '') {
+        issue(out, `${path}.counter`, 'heldByCounter names a kind of counter');
+      }
+      for (const flag of ['goaded', 'cantAttackYou', 'cantBlockYours'] as const) {
+        if (e[flag] !== undefined && e[flag] !== true) {
+          issue(out, `${path}.${flag}`, `${flag} must be true when present`);
+        }
+      }
+      if (e.goaded !== true && e.cantAttackYou !== true && e.cantBlockYours !== true) {
+        issue(out, path, 'heldByCounter gives the creature at least one of the three');
+      }
       break;
     case 'endGoad':
       // Issue 128 (CR 701.15a): each creature the selector names is no longer goaded.
@@ -8145,6 +8329,44 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             out,
             `${path}.forEach`,
             'the objects a copy of a spell is aimed at are permanents on the battlefield',
+          );
+        }
+      }
+      // Feather, Radiant Arbiter (CR 707.10e, 601.2h): the controller chooses which permanents the spell of the trigger could target and pays the mana of `cost` for each, then a copy is made for each.
+      if (e.chooseAndPay !== undefined) {
+        const pay = e.chooseAndPay;
+        checkFilter(pay.filter, `${path}.chooseAndPay.filter`, out);
+        if (filterSome(pay.filter, (f) => f.zone !== undefined && f.zone !== 'battlefield')) {
+          issue(
+            out,
+            `${path}.chooseAndPay.filter`,
+            'the objects a copy of a spell is aimed at are permanents on the battlefield',
+          );
+        }
+        if (
+          !Array.isArray(pay.cost) ||
+          pay.cost.length === 0 ||
+          pay.cost.some((s) => typeof s !== 'string' || !/^(?:\d+|[WUBRGC])$/u.test(s))
+        ) {
+          issue(
+            out,
+            `${path}.chooseAndPay.cost`,
+            'cost is the mana symbols of one payment: numbers and colors',
+          );
+        }
+        if (
+          e.newTargets !== 'no' ||
+          e.count !== undefined ||
+          e.forEach !== undefined ||
+          e.copier !== undefined ||
+          e.newTarget !== undefined ||
+          e.permanentGains !== undefined ||
+          kindOf(e.spell) !== 'triggerSubject'
+        ) {
+          issue(
+            out,
+            `${path}.chooseAndPay`,
+            'a copy for each chosen object is made for the spell of the trigger (triggerSubject), newTargets "no", with no count, forEach, copier, newTarget or permanentGains',
           );
         }
       }
@@ -10273,6 +10495,21 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'preventDamage':
       scope.checkContinuous(e, path, scope, out);
       break;
+    case 'redirectDamageTo':
+      // CR 614.9 (Gideon's Sacrifice): the permanent an earlier `chooseObjects` chose, for the rest of the turn.
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(out, `${path}.duration`, "a redirection effect lasts 'untilEndOfTurn' (CR 514.2)");
+      }
+      if (kindOf(e.to) !== 'chosen') {
+        issue(
+          out,
+          `${path}.to`,
+          "the permanent the damage is redirected to is a 'chosen' reference",
+        );
+      } else {
+        checkRef(e.to, 'object', `${path}.to`, scope, out);
+      }
+      break;
     case 'doubleTokens':
       // Issue 101: the tokens as they would be on the battlefield, read for the controller: no zone, owner, stack kind, combat, tapped state or trigger player.
       checkFilter(e.tokens, `${path}.tokens`, out);
@@ -10396,6 +10633,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.player !== undefined) {
         checkPlayerSelector(e.player, `${path}.player`, scope, out);
         checkSinglePlayer(e.player, `${path}.player`, 'creaturesCantAttackYou', out);
+      }
+      // Orzhov Advokist (CR 508.1a, 608.2c): one restriction for each player the selector names; the bar is the player's own creatures, so not with `player` (one player) or `tax`.
+      if (e.players !== undefined) {
+        checkPlayerSelector(e.players, `${path}.players`, scope, out);
+        if (e.player !== undefined || e.tax !== undefined) {
+          issue(out, `${path}.players`, 'players does not go with player or tax');
+        }
+      }
+      if (e.planeswalkers !== undefined && (e.planeswalkers !== true || e.tax !== undefined)) {
+        issue(out, `${path}.planeswalkers`, 'planeswalkers is true, and does not go with tax');
       }
       // CR 508.1d, 508.1h (Summon: Yojimbo): "... unless their controller pays {2} for each of those creatures": a mana cost of at least one symbol, no X.
       if (e.tax !== undefined) {
@@ -11145,6 +11392,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       if (e.random !== undefined && (e.random !== true || e.among !== 'opponent')) {
         issue(out, `${path}.random`, 'random is true and only for choosing among the opponents');
+      }
+      // Stalking Leonin: a secret choice is of an opponent, made by the controller (nobody is picked at random).
+      if (
+        e.secret !== undefined &&
+        (e.secret !== true || e.among !== 'opponent' || e.random === true)
+      ) {
+        issue(
+          out,
+          `${path}.secret`,
+          'secret is true and only for choosing an opponent, not at random',
+        );
       }
       break;
     case 'dealDamageToChosenPlayerOrPlaneswalker':

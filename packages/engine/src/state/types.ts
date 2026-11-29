@@ -188,6 +188,13 @@ export interface GameObject {
    */
   readonly solved?: true;
   /**
+   * The suspected designation (CR 701.60a, 701.60b): the timestamp (CR 613.7) of the moment a spell or ability suspected this permanent, kept until it leaves the battlefield. It is
+   * neither an ability nor part of the copiable values; the menace and "this creature can't block" it brings (CR 701.60c) are given in layer 6 at that timestamp (`rules/derive.ts`),
+   * so a permanent that loses all abilities later stays suspected without them. A suspected permanent can't become suspected again (CR 701.60d); a new object after any zone change
+   * (CR 400.7) is not suspected.
+   */
+  readonly suspected?: number;
+  /**
    * The X of the monstrosity action that made this permanent monstrous (CR 701.37c: "other abilities of that permanent may also refer to X", with the value of X as the permanent became
    * monstrous), `monstrousX` of an amount. Set with `monstrous`; a new object after any zone change (CR 400.7) has none.
    */
@@ -352,6 +359,12 @@ export interface GameObject {
    */
   readonly chosen?: ChosenValues;
   /**
+   * The player this permanent's controller chose "secretly" as it entered ("When this creature enters, secretly choose an opponent", `choosePlayer.secret`). Hidden: it is shown only to the
+   * player who chose it (`by`) until it is revealed (`revealed`, the cost "Reveal the player you chose"), then to everyone; the sample an agent plays on does not hold it for another
+   * seat (`determinize`). It is the new object's own (CR 400.7): gone when the permanent leaves the battlefield, and not copied (CR 707.2). Absent when nothing was chosen.
+   */
+  readonly secretChoice?: SecretChoice;
+  /**
    * Present (true) on a permanent that chose haste instead of the counter as it entered, for an instance of riot (CR 702.136a, D-185): "If you
    * don't, it gains haste." `derive` gives it haste while this is set (`rules/derive-alt.ts`), so a later "loses all abilities" takes the haste
    * away as it does the haste of a dashed creature. It is the new object's own (CR 400.7) and is not copied (CR 707.2). Absent otherwise.
@@ -364,6 +377,16 @@ export interface GameObject {
  * it is turned face up for its morph cost). Megamorph and Disguise would be more values.
  */
 export type FaceDownBy = 'manifest' | 'cloak' | 'morph' | 'forestLand';
+
+/** A player chosen secretly for a permanent (`GameObject.secretChoice`): who is chosen, who chose, and whether it was revealed since. */
+export interface SecretChoice {
+  /** The player chosen, a seat of the game. */
+  readonly player: SeatId;
+  /** The player who chose it (the controller of the permanent when it entered); only they know it until it is revealed. */
+  readonly by: SeatId;
+  /** The choice was revealed to every player. */
+  readonly revealed?: true;
+}
 
 /** The choices made as a permanent entered (D-100). A face asks at most one question, so one field is set. */
 export interface ChosenValues {
@@ -1324,6 +1347,8 @@ export type Instruction =
       readonly asChooser?: true;
       readonly anyNumber?: true;
       readonly fromMoved?: true;
+      /** `chooseObjects.damageSource` (CR 609.7a): the candidates are the permanents and the spells on the stack the filter matches. */
+      readonly damageSource?: true;
       readonly chosen: readonly ObjectId[] | null;
     }
   /**
@@ -1335,6 +1360,8 @@ export type Instruction =
       readonly among: 'mostLife' | 'opponent';
       /** "Choose an opponent at random": picked by the seeded generator, nobody asked. */
       readonly random?: true;
+      /** "Secretly choose an opponent": the answer is kept on the source permanent (`GameObject.secretChoice`), not logged, and read by nothing else. */
+      readonly secret?: true;
       readonly chosen: SeatId | null;
     }
   /**
@@ -2189,6 +2216,10 @@ export type Instruction =
       readonly cost: readonly Cost[];
       readonly stage: 'ask' | 'discard' | 'blight' | 'sacrifice' | 'pay';
       readonly effect: Effect;
+      /**
+       * Feather, Radiant Arbiter (`copySpell.chooseAndPay`): what runs when the payment is made, in place of `effect` (a computed list of instructions no effect of a card can write).
+       */
+      readonly whenPaid?: readonly Instruction[];
       readonly optional: boolean;
       /** A sacrifice cost of `{ kind: 'target', id }` (CR 701.21a): the one permanent, worked out as the effect began, that the payer may sacrifice. */
       readonly sacrificeOnly?: ObjectId;
@@ -2243,8 +2274,15 @@ export type Instruction =
       readonly spell: ObjectId;
       readonly count: number;
       readonly newTargets: 'may' | 'no';
-      readonly stage: 'make' | 'targets' | 'each';
+      readonly stage: 'make' | 'targets' | 'each' | 'choose';
       readonly copy: ObjectId | null;
+      /**
+       * Feather, Radiant Arbiter (CR 707.10e, 601.2h): the stage `choose` finds the permanents `forEach` names that are a legal target for the spell's targets and asks the controller which
+       * of them to copy the spell for (a `choosePermanent` decision of purpose 'effect', none allowed); the answer is `chosen`. The controller then pays `payEach` (the mana symbols of one
+       * payment) once for each, and the copies are made when the payment is.
+       */
+      readonly payEach?: readonly string[];
+      readonly chosen?: readonly ObjectId[] | null;
       /**
        * D-438 (CR 707.10e): "for each other creature you control that the spell could target": the stage `each` finds the permanents this filter names that are a legal target
        * for the spell's targets, and makes a copy for each (`retarget`: the one permanent that copy targets in every instance of the word "target"). `controller` is the player
@@ -2356,6 +2394,8 @@ export type Instruction =
         | { readonly kind: 'objects'; readonly filter: ObjectFilter };
       /** "Secretly" (CR 701.38a): the votes are not shown until all are cast (`VoteQuestion.secret`). */
       readonly secret?: true;
+      /** `voteFor.other`: a voter's own seat is not among their choices. */
+      readonly other?: true;
       /** `eachPlayerChooses` (CR 101.4): not a vote (CR 701.38c), asked of exactly these players, in this order (the active player first), and nothing is revealed at the end. */
       readonly voters?: readonly SeatId[];
     }
@@ -2732,6 +2772,8 @@ export interface ThisWayCounts {
   readonly removedFromCombat?: readonly ObjectId[];
   /** Not kept by a resolution: set for the one object an `addCounters` with `perController` reads, to the total of the player who controls it (`exiledPowerBy`). */
   readonly exiledPowerOwn?: number;
+  /** The total power, as each was goaded, of the creatures `goad` effects goaded (Havoc Eater: "the total power of creatures goaded this way", CR 701.15a); left out until some are goaded. */
+  readonly goadedPower?: number;
 }
 
 /** An attacking creature (CR 508.1k). `blocked` stays true even if its blockers leave (CR 509.1h). */
@@ -3007,6 +3049,8 @@ export type ContinuousChange =
       readonly controller: SeatId;
       /** "That opponent can't attack you this combat": only the creatures this player controls (fixed as the effect was made). */
       readonly of?: SeatId;
+      /** "can't attack you or planeswalkers you control": the planeswalkers `controller` controls are barred too (CR 508.1a, 506.3). */
+      readonly planeswalkers?: true;
     }
   /**
    * "Until your next turn, creatures can't attack you unless their controller pays {2} for each of those creatures" (`creaturesCantAttackYou` with `tax`, CR 508.1d, 508.1h, 611.2c): no
@@ -3070,6 +3114,11 @@ export type ContinuousChange =
    * "You can't sacrifice those creatures this turn" (`youCantSacrifice`, Call for Aid, CR 701.21a, 101.2): `seat` can't sacrifice the objects of the effect while it controls them; read in `rules/sacrifice-prevention.ts`.
    */
   | { readonly kind: 'controllerCantSacrifice'; readonly seat: SeatId }
+  /**
+   * "... can't block creatures you control" (`heldByCounter` with `cantBlockYours`, Immortal Obligation, CR 509.1a): each object of the effect can't block a creature `seat` controls
+   * (read as the blocks are declared, `canBlockAttacker`).
+   */
+  | { readonly kind: 'cantBlockControlledBy'; readonly seat: SeatId }
   | {
       readonly kind: 'cantAttackPlayer';
       readonly seat: SeatId;
@@ -3141,6 +3190,23 @@ export type ContinuousChange =
       readonly perPrevented?: { readonly definition: TokenDefinition; readonly controller: SeatId };
       /** "Prevent that damage and put that many +1/+1 counters on it" (CR 615.5): the counters `controller` puts on the permanent that would have been damaged, as many as this shield prevents. */
       readonly countersPrevented?: { readonly counter: string; readonly controller: SeatId };
+      /** The shield is used up by the first damage event it prevents (CR 615.8, `preventDamage.once`). */
+      readonly once?: true;
+      /** "... deals that much damage to that source's controller" (CR 615.5, `preventDamage.reflect`): `origin` is the spell or ability that made the shield, the source of the new damage. */
+      readonly reflect?: {
+        readonly to: 'sourceController' | 'creatureOrController';
+        readonly origin: ObjectId;
+      };
+    }
+  /**
+   * "All damage that would be dealt this turn to you and permanents you control is dealt to the chosen permanent instead" (Gideon's Sacrifice, CR 614.9, 616.1): a redirection effect
+   * made by a resolving spell or ability. Damage that would be dealt to `controller` and to the other permanents `controller` controls is dealt to `target` instead, by the same
+   * source, while `target` is on the battlefield and a creature, planeswalker or battle (CR 614.9: otherwise the effect does nothing); it applies once to a damage event (CR 614.5).
+   */
+  | {
+      readonly kind: 'redirectDamage';
+      readonly controller: SeatId;
+      readonly target: ObjectId;
     };
 
 /**
@@ -3339,6 +3405,12 @@ export interface TurnLog {
    * this turn" (`ObjectFilter.dealtDamageThisTurn`). Damage that was prevented was never dealt. Absent until some permanent was dealt damage, so the state of a game without any hashes as before.
    */
   readonly damagedObjects?: readonly ObjectId[];
+  /**
+   * Each source that dealt damage to a player this turn, combat or not (CR 120.3: damage that was prevented was never dealt), with the player dealt it and each pair once, by the id the source
+   * had as it dealt the damage (CR 400.7: a source that has left is a new object if it returns), for "a creature that dealt damage to you this turn"
+   * (`ObjectFilter.dealtDamageToYouThisTurn`). Absent until some player was dealt damage by a source, so the state of a game without any hashes as before.
+   */
+  readonly damagedPlayersBy?: readonly { readonly source: ObjectId; readonly player: SeatId }[];
   /**
    * The damage each permanent has been dealt this turn (CR 120.3, after prevention, combat or not), by the id it had as it was dealt the damage and then by the seat of the player who
    * controlled the source as the damage was dealt (CR 608.2h: a source that changes controller or leaves afterwards changes nothing), for "the amount of damage dealt to this creature

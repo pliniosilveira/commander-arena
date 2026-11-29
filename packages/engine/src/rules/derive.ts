@@ -45,6 +45,7 @@ import {
   basePtOf,
   counterPtBonus,
   effectsOn,
+  type StaticGrant,
 } from './derive-layers';
 import {
   type BlockLimit,
@@ -60,6 +61,7 @@ import { landTypeAbilities, landTypeSetIds } from './land-types';
 import { hasLostAbilities } from './lost-abilities';
 import { manaValueOfCost } from './mana-value';
 import { isRingBearerOf } from './ring-bearer';
+import { SUSPECT_CANT_BLOCK, SUSPECT_MENACE } from './suspected';
 
 /** The characteristics and abilities `derive` computes, without the object's attachments. */
 interface DerivedBase {
@@ -356,9 +358,19 @@ function finish(
           grantedStaticSources(state, (other) => deriveFresh(state, other, true, false).abilities),
         )
       : null;
+  // CR 701.60c: a suspected permanent has menace and "This creature can't block", given in layer 6 at the timestamp of the moment it was suspected.
+  const suspectGrants: readonly StaticGrant[] =
+    obj.zone === 'battlefield' && obj.suspected !== undefined
+      ? [
+          { ability: SUSPECT_MENACE, timestamp: obj.suspected },
+          { ability: SUSPECT_CANT_BLOCK, timestamp: obj.suspected },
+        ]
+      : [];
+  const staticGrants =
+    given === null || given.grants.length === 0 ? fx.grants : [...fx.grants, ...given.grants];
   const abilities = applyAbilityLayer(
     start,
-    given === null || given.grants.length === 0 ? fx.grants : [...fx.grants, ...given.grants],
+    suspectGrants.length === 0 ? staticGrants : [...suspectGrants, ...staticGrants],
     effects,
   );
   // CR 208.4b (D-431): the base power and toughness are what layer 7b leaves, before any counter or "+N/+N" effect of layer 7c.
@@ -431,6 +443,10 @@ function restrictionsOf(
   abilities: readonly Ability[],
 ): readonly Restriction[] {
   let own = fromStatics;
+  // CR 701.60c: "This creature can't block" of a suspected permanent comes with the ability the layers left it.
+  if (abilities.includes(SUSPECT_CANT_BLOCK) && !own.includes('cantBlock')) {
+    own = [...own, 'cantBlock'];
+  }
   // CR 702.147a (D-478): the static ability of Decayed, "This creature can't block", is part of the keyword: it comes with the keyword from wherever the object has it (printed,
   // granted in layer 6, or a decayed counter) and goes with it when the object loses its abilities, so it is read from the abilities the layers leave.
   if (

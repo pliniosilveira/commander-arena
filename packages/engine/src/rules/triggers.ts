@@ -147,6 +147,11 @@ interface Occurrence {
    * attacking; null for a creature that attacks a battle (CR 508.1b, 506.3), which is neither (`attackingYourOpponents`).
    */
   readonly attackersAt?: readonly (SeatId | null)[];
+  /**
+   * For `attackBatch`: as `attackers`, one entry for each: the player the creature was declared as attacking as a player, null for a creature that attacks a planeswalker or a battle
+   * (CR 508.1b: an attack on a planeswalker is not an attack on its controller). What "attacks you with two or more creatures" counts (`attackedYou` with `atLeast`).
+   */
+  readonly attackersAtPlayer?: readonly (SeatId | null)[];
 }
 
 /** The controller of a damage source, as it is or as it last was (CR 113.7a); null when unknown. */
@@ -863,6 +868,9 @@ function occurrences(
               seat: event.seat,
               player: event.seat,
               attackers: event.attackers.map((a) => a.object),
+              attackersAtPlayer: event.attackers.map((a) =>
+                a.target.kind === 'player' ? a.target.seat : null,
+              ),
               attackersAt: event.attackers.map((a) => {
                 if (a.target.kind === 'player') return a.target.seat;
                 const attacked = state.objects[a.target.object];
@@ -930,7 +938,7 @@ function occurrences(
       return [];
     case 'votingFinished':
       // CR 701.38a (Erestor of the Council): every player has voted in a vote of any spell or ability; the record of the votes goes to the ability.
-      return event.kind === 'votesRevealed'
+      return event.kind === 'votesRevealed' && event.choice !== true
         ? [{ subject: null, seat: null, votes: event.cast }]
         : [];
     case 'cleanupStep':
@@ -1657,7 +1665,7 @@ function isRelevant(event: GameEvent): boolean {
 function attackBatchMembers(
   state: GameState,
   trigger: Extract<Trigger, { kind: 'attackBatch' }>,
-  occ: Pick<Occurrence, 'attackers' | 'attackersAt'>,
+  occ: Pick<Occurrence, 'attackers' | 'attackersAt' | 'attackersAtPlayer'>,
   controller: SeatId,
   source: ObjectId,
   ctx: SelectContext,
@@ -1665,6 +1673,8 @@ function attackBatchMembers(
   const attackers = occ.attackers ?? [];
   const opponents = trigger.attackingYourOpponents === true ? opponentsOf(state, controller) : [];
   const members = attackers.filter((id, i) => {
+    // CR 508.1b (Trouble in Pairs): "attacks you with two or more creatures": the creatures counted are those declared as attacking the controller of the ability as a player.
+    if (trigger.attackedYou === true && occ.attackersAtPlayer?.[i] !== controller) return false;
     if (trigger.attackingYourOpponents === true) {
       const at = occ.attackersAt?.[i];
       if (at === undefined || at === null || !opponents.includes(at)) return false;

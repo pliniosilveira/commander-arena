@@ -385,40 +385,49 @@ export function runCreaturesCantAttackYou(
   targets: readonly ChosenTarget[] = [],
 ): StepOutcome {
   // CR 603.7c: the one player whose creatures are barred is found as the effect runs; with none (the player has left the game) nothing is barred.
-  let of: SeatId | undefined;
+  // Orzhov Advokist (CR 608.2c, 101.4): `players` names several, and the restriction is made for each of them (none: nothing is barred).
+  let named: (SeatId | undefined)[] = [undefined];
   if (node.player !== undefined) {
-    [of] = resolvePlayers(state, node.player, ctx, targets);
-    if (of === undefined) return done(state);
+    const [first] = resolvePlayers(state, node.player, ctx, targets);
+    if (first === undefined) return done(state);
+    named = [first];
+  } else if (node.players !== undefined) {
+    named = resolvePlayers(state, node.players, ctx, targets);
   }
-  const [timestamp, stamped] = allocateTimestamp(state);
+  let next = state;
   const taken = state.seats[ctx.controller]?.turnsTaken ?? 0;
-  const created: ContinuousEffect = {
-    id: `ce${timestamp}`,
-    timestamp,
-    objects: [],
-    // CR 511.3 (End of Combat Step): "this combat" lasts until the end of combat step ends.
-    until:
-      node.duration === 'thisCombat'
-        ? 'endOfCombat'
-        : { kind: 'turnStart', seat: ctx.controller, turnsTaken: taken + 1 },
-    change:
-      node.tax === undefined
-        ? {
-            kind: 'creaturesCantAttackPlayer',
-            filter: node.creatures,
-            controller: ctx.controller,
-            ...(of === undefined ? {} : { of }),
-          }
-        : {
-            // CR 508.1d, 508.1h (Summon: Yojimbo): a tax on attacking, not a ban.
-            kind: 'attackTaxPlayer',
-            filter: node.creatures,
-            controller: ctx.controller,
-            symbols: manaSymbolsOf(node.tax),
-            source: ctx.source,
-          },
-  };
-  return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, created] });
+  for (const only of named) {
+    const [timestamp, stamped] = allocateTimestamp(next);
+    const created: ContinuousEffect = {
+      id: `ce${timestamp}`,
+      timestamp,
+      objects: [],
+      // CR 511.3 (End of Combat Step): "this combat" lasts until the end of combat step ends.
+      until:
+        node.duration === 'thisCombat'
+          ? 'endOfCombat'
+          : { kind: 'turnStart', seat: ctx.controller, turnsTaken: taken + 1 },
+      change:
+        node.tax === undefined
+          ? {
+              kind: 'creaturesCantAttackPlayer',
+              filter: node.creatures,
+              controller: ctx.controller,
+              ...(only === undefined ? {} : { of: only }),
+              ...(node.planeswalkers === true ? { planeswalkers: true as const } : {}),
+            }
+          : {
+              // CR 508.1d, 508.1h (Summon: Yojimbo): a tax on attacking, not a ban.
+              kind: 'attackTaxPlayer',
+              filter: node.creatures,
+              controller: ctx.controller,
+              symbols: manaSymbolsOf(node.tax),
+              source: ctx.source,
+            },
+    };
+    next = { ...stamped, continuousEffects: [...stamped.continuousEffects, created] };
+  }
+  return done(next);
 }
 
 /**

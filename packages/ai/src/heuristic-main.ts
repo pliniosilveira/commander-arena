@@ -53,6 +53,7 @@ import {
   spendOf,
   withFace,
 } from './casual-priority';
+import { chooseSecretReveal } from './casual-secret-player';
 import { manaValueOf } from './casual-view';
 import { type Activation, type RankedActivation, sorceryOnly, taps } from './heuristic-activations';
 import type { Think } from './heuristic-budget';
@@ -321,6 +322,9 @@ export function choosePriorityHeuristic(
   ranked?: () => readonly RankedActivation[],
 ): PriorityChoice {
   const me = view.viewer;
+  // The player a permanent of ours chose secretly has a creature attacking us: reveal it and exile that creature (`casual-secret-player.ts`).
+  const secret = chooseSecretReveal(view, d);
+  if (secret !== null) return { action: secret, reason: 'delegated' };
   const mainWindow =
     view.activeSeat === me &&
     (view.step === 'precombatMain' || view.step === 'postcombatMain') &&

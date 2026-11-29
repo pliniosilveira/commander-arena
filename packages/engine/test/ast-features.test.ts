@@ -63,6 +63,7 @@ describe('the dimensions', () => {
       'removeCounters',
       'discardThis',
       'revealThis',
+      'revealChosenPlayer',
       'discard',
       'tapCreatures',
       'tapPermanents',
@@ -106,6 +107,7 @@ describe('the dimensions', () => {
     expect(SUPPORTED_FEATURES.conditionKinds).toEqual([
       'controlsAtLeast',
       'opponentsAtLeast',
+      'playersLostAtLeast',
       // D-599: corrupted checks an opponent's poison counters.
       'opponentPoisonAtLeast',
       'kicked',
@@ -154,6 +156,8 @@ describe('the dimensions', () => {
       // D-235: "Activate only if this Class is level N".
       'classLevelIs',
       'lifeTotal',
+      // CR 119.1: "as long as an opponent's life total is less than half their starting life total".
+      'lifeBelowHalfStarting',
       'thisMatches',
       'didPrevious',
       'movedTotalManaValue',
@@ -226,6 +230,7 @@ describe('the dimensions', () => {
       'clashWon',
       'voteMost',
       'voteTied',
+      'allChose',
       // CR 107.3: "If X is 10 or more".
       'thisInYourGraveyard',
       'thisOnBattlefield',
@@ -326,6 +331,8 @@ describe('the dimensions', () => {
       'opponentsCantWin',
       'cantAttackItsOwner',
       'cantGainLife',
+      // CR 614.10: "If an opponent would begin an extra turn, that player skips that turn instead."
+      'opponentsSkipExtraTurns',
       'drawLimit',
       'combatCreatureLimit',
       'damageCantBePrevented',

@@ -77,6 +77,12 @@ export function runPreventDamage(
     ...(node.byFilter === undefined
       ? {}
       : { sourceFilter: { filter: node.byFilter, controller: ctx.controller } }),
+    // CR 615.8 (Deflecting Palm): "the next time a source ... would deal damage": used up by the first event it prevents.
+    ...(node.once === true ? { once: true as const } : {}),
+    // CR 615.5 (Comeuppance, Deflecting Palm): "~ deals that much damage to ...": the spell or ability is the source of the new damage.
+    ...(node.reflect === undefined || ctx.source === null
+      ? {}
+      : { reflect: { to: node.reflect, origin: ctx.source } }),
     // CR 615.5 (Gatta and Luzzu): "prevent that damage and put that many +1/+1 counters on it": the controller of the effect puts them.
     ...(node.countersPrevented === undefined
       ? {}
@@ -179,7 +185,10 @@ export interface StaticPrevention {
   readonly around?:
     | 'dealtByThis'
     | 'dealtToYouAndYourOtherPermanents'
-    | 'dealtToYouAndYourPlaneswalkers';
+    | 'dealtToYouAndYourPlaneswalkers'
+    | 'dealtToYouAndYourPermanents';
+  /** "Prevent half that damage, rounded up" (Gisela, Blade of Goldnight): half of the damage of an event, rounded up, is prevented. */
+  readonly half?: true;
   /** "Prevent all but N of that damage": the damage this prevention leaves (Ajani Steadfast's emblem). */
   readonly keep?: number;
   /** The counter this prevention removes from the permanent for each damage event it prevents (issue 159). */
@@ -285,7 +294,8 @@ function aroundPreventions(
               controllerOf(state, recipient) === controller &&
               (a.static.events === 'dealtToYouAndYourOtherPermanents'
                 ? recipient.id !== obj.id
-                : derive(state, recipient).types.includes('planeswalker'));
+                : a.static.events === 'dealtToYouAndYourPermanents' ||
+                  derive(state, recipient).types.includes('planeswalker'));
       if (covers) {
         found.push({
           object: obj.id,
@@ -293,6 +303,7 @@ function aroundPreventions(
           scope: a.static.scope,
           around: a.static.events,
           ...(a.static.keep === undefined ? {} : { keep: a.static.keep }),
+          ...(a.static.half === true ? { half: true as const } : {}),
         });
       }
     });

@@ -881,6 +881,16 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     void zone;
     // CR 109.2 (Gratuitous Violence): "a creature you control" is a permanent, so the source is read on the battlefield (or as it last was there), never as a spell.
     const permanents = event.args.permanents?.kind === 'flag' && event.args.permanents.value;
+    // Fiendish Duo, Gisela (CR 102.2, 614.1a): "to an opponent" / "to an opponent or a permanent an opponent controls": the source is any source, whoever controls it.
+    if (event.args.toOpponents?.kind === 'flag' && event.args.toOpponents.value) {
+      const playersOnly =
+        event.args.opponentPlayersOnly?.kind === 'flag' && event.args.opponentPlayersOnly.value;
+      return built({
+        kind: 'damageDouble',
+        sources: filter,
+        recipients: playersOnly ? 'opponentPlayers' : 'opponents',
+      });
+    }
     return built({
       kind: 'damageDouble',
       sources: permanents ? { ...filter, zone: 'battlefield' as const } : filter,

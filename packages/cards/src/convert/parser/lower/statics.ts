@@ -636,7 +636,9 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'pt':
       return ['static:modifyPt'];
     case 'ptCount':
-      return ['static:modifyPt', 'amount:countOf'];
+      return effect.count.kind === 'playerCount' && effect.count.of.det === 'lifeBelowHalfStarting'
+        ? ['static:modifyPt']
+        : ['static:modifyPt', 'amount:countOf'];
     case 'definesPt':
       return [
         'static:characteristicPt',
@@ -804,6 +806,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:cantLoseGame'];
     case 'opponentsCantWin':
       return ['static:opponentsCantWin'];
+    case 'opponentsSkipExtraTurns':
+      return ['static:opponentsSkipExtraTurns'];
     case 'cantGainLife':
       return ['static:cantGainLife'];
     case 'damageCantBePrevented':
@@ -833,6 +837,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
           'condition:duringStep',
           'condition:yourTurn',
           'condition:not',
+          ...(effect.onlyDuring.step === 'combat' ? (['condition:or'] as const) : []),
         ];
       }
       return effect.unlessOpponentLostLife === true

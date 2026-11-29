@@ -364,6 +364,17 @@ export function canBlockAttacker(
   if (!isLiveCreature(state, blocker) || blocker.tapped) return false;
   if (derive(state, blocker).types.includes('battle')) return false;
   if (hasRestriction(state, blocker, 'cantBlock')) return false;
+  // CR 509.1a (Immortal Obligation): "can't block creatures you control": the effects that bar this creature from blocking the creatures of a player.
+  if (
+    state.continuousEffects.some(
+      (e) =>
+        e.change.kind === 'cantBlockControlledBy' &&
+        e.objects.includes(blocker.id) &&
+        e.change.seat === controllerOf(state, attacker),
+    )
+  ) {
+    return false;
+  }
   // CR 509.1b (D-648): "can block only creatures with flying": an attacker that does not have flying (reach is not flying) is not one it can block.
   if (
     hasRestriction(state, blocker, 'canBlockOnlyFlying') &&

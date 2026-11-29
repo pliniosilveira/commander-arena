@@ -280,6 +280,8 @@ const OBJECT_VIEW_FIELDS: Readonly<Record<keyof ObjectView, FieldClass>> = {
   level: 'public',
   monstrous: 'public',
   solved: 'public',
+  suspected: 'public',
+  secretChoice: 'controllerOnly',
   isCommander: 'masked',
   summoningSick: 'public',
   controlEnds: 'public',
@@ -356,6 +358,7 @@ const EVENT_CARD_FIELDS: Readonly<Record<GameEvent['kind'], readonly string[]>> 
   mulliganTaken: [],
   handKept: [],
   extraTurnAdded: [],
+  turnSkipped: [],
   turnBegan: [],
   stepBegan: [],
   zoneChanged: ['card'],
@@ -412,6 +415,7 @@ const EVENT_CARD_FIELDS: Readonly<Record<GameEvent['kind'], readonly string[]>> 
   counterAdded: [],
   becameMonstrous: [],
   becameSolved: [],
+  becameSuspected: [],
   crimeCommitted: [],
   giftGiven: [],
   phasedOut: [],
@@ -467,6 +471,8 @@ const EVENT_CARD_FIELDS: Readonly<Record<GameEvent['kind'], readonly string[]>> 
   creaturesPaired: [],
   creaturesUnpaired: [],
   votesRevealed: [],
+  secretlyChose: ['object'],
+  playerRevealed: ['object'],
 };
 
 describe('the classification of the view fields and the event kinds', () => {

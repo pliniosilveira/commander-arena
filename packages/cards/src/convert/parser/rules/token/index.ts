@@ -245,7 +245,7 @@ const TOKEN_KEYWORDS: Parser<string[]> = choice(
  * stage P45, D-197: "with flying, haste, and \"When ~ dies, ...\""). The keywords are those the engine can grant, and "devour N".
  * `quoted` reads the ability in quotes: a token with a name of its own reads that name as the token inside them.
  */
-const tokenWith = (
+export const tokenWith = (
   quoted: Parser<IrQuotedAbility>,
 ): Parser<{ keywords: string[]; abilities: IrQuotedAbility[] }> =>
   choice(

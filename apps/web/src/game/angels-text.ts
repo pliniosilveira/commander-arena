@@ -121,6 +121,9 @@ export function angelsStaticWording(effect: StaticEffect, noun: string): string 
       return "You can't lose the game";
     case 'opponentsCantWin':
       return "Your opponents can't win the game";
+    case 'opponentsSkipExtraTurns':
+      // CR 614.10: the opponents skip the extra turns they would begin.
+      return 'If an opponent would begin an extra turn, that player skips that turn instead';
     case 'playerProtection':
       // D-376 (CR 702.16): the card type the permanent chose, or the types the effect names.
       return effect.from === 'chosenCardType'

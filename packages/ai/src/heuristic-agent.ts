@@ -42,6 +42,7 @@ import { createCasualHandlers } from './casual-agent';
 import { isHelpfulSpell } from './casual-helpful';
 import { hasNoTargetToChoose, noteChoice, withoutTried } from './casual-no-target';
 import { chooseRingBearerWithEvasion } from './casual-ring';
+import { chooseSecretRevealTarget } from './casual-secret-player';
 import { findObject } from './casual-view';
 import { ownActivations, type RankedActivation, rankActivations } from './heuristic-activations';
 import { chooseHeuristicAttack } from './heuristic-attacks';
@@ -390,6 +391,9 @@ export class HeuristicAgent implements ExplainingAgent {
         return choice.action;
       },
       targets: (d) => {
+        // The exile of the reveal ability of a permanent that chose a player secretly: the attacker of that player, not the removal pick.
+        const secretTarget = chooseSecretRevealTarget(view, d);
+        if (secretTarget !== null) return secretTarget;
         // Nothing can be chosen: the casual answer cancels and remembers the activation (`casual-no-target.ts`).
         if (hasNoTargetToChoose(d)) return casual.targets(d);
         const source = findObject(view, d.source);

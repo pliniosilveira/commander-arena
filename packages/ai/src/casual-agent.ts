@@ -55,6 +55,7 @@ import { chooseNewTarget } from './casual-redirect';
 import { chooseCountersToRemove } from './casual-remove-counters';
 import { chooseRingBearer } from './casual-ring';
 import { chooseCardsFromZone } from './casual-search';
+import { chooseSecretRevealTarget } from './casual-secret-player';
 import { chooseSoulbondPartner } from './casual-soulbond';
 import { chooseCrewCreatures } from './casual-vehicles';
 import { chooseXAnswer, chooseXDamageTarget } from './casual-x';
@@ -75,6 +76,9 @@ export interface CasualAgentOptions {
 function chooseCasualTargets(view: GameView, d: TargetsDecision): Action {
   // No legal target for a slot that needs one: the cast or activation is cancelled (it is not chosen again this turn, `casual-no-target.ts`).
   if (hasNoTargetToChoose(d)) return { kind: 'cancel' };
+  // The exile of the reveal ability of a permanent that chose a player secretly: the attacker of that player (`casual-secret-player.ts`).
+  const secretTarget = chooseSecretRevealTarget(view, d);
+  if (secretTarget !== null) return secretTarget;
   // The target of another player's triggered ability that this agent chooses (CR 603.3d, "of that player's choice"): what costs it least.
   if (d.forController !== undefined) return chooseForController(view, d);
   // The new target of a spell or ability whose target a resolving effect changes (D-181, CR 115.7a).

@@ -12,6 +12,7 @@ import type {
   ObjectRef,
   ObjectSelector,
   Trigger,
+  Zone,
 } from '../ast/types';
 import { CREATURE_TYPES } from '../data/creature-types';
 import { PLANESWALKER_TYPES } from '../data/planeswalker-types';
@@ -132,6 +133,7 @@ import { runEndGoad, runGoad } from './goad';
 import { landCardsToGraveyard } from './graveyard-lands';
 import { runGraveyardPair, startGraveyardPair } from './graveyard-pair';
 import { runHandCards, startHandCards } from './hand-cards';
+import { runHeldByCounter } from './held-by-counter';
 import { bakeStillExiled, runExileTop, runMayPlay } from './impulse';
 import { takeInitiative } from './initiative';
 import { costWithHandSizeX, lifeAmountFor, resolveMayPayCost } from './life-amounts';
@@ -181,6 +183,7 @@ import {
   runProtectionCardType,
   runProtectionColor,
 } from './protection-choice';
+import { runRedirectDamageTo } from './redirect-effect';
 import { runRegenerate } from './regenerate';
 import { runRemoveFromCombat } from './remove-from-combat';
 import { runReplaceEnchant } from './replace-enchant';
@@ -197,6 +200,7 @@ import { runEachPlayerRollsBarHighest } from './roll-off';
 import { controlledCandidates, sacrificeCandidates, sacrificePermanent } from './sacrifice';
 import { runChooseSacrifice, sacrificeInstructions } from './sacrifice-choice';
 import { runDiscard, runSearch } from './search';
+import { rememberSecretChoice } from './secret-choice';
 import {
   apnapOrder,
   matchesFilter,
@@ -212,6 +216,7 @@ import { increaseSpeed } from './speed';
 import { runPlayerSpellsCostLess } from './spell-discount';
 import { runSpellEntersWithCounters } from './spell-enters-counters';
 import { done, type StepOutcome } from './step-outcome';
+import { runSuspect } from './suspect';
 import { runChooseTap } from './tap-choice';
 import { TIME_COUNTER } from './time-counter';
 import { makeSettled } from './token-batch';
@@ -258,7 +263,12 @@ export function runInstruction(
   }
   if (instruction.kind === 'choosePlayer') {
     // CR 608.2d, 119.1 (The Black Gate): the controller of the effect chooses among the players with the most life; with one candidate nothing is asked.
-    if (instruction.chosen !== null) return done(state);
+    // "Secretly choose an opponent" (Stalking Leonin): the answer is kept on the permanent, hidden from the other players (`rules/secret-choice.ts`).
+    if (instruction.chosen !== null) {
+      return instruction.secret === true
+        ? rememberSecretChoice(state, res, instruction.chosen)
+        : done(state);
+    }
     const alive = Object.keys(state.seats)
       .map(Number)
       .filter((seat) => !getSeat(state, seat).hasLost);
@@ -323,14 +333,28 @@ export function runInstruction(
       instruction.fromMoved === true
         ? new Set((res.lastMoved ?? []).filter((id) => state.objects[id]?.zone === 'battlefield'))
         : null;
-    const candidates = objectsInZone(state, instruction.filter.zone ?? 'battlefield').filter(
-      (id) =>
-        (among === null || among.has(id)) &&
-        matchesFilter(state, getObject(state, id), instruction.filter, readFor) &&
-        // CR 101.4 (`perChoice`): only what the player who chose controls.
-        (instruction.ofPlayer === undefined ||
-          controllerOf(state, getObject(state, id)) === instruction.ofPlayer.seat),
-    );
+    // CR 609.7a (Deflecting Palm): "a source of your choice" is a permanent or a spell on the stack, the filter read in the zone each is in.
+    const zones: readonly Zone[] =
+      instruction.damageSource === true
+        ? ['battlefield', 'stack']
+        : [instruction.filter.zone ?? 'battlefield'];
+    const candidates = zones
+      .flatMap((zone) => objectsInZone(state, zone))
+      .filter(
+        (id) =>
+          (among === null || among.has(id)) &&
+          matchesFilter(
+            state,
+            getObject(state, id),
+            instruction.damageSource === true
+              ? { ...instruction.filter, zone: getObject(state, id).zone }
+              : instruction.filter,
+            readFor,
+          ) &&
+          // CR 101.4 (`perChoice`): only what the player who chose controls.
+          (instruction.ofPlayer === undefined ||
+            controllerOf(state, getObject(state, id)) === instruction.ofPlayer.seat),
+      );
     if (candidates.length === 0) return { ...done(state), front: [{ ...instruction, chosen: [] }] };
     const max =
       instruction.anyNumber === true
@@ -1179,6 +1203,7 @@ function runEffect(
             ...(chooser === undefined ? {} : { seat: chooser }),
             ...(effect.anyNumber === true ? { anyNumber: true as const } : {}),
             ...(effect.fromMoved === true ? { fromMoved: true as const } : {}),
+            ...(effect.damageSource === true ? { damageSource: true as const } : {}),
             chosen: null,
           },
         ],
@@ -2039,6 +2064,27 @@ function runEffect(
               stage: 'each' as const,
               copy: null,
               among,
+            })),
+          ),
+          performed: spells.length,
+        };
+      }
+      // Feather, Radiant Arbiter (CR 707.10e, 601.2h): the controller chooses which of the permanents the spell could target to copy it for, and pays for each (`rules/copy-spell.ts`).
+      if (effect.chooseAndPay !== undefined) {
+        return {
+          ...done(
+            state,
+            [],
+            spells.map((id) => ({
+              kind: 'copySpell' as const,
+              spell: id,
+              count: 0,
+              newTargets: 'no' as const,
+              stage: 'choose' as const,
+              copy: null,
+              forEach: effect.chooseAndPay?.filter as ObjectFilter,
+              payEach: effect.chooseAndPay?.cost ?? [],
+              chosen: null,
             })),
           ),
           performed: spells.length,
@@ -3163,6 +3209,7 @@ function runEffect(
             voters: resolvePlayers(state, effect.players, ctx, targets).filter(
               (seat) => !getSeat(state, seat).hasLost,
             ),
+            ...(effect.secret === true ? { secret: true as const } : {}),
           },
         ],
       );
@@ -3179,6 +3226,7 @@ function runEffect(
             cast: [],
             choices: effect.choices,
             ...(effect.secret === true ? { secret: true as const } : {}),
+            ...(effect.other === true ? { other: true as const } : {}),
           },
         ],
       );
@@ -5201,6 +5249,10 @@ function runEffect(
       // CR 615: a prevention shield, read where damage is dealt (`rules/prevention.ts`).
       return runPreventDamage(state, effect, ctx, targets);
 
+    case 'redirectDamageTo':
+      // CR 614.9 (Gideon's Sacrifice): a redirection effect until end of turn (`rules/redirect-effect.ts`).
+      return runRedirectDamageTo(state, effect, ctx, targets);
+
     case 'grantPlayerHexproof':
       // CR 702.11b, 611.2 (Hylda group 3): the players have hexproof until end of turn (`rules/player-hexproof.ts`).
       return runGrantPlayerHexproof(state, effect, ctx, targets);
@@ -5221,6 +5273,13 @@ function runEffect(
       // CR 701.15a-d (D-639): the creatures are goaded until the controller's next turn (`rules/goad.ts`).
       return runGoad(state, effect, ctx, targets);
 
+    case 'heldByCounter':
+      // CR 611.2b (Immortal Obligation): goaded and barred from attacking and blocking for as long as the creature has the counter (`rules/held-by-counter.ts`).
+      return runHeldByCounter(state, effect, ctx, targets);
+
+    case 'suspect':
+      // CR 701.60a-d: the creatures become suspected, which gives them menace and "can't block" (`rules/suspect.ts`).
+      return runSuspect(state, effect, ctx, targets);
     case 'endGoad':
       // CR 701.15a (issue 128): the goads of the game on the creatures end (`rules/goad.ts`).
       return runEndGoad(state, effect, ctx, targets);
@@ -5263,6 +5322,7 @@ function runEffect(
             kind: 'choosePlayer',
             among: effect.among,
             ...(effect.random === true ? { random: true as const } : {}),
+            ...(effect.secret === true ? { secret: true as const } : {}),
             chosen: null,
           },
         ],

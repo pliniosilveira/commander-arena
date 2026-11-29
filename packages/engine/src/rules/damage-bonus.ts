@@ -88,8 +88,14 @@ export function bonusesFor(
         if (effect.noncombatOnly === true && event.combat === true) return;
         if (effect.opponentPlayersOnly === true && event.to.kind !== 'player') return;
       }
+      // CR 102.2: "to an opponent" (`opponentPlayers`) is a player who is not the controller, at any number of seats; "or a permanent an opponent controls" adds theirs.
+      if (effect.kind === 'damageDouble' && effect.recipients === 'opponentPlayers') {
+        if (event.to.kind !== 'player' || event.to.seat === controller) return;
+      }
       if (
-        (effect.kind === 'damageDouble' || isOpponentSide(state, controller, event.to)) &&
+        (effect.kind === 'damageDouble' && effect.recipients === undefined
+          ? true
+          : isOpponentSide(state, controller, event.to)) &&
         damageSourceMatches(state, event.source, effect.sources, controller)
       ) {
         found.push({ bonus, timestamp: owner.timestamp });

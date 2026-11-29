@@ -216,6 +216,9 @@ export function activationCostPart(cost: Cost, self = 'permanent'): string {
     case 'revealThis':
       // D-462 (CR 701.20a): Tetzimoc's cost; the card stays in the hand.
       return 'Reveal this card from your hand';
+    case 'revealChosenPlayer':
+      // CR 701.20a (Stalking Leonin): the player the permanent's controller chose secretly as it entered.
+      return 'Reveal the player you chose';
     case 'exileThis':
       // D-185 (CR 702.141a): the cost of Encore.
       return 'Exile this card from your graveyard';

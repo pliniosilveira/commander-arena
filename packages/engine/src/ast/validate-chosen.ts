@@ -18,7 +18,9 @@ type Choice =
   | 'planeswalkerType'
   | 'lifePaid'
   | 'player'
-  | 'cardName';
+  | 'cardName'
+  // Stalking Leonin: the player a `choosePlayer` with `secret` chose (not an entry-time choice: `GameObject.secretChoice`).
+  | 'secretPlayer';
 
 /**
  * Every choice the value refers to: an object with `chosenType: true` refers to the creature type, one with
@@ -32,6 +34,21 @@ function referencedChoices(value: unknown, found: Set<Choice>): void {
     return;
   }
   const o = value as Record<string, unknown>;
+  // Stalking Leonin: "if it's controlled by the chosen player" in an `objectMatches`, and the cost "Reveal the player you chose", read the player the permanent chose secretly.
+  if (o.kind === 'revealChosenPlayer') found.add('secretPlayer');
+  if (
+    o.kind === 'objectMatches' &&
+    (o.filter as { controller?: unknown } | undefined)?.controller === 'chosenPlayer'
+  ) {
+    found.add('secretPlayer');
+    for (const [key, v] of Object.entries(o)) {
+      referencedChoices(
+        key === 'filter' ? { ...(v as Record<string, unknown>), controller: undefined } : v,
+        found,
+      );
+    }
+    return;
+  }
   if (o.chosenType === true) found.add('creatureType');
   if (o.notChosenType === true) found.add('creatureType');
   // CR 613.1d: "Slivers you control ... are the chosen type" reads the creature type the permanent chose as it entered.
@@ -65,6 +82,15 @@ function referencedChoices(value: unknown, found: Set<Choice>): void {
     if (key === 'definition' && o.kind === 'custom') continue;
     referencedChoices(v, found);
   }
+}
+
+/** Whether the value holds a `choosePlayer` of an opponent with `secret` (Stalking Leonin), which a permanent's own ability makes as it enters. */
+function asksSecretPlayer(value: unknown): boolean {
+  if (value === null || typeof value !== 'object') return false;
+  if (Array.isArray(value)) return value.some(asksSecretPlayer);
+  const o = value as Record<string, unknown>;
+  if (o.kind === 'choosePlayer' && o.secret === true) return true;
+  return Object.entries(o).some(([key, child]) => key !== 'definition' && asksSecretPlayer(child));
 }
 
 function asksCreatureTypeWhileResolving(value: unknown): boolean {
@@ -202,6 +228,7 @@ export function chosenIssues(
   referencedChoices(abilities, used);
   referencedChoices(others, used);
   const resolutionTypeChoice = asksCreatureTypeWhileResolving(others);
+  const secretPlayerChoice = asksSecretPlayer(abilities);
   // D-151: a `chosenOption` names one of the options the permanent chooses among.
   const names = new Set<string>();
   referencedOptionNames(abilities, names);
@@ -222,7 +249,11 @@ export function chosenIssues(
     }
   }
   for (const choice of used) {
-    if (!asked.includes(choice) && !(choice === 'creatureType' && resolutionTypeChoice)) {
+    if (
+      !asked.includes(choice) &&
+      !(choice === 'creatureType' && resolutionTypeChoice) &&
+      !(choice === 'secretPlayer' && secretPlayerChoice)
+    ) {
       out.push({
         path,
         message:
@@ -234,13 +265,15 @@ export function chosenIssues(
                 ? 'it refers to the chosen card type but does not choose one as it enters (CR 607.2d)'
                 : choice === 'planeswalkerType'
                   ? 'it refers to the chosen planeswalker type but does not choose one as it enters (CR 607.2d)'
-                  : choice === 'player'
-                    ? 'it refers to the chosen player but does not choose one as it enters (CR 607.2d)'
-                    : choice === 'cardName'
-                      ? 'it refers to the chosen name but does not choose one as it enters (CR 607.2d)'
-                      : choice === 'option'
-                        ? 'it refers to the chosen option but does not choose one as it enters (CR 607.2d)'
-                        : 'it refers to the chosen color but does not choose one as it enters (CR 607.2d)',
+                  : choice === 'secretPlayer'
+                    ? 'it refers to the player it chose secretly but does not choose one when it enters'
+                    : choice === 'player'
+                      ? 'it refers to the chosen player but does not choose one as it enters (CR 607.2d)'
+                      : choice === 'cardName'
+                        ? 'it refers to the chosen name but does not choose one as it enters (CR 607.2d)'
+                        : choice === 'option'
+                          ? 'it refers to the chosen option but does not choose one as it enters (CR 607.2d)'
+                          : 'it refers to the chosen color but does not choose one as it enters (CR 607.2d)',
       });
     }
   }

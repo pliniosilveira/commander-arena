@@ -31,6 +31,7 @@ import { ARVINOX_CONDITION_RULES } from './arvinox';
 import { ATTACKING_OPPONENTS_CONDITION_RULES } from './attacking-opponents';
 import { BRUNA_CONDITION_RULES } from './bruna';
 import { CONDITION_CAST_IN_OWN_MAIN_PHASE } from './cast-phase';
+import { CHOICE_RESULT_CONDITION_RULES } from './choice-results';
 import { CHOOSER_CONDITION_RULES } from './choosers';
 import { CHOSEN_PLAYER_CONDITION_RULES } from './chosen-player';
 import { COUNTER_COUNT_CONDITION_RULES } from './counter-count';
@@ -71,6 +72,7 @@ import { JUMP_SCARE_C_CONDITION_RULES } from './jump-scare-c';
 import { CONDITION_KICKED } from './kicked';
 import { KORVOLD_CONDITION_RULES } from './korvold';
 import { LIBRARY_CONDITION_RULES } from './library';
+import { LIFE_BELOW_HALF_CONDITION_RULES } from './life-below-half';
 import { LIMIT_BREAK_G4_CONDITION_RULES } from './limit-break-g4';
 import { LOREHOLD_G1_CONDITION_RULES } from './lorehold-g1';
 import { LOREHOLD_G3_CONDITION_RULES } from './lorehold-g3';
@@ -94,6 +96,7 @@ import { SACRIFICED_THIS_TURN_CONDITION_RULES } from './sacrificed-this-turn';
 import { SELF_STATE_CONDITION_RULES } from './self-state';
 import { SPELLS_CAST_CONDITION_RULES } from './spells-cast';
 import { SUBJECT_GREATER_CONDITION_RULES } from './subject-greater';
+import { SUSPECT_CONDITION_RULES } from './suspect';
 import {
   CONDITION_THAT_OBJECT_GREATER_POWER_THAN_SELF,
   CONDITION_THAT_OBJECT_POWER,
@@ -616,6 +619,7 @@ export const CONDITION_RULES = [
   ...GAME_STATE_CONDITION_RULES,
   ...CHOSEN_PLAYER_CONDITION_RULES,
   ...SELF_STATE_CONDITION_RULES,
+  ...LIFE_BELOW_HALF_CONDITION_RULES,
   ...NO_COUNTERS_CONDITION_RULES,
   ...COUNTER_COUNT_CONDITION_RULES,
   // Sauron deck (Uglúk of the White Hand): "that creature was a Goblin or Orc", before `condition.it-matches`, which would stop after "a Goblin".
@@ -658,6 +662,8 @@ export const CONDITION_RULES = [
   ...CHOOSER_CONDITION_RULES,
   // Death Toll deck, group D: "a creature is destroyed this way".
   ...DEATH_TOLL_D_CONDITION_RULES,
+  // Blame Game deck (Hot Pursuit): "two or more players have lost the game".
+  ...SUSPECT_CONDITION_RULES,
   // Stage P63 (D-216): "you created a token this turn".
   ...EDHREC_CONDITION_RULES,
   // Stage P68 (D-229): "there are fewer than eight cards in your graveyard".
@@ -702,6 +708,8 @@ export const CONDITION_RULES = [
   ...LOREHOLD_G1_CONDITION_RULES,
   // Issue 17 (Elven Council): "if time gets more votes", "if the vote is tied".
   ...VOTE_RESULT_CONDITION_RULES,
+  // Prisoner's Dilemma: "if each opponent chose silence" after a choice.
+  ...CHOICE_RESULT_CONDITION_RULES,
   // Lorehold Spirit deck, group 3 (issue 86): "a player has one or fewer cards in hand".
   ...LOREHOLD_G3_CONDITION_RULES,
   // Ahoy Mateys deck, group 10 (Arm-Mounted Anchor): "you have one or fewer cards in hand".

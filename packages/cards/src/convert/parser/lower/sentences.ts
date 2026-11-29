@@ -2845,6 +2845,9 @@ function countsWhatHappened(
         (word === 'permanent' || names(earlier.args.objects).every((n) => n === word))
       );
     }
+    case 'goadedPower':
+      // Havoc Eater (CR 701.15a, 608.2c): "the total power of creatures goaded this way": a `goad` before it in the same text.
+      return earlier.verb === 'goad';
     case 'destroyedValue':
       // Death Toll deck, group D (CR 202.3, 608.2h): "the total mana value of permanents destroyed this way": every permanent a `destroy` before it destroyed.
       return earlier.verb === 'destroy';
@@ -3459,12 +3462,14 @@ function lowerStep(
       run.unshift(only);
     }
     const head = run[0];
-    const same = run.every(
-      (c) =>
-        c.condition.kind === 'objectMatches' &&
-        head?.condition.kind === 'objectMatches' &&
-        JSON.stringify(c.condition.of) === JSON.stringify(head.condition.of),
-    );
+    // "If each opponent chose silence, ... If each opponent chose snitch, ... Otherwise, ..." (Prisoner's Dilemma): the same, for the tests of one choice.
+    const same =
+      run.every(
+        (c) =>
+          c.condition.kind === 'objectMatches' &&
+          head?.condition.kind === 'objectMatches' &&
+          JSON.stringify(c.condition.of) === JSON.stringify(head.condition.of),
+      ) || run.every((c) => c.condition.kind === 'allChose');
     if (run.length >= 2 && same) {
       steps.push({
         effects: [

@@ -101,20 +101,30 @@ export const UNTIL_SOURCE_LEAVES = pattern(
 export function perOpponentNoun(
   ctx: ParseContext,
   from: number,
-  verb: 'exile' | 'destroy' | 'tap' | 'gain control of' | 'return' | 'choose',
+  verb: 'exile' | 'destroy' | 'tap' | 'gain control of' | 'return' | 'choose' | 'goad',
   at: number,
   id: string,
   // "for any number of opponents, destroy target ...": nobody has to be chosen and the count is not written, so the text has no "up to one" to point at.
   anyNumberOfOpponents = false,
+  // "that opponent controls" (Havoc Eater) names the controller as "that player controls" does.
+  controllerWord: 'player' | 'opponent' = 'player',
 ) {
+  // "that opponent controls" is read by the permanent phrase itself, as the controller of the player the text names (`triggerPlayer`); "that player controls" is left to this function.
   const phrase = spanned(
     satisfy(
       map(permanentPhrase(false, 'all'), withoutZone),
-      (filter: IrFilter) => filter.controller === undefined,
+      (filter: IrFilter) =>
+        filter.controller === undefined ||
+        (controllerWord === 'opponent' && filter.controller === 'triggerPlayer'),
     ),
   )(ctx, at);
   if (!phrase.ok) return phrase;
-  const that = pattern(new RegExp(` that player controls${BOUNDARY}`, 'iu'))(ctx, phrase.pos);
+  const that =
+    controllerWord === 'opponent'
+      ? phrase.value.value.controller === 'triggerPlayer'
+        ? { ok: true as const, pos: phrase.pos }
+        : fail(ctx, phrase.pos)
+      : pattern(new RegExp(` that ${controllerWord} controls${BOUNDARY}`, 'iu'))(ctx, phrase.pos);
   if (!that.ok) return that;
   const filter: IrFilter = { ...phrase.value.value, zone: 'battlefield', controller: 'opponent' };
   const nounAt =

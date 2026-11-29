@@ -328,6 +328,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'restriction.during-your-turn-and-if': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.opponents-only': permanent((e) => `{1}: Draw a card. ${e}`),
   'cost.reveal-this': permanent((e) => `{B}, ${e}: Draw a card.`),
+  // Stalking Leonin: the cost of the ability that reveals the player the permanent chose secretly.
+  'cost.reveal-chosen-player': permanent((e) => `${e}: Draw a card.`),
   'static.creature-ability-cost-reduction-power': asIs,
   'static.graveyard-ability-cost-reduction': asIs,
   // Food and Fellowship deck, group B: the reduction of the abilities of a group of permanents (Sam).
@@ -492,6 +494,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.target-creature-attacking-you-plain': permanent(
     (e) => `Whenever you gain life, choose ${e}.`,
   ),
+  'noun.target-creature-dealt-damage-to-you': permanent((e) => `{W}, {T}: Destroy ${e}.`),
   'noun.target-permanent': spell((e) => `Destroy ${e}.`),
   'noun.all-permanents': spell((e) => `Destroy ${e}.`),
   'noun.all-tokens': spell((e) => `Destroy ${e}.`),
@@ -616,6 +619,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.tap-permanents-x': permanent((e) => `{T}, ${e}: Add X mana in any combination of colors.`),
   'condition.control-your-commander': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.life-total': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
+  'condition.life-below-half-starting': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.this-tapped': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   // Azula deck (issue 597): "~ is attacking", the "while" of a cast trigger.
   'condition.this-attacking': permanent(
@@ -659,6 +663,13 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.that-was-either': permanent(
     (e) =>
       `Whenever another creature you control dies, put a +1/+1 counter on ~. If ${e}, put two +1/+1 counters on ~ instead.`,
+  ),
+  'condition.it-is-not-a-type': permanent(
+    (e) => `When ~ dies, if ${e}, return it to the battlefield under its owner's control.`,
+  ),
+  'effect.choose-creatures-pay-copy-spell': permanent(
+    (e) =>
+      `Whenever you cast a noncreature spell that targets only ~, ${/^you may/i.test(e) ? e : `you may ${e}`}.`,
   ),
   'condition.discarded-card-matches': permanent(
     (e) => `{T}, Discard a card: Draw a card. If ${e}, you gain 1 life.`,
@@ -707,6 +718,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.enters-during': whenever,
   'condition.control-greatest': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'restriction.once-each-turn': permanent((e) => `{1}: Draw a card. ${e}`),
+  'restriction.once': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.cost-reduced-by': permanent((e) => `{4}: Draw a card. ${e}`),
   'noun.attacked-by-it': permanent((e) => `Whenever ~ attacks, ~ deals 1 damage to ${e}.`),
   'noun.all-they-control': spell((e) => `Each player sacrifices ${e}.`),
@@ -731,6 +743,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.any-number-targets': spell((e) => `~ deals X damage divided as you choose among ${e}.`),
   'noun.each-of-any-number-targets': spell((e) => `Put a +1/+1 counter on ${e}.`),
   // Prismari deck, group 2 (D-656, D-657): "creatures named ~" is the group of a restriction, "any number of targets" the targets of a divided damage.
+  // Rite of the Raging Storm: a static ability of a group named by name (a card name cannot be the tilde here).
+  'noun.creatures-named': permanent(
+    (e) => `${cap(e)} can't attack you or planeswalkers you control.`,
+  ),
   'noun.creatures-named-self': permanent((e) => `{2}{U}: ${cap(e)} can't be blocked this turn.`),
   // Issue 145 (Gruff Triplets): "each creature you control named ~" is the objects of a counters effect.
   'noun.each-creature-you-control-named-self': permanent(
@@ -749,6 +765,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.draw-limit': asIs,
   'static.combat-creature-limit': asIs,
   'static.prevent-all-but': asIs,
+  'static.prevent-half': asIs,
   'static.prevent-damage-to-self-remove-counter': asIs,
   'static.graveyard-sacrifice-alt-cost': asIs,
   'static.sacrifice-alt-cost': asIs,
@@ -765,6 +782,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cast-only-during-step': asIs,
   // Hashaton deck, group 2 (D-363 to D-365): the static is a line of its own; the amount follows "loses life"; the cost follows "you may" in a life gain trigger.
   'static.opponents-cant-gain-life': asIs,
+  'static.opponents-skip-extra-turns': asIs,
   // Everlasting Torment: each line stands alone.
   'static.players-cant-gain-life': asIs,
   'static.damage-cant-be-prevented': asIs,
@@ -815,6 +833,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.exchange-control-of-all': spell((e) => `Target opponent loses 1 life. ${cap(e)}.`),
   'effect.double-tokens-this-turn': permanent((e) => `When ~ enters, ${e}.`),
   'trigger.opponents-dealt-combat-damage': whenever,
+  // Blame Game deck (Nelly Borca, Impulsive Accuser): the combat damage the creatures of the opponents deal to the other opponents.
+  'trigger.opponents-creatures-damage-opponents': whenever,
+  // Blame Game deck (Hot Pursuit): "two or more players have lost the game" in an intervening "if".
+  'condition.players-have-lost': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'condition.damage-dealt-by-type': permanent(
     (e) => `Whenever your opponents are dealt combat damage, if ${e}, you gain 1 life.`,
   ),
@@ -898,6 +920,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.damage-bonus': asIs,
   'replacement.damage-bonus-noncombat': asIs,
   'replacement.damage-double': asIs,
+  'replacement.damage-double-opponents': asIs,
   'static.unspent-mana': asIs,
   // Revenant Recon deck, surveil group: Enhanced Surveillance and Eye of Duskmantle say the whole ability, and the two triggers are those of Unshakable Tail and Watcher of Hours.
   'static.surveil-look-additional': asIs,
@@ -1398,6 +1421,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.that-player-chooses-attacking-creature': permanent(
     (e) => `Whenever a player attacks, ${e}. It gets +2/+0 until end of turn.`,
   ),
+  'trigger.opponent-attacks-draws-casts': whenever,
   'trigger.opponent-attacks-you': whenever,
   'trigger.opponent-attacks-you-or-planeswalkers': whenever,
   'trigger.you-attack-initiative-holder': whenever,
@@ -1830,6 +1854,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `When ~ enters, starting with you, each player votes for time or knowledge. If ${e}, draw a card.`,
   ),
+  // Prisoner's Dilemma: what a choice came to.
+  'condition.each-opponent-chose': spell(
+    (e) =>
+      `Each opponent secretly chooses silence or snitch, then the choices are revealed. If ${e}, ~ deals 4 damage to each of them.`,
+  ),
   // Lorehold Spirit deck, group 3 (issue 86): "a player has one or fewer cards in hand" in the intervening "if" of an upkeep trigger.
   'condition.a-player-cards-in-hand': permanent(
     (e) => `At the beginning of your upkeep, if ${e}, ~ becomes prepared.`,
@@ -1973,6 +2002,13 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Counter Blitz deck, group C.
   'amount.for-each-opponent-who-controls': permanent(
+    (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
+  ),
+  // Blame Game deck, counting group.
+  'amount.for-each-opponent-with-count': permanent(
+    (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
+  ),
+  'amount.for-each-opponent-below-half-life': permanent(
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
   ),
   'keyword.escalate-tap': asIs,

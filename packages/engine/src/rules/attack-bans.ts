@@ -62,7 +62,17 @@ export function withoutBannedTargets(
     if (e.change.of !== undefined && controllerOf(state, obj) !== e.change.of) continue;
     if (!matchesFilter(state, obj, { ...e.change.filter, zone: 'battlefield' }, ctx)) continue;
     const protectedSeat = e.change.controller;
-    allowed = allowed.filter((t) => t.kind !== 'player' || t.seat !== protectedSeat);
+    const walkers = e.change.planeswalkers === true;
+    allowed = allowed.filter((t) => {
+      if (t.kind === 'player') return t.seat !== protectedSeat;
+      // CR 508.1a, 506.3 (Orzhov Advokist): "can't attack you or planeswalkers you control" bars their planeswalkers too.
+      if (!walkers) return true;
+      const attacked = getObject(state, t.object);
+      return !(
+        derive(state, attacked).types.includes('planeswalker') &&
+        controllerOf(state, attacked) === protectedSeat
+      );
+    });
   }
   // CR 508.1a, 611.2a (Teyo, Geometric Tactician): "each player may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent": the
   // nearest player still in the game, going left (the player whose turn comes next) or right (the one whose turn came just before), who is not the controller of the attacker.

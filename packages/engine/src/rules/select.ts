@@ -25,6 +25,7 @@ import {
 } from '../state/ops';
 import type { ChosenTarget, GameObject, GameState, ThisWayCounts } from '../state/types';
 import { chosenOf } from './chosen';
+import { lifeBelowHalfStarting } from './condition-reads';
 import { controllerOf } from './control';
 import { countersOfKind } from './counters-of-kind';
 import { defendingPlayerOfAbility } from './defending';
@@ -199,6 +200,10 @@ function describeObject(state: GameState, obj: GameObject): FilterSubject {
           (e) => e.change.kind === 'goaded' && e.objects.includes(obj.id),
         ) || d.goadedBy.length > 0
       );
+    },
+    // CR 701.60a: only a filter that says "suspected" reads it; only a permanent on the battlefield is suspected.
+    get suspected() {
+      return obj.zone === 'battlefield' && obj.suspected !== undefined;
     },
     // CR 708.2: only a filter that says "face-down" or "face-up" reads it; only a permanent on the battlefield is face down.
     get isFaceDown() {
@@ -398,6 +403,14 @@ export function matchesFilter(
     ...(filter.dealtDamageThisTurn === true
       ? { damagedObjects: state.turnLog.damagedObjects ?? [] }
       : {}),
+    // CR 120.3 (Otherworldly Escort): the sources that dealt damage to the controller of the ability this turn.
+    ...(filter.dealtDamageToYouThisTurn === true
+      ? {
+          damagedYouBy: (state.turnLog.damagedPlayersBy ?? [])
+            .filter((d) => d.player === ctx.controller)
+            .map((d) => d.source),
+        }
+      : {}),
     // CR 607.2a, 400.7 (Lorehold group 2): the cards the source exiled with its linked ability; a source that left the battlefield is a new object with none.
     ...(filter.exiledWithSource === true
       ? { linkedExile: ctx.source === null ? [] : (state.objects[ctx.source]?.linkedExile ?? []) }
@@ -454,6 +467,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.putFromLibraryThisTurn === true ||
     f.enteredThisTurn === true ||
     f.dealtDamageThisTurn === true ||
+    f.dealtDamageToYouThisTurn === true ||
     f.exiledWithSource === true ||
     f.exiledThisWay === true ||
     f.powerAtMostMoved === true ||
@@ -1302,6 +1316,17 @@ export function resolvePlayers(
         state,
         (ctx.triggerDamaged ?? []).filter((seat) => !getSeat(state, seat).hasLost),
       );
+    case 'triggerSourceControllers':
+      // CR 603.2c, 608.2h: the controller of each creature that dealt the combat damage, read from the permanent or from its last-known information when it has left, in the order of CR 101.4.
+      return apnapOrder(
+        state,
+        (ctx.triggerCards ?? []).flatMap((id) => {
+          const obj = state.objects[id] ?? state.lki[id]?.object;
+          if (obj === undefined) return [];
+          const seat = controllerOf(state, obj);
+          return getSeat(state, seat).hasLost ? [] : [seat];
+        }),
+      );
     case 'declinedPlayer':
       return ctx.declinedPlayer === undefined || getSeat(state, ctx.declinedPlayer).hasLost
         ? []
@@ -1367,6 +1392,22 @@ export function resolvePlayers(
         ),
       );
     }
+    case 'putCountersThisWay': {
+      // CR 608.2c, 122.6, 101.4 (Orzhov Advokist): "if a player does": the controllers of the creatures the `addCounters` effects of this resolution really put counters on (of the
+      // kind the text names, when it names one), each once, in the order of CR 101.4. They are read as the effect runs: the same resolution, so no one else has had control meanwhile.
+      const byKind = ctx.thisWay?.countersPutOn ?? {};
+      const kinds = selector.counter === undefined ? Object.keys(byKind) : [selector.counter];
+      const seats = new Set<SeatId>();
+      for (const id of new Set(kinds.flatMap((kind) => byKind[kind] ?? []))) {
+        const obj = state.objects[id];
+        if (obj === undefined || obj.zone !== 'battlefield') continue;
+        seats.add(controllerOf(state, obj));
+      }
+      return apnapOrder(
+        state,
+        [...seats].filter((seat) => !getSeat(state, seat).hasLost),
+      );
+    }
     case 'couldntSacrificeThisWay':
       // CR 701.21a, 101.4 (Plaguecrafter): "each player who can't": the players the `sacrifice` effects of this resolution found nothing to sacrifice for, in the order of CR 101.4.
       return apnapOrder(
@@ -1403,6 +1444,28 @@ export function resolvePlayers(
         state,
         resolvePlayers(state, selector.of, ctx, targets).filter(
           (seat) => !getSeat(state, seat).hasLost && getSeat(state, seat).lifeLostThisTurn > 0,
+        ),
+      );
+    case 'lifeBelowHalfStarting':
+      // CR 119.1, 903.7, 101.4: the players of the group whose life total is less than half the starting life total, still in the game.
+      return apnapOrder(
+        state,
+        resolvePlayers(state, selector.of, ctx, targets).filter(
+          (seat) => !getSeat(state, seat).hasLost && lifeBelowHalfStarting(state, seat),
+        ),
+      );
+    case 'playersWithTurnCount':
+      // CR 121.1, 400.7, 101.4: the players of the group whose count of cards drawn, or of lands that entered under their control, this turn reaches the number, still in the game.
+      return apnapOrder(
+        state,
+        resolvePlayers(state, selector.of, ctx, targets).filter(
+          (seat) =>
+            !getSeat(state, seat).hasLost &&
+            (selector.what === 'cardsDrawn'
+              ? getSeat(state, seat).cardsDrawnThisTurn
+              : state.turnLog.entered.filter(
+                  (e) => e.controller === seat && e.types.includes('land'),
+                ).length) >= selector.atLeast,
         ),
       );
     case 'combatDamagedThisTurn': {
@@ -1472,10 +1535,14 @@ export function isPlayerSelector(sel: ObjectSelector | PlayerSelector): sel is P
     sel.kind === 'discardedThisWay' ||
     sel.kind === 'couldntSacrificeThisWay' ||
     sel.kind === 'actedThisWay' ||
+    sel.kind === 'putCountersThisWay' ||
     sel.kind === 'attackedPlayers' ||
     sel.kind === 'combatDamagedByNamed' ||
     sel.kind === 'lostLifeThisTurn' ||
+    sel.kind === 'playersWithTurnCount' ||
+    sel.kind === 'lifeBelowHalfStarting' ||
     sel.kind === 'combatDamagedThisTurn' ||
-    sel.kind === 'giftRecipient'
+    sel.kind === 'giftRecipient' ||
+    sel.kind === 'eachPlayerWhoChose'
   );
 }

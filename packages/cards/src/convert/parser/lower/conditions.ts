@@ -56,6 +56,13 @@ export function lowerCondition(
       if (test.atLeast.kind !== 'number' || test.atLeast.value < 1) return failure(c, []);
       return ok({ kind: 'opponentsAtLeast', count: test.atLeast.value });
     }
+    case 'playersLostAtLeast': {
+      // CR 104.3 (Hot Pursuit): the engine's `playersLostAtLeast`, the players who have lost the game, whoever they are.
+      const blocked = missingFeatures(['condition:playersLostAtLeast']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (test.atLeast.kind !== 'number' || test.atLeast.value < 1) return failure(c, []);
+      return ok({ kind: 'playersLostAtLeast', count: test.atLeast.value });
+    }
     case 'opponentPoisonAtLeast': {
       const blocked = missingFeatures(['condition:opponentPoisonAtLeast']);
       if (blocked.length > 0) return failure(c, blocked);
@@ -154,6 +161,16 @@ export function lowerCondition(
         ...(test.player === undefined ? {} : { player: test.player }),
         ...(test.aboveStarting === true ? { aboveStarting: true as const } : {}),
       });
+    }
+    case 'lifeBelowHalfStarting': {
+      // CR 119.1, 903.7: some opponent's (or the controller's) life total is below half the starting life total.
+      const blocked = missingFeatures(['condition:lifeBelowHalfStarting']);
+      return blocked.length > 0
+        ? failure(c, blocked)
+        : ok({
+            kind: 'lifeBelowHalfStarting',
+            ...(test.player === undefined ? {} : { player: test.player }),
+          });
     }
     case 'lifeGainedThisTurn': {
       // CR 119.3, 603.4 (D-252): the life the controller gained this turn, from the turn log.
@@ -1015,6 +1032,13 @@ export function lowerCondition(
         ? failure(c, blocked)
         : ok({ kind: 'voteMost', option: test.option });
     }
+    case 'allChose': {
+      // CR 101.4 (Prisoner's Dilemma): "if each opponent chose silence", read as the instruction comes up; `validateCard` refuses a word the choice before it does not offer.
+      const blocked = missingFeatures(['condition:allChose']);
+      return blocked.length > 0
+        ? failure(c, blocked)
+        : ok({ kind: 'allChose', option: test.option });
+    }
     case 'voteTied': {
       // CR 701.38a (issue 17): "if the vote is tied": more than one option got the most votes.
       const blocked = missingFeatures(['condition:voteTied']);
@@ -1157,6 +1181,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:thisPowerParity',
   'condition:opponentsAtLeast',
   'condition:opponentPoisonAtLeast',
+  'condition:playersLostAtLeast',
   'condition:kicked',
   'condition:castInOwnMainPhase',
   'condition:additionalCostPaid',
@@ -1205,6 +1230,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:attackersTotalPower',
   'condition:playerDealtDamage',
   'condition:lifeGainedThisTurn',
+  'condition:lifeBelowHalfStarting',
   'condition:lifeGainedAndLostThisTurn',
   'condition:aPlayerLostLifeThisTurn',
   'condition:spellsCastThisTurn',
@@ -1242,4 +1268,5 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   // Issue 17 (Elven Council): "if time gets more votes", "if the vote is tied".
   'condition:voteMost',
   'condition:voteTied',
+  'condition:allChose',
 ];
