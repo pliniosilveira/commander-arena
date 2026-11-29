@@ -116,8 +116,8 @@ export const SYNTHETIC_ENTERS_GROUP_LIST: readonly CardDefinition[] = [
     manaCost: ['2', 'G', 'U'],
     types: ['creature'],
     subtypes: ['Elf', 'Wizard'],
-    colors: ['G', 'U'],
-    colorIdentity: ['G', 'U'],
+    colors: ['U', 'G'],
+    colorIdentity: ['U', 'G'],
     power: 2,
     toughness: 4,
     oracleText:

@@ -177,6 +177,7 @@ describe('amounts that read an object', () => {
       // D-575: the cards selected for a spell's optional hand-exile cost.
       'exiledAsCost',
       'tappedAsCostPower',
+      'countersRemovedAsCost',
       // Hylda group 3 (CR 107.3m): the X of the spell an enters trigger reads.
       'enteredX',
       // CR 701.37c (Death Kiss): the X of the monstrosity a becomes monstrous trigger reads.
