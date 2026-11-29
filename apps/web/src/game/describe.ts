@@ -1867,6 +1867,15 @@ export function describeEvent(
         [event.object],
         'CR 701.40b',
       );
+    case 'turnedFaceDown':
+      // CR 708.2a (Obscuring Aether): an effect turned it face down; the card is hidden again, so the line names the face-down label (CR 708.6).
+      return line(
+        'major',
+        `${name(event.object)} is turned face down.`,
+        event.seat,
+        [event.object],
+        'CR 708.2a',
+      );
     case 'melded':
       // CR 701.42a, 712.14c (D-277): two cards were exiled and became one melded permanent.
       return line(

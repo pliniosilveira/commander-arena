@@ -139,6 +139,11 @@ export function withoutFaceDown(obj: GameObject): GameObject {
   return rest;
 }
 
+/** The object as it is when an effect turns it face down by `by` (CR 708.2a): the same object, labelled with the smallest free face-down number (CR 708.6). */
+export function withFaceDown(state: GameState, obj: GameObject, by: FaceDownBy): GameObject {
+  return { ...obj, faceDown: { by, n: nextFaceDownNumber(state) } };
+}
+
 /** The face-down permanents on the battlefield or phased out, in battlefield order. */
 export function faceDownPermanents(state: GameState): readonly ObjectId[] {
   return [...state.battlefield, ...(state.phased ?? [])].filter(

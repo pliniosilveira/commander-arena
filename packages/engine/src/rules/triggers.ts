@@ -42,7 +42,7 @@ import type {
   StepId,
   TriggeredAbility,
 } from '../state/types';
-import { amountOf } from './amounts';
+import { amountOf, statOf } from './amounts';
 import { chosenOf } from './chosen';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
@@ -1381,9 +1381,22 @@ function matches(
         return false;
       }
       // CR 508.1, 603.2c (Frontline Medic): "Whenever ~ and at least two other creatures attack": the permanent itself is one of the creatures counted.
+      const members = attackBatchMembers(
+        state,
+        trigger,
+        occ,
+        candidate.controller,
+        candidate.id,
+        ctx,
+      );
+      if (members.length < trigger.atLeast) return false;
+      // CR 508.1, 208.1 (Ugin's Mastery): "creatures with total power 6 or greater": the power of the creatures declared, each as it is as they are declared (CR 107.1b: not below 0).
       return (
-        attackBatchMembers(state, trigger, occ, candidate.controller, candidate.id, ctx).length >=
-        trigger.atLeast
+        trigger.totalPowerAtLeast === undefined ||
+        members.reduce(
+          (sum, id) => sum + Math.max(0, statOf(state, id, 'power') ?? state.lki[id]?.power ?? 0),
+          0,
+        ) >= trigger.totalPowerAtLeast
       );
     }
     case 'chapter':

@@ -25,6 +25,22 @@ const TURN_FACE_UP: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Turn ~ face down" (Obscuring Aether; CR 708.2a, 708.2b): the engine's `turnFaceDown` of the permanent named, ~ or a target. */
+const TURN_FACE_DOWN: Lowering<IrClause, Effects> = {
+  head: 'turnFaceDown',
+  id: 'lower.turn-face-down',
+  needs: ['effect:turnFaceDown'],
+  lower(clause, ctx) {
+    return eachObject(
+      clause,
+      ctx,
+      (objects): Effect => ({ kind: 'turnFaceDown', objects }),
+      'objects',
+      {},
+    );
+  },
+};
+
 const TURN_FACE_UP_OR_COUNTER: Lowering<IrClause, Effects> = {
   head: 'turnFaceUpOrCounter',
   id: 'lower.turn-face-up-or-counter',
@@ -100,6 +116,7 @@ const TURN_FACE_UP_CHOSEN: Lowering<IrClause, Effects> = {
 
 export const MANIFEST_COUNTERS_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   TURN_FACE_UP,
+  TURN_FACE_DOWN,
   TURN_FACE_UP_CHOSEN,
   TURN_FACE_UP_OR_COUNTER,
 ];

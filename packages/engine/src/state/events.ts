@@ -88,6 +88,15 @@ export type GameEvent =
       readonly cost: readonly string[];
     }
   /**
+   * CR 708.2a, 708.2b (Obscuring Aether): an effect turned the face-up permanent `object` face down; `seat` controls it. It is the same object (nothing entered, CR 708.8) and a
+   * face-down 2/2 creature from now on, so the event names no card (a face-down permanent's card is hidden, CR 708.2).
+   */
+  | {
+      readonly kind: 'turnedFaceDown';
+      readonly seat: SeatId;
+      readonly object: ObjectId;
+    }
+  /**
    * CR 702.110b (Exploit; the rules text was not available to check the number): the creature `creature` with exploit exploited a creature: its controller `seat` sacrificed `sacrificed`
    * as its exploit ability resolved (the creature may have sacrificed itself). Emitted just before the sacrifice moves the permanent, so a creature that sacrificed itself is still on the
    * battlefield for the "When this creature exploits a creature" ability it has (CR 603.10a).

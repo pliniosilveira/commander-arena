@@ -8787,6 +8787,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'counter':
     case 'removeAllCounters':
     case 'connive':
+    case 'turnFaceDown':
     case 'reselectAttack':
     case 'transform':
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);

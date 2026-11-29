@@ -820,6 +820,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Midnight Clock (issue 121): the Nth counter of a kind put on the permanent.
   'trigger.nth-counter-put': whenever,
   'trigger.attack-batch': whenever,
+  'trigger.attack-total-power': whenever,
   'trigger.attack-with-self-or-commander': whenever,
   'effect.its-controller-may-pay-draw': permanent(
     (e) => `Whenever a creature deals combat damage to a player, ${e}.`,

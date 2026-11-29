@@ -528,6 +528,7 @@ describe('supported feature gate', () => {
       'stepMonarch',
       'stepEnchantedPlayer',
       'attackBatchEnchantedPlayer',
+      'attackBatchTotalPower',
       'dealtDamageNoncombat',
       'dealtDamageExcess',
     ]);

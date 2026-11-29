@@ -856,10 +856,15 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         const blocked = missingFeatures(['trigger:attackBatchEnchantedPlayer']);
         if (blocked.length > 0) return failure(t, blocked);
       }
+      if (t.totalPowerAtLeast !== undefined) {
+        const blocked = missingFeatures(['trigger:attackBatchTotalPower']);
+        if (blocked.length > 0) return failure(t, blocked);
+      }
       return ok({
         kind: 'attackBatch',
         who,
         atLeast: t.atLeast,
+        ...(t.totalPowerAtLeast === undefined ? {} : { totalPowerAtLeast: t.totalPowerAtLeast }),
         ...(what === undefined ? {} : { what }),
         ...(t.attackedEnchantedPlayer === true ? { attackedEnchantedPlayer: true as const } : {}),
         ...(t.attackedEnchantedPlayerOrPlaneswalkers === true

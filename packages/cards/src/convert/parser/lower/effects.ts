@@ -833,6 +833,42 @@ const RETURN: Lowering<IrClause, Effects> = {
   needs: ['effect:moveToZone'],
   lower(clause, ctx) {
     const to = zoneOf(clause);
+    // "Return it to the battlefield face down under your control" (Ashcloud Phoenix, CR 708.2a, 708.3, 603.10a): "it" is the card a dying creature became; it enters as a face-down 2/2
+    // that morph can turn up (`faceDownAs` `morph`). Read nowhere else: face down is never dropped from another return.
+    if (to?.faceDown === true) {
+      const what = operand(clause, 'objects');
+      if (
+        to.zone !== 'battlefield' ||
+        !ctx.diesTrigger ||
+        what?.kind !== 'noun' ||
+        !/^it$/iu.test(what.filter.raw.trim()) ||
+        to.whose === 'owner'
+      ) {
+        return failure(clause);
+      }
+      const blocked = missingFeatures([
+        'selector:triggerCard',
+        'selector:triggerSubject',
+        'ability:moveFaceDownMorph',
+      ]);
+      if (blocked.length > 0) return failure(clause, blocked);
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'moveToZone',
+            objects:
+              ctx.triggerCardZones === undefined
+                ? { kind: 'triggerCard' }
+                : { kind: 'triggerCard', zones: [...ctx.triggerCardZones] },
+            to: 'battlefield',
+            controller: 'you',
+            faceDownAs: 'morph',
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     // "Return the exiled card to its owner's graveyard" (stage P68, D-230, CR 607.2a, 400.3): the card a linked ability exiled goes to its owner's graveyard.
     const linked = operand(clause, 'objects');
     if (to?.zone === 'graveyard' && linked?.kind === 'noun' && linked.det === 'linkedExile') {

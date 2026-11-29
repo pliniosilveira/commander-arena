@@ -556,6 +556,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manifest',
     // CR 701.40g, 708.8: "turn that creature face up" (`turnFaceUp`), the effect that turns a face-down permanent face up with no cost paid.
     'turnFaceUp',
+    // CR 708.2a, 708.2b: "turn ~ face down" (`turnFaceDown`), the effect that turns a face-up permanent into a face-down 2/2 creature.
+    'turnFaceDown',
     // D-128: an effect that creates a delayed triggered ability (CR 603.7): "at the beginning of the next turn's upkeep".
     'delayedTrigger',
     'prepare',
@@ -906,6 +908,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Tenuous Truce: "When you attack enchanted opponent or a planeswalker they control or when they attack you or a planeswalker you control" (`attackBatch` with
     // `attackedEnchantedPlayerOrPlaneswalkers`, or with `byEnchantedPlayer` and `attackedYouOrPlaneswalkers`).
     'attackBatchEnchantedPlayer',
+    // Ugin's Mastery: "Whenever you attack with creatures with total power 6 or greater" (`attackBatch` with `totalPowerAtLeast`).
+    'attackBatchTotalPower',
     // "Whenever a creature is dealt noncombat damage" (`dealtDamage` with `noncombat`).
     'dealtDamageNoncombat',
     // Fall of Cair Andros: "Whenever a creature an opponent controls is dealt excess noncombat damage" (`dealtDamage` with `excess`).
@@ -2666,6 +2670,8 @@ export const TRIGGER_FEATURES = [
   'stepEnchantedPlayer',
   /** "When you attack enchanted opponent or a planeswalker they control", "when they attack you or a planeswalker you control" (CR 303.4m, 508.1b, 508.6): the engine's `attackBatch` with `attackedEnchantedPlayerOrPlaneswalkers` or `byEnchantedPlayer`. */
   'attackBatchEnchantedPlayer',
+  /** "Whenever you attack with creatures with total power 6 or greater" (CR 508.1, 208.1, 603.2c): the engine's `attackBatch` with `totalPowerAtLeast`. */
+  'attackBatchTotalPower',
   /** "Whenever a creature is dealt noncombat damage" (CR 120.2b, 603.2): the engine's `dealtDamage` with `noncombat`. */
   'dealtDamageNoncombat',
   /** "Whenever a creature is dealt excess damage" (CR 120.10, 603.2): the engine's `dealtDamage` with `excess`; `triggerDamage` is then the excess. */
@@ -3932,6 +3938,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   mill: true,
   manifest: true,
   turnFaceUp: true,
+  turnFaceDown: true,
   dealDamage: true,
   destroy: true,
   exile: true,
@@ -4260,6 +4267,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   stepMonarch: true,
   stepEnchantedPlayer: true,
   attackBatchEnchantedPlayer: true,
+  attackBatchTotalPower: true,
   dealtDamageNoncombat: true,
   dealtDamageExcess: true,
 };

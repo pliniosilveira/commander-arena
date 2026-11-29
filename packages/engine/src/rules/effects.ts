@@ -222,6 +222,7 @@ import { TIME_COUNTER } from './time-counter';
 import { makeSettled } from './token-batch';
 import type { TokenBatch } from './token-replacement';
 import { runTransform } from './transform';
+import { runTurnFaceDown } from './turn-face-down';
 import { runTurnFaceUp } from './turn-face-up';
 import { untapPermanent } from './untap';
 import { runVote } from './vote';
@@ -3493,6 +3494,10 @@ function runEffect(
     case 'turnFaceUp':
       // CR 701.40g, 708.8: a face-down permanent is turned face up by the effect, at no cost.
       return runTurnFaceUp(state, effect, ctx, targets);
+
+    case 'turnFaceDown':
+      // CR 708.2a, 708.2b: a face-up permanent becomes a face-down 2/2 creature.
+      return runTurnFaceDown(state, effect, ctx, targets);
 
     case 'gainLife':
     case 'loseLife': {
