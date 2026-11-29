@@ -38,7 +38,7 @@ import {
   type SeatId,
 } from '@commander-arena/engine';
 import { withFace } from './casual-priority';
-import type { Budget, Engine } from './heuristic-budget';
+import { BOARD_BOUND, type Budget, type Engine } from './heuristic-budget';
 import { planLand } from './heuristic-lands';
 import { boardPrint } from './heuristic-plan-print';
 import type { Line, PlanStep, Window } from './heuristic-plan-types';
@@ -204,7 +204,7 @@ export function playLine(
     // view, the costliest part of a step on a big board. A recorded window of the agent still needs its print.
     if (onlyPass(d) && !(record && round === 0 && seat === me && inWindow(current, me))) {
       const passed = ctx.work.apply(current, seat, { kind: 'pass' });
-      if (!passed.ok) return null;
+      if (!passed.ok) return refused(passed.error, ctx);
       current = passed.state;
       continue;
     }
@@ -253,10 +253,19 @@ export function playLine(
       return null;
     }
     const applied = ctx.work.apply(current, seat, action);
-    if (!applied.ok) return null;
+    if (!applied.ok) return refused(applied.error, ctx);
     current = applied.state;
   }
   ctx.work.stop('work');
+  return null;
+}
+
+/**
+ * A play-out whose action the engine refused is dropped; one refused because its board is past the bound of
+ * the search (`BOARD_BOUND`) is a cut by the work (`PlanCounter.bound`), and the planning keeps what it scored.
+ */
+function refused(error: string, ctx: PlayContext): null {
+  if (error === BOARD_BOUND) ctx.work.bound();
   return null;
 }
 

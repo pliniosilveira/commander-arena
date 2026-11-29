@@ -38,8 +38,8 @@ export class TraceNode {
 /**
  * Settles `trace` of a play-out from `root` in the planning's accounting (`work`) and the decision's
  * `budget`, as `playLine` and the planner would have counted it. Returns the play-out's result, or null
- * when it was dropped (the budget, a refused action, the step cap), with `work.stop` noted as it would
- * have been.
+ * when it was dropped (the budget, a refused action, the step cap, the bound of the board), with `work.stop`
+ * noted as it would have been.
  */
 export function settle(
   work: PlanCounter,
@@ -95,7 +95,11 @@ export function settle(
     if (move.side !== undefined) side(node, move.side);
     if (move.key === null) continue;
     const next = apply(node, move.key, move.cost, move.ok);
-    if (next === null) return null;
+    if (next === null) {
+      // Refused because its board was past the bound of the search: the play-out noted it (`PlanCounter.bound`).
+      if (trace.outcome === 'bound') work.bound();
+      return null;
+    }
     node = next;
   }
   if (trace.outcome === 'maxsteps') {

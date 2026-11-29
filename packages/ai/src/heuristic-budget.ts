@@ -121,8 +121,42 @@ export interface Engine {
 /** What one engine call on `state` costs in work units (`CALL_COST` and a unit per permanent). */
 export const callCost = (state: GameState): number => CALL_COST + state.battlefield.length;
 
-/** The engine itself, uncounted: for a play-out outside any decision's budget (a vote, a test). */
-export const DIRECT: Engine = { view: getView, apply: applyAction };
+/**
+ * The most permanents on the battlefield of a state a search may apply an action to (a bound of the search,
+ * not a weight): the engine is not asked to apply one to a state with more (`bounded`). The work units of a
+ * call (`callCost`) follow its time on ordinary boards, but a call that makes many permanents at once takes
+ * about 35 microseconds for each one it makes times the permanents on the board (measured on a precon game
+ * whose token copies doubled with every attack trigger: 80 made on 115 permanents took 0.55 s, 160 on 195
+ * took 1.3 s, 320 on 355 took 5.4 s, 640 on 675 took 27 s), so its work units say nothing of its time and the
+ * checks between calls come too late: in AI benchmark game seed 102 one play-out reached 5,155 permanents and
+ * a single call ran for hours (issue 624). At 200, a call that doubles the largest board that can still be
+ * acted on takes about 1.3 s, and the bound is well above what precon games reach (in 128 greedy mirror games,
+ * one a precon and seed, the largest board was 125 permanents and 99 in 100 stayed under 110).
+ */
+export const MAX_BOARD = 200;
+
+/** The error of an action a search's engine did not apply because its state holds more than `MAX_BOARD` permanents. */
+export const BOARD_BOUND = 'the board of the search is past its bound (MAX_BOARD)';
+
+/**
+ * `base` refusing, without calling it, every action on a state with more than `max` permanents (`BOARD_BOUND`):
+ * every search drops a candidate the engine refuses, and the planner's play-out ends as a cut by the work
+ * (`heuristic-plan-sim.ts`). A pure function of the state, so a worker that plays a line
+ * (`heuristic-plan-runner.ts`) refuses exactly what the agent's own thread does. Views are not bounded: a
+ * search only views a state it reached by an action, from a state within the bound, or the real game's board.
+ */
+export function bounded(base: Engine, max: number = MAX_BOARD): Engine {
+  return {
+    view: base.view,
+    apply: (state, seat, action) =>
+      state.battlefield.length > max
+        ? { ok: false, error: BOARD_BOUND }
+        : base.apply(state, seat, action),
+  };
+}
+
+/** The engine itself, uncounted and bounded (`bounded`): for a play-out outside any decision's budget (a vote, a test). */
+export const DIRECT: Engine = bounded({ view: getView, apply: applyAction });
 
 /**
  * The engine calls of one decision, counted (`calls`) and weighed (`units`, see `CALL_COST`). `base` makes the

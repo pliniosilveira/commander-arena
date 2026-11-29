@@ -176,7 +176,8 @@ export function* planning(
       scores.push(result.score);
     }
     if (scores.length < scenarios.length) {
-      if (i === 0) break;
+      // A play-out past the bound of the board ends the search: the planning keeps the lines it scored.
+      if (i === 0 || work.pastBound) break;
       const why = think.budget.over();
       if (why !== null) {
         work.stop(why);
