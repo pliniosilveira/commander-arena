@@ -1,0 +1,79 @@
+Commander
+1x Prosper, Tome-Bound
+
+Mainboard
+13x Mountain
+14x Swamp
+1x Apex of Power
+1x Arcane Signet
+1x Bag of Devouring
+1x Bedevil
+1x Bituminous Blast
+1x Bojuka Bog
+1x Bucknard's Everfull Purse
+1x Chaos Channeler
+1x Chaos Wand
+1x Chaos Warp
+1x Chittering Witch
+1x Command Tower
+1x Commander's Sphere
+1x Commune with Lava
+1x Consuming Vapors
+1x Danse Macabre
+1x Dark-Dweller Oracle
+1x Dead Man's Chest
+1x Death Tyrant
+1x Dire Fleet Daredevil
+1x Disrupt Decorum
+1x Dream Pillager
+1x Ebony Fly
+1x Etali, Primal Storm
+1x Exotic Orchard
+1x Fellwar Stone
+1x Fevered Suspicion
+1x Fiend of the Shadows
+1x Fiendlash
+1x Foreboding Ruins
+1x Gonti, Lord of Luxury
+1x Grim Hireling
+1x Hellish Rebuke
+1x Hex
+1x Hurl Through Hell
+1x Ignite the Future
+1x Izzet Chemister
+1x Karazikar, the Eye Tyrant
+1x Light Up the Stage
+1x Lorcan, Warlock Collector
+1x Loyal Apprentice
+1x Marionette Master
+1x Mind Stone
+1x Mortuary Mire
+1x Ogre Slumlord
+1x Orazca Relic
+1x Phthisis
+1x Piper of the Swarm
+1x Pontiff of Blight
+1x Rakdos Carnarium
+1x Rakdos Charm
+1x Rakdos Signet
+1x Reckless Endeavor
+1x Shadowblood Ridge
+1x Share the Spoils
+1x Shiny Impetus
+1x Smoldering Marsh
+1x Sol Ring
+1x Spinerock Knoll
+1x Tainted Peak
+1x Talisman of Indulgence
+1x Tectonic Giant
+1x Terminate
+1x Theater of Horrors
+1x Throes of Chaos
+1x Underdark Rift
+1x Unstable Obelisk
+1x Vandalblast
+1x Warlock Class
+1x Wild-Magic Sorcerer
+1x You Find Some Prisoners
+1x Zhalfirin Void
+
