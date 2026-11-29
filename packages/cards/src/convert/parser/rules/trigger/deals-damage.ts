@@ -13,7 +13,7 @@ const NOT_IN_WORD = '(?![\\p{L}\\p{N}])';
  * `trigger.deals-damage`: "~ deals damage to an opponent", "enchanted creature deals damage to an opponent", "equipped creature deals damage to a
  * player", "a creature you control deals damage to a player" (CR 120.2 (Damage), 603.2c: it triggers once for each player the source damages, whether
  * the damage is combat damage or not, and not for damage that is entirely prevented, CR 603.2g). The player damaged is "that player" in the body.
- * Not read: damage to "you", a creature, a planeswalker or "any target", "deals combat damage" (`trigger.combat-damage`), "deals noncombat damage",
+ * Without a recipient it is damage to anything. Not read: damage to "you", a creature, a planeswalker or "any target", "deals combat damage" (`trigger.combat-damage`), "deals noncombat damage",
  * "one or more creatures" (a batch), a plural source, "a source" (`trigger.noncombat-damage`, `trigger.source-deals-damage`).
  */
 export const TRIGGER_DEALS_DAMAGE = defineRule<IrTrigger>({
@@ -30,6 +30,7 @@ export const TRIGGER_DEALS_DAMAGE = defineRule<IrTrigger>({
     'enchanted creature deals damage to an opponent',
     'equipped creature deals damage to a player',
     'a creature you control deals damage to an opponent',
+    '~ deals damage',
   ],
   rejects: [
     '~ deals combat damage to an opponent',
@@ -40,7 +41,6 @@ export const TRIGGER_DEALS_DAMAGE = defineRule<IrTrigger>({
     '~ deals damage to an opponent or planeswalker',
     '~ deals damage to a player or planeswalker',
     '~ deals damage to each opponent',
-    '~ deals damage',
     '~ deal damage to an opponent',
     '~ deals damage to an opponent and',
     'enchanted creature deals damage to an opponent.',
@@ -49,6 +49,25 @@ export const TRIGGER_DEALS_DAMAGE = defineRule<IrTrigger>({
   ],
   parse: (ctx, pos) => {
     const rule = 'trigger.deals-damage';
+    const subjectOnly = sequence(
+      permanentOrAttachedSubject(rule),
+      pattern(/ deals damage(?![\p{L}\p{N}]| to )/iu),
+    )(ctx, pos);
+    if (subjectOnly.ok) {
+      // "Whenever ~ deals damage, you gain that much life" (Exalted Angel, CR 120.2, 603.2c): damage of any kind to any recipient, no recipient named.
+      return {
+        ok: true,
+        value: {
+          kind: 'trigger',
+          event: 'dealsDamage',
+          subject: subjectOnly.value[0],
+          args: {},
+          span: { start: pos, end: subjectOnly.pos },
+          rule,
+        },
+        pos: subjectOnly.pos,
+      };
+    }
     const dealt = sequence(
       permanentOrAttachedSubject(rule),
       pattern(/ deals damage to /iu),

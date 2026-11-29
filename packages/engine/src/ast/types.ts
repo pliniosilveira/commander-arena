@@ -5428,7 +5428,8 @@ export type Trigger =
   | {
       readonly kind: 'dealsDamage';
       readonly what: TriggerSubject;
-      readonly to: 'opponent' | 'player';
+      /** `any` (Exalted Angel, "Whenever ~ deals damage, you gain that much life"): damage to a player, a creature, a planeswalker or a battle, once for each recipient (CR 120.2, 603.2c). */
+      readonly to: 'opponent' | 'player' | 'any';
     }
   /**
    * "Whenever a source you control deals noncombat damage to an opponent" (CR 120.2b, 603.2, 603.2c, D-333): once for each source and each player it

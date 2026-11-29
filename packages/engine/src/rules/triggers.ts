@@ -374,15 +374,17 @@ function occurrences(
           ]
         : [];
     case 'dealsDamage':
-      // CR 120.2, 603.2c: damage of any kind to a player, once for each source and each player; damage prevented entirely, or 0, has no `damageDealt` event (CR 603.2g).
-      return event.kind === 'damageDealt' && event.to.kind === 'player' && event.amount > 0
+      // CR 120.2, 603.2c: damage of any kind to a player (`to: 'any'`: to any object or player), once for each source and each recipient; damage prevented entirely, or 0, has no `damageDealt` event (CR 603.2g).
+      return event.kind === 'damageDealt' &&
+        (event.to.kind === 'player' || trigger.to === 'any') &&
+        event.amount > 0
         ? [
             {
               subject: event.source,
               seat: null,
               damaged: event.to,
               damage: event.amount,
-              player: event.to.seat,
+              ...(event.to.kind === 'player' ? { player: event.to.seat } : {}),
             },
           ]
         : [];
@@ -1172,7 +1174,9 @@ function matches(
     case 'dealsDamage': {
       if (!matchesWhat(state, trigger.what, subject, candidate)) return false;
       const damaged = occ.damaged;
-      if (damaged?.kind !== 'player') return false;
+      if (damaged === undefined) return false;
+      if (trigger.to === 'any') return true;
+      if (damaged.kind !== 'player') return false;
       // CR 113.7a: "an opponent" is an opponent of the controller of the ability (of the host's controller, for an ability the Aura grants).
       return trigger.to === 'player' || damaged.seat !== candidate.controller;
     }
