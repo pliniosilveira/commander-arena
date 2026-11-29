@@ -1586,8 +1586,15 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
     if (stays) {
       const blockedStays = missingFeatures(['selector:manaStays']);
       if (blockedStays.length > 0) return failure(clause, blockedStays);
-      if (spec.what.kind !== 'symbols') return failure(clause);
+      // A choice of color is made as the effect resolves (the engine's `chooseOne`), and each option adds the mana that stays (CR 106.4, 500.5): "two mana of any one color", "{R} or {G}"
+      // and "in any combination of colors". "Different colors" is not said by `chooseOne` (below).
+      const choice =
+        spec.what.kind === 'anyColor' ||
+        spec.what.kind === 'oneOf' ||
+        (spec.what.kind === 'anyCombination' && spec.what.distinct !== true);
+      if (spec.what.kind !== 'symbols' && !choice) return failure(clause);
     }
+    const keeps = stays ? { staysUntilEndOfTurn: true as const } : {};
     // "Add {R} for each tapped land your opponents control." (stage P34, D-152, CR 106.1): the fixed mana once for each of an amount read
     // as the effect runs; a spell or a triggered ability only (a mana ability fixes its production before it resolves, CR 605.1a).
     if (arg(clause, 'times') !== undefined) {
@@ -1605,7 +1612,10 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
               times: times.value,
               options: spec.what.colors.map((color) => ({
                 label: `{${color}}`,
-                effect: { kind: 'addMana', mana: { kind: 'fixed', mana: [color as ManaColor] } },
+                effect: {
+                  kind: 'addMana',
+                  mana: { kind: 'fixed', mana: [color as ManaColor], ...keeps },
+                },
               })),
             },
           ],
@@ -1645,7 +1655,10 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
             times: spec.what.count,
             options: (spec.what.colors ?? (['W', 'U', 'B', 'R', 'G'] as const)).map((color) => ({
               label: `{${color}}`,
-              effect: { kind: 'addMana', mana: { kind: 'fixed', mana: [color] } } as Effect,
+              effect: {
+                kind: 'addMana',
+                mana: { kind: 'fixed', mana: [color], ...keeps },
+              } as Effect,
             })),
           },
         ],
@@ -1655,7 +1668,7 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
     // "Whenever a land you control enters, add one mana of any color." (Lotus Cobra, CR 106.1b, 608.2d, 605.1b): an instruction of a spell or of an ability that is not a mana ability
     // (a triggered ability whose event is not a mana ability uses the stack, CR 605.1b), so the color is chosen as it resolves: the engine's `chooseOne` of the five colors, each
     // option adding the mana of that one color ("two mana of any one color" adds both of the same color).
-    if (spec.what.kind === 'anyColor' && !stays) {
+    if (spec.what.kind === 'anyColor') {
       const blocked = missingFeatures(['effect:chooseOne']);
       if (blocked.length > 0) return failure(clause, blocked);
       const count = spec.what.count ?? 1;
@@ -1668,7 +1681,7 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
               label: `{${color}}`,
               effect: {
                 kind: 'addMana',
-                mana: { kind: 'fixed', mana: Array.from({ length: count }, () => color) },
+                mana: { kind: 'fixed', mana: Array.from({ length: count }, () => color), ...keeps },
               } as Effect,
             })),
           },
@@ -1678,7 +1691,7 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
     }
     // "+1: Add {R} or {G}." (Domri, Anarch of Bolas, CR 106.1b, 608.2d, 605.1a): a loyalty ability is no mana ability (CR 605.1a), so it uses the stack and the color is chosen as it
     // resolves: the engine's `chooseOne` of the colors named, each option adding the mana of that one color.
-    if (spec.what.kind === 'oneOf' && !stays) {
+    if (spec.what.kind === 'oneOf') {
       const blocked = missingFeatures(['effect:chooseOne']);
       if (blocked.length > 0) return failure(clause, blocked);
       return {
@@ -1688,7 +1701,10 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
             kind: 'chooseOne',
             options: spec.what.colors.map((color) => ({
               label: `{${color}}`,
-              effect: { kind: 'addMana', mana: { kind: 'fixed', mana: [color as ManaColor] } },
+              effect: {
+                kind: 'addMana',
+                mana: { kind: 'fixed', mana: [color as ManaColor], ...keeps },
+              },
             })),
           },
         ],
