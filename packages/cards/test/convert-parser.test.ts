@@ -484,6 +484,7 @@ describe('unmatched abilities', () => {
       'trigger.you-turn-face-up',
       'trigger.enchanted-tapped-for-mana',
       'trigger.opponent-attacks-bare',
+      'trigger.opponent-attacks-another-opponent',
       'trigger.self-and-others-attack',
       'trigger.attack-your-opponents',
       'trigger.exerted-once-a-turn',

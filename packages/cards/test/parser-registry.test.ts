@@ -879,6 +879,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Whenever another player attacks with two or more creatures, they draw a card if ${e}.`,
   ),
   'trigger.opponent-attacks-bare': whenever,
+  'trigger.opponent-attacks-another-opponent': whenever,
   'condition.youre-defending-player': permanent(
     (e) => `Whenever a creature an opponent controls attacks, if ${e}, draw a card.`,
   ),

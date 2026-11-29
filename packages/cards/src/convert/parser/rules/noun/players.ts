@@ -36,8 +36,12 @@ export const NOUN_YOU_AND_PLAYER = defineRule<IrNoun>({
     'you and target player each',
     'you and that player each',
     'you and defending player each',
+    'you and the attacking player each',
   ],
   rejects: [
+    'you and the attacking player',
+    'you and the attacking players each',
+    'you and that attacking player each',
     'you and the defending player each',
     'you and defending players each',
     'you and that player',
@@ -60,13 +64,30 @@ export const NOUN_YOU_AND_PLAYER = defineRule<IrNoun>({
   parse: (ctx, pos) => {
     const you = spanned(pattern(/you and /i))(ctx, pos);
     if (!you.ok) return you;
-    const other = family<IrNoun>('noun', {
-      only: ['noun.player', 'noun.that-player', 'noun.defending-player'],
-    })(ctx, you.pos);
+    // Karazikar (CR 508.1, 603.2c): "you and the attacking player each draw a card": the player who declared the attackers of the trigger, as "that attacking player" is.
+    const attacking = pattern(new RegExp(`the attacking player(?= each${END})`, 'iu'))(ctx, you.pos);
+    const other: ReturnType<Parser<IrNoun>> = attacking.ok
+      ? {
+          ok: true,
+          value: {
+            ...bare('triggerActor', 'the attacking player', { ref: 'trigActor' }),
+            span: { start: you.pos, end: attacking.pos },
+            rule: 'noun.you-and-player',
+          },
+          pos: attacking.pos,
+        }
+      : family<IrNoun>('noun', {
+          only: ['noun.player', 'noun.that-player', 'noun.defending-player'],
+        })(ctx, you.pos);
     if (!other.ok) return other;
     // The second player is chosen as a target or is the player the text already names ("that player"); "each opponent" and "you" are other readings.
     const named = other.value.det === 'anaphor' && /^that player$/iu.test(other.value.filter.raw);
-    if (other.value.det !== 'target' && other.value.det !== 'defendingPlayer' && !named) {
+    if (
+      other.value.det !== 'target' &&
+      other.value.det !== 'defendingPlayer' &&
+      other.value.det !== 'triggerActor' &&
+      !named
+    ) {
       return fail(ctx, you.pos);
     }
     const each = pattern(new RegExp(` each${END}`, 'iu'))(ctx, other.pos);
