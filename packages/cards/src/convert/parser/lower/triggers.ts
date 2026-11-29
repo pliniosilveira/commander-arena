@@ -1827,7 +1827,8 @@ function lowerTriggeredAbility(
     // CR 603.10a (Mask of Griselbrand): "Whenever equipped creature dies, ... its power" is the power the creature had, the trigger's subject, as is the host of an attack trigger.
     triggers.every(
       (t) =>
-        (t.kind === 'attacks' || t.kind === 'dies') &&
+        // Fiendlash (CR 120.3, 603.2): "Whenever equipped creature is dealt damage, it deals damage equal to its power": "it" is the creature that was damaged, the trigger's subject.
+        (t.kind === 'attacks' || t.kind === 'dies' || t.kind === 'dealtDamage') &&
         'kind' in t.what &&
         t.what.kind === 'attached',
     );
