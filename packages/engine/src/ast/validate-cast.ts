@@ -390,15 +390,21 @@ export function checkCastFace(
   }
   // CR 702.35a, 702.94a, 702.143a (D-128, D-274): madness, miracle and foretell are ways to cast a card, so they are on a
   // card that is not a land (a land is played, never cast).
-  for (const kind of ['madness', 'miracle', 'foretell', 'morph'] as const) {
+  for (const kind of ['madness', 'miracle', 'foretell'] as const) {
     if (alternatives.some((a) => a?.kind === kind) && face.types.includes('land')) {
       issue(out, `${path}.alternativeCosts`, `${kind} is on a spell, not on a land`);
     }
   }
-  // CR 702.37a, 701.40b: a card cast face down is a creature (a 2/2), and a face-down permanent is turned face up as a creature card: morph is on a creature card.
-  if (alternatives.some((a) => a?.kind === 'morph') && !face.types.includes('creature')) {
-    issue(out, `${path}.alternativeCosts`, 'morph is on a creature card (CR 702.37a)');
+  // CR 702.37a, 702.37d, 701.40b: a card cast face down is a creature (a 2/2) and a face-down permanent is turned face up as a card with a morph cost; it is on a creature
+  // card or on a land card (a land card with morph is cast face down, not played: CR 305.1, 708.4), not on another card type.
+  if (
+    alternatives.some((a) => a?.kind === 'morph') &&
+    !face.types.includes('creature') &&
+    !face.types.includes('land')
+  ) {
+    issue(out, `${path}.alternativeCosts`, 'morph is on a creature or land card (CR 702.37a)');
   }
+  // CR 702.168a: disguise is on any card, a land or an enchantment too: the card is cast as a face-down creature spell, so what the card is face up does not matter.
   // CR 702.37b: megamorph is a variant of morph, so the flag is only on a morph cost.
   for (const a of alternatives) {
     if (a !== undefined && 'megamorph' in a && a.megamorph === true && a.kind !== 'morph') {

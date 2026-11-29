@@ -184,7 +184,10 @@ export function assemble(
       ...(onBattlefield && o.faceDown !== undefined
         ? {
             faceDown: {
-              by: o.faceDown === 'morph' ? ('morph' as const) : ('manifest' as const),
+              by:
+                o.faceDown === 'morph' || o.faceDown === 'disguise'
+                  ? o.faceDown
+                  : ('manifest' as const),
               n: ++faceDownCount,
             },
           }

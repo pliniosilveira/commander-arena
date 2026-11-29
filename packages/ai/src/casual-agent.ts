@@ -51,7 +51,7 @@ import {
 import { choosePopulateToken } from './casual-populate';
 import { choosePriorityAction, worthCasting } from './casual-priority';
 import { chooseAnyNumberToSacrifice, giftAnswer } from './casual-recursion';
-import { chooseNewTarget } from './casual-redirect';
+import { chooseNewTarget, chooseNewTargets } from './casual-redirect';
 import { chooseCountersToRemove } from './casual-remove-counters';
 import { chooseRingBearer } from './casual-ring';
 import { chooseCardsFromZone } from './casual-search';
@@ -81,6 +81,9 @@ function chooseCasualTargets(view: GameView, d: TargetsDecision): Action {
   if (secretTarget !== null) return secretTarget;
   // The target of another player's triggered ability that this agent chooses (CR 603.3d, "of that player's choice"): what costs it least.
   if (d.forController !== undefined) return chooseForController(view, d);
+  // New targets for spells and abilities on the stack (CR 115.7d, Boltbender): what is aimed at the agent moves away, and the agent keeps the rest.
+  const retargeted = chooseNewTargets(view, d);
+  if (retargeted !== null) return retargeted;
   // The new target of a spell or ability whose target a resolving effect changes (D-181, CR 115.7a).
   const redirected = chooseNewTarget(view, d);
   if (redirected !== null) return redirected;

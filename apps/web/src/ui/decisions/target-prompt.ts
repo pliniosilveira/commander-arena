@@ -103,6 +103,10 @@ export function targetsPrompt(
   const source = nameOf(index, decision.source);
   // CR 707.10c (D-129): the controller of a copy may choose new targets for it; there is nothing to cancel.
   if (decision.forCopy === true) {
+    // CR 115.7d (Boltbender): new targets for a spell or ability on the stack, any of which may stay as they are.
+    if (decision.subject !== undefined) {
+      return `Choose new targets for ${stackName(index, decision.subject)}, or keep them as they are.`;
+    }
     // D-149 (CR 707.10, 115.7f): a copy of a divided spell keeps the division: new targets only.
     return decision.specs.some((s) => s.keepsDivision === true)
       ? `Choose new targets for the copy of ${source}. The division stays the same.`

@@ -113,6 +113,7 @@ export const EFFECT_ADD_MANA_STAYS = defineRule<Clauses>({
     "add {R} for each card in target opponent's hand. until end of turn, you don't lose this mana as steps and phases end",
     'add {R}{R}. until end of turn, you don’t lose this mana as steps and phases end',
     "Add {R} for each card in target opponent's hand. Until end of turn, you don't lose this mana as steps and phases end",
+    "add two mana of any one color. until end of turn, you don't lose this mana as steps and phases end",
   ],
   rejects: [
     "add {R} for each card in target opponent's hand. until end of turn, you don't lose this mana",

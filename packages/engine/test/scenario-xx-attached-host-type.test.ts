@@ -175,6 +175,8 @@ describe('GRANTABLE_KEYWORDS is exported for the parser', () => {
         'extort',
         // D-185: riot, given to a group by a static ability and read as a permanent enters (an effect or an attached host cannot give it).
         'riot',
+        // CR 702.98a: unleash, given to a group by a static ability and read as a permanent enters, like riot.
+        'unleash',
         // D-472, D-473: afflict and landwalk carry a number or a land type, checked by `checkGrantedParameter`.
         'afflict',
         // Issue 101: myriad (no parameter) and mobilize (a number or its power), checked by `checkGrantedParameter`.

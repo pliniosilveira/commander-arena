@@ -473,12 +473,15 @@ export function layoutSupportIssues(def: CardDefinition): AstIssue[] {
       face.abilities.forEach((a, index) => {
         if (
           a.kind === 'replacement' ||
-          (a.kind === 'keyword' && (a.keyword.kind === 'riot' || a.keyword.kind === 'devour'))
+          (a.kind === 'keyword' &&
+            (a.keyword.kind === 'riot' ||
+              a.keyword.kind === 'unleash' ||
+              a.keyword.kind === 'devour'))
         ) {
           out.push({
             path: `faces[${i}].abilities[${index}]`,
             message:
-              'layout meld with a replacement effect, riot or devour on the combined face is not implemented by the engine yet',
+              'layout meld with a replacement effect, riot, unleash or devour on the combined face is not implemented by the engine yet',
           });
         }
       });

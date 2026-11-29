@@ -216,9 +216,9 @@ function describeObject(state: GameState, obj: GameObject): FilterSubject {
     get suspected() {
       return obj.zone === 'battlefield' && obj.suspected !== undefined;
     },
-    // CR 708.2: only a filter that says "face-down" or "face-up" reads it; only a permanent on the battlefield is face down.
+    // CR 708.2, 708.4: only a filter that says "face-down" or "face-up" reads it; only a permanent on the battlefield or a spell on the stack is face down.
     get isFaceDown() {
-      return obj.zone === 'battlefield' && isFaceDown(obj);
+      return (obj.zone === 'battlefield' || obj.zone === 'stack') && isFaceDown(obj);
     },
     // Only a filter that compares mana value reads it.
     get manaValue() {
@@ -411,6 +411,7 @@ export function matchesFilter(
     ...(filter.enteredThisTurn === true
       ? { entered: state.turnLog.entered.map((e) => e.object) }
       : {}),
+    ...(filter.turnedFaceUpThisTurn === true ? { turnedUp: state.turnLog.turnedUp ?? [] } : {}),
     ...(filter.dealtDamageThisTurn === true
       ? { damagedObjects: state.turnLog.damagedObjects ?? [] }
       : {}),
@@ -478,6 +479,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.putFromLibraryThisTurn === true ||
     f.enteredThisTurn === true ||
     f.dealtDamageThisTurn === true ||
+    f.turnedFaceUpThisTurn === true ||
     f.dealtDamageToYouThisTurn === true ||
     f.exiledWithSource === true ||
     f.exiledThisWay === true ||

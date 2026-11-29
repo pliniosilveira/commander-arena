@@ -42,7 +42,7 @@ import type {
   StepId,
   TriggeredAbility,
 } from '../state/types';
-import { amountOf } from './amounts';
+import { amountOf, statOf } from './amounts';
 import { chosenOf } from './chosen';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
@@ -450,15 +450,17 @@ function occurrences(
           ]
         : [];
     case 'dealsDamage':
-      // CR 120.2, 603.2c: damage of any kind to a player, once for each source and each player; damage prevented entirely, or 0, has no `damageDealt` event (CR 603.2g).
-      return event.kind === 'damageDealt' && event.to.kind === 'player' && event.amount > 0
+      // CR 120.2, 603.2c: damage of any kind to a player (`to: 'any'`: to any object or player), once for each source and each recipient; damage prevented entirely, or 0, has no `damageDealt` event (CR 603.2g).
+      return event.kind === 'damageDealt' &&
+        (event.to.kind === 'player' || trigger.to === 'any') &&
+        event.amount > 0
         ? [
             {
               subject: event.source,
               seat: null,
               damaged: event.to,
               damage: event.amount,
-              player: event.to.seat,
+              ...(event.to.kind === 'player' ? { player: event.to.seat } : {}),
             },
           ]
         : [];
@@ -1066,6 +1068,8 @@ function matchesWhat(
   return matchesFilter(state, subject, what, {
     controller: candidate.controller,
     source: candidate.id,
+    // CR 701.40b (Kaust): "a creature you control that was turned face up this turn" reads the turn log.
+    ...(what.turnedFaceUpThisTurn === true ? { turnedUp: state.turnLog.turnedUp ?? [] } : {}),
   });
 }
 
@@ -1377,9 +1381,22 @@ function matches(
         return false;
       }
       // CR 508.1, 603.2c (Frontline Medic): "Whenever ~ and at least two other creatures attack": the permanent itself is one of the creatures counted.
+      const members = attackBatchMembers(
+        state,
+        trigger,
+        occ,
+        candidate.controller,
+        candidate.id,
+        ctx,
+      );
+      if (members.length < trigger.atLeast) return false;
+      // CR 508.1, 208.1 (Ugin's Mastery): "creatures with total power 6 or greater": the power of the creatures declared, each as it is as they are declared (CR 107.1b: not below 0).
       return (
-        attackBatchMembers(state, trigger, occ, candidate.controller, candidate.id, ctx).length >=
-        trigger.atLeast
+        trigger.totalPowerAtLeast === undefined ||
+        members.reduce(
+          (sum, id) => sum + Math.max(0, statOf(state, id, 'power') ?? state.lki[id]?.power ?? 0),
+          0,
+        ) >= trigger.totalPowerAtLeast
       );
     }
     case 'chapter':
@@ -1509,7 +1526,9 @@ function matches(
       if (subject?.zone !== 'battlefield') return false;
       if (!matchesWhat(state, trigger.what, subject, candidate)) return false;
       const damaged = occ.damaged;
-      if (damaged?.kind !== 'player') return false;
+      if (damaged === undefined) return false;
+      if (trigger.to === 'any') return true;
+      if (damaged.kind !== 'player') return false;
       // CR 113.7a: "an opponent" is an opponent of the controller of the ability (of the host's controller, for an ability the Aura grants); "you" is that controller.
       if (trigger.to === 'you') return damaged.seat === candidate.controller;
       return trigger.to === 'player' || damaged.seat !== candidate.controller;

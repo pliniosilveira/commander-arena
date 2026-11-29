@@ -374,9 +374,9 @@ export interface GameObject {
 
 /**
  * What made a permanent (or a spell on the stack) face down (D-308): `manifest` (CR 701.40a) or `cloak` (CR 701.58a: a manifest that also has ward {2}), `morph` (CR 702.37c: the card was cast face down for {3} with its morph ability;
- * it is turned face up for its morph cost). Megamorph and Disguise would be more values.
+ * it is turned face up for its morph cost). `disguise` (CR 702.168a: cast face down like a morph, with ward {2}). Megamorph is a morph.
  */
-export type FaceDownBy = 'manifest' | 'cloak' | 'morph' | 'forestLand';
+export type FaceDownBy = 'manifest' | 'cloak' | 'morph' | 'disguise' | 'forestLand';
 
 /** A player chosen secretly for a permanent (`GameObject.secretChoice`): who is chosen, who chose, and whether it was revealed since. */
 export interface SecretChoice {
@@ -2277,6 +2277,11 @@ export type Instruction =
    * answered by `rules/copy-spell.ts` `answerCopyTargets`, after which the next copy is made. See rules/copy-spell.ts.
    */
   | {
+      readonly kind: 'chooseNewTargets';
+      /** CR 115.7d (Boltbender): the spell or ability on the stack whose targets the controller of the resolving ability may choose anew (`rules/retarget.ts`). */
+      readonly object: ObjectId;
+    }
+  | {
       readonly kind: 'copySpell';
       readonly spell: ObjectId;
       readonly count: number;
@@ -3419,6 +3424,11 @@ export interface TurnLog {
    * this turn" (`ObjectFilter.dealtDamageThisTurn`). Damage that was prevented was never dealt. Absent until some permanent was dealt damage, so the state of a game without any hashes as before.
    */
   readonly damagedObjects?: readonly ObjectId[];
+  /**
+   * The permanents that were turned face up this turn (CR 701.40b, 708.8: the same object, by the special action or by an effect), each once, for "a creature that was turned face up
+   * this turn" (`ObjectFilter.turnedFaceUpThisTurn`). Absent until a permanent was turned face up, so the state of a game without any hashes as before.
+   */
+  readonly turnedUp?: readonly ObjectId[];
   /**
    * Each source that dealt damage to a player this turn, combat or not (CR 120.3: damage that was prevented was never dealt), with the player dealt it and each pair once, by the id the source
    * had as it dealt the damage (CR 400.7: a source that has left is a new object if it returns), for "a creature that dealt damage to you this turn"

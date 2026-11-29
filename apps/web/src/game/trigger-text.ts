@@ -341,6 +341,12 @@ function subjectPhrase(what: TriggerSubject, ctx: TriggerContext): string | null
     if (subtypes.includes('Aura')) return 'enchanted permanent';
     return 'the permanent this is attached to';
   }
+  // CR 701.40 (Kaust): "a creature you control that was turned face up this turn".
+  if (what.turnedFaceUpThisTurn === true) {
+    const { turnedFaceUpThisTurn: _turnedUp, ...rest } = what;
+    const base = filterPhrase(rest);
+    return base === null ? null : `${base} that was turned face up this turn`;
+  }
   return filterPhrase(what);
 }
 
@@ -676,6 +682,7 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       // CR 120.2: damage of any kind, to an opponent or a player.
       const what = subjectPhrase(trigger.what, ctx);
       if (what === null) return null;
+      if (trigger.to === 'any') return `Whenever ${what} deals damage`;
       return `Whenever ${what} deals damage to ${trigger.to === 'opponent' ? 'an opponent' : 'a player'}`;
     }
     case 'dealtDamageToPlayer':

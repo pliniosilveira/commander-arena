@@ -418,12 +418,17 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       // "Whenever enchanted creature deals damage to an opponent" (issue 347, CR 120.2, 603.2c): damage of any kind to a player.
       const what = whatOf(t, ctx);
       if (!what.ok) return what;
-      if (t.damaged !== 'player' && t.damaged !== 'opponent' && t.damaged !== 'you') {
+      if (
+        t.damaged !== undefined &&
+        t.damaged !== 'player' &&
+        t.damaged !== 'opponent' &&
+        t.damaged !== 'you'
+      ) {
         return failure(t);
       }
       const missing = missingFeatures(['trigger:dealsDamage']);
       if (missing.length > 0) return failure(t, missing);
-      return ok({ kind: 'dealsDamage', what: what.value, to: t.damaged });
+      return ok({ kind: 'dealsDamage', what: what.value, to: t.damaged ?? 'any' });
     }
     case 'playerDealtDamage': {
       // "Whenever you're dealt damage" (issue 190, Sun Droplet, CR 120.2, 603.2c): damage of any kind to a player, once for each source.
@@ -851,10 +856,15 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         const blocked = missingFeatures(['trigger:attackBatchEnchantedPlayer']);
         if (blocked.length > 0) return failure(t, blocked);
       }
+      if (t.totalPowerAtLeast !== undefined) {
+        const blocked = missingFeatures(['trigger:attackBatchTotalPower']);
+        if (blocked.length > 0) return failure(t, blocked);
+      }
       return ok({
         kind: 'attackBatch',
         who,
         atLeast: t.atLeast,
+        ...(t.totalPowerAtLeast === undefined ? {} : { totalPowerAtLeast: t.totalPowerAtLeast }),
         ...(what === undefined ? {} : { what }),
         ...(t.attackedEnchantedPlayer === true ? { attackedEnchantedPlayer: true as const } : {}),
         ...(t.attackedEnchantedPlayerOrPlaneswalkers === true

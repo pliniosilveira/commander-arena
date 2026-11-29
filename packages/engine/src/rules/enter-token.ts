@@ -32,10 +32,10 @@ import {
   devourDecision,
   devourOf,
   devourQualityOf,
+  entryQuestion,
+  entryQuestionCount,
   keywordEntryCounters,
-  riotDecision,
   riotGivesHaste,
-  riotInstances,
 } from './enters-keywords';
 import {
   entersRemoveCountersOf,
@@ -67,7 +67,7 @@ export function tokenAsks(state: GameState, seat: SeatId, definition: TokenDefin
     // D-211 (CR 614.12): a token that is a copy of a shock land or of a land that asks for a card to reveal asks as a permanent does.
     entersPayment(definition.abilities) !== null ||
     entersReveal(definition.abilities) !== null ||
-    riotInstances(state, definition.abilities, hypotheticalToken(seat, definition)) > 0 ||
+    entryQuestionCount(state, definition.abilities, hypotheticalToken(seat, definition)) > 0 ||
     (devourOf(definition.abilities) > 0 &&
       devourCandidates(state, seat, devourQualityOf(definition.abilities)).length > 0) ||
     removesCounters(state, seat, definition)
@@ -312,16 +312,16 @@ export function runEnterToken(
       tappedByQuestion = true;
     }
   }
-  // CR 702.136a, 702.136b (D-185): riot asks once for each instance.
+  // CR 702.136a, 702.136b (D-185), CR 702.98a: riot and unleash ask once for each instance.
   const riotAnswers = instruction.riot ?? [];
-  if (
-    riotAnswers.length <
-    riotInstances(state, definition.abilities, hypotheticalToken(seat, definition))
-  ) {
-    return asked(
-      riotDecision(seat, res.object, definition.name, definition.oracleText, riotAnswers),
-    );
-  }
+  const entryAsk = entryQuestion(
+    state,
+    definition.abilities,
+    hypotheticalToken(seat, definition),
+    { seat, source: res.object, name: definition.name, text: definition.oracleText },
+    riotAnswers,
+  );
+  if (entryAsk !== null) return asked(entryAsk);
   // CR 303.4f, 303.4g (D-668): a token that is an Aura enters under no spell, so its controller chooses what it enchants as it enters, among the permanents its enchant ability
   // allows; with none it does not enter (a token cannot stay in a zone it was never in). The one chosen is attached once the token exists.
   const enchant = auraEnchantFilter(definition);

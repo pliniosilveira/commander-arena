@@ -182,6 +182,10 @@ export const KEYWORD_LINE = defineRule<readonly IrKeyword[]>({
     // CR 702.82c: "Devour Food 3", the variant with a quality.
     'Devour Food 3',
     'Trample, riot',
+    // CR 702.98a: Unleash (the reminder text is stripped before the line is read).
+    'Unleash',
+    'unleash',
+    'Flying, unleash',
     // CR 702.44a: Sunburst, alone and in a list (its reminder text is stripped before the line is read).
     'Sunburst',
     'sunburst',

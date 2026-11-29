@@ -69,6 +69,7 @@ import { SYNTHETIC_DESTROY_PER_OPPONENT_LIST } from './synthetic-destroy-per-opp
 import { SYNTHETIC_DEVOTION_MANA_LIST } from './synthetic-devotion-mana';
 import { SYNTHETIC_DICE_LIST } from './synthetic-dice';
 import { SYNTHETIC_DIES_RETURN_LIST } from './synthetic-dies-return';
+import { SYNTHETIC_DISGUISE_LIST } from './synthetic-disguise';
 import { SYNTHETIC_DIVIDE_LIST } from './synthetic-divide';
 import { SYNTHETIC_DIVIDE_ABILITIES_LIST } from './synthetic-divide-abilities';
 import { SYNTHETIC_DOUBLING_LIST } from './synthetic-doubling';
@@ -234,9 +235,11 @@ import { SYNTHETIC_TRIGGER_MORE_LIST } from './synthetic-triggers-more';
 import { SYNTHETIC_TROYAN_G4_LIST } from './synthetic-troyan-g4';
 import { SYNTHETIC_TURN_COUNT_PLAYERS_LIST } from './synthetic-turn-count-players';
 import { SYNTHETIC_TURN_UP_LIST } from './synthetic-turn-up';
+import { SYNTHETIC_TURN_UP_MORE_LIST } from './synthetic-turn-up-more';
 import { SYNTHETIC_TURNLOG_LIST } from './synthetic-turnlog';
 import { SYNTHETIC_UNBLOCKED_LIST } from './synthetic-unblocked';
 import { SYNTHETIC_UNBOUND_I_LIST } from './synthetic-unbound-i';
+import { SYNTHETIC_UNLEASH_LIST } from './synthetic-unleash';
 import { SYNTHETIC_UNTIL_LEAVES_LIST } from './synthetic-until-leaves';
 import { SYNTHETIC_UPKEEP_LIST } from './synthetic-upkeep';
 import { SYNTHETIC_VEHICLE_LIST } from './synthetic-vehicles';
@@ -456,8 +459,11 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_MANIFEST_LIST,
   ...SYNTHETIC_MEGAMORPH_LIST,
   ...SYNTHETIC_TURN_UP_LIST,
+  ...SYNTHETIC_TURN_UP_MORE_LIST,
   ...SYNTHETIC_MANIFEST_B_LIST,
   ...SYNTHETIC_MORPH_LIST,
+  ...SYNTHETIC_DISGUISE_LIST,
+  ...SYNTHETIC_UNLEASH_LIST,
   ...SYNTHETIC_MELD_LIST,
   ...SYNTHETIC_SAGA_LIST,
   ...SYNTHETIC_LIBRARY_LIST,

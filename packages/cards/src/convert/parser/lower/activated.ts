@@ -101,6 +101,11 @@ function spendOnlyOf(clause: IrClause): ManaAbility['spendOnly'] | null {
     return plainClause(clause) ? { fromGraveyard: true } : null;
   }
   // "Spend this mana only to cast spells you don't own." (Thieving Varmint, CR 106.6, 108.3).
+  // "Spend this mana only to cast colorless spells." (Shrine of the Forsaken Gods, CR 106.6, 105.2c).
+  const colorless = clause.args.colorless;
+  if (colorless?.kind === 'flag' && colorless.value) {
+    return plainClause(clause) ? { colorless: true } : null;
+  }
   const notOwned = clause.args.notOwned;
   if (notOwned?.kind === 'flag' && notOwned.value) {
     return plainClause(clause) ? { notOwned: true } : null;
@@ -469,6 +474,7 @@ function lowerManaAbility(
       ? (['ability:manaSpendOnlyMonocolored'] as const)
       : []),
     ...(spendOnly?.fromGraveyard === true ? (['ability:manaSpendOnlyFromGraveyard'] as const) : []),
+    ...(spendOnly?.colorless === true ? (['ability:manaSpendOnlyColorless'] as const) : []),
     ...(spendOnly?.notOwned === true ? (['ability:manaSpendOnlyNotOwned'] as const) : []),
     ...(spendOnly?.turnFaceUp === true ? (['ability:manaSpendOnlyTurnFaceUp'] as const) : []),
     ...(riderClause === undefined ? [] : (['ability:manaSpentRider'] as const)),

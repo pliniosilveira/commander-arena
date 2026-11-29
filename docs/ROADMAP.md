@@ -20,7 +20,7 @@ Every limit under "Deferred engine features" and "Deferred grammar" is refused o
 - **Korvold deck: analysis done, every slice built.** `docs/proposals/korvold-deck-analysis.md` classifies the 45 cards of the owner's request export (2026-10-29): 2 are supported at parser 39, 43 are not, in eight slices (the first two, 21 cards, need almost no new engine work). Control change (`docs/design/control-change.md`, Treasure Nabber) is built (slice 8a, D-189, D-190); damage redirection (Ancient Adamantoise, D-192, D-193), voting (`docs/design/voting.md`, Emissary Green, D-194, D-195) and the Ring (`docs/design/the-ring.md`, There and Back Again, slice 8c, D-196, D-197) are built: all 43 cards of the analysis read. Needed from the owner: `decks/korvold.txt`, the cards to swap out, and optionally the golden extraction (`docs/proposals/korvold-acceptance-names.txt`).
 - **Stack legibility, deferred (D-199).** (a) The value of a *defined* X on the stack ("deals X damage, where X is the number of Dragons you control"): the announced X is shown, a computed one is not, because the web has no evaluator of an `Amount`; the engine would have to put the current value in the view (a public API change and an `ENGINE_VERSION` bump). (b) A short highlight on the permanents a resolution touched (no animation layer exists; the log names them). (c) Stopping for an opponent's activated abilities that wipe boards or are costly to ignore: only spells stop by default; the opponent's abilities keep the D-138 stops.
 - **v2, multiplayer** (design for it now, build it after v1; nothing in v1 assumes exactly two players). M10 engine: several defending players, APNAP around the table, search by several players, the monarch and Myriad with more seats, attacks at different opponents (CR 508.7d, 508.7e), the attack tax and annihilator with several defenders, soaks with 4 and 6 seats. M11: table layout, opponent focus, threat assessment, performance with 5 AIs.
-- **Face-down permanents**: Morph and Megamorph are built; Disguise (ward {2}) is not, and is approved at low priority.
+- **Face-down permanents**: Morph, Megamorph and Disguise are built.
 - **Cockatrice `.cod` import** (low priority): the import reads pasted text only.
 - **XMage scenarios** (from the survey of other projects, removed from the repository; see the git history) are a list of eighteen scenarios to port as our own tests with expected results re-derived from today's CR; none is ported.
 
@@ -282,7 +282,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Meld: when a rule or a cost exiles the melded permanent, the controller of the permanent decides the order of its cards.
 - X spells under Brisela: the least X that passes is read when the spell is cast; a copy of a spell, a spell cast "without paying its mana cost" and an X chosen by another effect are not covered.
 - Brisela: a restriction that appears while a spell is being cast is not re-checked.
-- Face down: no effect turns a permanent face down, so a melded permanent turned face down (CR 712.16) is not built.
+- Turning a permanent face up or face down by an effect gives it no new timestamp (CR 613.7f); a face-down permanent turned down by an effect can only be turned up for a morph cost it has.
 - Meld: only Bruna and Gisela's end-step shape is a real card checked. Pairs using an activated ability, a land that taps, or "if you control ~ and a land named ~" stay unsupported.
 - "If ~ is paired" outside a static ability is not read: in any triggered ability, conditional instruction, activation restriction, replacement, spell or cost. It would need the last-known information of a pair.
 - "Each opponent may return it ... at the beginning of your next upkeep" (a player asked) is not read: the delayed ability would belong to the asked player.
@@ -329,9 +329,9 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Piles, not built: a count of "X plus one" cards, piles of target cards in graveyards put onto the battlefield, and a pile put anywhere but the hand and the graveyard.
 - Piles: the AI separates by a plain worth (mana value, a land a little, a creature's power and toughness) and does not read what the other player needs; the heuristic agent has no search over piles.
 - Piles: with fewer than two cards revealed the separator is not asked; the chooser still is.
-- Morph: a non-mana morph cost, a manifested card turned up for its morph cost (CR 701.40c), "when turned face up" triggers and an {X} morph cost are not built, nor is Disguise.
+- Morph: a non-mana morph cost, a manifested card turned up for its morph cost (CR 701.40c) and an {X} morph cost are not built.
 - "Manifest the top card of target opponent's library" runs in the engine but the parser does not read it, nor "manifest the top two cards" or a count.
-- "When ~ is turned face up" and other abilities that care about a permanent being turned face up are not built; no trigger kind reads the `turnedFaceUp` event.
+- "Whenever ~ or another creature you control is turned face up" with a token that enters with X counters (Printlifter Ooze) is not read; "choose new targets" (Boltbender) and mana that stays through phases (Branch of Vitu-Ghazi) are not built.
 - Turning a manifested card face up: the cost is revealed when the card is turned up, not when the player starts the action (CR 701.40b); a cancelled payment shows nobody anything.
 - A manifested commander is hidden as a face-down creature, but the public commander damage table is keyed by the card and would name it once it deals combat damage.
 - The object ids of cards in hidden zones appear in events; an id encodes the card's position in its owner's decklist, so a player who knew the list could read it.

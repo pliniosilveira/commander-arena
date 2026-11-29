@@ -228,6 +228,7 @@ const ALTERNATIVE_KINDS: readonly AlternativeCost['kind'][] = [
   'miracle',
   'foretell',
   'morph',
+  'disguise',
   'tapPermanents',
   'sacrificeFromGraveyard',
   'sacrificePermanents',

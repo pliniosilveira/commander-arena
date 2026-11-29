@@ -2,9 +2,9 @@
  * Effect rules of the Planeswalker Party deck (issue 132, Guff Rewrites History): a target for each player, the chosen permanents shuffled into their owners' libraries, and each player
  * who controlled one exiling until a nonland card, which each may cast for free.
  */
-import { fail, literal, pattern, sequence } from '../../combinators';
+import { fail, literal, map, pattern, sequence } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
-import { BOUNDARY, permanentPhrase } from '../noun/phrases';
+import { BOUNDARY, permanentPhrase, withoutZone } from '../noun/phrases';
 import { defineRule, spanned } from '../registry';
 import { type Clauses, makeClause } from './operands';
 
@@ -289,7 +289,72 @@ export const EFFECT_MAY_CAST_THOSE_CARDS_FREE = defineRule<Clauses>({
   },
 });
 
+const EXILE_EACH_ID = 'effect.exile-per-player';
+
+/**
+ * `effect.exile-per-player`: "For each player, exile up to one target nonland permanent that player controls." (Unexplained Absence; CR 115.1, 601.2c, 603.3d): one slot that takes at
+ * most one target controlled by each player, the controller of the spell included, and nobody has to be chosen. It is the engine's slot of any number of targets with different
+ * controllers (`differentControllers`, any number of players at the table), read for the exile. Not read: "for each opponent" (its own rule), "up to two", no "up to" (a target for
+ * every player, `everyController`), a controller stated otherwise, a rider ("until ...").
+ */
+export const EFFECT_EXILE_PER_PLAYER = defineRule<Clauses>({
+  id: EXILE_EACH_ID,
+  family: 'effect',
+  leading: ['for'],
+  cites: [
+    'CR 115.1 (Targets)',
+    'CR 601.2c (Casting Spells)',
+    'CR 603.3d (Handling Triggered Abilities)',
+    'CR 701.13 (Exile)',
+  ],
+  examples: [
+    'for each player, exile up to one target nonland permanent that player controls',
+    'for each player, exile up to one target creature that player controls',
+  ],
+  rejects: [
+    'for each opponent, exile up to one target creature that player controls',
+    'for each player, exile target creature that player controls',
+    'for each player, exile up to two target creatures that player controls',
+    'for each player, exile up to one target creature',
+    'for each player, exile up to one target creature you control',
+    'for each player, exile up to one target creature that player controls until ~ leaves the battlefield',
+    'for each player, exile up to one target creature that player controls and draw a card',
+    'for each player, destroy up to one target creature that player controls',
+    'exile up to one target creature that player controls',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('for each player, exile up to one target '),
+      spanned(map(permanentPhrase(false, 'all'), withoutZone)),
+      pattern(new RegExp(` that player controls${BOUNDARY}`, 'iu')),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, what] = r.value;
+    if (what.value.controller !== undefined || what.value.anyOf !== undefined) {
+      return fail(ctx, pos);
+    }
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'target',
+      filter: { ...what.value, zone: 'battlefield' },
+      upTo: false,
+      plural: true,
+      other: false,
+      anyNumber: true,
+      differentControllers: true,
+      span: what.span,
+      rule: EXILE_EACH_ID,
+    };
+    return {
+      ok: true,
+      value: [makeClause(EXILE_EACH_ID, 'exile', { objects: noun }, { start: pos, end: r.pos })],
+      pos: r.pos,
+    };
+  },
+});
+
 export const GUFF_EFFECT_RULES = [
+  EFFECT_EXILE_PER_PLAYER,
   EFFECT_MAY_CAST_THOSE_CARDS_FREE,
   EFFECT_FOR_EACH_PLAYER_SEARCH_EXILE_NONLAND,
   EFFECT_FOR_EACH_PLAYER_CHOOSE_TARGET,

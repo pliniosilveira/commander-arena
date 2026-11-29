@@ -525,6 +525,8 @@ export interface IrFilter {
   readonly enteredThisTurn?: true;
   /** "that was dealt damage this turn" (Bitter Downfall, CR 120.3): the permanent has been dealt damage this turn (the engine's `dealtDamageThisTurn`). */
   readonly dealtDamageThisTurn?: true;
+  /** "that was turned face up this turn" (Kaust, Eyes of the Glade, CR 701.40b): the permanent was turned face up this turn (the engine's `turnedFaceUpThisTurn`). */
+  readonly turnedFaceUpThisTurn?: true;
   /** "target creature that dealt damage to you this turn" (Otherworldly Escort, CR 120.3): the permanent dealt damage to the controller this turn (the engine's `dealtDamageToYouThisTurn`). */
   readonly dealtDamageToYouThisTurn?: true;
   /** "controlled by a player who was dealt combat damage by three or more Pirates this turn" (Ahoy Mateys deck group 7, CR 510.2): the engine's `controllerDealtCombatDamageByAtLeast`. */
@@ -568,6 +570,8 @@ export interface IrFilter {
   readonly powerAboveBase?: true;
   /** "with base power 0" (CR 208.4b): the engine's `basePowerIs`. */
   readonly basePowerIs?: number;
+  /** "with base power and toughness 2/2" (CR 208.4b): the engine's `baseToughnessIs`, beside `basePowerIs`. */
+  readonly baseToughnessIs?: number;
   /** "with base power or toughness 1" (CR 208.4b): the engine's `basePowerOrToughnessIs`. */
   readonly basePowerOrToughnessIs?: number;
   /**
@@ -1484,6 +1488,8 @@ export interface IrZoneSpec extends IrNode {
   readonly tapped?: boolean;
   /** "to the battlefield face up or face down" (Deathmist Raptor, CR 708.2a, 708.3): the controller chooses as the effect resolves whether the card enters face up or face down. */
   readonly faceChoice?: true;
+  /** "return it to the battlefield face down under your control" (Ashcloud Phoenix, CR 708.2a, 708.3): the card enters face down, as a morph does (`faceDownAs` `morph`). */
+  readonly faceDown?: true;
   /** "onto the battlefield tapped and attacking" (stage P34, D-152, CR 508.4): the permanent enters attacking, never declared as an attacker. */
   readonly attacking?: true;
   /** `top`, `bottom`, or "third from the top" as 3 (stage P30, CR 401.7): a number of 2 or more. */
@@ -2065,6 +2071,8 @@ export interface IrTrigger extends IrNode {
   readonly eachAttackedPlayer?: true;
   /** 'attackBatch' "Whenever one or more Dragons you control attack an opponent" (Firkraag, CR 508.1b, 508.6): once for each opponent attacked, "that player" being that opponent. */
   readonly eachAttackedOpponent?: true;
+  /** 'attackBatch' "Whenever you attack with creatures with total power 6 or greater" (Ugin's Mastery, CR 508.1, 208.1): the creatures declared must have this much power together. */
+  readonly totalPowerAtLeast?: number;
 }
 
 export interface IrRestriction extends IrNode {
@@ -2526,6 +2534,8 @@ export type IrStaticEffect =
       readonly causeAttacks?: true;
       /** Felix Five-Boots: "If a creature you control dealing combat damage to a player causes a triggered ability ... to trigger". */
       readonly causeCombatDamage?: true;
+      /** Panoptic Projektor: "If turning a face-down permanent face up causes a triggered ability ... to trigger". */
+      readonly causeTurnedFaceUp?: true;
       /** Yarok, the Desecrated: "If a permanent entering causes a triggered ability ... to trigger". */
       readonly causeEnters?: true;
       /** Issue 105 (Panharmonicon): with `causeEnters`, only a permanent that is one of these card types as it enters. */

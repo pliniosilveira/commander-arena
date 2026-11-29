@@ -410,6 +410,7 @@ const NAMED_ALTERNATIVES = [
   'miracle',
   'foretell',
   'morph',
+  'disguise',
   'impending',
   'blitz',
 ] as const;
@@ -510,6 +511,7 @@ export const ALTERNATIVE_COST_NEEDS: readonly FeatureRef[] = [
   'castAlternative:foretell',
   'castAlternative:morph',
   'ability:megamorph',
+  'castAlternative:disguise',
   'castAlternative:impending',
   'castAlternative:blitz',
   // Snuff Out: "you may pay 4 life rather than pay ~'s mana cost".

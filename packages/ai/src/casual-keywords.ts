@@ -1,5 +1,5 @@
 /**
- * CasualAgent's answers to the questions of Devour and Riot (D-185, the Korvold slice 6), the two keywords a permanent applies as it enters. Both are
+ * CasualAgent's answers to the questions of Devour, Riot (D-185, the Korvold slice 6) and Unleash (CR 702.98a), the keywords a permanent applies as it enters. Both are
  * deterministic: they read the view and use no randomness. Encore needs no handler: it is an `activate` option from the graveyard (the casual agent's
  * activation choice, `casual-activations.ts`, decides whether it is worth the mana) and what it creates asks only the questions of these two.
  */
@@ -10,7 +10,7 @@ import type {
   GameView,
   ObjectView,
 } from '@commander-arena/engine';
-import { findObject, isCreature, powerOf } from './casual-view';
+import { findObject, isCreature, opposingCreatures, ownLife, powerOf } from './casual-view';
 
 /** The most power a token may have and still be given up for counters: a 1/1 token is worth less than the +1/+1 counters it buys. */
 const TOKEN_POWER_FOR_DEVOUR = 1;
@@ -46,6 +46,22 @@ export function chooseRiot(view: GameView, d: ChooseOptionDecision): Action {
   const beforeCombat = view.phase === 'precombatMain';
   const wantsHaste = mine && beforeCombat && !opponentCanBlock(view) && d.options.includes('haste');
   const option = wantsHaste ? 'haste' : d.options.includes('counter') ? 'counter' : d.options[0];
+  if (option === undefined) throw new Error('a choice with no options');
+  return { kind: 'chooseOption', option };
+}
+
+/**
+ * "You may have this permanent enter with an additional +1/+1 counter on it. It can't block as long as it has a +1/+1 counter" (CR 702.98a): the counter makes the creature
+ * bigger but takes it out of the blocks, so the agent takes it unless the creatures of its opponents could kill it in one attack (their total power at least its life): then
+ * it keeps the creature able to block. The answer is always one of the options the decision lists.
+ */
+export function chooseUnleash(view: GameView, d: ChooseOptionDecision): Action {
+  const threat = opposingCreatures(view).reduce((sum, o) => sum + powerOf(o), 0);
+  const needsBlocker = threat >= ownLife(view);
+  const option =
+    !needsBlocker && d.options.includes('counter')
+      ? 'counter'
+      : (d.options.find((o) => o !== 'counter') ?? d.options[0]);
   if (option === undefined) throw new Error('a choice with no options');
   return { kind: 'chooseOption', option };
 }
