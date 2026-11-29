@@ -1040,8 +1040,15 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       checkStaticSubject(s.subject, `${path}.subject`, out, true, true);
       checkGrantedKeyword(s.keyword, `${path}.keyword`, out);
       // D-185: riot is applied as a permanent enters, so only a group the battlefield names can give it (CR 614.12).
-      if (s.keyword?.kind === 'riot' && s.subject?.kind !== 'filter') {
-        issue(out, `${path}.subject`, 'riot is given to a group of permanents, as they enter');
+      if (
+        (s.keyword?.kind === 'riot' || s.keyword?.kind === 'unleash') &&
+        s.subject?.kind !== 'filter'
+      ) {
+        issue(
+          out,
+          `${path}.subject`,
+          `${s.keyword.kind} is given to a group of permanents, as they enter`,
+        );
       }
       break;
     case 'loseKeyword':
@@ -1223,6 +1230,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         if (
           inner.kind === 'grantKeyword' &&
           (inner.keyword?.kind === 'riot' ||
+            inner.keyword?.kind === 'unleash' ||
             (inner.keyword?.kind === 'protection' &&
               inner.keyword.from !== 'color' &&
               inner.keyword.from !== 'cardType'))
@@ -1230,7 +1238,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           issue(
             out,
             `${path}.ability.static.keyword`,
-            'a granted keyword is one with no choice and no source to read: not riot, and a protection only from colors or card types',
+            'a granted keyword is one with no choice and no source to read: not riot or unleash, and a protection only from colors or card types',
           );
         }
         if (s.ability.condition !== undefined || s.ability.functionsIn !== undefined) {

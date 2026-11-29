@@ -63,6 +63,7 @@ export type SimpleKeyword = Extract<
   | 'myriad'
   | 'decayed'
   | 'riot'
+  | 'unleash'
   | 'sunburst'
   | 'ascend'
   | 'soulbond'
@@ -165,6 +166,8 @@ export const SIMPLE_KEYWORDS: readonly (readonly [string, SimpleKeyword])[] = [
   ['decayed', 'decayed'],
   // Stage P40 (D-186, CR 702.136a): Riot is a printed ability and, as a static ability's grant to a group, "Nontoken creatures you control have riot" (the engine lists it in its GRANTABLE_KEYWORDS; its validators refuse every other way of giving it).
   ['riot', 'riot'],
+  // CR 702.98a: Unleash is a printed ability and, as a static ability's grant to a group, "Other Dogs you control have unleash" (the engine lists it in its GRANTABLE_KEYWORDS; its validators refuse every other way of giving it).
+  ['unleash', 'unleash'],
   // CR 702.44a: Sunburst is printed on a permanent (the reminder text is stripped before the line is read); it is gained only by a spell ("it gains sunburst", `effect.spell-gains-sunburst`), so the engine's GRANTABLE_KEYWORDS does not list it.
   ['sunburst', 'sunburst'],
   // D-264 (CR 702.131b): Ascend on a permanent is a printed static ability that gives the city's blessing; the engine does not let it be granted.

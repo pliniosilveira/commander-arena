@@ -757,6 +757,7 @@ export type GameEvent =
         | 'assignOpponent'
         | 'effect'
         | 'riot'
+        | 'unleash'
         | 'vote'
         | 'protectionColor'
         | 'protectionCardType'

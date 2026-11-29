@@ -417,12 +417,12 @@ export function checkContinuousEffect(
           `${path}.keyword`,
           'only keywords without parameters can be granted (and afflict and landwalk, D-472, D-473)',
         );
-      } else if (e.keyword?.kind === 'riot') {
-        // D-185: riot is applied as a permanent enters; an effect that gives it later would have no choice left to make.
+      } else if (e.keyword?.kind === 'riot' || e.keyword?.kind === 'unleash') {
+        // D-185, CR 702.98a: riot and unleash are applied as a permanent enters; an effect that gives them later would have no choice left to make.
         issue(
           out,
           `${path}.keyword`,
-          'riot is given by a static ability of a permanent, not by an effect',
+          `${e.keyword.kind} is given by a static ability of a permanent, not by an effect`,
         );
       } else {
         checkGrantedParameter(e.keyword, `${path}.keyword`, out);

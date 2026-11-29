@@ -1553,6 +1553,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:embalm',
   'keyword:devour',
   'keyword:riot',
+  'keyword:unleash',
   'keyword:sunburst',
   'keyword:suspend',
   'keyword:storm',

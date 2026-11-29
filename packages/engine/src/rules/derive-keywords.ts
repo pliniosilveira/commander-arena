@@ -231,6 +231,27 @@ const DECAYED_ABILITY: Ability = {
 };
 
 /**
+ * CR 702.98a (Unleash): "This permanent can't block as long as it has a +1/+1 counter on it" (a counter of any origin, not only the one unleash put there): the permanent can't
+ * block unless it has no +1/+1 counter. The other half of unleash, the optional counter, is asked as the permanent enters (`rules/enters-keywords.ts`).
+ */
+const UNLEASH_ABILITY: Ability = {
+  kind: 'static',
+  static: {
+    kind: 'restrictionUnless',
+    subject: { kind: 'this' },
+    restrictions: ['cantBlock'],
+    unless: {
+      kind: 'not',
+      term: {
+        kind: 'amountIs',
+        amount: { kind: 'countersOn', of: { kind: 'this' }, counter: '+1/+1' },
+        compare: { cmp: 'atLeast', value: 1 },
+      },
+    },
+  },
+};
+
+/**
  * CR 702.116a (Myriad): "Whenever this creature attacks, ..." (the effect is `rules/myriad.ts`); each instance triggers separately (CR 702.116b). With one opponent there is no
  * opponent other than the defending player, so the ability could do nothing and could not be told from not having triggered; it is not put on the stack then (the condition is read
  * as the creature attacks), which keeps a two-player game as it was: no extra trigger to order or respond to.
@@ -1089,6 +1110,8 @@ export function expansionOf(ability: Ability): Ability[] {
       return [DECAYED_ABILITY];
     case 'myriad':
       return [MYRIAD_ABILITY];
+    case 'unleash':
+      return [UNLEASH_ABILITY];
     default:
       return [];
   }
