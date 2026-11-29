@@ -89,8 +89,6 @@ export const FOR_EACH_AMOUNTS = [
   'amount.for-each-vote',
   // CR 700.4: the creatures that died this turn (history, read from the turn log).
   'amount.for-each-died',
-  // Neheb, the Eternal (CR 119.3): "for each 1 life your opponents have lost this turn".
-  'amount.for-each-opponents-life-lost',
   // Issue 81 (Occult Epiphany): the different card types among the cards an earlier discard discarded.
   'amount.for-each-card-type-discarded',
   // CR 205.2a: the card types among the cards of a graveyard.

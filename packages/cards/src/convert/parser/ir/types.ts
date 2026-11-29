@@ -562,8 +562,6 @@ export type IrAmount =
   | { readonly kind: 'lifeGainedThisTurn'; readonly span: Span }
   // "the amount of life you lost this turn" (Betor, CR 119.3): the controller's own, valid anywhere an amount is
   | { readonly kind: 'controllerLifeLostThisTurn'; readonly span: Span }
-  // "for each 1 life your opponents have lost this turn" (Neheb, the Eternal, CR 119.3): the life lost by all the opponents together
-  | { readonly kind: 'opponentsLifeLostThisTurn'; readonly span: Span }
   | { readonly kind: 'lifeGainedOrLostThisTurn'; readonly span: Span }
   | {
       readonly kind: 'enteredThisTurn';
@@ -2431,7 +2429,6 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'cardsInHandOfAffected',
   'lifeGainedThisTurn',
   'controllerLifeLostThisTurn',
-  'opponentsLifeLostThisTurn',
   'lifeGainedOrLostThisTurn',
   'enteredThisTurn',
   'diedThisTurn',

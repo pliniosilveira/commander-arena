@@ -23,8 +23,8 @@ describe('the amount `opponentsLifeLostThisTurn`', () => {
     expect(read([9, 2, 3], 1)).toBe(12);
   });
 
-  test('counts an opponent who has since left the game (the life was lost)', () => {
-    expect(read([0, 4, 3], 0, [1])).toBe(7);
+  test('leaves out an opponent who has left the game (CR 102.2)', () => {
+    expect(read([0, 4, 3], 0, [1])).toBe(3);
   });
 
   test('is 0 when no opponent lost life', () => {

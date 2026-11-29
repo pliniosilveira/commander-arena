@@ -175,12 +175,6 @@ export type Amount =
    */
   | { readonly kind: 'controllerLifeLostThisTurn' }
   /**
-   * "The amount of life your opponents have lost this turn" (Neheb, the Eternal: "add {R} for each 1 life your opponents have lost this turn"; CR 119.3, 608.2h): the sum, over every
-   * opponent of the controller, of the life that opponent has lost this turn (`SeatState.lifeLostThisTurn`: damage, life loss and life paid), read as the instruction runs. An opponent
-   * who has since left the game still counts (the life was lost), and life gained afterwards does not reduce it. Valid anywhere an amount is.
-   */
-  | { readonly kind: 'opponentsLifeLostThisTurn' }
-  /**
    * "The amount of life you gained this turn or the amount of life you lost this turn, whichever is greater" (CR 119.3, 608.2h): the larger of the life the controller has
    * gained this turn (`TurnLog.lifeGainedTotal`) and the life the controller has lost this turn (`SeatState.lifeLostThisTurn`), read as the instruction runs.
    */

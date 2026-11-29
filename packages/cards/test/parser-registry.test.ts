@@ -244,7 +244,6 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.for-each': spell((e) => `Draw a card ${e}.`),
   // Galadriel deck, group 2 (D-539): two counts added.
   'amount.for-each-and-each': permanent((e) => `~ gets +1/+1 ${e}.`),
-  'amount.for-each-opponents-life-lost': spell((e) => `Add {R} ${e}.`),
   'amount.for-each-died': permanent(
     (e) => `Nontoken creatures you control enter with an additional +1/+1 counter on them ${e}.`,
   ),

@@ -277,34 +277,3 @@ export const AMOUNT_FOR_EACH_OTHER_SPELL_CAST = defineRule<IrAmount>({
     };
   },
 });
-
-/**
- * `amount.for-each-opponents-life-lost`: "for each 1 life your opponents have lost this turn" (Neheb, the Eternal; CR 119.3): once for each point of life that all of the controller's
- * opponents have lost this turn, together (the engine's `opponentsLifeLostThisTurn`). Not read: "you have lost", one opponent, another count than 1, another time.
- */
-export const AMOUNT_FOR_EACH_OPPONENTS_LIFE_LOST = defineRule<IrAmount>({
-  id: 'amount.for-each-opponents-life-lost',
-  family: 'amount',
-  leading: ['for'],
-  cites: ['CR 119.3 (Life)', 'CR 608.2c (Resolving Spells and Abilities)'],
-  examples: ['for each 1 life your opponents have lost this turn'],
-  rejects: [
-    'for each 1 life you have lost this turn',
-    'for each 1 life an opponent has lost this turn',
-    'for each 2 life your opponents have lost this turn',
-    'for each 1 life your opponents have lost',
-    'for each 1 life your opponents have gained this turn',
-  ],
-  parse: (ctx, pos) => {
-    const r = pattern(/for each 1 life your opponents have lost this turn(?![\p{L}\p{N}])/iu)(
-      ctx,
-      pos,
-    );
-    if (!r.ok) return r;
-    return {
-      ok: true,
-      value: { kind: 'opponentsLifeLostThisTurn', span: { start: pos, end: r.pos } },
-      pos: r.pos,
-    };
-  },
-});

@@ -287,12 +287,6 @@ export function amountOf(
   if (amount.kind === 'controllerLifeLostThisTurn') {
     return getSeat(state, ctx.controller).lifeLostThisTurn;
   }
-  if (amount.kind === 'opponentsLifeLostThisTurn') {
-    // CR 119.3: every opponent's life lost this turn, summed; one who has since lost the game still counts (the life was lost).
-    return state.seats
-      .filter((s) => s.id !== ctx.controller)
-      .reduce((total, s) => total + s.lifeLostThisTurn, 0);
-  }
   if (amount.kind === 'lifeGainedOrLostThisTurn') {
     return Math.max(
       state.turnLog.lifeGainedTotal[ctx.controller] ?? 0,

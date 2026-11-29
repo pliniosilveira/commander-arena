@@ -492,11 +492,6 @@ function manaValueLimitOf(
   // CR 119.3, 202.3 (Betor): "mana value less than or equal to the amount of life you lost this turn", the ability's controller's own.
   if (amount.kind === 'controllerLifeLostThisTurn')
     return getSeat(state, ctx.controller).lifeLostThisTurn;
-  // CR 119.3: the life lost this turn by all the opponents of the ability's controller, summed.
-  if (amount.kind === 'opponentsLifeLostThisTurn')
-    return state.seats
-      .filter((s) => s.id !== ctx.controller)
-      .reduce((total, s) => total + s.lifeLostThisTurn, 0);
   // CR 107.3m: the X of the spell the permanent that has the ability came from, which the permanent remembers (`castX`), or its last-known information.
   if (amount.kind === 'enteredX') {
     const source =
