@@ -529,6 +529,7 @@ function lowerNumbered(
     | 'dredge'
     | 'mobilize'
     | 'fabricate'
+    | 'graft'
     | 'bushido'
     | 'hideaway'
     | 'vanishing'
@@ -713,6 +714,7 @@ export function lowerKeyword(
     ability.name === 'dredge' ||
     ability.name === 'mobilize' ||
     ability.name === 'fabricate' ||
+    ability.name === 'graft' ||
     ability.name === 'bushido' ||
     ability.name === 'hideaway' ||
     ability.name === 'vanishing' ||
@@ -1541,6 +1543,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:dredge',
   'keyword:mobilize',
   'keyword:fabricate',
+  'keyword:graft',
   'keyword:partnerWith',
   'keyword:deckLimit',
   'keyword:companion',

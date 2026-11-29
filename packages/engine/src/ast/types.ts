@@ -7898,6 +7898,12 @@ export type Keyword =
    */
   | { readonly kind: 'fabricate'; readonly count: number }
   /**
+   * CR 702.58a, 702.58b (Graft): "Graft N" means "This permanent enters with N +1/+1 counters on it" (a static ability, `entersWithCounters` of `rules/enters.ts`) and "Whenever another creature
+   * enters, if this permanent has a +1/+1 counter on it, you may move a +1/+1 counter from this permanent onto that creature" (a triggered ability the engine writes in `derive`, whichever
+   * player controls the creature that enters). Each instance works separately. `count` is N, a positive integer. Printed only.
+   */
+  | { readonly kind: 'graft'; readonly count: number }
+  /**
    * CR 702.165a (Backup, D-230): "Backup N" means "When this creature enters, put N +1/+1 counters on target creature. If that's another creature, it also gains the
    * non-backup abilities of this creature printed below this one until end of turn." A triggered ability the engine writes when it derives the object's abilities
    * (`rules/derive-keywords.ts`), from the abilities printed after the keyword; they are fixed as the ability goes on the stack (CR 702.165d).

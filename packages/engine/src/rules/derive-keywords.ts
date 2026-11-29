@@ -349,6 +349,26 @@ function fabricateAbility(count: number): Ability {
 }
 
 /**
+ * CR 702.58a (Graft): "Whenever another creature enters, if this permanent has a +1/+1 counter on it, you may move a +1/+1 counter from this permanent onto that creature." The creature
+ * may be anyone's. The "if" is an intervening "if" (CR 603.4): it holds as the creature enters and again as the ability resolves. The static half, "enters with N +1/+1 counters", is
+ * applied by `entersWithCounters` (`rules/enters.ts`). Each instance is a separate ability (CR 702.58b).
+ */
+const GRAFT_ABILITY: Ability = {
+  kind: 'triggered',
+  trigger: { kind: 'entersBattlefield', what: { types: ['creature'], other: true } },
+  interveningIf: { kind: 'sourceHasCounter', counter: '+1/+1' },
+  effect: {
+    kind: 'may',
+    effect: {
+      kind: 'moveCounterFromThis',
+      counter: '+1/+1',
+      count: 1,
+      to: { kind: 'triggerSubject' },
+    },
+  },
+};
+
+/**
  * CR 702.181a (Mobilize, issue 101): "Whenever this creature attacks, create N 1/1 red Warrior creature tokens. Those tokens enter tapped and attacking. Sacrifice them at the
  * beginning of the next end step." The tokens are made tapped, then `enterAttacking` puts them in the combat against the player the creature attacks (CR 508.4); each carries the
  * sacrifice as its own triggered ability, which is the next end step because the tokens are made in combat.
@@ -1016,6 +1036,8 @@ export function expansionOf(ability: Ability): Ability[] {
       return [mobilizeAbility(ability.keyword.count)];
     case 'fabricate':
       return [fabricateAbility(ability.keyword.count)];
+    case 'graft':
+      return [GRAFT_ABILITY];
     case 'partnerWith':
       // CR 702.124j (D-490): the second of the two abilities "Partner with [name]" represents.
       return [partnerWithAbility(ability.keyword.name)];

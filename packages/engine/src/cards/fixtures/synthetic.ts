@@ -105,6 +105,7 @@ import { SYNTHETIC_GISA_G2_LIST } from './synthetic-gisa-g2';
 import { SYNTHETIC_GISA_G3_LIST } from './synthetic-gisa-g3';
 import { SYNTHETIC_GISA_G4_LIST } from './synthetic-gisa-g4';
 import { SYNTHETIC_GISA_G5_LIST } from './synthetic-gisa-g5';
+import { SYNTHETIC_GRAFT_LIST } from './synthetic-graft';
 import { SYNTHETIC_GRANTED_STATICS_LIST } from './synthetic-granted-statics';
 import { SYNTHETIC_GRAVEYARD_LIST } from './synthetic-graveyard';
 import { SYNTHETIC_GRAVEYARD_COPY_LIST } from './synthetic-graveyard-copy';
@@ -469,6 +470,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_X_LIST,
   ...SYNTHETIC_KEYWORD_LIST,
   ...SYNTHETIC_KEYWORD2_LIST,
+  ...SYNTHETIC_GRAFT_LIST,
   ...SYNTHETIC_TRIGGER_MORE_LIST,
   ...SYNTHETIC_MODAL_LIST,
   ...SYNTHETIC_REPEATABLE_LIST,

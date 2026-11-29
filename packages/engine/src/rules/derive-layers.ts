@@ -208,6 +208,7 @@ const INSTANCE_KEYWORDS: readonly (string | null)[] = [
   'afflict',
   'mobilize',
   'fabricate',
+  'graft',
   'ward',
   'annihilator',
   // CR 702.189a: each instance of firebending is its own triggered ability (the ruling: "Multiple instances of firebending on the same creature trigger separately").
