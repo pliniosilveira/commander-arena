@@ -58,6 +58,8 @@ function possessive(ref: ObjectRef, ctx: AmountContext): string {
     case 'chosen':
       return "the chosen creature's";
     case 'moved':
+    case 'putCountersOn':
+    case 'putIntoGraveyardThisWay':
     case 'boundObjects':
     case 'thisCard':
     case 'triggerCard':
@@ -65,6 +67,7 @@ function possessive(ref: ObjectRef, ctx: AmountContext): string {
     case 'triggerSources':
     case 'triggerAttackers':
     case 'convokers':
+    case 'removedFromCombat':
       return 'their';
     case 'sacrificedCost':
       // D-133: the permanent sacrificed to pay the cost ("the sacrificed creature's power").
@@ -82,8 +85,16 @@ function possessive(ref: ObjectRef, ctx: AmountContext): string {
       // Animate Dead: the creature this permanent put onto the battlefield.
       return "that creature's";
     case 'eachObject':
-      // Canopy Gargantuan: the creature the counters are being put on right now.
+    case 'votedObjects':
+    case 'mostVotedObjects':
+      // Canopy Gargantuan: the creature the counters are being put on right now. Trap the Trespassers: a creature with votes.
       return "that creature's";
+    case 'ringBearer':
+      // CR 701.54e (Galadriel, Elven-Queen): the creature that is the controller's Ring-bearer.
+      return "your Ring-bearer's";
+    case 'granter':
+      // CR 113.6 (Grothama, All-Devouring): the permanent that gave the ability.
+      return "that permanent's";
   }
 }
 
@@ -100,12 +111,15 @@ function objectPronoun(ref: ObjectRef, ctx: AmountContext): string {
     case 'chosen':
       return 'the chosen creature';
     case 'moved':
+    case 'putCountersOn':
+    case 'putIntoGraveyardThisWay':
     case 'boundObjects':
     case 'thisCard':
     case 'triggerCard':
       return 'it';
     case 'triggerSources':
     case 'triggerAttackers':
+    case 'removedFromCombat':
       return 'those creatures';
     case 'convokers':
       return 'each creature that convoked this spell';
@@ -118,7 +132,13 @@ function objectPronoun(ref: ObjectRef, ctx: AmountContext): string {
       return 'the exiled card';
     case 'putWithThis':
     case 'eachObject':
+    case 'votedObjects':
+    case 'mostVotedObjects':
       return 'that creature';
+    case 'ringBearer':
+      return 'your Ring-bearer';
+    case 'granter':
+      return 'the permanent that gave this ability';
   }
 }
 
@@ -177,18 +197,29 @@ function thisWayPhrase(what: ThisWayKind): string {
     case 'exiledCreatures':
       // Issue 81 (Mass Polymorph): the creatures an earlier exile exiled, tokens included.
       return 'the number of creatures exiled this way';
+    case 'exiledCreatureCards':
+      return 'the number of creature cards exiled this way';
     case 'discardedTypeCount':
       // Issue 81 (Occult Epiphany): "for each card type among cards discarded this way".
       return 'the number of card types among cards discarded this way';
+    case 'chosenStillOnBattlefield':
+      // Disorienting Choice (CR 608.2c): "up to that many land cards", the chosen permanents still on the battlefield.
+      return 'the number of chosen permanents still on the battlefield';
     case 'returned':
       // Revival Experiment (CR 608.2c): "for each card returned this way".
       return 'the number of cards returned to the battlefield this way';
     case 'exiledNonland':
       // D-231: "put that many +1/+1 counters" after "each player exiles a card from their graveyard".
       return 'the number of nonland cards exiled this way';
+    case 'landCardsToGraveyard':
+      // Eumidian Wastewaker (CR 608.2c): the land cards the discards and sacrifices before it put there.
+      return 'the number of land cards put into a graveyard this way';
     case 'discardedValue':
       // Summon: Kujata (CR 608.2c): "damage equal to that card's mana value" after a discard.
       return 'the total mana value of the cards discarded this way';
+    case 'goadedPower':
+      // Havoc Eater (CR 701.15a, 608.2c): "the total power of creatures goaded this way".
+      return 'the total power of the creatures goaded this way';
     case 'destroyedValue':
       // Convert to Slime: "the total mana value of permanents destroyed this way".
       return 'the total mana value of the permanents destroyed this way';
@@ -203,6 +234,9 @@ function thisWayPhrase(what: ThisWayKind): string {
       return 'the number of nontoken creatures destroyed this way';
     case 'playersDrew':
       return 'the number of players who drew a card this way';
+    case 'cardsDrawn':
+      // Communal Brewing (CR 121.1): "for each card drawn this way".
+      return 'the number of cards drawn this way';
     case 'tapped':
       // D-139: "the number of Myr tapped this way".
       return 'the number of permanents tapped this way';
@@ -214,6 +248,8 @@ function thisWayPhrase(what: ThisWayKind): string {
       return 'the total mana value of the cards milled this way';
     case 'milledCreature':
       return 'the number of creature cards milled this way';
+    case 'milledLand':
+      return 'the number of land cards milled this way';
     case 'discardedCreature':
       return 'the number of creature cards discarded this way';
     case 'discardedNoncreature':
@@ -232,6 +268,9 @@ function thisWayPhrase(what: ThisWayKind): string {
     case 'searched':
       // Lorehold group 1: "If you search your library this way".
       return 'the number of times you searched your library this way';
+    case 'playersAccepted':
+      // Tempt with Bunnies (CR 101.4): "for each opponent who does".
+      return 'the number of players who accepted';
     case 'damageDealt':
       // Issue 159: "equal to the damage dealt this way".
       return 'the damage dealt this way';
@@ -358,6 +397,9 @@ export function amountPhrase(amount: Amount, ctx: AmountContext = {}): string {
       const things = thingsPhrase(amount.filter, true);
       return things === null ? UNKNOWN_AMOUNT : `the number of colors among ${things}`;
     }
+    case 'differentPowersAmong':
+      // CR 208.1 (Augur of Autumn).
+      return 'the number of different powers among permanents';
     case 'differentNamesAmong':
       // Issue 101 (CR 201.2).
       return 'the number of differently named permanents';
@@ -393,11 +435,17 @@ export function amountPhrase(amount: Amount, ctx: AmountContext = {}): string {
     case 'minus':
       // D-321 (CR 107.1b): "the number of cards in your hand minus 4", never below 0.
       return `${amountPhrase(amount.of, ctx)} minus ${amount.by}`;
+    case 'subtract':
+      // Mr. Foxglove (CR 107.1b): one amount less another, never below 0.
+      return `${amountPhrase(amount.of[0], ctx)} minus ${amountPhrase(amount.of[1], ctx)}`;
     case 'sum':
       return amount.of.map((part) => amountPhrase(part, ctx)).join(' plus ');
     case 'extreme':
       // CR 608.2c: "the number of Zombies you control or the number of Zombie cards in your graveyard, whichever is greater".
       return `${amount.of.map((part) => amountPhrase(part, ctx)).join(' or ')}, whichever is ${amount.pick === 'greater' ? 'greater' : 'less'}`;
+    case 'damageToThisThisTurn':
+      // CR 120.3 (Grothama, All-Devouring): the damage dealt to this permanent this turn by sources the player controlled.
+      return 'the amount of damage dealt to this permanent this turn by sources you controlled';
     case 'opponentCount':
       // CR 102.2: Rot Hulk's "where X is the number of opponents you have".
       return 'the number of opponents you have';
@@ -423,9 +471,18 @@ export function amountPhrase(amount: Amount, ctx: AmountContext = {}): string {
     case 'votesFor':
       // D-194 (CR 701.38a): "twice the number of profit votes".
       return `the number of ${amount.option} votes`;
+    case 'votesReceived':
+      // CR 701.38a (Círdan the Shipwright): "for each vote they received".
+      return 'the number of votes they received';
+    case 'votesForObject':
+      // CR 701.38a (Trap the Trespassers): "put that many stun counters on it".
+      return 'the number of votes for it';
     case 'cardsDrawnThisTurn':
       // D-450 (CR 121.1): "for each card you've drawn this turn".
       return "the number of cards you've drawn this turn";
+    case 'creaturesAttackedThisTurn':
+      // CR 508.1 (Rowdy Research): "for each creature that attacked this turn".
+      return 'the number of creatures that attacked this turn';
     case 'experienceCounters':
       // CR 122.1: "the number of experience counters you have".
       return 'the number of experience counters you have';

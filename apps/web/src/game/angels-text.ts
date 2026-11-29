@@ -10,6 +10,7 @@
  */
 import type {
   Ability,
+  Condition,
   Cost,
   Effect,
   ManaAbility,
@@ -81,6 +82,8 @@ function perCounter(counter: string, count: Counted): string {
   if (count.kind === 'enteredThisTurn' || count.kind === 'diedThisTurn') {
     return `${counterWords(counter, 1)} on it for each of ${amountPhrase(count).replace(/^the number of /, 'the ')}`;
   }
+  // Arwen: "equal to ~'s toughness" has no group of permanents to count; the words cannot say it.
+  if (!('filter' in count)) return 'an additional counter on it';
   const things =
     thingsPhrase(asCreatures(count.filter), false)?.replace(' on the battlefield', '') ?? null;
   if (things === null) return 'an additional counter on it';
@@ -118,6 +121,9 @@ export function angelsStaticWording(effect: StaticEffect, noun: string): string 
       return "You can't lose the game";
     case 'opponentsCantWin':
       return "Your opponents can't win the game";
+    case 'opponentsSkipExtraTurns':
+      // CR 614.10: the opponents skip the extra turns they would begin.
+      return 'If an opponent would begin an extra turn, that player skips that turn instead';
     case 'playerProtection':
       // D-376 (CR 702.16): the card type the permanent chose, or the types the effect names.
       return effect.from === 'chosenCardType'
@@ -137,7 +143,11 @@ export function angelsStaticWording(effect: StaticEffect, noun: string): string 
       return "Your opponents can't cast spells during your turn";
     case 'preventDamageToThis': {
       const scope = PREVENT_SCOPE[effect.scope];
-      return scope === undefined ? null : `Prevent ${scope} that would be dealt to this ${noun}`;
+      if (scope === undefined) return null;
+      // CR 303.4, 301.5: an Aura or Equipment prevents the damage dealt to the permanent it is attached to.
+      return effect.subject.kind === 'attached'
+        ? `Prevent ${scope} that would be dealt to the permanent this is attached to`
+        : `Prevent ${scope} that would be dealt to this ${noun}`;
     }
     case 'blockTax':
       return blockTaxWording(effect);
@@ -154,6 +164,8 @@ export function angelsStaticWording(effect: StaticEffect, noun: string): string 
 export function cantCastWording(ability: Extract<Ability, { kind: 'static' }>): string | null {
   if (ability.static.kind !== 'cantCastThis') return null;
   const { condition } = ability;
+  const only = condition?.kind === 'not' ? castOnlyDuringWording(condition.term) : null;
+  if (only !== null) return only;
   if (condition?.kind !== 'ownTurnNumber') return null;
   const { cmp, value } = condition.compare;
   if (cmp === 'atMost') {
@@ -164,6 +176,30 @@ export function cantCastWording(ability: Extract<Ability, { kind: 'static' }>): 
   return cmp === 'atLeast'
     ? `You can't cast this card from your ${ordinalWord(value)} turn of the game on`
     : `You can't cast this card during your ${ordinalWord(value)} turn of the game`;
+}
+
+const STEP_NAMES: Readonly<Record<string, string>> = {
+  beginningOfCombat: 'the beginning of combat step',
+  declareAttackers: 'the declare attackers step',
+  declareBlockers: 'the declare blockers step',
+  combatDamage: 'the combat damage step',
+  endOfCombat: 'the end of combat step',
+};
+
+/**
+ * "Cast this spell only during the declare blockers step on an opponent's turn." (Illusionist's Gambit, CR 101.2, 601.3): the spell can't be cast unless it is that step (`duringStep`),
+ * on a turn of an opponent when the condition also says `not yourTurn`. Null for any other condition.
+ */
+function castOnlyDuringWording(term: Condition): string | null {
+  const terms = term.kind === 'and' ? term.terms : [term];
+  const step = terms.find((t) => t.kind === 'duringStep');
+  const name = step?.kind === 'duringStep' ? STEP_NAMES[step.step] : undefined;
+  if (name === undefined) return null;
+  const rest = terms.filter((t) => t !== step);
+  if (rest.length === 0) return `Cast this spell only during ${name}`;
+  const [other, ...more] = rest;
+  if (more.length > 0 || other?.kind !== 'not' || other.term.kind !== 'yourTurn') return null;
+  return `Cast this spell only during ${name} on an opponent's turn`;
 }
 
 /** "You can't lose the game and your opponents can't win the game": the two statics of one sentence, when both are there. */
@@ -260,6 +296,8 @@ export function manaRestrictionWording(
     text = `${text}. Spend this mana only on costs that contain {X}`;
   } else if (ability.spendOnly?.notGeneric === true) {
     text = `${text}. This mana can't be spent to pay generic mana costs`;
+  } else if (ability.spendOnly?.turnFaceUp === true) {
+    text = `${text}. Spend this mana only to turn permanents face up`;
   } else if (ability.spendOnly !== undefined) {
     const spells =
       ability.spendOnly.alsoAbilities === true
@@ -299,6 +337,9 @@ export function restrictionWords(restriction: PoolRestriction): string {
     case 'notGeneric':
       // CR 106.6 (Jegantha, the Wellspring): a colored symbol of a cost, never generic mana.
       return "Can't be spent to pay generic mana costs";
+    case 'turnFaceUp':
+      // CR 106.6, 701.40b (Overgrown Zealot): the cost of turning a face-down permanent face up.
+      return 'Spend only to turn permanents face up';
     case 'xCost':
       // CR 106.6, 107.3 (Elementalist's Palette): a spell or an ability whose cost contains {X}.
       return 'Spend only on costs that contain {X}';

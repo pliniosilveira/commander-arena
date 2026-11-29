@@ -32,7 +32,10 @@ const LOOK_TAKE_WORDS = {
   hand: ' to reveal and put into your hand',
   battlefield: ' to reveal and put onto the battlefield',
   exileFaceDown: ' to exile face down',
+  exile: ' to exile',
   top: ' to put on top of your library',
+  manifest: ' to manifest', // CR 701.62a, manifest dread
+  reveal: ' to reveal', // CR 701.20a: the card stays on top of the library (Fisher's Talent)
 } as const;
 
 /**

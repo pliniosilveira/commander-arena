@@ -32,7 +32,7 @@ import { faceDownPermanents } from './rules/face-down';
 import { isCommanderCardId } from './rules/melded';
 import { foretellCostOf } from './rules/special-legality';
 import { topCardVisibleTo } from './rules/statics';
-import { definitionOf, getObject } from './state/ops';
+import { definitionOf, getObject, getSeat, opponentsOf } from './state/ops';
 import type { GameObject, GameState, SeatState } from './state/types';
 import { isFaceDownTo } from './view';
 
@@ -176,7 +176,64 @@ function sample(state: GameState, viewer: SeatId, rng: RngState): GameState {
           ...state.casting,
           snapshot: sample(state.casting.snapshot, viewer, createRng(snapshotWord)),
         };
-  return { ...state, objects, seats, casting, seed: seedWord, rng: createRng(rngWord) };
+  hideSecretChoices(state, viewer, objects, r);
+  return {
+    ...hideSecretVotes(state, viewer),
+    objects,
+    seats,
+    casting,
+    seed: seedWord,
+    rng: createRng(rngWord),
+  };
+}
+
+/**
+ * A player another seat chose secretly for a permanent (`GameObject.secretChoice`, "secretly choose an opponent") and has not revealed is not known to the viewer: the sample gives it a
+ * player drawn from `rng` among the opponents of the seat that chose (any of them may be the one), so nothing of the real choice leaks. `objects` is the sample's own table, changed in place.
+ */
+function hideSecretChoices(
+  state: GameState,
+  viewer: SeatId,
+  objects: Record<ObjectId, GameObject>,
+  rng: RngState,
+): void {
+  let r = rng;
+  for (const obj of Object.values(objects)) {
+    const choice = obj.secretChoice;
+    if (choice === undefined || choice.revealed === true || choice.by === viewer) continue;
+    const candidates = opponentsOf(state, choice.by).filter((s) => !getSeat(state, s).hasLost);
+    if (candidates.length === 0) continue;
+    const [pick, next] = nextInt(r, candidates.length);
+    r = next;
+    objects[obj.id] = {
+      ...obj,
+      secretChoice: { ...choice, player: candidates[pick] ?? choice.player },
+    };
+  }
+}
+
+/**
+ * CR 701.38a ("secretly"): the votes other seats have cast in a secret vote still being made are not known to the viewer. The sample keeps that the seats have voted but gives each of
+ * their votes the first choice the viewer's own question offers, so nothing of what was cast leaks.
+ */
+function hideSecretVotes(state: GameState, viewer: SeatId): GameState {
+  const res = state.resolution;
+  const head = res?.queue[0];
+  const asked = state.pending;
+  if (
+    res === null ||
+    res === undefined ||
+    head?.kind !== 'vote' ||
+    head.secret !== true ||
+    asked?.kind !== 'chooseOption' ||
+    asked.purpose !== 'vote'
+  ) {
+    return state;
+  }
+  const blank = asked.options[0];
+  if (blank === undefined) return state;
+  const cast = head.cast.map((c) => (c.seat === viewer ? c : { ...c, option: blank }));
+  return { ...state, resolution: { ...res, queue: [{ ...head, cast }, ...res.queue.slice(1)] } };
 }
 
 /**

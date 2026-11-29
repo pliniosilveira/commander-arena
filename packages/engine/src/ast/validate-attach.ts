@@ -5,7 +5,14 @@
  */
 import { CARD_TYPES, type CardType, COLORS, SUPERTYPES, type Subtype } from '../characteristics';
 import { GRANTABLE_KEYWORDS } from './features';
-import type { Ability, AlternativeCost, Keyword, ObjectFilter, StaticSubject } from './types';
+import type {
+  Ability,
+  AlternativeCost,
+  Keyword,
+  ObjectFilter,
+  StaticSubject,
+  Trigger,
+} from './types';
 import { isOneOf, kindOf } from './validate-base';
 import {
   type AstIssue,
@@ -47,6 +54,8 @@ export function checkStaticSubject(
   out: AstIssue[],
   keywords = false,
   allowPair = false,
+  allowGoaded = false,
+  allowSourcePower = false,
 ): void {
   switch (s?.kind) {
     case 'this':
@@ -78,9 +87,20 @@ export function checkStaticSubject(
       // Attacking is read from the current combat. Resolution-only source values remain unavailable here.
       if (
         filterSome(s.filter, (f) => {
-          // `modified` (issue 345, CR 700.9) is read from the counters and attachments, which no layer changes.
-          const { attacking: _attacking, modified: _modified, ...rest } = f;
-          return readsCombatOrSourceBesidesCommander(rest);
+          // `modified` (issue 345, CR 700.9) is read from the counters and attachments, which no layer changes. `goaded` (CR 701.15b) is read after the layers by a restriction
+          // (`derive-statics.ts` applies it once every goad of a static ability has been), never by an ability that changes characteristics.
+          const {
+            attacking: _attacking,
+            modified: _modified,
+            goaded,
+            powerLessThanSource,
+            ...rest
+          } = f;
+          // CR 701.15a (Baeloth Barrityl): only the group a static ability goads may compare power with its source: `derive` reads the source's power before the goad pass.
+          if (powerLessThanSource !== undefined && !allowSourcePower) return true;
+          return (
+            readsCombatOrSourceBesidesCommander(rest) || (goaded !== undefined && !allowGoaded)
+          );
         })
       ) {
         issue(
@@ -115,6 +135,13 @@ export function checkStaticSubject(
       }
       if (s.other !== undefined && typeof s.other !== 'boolean') {
         issue(out, `${path}.other`, 'other must be a boolean');
+      }
+      if (s.andThis !== undefined && (s.andThis !== true || !allowPair)) {
+        issue(
+          out,
+          `${path}.andThis`,
+          "'andThis' is true, and for a static ability that changes power and toughness or grants a keyword or an ability only",
+        );
       }
       break;
     default:
@@ -197,7 +224,8 @@ export function checkGrantedKeyword(k: Keyword, path: string, out: AstIssue[]): 
       k.from !== 'chosenCardType' &&
       k.from !== 'chosenColor' &&
       k.from !== 'ringBearer' &&
-      k.from !== 'multicolored'
+      k.from !== 'multicolored' &&
+      k.from !== 'manaValue'
     ) {
       issue(
         out,
@@ -278,16 +306,12 @@ export function checkAttachmentFace(
     (a) => a.kind === 'keyword' && a.keyword.kind === 'enchant' && a.keyword.player === true,
   );
   abilities.forEach((a, i) => {
-    if (
-      a.kind === 'triggered' &&
-      a.trigger.kind === 'attackBatch' &&
-      a.trigger.attackedEnchantedPlayer === true &&
-      !enchantsPlayer
-    ) {
-      issue(
-        out,
+    if (a.kind === 'triggered') {
+      checkEnchantedPlayerTrigger(
+        a.trigger,
+        enchantsPlayer,
         `${path}.abilities[${i}].trigger`,
-        'attackedEnchantedPlayer needs an Aura that enchants a player (D-629)',
+        out,
       );
     }
     const subject = a.kind === 'static' && 'subject' in a.static ? a.static.subject : null;
@@ -326,4 +350,61 @@ function scanLink(node: unknown, found: { link: boolean; makes: boolean }): void
     else found.link = true;
   }
   for (const value of Object.values(record)) scanLink(value, found);
+}
+
+/**
+ * The triggers about the player an Aura enchants (D-629; Tenuous Truce, CR 303.4m): "Whenever enchanted player is attacked", "At the beginning of enchanted opponent's end step",
+ * "When you attack enchanted opponent or a planeswalker they control", "when they attack you": each belongs to an Aura that enchants a player. The two flags of Tenuous Truce are
+ * true when present; "they attack" is whoever declares (`who` `any`), and the attack on the enchanted player or their planeswalkers is not one of the other readings of whom was
+ * attacked.
+ */
+function checkEnchantedPlayerTrigger(
+  t: Trigger,
+  enchantsPlayer: boolean,
+  path: string,
+  out: AstIssue[],
+): void {
+  const needsPlayer =
+    (t.kind === 'step' && t.whose === 'enchantedPlayer') ||
+    (t.kind === 'attackBatch' &&
+      (t.attackedEnchantedPlayer === true ||
+        t.attackedEnchantedPlayerOrPlaneswalkers === true ||
+        t.byEnchantedPlayer === true));
+  if (needsPlayer && !enchantsPlayer) {
+    issue(
+      out,
+      path,
+      'a trigger about the enchanted player needs an Aura that enchants a player (D-629)',
+    );
+  }
+  if (t.kind !== 'attackBatch') return;
+  if (t.byEnchantedPlayer !== undefined) {
+    if (t.byEnchantedPlayer !== true) {
+      issue(out, `${path}.byEnchantedPlayer`, 'byEnchantedPlayer is true when present');
+    }
+    if (t.who !== 'any') {
+      issue(out, `${path}.who`, "byEnchantedPlayer names the attacking player: who is 'any'");
+    }
+  }
+  if (t.attackedEnchantedPlayerOrPlaneswalkers !== undefined) {
+    if (t.attackedEnchantedPlayerOrPlaneswalkers !== true) {
+      issue(
+        out,
+        `${path}.attackedEnchantedPlayerOrPlaneswalkers`,
+        'attackedEnchantedPlayerOrPlaneswalkers is true when present',
+      );
+    }
+    if (
+      t.attackedEnchantedPlayer === true ||
+      t.attackedYou === true ||
+      t.attackedYouOrPlaneswalkers === true ||
+      t.eachAttackedPlayer === true
+    ) {
+      issue(
+        out,
+        `${path}.attackedEnchantedPlayerOrPlaneswalkers`,
+        'attackedEnchantedPlayerOrPlaneswalkers does not go with attackedEnchantedPlayer, attackedYou, attackedYouOrPlaneswalkers or eachAttackedPlayer',
+      );
+    }
+  }
 }

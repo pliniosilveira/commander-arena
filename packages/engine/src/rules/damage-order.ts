@@ -27,7 +27,7 @@
  */
 
 import type { TokenDefinition } from '../ast/types';
-import type { SeatId } from '../ids';
+import type { ObjectId, SeatId } from '../ids';
 import type { DamageRecipient } from '../state/combat-types';
 import type { ChooseOptionDecision, DamageReplacementChoice } from '../state/decisions';
 import type { GameEvent } from '../state/events';
@@ -81,11 +81,18 @@ function modifiersFor(
 ): readonly DamageModifier[] {
   if (event.amount <= 0) return [];
   const { source, to, combat } = event;
-  const statics: DamageModifier[] = staticPreventions(state, to, combat).map((prevention) => ({
-    kind: 'prevent',
-    key: staticKey(prevention),
-    origin: { kind: 'static', prevention },
-  }));
+  // "Prevent all but 1 of that damage" leaves damage behind, so it is applied to the event once (CR 614.5, 615.1); a prevention of all of it leaves nothing to apply it to.
+  const statics: DamageModifier[] = staticPreventions(state, to, combat, source)
+    .filter(
+      (prevention) =>
+        (prevention.keep === undefined && prevention.half !== true) ||
+        !used.includes(staticKey(prevention)),
+    )
+    .map((prevention) => ({
+      kind: 'prevent',
+      key: staticKey(prevention),
+      origin: { kind: 'static', prevention },
+    }));
   const redirects = (): DamageModifier[] =>
     redirectsFor(state, to, used).map((redirect) => ({
       kind: 'redirect',
@@ -136,7 +143,7 @@ export interface Settling {
   readonly lane: { readonly applied: number; readonly prevented: number };
   readonly events: readonly GameEvent[];
   /** The tokens the shields applied so far make for the damage they prevented (CR 615.5), one entry for each shield use. */
-  readonly riders: readonly TokenRider[];
+  readonly riders: readonly Rider[];
 }
 
 /** "For each 1 damage prevented this way, create a token" (CR 615.5): `count` tokens of `definition` for `controller`. */
@@ -145,6 +152,27 @@ export interface TokenRider {
   readonly controller: SeatId;
   readonly count: number;
 }
+
+/** "Prevent that damage and put that many +1/+1 counters on it" (CR 615.5, Gatta and Luzzu): `count` counters of `counter` that `controller` puts on `object`, the permanent the damage would have been dealt to. */
+export interface CounterRider {
+  readonly counter: string;
+  readonly controller: SeatId;
+  readonly count: number;
+  readonly object: ObjectId;
+}
+
+/**
+ * "If damage is prevented this way, ~ deals that much damage to that source's controller" (CR 615.5, Comeuppance, Deflecting Palm): `origin` (the spell that made the shield) deals `count`
+ * damage, not combat damage, to the controller of `source`, the source of the damage that was prevented, or (`creatureOrController`) to `source` itself when it is a creature.
+ */
+export interface ReflectRider {
+  readonly reflect: 'sourceController' | 'creatureOrController';
+  readonly origin: ObjectId;
+  readonly source: ObjectId;
+  readonly count: number;
+}
+
+export type Rider = TokenRider | CounterRider | ReflectRider;
 
 export const beginSettling = (state: GameState, event: DamageEvent): Settling => ({
   event,
@@ -258,18 +286,44 @@ export function applyModifier(current: Settling, modifier: DamageModifier): Sett
   if (origin.kind === 'static' || origin.shield.change.amount === 'all') {
     // Issue 159 (Unbreathing Horde): "prevent that damage and remove a +1/+1 counter from it": one counter for each event the ability prevents.
     const removal = origin.kind === 'static' ? counterRemoval(current, origin.prevention) : null;
+    // "Prevent all but 1 of that damage" (Ajani Steadfast's emblem, CR 615.1): the damage that is left is dealt, what is more than it is prevented.
+    // "Prevent half that damage, rounded up" (Gisela, CR 615.1): the half that is dealt is the one rounded down.
+    const kept =
+      origin.kind !== 'static'
+        ? 0
+        : origin.prevention.half === true
+          ? Math.floor(current.amount / 2)
+          : Math.min(current.amount, origin.prevention.keep ?? 0);
     return {
       ...current,
       ...(removal === null
         ? {}
         : { state: removal.state, events: [...current.events, removal.event] }),
-      amount: 0,
-      prevented: current.prevented + current.amount,
+      amount: kept,
+      prevented: current.prevented + current.amount - kept,
       applied: current.applied + 1,
-      lane: lane(current.amount),
+      used: [...current.used, modifier.key],
+      lane: lane(current.amount - kept),
+      // CR 615.8: a shield that prevented the damage of an event "the next time" is used up, whatever the amount; one that prevents nothing is not (CR 609.7b).
+      ...(origin.kind === 'shield' && origin.shield.change.once === true && current.amount > 0
+        ? {
+            state: {
+              ...current.state,
+              continuousEffects: current.state.continuousEffects.filter(
+                (e) => e.id !== (origin.shield as Shield).id,
+              ),
+            },
+          }
+        : {}),
       riders:
         origin.kind === 'shield'
-          ? withRider(current.riders, origin.shield, current.amount)
+          ? withRider(
+              current.riders,
+              origin.shield,
+              current.amount,
+              current.to,
+              current.event.source,
+            )
           : current.riders,
     };
   }
@@ -289,18 +343,31 @@ export function applyModifier(current: Settling, modifier: DamageModifier): Sett
     prevented: current.prevented + take,
     applied: current.applied + 1,
     lane: lane(take),
-    riders: withRider(current.riders, shield, take),
+    riders: withRider(current.riders, shield, take, current.to, current.event.source),
   };
 }
 
 /** CR 615.5: the additional effect of a shield, "for each 1 damage prevented this way, create a token", for the `prevented` damage it took. */
 function withRider(
-  riders: readonly TokenRider[],
+  riders: readonly Rider[],
   shield: Shield,
   prevented: number,
-): readonly TokenRider[] {
+  to: DamageRecipient,
+  source: ObjectId,
+): readonly Rider[] {
+  if (prevented <= 0) return riders;
+  const reflect = shield.change.reflect;
+  if (reflect !== undefined) {
+    return [...riders, { reflect: reflect.to, origin: reflect.origin, source, count: prevented }];
+  }
   const made = shield.change.perPrevented;
-  return made === undefined || prevented <= 0 ? riders : [...riders, { ...made, count: prevented }];
+  if (made !== undefined) return [...riders, { ...made, count: prevented }];
+  const counters = shield.change.countersPrevented;
+  // CR 615.5 (Gatta and Luzzu): the counters go on the permanent the damage would have been dealt to.
+  if (counters !== undefined && to.kind === 'object') {
+    return [...riders, { ...counters, count: prevented, object: to.id }];
+  }
+  return riders;
 }
 
 /** The shields that are interchangeable: the same effect on the same event, whatever their ids and timestamps (two Fog-like shields, two "prevent the next 3" of one kind). */
@@ -312,6 +379,9 @@ const groupOf = (e: Shield): string =>
     e.change.sources ?? null,
     e.change.sourceFilter ?? null,
     e.change.perPrevented ?? null,
+    e.change.countersPrevented ?? null,
+    e.change.once ?? null,
+    e.change.reflect ?? null,
     e.objects,
     e.players ?? null,
     e.until,
@@ -469,7 +539,7 @@ export interface Settled {
   readonly remaining: number;
   readonly events: readonly GameEvent[];
   /** The tokens to create for the damage the shields prevented (CR 615.5), in the order the shields were applied. */
-  readonly riders: readonly TokenRider[];
+  readonly riders: readonly Rider[];
 }
 
 /** The decision of a replacement question, before the engine gives it its id. */
