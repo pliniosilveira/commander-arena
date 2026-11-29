@@ -14,13 +14,13 @@
 import {
   type Action,
   type DeclareBlockersDecision,
-  defaultDivision,
   type GameState,
   type GameView,
   handleDecision,
   type SeatId,
 } from '@commander-arena/engine';
 import { createCasualHandlers } from './casual-agent';
+import { divideDamage } from './casual-damage';
 import { type Budget, DIRECT, type Engine } from './heuristic-budget';
 
 export interface SimPolicy {
@@ -57,7 +57,7 @@ function simAction(state: GameState, me: SeatId, policy: SimPolicy): Action | nu
   if (d === null) return null;
   if (d.kind === 'priority') return { kind: 'pass' };
   if (d.kind === 'assignDamage')
-    return { kind: 'assignDamage', assignments: defaultDivision(d.choices) };
+    return { kind: 'assignDamage', assignments: divideDamage(d.choices) };
   if (d.kind === 'declareAttackers') return { kind: 'declareAttackers', attacks: [] };
   const view = (policy.engine ?? DIRECT).view(state, d.seat);
   if (d.kind === 'declareBlockers') {

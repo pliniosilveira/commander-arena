@@ -1351,6 +1351,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaSpentFromSubtype',
     // Flint deck (Anje Falkenrath): "if it has madness" (`ObjectFilter.hasMadness`).
     'hasMadness',
+    // Quantum Quandrix deck (Ruxa, Patient Professor): "creatures you control with no abilities" (`ObjectFilter.noAbilities`).
+    'noAbilities',
     'firstManaSpentFromSubtypeThisTurn',
     // Scions of Spellcraft deck: "the second spell you cast each turn" (`ObjectFilter.nthSpellThisTurn`).
     'nthSpellThisTurn',
@@ -2323,6 +2325,8 @@ export const RESTRICTIONS: readonly Restriction[] = [
   'canAttackAsThoughNoDefenderVsLastTurnAttackers',
   // CR 510.1a, 609.4: "Each creature you control assigns combat damage equal to its toughness rather than its power."
   'assignsDamageByToughness',
+  // CR 510.1b, 510.1c: "For each creature you control with no abilities, you may have that creature assign its combat damage as though it weren't blocked."
+  'mayAssignDamageAsUnblocked',
   'cantBeBlockedByMoreThanOne',
   'attacksEachCombat',
   'mustBeBlocked',
@@ -2855,6 +2859,8 @@ export const SELECTOR_KINDS = [
   'manaSpentFromSubtype',
   /** "If it has madness" (CR 702.35a, Anje Falkenrath): the engine's `ObjectFilter.hasMadness`. */
   'hasMadness',
+  /** "Creatures with no abilities" (CR 113.12, Ruxa, Patient Professor): the engine's `ObjectFilter.noAbilities`. */
+  'noAbilities',
   /** "The first spell you cast each turn that mana from a Treasure was spent to cast" (CR 601.2i, Rain of Riches): the engine's `ObjectFilter.firstManaSpentFromSubtypeThisTurn`. */
   'firstManaSpentFromSubtypeThisTurn',
   /** "The second spell you cast each turn" (CR 601.2i, Alisaie Leveilleur): the engine's `ObjectFilter.nthSpellThisTurn`. */

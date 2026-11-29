@@ -1412,6 +1412,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.token-swap': asIs,
   'static.cant-have-counters': asIs,
   'static.cant-be-sacrificed': asIs,
+  'static.for-each-assign-as-unblocked': asIs,
   'static.same-name-goaded': asIs,
   'static.power-less-goaded': asIs,
   'trigger.noncombat-damage': whenever,

@@ -113,6 +113,10 @@ const RESTRICTION_WORDS: Readonly<Record<Restriction, { one: string; many: strin
     one: "can attack players who attacked you during their last turn as though it didn't have defender",
     many: "can attack players who attacked you during their last turn as though they didn't have defender",
   },
+  mayAssignDamageAsUnblocked: {
+    one: "may assign its combat damage as though it weren't blocked",
+    many: "may assign their combat damage as though they weren't blocked",
+  },
   assignsDamageByToughness: {
     one: 'assigns combat damage equal to its toughness rather than its power',
     many: 'assign combat damage equal to their toughness rather than their power',

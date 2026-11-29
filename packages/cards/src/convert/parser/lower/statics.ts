@@ -112,13 +112,19 @@ function attachedSubject(noun: IrNoun, ctx: LowerContext): LowerResult<StaticSub
   return { ok: true, value, rule: noun.rule };
 }
 
-/** Whether the filter, or one of its `anyOf` members, says "with flying" or "without flying". */
+/** Whether the filter, or one of its `anyOf` members, says "with flying", "without flying" or "with no abilities" (a layer 6 quality, CR 613.8). */
 function namesKeyword(filter: ObjectFilter): boolean {
   return (
     filter.keywords !== undefined ||
     filter.notKeywords !== undefined ||
+    filter.noAbilities !== undefined ||
     (filter.anyOf?.some(namesKeyword) ?? false)
   );
+}
+
+/** Whether the filter, or one of its `anyOf` members, says "with no abilities" (Ruxa, Patient Professor, CR 113.12). */
+function namesNoAbilities(filter: ObjectFilter): boolean {
+  return filter.noAbilities !== undefined || (filter.anyOf?.some(namesNoAbilities) ?? false);
 }
 
 /** Whether a condition reads a keyword or a power or toughness, which a static ability's condition may not (CR 613.8). */
@@ -1150,6 +1156,8 @@ function lowerPart(
         e.kind === 'grantProtection' ||
         e.kind === 'pt' ||
         e.kind === 'ptCount' ||
+        // CR 510.1b, 510.1c (Ruxa, Patient Professor): the combat rule of a group named by its abilities is read as damage is assigned, after the layers.
+        (e.kind === 'restriction' && e.restriction === 'mayAssignDamageAsUnblocked') ||
         // CR 508.1a (Troyan deck): "Creatures with flying can't attack you or planeswalkers you control." reads the keyword as the attackers are declared, after the layers.
         e.kind === 'cantAttackYou' ||
         // D-149: a group named by a keyword may be given the cost increase: it gives no keyword, so it cannot change who is in the group (CR 613.8).
@@ -1157,6 +1165,20 @@ function lowerPart(
     ),
   );
   if (!subject.ok) return subject;
+  // CR 113.12, 613.8 (Ruxa, Patient Professor): a group named by "with no abilities" is given a "+N/+N" or a combat rule only: an ability or a keyword given to it would take
+  // its creatures out of the group as it applied (`validateCard` refuses that too).
+  if (
+    subject.value.kind === 'filter' &&
+    namesNoAbilities(subject.value.filter) &&
+    !part.effects.every(
+      (e) =>
+        e.kind === 'pt' ||
+        e.kind === 'ptCount' ||
+        (e.kind === 'restriction' && e.restriction === 'mayAssignDamageAsUnblocked'),
+    )
+  ) {
+    return failure(part.subject);
+  }
   // D-286 (CR 702.95b): "each of those creatures" is read for a granted ability (the Seraph's line) and only "as long as ~ is paired with another creature": the engine
   // would run a keyword or a +N/+N of the pair too, but those lines are not read yet (`docs/ROADMAP.md`), and without that condition nothing is ever paired.
   if (
