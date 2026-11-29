@@ -261,7 +261,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - A target slot of two zones: "other" on a dies or leaves-the-battlefield trigger, or on an ability that works from the graveyard, is unsupported; the engine does not leave the source out of the card half.
 - A target slot of two zones: an exile "until this leaves the battlefield" is refused; it would need the return of a graveyard card to the battlefield.
 - Return of a linked exile: only "return the exiled cards to their owners' hands"; "Return the exiled card to its owner's hand", "to the battlefield" with several cards and "exiled with ~" after a different exile phrasing are not.
-- Rolling a die: not built are two or more dice ("roll a d20 twice"), a roll by another player, "you may roll", modifiers and rerolls, results tables with several lines, and a second roll in one ability.
+- Rolling a die: not built are other numbers of dice ("roll a d20 twice"), a roll by another player, "you may roll", rerolls, modifiers other than an added amount, and a second roll in one ability.
 - Rolling a die: not built are a result used as a number ("draw cards equal to the result"), ignored rolls, triggers on a roll ("Whenever you roll a die"), the planar die and stored results.
 - `thisInYourGraveyard` is read only for a trigger that works from the graveyard and returns its own card; "Whenever a creature dies, if ~ is in your graveyard, ..." that does not move the card is not read.
 - A die roll is not shown to the AI as a special decision; the AI plays on.

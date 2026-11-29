@@ -181,6 +181,12 @@ export interface LowerContext {
    * reads it. Null before any roll; a second roll in one text is refused.
    */
   dieSides: number | null;
+  /** True after a roll of two dice of which one result is chosen: "the other result" has something to read (CR 706.3). */
+  twoDice: boolean;
+  /** True after a roll that adds an amount to the natural result: the results table that reads it has no last number (CR 706.2, Danse Macabre). */
+  dieModified: boolean;
+  /** True after a clause that sacrificed permanents, until a later clause destroys, exiles or moves something else (Danse Macabre): "the creature you sacrificed this way" and "a creature card put into a graveyard this way" name what it sacrificed. */
+  sacrificedEarlier: boolean;
   /** True once the text clashed (CR 701.30b): "If you win" reads who won it. A second clash in one text is refused. */
   clashed: boolean;
   /**
@@ -607,6 +613,9 @@ export function newContext(
     activatedBody: false,
     usedGraveyardSource: false,
     dieSides: null,
+    twoDice: false,
+    dieModified: false,
+    sacrificedEarlier: false,
     clashed: false,
     eachMentions: new Map(),
     chosenObjectRefs: new Set(),

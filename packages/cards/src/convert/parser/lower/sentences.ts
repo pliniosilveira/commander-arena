@@ -227,6 +227,15 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
     effects.push(...lowered.value);
     ctx.lowered += 1;
     ctx.lastEffectKind = lowered.value[lowered.value.length - 1]?.kind ?? ctx.lastEffectKind;
+    // CR 701.21a, 608.2c (Danse Macabre): "the creature you sacrificed this way" names what the last clause that sacrificed sacrificed, until another clause destroys, exiles or moves something.
+    if (lowered.value.some((e) => e.kind === 'sacrifice')) ctx.sacrificedEarlier = true;
+    else if (
+      lowered.value.some(
+        (e) => e.kind === 'destroy' || e.kind === 'exile' || e.kind === 'moveToZone',
+      )
+    ) {
+      ctx.sacrificedEarlier = false;
+    }
     // CR 608.2c: "Put a +1/+1 counter on each legendary creature you control. They gain ...": "they" is that group, only right after the counters.
     const lastLowered = lowered.value[lowered.value.length - 1];
     ctx.lastCounteredGroup =
@@ -4151,9 +4160,18 @@ function lowerDieTable(
     if (head === undefined || range === undefined) return refuse(sentences[i] ?? lead);
     let end = i + 1;
     while (end < sentences.length && sentences[end]?.dieRow === undefined) end += 1;
-    if (range.from !== expected || range.to < range.from || range.to > sides) return refuse(head);
-    expected = range.to + 1;
+    // "15+ | ...": every result from 15 up. After a roll with a modifier the result may be above the sides of the die, so the table has no last number and its last row is the open one
+    // (Danse Macabre, CR 706.2); after a plain roll it ends at the sides.
+    const to =
+      range.open === true ? (ctx.dieModified ? Number.POSITIVE_INFINITY : sides) : range.to;
+    if (range.from !== expected || to < range.from) return refuse(head);
+    if (!ctx.dieModified && to > sides) return refuse(head);
+    if (range.open === true && end !== sentences.length) return refuse(head);
+    expected = to + 1;
+    // The rows are alternatives: each reads "this way" as the text before the table left it (CR 706.3a).
+    const sacrificedBefore = ctx.sacrificedEarlier;
     const row = lowerSentences(sentences.slice(i, end).map(withoutRow), ctx);
+    ctx.sacrificedEarlier = sacrificedBefore;
     if (!row.ok) return row;
     const atLeast: Condition = {
       kind: 'dieResult',
@@ -4161,17 +4179,22 @@ function lowerDieTable(
     };
     const atMost: Condition = { kind: 'dieResult', compare: { cmp: 'atMost', value: range.to } };
     const condition: Condition =
-      range.from === range.to
-        ? { kind: 'dieResult', compare: { cmp: 'equal', value: range.from } }
-        : range.from === 1
-          ? atMost
-          : range.to === sides
-            ? atLeast
-            : { kind: 'and', terms: [atLeast, atMost] };
+      range.open === true
+        ? atLeast
+        : range.from === range.to
+          ? { kind: 'dieResult', compare: { cmp: 'equal', value: range.from } }
+          : range.from === 1
+            ? atMost
+            : !ctx.dieModified && range.to === sides
+              ? atLeast
+              : { kind: 'and', terms: [atLeast, atMost] };
     effects.push({ kind: 'conditional', condition, effect: oneEffect(row.value) });
     i = end;
   }
-  if (expected !== sides + 1) return refuse(sentences[sentences.length - 1] ?? lead);
+  // A modified roll must end with its open row; a plain one at the sides of the die.
+  if (ctx.dieModified ? expected !== Number.POSITIVE_INFINITY : expected !== sides + 1) {
+    return refuse(sentences[sentences.length - 1] ?? lead);
+  }
   return { ok: true, value: effects, rule: 'body.sentence' };
 }
 

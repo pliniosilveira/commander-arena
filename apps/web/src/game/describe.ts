@@ -460,7 +460,7 @@ export function describeEvent(
       // CR 706.1, 706.2 (D-271): the natural result of a die, which an ability may read.
       return line(
         'major',
-        `${who(event.seat)} ${verb(event.seat, 'roll', 'rolls')} a ${event.sides}-sided die: ${event.result}.`,
+        `${who(event.seat)} ${verb(event.seat, 'roll', 'rolls')} a ${event.sides}-sided die: ${event.result}${event.modifier === undefined ? '' : ` + ${event.modifier} = ${event.result + event.modifier}`}.`,
         event.seat,
         [],
         'CR 706.2',

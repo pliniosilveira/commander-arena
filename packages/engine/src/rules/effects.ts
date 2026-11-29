@@ -1079,6 +1079,7 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
     ...(res.votes === undefined ? {} : { votes: res.votes }),
     ...(res.voteCast === undefined ? {} : { voteCast: res.voteCast }),
     ...(res.dieResult === undefined ? {} : { dieResult: res.dieResult }),
+    ...(res.otherDieResult === undefined ? {} : { otherDieResult: res.otherDieResult }),
   };
 }
 
@@ -1781,6 +1782,14 @@ function runEffect(
                   })()),
               // D-411: "from among them": only the cards the effect before it moved can be chosen (CR 608.2c).
               ...(sel.fromMoved === true ? { among: ctx.moved ?? [] } : {}),
+              // CR 701.21a, 608.2c (Danse Macabre): "a creature card put into a graveyard this way": the cards the permanents sacrificed earlier in this resolution became.
+              ...(sel.fromSacrificed === true
+                ? {
+                    among: (res.sacrificed ?? []).flatMap((old) =>
+                      successorsOf(state, old, (o) => o.zone === 'graveyard'),
+                    ),
+                  }
+                : {}),
               ...(sel.fromAnyGraveyard === true ? { anyOwner: true as const } : {}),
               // CR 205.2a: "any number of cards ... with four or more card types among them".
               ...(sel.minCardTypes === undefined
@@ -1831,10 +1840,15 @@ function runEffect(
       // states otherwise, so an effect with no control named means 'you', not the owner. Every
       // other zone has no controller: the card goes to its owner's zone (CR 108.3, 400.3).
       const controller = effect.to === 'battlefield' ? (effect.controller ?? 'you') : undefined;
+      // CR 401.7, 706.2 (Underdark Rift): "just beneath the top X cards": below the first X cards (the top for 0); a shorter library puts it on the bottom.
+      const beneath =
+        effect.beneathTop === undefined
+          ? undefined
+          : amountOf(state, effect.beneathTop, ctx, targets);
       const plainMoves = moveInstructions(
         ids,
         effect.to,
-        effect.position ?? 'top',
+        beneath === undefined ? (effect.position ?? 'top') : beneath <= 0 ? 'top' : beneath + 1,
         effect.tapped ?? false,
         controller,
         effect.withCounters,
@@ -4009,8 +4023,45 @@ function runEffect(
 
     case 'rollDie': {
       // CR 706.1, 706.2 (D-271): the controller rolls one die; the result stays for the rest of this resolution, which `dieResult` reads.
-      const rolled = rollDie(next, res.controller, effect.sides);
+      // CR 706.1, 706.3 (Reckless Endeavor): two dice and the controller chooses one result: the choice is the next instruction (a `chooseOne` of the higher or the lower).
+      if (effect.count === 2) {
+        const first = rollDie(next, res.controller, effect.sides);
+        const second = rollDie(first.state, res.controller, effect.sides);
+        const results: readonly [number, number] = [first.result, second.result];
+        const high = Math.max(...results);
+        const low = Math.min(...results);
+        return done(
+          second.state,
+          [...first.events, ...second.events],
+          [
+            {
+              kind: 'chooseOne',
+              options: [
+                {
+                  label: `Choose the higher result (${high}; the other result is ${low})`,
+                  effect: { kind: 'pickDieResult', pick: 'higher', results },
+                },
+                {
+                  label: `Choose the lower result (${low}; the other result is ${high})`,
+                  effect: { kind: 'pickDieResult', pick: 'lower', results },
+                },
+              ],
+              chosen: null,
+            },
+          ],
+        );
+      }
+      // CR 706.2 (Danse Macabre): the modifier is read as the die is rolled; the result is the natural one plus it.
+      const modifier = effect.plus === undefined ? 0 : amountOf(next, effect.plus, ctx, targets);
+      const rolled = rollDie(next, res.controller, effect.sides, modifier);
       return { ...done(rolled.state, rolled.events), dieResult: rolled.result };
+    }
+
+    case 'pickDieResult': {
+      // CR 706.3: the result chosen is the higher or the lower of the two dice; the other one is "the other result".
+      const [a, b] = effect.results;
+      const chosen = effect.pick === 'higher' ? Math.max(a, b) : Math.min(a, b);
+      return { ...done(next), dieResult: chosen, otherDieResult: a + b - chosen };
     }
 
     case 'eachPlayerRollsBarHighest':

@@ -217,6 +217,7 @@ import { MANA_NOT_GENERIC_EFFECT_RULES } from './mana-not-generic';
 import { MANIFEST_COUNTERS_EFFECT_RULES } from './manifest-counters';
 import { MANIFEST_DREAD_EFFECT_RULES } from './manifest-dread';
 import { MARDU_SURGE_EFFECT_RULES } from './mardu-surge';
+import { MAY_BECOME_CREATURE_EFFECT_RULES } from './may-become-creature';
 import { MAY_PLAY_ANY_TYPE_EFFECT_RULES } from './may-play-any-type';
 import { MAY_PLAY_THIS_WAY_FREE_EFFECT_RULES } from './may-play-this-way-free';
 import { MELD_EFFECT_RULES } from './meld';
@@ -1717,6 +1718,7 @@ export const EFFECT_RULES = [
   ...RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES,
   ...LAND_CREATURE_ABILITY_EFFECT_RULES,
   ...LAND_CREATURE_UNBLOCKABLE_EFFECT_RULES,
+  ...MAY_BECOME_CREATURE_EFFECT_RULES,
   ...YOU_MAY_HAVE_EFFECT_RULES,
   ...SONG_FREYALISE_EFFECT_RULES,
   // Most Wanted deck, group 1 (Dead Before Sunrise): "Until end of turn, outlaw creatures you control get +1/+0 and gain \"{T}: ...\"".

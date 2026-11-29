@@ -214,6 +214,8 @@ export interface Scope {
   readonly mayAvailable?: boolean;
   /** The number of sides of the latest `rollDie` earlier in the same sequence: the condition `dieResult` reads its result (CR 706.2, D-271). */
   readonly dieSides?: number;
+  /** True after a `rollDie` of two dice earlier in the same sequence: the amount `otherDieResult` reads the result not chosen (CR 706.3, Reckless Endeavor). */
+  readonly otherDie?: boolean;
   /** True after a `clash` earlier in the same sequence: the condition `clashWon` reads who won it (CR 701.30d). */
   readonly clashed?: boolean;
   /** True in the effect of a delayed trigger whose creating sequence exiled cards before it: `exiledStillThere` has cards to count (D-151). */
@@ -1140,6 +1142,7 @@ const READS_NO_OBJECT: ReadonlySet<string> = new Set([
   'triggerDamagedPlayerCount',
   'cardTypesAmongTriggerCards',
   'dieResult',
+  'otherDieResult',
   'votesFor',
   'exiledStillThere',
   'cardsStillExiled',
@@ -2734,6 +2737,16 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           out,
           path,
           'dieResult needs a rollDie before it in the same sequence (the result of the roll is what it reads)',
+        );
+      }
+      break;
+    case 'otherDieResult':
+      // CR 706.3 (Reckless Endeavor): "the other result" of the two dice rolled earlier in the same sequence.
+      if (scope.otherDie !== true) {
+        issue(
+          out,
+          path,
+          'otherDieResult needs a rollDie of two dice before it in the same sequence (the result not chosen)',
         );
       }
       break;
@@ -5677,11 +5690,27 @@ function checkChooseMove(
       );
     }
   }
+  // CR 701.21a (Danse Macabre): among the cards the permanents sacrificed earlier in this resolution became, in any graveyard, onto the battlefield.
+  if (sel.fromSacrificed !== undefined) {
+    if (
+      sel.fromSacrificed !== true ||
+      sel.fromMoved !== undefined ||
+      sel.fromAnyGraveyard !== true ||
+      sel.filter?.zone !== 'graveyard' ||
+      !(scope.thisWay ?? []).includes('sacrificed')
+    ) {
+      issue(
+        out,
+        `${path}.fromSacrificed`,
+        'fromSacrificed is true, among the cards of every graveyard (fromAnyGraveyard, zone graveyard), after a sacrifice of the same sequence, and not with fromMoved',
+      );
+    }
+  }
   // Issue 159: among the moved cards of any graveyard. Extract from Darkness (CR 404.1, 608.2d): "a creature card from a graveyard", every graveyard, without fromMoved: onto the battlefield only.
   if (sel.fromAnyGraveyard !== undefined) {
     if (sel.fromAnyGraveyard !== true) {
       issue(out, `${path}.fromAnyGraveyard`, 'fromAnyGraveyard must be true when present');
-    } else if (sel.fromMoved !== true) {
+    } else if (sel.fromMoved !== true && sel.fromSacrificed !== true) {
       if (
         sel.filter?.zone !== 'graveyard' ||
         sel.alsoGraveyard !== undefined ||
@@ -7084,7 +7113,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           }
           // D-271: after a die is rolled, the condition `dieResult` can read its result (a later roll replaces it).
           if (child?.kind === 'rollDie' && isCount(child.sides)) {
-            after = { ...after, dieSides: child.sides };
+            // CR 706.2: with a modifier (`plus`) the result can be above the sides of the die, so a table of results has no last number.
+            after = {
+              ...after,
+              dieSides: child.plus === undefined ? child.sides : Number.POSITIVE_INFINITY,
+              ...(child.count === 2 ? { otherDie: true } : {}),
+            };
           }
           // CR 701.30d: after a clash, the condition `clashWon` can read who won it.
           if (child?.kind === 'clash') after = { ...after, clashed: true };
@@ -9175,6 +9209,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // CR 401.7: "just beneath the top X cards": an amount of cards above the object, in a library, instead of a `position`.
+      if (e.beneathTop !== undefined) {
+        if (e.to !== 'library' || e.position !== undefined || e.objects.kind === 'choose') {
+          issue(
+            out,
+            `${path}.beneathTop`,
+            'beneathTop is only valid with to library, no position and a selector that is not a choose',
+          );
+        }
+        checkAmount(e.beneathTop, `${path}.beneathTop`, scope, out);
+      }
       if (e.tapped !== undefined && (e.to !== 'battlefield' || typeof e.tapped !== 'boolean')) {
         issue(
           out,
@@ -10726,9 +10771,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       );
       if (e.else !== undefined) checkEffect(e.else, `${path}.else`, scope, out);
       break;
-    case 'may':
+    case 'may': {
       // D-135: "you may [do something]": only what the engine can tell was done (`didPrevious` reads it).
-      if (!isOneOf(kindOf(e.effect), MAY_EFFECT_KINDS)) {
+      // CR 611.2a, 613.1d (Ebony Fly): "Until end of turn, you may have ~ become an X/X Insect artifact creature with flying": the offer is a sequence of the continuous effects that make the
+      // permanent such a creature (`setTypes`, `setPt`, `grantKeyword`). No "if you do" can read it (it is no kind of `MAY_EFFECT_KINDS`).
+      const continuousOffer =
+        e.effect?.kind === 'sequence' &&
+        e.effect.effects.length > 0 &&
+        e.effect.effects.every(
+          (child) =>
+            child.kind === 'setTypes' || child.kind === 'setPt' || child.kind === 'grantKeyword',
+        );
+      if (!continuousOffer && !isOneOf(kindOf(e.effect), MAY_EFFECT_KINDS)) {
         issue(
           out,
           `${path}.effect`,
@@ -10745,6 +10799,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       checkEffect(e.effect, `${path}.effect`, scope, out);
       break;
+    }
     case 'chooseOne': {
       if (e.times !== undefined) checkAmount(e.times, `${path}.times`, scope, out);
       if (e.chooser !== undefined) {
@@ -11256,6 +11311,25 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (!isCount(e.sides) || e.sides < 2 || e.sides > 4294967296) {
         issue(out, `${path}.sides`, 'a die has a whole number of sides from 2 to 4294967296');
       }
+      // CR 706.2 (Danse Macabre): "roll a d20 and add the toughness of ...": an amount read as the die is rolled.
+      if (e.plus !== undefined) {
+        if (e.count !== undefined) {
+          issue(out, `${path}.plus`, 'a roll of two dice has no modifier');
+        }
+        checkAmount(e.plus, `${path}.plus`, scope, out);
+      }
+      // CR 706.1, 706.3 (Reckless Endeavor): "roll two d12 and choose one result".
+      if (e.count !== undefined && e.count !== 2) {
+        issue(out, `${path}.count`, 'count is 2 (two dice, one result chosen) when present');
+      }
+      break;
+    case 'pickDieResult':
+      // The choice of one of two dice belongs to the engine (`rollDie` with `count` 2); a card writes the roll.
+      issue(
+        out,
+        path,
+        "pickDieResult is the engine's own choice of one of two dice (CR 706.3); a card writes the roll of two dice",
+      );
       break;
     case 'eachPlayerRollsBarHighest':
       // CR 706.1a, 508.1a: a die of N sides; the creature of the ability, which is a permanent.

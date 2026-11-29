@@ -69,6 +69,11 @@ export type Amount =
    */
   | { readonly kind: 'dieResult' }
   /**
+   * "Then create a number of Treasure tokens equal to the other result" (Reckless Endeavor, CR 706.1, 706.3): the result of the two dice rolled by a `rollDie` with `count` 2 that the controller
+   * did not choose. Valid only after such a roll in the same sequence (`validateCard` checks it).
+   */
+  | { readonly kind: 'otherDieResult' }
+  /**
    * The power of an object a reference names, including a chosen target (`target`) or what an
    * earlier instruction moved (`moved`). Read as it is now when the object is where the effect
    * expected it, and from last-known information if it left (CR 608.2h, 113.7a): "Its controller
@@ -1567,8 +1572,10 @@ export type ObjectRef =
    * creature. When you do, ~ deals damage equal to that creature's power to any target"; the permanent is carried to the reflexive ability as it
    * goes on the stack). The permanent as it last was on the battlefield (CR 113.7a), always gone when the amount is read. Valid only as the object
    * of an amount that reads a value of an object (`powerOf`, `toughnessOf`, `manaValueOf`, `countersOn`); the first permanent sacrificed is read.
+   * `byController` (Danse Macabre, CR 701.21a, 113.7a: "the toughness of the creature you sacrificed this way"): only the permanents that the controller of the effect controlled as they
+   * were sacrificed count, so nothing is read when the controller sacrificed none, whatever the other players sacrificed.
    */
-  | { readonly kind: 'sacrificed' }
+  | { readonly kind: 'sacrificed'; readonly byController?: true }
   /**
    * "Enchanted creature", "equipped creature" in the effect or the condition of an ability of an Aura or an Equipment (D-139, CR
    * 303.4b, 301.5a): the permanent the permanent with the ability is attached to, as it is now, or as it was (CR 113.7a) when the
@@ -2776,6 +2783,13 @@ export interface ChooseSelector {
    * card was put into the hand, not the cards the mill moved.
    */
   readonly fromMoved?: true;
+  /**
+   * "Each player sacrifices a nontoken creature ... Return a creature card put into a graveyard this way to the battlefield under your control" (Danse Macabre, CR 701.21a, 608.2c, 400.7j):
+   * the candidates are the cards that the permanents sacrificed earlier in this resolution became in graveyards (a token ceases to exist, so none), in any player's graveyard, among those the
+   * filter matches; `optional` with a `count` chooses none up to that many ("up to two"). Only for `moveToZone` to the battlefield, with `filter.zone` `graveyard`, `fromAnyGraveyard`, after a
+   * `sacrifice` of the same sequence; not with `fromMoved`.
+   */
+  readonly fromSacrificed?: true;
   /**
    * "Destroy all creatures, then return a creature card put into a graveyard this way to the battlefield under your control" (issue 159, CR 608.2c, 400.7j): with
    * `fromMoved`, the candidates are the cards the effect before it moved that are in any player's graveyard (not only the chooser's), and they may be put onto the
@@ -4644,6 +4658,12 @@ export type Effect =
        */
       readonly position?: 'top' | 'bottom' | number;
       /**
+       * "Put target creature into its owner's library just beneath the top X cards of that library, where X is the result" (Underdark Rift, CR 401.7, 706.2): the object goes below the
+       * first `beneathTop` cards of its owner's library (the top when the amount is 0), or on the bottom when the library has fewer cards. Read as the effect runs. Only with `to` `library`,
+       * no `position`, and a selector that is no `choose`.
+       */
+      readonly beneathTop?: Amount;
+      /**
        * "Put the rest on the bottom of your library in a random order" (D-655, CR 401.4, 701.20): the cards the effect names (more than one) are put at the bottom in an order
        * the seeded generator makes, nobody choosing and nobody seeing it. Only with `to` `library` and `position` `bottom`.
        */
@@ -5775,7 +5795,30 @@ export type Effect =
    * one ability). A later roll of the same resolution replaces it. Only one die, rolled by the controller; "roll two dice", "each player rolls", modifiers,
    * rerolls and triggers on a roll are not built (`docs/ROADMAP.md`).
    */
-  | { readonly kind: 'rollDie'; readonly sides: number }
+  | {
+      readonly kind: 'rollDie';
+      readonly sides: number;
+      /**
+       * "Roll a d20 and add the toughness of the creature you sacrificed this way" (Danse Macabre, CR 706.2): the amount, read as the die is rolled, that modifies the roll. `dieResult`
+       * and the conditions of the results table then read the result after the modification (the natural result plus it); the `dieRolled` event keeps the natural result and the modifier.
+       * Not with `count`.
+       */
+      readonly plus?: Amount;
+      /**
+       * "Roll two d12 and choose one result" (Reckless Endeavor, CR 706.1, 706.3): two dice of `sides` sides are rolled and the controller chooses one result, with a `chooseOption` decision
+       * ("the higher", "the lower": the other result is the one the text calls "the other result"); `dieResult` is then the result chosen and `otherDieResult` the other. Not with `plus`.
+       */
+      readonly count?: 2;
+    }
+  /**
+   * What the engine itself puts in the choice of one of two dice (`rollDie` with `count` 2): the result chosen is the higher or the lower of `results`, the other one is the other result.
+   * It is never in card data (`validateCard` refuses it).
+   */
+  | {
+      readonly kind: 'pickDieResult';
+      readonly pick: 'higher' | 'lower';
+      readonly results: readonly [number, number];
+    }
   /**
    * "Each player rolls a d20. If one or more opponents had the highest result, this creature can't attack those players or planeswalkers they control this combat." (CR 706.1, 706.2,
    * 508.1a, 506.1): every player still in the game rolls one die of `sides` sides in turn order from the active player (`dieRolled` for each); the opponents of the controller whose

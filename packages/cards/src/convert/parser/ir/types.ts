@@ -854,6 +854,10 @@ export type IrAmount =
     }
   // Galadriel deck, group 3 (CR 706.2): "Scry X, where X is the result": the natural result of the die rolled earlier in the text
   | { readonly kind: 'dieResult'; readonly span: Span }
+  // Reckless Endeavor (CR 706.3): "the other result" of two dice rolled and one result chosen
+  | { readonly kind: 'otherDieResult'; readonly span: Span }
+  // Danse Macabre (CR 701.21a, 113.7a): "the toughness of the creature you sacrificed this way": the toughness the creature the controller sacrificed earlier in the text had (0 when none)
+  | { readonly kind: 'sacrificedToughness'; readonly span: Span }
   // Surrounded by Orcs (CR 701.47a, 701.47b, 208.1): "where X is the amassed Army's power": the power of the Army the amass before it chose, read as the effect runs
   | { readonly kind: 'amassedArmyPower'; readonly span: Span }
   // Phyrexian Processor (CR 119.4, 614.12): "where X is the life paid as ~ entered": what the permanent paid for "As ~ enters, pay any amount of life"
@@ -1482,6 +1486,8 @@ export interface IrZoneSpec extends IrNode {
   readonly attacking?: true;
   /** `top`, `bottom`, or "third from the top" as 3 (stage P30, CR 401.7): a number of 2 or more. */
   readonly position?: 'top' | 'bottom' | number;
+  /** "just beneath the top X cards of that library" (Underdark Rift, CR 401.7): the amount of cards above the permanent; the engine's `beneathTop`. Not with `position`. */
+  readonly beneath?: IrAmount;
   /** "on the bottom of their owners' libraries" (CR 401.4): a group of permanents goes to several libraries, and each owner arranges the cards that reach theirs. */
   readonly owners?: true;
   /** How many of the cards a search found go here: "put one onto ... and the other into ...". */
@@ -1876,7 +1882,7 @@ export interface IrSentence extends IrNode {
    * "1—9 | Tap all creatures your opponents control." (D-525, CR 706.3a): the sentence starts a row of the results table of the die roll before it, for the results from `from` to
    * `to` (a single number has both the same). The sentences after it, up to the next sentence with a `dieRow`, belong to the row. Read only in the text of a spell.
    */
-  readonly dieRow?: { readonly from: number; readonly to: number };
+  readonly dieRow?: { readonly from: number; readonly to: number; readonly open?: true };
 }
 export interface IrBody extends IrNode {
   readonly kind: 'body';
@@ -2967,6 +2973,8 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'thisWay',
   'triggerDamage',
   'dieResult',
+  'otherDieResult',
+  'sacrificedToughness',
   'amassedArmyPower',
   'lifePaidAsEntered',
   'triggerTargetCount',
