@@ -20,6 +20,7 @@ import {
 } from '../state/ops';
 import type { GameState, PhaseId, StepId } from '../state/types';
 import { EMPTY_TURN_LOG } from '../state/types';
+import { bindThoseCreatures } from './added-combat';
 import { beginCombatRecord } from './attack-random-opponent';
 import { endCombat } from './combat';
 import { beginCombatStep, nextCombatStep } from './combat-flow';
@@ -38,15 +39,16 @@ import { dredgeCandidate, dredgeQuestion, performDredge } from './dredge';
 import { drawCard } from './effect-support';
 import { discardOne } from './madness';
 import { emptyManaPools } from './mana-engine';
-import { miracleOffer, miracleQuestion, revealMiracleEvents } from './miracle';
+import { miracleOffer, miracleQuestion, noteMiracleReveal, revealMiracleEvents } from './miracle';
 import { phaseInFor } from './phasing';
 import { grantPriority, type Outcome } from './priority';
 import { hasOptionalUntap, hasRestriction } from './restrictions';
 import { addLoreCounters } from './saga';
 import { setPending } from './set-pending';
 import { settle } from './settle';
+import { extraTurnIsSkipped } from './skip-turns';
 import { resolveTop } from './stack';
-import { hasNoMaximumHandSize, keepsDamage } from './statics';
+import { keepsDamage, maximumHandSizeOf } from './statics';
 import { collectTriggers } from './triggers';
 import { untapPermanent } from './untap';
 import { untapForOthers } from './untap-others';
@@ -326,8 +328,11 @@ export function beginStep(input: GameState, step: StepId): Outcome {
         events.push(...expired.events);
       }
       break;
-    case 'cleanup':
-      return join({ state, events }, runCleanup(state));
+    case 'cleanup': {
+      // CR 514.3a, 603.2b: what triggers "at the beginning of the next cleanup step" (a delayed ability, Necromancy) is noted as the step begins; it goes on the stack in `afterDiscard`.
+      const noted = collectTriggers(state, events);
+      return join({ state: noted, events }, runCleanup(noted));
+    }
     default:
       break;
   }
@@ -392,8 +397,9 @@ export function answerDredgeDraw(input: GameState, card: ObjectId, accept: boole
  * the step goes on: triggers, then priority.
  */
 export function answerMiracleDraw(input: GameState, card: ObjectId, reveal: boolean): Outcome {
-  const state: GameState = { ...input, pending: null };
-  const active = state.turn.activeSeat;
+  const cleared: GameState = { ...input, pending: null };
+  const active = cleared.turn.activeSeat;
+  const state = reveal ? noteMiracleReveal(cleared, card) : cleared;
   const events: GameEvent[] = reveal ? revealMiracleEvents(state, active, card) : [];
   return join({ state, events }, grantPriority(state, active, events));
 }
@@ -475,6 +481,8 @@ export function endStep(input: GameState): Outcome {
                 },
               ],
       };
+      // Illusionist's Gambit (CR 508.1c, 508.1d): what binds "those creatures" for that combat is put in place as it begins.
+      state = bindThoseCreatures(state, next);
       // CR 500.8, 500.10 (D-356): an added beginning phase has all of its steps, from the untap step; an added combat phase begins with its first step.
       return join(
         { state, events },
@@ -497,9 +505,9 @@ export function endStep(input: GameState): Outcome {
 export function runCleanup(input: GameState): Outcome {
   const active = input.turn.activeSeat;
   const seat = getSeat(input, active);
-  // CR 514.1: discard down to maximum hand size, unless a permanent says there is none (CR 402.2).
-  const max = seat.handSizeMax ?? input.settings.maxHandSize;
-  const excess = hasNoMaximumHandSize(input, active) ? 0 : seat.hand.length - max;
+  // CR 514.1: discard down to maximum hand size, unless an effect says there is none (CR 402.2, 613.11).
+  const max = maximumHandSizeOf(input, active);
+  const excess = max === null ? 0 : seat.hand.length - max;
   if (excess > 0) {
     return {
       state: setPending(input, { kind: 'discard', seat: active, count: excess, hand: seat.hand }),
@@ -558,25 +566,34 @@ function startNextTurn(input: GameState): Outcome {
   // not taken (CR 800.4a: nothing of that player goes on).
   let waiting = input.extraTurns ?? [];
   let state = input;
+  const skipped: GameEvent[] = [];
   while (waiting.length > 0) {
     const seat = waiting[waiting.length - 1];
     waiting = waiting.slice(0, -1);
     const { extraTurns: _taken, ...rest } = state;
     state = waiting.length === 0 ? rest : { ...rest, extraTurns: waiting };
     if (seat !== undefined && seatsInOrder(state, seat).includes(seat)) {
-      return startTurn(state, seat, { resumeAfter });
+      // CR 614.10: "If an opponent would begin an extra turn, that player skips that turn instead": the turn is taken off the waiting ones and does not begin.
+      if (extraTurnIsSkipped(state, seat)) {
+        skipped.push({ kind: 'turnSkipped', seat });
+        continue;
+      }
+      return join({ state, events: skipped }, startTurn(state, seat, { resumeAfter }));
     }
   }
   const count = state.seats.length;
   const first = (resumeAfter + 1) % count;
   const next = seatsInOrder(state, first)[0];
-  if (next === undefined) return { state, events: [] };
+  if (next === undefined) return { state, events: skipped };
   // CR 800.4m (issue 507): the seats passed over on the way to `next` have left the game, and the turn each would have had begins now, so what lasted until it ends.
   const passedOver: SeatId[] = [];
   for (let i = 0; i < count && (first + i) % count !== next; i += 1)
     passedOver.push((first + i) % count);
   const expired = expireLeftSeatTurnStartEffects(state, passedOver);
-  return join({ state: expired.state, events: expired.events }, startTurn(expired.state, next));
+  return join(
+    { state: expired.state, events: [...skipped, ...expired.events] },
+    startTurn(expired.state, next),
+  );
 }
 
 /** The seat holding priority passes (CR 117.3d, 117.4). */

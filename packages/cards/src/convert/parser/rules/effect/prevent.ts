@@ -35,6 +35,7 @@ import type {
   IrAmount,
   IrArg,
   IrClause,
+  IrCounterSpec,
   IrDamageScope,
   IrDuration,
   IrNoun,
@@ -44,6 +45,7 @@ import type {
 } from '../../ir/types';
 import { defineRule, family, spanned } from '../registry';
 import { type Clauses, LIST_SEPARATOR, makeClause, single } from './operands';
+import { PREVENT_REFLECT_RULES } from './prevent-reflect';
 
 const ALL = 'effect.prevent-all';
 const NEXT = 'effect.prevent-next';
@@ -137,10 +139,30 @@ interface Tail {
  * group of permanents, never one object, read as each damage event would happen. The words are those of a permanent phrase (a type, a
  * creature type, "non-Spider", a controller).
  */
-const SOURCE_FILTER: Parser<IrNoun> = strict(
+const PLAIN_SOURCE_FILTER: Parser<IrNoun> = strict(
   family<IrNoun>('noun', { only: ['noun.plain-permanents'] }),
   (noun) => noun.plural && noun.filter.anyOf === undefined,
 );
+
+/**
+ * "by sources you don't control" (Comeuppance, CR 609.7, 102.2): every source another player controls, a permanent or a spell on the stack, read as the damage would be dealt. "Sources you
+ * control" is not read (the plain group above says what a controller of its own is).
+ */
+const SOURCES_YOU_DONT_CONTROL: Parser<IrNoun> = map(
+  spanned(pattern(/sources you don['’]t control(?![\p{L}\p{N}])/iu)),
+  ({ value, span }): IrNoun => ({
+    kind: 'noun',
+    det: 'each',
+    filter: { controller: 'opponent', raw: value[0] },
+    upTo: false,
+    plural: true,
+    other: false,
+    span,
+    rule: ALL,
+  }),
+);
+
+const SOURCE_FILTER: Parser<IrNoun> = choice(PLAIN_SOURCE_FILTER, SOURCES_YOU_DONT_CONTROL);
 
 /**
  * " to him", " to her" (stage P47, D-202): the pronoun of a legendary card for itself ("Until end of turn, ~ becomes a 6/6 ... creature that's still a
@@ -241,6 +263,9 @@ export const EFFECT_PREVENT_ALL = defineRule<Clauses>({
     'prevent all damage that would be dealt by creatures you control this turn',
     "prevent all combat damage that would be dealt by creatures you don't control this turn",
     'prevent all combat damage that would be dealt by Dragons this turn',
+    // Comeuppance (CR 609.7): every source another player controls.
+    "prevent all damage that would be dealt to you this turn by sources you don't control",
+    "prevent all damage that would be dealt to you and planeswalkers you control this turn by sources you don't control",
     // Stage P50 (D-207): for as long as the permanent with the ability remains on the battlefield.
     'prevent all damage that would be dealt by up to one target creature for as long as ~ remains on the battlefield',
     'prevent all damage that would be dealt by target creature for as long as ~ remains on the battlefield',
@@ -530,7 +555,75 @@ export const EFFECT_PREVENT_ALL_CREATE_TOKENS = defineRule<Clauses>({
   },
 });
 
+const COUNTERS = 'effect.prevent-damage-put-counters';
+
+/**
+ * `effect.prevent-damage-put-counters`: "If damage would be dealt to that creature this turn, prevent that damage and put that many +1/+1 counters on it." (Gatta and Luzzu, CR 615.1, 615.5,
+ * 122.6): a prevention shield for all the damage the creature an earlier sentence named would be dealt this turn, and the additional effect of the prevention: as many counters on that creature
+ * as the damage prevented. The engine's `preventDamage` with `countersPrevented`. Not read: a number of damage ("the next 3"), another recipient ("to target creature", "to you"), another
+ * duration, another object for the counters ("on ~"), a number other than "that many", a text without "if".
+ */
+export const EFFECT_PREVENT_DAMAGE_PUT_COUNTERS = defineRule<Clauses>({
+  id: COUNTERS,
+  family: 'effect',
+  leading: ['if'],
+  cites: [
+    'CR 615.1 (Prevention Effects)',
+    'CR 615.5 (Prevention Effects)',
+    'CR 122.6 (Counters)',
+    'CR 514.2 (Cleanup Step)',
+  ],
+  examples: [
+    'if damage would be dealt to that creature this turn, prevent that damage and put that many +1/+1 counters on it',
+    'if damage would be dealt to it this turn, prevent that damage and put that many +1/+1 counters on it',
+  ],
+  rejects: [
+    'if damage would be dealt to that creature this turn, prevent that damage',
+    'if damage would be dealt to that creature this turn, prevent that damage and put two +1/+1 counters on it',
+    'if damage would be dealt to target creature this turn, prevent that damage and put that many +1/+1 counters on it',
+    'if damage would be dealt to you this turn, prevent that damage and put that many +1/+1 counters on it',
+    'if damage would be dealt to that creature, prevent that damage and put that many +1/+1 counters on it',
+    'if damage would be dealt to that creature this turn, prevent that damage and put that many +1/+1 counters on ~',
+    'if combat damage would be dealt to that creature this turn, prevent that damage and put that many +1/+1 counters on it',
+    'if damage would be dealt to that creature this turn, prevent that damage and put that many +1/+1 counters on it and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const lead = literal('if damage would be dealt to ')(ctx, pos);
+    if (!lead.ok) return lead;
+    const to = strict(family<IrNoun>('noun', { only: ['noun.that-object', 'noun.it'] }), isOne)(
+      ctx,
+      lead.pos,
+    );
+    if (!to.ok) return fail(ctx, pos);
+    const duration = thisTurn(COUNTERS)(ctx, to.pos);
+    if (!duration.ok) return fail(ctx, pos);
+    const tail = pattern(
+      /, prevent that damage and put that many ([+-]\d+\/[+-]\d+|[a-z]+) counters on it(?![\p{L}\p{N}])/iu,
+    )(ctx, duration.pos);
+    if (!tail.ok) return fail(ctx, pos);
+    const span = { start: pos, end: tail.pos };
+    const counter: IrCounterSpec = {
+      kind: 'counterSpec',
+      name: (tail.value[1] ?? '').toLowerCase(),
+      span: { start: duration.pos, end: tail.pos },
+      rule: COUNTERS,
+    };
+    const clause: IrClause = {
+      ...makeClause(
+        COUNTERS,
+        'preventDamageCounters',
+        { scope: scopeNode(COUNTERS, span, 'all', 'all'), to: to.value, counter },
+        span,
+      ),
+      duration: duration.value,
+    };
+    return { ok: true, value: [clause], pos: tail.pos };
+  },
+});
+
 export const PREVENT_RULES = [
+  ...PREVENT_REFLECT_RULES,
+  EFFECT_PREVENT_DAMAGE_PUT_COUNTERS,
   EFFECT_PREVENT_ALL_CREATE_TOKENS,
   EFFECT_PREVENT_ALL,
   EFFECT_PREVENT_NEXT,

@@ -117,6 +117,20 @@ function withOtherTargets(d: TargetsDecision, action: Action): Action {
     const from = d.specs.find((s) => s.specId === t.specId)?.differentFrom;
     return from === undefined || !action.targets.some((o) => o.specId === from && same(o, t));
   });
+  // A slot left short of its minimum takes the next legal targets the other slot does not have (issue 638: Saheeli, Sublime Artificer's
+  // "another target" chose one artifact for both slots and cancelled, though a second artifact made a pair).
+  for (const spec of d.specs) {
+    if (spec.differentFrom === undefined) continue;
+    const mine = targets.filter((t) => t.specId === spec.specId);
+    const others = targets.filter((t) => t.specId === spec.differentFrom);
+    for (const l of spec.legal) {
+      if (mine.length >= spec.min) break;
+      if (mine.some((t) => same(t, l)) || others.some((o) => same(o, l))) continue;
+      const added = { ...l, specId: spec.specId };
+      mine.push(added);
+      targets.push(added);
+    }
+  }
   return { ...action, targets };
 }
 
@@ -205,10 +219,34 @@ function chooseTargetsOf(view: GameView, d: TargetsDecision): Action {
     }
     // CR 115.3: a slot that must differ from earlier ones takes none of their targets (the engine refuses a repeat), so the next best target fills it.
     const taken = [spec.differentFrom, ...(spec.differentFromAll ?? [])];
+    // CR 115.1, 109.4 (`sameControllerAs`): the slot takes only targets of the controller of the target already chosen for the slot it names; that slot takes only a target whose
+    // controller has another legal target for the slot that depends on it (the engine refuses any other answer).
+    const groupOf = (t: ChosenTarget): number | undefined =>
+      t.kind === 'object' ? t.group : undefined;
+    const dependent = d.specs.find((s) => s.sameControllerAs === spec.specId);
+    const mateSpec = d.specs.find((s) => s.specId === spec.sameControllerAs);
+    const mate = targets.find((o) => o.specId === spec.sameControllerAs);
+    const mateGroup =
+      mate?.kind === 'object'
+        ? groupOf(mateSpec?.legal.find((l) => l.kind === 'object' && l.id === mate.id) ?? mate)
+        : undefined;
+    const candidates =
+      spec.sameControllerAs !== undefined
+        ? spec.legal.filter((l) => mateGroup !== undefined && groupOf(l) === mateGroup)
+        : dependent === undefined
+          ? spec.legal
+          : spec.legal.filter((l) =>
+              dependent.legal.some(
+                (o) =>
+                  groupOf(o) === groupOf(l) &&
+                  groupOf(o) !== undefined &&
+                  !(o.kind === 'object' && l.kind === 'object' && o.id === l.id),
+              ),
+            );
     const legal =
       spec.differentFrom === undefined
-        ? spec.legal
-        : spec.legal.filter(
+        ? candidates
+        : candidates.filter(
             (l) =>
               !targets.some(
                 (o) =>

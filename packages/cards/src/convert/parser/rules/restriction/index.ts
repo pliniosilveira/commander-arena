@@ -10,6 +10,7 @@ import { defineRule, family, node } from '../registry';
 import { FEATHER_G2_RESTRICTION_RULES } from './feather-g2';
 import { GISA_G4_RESTRICTION_RULES } from './gisa-g4';
 import { HYLDA_G2_RESTRICTION_RULES } from './hylda-g2';
+import { ONCE_RESTRICTION_RULES } from './once';
 
 /**
  * `restriction.sorcery`: "Activate only as a sorcery." means the player must follow the timing
@@ -286,4 +287,6 @@ export const RESTRICTION_RULES = [
   ...GISA_G4_RESTRICTION_RULES,
   // D-523 (Hylda deck, group 2): "This ability costs {1} less to activate during your turn."
   ...HYLDA_G2_RESTRICTION_RULES,
+  // Stalking Leonin: "Activate only once."
+  ...ONCE_RESTRICTION_RULES,
 ];

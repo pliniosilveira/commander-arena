@@ -5,7 +5,7 @@
  */
 import type { CardFace } from '../cards/definition';
 import type { Replacement, StaticEffect } from './types';
-import { isCount, kindOf } from './validate-base';
+import { isCount, isOneOf, kindOf } from './validate-base';
 import { type AstIssue, checkFilter, filterSome, issue } from './validate-parts';
 
 /** "If a red source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 2 instead" (CR 614.1a). */
@@ -21,8 +21,26 @@ function checkDamageBonus(
     issue(out, `${path}.sources`, 'sources is a filter of the sources of the damage');
     return;
   }
+  if (r.kind === 'damageBonus') {
+    for (const flag of ['noncombatOnly', 'opponentPlayersOnly'] as const) {
+      if (r[flag] !== undefined && r[flag] !== true) {
+        issue(out, `${path}.${flag}`, `${flag} must be true when present`);
+      }
+    }
+  }
   checkFilter(r.sources, `${path}.sources`, out);
-  if (r.sources.controller !== 'you') {
+  if (r.kind === 'damageDouble' && r.recipients !== undefined) {
+    if (!isOneOf(r.recipients, ['opponents', 'opponentPlayers'])) {
+      issue(out, `${path}.recipients`, `unknown recipients ${JSON.stringify(r.recipients)}`);
+    }
+    if (r.sources.controller !== undefined) {
+      issue(
+        out,
+        `${path}.sources.controller`,
+        'with recipients the source is any source: no controller',
+      );
+    }
+  } else if (r.sources.controller !== 'you') {
     issue(
       out,
       `${path}.sources.controller`,
@@ -33,7 +51,9 @@ function checkDamageBonus(
     filterSome(
       r.sources,
       (f) =>
-        f.zone !== undefined ||
+        // CR 109.2: "a creature you control" doubles the damage of permanents only (`damageDouble` with `zone: 'battlefield'` at the top of the filter).
+        (f.zone !== undefined &&
+          !(r.kind === 'damageDouble' && f === r.sources && f.zone === 'battlefield')) ||
         f.owner !== undefined ||
         f.stackKind !== undefined ||
         f.manaValueX !== undefined ||
@@ -41,13 +61,16 @@ function checkDamageBonus(
         f.controllerDealtCombatDamageByAtLeast !== undefined ||
         f.putFromBattlefieldThisTurn !== undefined ||
         f.discardedOrFromLibraryThisTurn !== undefined ||
-        f.enteredThisTurn !== undefined,
+        f.putFromLibraryThisTurn !== undefined ||
+        f.enteredThisTurn !== undefined ||
+        f.dealtDamageThisTurn !== undefined ||
+        f.dealtDamageToYouThisTurn !== undefined,
     )
   ) {
     issue(
       out,
       `${path}.sources`,
-      'the sources are read as the damage would be dealt: no zone, owner, stackKind, X or "this turn" reading',
+      'the sources are read as the damage would be dealt: no zone (but the battlefield, for a doubling), owner, stackKind, X or "this turn" reading',
     );
   }
 }
@@ -88,7 +111,10 @@ export function checkRedirectReplacement(r: Replacement, path: string, out: AstI
         f.controllerDealtCombatDamageByAtLeast !== undefined ||
         f.putFromBattlefieldThisTurn !== undefined ||
         f.discardedOrFromLibraryThisTurn !== undefined ||
-        f.enteredThisTurn !== undefined,
+        f.putFromLibraryThisTurn !== undefined ||
+        f.enteredThisTurn !== undefined ||
+        f.dealtDamageThisTurn !== undefined ||
+        f.dealtDamageToYouThisTurn !== undefined,
     )
   ) {
     issue(

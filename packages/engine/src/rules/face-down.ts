@@ -33,6 +33,17 @@ export const FACE_DOWN_VALUES: CopiableValues = {
 };
 
 /**
+ * CR 701.58a (Cloak): a cloaked permanent is a face-down 2/2 creature like a manifested one, and it has ward {2} (CR 702.21). The ward is part of its face-down values, so it is
+ * a copiable value of layer 1b and goes with the permanent until it is turned face up (CR 708.8).
+ */
+export const FACE_DOWN_CLOAK_VALUES: CopiableValues = {
+  characteristics: FACE_DOWN_VALUES.characteristics,
+  abilities: [
+    { kind: 'keyword', keyword: { kind: 'ward', cost: [{ kind: 'mana', symbols: ['2'] }] } },
+  ],
+};
+
+/**
  * "Return it to the battlefield face down ... It's a Forest land" (CR 708.2, 613.2b): the characteristics the effect gives the face-down permanent are those of a land with the
  * Forest subtype and nothing else: no name, mana cost, color, power, toughness or text. Its mana ability is the one of its basic land type (CR 305.6, `rules/land-types.ts`).
  */
@@ -54,18 +65,18 @@ export const FACE_DOWN_FOREST_LAND_VALUES: CopiableValues = {
   abilities: intrinsicManaAbilities(['land'], ['Forest']),
 };
 
-/** CR 702.168a (Disguise): "a 2/2 face-down creature with ward {2}, no name, no subtypes, and no mana cost"; the ward is one of its characteristics (708.2a). */
-export const FACE_DOWN_DISGUISE_VALUES: CopiableValues = {
-  characteristics: FACE_DOWN_VALUES.characteristics,
-  abilities: [
-    { kind: 'keyword', keyword: { kind: 'ward', cost: [{ kind: 'mana', symbols: ['2'] }] } },
-  ],
-};
-
 /** The characteristics a face-down permanent has, by what made it face down (CR 708.2, 613.2b). */
 export function faceDownValuesOf(obj: GameObject): CopiableValues {
-  if (obj.faceDown?.by === 'forestLand') return FACE_DOWN_FOREST_LAND_VALUES;
-  return obj.faceDown?.by === 'disguise' ? FACE_DOWN_DISGUISE_VALUES : FACE_DOWN_VALUES;
+  switch (obj.faceDown?.by) {
+    case 'forestLand':
+      return FACE_DOWN_FOREST_LAND_VALUES;
+    // CR 702.168a (Disguise): a face-down 2/2 with ward {2}, as a cloaked permanent is.
+    case 'disguise':
+    case 'cloak':
+      return FACE_DOWN_CLOAK_VALUES;
+    default:
+      return FACE_DOWN_VALUES;
+  }
 }
 
 /** True for a face-down permanent (on the battlefield or phased out). */
