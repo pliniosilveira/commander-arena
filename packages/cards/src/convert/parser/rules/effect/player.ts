@@ -513,6 +513,25 @@ const manifestAction: Action = (subject, you, rule) => {
   );
 };
 
+/**
+ * "cloaks the top card of their library", "cloak the top card of your library" (CR 701.58a, Unexplained Absence): the player the subject names puts the top card of their own library
+ * onto the battlefield face down as a 2/2 creature with ward {2}. Not read: several cards, another library, "face up".
+ */
+const cloakAction: Action = (subject, you, rule) =>
+  map(
+    spanned(
+      sequence(
+        verbWord('cloak', you),
+        pattern(
+          you
+            ? /the top card of your library(?![\p{L}\p{N}])/iu
+            : /the top card of their library(?![\p{L}\p{N}])/iu,
+        ),
+      ),
+    ),
+    ({ span }) => actionClause(rule, 'cloak', { player: subject }, span),
+  );
+
 /** "mills two cards", "mill X cards", "mills cards equal to ..." (CR 701.17: the top cards of the library go to the graveyard). */
 export const millAction: Action = (subject, you, rule) =>
   map(spanned(cardsAmount(verbWord('mill', you))), ({ value: amount, span }) =>
@@ -764,6 +783,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'target player draws two cards and loses 2 life',
     'target player shuffles their library',
     'its controller manifests the top card of their library',
+    'its controller cloaks the top card of their library',
     'you manifest the top card of your library',
     "you manifest the top card of that player's library",
     'target player manifests the top card of their library',
@@ -961,6 +981,8 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'you manifest the top card of their library',
     'its controller manifests the top two cards of their library',
     'its controller manifests dread',
+    'its controller cloaks the top card of your library',
+    'its controller cloaks the top two cards of their library',
     "its controller manifests the top card of target opponent's library",
     'its controller manifests the top card of their library face up',
     'its controller manifests the top card',
@@ -1031,6 +1053,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
         part('effect.player.life', lifeAction),
         part('effect.player.mill', millAction),
         alone('effect.player.manifest', manifestAction),
+        alone('effect.player.cloak', cloakAction),
         part('effect.player.energy', energyAction),
         // Issue 105: ", then you may pay eight {E}".
         alone('effect.player.energy-offer', energyOfferAction),
