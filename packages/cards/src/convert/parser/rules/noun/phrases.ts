@@ -454,11 +454,12 @@ function powerAboveBase(plural: boolean): Parser<boolean> {
 
 /**
  * " with base power 0" (CR 208.4b, 208.1: the power the object has before counters and the effects that only modify it), the engine's `basePowerIs`. Only a
- * whole number is read ("with base power 2", "with base power 0"); "base power or toughness", a comparison and "X" are not.
+ * whole number is read ("with base power 2", "with base power 0") or the pair "with base power and toughness 2/2" (`basePowerIs` and `baseToughnessIs`); "base power or toughness", a comparison and "X" are not.
  */
-const basePowerSuffix: Parser<number> = map(
-  pattern(new RegExp(` with base power (\\d+)${BOUNDARY}`, 'iu')),
-  (m) => Number(m[1]),
+const basePowerSuffix: Parser<{ readonly power: number; readonly toughness?: number }> = map(
+  pattern(new RegExp(` with base power (?:and toughness (\\d+)\\/(\\d+)|(\\d+))${BOUNDARY}`, 'iu')),
+  (m) =>
+    m[3] !== undefined ? { power: Number(m[3]) } : { power: Number(m[1]), toughness: Number(m[2]) },
 );
 
 /**
@@ -561,7 +562,7 @@ export function permanentPhrase(
     damaged: boolean;
     counter: true | string | undefined;
     aboveBase: boolean;
-    basePower: number | undefined;
+    basePower: { readonly power: number; readonly toughness?: number } | undefined;
   }> = (ctx, pos) => {
     const control = optional(EVENT_CONTROL_SUFFIX, undefined)(ctx, pos);
     if (!control.ok) return control;
@@ -690,7 +691,8 @@ export function permanentPhrase(
           ...(damaged ? { controllerDamagedBySource: true as const } : {}),
           ...(counter === undefined ? {} : { hasCounter: counter }),
           ...(aboveBase ? { powerAboveBase: true as const } : {}),
-          ...(basePower === undefined ? {} : { basePowerIs: basePower }),
+          ...(basePower === undefined ? {} : { basePowerIs: basePower.power }),
+          ...(basePower?.toughness === undefined ? {} : { baseToughnessIs: basePower.toughness }),
         },
         compared,
       ),

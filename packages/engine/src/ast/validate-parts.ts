@@ -429,6 +429,9 @@ export function checkFilter(
   if (f.basePowerIs !== undefined && !Number.isInteger(f.basePowerIs)) {
     issue(out, `${path}.basePowerIs`, 'basePowerIs must be a whole number');
   }
+  if (f.baseToughnessIs !== undefined && !Number.isInteger(f.baseToughnessIs)) {
+    issue(out, `${path}.baseToughnessIs`, 'baseToughnessIs must be a whole number');
+  }
   // D-131, CR 508.1b: "attacking you" is a flag; 'orPlaneswalkers' is "attacking you or a planeswalker you control".
   if (
     f.attackingYou !== undefined &&
@@ -910,6 +913,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.powerGreaterThanSource === true ||
   f.powerAboveBase === true ||
   f.basePowerIs !== undefined ||
+  f.baseToughnessIs !== undefined ||
   f.powerGreaterThan !== undefined ||
   f.sameNameAs !== undefined ||
   f.manaValueX !== undefined ||

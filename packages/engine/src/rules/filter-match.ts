@@ -32,6 +32,8 @@ export interface FilterSubject {
   readonly toughness?: number | null;
   /** The base power (CR 208.4b), read by `powerAboveBase` (D-431); left out where the caller does not know it, which fails that test closed. */
   readonly basePower?: number | null;
+  /** The base toughness (CR 208.4b), read by `baseToughnessIs`; left out where the caller does not know it, which fails that test closed. */
+  readonly baseToughness?: number | null;
   readonly manaValue?: number;
   /** The mana cost symbols, read by `xInManaCost`; left out where the caller does not know it, which fails that test closed. */
   readonly manaCost?: readonly string[] | null;
@@ -537,6 +539,10 @@ export function matchesFilterWith(
   if (filter.basePowerIs !== undefined) {
     const base = d.basePower;
     if (base === null || base === undefined || base !== filter.basePowerIs) return false;
+  }
+  if (filter.baseToughnessIs !== undefined) {
+    const base = d.baseToughness;
+    if (base === null || base === undefined || base !== filter.baseToughnessIs) return false;
   }
   // D-100, CR 607.2d: "of the chosen type" / "of the chosen color" is what the source chose as it entered.
   // CR 101.4 (Harsh Mercy): "each player chooses a creature type" chose several; "of a type chosen this way" is any of them, "aren't of a type chosen this way" none.

@@ -1020,6 +1020,8 @@ export interface ObjectFilter {
    * matches nothing. Read from the object as it is, or as it last was when it has left (CR 113.7a). Refused where `derive` matches filters, as `powerAboveBase` is.
    */
   readonly basePowerIs?: number;
+  /** "Creatures you control with base power and toughness 2/2" (Duskana, CR 208.4b), beside `basePowerIs`: the object's base toughness is this whole number. Read as `basePowerIs` is. */
+  readonly baseToughnessIs?: number;
   /**
    * "Destroy all creatures with power greater than target creature's power" (CR 208.1, 608.2c): the object's power as it is now is more than the power of the object
    * this reference names, read as the effect resolves, with every effect and counter. Read only in the filter of an `each` selector of an effect, which knows the targets
