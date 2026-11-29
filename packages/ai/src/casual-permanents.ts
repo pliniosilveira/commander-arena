@@ -16,6 +16,7 @@ import {
 } from '@commander-arena/engine';
 import { answerAttachToEntered } from './casual-attachments';
 import { LAND_TARGET } from './casual-choices';
+import { answerGraft } from './casual-graft';
 import { answerPairReturn } from './casual-pair';
 import { answerDelayedMay } from './casual-soulbond';
 import {
@@ -495,6 +496,9 @@ export function confirmOptional(d: ConfirmOptionalDecision, view: GameView): Act
   // D-406: "Whenever a creature enters, you may attach this Aura to that creature": onto the agent's own new creature, not an opponent's.
   const attach = answerAttachToEntered(view, d);
   if (attach !== null) return attach;
+  // CR 702.58a (Graft): the counter moves onto the agent's own new creature, not an opponent's.
+  const graft = answerGraft(view, d);
+  if (graft !== null) return graft;
   // D-284: read the ability on the stack, not the text of the creature it belongs to (a granted ability is not in that text).
   const delayed = answerDelayedMay(view, d);
   if (delayed !== null) return delayed;

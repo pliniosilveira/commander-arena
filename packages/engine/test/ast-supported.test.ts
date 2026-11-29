@@ -59,6 +59,7 @@ const EXECUTABLE_KEYWORDS = [
   'dredge', // convert-grammar-engine-sultai-arisen (issue 102, Dredge 3)
   'mobilize', // convert-grammar-engine-mardu-surge (issue 101, on the real cards)
   'fabricate', // convert-grammar-engine-mardu-surge (issue 101, on the real card)
+  'graft', // scenario-xx-graft (CR 702.58)
   'backup', // convert-grammar-engine-p69 (Guardian Scalelord, on the real card)
   'persist', // scenario-xx-persist-undying
   'undying', // scenario-xx-persist-undying
@@ -197,6 +198,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   dredge: { kind: 'dredge', count: 3 },
   mobilize: { kind: 'mobilize', count: 1 },
   fabricate: { kind: 'fabricate', count: 2 },
+  graft: { kind: 'graft', count: 3 },
   backup: { kind: 'backup', count: 1 },
   persist: { kind: 'persist' },
   undying: { kind: 'undying' },

@@ -54,6 +54,7 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   dredge: ['Dre', 'Dredge'],
   mobilize: ['Mob', 'Mobilize'],
   fabricate: ['Fab', 'Fabricate'],
+  graft: ['Grf', 'Graft'],
   backup: ['Bkp', 'Backup'],
   persist: ['Per', 'Persist'],
   undying: ['Und', 'Undying'],
@@ -174,6 +175,8 @@ const PARAMETERIZED: Readonly<
   mobilize: (text) => numbered(text, 'Mobilize', 'Mob'),
   // "Fabricate 2": one chip per instance (CR 702.123b).
   fabricate: (text) => numbered(text, 'Fabricate', 'Fab'),
+  // "Graft 3": one chip per instance (CR 702.58b).
+  graft: (text) => numbered(text, 'Graft', 'Grf'),
   backup: (text) => numbered(text, 'Backup', 'Bkp'),
   // "Vanishing 3": one chip per instance (CR 702.63c: each works separately).
   vanishing: (text) => numbered(text, 'Vanishing', 'Van'),
