@@ -3,7 +3,7 @@
  * targets of a spell or ability as they are, and the new ones must be legal; 115.7f: what it divides stays divided). The engine's `chooseNewTargets`, asked for each other spell or ability
  * on the stack that has a target. Not read: another number ("a spell"), "target spell", only spells or only abilities, "you may change", "for the copy" (`copySpell` says that), no "you may".
  */
-import { fail, literal, optional, sequence } from '../../combinators';
+import { fail, pattern } from '../../combinators';
 import { defineRule } from '../registry';
 import { type Clauses, makeClause } from './operands';
 
@@ -33,10 +33,10 @@ export const EFFECT_CHOOSE_NEW_TARGETS = defineRule<Clauses>({
   ],
   parse: (ctx, pos) => {
     const id = 'effect.choose-new-targets';
-    // In an ability the offer ("you may") is read before the instruction (the clause is then optional); in the text of a spell it is part of the sentence.
-    const r = sequence(
-      optional(literal('you may '), null),
-      literal('choose new targets for any number of other spells and/or abilities'),
+    // In an ability the offer ("you may") is read before the instruction (the clause is then optional); in the text of a spell it is part of the sentence. One pattern, so that a
+    // sentence that only starts with "you may" fails where it starts and the diagnostic keeps naming the closest rule of that sentence.
+    const r = pattern(
+      /(?:you may )?choose new targets for any number of other spells and\/or abilities(?![\p{L}\p{N}])/iu,
     )(ctx, pos);
     if (!r.ok) return fail(ctx, pos);
     return {

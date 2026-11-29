@@ -12468,8 +12468,8 @@
           "ability": 1,
           "text": "You may choose new targets for target spell or ability.",
           "reason": "unrecognised",
-          "slot": "effect",
-          "closestRule": "effect.choose-new-targets"
+          "slot": "noun",
+          "closestRule": "effect.player"
         }
       ],
       "reasons": [],
