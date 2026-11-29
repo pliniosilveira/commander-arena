@@ -56,7 +56,7 @@ export interface FilterSubject {
   readonly goaded?: boolean;
   /** Whether the permanent is suspected (`suspected`, CR 701.60a); left out where the caller does not know, which fails the test closed. */
   readonly suspected?: boolean;
-  /** Whether the permanent is face down (`facing`, CR 708.2); left out where the caller does not know, which fails the test closed (a face-up test as well). */
+  /** Whether the permanent or spell is face down (`facing`, CR 708.2, 708.4); left out where the caller does not know, which fails the test closed (a face-up test as well). */
   readonly isFaceDown?: boolean;
 }
 
