@@ -27,12 +27,16 @@ type Redirection = Extract<Replacement, { kind: 'redirectDamage' }>;
 
 /** A redirection effect that can be applied to a damage event: the creature that has it and the index of the ability among the abilities it has now. */
 export interface Redirect {
+  /** The creature, planeswalker or battle the damage is dealt to instead. */
   readonly object: ObjectId;
   readonly index: number;
+  /** Set for a redirection effect of a resolved spell or ability (`redirectDamageTo`, Gideon's Sacrifice): the id of its continuous effect. `index` is then -1. */
+  readonly effect?: string;
 }
 
 /** The stable key of a redirection: the answer to the question asks for it, so it must not change between a question and its replay. */
-export const redirectKey = (r: Redirect): string => `redirect:${r.object}:${r.index}`;
+export const redirectKey = (r: Redirect): string =>
+  r.effect === undefined ? `redirect:${r.object}:${r.index}` : `redirect:effect:${r.effect}`;
 
 /** False only when the permanent certainly has no redirection in any layer (its copiable abilities hold none): the cheap test before deriving it. */
 function mayRedirect(state: GameState, obj: GameObject): boolean {
@@ -92,6 +96,24 @@ export function redirectsFor(
         found.push({ redirect, timestamp: owner.timestamp });
       }
     });
+  }
+  // CR 614.9 (Gideon's Sacrifice): the redirection effects of resolved spells and abilities, each for the controller of the effect and the other permanents they control.
+  for (const e of state.continuousEffects) {
+    if (e.change.kind !== 'redirectDamage') continue;
+    const { controller, target } = e.change;
+    const redirect = { object: target, index: -1, effect: e.id };
+    if (used.includes(redirectKey(redirect))) continue;
+    if (to.kind === 'object' && to.id === target) continue;
+    // CR 614.9: it does nothing when the permanent is no longer on the battlefield, or no longer a creature, planeswalker or battle.
+    const chosen = state.objects[target];
+    if (chosen === undefined || chosen.zone !== 'battlefield' || !canBeDealtDamage(state, chosen)) {
+      continue;
+    }
+    const covered =
+      to.kind === 'player'
+        ? to.seat === controller
+        : recipient !== undefined && controllerOf(state, recipient) === controller;
+    if (covered) found.push({ redirect, timestamp: e.timestamp });
   }
   // CR 613.7: oldest first; the same creature's abilities in the order it has them.
   return found

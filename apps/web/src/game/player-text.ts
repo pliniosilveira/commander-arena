@@ -35,6 +35,9 @@ export function playerSubject(
     case 'eachPlayerControlling':
       // CR 102.1: the players with a battlefield permanent of a kind ("each player who controls a creature with power 4 or greater").
       return { text: 'each player who controls one', base: false };
+    case 'eachPlayerControllingMore':
+      // CR 102.1: the players who control more of a kind than you.
+      return { text: 'each player who controls more of them than you', base: false };
     case 'controllerOf':
       return { text: 'its controller', base: false };
     case 'ownerOf':
@@ -52,6 +55,9 @@ export function playerSubject(
     case 'playerToYourRight':
       // Hithlain Rope: the previous player in turn order.
       return { text: 'the player to your right', base: false };
+    case 'enteredChosenPlayer':
+      // CR 614.12a (Stuffy Doll): the player the permanent chose as it entered.
+      return { text: 'the chosen player', base: false };
     case 'chosenPlayer':
       // The Black Gate: the player "Choose a player with the most life or tied for most life" chose.
       return { text: 'that player', base: false };
@@ -67,6 +73,9 @@ export function playerSubject(
     case 'triggerDamagedPlayers':
       // CR 603.2c: the opponents a batch of sources damaged.
       return { text: 'each of those opponents', base: false };
+    case 'triggerSourceControllers':
+      // CR 603.2c (Nelly Borca): the controller of each creature that dealt the combat damage of the trigger.
+      return { text: 'the controller of those creatures', base: false };
     case 'declinedPlayer':
       // D-576: a player who declined a choice, named in its `otherwise` effect.
       return { text: 'the player who declined', base: false };
@@ -87,6 +96,35 @@ export function playerSubject(
     case 'couldntSacrificeThisWay':
       // CR 701.21a: "each player who can't discards a card" after a sacrifice.
       return { text: "each player who can't", base: false };
+    case 'actedThisWay': {
+      // Kwain, Itinerant Meddler; Tempt with Discovery (CR 121.1, 701.23).
+      const group = player.of?.kind === 'eachOpponent' ? 'opponent' : 'player';
+      return {
+        text:
+          player.act === 'drew'
+            ? `each ${group} who drew a card this way`
+            : `each ${group} who searched a library this way`,
+        base: false,
+      };
+    }
+    case 'putCountersThisWay':
+      // CR 608.2c (Orzhov Advokist): "if a player does".
+      return { text: 'each player who put counters on a creature this way', base: false };
+    case 'eachPlayerWhoChose':
+      // CR 101.4 (Seize the Spotlight).
+      return { text: `each player who chose ${player.option}`, base: false };
+    case 'eachPlayerWithoutVotes':
+      // CR 701.38a (Círdan the Shipwright).
+      return { text: 'each player who received no votes', base: false };
+    case 'eachOpponentWhoVoted':
+      // CR 701.38a (Erestor of the Council).
+      return {
+        text:
+          player.choice === 'same'
+            ? 'each opponent who voted for a choice you voted for'
+            : "each opponent who voted for a choice you didn't vote for",
+        base: false,
+      };
     case 'attackedPlayers':
       // D-269 (CR 508.6): "each player this creature attacked this turn loses the game".
       return { text: 'each player this creature attacked this turn', base: false };
@@ -100,6 +138,22 @@ export function playerSubject(
       // CR 119.3: "each opponent who lost life this turn".
       return {
         text: `${playerSubject(player.of, target).text} who lost life this turn`,
+        base: false,
+      };
+    case 'lifeBelowHalfStarting':
+      // CR 119.1, 903.7: "each opponent whose life total is less than half their starting life total".
+      return {
+        text: `${playerSubject(player.of, target).text} whose life total is less than half their starting life total`,
+        base: false,
+      };
+    case 'playersWithTurnCount':
+      // CR 121.1, 400.7: "each opponent who drew two or more cards this turn".
+      return {
+        text: `${playerSubject(player.of, target).text} who ${
+          player.what === 'cardsDrawn'
+            ? `drew ${player.atLeast} or more cards`
+            : `had ${player.atLeast} or more lands enter the battlefield under their control`
+        } this turn`,
         base: false,
       };
     case 'combatDamagedThisTurn':

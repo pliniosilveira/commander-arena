@@ -79,7 +79,8 @@ describe('keyword.line: the keywords of batch 2 (CR 702.118, 702.91, 702.134, 70
   });
 
   test.each([
-    ['Megamorph {3}', 'D-117'],
+    // Megamorph is read now (parser-megamorph-return.test.ts); Disguise is not.
+    ['Disguise {3}', 'D-117'],
     ['Flying, storm', 'one unread keyword leaves the whole line'],
     ['Skulk, storm', 'the same after a keyword of batch 2'],
   ])('"%s" stays unread (%s)', (text) => {
@@ -167,6 +168,13 @@ describe("only skulk is grantable of the keywords of batch 2 (the engine's GRANT
       keyword: { kind: 'skulk' },
       duration: END,
     });
+    // Extort is grantable too since Pontiff of Blight (CR 702.101b): each instance granted triggers on its own.
+    expect(effectOf('Target creature gains extort until end of turn.', 'instant')).toEqual({
+      kind: 'grantKeyword',
+      objects: { kind: 'target', id: 't1' },
+      keyword: { kind: 'extort' },
+      duration: END,
+    });
     expect(abilities('Creatures you control have skulk.', 'enchantment')).toEqual([
       {
         kind: 'static',
@@ -183,7 +191,6 @@ describe("only skulk is grantable of the keywords of batch 2 (the engine's GRANT
     ['Target creature gains battle cry until end of turn.', 'battle cry until end of turn.'],
     ['Target creature gains mentor until end of turn.', 'mentor until end of turn.'],
     ['Target creature gains evolve until end of turn.', 'evolve until end of turn.'],
-    ['Target creature gains extort until end of turn.', 'extort until end of turn.'],
     ['Target creature gains convoke until end of turn.', 'convoke until end of turn.'],
     ['Target creature gains cascade until end of turn.', 'cascade until end of turn.'],
     ['Target creature gains storm until end of turn.', 'storm until end of turn.'],
@@ -759,13 +766,16 @@ describe('effect.pay and condition.if-you-do: "You may pay [cost]. If you do, ..
       'a second "If you do" after the first',
     ],
     ['Pay {1}. Draw a card.', 'a payment nobody offered'],
+    [
+      'At the beginning of your upkeep, you may pay {X}. If you do, draw a card.',
+      'an X payment without a reflexive "When you do" ability',
+    ],
   ])('"%s" is read and not run (%s)', (text, _why) => {
     const first = dropped(text, text.startsWith('Pay') ? 'sorcery' : 'creature');
     expect(first).toMatchObject({ reason: 'notRunnable' });
   });
 
   test.each([
-    'At the beginning of your upkeep, you may pay {X}. If you do, draw a card.',
     'At the beginning of your upkeep, you may pay {G/P}. If you do, draw a card.',
     'At the beginning of your upkeep, you may pay {1} and 2 life. If you do, draw a card.',
     'At the beginning of your upkeep, you may pay {T}. If you do, draw a card.',

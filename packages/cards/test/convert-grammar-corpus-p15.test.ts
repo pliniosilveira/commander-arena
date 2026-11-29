@@ -70,9 +70,9 @@ const TOKENS: readonly Line[] = [
   },
   {
     kind: 'sorcery',
-    text: 'Investigate twice.',
-    expect: no('twice.', 'effect.investigate'),
-    note: 'SYNTHETIC; "investigate" alone is read',
+    text: 'Investigate thrice.',
+    expect: no('thrice.', 'effect.investigate'),
+    note: 'SYNTHETIC; "investigate" alone is read, and since issue 128 "twice" and "N times" too (`effect.investigate-times`), not a count word it does not know',
   },
 ];
 
@@ -182,7 +182,7 @@ const NOUNS: readonly Line[] = [
   {
     kind: 'creature',
     text: '{T}: Untap another creature.',
-    expect: no('another creature.', 'effect.untap'),
+    expect: no('another creature.', 'effect.untap-attackers-and-goad'),
     note: 'SYNTHETIC; "another" belongs to a target ("another target creature")',
   },
   {
@@ -269,7 +269,7 @@ const TRIGGERS: readonly Line[] = [
   {
     kind: 'enchantment',
     text: 'Whenever a player sacrifices a creature you control, draw a card.',
-    expect: no('you control, draw a card.', 'trigger.sacrifice'),
+    expect: no(', draw a card.', 'trigger.sacrifice'),
     note: 'SYNTHETIC; whoever sacrifices, the permanent is theirs',
   },
   {

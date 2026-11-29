@@ -1,7 +1,7 @@
 /**
  * SYNTHETIC CARDS FOR DAMAGE THAT IS INCREASED AS IT IS DEALT. NOT REAL MAGIC CARDS.
  *
- * Invented for the tests of the replacement `damageBonus` (CR 614.1a: "If a red source you control would deal damage to an opponent or a permanent an
+ * Invented for the tests of the replacement `damageBonus` (also its `noncombatOnly` and `opponentPlayersOnly`) (CR 614.1a: "If a red source you control would deal damage to an opponent or a permanent an
  * opponent controls, it deals that much damage plus 2 instead", and the same for a red or artifact source plus 1). The names, mana costs and types
  * follow no real card definition (the parser reads the real ones from their Oracle text, `packages/cards`); the power and toughness of the creatures are
  * INVENTED. Names start with "SYNTHETIC "; oracleId is null.
@@ -10,6 +10,47 @@ import type { CardDefinition } from '../definition';
 import { singleFace } from './helpers';
 
 export const SYNTHETIC_DAMAGE_BONUS_LIST: readonly CardDefinition[] = [
+  // "If a creature you control would deal damage to a permanent or player, it deals double that damage instead." (`damageDouble` of the creatures on the battlefield)
+  singleFace({
+    name: 'SYNTHETIC Brutal Rite',
+    manaCost: ['2', 'R', 'R', 'R'],
+    types: ['enchantment'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    oracleText:
+      'If a creature you control would deal damage to a permanent or player, it deals double that damage instead.',
+    abilities: [
+      {
+        kind: 'replacement',
+        replacement: {
+          kind: 'damageDouble',
+          sources: { types: ['creature'], zone: 'battlefield', controller: 'you' },
+        },
+      },
+    ],
+  }),
+  // "If a source you control would deal noncombat damage to an opponent, it deals that much damage plus 2 instead."
+  singleFace({
+    name: 'SYNTHETIC Barbed Hall',
+    manaCost: ['3', 'R'],
+    types: ['enchantment'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    oracleText:
+      'If a source you control would deal noncombat damage to an opponent, it deals that much damage plus 2 instead.',
+    abilities: [
+      {
+        kind: 'replacement',
+        replacement: {
+          kind: 'damageBonus',
+          sources: { controller: 'you' },
+          amount: 2,
+          noncombatOnly: true,
+          opponentPlayersOnly: true,
+        },
+      },
+    ],
+  }),
   singleFace({
     name: 'SYNTHETIC Red Sovereign',
     manaCost: ['1', 'R', 'R', 'R'],
@@ -84,5 +125,53 @@ export const SYNTHETIC_DAMAGE_BONUS_LIST: readonly CardDefinition[] = [
       targets: [{ id: 't1', what: { kind: 'anyTarget' } }],
       effect: { kind: 'dealDamage', amount: 2, to: { kind: 'target', id: 't1' } },
     },
+  }),
+  // "If a source would deal damage to an opponent, it deals double that damage to that player instead." (`damageDouble` to the opponents, players only)
+  singleFace({
+    name: 'SYNTHETIC Twin Fiend',
+    manaCost: ['4', 'R', 'R'],
+    types: ['creature'],
+    subtypes: ['Devil'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    power: 5,
+    toughness: 5,
+    oracleText:
+      'If a source would deal damage to an opponent, it deals double that damage to that player instead.',
+    abilities: [
+      {
+        kind: 'replacement',
+        replacement: { kind: 'damageDouble', sources: {}, recipients: 'opponentPlayers' },
+      },
+    ],
+  }),
+  // "If a source would deal damage to an opponent or a permanent an opponent controls, that source deals double that damage to that player or permanent instead. If a source would
+  // deal damage to you or a permanent you control, prevent half that damage, rounded up."
+  singleFace({
+    name: 'SYNTHETIC Blade Angel',
+    manaCost: ['4', 'R', 'W', 'W'],
+    types: ['creature'],
+    subtypes: ['Angel'],
+    colors: ['W', 'R'],
+    colorIdentity: ['W', 'R'],
+    power: 5,
+    toughness: 5,
+    oracleText:
+      'If a source would deal damage to an opponent or a permanent an opponent controls, that source deals double that damage to that player or permanent instead. If a source would deal damage to you or a permanent you control, prevent half that damage, rounded up.',
+    abilities: [
+      {
+        kind: 'replacement',
+        replacement: { kind: 'damageDouble', sources: {}, recipients: 'opponents' },
+      },
+      {
+        kind: 'static',
+        static: {
+          kind: 'preventDamageAround',
+          scope: 'all',
+          events: 'dealtToYouAndYourPermanents',
+          half: true,
+        },
+      },
+    ],
   }),
 ];

@@ -46,6 +46,8 @@ export function lowerCopyToken(
   ctx: LowerContext,
   /** "Its controller creates a token that's a copy of it" (issue 145, CR 111.2): the player who creates the token, when it is not the controller of the ability. */
   by: { controller?: PlayerSelector } = {},
+  /** "..., tapped and attacking that player" (CR 508.4, 508.6): how the copy enters, already checked by the caller (`tapped`, and the player it attacks). */
+  entering: { tapped?: true; attacking?: { at: PlayerSelector; controllerChooses?: true } } = {},
 ): LowerResult<Effects> {
   const at = { at: token.span, rule: token.rule };
   const blocked = missingFeatures(['token:copyOf']);
@@ -145,6 +147,19 @@ export function lowerCopyToken(
     }
     exceptions = { ...exceptions, setTypes: types };
   }
+  // "..., except the token is 1/1" (Endless Evil, CR 707.9b, 707.9d): only the power and the toughness of the copy are given.
+  if (token.copySetPt !== undefined) {
+    const missing = missingFeatures(['token:copyExceptions']);
+    if (missing.length > 0) return { ok: false, needs: missing, ...at };
+    exceptions = { ...exceptions, setPt: { ...token.copySetPt } };
+  }
+  // "..., except it's 1/1 and it's a Nightmare in addition to its other types" (Nightmare Shepherd, CR 707.9b): creature types besides the copied ones.
+  if (token.copyAddsSubtypes !== undefined) {
+    const missing = missingFeatures(['token:copyExceptions']);
+    if (missing.length > 0) return { ok: false, needs: missing, ...at };
+    if (token.copyAddsSubtypes.length === 0) return { ok: false, needs: [], ...at };
+    exceptions = { ...exceptions, addSubtypes: [...token.copyAddsSubtypes] };
+  }
   // "..., except their power is half that creature's power and their toughness is half ... Round up each time" (Saw in Half, CR 707.9b, 107.1a).
   if (token.copyHalfPt === true) {
     const missing = missingFeatures(['token:copyExceptions']);
@@ -164,6 +179,7 @@ export function lowerCopyToken(
         token: { kind: 'copyOf', object: object.value, ...exceptions },
         count: count.value,
         ...(token.tapped === true ? { tapped: true as const } : {}),
+        ...entering,
         ...by,
       },
     ],

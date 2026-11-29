@@ -67,17 +67,14 @@ const REPLAY: readonly Line[] = [
   {
     kind: 'creature',
     text: "Whenever you cast a spell, choose up to one —\n• Return target spell you don't control to its owner's hand.\n• Return target nonland permanent to its owner's hand.",
-    expect: no(
-      "spell you don't control to its owner's hand.\n• Return target nonland permanent to its owner's hand.",
-      'noun.target-permanent-of-that-player',
-    ),
-    note: 'replay: 1 card; "choose up to one" is read since D-524 (a triggered ability may choose no mode, CR 700.2b); the first mode, "return target spell ... to its owner\'s hand", has no rule',
+    expect: OK,
+    note: 'replay: 1 card; "choose up to one" is read since D-524 (a triggered ability may choose no mode, CR 700.2b); read since the Hullbreaker Horror group: "return target spell ... to its owner\'s hand" is read (a spell on the stack goes to its owner\'s hand)',
   },
   {
     kind: 'instant',
     text: "Choose one —\n• Exile target player's graveyard.\n• Destroy target artifact.\n• Each creature deals 1 damage to its owner.",
-    expect: no('deals 1 damage to its owner.', 'effect.gain-keyword-each'),
-    note: 'the replay line said "to its controller", which issue 279 reads (`effect.deal-damage-to-its-controller`); "to its owner" is still read by no effect rule (an "each" that deals damage)',
+    expect: no('deals 1 damage to its owner.', 'effect.end-goad'),
+    note: 'the replay line said "to its controller", which issue 279 reads (`effect.deal-damage-to-its-controller`); "to its owner" is still read by no effect rule (an "each" that deals damage; the nearest rule is now `effect.end-goad`, which also starts with a group)',
   },
   {
     kind: 'instant',
@@ -102,9 +99,9 @@ const REPLAY: readonly Line[] = [
     text: "Choose one —\n• Search your library for a creature or land card and reveal it. Put it onto the battlefield tapped if it's a land card. Otherwise, put it into your hand. Then shuffle.\n• Put a +1/+1 counter on target creature you control. It deals damage equal to its power to target creature you don't control.\n• Exile target artifact or enchantment.",
     expect: no(
       "and reveal it. Put it onto the battlefield tapped if it's a land card. Otherwise, put it into your hand. Then shuffle.\n• Put a +1/+1 counter on target creature you control. It deals damage equal to its power to target creature you don't control.\n• Exile target artifact or enchantment.",
-      'effect.search',
+      'effect.search-reveal-may-put-else-hand',
     ),
-    note: 'replay: 1 card; the reveal and the conditional destination of the search are not read',
+    note: 'replay: 1 card; the conditional destination of the search ("if it\'s a land card") is not read (the closest rule is the one of Scholar of New Horizons)',
   },
   {
     kind: 'instant',

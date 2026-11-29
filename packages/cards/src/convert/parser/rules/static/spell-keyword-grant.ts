@@ -16,13 +16,15 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'subtypes',
   'notSubtypes',
   'colors',
+  'supertypes',
   'anyOf',
+  'castFromHand',
 ]);
 
 /**
  * `static.spells-you-cast-have-keyword`: "Creature spells you cast have demonstrate." A static ability of a permanent that gives a keyword to the spells its controller casts that the
  * subject names, as they are cast (CR 702.144a: Demonstrate triggers when its spell is cast; CR 702.51a: Convoke applies while its spell is on the stack). The engine's
- * `grantKeywordToSpells`, for the keywords it reads from a spell as it is cast: Demonstrate, Convoke and Improvise (CR 702.126a). The subject is the same one the cost reductions of spells read ("Artifact spells",
+ * `grantKeywordToSpells`, for the keywords it reads from a spell as it is cast: Demonstrate, Convoke, Improvise (CR 702.126a) and Cascade (CR 702.85a). "you cast from your hand" limits the spells to those cast from the hand (CR 601.2a). The subject is the same one the cost reductions of spells read ("Artifact spells",
  * "Creature spells", "Red creature spells", "Instant and sorcery spells"). Not read: spells of other players or of every player ("Creature spells have ...", "... your opponents cast"),
  * other qualities of the spell ("with flying", "with power 4 or greater"), other keywords, two keywords, a keyword with a cost, a duration, no period.
  */
@@ -43,6 +45,9 @@ export const STATIC_SPELLS_YOU_CAST_HAVE_KEYWORD = defineRule<IrStatic>({
     'Nonartifact spells you cast have improvise.',
     'Noncreature spells you cast have demonstrate.',
     'Red creature spells you cast have convoke.',
+    'Legendary creature spells you cast have convoke.',
+    'Enchantment spells you cast from your hand have cascade.',
+    'Creature spells you cast have cascade.',
     'Instant and sorcery spells you cast have demonstrate.',
   ],
   rejects: [
@@ -52,6 +57,12 @@ export const STATIC_SPELLS_YOU_CAST_HAVE_KEYWORD = defineRule<IrStatic>({
     'Creature spells you control have demonstrate.',
     'Creature spells you cast has demonstrate.',
     'Creature spells you cast have flying.',
+    'Enchantment spells you cast from your hand have flying.',
+    'Enchantment spells you cast from your hand have cascade and demonstrate.',
+    'Enchantment spells you cast from your hand has cascade.',
+    "Enchantment spells you cast from your opponent's hand have cascade.",
+    'Enchantment spells you cast from exile have cascade.',
+    'Enchantment spells you cast from your hand have cascade until end of turn.',
     'Creature spells you cast have demonstrate and convoke.',
     'Creature spells you cast have demonstrate {1}.',
     'Creature spells you cast have demonstrate until end of turn.',
@@ -61,16 +72,25 @@ export const STATIC_SPELLS_YOU_CAST_HAVE_KEYWORD = defineRule<IrStatic>({
     'Creature spells you cast of the chosen type have demonstrate.',
     'Creature spells you cast from your graveyard have demonstrate.',
     'Creature spell you cast has demonstrate.',
+    'Historic spells you cast have convoke.',
+    'Nonlegendary creature spells you cast have convoke.',
   ],
   parse: (ctx, pos) => {
     // The words up to the keyword decide whether this is the statement at all ("Creature spells you cast cost {1} less" never was): their failure is no trace in the diagnostics.
     const r = sequence(
       quiet(
         sequence(
-          spellSubject(),
-          literal(' you cast have '),
+          spellSubject(undefined, { supertypes: true }),
+          literal(' you cast'),
+          // CR 601.2a: "from your hand" is the zone the spell is cast from (the engine's `castFromHand`).
+          optional(
+            map(literal(' from your hand'), () => true as const),
+            undefined,
+          ),
+          literal(' have '),
           choice(
             map(literal('demonstrate'), () => 'demonstrate' as const),
+            map(literal('cascade'), () => 'cascade' as const),
             map(literal('convoke'), () => 'convoke' as const),
             map(literal('improvise'), () => 'improvise' as const),
           ),
@@ -79,7 +99,8 @@ export const STATIC_SPELLS_YOU_CAST_HAVE_KEYWORD = defineRule<IrStatic>({
       literal('.'),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [[filter, , keyword]] = r.value;
+    const [[spells, , fromHand, , keyword]] = r.value;
+    const filter: IrFilter = fromHand === true ? { ...spells, castFromHand: true } : spells;
     // The spells are named by what they are: types, colors and subtypes. A quality the engine's filter of a granted spell does not read is never dropped.
     if (!Object.keys(filter).every((k) => ALLOWED.has(k))) return fail(ctx, pos);
     const rule = 'static.spells-you-cast-have-keyword';
@@ -90,7 +111,7 @@ export const STATIC_SPELLS_YOU_CAST_HAVE_KEYWORD = defineRule<IrStatic>({
       upTo: false,
       plural: true,
       other: false,
-      span: { start: pos, end: pos + filter.raw.length },
+      span: { start: pos, end: pos + spells.raw.length },
       rule,
     };
     return {
@@ -278,7 +299,93 @@ export const STATIC_PERMANENT_SPELLS_FROM_HAND_GAIN_EVOKE = defineRule<IrStatic>
   },
 });
 
+/**
+ * `static.spells-you-cast-gain-offspring`: "Creature spells you cast gain offspring {2} as you cast them." (Zinnia, Valley's Voice; CR 702.175a, 601.2b, 613.1f): a static ability of a
+ * permanent that gives the spells its controller casts that the subject names ("Creature spells", "Red creature spells", "Spells") an offspring cost as they are cast. The engine's
+ * `grantKeywordToSpells` of `offspring`. The cost is a plain mana cost. Not read: spells of other players or of every player, a zone ("from your hand"), another keyword, a cost that is
+ * not mana or has an {X} or a hybrid symbol, a quality of the spell other than its types, colors and subtypes, no "as you cast them", "have" for "gain".
+ */
+export const STATIC_SPELLS_YOU_CAST_GAIN_OFFSPRING = defineRule<IrStatic>({
+  id: 'static.spells-you-cast-gain-offspring',
+  family: 'static',
+  leading: [],
+  cites: [
+    'CR 702.175a (Offspring)',
+    'CR 601.2b (Casting Spells)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 604.2 (Handling Static Abilities)',
+  ],
+  examples: [
+    'Creature spells you cast gain offspring {2} as you cast them.',
+    'Creature spells you cast gain offspring {1}{R} as you cast them.',
+    'Red creature spells you cast gain offspring {3} as you cast them.',
+    'Legendary creature spells you cast gain offspring {2} as you cast them.',
+  ],
+  rejects: [
+    'Creature spells you cast gain offspring {2} as you cast them',
+    'Creature spells you cast gain offspring {2}.',
+    'Creature spells gain offspring {2} as they are cast.',
+    'Creature spells your opponents cast gain offspring {2} as they cast them.',
+    'Creature spells you cast from your hand gain offspring {2} as you cast them.',
+    'Creature spells you cast gain offspring {X} as you cast them.',
+    'Creature spells you cast gain offspring {W/U} as you cast them.',
+    'Creature spells you cast gain offspring as you cast them.',
+    'Creature spells you cast gain offspring {2} and flying as you cast them.',
+    'Creature spells you cast gain flashback {2} as you cast them.',
+    'Creature spells you cast have offspring {2}.',
+    'Creature spells you cast with flying gain offspring {2} as you cast them.',
+    'Creature spells you cast gain offspring {2} until end of turn.',
+    'Creature spell you cast gains offspring {2} as you cast it.',
+  ],
+  parse: (ctx, pos) => {
+    // The words up to the cost decide whether this is the statement at all: their failure is no trace in the diagnostics.
+    const lead = sequence(
+      quiet(
+        sequence(
+          spellSubject(undefined, { supertypes: true }),
+          literal(' you cast gain offspring '),
+        ),
+      ),
+      family<IrCost>('cost', { only: ['cost.mana'] }),
+      pattern(/ as you cast them\./iu),
+    )(ctx, pos);
+    if (!lead.ok) return lead;
+    const [[spells], cost] = lead.value;
+    // A mana cost with numbers and colored symbols only (an {X} or a hybrid symbol is another cost).
+    if (cost.kind !== 'mana' || cost.symbols.some((symbol) => !/^(\d+|[WUBRGC])$/u.test(symbol))) {
+      return fail(ctx, pos);
+    }
+    // The spells are named by what they are: types, colors and subtypes. A quality the engine's filter of a granted spell does not read is never dropped.
+    if (!Object.keys(spells).every((k) => ALLOWED.has(k) && k !== 'castFromHand')) {
+      return fail(ctx, pos);
+    }
+    const rule = 'static.spells-you-cast-gain-offspring';
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: { ...spells, controller: 'you' },
+      upTo: false,
+      plural: true,
+      other: false,
+      span: { start: pos, end: pos + spells.raw.length },
+      rule,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [{ kind: 'spellOffspring', cost }],
+        span: { start: pos, end: lead.pos },
+        rule,
+      },
+      pos: lead.pos,
+    };
+  },
+});
+
 export const SPELL_KEYWORD_GRANT_STATIC_RULES = [
+  STATIC_SPELLS_YOU_CAST_GAIN_OFFSPRING,
   STATIC_SPELLS_YOU_CAST_HAVE_KEYWORD,
   STATIC_EACH_SPELL_YOU_CAST_HAS_REPLICATE,
   STATIC_PERMANENT_SPELLS_FROM_HAND_GAIN_EVOKE,

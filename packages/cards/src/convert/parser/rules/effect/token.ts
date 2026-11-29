@@ -24,7 +24,7 @@ import {
   satisfy,
   sequence,
 } from '../../combinators';
-import type { IrNoun, IrQuotedAbility, IrToken } from '../../ir/types';
+import type { IrAmount, IrNoun, IrQuotedAbility, IrToken } from '../../ir/types';
 import { FOR_EACH_TAIL, scaled } from '../amount/scaled';
 import { defineRule, family } from '../registry';
 import { TOKEN_QUOTED_ABILITY } from '../static/quoted';
@@ -158,6 +158,40 @@ const createdTokens: Parser<{
       };
     }
   }
+  // CR 508.4, 508.6 (Echoing Assault): "create a token that's a copy of that creature, except it's 1/1. The token enters tapped and attacking that player.": the second sentence says
+  // how the copy just made enters, as the words of a custom token do ("that's tapped and attacking that player"), read only about one token that is a copy.
+  if (token.copyOf !== undefined && token.tapped !== true && token.tappedAndAttacking !== true) {
+    const enters = pattern(
+      /\. the token enters tapped and attacking that player(?![\p{L}\p{N}'’])(?!\s+(?:or|and)(?![\p{L}\p{N}]))/iu,
+    )(ctx, head.pos);
+    if (enters.ok) {
+      return {
+        ok: true,
+        value: { token: { ...token, tappedAttackingThatPlayer: true }, alternative: null },
+        pos: enters.pos,
+      };
+    }
+  }
+  // CR 508.4, 508.6 (Soaring Lightbringer): "a 1/1 white Glimmer enchantment creature token that's tapped and attacking that player": the words name whom the token attacks, the
+  // player the trigger is about ("Whenever you attack a player"); "that player or a planeswalker they control" offers a choice and is not read here.
+  if (
+    token.tappedAndAttacking === true &&
+    token.copyOf === undefined &&
+    token.predefined === undefined
+  ) {
+    const named = pattern(/ that player(?![\p{L}\p{N}'’])(?!\s+(?:or|and)(?![\p{L}\p{N}]))/iu)(
+      ctx,
+      head.pos,
+    );
+    if (named.ok) {
+      const { tappedAndAttacking: _flag, ...plain } = token;
+      return {
+        ok: true,
+        value: { token: { ...plain, tappedAttackingThatPlayer: true }, alternative: null },
+        pos: named.pos,
+      };
+    }
+  }
   const rider = sequence(
     choice(literal('. They have '), literal('. Those tokens have ')),
     TOKEN_QUOTED_ABILITY,
@@ -218,8 +252,22 @@ export const EFFECT_CREATE_TOKEN = defineRule<Clauses>({
     'create a number of 1/1 black and green Pest creature tokens equal to the number of +1/+1 counters on ~. They have "When ~ dies, you gain 1 life."',
     // Issue 144 (Glimpse the Impossible): the same rider with "Those tokens".
     'create a 0/1 colorless Eldrazi Spawn creature token for each card put into your graveyard this way. Those tokens have "Sacrifice ~: Add {C}."',
+    // CR 508.4, 508.6 (Soaring Lightbringer): the token attacks the player the trigger is about.
+    "create a 1/1 white Glimmer enchantment creature token that's tapped and attacking that player",
+    'create two 1/1 white Soldier creature tokens that are tapped and attacking that player',
+    // CR 508.4, 508.6 (Echoing Assault): the copy enters tapped and attacking that player, said in the sentence after.
+    "create a token that's a copy of that creature, except it's 1/1. The token enters tapped and attacking that player",
   ],
   rejects: [
+    "create a token that's a copy of that creature, except it's 1/1. The token enters tapped and attacking that player or a planeswalker they control",
+    "create a token that's a copy of that creature, except it's 1/1. The token enters tapped and attacking",
+    "create a token that's a copy of that creature, except it's 1/1. The token enters tapped and attacking that opponent",
+    "create a token that's a copy of that creature, except it's 1/1. The token enters attacking that player",
+    'create a 1/1 white Glimmer enchantment creature token. The token enters tapped and attacking that player',
+    "create a 1/1 white Glimmer enchantment creature token that's tapped and attacking that player or a planeswalker they control",
+    "create a 1/1 white Glimmer enchantment creature token that's tapped and attacking that player's planeswalker",
+    "create a 1/1 white Glimmer enchantment creature token that's attacking that player",
+    "create a token that's a copy of ~ and that's tapped and attacking that player",
     'create X Treasure tokens for each time it was kicked',
     'create a Treasure token tapped',
     'create a copy of target creature',
@@ -279,12 +327,11 @@ export const EFFECT_INVESTIGATE = defineRule<Clauses>({
     'investigate',
     'investigate once for each opponent who has more cards in hand than you',
     'investigate once for each creature you control',
+    'investigate for each goaded creature you control',
   ],
   rejects: [
-    'investigate twice',
     'investigates',
     'investigate a Clue',
-    'investigate for each land',
     'investigate once',
     'investigate once for each',
     'investigate once for each creature',
@@ -292,8 +339,12 @@ export const EFFECT_INVESTIGATE = defineRule<Clauses>({
   parse: (ctx, pos) => {
     const word = pattern(/investigate(?![\p{L}\p{N}])/iu)(ctx, pos);
     if (!word.ok) return word;
+    // CR 608.2c: "investigate once for each ..." and (Serene Sleuth) "investigate for each ...": the count of the "for each" is the number of Clues.
     const each = optional(
-      map(sequence(literal(' once'), FOR_EACH_TAIL), ([, amount]) => amount),
+      choice(
+        map(sequence(literal(' once'), FOR_EACH_TAIL), ([, amount]) => amount),
+        FOR_EACH_TAIL,
+      ),
       null,
     )(ctx, word.pos);
     if (!each.ok) return each;
@@ -304,6 +355,7 @@ export const EFFECT_INVESTIGATE = defineRule<Clauses>({
     const token: IrToken = {
       kind: 'token',
       predefined: 'Clue',
+      investigate: true,
       count: each.value ?? { kind: 'number', value: 1, span },
       span,
       rule: 'effect.investigate',
@@ -311,6 +363,73 @@ export const EFFECT_INVESTIGATE = defineRule<Clauses>({
     return {
       ok: true,
       value: [makeClause('effect.investigate', 'createToken', { token }, span)] as Clauses,
+      pos: end,
+    };
+  },
+});
+
+/**
+ * `effect.investigate-times`: "Investigate twice.", "Investigate three times.", "Investigate X times, where X is the number of opponents you have." (CR 701.16a:
+ * investigating is creating a Clue token, so doing it N times in a row creates N Clues, CR 608.2c; the X of the spell or ability, or a number, is the count).
+ * Not read: "once" (the rule above), "a Clue", a count that is not a number or X, and the words after the count.
+ */
+export const EFFECT_INVESTIGATE_TIMES = defineRule<Clauses>({
+  id: 'effect.investigate-times',
+  family: 'effect',
+  leading: ['investigate'],
+  cites: [
+    'CR 701.16a (Investigate)',
+    'CR 111.10f (Tokens)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 107.3 (Variables)',
+  ],
+  examples: [
+    'investigate twice',
+    'investigate three times',
+    'investigate X times',
+    'investigate an additional time',
+  ],
+  rejects: [
+    'investigate',
+    'investigate once',
+    'investigate times',
+    'investigate X',
+    'investigate that many times',
+    'investigate a Clue',
+  ],
+  parse: (ctx, pos) => {
+    const word = pattern(/investigate(?![\p{L}\p{N}])/iu)(ctx, pos);
+    if (!word.ok) return word;
+    const twice = pattern(/ (twice|an additional time)(?![\p{L}\p{N}])/iu)(ctx, word.pos);
+    let count: IrAmount;
+    let end: number;
+    if (twice.ok) {
+      end = twice.pos;
+      // CR 701.16a: "investigate twice" is two investigations; "investigate an additional time" (Erdwal Illuminator) is one more.
+      const value = twice.value[1]?.toLowerCase() === 'twice' ? 2 : 1;
+      count = { kind: 'number', value, span: { start: word.pos, end } };
+    } else {
+      const times = sequence(
+        literal(' '),
+        family<IrAmount>('amount', { only: ['amount.number', 'amount.x'] }),
+        literal(' times'),
+      )(ctx, word.pos);
+      if (!times.ok) return times;
+      count = times.value[1];
+      end = times.pos;
+    }
+    const span = { start: pos, end };
+    const token: IrToken = {
+      kind: 'token',
+      predefined: 'Clue',
+      investigate: true,
+      count,
+      span,
+      rule: 'effect.investigate-times',
+    };
+    return {
+      ok: true,
+      value: [makeClause('effect.investigate-times', 'createToken', { token }, span)] as Clauses,
       pos: end,
     };
   },
@@ -420,5 +539,6 @@ export const TOKEN_EFFECT_RULES = [
   EFFECT_CREATE_THREE_TOKENS,
   EFFECT_CREATE_TWO_TOKENS,
   EFFECT_CREATE_TOKEN,
+  EFFECT_INVESTIGATE_TIMES,
   EFFECT_INVESTIGATE,
 ];
