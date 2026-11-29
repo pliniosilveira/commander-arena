@@ -86,10 +86,12 @@ import {
 } from './enters-copy';
 import {
   addCounterMaps,
+  addEntrySubtypes,
   enteredTappedByEffect,
   groupEntersTapped,
   groupEntersUntapped,
   groupEntryCounters,
+  groupEntrySubtypes,
 } from './enters-group';
 import {
   devourCandidates,
@@ -1374,6 +1376,12 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     );
     next = setObject(next, { ...entering, counters: finalCounters });
     counters = entryCounters(beforeEntry, entering, counters);
+    // CR 614.1c, 205.1b (Master Biomancer): "... and as a Mutant in addition to its other types".
+    next = addEntrySubtypes(
+      next,
+      newId,
+      groupEntrySubtypes(beforeEntry, { ...entering, stack: old.stack }),
+    );
   }
   // D-151 (CR 702.10): "If that mana is spent on a Dragon creature spell, it gains haste until end of turn": the permanent a spell with that mark becomes
   // has haste until the end of the turn.

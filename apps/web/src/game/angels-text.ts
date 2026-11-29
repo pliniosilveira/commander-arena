@@ -69,7 +69,14 @@ export function othersEnterWithCountersWording(
       ? `${group}${chosen}`
       : `${group.slice(0, at + 12)}${chosen}${group.slice(at + 12)}`;
   const head = `Each ${subject} enters with`;
-  return `${head} ${perCounter(counter, count)}`;
+  const counters = perCounter(counter, count);
+  // CR 614.1c, 205.1b (Master Biomancer): "... and as a Mutant in addition to its other types".
+  const types = replacement.addSubtypes ?? [];
+  const typed =
+    types.length === 0
+      ? ''
+      : ` and as ${types.map((t) => `a ${t}`).join(' and ')} in addition to its other types`;
+  return `${head} ${counters}${typed}`;
 }
 
 /** "an additional +1/+1 counter on it", "... on it for each Angel you already control". Null for a count the words cannot say. */
@@ -81,6 +88,11 @@ function perCounter(counter: string, count: Counted): string {
   }
   if (count.kind === 'enteredThisTurn' || count.kind === 'diedThisTurn') {
     return `${counterWords(counter, 1)} on it for each of ${amountPhrase(count).replace(/^the number of /, 'the ')}`;
+  }
+  // "a number of additional +1/+1 counters on it equal to this creature's power" (Master Biomancer, CR 614.12, 208.1).
+  if (count.kind === 'powerOf' || count.kind === 'toughnessOf') {
+    const stat = count.kind === 'powerOf' ? 'power' : 'toughness';
+    return `a number of additional ${counter} counters on it equal to this creature's ${stat}`;
   }
   // Arwen: "equal to ~'s toughness" has no group of permanents to count; the words cannot say it.
   if (!('filter' in count)) return 'an additional counter on it';

@@ -109,6 +109,32 @@ export const SYNTHETIC_ENTERS_GROUP_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "Each other creature you control enters with a number of additional +1/+1 counters on it equal to this creature's power and as a Mutant in
+  //  addition to its other types." (the shape of Master Biomancer: the power of the permanent with the ability, and a creature type as it enters)
+  singleFace({
+    name: 'SYNTHETIC Mutating Elder',
+    manaCost: ['2', 'G', 'U'],
+    types: ['creature'],
+    subtypes: ['Elf', 'Wizard'],
+    colors: ['G', 'U'],
+    colorIdentity: ['G', 'U'],
+    power: 2,
+    toughness: 4,
+    oracleText:
+      "Each other creature you control enters with a number of additional +1/+1 counters on it equal to this creature's power and as a Mutant in addition to its other types.",
+    abilities: [
+      {
+        kind: 'replacement',
+        replacement: {
+          kind: 'othersEnterWithCounters',
+          what: { types: ['creature'], controller: 'you', other: true },
+          counter: '+1/+1',
+          count: { kind: 'powerOf', of: { kind: 'this' } },
+          addSubtypes: ['Mutant'],
+        },
+      },
+    ],
+  }),
   // "Each creature your opponents control enters with a -1/-1 counter on it." (a different controller and counter)
   singleFace({
     name: 'SYNTHETIC Withering Shrine',

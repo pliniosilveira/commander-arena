@@ -12,18 +12,20 @@ const MIMIC = 'SYNTHETIC Type Mimic';
 const BANNER = 'SYNTHETIC Growth Banner';
 const SHRINE = 'SYNTHETIC Withering Shrine';
 const SUMMONS = 'SYNTHETIC Angel Summons';
+const ELDER = 'SYNTHETIC Mutating Elder'; // 2/4: counters equal to its power, and a Mutant
 const ANGEL = 'Serra Angel'; // an Angel, 4/4
 const BEARS = 'Grizzly Bears';
 const REANIMATE = 'SYNTHETIC Reanimate Angel';
 const LIBRARY = Array.from({ length: 12 }, () => 'Plains');
 
 describe('the cards are valid', () => {
-  test.each([CHIEF, MIMIC, BANNER, SHRINE, SUMMONS])('%s', (name) => {
+  test.each([CHIEF, MIMIC, BANNER, SHRINE, SUMMONS, ELDER])('%s', (name) => {
     expect(validateCard(syntheticCard(name))).toEqual([]);
   });
 });
 
 const lands = ['Plains', 'Plains', 'Plains', 'Plains', 'Forest', 'Forest'] as const;
+const elderLands = ['Island', 'Island', 'Forest', 'Forest', 'Plains', 'Plains'] as const;
 
 describe('"for each Angel you already control"', () => {
   test('the Chief alone: an Angel enters with one counter (the Chief)', () => {
@@ -221,5 +223,67 @@ describe('other numbers, filters and counters', () => {
     g.passAll();
     g.expect.counters({ name: BEARS, seat: 1 }, { '-1/-1': 1 });
     g.expect.pt({ name: BEARS, seat: 1 }, 1, 1);
+  });
+});
+
+describe('"equal to this creature\'s power and as a Mutant in addition to its other types" (CR 614.1c, 614.12, 122.6, 205.1b)', () => {
+  test('another creature enters with counters equal to the power and is a Mutant besides its types', () => {
+    const g = scenario()
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(BEARS)
+      .battlefield(ELDER, ...lands)
+      .seat(1)
+      .build();
+    g.act(0).cast(BEARS, { pay: true });
+    g.passAll();
+    g.expect.counters(BEARS, { '+1/+1': 2 });
+    g.expect.pt(BEARS, 4, 4);
+    g.expect.derived(BEARS, { types: ['creature'], subtypes: ['Bear', 'Mutant'] });
+  });
+
+  test('the Elder itself gets no counter and no type from its own ability ("other")', () => {
+    const g = scenario()
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(ELDER)
+      .battlefield(...elderLands)
+      .seat(1)
+      .build();
+    g.act(0).cast(ELDER, { pay: true });
+    g.passAll();
+    g.expect.counters(ELDER, {});
+    g.expect.derived(ELDER, { types: ['creature'], subtypes: ['Elf', 'Wizard'] });
+  });
+
+  test('a token enters with the counters and as a Mutant too', () => {
+    const g = scenario()
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(SUMMONS)
+      .battlefield(ELDER, ...lands)
+      .seat(1)
+      .build();
+    g.act(0).cast(SUMMONS, { pay: true });
+    g.passAll();
+    g.expect.counters('Angel', { '+1/+1': 2 });
+    g.expect.derived('Angel', { subtypes: ['Angel', 'Mutant'] });
+  });
+
+  test('an opponent\'s creature gets neither ("you control")', () => {
+    const g = scenario()
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(ELDER)
+      .seat(1)
+      .library(...LIBRARY)
+      .hand(BEARS)
+      .battlefield(...lands)
+      .build();
+    g.advanceTo('precombatMain', { turn: 'next' });
+    g.act(1).cast(BEARS, { pay: true });
+    g.passAll();
+    g.expect.counters(BEARS, {});
+    g.expect.derived(BEARS, { subtypes: ['Bear'] });
   });
 });

@@ -14,7 +14,13 @@ import { amountOf, historyCount } from './amounts';
 import { entryCounters } from './counter-bonus';
 import { quietFlow } from './damage-order';
 import { entersAsSaga, entersTapped, entersWithCounters } from './enters';
-import { addCounterMaps, enteredTappedByEffect, groupEntryCounters } from './enters-group';
+import {
+  addCounterMaps,
+  addEntrySubtypes,
+  enteredTappedByEffect,
+  groupEntryCounters,
+  groupEntrySubtypes,
+} from './enters-group';
 import { becomePrepared } from './prepare';
 import { countMatching } from './select';
 import { settleTokens, type TokenBatch } from './token-replacement';
@@ -186,6 +192,7 @@ export function makeTokens(
     // CR 614.1c, 122.6 (D-149): "each other Angel you control enters with an additional +1/+1 counter", read as the token enters.
     // D-380 (CR 122.6, 101.2): the counters a permanent on the battlefield says can't be put on it are not (a persist, riot or devour counter, an "enters with", a
     // loyalty counter, the +1/+1 counter another permanent gives it), whichever of them it would have entered with.
+    const entrySubtypes = groupEntrySubtypes(state, token);
     const counters = entryCounters(
       state,
       token,
@@ -202,6 +209,8 @@ export function makeTokens(
       null,
       id,
     );
+    // CR 614.1c, 205.1b (Master Biomancer): "... and as a Mutant in addition to its other types", read as the token enters.
+    state = addEntrySubtypes(state, id, entrySubtypes);
     // D-151: a permanent that entered this turn (Celebration), as it entered.
     state = {
       ...state,

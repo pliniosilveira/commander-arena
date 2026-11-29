@@ -2616,6 +2616,8 @@ export type IrStaticEffect =
       readonly kind: 'othersEnterWithCounters';
       readonly counter: string;
       readonly count: IrAmount;
+      /** "... and as a Mutant in addition to its other types" (Master Biomancer, CR 614.1c, 205.1b): the creature type the permanents also enter as. */
+      readonly addSubtype?: string;
     }
   /**
    * "You may pay {W} and tap four untapped creatures you control with flying rather than pay ~'s mana cost." (stage P33, D-150, CR 118.9, 118.3):

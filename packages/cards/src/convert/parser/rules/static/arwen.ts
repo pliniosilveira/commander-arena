@@ -1,8 +1,9 @@
 /**
  * Static rule of the Elven Council deck (issue 98), creature group: "Each other creature you control enters with a number of additional +1/+1 counters on it equal to ~'s
- * toughness." (Arwen, Weaver of Hope). The lowering is the one of `static.others-enter-with-counters` (`lower/angels.ts`).
+ * toughness." (Arwen, Weaver of Hope), or "... equal to ~'s power and as a Mutant in addition to its other types." (Master Biomancer). The lowering is the one of `static.others-enter-with-counters` (`lower/angels.ts`).
  */
-import { fail, literal, pattern, quiet, sequence } from '../../combinators';
+import { CREATURE_TYPES } from '@commander-arena/engine';
+import { fail, literal, optional, pattern, quiet, sequence } from '../../combinators';
 import type { IrAmount, IrNoun, IrStatic } from '../../ir/types';
 import { defineRule, family, quietly } from '../registry';
 import { staticOf } from './angels-words';
@@ -10,9 +11,10 @@ import { staticOf } from './angels-words';
 /**
  * `static.others-enter-with-counters-equal-to`: "Each other creature you control enters with a number of additional +1/+1 counters on it equal to ~'s toughness." (CR 614.1c, 614.12,
  * 122.6: a replacement effect of a permanent on the battlefield for the permanents that enter; the amount is worked out as the permanent enters, from the permanent with the ability, so
- * a permanent that enters together with it does not see it, CR 614.12). The permanents are the same phrases as `static.others-enter-with-counters` reads, of the controller of the
+ * a permanent that enters together with it does not see it, CR 614.12). With "and as a <creature type> in addition to its other types" (CR 614.1c, 205.1b: the permanent also enters as that
+ * type, whatever the counters) after a power. The permanents are the same phrases as `static.others-enter-with-counters` reads, of the controller of the
  * permanent with the ability. Not read: "each other creature" of no controller, a counter that is not "additional", a plain number ("a number of" is the word of an amount), an
- * amount other than the toughness of `~` and any word after the period.
+ * amount other than the power or the toughness of `~` (a type goes with the power only, as printed), a type that is not a creature type, "in addition to its other types" missing, and any word after the period.
  */
 export const STATIC_OTHERS_ENTER_WITH_COUNTERS_EQUAL_TO = defineRule<IrStatic>({
   id: 'static.others-enter-with-counters-equal-to',
@@ -27,9 +29,16 @@ export const STATIC_OTHERS_ENTER_WITH_COUNTERS_EQUAL_TO = defineRule<IrStatic>({
   examples: [
     "Each other creature you control enters with a number of additional +1/+1 counters on it equal to ~'s toughness.",
     "Each other Elf you control enters with a number of additional +1/+1 counters on it equal to ~'s toughness.",
+    "Each other creature you control enters with a number of additional +1/+1 counters on it equal to ~'s power and as a Mutant in addition to its other types.",
+    "Each other Elf you control enters with a number of additional +1/+1 counters on it equal to ~'s power.",
   ],
   rejects: [
-    "Each other creature you control enters with a number of additional +1/+1 counters on it equal to ~'s power.",
+    "Each other creature you control enters with a number of additional +1/+1 counters on it equal to ~'s power and as a Mutant.",
+    "Each other creature you control enters with a number of additional +1/+1 counters on it equal to ~'s toughness and as a Mutant in addition to its other types.",
+    "Each other creature you control enters with a number of additional +1/+1 counters on it equal to ~'s power and as a Mutant in addition to its other types",
+    "Each other creature you control enters with a number of additional +1/+1 counters on it equal to ~'s power and as a Mutant in addition to its other types and draws a card.",
+    "Each other creature you control enters with a number of additional +1/+1 counters on it equal to ~'s power and as a Mutant Wizard in addition to its other types.",
+    "Each other creature you control enters with a number of additional +1/+1 counters on it equal to ~'s power and as a Land in addition to its other types.",
     "Each other creature you control enters with a number of additional +1/+1 counters on it equal to ~'s toughness",
     "Each other creature enters with a number of additional +1/+1 counters on it equal to ~'s toughness.",
     "Each other creature an opponent controls enters with a number of additional +1/+1 counters on it equal to ~'s toughness.",
@@ -56,13 +65,22 @@ export const STATIC_OTHERS_ENTER_WITH_COUNTERS_EQUAL_TO = defineRule<IrStatic>({
       ),
       pattern(/([+-]\d+\/[+-]\d+|[a-z]+) counters(?![\p{L}\p{N}])/iu),
       literal(noun.plural ? ' on them ' : ' on it '),
-      family<IrAmount>('amount', { only: ['amount.equal-to'] }),
+      family<IrAmount>('amount', { only: ['amount.equal-to', 'amount.power-of'] }),
+      optional(pattern(/ and as an? ([\p{Lu}][\p{L}]*) in addition to its other types/u), null),
       literal('.'),
     )(ctx, subject.pos);
     if (!tail.ok) return tail;
-    const [, kind, , count] = tail.value;
-    // Only a number read from the permanent with the ability ("~'s toughness"): "that creature's" would be the one that enters, which has no toughness to read yet.
-    if (count.kind !== 'toughnessOf' || count.of.det !== 'self') {
+    const [, kind, , count, typed] = tail.value;
+    // Only a number read from the permanent with the ability ("~'s toughness", "~'s power"): "that creature's" would be the one that enters, which has no value to read yet.
+    if ((count.kind !== 'toughnessOf' && count.kind !== 'powerOf') || count.of.det !== 'self') {
+      return fail(ctx, pos);
+    }
+    // "and as a Mutant in addition to its other types" is read after a power only (Master Biomancer); the word is a creature type, which the lowering checks.
+    const addSubtype = typed === null ? undefined : typed[1];
+    if (
+      addSubtype !== undefined &&
+      (count.kind !== 'powerOf' || !CREATURE_TYPES.includes(addSubtype))
+    ) {
       return fail(ctx, pos);
     }
     return {
@@ -70,7 +88,14 @@ export const STATIC_OTHERS_ENTER_WITH_COUNTERS_EQUAL_TO = defineRule<IrStatic>({
       value: staticOf(
         id,
         noun,
-        [{ kind: 'othersEnterWithCounters', counter: (kind[1] ?? '').toLowerCase(), count }],
+        [
+          {
+            kind: 'othersEnterWithCounters',
+            counter: (kind[1] ?? '').toLowerCase(),
+            count,
+            ...(addSubtype === undefined ? {} : { addSubtype }),
+          },
+        ],
         pos,
         tail.pos,
       ),
