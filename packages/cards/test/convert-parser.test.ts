@@ -458,6 +458,7 @@ describe('unmatched abilities', () => {
       'trigger.enters-from-graveyard',
       'trigger.or',
       'trigger.or-subjects',
+      'trigger.dies-or-subjects',
       'trigger.becomes-target',
       'trigger.cast-while',
       'trigger.cast',

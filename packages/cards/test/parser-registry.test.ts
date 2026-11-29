@@ -425,6 +425,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.creature-not-owned-dies': whenever,
   'trigger.sacrifice': whenever,
   'trigger.or-subjects': whenever,
+  'trigger.dies-or-subjects': whenever,
   'trigger.enters-from-graveyard': whenever,
   'trigger.cast': whenever,
   'trigger.becomes-target': whenever,

@@ -815,6 +815,66 @@ export const TRIGGER_OR_SUBJECTS = defineRule<IrTrigger>({
 });
 
 /**
+ * `trigger.dies-or-subjects`: two kinds of creature joined by "or" with one death event: "an attacking creature you control or a blocking creature an opponent controls dies"
+ * (Death Tyrant; CR 603.2c, 700.4, 603.10a). One ability that triggers for either, so each subject is an engine ability of its own with the same body, as for `trigger.or-subjects`.
+ * The two subjects are different objects of a kind (neither is "~" or "another"), and the event is "dies" alone: a creature may match both kinds, and the batch of a simultaneous
+ * death triggers once for each creature (CR 603.2c). Not read: the same subject twice, "~", "another", a third subject, another event, "or" after the event.
+ */
+export const TRIGGER_DIES_OR_SUBJECTS = defineRule<IrTrigger>({
+  id: 'trigger.dies-or-subjects',
+  family: 'trigger',
+  leading: ['a', 'an'],
+  cites: [
+    'CR 603.2c (Handling Triggered Abilities)',
+    'CR 700.4 (Dies)',
+    'CR 603.10a (Handling Triggered Abilities)',
+  ],
+  examples: [
+    'an attacking creature you control or a blocking creature an opponent controls dies',
+    'a creature you control or a creature an opponent controls dies',
+    'an artifact you control or a creature you control dies',
+  ],
+  rejects: [
+    'a creature you control or a creature you control dies',
+    'an attacking creature you control dies',
+    '~ or a creature you control dies',
+    'a creature you control or another creature you control dies',
+    'a creature you control or a creature an opponent controls attacks',
+    'a creature you control or a creature an opponent controls dies or attacks',
+    'a creature you control, a creature an opponent controls or an artifact dies',
+    'a creature you control or a creature an opponent controls or an artifact dies',
+    'a creature you control or a creature an opponent controls die',
+    'a creature you control or a creature an opponent controls dies and',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      satisfy(objectSubject('trigger.dies-or-subjects'), (n) => !n.other),
+      literal(' or '),
+      satisfy(objectSubject('trigger.dies-or-subjects'), (n) => !n.other),
+      EVENT_WORDS.dies,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [first, , second] = r.value;
+    if (
+      JSON.stringify({ ...first, span: 0, rule: 0 }) ===
+      JSON.stringify({ ...second, span: 0, rule: 0 })
+    ) {
+      return fail(ctx, pos);
+    }
+    const span = { start: pos, end: r.pos };
+    const alternative = trigger('trigger.dies-or-subjects', span, 'dies', { subject: second });
+    return {
+      ok: true,
+      value: trigger('trigger.dies-or-subjects', span, 'dies', {
+        subject: first,
+        alternatives: [alternative],
+      }),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `trigger.enters-from-graveyard`: "~ or another permanent enters from a graveyard" (issue 102, River Kelpie; CR 603.6a, 603.2c, 400.7), "~ or another creature enters from your graveyard"
  * (Flayer of the Hatebound; CR 404.1: a graveyard is its owner's): one ability that triggers for the permanent itself and for any other permanent (or creature) that came onto the
  * battlefield from a graveyard (the zone it moved from; a token or a spell cast from a graveyard is not that). As for `trigger.or-subjects`, each subject is an engine ability of its
@@ -1683,6 +1743,7 @@ export const TRIGGER_RULES = [
   TRIGGER_ENTERS_FROM_GRAVEYARD,
   TRIGGER_OR,
   TRIGGER_OR_SUBJECTS,
+  TRIGGER_DIES_OR_SUBJECTS,
   TRIGGER_BECOMES_TARGET,
   // Azula deck (issue 597): "you cast a spell while ~ is attacking", of which "you cast a spell" is a prefix.
   ...CAST_WHILE_TRIGGER_RULES,

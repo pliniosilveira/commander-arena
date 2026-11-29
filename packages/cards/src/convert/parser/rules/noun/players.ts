@@ -65,7 +65,10 @@ export const NOUN_YOU_AND_PLAYER = defineRule<IrNoun>({
     const you = spanned(pattern(/you and /i))(ctx, pos);
     if (!you.ok) return you;
     // Karazikar (CR 508.1, 603.2c): "you and the attacking player each draw a card": the player who declared the attackers of the trigger, as "that attacking player" is.
-    const attacking = pattern(new RegExp(`the attacking player(?= each${END})`, 'iu'))(ctx, you.pos);
+    const attacking = pattern(new RegExp(`the attacking player(?= each${END})`, 'iu'))(
+      ctx,
+      you.pos,
+    );
     const other: ReturnType<Parser<IrNoun>> = attacking.ok
       ? {
           ok: true,
