@@ -1376,6 +1376,14 @@ function matches(
       ) {
         return false;
       }
+      // CR 508.1b, 508.6 (Karazikar): "an opponent attacks another one of your opponents": a creature was declared as attacking, as a player, an opponent of the controller who is not
+      // the attacking player (the creatures counted are those, in `attackBatchMembers`).
+      if (
+        trigger.attackedOtherOpponent === true &&
+        !(occ.attacked ?? []).some((p) => p !== occ.seat && p !== candidate.controller)
+      ) {
+        return false;
+      }
       // CR 508.1, 603.2c (Frontline Medic): "Whenever ~ and at least two other creatures attack": the permanent itself is one of the creatures counted.
       return (
         attackBatchMembers(state, trigger, occ, candidate.controller, candidate.id, ctx).length >=
@@ -1512,6 +1520,8 @@ function matches(
       if (damaged?.kind !== 'player') return false;
       // CR 113.7a: "an opponent" is an opponent of the controller of the ability (of the host's controller, for an ability the Aura grants); "you" is that controller.
       if (trigger.to === 'you') return damaged.seat === candidate.controller;
+      // CR 603.2, 608.2h (Hellish Rebuke): "deals damage to the player who cast ~": the player the resolving spell wrote into the ability it gave (none: it never triggers).
+      if (trigger.to === 'spellCaster') return damaged.seat === trigger.caster;
       return trigger.to === 'player' || damaged.seat !== candidate.controller;
     }
     case 'damageToPlayerPrevented':
@@ -1665,7 +1675,7 @@ function isRelevant(event: GameEvent): boolean {
 function attackBatchMembers(
   state: GameState,
   trigger: Extract<Trigger, { kind: 'attackBatch' }>,
-  occ: Pick<Occurrence, 'attackers' | 'attackersAt' | 'attackersAtPlayer'>,
+  occ: Pick<Occurrence, 'attackers' | 'attackersAt' | 'attackersAtPlayer' | 'seat'>,
   controller: SeatId,
   source: ObjectId,
   ctx: SelectContext,
@@ -1675,6 +1685,12 @@ function attackBatchMembers(
   const members = attackers.filter((id, i) => {
     // CR 508.1b (Trouble in Pairs): "attacks you with two or more creatures": the creatures counted are those declared as attacking the controller of the ability as a player.
     if (trigger.attackedYou === true && occ.attackersAtPlayer?.[i] !== controller) return false;
+    // CR 508.1b, 508.6 (Karazikar): "attacks another one of your opponents": the creatures counted are those declared as attacking, as a player, an opponent of the controller other
+    // than the attacking player.
+    if (trigger.attackedOtherOpponent === true) {
+      const at = occ.attackersAtPlayer?.[i];
+      if (at === undefined || at === null || at === controller || at === occ.seat) return false;
+    }
     if (trigger.attackingYourOpponents === true) {
       const at = occ.attackersAt?.[i];
       if (at === undefined || at === null || !opponents.includes(at)) return false;

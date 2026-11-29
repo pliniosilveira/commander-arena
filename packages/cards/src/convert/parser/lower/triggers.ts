@@ -409,7 +409,9 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     case 'dealsCombatDamage': {
       const what = whatOf(t, ctx);
       // `you` and `opponents` are recipients of the batch trigger only (`combatDamageBatch`).
-      if (t.damaged === 'you' || t.damaged === 'opponents') return failure(t);
+      if (t.damaged === 'you' || t.damaged === 'opponents' || t.damaged === 'spellCaster') {
+        return failure(t);
+      }
       return what.ok
         ? ok({ kind: 'dealsCombatDamage', what: what.value, to: t.damaged ?? 'any' })
         : what;
@@ -418,7 +420,14 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       // "Whenever enchanted creature deals damage to an opponent" (issue 347, CR 120.2, 603.2c): damage of any kind to a player.
       const what = whatOf(t, ctx);
       if (!what.ok) return what;
-      if (t.damaged !== 'player' && t.damaged !== 'opponent' && t.damaged !== 'you') {
+      // Hellish Rebuke (CR 603.2, 608.2h): "the player who cast ¤" is a player only the resolving spell that gives the quoted ability knows, so it is read in that quotation alone.
+      if (t.damaged === 'spellCaster' && !ctx.spellGrant) return failure(t);
+      if (
+        t.damaged !== 'player' &&
+        t.damaged !== 'opponent' &&
+        t.damaged !== 'you' &&
+        t.damaged !== 'spellCaster'
+      ) {
         return failure(t);
       }
       const missing = missingFeatures(['trigger:dealsDamage']);
@@ -866,6 +875,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
           ? { attackedYouOrPlaneswalkers: true as const }
           : {}),
         ...(t.attackedInitiativeHolder === true ? { attackedInitiativeHolder: true as const } : {}),
+        ...(t.attackedOtherOpponent === true ? { attackedOtherOpponent: true as const } : {}),
         ...(t.eachAttackedPlayer === true ? { eachAttackedPlayer: true as const } : {}),
         ...(t.eachAttackedOpponent === true ? { eachAttackedOpponent: true as const } : {}),
         ...(t.includesSource === true ? { includesSource: true as const } : {}),
@@ -1826,11 +1836,15 @@ function lowerTriggeredAbility(
     // CR 603.10a (Mask of Griselbrand): "Whenever equipped creature dies, ... its power" is the power the creature had, the trigger's subject, as is the host of an attack trigger.
     triggers.every(
       (t) =>
-        (t.kind === 'attacks' || t.kind === 'dies') &&
+        // Fiendlash (CR 120.3, 603.2): "Whenever equipped creature is dealt damage, it deals damage equal to its power": "it" is the creature that was damaged, the trigger's subject.
+        (t.kind === 'attacks' || t.kind === 'dies' || t.kind === 'dealtDamage') &&
         'kind' in t.what &&
         t.what.kind === 'attached',
     );
   ctx.lifeGainTrigger = triggers.every((t) => t.kind === 'lifeGained');
+  ctx.graveyardCardTrigger =
+    triggers.length > 0 &&
+    triggers.every((t) => t.kind === 'putIntoGraveyard' && t.batch !== true && t.self !== true);
   ctx.scryTrigger = triggers.every((t) => t.kind === 'scries');
   ctx.excessDamageTrigger =
     triggers.length > 0 && triggers.every((t) => t.kind === 'dealtDamage' && t.excess === true);

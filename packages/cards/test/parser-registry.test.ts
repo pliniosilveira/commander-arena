@@ -425,6 +425,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.creature-not-owned-dies': whenever,
   'trigger.sacrifice': whenever,
   'trigger.or-subjects': whenever,
+  'trigger.dies-or-subjects': whenever,
   'trigger.enters-from-graveyard': whenever,
   'trigger.cast': whenever,
   'trigger.becomes-target': whenever,
@@ -879,6 +880,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Whenever another player attacks with two or more creatures, they draw a card if ${e}.`,
   ),
   'trigger.opponent-attacks-bare': whenever,
+  'trigger.opponent-attacks-another-opponent': whenever,
   'condition.youre-defending-player': permanent(
     (e) => `Whenever a creature an opponent controls attacks, if ${e}, draw a card.`,
   ),
@@ -1439,6 +1441,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.source-deals-damage': whenever,
   // Issue 347: "enchanted creature deals damage to an opponent" and "Treefolk and Forests you control".
   'trigger.deals-damage': whenever,
+  // Hellish Rebuke: read inside the quotation of a spell that gives the ability, where the card's name is written `¤`; the line here is the same trigger without it.
+  'trigger.deals-damage-to-spell-caster': whenever,
   'noun.creature-land-pair': spell((e) => `${cap(e)} gain indestructible until end of turn.`),
   'noun.that-sources-controller': permanent(
     (e) => `Whenever a source deals damage to ~, ${e} exiles a card from their hand at random.`,

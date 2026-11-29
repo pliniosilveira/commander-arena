@@ -1936,7 +1936,9 @@ export interface IrTrigger extends IrNode {
     | 'opponents'
     | 'creature'
     | 'playerOrPlaneswalker'
-    | 'you';
+    | 'you'
+    // 'dealsDamage' (Hellish Rebuke, CR 603.2): "deals damage to the player who cast ¤", the player who cast the spell that gave the ability.
+    | 'spellCaster';
   /** 'endStep' "At the beginning of the monarch's end step" (CR 725.2, 603.2b): the turn of the player who is the monarch; `actor` is `eachPlayer`. */
   readonly monarchTurn?: true;
   /** 'endStep' "At the beginning of enchanted opponent's end step" (Tenuous Truce, CR 303.4m, 603.2b): the turn of the player the Aura is attached to; `actor` is `eachPlayer`. */
@@ -2003,6 +2005,8 @@ export interface IrTrigger extends IrNode {
   readonly attackedYouOrPlaneswalkers?: true;
   /** 'attackBatch' "Whenever you attack the player who has the initiative" (Loot Dispute, CR 726.1, 508.1b): the player who has the initiative was declared as attacked as a player. */
   readonly attackedInitiativeHolder?: true;
+  /** 'attackBatch' "Whenever an opponent attacks another one of your opponents" (Karazikar, CR 508.1b, 508.6): an opponent of the controller other than the attacker was declared as attacked as a player. */
+  readonly attackedOtherOpponent?: true;
   /** 'exerted' "If ~ hasn't been exerted this turn, you may exert it as it attacks" (Combat Celebrant, CR 701.43b): the exert is offered only to a creature not yet exerted this turn. */
   readonly unlessExertedThisTurn?: true;
   /** 'attackBatch' "Whenever ~ and at least two other creatures attack" (Frontline Medic, CR 508.1): the permanent with the ability is one of the attackers counted. */

@@ -854,6 +854,12 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
           ? 'Whenever you attack the player who has the initiative'
           : null;
       }
+      // Karazikar (CR 508.1b, 508.6): "Whenever an opponent attacks another one of your opponents".
+      if (trigger.attackedOtherOpponent === true) {
+        return trigger.who === 'opponent' && trigger.atLeast === 1 && trigger.what === undefined
+          ? 'Whenever an opponent attacks another one of your opponents'
+          : null;
+      }
       // Frontline Medic (CR 508.1): "Whenever this creature and at least two other creatures attack".
       if (trigger.includesSource === true) {
         const others = trigger.atLeast - 1;

@@ -1103,9 +1103,14 @@ export function resolveObjects(
       // CR 712.21c (D-277): for a melded permanent that died, both cards.
       // Earthbend: "when it dies or is exiled, return it": the card in exile counts too (`zones`).
       const zones = selector.zones ?? ['graveyard'];
-      return ctx.triggerSubject === undefined
-        ? []
-        : successorsOf(state, ctx.triggerSubject, (o) => zones.includes(o.zone as 'graveyard'));
+      if (ctx.triggerSubject === undefined) return [];
+      // CR 603.2, 404.1 (Lorcan): "Whenever a creature card is put into an opponent's graveyard, put it onto the battlefield": the subject of a `putIntoGraveyard` trigger is the card
+      // in the graveyard already, and it is the card while it stays there (once it left, it would be a new object, CR 400.7).
+      const card = state.objects[ctx.triggerSubject];
+      if (card !== undefined && card.card !== null && zones.includes(card.zone as 'graveyard')) {
+        return [card.id];
+      }
+      return successorsOf(state, ctx.triggerSubject, (o) => zones.includes(o.zone as 'graveyard'));
     }
     case 'thisCard': {
       // CR 400.7, 603.10a: the card the source became when it left, if it is still in that zone. A

@@ -700,6 +700,8 @@ function lowerMayPay(
   ctx: LowerContext,
   /** The sentences after the one of "When you do": they are part of that reflexive ability (CR 603.12), as in "... create a token. Sacrifice it at the beginning of the next end step." */
   rest: readonly IrSentence[] = [],
+  /** Lorcan: the sentence "It's a Warlock in addition to its other types." after the one of "If you do": what the payment buys is both (CR 608.2c, 613.1d). */
+  tail?: IrSentence,
 ): LowerResult<Effects> | null {
   const [clause, ...more] = sentence.clauses;
   if (clause?.verb !== 'pay') return null;
@@ -747,6 +749,13 @@ function lowerMayPay(
       cost.push({ kind: 'energyAmount', amount: energy.value });
       continue;
     }
+    // Lorcan (CR 119.4, 202.3, 608.2c): "you may pay life equal to its mana value": the life is worked out once, as the offer resolves, from the card of the trigger.
+    if (item.kind === 'payLife' && item.amount.kind === 'manaValueOf') {
+      const life = lowerAmount(item.amount, ctx, item.rule);
+      if (!life.ok) return life;
+      cost.push({ kind: 'payLife', amount: life.value });
+      continue;
+    }
     // D-364 (CR 119.4): "you may pay that much life" is the life of a life gain trigger.
     // Issue 105 (CR 107.14): energy is paid for a `mayPay` as an `unlessPays` pays it.
     const lowered = lowerCost(item, {
@@ -781,7 +790,10 @@ function lowerMayPay(
       rule: clause.rule,
     };
   }
-  const inner = lowerClauses(next.clauses, ctx);
+  const inner = lowerClauses(
+    tail === undefined ? next.clauses : [...next.clauses, ...tail.clauses],
+    ctx,
+  );
   if (!inner.ok) return inner;
   if (!lossReadsAreOrdered(inner.value)) return refuse(next);
   return {
@@ -3697,11 +3709,24 @@ function lowerStep(
   }
   // Issue 105 (Saheeli, Radiant Creator): the sentences that follow "When you do, ..." belong to that reflexive ability.
   const afterReflexive = sentences[i + 1]?.reflexive === true ? sentences.slice(i + 2) : [];
-  const offered = lowerMayPay(sentence, sentences[i + 1], ctx, afterReflexive);
+  // Lorcan (CR 608.2c, 613.1d): "you may pay life equal to its mana value. If you do, put it onto the battlefield under your control. It's a Warlock in addition to its other types.":
+  // the last sentence is about what the payment put onto the battlefield, so it is part of what the payment buys.
+  const inAddition = sentences[i + 2];
+  const tail =
+    afterReflexive.length === 0 &&
+    sentences[i + 1]?.reflexive !== true &&
+    inAddition?.clauses.length === 1 &&
+    inAddition.clauses[0]?.verb === 'becomesInAddition' &&
+    inAddition.condition === undefined
+      ? inAddition
+      : undefined;
+  const offered = lowerMayPay(sentence, sentences[i + 1], ctx, afterReflexive, tail);
   if (offered !== null) {
     if (!offered.ok) return stop(offered);
     steps.push({ effects: offered.value, replaceable: false });
-    return { last: afterReflexive.length > 0 ? sentences.length - 1 : i + 1 };
+    return {
+      last: afterReflexive.length > 0 ? sentences.length - 1 : tail === undefined ? i + 1 : i + 2,
+    };
   }
   // "You may discard a card. If you do, draw a card." and "You may exile it. When you do, ..." (stage P30, D-135, CR 608.2c, 603.12).
   const asked = lowerMay(sentence, sentences, i, ctx);
