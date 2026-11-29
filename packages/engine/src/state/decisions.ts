@@ -160,7 +160,10 @@ export interface TargetsDecision extends DecisionBase {
    * without asking). There is no cancel: the effect is resolving. Absent otherwise.
    */
   readonly forChange?: true;
-  /** With `forChange`: the spell or ability on the stack whose target is changed. */
+  /**
+   * With `forChange`: the spell or ability on the stack whose target is changed. With `forCopy` (CR 115.7d, Boltbender, "choose new targets for any number of other spells and/or
+   * abilities"): the spell or ability on the stack whose targets are chosen anew (not a copy); `source` is the resolving ability and `seat` its controller.
+   */
   readonly subject?: ObjectId;
 }
 

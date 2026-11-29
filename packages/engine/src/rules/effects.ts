@@ -241,6 +241,7 @@ export type EffectInstruction = Exclude<
   | { kind: 'castExiled' }
   | { kind: 'copySpell' }
   | { kind: 'changeTarget' }
+  | { kind: 'chooseNewTargets' }
   | { kind: 'castFree' }
   | { kind: 'castCard' }
 >;
@@ -2169,6 +2170,21 @@ function runEffect(
           resolveObjects(state, effect.object, ctx, targets),
           effect.to === undefined ? undefined : resolveObjects(state, effect.to, ctx, targets)[0],
         ),
+      );
+    }
+
+    case 'chooseNewTargets': {
+      // CR 115.7d (Boltbender): one question for each other spell or ability on the stack that has a target, from the top down, run by the stack (`rules/retarget.ts`).
+      const objects = state.stack
+        .slice()
+        .reverse()
+        .filter(
+          (id) => id !== res.object && (state.objects[id]?.stack?.chosenTargets.length ?? 0) > 0,
+        );
+      return done(
+        state,
+        [],
+        objects.map((object) => ({ kind: 'chooseNewTargets' as const, object })),
       );
     }
 

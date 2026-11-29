@@ -57,6 +57,7 @@ import {
 } from './pay-unless';
 import { cardTypeOfAnswer, colorOfAnswer } from './protection-choice';
 import { rebounds, reboundTrigger } from './rebound';
+import { runChooseNewTargets } from './retarget';
 import { cantBeSacrificed } from './sacrifice-prevention';
 import { stillLegalTargets } from './select';
 import { setPending } from './set-pending';
@@ -266,11 +267,13 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                 ? runCopySpell(state, res, head)
                 : head.kind === 'changeTarget'
                   ? runChangeTarget(state, res, head)
-                  : head.kind === 'castFree'
-                    ? runCastFree(state, res, head)
-                    : head.kind === 'castCard'
-                      ? runCastCard(state, res, head)
-                      : runInstruction(state, res, head, res.legalTargets);
+                  : head.kind === 'chooseNewTargets'
+                    ? runChooseNewTargets(state, res, head)
+                    : head.kind === 'castFree'
+                      ? runCastFree(state, res, head)
+                      : head.kind === 'castCard'
+                        ? runCastCard(state, res, head)
+                        : runInstruction(state, res, head, res.legalTargets);
     if (out.needs) {
       // A player must answer (CR 903.9b, 608.2d, 603.5); the instruction stays at the head of the
       // queue. What triggered so far is noted now, because these events are not scanned again.

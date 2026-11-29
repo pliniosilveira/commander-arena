@@ -8288,6 +8288,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.to`, 'changeTarget changes a target to the source of the ability');
       }
       break;
+    case 'chooseNewTargets':
+      // CR 115.7d: no arguments; the objects are those on the stack as it resolves.
+      break;
     case 'copySpell':
       // CR 707.10 (D-129): a target spell, or the spell whose casting caused the trigger.
       if (kindOf(e.spell) === 'triggerSubject') {

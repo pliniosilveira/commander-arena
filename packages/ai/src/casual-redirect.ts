@@ -27,3 +27,55 @@ export function chooseNewTarget(view: GameView, d: TargetsDecision): Action | nu
   const own = slot?.legal.find((t) => sideOf(view, t) === view.viewer);
   return own === undefined ? null : { kind: 'chooseTargets', targets: [own] };
 }
+
+const sameTargetOf = (a: ChosenTarget, b: ChosenTarget): boolean =>
+  a.kind === 'player'
+    ? b.kind === 'player' && a.seat === b.seat
+    : b.kind === 'object' && b.id === a.id;
+
+/**
+ * The answer to the question of new targets for a spell or ability on the stack (CR 115.7d, Boltbender; `forCopy` with `subject`), or null when the decision is not one. The agent
+ * leaves every target as it is, except that, for a spell or ability of another player, it moves what is aimed at itself to a legal target of another player (a harmful one), or what
+ * is aimed at another player to itself (a helpful one). A slot with a condition among its targets (they must differ, share a controller...) is left as it is: keeping the targets is
+ * always an answer the engine accepts.
+ */
+export function chooseNewTargets(view: GameView, d: TargetsDecision): Action | null {
+  if (d.forCopy !== true || d.subject === undefined) return null;
+  const subject = findObject(view, d.subject);
+  const current = d.current ?? [];
+  if (subject === undefined || subject.controller === view.viewer) {
+    return { kind: 'chooseTargets', targets: [...current] };
+  }
+  const helpful = isHelpfulSpell(subject);
+  const targets: ChosenTarget[] = [];
+  for (const spec of d.specs) {
+    const own = current.filter((t) => t.specId === spec.specId);
+    const free =
+      spec.differentFrom === undefined &&
+      spec.differentFromAll === undefined &&
+      spec.sameControllerAs === undefined &&
+      spec.ownedBy === undefined &&
+      spec.onePerGroup !== true &&
+      spec.totalPowerAtMost === undefined;
+    if (!free) {
+      targets.push(...own);
+      continue;
+    }
+    const chosen: ChosenTarget[] = [];
+    for (const t of own) {
+      const mine = sideOf(view, t) === view.viewer;
+      const better =
+        mine === helpful
+          ? undefined
+          : spec.legal.find(
+              (l) =>
+                (sideOf(view, l) === view.viewer) === helpful &&
+                !chosen.some((c) => sameTargetOf(c, l)) &&
+                !own.some((c) => sameTargetOf(c, l)),
+            );
+      chosen.push(better === undefined ? t : { ...better, specId: spec.specId });
+    }
+    targets.push(...chosen);
+  }
+  return { kind: 'chooseTargets', targets };
+}

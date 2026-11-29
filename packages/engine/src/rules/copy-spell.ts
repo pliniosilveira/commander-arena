@@ -308,12 +308,15 @@ function copyContext(_res: ResolutionContext, copy: GameObject): SelectContext {
   return { controller: copy.controller, source: copy.id };
 }
 
-/** The slots of the question for `copy`: every legal target, and the targets the copy has now (CR 707.10c). */
-function copyDecision(
+/**
+ * The slots of the question of new targets for `copy` (a copy of a spell, CR 707.10c, or a spell or ability on the stack, CR 115.7d): every legal target as `ctx` reads it, and the
+ * targets it has now (a player may leave any of them as they are, CR 115.7d), each slot holding as many as it has (CR 115.7f keeps what it divides). Null with no slot.
+ */
+export function newTargetSlots(
   state: GameState,
-  res: ResolutionContext,
   copy: GameObject,
-): Omit<TargetsDecision, 'id'> | null {
+  ctx: SelectContext,
+): TargetsDecision['specs'] | null {
   const specs = targetSpecsOf(state, copy);
   if (specs.length === 0) return null;
   const modal =
@@ -324,7 +327,7 @@ function copyDecision(
   const slots = targetChoiceSpecs(
     state,
     specs,
-    copyContext(res, copy),
+    ctx,
     modal === null ? undefined : specModes(modal, copy.stack?.chosenModes ?? []),
     // D-386 (CR 707.10): a copy has the X of the spell it copies, so a slot of "X target ..." keeps its number of targets.
     copy.stack?.x ?? 0,
@@ -342,18 +345,29 @@ function copyDecision(
     const { divide: _divide, divideUpTo: _upTo, ...rest } = slot;
     return { ...rest, min: kept, max: kept, keepsDivision: true as const, legal };
   });
+  return slots;
+}
+
+/** The slots of the question for `copy`: every legal target, and the targets the copy has now (CR 707.10c). */
+function copyDecision(
+  state: GameState,
+  res: ResolutionContext,
+  copy: GameObject,
+): Omit<TargetsDecision, 'id'> | null {
+  const slots = newTargetSlots(state, copy, copyContext(res, copy));
+  if (slots === null) return null;
   return {
     kind: 'targets',
     seat: copy.controller,
     source: copy.id,
     specs: slots,
     forCopy: true,
-    current,
+    current: copy.stack?.chosenTargets ?? [],
   };
 }
 
 /** How many ways a slot can be filled: the subsets of its legal targets between its bounds. */
-function waysToFill(legal: number, min: number, max: number): number {
+export function waysToFill(legal: number, min: number, max: number): number {
   let ways = 0;
   let choose = 1; // C(legal, 0)
   for (let n = 0; n <= Math.min(max, legal); n += 1) {

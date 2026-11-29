@@ -4322,6 +4322,14 @@ export type Effect =
    */
   | { readonly kind: 'changeTarget'; readonly object: ObjectRef; readonly to?: ObjectRef }
   /**
+   * "You may choose new targets for any number of other spells and/or abilities." (CR 115.7, 115.7d, 115.7e, 115.7f, Boltbender): for each spell or ability on the stack other than the
+   * resolving ability that has a target, from the top of the stack down, the controller of the resolving ability may choose new targets for it (a `targets` decision with `forCopy`
+   * and `subject`), leaving any number of its targets unchanged even if illegal; each new target must be legal for its slot as the spell or ability could have chosen it (for its
+   * own controller, as it is now) and the whole final set is checked together. What it divides stays divided. An object with nothing to change is not asked about. Takes no
+   * arguments: the objects are every other spell and ability on the stack when it resolves.
+   */
+  | { readonly kind: 'chooseNewTargets' }
+  /**
    * CR 702.40a (Storm, D-129): "copy it for each other spell that was cast before it this turn. If the spell has any
    * targets, you may choose new targets for any of the copies." The effect of "When you cast this spell" and nothing
    * else (the engine expands the keyword, `rules/derive-keywords.ts`): the source is the spell on the stack, read

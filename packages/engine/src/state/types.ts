@@ -2270,6 +2270,11 @@ export type Instruction =
    * answered by `rules/copy-spell.ts` `answerCopyTargets`, after which the next copy is made. See rules/copy-spell.ts.
    */
   | {
+      readonly kind: 'chooseNewTargets';
+      /** CR 115.7d (Boltbender): the spell or ability on the stack whose targets the controller of the resolving ability may choose anew (`rules/retarget.ts`). */
+      readonly object: ObjectId;
+    }
+  | {
       readonly kind: 'copySpell';
       readonly spell: ObjectId;
       readonly count: number;
