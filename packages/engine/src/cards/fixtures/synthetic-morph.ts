@@ -77,4 +77,21 @@ export const SYNTHETIC_MORPH_LIST: readonly CardDefinition[] = [
     ],
     alternativeCosts: [{ kind: 'morph', cost: [mana('R')] }],
   }),
+  // A land with morph: "{T}: Add {C}. Morph {2}". Cast face down it is a creature spell, not a land play (CR 702.37a, 702.37d); turned face up it is a land again.
+  singleFace({
+    name: 'SYNTHETIC Morph Cavern',
+    manaCost: null,
+    types: ['land'],
+    colors: [],
+    colorIdentity: [],
+    oracleText: '{T}: Add {C}.\nMorph {2}',
+    abilities: [
+      {
+        kind: 'mana',
+        cost: [{ kind: 'tap' }],
+        production: { kind: 'fixed', mana: ['C'] },
+      } satisfies Ability,
+    ],
+    alternativeCosts: [{ kind: 'morph', cost: [mana('2')] }],
+  }),
 ];

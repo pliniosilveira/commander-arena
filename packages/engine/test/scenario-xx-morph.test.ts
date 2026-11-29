@@ -190,7 +190,7 @@ describe('validation and what the other player sees', () => {
     expect(isFeatureSupported('castAlternative:morph')).toBe(true);
   });
 
-  test('morph on a card that is not a creature is refused', () => {
+  test('morph on a card that is neither a creature nor a land is refused', () => {
     const base = syntheticCard('SYNTHETIC Foretell Insight');
     const bad = {
       ...base,
@@ -199,7 +199,7 @@ describe('validation and what the other player sees', () => {
         alternativeCosts: [{ kind: 'morph', cost: [{ kind: 'mana', symbols: ['R'] }] }],
       })),
     };
-    expect(JSON.stringify(validateCard(bad as typeof base))).toContain('morph is on a creature');
+    expect(JSON.stringify(validateCard(bad as typeof base))).toContain('morph is on a creature or land');
   });
 
   test('the opponent sees a face-down spell and permanent as a nameless 2/2, the controller sees the card', () => {
