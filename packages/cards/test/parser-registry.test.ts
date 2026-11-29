@@ -2055,6 +2055,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.may-have-target-land-become-creature': permanent(
     (e) => `Whenever a land you control enters, you may ${e}.`,
   ),
+  // Crafty Cutpurse (issue 188): a line that says "would be created ... instead" is a replacement effect as a line; it is an effect of the enters trigger.
+  'effect.opponent-tokens-created-under-your-control': permanent((e) => `When ~ enters, ${e}.`),
   'noun.target-graveyard-card-shared-zone': spell(
     (e) => `Return ${e} and target land card from your graveyard to the battlefield.`,
   ),
