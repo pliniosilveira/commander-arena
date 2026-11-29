@@ -632,6 +632,22 @@ export function runDoubleTokens(
 }
 
 /**
+ * "Each token that would be created under an opponent's control this turn is created under your control instead" (Crafty Cutpurse, CR 614.1a, 111.2): one continuous effect with no set
+ * of objects, read where tokens would be created (`rules/token-control.ts`).
+ */
+export function runRedirectOpponentTokens(state: GameState, ctx: SelectContext): StepOutcome {
+  const [timestamp, stamped] = allocateTimestamp(state);
+  const created: ContinuousEffect = {
+    id: `ce${timestamp}`,
+    timestamp,
+    objects: [],
+    until: 'endOfTurn',
+    change: { kind: 'tokensRedirected', controller: ctx.controller },
+  };
+  return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, created] });
+}
+
+/**
  * "Until your next turn" (D-179, CR 500.1): the effects waiting for a turn of `seat` end as that turn begins, when it is the turn they were
  * waiting for (numbered as they say or later).
  */

@@ -69,6 +69,7 @@ import {
   runCreaturesCantAttackYou,
   runDoubleTokens,
   runEntersTappedGroup,
+  runRedirectOpponentTokens,
   runRequireAttack,
   runRequireAttackSource,
   runRestrictGroup,
@@ -2457,6 +2458,26 @@ function runEffect(
             ability: {
               kind: 'triggered' as const,
               trigger: { kind: 'dies' as const, what: effect.filter },
+              effect: effect.effect,
+            },
+          },
+        ],
+      });
+    case 'delayedEntersTurn':
+      // CR 603.7, 603.7c, 603.6a, 514.2 (Theoretical Duplication): "Whenever a nontoken creature an opponent controls enters this turn, ...": a delayed ability of the controller, made as
+      // the effect resolves, that triggers each time a permanent the filter names enters until the end of the turn, once for each one; the permanent is its `triggerSubject`.
+      return done({
+        ...state,
+        delayedTriggers: [
+          ...state.delayedTriggers,
+          {
+            source: res.source,
+            controller: res.controller,
+            repeat: true as const,
+            untilEndOfTurn: true as const,
+            ability: {
+              kind: 'triggered' as const,
+              trigger: { kind: 'entersBattlefield' as const, what: effect.filter },
               effect: effect.effect,
             },
           },
@@ -5385,6 +5406,10 @@ function runEffect(
     case 'doubleTokens':
       // CR 614.1a, 614.5 (issue 101): "until end of turn, if one or more tokens would be created under your control, twice that many are created instead".
       return runDoubleTokens(state, effect, ctx);
+
+    case 'redirectOpponentTokens':
+      // CR 614.1a, 111.2 (Crafty Cutpurse): "each token that would be created under an opponent's control this turn is created under your control instead".
+      return runRedirectOpponentTokens(state, ctx);
 
     case 'permanentsEnterTapped':
       // CR 614.1c, 614.12 (D-519): "creatures your opponents control enter tapped", read as a permanent enters.

@@ -1704,6 +1704,13 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       const inner = effectText(effect.effect, ability, self, defs);
       return inner === '' ? UNSAID : `Whenever a creature dies this turn, ${lower(inner)}`;
     }
+    case 'delayedEntersTurn': {
+      // CR 603.7, 603.6a: a delayed ability for the turn, for each permanent that enters.
+      const inner = effectText(effect.effect, ability, self, defs);
+      return inner === ''
+        ? UNSAID
+        : `Whenever a ${nounOf(effect.filter)}${effect.filter.controller === 'opponent' ? ' an opponent controls' : effect.filter.controller === 'you' ? ' you control' : ''} enters this turn, ${lower(inner)}`;
+    }
     case 'delayedCombatDamageBatchTurn': {
       // CR 603.7, 603.2c: a delayed ability for the turn, for combat damage to players by one or more creatures.
       const inner = effectText(effect.effect, ability, self, defs);
@@ -1787,6 +1794,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'doubleTokens':
       // Issue 101 (CR 614.1a): "Until end of turn, if one or more tokens would be created under your control, twice that many are created instead".
       return 'until end of turn, twice as many tokens are created under your control';
+    case 'redirectOpponentTokens':
+      // Crafty Cutpurse (CR 614.1a, 111.2).
+      return "each token that would be created under an opponent's control this turn is created under your control instead";
     case 'permanentsEnterTapped':
       // D-519 (CR 614.1c, 614.12): "Until your next turn, creatures your opponents control enter tapped".
       return entersTappedText(effect) ?? UNSAID;

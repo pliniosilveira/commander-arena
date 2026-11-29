@@ -4182,6 +4182,18 @@ export type Effect =
       readonly effect: Effect;
     }
   /**
+   * "Whenever a nontoken creature an opponent controls enters this turn, create a token that's a copy of that creature." (CR 603.7, 603.7c, 603.6a, 514.2, Theoretical Duplication): a
+   * delayed triggered ability of the controller of the spell or ability, created as it resolves (a creature that enters before, while the spell is still on the stack, does not trigger it),
+   * that triggers each time a permanent `filter` names (read as it is on the battlefield, relative to the controller of the ability: "an opponent controls" is any player but them)
+   * enters until the end of the turn, once for each such permanent, and ends with the turn. Its source is the source of the spell that made it, which may be gone. `effect` runs
+   * each time, with the controller of the spell as "you"; the permanent that entered is its `triggerSubject` (the only thing of the game it can name) and it names no target.
+   */
+  | {
+      readonly kind: 'delayedEntersTurn';
+      readonly filter: ObjectFilter;
+      readonly effect: Effect;
+    }
+  /**
    * "Choose target opponent. Whenever a creature you control deals combat damage to that player this turn, create a tapped Treasure token." (CR 603.7, 603.7c, 510.3a, 514.2, issue 144,
    * Great Train Heist): a delayed triggered ability of the controller of the spell or ability, created as it resolves, that triggers each time a source `filter` names (a creature the
    * controller controls, as it is when the damage is dealt) deals combat damage to the one player `player` names, until the end of the turn (CR 514.2), once for each such creature
@@ -5622,6 +5634,14 @@ export type Effect =
    * over. It is applied once to one event (CR 614.5), so two of them make four. It does not depend on the source: it goes on if the source leaves the battlefield.
    */
   | { readonly kind: 'doubleTokens'; readonly tokens: ObjectFilter }
+  /**
+   * "Each token that would be created under an opponent's control this turn is created under your control instead." (Crafty Cutpurse, CR 614.1a, 111.2, 616.1, 611.2a): a replacement
+   * effect of the game that lasts until the turn ends: while it lasts, every token a player other than the controller of the effect would create (an opponent in any number of seats) is
+   * created under the controller's control instead, and the controller is then the one the replacement effects of the creation (doubling, "instead" effects) are read for. The creator
+   * still owns the token (CR 111.2). It is not retroactive and does not change who controls a delayed triggered ability of the effect that creates the token. Two of them, of different
+   * players, apply at most once each to one token (CR 614.5), the oldest first.
+   */
+  | { readonly kind: 'redirectOpponentTokens' }
   /**
    * "Until your next turn, creatures your opponents control enter tapped." (CR 614.1c, 614.12, 611.2a, D-519): a replacement effect of the game for a group of
    * permanents that is not a set fixed as the effect resolves (CR 611.2c is about changes to characteristics): every permanent `permanents` matches as it would enter the
