@@ -332,6 +332,8 @@ export interface LowerContext {
   discardedCardValue: boolean;
   /** True in the body of a triggered ability whose every event is life being gained (D-256, CR 119.9): `triggerDamage` is the life gained. */
   lifeGainTrigger: boolean;
+  /** True in the body of a triggered ability whose every event is one card put into a graveyard (Lorcan, CR 603.2, 404.1): "it" is that card, the engine's `triggerCard`, and its mana value the engine's `triggerSubject`. */
+  graveyardCardTrigger: boolean;
   /** True in the body of a triggered ability whose every event is a player scrying (D-513, CR 701.22): the cards looked at are the number its event carries. */
   scryTrigger: boolean;
   /** Every trigger of the ability is "is dealt excess damage" (CR 120.10): "that excess damage" is the amount of its event. */
@@ -559,6 +561,7 @@ export function newContext(
     thisWay: 'sacrificed',
     discardedCardValue: false,
     lifeGainTrigger: false,
+    graveyardCardTrigger: false,
     scryTrigger: false,
     excessDamageTrigger: false,
     payReflexive: false,

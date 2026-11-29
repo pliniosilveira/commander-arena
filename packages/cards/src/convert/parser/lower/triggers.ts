@@ -1832,6 +1832,9 @@ function lowerTriggeredAbility(
         t.what.kind === 'attached',
     );
   ctx.lifeGainTrigger = triggers.every((t) => t.kind === 'lifeGained');
+  ctx.graveyardCardTrigger =
+    triggers.length > 0 &&
+    triggers.every((t) => t.kind === 'putIntoGraveyard' && t.batch !== true && t.self !== true);
   ctx.scryTrigger = triggers.every((t) => t.kind === 'scries');
   ctx.excessDamageTrigger =
     triggers.length > 0 && triggers.every((t) => t.kind === 'dealtDamage' && t.excess === true);
