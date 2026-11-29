@@ -759,6 +759,11 @@ export interface StackData {
    */
   readonly tappedPowerAsCost?: number;
   /**
+   * For an activated ability whose cost removed all the counters of a kind from its source (`removeAllCounters`, Geometric Nexus; CR 602.2b): how many it removed, which the amount
+   * `countersRemovedAsCost` reads when the ability resolves (CR 608.2h). Absent for every other object.
+   */
+  readonly countersRemovedAsCost?: number;
+  /**
    * For an activated ability whose cost exiled cards from the graveyard (`exileFromGraveyard`, D-232): the cards as they are in exile now (new objects, CR 400.7), in the order
    * chosen, which `splitCostExiled` reads. Absent for every other object.
    */
@@ -2637,6 +2642,8 @@ export interface ResolutionContext {
   readonly costReturnedAttack?: Pick<AttackerState, 'target' | 'defender' | 'targetGone'>;
   /** What `tappedAsCostPower` means (CR 702.184a): `StackData.tappedPowerAsCost`. */
   readonly costTappedPower?: number;
+  /** What `countersRemovedAsCost` means (CR 602.2b): `StackData.countersRemovedAsCost`. */
+  readonly costCountersRemoved?: number;
   /** The cards the cost of this activated ability exiled from the graveyard (D-232, `StackData.exiledAsCost`). */
   readonly costExiled?: readonly ObjectId[];
   /** The cards that left the graveyard and triggered this ability (D-232, `StackData.triggerCards`). */

@@ -67,6 +67,8 @@ export interface SelectContext {
   readonly costSacrificed?: readonly ObjectId[];
   /** What `tappedAsCostPower` means (CR 702.184a): the power of the creatures tapped to pay the cost of the ability that is resolving. */
   readonly costTappedPower?: number;
+  /** What `countersRemovedAsCost` means (CR 602.2b): the counters the cost of the ability that is resolving took off its source. */
+  readonly costCountersRemoved?: number;
   /** What `sacrificed` means (D-177): the permanents the earlier `sacrifice` instructions of this resolution sacrificed. */
   readonly sacrificed?: readonly ObjectId[];
   /** The number a `chooseNumber` effect of this resolution had its controller choose (`powerAtLeastChosenNumber`, see `FilterContext.chosenNumber`). */

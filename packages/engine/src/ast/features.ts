@@ -1237,6 +1237,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileFromHand',
     'sacrifice',
     'removeCounters',
+    // Geometric Nexus (CR 118.3, 122.1): "Remove all charge counters from this artifact" as a cost.
+    'removeAllCounters',
     'discardThis',
     // D-462: "Reveal this card from your hand" as the cost of an ability that functions from the hand (CR 701.20a).
     'revealThis',
@@ -2168,6 +2170,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exiledAsCost',
     // CR 702.184a (Station): "counters equal to the tapped creature's power".
     'tappedAsCostPower',
+    // CR 602.2b, 122.1 (Geometric Nexus): "the number of charge counters removed this way".
+    'countersRemovedAsCost',
     // Hylda group 3 (CR 107.3m): "When this creature enters, draw X cards": the X of the spell the permanent came from.
     'enteredX',
     // CR 701.37c (Death Kiss): "goad up to X target creatures" when the permanent becomes monstrous: the X of its monstrosity.
@@ -3683,6 +3687,8 @@ export const AMOUNT_KINDS = [
   'exiledAsCost',
   /** "Put charge counters equal to its power" (CR 702.184a, Station): the engine's `tappedAsCostPower`, the power of the creature tapped for the cost. */
   'tappedAsCostPower',
+  /** "Put X +1/+1 counters on it, where X is the number of charge counters removed this way" (CR 602.2b, 122.1, Geometric Nexus): the engine's `countersRemovedAsCost`, the counters the cost took off the source. */
+  'countersRemovedAsCost',
   /** "When this creature enters, draw X cards" (CR 107.3m, Hylda group 3): the engine's `enteredX`, the X of the spell the permanent came from. */
   'enteredX',
   /** "When this creature becomes monstrous, goad up to X target creatures" (CR 701.37c, Death Kiss): the engine's `monstrousX`, the X of the monstrosity that made the permanent monstrous. */
@@ -4421,6 +4427,7 @@ const COST_TABLE: KindTable<Cost['kind']> = {
   putLinkedExileInGraveyard: true,
   putOpponentExileInGraveyard: true,
   removeCounters: true,
+  removeAllCounters: true,
   loyalty: true,
   putCounters: true,
   mill: true,

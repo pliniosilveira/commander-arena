@@ -207,6 +207,9 @@ export function resolveTop(input: GameState): ResolveOutcome {
       ...(obj.stack?.tappedPowerAsCost === undefined
         ? {}
         : { costTappedPower: obj.stack.tappedPowerAsCost }),
+      ...(obj.stack?.countersRemovedAsCost === undefined
+        ? {}
+        : { costCountersRemoved: obj.stack.countersRemovedAsCost }),
       ...(obj.stack?.exiledAsCost === undefined ? {} : { costExiled: obj.stack.exiledAsCost }),
       ...(obj.stack?.returnedAttack === undefined
         ? {}

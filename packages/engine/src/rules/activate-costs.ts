@@ -61,6 +61,8 @@ export interface CostBreakdown {
   readonly loyalty: number | null;
   /** The counters put on the source as a cost (D-139, "Put a page counter on this artifact"). */
   readonly putCounters: readonly { readonly counter: string; readonly count: number }[];
+  /** "Remove all charge counters from this artifact" (CR 118.3, 122.1): the kinds of counter that all come off the source as the cost is paid, how many remembered for `countersRemovedAsCost`. */
+  readonly removeAll: readonly string[];
   readonly discardThis: boolean;
   /** "Reveal this card from your hand" (D-462, CR 701.20a): the card is shown to every player as the cost is paid and stays in the hand. */
   readonly revealThis: boolean;
@@ -174,6 +176,7 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
   const mana: string[] = [];
   const counters = new Map<string, number>();
   const put = new Map<string, number>();
+  const removeAll = new Set<string>();
   for (const cost of costs) {
     switch (cost.kind) {
       case 'tap':
@@ -219,6 +222,9 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
         break;
       case 'putCounters':
         put.set(cost.counter, (put.get(cost.counter) ?? 0) + cost.count);
+        break;
+      case 'removeAllCounters':
+        removeAll.add(cost.counter);
         break;
       case 'returnToHand':
         bounces += 1;
@@ -352,6 +358,7 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
     blueAsAnyColor,
     counters: [...counters].map(([counter, count]) => ({ counter, count })),
     putCounters: [...put].map(([counter, count]) => ({ counter, count })),
+    removeAll: [...removeAll],
     loyalty,
     discardThis,
     revealThis,
@@ -439,6 +446,13 @@ function immediateRefusal(
       return `it has fewer than ${count} ${counter} counters`;
     }
   }
+  // CR 118.3, 122.1 (Geometric Nexus): all the counters of a kind come off the source, none included; only counters that can't be removed, or a source that left the battlefield, stop it.
+  for (const counter of costs.removeAll) {
+    if (source.zone !== 'battlefield') return 'it is not on the battlefield';
+    if ((source.counters[counter] ?? 0) > 0 && counterRemovalLocked(state, source, counter)) {
+      return `its ${counter} counters can’t be removed`;
+    }
+  }
   // CR 606.6 (D-200): a loyalty ability with a negative cost cannot be activated unless the permanent has at least that many counters.
   if (costs.loyalty !== null) {
     if (source.zone !== 'battlefield') return 'it is not on the battlefield';
@@ -505,6 +519,15 @@ export function payImmediateCosts(
       counters: { ...obj.counters, [counter]: (obj.counters[counter] ?? 0) - count },
     });
     events.push({ kind: 'counterRemoved', object: source, counter, count });
+  }
+  // CR 118.3, 122.1 (Geometric Nexus): "Remove all charge counters from this artifact" takes every counter of the kind, none when there are none.
+  for (const counter of costs.removeAll) {
+    const obj = state.objects[source];
+    const had = obj?.counters[counter] ?? 0;
+    if (obj === undefined || had <= 0) continue;
+    const { [counter]: _gone, ...rest } = obj.counters;
+    state = patchObject(state, source, { counters: rest });
+    events.push({ kind: 'counterRemoved', object: source, counter, count: had });
   }
   // CR 606.4, 606.5 (D-200): the loyalty symbol puts counters on the permanent or removes them; [0] does neither.
   if (costs.loyalty !== null && costs.loyalty !== 0) {

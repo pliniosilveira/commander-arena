@@ -595,7 +595,13 @@ export type Amount =
    * tapped (CR 608.2h, 113.7a: the ability resolves later, and the creature may have changed or be gone), added up when the cost taps more than one. Only in the effect of an
    * activated ability whose cost is `tapPermanents` (`validateCard`); 0 for any other.
    */
-  | { readonly kind: 'tappedAsCostPower' };
+  | { readonly kind: 'tappedAsCostPower' }
+  /**
+   * "Put X +1/+1 counters on it, where X is the number of charge counters removed this way" (Geometric Nexus; CR 602.2b, 608.2h, 122.1): the number of counters the `removeAllCounters`
+   * cost of the activated ability that is resolving took off its source, counted as they were removed (the ability resolves later, and the source may have changed or be gone). Only in
+   * the effect of an activated ability whose cost is a `removeAllCounters` (`validateCard`).
+   */
+  | { readonly kind: 'countersRemovedAsCost' };
 
 /** What a `thisWay` amount counts (D-131). */
 export type ThisWayKind =
@@ -2315,6 +2321,13 @@ export type Cost =
    * Only the cost of an activated ability of a permanent on the battlefield.
    */
   | { readonly kind: 'putCounters'; readonly counter: string; readonly count: number }
+  /**
+   * "Remove all charge counters from this artifact" (Geometric Nexus; CR 118.3, 122.1, 602.2b): every counter of the named kind comes off the permanent the ability belongs to as the
+   * ability is activated, however many there are, none included (the cost is paid all the same, CR 118.3). How many came off is remembered for the effect, which reads it with the
+   * amount `countersRemovedAsCost` ("the number of charge counters removed this way"). Only the cost of an ordinary activated ability of a permanent on the battlefield (`validateCard`
+   * refuses it in a mana ability), and the counters can't be paid when they can't be removed (`counterRemovalLocked`).
+   */
+  | { readonly kind: 'removeAllCounters'; readonly counter: string }
   /**
    * "{T}, Mill a card: Add {C}" (CR 701.17a, 701.17b, 118.3, D-208): the cost of a mana ability: the top `count` cards of the controller's library go to their
    * graveyard. A player cannot pay it with fewer cards in the library (CR 701.17b). Only in the cost of a mana ability (`validateCard`).

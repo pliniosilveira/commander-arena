@@ -2425,6 +2425,7 @@ function checkActivationCosts(
       kind === 'removeCounters' ||
       kind === 'loyalty' ||
       kind === 'putCounters' ||
+      kind === 'removeAllCounters' ||
       // D-540 (CR 602.2, 118.3): returning other permanents you control is paid wherever the ability works ("Return two lands you control to their owner's hand: Return this card from your graveyard to your hand"); returning the source itself needs it on the battlefield.
       c?.kind === 'exilePermanent' ||
       (c?.kind === 'returnToHand' &&
@@ -3154,6 +3155,10 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         // CR 702.184a: "equal to the tapped creature's power" is readable where the cost taps permanents.
         ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'tapPermanents')
           ? { tappedCost: true }
+          : {}),
+        // CR 602.2b: "the number of charge counters removed this way" is readable where the cost removed all the counters of a kind.
+        ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'removeAllCounters')
+          ? { removedCost: true }
           : {}),
         // D-232: "the exiled cards" are readable where the cost exiled cards from the graveyard.
         ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'exileFromGraveyard')

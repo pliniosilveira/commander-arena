@@ -248,6 +248,15 @@ export function lowerAmount(
       if (moved.length > 0) return { ok: false, needs: moved, at: amount.span, rule };
       return { ok: true, value: { kind: 'powerOf', of: { kind: 'moved' } }, rule };
     }
+    case 'countersRemovedAsCost': {
+      // "where X is the number of charge counters removed this way" (Geometric Nexus, CR 602.2b, 122.1): the counters the `removeAllCounters` cost of this activated ability took off its source.
+      // The cost must remove counters of the kind the text names; `validateCard` refuses the amount in any other ability.
+      if (ctx.costRemovedAll === null || ctx.costRemovedAll !== amount.counter) {
+        return { ok: false, needs: [], at: amount.span, rule };
+      }
+      const blocked = needs('countersRemovedAsCost');
+      return blocked ?? { ok: true, value: { kind: 'countersRemovedAsCost' }, rule };
+    }
     case 'lifePaidAsEntered': {
       // "where X is the life paid as ~ entered" (Phyrexian Processor, CR 119.4, 614.12): the amount the permanent paid as it entered; `validateCard` checks the card pays life as it enters.
       const blocked = needs('lifePaidAsEntered');
@@ -1363,6 +1372,7 @@ export const AMOUNT_NEEDS = [
   'amount:aurasAttachedToTriggerSubject',
   'amount:dieResult',
   'amount:lifePaidAsEntered',
+  'amount:countersRemovedAsCost',
   'amount:powerOf',
   'amount:manaValueOf',
   'amount:colorsOf',

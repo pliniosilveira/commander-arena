@@ -63,6 +63,7 @@ type StateAmount = Extract<
       | 'cardsToGraveyardThisTurn'
       | 'sacrificedAsCost'
       | 'tappedAsCostPower'
+      | 'countersRemovedAsCost'
       | 'exiledAsCost'
       | 'cardTypesAmong'
       | 'differentManaValuesAmong'
@@ -125,6 +126,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'cardsToGraveyardThisTurn' ||
     amount.kind === 'sacrificedAsCost' ||
     amount.kind === 'tappedAsCostPower' ||
+    amount.kind === 'countersRemovedAsCost' ||
     amount.kind === 'exiledAsCost' ||
     amount.kind === 'cardTypesAmong' ||
     amount.kind === 'differentManaValuesAmong' ||
@@ -745,6 +747,9 @@ export function stateAmountOf(
     case 'tappedAsCostPower':
       // CR 702.184a, 608.2h: the power the creatures had as they were tapped for the cost of the ability that is resolving.
       return ctx.costTappedPower ?? 0;
+    case 'countersRemovedAsCost':
+      // CR 602.2b, 608.2h: the counters the cost of the ability that is resolving took off its source, as it was paid.
+      return ctx.costCountersRemoved ?? 0;
     case 'sacrificedAsCost': {
       // CR 602.2b, 701.21a (D-584): "for each artifact sacrificed this way" in an activated ability whose cost sacrificed one or more permanents: the ability on the stack carries
       // them, and its resolution reads them (`ResolutionContext.costSacrificed`, which an ability without such a cost does not have).

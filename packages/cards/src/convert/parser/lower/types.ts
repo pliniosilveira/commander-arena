@@ -50,6 +50,11 @@ export interface LowerContext {
    */
   costSacrifice: string | null;
   /**
+   * Geometric Nexus (CR 602.2b, 122.1): the kind of counter ("charge") the cost "Remove all charge counters from ~" of this activated ability takes off, or null when its cost has
+   * none. "The number of charge counters removed this way" in its text counts them (the engine's `countersRemovedAsCost`).
+   */
+  costRemovedAll: string | null;
+  /**
    * True when "it" in the text of this ability is the object the ability belongs to: a triggered
    * ability whose every event is about `~` itself (stage P17: "for each time it was kicked" reads the
    * source's kicks). A spell sets nothing: in spell text "it" may be a target.
@@ -527,6 +532,7 @@ export function newContext(
     monstrousX: false,
     selfGone: false,
     costSacrifice: null,
+    costRemovedAll: null,
     staticSubjectIsSelf: false,
     itIsSelf: false,
     selfCast: false,

@@ -458,6 +458,29 @@ const LIFE_PAID_AS_ENTERED: Parser<IrAmount> = (ctx, pos) => {
     : r;
 };
 
+/**
+ * "the number of charge counters removed this way" (Geometric Nexus, CR 602.2b, 122.1): the counters the cost "Remove all charge counters from ~" of the ability took off. Only the
+ * words themselves, with a plural kind of counter; that the cost removes counters of that kind is the lowering's and `validateCard`'s check.
+ */
+const COST_COUNTERS_REMOVED_THIS_WAY: Parser<IrAmount> = (ctx, pos) => {
+  const r = spanned(
+    pattern(
+      /the number of ([+-]\d+\/[+-]\d+|[a-z]+) counters removed this way(?![\p{L}\p{N}'’])/iu,
+    ),
+  )(ctx, pos);
+  return r.ok
+    ? {
+        ok: true,
+        value: {
+          kind: 'countersRemovedAsCost',
+          counter: (r.value.value[1] ?? '').toLowerCase(),
+          span: r.value.span,
+        },
+        pos: r.pos,
+      }
+    : r;
+};
+
 const STAT_OF_HEAD =
   /(its|that (?:creature|permanent)['’]s|the sacrificed (?:creature|permanent)['’]s|the exiled card['’]s|~['’]s) (power|toughness)(?![\p{L}\p{N}])/iu;
 
@@ -709,6 +732,7 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     DIE_RESULT,
     // Phyrexian Processor (CR 119.4, 614.12): "the life paid as ~ entered".
     LIFE_PAID_AS_ENTERED,
+    COST_COUNTERS_REMOVED_THIS_WAY,
     // Death Toll deck, group D (CR 202.3, 608.2h): "the total mana value of permanents destroyed this way".
     DESTROYED_VALUE_AMOUNT,
     // Blame Game deck (Havoc Eater, CR 701.15a): "the total power of creatures goaded this way".
