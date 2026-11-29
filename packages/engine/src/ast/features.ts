@@ -528,6 +528,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileSpellWithTimeCounters',
     // D-181: "Change the target of target spell or ability with a single target" (CR 115.7a).
     'changeTarget',
+    // CR 115.7d: "You may choose new targets for any number of other spells and/or abilities" (Boltbender).
+    'chooseNewTargets',
     'storm',
     // D-129: Replicate (CR 702.56a), the effect of the engine's expansion of the keyword.
     'replicate',
@@ -4044,6 +4046,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   doubleSpellX: true,
   exileSpellWithTimeCounters: true,
   changeTarget: true,
+  chooseNewTargets: true,
   storm: true,
   replicate: true,
   unearth: true,
