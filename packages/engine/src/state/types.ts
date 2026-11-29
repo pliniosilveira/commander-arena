@@ -2162,6 +2162,8 @@ export type Instruction =
   | {
       readonly kind: 'enterToken';
       readonly seat: SeatId;
+      /** Crafty Cutpurse (CR 111.2): the player who created the token and owns it, when it enters under `seat`'s control instead of theirs. */
+      readonly owner?: SeatId;
       readonly definition: TokenDefinition;
       readonly chosen: ChosenValues | null;
       /** The token enters tapped (`createToken.tapped`, D-131). */
@@ -3136,6 +3138,11 @@ export type ContinuousChange =
       readonly controller: SeatId;
       readonly source: ObjectId;
     }
+  /**
+   * "Each token that would be created under an opponent's control this turn is created under your control instead" (`redirectOpponentTokens`, Crafty Cutpurse, CR 614.1a, 111.2): no layer and no
+   * fixed set (`objects` is empty): read before the replacement effects of a creation of tokens are (`rules/token-control.ts`); `controller` is "you".
+   */
+  | { readonly kind: 'tokensRedirected'; readonly controller: SeatId }
   /**
    * "Until your next turn, creatures your opponents control enter tapped" (`permanentsEnterTapped`, CR 614.1c, 614.12, D-519): no layer and no fixed set (`objects` is
    * empty): read as a permanent enters the battlefield (`rules/enters-group.ts`, `enteredTappedByEffect`), for each permanent `filter` matches then, with `controller` as "you".

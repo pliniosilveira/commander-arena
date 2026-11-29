@@ -9,6 +9,7 @@ import type { GameEvent } from '../state/events';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import type { OrderFlow } from './damage-order';
 import { enterTokenInstructions, tokenAsks } from './enter-token';
+import { tokenControllerOf } from './token-control';
 import { settleTokens, type TokenBatch, type TokensAsked } from './token-replacement';
 import { makeTokens } from './tokens';
 
@@ -26,7 +27,7 @@ export interface MadeTokens {
 export function makeSettled(
   state: GameState,
   res: ResolutionContext,
-  seat: SeatId,
+  creator: SeatId,
   parts: readonly TokenBatch[],
   tapped: boolean,
   flow: OrderFlow,
@@ -34,6 +35,9 @@ export function makeSettled(
   /** CR 303.4f (issue 89): the permanent the Aura tokens the effect itself creates enter attached to, named by the effect (not chosen). */
   attachHost?: ObjectId,
 ): MadeTokens | TokensAsked {
+  // CR 614.1a, 111.2 (Crafty Cutpurse): the tokens may be created under another player's control; that player is the one whose replacement effects apply and who answers what the
+  // tokens ask as they enter, and the creator still owns them.
+  const seat = tokenControllerOf(state, creator);
   const settled = settleTokens(state, seat, res.source, parts, flow);
   if (settled.kind === 'asked') return settled;
   let next = state;
@@ -49,6 +53,7 @@ export function makeSettled(
         part.count,
         partTapped,
         true,
+        creator,
       );
       const embalmedToo =
         embalmed && part.original
@@ -61,7 +66,16 @@ export function makeSettled(
       );
       continue;
     }
-    const r = makeTokens(next, seat, part.definition, part.count, undefined, partTapped);
+    const r = makeTokens(
+      next,
+      seat,
+      part.definition,
+      part.count,
+      undefined,
+      partTapped,
+      undefined,
+      creator,
+    );
     next = r.state;
     events.push(...r.events);
   }

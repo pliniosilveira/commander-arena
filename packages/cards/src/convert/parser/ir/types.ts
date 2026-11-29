@@ -1809,6 +1809,7 @@ export interface IrSentence extends IrNode {
       | 'combatDamageToThatPlayer'
       | 'combatDamageBatch'
       | 'creatureDies'
+      | 'permanentEnters'
       | 'combatDamageUntilNextTurn';
     /**
      * `combatDamageUntilNextTurn` (Tamiyo, Field Researcher; CR 603.7, 603.7c, 510.2, 500.1): "Until your next turn, whenever either of those creatures deals combat damage, you draw a
@@ -1834,6 +1835,10 @@ export interface IrSentence extends IrNode {
      * described by a filter of spells, and the subject (`triggerSubject`) of what the sentence does (the binding pass seeds it as the first antecedent).
      */
     readonly spell?: IrNoun;
+    /**
+     * `permanentEnters` (Theoretical Duplication, CR 603.7, 603.6a): "Whenever a nontoken creature an opponent controls enters this turn, create a token that's a copy of that creature": a
+     * delayed ability for the turn that triggers for each permanent the noun `spell` (named so for the other steps) describes that enters; it is the subject of what the sentence does.
+     */
     /**
      * `nextCast` with `repeat` (CR 603.7): "Whenever you cast a noncreature spell this turn, ..." triggers at every such cast until the end of the turn, where "When you next cast"
      * triggers once.

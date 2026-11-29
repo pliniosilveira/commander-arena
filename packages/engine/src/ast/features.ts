@@ -459,6 +459,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'permanentsEnterTapped',
     // Issue 101: "Until end of turn, if one or more tokens would be created under your control, twice that many are created instead" (CR 614.1a).
     'doubleTokens',
+    // Crafty Cutpurse: "Each token that would be created under an opponent's control this turn is created under your control instead" (CR 614.1a, 111.2).
+    'redirectOpponentTokens',
     // D-189: "Gain control of target creature until end of turn", "... until the end of your next turn", "... for as long as you control this" (CR 613.1b).
     'gainControl',
     // Galadriel group 3: "Exchange control of this enchantment and target nonland permanent" (CR 701.12a, 701.12b).
@@ -574,6 +576,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'delayedCombatDamageBatchTurn',
     // Massacre Girl: "whenever a creature dies this turn, ..." (CR 603.7, 603.10a).
     'delayedDiesTurn',
+    // Theoretical Duplication: "whenever a nontoken creature an opponent controls enters this turn, ..." (CR 603.7, 603.6a).
+    'delayedEntersTurn',
     'delayedCombatDamage',
     // Together Forever (CR 603.7, 603.7c): "When that creature dies this turn, return that card to its owner's hand."
     'delayedDies',
@@ -3986,6 +3990,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   restrictGroup: true,
   permanentsEnterTapped: true,
   doubleTokens: true,
+  redirectOpponentTokens: true,
   gainControl: true,
   exchangeControl: true,
   exchangeControlOfAll: true,
@@ -4052,6 +4057,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   delayedCombatDamageToPlayer: true,
   delayedCombatDamageBatchTurn: true,
   delayedDiesTurn: true,
+  delayedEntersTurn: true,
   delayedCombatDamage: true,
   delayedDies: true,
   forEachPlayer: true,

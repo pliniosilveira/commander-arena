@@ -88,6 +88,8 @@ const DELAYED_CAST_LEAD =
 /** "Whenever one or more creatures you control deal combat damage to one or more players this turn, " (Forth Eorlingas!, CR 603.7): the lead of a spell's sentence that creates a delayed triggered ability for the turn. */
 const DELAYED_COMBAT_BATCH_LEAD =
   /^whenever one or more creatures you control deal combat damage to one or more players this turn, /i;
+/** "Whenever a nontoken creature an opponent controls enters this turn, " (Theoretical Duplication, CR 603.7): the lead of a spell's sentence that creates a delayed triggered ability for the turn. */
+const DELAYED_ENTERS_LEAD = /^whenever an? [^,.]+ enters this turn, /i;
 /** A line that starts a modal spell or ability: "Choose one —", "Choose one. If you control ...". */
 /** "Tiered" (D-433, CR 702.183a) is the lead line of a modal text whose modes have costs, as "Choose one —" is of the others. */
 const MODAL_HEADER =
@@ -2489,7 +2491,8 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
   if (
     TRIGGER_WORD.test(text) &&
     !DELAYED_CAST_LEAD.test(text) &&
-    !DELAYED_COMBAT_BATCH_LEAD.test(text)
+    !DELAYED_COMBAT_BATCH_LEAD.test(text) &&
+    !DELAYED_ENTERS_LEAD.test(text)
   ) {
     const word = /^\S+/.exec(text) ?? [''];
     const wordSpan = { start: 0, end: word[0].length };
