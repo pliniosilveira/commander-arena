@@ -810,6 +810,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.others-enter-with-counters-equal-to': asIs,
   'static.others-enter-with-x-counters': asIs,
   'static.face-down-enter-with-counter': asIs,
+  'static.triggers-additional-time-turned-face-up': asIs,
   'static.tap-alt-cost': asIs,
   'trigger.life-gained': whenever,
   'trigger.investigates': whenever,

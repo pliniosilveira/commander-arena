@@ -107,6 +107,10 @@ function causedBy(
       (trigger.ability.trigger.kind === 'attacks' || trigger.ability.trigger.kind === 'attackBatch')
     );
   }
+  if (cause.kind === 'permanentTurnedFaceUp') {
+    // CR 603.2d, 701.40b (Panoptic Projektor): the event is a face-down permanent turned face up, by any player.
+    return trigger.ability.kind === 'triggered' && trigger.ability.trigger.kind === 'turnedFaceUp';
+  }
   if (cause.kind === 'creatureDealsCombatDamageToPlayer') {
     // CR 603.2d, 510.2 (Felix Five-Boots): the event is combat damage a creature the doubler's controller controls deals to a player.
     if (trigger.ability.kind !== 'triggered') return false;

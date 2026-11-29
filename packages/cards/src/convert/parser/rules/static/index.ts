@@ -73,6 +73,7 @@ import { SLIVER_LORDS_STATIC_RULES } from './sliver-lords';
 import { SPELL_KEYWORD_GRANT_STATIC_RULES } from './spell-keyword-grant';
 import { STUN_LOCK_STATIC_RULES } from './stun-lock';
 import { TREASURE_SPELL_GRANT_STATIC_RULES } from './treasure-spell-grant';
+import { TURN_UP_DOUBLING_STATIC_RULES } from './turn-up-doubling';
 import { VRASKA_STATIC_RULES } from './vraska';
 import { WORLD_RULES_STATIC_RULES } from './world-rules';
 
@@ -179,6 +180,7 @@ export const STATIC_RULES = [
   ...ANGEL_PLAY_RULES,
   ...ARWEN_STATIC_RULES,
   ...FACE_DOWN_COUNTER_STATIC_RULES,
+  ...TURN_UP_DOUBLING_STATIC_RULES,
   // Stage P34 (D-152): mana that stays through steps and phases, casting from the top of the library.
   ...DRAGON_STATIC_RULES,
   // Stage P37 (D-180): lands that enter untapped, opponents that can't cast spells during your turn.

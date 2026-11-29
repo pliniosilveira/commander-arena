@@ -669,8 +669,12 @@ export function checkFilter(
   if (f.facing !== undefined) {
     if (f.facing !== 'down' && f.facing !== 'up') {
       issue(out, `${path}.facing`, "facing must be 'down' or 'up'");
-    } else if (f.zone !== undefined && f.zone !== 'battlefield') {
-      issue(out, `${path}.facing`, 'only a permanent on the battlefield is face down or face up');
+    } else if (f.zone !== undefined && f.zone !== 'battlefield' && f.zone !== 'stack') {
+      issue(
+        out,
+        `${path}.facing`,
+        'only a permanent on the battlefield or a spell on the stack is face down or face up',
+      );
     }
   }
   if (f.putFromBattlefieldThisTurn === true && f.zone !== 'graveyard') {

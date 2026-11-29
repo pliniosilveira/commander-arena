@@ -619,6 +619,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
         if (
           kindOf(s.cause) === 'creatureAttacks' ||
           kindOf(s.cause) === 'creatureDealsCombatDamageToPlayer' ||
+          kindOf(s.cause) === 'permanentTurnedFaceUp' ||
           kindOf(s.cause) === 'permanentEnters'
         ) {
           // Issue 81 (CR 603.2d): a creature attacking, no parameter. Issue 105: the entering permanent may be limited to card types.
@@ -636,7 +637,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
           issue(
             out,
             `${path}.cause`,
-            'the cause of an additional trigger is castOrCopySpell, creatureAttacks, creatureDealsCombatDamageToPlayer or permanentEnters',
+            'the cause of an additional trigger is castOrCopySpell, creatureAttacks, creatureDealsCombatDamageToPlayer, permanentTurnedFaceUp or permanentEnters',
           );
         } else {
           const spell = (s.cause as Extract<typeof s.cause, { kind: 'castOrCopySpell' }>).spell;

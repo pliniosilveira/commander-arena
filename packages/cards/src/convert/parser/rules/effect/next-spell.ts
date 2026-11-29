@@ -1,5 +1,12 @@
 import { choice, fail, literal, map, optional, pattern, sequence } from '../../combinators';
-import type { IrAmount, IrArg, IrCounterSpec, IrKeywordArg, IrTypeList } from '../../ir/types';
+import type {
+  IrAmount,
+  IrArg,
+  IrCounterSpec,
+  IrFlag,
+  IrKeywordArg,
+  IrTypeList,
+} from '../../ir/types';
 import { positiveCount } from '../amount/index';
 import { defineRule, family, spanned } from '../registry';
 import { type Clauses, makeClause } from './operands';
@@ -241,8 +248,70 @@ export const EFFECT_SPELL_ENTERS_WITH_COUNTERS = defineRule<Clauses>({
   },
 });
 
+const FACE_DOWN_RULE = 'effect.next-face-down-spell-modifier';
+
+/**
+ * `effect.next-face-down-spell-modifier`: "the next face-down creature spell you cast this turn costs {3} less to cast" (Panoptic Projektor, CR 601.2f, 118.7a, 708.4, 702.37c). The
+ * engine's `nextSpellModifier` whose spell filter reads that the spell is cast face down (`facing`): the next face-down creature spell of its controller costs that much generic mana
+ * less, once, until end of turn; a creature spell cast face up leaves the effect for a later one. Not read: "the next creature spell" (no "face-down"), another card type, a keyword, a
+ * reduction of colored mana, another player's spells, "this turn" left out, an amount worked out as the ability resolves.
+ */
+export const EFFECT_NEXT_FACE_DOWN_SPELL_MODIFIER = defineRule<Clauses>({
+  id: FACE_DOWN_RULE,
+  family: 'effect',
+  leading: ['the'],
+  cites: [
+    'CR 601.2f (Casting Spells)',
+    'CR 118.7a (Costs)',
+    'CR 708.4 (Face-Down Spells and Permanents)',
+    'CR 611.2a (Continuous Effects)',
+  ],
+  examples: [
+    'the next face-down creature spell you cast this turn costs {3} less to cast',
+    'the next face-down creature spell you cast this turn costs {1} less to cast',
+  ],
+  rejects: [
+    'the next creature spell you cast this turn costs {3} less to cast',
+    'the next face-down spell you cast this turn costs {3} less to cast',
+    'the next face-down instant spell you cast this turn costs {3} less to cast',
+    'the next face-up creature spell you cast this turn costs {3} less to cast',
+    'the next face-down creature spell you cast costs {3} less to cast',
+    'the next face-down creature spell you cast this turn costs {R} less to cast',
+    'the next face-down creature spell you cast this turn has storm',
+    'the next face-down creature spell an opponent casts this turn costs {3} less to cast',
+    'the next face-down creature spell you cast this turn costs {3} less',
+    'the next face-down creature spell you cast this turn costs {3} less to cast and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      sequence(
+        literal('the next face-down creature spell you cast this turn costs '),
+        GENERIC,
+        literal(' less to cast'),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const { span } = r.value;
+    const amount = r.value.value[1];
+    const faceDown: IrFlag = { kind: 'flag', value: true, span, rule: FACE_DOWN_RULE };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          FACE_DOWN_RULE,
+          'nextSpellModifier',
+          { spells: typeList(['creature'], span), amount, faceDown },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const NEXT_SPELL_EFFECT_RULES = [
   EFFECT_NEXT_SPELL_MODIFIER,
+  EFFECT_NEXT_FACE_DOWN_SPELL_MODIFIER,
   EFFECT_NEXT_SPELL_PAY_LIFE,
   EFFECT_SPELL_ENTERS_WITH_COUNTERS,
 ];
