@@ -16,7 +16,11 @@ import { GALADRIEL_G2_AMOUNT_RULES } from './galadriel-g2';
 import { HALF_X_AMOUNT_RULES } from './half-x';
 import { HAND_OF_THAT_PLAYER_AMOUNT_RULES } from './hand-of-that-player';
 import { HASHATON_G2_AMOUNT_RULES } from './hashaton-group-2';
-import { AMOUNT_FOR_EACH_DIED, AMOUNT_FOR_EACH_OTHER_SPELL_CAST } from './history';
+import {
+  AMOUNT_FOR_EACH_DIED,
+  AMOUNT_FOR_EACH_OPPONENTS_LIFE_LOST,
+  AMOUNT_FOR_EACH_OTHER_SPELL_CAST,
+} from './history';
 import { HOFRI_AMOUNT_RULES } from './hofri';
 import { AMOUNT_TIMES_KICKED } from './kicked';
 import { KORVOLD_AMOUNT_RULES } from './korvold';
@@ -498,6 +502,7 @@ export const AMOUNT_EXCESS_DAMAGE_DEALT_THIS_WAY = defineRule<IrAmount>({
 export const AMOUNT_RULES = [
   AMOUNT_EXCESS_DAMAGE_DEALT_THIS_WAY,
   AMOUNT_FOR_EACH_DIED,
+  AMOUNT_FOR_EACH_OPPONENTS_LIFE_LOST,
   // Stage P37 (D-180): "for each color among permanents you control", which `amount.for-each` does not read.
   ...KORVOLD_AMOUNT_RULES,
   // CR 205.2a: "for each card type among cards in your graveyard".
