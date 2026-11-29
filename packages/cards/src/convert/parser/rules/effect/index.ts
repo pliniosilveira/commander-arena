@@ -332,6 +332,7 @@ import { THE_TOKEN_EFFECT_RULES } from './the-token';
 import { THEN_MAY_RETURN_EFFECT_RULES } from './then-may-return';
 import { THRONE_EFFECT_RULES } from './throne';
 import { TOKEN_EFFECT_RULES } from './token';
+import { TOKEN_CONTROL_EFFECT_RULES } from './token-control';
 import { TRANSFORM_RULES } from './transform';
 import { TROYAN_G4_EFFECT_RULES } from './troyan-g4';
 import { TYPE_SHARERS_EFFECT_RULES } from './type-sharers';
@@ -1638,6 +1639,8 @@ export const EFFECT_RULES = [
   ...CHOOSE_NEW_TARGETS_EFFECT_RULES,
   ...MNEMONIC_DELUGE_EFFECT_RULES,
   ...MARDU_SURGE_EFFECT_RULES,
+  // Quantum Quandrix (Crafty Cutpurse): "each token that would be created under an opponent's control this turn ..." starts like a plain "each" rule, and is tried first.
+  ...TOKEN_CONTROL_EFFECT_RULES,
   // Prismari deck, group 3 (issue 87, D-660 and later): "Exile the top four cards ... in a face-down pile ...", "you may cast a spell from among them without paying its mana cost", "put the rest into
   // your hand", "shuffle your library, then reveal cards ... exile that card ...", "as many times as you choose, you may exile ...", "each player exiles cards ... until they exile a nonland card",
   // "an opponent chooses a nonland card exiled this way" and "whenever a creature you control deals combat damage ... copy the exiled card" start like the plain exile, cast, put, shuffle,

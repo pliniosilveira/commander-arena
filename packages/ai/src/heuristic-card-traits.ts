@@ -246,7 +246,10 @@ function abilitiesOf(face: CardFace): readonly Node[] {
       const n = asNode(a);
       if (n === null) continue;
       if (
-        (n.kind === 'level' || n.kind === 'stationLevel' || n.kind === 'solved') &&
+        (n.kind === 'level' ||
+          n.kind === 'stationLevel' ||
+          n.kind === 'levelBand' ||
+          n.kind === 'solved') &&
         Array.isArray(n.abilities)
       ) {
         add(n.abilities);

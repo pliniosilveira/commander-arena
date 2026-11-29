@@ -574,6 +574,8 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
     "Creatures you control with power or toughness 1 or less can't be blocked.",
     // Rite of the Raging Storm (CR 508.1a, 201.2): the creatures with a name.
     "Creatures named Lightning Rager can't attack you or planeswalkers you control.",
+    // Ruxa, Patient Professor (CR 113.12, 613.8): the creatures with no rules text at all.
+    'Creatures you control with no abilities get +1/+1.',
   ],
   rejects: [
     "Creatures you control with power or toughness 1 or less can't be blocked",
@@ -611,6 +613,9 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
     'Creatures you control that are Zombies or tokens get +1/+1.',
     "Lands you control and land cards you own that aren't on the battlefield are Deserts.",
     'Nonland permanents you control and permanent spells you control are enchantments.',
+    'Creatures you control with no abilities get +1/+1',
+    'Creatures you control with no ability get +1/+1.',
+    'Creatures you control with no abilities and no counters get +1/+1.',
   ],
   parse: statement(
     'static.permanents',

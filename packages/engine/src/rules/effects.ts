@@ -69,6 +69,7 @@ import {
   runCreaturesCantAttackYou,
   runDoubleTokens,
   runEntersTappedGroup,
+  runRedirectOpponentTokens,
   runRequireAttack,
   runRequireAttackSource,
   runRestrictGroup,
@@ -80,7 +81,7 @@ import {
   runGainControl,
   runReturnControl,
 } from './control-effects';
-import { copiableValues } from './copiable';
+import { valuesToCopy } from './copiable';
 import { runCopyFromCards, startCopyFromCards } from './copy-card';
 import { copiedSpell, copyInstructions } from './copy-source';
 import { counterBonuses, counterCountOn } from './counter-bonus';
@@ -1065,6 +1066,9 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
     ...(res.costSacrificed === undefined ? {} : { costSacrificed: res.costSacrificed }),
     ...(res.costDiscarded === undefined ? {} : { costDiscarded: res.costDiscarded }),
     ...(res.costTappedPower === undefined ? {} : { costTappedPower: res.costTappedPower }),
+    ...(res.costCountersRemoved === undefined
+      ? {}
+      : { costCountersRemoved: res.costCountersRemoved }),
     ...(res.sacrificed === undefined ? {} : { sacrificed: res.sacrificed }),
     ...(res.triggerPlayer === undefined ? {} : { triggerPlayer: res.triggerPlayer }),
     ...(res.declinedPlayer === undefined ? {} : { declinedPlayer: res.declinedPlayer }),
@@ -2493,6 +2497,26 @@ function runEffect(
           },
         ],
       });
+    case 'delayedEntersTurn':
+      // CR 603.7, 603.7c, 603.6a, 514.2 (Theoretical Duplication): "Whenever a nontoken creature an opponent controls enters this turn, ...": a delayed ability of the controller, made as
+      // the effect resolves, that triggers each time a permanent the filter names enters until the end of the turn, once for each one; the permanent is its `triggerSubject`.
+      return done({
+        ...state,
+        delayedTriggers: [
+          ...state.delayedTriggers,
+          {
+            source: res.source,
+            controller: res.controller,
+            repeat: true as const,
+            untilEndOfTurn: true as const,
+            ability: {
+              kind: 'triggered' as const,
+              trigger: { kind: 'entersBattlefield' as const, what: effect.filter },
+              effect: effect.effect,
+            },
+          },
+        ],
+      });
     case 'delayedCombatDamageBatchTurn':
       // CR 603.7, 603.7c, 603.2c, 510.2, 514.2: "Whenever one or more creatures you control deal combat damage to one or more players this turn, ...": a delayed ability of the
       // controller that triggers like the batch trigger, once for each player damaged in one combat damage event, until the end of the turn.
@@ -3866,7 +3890,7 @@ function runEffect(
       for (const id of resolveObjects(state, effect.objects, ctx, targets)) {
         const original = state.objects[id] ?? state.lki[id]?.object;
         if (original === undefined) continue;
-        const values = copiableValues(state, original);
+        const values = valuesToCopy(state, original);
         const prepareOf = prepareCardOf(state, original); // CR 722.2b (D-225)
         wanted.push({
           definition: {
@@ -5288,7 +5312,7 @@ function runEffect(
       // from its last-known information in the graveyard (CR 113.7a); a card that is not known has nothing to copy.
       const original = objectOrLki(state, res.source);
       if (original === null) return done(state);
-      const values = copiableValues(state, original);
+      const values = valuesToCopy(state, original);
       const prepareOf = prepareCardOf(state, original); // CR 722.2b (D-225)
       const definition = {
         ...values.characteristics,
@@ -5457,6 +5481,10 @@ function runEffect(
     case 'doubleTokens':
       // CR 614.1a, 614.5 (issue 101): "until end of turn, if one or more tokens would be created under your control, twice that many are created instead".
       return runDoubleTokens(state, effect, ctx);
+
+    case 'redirectOpponentTokens':
+      // CR 614.1a, 111.2 (Crafty Cutpurse): "each token that would be created under an opponent's control this turn is created under your control instead".
+      return runRedirectOpponentTokens(state, ctx);
 
     case 'permanentsEnterTapped':
       // CR 614.1c, 614.12 (D-519): "creatures your opponents control enter tapped", read as a permanent enters.

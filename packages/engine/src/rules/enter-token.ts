@@ -47,6 +47,7 @@ import { canReveal, revealChoices, revealEvents, revealQuestion } from './enters
 import { lifeTotalIsLocked } from './player-lock';
 import { matchesFilter } from './select';
 import { done, type StepOutcome } from './step-outcome';
+import { tokenControllerOf } from './token-control';
 import { settleTokens } from './token-replacement';
 import { hypotheticalToken, makeTokens } from './tokens';
 import { sacrificeForDevour } from './zones';
@@ -136,10 +137,13 @@ export function enterTokenInstructions(
   count: number,
   tapped = false,
   settled = false,
+  /** Crafty Cutpurse (CR 111.2): the player who creates the token and owns it when `seat`, who controls it, is another. */
+  owner: SeatId = seat,
 ): EnterToken[] {
   return Array.from({ length: Math.max(count, 0) }, () => ({
     kind: 'enterToken' as const,
     seat,
+    ...(owner === seat ? {} : { owner }),
     definition,
     chosen: null,
     ...(tapped ? { tapped: true as const } : {}),
@@ -154,7 +158,10 @@ export function runEnterToken(
   instruction: EnterToken,
   flow: OrderFlow = quietFlow(),
 ): StepOutcome {
-  const { seat, chosen } = instruction;
+  const { chosen } = instruction;
+  const creator = instruction.seat;
+  // CR 614.1a, 111.2 (Crafty Cutpurse): a token whose event nothing settled yet is created for the player an effect of the game makes its controller; a settled one is already theirs.
+  const seat = instruction.settled === true ? creator : tokenControllerOf(state, creator);
   // D-221 (CR 616.1, 616.1g): a token whose event nothing settled yet (Encore's copy) first has the replacement effects of its creation applied, the player
   // choosing their order; the tokens that come out are then made by one settled instruction each, in place of this one.
   if (instruction.settled !== true) {
@@ -173,6 +180,7 @@ export function runEnterToken(
         part.count,
         part.original && instruction.tapped === true,
         true,
+        creator,
       ).map((one) =>
         part.original && instruction.encoreFor !== undefined
           ? { ...one, encoreFor: instruction.encoreFor }
@@ -392,6 +400,7 @@ export function runEnterToken(
       haste: riotGivesHaste(riotAnswers),
       removed: stripped.count,
     },
+    instruction.owner ?? seat,
   );
   // D-139: a token that asked is one more of what `moved` names after a `createToken` effect.
   const created = made.events.flatMap((e) => (e.kind === 'tokenCreated' ? [e.object] : []));

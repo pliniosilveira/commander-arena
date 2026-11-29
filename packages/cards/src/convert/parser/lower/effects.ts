@@ -242,6 +242,7 @@ import { SQUIRRELED_G4_LOWERINGS } from './squirreled-g4';
 import { SUSPECT_LOWERINGS } from './suspect';
 import { THE_TOKEN_LOWERINGS } from './the-token';
 import { THEN_MAY_RETURN_LOWERINGS } from './then-may-return';
+import { TOKEN_CONTROL_LOWERINGS } from './token-control';
 import { lowerTokenAbility, tokenRulesText } from './tokens';
 import { TROYAN_G4_LOWERINGS } from './troyan-g4';
 import type { LowerContext, LowerFailure, Lowering, LowerResult } from './types';
@@ -3684,6 +3685,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...EXILE_UNTIL_PUT_REST_BOTTOM_LOWERINGS,
   ...RAMP_LANDS_LOWERINGS,
   ...MARDU_SURGE_LOWERINGS,
+  ...TOKEN_CONTROL_LOWERINGS,
   ...MOVE_COUNTERS_LOWERINGS,
   ...COUNTER_CHOICE_LOWERINGS,
   ...SEARCH_PAIR_LOWERINGS,

@@ -37,6 +37,7 @@ import { abilitiesHaveKeyword } from './keywords';
 import { manaValueOfCost } from './mana-value';
 import { commanderCardOf, successorsOf } from './melded';
 import { isModified } from './modified';
+import { hasNoAbilities } from './no-abilities';
 import { playerCanBeTargetedBy } from './player-protection';
 import { hasProtectionFrom } from './protection';
 import { ringBearerOf } from './ring-bearer';
@@ -67,6 +68,8 @@ export interface SelectContext {
   readonly costSacrificed?: readonly ObjectId[];
   /** What `tappedAsCostPower` means (CR 702.184a): the power of the creatures tapped to pay the cost of the ability that is resolving. */
   readonly costTappedPower?: number;
+  /** What `countersRemovedAsCost` means (CR 602.2b): the counters the cost of the ability that is resolving took off its source. */
+  readonly costCountersRemoved?: number;
   /** What `sacrificed` means (D-177): the permanents the earlier `sacrifice` instructions of this resolution sacrificed. */
   readonly sacrificed?: readonly ObjectId[];
   /** The number a `chooseNumber` effect of this resolution had its controller choose (`powerAtLeastChosenNumber`, see `FilterContext.chosenNumber`). */
@@ -157,6 +160,10 @@ function describeObject(state: GameState, obj: GameObject): FilterSubject {
         get keywords() {
           return keywordKindsOf(lki.abilities);
         },
+        // CR 113.12: as it last was, from the abilities it had as it left.
+        get noAbilities() {
+          return hasNoAbilities(state, lki.object, lki.abilities);
+        },
         get commander() {
           return isCommanderObject(state, lki.object);
         },
@@ -186,6 +193,10 @@ function describeObject(state: GameState, obj: GameObject): FilterSubject {
     },
     get keywords() {
       return keywordKindsOf(d.abilities);
+    },
+    // CR 113.12: only a filter that says "with no abilities" reads it.
+    get noAbilities() {
+      return hasNoAbilities(state, obj, d.abilities);
     },
     get commander() {
       return isCommanderObject(state, obj);

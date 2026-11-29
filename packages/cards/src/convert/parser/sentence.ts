@@ -22,7 +22,7 @@ import { LEAD_GAME_STATE_CONDITIONS } from './rules/condition/game-state';
 import { CLAUSE_JOIN, connectorOf, listWithJoins } from './rules/effect/operands';
 import { spellPhrase, withoutZone } from './rules/noun/phrases';
 import { family, spanned } from './rules/registry';
-import { makeNoun } from './rules/trigger/subjects';
+import { makeNoun, triggerSubject } from './rules/trigger/subjects';
 
 /**
  * The end of a sentence: its period, or, when the sentence ends with an ability in quotes, the period inside the closing quote (stage P35, D-176):
@@ -123,6 +123,7 @@ const RECURSION_LEAD_CONDITIONS = [
  */
 const CONTROL_CONDITIONS = [
   'condition.control-greatest',
+  'condition.control-a-greatest-among',
   'condition.control-a',
   'condition.dont-control-a',
   'condition.control-at-least',
@@ -502,6 +503,20 @@ const EACH_CAST_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
   }),
 );
 
+/** "Whenever a nontoken creature an opponent controls enters this turn, " (Theoretical Duplication): the permanent that enters is the subject (`triggerSubject`) of what the sentence does. */
+const ENTERS_THIS_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
+  sequence(
+    literal('whenever '),
+    triggerSubject('sentence.delayed-enters'),
+    literal(' enters this turn, '),
+  ),
+  ([, subject]) => ({
+    step: 'permanentEnters' as const,
+    whose: 'you' as const,
+    spell: subject,
+  }),
+);
+
 /** "At the beginning of your next end step, " and "At the beginning of the next end step, " (stage P34, D-152): the delayed trigger's moment. */
 const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
   choice<NonNullable<IrSentence['delayed']>>(
@@ -552,6 +567,9 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
       step: 'creatureDies' as const,
       whose: 'you' as const,
     })),
+    // Theoretical Duplication (CR 603.7, 603.6a): "Whenever a nontoken creature an opponent controls enters this turn, ": the permanents that enter, for the rest of the turn; the permanent
+    // that entered is the subject of what the sentence does.
+    ENTERS_THIS_TURN_LEAD,
     // D-336 (CR 603.7, 603.7a): "When you next cast an instant or sorcery spell this turn, ": the next spell of that kind its controller casts.
     NEXT_CAST_LEAD,
     EACH_CAST_LEAD,

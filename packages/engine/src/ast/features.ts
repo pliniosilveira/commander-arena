@@ -88,6 +88,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activated',
     'level',
     'stationLevel',
+    // CR 711.2: the level symbol of a leveler card.
+    'levelBand',
     // CR 702.169: "Solved -- [ability]" on a Case.
     'solved',
   ],
@@ -465,6 +467,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'permanentsEnterTapped',
     // Issue 101: "Until end of turn, if one or more tokens would be created under your control, twice that many are created instead" (CR 614.1a).
     'doubleTokens',
+    // Crafty Cutpurse: "Each token that would be created under an opponent's control this turn is created under your control instead" (CR 614.1a, 111.2).
+    'redirectOpponentTokens',
     // D-189: "Gain control of target creature until end of turn", "... until the end of your next turn", "... for as long as you control this" (CR 613.1b).
     'gainControl',
     // Galadriel group 3: "Exchange control of this enchantment and target nonland permanent" (CR 701.12a, 701.12b).
@@ -586,6 +590,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'delayedCombatDamageBatchTurn',
     // Massacre Girl: "whenever a creature dies this turn, ..." (CR 603.7, 603.10a).
     'delayedDiesTurn',
+    // Theoretical Duplication: "whenever a nontoken creature an opponent controls enters this turn, ..." (CR 603.7, 603.6a).
+    'delayedEntersTurn',
     'delayedCombatDamage',
     // Together Forever (CR 603.7, 603.7c): "When that creature dies this turn, return that card to its owner's hand."
     'delayedDies',
@@ -946,6 +952,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'equip',
     // CR 702.151a: Reconfigure.
     'reconfigure',
+    // CR 702.87a: Level up.
+    'levelUp',
     'kicker',
     'flashback',
     'prowess',
@@ -992,6 +1000,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'mobilize',
     // Issue 101: Fabricate N (CR 702.123).
     'fabricate',
+    // CR 702.58 (Graft).
+    'graft',
     // D-230: Backup N (CR 702.165).
     'backup',
     'persist',
@@ -1224,6 +1234,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'case',
     'prepare',
     'meld',
+    // CR 711 (Leveler Cards).
+    'leveler',
   ],
   cardTypes: [
     'artifact',
@@ -1256,6 +1268,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileFromHand',
     'sacrifice',
     'removeCounters',
+    // Geometric Nexus (CR 118.3, 122.1): "Remove all charge counters from this artifact" as a cost.
+    'removeAllCounters',
     'discardThis',
     // D-462: "Reveal this card from your hand" as the cost of an ability that functions from the hand (CR 701.20a).
     'revealThis',
@@ -1364,6 +1378,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaSpentFromSubtype',
     // Flint deck (Anje Falkenrath): "if it has madness" (`ObjectFilter.hasMadness`).
     'hasMadness',
+    // Quantum Quandrix deck (Ruxa, Patient Professor): "creatures you control with no abilities" (`ObjectFilter.noAbilities`).
+    'noAbilities',
     'firstManaSpentFromSubtypeThisTurn',
     // Scions of Spellcraft deck: "the second spell you cast each turn" (`ObjectFilter.nthSpellThisTurn`).
     'nthSpellThisTurn',
@@ -2191,6 +2207,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exiledAsCost',
     // CR 702.184a (Station): "counters equal to the tapped creature's power".
     'tappedAsCostPower',
+    // CR 602.2b, 122.1 (Geometric Nexus): "the number of charge counters removed this way".
+    'countersRemovedAsCost',
     // Hylda group 3 (CR 107.3m): "When this creature enters, draw X cards": the X of the spell the permanent came from.
     'enteredX',
     // CR 701.37c (Death Kiss): "goad up to X target creatures" when the permanent becomes monstrous: the X of its monstrosity.
@@ -2346,6 +2364,8 @@ export const RESTRICTIONS: readonly Restriction[] = [
   'canAttackAsThoughNoDefenderVsLastTurnAttackers',
   // CR 510.1a, 609.4: "Each creature you control assigns combat damage equal to its toughness rather than its power."
   'assignsDamageByToughness',
+  // CR 510.1b, 510.1c: "For each creature you control with no abilities, you may have that creature assign its combat damage as though it weren't blocked."
+  'mayAssignDamageAsUnblocked',
   'cantBeBlockedByMoreThanOne',
   'attacksEachCombat',
   'mustBeBlocked',
@@ -2888,6 +2908,8 @@ export const SELECTOR_KINDS = [
   'manaSpentFromSubtype',
   /** "If it has madness" (CR 702.35a, Anje Falkenrath): the engine's `ObjectFilter.hasMadness`. */
   'hasMadness',
+  /** "Creatures with no abilities" (CR 113.12, Ruxa, Patient Professor): the engine's `ObjectFilter.noAbilities`. */
+  'noAbilities',
   /** "The first spell you cast each turn that mana from a Treasure was spent to cast" (CR 601.2i, Rain of Riches): the engine's `ObjectFilter.firstManaSpentFromSubtypeThisTurn`. */
   'firstManaSpentFromSubtypeThisTurn',
   /** "The second spell you cast each turn" (CR 601.2i, Alisaie Leveilleur): the engine's `ObjectFilter.nthSpellThisTurn`. */
@@ -3724,6 +3746,8 @@ export const AMOUNT_KINDS = [
   'exiledAsCost',
   /** "Put charge counters equal to its power" (CR 702.184a, Station): the engine's `tappedAsCostPower`, the power of the creature tapped for the cost. */
   'tappedAsCostPower',
+  /** "Put X +1/+1 counters on it, where X is the number of charge counters removed this way" (CR 602.2b, 122.1, Geometric Nexus): the engine's `countersRemovedAsCost`, the counters the cost took off the source. */
+  'countersRemovedAsCost',
   /** "When this creature enters, draw X cards" (CR 107.3m, Hylda group 3): the engine's `enteredX`, the X of the spell the permanent came from. */
   'enteredX',
   /** "When this creature becomes monstrous, goad up to X target creatures" (CR 701.37c, Death Kiss): the engine's `monstrousX`, the X of the monstrosity that made the permanent monstrous. */
@@ -3817,6 +3841,7 @@ type KindTable<T extends string> = { readonly [K in T]: true };
 const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   level: true,
   stationLevel: true,
+  levelBand: true,
   solved: true,
   staticCondition: true,
   costReducedIf: true,
@@ -4034,6 +4059,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   restrictGroup: true,
   permanentsEnterTapped: true,
   doubleTokens: true,
+  redirectOpponentTokens: true,
   gainControl: true,
   exchangeControl: true,
   exchangeControlOfAll: true,
@@ -4102,6 +4128,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   delayedCombatDamageToPlayer: true,
   delayedCombatDamageBatchTurn: true,
   delayedDiesTurn: true,
+  delayedEntersTurn: true,
   delayedCombatDamage: true,
   delayedDies: true,
   forEachPlayer: true,
@@ -4311,6 +4338,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   enchant: true,
   equip: true,
   reconfigure: true,
+  levelUp: true,
   kicker: true,
   buyback: true,
   offspring: true,
@@ -4345,6 +4373,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   dredge: true,
   mobilize: true,
   fabricate: true,
+  graft: true,
   backup: true,
   persist: true,
   undying: true,
@@ -4475,6 +4504,7 @@ const COST_TABLE: KindTable<Cost['kind']> = {
   putLinkedExileInGraveyard: true,
   putOpponentExileInGraveyard: true,
   removeCounters: true,
+  removeAllCounters: true,
   loyalty: true,
   putCounters: true,
   mill: true,

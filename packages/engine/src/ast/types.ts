@@ -600,7 +600,13 @@ export type Amount =
    * tapped (CR 608.2h, 113.7a: the ability resolves later, and the creature may have changed or be gone), added up when the cost taps more than one. Only in the effect of an
    * activated ability whose cost is `tapPermanents` (`validateCard`); 0 for any other.
    */
-  | { readonly kind: 'tappedAsCostPower' };
+  | { readonly kind: 'tappedAsCostPower' }
+  /**
+   * "Put X +1/+1 counters on it, where X is the number of charge counters removed this way" (Geometric Nexus; CR 602.2b, 608.2h, 122.1): the number of counters the `removeAllCounters`
+   * cost of the activated ability that is resolving took off its source, counted as they were removed (the ability resolves later, and the source may have changed or be gone). Only in
+   * the effect of an activated ability whose cost is a `removeAllCounters` (`validateCard`).
+   */
+  | { readonly kind: 'countersRemovedAsCost' };
 
 /** What a `thisWay` amount counts (D-131). */
 export type ThisWayKind =
@@ -1063,6 +1069,14 @@ export interface ObjectFilter {
    */
   readonly keywords?: readonly Keyword['kind'][];
   readonly notKeywords?: readonly Keyword['kind'][];
+  /**
+   * "Creatures you control with no abilities", "target creature card with no abilities from your graveyard" (Ruxa, Patient Professor; CR 113.12, 613.1f, 613.8): the object has no
+   * abilities at all: nothing in its rules text (a keyword, a static, triggered or activated ability, or an ability that works only in another zone such as cycling or flashback),
+   * whether printed or given. A permanent has none when it has lost them (CR 613.1f), and an ability an effect gives it ("has flying") takes it out of the set; an effect that only states a quality
+   * ("can't be blocked", "is red") gives no ability (CR 113.12). A card in another zone is read from its printed abilities. Like `keywords` it depends on layer 6, so it is refused in the
+   * places that read filters without abilities (a count in a static ability, a condition of one) and in a static ability that gives an ability or a keyword (the set would change as it applied).
+   */
+  readonly noAbilities?: true;
   readonly controller?: ControllerFilter;
   /**
    * Only cards whose owner the selector names ("target player's graveyard" is
@@ -2330,6 +2344,13 @@ export type Cost =
    * Only the cost of an activated ability of a permanent on the battlefield.
    */
   | { readonly kind: 'putCounters'; readonly counter: string; readonly count: number }
+  /**
+   * "Remove all charge counters from this artifact" (Geometric Nexus; CR 118.3, 122.1, 602.2b): every counter of the named kind comes off the permanent the ability belongs to as the
+   * ability is activated, however many there are, none included (the cost is paid all the same, CR 118.3). How many came off is remembered for the effect, which reads it with the
+   * amount `countersRemovedAsCost` ("the number of charge counters removed this way"). Only the cost of an ordinary activated ability of a permanent on the battlefield (`validateCard`
+   * refuses it in a mana ability), and the counters can't be paid when they can't be removed (`counterRemovalLocked`).
+   */
+  | { readonly kind: 'removeAllCounters'; readonly counter: string }
   /**
    * "{T}, Mill a card: Add {C}" (CR 701.17a, 701.17b, 118.3, D-208): the cost of a mana ability: the top `count` cards of the controller's library go to their
    * graveyard. A player cannot pay it with fewer cards in the library (CR 701.17b). Only in the cost of a mana ability (`validateCard`).
@@ -4214,6 +4235,18 @@ export type Effect =
       readonly effect: Effect;
     }
   /**
+   * "Whenever a nontoken creature an opponent controls enters this turn, create a token that's a copy of that creature." (CR 603.7, 603.7c, 603.6a, 514.2, Theoretical Duplication): a
+   * delayed triggered ability of the controller of the spell or ability, created as it resolves (a creature that enters before, while the spell is still on the stack, does not trigger it),
+   * that triggers each time a permanent `filter` names (read as it is on the battlefield, relative to the controller of the ability: "an opponent controls" is any player but them)
+   * enters until the end of the turn, once for each such permanent, and ends with the turn. Its source is the source of the spell that made it, which may be gone. `effect` runs
+   * each time, with the controller of the spell as "you"; the permanent that entered is its `triggerSubject` (the only thing of the game it can name) and it names no target.
+   */
+  | {
+      readonly kind: 'delayedEntersTurn';
+      readonly filter: ObjectFilter;
+      readonly effect: Effect;
+    }
+  /**
    * "Choose target opponent. Whenever a creature you control deals combat damage to that player this turn, create a tapped Treasure token." (CR 603.7, 603.7c, 510.3a, 514.2, issue 144,
    * Great Train Heist): a delayed triggered ability of the controller of the spell or ability, created as it resolves, that triggers each time a source `filter` names (a creature the
    * controller controls, as it is when the damage is dealt) deals combat damage to the one player `player` names, until the end of the turn (CR 514.2), once for each such creature
@@ -5668,6 +5701,14 @@ export type Effect =
    * over. It is applied once to one event (CR 614.5), so two of them make four. It does not depend on the source: it goes on if the source leaves the battlefield.
    */
   | { readonly kind: 'doubleTokens'; readonly tokens: ObjectFilter }
+  /**
+   * "Each token that would be created under an opponent's control this turn is created under your control instead." (Crafty Cutpurse, CR 614.1a, 111.2, 616.1, 611.2a): a replacement
+   * effect of the game that lasts until the turn ends: while it lasts, every token a player other than the controller of the effect would create (an opponent in any number of seats) is
+   * created under the controller's control instead, and the controller is then the one the replacement effects of the creation (doubling, "instead" effects) are read for. The creator
+   * still owns the token (CR 111.2). It is not retroactive and does not change who controls a delayed triggered ability of the effect that creates the token. Two of them, of different
+   * players, apply at most once each to one token (CR 614.5), the oldest first.
+   */
+  | { readonly kind: 'redirectOpponentTokens' }
   /**
    * "Until your next turn, creatures your opponents control enter tapped." (CR 614.1c, 614.12, 611.2a, D-519): a replacement effect of the game for a group of
    * permanents that is not a set fixed as the effect resolves (CR 611.2c is about changes to characteristics): every permanent `permanents` matches as it would enter the
@@ -7609,6 +7650,9 @@ export type Trigger =
  *   read where attackers are declared: only the defender keyword is set aside, haste and the rest of the rules about attacking still apply);
  * - `canAttackAsThoughNoDefenderVsLastTurnAttackers`: the same, but only against players who attacked its controller during their last turn (CR 609.4, 702.3b, 508.1a: "~ can attack players who
  *   attacked you during their last turn as though it didn't have defender", `GameState.attackedLastTurn`); "you" is the controller of the creature;
+ * - `mayAssignDamageAsUnblocked`: its controller may have it assign its combat damage as though it weren't blocked (CR 510.1b, 510.1c; "For each creature you control with no abilities, you may
+ *   have that creature assign its combat damage as though it weren't blocked", Ruxa, Patient Professor): a blocked attacker with it gets a choice as damage is assigned, just before it deals
+ *   its damage: its damage all goes to the blockers by the usual rules, or all to what it attacks (no split, no matter how many creatures block it);
  * - `assignsDamageByToughness`: it assigns combat damage equal to its toughness rather than its power (CR 510.1a, 609.4: "Each creature you control assigns combat damage equal to its toughness
  *   rather than its power"); it changes only the amount assigned, never the creature's power, so every other rule reads the real values;
  * - `cantBeBlockedExceptByThreeOrMore`: it can't be blocked except by three or more creatures (CR 509.1b, the way menace, CR 702.111b, asks two: a lone blocker, or two, is not a legal block;
@@ -7636,6 +7680,7 @@ export type Restriction =
   | 'canAttackAsThoughNoDefender'
   | 'canAttackAsThoughNoDefenderVsLastTurnAttackers'
   | 'assignsDamageByToughness'
+  | 'mayAssignDamageAsUnblocked'
   | 'cantBeBlockedByMoreThanOne'
   | 'mustBeBlocked'
   | 'mustBlock'
@@ -7750,6 +7795,11 @@ export type Keyword =
    * CR 702.151b: while it is attached, the Equipment is not a creature (`rules/derive-view.ts`), and CR 301.5c lets an Equipment that is a creature equip only with this keyword.
    */
   | { readonly kind: 'reconfigure'; readonly cost: readonly Cost[] }
+  /**
+   * CR 702.87a (Level Up): "Level up [cost]" means "[Cost]: Put a level counter on this permanent. Activate only as a sorcery." The engine expands it into that activated ability
+   * (`rules/derive-keywords.ts`); the level counters are counters of the kind `level`, which the `levelBand` abilities of a leveler card read (CR 711).
+   */
+  | { readonly kind: 'levelUp'; readonly cost: readonly Cost[] }
   /**
    * CR 702.33a (Kicker): "Kicker [cost]" means "You may pay an additional [cost] as you cast this
    * spell." The caster is asked while casting (CR 601.2b, before targets), and a kicked spell pays
@@ -7998,6 +8048,12 @@ export type Keyword =
    * (CR 702.123b). `count` is N, a positive integer. Printed only.
    */
   | { readonly kind: 'fabricate'; readonly count: number }
+  /**
+   * CR 702.58a, 702.58b (Graft): "Graft N" means "This permanent enters with N +1/+1 counters on it" (a static ability, `entersWithCounters` of `rules/enters.ts`) and "Whenever another creature
+   * enters, if this permanent has a +1/+1 counter on it, you may move a +1/+1 counter from this permanent onto that creature" (a triggered ability the engine writes in `derive`, whichever
+   * player controls the creature that enters). Each instance works separately. `count` is N, a positive integer. Printed only.
+   */
+  | { readonly kind: 'graft'; readonly count: number }
   /**
    * CR 702.165a (Backup, D-230): "Backup N" means "When this creature enters, put N +1/+1 counters on target creature. If that's another creature, it also gains the
    * non-backup abilities of this creature printed below this one until end of turn." A triggered ability the engine writes when it derives the object's abilities
@@ -9544,6 +9600,11 @@ export type Replacement =
          */
         | { readonly kind: 'toughnessOf'; readonly of: { readonly kind: 'this' } }
         /**
+         * "equal to ~'s power" (Master Biomancer, CR 614.12, 208.1): the power of the permanent with the ability (`of` is `this`), read as the other permanent enters
+         * (the ruling: use its power as that creature is entering), so a permanent that enters together with it gets nothing from it.
+         */
+        | { readonly kind: 'powerOf'; readonly of: { readonly kind: 'this' } }
+        /**
          * "... where X is the number of +1/+1 counters on ~" (Bloodspore Thrinax, CR 614.12, 122.1): the counters of the kind (every kind when `counter` is absent) on the permanent with the
          * ability (`of` is `this`), read as the other permanent enters, so a permanent that enters together with it is not counted.
          */
@@ -9552,6 +9613,11 @@ export type Replacement =
             readonly of: { readonly kind: 'this' };
             readonly counter?: string;
           };
+      /**
+       * "... and as a Mutant in addition to its other types" (Master Biomancer, CR 614.1c, 205.1b, 205.3m): the creature types each permanent the effect applies to enters
+       * with, besides its own (a replacement effect of its entering: it has them from then on, as one lasting type-adding effect on the permanent). Never empty.
+       */
+      readonly addSubtypes?: readonly Subtype[];
     }
   /**
    * "Lands you control enter untapped." (CR 614.1c, 614.12, 616.1, D-179): a replacement effect of a permanent on the battlefield for the permanents
@@ -10883,6 +10949,19 @@ export type Ability =
    * before this node). The abilities are not themselves `level` abilities. Levels are not copiable (CR 716.2b): a copy of the Class has the abilities its own level gives it.
    */
   | { readonly kind: 'level'; readonly level: number; readonly abilities: readonly Ability[] }
+  /**
+   * "{LEVEL N1-N2} [Abilities] [P/T]" and "{LEVEL N3+} [Abilities] [P/T]" (CR 711.2, 711.2a, 711.2b, Leveler): a level symbol with what is printed in its striation. The permanent has
+   * `abilities` as long as it has at least `min` level counters on it and, with a `max`, no more than `max`, read each time its abilities are looked at (nothing is locked in, CR 611.3a);
+   * the abilities of the card that no level symbol gates, its level up ability included, are there at every count (CR 711.4). The power and toughness box of the striation is a static
+   * `setPt` among `abilities` (base power and toughness, layer 7b), so with fewer than `min` counters, and in every zone but the battlefield (CR 711.5, 711.6), the card has the power and
+   * toughness of its uppermost box. The counters are the permanent's own (not copiable, CR 707.2): a copy has the abilities its own counters give it. Only a leveler card (layout leveler).
+   */
+  | {
+      readonly kind: 'levelBand';
+      readonly min: number;
+      readonly max?: number;
+      readonly abilities: readonly Ability[];
+    }
   /**
    * "Solved -- [Ability text]" (CR 702.169a-d, 719.3c): the permanent has `abilities` as long as it has the solved designation (`GameObject.solved`), read each time its abilities are looked
    * at: a static ability then applies ("as long as this Case is solved", CR 702.169b), a triggered one triggers ("triggers only if this Case is solved", 702.169c) and an activated one can

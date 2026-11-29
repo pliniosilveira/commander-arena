@@ -67,6 +67,7 @@ const KEYWORD_RULE = {
   cycling: 'keyword.cycling',
   equip: 'keyword.equip',
   reconfigure: 'keyword.reconfigure',
+  levelUp: 'keyword.level-up',
   kicker: 'keyword.kicker',
   multikicker: 'keyword.multikicker',
   flashback: 'keyword.flashback',
@@ -89,6 +90,7 @@ type CostedKeyword =
   | 'cycling'
   | 'equip'
   | 'reconfigure'
+  | 'levelUp'
   | 'kicker'
   | 'multikicker'
   | 'flashback'
@@ -257,6 +259,7 @@ function lowerCostedKeyword(
   const kinds =
     name === 'flashback' ||
     name === 'reconfigure' ||
+    name === 'levelUp' ||
     name === 'multikicker' ||
     name === 'unearth' ||
     name === 'encore' ||
@@ -529,6 +532,7 @@ function lowerNumbered(
     | 'dredge'
     | 'mobilize'
     | 'fabricate'
+    | 'graft'
     | 'bushido'
     | 'hideaway'
     | 'vanishing'
@@ -672,6 +676,7 @@ export function lowerKeyword(
     ability.name === 'cycling' ||
     ability.name === 'equip' ||
     ability.name === 'reconfigure' ||
+    ability.name === 'levelUp' ||
     ability.name === 'kicker' ||
     ability.name === 'multikicker' ||
     ability.name === 'flashback' ||
@@ -713,6 +718,7 @@ export function lowerKeyword(
     ability.name === 'dredge' ||
     ability.name === 'mobilize' ||
     ability.name === 'fabricate' ||
+    ability.name === 'graft' ||
     ability.name === 'bushido' ||
     ability.name === 'hideaway' ||
     ability.name === 'vanishing' ||
@@ -1541,6 +1547,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:cycling',
   'keyword:equip',
   'keyword:reconfigure',
+  'keyword:levelUp',
   'keyword:kicker',
   'keyword:multikicker',
   'keyword:typecycling',
@@ -1551,6 +1558,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:dredge',
   'keyword:mobilize',
   'keyword:fabricate',
+  'keyword:graft',
   'keyword:partnerWith',
   'keyword:deckLimit',
   'keyword:companion',

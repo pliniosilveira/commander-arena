@@ -7,6 +7,7 @@
 import type { Effect } from '../ast/types';
 import { opponentsOf } from '../state/ops';
 import type { AttackerState, ChosenTarget, GameState, ResolutionContext } from '../state/types';
+import { controllerOf } from './control';
 import { attackedTarget, attackerDefender, defendingPlayerOf } from './defending';
 import { derive } from './derive';
 import { resolveObjects, type SelectContext } from './select';
@@ -39,6 +40,8 @@ export function runEnterAttacking(
       obj !== undefined &&
       obj.zone === 'battlefield' &&
       derive(state, obj).types.includes('creature') &&
+      // The Scryfall ruling of Crafty Cutpurse (2018-01-19): a token created tapped and attacking under the control of a player who is not attacking is created tapped but not attacking.
+      controllerOf(state, obj) === state.turn.activeSeat &&
       !combat.attackers.some((a) => a.object === id)
     );
   });

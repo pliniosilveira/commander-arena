@@ -264,6 +264,9 @@ export function activationCostPart(cost: Cost, self = 'permanent'): string {
         return `Remove ${taken} from this ${self}`;
       }
       return `Remove ${countText(cost.count, `${cost.counter} counter`, `${cost.counter} counters`)}`;
+    case 'removeAllCounters':
+      // Geometric Nexus (CR 122.1): "Remove all charge counters from this artifact".
+      return `Remove all ${cost.counter} counters from this ${self}`;
     case 'putCounters':
       // D-139: "Put a page counter on this artifact".
       return `Put ${countText(cost.count, `${cost.counter} counter`, `${cost.counter} counters`)} on this ${self}`;

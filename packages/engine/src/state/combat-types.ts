@@ -31,4 +31,10 @@ export interface DamageChoice {
   readonly blockers: readonly { readonly object: ObjectId; readonly lethal: number }[];
   /** With trample, where excess damage may go: the player, planeswalker or battle attacked. */
   readonly tramplesOver: DamageRecipient | null;
+  /**
+   * CR 510.1b, 510.1c ("you may have that creature assign its combat damage as though it weren't blocked", Ruxa, Patient Professor): the player, planeswalker or battle the blocked
+   * creature attacks, present when an effect lets its controller choose to assign all of its damage there instead of to its blockers (no split). Its `blockers` may then be empty
+   * (every blocker left combat): the creature still assigns nothing unless that choice is made.
+   */
+  readonly asUnblocked?: DamageRecipient;
 }

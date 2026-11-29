@@ -96,8 +96,10 @@ interface ModifierEntry {
   readonly mod: Modifier;
   /** Its subject compares power or toughness: it applies after the effects that change them (CR 613.8a). */
   readonly pt: boolean;
-  /** Its subject names a keyword: it applies after the effects that give keywords (CR 613.8a). */
+  /** Its subject names a keyword or says "with no abilities": it applies after the effects that give keywords or abilities (CR 613.8a). */
   readonly keywords: boolean;
+  /** Its subject says "with no abilities" (CR 113.12, Ruxa, Patient Professor): the view it is read against also says whether the target has no abilities after the grants applied so far. */
+  readonly noAbilities: boolean;
   /**
    * A "+N/+N" static ability whose subject names a keyword (D-149): layer 7c depends on layer 6 (CR 613.1f, 613.4c), so it applies
    * after every effect of layer 6 has, to the keywords the target has then.
@@ -926,6 +928,7 @@ function buildIndex(state: GameState): BoardIndex {
     for (const mod of source.modifiers) {
       const pt = dependsOnPt(mod);
       const keywords = dependsOnKeywords(mod);
+      const noAbilities = dependsOnNoAbilities(mod);
       const isLate = keywords && mod.kind === 'modifyPt';
       (dependsOnSourcePower(mod)
         ? powerGoad
@@ -941,6 +944,7 @@ function buildIndex(state: GameState): BoardIndex {
         mod,
         pt,
         keywords,
+        noAbilities,
         late: isLate,
         seq,
       });
@@ -1178,6 +1182,8 @@ export interface StaticBase extends FilterSubject {
    * a static ability reads that grants a keyword to "creatures you control with flying" (CR 613.8a, 613.8b).
    */
   readonly keywordsWith: (grants: readonly StaticGrant[]) => readonly Keyword['kind'][];
+  /** Whether the target has no abilities at all after layer 6 with the given grants of static abilities applied (CR 113.12): what a static ability for "creatures you control with no abilities" reads. */
+  readonly noAbilitiesWith: (grants: readonly StaticGrant[]) => boolean;
   /**
    * The keywords without parameters another object has after layer 6 (D-149): what a "+N/+N for each other creature you control with
    * flying" counts (CR 613.4c reads layer 6, 613.8). Left out where no count names a keyword.
@@ -1237,7 +1243,21 @@ function dependsOnGoaded(mod: Modifier): boolean {
 function dependsOnKeywords(mod: Modifier): boolean {
   return (
     mod.subject.kind === 'filter' &&
-    filterReads(mod.subject.filter, (f) => f.keywords !== undefined || f.notKeywords !== undefined)
+    filterReads(
+      mod.subject.filter,
+      (f) => f.keywords !== undefined || f.notKeywords !== undefined || f.noAbilities !== undefined,
+    )
+  );
+}
+
+/**
+ * Whether a static ability's subject says "with no abilities" (CR 113.12, Ruxa): it depends on the effects that give abilities, so it is read like a keyword (`dependsOnKeywords`), against
+ * whether the target has any ability after the grants applied so far. The validator lets only a "+N/+N" and a combat rule name it, so none of them changes what it reads.
+ */
+function dependsOnNoAbilities(mod: Modifier): boolean {
+  return (
+    mod.subject.kind === 'filter' &&
+    filterReads(mod.subject.filter, (f) => f.noAbilities !== undefined)
   );
 }
 
@@ -1561,11 +1581,12 @@ export function staticEffectsOn(
   for (let progress = true; progress && waiting.length > 0; ) {
     const unapplied: ModifierEntry[] = [];
     for (const entry of waiting) {
-      const { source, mod, pt, keywords } = entry;
+      const { source, mod, pt, keywords, noAbilities } = entry;
       const applied = apply(source, mod, {
         ...base,
         ...(pt ? base.ptWith(power, toughness, sets) : {}),
         ...(keywords ? { keywords: base.keywordsWith(grants) } : {}),
+        ...(noAbilities ? { noAbilities: base.noAbilitiesWith(grants) } : {}),
       });
       if (!applied) unapplied.push(entry);
     }
@@ -1576,11 +1597,12 @@ export function staticEffectsOn(
   // has then, whatever the order on the battlefield. Layer 7c effects commute (CR 613.4c), so the order among them does not matter.
   if (base.layer6Only !== true) {
     const keywordsNow = base.keywordsWith(grants);
-    for (const { source, mod, pt } of entriesFor(index.late, target.id)) {
+    for (const { source, mod, pt, noAbilities } of entriesFor(index.late, target.id)) {
       apply(source, mod, {
         ...base,
         ...(pt ? base.ptWith(power, toughness, sets) : {}),
         keywords: keywordsNow,
+        ...(noAbilities ? { noAbilities: base.noAbilitiesWith(grants) } : {}),
       });
     }
   }

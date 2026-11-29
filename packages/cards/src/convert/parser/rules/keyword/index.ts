@@ -16,6 +16,7 @@ import { ESCALATE_KEYWORD_RULES } from './escalate';
 import { GALADRIEL_G3_KEYWORD_RULES } from './galadriel-g3';
 import { GIFT_KEYWORD_RULES } from './gift';
 import { LATER_KEYWORD_RULES } from './later';
+import { LEVEL_UP_KEYWORD_RULES } from './level-up';
 import { LIVING_WEAPON_KEYWORD_RULES } from './living-weapon';
 import { MIND_FLAYARRRS_G8_KEYWORD_RULES } from './mind-flayarrrs-g8';
 import { NINJUTSU_KEYWORD_RULES } from './ninjutsu';
@@ -135,6 +136,9 @@ export const KEYWORD_LINE = defineRule<readonly IrKeyword[]>({
     'Flying, afflict 2',
     'Mobilize 1',
     'Fabricate 2',
+    // CR 702.58a: Graft N.
+    'Graft 3',
+    'Graft 1',
     'Flying, infect',
     'Infect, wither',
     'Trample, toxic 1',
@@ -299,6 +303,9 @@ export const KEYWORD_LINE = defineRule<readonly IrKeyword[]>({
     'Afflict three',
     'Afflict 3 4',
     'Afflict {1}',
+    'Graft',
+    'Graft X',
+    'Graft 0',
     'Aftermath {2}{B}',
     'Infectious',
     'Split',
@@ -467,6 +474,8 @@ export const KEYWORD_RULES = [
   ...WARD_CREW_RULES,
   // CR 702.184a (Station).
   ...STATION_KEYWORD_RULES,
+  // CR 702.87a (Level up): "Level up {1}{G}".
+  ...LEVEL_UP_KEYWORD_RULES,
   // Galadriel deck, group 3 (D-548): "Buyback {2}".
   ...GALADRIEL_G3_KEYWORD_RULES,
   // Animated Army deck (issue 110): "Offspring {1}".

@@ -301,6 +301,8 @@ export interface IrFilter {
   /** "with flying" and "without flying" (stage P29): keywords without parameters, as the words spell them (lowercase). */
   readonly keywords?: readonly string[];
   readonly notKeywords?: readonly string[];
+  /** "with no abilities" (Ruxa, Patient Professor, CR 113.12): the object has no rules text at all; the engine's `ObjectFilter.noAbilities`. */
+  readonly noAbilities?: true;
   /** For cards outside the battlefield this reads as the owner (CR 400.3, 404.1). */
   readonly controller?:
     | 'you'
@@ -866,6 +868,8 @@ export type IrAmount =
   | { readonly kind: 'amassedArmyPower'; readonly span: Span }
   // Phyrexian Processor (CR 119.4, 614.12): "where X is the life paid as ~ entered": what the permanent paid for "As ~ enters, pay any amount of life"
   | { readonly kind: 'lifePaidAsEntered'; readonly span: Span }
+  // Geometric Nexus (CR 602.2b, 122.1): "where X is the number of charge counters removed this way": the counters of the kind the cost "Remove all charge counters from ~" took off
+  | { readonly kind: 'countersRemovedAsCost'; readonly counter: string; readonly span: Span }
   | { readonly kind: 'triggerTargetCount'; readonly span: Span }
   // Issue 81 (The Ur-Sphinx): "that many" in a "whenever one or more Sphinxes attack" trigger: the creatures of the declaration the trigger counted
   | { readonly kind: 'triggerAttackerCount'; readonly span: Span }
@@ -1351,6 +1355,8 @@ export type IrCost = IrNode &
     // Issue 105 (Confiscation Coup): "an amount of {E} equal to that permanent's mana value".
     | { readonly kind: 'energyAmount'; readonly amount: IrAmount }
     | { readonly kind: 'removeCounters'; readonly counter: string; readonly amount: IrAmount }
+    // "Remove all charge counters from ~" (Geometric Nexus, CR 118.3, 122.1): every counter of the kind off the permanent itself
+    | { readonly kind: 'removeAllCounters'; readonly counter: string }
     // "Exert ~" (issue 144, CR 701.43a): the permanent itself, as a cost
     | { readonly kind: 'exert' }
     // "Put a page counter on ~" (stage P31, CR 118.3, 122.1): counters put on the permanent itself as a cost
@@ -1821,6 +1827,7 @@ export interface IrSentence extends IrNode {
       | 'combatDamageToThatPlayer'
       | 'combatDamageBatch'
       | 'creatureDies'
+      | 'permanentEnters'
       | 'combatDamageUntilNextTurn';
     /**
      * `combatDamageUntilNextTurn` (Tamiyo, Field Researcher; CR 603.7, 603.7c, 510.2, 500.1): "Until your next turn, whenever either of those creatures deals combat damage, you draw a
@@ -1846,6 +1853,10 @@ export interface IrSentence extends IrNode {
      * described by a filter of spells, and the subject (`triggerSubject`) of what the sentence does (the binding pass seeds it as the first antecedent).
      */
     readonly spell?: IrNoun;
+    /**
+     * `permanentEnters` (Theoretical Duplication, CR 603.7, 603.6a): "Whenever a nontoken creature an opponent controls enters this turn, create a token that's a copy of that creature": a
+     * delayed ability for the turn that triggers for each permanent the noun `spell` (named so for the other steps) describes that enters; it is the subject of what the sentence does.
+     */
     /**
      * `nextCast` with `repeat` (CR 603.7): "Whenever you cast a noncreature spell this turn, ..." triggers at every such cast until the end of the turn, where "When you next cast"
      * triggers once.
@@ -2124,7 +2135,9 @@ export type IrRestrictionKind =
   // "~ can attack players who attacked you during their last turn as though it didn't have defender" (CR 609.4, 702.3b): only of `~` itself.
   | 'canAttackAsThoughNoDefenderVsLastTurnAttackers'
   // "Each creature you control assigns combat damage equal to its toughness rather than its power" (CR 510.1a, 609.4), and the same until end of turn for a target.
-  | 'assignsDamageByToughness';
+  | 'assignsDamageByToughness'
+  // "For each creature you control with no abilities, you may have that creature assign its combat damage as though it weren't blocked" (Ruxa, Patient Professor, CR 510.1b, 510.1c): a static ability of a group.
+  | 'mayAssignDamageAsUnblocked';
 
 export type IrStaticEffect =
   | { readonly kind: 'pt'; readonly power: number; readonly toughness: number }
@@ -2636,6 +2649,8 @@ export type IrStaticEffect =
       readonly kind: 'othersEnterWithCounters';
       readonly counter: string;
       readonly count: IrAmount;
+      /** "... and as a Mutant in addition to its other types" (Master Biomancer, CR 614.1c, 205.1b): the creature type the permanents also enter as. */
+      readonly addSubtype?: string;
     }
   /**
    * "You may pay {W} and tap four untapped creatures you control with flying rather than pay ~'s mana cost." (stage P33, D-150, CR 118.9, 118.3):
@@ -3001,6 +3016,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'sacrificedToughness',
   'amassedArmyPower',
   'lifePaidAsEntered',
+  'countersRemovedAsCost',
   'triggerTargetCount',
   'triggerAttackerCount',
   'triggerDamagedPlayerCount',

@@ -1024,6 +1024,8 @@ function prepare(
     (c) => c.kind === 'sacrifice' && c.what.anyNumber === true && c.what.atLeastOne === true,
   );
   ctx.costSacrifice = oneOrMore?.kind === 'sacrifice' ? kindOfNoun(oneOrMore.what) : null;
+  const removedAll = ability.costs.find((c) => c.kind === 'removeAllCounters');
+  ctx.costRemovedAll = removedAll?.kind === 'removeAllCounters' ? removedAll.counter : null;
   return {
     ok: true,
     value: { costs: costs.value, hasX, restrictions: restrictions.value },

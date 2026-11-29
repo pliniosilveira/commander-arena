@@ -149,6 +149,8 @@ export interface Scope {
   readonly eachObject?: boolean;
   /** True in the effect of an activated ability whose cost taps permanents (`tappedAsCostPower`, CR 702.184a). */
   readonly tappedCost?: boolean;
+  /** True in the effect of an activated ability whose cost removes all the counters of a kind from its source (`countersRemovedAsCost`, CR 602.2b). */
+  readonly removedCost?: boolean;
   /** True in the effect of a triggered ability of a `combatDamageBatch` trigger: `triggerSources` names the creatures that dealt the damage. */
   readonly triggerSources?: boolean;
   /** True in the effect of a triggered ability about the cards that left a graveyard (`becomeCopyOfCard`, D-232). */
@@ -483,6 +485,9 @@ export function checkFilter(
     (typeof f.manaSpentFromSubtype !== 'string' || f.manaSpentFromSubtype === '')
   ) {
     issue(out, `${path}.manaSpentFromSubtype`, 'manaSpentFromSubtype must be a subtype name');
+  }
+  if (f.noAbilities !== undefined && f.noAbilities !== true) {
+    issue(out, `${path}.noAbilities`, 'noAbilities must be true when present');
   }
   if (f.hasMadness !== undefined && f.hasMadness !== true) {
     issue(out, `${path}.hasMadness`, 'hasMadness must be true when present');
@@ -1132,7 +1137,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
  * count in a static ability counts, before the abilities are settled (layer 6 itself would depend on them, CR 613.8).
  */
 export const readsKeywords = (f: ObjectFilter): boolean =>
-  f.keywords !== undefined || f.notKeywords !== undefined;
+  f.keywords !== undefined || f.notKeywords !== undefined || f.noAbilities !== undefined;
 
 export function filterSome(f: ObjectFilter, test: (f: ObjectFilter) => boolean): boolean {
   return test(f) || (Array.isArray(f.anyOf) && f.anyOf.some((m) => filterSome(m, test)));
@@ -2743,6 +2748,16 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         );
       }
       break;
+    case 'countersRemovedAsCost':
+      // CR 602.2b (Geometric Nexus): the counters the cost took off the source, read when the ability resolves.
+      if (scope.removedCost !== true) {
+        issue(
+          out,
+          path,
+          "'countersRemovedAsCost' needs an activated ability whose cost removes all the counters of a kind (a removeAllCounters cost)",
+        );
+      }
+      break;
     case 'x':
       if (!scope.xAllowed)
         issue(out, path, 'X is used but nothing in this ability or spell has an X');
@@ -4328,6 +4343,11 @@ export function checkCost(cost: Cost, path: string, out: Out, allowTarget = fals
       // CR 606.4, 606.5 (D-200): [+N], [-N], [0] or [-X].
       if (cost.change !== 'x' && !Number.isSafeInteger(cost.change)) {
         issue(out, `${path}.change`, "a loyalty cost is a whole number or 'x' (for [-X])");
+      }
+      break;
+    case 'removeAllCounters':
+      if (typeof cost.counter !== 'string' || cost.counter === '') {
+        issue(out, `${path}.counter`, 'counter name must be non-empty');
       }
       break;
     case 'removeCounters':
@@ -8173,6 +8193,25 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       checkEffect(e.effect, `${path}.effect`, { ...scope, targets: new Map() }, out);
       break;
     }
+    case 'delayedEntersTurn': {
+      // CR 603.7c, 603.6a (Theoretical Duplication): the permanents that enter are named by a filter of the battlefield, relative to the controller; what the ability does may
+      // name the permanent that entered (`triggerSubject`) and no target.
+      checkFilter(e.filter, `${path}.filter`, out);
+      if (e.filter?.zone !== undefined) {
+        issue(
+          out,
+          `${path}.filter`,
+          'the permanents that enter are read as they are on the battlefield: no zone',
+        );
+      }
+      checkEffect(
+        e.effect,
+        `${path}.effect`,
+        { ...scope, targets: new Map(), triggerSubject: 'permanent' },
+        out,
+      );
+      break;
+    }
     case 'delayedCombatDamageToPlayer': {
       // Issue 144 (CR 603.7c, 510.3a): the sources are creatures the controller controls; the player is a target of the spell or ability; what the ability does names no target and
       // reads nothing of the spell (nothing of it is left when the ability triggers).
@@ -10605,6 +10644,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'the tokens that are created twice over are named by type, color, controller and the like: no zone, owner, stackKind, tapped, combat or trigger player',
         );
       }
+      break;
+    case 'redirectOpponentTokens':
+      // Crafty Cutpurse: a replacement effect of the game with nothing to name (every token an opponent would create, until the turn ends).
       break;
     case 'permanentsEnterTapped':
       // D-519: a replacement of the game read as a permanent enters: a filter relative to the controller, with no zone, owner, stack kind, combat or trigger player.

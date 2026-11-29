@@ -14,9 +14,16 @@ import { amountOf, historyCount } from './amounts';
 import { entryCounters } from './counter-bonus';
 import { quietFlow } from './damage-order';
 import { entersAsSaga, entersTapped, entersWithCounters } from './enters';
-import { addCounterMaps, enteredTappedByEffect, groupEntryCounters } from './enters-group';
+import {
+  addCounterMaps,
+  addEntrySubtypes,
+  enteredTappedByEffect,
+  groupEntryCounters,
+  groupEntrySubtypes,
+} from './enters-group';
 import { becomePrepared } from './prepare';
 import { countMatching } from './select';
+import { tokenControllerOf } from './token-control';
 import { settleTokens, type TokenBatch } from './token-replacement';
 
 export { hypotheticalToken } from './token-object';
@@ -42,16 +49,18 @@ export function createTokens(
     readonly removed?: number;
   },
 ): { state: GameState; events: GameEvent[] } {
+  // CR 614.1a, 111.2 (Crafty Cutpurse): the creator's tokens may be created under another player's control, whose replacement effects then apply.
+  const controller = tokenControllerOf(input, seat);
   // D-219 (CR 614.1a, 616.1): "If one or more artifact tokens would be created under your control, ... are created instead".
   const settled = settleTokens(
     input,
-    seat,
+    controller,
     null,
     [{ definition, count, original: true }],
     quietFlow(),
   );
   if (settled.kind === 'asked') throw new Error('A flow that does not ask asked');
-  return makeTokenParts(input, seat, settled.parts, chosen, enterTapped, entry);
+  return makeTokenParts(input, controller, settled.parts, chosen, enterTapped, entry, seat);
 }
 
 /**
@@ -70,13 +79,15 @@ export function makeTokenParts(
     /** The counters the token removed from other permanents as it entered (Sin, Unending Cataclysm). */
     readonly removed?: number;
   },
+  /** The player who creates the tokens, who owns them (CR 111.2) when an effect made them enter under another player's control (Crafty Cutpurse). */
+  owner: SeatId = seat,
 ): { state: GameState; events: GameEvent[] } {
   let state = input;
   const events: GameEvent[] = [];
   for (const part of parts) {
     const r = part.original
-      ? makeTokens(state, seat, part.definition, part.count, chosen, enterTapped, entry)
-      : makeTokens(state, seat, part.definition, part.count);
+      ? makeTokens(state, seat, part.definition, part.count, chosen, enterTapped, entry, owner)
+      : makeTokens(state, seat, part.definition, part.count, undefined, false, undefined, owner);
     state = r.state;
     events.push(...r.events);
   }
@@ -101,6 +112,8 @@ export function makeTokens(
     /** The counters the token removed from other permanents as it entered (Sin, Unending Cataclysm). */
     readonly removed?: number;
   },
+  /** The player who creates the tokens and owns them (CR 111.2); `seat` is who controls them (they differ under Crafty Cutpurse's effect, `rules/token-control.ts`). */
+  owner: SeatId = seat,
 ): { state: GameState; events: GameEvent[] } {
   let state = input;
   const events: GameEvent[] = [];
@@ -162,7 +175,7 @@ export function makeTokens(
       card: null,
       zone: 'battlefield',
       zoneOwner: null,
-      owner: seat,
+      owner,
       controller: seat,
       face: 0,
       tapped,
@@ -186,6 +199,7 @@ export function makeTokens(
     // CR 614.1c, 122.6 (D-149): "each other Angel you control enters with an additional +1/+1 counter", read as the token enters.
     // D-380 (CR 122.6, 101.2): the counters a permanent on the battlefield says can't be put on it are not (a persist, riot or devour counter, an "enters with", a
     // loyalty counter, the +1/+1 counter another permanent gives it), whichever of them it would have entered with.
+    const entrySubtypes = groupEntrySubtypes(state, token);
     const counters = entryCounters(
       state,
       token,
@@ -202,6 +216,8 @@ export function makeTokens(
       null,
       id,
     );
+    // CR 614.1c, 205.1b (Master Biomancer): "... and as a Mutant in addition to its other types", read as the token enters.
+    state = addEntrySubtypes(state, id, entrySubtypes);
     // D-151: a permanent that entered this turn (Celebration), as it entered.
     state = {
       ...state,
@@ -219,14 +235,14 @@ export function makeTokens(
         ],
       },
     };
-    events.push({ kind: 'tokenCreated', seat, object: id, name: definition.name });
+    events.push({ kind: 'tokenCreated', seat: owner, object: id, name: definition.name });
     // Esix (issue 128): the first creation of tokens by this player this turn is over, whether or not anything replaced it.
-    if (!(state.turnLog.tokensCreatedBy ?? []).includes(seat)) {
+    if (!(state.turnLog.tokensCreatedBy ?? []).includes(owner)) {
       state = {
         ...state,
         turnLog: {
           ...state.turnLog,
-          tokensCreatedBy: [...(state.turnLog.tokensCreatedBy ?? []), seat],
+          tokensCreatedBy: [...(state.turnLog.tokensCreatedBy ?? []), owner],
         },
       };
     }

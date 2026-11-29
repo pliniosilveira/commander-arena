@@ -55,6 +55,7 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   dredge: ['Dre', 'Dredge'],
   mobilize: ['Mob', 'Mobilize'],
   fabricate: ['Fab', 'Fabricate'],
+  graft: ['Grf', 'Graft'],
   backup: ['Bkp', 'Backup'],
   persist: ['Per', 'Persist'],
   undying: ['Und', 'Undying'],
@@ -116,6 +117,8 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   buyback: ['Bb', 'Buyback'],
   // Offspring (CR 702.175a): the cost rides in the chip (`PARAMETERIZED`).
   offspring: ['Off', 'Offspring'],
+  // Level up (CR 702.87a): the cost rides in the chip (`PARAMETERIZED`).
+  levelUp: ['Lvl', 'Level up'],
   // Gift (D-135, CR 702.174): what is given rides in the tooltip (`PARAMETERIZED`).
   gift: ['Gft', 'Gift'],
   // The Artifacts slice (D-139): the reminder text rides in the tooltip (CR 702.92a).
@@ -177,6 +180,8 @@ const PARAMETERIZED: Readonly<
   mobilize: (text) => numbered(text, 'Mobilize', 'Mob'),
   // "Fabricate 2": one chip per instance (CR 702.123b).
   fabricate: (text) => numbered(text, 'Fabricate', 'Fab'),
+  // "Graft 3": one chip per instance (CR 702.58b).
+  graft: (text) => numbered(text, 'Graft', 'Grf'),
   backup: (text) => numbered(text, 'Backup', 'Bkp'),
   // "Vanishing 3": one chip per instance (CR 702.63c: each works separately).
   vanishing: (text) => numbered(text, 'Vanishing', 'Van'),
@@ -212,6 +217,11 @@ const PARAMETERIZED: Readonly<
   offspring: (text) =>
     [...text.matchAll(/offspring\s*((?:\{[^}]+\})+)/gi)].map(
       (m) => ['Off', withCost('Offspring', m[1] ?? '')] as const,
+    ),
+  // "Level up {1}{G}": one chip per instance (CR 702.87a).
+  levelUp: (text) =>
+    [...text.matchAll(/level up\s*((?:\{[^}]+\})+)/gi)].map(
+      (m) => ['Lvl', withCost('Level up', m[1] ?? '')] as const,
     ),
   // "Escalate {G}": the cost of each mode beyond the first (CR 702.120a), one chip per instance.
   escalate: (text) =>
@@ -316,6 +326,11 @@ const RESTRICTIONS: Readonly<Record<Restriction, readonly [short: string, full: 
     "Can attack players who attacked you during their last turn as though it didn't have defender",
   ],
   assignsDamageByToughness: ['DmgTgh', 'Assigns combat damage equal to its toughness'],
+  // Ruxa, Patient Professor (CR 510.1b, 510.1c): may assign its combat damage as though it weren't blocked.
+  mayAssignDamageAsUnblocked: [
+    'DmgUnbl',
+    "May assign its combat damage as though it weren't blocked",
+  ],
   // Galadriel group 3: "Its activated abilities can't be activated this turn" (CR 602.5).
   cantActivateAbilities: ['NoAct', "Its activated abilities can't be activated"],
 };

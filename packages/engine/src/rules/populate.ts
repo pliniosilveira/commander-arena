@@ -11,7 +11,7 @@
 import type { ObjectId } from '../ids';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { controllerOf } from './control';
-import { copiableValues } from './copiable';
+import { valuesToCopy } from './copiable';
 import { asking } from './damage-effects';
 import type { OrderFlow } from './damage-order';
 import { derive } from './derive';
@@ -69,7 +69,7 @@ export function runPopulate(
   }
   const original = state.objects[picked];
   if (original === undefined) return { ...done(state), lastMoved: [] };
-  const values = copiableValues(state, original);
+  const values = valuesToCopy(state, original);
   const prepareOf = prepareCardOf(state, original); // CR 722.2b (D-225)
   const made = makeSettled(
     state,

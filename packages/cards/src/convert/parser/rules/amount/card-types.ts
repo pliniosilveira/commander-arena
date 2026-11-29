@@ -142,6 +142,47 @@ export const AMOUNT_FOR_EACH_DIFFERENT_MANA_VALUE = defineRule<IrAmount>({
 });
 
 /**
+ * `amount.for-each-different-power`: "for each different power among creatures you control" (Golden Ratio, CR 208.1, 608.2c): how many distinct powers the permanents of a group have now,
+ * each once however many have it (a negative power is a power too). The engine's `differentPowersAmong`. Not read: "for each power", "for each different power" with no group, "among cards in
+ * your graveyard", "among the creatures you control", the plural "powers", "for each different toughness".
+ */
+export const AMOUNT_FOR_EACH_DIFFERENT_POWER = defineRule<IrAmount>({
+  id: 'amount.for-each-different-power',
+  family: 'amount',
+  leading: ['for'],
+  cites: ['CR 208.1 (Power/Toughness)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: [
+    'for each different power among creatures you control',
+    'for each different power among creatures your opponents control',
+  ],
+  rejects: [
+    'for each power among creatures you control',
+    'for each different power',
+    'for each different power among cards in your graveyard',
+    'for each different power among the creatures you control',
+    'for each different powers among creatures you control',
+    'for each different toughness among creatures you control',
+  ],
+  parse: (ctx, pos) => {
+    const rule = 'amount.for-each-different-power';
+    const r = spanned(sequence(literal('for each different power among '), counted(rule, true)))(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const of = r.value.value[1];
+    if (of.filter.card === true || (of.filter.zone ?? 'battlefield') !== 'battlefield') {
+      return fail(ctx, pos);
+    }
+    return {
+      ok: true,
+      value: { kind: 'differentPowersAmong', of, span: r.value.span },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `amount.for-each-creature-type`: "for each creature type among creatures you control" (Valiant Changeling, CR 205.3m, 608.2c): how many distinct creature types the permanents of a group
  * have between them, each once. The engine's `creatureTypesAmong`. Not read: "for each type", "for each creature type" with no group, "among cards in your graveyard", "among the creatures
  * you control", the plural "creature types".
@@ -183,6 +224,7 @@ export const AMOUNT_FOR_EACH_CREATURE_TYPE = defineRule<IrAmount>({
 });
 
 export const CARD_TYPES_AMOUNT_RULES = [
+  AMOUNT_FOR_EACH_DIFFERENT_POWER,
   AMOUNT_FOR_EACH_CREATURE_TYPE,
   AMOUNT_FOR_EACH_CARD_TYPE,
   AMOUNT_FOR_EACH_CARD_TYPE_AMONG_THOSE_CARDS,

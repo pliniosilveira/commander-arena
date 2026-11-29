@@ -115,6 +115,8 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:colorless',
   'selector:notColors',
   'selector:keywords',
+  // Quantum Quandrix deck (Ruxa, Patient Professor): "with no abilities", the engine's `ObjectFilter.noAbilities`.
+  'selector:noAbilities',
   'selector:triggerPlayer',
   'selector:triggerAttackedPlayer',
   'selector:triggerDamagedPlayers',
@@ -332,6 +334,8 @@ function lowerFilterAt(
   const notKeywords = keywordsOf(filter.notKeywords);
   if (keywords === null || notKeywords === null) return bad([]);
   if (keywords.length > 0 || notKeywords.length > 0) parts.push('selector:keywords');
+  // CR 113.12 (Ruxa, Patient Professor): "with no abilities".
+  if (filter.noAbilities === true) parts.push('selector:noAbilities');
   // D-139 (stage P31): "attacking creatures" (CR 508.1k), a number of colors (CR 105.2).
   if (filter.attacking === true) parts.push('selector:attacking');
   if (filter.notAttacking === true) parts.push('selector:notAttacking');
@@ -725,6 +729,7 @@ function lowerFilterAt(
     ...(filter.token !== undefined ? { token: filter.token } : {}),
     ...(keywords.length > 0 ? { keywords } : {}),
     ...(notKeywords.length > 0 ? { notKeywords } : {}),
+    ...(filter.noAbilities === true ? { noAbilities: true as const } : {}),
     // "another creature": not the source itself (CR 109.1); the noun says it, not the filter.
     ...(noun.other && !inner ? { other: true } : {}),
     // A member of an `anyOf` may leave the source out on its own ("... and other Zombies you control", stage P29).

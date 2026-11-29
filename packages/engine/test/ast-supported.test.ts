@@ -59,6 +59,7 @@ const EXECUTABLE_KEYWORDS = [
   'dredge', // convert-grammar-engine-sultai-arisen (issue 102, Dredge 3)
   'mobilize', // convert-grammar-engine-mardu-surge (issue 101, on the real cards)
   'fabricate', // convert-grammar-engine-mardu-surge (issue 101, on the real card)
+  'graft', // scenario-xx-graft (CR 702.58)
   'backup', // convert-grammar-engine-p69 (Guardian Scalelord, on the real card)
   'persist', // scenario-xx-persist-undying
   'undying', // scenario-xx-persist-undying
@@ -114,6 +115,7 @@ const EXECUTABLE_KEYWORDS = [
   'rebound', // convert-grammar-engine-scions-e
   'cipher', // scenario-xx-cipher
   'reconfigure', // scenario-xx-reconfigure
+  'levelUp', // scenario-xx-leveler
   'dethrone', // scenario-xx-extra-combat
   'melee', // convert-grammar-engine-limit-break-g4 (Tifa, Martial Artist)
   'myriad', // scenario-xx-extra-combat
@@ -198,6 +200,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   dredge: { kind: 'dredge', count: 3 },
   mobilize: { kind: 'mobilize', count: 1 },
   fabricate: { kind: 'fabricate', count: 2 },
+  graft: { kind: 'graft', count: 3 },
   backup: { kind: 'backup', count: 1 },
   persist: { kind: 'persist' },
   undying: { kind: 'undying' },
@@ -262,6 +265,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   rebound: { kind: 'rebound' },
   cipher: { kind: 'cipher' },
   reconfigure: { kind: 'reconfigure', cost: [{ kind: 'mana', symbols: ['2', 'U'] }] },
+  levelUp: { kind: 'levelUp', cost: [{ kind: 'mana', symbols: ['1', 'G'] }] },
   myriad: { kind: 'myriad' },
   decayed: { kind: 'decayed' },
   protection: { kind: 'protection', from: 'color', colors: ['R'] },
@@ -338,11 +342,14 @@ describe('supported feature gate', () => {
                             : kind === 'reconfigure'
                               ? // CR 702.151: an Equipment creature.
                                 syntheticCard('SYNTHETIC Reconfigure Blade')
-                              : kind === 'rebound' || kind === 'cipher'
-                                ? sorceryWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)
-                                : kind === 'ravenous'
-                                  ? xCardWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)
-                                  : cardWithKeyword(KEYWORD_SAMPLES[kind] as Keyword);
+                              : kind === 'levelUp'
+                                ? // CR 702.87b: level up belongs to a leveler card.
+                                  syntheticCard('SYNTHETIC Leveler')
+                                : kind === 'rebound' || kind === 'cipher'
+                                  ? sorceryWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)
+                                  : kind === 'ravenous'
+                                    ? xCardWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)
+                                    : cardWithKeyword(KEYWORD_SAMPLES[kind] as Keyword);
       expect(validateCard(card), kind).toEqual([]);
     }
     for (const kind of NOT_EXECUTABLE_KEYWORDS) {
@@ -579,6 +586,8 @@ describe('supported feature gate', () => {
       'prepare',
       // D-277: a meld card (CR 701.42, 712.4).
       'meld',
+      // CR 711: a leveler card.
+      'leveler',
     ]);
     expect(SUPPORTED_FEATURES.effectKinds).toEqual(expect.arrayContaining(['discard', 'search']));
     expect(SUPPORTED_FEATURES.effectKinds).toContain('modifyPt');

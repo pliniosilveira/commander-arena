@@ -198,6 +198,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.ward': asIs,
   'keyword.crew': asIs,
   'keyword.station': asIs,
+  // Level up (CR 702.87a): the keyword line stands alone.
+  'keyword.level-up': asIs,
   'token.copy': spell((e) => `Create ${e}.`),
   'token.copy-that-creature': permanent((e) => `Whenever another creature enters, create ${e}.`),
   // Hashaton deck group 5 (D-382): a copy with exceptions of characteristics.
@@ -317,6 +319,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
       `When ~ enters, return ${e} to the battlefield, where X is the number of opponents you have.`,
   ),
   'cost.remove-counters': permanent((e) => `${e}: Draw a card.`),
+  'cost.remove-all-counters': permanent((e) => `${e}: Draw a card.`),
   // Issue 144 (Arena of Glory).
   'cost.exert': permanent((e) => `{R}, ${e}: Draw a card.`),
   'restriction.sorcery': permanent((e) => `{1}: Draw a card. ${cap(e)}`),
@@ -719,6 +722,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Counter Intelligence deck, group 3 (Darksteel Reactor): "~ has twenty or more charge counters on it".
   'trigger.state-has': whenever,
   'trigger.enters-during': whenever,
+  'condition.control-a-greatest-among': permanent(
+    (e) => `When ~ enters, if ${e}, you gain 1 life.`,
+  ),
+  'amount.for-each-different-power': spell(
+    (e) => `Target creature gets +1/+1 until end of turn ${e}.`,
+  ),
   'condition.control-greatest': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'restriction.once-each-turn': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.once': permanent((e) => `{1}: Draw a card. ${e}`),
@@ -1415,6 +1424,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.token-swap': asIs,
   'static.cant-have-counters': asIs,
   'static.cant-be-sacrificed': asIs,
+  'static.for-each-assign-as-unblocked': asIs,
   'static.same-name-goaded': asIs,
   'static.power-less-goaded': asIs,
   'trigger.noncombat-damage': whenever,
@@ -2061,6 +2071,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.may-have-target-land-become-creature': permanent(
     (e) => `Whenever a land you control enters, you may ${e}.`,
   ),
+  // Crafty Cutpurse (issue 188): a line that says "would be created ... instead" is a replacement effect as a line; it is an effect of the enters trigger.
+  'effect.opponent-tokens-created-under-your-control': permanent((e) => `When ~ enters, ${e}.`),
   'noun.target-graveyard-card-shared-zone': spell(
     (e) => `Return ${e} and target land card from your graveyard to the battlefield.`,
   ),

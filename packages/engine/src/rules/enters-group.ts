@@ -9,8 +9,9 @@
  */
 import type { Replacement } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
+import { allocateTimestamp } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
-import { historyCount, stateAmountOf } from './amounts';
+import { amountOf, historyCount, stateAmountOf } from './amounts';
 import { controllerOf } from './control';
 import { copiableValues } from './copiable';
 import { derive } from './derive';
@@ -21,7 +22,24 @@ type OthersEnter = Extract<Replacement, { kind: 'othersEnterWithCounters' }>;
 
 /** The counters of every kind that the replacement effects of the battlefield add to `entering`, as it enters. */
 export function groupEntryCounters(state: GameState, entering: GameObject): Record<string, number> {
+  return groupEntryEffects(state, entering).counters;
+}
+
+/**
+ * CR 614.1c, 205.1b (Master Biomancer): the creature types the same replacement effects give `entering` as it enters, besides its own, in the order the effects apply. The caller makes
+ * them a lasting type-adding effect on the permanent (`addEntrySubtypes`).
+ */
+export function groupEntrySubtypes(state: GameState, entering: GameObject): readonly string[] {
+  return groupEntryEffects(state, entering).subtypes;
+}
+
+/** What the `othersEnterWithCounters` replacement effects do to `entering`: the counters it gets and the creature types it gains. */
+function groupEntryEffects(
+  state: GameState,
+  entering: GameObject,
+): { readonly counters: Record<string, number>; readonly subtypes: readonly string[] } {
   const added: Record<string, number> = {};
+  const types: string[] = [];
   const sources = [...state.battlefield].sort(
     (a, b) => (state.objects[a]?.timestamp ?? 0) - (state.objects[b]?.timestamp ?? 0),
   );
@@ -37,8 +55,14 @@ export function groupEntryCounters(state: GameState, entering: GameObject): Reco
             ? historyCount(state, r.count, ctx.controller)
             : r.count.kind === 'toughnessOf' || r.count.kind === 'countersOn'
               ? stateAmountOf(state, r.count, ctx, [])
-              : countMatching(state, r.count.filter, ctx);
+              : r.count.kind === 'powerOf'
+                ? amountOf(state, r.count, ctx, [])
+                : countMatching(state, r.count.filter, ctx);
     if (count > 0) added[r.counter] = (added[r.counter] ?? 0) + count;
+    // CR 614.1c: "and as a Mutant in addition to its other types" applies whatever the number of counters is.
+    for (const subtype of r.addSubtypes ?? []) {
+      if (!types.includes(subtype)) types.push(subtype);
+    }
   };
   for (const id of [...sources, entering.id]) {
     const permanent = id === entering.id ? entering : state.objects[id];
@@ -78,7 +102,33 @@ export function groupEntryCounters(state: GameState, entering: GameObject): Reco
       }
     }
   }
-  return added;
+  return { counters: added, subtypes: types };
+}
+
+/**
+ * CR 614.1c, 205.1b (Master Biomancer): the permanent `id`, now on the battlefield, is the creature types `subtypes` (`groupEntrySubtypes`, read as it entered) in addition to its
+ * other types: one lasting effect on the permanent (CR 611.2a), which ends when it leaves the battlefield and becomes a new object (CR 400.7).
+ */
+export function addEntrySubtypes(
+  state: GameState,
+  id: ObjectId,
+  subtypes: readonly string[],
+): GameState {
+  if (subtypes.length === 0) return state;
+  const [timestamp, stamped] = allocateTimestamp(state);
+  return {
+    ...stamped,
+    continuousEffects: [
+      ...stamped.continuousEffects,
+      {
+        id: `ce${timestamp}`,
+        timestamp,
+        objects: [id],
+        until: 'permanent',
+        change: { kind: 'setTypes', subtypes, additive: true },
+      },
+    ],
+  };
 }
 
 /**

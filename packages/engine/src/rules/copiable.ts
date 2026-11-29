@@ -121,21 +121,40 @@ function printedValues(state: GameState, obj: GameObject): CopiableValues {
  * copy of a double-faced permanent uses the values of the face that is up (CR 707.8).
  */
 export function copiableValues(state: GameState, obj: GameObject): CopiableValues {
+  const doored = valuesBeforeCounters(state, obj);
+  if (doored === null) return faceDownValuesOf(obj);
+  const inPlay = obj.zone === 'battlefield' || obj.zone === 'phased';
+  return atSolved(
+    atLevelBand(
+      atStation(atLevel(doored, obj.level ?? 1), obj.counters.charge ?? 0),
+      inPlay ? (obj.counters.level ?? 0) : 0,
+    ),
+    inPlay && obj.solved === true,
+  );
+}
+
+/**
+ * The values another object copies (CR 707.2): the copiable values of `obj` without what its own level, charge counters, level counters or solved designation gate. Those are not
+ * copiable (CR 716.2b, 721.2, 711.2, 719.3b, 707.2): a copy has all the printed abilities, and which of them it has is read from its own level, counters and designation by
+ * `copiableValues` of the copy.
+ */
+export function valuesToCopy(state: GameState, obj: GameObject): CopiableValues {
+  return valuesBeforeCounters(state, obj) ?? faceDownValuesOf(obj);
+}
+
+/** The printed values with the copy effects and the doors of a Room, before what a level, counters or a designation gate; null for a face-down permanent. */
+function valuesBeforeCounters(state: GameState, obj: GameObject): CopiableValues | null {
   let values = printedValues(state, obj);
   for (const effect of effectsOn(state, obj.id)) {
     if (effect.change.kind === 'copy') values = effect.change.values;
   }
   // Layer 1b (CR 613.2b, 708.2, 708.10): a face-down permanent has the characteristics of the rules for face-down permanents, applied after the copy effects, so one
   // that became a copy keeps them and one that is copied is copied as it is (CR 707.2).
-  if (isFaceDown(obj)) return faceDownValuesOf(obj);
+  if (isFaceDown(obj)) return null;
   // CR 709.5 (Room): on the battlefield a locked half gives the permanent no name, mana cost or rules text; the designations are the permanent's own, so a copy is locked or
   // unlocked by its own (they are not copiable values, CR 709.5c).
   const inPlay = obj.zone === 'battlefield' || obj.zone === 'phased';
-  const doored = inPlay ? applyDoors(values, obj.unlockedDoors ?? []) : values;
-  return atSolved(
-    atStation(atLevel(doored, obj.level ?? 1), obj.counters.charge ?? 0),
-    inPlay && obj.solved === true,
-  );
+  return inPlay ? applyDoors(values, obj.unlockedDoors ?? []) : values;
 }
 
 const solvedLists = new WeakMap<readonly Ability[], readonly Ability[]>();
@@ -205,6 +224,35 @@ function atStation(values: CopiableValues, charge: number): CopiableValues {
       a.kind === 'stationLevel' ? (charge >= a.threshold ? a.abilities : []) : [a],
     );
     byCount.set(charge, list);
+  }
+  return { ...values, abilities: list };
+}
+
+const banded = new WeakMap<readonly Ability[], Map<number, readonly Ability[]>>();
+
+/**
+ * CR 711.2, 711.2a, 711.2b, 711.4 (Leveler): the abilities of a level symbol are there as long as the permanent has at least `min` level counters on it and, with a `max`, no more than
+ * `max`; the others (the level up ability, the abilities printed before the first symbol) are there at every count. The level counters are the permanent's own (counters are not
+ * copiable, CR 707.2), so a copy has the abilities its own counters give it. The list is made once for each list of abilities and number of counters, and only for a card that has such an ability.
+ */
+function atLevelBand(values: CopiableValues, counters: number): CopiableValues {
+  const { abilities } = values;
+  if (!abilities.some((a) => a.kind === 'levelBand')) return values;
+  let byCount = banded.get(abilities);
+  if (byCount === undefined) {
+    byCount = new Map();
+    banded.set(abilities, byCount);
+  }
+  let list = byCount.get(counters);
+  if (list === undefined) {
+    list = abilities.flatMap((a) =>
+      a.kind === 'levelBand'
+        ? counters >= a.min && (a.max === undefined || counters <= a.max)
+          ? a.abilities
+          : []
+        : [a],
+    );
+    byCount.set(counters, list);
   }
   return { ...values, abilities: list };
 }

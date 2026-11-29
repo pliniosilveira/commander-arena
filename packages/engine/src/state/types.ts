@@ -761,6 +761,11 @@ export interface StackData {
    */
   readonly tappedPowerAsCost?: number;
   /**
+   * For an activated ability whose cost removed all the counters of a kind from its source (`removeAllCounters`, Geometric Nexus; CR 602.2b): how many it removed, which the amount
+   * `countersRemovedAsCost` reads when the ability resolves (CR 608.2h). Absent for every other object.
+   */
+  readonly countersRemovedAsCost?: number;
+  /**
    * For an activated ability whose cost exiled cards from the graveyard (`exileFromGraveyard`, D-232): the cards as they are in exile now (new objects, CR 400.7), in the order
    * chosen, which `splitCostExiled` reads. Absent for every other object.
    */
@@ -2164,6 +2169,8 @@ export type Instruction =
   | {
       readonly kind: 'enterToken';
       readonly seat: SeatId;
+      /** Crafty Cutpurse (CR 111.2): the player who created the token and owns it, when it enters under `seat`'s control instead of theirs. */
+      readonly owner?: SeatId;
       readonly definition: TokenDefinition;
       readonly chosen: ChosenValues | null;
       /** The token enters tapped (`createToken.tapped`, D-131). */
@@ -2644,6 +2651,8 @@ export interface ResolutionContext {
   readonly costReturnedAttack?: Pick<AttackerState, 'target' | 'defender' | 'targetGone'>;
   /** What `tappedAsCostPower` means (CR 702.184a): `StackData.tappedPowerAsCost`. */
   readonly costTappedPower?: number;
+  /** What `countersRemovedAsCost` means (CR 602.2b): `StackData.countersRemovedAsCost`. */
+  readonly costCountersRemoved?: number;
   /** The cards the cost of this activated ability exiled from the graveyard (D-232, `StackData.exiledAsCost`). */
   readonly costExiled?: readonly ObjectId[];
   /** The cards that left the graveyard and triggered this ability (D-232, `StackData.triggerCards`). */
@@ -3145,6 +3154,11 @@ export type ContinuousChange =
       readonly controller: SeatId;
       readonly source: ObjectId;
     }
+  /**
+   * "Each token that would be created under an opponent's control this turn is created under your control instead" (`redirectOpponentTokens`, Crafty Cutpurse, CR 614.1a, 111.2): no layer and no
+   * fixed set (`objects` is empty): read before the replacement effects of a creation of tokens are (`rules/token-control.ts`); `controller` is "you".
+   */
+  | { readonly kind: 'tokensRedirected'; readonly controller: SeatId }
   /**
    * "Until your next turn, creatures your opponents control enter tapped" (`permanentsEnterTapped`, CR 614.1c, 614.12, D-519): no layer and no fixed set (`objects` is
    * empty): read as a permanent enters the battlefield (`rules/enters-group.ts`, `enteredTappedByEffect`), for each permanent `filter` matches then, with `controller` as "you".

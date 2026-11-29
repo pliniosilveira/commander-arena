@@ -3136,6 +3136,51 @@ function lowerCreatureDies(
   return { last: i };
 }
 
+/** What "Whenever a nontoken creature an opponent controls enters this turn, ..." needs of the engine (Theoretical Duplication). */
+export const PERMANENT_ENTERS_NEEDS: readonly FeatureRef[] = ['effect:delayedEntersTurn'];
+
+/**
+ * "Whenever a nontoken creature an opponent controls enters this turn, create a token that's a copy of that creature." (Theoretical Duplication, CR 603.7, 603.7c, 603.6a): the sentence
+ * is what a delayed triggered ability does, for the turn, which the engine's `delayedEntersTurn` creates as the instructions before it have been done; the permanent that enters is
+ * `triggerSubject`. The sentence names no target of its own, and a test, a "you may" or a "where X" in it is not read inside it.
+ */
+function lowerPermanentEnters(
+  sentence: IrSentence,
+  i: number,
+  steps: Step[],
+  ctx: LowerContext,
+): StepResult {
+  const stop = (failed: LowerFailure): StepResult => ({ stopped: failed });
+  const blocked = missingFeatures(PERMANENT_ENTERS_NEEDS);
+  if (blocked.length > 0) return stop({ ...refuse(sentence), needs: blocked });
+  const subject = sentence.delayed?.spell;
+  if (
+    subject === undefined ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    sentence.instead === true ||
+    sentence.clauses.some((c) => c.optional || c.condition !== undefined)
+  ) {
+    return stop(refuse(sentence));
+  }
+  const filter = lowerFilter(subject);
+  if (!filter.ok) return stop(filter);
+  const before = ctx.targets.length;
+  const inner = lowerClauses(sentence.clauses, ctx);
+  if (!inner.ok) return stop(inner);
+  // What the ability does reads nothing the spell chose (CR 603.7c): no target of its own.
+  if (ctx.targets.length !== before) return stop(refuse(sentence));
+  const { zone: _zone, ...battlefield } = filter.value;
+  const effect: Effect = {
+    kind: 'delayedEntersTurn',
+    filter: battlefield,
+    effect: oneEffect(inner.value),
+  };
+  steps.push({ effects: [effect], replaceable: false });
+  return { last: i };
+}
+
 /** What "Until your next turn, whenever either of those creatures deals combat damage, ..." needs of the engine (Tamiyo, Field Researcher). */
 export const COMBAT_DAMAGE_UNTIL_NEXT_TURN_NEEDS: readonly FeatureRef[] = [
   'effect:delayedCombatDamage',
@@ -3523,6 +3568,7 @@ function lowerStep(
       return lowerCombatDamageToThatPlayer(sentence, i, steps, ctx);
     if (step === 'combatDamageBatch') return lowerCombatDamageBatch(sentence, i, steps, ctx);
     if (step === 'creatureDies') return lowerCreatureDies(sentence, i, steps, ctx);
+    if (step === 'permanentEnters') return lowerPermanentEnters(sentence, i, steps, ctx);
     if (step === 'combatDamageUntilNextTurn') {
       return lowerCombatDamageUntilNextTurn(
         sentence,

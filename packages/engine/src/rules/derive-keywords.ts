@@ -153,6 +153,19 @@ function crewAbility(power: number): Ability {
   };
 }
 
+/** The kind of counter a leveler gets (CR 702.87a, 711.2a): the level counter the `levelBand` abilities of a leveler card read. */
+export const LEVEL_COUNTER = 'level';
+
+/** CR 702.87a (Level Up): "Level up [cost]" means "[Cost]: Put a level counter on this permanent. Activate only as a sorcery." It is there at every level (CR 711.4). */
+function levelUpAbility(cost: readonly Cost[]): Ability {
+  return {
+    kind: 'activated',
+    cost,
+    timing: 'sorcery',
+    effect: { kind: 'addCounters', objects: { kind: 'this' }, counter: LEVEL_COUNTER, count: 1 },
+  };
+}
+
 /**
  * CR 702.184a: "Station" means "Tap another untapped creature you control: Put a number of charge counters on this permanent equal to the tapped creature's power. Activate only as a
  * sorcery." A creature that came under the controller's control this turn can be tapped for it: only the creature's own {T} ability is held back by summoning sickness (CR 302.6).
@@ -368,6 +381,26 @@ function fabricateAbility(count: number): Ability {
     },
   };
 }
+
+/**
+ * CR 702.58a (Graft): "Whenever another creature enters, if this permanent has a +1/+1 counter on it, you may move a +1/+1 counter from this permanent onto that creature." The creature
+ * may be anyone's. The "if" is an intervening "if" (CR 603.4): it holds as the creature enters and again as the ability resolves. The static half, "enters with N +1/+1 counters", is
+ * applied by `entersWithCounters` (`rules/enters.ts`). Each instance is a separate ability (CR 702.58b).
+ */
+const GRAFT_ABILITY: Ability = {
+  kind: 'triggered',
+  trigger: { kind: 'entersBattlefield', what: { types: ['creature'], other: true } },
+  interveningIf: { kind: 'sourceHasCounter', counter: '+1/+1' },
+  effect: {
+    kind: 'may',
+    effect: {
+      kind: 'moveCounterFromThis',
+      counter: '+1/+1',
+      count: 1,
+      to: { kind: 'triggerSubject' },
+    },
+  },
+};
 
 /**
  * CR 702.181a (Mobilize, issue 101): "Whenever this creature attacks, create N 1/1 red Warrior creature tokens. Those tokens enter tapped and attacking. Sacrifice them at the
@@ -1011,6 +1044,8 @@ export function expansionOf(ability: Ability): Ability[] {
       ];
     case 'reconfigure':
       return reconfigureAbilities(ability.keyword.cost);
+    case 'levelUp':
+      return [levelUpAbility(ability.keyword.cost)];
     case 'prowess':
       return [PROWESS_ABILITY];
     case 'ward':
@@ -1037,6 +1072,8 @@ export function expansionOf(ability: Ability): Ability[] {
       return [mobilizeAbility(ability.keyword.count)];
     case 'fabricate':
       return [fabricateAbility(ability.keyword.count)];
+    case 'graft':
+      return [GRAFT_ABILITY];
     case 'partnerWith':
       // CR 702.124j (D-490): the second of the two abilities "Partner with [name]" represents.
       return [partnerWithAbility(ability.keyword.name)];

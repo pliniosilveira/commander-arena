@@ -29,6 +29,8 @@ export const NUMBERED_KEYWORDS = [
   'mobilize',
   // Issue 101 (CR 702.123a): "Fabricate 2".
   'fabricate',
+  // CR 702.58a: "Graft 3".
+  'graft',
   // Stage P68 (D-230, CR 702.165): "Backup 1".
   'backup',
 ] as const;

@@ -106,6 +106,7 @@ import { SYNTHETIC_GISA_G2_LIST } from './synthetic-gisa-g2';
 import { SYNTHETIC_GISA_G3_LIST } from './synthetic-gisa-g3';
 import { SYNTHETIC_GISA_G4_LIST } from './synthetic-gisa-g4';
 import { SYNTHETIC_GISA_G5_LIST } from './synthetic-gisa-g5';
+import { SYNTHETIC_GRAFT_LIST } from './synthetic-graft';
 import { SYNTHETIC_GRANTED_STATICS_LIST } from './synthetic-granted-statics';
 import { SYNTHETIC_GRAVEYARD_LIST } from './synthetic-graveyard';
 import { SYNTHETIC_GRAVEYARD_COPY_LIST } from './synthetic-graveyard-copy';
@@ -138,6 +139,7 @@ import { SYNTHETIC_KORVOLD_TRIGGERS_LIST } from './synthetic-korvold-triggers';
 import { SYNTHETIC_LATER_LIST } from './synthetic-later';
 import { SYNTHETIC_LAYER_LIST } from './synthetic-layers';
 import { SYNTHETIC_LAYOUT_LIST } from './synthetic-layouts';
+import { SYNTHETIC_LEVELER_LIST } from './synthetic-leveler';
 import { SYNTHETIC_LIBRARY_LIST } from './synthetic-library';
 import { SYNTHETIC_LIBRARY_ARTIFACTS_LIST } from './synthetic-library-artifacts';
 import { SYNTHETIC_LIFE_COST_LIST } from './synthetic-life-cost';
@@ -476,6 +478,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_X_LIST,
   ...SYNTHETIC_KEYWORD_LIST,
   ...SYNTHETIC_KEYWORD2_LIST,
+  ...SYNTHETIC_GRAFT_LIST,
   ...SYNTHETIC_TRIGGER_MORE_LIST,
   ...SYNTHETIC_MODAL_LIST,
   ...SYNTHETIC_REPEATABLE_LIST,
@@ -502,6 +505,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_DEVOTION_MANA_LIST,
   ...SYNTHETIC_COLOR_AMONG_MANA_LIST,
   ...SYNTHETIC_STATION_LIST,
+  ...SYNTHETIC_LEVELER_LIST,
   ...SYNTHETIC_DAWNBREAK_LIST,
   ...SYNTHETIC_ATTACK_BATCH_LIST,
   ...SYNTHETIC_ENTERS_GROUP_LIST,

@@ -56,7 +56,7 @@ import { attachEntered, auraTargetSpec } from './attach';
 import { protectorChoices, protectorOption } from './battle-protector';
 import { optionsFor } from './chosen';
 import { controllerOf } from './control';
-import { copiableValues } from './copiable';
+import { copiableValues, valuesToCopy } from './copiable';
 import { copyAuraHosts } from './copy-aura';
 import { entryCounters } from './counter-bonus';
 import { applyCreatureGains } from './creature-gains';
@@ -86,10 +86,12 @@ import {
 } from './enters-copy';
 import {
   addCounterMaps,
+  addEntrySubtypes,
   enteredTappedByEffect,
   groupEntersTapped,
   groupEntersUntapped,
   groupEntryCounters,
+  groupEntrySubtypes,
 } from './enters-group';
 import {
   devourCandidates,
@@ -623,7 +625,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   const copiedEntry =
     copyRule !== null &&
     copiedNow?.zone === (copiesFromGraveyard(copyRule) ? 'graveyard' : 'battlefield')
-      ? copiableValues(state, copiedNow)
+      ? valuesToCopy(state, copiedNow)
       : null;
   const copyAbilities: readonly Ability[] | null =
     copyRule === null || copiedEntry === null
@@ -1154,7 +1156,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     damagedByDeathtouch: false,
     timestamp,
     // CR 707.10f: the token has the copiable values of the spell it was a copy of; it is no longer a copy of a spell.
-    token: becomesToken ? copiableValues(state, old) : old.token,
+    token: becomesToken ? valuesToCopy(state, old) : old.token,
     attachedTo: null,
     protector:
       to === 'battlefield' && !entersDown
@@ -1367,6 +1369,12 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     );
     next = setObject(next, { ...entering, counters: finalCounters });
     counters = entryCounters(beforeEntry, entering, counters);
+    // CR 614.1c, 205.1b (Master Biomancer): "... and as a Mutant in addition to its other types".
+    next = addEntrySubtypes(
+      next,
+      newId,
+      groupEntrySubtypes(beforeEntry, { ...entering, stack: old.stack }),
+    );
   }
   // D-151 (CR 702.10): "If that mana is spent on a Dragon creature spell, it gains haste until end of turn": the permanent a spell with that mark becomes
   // has haste until the end of the turn.

@@ -31,7 +31,7 @@ import type {
 } from '../state/decisions';
 import type { GameState } from '../state/types';
 import { controllerOf } from './control';
-import { copiableValues } from './copiable';
+import { copiableValues, valuesToCopy } from './copiable';
 import type { OrderFlow } from './damage-order';
 import { derive } from './derive';
 import { prepareCardOf } from './prepare';
@@ -220,7 +220,7 @@ function applyEffect(
     const original =
       effect.copy === null || effect.copy === undefined ? undefined : state.objects[effect.copy];
     if (original === undefined || hit.length === 0) return batch;
-    const values = copiableValues(state, original);
+    const values = valuesToCopy(state, original);
     const prepareOf = prepareCardOf(state, original);
     return [
       {

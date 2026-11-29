@@ -306,8 +306,10 @@ export function payCosts(state: GameState, events: GameEvent[]): Result {
   if (!going) return fail('No activation is in progress');
   const { casting, activation, costs } = going;
   if (state.objects[activation.source] === undefined) return fail('The source is gone');
+  const removedCount = removedByCost(state, activation.source, costs);
   const paid = payImmediateCosts(state, casting.seat, activation.source, costs, activation.x);
   events.push(...paid.events);
+  if (removedCount !== null) paid.state = rememberCountersRemoved(paid.state, removedCount);
   // D-625 (CR 601.2h): the permanents to tap are chosen first when there is mana to pay too, so the mana comes from the sources still untapped.
   if (costs.tapPermanents !== null && costs.mana.length > 0) {
     return payTap(paid.state, events, costs.tapPermanents);
@@ -441,6 +443,21 @@ function rememberTappedPower(state: GameState, power: number): GameState {
   return patchObject(state, object, {
     stack: { ...stack, tappedPowerAsCost: (stack.tappedPowerAsCost ?? 0) + power },
   });
+}
+
+/** How many counters the cost "Remove all charge counters from this artifact" takes off the source (CR 122.1), counted before they come off; null when the cost has no such part. */
+function removedByCost(state: GameState, source: ObjectId, costs: CostBreakdown): number | null {
+  if (costs.removeAll.length === 0) return null;
+  const obj = state.objects[source];
+  return costs.removeAll.reduce((sum, counter) => sum + (obj?.counters[counter] ?? 0), 0);
+}
+
+/** Remembers how many counters the cost removed, for `countersRemovedAsCost` (CR 602.2b, 608.2h). */
+function rememberCountersRemoved(state: GameState, count: number): GameState {
+  const object = state.casting?.object;
+  const stack = object === undefined ? undefined : state.objects[object]?.stack;
+  if (object === undefined || stack == null) return state;
+  return patchObject(state, object, { stack: { ...stack, countersRemovedAsCost: count } });
 }
 
 /** Remembers the permanents sacrificed to pay the ability's cost, for `sacrificedCost` (D-133). */

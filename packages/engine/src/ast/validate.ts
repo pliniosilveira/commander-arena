@@ -163,6 +163,13 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
         }
       }
       break;
+    case 'levelUp':
+      // CR 702.87a: "[Cost]: Put a level counter on this permanent. Activate only as a sorcery."
+      checkCosts(k.cost, `${path}.cost`, out);
+      if (Array.isArray(k.cost) && k.cost.some((c) => c?.kind === 'discardThis')) {
+        issue(out, `${path}.cost`, 'discardThis is only a cost of a card in the hand');
+      }
+      break;
     case 'reconfigure':
       // CR 702.151a: "[Cost]: Attach this permanent to another target creature you control."
       checkCosts(k.cost, `${path}.cost`, out);
@@ -1030,7 +1037,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       }
       break;
     case 'modifyPt':
-      checkStaticSubject(s.subject, `${path}.subject`, out, true, true);
+      checkStaticSubject(s.subject, `${path}.subject`, out, true, true, false, false, true);
       // D-115: an integer, or a count of objects (or a multiple of one) that follows the board.
       checkStaticPtAmount(s.power, `${path}.power`, true, out);
       checkStaticPtAmount(s.toughness, `${path}.toughness`, true, out);
@@ -1074,7 +1081,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       break;
     case 'restriction':
       // "Goaded creatures your opponents control can't block" (CR 701.15b): the subject may name a goaded creature.
-      checkStaticSubject(s.subject, `${path}.subject`, out, false, false, true);
+      checkStaticSubject(s.subject, `${path}.subject`, out, false, false, true, false, true);
       if (!isOneOf(s.restriction, RESTRICTIONS)) {
         issue(out, `${path}.restriction`, `unknown restriction ${JSON.stringify(s.restriction)}`);
       }
@@ -2453,6 +2460,7 @@ function checkActivationCosts(
       kind === 'removeCounters' ||
       kind === 'loyalty' ||
       kind === 'putCounters' ||
+      kind === 'removeAllCounters' ||
       // D-540 (CR 602.2, 118.3): returning other permanents you control is paid wherever the ability works ("Return two lands you control to their owner's hand: Return this card from your graveyard to your hand"); returning the source itself needs it on the battlefield.
       c?.kind === 'exilePermanent' ||
       (c?.kind === 'returnToHand' &&
@@ -2559,7 +2567,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         issue(out, `${path}.abilities`, 'a class level bar adds at least one ability');
       } else {
         a.abilities.forEach((inner, i) => {
-          if (inner?.kind === 'level' || inner?.kind === 'solved') {
+          if (inner?.kind === 'level' || inner?.kind === 'solved' || inner?.kind === 'levelBand') {
             issue(out, `${path}.abilities[${i}]`, 'a class level bar does not hold another one');
           } else {
             checkAbility(inner, `${path}.abilities[${i}]`, out);
@@ -2576,12 +2584,47 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           if (
             inner?.kind === 'solved' ||
             inner?.kind === 'stationLevel' ||
+            inner?.kind === 'levelBand' ||
             inner?.kind === 'level'
           ) {
             issue(
               out,
               `${path}.abilities[${i}]`,
               `a "Solved" label does not hold a ${inner.kind} ability`,
+            );
+          } else {
+            checkAbility(inner, `${path}.abilities[${i}]`, out);
+          }
+        });
+      }
+      break;
+    case 'levelBand':
+      // CR 711.2a, 711.2b (Leveler): the abilities of a level symbol: from `min` level counters (a whole number from 1) to `max` (not below `min`) or with no end, one or more abilities, and no
+      // level symbol, class level bar, station symbol or "Solved" label inside.
+      if (!Number.isSafeInteger(a.min) || a.min < 1) {
+        issue(out, `${path}.min`, 'the first number of a level symbol is a whole number from 1');
+      }
+      if (a.max !== undefined && (!Number.isSafeInteger(a.max) || a.max < a.min)) {
+        issue(
+          out,
+          `${path}.max`,
+          'the last number of a level symbol is a whole number from the first',
+        );
+      }
+      if (!Array.isArray(a.abilities) || a.abilities.length === 0) {
+        issue(out, `${path}.abilities`, 'a level symbol gates at least one ability');
+      } else {
+        a.abilities.forEach((inner, i) => {
+          if (
+            inner?.kind === 'levelBand' ||
+            inner?.kind === 'stationLevel' ||
+            inner?.kind === 'level' ||
+            inner?.kind === 'solved'
+          ) {
+            issue(
+              out,
+              `${path}.abilities[${i}]`,
+              `a level symbol does not hold a ${inner.kind} ability`,
             );
           } else {
             checkAbility(inner, `${path}.abilities[${i}]`, out);
@@ -2604,6 +2647,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         a.abilities.forEach((inner, i) => {
           if (
             inner?.kind === 'stationLevel' ||
+            inner?.kind === 'levelBand' ||
             inner?.kind === 'level' ||
             inner?.kind === 'solved'
           ) {
@@ -3182,6 +3226,10 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         // CR 702.184a: "equal to the tapped creature's power" is readable where the cost taps permanents.
         ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'tapPermanents')
           ? { tappedCost: true }
+          : {}),
+        // CR 602.2b: "the number of charge counters removed this way" is readable where the cost removed all the counters of a kind.
+        ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'removeAllCounters')
+          ? { removedCost: true }
           : {}),
         // D-232: "the exiled cards" are readable where the cost exiled cards from the graveyard.
         ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'exileFromGraveyard')
@@ -3794,6 +3842,8 @@ const LAYOUT_FACES: Readonly<Record<string, number>> = {
   transform: 2,
   modal_dfc: 2,
   prepare: 2,
+  // CR 711: a leveler card, one face.
+  leveler: 1,
   // D-277: the front face and the combined back face of the meld pair.
   meld: 2,
 };
