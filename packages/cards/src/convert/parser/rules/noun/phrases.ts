@@ -45,6 +45,8 @@ export interface FilterParts {
   /** "with flying" and "without flying": the keyword words, lowercase (CR 702); stage P29. */
   readonly keywords: readonly string[];
   readonly notKeywords: readonly string[];
+  /** "with no abilities" (Ruxa, Patient Professor, CR 113.12): no rules text at all. */
+  readonly noAbilities: boolean;
   /** "nonbasic": none of these supertypes (CR 205.4); stage P30. */
   readonly notSupertypes: readonly string[];
   /** "attacking" (CR 508.1k: an attacking creature); stage P31. */
@@ -89,6 +91,7 @@ export const NO_PARTS: FilterParts = {
   colorless: false,
   keywords: [],
   notKeywords: [],
+  noAbilities: false,
   notSupertypes: [],
   attacking: false,
   attackingOrBlocking: false,
@@ -278,6 +281,7 @@ export function toFilter(
     ...(p.colorless ? { colorless: true as const } : {}),
     ...(p.keywords.length > 0 ? { keywords: p.keywords } : {}),
     ...(p.notKeywords.length > 0 ? { notKeywords: p.notKeywords } : {}),
+    ...(p.noAbilities ? { noAbilities: true as const } : {}),
     ...(p.notSupertypes.length > 0 ? { notSupertypes: p.notSupertypes } : {}),
     ...(p.attacking ? { attacking: true as const } : {}),
     ...(p.attackingOrBlocking ? { attackingOrBlocking: true as const } : {}),
@@ -545,6 +549,15 @@ export function counterSuffix(plural: boolean): Parser<true | string> {
   return map(pattern(re), (m): true | string => (m[1] === undefined ? true : m[1].toLowerCase()));
 }
 
+/**
+ * " with no abilities" (Ruxa, Patient Professor, CR 113.12): the object has no rules text at all, printed or given. It is no keyword list: "with no abilities" says every ability is
+ * absent, which the engine's `ObjectFilter.noAbilities` reads after layer 6.
+ */
+export const NO_ABILITIES_SUFFIX: Parser<boolean> = map(
+  pattern(new RegExp(` with no abilities${BOUNDARY}`, 'iu')),
+  () => true,
+);
+
 /** What " with flying" and " without flying" say (stage P29, D-133): the keyword, and whether it is had or not. */
 export interface KeywordSuffix {
   readonly has: boolean;
@@ -635,6 +648,7 @@ export function permanentPhrase(
     notChosenType: boolean;
     compared: Comparison | undefined;
     keyword: KeywordSuffix | undefined;
+    noAbilities: boolean;
     manaValueX: boolean;
     damaged: boolean;
     counter: true | string | undefined;
@@ -670,8 +684,11 @@ export function permanentPhrase(
     // "creatures you control with flying", "creatures with flying you control" (stage P29).
     const keyword = optional(quiet(KEYWORD_SUFFIX), undefined)(ctx, manaValueX.pos);
     if (!keyword.ok) return keyword;
+    // "creatures you control with no abilities" (Ruxa, Patient Professor, CR 113.12).
+    const noAbilities = optional(quiet(NO_ABILITIES_SUFFIX), false)(ctx, keyword.pos);
+    if (!noAbilities.ok) return noAbilities;
     // "whose controller was dealt combat damage by ~ this turn" (stage P31).
-    const damaged = optional(quiet(DAMAGED_BY_SOURCE), false)(ctx, keyword.pos);
+    const damaged = optional(quiet(DAMAGED_BY_SOURCE), false)(ctx, noAbilities.pos);
     if (!damaged.ok) return damaged;
     // "creatures you control with a counter on it" (stage P32).
     const counter = optional(quiet(counterSuffix(plural)), undefined)(ctx, damaged.pos);
@@ -693,6 +710,7 @@ export function permanentPhrase(
       (chosen.value !== undefined ||
         compared.value !== undefined ||
         keyword.value !== undefined ||
+        noAbilities.value ||
         counter.value !== undefined ||
         aboveBase.value ||
         basePower.value !== undefined ||
@@ -711,6 +729,7 @@ export function permanentPhrase(
         notChosenType: notChosen.value !== undefined,
         compared: compared.value,
         keyword: keyword.value,
+        noAbilities: noAbilities.value,
         manaValueX: manaValueX.value,
         damaged: damaged.value,
         counter: counter.value,
@@ -755,6 +774,7 @@ export function permanentPhrase(
         notChosenType,
         compared,
         keyword,
+        noAbilities,
         manaValueX,
         damaged,
         counter,
@@ -769,6 +789,7 @@ export function permanentPhrase(
       controller,
       ...(noun.outlaw === true ? { outlaw: true } : {}),
       ...(isToken ? { token: true } : {}),
+      ...(noAbilities ? { noAbilities: true } : {}),
       ...(keyword === undefined
         ? {}
         : keyword.has
@@ -1684,6 +1705,8 @@ export function graveyardPhrase(
       // "creature card with mana value 3 or less from your graveyard" (stage P18): a card outside the
       // battlefield has its printed power, toughness and mana value (CR 202.3, 208.1).
       optional(quiet(comparisonSuffix(ALL_COMPARABLE)), undefined),
+      // "creature card with no abilities from your graveyard" (Ruxa, Patient Professor, CR 113.12): a card outside the battlefield has its printed text.
+      optional(quiet(NO_ABILITIES_SUFFIX), false),
       // "with mana value X or less" (stage P68, D-230): at most the X a "where X is ..." says.
       optional(quiet(MANA_VALUE_X_OR_LESS), false),
       // "Saga card with mana value X from your graveyard" (CR 107.3a, 202.3): the mana value is the X announced for the ability.
@@ -1739,6 +1762,7 @@ export function graveyardPhrase(
       ,
       chosen,
       compared,
+      noAbilitiesCard,
       atMostX,
       equalsX,
       totalPower,
@@ -1782,6 +1806,7 @@ export function graveyardPhrase(
               ? {}
               : { anyOf: subtypeAnyOf.map((w): IrFilter => ({ subtypes: [w], raw: w })) }),
           ...(historic === true ? { historic: true as const } : {}),
+          ...(noAbilitiesCard ? { noAbilities: true as const } : {}),
           ...(chosen === undefined ? {} : { chosen }),
           ...(putThere === 'battlefield' ? { putFromBattlefieldThisTurn: true as const } : {}),
           ...(putThere === 'discardedOrLibrary'

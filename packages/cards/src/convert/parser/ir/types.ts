@@ -301,6 +301,8 @@ export interface IrFilter {
   /** "with flying" and "without flying" (stage P29): keywords without parameters, as the words spell them (lowercase). */
   readonly keywords?: readonly string[];
   readonly notKeywords?: readonly string[];
+  /** "with no abilities" (Ruxa, Patient Professor, CR 113.12): the object has no rules text at all; the engine's `ObjectFilter.noAbilities`. */
+  readonly noAbilities?: true;
   /** For cards outside the battlefield this reads as the owner (CR 400.3, 404.1). */
   readonly controller?:
     | 'you'
@@ -2106,7 +2108,9 @@ export type IrRestrictionKind =
   // "~ can attack players who attacked you during their last turn as though it didn't have defender" (CR 609.4, 702.3b): only of `~` itself.
   | 'canAttackAsThoughNoDefenderVsLastTurnAttackers'
   // "Each creature you control assigns combat damage equal to its toughness rather than its power" (CR 510.1a, 609.4), and the same until end of turn for a target.
-  | 'assignsDamageByToughness';
+  | 'assignsDamageByToughness'
+  // "For each creature you control with no abilities, you may have that creature assign its combat damage as though it weren't blocked" (Ruxa, Patient Professor, CR 510.1b, 510.1c): a static ability of a group.
+  | 'mayAssignDamageAsUnblocked';
 
 export type IrStaticEffect =
   | { readonly kind: 'pt'; readonly power: number; readonly toughness: number }

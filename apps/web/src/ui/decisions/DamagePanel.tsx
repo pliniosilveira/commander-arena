@@ -86,7 +86,13 @@ function DamageSection({
               <span className="dec-damage-name">
                 {name}
                 {card === undefined ? null : <small>{creatureLine(card)}</small>}
-                <small>{row.lethal === null ? 'tramples over' : `lethal: ${row.lethal}`}</small>
+                <small>
+                  {row.asUnblocked === true
+                    ? 'all of it, as though not blocked'
+                    : row.lethal === null
+                      ? 'tramples over'
+                      : `lethal: ${row.lethal}`}
+                </small>
               </span>
               <span className="dec-damage-stepper">
                 <button

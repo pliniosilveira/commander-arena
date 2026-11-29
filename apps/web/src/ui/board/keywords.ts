@@ -313,6 +313,11 @@ const RESTRICTIONS: Readonly<Record<Restriction, readonly [short: string, full: 
     "Can attack players who attacked you during their last turn as though it didn't have defender",
   ],
   assignsDamageByToughness: ['DmgTgh', 'Assigns combat damage equal to its toughness'],
+  // Ruxa, Patient Professor (CR 510.1b, 510.1c): may assign its combat damage as though it weren't blocked.
+  mayAssignDamageAsUnblocked: [
+    'DmgUnbl',
+    "May assign its combat damage as though it weren't blocked",
+  ],
   // Galadriel group 3: "Its activated abilities can't be activated this turn" (CR 602.5).
   cantActivateAbilities: ['NoAct', "Its activated abilities can't be activated"],
 };

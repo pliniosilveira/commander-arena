@@ -207,6 +207,12 @@ export function buildDamagePlan(state: GameState, step: DamageStep): DamagePlan 
     const attacked = attackedTarget(state, attacker);
     const target = attacked === null ? null : recipientOf(state, attacked);
     const blockers = blocks.filter((b) => b.attacker === attacker.object).map((b) => b.blocker);
+    // CR 510.1b, 510.1c: "you may have that creature assign its combat damage as though it weren't blocked": a blocked creature whose controller may choose it is asked, whoever or
+    // whatever blocks it (a blocked creature whose blockers all left combat too, which would assign nothing).
+    const unblockedChoice =
+      attacker.blocked &&
+      target !== null &&
+      hasRestriction(state, obj, 'mayAssignDamageAsUnblocked');
 
     if (!attacker.blocked) {
       // CR 510.1b: an unblocked creature assigns its damage to what it is attacking.
@@ -214,6 +220,22 @@ export function buildDamagePlan(state: GameState, step: DamageStep): DamagePlan 
       continue;
     }
     const trample = hasKeyword(state, obj, 'trample');
+    if (unblockedChoice) {
+      const deathtouchNow = hasKeyword(state, obj, 'deathtouch');
+      choices.push({
+        source: attacker.object,
+        power,
+        deathtouch: deathtouchNow,
+        trample,
+        blockers: blockers.map((id) => ({
+          object: id,
+          lethal: lethalDamageTo(state, getObject(state, id), deathtouchNow),
+        })),
+        tramplesOver: trample ? target : null,
+        asUnblocked: target,
+      });
+      continue;
+    }
     if (blockers.length === 0) {
       // CR 702.19d: a blocked trampler with no blockers left assigns everything to what it attacks.
       if (trample && target) auto.push({ source: attacker.object, to: target, amount: power });
@@ -266,6 +288,18 @@ export function validateAssignments(
   }
   for (const choice of choices) {
     const mine = assignments.filter((a) => a.source === choice.source);
+    // CR 510.1b, 510.1c ("as though it weren't blocked"): all of the damage to what the creature attacks, as an unblocked creature would assign it, or none of it to there.
+    const asUnblocked = choice.asUnblocked;
+    if (
+      asUnblocked !== undefined &&
+      mine.length > 0 &&
+      mine.every((a) => sameRecipient(a.to, asUnblocked)) &&
+      mine.reduce((sum, a) => sum + a.amount, 0) === choice.power
+    ) {
+      continue;
+    }
+    // A blocked creature whose blockers all left combat assigns nothing by the usual rules (CR 510.1c).
+    if (choice.blockers.length === 0 && mine.length === 0) continue;
     if (mine.reduce((sum, a) => sum + a.amount, 0) !== choice.power) {
       return `Assign exactly ${choice.power} damage from each creature`;
     }

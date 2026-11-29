@@ -60,6 +60,7 @@ import { keywordCounterAbilities } from './keyword-counters';
 import { landTypeAbilities, landTypeSetIds } from './land-types';
 import { hasLostAbilities } from './lost-abilities';
 import { manaValueOfCost } from './mana-value';
+import { hasNoAbilities } from './no-abilities';
 import { isRingBearerOf } from './ring-bearer';
 import { SUSPECT_CANT_BLOCK, SUSPECT_MENACE } from './suspected';
 
@@ -339,6 +340,9 @@ function finish(
     },
     // D-149: read only by a static ability whose subject names a keyword, with the grants it depends on.
     keywordsWith: (grants) => keywordKindsOf(applyAbilityLayer(start, grants, effects)),
+    // CR 113.12 (Ruxa): read only by a static ability whose subject says "with no abilities", with the grants it depends on.
+    noAbilitiesWith: (grants) =>
+      hasNoAbilities(state, obj, applyAbilityLayer(start, grants, effects)),
     // D-149: what a count of layer 7c reads of the other objects it counts (`keywordsAfterLayer6`).
     keywordsOf: (other) => keywordsAfterLayer6(state, other),
     layer6Only,

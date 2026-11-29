@@ -46,6 +46,11 @@ export interface FilterSubject {
    */
   readonly keywords?: readonly Keyword['kind'][];
   /**
+   * Whether the object has no abilities (`noAbilities`, CR 113.12); left out where the caller does not know, which fails the test closed (the callers that read filters before
+   * layer 6 is settled are refused it by `validateCard`).
+   */
+  readonly noAbilities?: boolean;
+  /**
    * Whether the object is a commander card (`commander`, D-145). Left out where the caller does not know it: the test then reads it from the object (CR 903.3: a card its owner
    * designated, which no layer changes, D-443), so a static ability's subject ("commander creatures you control") finds it without the view a caller built for the layers.
    */
@@ -433,6 +438,8 @@ export function matchesFilterWith(
     return false;
   }
   if (filter.notKeywords?.some((k) => d.keywords?.includes(k) === true)) return false;
+  // CR 113.12 (Ruxa, Patient Professor): "with no abilities": no rules text at all, as the caller worked it out.
+  if (filter.noAbilities === true && d.noAbilities !== true) return false;
   if (filter.colors && !filter.colors.every((c) => d.colors.includes(c))) return false;
   if (!compares(filter.power, d.power)) return false;
   // "Each creature with power of the chosen quality" (Zimone's Hypothesis): the power now is odd or even; 0 is even and so is any multiple of 2, negative or not.

@@ -37,6 +37,7 @@ import { EQUIPMENT_KIT_STATIC_RULES } from './equipment-kit';
 import { ETERNAL_MIGHT_STATIC_RULES } from './eternal-might';
 import { EXILE_SPELL_GRANT_STATIC_RULES } from './exile-spell-grant';
 import { F144_STATIC_RULES } from './f144';
+import { FOR_EACH_UNBLOCKED_STATIC_RULES } from './for-each-unblocked';
 import { GALADRIEL_G3_STATIC_RULES } from './galadriel-g3';
 import { GISA_G4_STATIC_RULES } from './gisa-g4';
 import { GRAND_LARCENY_C_STATIC_RULES } from './grand-larceny-c';
@@ -211,6 +212,8 @@ export const STATIC_RULES = [
   // Hashaton deck, group 3 (D-380): "Creatures you control can't have -1/-1 counters put on them."
   ...HASHATON_G3_STATIC_RULES,
   ...CANT_BE_SACRIFICED_STATIC_RULES,
+  // Quantum Quandrix deck (Ruxa, Patient Professor): "For each creature you control with no abilities, you may have that creature assign its combat damage as though it weren't blocked."
+  ...FOR_EACH_UNBLOCKED_STATIC_RULES,
   // Mocking Doppelganger: "Other creatures with the same name as ~ are goaded."
   ...SAME_NAME_GOADED_STATIC_RULES,
   // Baeloth Barrityl: "Creatures your opponents control with power less than ~'s power are goaded."

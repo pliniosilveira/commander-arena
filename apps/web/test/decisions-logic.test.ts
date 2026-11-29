@@ -295,6 +295,17 @@ describe('damage division', () => {
     expect(recipientsOf(choice)).toHaveLength(3);
   });
 
+  test("a creature that may assign as though it weren't blocked gets a row for what it attacks (Ruxa, CR 510.1b)", () => {
+    const plain: DamageChoice = { ...choice, trample: false, tramplesOver: null };
+    expect(recipientsOf(plain)).toHaveLength(2);
+    const unblocked: DamageChoice = { ...plain, asUnblocked: { kind: 'player', seat: 0 } };
+    const rows = recipientsOf(unblocked);
+    expect(rows).toHaveLength(3);
+    expect(rows[2]).toMatchObject({ to: { kind: 'player', seat: 0 }, asUnblocked: true });
+    // A trampler already lists it, once.
+    expect(recipientsOf({ ...choice, asUnblocked: { kind: 'player', seat: 0 } })).toHaveLength(3);
+  });
+
   test('steppers never go below zero or past the power', () => {
     const start = defaultDivision([choice]);
     const none = bump(start, choice, { kind: 'object', id: o(2) }, 99);

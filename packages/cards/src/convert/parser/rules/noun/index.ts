@@ -481,6 +481,8 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
   examples: [
     'target card from a graveyard',
     'target creature card from your graveyard',
+    // Ruxa, Patient Professor (CR 113.12): a card with no rules text at all.
+    'target creature card with no abilities from your graveyard',
     'one or two target creature and/or planeswalker cards from your graveyard',
     "target creature card from an opponent's graveyard",
     'two target land cards from your graveyard',
@@ -537,6 +539,9 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
     'target Plant or land from your graveyard',
     'target creature',
     'target card',
+    'target creature card with no abilities',
+    'target creature card with no ability from your graveyard',
+    'target creature card with no abilities and no counters from your graveyard',
     'target non-Dragon creature card or Ugin planeswalker card from your graveyard',
     'all creature cards from your graveyard',
     'up to two target land card from your graveyard',
@@ -1067,6 +1072,8 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
     'each artifact you control',
     'each Plant creature you control',
     'each other creature you control',
+    // Ruxa, Patient Professor (CR 113.12): the creatures with no rules text at all.
+    'each creature you control with no abilities',
     // Oran-Rief, the Vastwood: the permanents that entered the battlefield this turn (CR 400.7, 110.1).
     'each green creature that entered this turn',
     'each creature you control that entered this turn',

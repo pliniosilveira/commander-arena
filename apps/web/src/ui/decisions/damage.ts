@@ -15,6 +15,8 @@ export interface RecipientRow {
   readonly to: DamageRecipient;
   /** Damage that counts as lethal to this blocker, or null for the trample recipient. */
   readonly lethal: number | null;
+  /** The creature may assign all of its damage here as though it weren't blocked (CR 510.1b, 510.1c, `DamageChoice.asUnblocked`). */
+  readonly asUnblocked?: true;
 }
 
 /** Every place this creature's damage may go: its blockers in order, then the trample recipient. */
@@ -24,6 +26,10 @@ export function recipientsOf(choice: DamageChoice): readonly RecipientRow[] {
     lethal: b.lethal,
   }));
   if (choice.tramplesOver !== null) rows.push({ to: choice.tramplesOver, lethal: null });
+  // "You may have that creature assign its combat damage as though it weren't blocked" (Ruxa): what it attacks, all of the damage or none (a trampler already lists it).
+  else if (choice.asUnblocked !== undefined) {
+    rows.push({ to: choice.asUnblocked, lethal: null, asUnblocked: true });
+  }
   return rows;
 }
 

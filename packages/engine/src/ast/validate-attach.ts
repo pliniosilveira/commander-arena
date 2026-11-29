@@ -22,7 +22,6 @@ import {
   isCount,
   issue,
   readsCombatOrSourceBesidesCommander,
-  readsKeywords,
 } from './validate-parts';
 
 export { GRANTABLE_KEYWORDS };
@@ -56,6 +55,7 @@ export function checkStaticSubject(
   allowPair = false,
   allowGoaded = false,
   allowSourcePower = false,
+  allowNoAbilities = false,
 ): void {
   switch (s?.kind) {
     case 'this':
@@ -126,11 +126,23 @@ export function checkStaticSubject(
           'a static ability\'s group cannot be named by "enchanted" or by the kind of permanent something is attached to (D-422)',
         );
       }
-      if (!keywords && filterSome(s.filter, readsKeywords)) {
+      if (
+        !keywords &&
+        filterSome(s.filter, (f) => f.keywords !== undefined || f.notKeywords !== undefined)
+      ) {
         issue(
           out,
           `${path}.filter`,
           'only a static ability that grants a keyword or changes power and toughness can name a keyword in its subject (CR 613.8)',
+        );
+      }
+      // CR 113.12, 613.8 (Ruxa): "with no abilities" is read after layer 6, so only an effect that gives no ability may name it: a "+N/+N" or a rule about combat. One that gave an ability
+      // would take its own subject out of the group as it applied.
+      if (!allowNoAbilities && filterSome(s.filter, (f) => f.noAbilities !== undefined)) {
+        issue(
+          out,
+          `${path}.filter`,
+          'only a static ability that changes power and toughness or states a combat rule can name "no abilities" in its subject (CR 113.12, 613.8)',
         );
       }
       if (s.other !== undefined && typeof s.other !== 'boolean') {

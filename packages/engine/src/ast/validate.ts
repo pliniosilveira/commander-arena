@@ -1021,7 +1021,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       }
       break;
     case 'modifyPt':
-      checkStaticSubject(s.subject, `${path}.subject`, out, true, true);
+      checkStaticSubject(s.subject, `${path}.subject`, out, true, true, false, false, true);
       // D-115: an integer, or a count of objects (or a multiple of one) that follows the board.
       checkStaticPtAmount(s.power, `${path}.power`, true, out);
       checkStaticPtAmount(s.toughness, `${path}.toughness`, true, out);
@@ -1058,7 +1058,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       break;
     case 'restriction':
       // "Goaded creatures your opponents control can't block" (CR 701.15b): the subject may name a goaded creature.
-      checkStaticSubject(s.subject, `${path}.subject`, out, false, false, true);
+      checkStaticSubject(s.subject, `${path}.subject`, out, false, false, true, false, true);
       if (!isOneOf(s.restriction, RESTRICTIONS)) {
         issue(out, `${path}.restriction`, `unknown restriction ${JSON.stringify(s.restriction)}`);
       }

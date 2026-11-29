@@ -1052,6 +1052,14 @@ export interface ObjectFilter {
    */
   readonly keywords?: readonly Keyword['kind'][];
   readonly notKeywords?: readonly Keyword['kind'][];
+  /**
+   * "Creatures you control with no abilities", "target creature card with no abilities from your graveyard" (Ruxa, Patient Professor; CR 113.12, 613.1f, 613.8): the object has no
+   * abilities at all: nothing in its rules text (a keyword, a static, triggered or activated ability, or an ability that works only in another zone such as cycling or flashback),
+   * whether printed or given. A permanent has none when it has lost them (CR 613.1f), and an ability an effect gives it ("has flying") takes it out of the set; an effect that only states a quality
+   * ("can't be blocked", "is red") gives no ability (CR 113.12). A card in another zone is read from its printed abilities. Like `keywords` it depends on layer 6, so it is refused in the
+   * places that read filters without abilities (a count in a static ability, a condition of one) and in a static ability that gives an ability or a keyword (the set would change as it applied).
+   */
+  readonly noAbilities?: true;
   readonly controller?: ControllerFilter;
   /**
    * Only cards whose owner the selector names ("target player's graveyard" is
@@ -7508,6 +7516,9 @@ export type Trigger =
  *   read where attackers are declared: only the defender keyword is set aside, haste and the rest of the rules about attacking still apply);
  * - `canAttackAsThoughNoDefenderVsLastTurnAttackers`: the same, but only against players who attacked its controller during their last turn (CR 609.4, 702.3b, 508.1a: "~ can attack players who
  *   attacked you during their last turn as though it didn't have defender", `GameState.attackedLastTurn`); "you" is the controller of the creature;
+ * - `mayAssignDamageAsUnblocked`: its controller may have it assign its combat damage as though it weren't blocked (CR 510.1b, 510.1c; "For each creature you control with no abilities, you may
+ *   have that creature assign its combat damage as though it weren't blocked", Ruxa, Patient Professor): a blocked attacker with it gets a choice as damage is assigned, just before it deals
+ *   its damage: its damage all goes to the blockers by the usual rules, or all to what it attacks (no split, no matter how many creatures block it);
  * - `assignsDamageByToughness`: it assigns combat damage equal to its toughness rather than its power (CR 510.1a, 609.4: "Each creature you control assigns combat damage equal to its toughness
  *   rather than its power"); it changes only the amount assigned, never the creature's power, so every other rule reads the real values;
  * - `cantBeBlockedExceptByThreeOrMore`: it can't be blocked except by three or more creatures (CR 509.1b, the way menace, CR 702.111b, asks two: a lone blocker, or two, is not a legal block;
@@ -7535,6 +7546,7 @@ export type Restriction =
   | 'canAttackAsThoughNoDefender'
   | 'canAttackAsThoughNoDefenderVsLastTurnAttackers'
   | 'assignsDamageByToughness'
+  | 'mayAssignDamageAsUnblocked'
   | 'cantBeBlockedByMoreThanOne'
   | 'mustBeBlocked'
   | 'mustBlock'

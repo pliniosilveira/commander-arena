@@ -10,7 +10,6 @@ import {
   type Action,
   createRng,
   type DecisionHandlers,
-  defaultDivision,
   type GameView,
   handleDecision,
   nextInt,
@@ -25,6 +24,7 @@ import { chooseForController } from './casual-chooser';
 import { chooseAttackers, chooseBlockers } from './casual-combat';
 import { upkeepAnswer, wardDiscardAnswer } from './casual-costs';
 import { chooseAuraHost, chooseProliferate } from './casual-counters';
+import { divideDamage } from './casual-damage';
 import { chooseDividedTargets } from './casual-divide';
 import { chooseEntersCopy } from './casual-dragons';
 import { chooseFightOpponent } from './casual-free';
@@ -130,7 +130,7 @@ export function createCasualHandlers(
     commanderZone: () => ({ kind: 'moveToCommandZone' }),
     declareAttackers: (d) => chooseAttackers(view, d),
     declareBlockers: (d) => chooseBlockers(view, d),
-    assignDamage: (d) => ({ kind: 'assignDamage', assignments: defaultDivision(d.choices) }),
+    assignDamage: (d) => ({ kind: 'assignDamage', assignments: divideDamage(d.choices) }),
     choosePermanent: (d) =>
       d.purpose === 'fight'
         ? chooseFightOpponent(view, d) // CR 701.14, D-145: the creature the subject fights

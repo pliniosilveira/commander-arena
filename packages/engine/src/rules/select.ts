@@ -37,6 +37,7 @@ import { abilitiesHaveKeyword } from './keywords';
 import { manaValueOfCost } from './mana-value';
 import { commanderCardOf, successorsOf } from './melded';
 import { isModified } from './modified';
+import { hasNoAbilities } from './no-abilities';
 import { playerCanBeTargetedBy } from './player-protection';
 import { hasProtectionFrom } from './protection';
 import { ringBearerOf } from './ring-bearer';
@@ -155,6 +156,10 @@ function describeObject(state: GameState, obj: GameObject): FilterSubject {
         get keywords() {
           return keywordKindsOf(lki.abilities);
         },
+        // CR 113.12: as it last was, from the abilities it had as it left.
+        get noAbilities() {
+          return hasNoAbilities(state, lki.object, lki.abilities);
+        },
         get commander() {
           return isCommanderObject(state, lki.object);
         },
@@ -184,6 +189,10 @@ function describeObject(state: GameState, obj: GameObject): FilterSubject {
     },
     get keywords() {
       return keywordKindsOf(d.abilities);
+    },
+    // CR 113.12: only a filter that says "with no abilities" reads it.
+    get noAbilities() {
+      return hasNoAbilities(state, obj, d.abilities);
     },
     get commander() {
       return isCommanderObject(state, obj);
