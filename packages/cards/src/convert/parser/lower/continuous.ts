@@ -472,6 +472,45 @@ export const BECOMES: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Until end of turn, you may have ~ become an X/X Insect artifact creature with flying, where X is the result" (Ebony Fly; CR 611.2a, 613.1d, 613.1f, 613.4b, 608.2d): the engine's `may` of
+ * the continuous effects `becomes` and a keyword grant make (`setTypes`, `setPt`, `grantKeyword`), asked as the effect resolves, after the roll whose result X is.
+ */
+export const MAY_BECOME_CREATURE: Lowering<IrClause, Effects> = {
+  head: 'mayBecomeCreature',
+  id: 'lower.may-become-creature',
+  needs: [
+    'effect:may',
+    'effect:sequence',
+    'effect:setTypes',
+    'effect:setPt',
+    'effect:grantKeyword',
+    'duration:untilEndOfTurn',
+  ],
+  takesDuration: true,
+  lower(clause, ctx) {
+    const subject = operand(clause, 'objects');
+    const word = arg(clause, 'keyword');
+    if (subject?.kind !== 'noun' || subject.det !== 'self' || word?.kind !== 'keywordName') {
+      return failure(clause);
+    }
+    const becomes = BECOMES.lower({ ...clause, verb: 'becomes' }, ctx);
+    if (!becomes.ok) return becomes;
+    const grant = GRANT_KEYWORD.lower(
+      { ...clause, verb: 'grantKeyword', args: { objects: subject, keyword: word } },
+      ctx,
+    );
+    if (!grant.ok) return grant;
+    return {
+      ok: true,
+      value: [
+        { kind: 'may', effect: { kind: 'sequence', effects: [...becomes.value, ...grant.value] } },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Until end of turn, each planeswalker you control becomes a 4/4 red Dragon creature" (Sarkhan the Masterless; CR 613.1d, 613.1e, 613.4b, 611.2a, 205.1a): the group is fixed as each
  * effect begins, so the colors come before the types (the objects are still the planeswalkers then), and the types, with the base power and toughness, are one effect that replaces the card types
  * (the permanent is no longer a planeswalker, and keeps its loyalty counters and abilities).

@@ -358,6 +358,63 @@ export const EFFECT_RETURN_DESTROYED_CARD = defineRule<Clauses>({
   },
 });
 
+const NUMBER_WORDS: Readonly<Record<string, number>> = { two: 2, three: 3, four: 4 };
+
+/**
+ * `effect.return-destroyed-cards-up-to`: "return up to two creature cards put into graveyards this way to the battlefield under your control" (Danse Macabre; CR 608.2c, 400.7j, 110.2a,
+ * 701.21a): as `effect.return-destroyed-card`, for none up to that many of the cards the instructions before it put into graveyards, whoever's they are. Not read: "up to one", a number
+ * other than two to four, another destination, another controller, "from your graveyard", a card type that is not one word.
+ */
+export const EFFECT_RETURN_DESTROYED_CARDS_UP_TO = defineRule<Clauses>({
+  id: 'effect.return-destroyed-cards-up-to',
+  family: 'effect',
+  leading: ['return'],
+  cites: [
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 400.7j (General)',
+    'CR 110.2a (Permanents)',
+    'CR 701.21a (Sacrifice)',
+  ],
+  examples: [
+    'return up to two creature cards put into graveyards this way to the battlefield under your control',
+    'return up to three artifact cards put into graveyards this way to the battlefield under your control',
+  ],
+  rejects: [
+    'return up to one creature card put into graveyards this way to the battlefield under your control',
+    'return up to five creature cards put into graveyards this way to the battlefield under your control',
+    'return up to two creature cards put into graveyards this way to the battlefield',
+    "return up to two creature cards put into graveyards this way to the battlefield under its owner's control",
+    'return up to two creature cards put into graveyards this way to your hand',
+    'return up to two creature cards from your graveyard to the battlefield under your control',
+    'return two creature cards put into graveyards this way to the battlefield under your control',
+    'return up to two creature cards put into graveyards this way to the battlefield under your control and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.return-destroyed-cards-up-to';
+    const r = pattern(
+      /return up to (two|three|four) (creature|artifact|enchantment|land|planeswalker) cards put into graveyards this way to the battlefield under your control(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const type = (r.value[2] ?? '').toLowerCase();
+    const objects = makeNoun(id, span, 'a', { types: [type], raw: `${r.value[1]} ${type} cards` });
+    const upTo = NUMBER_WORDS[(r.value[1] ?? '').toLowerCase()];
+    if (upTo === undefined) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          id,
+          'returnFromDestroyed',
+          { objects, upTo: { kind: 'number', value: upTo, span } },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 /**
  * `effect.opponents-attacking-do-same`: "each opponent attacking that player does the same" (issue 159, Curse of Disturbance; CR 508.6: a player is "attacking [a player]" if they
  * control a creature attacking that player; CR 111.2: the player who creates a token controls it). The sentence after "create a 2/2 black Zombie creature token": every
@@ -1032,4 +1089,5 @@ export const HOFRI_EFFECT_RULES = [
   EFFECT_BECOMES_SUBTYPE_IN_ADDITION,
   EFFECT_OPPONENTS_ATTACKING_DO_SAME,
   EFFECT_RETURN_DESTROYED_CARD,
+  EFFECT_RETURN_DESTROYED_CARDS_UP_TO,
 ];

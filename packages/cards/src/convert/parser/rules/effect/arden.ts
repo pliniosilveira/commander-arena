@@ -225,7 +225,120 @@ export const EFFECT_EACH_PLAYER_ROLLS_BAR_HIGHEST = defineRule<Clauses>({
   },
 });
 
+/** The size of a die as the text writes it: "d12", "12-sided", "twelve-sided". */
+const sidesOf = (written: string): number | undefined =>
+  /^\d+$/u.test(written) ? Number(written) : SIDE_WORDS[written];
+
+/**
+ * `effect.roll-two-dice-choose`: "roll two d12 and choose one result" (Reckless Endeavor; CR 706.1, 706.3): the controller rolls two dice of the size and chooses one of the results; the
+ * sentences after it say what the result chosen ("that result") and the other one ("the other result") do. Not read: another number of dice, no choice, "roll a d12 and choose", a die
+ * of fewer than two sides.
+ */
+export const EFFECT_ROLL_TWO_DICE_CHOOSE = defineRule<Clauses>({
+  id: 'effect.roll-two-dice-choose',
+  family: 'effect',
+  leading: ['roll'],
+  cites: ['CR 706.1 (Rolling a Die)', 'CR 706.3 (Rolling a Die)'],
+  examples: ['roll two d12 and choose one result', 'Roll two d20 and choose one result'],
+  rejects: [
+    'roll two d12',
+    'roll three d12 and choose one result',
+    'roll two d12 and choose two results',
+    'roll a d12 and choose one result',
+    'roll two d1 and choose one result',
+    'roll two d12 and choose one result and draw a card',
+    'roll two dice and choose one result',
+    'roll two d12 and choose one resultx',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(new RegExp(`roll two d(\\d+) and choose one result${BOUNDARY}`, 'iu')),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const { value: match, span } = r.value;
+    const sides = sidesOf(match[1] ?? '');
+    if (sides === undefined || sides < 2 || sides > MOST_SIDES) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.roll-two-dice-choose',
+          'roll',
+          {
+            sides: { kind: 'number', value: sides, span },
+            dice: { kind: 'number', value: 2, span },
+          },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `effect.roll-die-add-sacrificed-toughness`: "roll a d20 and add the toughness of the creature you sacrificed this way" (Danse Macabre; CR 706.2, 701.21a, 113.7a): one die, and the
+ * result is its natural result plus the toughness the creature the controller sacrificed had (nothing is added when they sacrificed none). The sentences after it, the rows of the
+ * results table, read the sum. Not read: another number added, another creature, "a creature an opponent sacrificed", no "this way".
+ */
+export const EFFECT_ROLL_DIE_ADD_SACRIFICED_TOUGHNESS = defineRule<Clauses>({
+  id: 'effect.roll-die-add-sacrificed-toughness',
+  family: 'effect',
+  leading: ['roll'],
+  cites: [
+    'CR 706.1 (Rolling a Die)',
+    'CR 706.2 (Rolling a Die)',
+    'CR 701.21a (Sacrifice)',
+    'CR 113.7a (Abilities)',
+  ],
+  examples: [
+    'roll a d20 and add the toughness of the creature you sacrificed this way',
+    'Roll a d6 and add the toughness of the creature you sacrificed this way',
+  ],
+  rejects: [
+    'roll a d20 and add 2',
+    'roll a d20 and add the power of the creature you sacrificed this way',
+    'roll a d20 and add the toughness of the creature you sacrificed',
+    'roll a d20 and add the toughness of a creature an opponent sacrificed this way',
+    'roll a d20',
+    'roll two d20 and add the toughness of the creature you sacrificed this way',
+    'roll a d1 and add the toughness of the creature you sacrificed this way',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `roll a d(\\d+) and add the toughness of the creature you sacrificed this way${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const { value: match, span } = r.value;
+    const sides = sidesOf(match[1] ?? '');
+    if (sides === undefined || sides < 2 || sides > MOST_SIDES) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.roll-die-add-sacrificed-toughness',
+          'roll',
+          {
+            sides: { kind: 'number', value: sides, span },
+            plus: { kind: 'sacrificedToughness', span },
+          },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const ARDEN_EFFECT_RULES = [
+  // Before `effect.roll-die`, whose words are a prefix of these.
+  EFFECT_ROLL_TWO_DICE_CHOOSE,
+  EFFECT_ROLL_DIE_ADD_SACRIFICED_TOUGHNESS,
   EFFECT_ROLL_DIE,
   EFFECT_CLASH,
   EFFECT_FLIP_COIN,

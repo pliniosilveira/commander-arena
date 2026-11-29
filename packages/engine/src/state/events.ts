@@ -139,14 +139,15 @@ export type GameEvent =
     }
   | { readonly kind: 'libraryShuffled'; readonly seat: SeatId }
   /**
-   * CR 706.1, 706.2 (D-271): `seat` rolled a die of `sides` sides; `result` is the natural result (the engine has no modifiers of a roll), drawn from the
-   * seeded generator of the game. A random event: the host does not let the player undo past it, as for a draw or a shuffle.
+   * CR 706.1, 706.2 (D-271): `seat` rolled a die of `sides` sides; `result` is the natural result, drawn from the seeded generator of the game, and `modifier` (Danse Macabre) the
+   * number the roll added to it, when it did (the result the abilities read is the sum). A random event: the host does not let the player undo past it, as for a draw or a shuffle.
    */
   | {
       readonly kind: 'dieRolled';
       readonly seat: SeatId;
       readonly sides: number;
       readonly result: number;
+      readonly modifier?: number;
     }
   /**
    * CR 701.38a (Vote): every player has voted in a vote of the spell or ability `source` (controlled by `controller`): `cast` is who voted for what, in the order they voted (an option is a word of

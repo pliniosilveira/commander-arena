@@ -623,12 +623,17 @@ const UNLESS_PAYS: Parser<IrCondition> = map(
  * and a trailing " instead" says that it replaces the sentence before it.
  */
 /** "1—9 | ", "20 | ": the range of a row of a results table (CR 706.3a: "a single number" or "a range of numbers with two endpoints in the form N1–N2"). */
-const DIE_ROW: Parser<{ from: number; to: number }> = (ctx, pos) => {
-  const r = pattern(/(\d+)(?:[—–-](\d+))? \| /u)(ctx, pos);
+const DIE_ROW: Parser<{ from: number; to: number; open?: true }> = (ctx, pos) => {
+  const r = pattern(/(\d+)(?:[—–-](\d+)|(\+))? \| /u)(ctx, pos);
   if (!r.ok) return r;
   const from = Number(r.value[1]);
   const to = r.value[2] === undefined ? from : Number(r.value[2]);
-  return { ok: true, value: { from, to }, pos: r.pos };
+  // "15+ | ...": every result from 15 up (Danse Macabre, the last row of a roll with a modifier).
+  return {
+    ok: true,
+    value: { from, to, ...(r.value[3] === undefined ? {} : { open: true }) },
+    pos: r.pos,
+  };
 };
 
 function sentenceParser(options: SentenceOptions): Parser<IrSentence> {

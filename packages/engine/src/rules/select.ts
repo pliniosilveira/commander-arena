@@ -118,6 +118,8 @@ export interface SelectContext {
   readonly voteCast?: readonly VoteCast[];
   /** The natural result of the latest die the resolution rolled, for the amount `dieResult` (CR 706.2, Galadriel group 3). Absent where none was rolled: the amount is 0. */
   readonly dieResult?: number;
+  /** The result of the two dice the resolution rolled that the controller did not choose, for the amount `otherDieResult` (CR 706.3, Reckless Endeavor). */
+  readonly otherDieResult?: number;
   /**
    * Whether `targetsObject` assumes a target the spell has not chosen yet could match (D-424): the question "may this spell be cast at all?" asks it before any target is chosen
    * (the cost reduction of a permanent that names the spells that target a kind of permanent).
@@ -1004,7 +1006,12 @@ export function resolveObjects(
       return ctx.triggerSubject === undefined ? [] : [ctx.triggerSubject];
     case 'sacrificed':
       // D-177, CR 608.2h: the permanents sacrificed earlier in this resolution, gone now: read through their old ids.
-      return [...(ctx.sacrificed ?? [])];
+      // `byController` (Danse Macabre, CR 113.7a): only those the controller of the effect controlled as they were sacrificed (last-known information).
+      return (ctx.sacrificed ?? []).filter((id) => {
+        if (selector.byController !== true) return true;
+        const was = state.lki[id]?.object;
+        return was !== undefined && controllerOf(state, was) === ctx.controller;
+      });
     case 'eachObject':
       return ctx.eachObject === undefined ? [] : [ctx.eachObject];
     case 'votedObjects': {

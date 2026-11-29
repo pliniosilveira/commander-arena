@@ -2,7 +2,8 @@
  * Lowering of the die roll (D-271, CR 706): "roll a four-sided die" is the engine's `rollDie`. The sentences after it that read the result are
  * conditional sentences, whose condition `condition.die-result` the lowering of conditions checks against the sides this lowering records.
  */
-import type { IrClause } from '../ir/types';
+import { type IrClause, isIrAmount } from '../ir/types';
+import { lowerAmount } from './amounts';
 import { type Effects, failure } from './clauses';
 import type { Lowering } from './types';
 
@@ -18,6 +19,32 @@ export const ROLL: Lowering<IrClause, Effects> = {
   lower: (clause, ctx) => {
     const sides = clause.args.sides;
     if (sides?.kind !== 'number' || ctx.dieSides !== null) return failure(clause);
+    // "Roll two d12 and choose one result" (Reckless Endeavor, CR 706.3): two dice, one result chosen; "that result" and "the other result" are read after it.
+    const dice = clause.args.dice;
+    if (dice !== undefined) {
+      if (dice.kind !== 'number' || dice.value !== 2) return failure(clause);
+      ctx.dieSides = sides.value;
+      ctx.twoDice = true;
+      return {
+        ok: true,
+        value: [{ kind: 'rollDie', sides: sides.value, count: 2 }],
+        rule: clause.rule,
+      };
+    }
+    // "Roll a d20 and add the toughness of the creature you sacrificed this way" (Danse Macabre, CR 706.2): the result is the natural result plus the amount.
+    const plus = clause.args.plus;
+    if (plus !== undefined) {
+      if (!isIrAmount(plus)) return failure(clause);
+      const amount = lowerAmount(plus, ctx, clause.rule);
+      if (!amount.ok) return amount;
+      ctx.dieSides = sides.value;
+      ctx.dieModified = true;
+      return {
+        ok: true,
+        value: [{ kind: 'rollDie', sides: sides.value, plus: amount.value }],
+        rule: clause.rule,
+      };
+    }
     ctx.dieSides = sides.value;
     return { ok: true, value: [{ kind: 'rollDie', sides: sides.value }], rule: clause.rule };
   },

@@ -448,8 +448,9 @@ function joinUntapLines(lines: readonly string[]): string[] {
  * The rows of the results table of a die roll (Hylda deck, group 2, D-525, CR 706.3a, 706.3b): "Roll a d20." and the lines "1—9 | Tap all creatures your opponents control." that
  * follow it are one ability, so they are read as one text, the roll and then each row (`IrSentence.dieRow`). A row line that does not follow the roll line is not joined (and is not read).
  */
-const DIE_ROLL_LINE = /^Roll a d\d+\.(?: |$)/u;
-const DIE_ROW_LINE = /^\d+(?:[—–-]\d+)? \| /u;
+// Danse Macabre: the roll may follow another sentence of its line and add an amount ("Each player sacrifices ... Roll a d20 and add the toughness of the creature you sacrificed this way.").
+const DIE_ROLL_LINE = /(?:^|\. )Roll a d\d+(?: and add [^.]*)?\.(?: |$)/u;
+const DIE_ROW_LINE = /^\d+(?:[—–-]\d+|\+)? \| /u;
 
 function joinDieTableLines(lines: readonly string[]): string[] {
   const out: string[] = [];

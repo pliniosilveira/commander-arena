@@ -230,6 +230,26 @@ export function lowerAmount(
       }
       return { ok: true, value: { kind: 'colorsOf', of: of.value }, rule };
     }
+    case 'sacrificedToughness': {
+      // CR 701.21a, 113.7a (Danse Macabre): the creature the controller sacrificed earlier in this text, as it last was on the battlefield; refused when no sacrifice came before it.
+      const blocked = needs('toughnessOf');
+      if (blocked !== null) return blocked;
+      const sacrificed = missingFeatures(['selector:sacrificed']);
+      if (sacrificed.length > 0) return { ok: false, needs: sacrificed, at: amount.span, rule };
+      if (!ctx.sacrificedEarlier) return { ok: false, needs: [], at: amount.span, rule };
+      return {
+        ok: true,
+        value: { kind: 'toughnessOf', of: { kind: 'sacrificed', byController: true } },
+        rule,
+      };
+    }
+    case 'otherDieResult': {
+      // CR 706.3 (Reckless Endeavor): "the other result" of the two dice rolled before in the same text; refused when no such roll came before it.
+      const blocked = needs('otherDieResult');
+      if (blocked !== null) return blocked;
+      if (!ctx.twoDice) return { ok: false, needs: [], at: amount.span, rule };
+      return { ok: true, value: { kind: 'otherDieResult' }, rule };
+    }
     case 'dieResult': {
       // "Scry X, where X is the result" (Galadriel deck group 3, CR 706.2, 706.3b): the natural result of the die the text rolled before, read by the instructions after the roll in
       // the same sequence; a result with no roll before it in the text is refused, as `validateCard` does.
@@ -1362,6 +1382,7 @@ export const AMOUNT_NEEDS = [
   'amount:monstrousX',
   'amount:aurasAttachedToTriggerSubject',
   'amount:dieResult',
+  'amount:otherDieResult',
   'amount:lifePaidAsEntered',
   'amount:powerOf',
   'amount:manaValueOf',

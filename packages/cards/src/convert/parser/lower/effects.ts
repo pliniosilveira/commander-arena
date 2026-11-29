@@ -65,6 +65,7 @@ import {
   GRANT_KEYWORD,
   LOSE_ALL_ABILITIES,
   LOSE_HEXPROOF_SHROUD,
+  MAY_BECOME_CREATURE,
   RESTRICT,
   SET_PT,
 } from './continuous';
@@ -1020,6 +1021,21 @@ const PUT_LIBRARY: Lowering<IrClause, Effects> = {
   needs: ['effect:moveToZone'],
   lower(clause, ctx) {
     const to = zoneOf(clause);
+    // CR 401.7, 706.2 (Underdark Rift): "just beneath the top X cards of that library, where X is the result": the engine's `moveToZone` with `beneathTop`, for a permanent on the battlefield.
+    if (to?.zone === 'library' && to.beneath !== undefined) {
+      const blocked = missingFeatures(['ability:moveBeneathTop']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      const refusedBeneath = selfRefusal(clause, ctx);
+      if (refusedBeneath !== null) return refusedBeneath;
+      const above = lowerAmount(to.beneath, ctx, clause.rule);
+      if (!above.ok) return above;
+      return eachObject(clause, ctx, (objects) => ({
+        kind: 'moveToZone',
+        objects,
+        to: 'library',
+        beneathTop: above.value,
+      }));
+    }
     if (to?.zone !== 'library' || to.position === undefined) return failure(clause);
     const position = to.position;
     // "Put this card from your graveyard on top of your library" (CR 113.6b, 401.3): an ability of the card itself that works from the graveyard, which only an ordinary activated
@@ -1910,10 +1926,15 @@ function playerVerb(
           rule: clause.rule,
         };
       }
+      // One literal for each kind: with the number of `Amount` kinds the engine has, TypeScript does not check a union of kinds with an amount against `Effect`.
       const effect: Effect =
-        verb === 'draw' || verb === 'discard' || verb === 'mill'
-          ? { kind: verb, player: player.value, count: amount.value }
-          : { kind: verb, player: player.value, amount: amount.value };
+        verb === 'draw'
+          ? { kind: 'draw', player: player.value, count: amount.value }
+          : verb === 'discard'
+            ? { kind: 'discard', player: player.value, count: amount.value }
+            : verb === 'mill'
+              ? { kind: 'mill', player: player.value, count: amount.value }
+              : { kind: verb, player: player.value, amount: amount.value };
       return { ok: true, value: [effect], rule: clause.rule };
     },
   };
@@ -2057,7 +2078,16 @@ function libraryVerb(
     lower(clause, ctx) {
       const count = amountArg(clause, 'count', ctx);
       if (!count.ok) return count;
-      return { ok: true, value: [{ kind: verb, count: count.value }], rule: clause.rule };
+      // One literal for each kind (see the player-count lowering): a union of kinds with an amount is too wide for TypeScript to check against `Effect`.
+      const effect: Effect =
+        verb === 'scry'
+          ? { kind: 'scry', count: count.value }
+          : verb === 'surveil'
+            ? { kind: 'surveil', count: count.value }
+            : verb === 'lookAndReorder'
+              ? { kind: 'lookAndReorder', count: count.value }
+              : { kind: 'putFromHandOnTop', count: count.value };
+      return { ok: true, value: [effect], rule: clause.rule };
     },
   };
 }
@@ -3378,6 +3408,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   LOSE_ALL_ABILITIES,
   LOSE_HEXPROOF_SHROUD,
   BECOMES,
+  MAY_BECOME_CREATURE,
   BECOMES_CREATURE_GROUP,
   GAIN_ALL_CREATURE_TYPES,
   SET_PT,
