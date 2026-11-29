@@ -607,6 +607,8 @@ export const CONDITION_RULES = [
   // Jump Scare! deck, group C (Augur of Autumn): "you control three or more creatures with different powers", before the plain count whose phrase is a prefix of it.
   ...JUMP_SCARE_C_CONDITION_RULES,
   CONDITION_CONTROL_AT_LEAST,
+  // Stage P31 (D-140): "you control the artifact with the greatest mana value or tied for the greatest mana value"; Primal Empathy: "you control a creature with the greatest power among creatures on the battlefield", before the plain "you control a creature" whose phrase is a prefix of it.
+  ...ARTIFACT_CONDITION_RULES,
   CONDITION_CONTROL_A,
   CONDITION_CONTROL_AT_MOST,
   CONDITION_CONTROL_NONE,
@@ -629,8 +631,6 @@ export const CONDITION_RULES = [
   ...REVOLT_CONDITION_RULES,
   // Frodo, Adventurous Hobbit: "~ is your Ring-bearer", "the Ring has tempted you two or more times this game".
   ...RING_TEMPTED_CONDITION_RULES,
-  // Stage P31 (D-140): "you control the artifact with the greatest mana value or tied for the greatest mana value".
-  ...ARTIFACT_CONDITION_RULES,
   // Stage P32 (D-147): "you don't control another Dinosaur", "the creature you control has trample".
   ...DINOSAUR_CONDITION_RULES,
   ...EXACT_PT_CONDITION_RULES,
