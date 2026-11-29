@@ -341,6 +341,12 @@ function subjectPhrase(what: TriggerSubject, ctx: TriggerContext): string | null
     if (subtypes.includes('Aura')) return 'enchanted permanent';
     return 'the permanent this is attached to';
   }
+  // CR 701.40 (Kaust): "a creature you control that was turned face up this turn".
+  if (what.turnedFaceUpThisTurn === true) {
+    const { turnedFaceUpThisTurn: _turnedUp, ...rest } = what;
+    const base = filterPhrase(rest);
+    return base === null ? null : `${base} that was turned face up this turn`;
+  }
   return filterPhrase(what);
 }
 

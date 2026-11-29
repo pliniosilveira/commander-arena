@@ -294,23 +294,24 @@ describe('a duration makes it an effect, not a static ability (CR 611.2a, 611.3)
 });
 
 describe('the words the engine can grant are the words the grammar grants', () => {
-  // Riot (D-186) is given to a group as it enters, not to an attached permanent: its own test is below.
-  test.each(GRANTABLE_KEYWORDS.map(([word]) => word).filter((word) => word !== 'riot'))(
-    '"Equipped creature has %s." validates',
-    (word) => {
-      const imported = parseOnly(
-        syntheticCard({
-          name: `SYNTHETIC Granting ${word}`,
-          manaCost: '{1}',
-          typeLine: 'Artifact — Equipment',
-          oracleText: `Equipped creature has ${word}.\nEquip {1}`,
-        }),
-      );
-      expect(imported.support.unparsed).toEqual([]);
-      expect(imported.support.reasons).toEqual([]);
-      expect(validateCard(imported.definition as CardDefinition)).toEqual([]);
-    },
-  );
+  // Riot (D-186) and unleash (CR 702.98a) are given to a group as it enters, not to an attached permanent: riot has its own test below, and the engine refuses unleash on a host the same way.
+  test.each(
+    GRANTABLE_KEYWORDS.map(([word]) => word).filter(
+      (word) => word !== 'riot' && word !== 'unleash',
+    ),
+  )('"Equipped creature has %s." validates', (word) => {
+    const imported = parseOnly(
+      syntheticCard({
+        name: `SYNTHETIC Granting ${word}`,
+        manaCost: '{1}',
+        typeLine: 'Artifact — Equipment',
+        oracleText: `Equipped creature has ${word}.\nEquip {1}`,
+      }),
+    );
+    expect(imported.support.unparsed).toEqual([]);
+    expect(imported.support.reasons).toEqual([]);
+    expect(validateCard(imported.definition as CardDefinition)).toEqual([]);
+  });
 
   test('riot is given to a group of permanents, which the engine runs; an attached permanent has no choice to make, so the engine refuses it', () => {
     const group = parseOnly(

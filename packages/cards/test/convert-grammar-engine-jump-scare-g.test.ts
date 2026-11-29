@@ -65,11 +65,10 @@ describe('Zimone, Mystery Unraveler', () => {
   });
 });
 
-// A card the parser must not half read: the otherwise of a condition that is not a count of resolutions keeps the other rules' behavior.
+// Turning a target permanent face up is read now (the turn-target-face-up rule), so it is no longer among the neighbours. A card the parser must not half read: the otherwise of a condition that is not a count of resolutions keeps the other rules' behavior.
 describe('the neighbours of the new readings stay unread', () => {
   test.each([
     'Whenever a land you control enters, you may turn a permanent you control face up. Otherwise, you gain 2 life.',
-    'Whenever a land you control enters, turn target permanent you control face up.',
     'Whenever a land you control enters, you may turn a permanent an opponent controls face up.',
   ])('%s', (text) => {
     const imported = importCard(
