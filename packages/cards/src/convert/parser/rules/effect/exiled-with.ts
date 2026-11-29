@@ -2,7 +2,7 @@
  * Effect rules of Valakut Exploration (the Tannuk landfall group): "exile the top card of your library. You may play that card for as long as it remains exiled." and "put them into their owner's graveyard" of its end step ability.
  */
 import { pattern } from '../../combinators';
-import type { IrDuration } from '../../ir/types';
+import type { IrAmount, IrDuration } from '../../ir/types';
 import { defineRule, spanned } from '../registry';
 import { BOUNDARY } from './dragons';
 import { type Clauses, makeClause, single } from './operands';
@@ -138,8 +138,58 @@ export const EFFECT_RETURN_THOSE_CARDS_OWNERS_CONTROL = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.return-up-to-x-exiled-with-to-hands`: "return up to X cards from among cards exiled with ~ to their owners' hands" (Bag of Devouring; CR 607.2a, 608.2d, 400.3, 107.3c): the controller
+ * chooses none up to X of the cards the permanent exiled with its linked ability that are still in exile, and each goes to its owner's hand. X is what the sentence defines it as ("where X is
+ * the result"); the lowering reads it. The engine's `moveToZone` of a `choose` among the linked exile. Not read: a number other than X, no "up to", the cards of another permanent, another zone,
+ * "your hand", a trailing word.
+ */
+export const EFFECT_RETURN_UP_TO_X_EXILED_WITH_TO_HANDS = defineRule<Clauses>({
+  id: 'effect.return-up-to-x-exiled-with-to-hands',
+  family: 'effect',
+  leading: ['return'],
+  cites: [
+    'CR 607.2a (Linked Abilities)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 400.3 (General)',
+    'CR 107.3c (Numbers and Symbols)',
+  ],
+  examples: [
+    "return up to X cards from among cards exiled with ~ to their owners' hands",
+    'return up to X cards from among cards exiled with ~ to their owners’ hands',
+  ],
+  rejects: [
+    "return X cards from among cards exiled with ~ to their owners' hands",
+    "return up to two cards from among cards exiled with ~ to their owners' hands",
+    "return up to X cards from among cards exiled with it to their owners' hands",
+    "return up to X cards from among cards exiled with ~ to their owner's hand",
+    'return up to X cards from among cards exiled with ~ to your hand',
+    "return up to X cards from among cards exiled with ~ to the battlefield under their owners' control",
+    "return up to X cards from among cards exiled with ~ to their owners' hands and draw a card",
+    "return up to X cards exiled with ~ to their owners' hands",
+  ],
+  parse: single(
+    'effect.return-up-to-x-exiled-with-to-hands',
+    spanned(
+      pattern(
+        new RegExp(
+          `return up to X cards from among cards exiled with ~ to their owners['’] hands${BOUNDARY}(?!['’])(?!\\s+and\\b)`,
+          'iu',
+        ),
+      ),
+    ),
+    ({ span }) => ({
+      verb: 'returnUpToExiledWith',
+      args: {
+        count: { kind: 'x', span } satisfies IrAmount,
+      },
+    }),
+  ),
+});
+
 export const EXILED_WITH_EFFECT_RULES = [
   EFFECT_MAY_PLAY_WHILE_EXILED,
   EFFECT_PUT_THEM_OWNERS_GRAVEYARD,
   EFFECT_RETURN_THOSE_CARDS_OWNERS_CONTROL,
+  EFFECT_RETURN_UP_TO_X_EXILED_WITH_TO_HANDS,
 ];

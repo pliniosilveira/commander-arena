@@ -3,7 +3,7 @@
  * cards exiled with ~". "Them" are the cards that condition counted, which the engine names `linkedExile`, and "that much" is how many of them were put there (`movedCount`).
  */
 import type { IrClause } from '../ir/types';
-import { arg, type Effects, failure, operand } from './clauses';
+import { amountArg, arg, type Effects, failure, operand } from './clauses';
 import type { FeatureRef } from './features';
 import { lowerFilter } from './nouns';
 import type { Lowering } from './types';
@@ -143,12 +143,45 @@ const CAST_EXILED_WITH_PAYING: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Return up to X cards from among cards exiled with ~ to their owners' hands" (Bag of Devouring, CR 607.2a, 608.2d, 400.3): the controller chooses none up to X of the cards the permanent
+ * exiled with its linked ability that are still in exile (the engine's `choose` of exile cards, `optional`), and each goes to its owner's hand. X is the amount the sentence defines it as.
+ * Only in an ability of a permanent: a spell exiles nothing it can remember.
+ */
+const RETURN_UP_TO_EXILED_WITH: Lowering<IrClause, Effects> = {
+  head: 'returnUpToExiledWith',
+  id: 'lower.return-up-to-exiled-with',
+  needs: ['effect:moveToZone', 'selector:choose'],
+  lower(clause, ctx) {
+    if (ctx.owner !== 'ability') return failure(clause);
+    const count = amountArg(clause, 'count', ctx);
+    if (!count.ok) return count;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'moveToZone',
+          objects: {
+            kind: 'choose',
+            filter: { zone: 'exile', controller: 'you' },
+            count: count.value,
+            optional: true,
+          },
+          to: 'hand',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const EXILED_WITH_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   PUT_EXILED_WITH_GRAVEYARD,
   RETURN_EXILED_WITH_BATTLEFIELD,
   EXILE_FROM_EACH_GRAVEYARD,
   MAY_CAST_EXILED_WITH,
   CAST_EXILED_WITH_PAYING,
+  RETURN_UP_TO_EXILED_WITH,
 ];
 
 /** The features the lowerings of this file name, for the dimension test. */
