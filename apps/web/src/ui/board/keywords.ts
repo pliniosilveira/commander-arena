@@ -14,8 +14,8 @@ import {
   ENCORE_REMINDER,
   NINJUTSU_REMINDER,
   RIOT_REMINDER,
-  UNLEASH_REMINDER,
   SUNBURST_REMINDER,
+  UNLEASH_REMINDER,
 } from '../../game/keywords-text';
 
 const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> = {

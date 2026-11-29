@@ -8146,6 +8146,7 @@ export type Keyword =
    * permanent that has it only after it entered is not asked (but it can't block while it has a +1/+1 counter).
    */
   | { readonly kind: 'unleash' }
+  /**
    * CR 702.44a (Sunburst): "If this object is entering as a creature, ignoring any type-changing effects that would affect it, it enters with a +1/+1 counter on it for each color of mana
    * spent to cast it. Otherwise, it enters with a charge counter on it for each color of mana spent to cast it." A static ability that works as the object enters (CR 614.12), read
    * from the spell the permanent came from: the colors of the mana spent are in its stack data (CR 601.2h, 105.1), counters are put only when it enters from the stack as a resolving
