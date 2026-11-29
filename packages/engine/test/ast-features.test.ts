@@ -61,6 +61,7 @@ describe('the dimensions', () => {
       'exileFromHand',
       'sacrifice',
       'removeCounters',
+      'removeAllCounters',
       'discardThis',
       'revealThis',
       'revealChosenPlayer',
