@@ -8848,8 +8848,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         if (e.player !== undefined) {
           checkPlayerSelector(e.player, `${path}.player`, scope, out);
           const sel = e.objects as ChooseSelector;
+          // Fiend of the Shadows (CR 608.2d, 701.13, 402.3): "that player exiles a card from their hand": the one card zone a choosing player may choose from is their own hand, and the cards go to exile.
+          const handToExile = sel.filter?.zone === 'hand' && e.to === 'exile';
           if (
-            (sel.filter?.zone !== undefined && sel.filter.zone !== 'battlefield') ||
+            (sel.filter?.zone !== undefined && sel.filter.zone !== 'battlefield' && !handToExile) ||
             e.to === 'battlefield' ||
             e.to === 'command' ||
             sel.optional !== undefined ||

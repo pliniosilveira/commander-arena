@@ -127,6 +127,7 @@ import { EXILE_TOP_INSTEAD_EFFECT_RULES } from './exile-top-instead';
 import { EXILE_TOP_UNTIL_ANOTHER_EFFECT_RULES } from './exile-top-until-another';
 import { EXILE_UNTIL_CAST_EFFECT_RULES } from './exile-until-cast';
 import { EXILE_UNTIL_PUT_REST_BOTTOM_EFFECT_RULES } from './exile-until-put-rest-bottom';
+import { EXILECAST1_EFFECT_RULES } from './exilecast1';
 import { EXILED_WITH_EFFECT_RULES } from './exiled-with';
 import { EXTRA_TURN_EFFECT_RULES } from './extra-turns';
 import { F144_EFFECT_RULES, F144_FIRST_EFFECT_RULES } from './f144';
@@ -1950,6 +1951,8 @@ export const EFFECT_RULES = [
   ...WITHERBLOOM_C_EFFECT_RULES,
   // D-393, D-394 (Hashaton, group 9): the body of Rona, Tolarian Obliterator.
   ...HASHATON_G9_EFFECT_RULES,
+  // Planar Portal deck, exile-and-cast group 1: "that player exiles a card from their hand", "exile cards equal to its power from the top of its owner's library", "you may cast spells from among them".
+  ...EXILECAST1_EFFECT_RULES,
   ...DANITHA_G1B_EFFECT_RULES,
   // Death Toll deck, group B: "choose a card at random in your graveyard", "return two creature cards at random from your graveyard to the battlefield".
   ...DEATH_TOLL_B_EFFECT_RULES,
