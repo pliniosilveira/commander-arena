@@ -169,6 +169,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.foretell': asIs,
   // Morph (CR 702.37) is a line of its own.
   'keyword.morph': asIs,
+  'keyword.disguise': asIs,
   // Stage P27: Storm and Replicate are lines of their own.
   'keyword.storm': asIs,
   'keyword.gravestorm': asIs,

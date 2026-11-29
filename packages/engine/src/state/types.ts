@@ -317,7 +317,7 @@ export interface GameObject {
  * What made a permanent (or a spell on the stack) face down (D-308): `manifest` (CR 701.40a) or `morph` (CR 702.37c: the card was cast face down for {3} with its morph ability;
  * it is turned face up for its morph cost). Megamorph, Disguise and cloak would be more values.
  */
-export type FaceDownBy = 'manifest' | 'morph' | 'forestLand';
+export type FaceDownBy = 'manifest' | 'morph' | 'disguise' | 'forestLand';
 
 /** The choices made as a permanent entered (D-100). A face asks at most one question, so one field is set. */
 export interface ChosenValues {

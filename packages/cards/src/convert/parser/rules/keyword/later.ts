@@ -218,7 +218,7 @@ export const KEYWORD_HARMONIZE = defineRule<readonly IrKeyword[]>({
  * `keyword.morph`: "Morph {3}{R}{R}{R}" (CR 702.37a: "You may cast this card as a 2/2 face-down creature with no text, no name, no subtypes, and no mana cost by paying {3}
  * rather than paying its mana cost"; CR 702.37e: it is turned face up for the morph cost). The cost on the line is the morph cost, what turns the permanent face up; the {3}, the
  * face-down spell and permanent and the special action are the engine's. The reminder text in parentheses is dropped before the line is read. The cost is a plain mana cost
- * (a morph cost that is not mana, such as "Morph—Reveal a blue card in your hand.", is not read, and neither is Megamorph or Disguise).
+ * (a morph cost that is not mana, such as "Morph—Reveal a blue card in your hand.", is not read, and neither is Megamorph).
  */
 export const KEYWORD_MORPH = defineRule<readonly IrKeyword[]>({
   id: 'keyword.morph',
@@ -249,11 +249,44 @@ export const KEYWORD_MORPH = defineRule<readonly IrKeyword[]>({
   parse: altCostKeyword('keyword.morph', 'morph'),
 });
 
+/**
+ * `keyword.disguise`: "Disguise {G}" (CR 702.168a: "You may cast this card as a 2/2 face-down creature with ward {2}, no name, no subtypes, and no mana cost by paying {3}
+ * rather than paying its mana cost"; CR 702.168d: it is turned face up for the disguise cost). The cost on the line is the disguise cost; the {3}, the face-down spell and
+ * permanent with its ward and the special action are the engine's, as for Morph. A plain mana cost only.
+ */
+export const KEYWORD_DISGUISE = defineRule<readonly IrKeyword[]>({
+  id: 'keyword.disguise',
+  family: 'keyword',
+  leading: ['disguise'],
+  cites: [
+    'CR 702.168a (Disguise)',
+    'CR 702.168d (Disguise)',
+    'CR 708.4 (Face-Down Spells and Permanents)',
+    'CR 118.9 (Alternative Costs)',
+  ],
+  examples: ['Disguise {G}', 'Disguise {1}{U}', 'Disguise {3}{R}{R}', 'disguise {2}{B}'],
+  rejects: [
+    'Disguise',
+    'Disguise {X}{R}',
+    'Disguise {R/G}',
+    'Disguise—Pay 3 life.',
+    'Disguise {B}.',
+    'Disguise {B}, disguise {1}',
+    'Disguise {B}, flying',
+    'Disguise {B} {1}',
+    'Disguises {B}',
+    'Flying, disguise {B}',
+    'Morph {B}',
+  ],
+  parse: altCostKeyword('keyword.disguise', 'disguise'),
+});
+
 export const LATER_KEYWORD_RULES = [
   KEYWORD_SUSPEND,
   KEYWORD_MADNESS,
   KEYWORD_FORETELL,
   KEYWORD_MORPH,
+  KEYWORD_DISGUISE,
   KEYWORD_MIRACLE,
   KEYWORD_HARMONIZE,
 ];

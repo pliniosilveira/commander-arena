@@ -65,6 +65,7 @@ import { SYNTHETIC_DESTROY_PER_OPPONENT_LIST } from './synthetic-destroy-per-opp
 import { SYNTHETIC_DEVOTION_MANA_LIST } from './synthetic-devotion-mana';
 import { SYNTHETIC_DICE_LIST } from './synthetic-dice';
 import { SYNTHETIC_DIES_RETURN_LIST } from './synthetic-dies-return';
+import { SYNTHETIC_DISGUISE_LIST } from './synthetic-disguise';
 import { SYNTHETIC_DIVIDE_LIST } from './synthetic-divide';
 import { SYNTHETIC_DIVIDE_ABILITIES_LIST } from './synthetic-divide-abilities';
 import { SYNTHETIC_DOUBLING_LIST } from './synthetic-doubling';
@@ -430,6 +431,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_ROOM_LIST,
   ...SYNTHETIC_MANIFEST_LIST,
   ...SYNTHETIC_MORPH_LIST,
+  ...SYNTHETIC_DISGUISE_LIST,
   ...SYNTHETIC_MELD_LIST,
   ...SYNTHETIC_SAGA_LIST,
   ...SYNTHETIC_LIBRARY_LIST,

@@ -54,9 +54,18 @@ export const FACE_DOWN_FOREST_LAND_VALUES: CopiableValues = {
   abilities: intrinsicManaAbilities(['land'], ['Forest']),
 };
 
+/** CR 702.168a (Disguise): "a 2/2 face-down creature with ward {2}, no name, no subtypes, and no mana cost"; the ward is one of its characteristics (708.2a). */
+export const FACE_DOWN_DISGUISE_VALUES: CopiableValues = {
+  characteristics: FACE_DOWN_VALUES.characteristics,
+  abilities: [
+    { kind: 'keyword', keyword: { kind: 'ward', cost: [{ kind: 'mana', symbols: ['2'] }] } },
+  ],
+};
+
 /** The characteristics a face-down permanent has, by what made it face down (CR 708.2, 613.2b). */
 export function faceDownValuesOf(obj: GameObject): CopiableValues {
-  return obj.faceDown?.by === 'forestLand' ? FACE_DOWN_FOREST_LAND_VALUES : FACE_DOWN_VALUES;
+  if (obj.faceDown?.by === 'forestLand') return FACE_DOWN_FOREST_LAND_VALUES;
+  return obj.faceDown?.by === 'disguise' ? FACE_DOWN_DISGUISE_VALUES : FACE_DOWN_VALUES;
 }
 
 /** True for a face-down permanent (on the battlefield or phased out). */
@@ -67,6 +76,11 @@ export function isFaceDown(obj: GameObject): boolean {
 /** What made the permanent face down, or null for a face-up one. */
 export function faceDownBy(obj: GameObject): FaceDownBy | null {
   return obj.faceDown?.by ?? null;
+}
+
+/** CR 702.37c, 702.168a: what a card cast with this alternative cost is face down by (`morph` or `disguise`), or null when the alternative does not cast a card face down. */
+export function faceDownByAlternative(alternative: string | undefined): FaceDownBy | null {
+  return alternative === 'morph' || alternative === 'disguise' ? alternative : null;
 }
 
 /** The label of a face-down permanent, "Face-down creature 2" (CR 708.6): the one thing every player may call it. Null for a face-up object. */

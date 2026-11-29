@@ -1861,6 +1861,7 @@ export type NamedAlternativeKind =
   | 'miracle'
   | 'foretell'
   | 'morph'
+  | 'disguise'
   | 'tapPermanents'
   | 'sacrificeFromGraveyard'
   | 'sacrificePermanents'
@@ -1930,6 +1931,8 @@ export type PermanentAlternativeKind =
  *   face-down creature spell with no name, text or mana cost, paying {3} rather than its mana cost, from any zone the card could be cast from. The engine adds the {3}, the
  *   face-down status of the spell and of the permanent it becomes, and the special action; the card lists only the morph cost. On a creature card (CR 701.40b: a face-down
  *   permanent is a creature).
+ * - `disguise` (CR 702.168a, 702.168c, 708.4): as `morph`, with the DISGUISE cost (mana only, no X) that turns the permanent face up (CR 702.168d); the face-down creature is a 2/2
+ *   with ward {2} (CR 702.168a). On a creature card.
  * - `tapPermanents` (D-149, CR 118.9): "You may pay {W} and tap four untapped creatures you control with flying rather than pay this
  *   spell's mana cost": the `cost` (mana only, no X) is paid instead of the mana cost, and the caster also taps `count` untapped
  *   permanents they control that match `filter` as part of it (CR 118.3, 601.2h). A permanent that came under their control this

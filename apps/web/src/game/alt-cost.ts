@@ -29,6 +29,8 @@ export const ALTERNATIVE_NAMES: Readonly<Record<NamedAlternative, string>> = {
   foretell: 'Foretell',
   // CR 702.37c: cast face down as a 2/2 creature for {3}.
   morph: 'Morph',
+  // CR 702.168a: cast face down as a 2/2 creature with ward {2} for {3}.
+  disguise: 'Disguise',
   // D-667 (CR 702.81a): cast from the graveyard by discarding a land card.
   retrace: 'Retrace',
   // CR 702.133a: cast from the graveyard by discarding a card.
@@ -67,7 +69,7 @@ export function alternativeLogWords(kind: NamedAlternative): string {
   // CR 118.9, 118.4: the life is the card's own number, which the cast event does not carry.
   if (kind === 'payLife') return 'by paying life rather than mana';
   // CR 702.37c, 708.4: the card is the face-down spell; it pays {3}, not its morph cost (that turns it face up).
-  if (kind === 'morph') return 'face down';
+  if (kind === 'morph' || kind === 'disguise') return 'face down';
   // CR 118.9: the life is the spell's mana value, which the cast event does not carry: the log says how the cost was paid.
   if (kind === 'lifeForMana') return 'by paying life rather than mana';
   return `for its ${kind} cost`;

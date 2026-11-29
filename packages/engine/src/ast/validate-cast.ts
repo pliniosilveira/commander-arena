@@ -317,6 +317,7 @@ export function checkCastFace(
   if (alternatives.some((a) => a?.kind === 'morph') && !face.types.includes('creature')) {
     issue(out, `${path}.alternativeCosts`, 'morph is on a creature card (CR 702.37a)');
   }
+  // CR 702.168a: disguise is on any card, a land or an enchantment too: the card is cast as a face-down creature spell, so what the card is face up does not matter.
   // CR 702.62a (D-128): suspend exiles the card to cast it later, so it is on a card that is not a land, and a face
   // has at most one.
   const suspends = abilities.filter((a) => a.kind === 'keyword' && a.keyword.kind === 'suspend');

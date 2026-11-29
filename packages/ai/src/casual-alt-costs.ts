@@ -122,6 +122,8 @@ export function chooseNamedAlternative(
   }
   // CR 702.37c (Morph): a face-down 2/2 for {3} when the ordinary cast cannot be paid; it is turned face up later for its morph cost (`casual-face-down.ts`).
   if (offered.has('morph') && !ordinary) return 'morph';
+  // CR 702.168a (Disguise): the same, a face-down 2/2 with ward {2}, turned face up for its disguise cost.
+  if (offered.has('disguise') && !ordinary) return 'disguise';
   return undefined;
 }
 

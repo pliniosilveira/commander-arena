@@ -44,6 +44,7 @@ const ALTERNATIVES = [
   'bestow',
   'spectacle',
   'morph',
+  'disguise',
   'tapPermanents',
   'sacrificePermanents',
   'payLife',
