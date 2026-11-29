@@ -381,12 +381,17 @@ export const EFFECT_BECOMES = defineRule<Clauses>({
     'target creature becomes red and gains haste until end of turn',
     'target creature becomes blue and gains flying and first strike until end of turn',
     'it becomes colorless and gains haste until end of turn',
+    // Eight-and-a-Half-Tails (CR 115.1, 105.3): a spell on the stack or a permanent becomes a color.
+    'target spell or permanent becomes white until end of turn',
     // D-474 (CR 305.7, Zombie Trailblazer): a land becomes a basic land type.
     'target land becomes a Swamp until end of turn',
     'target land becomes an Island until end of turn',
     'target land becomes a Plains until end of turn',
   ],
   rejects: [
+    'target spell or permanent becomes a Frog until end of turn',
+    'target spell or permanent becomes white and gains haste until end of turn',
+    'target spell or permanent becomes an artifact creature until end of turn',
     'target land becomes a Swamp',
     'target land becomes a swamp until end of turn',
     'target land becomes a Swamp and gains haste until end of turn',
@@ -425,7 +430,8 @@ export const EFFECT_BECOMES = defineRule<Clauses>({
   parse: (ctx, pos) => {
     const rule = 'effect.becomes';
     const r = sequence(
-      family<IrNoun>('noun', { only: SINGLE_SUBJECTS }),
+      // Eight-and-a-Half-Tails (CR 115.1, 105.3): "target spell or permanent becomes white until end of turn", only a color alone (checked below).
+      family<IrNoun>('noun', { only: [...SINGLE_SUBJECTS, 'noun.target-spell-or-permanent'] }),
       literal(' becomes '),
       becoming(rule, true),
       // D-454 (Crimson Wisps, CR 613.1e, 613.1f): "becomes red and gains haste until end of turn": the keywords the same object gains for the same duration.
@@ -438,6 +444,13 @@ export const EFFECT_BECOMES = defineRule<Clauses>({
     )(ctx, pos);
     if (!r.ok) return r;
     const [subject, , what, gains, , duration] = r.value;
+    // A spell or a permanent: the engine's slot of the two takes a color and nothing else here.
+    if (
+      subject.orSpell !== undefined &&
+      (gains !== null || what.colors === null || what.types !== null || what.basePt !== null)
+    ) {
+      return fail(ctx, pos);
+    }
     // CR 305.7 (D-474): only a land can be set to a basic land type; a creature "becomes a Forest" is nothing the engine knows.
     if (setsBasicLandType(what)) {
       const types = subject.filter.types;
@@ -839,10 +852,78 @@ export const EFFECT_BECOMES_WHILE_COUNTER = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.group-become-creatures`: "other Clues you control become 6/6 Plant creatures in addition to their other types until end of turn" (issue 128, Tangletrove Kelp; CR 613.1d,
+ * 613.4b, 611.2c, 205.3: the permanents are those the group names as it resolves; they keep their types, gain the creature type and the creature subtype, and have the base power
+ * and toughness). The numbers and one creature subtype are required. Not read: the singular, "all", a color, no creature subtype, a missing "in addition to their other types", a
+ * duration other than the ones of `duration`.
+ */
+export const EFFECT_GROUP_BECOME_CREATURES = defineRule<Clauses>({
+  id: 'effect.group-become-creatures',
+  family: 'effect',
+  leading: ['other', 'artifacts', 'clues', 'lands', 'permanents', 'noncreature'],
+  cites: [
+    'CR 613.1d (Interaction of Continuous Effects)',
+    'CR 613.4b (Interaction of Continuous Effects)',
+    'CR 611.2c (Continuous Effects)',
+    'CR 205.3 (Subtypes)',
+  ],
+  examples: [
+    'other Clues you control become 6/6 Plant creatures in addition to their other types until end of turn',
+    'artifacts you control become 4/4 Golem creatures in addition to their other types until end of turn',
+  ],
+  rejects: [
+    'other Clues you control become 6/6 Plant creatures until end of turn',
+    'other Clues you control become 6/6 creatures in addition to their other types until end of turn',
+    'other Clues you control becomes 6/6 Plant creatures in addition to their other types until end of turn',
+    'other Clues you control become 6/6 Plant creatures in addition to their other types',
+    'other Clues you control become Plant creatures in addition to their other types until end of turn',
+    'target Clue becomes a 6/6 Plant creature in addition to its other types until end of turn',
+  ],
+  parse: (ctx, pos) => {
+    const rule = 'effect.group-become-creatures';
+    const subject = family<IrNoun>('noun', {
+      only: ['noun.other-permanents', 'noun.other-subtype-permanents', 'noun.plain-permanents'],
+    })(ctx, pos);
+    if (!subject.ok) return subject;
+    const what = spanned(
+      pattern(new RegExp(` become (\\d+)\\/(\\d+) ([A-Z][a-z]+) creatures${BOUNDARY}`, 'u')),
+    )(ctx, subject.pos);
+    if (!what.ok) return what;
+    const addition = pattern(IN_ADDITION)(ctx, what.pos);
+    if (!addition.ok) return addition;
+    const space = literal(' ')(ctx, addition.pos);
+    if (!space.ok) return space;
+    const duration = family<IrDuration>('duration')(ctx, space.pos);
+    if (!duration.ok) return duration;
+    const [, power, toughness, subtype] = what.value.value;
+    const span = what.value.span;
+    const becoming: Becoming = {
+      colors: null,
+      types: {
+        kind: 'typeList',
+        subtypes: [subtype as string],
+        cardTypes: ['creature'],
+        additive: true,
+        span,
+        rule,
+      },
+      basePt: { kind: 'basePt', power: Number(power), toughness: Number(toughness), span, rule },
+      span,
+    };
+    return {
+      ok: true,
+      value: [{ ...becomesClause(rule, subject.value, becoming), duration: duration.value }],
+      pos: duration.pos,
+    };
+  },
+});
+
 export const BECOMES_RULES = [
   EFFECT_LOSES_ABILITIES,
   EFFECT_BECOMES,
   EFFECT_EACH_BECOMES,
+  EFFECT_GROUP_BECOME_CREATURES,
   EFFECT_BASE_PT,
   EFFECT_LEAD_BECOMES,
   EFFECT_LEAD_BECOMES_TARGET,

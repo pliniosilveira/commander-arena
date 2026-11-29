@@ -13,7 +13,7 @@ import type {
   SeatId,
   StepId,
 } from '@commander-arena/engine';
-import { faceDownLabel } from '@commander-arena/engine';
+import { DUNGEONS, faceDownLabel } from '@commander-arena/engine';
 import { alternativeLogWords, isNamedAlternative } from './alt-cost';
 import { findEffect } from './artifacts-text';
 import { castCardAnswerLine } from './cast-card-text';
@@ -230,6 +230,13 @@ export function describeEvent(
   };
   const seatCount = seatsOf(after);
   const who = (seat: SeatId) => seatName(seat, viewer, seatCount);
+  /** What a vote was for (CR 701.38b): the word of the card, a player ("seat:1": "you", "Opponent") or a permanent ("object:o5": its name). */
+  const voteChoiceText = (option: string): string => {
+    const seatMatch = /^seat:(\d+)$/u.exec(option);
+    if (seatMatch !== null) return who(Number(seatMatch[1]));
+    const objectMatch = /^object:(o\d+)$/u.exec(option);
+    return objectMatch === null ? option : name(objectMatch[1] as ObjectId);
+  };
   const verb = (seat: SeatId, you: string, they: string) => (seat === viewer ? you : they);
   const line = (
     level: LogLevel,
@@ -276,6 +283,14 @@ export function describeEvent(
         event.seat,
         [],
         'CR 500.7',
+      );
+    case 'turnSkipped':
+      return line(
+        'major',
+        `${possessive(event.seat, viewer, after.seats.length)} extra turn is skipped.`,
+        event.seat,
+        [],
+        'CR 614.10',
       );
     case 'stepBegan':
       return line(
@@ -423,6 +438,15 @@ export function describeEvent(
         'CR 614.11',
       );
     }
+    case 'clashWon':
+      // CR 701.30d: the player whose revealed card had the greater mana value.
+      return line(
+        'major',
+        `${who(event.seat)} ${verb(event.seat, 'win', 'wins')} the clash.`,
+        event.seat,
+        [],
+        'CR 701.30d',
+      );
     case 'coinFlipped':
       // CR 705.2: the call, the side that came up and whether the player won the flip.
       return line(
@@ -489,7 +513,7 @@ export function describeEvent(
           ? ''
           : `, replicated ${event.replicas === 1 ? 'once' : `${event.replicas} times`}`;
       // Gift (CR 702.174a, D-135): "promising Opponent a gift".
-      const how = `${alternative}${x}${kickedText(event)}${replicas}${event.boughtBack === true ? ', with buyback' : ''}${giftedText(event.gift, viewer)}${suspended}`;
+      const how = `${alternative}${x}${kickedText(event)}${replicas}${event.boughtBack === true ? ', with buyback' : ''}${event.offspring === true ? ', with its offspring cost paid' : ''}${giftedText(event.gift, viewer, seatCount)}${suspended}`;
       // The face cast is named, never the card's "A // B" (CR 709.3, 715.3, 712.11b).
       const cast = faceNameIn(after, event.object, event.face ?? 0) ?? name(event.object);
       return line(
@@ -682,6 +706,24 @@ export function describeEvent(
         null,
         [event.object, event.copy],
         'CR 722.3',
+      );
+    case 'becameSolved':
+      // CR 719.3a, 719.3b: a Case became solved; it stays solved until it leaves the battlefield.
+      return line(
+        'major',
+        `${label(event.object)} became solved.`,
+        null,
+        [event.object],
+        'CR 719.3',
+      );
+    case 'becameSuspected':
+      // CR 701.60a: the creature is suspected: menace and "can't block" until it leaves the battlefield.
+      return line(
+        'major',
+        `${label(event.object)} became suspected.`,
+        null,
+        [event.object],
+        'CR 701.60',
       );
     case 'becameMonstrous':
       // CR 701.37a, 701.37b (D-445): the monstrosity action finished; the permanent is monstrous until it leaves the battlefield.
@@ -902,6 +944,17 @@ export function describeEvent(
           event.automatic
             ? `${who(event.seat)} must return ${returned} to pay for ${label(event.source)}: no other choice.`
             : `${who(event.seat)} ${verb(event.seat, 'return', 'returns')} ${returned} to pay for ${label(event.source)}.`,
+          event.seat,
+          event.objects,
+          'CR 602.2b',
+        );
+      }
+      // Primordial Mist (CR 118.3, 406.3, 708.9): "Exile a face-down permanent you control face up" as a cost; the move's own line follows.
+      if (event.purpose === 'exileCost') {
+        const exiled = joinNames(event.objects.map(name));
+        return line(
+          'major',
+          `${who(event.seat)} ${verb(event.seat, 'exile', 'exiles')} ${exiled} to pay for ${label(event.source)}.`,
           event.seat,
           event.objects,
           'CR 602.2b',
@@ -1158,11 +1211,21 @@ export function describeEvent(
           'CR 310.9a',
         );
       }
-      // CR 701.38a (D-194): "You vote for profit (Emissary Green)." / "Opponent votes for security (Emissary Green)." A vote is public.
+      // CR 701.49b, 309.5a: "You choose Forge for your venture marker." The room is public.
+      if (event.purpose === 'dungeonRoom') {
+        return line(
+          'major',
+          `${who(event.seat)} ${verb(event.seat, 'choose', 'chooses')} ${optionText(event.purpose, event.option)} for ${verb(event.seat, 'your', 'their')} venture marker.`,
+          event.seat,
+          [],
+          'CR 701.49b',
+        );
+      }
+      // CR 701.38a (D-194): "You vote for profit (Emissary Green)."/ "Opponent votes for security (Emissary Green)." A vote is public.
       if (event.purpose === 'vote') {
         return line(
           'major',
-          `${who(event.seat)} ${verb(event.seat, 'vote', 'votes')} for ${event.option} (${label(event.source)}).`,
+          `${who(event.seat)} ${verb(event.seat, 'vote', 'votes')} for ${voteChoiceText(event.option)} (${label(event.source)}).`,
           event.seat,
           [],
           'CR 701.38a',
@@ -1279,6 +1342,24 @@ export function describeEvent(
         event.seat,
         [event.object],
         'CR 700.13',
+      );
+    case 'phasedOut':
+      // CR 702.26a, 702.26b: treated as though they do not exist until they phase in.
+      return line(
+        'detail',
+        `${event.objects.map((o) => label(o)).join(', ')} ${event.objects.length === 1 ? 'phases' : 'phase'} out.`,
+        null,
+        [...event.objects],
+        'CR 702.26a',
+      );
+    case 'giftGiven':
+      // CR 702.174c: an instant or sorcery whose gift cost was paid resolves, or the gift ability of a permanent resolves.
+      return line(
+        'detail',
+        `${who(event.seat)} ${verb(event.seat, 'give', 'gives')} a gift with ${label(event.object)}.`,
+        event.seat,
+        [event.object],
+        'CR 702.174c',
       );
     case 'legendRule':
       return line(
@@ -1565,7 +1646,9 @@ export function describeEvent(
       // CR 701.17a (D-131): the top cards of a library went to its owner's graveyard.
       return line(
         'major',
-        `${who(event.seat)} ${verb(event.seat, 'mill', 'mills')} ${event.objects.length === 1 ? 'a card' : `${event.objects.length} cards`}.`,
+        `${who(event.seat)} ${verb(event.seat, 'mill', 'mills')} ${event.objects.length === 1 ? 'a card' : `${event.objects.length} cards`}${
+          event.objects.length === 0 ? '' : `: ${event.objects.map(name).join(', ')}`
+        }.`,
         event.seat,
         event.objects,
         'CR 701.17',
@@ -1580,6 +1663,38 @@ export function describeEvent(
         event.to,
         [],
         'CR 725.3',
+      );
+    case 'initiativeTaken':
+      // CR 726.1, 726.3, 726.5: a player takes the initiative (again, when they already had it: `from` is themselves).
+      return line(
+        'major',
+        `${who(event.seat)} ${verb(event.seat, 'take', 'takes')} the initiative.`,
+        event.seat,
+        [],
+        'CR 726.3',
+      );
+    case 'ventured': {
+      // CR 701.49, 309.4a, 309.5a: the venture marker moved into a room of the dungeon (the dungeon came into the command zone when `from` is null).
+      const dungeon = DUNGEONS[event.dungeon];
+      const room = dungeon.rooms[event.room].name;
+      return line(
+        'major',
+        event.from === null
+          ? `${who(event.seat)} ${verb(event.seat, 'enter', 'enters')} ${dungeon.name}: ${verb(event.seat, 'move', 'moves')} the venture marker to ${room}.`
+          : `${who(event.seat)} ${verb(event.seat, 'move', 'moves')} the venture marker to ${room} (${dungeon.name}).`,
+        event.seat,
+        [],
+        'CR 701.49',
+      );
+    }
+    case 'dungeonCompleted':
+      // CR 309.7, 704.5t: the dungeon card was removed from the game.
+      return line(
+        'major',
+        `${who(event.seat)} ${verb(event.seat, 'complete', 'completes')} ${DUNGEONS[event.dungeon].name}.`,
+        event.seat,
+        [],
+        'CR 309.7',
       );
     case 'topCardsLooked':
       // D-139: only the count is public; the cards are seen by `seat` alone.
@@ -1599,6 +1714,9 @@ export function describeEvent(
       );
     case 'lifeGained':
       // D-149 (CR 119.9): the `lifeChanged` event that comes with it is the line; this one is for the triggers.
+      return null;
+    case 'investigated':
+      // CR 701.16a (issue 128): the Clue token that comes with it (`tokenCreated`) is the line; this one is for the triggers.
       return null;
     case 'proliferated':
       // CR 701.34a (D-149): the counters added follow as `counterAdded` events.
@@ -1734,10 +1852,10 @@ export function describeEvent(
             : `${midPossessiveOf(event.from, viewer, seatCount)} library`;
       return line(
         'major',
-        manifestedLine(who(event.seat), mine, library),
+        manifestedLine(who(event.seat), mine, library, event.cloaked === true),
         event.seat,
         [event.object],
-        'CR 701.40a',
+        event.cloaked === true ? 'CR 701.58a' : 'CR 701.40a',
       );
     }
     case 'turnedFaceUp':
@@ -1757,6 +1875,15 @@ export function describeEvent(
         null,
         [event.permanent],
         'CR 701.42a',
+      );
+    case 'exploited':
+      // CR 702.110b (Exploit): the creature exploited what its controller sacrificed; the sacrifice itself has its own line.
+      return line(
+        'major',
+        `${name(event.creature)} exploits ${name(event.sacrificed)}.`,
+        event.seat,
+        [event.creature, event.sacrificed],
+        'CR 702.110b',
       );
     case 'doorUnlocked': {
       // CR 709.5h (Room): a half was given its unlocked designation, entering the battlefield with the half that was cast included.
@@ -1819,6 +1946,52 @@ export function describeEvent(
         [event.object],
         'CR 702.139a',
       );
+    case 'secretlyChose':
+      // The log says that a player chose, never whom: the choice is the chooser's own until it is revealed.
+      return line(
+        'major',
+        `${who(event.seat)} secretly ${verb(event.seat, 'choose', 'chooses')} a player (${label(event.object)}).`,
+        event.seat,
+        [event.object],
+        'CR 102.2',
+      );
+    case 'playerRevealed':
+      // CR 701.20a: the player chosen secretly is shown to every player as the cost is paid.
+      return line(
+        'major',
+        `${who(event.seat)} ${verb(event.seat, 'reveal', 'reveals')} the player ${verb(event.seat, 'you', 'they')} chose for ${name(event.object)}: ${who(event.player)}.`,
+        event.seat,
+        [event.object],
+        'CR 701.20a',
+      );
+    case 'votesRevealed': {
+      // CR 701.38a ("secretly"): nothing was shown while the votes were cast; now they are all revealed together. A public vote was logged vote by vote already.
+      if (!event.secret) return null;
+      // CR 701.38c: a secret choice ("each opponent secretly chooses ...") is revealed together too, but it is a choice, not a vote.
+      const verbs = event.choice === true ? 'chose' : 'voted for';
+      return line(
+        'major',
+        `The ${event.choice === true ? 'choices' : 'votes'} are revealed (${label(event.source)}): ${event.cast
+          .map((c) => `${who(c.seat)} ${verbs} ${voteChoiceText(c.option)}`)
+          .join(', ')}.`,
+        null,
+        [],
+        'CR 701.38a',
+      );
+    }
+    case 'partyChosen': {
+      // CR 700.8d (Stick Together): the party a player kept; the creatures left out are sacrificed (their own lines follow).
+      const members = event.party.map((m) => `${name(m.object)} (${m.type})`);
+      return line(
+        event.automatic ? 'detail' : 'major',
+        event.party.length === 0
+          ? `${who(event.seat)} ${verb(event.seat, 'choose', 'chooses')} no party${event.automatic ? ': no creature could be in it' : ''}.`
+          : `${who(event.seat)} ${verb(event.seat, 'choose', 'chooses')} a party: ${joinNames(members)}.`,
+        event.seat,
+        event.party.map((m) => m.object),
+        'CR 700.8d',
+      );
+    }
     default: {
       const unreachable: never = event;
       return unreachable;

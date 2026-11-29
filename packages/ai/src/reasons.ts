@@ -62,6 +62,8 @@ export const REASONS = [
   'trick',
   /** An instant-speed play made in the opponent's end step. */
   'end-step',
+  /** An activated ability that gains on the sample, in a main phase where nothing else is played (`heuristic-activations.ts`). */
+  'ability',
   /** A counterspell cast in response to the opponent's spell. */
   'counter',
   /** An Aura with flash for a commander (D-408) was cast in response to a removal that targets the agent's commander. */
@@ -80,6 +82,10 @@ export const REASONS = [
   'companion',
   /** A loyalty ability of a planeswalker of the agent's was activated (D-203). */
   'loyalty',
+  /** A step of the turn plan, taken because the board is the one the plan expected (`heuristic-plan.ts`). */
+  'plan',
+  /** The first step of a new plan, made because the board was not the one the old plan expected. */
+  'replan',
   /** The decision was answered by the casual handlers (choices, targets, payments, ...). */
   'delegated',
 ] as const;

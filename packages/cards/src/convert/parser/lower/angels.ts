@@ -11,10 +11,11 @@ import type {
   CountAmount,
   ManaSpentAmount,
 } from '@commander-arena/engine';
-import type { IrAbility, IrClause, IrStaticEffect } from '../ir/types';
+import type { IrAbility, IrClause, IrCondition, IrStaticEffect } from '../ir/types';
 import { lowerAmount } from './amounts';
 import { withoutZone } from './attachments';
 import { amountArg, arg, type Effects } from './clauses';
+import { lowerCondition } from './conditions';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerFilter } from './nouns';
 import {
@@ -62,10 +63,16 @@ export type AngelStaticEffect = Extract<
       | 'playerHexproof'
       | 'cantLoseGame'
       | 'opponentsCantWin'
+      | 'opponentsSkipExtraTurns'
       | 'cantGainLife'
       | 'damageCantBePrevented'
       | 'damageAsThoughWither'
+      | 'cantActivateChosenName'
+      | 'opponentSearchTopOnly'
       | 'preventDamageToThis'
+      | 'preventDamageAround'
+      | 'drawLimit'
+      | 'combatCreatureLimit'
       | 'cantCastThis'
       | 'othersEnterWithCounters';
   }
@@ -76,10 +83,16 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'playerHexproof' ||
     effect.kind === 'cantLoseGame' ||
     effect.kind === 'opponentsCantWin' ||
+    effect.kind === 'opponentsSkipExtraTurns' ||
     effect.kind === 'cantGainLife' ||
     effect.kind === 'damageCantBePrevented' ||
     effect.kind === 'damageAsThoughWither' ||
+    effect.kind === 'cantActivateChosenName' ||
+    effect.kind === 'opponentSearchTopOnly' ||
     effect.kind === 'preventDamageToThis' ||
+    effect.kind === 'preventDamageAround' ||
+    effect.kind === 'drawLimit' ||
+    effect.kind === 'combatCreatureLimit' ||
     effect.kind === 'cantCastThis' ||
     effect.kind === 'othersEnterWithCounters'
   );
@@ -105,7 +118,13 @@ function lowerOthersEnter(
     | number
     | CountAmount
     | ManaSpentAmount
-    | Extract<Amount, { kind: 'enteredThisTurn' | 'diedThisTurn' }>;
+    | Extract<Amount, { kind: 'enteredThisTurn' | 'diedThisTurn' }>
+    | { readonly kind: 'toughnessOf'; readonly of: { readonly kind: 'this' } }
+    | {
+        readonly kind: 'countersOn';
+        readonly of: { readonly kind: 'this' };
+        readonly counter?: string;
+      };
   if (effect.count.kind === 'number') {
     count = effect.count.value;
   } else if (effect.count.kind === 'manaSpent') {
@@ -115,6 +134,35 @@ function lowerOthersEnter(
     count = {
       kind: 'manaSpent',
       ...(effect.count.fromType === undefined ? {} : { fromType: effect.count.fromType }),
+    };
+  } else if (effect.count.kind === 'toughnessOf') {
+    // "equal to ~'s toughness" (Arwen, CR 614.12, 208.1): the toughness of the permanent with the ability as the other one enters.
+    const counted = lowerAmount(effect.count, newContext('ability', []), ability.rule);
+    if (!counted.ok) return counted;
+    if (
+      typeof counted.value !== 'object' ||
+      counted.value.kind !== 'toughnessOf' ||
+      counted.value.of.kind !== 'this'
+    ) {
+      return failure(ability);
+    }
+    count = { kind: 'toughnessOf', of: { kind: 'this' } };
+  } else if (effect.count.kind === 'countersOn') {
+    // "where X is the number of +1/+1 counters on ~" (Bloodspore Thrinax, CR 614.12, 122.1): the counters of the permanent with the ability as the other one enters.
+    const counted = lowerAmount(effect.count, newContext('ability', []), ability.rule);
+    if (!counted.ok) return counted;
+    if (
+      typeof counted.value !== 'object' ||
+      counted.value.kind !== 'countersOn' ||
+      counted.value.of.kind !== 'this' ||
+      counted.value.kinds === true
+    ) {
+      return failure(ability);
+    }
+    count = {
+      kind: 'countersOn',
+      of: { kind: 'this' },
+      ...(counted.value.counter === undefined ? {} : { counter: counted.value.counter }),
     };
   } else {
     // "for each Angel you already control": counted for the controller of the permanent, without the one that enters.
@@ -147,6 +195,47 @@ function lowerOthersEnter(
   };
 }
 
+/**
+ * "As long as you have a full party, prevent all damage that would be dealt to equipped creature." (CR 615.1, 611.3a): the engine's `preventDamageToThis` of the attached
+ * permanent, with the condition read for the controller of the Equipment or Aura as the damage would be dealt.
+ */
+function lowerConditionalPrevention(
+  ability: Static,
+  effect: Extract<AngelStaticEffect, { kind: 'preventDamageToThis' }>,
+  condition: IrCondition,
+  ctx: LowerContext,
+): LowerResult<readonly Ability[]> {
+  const { subject } = ability.statement;
+  if (subject.det !== 'enchanted' && subject.det !== 'equipped') return failure(ability);
+  if (effect.removeCounter !== undefined) return failure(ability);
+  const blocked = missingFeatures([
+    'ability:static',
+    'static:preventDamageToThis',
+    'ability:staticCondition',
+  ]);
+  if (blocked.length > 0) return failure(ability, blocked);
+  ctx.staticCondition = true;
+  ctx.staticSubjectIsSelf = false;
+  const lowered = lowerCondition(condition, true, ctx);
+  ctx.staticCondition = false;
+  if (!lowered.ok) return lowered;
+  return {
+    ok: true,
+    value: [
+      {
+        kind: 'static',
+        static: {
+          kind: 'preventDamageToThis',
+          subject: { kind: 'attached' },
+          scope: effect.scope,
+        },
+        condition: lowered.value,
+      },
+    ],
+    rule: ability.rule,
+  };
+}
+
 /** One static ability of this slice, or the failure that says what the engine lacks. */
 export function lowerAngelStatic(
   ability: Static,
@@ -155,8 +244,13 @@ export function lowerAngelStatic(
   const { statement } = ability;
   const { subject, effects } = statement;
   const [first] = effects;
-  if (first === undefined || statement.condition !== undefined || statement.also !== undefined) {
-    return failure(ability);
+  if (first === undefined || statement.also !== undefined) return failure(ability);
+  // CR 615.1, 611.3a (Multiclass Baldric): "As long as you have a full party, prevent all damage that would be dealt to equipped creature." is the one statement here that holds
+  // while a condition does; the engine reads the condition where the damage would be dealt.
+  if (statement.condition !== undefined) {
+    return first.kind === 'preventDamageToThis' && effects.length === 1
+      ? lowerConditionalPrevention(ability, first, statement.condition, ctx)
+      : failure(ability);
   }
   if (first.kind === 'othersEnterWithCounters') {
     return effects.length === 1 ? lowerOthersEnter(ability, first, ctx) : failure(ability);
@@ -166,6 +260,7 @@ export function lowerAngelStatic(
     switch (effect.kind) {
       case 'playerHexproof':
       case 'cantLoseGame':
+      case 'opponentsSkipExtraTurns':
       case 'opponentsCantWin': {
         // The controller of the permanent is the player: "You" is the subject, and "your opponents" are said of them.
         if (subject.det !== 'you') return failure(ability);
@@ -184,8 +279,20 @@ export function lowerAngelStatic(
         abilities.push({ kind: 'static', static: { kind: 'cantGainLife', who: effect.who } });
         break;
       }
+      case 'opponentSearchTopOnly': {
+        // CR 701.23, 614.1a: a rule of the game about the opponents of the controller; the line is its own statement.
+        if (effects.length !== 1) return failure(ability);
+        const blocked = missingFeatures(['ability:static', 'static:opponentSearchTopOnly']);
+        if (blocked.length > 0) return failure(ability, blocked);
+        abilities.push({
+          kind: 'static',
+          static: { kind: 'opponentSearchTopOnly', count: effect.count },
+        });
+        break;
+      }
       case 'damageCantBePrevented':
-      case 'damageAsThoughWither': {
+      case 'damageAsThoughWither':
+      case 'cantActivateChosenName': {
         // CR 615.12, 702.80a: a rule of the game, whoever controls the permanent; the line is its own statement.
         if (effects.length !== 1) return failure(ability);
         const blocked = missingFeatures(['ability:static', `static:${effect.kind}`]);
@@ -194,16 +301,57 @@ export function lowerAngelStatic(
         break;
       }
       case 'preventDamageToThis': {
-        if (subject.det !== 'self') return failure(ability);
+        const attached = subject.det === 'enchanted' || subject.det === 'equipped';
+        if (subject.det !== 'self' && !attached) return failure(ability);
+        // "Prevent all damage that would be dealt to enchanted creature": the permanent the Aura or Equipment is attached to, no counter removed (CR 303.4, 301.5).
+        if (attached && (effects.length !== 1 || effect.removeCounter !== undefined)) {
+          return failure(ability);
+        }
         const blocked = missingFeatures(['ability:static', 'static:preventDamageToThis']);
         if (blocked.length > 0) return failure(ability, blocked);
         abilities.push({
           kind: 'static',
           static: {
             kind: 'preventDamageToThis',
-            subject: { kind: 'this' },
+            subject: attached ? { kind: 'attached' } : { kind: 'this' },
             scope: effect.scope,
             ...(effect.removeCounter === undefined ? {} : { removeCounter: effect.removeCounter }),
+          },
+        });
+        break;
+      }
+      case 'combatCreatureLimit': {
+        if (subject.det !== 'self') return failure(ability);
+        const blocked = missingFeatures(['ability:static', 'static:combatCreatureLimit']);
+        if (blocked.length > 0) return failure(ability, blocked);
+        abilities.push({
+          kind: 'static',
+          static: { kind: 'combatCreatureLimit', what: effect.what, max: effect.max },
+        });
+        break;
+      }
+      case 'drawLimit': {
+        if (subject.det !== 'self') return failure(ability);
+        const blocked = missingFeatures(['ability:static', 'static:drawLimit']);
+        if (blocked.length > 0) return failure(ability, blocked);
+        abilities.push({
+          kind: 'static',
+          static: { kind: 'drawLimit', who: effect.who, max: effect.max },
+        });
+        break;
+      }
+      case 'preventDamageAround': {
+        if (subject.det !== 'self') return failure(ability);
+        const blocked = missingFeatures(['ability:static', 'static:preventDamageAround']);
+        if (blocked.length > 0) return failure(ability, blocked);
+        abilities.push({
+          kind: 'static',
+          static: {
+            kind: 'preventDamageAround',
+            scope: effect.scope,
+            events: effect.events,
+            ...(effect.keep === undefined ? {} : { keep: effect.keep }),
+            ...(effect.half === true ? { half: true as const } : {}),
           },
         });
         break;
@@ -211,17 +359,36 @@ export function lowerAngelStatic(
       case 'cantCastThis': {
         // CR 101.2, 500.1: the card can't be cast during the first N turns of the player who would cast it.
         if (subject.det !== 'self' || effects.length !== 1) return failure(ability);
+        const ways = [effect.turns, effect.unlessOpponentLostLife, effect.onlyDuring].filter(
+          (w) => w !== undefined,
+        );
+        if (ways.length !== 1) return failure(ability);
         const blocked = missingFeatures([
           'ability:static',
           'static:cantCastThis',
           'ability:staticCondition',
-          'condition:ownTurnNumber',
+          ...(effect.unlessOpponentLostLife === true
+            ? (['condition:aPlayerLostLifeThisTurn', 'condition:not'] as const)
+            : effect.onlyDuring !== undefined
+              ? ([
+                  'condition:duringStep',
+                  'condition:yourTurn',
+                  'condition:not',
+                  ...(effect.onlyDuring.step === 'combat' ? (['condition:or'] as const) : []),
+                ] as const)
+              : (['condition:ownTurnNumber'] as const)),
         ]);
         if (blocked.length > 0) return failure(ability, blocked);
-        const condition: Condition = {
-          kind: 'ownTurnNumber',
-          compare: { cmp: 'atMost', value: effect.turns },
-        };
+        const condition: Condition =
+          effect.onlyDuring !== undefined
+            ? castOnlyDuring(effect.onlyDuring)
+            : effect.turns === undefined
+              ? // CR 119.3, 102.2: "unless an opponent lost life this turn" is the negation of the condition "an opponent lost life this turn".
+                {
+                  kind: 'not',
+                  term: { kind: 'aPlayerLostLifeThisTurn', atLeast: 1, opponent: true },
+                }
+              : { kind: 'ownTurnNumber', compare: { cmp: 'atMost', value: effect.turns } };
         abilities.push({ kind: 'static', static: { kind: 'cantCastThis' }, condition });
         break;
       }
@@ -232,21 +399,65 @@ export function lowerAngelStatic(
   return { ok: true, value: abilities, rule: ability.rule };
 }
 
+/**
+ * "Cast ~ only during the declare blockers step on an opponent's turn." (Illusionist's Gambit; CR 101.2, 601.3, 102.2): the card can't be cast unless it is that step and, with
+ * `opponentsTurn`, the active player is not the player who would cast it (every other player is an opponent in a free-for-all game, CR 102.2): `cantCastThis` while that is not so.
+ */
+function castOnlyDuring(only: {
+  readonly step: 'declareAttackers' | 'declareBlockers' | 'combat';
+  readonly opponentsTurn?: true;
+}): Condition {
+  // "Only during combat" (Take the Bait, CR 506.1): any step of the combat phase.
+  const during: Condition =
+    only.step === 'combat'
+      ? {
+          kind: 'or',
+          terms: (
+            [
+              'beginningOfCombat',
+              'declareAttackers',
+              'declareBlockers',
+              'firstStrikeDamage',
+              'combatDamage',
+              'endOfCombat',
+            ] as const
+          ).map((step) => ({ kind: 'duringStep', step })),
+        }
+      : { kind: 'duringStep', step: only.step };
+  return {
+    kind: 'not',
+    term:
+      only.opponentsTurn === true
+        ? { kind: 'and', terms: [during, { kind: 'not', term: { kind: 'yourTurn' } }] }
+        : during,
+  };
+}
+
 /** Features the lowerings of this file can name, for the dimension test. */
 export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'effect:proliferate',
   'static:playerHexproof',
   'static:cantLoseGame',
   'static:opponentsCantWin',
+  'static:opponentsSkipExtraTurns',
   'static:cantGainLife',
   'static:damageCantBePrevented',
   'static:damageAsThoughWither',
+  'static:cantActivateChosenName',
+  'static:opponentSearchTopOnly',
   'static:preventDamageToThis',
+  'static:preventDamageAround',
+  'static:drawLimit',
+  'static:combatCreatureLimit',
   'static:cantCastThis',
   'condition:ownTurnNumber',
+  'condition:duringStep',
+  'condition:or',
+  'condition:yourTurn',
   'replacement:othersEnterWithCounters',
   'replacement:lifeGainBonus',
   'replacement:lifeGainDouble',
+  'replacement:proliferateDouble',
   'static:blockTax',
   'castAlternative:tapPermanents',
   'manaProduction:chosenColor',

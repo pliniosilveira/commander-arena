@@ -37,7 +37,7 @@ import { controllerOf } from './control';
 import { copiableValues } from './copiable';
 import { alternativeAbilitiesOf } from './derive-alt';
 import { characteristicPtOf } from './derive-count';
-import { expandKeywords, keywordKindsOf } from './derive-keywords';
+import { expandKeywords, keywordKindsOf, OFFSPRING_ABILITY } from './derive-keywords';
 import {
   applyAbilityLayer,
   applyNameEffects,
@@ -45,6 +45,7 @@ import {
   basePtOf,
   counterPtBonus,
   effectsOn,
+  type StaticGrant,
 } from './derive-layers';
 import {
   type BlockLimit,
@@ -60,6 +61,7 @@ import { landTypeAbilities, landTypeSetIds } from './land-types';
 import { hasLostAbilities } from './lost-abilities';
 import { manaValueOfCost } from './mana-value';
 import { isRingBearerOf } from './ring-bearer';
+import { SUSPECT_CANT_BLOCK, SUSPECT_MENACE } from './suspected';
 
 /** The characteristics and abilities `derive` computes, without the object's attachments. */
 interface DerivedBase {
@@ -155,11 +157,32 @@ export function keywordsAfterLayer6(state: GameState, obj: GameObject): readonly
   return hit;
 }
 
+const powerBeforeGoad = new WeakMap<GameState, WeakMap<GameObject, number | null>>();
+
+/**
+ * The power of `obj` after layer 7 without the goad of a group that compares power with its source (CR 701.15a, 613.4): what such a source reads of itself and of other
+ * sources, so that two of them cannot depend on each other. Kept for the pair (state, object) like `derive`.
+ */
+export function powerBeforeGoadOf(state: GameState, obj: GameObject): number | null {
+  let perState = powerBeforeGoad.get(state);
+  if (perState === undefined) {
+    perState = new WeakMap();
+    powerBeforeGoad.set(state, perState);
+  }
+  let hit = perState.get(obj);
+  if (hit === undefined) {
+    hit = deriveFresh(state, obj, false, true, true).power;
+    perState.set(obj, hit);
+  }
+  return hit;
+}
+
 function deriveFresh(
   state: GameState,
   obj: GameObject,
   layer6Only = false,
   secondPass = true,
+  skipPowerGoad = false,
 ): Derived {
   if (obj.card === null && obj.token === null && obj.copyOf === undefined) {
     // Abilities on the stack are not cards; they carry no characteristics here. A copy of a spell is a spell
@@ -181,6 +204,7 @@ function deriveFresh(
       },
       layer6Only,
       secondPass,
+      skipPowerGoad,
     );
   }
   // Layer 1 (CR 613.2a): the copiable values, which a copy effect replaces (rules/copiable.ts).
@@ -202,6 +226,7 @@ function deriveFresh(
     },
     layer6Only,
     secondPass,
+    skipPowerGoad,
   );
 }
 
@@ -244,6 +269,7 @@ function finish(
   base: DerivedBase,
   layer6Only = false,
   secondPass = true,
+  skipPowerGoad = false,
 ): Derived {
   // CR 701.54c (D-196): "Your Ring-bearer is legendary", an ability of the Ring (an emblem): a supertype added in layer 4, which no
   // creature's loss of abilities removes.
@@ -290,7 +316,12 @@ function finish(
   // print, from an effect, has their mana abilities (appended after what it keeps).
   const land = landTypeAbilities(input, line, landTypeSetIds(effects).has(obj.id));
   const printed = land.dropsRulesText ? [] : expandKeywords(input.abilities);
-  const own = land.dropsRulesText ? [] : alternativeAbilitiesOf(state, obj);
+  // CR 702.175a, 613.1f: the permanent of a spell that paid an offspring cost a static ability gave it has the trigger the keyword stands for.
+  const own = land.dropsRulesText
+    ? []
+    : obj.offspringGranted === true
+      ? [...alternativeAbilitiesOf(state, obj), OFFSPRING_ABILITY]
+      : alternativeAbilitiesOf(state, obj);
   // CR 122.1b (D-430): the keywords of the object's keyword counters, after everything it has printed.
   const counted = keywordCounterAbilities(
     obj.counters,
@@ -311,6 +342,8 @@ function finish(
     // D-149: what a count of layer 7c reads of the other objects it counts (`keywordsAfterLayer6`).
     keywordsOf: (other) => keywordsAfterLayer6(state, other),
     layer6Only,
+    skipPowerGoad,
+    powerBeforeGoadOf: (other) => powerBeforeGoadOf(state, other),
     ptWith,
   };
   const fx = staticEffectsOn(state, obj, staticBase);
@@ -325,9 +358,19 @@ function finish(
           grantedStaticSources(state, (other) => deriveFresh(state, other, true, false).abilities),
         )
       : null;
+  // CR 701.60c: a suspected permanent has menace and "This creature can't block", given in layer 6 at the timestamp of the moment it was suspected.
+  const suspectGrants: readonly StaticGrant[] =
+    obj.zone === 'battlefield' && obj.suspected !== undefined
+      ? [
+          { ability: SUSPECT_MENACE, timestamp: obj.suspected },
+          { ability: SUSPECT_CANT_BLOCK, timestamp: obj.suspected },
+        ]
+      : [];
+  const staticGrants =
+    given === null || given.grants.length === 0 ? fx.grants : [...fx.grants, ...given.grants];
   const abilities = applyAbilityLayer(
     start,
-    given === null || given.grants.length === 0 ? fx.grants : [...fx.grants, ...given.grants],
+    suspectGrants.length === 0 ? staticGrants : [...suspectGrants, ...staticGrants],
     effects,
   );
   // CR 208.4b (D-431): the base power and toughness are what layer 7b leaves, before any counter or "+N/+N" effect of layer 7c.
@@ -400,6 +443,10 @@ function restrictionsOf(
   abilities: readonly Ability[],
 ): readonly Restriction[] {
   let own = fromStatics;
+  // CR 701.60c: "This creature can't block" of a suspected permanent comes with the ability the layers left it.
+  if (abilities.includes(SUSPECT_CANT_BLOCK) && !own.includes('cantBlock')) {
+    own = [...own, 'cantBlock'];
+  }
   // CR 702.147a (D-478): the static ability of Decayed, "This creature can't block", is part of the keyword: it comes with the keyword from wherever the object has it (printed,
   // granted in layer 6, or a decayed counter) and goes with it when the object loses its abilities, so it is read from the abilities the layers leave.
   if (

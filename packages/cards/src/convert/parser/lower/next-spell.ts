@@ -47,7 +47,29 @@ const NEXT_SPELL_PAY_LIFE: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "That creature enters with two additional +1/+1 counters on it" (Yuna, Grand Summoner, CR 614.1c, 122.6): the engine's `spellEntersWithCounters`, read only in a delayed cast trigger. */
+const SPELL_ENTERS_WITH_COUNTERS: Lowering<IrClause, Effects> = {
+  head: 'spellEntersWithCounters',
+  id: 'lower.spell-enters-with-counters',
+  needs: ['effect:spellEntersWithCounters'],
+  lower(clause, ctx) {
+    const counter = arg(clause, 'counter');
+    if (counter?.kind !== 'counterSpec' || counter.name !== '+1/+1') {
+      return { ok: false, needs: [], at: clause.span, rule: clause.rule };
+    }
+    // Communal Brewing (CR 107.3c, 608.2h): "X additional +1/+1 counters on it, where X is ...": the amount the sentence defines.
+    const count = amountArg(clause, 'count', ctx);
+    if (!count.ok) return count;
+    return {
+      ok: true,
+      value: [{ kind: 'spellEntersWithCounters', counter: counter.name, count: count.value }],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const NEXT_SPELL_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   NEXT_SPELL_MODIFIER,
   NEXT_SPELL_PAY_LIFE,
+  SPELL_ENTERS_WITH_COUNTERS,
 ];

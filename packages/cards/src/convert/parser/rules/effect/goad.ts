@@ -1,7 +1,7 @@
 /**
  * Effect rule of issue 89 (Silverquill Influence, D-651): "Goad target creature." and "goad it." (CR 701.15a).
  */
-import { literal, pattern, sequence } from '../../combinators';
+import { choice, literal, map, pattern, sequence } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
 import { defineRule, spanned } from '../registry';
 import { flag } from './dragons';
@@ -21,16 +21,30 @@ export const EFFECT_GOAD = defineRule<Clauses>({
     'goad target creature',
     'goad up to one target creature',
     'goad it',
+    'goad that creature',
     'Goad target creature',
     'goad each creature target player controls',
     'goad each creature target opponent controls',
     // Issue 144 (Grenzo, Havoc Raiser): the creature of the player the trigger is about.
     'goad target creature that player controls',
+    // Riders of Rohan deck, group B (Taunt from the Rampart, CR 701.15a): a group of the creatures a player or the players name control.
+    'goad all creatures your opponents control',
+    'goad each creature your opponents control',
+    'goad all creatures target opponent controls',
+    // Blame Game deck (Nelly Borca, CR 701.60a): every suspected creature, whoever controls it.
+    'goad all suspected creatures',
+    'goad each suspected creature',
   ],
   rejects: [
     'goad each creature',
-    'goad all creatures your opponents control',
+    'goad all creatures',
+    'goad all artifacts your opponents control',
+    'goad all suspected artifacts',
+    'goad all goaded creatures',
+    'goad all creatures your opponents control until end of turn',
     'goad them',
+    'goad that land',
+    'goad that permanent',
     'goad target player',
     'goads target creature',
     'goad',
@@ -45,9 +59,27 @@ export const EFFECT_GOAD = defineRule<Clauses>({
           'noun.target-permanent-of-that-player',
           'noun.target-permanent',
           'noun.it',
+          // Draconic Dissent deck (Sly Instigator): "goad that creature", the creature an earlier sentence chose.
+          'noun.that-object',
           'noun.each-permanent-of-target-player',
+          'noun.all-permanents-of-target-player',
+          // Riders of Rohan deck, group B (Taunt from the Rampart): "goad all creatures your opponents control".
+          'noun.all-permanents',
+          'noun.each-permanent',
         ],
         'effect.goad',
+        {
+          // A group names whose creatures it is ("your opponents control"): "goad all creatures" and a group of a kind other than creatures are other lines.
+          accept: (n) =>
+            n.rule === 'noun.that-object'
+              ? /^that creature$/iu.test(n.filter.raw)
+              : n.rule !== 'noun.all-permanents' && n.rule !== 'noun.each-permanent'
+                ? true
+                : (n.filter.controller !== undefined || n.filter.suspected === true) &&
+                  n.filter.types?.length === 1 &&
+                  n.filter.types[0] === 'creature',
+          locate: (n) => n.span.start,
+        },
       ),
     ),
     ([, objects]) => ({ verb: 'goad', args: { objects } }),
@@ -262,7 +294,51 @@ export const EFFECT_REMOVE_FROM_COMBAT = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.end-goad`: "each creature you control is no longer goaded" (issue 128, Serene Sleuth; CR 701.15a: the goad designation ends). One group of creatures a player controls
+ * (as the effect resolves, CR 611.2c). Not read: "target creature is no longer goaded" (a target is another line), "is no longer goaded" with no creature, a duration.
+ */
+export const EFFECT_END_GOAD = defineRule<Clauses>({
+  id: 'effect.end-goad',
+  family: 'effect',
+  leading: ['each', 'creatures'],
+  cites: ['CR 701.15a (Goad)'],
+  examples: [
+    'each creature you control is no longer goaded',
+    'creatures you control are no longer goaded',
+    'each creature your opponents control is no longer goaded',
+  ],
+  rejects: [
+    'each creature you control is goaded',
+    'each creature you control is no longer goaded until end of turn',
+    'each creature you control are no longer goaded',
+    'creatures you control is no longer goaded',
+    'is no longer goaded',
+  ],
+  parse: single(
+    'effect.end-goad',
+    choice(
+      map(
+        sequence(
+          operands(['noun.each-permanent'], 'effect.end-goad'),
+          literal(' is no longer goaded'),
+        ),
+        ([objects]) => objects,
+      ),
+      map(
+        sequence(
+          operands(['noun.plain-permanents'], 'effect.end-goad'),
+          literal(' are no longer goaded'),
+        ),
+        ([objects]) => objects,
+      ),
+    ),
+    (objects) => ({ verb: 'endGoad', args: { objects } }),
+  ),
+});
+
 export const GOAD_EFFECT_RULES = [
+  EFFECT_END_GOAD,
   EFFECT_REMOVE_FROM_COMBAT,
   EFFECT_EXPLORE,
   EFFECT_GOAD,

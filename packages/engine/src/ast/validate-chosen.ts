@@ -6,10 +6,21 @@
  * A resolving creature-type choice instead belongs to that spell's effect sequence (D-566). This file
  * only imports types, so `validate-parts.ts` can call it.
  */
+import { CARD_TYPES } from '../characteristics';
 import type { Ability } from './types';
 import type { AstIssue } from './validate-base';
 
-type Choice = 'creatureType' | 'color' | 'option' | 'cardType' | 'planeswalkerType' | 'lifePaid';
+type Choice =
+  | 'creatureType'
+  | 'color'
+  | 'option'
+  | 'cardType'
+  | 'planeswalkerType'
+  | 'lifePaid'
+  | 'player'
+  | 'cardName'
+  // Stalking Leonin: the player a `choosePlayer` with `secret` chose (not an entry-time choice: `GameObject.secretChoice`).
+  | 'secretPlayer';
 
 /**
  * Every choice the value refers to: an object with `chosenType: true` refers to the creature type, one with
@@ -23,6 +34,21 @@ function referencedChoices(value: unknown, found: Set<Choice>): void {
     return;
   }
   const o = value as Record<string, unknown>;
+  // Stalking Leonin: "if it's controlled by the chosen player" in an `objectMatches`, and the cost "Reveal the player you chose", read the player the permanent chose secretly.
+  if (o.kind === 'revealChosenPlayer') found.add('secretPlayer');
+  if (
+    o.kind === 'objectMatches' &&
+    (o.filter as { controller?: unknown } | undefined)?.controller === 'chosenPlayer'
+  ) {
+    found.add('secretPlayer');
+    for (const [key, v] of Object.entries(o)) {
+      referencedChoices(
+        key === 'filter' ? { ...(v as Record<string, unknown>), controller: undefined } : v,
+        found,
+      );
+    }
+    return;
+  }
   if (o.chosenType === true) found.add('creatureType');
   if (o.notChosenType === true) found.add('creatureType');
   // CR 613.1d: "Slivers you control ... are the chosen type" reads the creature type the permanent chose as it entered.
@@ -30,22 +56,41 @@ function referencedChoices(value: unknown, found: Set<Choice>): void {
   if (o.chosenColor === true) found.add('color');
   // CR 607.2d: "planeswalkers ... of the chosen type" reads the planeswalker type the permanent chose.
   if (o.chosenPlaneswalkerType === true) found.add('planeswalkerType');
+  // CR 607.2d: "cards in the chosen player's graveyard" and "whenever the chosen player casts a spell" read the player the permanent chose.
+  if (o.controller === 'chosenPlayer' || (o.kind === 'castSpell' && o.by === 'chosenPlayer')) {
+    found.add('player');
+  }
+  // CR 607.2d: "sources with the chosen name" reads the card name the permanent chose.
+  if (o.kind === 'cantActivateChosenName') found.add('cardName');
   // D-149: "Add one mana of the chosen color" reads the same choice.
   if (o.kind === 'chosenColor') found.add('color');
   // Issue 144 (Throne of Eldraine): "monocolored spells of that color" and "Spend only mana of the chosen color" read the same choice.
   if (o.monocoloredChosen === true || o.onlyChosenColor === true) found.add('color');
   // D-376: "protection from the chosen card type", on a keyword or a player's protection, reads the card type the permanent chose.
   if (o.from === 'chosenCardType') found.add('cardType');
+  // CR 205.2a, 607.2d (Cloud Key): "spells you cast of the chosen type" reads the card type the permanent chose.
+  if (o.chosenCardType === true) found.add('cardType');
   // D-652: "protection from the chosen color" reads the color the permanent chose.
   if (o.from === 'chosenColor') found.add('color');
   // D-151: "Khans — ..." reads the option the permanent chose.
   if (o.kind === 'chosenOption') found.add('option');
   // CR 119.4: "the life paid as it entered" reads the amount the permanent paid.
   if (o.kind === 'lifePaidAsEntered') found.add('lifePaid');
+  // CR 614.12a, 607.2d (Stuffy Doll): "the chosen player" reads the player the permanent chose.
+  if (o.kind === 'enteredChosenPlayer') found.add('player');
   for (const [key, v] of Object.entries(o)) {
     if (key === 'definition' && o.kind === 'custom') continue;
     referencedChoices(v, found);
   }
+}
+
+/** Whether the value holds a `choosePlayer` of an opponent with `secret` (Stalking Leonin), which a permanent's own ability makes as it enters. */
+function asksSecretPlayer(value: unknown): boolean {
+  if (value === null || typeof value !== 'object') return false;
+  if (Array.isArray(value)) return value.some(asksSecretPlayer);
+  const o = value as Record<string, unknown>;
+  if (o.kind === 'choosePlayer' && o.secret === true) return true;
+  return Object.entries(o).some(([key, child]) => key !== 'definition' && asksSecretPlayer(child));
 }
 
 function asksCreatureTypeWhileResolving(value: unknown): boolean {
@@ -104,7 +149,9 @@ export function chosenIssues(
         a.replacement.what === 'option' ||
         a.replacement.what === 'cardType' ||
         a.replacement.what === 'planeswalkerType' ||
-        a.replacement.what === 'lifePaid'
+        a.replacement.what === 'lifePaid' ||
+        a.replacement.what === 'player' ||
+        a.replacement.what === 'cardName'
       ) {
         asked.push(a.replacement.what);
       }
@@ -133,10 +180,23 @@ export function chosenIssues(
             message: 'a choice among options names at least two different options',
           });
         }
+      } else if (a.replacement.what === 'cardType' && named !== undefined) {
+        // Cloud Key (CR 205.2a): "choose artifact, creature, enchantment, instant, or sorcery": the card types the controller may choose among, at least two different ones.
+        if (
+          !Array.isArray(named) ||
+          named.length < 2 ||
+          new Set(named).size !== named.length ||
+          named.some((n) => !(CARD_TYPES as readonly string[]).includes(n))
+        ) {
+          out.push({
+            path: `${path}.abilities`,
+            message: 'a choice among some card types names at least two different card types',
+          });
+        }
       } else if (named !== undefined) {
         out.push({
           path: `${path}.abilities`,
-          message: 'only a choice among options (what: "option") lists options',
+          message: 'only a choice among options (what: "option") or card types lists options',
         });
       }
     } else if (a.replacement?.kind === 'entersTappedUnlessReveals') {
@@ -144,7 +204,8 @@ export function chosenIssues(
       reveals += 1;
     } else if (
       a.replacement?.kind === 'entersTappedUnlessPays' ||
-      a.replacement?.kind === 'entersAsCopy'
+      a.replacement?.kind === 'entersAsCopy' ||
+      (a.replacement?.kind === 'asEntersRemoveCounters' && a.replacement.all !== true)
     ) {
       questions += 1;
     }
@@ -167,6 +228,7 @@ export function chosenIssues(
   referencedChoices(abilities, used);
   referencedChoices(others, used);
   const resolutionTypeChoice = asksCreatureTypeWhileResolving(others);
+  const secretPlayerChoice = asksSecretPlayer(abilities);
   // D-151: a `chosenOption` names one of the options the permanent chooses among.
   const names = new Set<string>();
   referencedOptionNames(abilities, names);
@@ -187,7 +249,11 @@ export function chosenIssues(
     }
   }
   for (const choice of used) {
-    if (!asked.includes(choice) && !(choice === 'creatureType' && resolutionTypeChoice)) {
+    if (
+      !asked.includes(choice) &&
+      !(choice === 'creatureType' && resolutionTypeChoice) &&
+      !(choice === 'secretPlayer' && secretPlayerChoice)
+    ) {
       out.push({
         path,
         message:
@@ -199,9 +265,15 @@ export function chosenIssues(
                 ? 'it refers to the chosen card type but does not choose one as it enters (CR 607.2d)'
                 : choice === 'planeswalkerType'
                   ? 'it refers to the chosen planeswalker type but does not choose one as it enters (CR 607.2d)'
-                  : choice === 'option'
-                    ? 'it refers to the chosen option but does not choose one as it enters (CR 607.2d)'
-                    : 'it refers to the chosen color but does not choose one as it enters (CR 607.2d)',
+                  : choice === 'secretPlayer'
+                    ? 'it refers to the player it chose secretly but does not choose one when it enters'
+                    : choice === 'player'
+                      ? 'it refers to the chosen player but does not choose one as it enters (CR 607.2d)'
+                      : choice === 'cardName'
+                        ? 'it refers to the chosen name but does not choose one as it enters (CR 607.2d)'
+                        : choice === 'option'
+                          ? 'it refers to the chosen option but does not choose one as it enters (CR 607.2d)'
+                          : 'it refers to the chosen color but does not choose one as it enters (CR 607.2d)',
       });
     }
   }

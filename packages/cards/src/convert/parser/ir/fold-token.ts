@@ -14,6 +14,7 @@ export function foldTokenAbilities(sentences: readonly IrSentence[]): readonly I
     const before = out[out.length - 1];
     const [create, ...others] = before?.clauses ?? [];
     const ability = clause?.args.ability;
+    const keywords = clause?.args.keywords;
     const token = create?.args.token;
     if (
       clause?.verb === 'hasAbility' &&
@@ -34,7 +35,14 @@ export function foldTokenAbilities(sentences: readonly IrSentence[]): readonly I
         ...create,
         args: {
           ...create.args,
-          token: { ...token, abilities: [...(token.abilities ?? []), ability] },
+          token: {
+            ...token,
+            // Rite of the Raging Storm: "It has trample, haste, and \"...\"": the keywords of the token go with its abilities.
+            ...(keywords?.kind === 'keywordList'
+              ? { keywords: [...(token.keywords ?? []), ...keywords.names] }
+              : {}),
+            abilities: [...(token.abilities ?? []), ability],
+          },
         },
       };
       out[out.length - 1] = { ...before, clauses: [folded] };
