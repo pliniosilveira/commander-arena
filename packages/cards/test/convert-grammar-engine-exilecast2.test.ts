@@ -105,7 +105,8 @@ describe('Bag of Devouring', () => {
       for (const name of all.slice(0, take)) g.expect.zone(name, 'hand', { seat: 0 });
       for (const name of all.slice(take)) g.expect.zone(name, 'exile', { seat: 0 });
     }
-  });
+    // Eight seeds, twelve turns each: about 5 s on a loaded runner, so the default 5 s timeout is too tight.
+  }, 60_000);
 });
 
 describe('Fevered Suspicion', () => {
