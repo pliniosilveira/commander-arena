@@ -201,7 +201,7 @@ describe('the other players use it in their own turns, and not in a turn of anot
     expect(g.object(BEARS).controller).toBe(2);
   });
 
-  test('there is no limit in the sense of cards but one in the sense of turns: each seat plays once each of its own turns, and the use comes back', () => {
+  test('each seat plays one card in each of its own turns, and the use comes back with the next one', () => {
     const g = cast();
     g.act(0).playLand(FROM('Mountain', 1));
     g.passAll();
