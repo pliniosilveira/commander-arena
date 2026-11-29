@@ -57,7 +57,9 @@ export type CardLayout =
   | 'prepare'
   // CR 701.42, 712.4 (D-277): a meld card. faces[0] is the front face (the only face outside the battlefield, CR 712.4b, 712.8a, 712.8b), faces[1] the combined
   // back face of its meld pair, read from the card of that face and the same on both cards of the pair (CR 712.8g); `meld` names the counterpart.
-  | 'meld';
+  | 'meld'
+  // CR 711 (Leveler Cards): a leveler creature, one face; its level symbols are `levelBand` abilities and its level up keyword puts level counters on it.
+  | 'leveler';
 
 export interface CardDefinition {
   /** Scryfall oracle_id. Null only in hand-written fixtures that have not been matched yet. */

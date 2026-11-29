@@ -7695,6 +7695,11 @@ export type Keyword =
    */
   | { readonly kind: 'reconfigure'; readonly cost: readonly Cost[] }
   /**
+   * CR 702.87a (Level Up): "Level up [cost]" means "[Cost]: Put a level counter on this permanent. Activate only as a sorcery." The engine expands it into that activated ability
+   * (`rules/derive-keywords.ts`); the level counters are counters of the kind `level`, which the `levelBand` abilities of a leveler card read (CR 711).
+   */
+  | { readonly kind: 'levelUp'; readonly cost: readonly Cost[] }
+  /**
    * CR 702.33a (Kicker): "Kicker [cost]" means "You may pay an additional [cost] as you cast this
    * spell." The caster is asked while casting (CR 601.2b, before targets), and a kicked spell pays
    * the cost on top of its other costs (CR 601.2f). One kicker or multikicker ability per
@@ -10818,6 +10823,19 @@ export type Ability =
    * before this node). The abilities are not themselves `level` abilities. Levels are not copiable (CR 716.2b): a copy of the Class has the abilities its own level gives it.
    */
   | { readonly kind: 'level'; readonly level: number; readonly abilities: readonly Ability[] }
+  /**
+   * "{LEVEL N1-N2} [Abilities] [P/T]" and "{LEVEL N3+} [Abilities] [P/T]" (CR 711.2, 711.2a, 711.2b, Leveler): a level symbol with what is printed in its striation. The permanent has
+   * `abilities` as long as it has at least `min` level counters on it and, with a `max`, no more than `max`, read each time its abilities are looked at (nothing is locked in, CR 611.3a);
+   * the abilities of the card that no level symbol gates, its level up ability included, are there at every count (CR 711.4). The power and toughness box of the striation is a static
+   * `setPt` among `abilities` (base power and toughness, layer 7b), so with fewer than `min` counters, and in every zone but the battlefield (CR 711.5, 711.6), the card has the power and
+   * toughness of its uppermost box. The counters are the permanent's own (not copiable, CR 707.2): a copy has the abilities its own counters give it. Only a leveler card (layout leveler).
+   */
+  | {
+      readonly kind: 'levelBand';
+      readonly min: number;
+      readonly max?: number;
+      readonly abilities: readonly Ability[];
+    }
   /**
    * "Solved -- [Ability text]" (CR 702.169a-d, 719.3c): the permanent has `abilities` as long as it has the solved designation (`GameObject.solved`), read each time its abilities are looked
    * at: a static ability then applies ("as long as this Case is solved", CR 702.169b), a triggered one triggers ("triggers only if this Case is solved", 702.169c) and an activated one can

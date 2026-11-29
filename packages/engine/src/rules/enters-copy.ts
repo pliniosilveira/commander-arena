@@ -8,7 +8,7 @@ import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { allocateTimestamp, patchObject } from '../state/ops';
 import type { GameState } from '../state/types';
-import { copiableValues } from './copiable';
+import { copiableValues, valuesToCopy } from './copiable';
 import { withCopyExceptions } from './copy-exceptions';
 import { counterBlocked } from './counter-prevention';
 import { matchesFilter } from './select';
@@ -79,7 +79,7 @@ export function becomeCopyAsItEnters(
     return { state, events: [], counterEvents: [] };
   }
   // CR 707.9b, 702.128b: "except if this creature was embalmed, the token has no mana cost, it's white, ...": exceptions only an embalmed token has.
-  const copiedValues = copiableValues(state, original);
+  const copiedValues = valuesToCopy(state, original);
   const withEmbalm =
     embalmed && rule.ifEmbalmed !== undefined
       ? withCopyExceptions(copiedValues, rule.ifEmbalmed)

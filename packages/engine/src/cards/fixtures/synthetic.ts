@@ -138,6 +138,7 @@ import { SYNTHETIC_KORVOLD_TRIGGERS_LIST } from './synthetic-korvold-triggers';
 import { SYNTHETIC_LATER_LIST } from './synthetic-later';
 import { SYNTHETIC_LAYER_LIST } from './synthetic-layers';
 import { SYNTHETIC_LAYOUT_LIST } from './synthetic-layouts';
+import { SYNTHETIC_LEVELER_LIST } from './synthetic-leveler';
 import { SYNTHETIC_LIBRARY_LIST } from './synthetic-library';
 import { SYNTHETIC_LIBRARY_ARTIFACTS_LIST } from './synthetic-library-artifacts';
 import { SYNTHETIC_LIFE_COST_LIST } from './synthetic-life-cost';
@@ -497,6 +498,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_DEVOTION_MANA_LIST,
   ...SYNTHETIC_COLOR_AMONG_MANA_LIST,
   ...SYNTHETIC_STATION_LIST,
+  ...SYNTHETIC_LEVELER_LIST,
   ...SYNTHETIC_DAWNBREAK_LIST,
   ...SYNTHETIC_ATTACK_BATCH_LIST,
   ...SYNTHETIC_ENTERS_GROUP_LIST,

@@ -11,7 +11,7 @@ import type { GameEvent } from '../state/events';
 import { getSeat, loseLifeBy, patchSeat, zoneList } from '../state/ops';
 import type { ChosenTarget, GameState, Instruction } from '../state/types';
 import { amountOf } from './amounts';
-import { copiableValues } from './copiable';
+import { valuesToCopy } from './copiable';
 import { withCopyExceptions } from './copy-exceptions';
 import type { OrderFlow } from './damage-order';
 import { derive } from './derive';
@@ -270,7 +270,7 @@ export function tokenDefinitionOf(
         })()
       : {};
   // CR 707.9b, 707.9d (D-230, D-382): the exceptions ("a Spirit in addition to its other types", "a 4/4 black Zombie with no mana cost", "it has ...") are part of the copiable values.
-  const values = withCopyExceptions(copiableValues(state, original), { ...token, ...halved });
+  const values = withCopyExceptions(valuesToCopy(state, original), { ...token, ...halved });
   // CR 722.2b (D-225): the prepare spell of a preparation card is part of its copiable values.
   const prepareOf = prepareCardOf(state, original);
   return {

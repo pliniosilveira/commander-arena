@@ -56,7 +56,7 @@ import { attachEntered, auraTargetSpec } from './attach';
 import { protectorChoices, protectorOption } from './battle-protector';
 import { optionsFor } from './chosen';
 import { controllerOf } from './control';
-import { copiableValues } from './copiable';
+import { copiableValues, valuesToCopy } from './copiable';
 import { copyAuraHosts } from './copy-aura';
 import { entryCounters } from './counter-bonus';
 import { applyCreatureGains } from './creature-gains';
@@ -626,7 +626,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   const copiedEntry =
     copyRule !== null &&
     copiedNow?.zone === (copiesFromGraveyard(copyRule) ? 'graveyard' : 'battlefield')
-      ? copiableValues(state, copiedNow)
+      ? valuesToCopy(state, copiedNow)
       : null;
   const copyAbilities: readonly Ability[] | null =
     copyRule === null || copiedEntry === null
@@ -1163,7 +1163,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     damagedByDeathtouch: false,
     timestamp,
     // CR 707.10f: the token has the copiable values of the spell it was a copy of; it is no longer a copy of a spell.
-    token: becomesToken ? copiableValues(state, old) : old.token,
+    token: becomesToken ? valuesToCopy(state, old) : old.token,
     attachedTo: null,
     protector:
       to === 'battlefield' && !entersDown

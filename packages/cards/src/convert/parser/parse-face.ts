@@ -127,7 +127,60 @@ export function parseFaceText(
   // striation ("6+ | Flying"), and the striations run to the bottom of the text box (the abilities a station card has at every count come before them, CR 721.4), so a line after a
   // symbol that carries no symbol of its own is in the striation of the symbol before it and is read at that threshold.
   let striation: number | null = null;
+  // CR 711.2 (Leveler): the lines after a level symbol ("LEVEL 2-5", then its power and toughness box) are in its striation, as the abilities of that symbol's static ability, up to the next
+  // symbol. `open` is the index of the symbol's ability among `abilities`; `refused` is a symbol that was not read, whose lines are refused with it, never read as the abilities of the card.
+  let band: { readonly open: number } | { readonly refused: true } | null = null;
+  let boxNext = false;
   for (const [index, text] of lines.entries()) {
+    const levelSymbol = LEVEL_SYMBOL.exec(text);
+    if (levelSymbol !== null && face === 'permanent') {
+      const box = PT_BOX.exec(lines[index + 1] ?? '');
+      const min = Number(levelSymbol[1]);
+      const max = levelSymbol[2] === undefined ? undefined : Number(levelSymbol[2]);
+      const lastBand = abilities.findLast((a) => a.kind === 'levelBand');
+      const readable =
+        box !== null &&
+        faceTypes.includes('creature') &&
+        min >= 1 &&
+        (max === undefined || max >= min) &&
+        (lastBand === undefined || (lastBand.max !== undefined && min > lastBand.max)) &&
+        missingFeatures(['ability:levelBand']).length === 0;
+      if (!readable) {
+        unparsed.push(unparsedAbility(faceIndex, index, text, NOT_RUNNABLE_LINE(text)));
+        band = { refused: true };
+        boxNext = false;
+        continue;
+      }
+      abilities.push({
+        kind: 'levelBand',
+        min,
+        ...(max === undefined ? {} : { max }),
+        abilities: [
+          {
+            kind: 'static',
+            static: {
+              kind: 'setPt',
+              subject: { kind: 'this' },
+              power: Number(box[1]),
+              toughness: Number(box[2]),
+            },
+          },
+        ],
+      });
+      lineOf.push({ index, text, ruleId: 'face.level-symbol' });
+      band = { open: abilities.length - 1 };
+      boxNext = true;
+      continue;
+    }
+    if (boxNext) {
+      // The power and toughness box of the symbol, read with it.
+      boxNext = false;
+      continue;
+    }
+    if (band !== null && 'refused' in band) {
+      unparsed.push(unparsedAbility(faceIndex, index, text, NOT_RUNNABLE_LINE(text)));
+      continue;
+    }
     const symbol = STATION_SYMBOL.exec(text);
     if (
       /^Rather than pay \{2\} for each previous time you've cast ~ from the command zone this game, pay 2 life that many times\.$/u.test(
@@ -183,6 +236,18 @@ export function parseFaceText(
     const result = bare === reading ? asWritten : compileLine(bare, lineOptions);
     if (!result.ok) {
       unparsed.push(unparsedAbility(faceIndex, index, text, result.failure));
+    } else if (band !== null && 'open' in band) {
+      // CR 711.2: an ability line in the striation of a level symbol is one of its abilities; anything else is refused whole, and the symbol with it (the card stays unsupported).
+      const held = abilities[band.open];
+      if (
+        held?.kind !== 'levelBand' ||
+        result.kind !== 'abilities' ||
+        result.abilities.length === 0
+      ) {
+        unparsed.push(unparsedAbility(faceIndex, index, text, NOT_RUNNABLE_LINE(text)));
+      } else {
+        abilities[band.open] = { ...held, abilities: [...held.abilities, ...result.abilities] };
+      }
     } else if (caseText !== null) {
       // CR 719.3a: the trigger of "To solve" with "and this Case is not solved"; CR 702.169: the abilities of "Solved" are gated on the designation. Anything else is refused whole.
       const built =
@@ -370,6 +435,20 @@ export function parseFaceText(
     lines,
   };
 }
+
+/** "LEVEL 2-5" and "LEVEL 6+" (CR 711.2, 711.2a, 711.2b): the level symbol of a leveler card, as Scryfall writes it on a line of its own. */
+const LEVEL_SYMBOL = /^LEVEL (\d+)(?:-(\d+)|\+)$/u;
+
+/** The power and toughness box of a level symbol (CR 711.2), on the line after it. */
+const PT_BOX = /^(\d+)\/(\d+)$/u;
+
+/** A line the face parser refuses as a whole, without a rule having read any of it. */
+const NOT_RUNNABLE_LINE = (text: string) => ({
+  reason: 'notRunnable' as const,
+  stoppedAt: text,
+  closestRule: 'none',
+  recognised: [],
+});
 
 /** "12+ | {G}, {T}: Add {G}" (CR 721.2): the station symbol Scryfall writes as the number, a plus sign and a bar, before the ability it gates. */
 const STATION_SYMBOL = /^(\d+)\+ \| (.+)$/su;

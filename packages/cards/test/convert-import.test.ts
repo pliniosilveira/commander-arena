@@ -298,7 +298,7 @@ describe('layouts', () => {
 
   test('an otherwise perfect card in a layout the engine does not model is still unsupported', () => {
     const imported = importCard(
-      syntheticCard({ ...front, typeLine: 'Creature — Human' }, { layout: 'leveler' }),
+      syntheticCard({ ...front, typeLine: 'Creature — Human' }, { layout: 'prototype' }),
     );
     expect(imported.support.status).toBe('unsupported');
   });
