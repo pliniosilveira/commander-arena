@@ -2723,6 +2723,16 @@ export type IrStaticEffect =
    */
   | { readonly kind: 'linkedExilePlay' }
   /**
+   * "During each player's turn, that player may play a land or cast a spell from among cards exiled with ~, and they may spend mana as though it were mana of any color to cast that spell.
+   * When they do, exile the top card of their library." (Share the Spoils, CR 607.2a, 601.2a, 305.1, 609.4b): the player whose turn it is holds the permission, once a turn. `anyManaColor`: the
+   * mana rider is written; `thenExileTop`: the reflexive sentence is written. The statement has no subject condition.
+   */
+  | {
+      readonly kind: 'linkedExilePlayEachTurn';
+      readonly anyManaColor: boolean;
+      readonly thenExileTop: boolean;
+    }
+  /**
    * "Lands you control enter untapped." (stage P37, D-180, CR 614.1c, 614.12): the permanents that enter under the controller's control and that
    * the subject describes (a plural group of the controller's own) enter untapped. The subject is the group.
    */

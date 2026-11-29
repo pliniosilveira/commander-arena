@@ -6829,7 +6829,20 @@ export type Trigger =
        * triggers it; a card played or cast from anywhere else does not.
        */
       readonly fromExile?: true;
+      /**
+       * "Whenever a player plays a land or casts a spell from among cards exiled with ~" (Share the Spoils, CR 305.1, 601.2a, 607.2a, 603.2): the player is the one `who` names, relative to the
+       * controller of the ability (`you` when left out); `triggerPlayer` is the player who played the card. With `fromLinkedExile`, only a card played with the permission of this permanent's
+       * `playFromLinkedExile` triggers it.
+       */
+      readonly who?: 'you' | 'opponent' | 'any';
+      readonly fromLinkedExile?: true;
     }
+  /**
+   * "Whenever an opponent loses the game" (CR 104.3, 603.2, 800.4a; Share the Spoils): once each time the player `who` names (relative to the controller of this ability) loses the game, for
+   * whatever reason (the event `playerLost`: conceding, state-based actions, an effect). The player who lost is `triggerPlayer`. A permanent the player controlled has left the game with them
+   * (CR 800.4a), so a player's own permanents never trigger on their own loss.
+   */
+  | { readonly kind: 'losesGame'; readonly who: 'you' | 'opponent' | 'any' }
   /**
    * "Whenever the Ring tempts you" (CR 701.54d, D-196): once each time the Ring tempts the controller of the ability, as they have done what
    * CR 701.54a says, even when some or all of it was impossible (no creature to choose). The creature they chose is in the event, not the
@@ -10678,7 +10691,16 @@ export type StaticEffect =
    * permanent exiled with its linked ability (`exile.linked`, `GameObject.linkedExile`), whoever owns it: a land as a land play (the turn's land drop, CR 305.2) and a spell cast at the timing of
    * its type paying its ordinary cost. The permission is not used up and lasts only while the permanent with the ability is on the battlefield with the condition true.
    */
-  | { readonly kind: 'playFromLinkedExile' }
+  | {
+      readonly kind: 'playFromLinkedExile';
+      /**
+       * "During each player's turn, that player may play a land or cast a spell from among cards exiled with this enchantment, and they may spend mana as though it were mana of any color to
+       * cast that spell" (Share the Spoils, CR 607.2a, 601.2a, 305.1, 609.4b, 604.1): the holder of the permission is the player whose turn it is, whoever controls the permanent (a player who
+       * has lost the game is no holder), and each of them plays one card, a land or a spell, in each turn of theirs (the permission is used up for the turn, and the land drop of the turn still
+       * applies). `anyManaColor`: the mana to cast such a spell may be spent as though it were mana of any color (CR 609.4b). The `condition` of the static ability is not read.
+       */
+      readonly turnPlayer?: { readonly anyManaColor?: true };
+    }
   /**
    * "You may activate abilities of creatures you control as though those creatures had haste." (CR 702.10b, 302.6, issue 345): while the permanent has the ability, a creature `creatures`
    * describes (read for the controller of the permanent: "you" is usual, the source is the permanent) is not held back by summoning sickness from an ability with {T} or {Q} in its

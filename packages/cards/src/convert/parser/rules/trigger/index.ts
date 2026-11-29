@@ -71,6 +71,7 @@ import { JESKAI_CASTFREE_TRIGGER_RULES } from './jeskai-castfree';
 import { KORVOLD_TRIGGER_RULES } from './korvold';
 import { LIMIT_BREAK_G4_TRIGGER_RULES } from './limit-break-g4';
 import { LOOT_DISPUTE_TRIGGER_RULES } from './loot-dispute';
+import { LOSE_GAME_TRIGGER_RULES } from './lose-game';
 import { MARDU_SURGE_TRIGGER_RULES } from './mardu-surge';
 import { MILL_TRIGGER_RULES } from './mill';
 import { MIND_FLAYARRRS_G8_TRIGGER_RULES } from './mind-flayarrrs-g8';
@@ -1619,9 +1620,12 @@ export const TRIGGER_ENTERS_AND_CAST = quietly(
       '~ enters and whenever you play a card with two or more card types',
       // Orcish Bowmasters: the second event may be a card drawn.
       '~ enters and whenever an opponent draws a card except the first one they draw in each of their draw steps',
+      // Share the Spoils (CR 104.3): the second event may be a player losing the game.
+      '~ enters and whenever an opponent loses the game',
     ],
     rejects: [
       '~ enters and whenever you play a card',
+      '~ enters and whenever an opponent loses',
       '~ enters and whenever you cast',
       '~ enters and whenever ~ attacks',
       '~ enters and you cast a creature spell',
@@ -1641,7 +1645,13 @@ export const TRIGGER_ENTERS_AND_CAST = quietly(
         ),
         literal(' and whenever '),
         family<IrTrigger>('trigger', {
-          only: ['trigger.cast', 'trigger.cast-x', 'trigger.play-card', 'trigger.drawn'],
+          only: [
+            'trigger.cast',
+            'trigger.cast-x',
+            'trigger.play-card',
+            'trigger.drawn',
+            'trigger.lose-game',
+          ],
         }),
       )(ctx, pos);
       if (!r.ok) return r;
@@ -1853,6 +1863,8 @@ export const TRIGGER_RULES = [
   ...GALADRIEL_G3_TRIGGER_RULES,
   ...COIN_FLIP_TRIGGER_RULES,
   ...CLASH_TRIGGER_RULES,
+  // Share the Spoils (CR 104.3): "an opponent loses the game".
+  ...LOSE_GAME_TRIGGER_RULES,
   ...VOTING_TRIGGER_RULES,
   // Death Toll deck, group B: "a land card is put into your graveyard from anywhere".
   ...DEATH_TOLL_B_TRIGGER_RULES,

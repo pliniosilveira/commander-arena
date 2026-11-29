@@ -1188,6 +1188,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.win-coin-flip': whenever,
   // Marvo, Deep Operative (CR 701.30d): "you win a clash" follows "Whenever".
   'trigger.win-clash': whenever,
+  // Share the Spoils (CR 104.3): "an opponent loses the game" follows "Whenever".
+  'trigger.lose-game': whenever,
   // Secret council (Erestor of the Council, Model of Unity): "players finish voting" follows "Whenever"; the sentences read the record of the vote that finished.
   'trigger.players-finish-voting': whenever,
   'effect.secret-vote': spell((e) => `${cap(e)}.`),
@@ -1525,6 +1527,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // World Shaper deck: the permission to play the cards exiled with ~, a whole line; the condition after "as long as" of a permission to cast from the top of the library.
   'static.play-linked-exile': asIs,
   'static.play-linked-exile-lands-and-spells': asIs,
+  'static.play-linked-exile-each-turn': asIs,
   'condition.devotion': permanent((e) => `As long as ${e}, ~ has flying.`),
   'condition.control-different-powers': permanent(
     (e) => `As long as ${e}, you may cast creature spells from the top of your library.`,

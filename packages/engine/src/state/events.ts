@@ -207,12 +207,16 @@ export type GameEvent =
       readonly face?: number;
       /** The zone the land was played from, only when it is not the hand ("Whenever you play a land from exile", CR 305.1). */
       readonly fromZone?: Zone;
+      /** The permanent whose `playFromLinkedExile` permission the land was played with, when it was (Share the Spoils, CR 607.2a). */
+      readonly viaLinkedExile?: ObjectId;
     }
   | {
       readonly kind: 'spellCast';
       readonly seat: SeatId;
       readonly object: ObjectId;
       readonly fromZone: Zone;
+      /** The permanent whose `playFromLinkedExile` permission the spell was cast with, when it was (Share the Spoils, CR 607.2a). */
+      readonly viaLinkedExile?: ObjectId;
       /** How many spells the caster has cast this turn, this one included (D-229, "their second spell each turn"). */
       readonly nth: number;
       /** Number of targets chosen for this spell as it was cast (D-574). */

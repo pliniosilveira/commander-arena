@@ -425,6 +425,7 @@ describe('supported feature gate', () => {
         // CR 701.16a (issue 128).
         'investigated',
         'lifeLost',
+        'losesGame',
         'milled',
         'noncombatDamageDealt',
         'dealtDamageToPlayer',
