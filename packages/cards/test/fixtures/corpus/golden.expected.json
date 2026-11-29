@@ -16713,9 +16713,7 @@
           "closestRule": "none"
         }
       ],
-      "reasons": [
-        "layout \"leveler\" is not supported"
-      ],
+      "reasons": ["layout \"leveler\" is not supported"],
       "ast": "a2cf6892"
     },
     "ee7ebbc1-2f9e-4867-a522-424869b6d772": {
