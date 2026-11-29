@@ -50,7 +50,7 @@ describe('Fiendlash (CR 120.3, 603.2, 608.2h)', () => {
     g.act(0).declareBlockers([
       { blocker: { name: SPIDER, seat: 0 }, attacker: { name: BEARS, seat: 1 } },
     ]);
-    g.advanceTo('combatDamage', { until: 'combatDamage' });
+    g.advanceTo('combatDamage');
     g.act(0).chooseTargets({ player: 2 });
     g.passAll();
     // The Spider is 4/4 with Fiendlash: 4 damage to seat 2.
@@ -64,7 +64,7 @@ describe('Fiendlash (CR 120.3, 603.2, 608.2h)', () => {
     g.act(0).declareBlockers([
       { blocker: { name: SPIDER, seat: 0 }, attacker: { name: BEARS, seat: 1 } },
     ]);
-    g.advanceTo('combatDamage', { until: 'combatDamage' });
+    g.advanceTo('combatDamage');
     g.act(0).chooseTargets(WALKER);
     g.passAll();
     g.expect.life(2, 40);
@@ -77,7 +77,7 @@ describe('Fiendlash (CR 120.3, 603.2, 608.2h)', () => {
     g.act(0).declareBlockers([
       { blocker: { name: BEARS, seat: 0 }, attacker: { name: BEARS, seat: 1 } },
     ]);
-    g.advanceTo('combatDamage', { until: 'combatDamage' });
+    g.advanceTo('combatDamage');
     g.passAll();
     g.expect.life(2, 40);
     g.expect.life(1, 40);

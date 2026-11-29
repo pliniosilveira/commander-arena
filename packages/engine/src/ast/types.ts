@@ -6939,8 +6939,14 @@ export type Trigger =
   | {
       readonly kind: 'dealsDamage';
       readonly what: TriggerSubject;
-      /** `you` ("Whenever a permanent deals damage to you", Dissipation Field): the controller of this ability. */
-      readonly to: 'opponent' | 'player' | 'you';
+      /**
+       * `you` ("Whenever a permanent deals damage to you", Dissipation Field): the controller of this ability. `spellCaster` ("When this permanent deals damage to the player who cast
+       * Hellish Rebuke", CR 603.2, 608.2h): the player who cast the spell whose resolution gave this ability to the permanent, which `grantAbility` writes into `caster` as it resolves; an
+       * ability with no `caster` (given by anything but a spell that was cast, a copy of a spell included) never triggers.
+       */
+      readonly to: 'opponent' | 'player' | 'you' | 'spellCaster';
+      /** The player `to` `spellCaster` names: filled in by the resolving `grantAbility`, never written on a card. */
+      readonly caster?: SeatId;
     }
   /**
    * "Whenever a source you control deals noncombat damage to an opponent" (CR 120.2b, 603.2, 603.2c, D-333): once for each source and each player it

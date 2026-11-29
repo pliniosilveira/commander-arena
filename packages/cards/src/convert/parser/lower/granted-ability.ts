@@ -14,7 +14,13 @@ export const GRANT_ABILITY: Lowering<IrClause, Effects> = {
     if (clause.duration?.scope !== 'untilEndOfTurn') return failure(clause);
     const quoted = arg(clause, 'ability');
     if (quoted?.kind !== 'quoted') return failure(clause);
-    const ability = lowerQuotedGrantedAbility(quoted as IrQuotedAbility, clause, ctx, ['creature']);
+    const ability = lowerQuotedGrantedAbility(
+      quoted as IrQuotedAbility,
+      clause,
+      ctx,
+      ['creature'],
+      true,
+    );
     if (!ability.ok) return ability;
     return eachObject(
       clause,

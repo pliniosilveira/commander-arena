@@ -49,7 +49,7 @@ describe('Lorcan, Warlock Collector (CR 603.2, 404.1, 119.4, 202.3, 110.2a)', ()
 
   test("an opponent's creature dies: Lorcan's controller pays its mana value, takes it, and it is a Warlock", () => {
     const g = attack(SPIDER);
-    g.advanceTo('combatDamage', { until: 'combatDamage' });
+    g.advanceTo('combatDamage');
     g.passAll();
     g.act(0).accept();
     g.advanceTo('endOfCombat');
@@ -62,7 +62,7 @@ describe('Lorcan, Warlock Collector (CR 603.2, 404.1, 119.4, 202.3, 110.2a)', ()
 
   test('declining the payment leaves the card in the graveyard and the life alone', () => {
     const g = attack(SPIDER);
-    g.advanceTo('combatDamage', { until: 'combatDamage' });
+    g.advanceTo('combatDamage');
     g.passAll();
     g.act(0).decline();
     g.advanceTo('endOfCombat');
@@ -72,7 +72,7 @@ describe('Lorcan, Warlock Collector (CR 603.2, 404.1, 119.4, 202.3, 110.2a)', ()
 
   test('the creatures of two other opponents each trigger it: the creature of the player who blocks counts too', () => {
     const g = attack(BEARS);
-    g.advanceTo('combatDamage', { until: 'combatDamage' });
+    g.advanceTo('combatDamage');
     // Two Bears died together: two triggers, ordered by their controller (CR 603.3b).
     g.act(0).orderTriggers(0, 1);
     g.passAll();

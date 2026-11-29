@@ -53,7 +53,7 @@ describe('Death Tyrant (CR 603.2c, 603.10a, 700.4)', () => {
     g.act(1).declareBlockers([
       { blocker: { name: BEARS, seat: 1 }, attacker: { name: BEARS, seat: 0 } },
     ]);
-    g.advanceTo('combatDamage', { until: 'combatDamage' });
+    g.advanceTo('combatDamage');
     // Two triggers (the attacker of seat 0 and the blocker of seat 1): the controller orders them (CR 603.3b).
     g.act(0).orderTriggers(0, 1);
     g.advanceTo('endOfCombat');

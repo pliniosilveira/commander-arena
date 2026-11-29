@@ -548,6 +548,7 @@ describe('unmatched abilities', () => {
       'trigger.dealt-damage',
       'trigger.leaves',
       'trigger.deals-damage',
+      'trigger.deals-damage-to-spell-caster',
       'trigger.noncombat-damage',
       'trigger.player-dealt-damage',
       'trigger.damage-to-player-prevented',

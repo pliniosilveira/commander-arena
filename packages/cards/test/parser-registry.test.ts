@@ -1441,6 +1441,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.source-deals-damage': whenever,
   // Issue 347: "enchanted creature deals damage to an opponent" and "Treefolk and Forests you control".
   'trigger.deals-damage': whenever,
+  // Hellish Rebuke: read inside the quotation of a spell that gives the ability, where the card's name is written `¤`; the line here is the same trigger without it.
+  'trigger.deals-damage-to-spell-caster': whenever,
   'noun.creature-land-pair': spell((e) => `${cap(e)} gain indestructible until end of turn.`),
   'noun.that-sources-controller': permanent(
     (e) => `Whenever a source deals damage to ~, ${e} exiles a card from their hand at random.`,

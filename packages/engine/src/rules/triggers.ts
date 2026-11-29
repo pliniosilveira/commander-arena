@@ -1520,6 +1520,8 @@ function matches(
       if (damaged?.kind !== 'player') return false;
       // CR 113.7a: "an opponent" is an opponent of the controller of the ability (of the host's controller, for an ability the Aura grants); "you" is that controller.
       if (trigger.to === 'you') return damaged.seat === candidate.controller;
+      // CR 603.2, 608.2h (Hellish Rebuke): "deals damage to the player who cast ~": the player the resolving spell wrote into the ability it gave (none: it never triggers).
+      if (trigger.to === 'spellCaster') return damaged.seat === trigger.caster;
       return trigger.to === 'player' || damaged.seat !== candidate.controller;
     }
     case 'damageToPlayerPrevented':

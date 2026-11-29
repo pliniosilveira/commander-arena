@@ -409,7 +409,9 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     case 'dealsCombatDamage': {
       const what = whatOf(t, ctx);
       // `you` and `opponents` are recipients of the batch trigger only (`combatDamageBatch`).
-      if (t.damaged === 'you' || t.damaged === 'opponents') return failure(t);
+      if (t.damaged === 'you' || t.damaged === 'opponents' || t.damaged === 'spellCaster') {
+        return failure(t);
+      }
       return what.ok
         ? ok({ kind: 'dealsCombatDamage', what: what.value, to: t.damaged ?? 'any' })
         : what;
@@ -418,7 +420,14 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       // "Whenever enchanted creature deals damage to an opponent" (issue 347, CR 120.2, 603.2c): damage of any kind to a player.
       const what = whatOf(t, ctx);
       if (!what.ok) return what;
-      if (t.damaged !== 'player' && t.damaged !== 'opponent' && t.damaged !== 'you') {
+      // Hellish Rebuke (CR 603.2, 608.2h): "the player who cast ¤" is a player only the resolving spell that gives the quoted ability knows, so it is read in that quotation alone.
+      if (t.damaged === 'spellCaster' && !ctx.spellGrant) return failure(t);
+      if (
+        t.damaged !== 'player' &&
+        t.damaged !== 'opponent' &&
+        t.damaged !== 'you' &&
+        t.damaged !== 'spellCaster'
+      ) {
         return failure(t);
       }
       const missing = missingFeatures(['trigger:dealsDamage']);

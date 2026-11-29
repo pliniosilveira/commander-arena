@@ -1930,7 +1930,9 @@ export interface IrTrigger extends IrNode {
     | 'opponents'
     | 'creature'
     | 'playerOrPlaneswalker'
-    | 'you';
+    | 'you'
+    // 'dealsDamage' (Hellish Rebuke, CR 603.2): "deals damage to the player who cast ¤", the player who cast the spell that gave the ability.
+    | 'spellCaster';
   /** 'endStep' "At the beginning of the monarch's end step" (CR 725.2, 603.2b): the turn of the player who is the monarch; `actor` is `eachPlayer`. */
   readonly monarchTurn?: true;
   /** 'endStep' "At the beginning of enchanted opponent's end step" (Tenuous Truce, CR 303.4m, 603.2b): the turn of the player the Aura is attached to; `actor` is `eachPlayer`. */
