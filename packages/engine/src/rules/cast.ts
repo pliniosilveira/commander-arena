@@ -122,6 +122,7 @@ import {
   targetSpecsOf,
   targetsPossible,
 } from './legality';
+import { linkedExileTurnUse, markLinkedExileTurnUse } from './linked-exile-play';
 import { applyPaymentPlan, payableSources } from './mana-engine';
 import { manaValueOfCost } from './mana-value';
 import { legalModeSets, modalOfSpellText, modesDecision, printedOrder, specModes } from './modes';
@@ -244,6 +245,11 @@ export function beginCast(
     : castZone(state, seat, obj, alternative, face);
   if (zone === null) return fail('That card is not in a zone it can be cast from');
 
+  // Share the Spoils (CR 607.2a, 601.2a): "cast a spell from among cards exiled with ~" at a player's turn, a permission each player uses once a turn.
+  const linkedUse =
+    zone === 'exile' && !resolving && alternative === undefined
+      ? linkedExileTurnUse(state, seat, obj)
+      : null;
   // CR 601.2a: move the card to the stack, with the chosen face up (CR 709.3, 712.11b, 715.3);
   // the caster becomes its controller.
   const graveyardUse =
@@ -382,6 +388,8 @@ export function beginCast(
       ...(zone === 'exile' && !resolving && playPermissionAnyColor(state, seat, obj.id)
         ? { anyManaColor: true as const }
         : {}),
+      // Share the Spoils (CR 607.2a): the permanent whose linked-exile permission the spell is cast with, for "when they do" (`playsCard` with `fromLinkedExile`).
+      ...(linkedUse === null ? {} : { viaLinkedExile: linkedUse.object.id }),
       // Lorehold group 2 (CR 614.1a): "If that spell would be put into a graveyard, put it on the bottom of its owner's library instead" of the permission the card is cast with.
       ...(zone === 'exile' &&
       !resolving &&
@@ -402,6 +410,8 @@ export function beginCast(
   if (graveyardUse !== null) {
     next = markGraveyardPlay(next, graveyardUse.object.id, graveyardSlot);
   }
+  // Share the Spoils (CR 601.2a): casting a spell uses the permission of the player whose turn it is for this turn.
+  if (linkedUse !== null) next = markLinkedExileTurnUse(next, linkedUse.object.id);
   if (freeUse !== null) {
     next = {
       ...next,
@@ -2037,6 +2047,9 @@ function finishCast(state: GameState, events: GameEvent[]): Result {
       : { commanderTaxLife: casting.commanderTaxLife }),
     nth: getSeat(next, casting.seat).spellsCastThisTurn,
     targetCount: obj.stack?.chosenTargets.length ?? 0,
+    ...(obj.stack?.viaLinkedExile === undefined
+      ? {}
+      : { viaLinkedExile: obj.stack.viaLinkedExile }),
     ...(obj.stack?.kicked ? { kicked: true as const } : {}),
     ...(obj.stack?.kicks === undefined ? {} : { kicks: obj.stack.kicks }),
     ...(obj.stack?.replicated === undefined ? {} : { replicas: obj.stack.replicated }),

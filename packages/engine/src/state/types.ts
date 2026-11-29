@@ -628,6 +628,8 @@ export interface StackData {
    * counters on it", CR 614.1c, 122.6). Absent when none.
    */
   readonly entersWithCounters?: Readonly<Record<string, number>>;
+  /** The permanent whose `playFromLinkedExile` permission this spell was cast with (Share the Spoils, CR 607.2a), kept for the `spellCast` event ("when they do"). */
+  readonly viaLinkedExile?: ObjectId;
   /**
    * A spell cast from the graveyard with the permission of a permanent (`playFromGraveyardOnceEachTurn`, D-232): that permanent, and what the permanent the spell becomes
    * does or has because of it (enters tapped; gains an ability). Applied as the spell enters the battlefield (`rules/zones.ts`).
@@ -3290,6 +3292,8 @@ export type EffectEnd =
 export interface TurnLog {
   /** The permanents whose "once during each of your turns, you may ... from your graveyard" has been used this turn (D-232, `playFromGraveyardOnceEachTurn`). */
   readonly graveyardPlays?: readonly ObjectId[];
+  /** The permanents whose `playFromLinkedExile` permission of the player whose turn it is (`turnPlayer`, Share the Spoils) has been used this turn: one land or spell for each (CR 305.1, 601.2a). */
+  readonly linkedExileTurnPlays?: readonly ObjectId[];
   /** The permanent types ("land" for the land play) already played or cast this turn through each permanent's `playFromGraveyardEachType` permission. */
   readonly graveyardSlots?: readonly { readonly source: ObjectId; readonly type: CardType }[];
   /**

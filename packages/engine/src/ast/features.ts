@@ -847,6 +847,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'removesCounterWhileExiled',
     // CR 701.30d (Marvo, Deep Operative): "Whenever you win a clash".
     'winsClash',
+    // CR 104.3 (Share the Spoils): "whenever an opponent loses the game".
+    'losesGame',
     // CR 701.38a (Erestor of the Council): "Whenever players finish voting".
     'votingFinished',
   ],
@@ -4222,6 +4224,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   winsCoinFlip: true,
   removesCounterWhileExiled: true,
   winsClash: true,
+  losesGame: true,
   interveningIf: true,
   alone: true,
   attacksAt: true,

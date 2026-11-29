@@ -117,6 +117,8 @@ interface Occurrence {
   readonly targetCount?: number;
   /** For `playsCard`: the zone the land was played from or the spell was cast from (CR 305.1, 601.2a), for "from exile". */
   readonly fromZone?: Zone;
+  /** For `playsCard` with `fromLinkedExile`: the permanent whose `playFromLinkedExile` permission the card was played with (Share the Spoils, CR 607.2a). */
+  readonly viaLinkedExile?: ObjectId;
   /** For `lifeGained`: how many times the player has gained life this turn, this one included (D-149). */
   readonly gainNth?: number;
   /** For `milled`: the cards the instruction milled, as the objects they became in the graveyard (CR 701.17a), which the trigger's filter reads. */
@@ -702,6 +704,7 @@ function occurrences(
             seat: event.seat,
             player: event.seat,
             fromZone: event.fromZone ?? 'hand',
+            ...(event.viaLinkedExile === undefined ? {} : { viaLinkedExile: event.viaLinkedExile }),
           },
         ];
       }
@@ -712,8 +715,16 @@ function occurrences(
               seat: event.seat,
               player: event.seat,
               fromZone: event.fromZone,
+              ...(event.viaLinkedExile === undefined
+                ? {}
+                : { viaLinkedExile: event.viaLinkedExile }),
             },
           ]
+        : [];
+    case 'losesGame':
+      // CR 104.3, 603.2 (Share the Spoils): the player who lost the game, for whatever reason; one occurrence for each player.
+      return event.kind === 'playerLost'
+        ? [{ subject: null, seat: event.seat, player: event.seat }]
         : [];
     case 'tokenCreated':
       // CR 111.2 (D-465): a token enters under the control of the player who creates it; one occurrence for each token.
@@ -1205,6 +1216,8 @@ function matches(
     case 'rollsHighest':
     case 'winsCoinFlip':
     case 'winsClash':
+    case 'losesGame':
+      // CR 104.3 (Share the Spoils): the player who lost the game, relative to the controller of this ability.
       // CR 701.22, 701.25 (D-513): the player who scried or surveilled, relative to the controller of this ability. CR 706.1a: the player who rolled the die.
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
@@ -1423,7 +1436,12 @@ function matches(
       // (the land on the battlefield, the spell on the stack).
       return (
         subject !== null &&
-        occ.seat === candidate.controller &&
+        // Share the Spoils (CR 603.2): "a player" or "an opponent" plays the card; without `who` it is the controller of the ability.
+        (trigger.who === undefined || trigger.who === 'you'
+          ? occ.seat === candidate.controller
+          : trigger.who === 'any' || occ.seat !== candidate.controller) &&
+        // Share the Spoils (CR 607.2a): a card played with the permission of this very permanent.
+        (trigger.fromLinkedExile !== true || occ.viaLinkedExile === candidate.id) &&
         // Urianger Augurelt (CR 305.1, 601.2a): "a land from exile or a spell from exile".
         (trigger.fromExile !== true || occ.fromZone === 'exile') &&
         derive(state, subject).types.length >= (trigger.minCardTypes ?? 1)
@@ -1619,6 +1637,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'dieRolled': // CR 706.2 (Galadriel group 3): "whenever you roll a die's highest natural result"
     case 'coinFlipped': // CR 705.2 (Setzer): "whenever you win a coin flip"
     case 'clashWon': // CR 701.30d (Marvo, Deep Operative): "whenever you win a clash"
+    case 'playerLost': // CR 104.3 (Share the Spoils): "whenever an opponent loses the game"
     case 'tokenCreated':
     case 'died':
     case 'sacrificed':

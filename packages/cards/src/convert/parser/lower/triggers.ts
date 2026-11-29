@@ -371,6 +371,13 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const blocked = missingFeatures(['trigger:winsClash']);
       return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'winsClash', who });
     }
+    case 'losesGame': {
+      // "Whenever an opponent loses the game" (Share the Spoils, CR 104.3): the player is relative to the controller of the ability.
+      const who = whoOf(t.actor);
+      if (who === null) return failure(t);
+      const blocked = missingFeatures(['trigger:losesGame']);
+      return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'losesGame', who });
+    }
     case 'turnedFaceUp': {
       // CR 701.40b, 708.8: "~ is turned face up", "a permanent you control is turned face up", "you turn a permanent face up" (`by`: the player who turned it).
       const blocked = missingFeatures(['trigger:turnedFaceUp']);
@@ -1146,6 +1153,7 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
       'rollsHighest',
       'winsCoinFlip',
       'winsClash',
+      'losesGame',
     ].includes(only.event) &&
       only.actor !== undefined) ||
     // Exit from Exile deck (Bonecrusher Giant, CR 603.2, 115.1): the controller of the spell or ability that targeted is the player of the event, said or not ("that spell's controller").
@@ -2704,6 +2712,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:rollsHighest',
   'trigger:winsCoinFlip',
   'trigger:winsClash',
+  'trigger:losesGame',
   'trigger:votingFinished',
   'ability:oncePerTurn',
   'ability:doOnlyOnceEachTurn',
