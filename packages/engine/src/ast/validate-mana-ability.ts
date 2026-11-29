@@ -452,6 +452,28 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
       ) {
         issue(out, `${path}.spendOnly`, 'spendOnly fromGraveyard names nothing else');
       }
+      // CR 105.2c, 106.6 (Shrine of the Forsaken Gods): "colorless spells" stands alone.
+      if (only.colorless !== undefined && only.colorless !== true) {
+        issue(out, `${path}.spendOnly.colorless`, 'colorless must be true when present');
+      }
+      if (
+        only.colorless === true &&
+        (only.types !== undefined ||
+          only.notTypes !== undefined ||
+          only.subtypes !== undefined ||
+          only.chosenType !== undefined ||
+          only.alsoAbilities !== undefined ||
+          only.qualities !== undefined ||
+          only.xCost !== undefined ||
+          only.abilitiesOnly !== undefined ||
+          only.monocoloredChosen !== undefined ||
+          only.notGeneric !== undefined ||
+          only.fromGraveyard !== undefined ||
+          only.notOwned !== undefined ||
+          only.turnFaceUp !== undefined)
+      ) {
+        issue(out, `${path}.spendOnly`, 'spendOnly colorless names nothing else');
+      }
       // CR 106.6, 108.3 (Thieving Varmint): "spells you don't own" stands alone.
       if (only.notOwned !== undefined && only.notOwned !== true) {
         issue(out, `${path}.spendOnly.notOwned`, 'notOwned must be true when present');
@@ -498,6 +520,7 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
         only.turnFaceUp !== true &&
         only.fromGraveyard !== true &&
         only.notOwned !== true &&
+        only.colorless !== true &&
         only.chosenType !== true &&
         only.qualities === undefined &&
         only.xCost !== true &&

@@ -389,6 +389,8 @@ export const EFFECT_ADD_COUNTERS_NUMBER_OF = defineRule<Clauses>({
     // Issue 145 (Gruff Triplets): the amount before the objects.
     'put a number of +1/+1 counters equal to its power on each creature you control',
     'put a number of +1/+1 counters equal to the number of creatures you control on ~',
+    // Experiment Twelve (CR 122.6, 608.2c): no "a number of"; the plural counters name the count.
+    'put +1/+1 counters on that creature equal to its power',
   ],
   rejects: [
     'put a number of +1/+1 counters on each creature you control',
@@ -442,6 +444,33 @@ export const EFFECT_ADD_COUNTERS_NUMBER_OF = defineRule<Clauses>({
           operands(COUNTER_OPERANDS, 'effect.add-counters-number-of'),
         ),
         ([put, counter, counters, count, on, objects]): [
+          string,
+          IrCounterSpec,
+          RegExpExecArray,
+          IrNoun | IrNounList,
+          string,
+          IrAmount,
+        ] => [put, counter, counters, objects, on, count],
+      ),
+      // Experiment Twelve (CR 122.6, 608.2c): "put +1/+1 counters on that creature equal to its power": the plural counters name the count, as "a number of" does.
+      map(
+        sequence(
+          literal('put '),
+          map(
+            spanned(pattern(/[+-]\d+\/[+-]\d+/u)),
+            ({ value, span }): IrCounterSpec => ({
+              kind: 'counterSpec',
+              name: value[0].toLowerCase(),
+              span,
+              rule: 'effect.add-counters-number-of',
+            }),
+          ),
+          pattern(/ counters on /i),
+          operands(COUNTER_OPERANDS, 'effect.add-counters-number-of'),
+          literal(' '),
+          family<IrAmount>('amount', { only: EQUAL_AMOUNTS }),
+        ),
+        ([put, counter, counters, objects, on, count]): [
           string,
           IrCounterSpec,
           RegExpExecArray,

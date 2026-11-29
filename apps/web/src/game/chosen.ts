@@ -4,7 +4,7 @@
  * the board tile, the preview panel, the log and the pickers.
  */
 import type { Color, ObjectView } from '@commander-arena/engine';
-import { riotAnswerText } from './keywords-text';
+import { riotAnswerText, unleashAnswerText } from './keywords-text';
 
 export const COLOR_NAMES: Readonly<Record<Color, string>> = {
   W: 'White',
@@ -39,6 +39,7 @@ export function optionText(
     | 'option'
     | 'effect'
     | 'riot'
+    | 'unleash'
     | 'vote'
     | 'protectionColor'
     | 'protectionCardType'
@@ -48,6 +49,7 @@ export function optionText(
   // D-451: "gains protection from the color of your choice", answered with a color letter.
   if (purpose === 'color' || purpose === 'protectionColor') return colorName(option);
   if (purpose === 'riot') return riotAnswerText(option);
+  if (purpose === 'unleash') return unleashAnswerText(option);
   // Issue 81 (Dack Fayden): "seat:1" is the opponent in that seat (seats count from 0).
   if (
     purpose === 'assignOpponent' ||
@@ -88,6 +90,7 @@ export function purposeNoun(
     | 'option'
     | 'effect'
     | 'riot'
+    | 'unleash'
     | 'replacement'
     | 'vote'
     | 'meldOrder'
@@ -100,6 +103,7 @@ export function purposeNoun(
   if (purpose === 'protectionColor') return 'color';
   if (purpose === 'protectionCardType') return 'card type';
   if (purpose === 'riot') return 'riot choice';
+  if (purpose === 'unleash') return 'unleash choice';
   if (purpose === 'vote') return 'vote';
   if (purpose === 'replacement') return 'effect to apply first';
   if (purpose === 'attackTarget') return 'player or permanent to attack';

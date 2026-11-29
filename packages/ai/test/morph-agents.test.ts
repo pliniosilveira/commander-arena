@@ -19,6 +19,32 @@ function main(place: (b: Builder) => Builder) {
     .build();
 }
 
+describe('casting a card face down with disguise (CR 702.168)', () => {
+  const DISGUISE_BEAR = 'SYNTHETIC Disguise Bear'; // {2}{G}{G} 4/4, disguise {1}{G}
+
+  test('the Casual agent casts it face down when it cannot pay the mana cost but can pay {3}', async () => {
+    const g = main((b) =>
+      b.seat(0).hand(DISGUISE_BEAR).battlefield('Forest', { count: 3 }).seat(0),
+    );
+    const action = await answer(g);
+    expect(action).toMatchObject({ kind: 'castSpell', alternative: 'disguise' });
+    expectLegal(g, action);
+  });
+
+  test('every agent answers legally with the option on the table', async () => {
+    const g = main((b) =>
+      b.seat(0).hand(DISGUISE_BEAR).battlefield('Forest', { count: 3 }).seat(0),
+    );
+    for (const agent of [
+      new GreedyAgent({ seed: 3 }),
+      new RandomLegalAgent({ seed: 4 }),
+      new HeuristicAgent({ seed: 5 }),
+    ]) {
+      expectLegal(g, await answer(g, agent));
+    }
+  });
+});
+
 describe('casting a card face down', () => {
   test('the Casual agent casts it face down when it cannot pay the mana cost but can pay {3}', async () => {
     const g = main((b) => b.seat(0).hand(BEAR).battlefield('Forest', { count: 3 }).seat(0));

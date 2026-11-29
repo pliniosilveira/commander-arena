@@ -68,7 +68,7 @@ export function faceDownBadgeTitle(o: ObjectView): string {
   const by =
     o.faceDownBy === 'manifest' ? 'manifested' : o.faceDownBy === 'cloak' ? 'cloaked' : 'face down';
   return isOwnFaceDown(o)
-    ? `This permanent is ${by}: a 2/2 creature with no name, no types but creature, no mana cost and no abilities${o.faceDownBy === 'cloak' ? ' but ward {2}' : ''}. Only you can look at the card (${o.hiddenFace?.name ?? 'the card'}); the preview shows it.${o.turnFaceUpCost === undefined ? ' It can’t be turned face up: it is not a creature card with a mana cost.' : ' You may turn it face up any time you have priority by paying its mana cost.'}`
+    ? `This permanent is ${by}: a 2/2 creature with no name, no types but creature, no mana cost and no abilities${o.faceDownBy === 'cloak' || o.faceDownBy === 'disguise' ? ' but ward {2}' : ''}. Only you can look at the card (${o.hiddenFace?.name ?? 'the card'}); the preview shows it.${o.turnFaceUpCost === undefined ? ' It can’t be turned face up: it is not a creature card with a mana cost.' : ' You may turn it face up any time you have priority by paying its mana cost.'}`
     : `This permanent is ${by}: a 2/2 creature with no name, no types but creature, no mana cost and no abilities. Nobody but its controller can look at the card; it is revealed if it leaves the battlefield.`;
 }
 

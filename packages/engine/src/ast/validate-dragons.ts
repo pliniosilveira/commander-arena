@@ -1197,11 +1197,11 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
       r.gains.forEach((k, i) => {
         if (!GRANTABLE_KEYWORDS.includes(k?.kind)) {
           issue(out, `${path}.gains[${i}]`, 'only keywords without parameters can be gained');
-        } else if (k?.kind === 'riot') {
+        } else if (k?.kind === 'riot' || k?.kind === 'unleash') {
           issue(
             out,
             `${path}.gains[${i}]`,
-            'riot is applied as a permanent enters, not gained afterwards',
+            `${k.kind} is applied as a permanent enters, not gained afterwards`,
           );
         } else {
           checkGrantedParameter(k, `${path}.gains[${i}]`, out);

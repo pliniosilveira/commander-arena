@@ -51,6 +51,7 @@ const ALTERNATIVES = [
   'spectacle',
   'freerunning',
   'morph',
+  'disguise',
   'tapPermanents',
   'sacrificePermanents',
   'payLife',

@@ -512,16 +512,28 @@ function powerAboveBase(plural: boolean): Parser<boolean> {
 }
 
 /**
- * " with base power 0" (CR 208.4b, 208.1: the power the object has before counters and the effects that only modify it), the engine's `basePowerIs`, and " with base power or
- * toughness 1" (Sword of the Squeak), its `basePowerOrToughnessIs`. Only a whole number is read ("with base power 2", "with base power 0"); a comparison and "X" are not.
+ * " with base power 0" (CR 208.4b, 208.1: the power the object has before counters and the effects that only modify it), the engine's `basePowerIs`, " with base power and
+ * toughness 2/2" (`basePowerIs` and `baseToughnessIs`) and " with base power or toughness 1" (Sword of the Squeak), its `basePowerOrToughnessIs`. Only whole numbers are read; a
+ * comparison and "X" are not.
  */
-/** What a "with base power ..." suffix says: the power alone, or the power or the toughness. */
-type BasePt = { basePowerIs: number } | { basePowerOrToughnessIs: number };
+/** What a "with base power ..." suffix says: the power alone, the power and the toughness, or the power or the toughness. */
+type BasePt =
+  | { basePowerIs: number; baseToughnessIs?: number }
+  | { basePowerOrToughnessIs: number };
 
 const basePowerSuffix: Parser<BasePt> = map(
-  pattern(new RegExp(` with base power (or toughness )?(\\d+)${BOUNDARY}`, 'iu')),
+  pattern(
+    new RegExp(
+      ` with base power (?:and toughness (\\d+)\\/(\\d+)|(or toughness )?(\\d+))${BOUNDARY}`,
+      'iu',
+    ),
+  ),
   (m): BasePt =>
-    m[1] === undefined ? { basePowerIs: Number(m[2]) } : { basePowerOrToughnessIs: Number(m[2]) },
+    m[4] === undefined
+      ? { basePowerIs: Number(m[1]), baseToughnessIs: Number(m[2]) }
+      : m[3] === undefined
+        ? { basePowerIs: Number(m[4]) }
+        : { basePowerOrToughnessIs: Number(m[4]) },
 );
 
 /**

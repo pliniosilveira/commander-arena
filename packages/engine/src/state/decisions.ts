@@ -160,7 +160,10 @@ export interface TargetsDecision extends DecisionBase {
    * without asking). There is no cancel: the effect is resolving. Absent otherwise.
    */
   readonly forChange?: true;
-  /** With `forChange`: the spell or ability on the stack whose target is changed. */
+  /**
+   * With `forChange`: the spell or ability on the stack whose target is changed. With `forCopy` (CR 115.7d, Boltbender, "choose new targets for any number of other spells and/or
+   * abilities"): the spell or ability on the stack whose targets are chosen anew (not a copy); `source` is the resolving ability and `seat` its controller.
+   */
   readonly subject?: ObjectId;
 }
 
@@ -941,6 +944,8 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'assignOpponent'
     | 'effect'
     | 'riot'
+    // CR 702.98a (Unleash): the counter or none, as the permanent enters; the answers share `riotSoFar` with riot's.
+    | 'unleash'
     | 'replacement'
     | 'vote'
     | 'meldOrder'
@@ -1005,7 +1010,7 @@ export interface ChooseOptionDecision extends DecisionBase {
    * For purpose `'riot'` (D-185, CR 702.136a: "You may have this permanent enter with an additional +1/+1 counter on it. If you don't, it gains
    * haste"): `options` are `counter` (the additional +1/+1 counter) and `haste`, in that order, and `source` is the permanent about to enter (or,
    * for a token, the spell or ability that creates it). A permanent with several instances of riot (CR 702.136b) is asked once for each, and
-   * `riotSoFar` holds the answers already given, so the question for the second instance carries the answer to the first. Absent for the other purposes.
+   * `riotSoFar` holds the answers already given, so the question for the second instance carries the answer to the first. For purpose `'unleash'` (CR 702.98a, "You may have this permanent enter with an additional +1/+1 counter on it") `options` are `counter` and `none`; the instances of riot are asked first and then those of unleash, and `riotSoFar` holds the answers to all of them. Absent for the other purposes.
    */
   readonly riotSoFar?: readonly string[];
   /**

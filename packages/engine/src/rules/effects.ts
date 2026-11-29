@@ -222,6 +222,7 @@ import { TIME_COUNTER } from './time-counter';
 import { makeSettled } from './token-batch';
 import type { TokenBatch } from './token-replacement';
 import { runTransform } from './transform';
+import { runTurnFaceDown } from './turn-face-down';
 import { runTurnFaceUp } from './turn-face-up';
 import { untapPermanent } from './untap';
 import { runVote } from './vote';
@@ -241,6 +242,7 @@ export type EffectInstruction = Exclude<
   | { kind: 'castExiled' }
   | { kind: 'copySpell' }
   | { kind: 'changeTarget' }
+  | { kind: 'chooseNewTargets' }
   | { kind: 'castFree' }
   | { kind: 'castCard' }
 >;
@@ -2186,6 +2188,21 @@ function runEffect(
       );
     }
 
+    case 'chooseNewTargets': {
+      // CR 115.7d (Boltbender): one question for each other spell or ability on the stack that has a target, from the top down, run by the stack (`rules/retarget.ts`).
+      const objects = state.stack
+        .slice()
+        .reverse()
+        .filter(
+          (id) => id !== res.object && (state.objects[id]?.stack?.chosenTargets.length ?? 0) > 0,
+        );
+      return done(
+        state,
+        [],
+        objects.map((object) => ({ kind: 'chooseNewTargets' as const, object })),
+      );
+    }
+
     case 'storm': {
       // CR 702.40a (D-129): a copy for each other spell that was cast before the spell this turn, as the spell was cast
       // (`spellsCastBefore`), from its last-known information if it has left the stack; the controller may choose new
@@ -3491,6 +3508,10 @@ function runEffect(
     case 'turnFaceUp':
       // CR 701.40g, 708.8: a face-down permanent is turned face up by the effect, at no cost.
       return runTurnFaceUp(state, effect, ctx, targets);
+
+    case 'turnFaceDown':
+      // CR 708.2a, 708.2b: a face-up permanent becomes a face-down 2/2 creature.
+      return runTurnFaceDown(state, effect, ctx, targets);
 
     case 'gainLife':
     case 'loseLife': {

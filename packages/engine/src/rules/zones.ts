@@ -96,10 +96,9 @@ import {
   devourDecision,
   devourOf,
   devourQualityOf,
+  entryQuestion,
   keywordEntryCounters,
-  riotDecision,
   riotGivesHaste,
-  riotInstances,
   sunburstCounters,
 } from './enters-keywords';
 import {
@@ -845,31 +844,25 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     }
   }
 
-  // CR 702.136a, 702.136b (D-185): riot asks once for each instance, whether the permanent has the counter or haste.
+  // CR 702.136a, 702.136b (D-185), CR 702.98a: riot and unleash ask once for each instance (riot's first): the counter or haste, the counter or none.
   const faceAbilities = entering === null ? [] : entering.abilities;
-  const riotCount =
-    entering === null
-      ? 0
-      : riotInstances(before, faceAbilities, {
-          ...old,
-          zone: 'battlefield',
-          controller: enterController,
-          face: faceIndex,
-        });
   const riotAnswers = request.entersRiot ?? [];
-  if (riotAnswers.length < riotCount) {
-    const info = sourceInfo(state, old.id);
-    return {
-      kind: 'needsDecision',
-      decision: riotDecision(
-        enterController,
-        old.id,
-        info?.name ?? '',
-        info?.oracleText ?? '',
-        riotAnswers,
-      ),
-    };
-  }
+  const entryAsk =
+    entering === null
+      ? null
+      : entryQuestion(
+          before,
+          faceAbilities,
+          { ...old, zone: 'battlefield', controller: enterController, face: faceIndex },
+          {
+            seat: enterController,
+            source: old.id,
+            name: sourceInfo(state, old.id)?.name ?? '',
+            text: sourceInfo(state, old.id)?.oracleText ?? '',
+          },
+          riotAnswers,
+        );
+  if (entryAsk !== null) return { kind: 'needsDecision', decision: entryAsk };
   // CR 702.82a (D-185): "As this object enters, you may sacrifice any number of creatures": the last question, asked only when there is a creature to
   // sacrifice (the permanent is not on the battlefield, so it is not one).
   if (devourOf(faceAbilities) > 0 && request.entersDevour === undefined) {

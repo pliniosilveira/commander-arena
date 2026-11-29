@@ -283,10 +283,152 @@ export const EFFECT_TURN_FACE_UP_CHOSEN = defineRule<Clauses>({
   ),
 });
 
+const IF_DOWN_ID = 'effect.turn-face-up-if-face-down';
+
+/**
+ * `effect.turn-face-up-if-face-down`: "Turn it face up if it's face down." (Showstopping Surprise; CR 701.40g, 708.8): the same effect as `effect.turn-face-up`, with the condition said aloud: a
+ * permanent that is not face down is left alone, which the engine's `turnFaceUp` does by itself. "It" is the permanent an earlier instruction named (a target). Not read: another pronoun,
+ * a target, "face down" as the result, any other condition, a trailing clause.
+ */
+export const EFFECT_TURN_FACE_UP_IF_FACE_DOWN = defineRule<Clauses>({
+  id: IF_DOWN_ID,
+  family: 'effect',
+  leading: ['turn'],
+  cites: [
+    'CR 701.40g (Manifest)',
+    'CR 708.8 (Face-Down Spells and Permanents)',
+    'CR 708.7 (Face-Down Spells and Permanents)',
+  ],
+  examples: ["turn it face up if it's face down", 'Turn it face up if it’s face down'],
+  rejects: [
+    'turn it face up',
+    "turn that creature face up if it's face down",
+    "turn it face down if it's face up",
+    "turn it face up if it's tapped",
+    "turn target creature face up if it's face down",
+    "turn it face up if it's face down and draw a card",
+  ],
+  parse: single(
+    IF_DOWN_ID,
+    map(
+      sequence(
+        literal('turn '),
+        family<IrNoun>('noun', { only: ['noun.it'] }),
+        pattern(/ face up if it['’]s face down(?![\p{L}\p{N}])/iu),
+      ),
+      ([, noun]) => noun,
+    ),
+    (objects) => ({ verb: 'turnFaceUp', args: { objects } }),
+  ),
+});
+
+const TARGET_UP_ID = 'effect.turn-face-up-target';
+
+/**
+ * `effect.turn-face-up-target`: "Turn target face-down attacking creature you control face up." (Kaust, Eyes of the Glade; CR 115.1, 701.40g, 708.8): an effect turns a face-down permanent that
+ * an ability targeted face up, and pays nothing. One target, as the noun says it ("face-down" is part of the noun, a permanent that is not face down is not a legal target). The
+ * engine's `turnFaceUp` of the target. Not read: "up to", a count, a player, "face down", a trailing clause.
+ */
+export const EFFECT_TURN_FACE_UP_TARGET = defineRule<Clauses>({
+  id: TARGET_UP_ID,
+  family: 'effect',
+  leading: ['turn'],
+  cites: [
+    'CR 115.1 (Targets)',
+    'CR 701.40g (Manifest)',
+    'CR 708.8 (Face-Down Spells and Permanents)',
+  ],
+  examples: [
+    'turn target face-down attacking creature you control face up',
+    'turn target face-down creature face up',
+    'turn target creature you control face up',
+  ],
+  rejects: [
+    'turn target creature face down',
+    'turn up to one target face-down creature face up',
+    'turn two target face-down creatures face up',
+    'turn target face-down creature',
+    'turn target face-down creature face up and draw a card',
+    'turn that creature face up',
+  ],
+  parse: single(
+    TARGET_UP_ID,
+    map(
+      sequence(
+        literal('turn '),
+        satisfy(
+          family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+          (noun) =>
+            noun.det === 'target' &&
+            !noun.upTo &&
+            !noun.plural &&
+            noun.count === undefined &&
+            noun.filter.player === undefined,
+        ),
+        pattern(/ face up(?![\p{L}\p{N}])/iu),
+      ),
+      ([, noun]) => noun,
+    ),
+    (objects) => ({ verb: 'turnFaceUp', args: { objects } }),
+  ),
+});
+
+const DOWN_ID = 'effect.turn-face-down';
+
+/**
+ * `effect.turn-face-down`: "Turn ~ face down." (Obscuring Aether; CR 708.2a, 708.2b, 712.16): an effect turns a face-up permanent face down: it becomes a 2/2 creature with no name, types other
+ * than creature, abilities or mana cost. The permanent is "~" or one target. The engine's `turnFaceDown`. Not read: "it" (no earlier instruction in a card of the corpus names one), a
+ * count, a player, "face up", a trailing clause.
+ */
+export const EFFECT_TURN_FACE_DOWN = defineRule<Clauses>({
+  id: DOWN_ID,
+  family: 'effect',
+  leading: ['turn'],
+  cites: [
+    'CR 708.2a (Face-Down Spells and Permanents)',
+    'CR 708.2b (Face-Down Spells and Permanents)',
+    'CR 712.16 (Double-Faced Cards)',
+  ],
+  examples: ['turn ~ face down', 'turn target creature you control face down'],
+  rejects: [
+    'turn ~ face up',
+    'turn it face down',
+    'turn up to one target creature face down',
+    'turn two target creatures face down',
+    'turn ~ face down and draw a card',
+    'turn ~ down',
+    'turn target creature face up',
+  ],
+  parse: single(
+    DOWN_ID,
+    map(
+      sequence(
+        literal('turn '),
+        satisfy(
+          family<IrNoun>('noun', { only: ['noun.self', 'noun.target-permanent'] }),
+          (noun) =>
+            noun.det === 'self' ||
+            (noun.det === 'target' &&
+              !noun.upTo &&
+              !noun.plural &&
+              noun.count === undefined &&
+              noun.filter.player === undefined),
+        ),
+        pattern(/ face down(?![\p{L}\p{N}])/iu),
+      ),
+      ([, noun]) => noun,
+    ),
+    (objects) => ({ verb: 'turnFaceDown', args: { objects } }),
+  ),
+});
+
 export const MANIFEST_COUNTERS_EFFECT_RULES = [
   EFFECT_ADD_COUNTERS_COUNTED_KINDS,
   // Before the plain turning face up, of which it is the start.
   EFFECT_TURN_FACE_UP_OR_COUNTER,
+  EFFECT_TURN_FACE_UP_IF_FACE_DOWN,
   EFFECT_TURN_FACE_UP,
+  EFFECT_TURN_FACE_UP_TARGET,
   EFFECT_TURN_FACE_UP_CHOSEN,
+  EFFECT_TURN_FACE_DOWN,
 ] as const;

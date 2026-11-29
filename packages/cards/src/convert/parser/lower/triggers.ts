@@ -430,6 +430,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       // Hellish Rebuke (CR 603.2, 608.2h): "the player who cast ¤" is a player only the resolving spell that gives the quoted ability knows, so it is read in that quotation alone.
       if (t.damaged === 'spellCaster' && !ctx.spellGrant) return failure(t);
       if (
+        t.damaged !== undefined &&
         t.damaged !== 'player' &&
         t.damaged !== 'opponent' &&
         t.damaged !== 'you' &&
@@ -439,7 +440,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       }
       const missing = missingFeatures(['trigger:dealsDamage']);
       if (missing.length > 0) return failure(t, missing);
-      return ok({ kind: 'dealsDamage', what: what.value, to: t.damaged });
+      return ok({ kind: 'dealsDamage', what: what.value, to: t.damaged ?? 'any' });
     }
     case 'playerDealtDamage': {
       // "Whenever you're dealt damage" (issue 190, Sun Droplet, CR 120.2, 603.2c): damage of any kind to a player, once for each source.
@@ -867,10 +868,15 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         const blocked = missingFeatures(['trigger:attackBatchEnchantedPlayer']);
         if (blocked.length > 0) return failure(t, blocked);
       }
+      if (t.totalPowerAtLeast !== undefined) {
+        const blocked = missingFeatures(['trigger:attackBatchTotalPower']);
+        if (blocked.length > 0) return failure(t, blocked);
+      }
       return ok({
         kind: 'attackBatch',
         who,
         atLeast: t.atLeast,
+        ...(t.totalPowerAtLeast === undefined ? {} : { totalPowerAtLeast: t.totalPowerAtLeast }),
         ...(what === undefined ? {} : { what }),
         ...(t.attackedEnchantedPlayer === true ? { attackedEnchantedPlayer: true as const } : {}),
         ...(t.attackedEnchantedPlayerOrPlaneswalkers === true

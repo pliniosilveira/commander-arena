@@ -658,8 +658,8 @@ function answerChooseOption(
     if (!d.options.includes(option)) return fail('That is not one of the options');
     return finishResolutionAnswer(answerResolutionVote(state, option));
   }
-  if (d.purpose === 'riot') {
-    // CR 702.136a (D-185): the counter or haste for an instance of riot, as the permanent enters.
+  if (d.purpose === 'riot' || d.purpose === 'unleash') {
+    // CR 702.136a (D-185), 702.98a: the counter or haste for an instance of riot, the counter or none for one of unleash, as the permanent enters.
     if (!d.options.includes(option)) return fail('That is not one of the options');
     if (state.resolution !== null)
       return finishResolutionAnswer(answerResolutionRiot(state, option));

@@ -454,6 +454,7 @@ export function checkFilter(
     'firstOfTypeThisTurn',
     'enteredThisTurn',
     'dealtDamageThisTurn',
+    'turnedFaceUpThisTurn',
     'dealtDamageToYouThisTurn',
     'exiledWithSource',
     'exiledThisWay',
@@ -500,6 +501,9 @@ export function checkFilter(
   // CR 208.4b: "with base power 0" is a whole number of power.
   if (f.basePowerIs !== undefined && !Number.isInteger(f.basePowerIs)) {
     issue(out, `${path}.basePowerIs`, 'basePowerIs must be a whole number');
+  }
+  if (f.baseToughnessIs !== undefined && !Number.isInteger(f.baseToughnessIs)) {
+    issue(out, `${path}.baseToughnessIs`, 'baseToughnessIs must be a whole number');
   }
   // CR 208.4b: "with base power or toughness 1" is a whole number.
   if (f.basePowerOrToughnessIs !== undefined && !Number.isInteger(f.basePowerOrToughnessIs)) {
@@ -668,8 +672,12 @@ export function checkFilter(
   if (f.facing !== undefined) {
     if (f.facing !== 'down' && f.facing !== 'up') {
       issue(out, `${path}.facing`, "facing must be 'down' or 'up'");
-    } else if (f.zone !== undefined && f.zone !== 'battlefield') {
-      issue(out, `${path}.facing`, 'only a permanent on the battlefield is face down or face up');
+    } else if (f.zone !== undefined && f.zone !== 'battlefield' && f.zone !== 'stack') {
+      issue(
+        out,
+        `${path}.facing`,
+        'only a permanent on the battlefield or a spell on the stack is face down or face up',
+      );
     }
   }
   if (f.putFromBattlefieldThisTurn === true && f.zone !== 'graveyard') {
@@ -744,6 +752,13 @@ export function checkFilter(
       out,
       `${path}.dealtDamageThisTurn`,
       'only a permanent on the battlefield was dealt damage this turn',
+    );
+  }
+  if (f.turnedFaceUpThisTurn === true && f.zone !== undefined && f.zone !== 'battlefield') {
+    issue(
+      out,
+      `${path}.turnedFaceUpThisTurn`,
+      'only a permanent on the battlefield was turned face up this turn',
     );
   }
   if (f.dealtDamageToYouThisTurn === true && f.zone !== undefined && f.zone !== 'battlefield') {
@@ -1083,6 +1098,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.powerGreaterThanSource === true ||
   f.powerAboveBase === true ||
   f.basePowerIs !== undefined ||
+  f.baseToughnessIs !== undefined ||
   f.basePowerOrToughnessIs !== undefined ||
   f.powerGreaterThan !== undefined ||
   f.sameNameAs !== undefined ||
@@ -1094,6 +1110,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.putFromLibraryThisTurn !== undefined ||
   f.enteredThisTurn !== undefined ||
   f.dealtDamageThisTurn !== undefined ||
+  f.turnedFaceUpThisTurn !== undefined ||
   f.dealtDamageToYouThisTurn !== undefined ||
   f.exiledWithSource !== undefined ||
   f.exiledThisWay !== undefined ||
@@ -6152,13 +6169,17 @@ export function checkReplacementToken(spec: unknown, path: string, out: Out): vo
   if (
     Array.isArray(abilities) &&
     abilities.some(
-      (a) => a?.kind === 'keyword' && (a.keyword?.kind === 'devour' || a.keyword?.kind === 'riot'),
+      (a) =>
+        a?.kind === 'keyword' &&
+        (a.keyword?.kind === 'devour' ||
+          a.keyword?.kind === 'riot' ||
+          a.keyword?.kind === 'unleash'),
     )
   ) {
     issue(
       out,
       path,
-      'a token a replacement creates asks no question as it enters: no devour or riot',
+      'a token a replacement creates asks no question as it enters: no devour, riot or unleash',
     );
   }
 }
@@ -8305,6 +8326,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.to`, 'changeTarget changes a target to the source of the ability');
       }
       break;
+    case 'chooseNewTargets':
+      // CR 115.7d: no arguments; the objects are those on the stack as it resolves.
+      break;
     case 'copySpell':
       // CR 707.10 (D-129): a target spell, or the spell whose casting caused the trigger.
       if (kindOf(e.spell) === 'triggerSubject') {
@@ -8797,6 +8821,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'counter':
     case 'removeAllCounters':
     case 'connive':
+    case 'turnFaceDown':
     case 'reselectAttack':
     case 'transform':
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);

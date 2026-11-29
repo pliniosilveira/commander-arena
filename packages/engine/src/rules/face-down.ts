@@ -70,6 +70,8 @@ export function faceDownValuesOf(obj: GameObject): CopiableValues {
   switch (obj.faceDown?.by) {
     case 'forestLand':
       return FACE_DOWN_FOREST_LAND_VALUES;
+    // CR 702.168a (Disguise): a face-down 2/2 with ward {2}, as a cloaked permanent is.
+    case 'disguise':
     case 'cloak':
       return FACE_DOWN_CLOAK_VALUES;
     default:
@@ -85,6 +87,11 @@ export function isFaceDown(obj: GameObject): boolean {
 /** What made the permanent face down, or null for a face-up one. */
 export function faceDownBy(obj: GameObject): FaceDownBy | null {
   return obj.faceDown?.by ?? null;
+}
+
+/** CR 702.37c, 702.168a: what a card cast with this alternative cost is face down by (`morph` or `disguise`), or null when the alternative does not cast a card face down. */
+export function faceDownByAlternative(alternative: string | undefined): FaceDownBy | null {
+  return alternative === 'morph' || alternative === 'disguise' ? alternative : null;
 }
 
 /** The label of a face-down permanent, "Face-down creature 2" (CR 708.6): the one thing every player may call it. Null for a face-up object. */
@@ -130,6 +137,11 @@ export function faceDownSpellFields(
 export function withoutFaceDown(obj: GameObject): GameObject {
   const { faceDown: _gone, ...rest } = obj;
   return rest;
+}
+
+/** The object as it is when an effect turns it face down by `by` (CR 708.2a): the same object, labelled with the smallest free face-down number (CR 708.6). */
+export function withFaceDown(state: GameState, obj: GameObject, by: FaceDownBy): GameObject {
+  return { ...obj, faceDown: { by, n: nextFaceDownNumber(state) } };
 }
 
 /** The face-down permanents on the battlefield or phased out, in battlefield order. */

@@ -42,6 +42,11 @@ export interface QuotedOptions {
    * text is read as an ability of its own.
    */
   readonly unpunctuated?: boolean;
+  /**
+   * A replacement ability is read too (Printlifter Ooze, CR 614.1c, 122.6, 111.4): the token's own "~ enters with X +1/+1 counters on it, where X is ...", which the lowering
+   * of a token accepts only as that replacement.
+   */
+  readonly replacements?: boolean;
 }
 
 /**
@@ -77,7 +82,8 @@ export function readQuotedAbility(
   if (
     ability.kind !== 'activated' &&
     ability.kind !== 'triggered' &&
-    !(options.statics === true && ability.kind === 'static')
+    !(options.statics === true && ability.kind === 'static') &&
+    !(options.replacements === true && ability.kind === 'replacement')
   ) {
     return fail(ctx, pos);
   }
@@ -108,7 +114,7 @@ export const QUOTED_ABILITY: Parser<readonly IrStaticEffect[]> = (ctx, pos) => {
  * included. Read for the description of a token ("with \"...\"") and for the sentence after it ("It has \"...\"").
  */
 export const TOKEN_QUOTED_ABILITY: Parser<IrQuotedAbility> = (ctx, pos) =>
-  readQuotedAbility(ctx, pos, { mana: true });
+  readQuotedAbility(ctx, pos, { mana: true, replacements: true });
 
 /**
  * The ability of a token in quotes for a token with no name of its own, or a supported static token ability: the crew bonus, "~ can't block", or "Creatures you control attack each combat if able." (CR 508.1d).

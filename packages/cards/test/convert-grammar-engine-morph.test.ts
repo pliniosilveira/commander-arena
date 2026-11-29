@@ -68,3 +68,34 @@ describe('"Morph {cost}" runs as written', () => {
     expect(g.object(WIZARD.name).faceDown).toBeUndefined();
   });
 });
+
+// Disguise (CR 702.168): the same, with ward {2} on the face-down permanent. SYNTHETIC card parsed from the real shape of the line ("Disguise {G}").
+const GARDENER = parsed('SYNTHETIC Parsed Disguise Dryad', 'Creature — Dryad', 'Disguise {G}', {
+  manaCost: '{1}{G}',
+  power: '2',
+  toughness: '2',
+  colors: ['G'],
+});
+
+describe('"Disguise {cost}" runs as written', () => {
+  test('the lowering is the disguise alternative cost with the disguise cost', () => {
+    expect(GARDENER.faces[0]?.alternativeCosts).toEqual([
+      { kind: 'disguise', cost: [{ kind: 'mana', symbols: ['G'] }] },
+    ]);
+  });
+
+  test('it is cast face down for {3} with ward, then turned face up for {G}', () => {
+    const g = game((b) =>
+      b.define(GARDENER).hand(GARDENER.name).battlefield('Forest', { count: 4 }).seat(0),
+    );
+    g.act(0).cast(GARDENER.name, { alternative: 'disguise', pay: true });
+    g.pass();
+    g.pass();
+    g.expect.derived(GARDENER.name, { keywords: ['ward'] });
+    g.expect.legal(0, { turnFaceUp: GARDENER.name });
+    g.act(0).turnFaceUp(GARDENER.name, { pay: true });
+    g.expect.derived(GARDENER.name, { keywords: [] });
+    expect(g.object(GARDENER.name).faceDown).toBeUndefined();
+    g.expect.invariants();
+  });
+});

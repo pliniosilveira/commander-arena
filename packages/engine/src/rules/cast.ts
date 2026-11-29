@@ -100,7 +100,7 @@ import { commanderCreatureTypes } from './commander-identity';
 import { crimeEvents } from './crime';
 import { derive } from './derive';
 import { escapeGrantData } from './escape-grant';
-import { faceDownSpellFields, nextFaceDownNumber } from './face-down';
+import { faceDownByAlternative, faceDownSpellFields, nextFaceDownNumber } from './face-down';
 import { freeCastSlotToUse } from './free-cast';
 import { graveyardPlayPermission, markGraveyardPlay, riderOf, slotOf } from './graveyard-play';
 import { harmonizeWays } from './harmonize';
@@ -288,8 +288,11 @@ export function beginCast(
     controller: seat,
     // CR 702.37c, 708.4: a card cast with its morph ability is turned face down before it is put onto the stack: the spell has the face-down characteristics, and the
     // permanent it becomes is a face-down permanent (`finish` in rules/stack.ts).
-    ...(alternative === 'morph'
-      ? faceDownSpellFields('morph', nextFaceDownNumber(unprepared))
+    ...(faceDownByAlternative(alternative) !== null
+      ? faceDownSpellFields(
+          faceDownByAlternative(alternative) ?? 'morph',
+          nextFaceDownNumber(unprepared),
+        )
       : {}),
     stack: {
       kind: 'spell',

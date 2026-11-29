@@ -152,6 +152,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:commander',
   'selector:enteredThisTurn',
   'selector:dealtDamageThisTurn',
+  'selector:turnedFaceUpThisTurn',
   'selector:dealtDamageToYouThisTurn',
   'selector:controllerDealtCombatDamageByAtLeast',
   'selector:modified',
@@ -177,6 +178,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:targetsOnly',
   'selector:powerAboveBase',
   'selector:basePowerIs',
+  'selector:baseToughnessIs',
   'selector:basePowerOrToughnessIs',
   'selector:named',
   'selector:sharesCreatureTypeWith',
@@ -446,6 +448,11 @@ function lowerFilterAt(
     if (inner) return bad([]);
     parts.push('selector:dealtDamageThisTurn');
   }
+  // Kaust: "that was turned face up this turn" (CR 701.40b), read from the turn log; never a member of a choice.
+  if (filter.turnedFaceUpThisTurn === true) {
+    if (inner) return bad([]);
+    parts.push('selector:turnedFaceUpThisTurn');
+  }
   // Otherworldly Escort: "that dealt damage to you this turn" (CR 120.3), read where the filter is matched against the game; never a member of a choice.
   if (filter.dealtDamageToYouThisTurn === true) {
     if (inner) return bad([]);
@@ -509,6 +516,7 @@ function lowerFilterAt(
   // D-431: "with power greater than its base power" (CR 208.4b), read from the object where the filter is matched against the game.
   if (filter.powerAboveBase === true) parts.push('selector:powerAboveBase');
   if (filter.basePowerIs !== undefined) parts.push('selector:basePowerIs');
+  if (filter.baseToughnessIs !== undefined) parts.push('selector:baseToughnessIs');
   if (filter.basePowerOrToughnessIs !== undefined) parts.push('selector:basePowerOrToughnessIs');
   // Expel the Interlopers (CR 208.1, 608.2c): "with power greater than or equal to the chosen number", read where an effect's `each` selector is read (the engine checks the choice).
   if (filter.powerAtLeastChosenNumber === true) {
@@ -781,6 +789,7 @@ function lowerFilterAt(
     ...(filter.firstOfTypeThisTurn === true ? { firstOfTypeThisTurn: true as const } : {}),
     ...(filter.enteredThisTurn === true ? { enteredThisTurn: true as const } : {}),
     ...(filter.dealtDamageThisTurn === true ? { dealtDamageThisTurn: true as const } : {}),
+    ...(filter.turnedFaceUpThisTurn === true ? { turnedFaceUpThisTurn: true as const } : {}),
     ...(filter.dealtDamageToYouThisTurn === true
       ? { dealtDamageToYouThisTurn: true as const }
       : {}),
@@ -804,6 +813,7 @@ function lowerFilterAt(
     ...(filter.sameNameAsSource === true ? { sameNameAsSource: true as const } : {}),
     ...(filter.powerAboveBase === true ? { powerAboveBase: true as const } : {}),
     ...(filter.basePowerIs === undefined ? {} : { basePowerIs: filter.basePowerIs }),
+    ...(filter.baseToughnessIs === undefined ? {} : { baseToughnessIs: filter.baseToughnessIs }),
     ...(filter.basePowerOrToughnessIs === undefined
       ? {}
       : { basePowerOrToughnessIs: filter.basePowerOrToughnessIs }),

@@ -6,7 +6,7 @@
  * opponent's" now). Each rule says what the text says; what the engine can run is the lowering's
  * business (`lower/triggers.ts`).
  */
-import { choice, literal, map, type Parser, pattern, sequence } from '../../combinators';
+import { choice, literal, map, optional, type Parser, pattern, sequence } from '../../combinators';
 import type { IrNoun, IrTrigger, Span } from '../../ir/types';
 import { defineRule, spanned } from '../registry';
 import { makeNoun, permanentOrAttachedSubject, stepOwner, youNoun } from './subjects';
@@ -344,6 +344,7 @@ export const TRIGGER_COMBAT_DAMAGE = defineRule<IrTrigger>({
   ],
   examples: [
     '~ deals combat damage to a player',
+    'a creature you control that was turned face up this turn deals combat damage to a player',
     '~ deals combat damage to an opponent',
     'a creature deals combat damage to one of your opponents',
     '~ deals combat damage to a creature',
@@ -382,7 +383,20 @@ export const TRIGGER_COMBAT_DAMAGE = defineRule<IrTrigger>({
   ],
   parse: (ctx, pos) => {
     const dealt = sequence(
-      permanentOrAttachedSubject('trigger.combat-damage'),
+      map(
+        sequence(
+          permanentOrAttachedSubject('trigger.combat-damage'),
+          // CR 701.40b, 400.7 (Kaust, Eyes of the Glade): "a creature you control that was turned face up this turn", read from the turn log.
+          optional(
+            map(pattern(/ that was turned face up this turn(?![\p{L}\p{N}])/iu), () => true),
+            false,
+          ),
+        ),
+        ([subject, turnedUp]): IrNoun =>
+          turnedUp
+            ? { ...subject, filter: { ...subject.filter, turnedFaceUpThisTurn: true } }
+            : subject,
+      ),
       choice(
         // D-373: "to a player or planeswalker" before "to a player", of which it is an extension.
         damagedWords('playerOrPlaneswalker', ' to a player or planeswalker'),
