@@ -80,7 +80,9 @@ export function cardCandidates(
         ? among
         : source === null
           ? []
-          : (state.objects[source]?.linkedExile ?? []);
+          : // CR 607.2a, 603.10a, 113.7a (Bag of Devouring: "Sacrifice ~: ... Return up to X cards from among cards exiled with ~"): an ability of a permanent that left the battlefield as its cost
+            // reads the link the permanent had (last-known information), as the `linkedExile` reference does.
+            ((state.objects[source] ?? state.lki[source]?.object)?.linkedExile ?? []);
     return linked.filter((id) => {
       const obj = state.objects[id];
       return (

@@ -98,11 +98,18 @@ const CAST_FROM_AMONG: Lowering<IrClause, Effects> = {
           : undefined;
     // The X of the limit is the X of the spell: it needs {X} in the cost, which the card's mana cost shows (`validateCard`).
     if (typed?.kind !== 'flag' && filter?.manaValueAtMost !== undefined) ctx.usesX = true;
+    // Fevered Suspicion (CR 608.2g): "those nonland cards" are the cards the exile before it moved that are not lands (the cards exiled before the one found are lands).
+    const nonland = arg(clause, 'nonland');
+    const onlyNonland = nonland?.kind === 'flag' && nonland.value;
+    if (onlyNonland && before !== 'exileUntilFound') return failure(clause);
+    const offered: ObjectFilter | undefined = onlyNonland
+      ? { ...(filter ?? {}), ...NOT_LAND }
+      : filter;
     const effect: Effect = {
       kind: 'castFree',
       objects: fromLinked ? { kind: 'linkedExile' } : { kind: 'moved' },
       ...(max === undefined ? {} : { max }),
-      ...(filter === undefined ? {} : { filter }),
+      ...(offered === undefined ? {} : { filter: offered }),
       ...(remember ? { remember: true as const } : {}),
       ...(fromHand ? { fromHand: true as const } : {}),
     };
@@ -165,9 +172,12 @@ const EXILE_UNTIL_NONLAND: Lowering<IrClause, Effects> = {
   id: 'lower.exile-until-nonland',
   needs: ['effect:exileUntilFound'],
   lower(clause) {
+    const opponents = arg(clause, 'opponents');
     const effect: Effect = {
       kind: 'exileUntilFound',
-      players: { kind: 'eachPlayer' },
+      players: {
+        kind: opponents?.kind === 'flag' && opponents.value ? 'eachOpponent' : 'eachPlayer',
+      },
       filter: NOT_LAND,
     };
     return { ok: true, value: [effect], rule: clause.rule };
