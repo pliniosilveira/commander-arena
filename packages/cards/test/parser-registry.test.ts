@@ -716,6 +716,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Counter Intelligence deck, group 3 (Darksteel Reactor): "~ has twenty or more charge counters on it".
   'trigger.state-has': whenever,
   'trigger.enters-during': whenever,
+  'condition.control-a-greatest-among': permanent(
+    (e) => `When ~ enters, if ${e}, you gain 1 life.`,
+  ),
+  'amount.for-each-different-power': spell(
+    (e) => `Target creature gets +1/+1 until end of turn ${e}.`,
+  ),
   'condition.control-greatest': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'restriction.once-each-turn': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.once': permanent((e) => `{1}: Draw a card. ${e}`),
