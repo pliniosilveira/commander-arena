@@ -327,9 +327,9 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Piles, not built: a count of "X plus one" cards, piles of target cards in graveyards put onto the battlefield, and a pile put anywhere but the hand and the graveyard.
 - Piles: the AI separates by a plain worth (mana value, a land a little, a creature's power and toughness) and does not read what the other player needs; the heuristic agent has no search over piles.
 - Piles: with fewer than two cards revealed the separator is not asked; the chooser still is.
-- Morph: a non-mana morph cost, a manifested card turned up for its morph cost (CR 701.40c), "when turned face up" triggers and an {X} morph cost are not built.
+- Morph: a non-mana morph cost, a manifested card turned up for its morph cost (CR 701.40c) and an {X} morph cost are not built.
 - "Manifest the top card of target opponent's library" runs in the engine but the parser does not read it, nor "manifest the top two cards" or a count.
-- "When ~ is turned face up" and other abilities that care about a permanent being turned face up are not built; no trigger kind reads the `turnedFaceUp` event.
+- "Whenever ~ or another creature you control is turned face up" with a token that enters with X counters (Printlifter Ooze) is not read; "choose new targets" (Boltbender) and mana that stays through phases (Branch of Vitu-Ghazi) are not built.
 - Turning a manifested card face up: the cost is revealed when the card is turned up, not when the player starts the action (CR 701.40b); a cancelled payment shows nobody anything.
 - A manifested commander is hidden as a face-down creature, but the public commander damage table is keyed by the card and would name it once it deals combat damage.
 - The object ids of cards in hidden zones appear in events; an id encodes the card's position in its owner's decklist, so a player who knew the list could read it.

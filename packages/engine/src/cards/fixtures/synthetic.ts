@@ -233,6 +233,7 @@ import { SYNTHETIC_TRIGGER_MORE_LIST } from './synthetic-triggers-more';
 import { SYNTHETIC_TROYAN_G4_LIST } from './synthetic-troyan-g4';
 import { SYNTHETIC_TURN_COUNT_PLAYERS_LIST } from './synthetic-turn-count-players';
 import { SYNTHETIC_TURN_UP_LIST } from './synthetic-turn-up';
+import { SYNTHETIC_TURN_UP_MORE_LIST } from './synthetic-turn-up-more';
 import { SYNTHETIC_TURNLOG_LIST } from './synthetic-turnlog';
 import { SYNTHETIC_UNBLOCKED_LIST } from './synthetic-unblocked';
 import { SYNTHETIC_UNBOUND_I_LIST } from './synthetic-unbound-i';
@@ -456,6 +457,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_MANIFEST_LIST,
   ...SYNTHETIC_MEGAMORPH_LIST,
   ...SYNTHETIC_TURN_UP_LIST,
+  ...SYNTHETIC_TURN_UP_MORE_LIST,
   ...SYNTHETIC_MANIFEST_B_LIST,
   ...SYNTHETIC_MORPH_LIST,
   ...SYNTHETIC_DISGUISE_LIST,

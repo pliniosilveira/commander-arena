@@ -1068,6 +1068,8 @@ function matchesWhat(
   return matchesFilter(state, subject, what, {
     controller: candidate.controller,
     source: candidate.id,
+    // CR 701.40b (Kaust): "a creature you control that was turned face up this turn" reads the turn log.
+    ...(what.turnedFaceUpThisTurn === true ? { turnedUp: state.turnLog.turnedUp ?? [] } : {}),
   });
 }
 

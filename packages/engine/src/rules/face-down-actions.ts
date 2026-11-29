@@ -28,6 +28,7 @@ import { type ManualTap, payByTapping } from './pay-manual';
 import { grantPriority, priorityOptions } from './priority';
 import { fail, ok, type Result } from './result';
 import { setPending } from './set-pending';
+import { markTurnedUp, putTurnedUpCounters } from './turn-up-counters';
 
 /**
  * The player chose the special action: asks for the payment, or turns the permanent face up at once when it costs nothing. `isOffered` has checked the choice against the
@@ -117,6 +118,11 @@ function takeTurnFaceUp(
     next = put.state;
     events.push(...put.events);
   }
+  // CR 701.40b, 708.8 (Hooded Hydra): "As ~ is turned face up, put five +1/+1 counters on it."
+  next = markTurnedUp(next, object);
+  const asUp = putTurnedUpCounters(next, object, seat);
+  next = asUp.state;
+  events.push(...asUp.events);
   const granted = grantPriority(next, seat, events);
   return ok(granted.state, [...events, ...granted.events]);
 }

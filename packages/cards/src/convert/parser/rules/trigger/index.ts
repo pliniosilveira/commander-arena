@@ -205,7 +205,12 @@ const ANY_EVENT = choice(
 );
 
 /** The events of `trigger.or-subjects`: those of `ANY_EVENT` and "leaves the battlefield" (CR 603.6c). */
-const OR_SUBJECTS_EVENT = choice(ANY_EVENT, EVENT_WORDS.leavesBattlefield);
+// CR 701.40b (Experiment Twelve, True Identity): "~ or another creature you control is turned face up".
+const OR_SUBJECTS_EVENT = choice(
+  ANY_EVENT,
+  EVENT_WORDS.leavesBattlefield,
+  EVENT_WORDS.turnedFaceUp,
+);
 
 /** The events of `trigger.or`: those of any trigger of one subject, and (stage P36, D-178) "becomes the target of a spell". */
 // CR 701.37a (Protector of the Wastes): "enters or becomes monstrous".
@@ -782,6 +787,8 @@ export const TRIGGER_OR_SUBJECTS = defineRule<IrTrigger>({
     '~ or another artifact you control enters',
     '~ or another creature you control attacks',
     '~ or another creature you control leaves the battlefield',
+    '~ or another creature you control is turned face up',
+    '~ or another permanent you control is turned face up',
   ],
   rejects: [
     '~ or a creature leaves the battlefield',

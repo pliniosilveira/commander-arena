@@ -15,6 +15,7 @@ import { controllerOf } from './control';
 import { faceDownBy, withoutFaceDown } from './face-down';
 import { matchesFilter, resolveObjects, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
+import { markTurnedUp, putTurnedUpCounters } from './turn-up-counters';
 
 type ChooseTapInstruction = Extract<Instruction, { kind: 'chooseTap' }>;
 
@@ -144,6 +145,11 @@ function turnUp(state: GameState, ids: readonly ObjectId[]): StepOutcome {
       cost: [],
     });
     next = setObject(next, withoutFaceDown(obj));
+    // CR 701.40b, 708.8 (Hooded Hydra): "As ~ is turned face up, put five +1/+1 counters on it."
+    next = markTurnedUp(next, id);
+    const asUp = putTurnedUpCounters(next, id, controllerOf(next, obj));
+    next = asUp.state;
+    events.push(...asUp.events);
     turned += 1;
   }
   return { ...done(next, events), performed: turned };
