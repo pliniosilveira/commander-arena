@@ -33,7 +33,7 @@ import { castNowAnswerLine, foretoldLine, isForetellMove } from './describe-late
 import { mayEffectLine, unlessAnswerLine, unlessCancelLine } from './describe-unless';
 import { counteredByDeclining, unlessPayment, unlessQuestion } from './describe-ward';
 import { manifestedLine, turnedUpLine } from './face-down-text';
-import { riotAnswerText } from './keywords-text';
+import { riotAnswerText, unleashAnswerText } from './keywords-text';
 import { timeCounters } from './later-text';
 import { modeText, timesNote } from './mode-text';
 import { inherentNameOf } from './monarch-text';
@@ -1289,6 +1289,20 @@ export function describeEvent(
           'CR 702.136a',
         );
       }
+      // CR 702.98a: "You choose a +1/+1 counter for Tesak (unleash)." or "... no counter ...".
+      if (event.purpose === 'unleash') {
+        const subject =
+          asked?.kind === 'chooseOption' && asked.source === event.source
+            ? asked.sourceName
+            : label(event.source);
+        return line(
+          'major',
+          `${who(event.seat)} ${verb(event.seat, 'choose', 'chooses')} ${unleashAnswerText(event.option)} for ${subject} (unleash).`,
+          event.seat,
+          [],
+          'CR 702.98a',
+        );
+      }
       // CR 608.2d (D-175): "You choose to create a Food token (Tireless Provisioner)." The instruction is worded as the card words it.
       if (event.purpose === 'effect') {
         return line(
@@ -1852,6 +1866,15 @@ export function describeEvent(
         event.seat,
         [event.object],
         'CR 701.40b',
+      );
+    case 'turnedFaceDown':
+      // CR 708.2a (Obscuring Aether): an effect turned it face down; the card is hidden again, so the line names the face-down label (CR 708.6).
+      return line(
+        'major',
+        `${name(event.object)} is turned face down.`,
+        event.seat,
+        [event.object],
+        'CR 708.2a',
       );
     case 'melded':
       // CR 701.42a, 712.14c (D-277): two cards were exiled and became one melded permanent.

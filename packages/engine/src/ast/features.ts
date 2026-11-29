@@ -134,6 +134,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaSpendOnlyFromGraveyard',
     // Thieving Varmint: "Spend this mana only to cast spells you don't own." (`ManaAbility.spendOnly.notOwned`)
     'manaSpendOnlyNotOwned',
+    // CR 106.6, 105.2c (Shrine of the Forsaken Gods): "Spend this mana only to cast colorless spells." (`ManaAbility.spendOnly.colorless`)
+    'manaSpendOnlyColorless',
     // Overgrown Zealot: "Spend this mana only to turn permanents face up." (`ManaAbility.spendOnly.turnFaceUp`)
     'manaSpendOnlyTurnFaceUp',
     'spendOnlyChosenColor',
@@ -526,6 +528,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileSpellWithTimeCounters',
     // D-181: "Change the target of target spell or ability with a single target" (CR 115.7a).
     'changeTarget',
+    // CR 115.7d: "You may choose new targets for any number of other spells and/or abilities" (Boltbender).
+    'chooseNewTargets',
     'storm',
     // D-129: Replicate (CR 702.56a), the effect of the engine's expansion of the keyword.
     'replicate',
@@ -552,6 +556,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manifest',
     // CR 701.40g, 708.8: "turn that creature face up" (`turnFaceUp`), the effect that turns a face-down permanent face up with no cost paid.
     'turnFaceUp',
+    // CR 708.2a, 708.2b: "turn ~ face down" (`turnFaceDown`), the effect that turns a face-up permanent into a face-down 2/2 creature.
+    'turnFaceDown',
     // D-128: an effect that creates a delayed triggered ability (CR 603.7): "at the beginning of the next turn's upkeep".
     'delayedTrigger',
     'prepare',
@@ -902,6 +908,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Tenuous Truce: "When you attack enchanted opponent or a planeswalker they control or when they attack you or a planeswalker you control" (`attackBatch` with
     // `attackedEnchantedPlayerOrPlaneswalkers`, or with `byEnchantedPlayer` and `attackedYouOrPlaneswalkers`).
     'attackBatchEnchantedPlayer',
+    // Ugin's Mastery: "Whenever you attack with creatures with total power 6 or greater" (`attackBatch` with `totalPowerAtLeast`).
+    'attackBatchTotalPower',
     // "Whenever a creature is dealt noncombat damage" (`dealtDamage` with `noncombat`).
     'dealtDamageNoncombat',
     // Fall of Cair Andros: "Whenever a creature an opponent controls is dealt excess noncombat damage" (`dealtDamage` with `excess`).
@@ -1020,6 +1028,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'embalm',
     'devour',
     'riot',
+    'unleash',
     // CR 702.44a: Sunburst, read from the spell a permanent entered from.
     'sunburst',
     // D-127: Echo (CR 702.30a) and Cumulative upkeep (CR 702.24a).
@@ -1073,6 +1082,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'entersTappedUnlessReveals',
     // D-214: "This creature enters prepared." (CR 722.3a).
     'entersPrepared',
+    // CR 701.40b, 708.8 (Hooded Hydra): "As ~ is turned face up, put five +1/+1 counters on it."
+    'asTurnedFaceUp',
     'asEntersChoose',
     // Sin, Unending Cataclysm: "As this enters, remove all counters from any number of artifacts, creatures, and enchantments".
     'asEntersRemoveCounters',
@@ -1356,6 +1367,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'enteredThisTurn',
     // Bitter Downfall: "a creature that was dealt damage this turn" (`ObjectFilter.dealtDamageThisTurn`).
     'dealtDamageThisTurn',
+    // Kaust: "a creature you control that was turned face up this turn" (`ObjectFilter.turnedFaceUpThisTurn`).
+    'turnedFaceUpThisTurn',
     // Otherworldly Escort: "target creature that dealt damage to you this turn" (`ObjectFilter.dealtDamageToYouThisTurn`).
     'dealtDamageToYouThisTurn',
     // Lorehold group 2: "target card exiled with this creature" (`ObjectFilter.exiledWithSource`).
@@ -1511,6 +1524,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'powerAboveBase',
     // "Creatures you control with base power 0" (`ObjectFilter.basePowerIs`).
     'basePowerIs',
+    // "Creatures you control with base power and toughness 2/2" (`ObjectFilter.baseToughnessIs`).
+    'baseToughnessIs',
     // "Creatures you control with base power or toughness 1" (`ObjectFilter.basePowerOrToughnessIs`).
     'basePowerOrToughnessIs',
     // "Destroy all creatures with power greater than target creature's power" (`ObjectFilter.powerGreaterThan`).
@@ -2207,6 +2222,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'foretell',
     // CR 702.37 (Morph): cast face down for {3}; turned face up for the morph cost.
     'morph',
+    // CR 702.168 (Disguise): cast face down for {3} as a 2/2 with ward {2}; turned face up for the disguise cost.
+    'disguise',
     // D-149: "pay {W} and tap four untapped creatures you control with flying rather than pay this spell's mana cost".
     'tapPermanents',
     // D-667: Retrace (CR 702.81a), cast from the graveyard by discarding a land card as an additional cost.
@@ -2262,6 +2279,8 @@ export const GRANTABLE_KEYWORDS: readonly Keyword['kind'][] = [
   // D-185: Riot is read from the permanents on the battlefield as a permanent enters (`rules/enters-keywords.ts`), so only a static ability that
   // names a group can give it ("Nontoken creatures you control have riot"): an effect, an attached subject and an "enters as a copy" are refused.
   'riot',
+  // CR 702.98a: Unleash is read the same way as riot, from the permanents on the battlefield as a permanent enters (`rules/enters-keywords.ts`).
+  'unleash',
   // D-472: Afflict N (CR 702.130): each instance granted is a triggered ability of its own (CR 702.130b), like exalted's.
   'afflict',
   // Issue 101: Mobilize N (CR 702.181a): each instance granted is a triggered ability of its own, like afflict's.
@@ -2405,6 +2424,8 @@ export const ABILITY_FEATURES = [
   'manaSpendOnlyFromGraveyard',
   /** "Spend this mana only to cast spells you don't own" (CR 106.6, 108.3, Thieving Varmint): `ManaAbility.spendOnly.notOwned`. */
   'manaSpendOnlyNotOwned',
+  /** "Spend this mana only to cast colorless spells" (CR 106.6, 105.2c): `ManaAbility.spendOnly.colorless`. */
+  'manaSpendOnlyColorless',
   /** "Spend this mana only to turn permanents face up" (CR 106.6, 701.40b, Overgrown Zealot): `ManaAbility.spendOnly.turnFaceUp`. */
   'manaSpendOnlyTurnFaceUp',
   /** "Spend only mana of the chosen color to activate this ability" (issue 144, CR 602.2b): the `onlyChosenColor` of the mana cost of an activated ability. */
@@ -2649,6 +2670,8 @@ export const TRIGGER_FEATURES = [
   'stepEnchantedPlayer',
   /** "When you attack enchanted opponent or a planeswalker they control", "when they attack you or a planeswalker you control" (CR 303.4m, 508.1b, 508.6): the engine's `attackBatch` with `attackedEnchantedPlayerOrPlaneswalkers` or `byEnchantedPlayer`. */
   'attackBatchEnchantedPlayer',
+  /** "Whenever you attack with creatures with total power 6 or greater" (CR 508.1, 208.1, 603.2c): the engine's `attackBatch` with `totalPowerAtLeast`. */
+  'attackBatchTotalPower',
   /** "Whenever a creature is dealt noncombat damage" (CR 120.2b, 603.2): the engine's `dealtDamage` with `noncombat`. */
   'dealtDamageNoncombat',
   /** "Whenever a creature is dealt excess damage" (CR 120.10, 603.2): the engine's `dealtDamage` with `excess`; `triggerDamage` is then the excess. */
@@ -2737,6 +2760,8 @@ export const SELECTOR_KINDS = [
   'enteredThisTurn',
   /** "A creature that was dealt damage this turn" (CR 120.3, Bitter Downfall): the engine's `ObjectFilter.dealtDamageThisTurn`. */
   'dealtDamageThisTurn',
+  /** "A creature that was turned face up this turn" (CR 701.40b, Kaust): the engine's `ObjectFilter.turnedFaceUpThisTurn`. */
+  'turnedFaceUpThisTurn',
   /** "Target creature that dealt damage to you this turn" (CR 120.3, Otherworldly Escort): the engine's `ObjectFilter.dealtDamageToYouThisTurn`. */
   'dealtDamageToYouThisTurn',
   /** "Target card exiled with this creature" (CR 607.2a, Lorehold group 2): the engine's `ObjectFilter.exiledWithSource`. */
@@ -2929,6 +2954,8 @@ export const SELECTOR_KINDS = [
   'powerAboveBase',
   /** "With base power 0" (CR 208.4b): the engine's `ObjectFilter.basePowerIs`. */
   'basePowerIs',
+  /** "With base power and toughness 2/2" (CR 208.4b): the engine's `ObjectFilter.baseToughnessIs`. */
+  'baseToughnessIs',
   /** "With base power or toughness 1" (CR 208.4b): the engine's `ObjectFilter.basePowerOrToughnessIs`. */
   'basePowerOrToughnessIs',
   /** "With power greater than target creature's power" (CR 208.1, 608.2c): the engine's `ObjectFilter.powerGreaterThan`. */
@@ -3723,6 +3750,7 @@ export const CAST_ALTERNATIVE_KINDS = [
   'miracle',
   'foretell',
   'morph',
+  'disguise',
   'tapPermanents',
   'retrace',
   'jumpStart',
@@ -3795,6 +3823,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   manaSpendOnlyTypesOrSubtypes: true,
   manaSpendOnlyFromGraveyard: true,
   manaSpendOnlyNotOwned: true,
+  manaSpendOnlyColorless: true,
   manaSpendOnlyTurnFaceUp: true,
   spendOnlyChosenColor: true,
   manaCountOwnCounters: true,
@@ -3909,6 +3938,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   mill: true,
   manifest: true,
   turnFaceUp: true,
+  turnFaceDown: true,
   dealDamage: true,
   destroy: true,
   exile: true,
@@ -4029,6 +4059,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   doubleSpellX: true,
   exileSpellWithTimeCounters: true,
   changeTarget: true,
+  chooseNewTargets: true,
   storm: true,
   replicate: true,
   unearth: true,
@@ -4236,6 +4267,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   stepMonarch: true,
   stepEnchantedPlayer: true,
   attackBatchEnchantedPlayer: true,
+  attackBatchTotalPower: true,
   dealtDamageNoncombat: true,
   dealtDamageExcess: true,
 };
@@ -4326,6 +4358,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   embalm: true,
   devour: true,
   riot: true,
+  unleash: true,
   sunburst: true,
   echo: true,
   cumulativeUpkeep: true,
@@ -4356,6 +4389,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   entersTappedUnlessPays: true,
   entersTappedUnlessReveals: true,
   entersPrepared: true,
+  asTurnedFaceUp: true,
   asEntersChoose: true,
   asEntersRemoveCounters: true,
   wouldDie: true,

@@ -68,6 +68,8 @@ export type ManaRestriction =
       readonly fromGraveyard?: true;
       /** "Spend this mana only to cast spells you don't own" (Thieving Varmint, CR 106.6, 108.3): the spell's owner is not the player who casts it. Never with `alsoAbilities`. */
       readonly notOwned?: true;
+      /** "Spend this mana only to cast colorless spells" (CR 106.6, 105.2c): the spell has no color at all. Never with `alsoAbilities`. */
+      readonly colorless?: true;
     };
 
 /**

@@ -1,5 +1,5 @@
 {
-  "parserVersion": 231,
+  "parserVersion": 232,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -397,6 +397,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "584e2970"
+    },
+    "055e1799-8188-48f4-854e-d3e28363084f": {
+      "name": "Boltbender",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9dddc3d0"
     },
     "058062c7-071b-4b14-903d-ae8d2876b37f": {
       "name": "Minion of the Mighty",
@@ -1529,6 +1537,14 @@
       "reasons": [],
       "ast": "89ed9e9e"
     },
+    "15dca6a7-8367-4b86-a86c-e44f10fb3c53": {
+      "name": "Nervous Gardener",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "388c06fa"
+    },
     "15e5136e-ed15-49a8-b027-e09436673fb4": {
       "name": "Culling Ritual",
       "group": "acceptance",
@@ -1696,6 +1712,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "e6657315"
+    },
+    "182d38b4-48bb-4050-a19a-c0a6bb241bbd": {
+      "name": "Root Elemental",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "5eb93fd0"
     },
     "183891b0-b5ec-47f4-8d09-b9d3cfc4e7f1": {
       "name": "God-Eternal Bontu",
@@ -2089,6 +2113,14 @@
       "reasons": [],
       "ast": "84bbdf6c"
     },
+    "1e1a787a-2294-472d-908d-d4d72821a7cc": {
+      "name": "Panoptic Projektor",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "669e551a"
+    },
     "1e36a42f-58e2-49bc-8c14-7f75e1d8ef98": {
       "name": "Arcane Bombardment",
       "group": "acceptance",
@@ -2449,6 +2481,14 @@
       "reasons": [],
       "ast": "71a8f159"
     },
+    "2373e035-25f7-473a-9386-2093f77d3f94": {
+      "name": "Salt Road Ambushers",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "6c142d26"
+    },
     "23bf0648-7097-41df-a539-1d36ac42cf9c": {
       "name": "Depthshaker Titan",
       "group": "acceptance",
@@ -2776,6 +2816,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "cd758de8"
+    },
+    "28ea78dc-7ad6-4006-aaf8-4b25057ec019": {
+      "name": "Nantuko Vigilante",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "adab8df3"
     },
     "295cd8e1-0830-46c1-9957-556afd4bcee6": {
       "name": "Aetheric Amplifier",
@@ -3178,6 +3226,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "5f4d22c9"
+    },
+    "2f6e9ab8-6951-4c5f-bcde-0e96e0fe87f2": {
+      "name": "Exalted Angel",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "db594978"
     },
     "2f82b232-21ff-44cc-bc35-0999a1d1c52f": {
       "name": "Lightning Runner",
@@ -3886,6 +3942,14 @@
       "reasons": [],
       "ast": "69007e1d"
     },
+    "3763de30-28e1-4689-a71c-07d2fea3a466": {
+      "name": "Zoetic Cavern",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8dc20c55"
+    },
     "378ae023-04d3-44cc-9248-3d787796ed6c": {
       "name": "Living Conundrum",
       "group": "acceptance",
@@ -4304,6 +4368,14 @@
       "reasons": [],
       "ast": "83028fdd"
     },
+    "3cbed112-9f2b-46b4-a9c3-bfd8a6856f79": {
+      "name": "Printlifter Ooze",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "0d716187"
+    },
     "3cc4d6f4-79b2-4210-84de-a0febf81eb67": {
       "name": "Slash of Light",
       "group": "acceptance",
@@ -4511,6 +4583,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "f3809976"
+    },
+    "4117e428-0c78-4dea-9019-dd1836fbb03e": {
+      "name": "Tesak, Judith's Hellhound",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b6d82bc8"
     },
     "41459587-7509-404e-bd7d-fb8831dee789": {
       "name": "Hostile Desert",
@@ -6106,6 +6186,14 @@
       "reasons": [],
       "ast": "46456774"
     },
+    "59324efc-65b7-4b31-89c5-17aed5c7eeb1": {
+      "name": "Den Protector",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4a269e21"
+    },
     "594f6881-c059-46f8-aa4e-7151d502de73": {
       "name": "Jace, Vryn's Prodigy // Jace, Telepath Unbound",
       "group": "acceptance",
@@ -6631,6 +6719,14 @@
       "reasons": [],
       "ast": "e477ccf0"
     },
+    "605c1ee0-5e8a-4e0a-a99b-42a38873f822": {
+      "name": "Welcoming Vampire",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d627c29b"
+    },
     "6067b8d0-5b00-402c-967d-e35a1304fafc": {
       "name": "Nissa, Leyline Tamer",
       "group": "acceptance",
@@ -6855,6 +6951,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "99575851"
+    },
+    "637ddd65-112d-40f7-9bab-a61724d9165c": {
+      "name": "Hooded Hydra",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "37d81abf"
     },
     "63a19c7c-49d7-4b75-aac8-d0ff36c45fb8": {
       "name": "Sowing Mycospawn",
@@ -7216,6 +7320,14 @@
       "reasons": [],
       "ast": "07d0d057"
     },
+    "67a10da3-76f2-4f4a-90d1-e77abb5842fe": {
+      "name": "Experiment Twelve",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "5b69b82b"
+    },
     "67d29e56-9ca8-46bc-9ee0-20184e867ce4": {
       "name": "Summon: Valefor",
       "group": "acceptance",
@@ -7304,6 +7416,14 @@
       "reasons": [],
       "ast": "c3be47aa"
     },
+    "68d97ebb-63f8-4795-bddb-03582e13b34d": {
+      "name": "Duskana, the Rage Mother",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "5ec19257"
+    },
     "68e45c07-96c5-4f87-a816-d9fa4f119740": {
       "name": "Gemcutter Buccaneer",
       "group": "acceptance",
@@ -7375,6 +7495,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "5ee0157b"
+    },
+    "69d2e5f3-2f4d-4a36-bcd5-181164ecd894": {
+      "name": "Thelonite Hermit",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "50047415"
     },
     "69facbc7-3859-4716-b627-5199571fb3cf": {
       "name": "Chasm Skulker",
@@ -7776,6 +7904,14 @@
       "reasons": [],
       "ast": "1d504381"
     },
+    "703ab192-7e0a-4f02-8381-568ad2d999ca": {
+      "name": "Krosan Colossus",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "54212a29"
+    },
     "70616a8c-9b6c-408e-8f3e-2c348ec136d8": {
       "name": "Memory Trap",
       "group": "acceptance",
@@ -7815,6 +7951,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "873d1276"
+    },
+    "70bfb805-2009-44c8-b5bd-2ca281637566": {
+      "name": "Obscuring Aether",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "6b264522"
     },
     "70dc830e-d05b-4fc7-88dd-879e140b3fbf": {
       "name": "Reality Shift",
@@ -7935,6 +8079,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "26f442bb"
+    },
+    "71faaee5-70ff-449c-85c8-560eb189a0a7": {
+      "name": "Unexplained Absence",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "157ee73c"
     },
     "722e23d5-4f2a-43cd-bbd5-baf56b76e68d": {
       "name": "Parapet Thrasher",
@@ -8497,6 +8649,14 @@
       "reasons": [],
       "ast": "40033eda"
     },
+    "7a30316b-dcd5-4a4b-b959-eecde7ca92e7": {
+      "name": "Branch of Vitu-Ghazi",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4414598a"
+    },
     "7a3569a0-a55f-40c9-9588-92db35e26567": {
       "name": "Slaughter the Strong",
       "group": "acceptance",
@@ -8520,6 +8680,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "f632ebc5"
+    },
+    "7a5dae5f-29ab-4996-b236-c754de8769bc": {
+      "name": "Ainok Survivalist",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f55b921a"
     },
     "7a770865-9383-45aa-883f-21ee649d1ea3": {
       "name": "Stormbreath Dragon",
@@ -9302,6 +9470,14 @@
       "reasons": [],
       "ast": "c5cd4c5e"
     },
+    "862af5c4-cb34-4bfa-a7ff-209e103defd6": {
+      "name": "Hidden Dragonslayer",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "bf2819ed"
+    },
     "867aa0b7-b814-4d33-a677-f6368c8e93c0": {
       "name": "Aphetto Alchemist",
       "group": "training",
@@ -9921,6 +10097,14 @@
       "reasons": [],
       "ast": "bbcfccea"
     },
+    "8ea46945-d5ab-4209-b473-4769e7b8b962": {
+      "name": "Shrine of the Forsaken Gods",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d9f8f4ab"
+    },
     "8ec03b88-8d3a-4a32-8b7c-7da59b0c03d0": {
       "name": "Colossus Hammer",
       "group": "acceptance",
@@ -9960,6 +10144,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "60bdb358"
+    },
+    "901d3027-4394-481e-9a0e-dec4513d9f88": {
+      "name": "True Identity",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2cea6733"
     },
     "90249526-1875-450a-882d-bf6f6bfd37a6": {
       "name": "Ajani Steadfast",
@@ -10584,6 +10776,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "3438009f"
+    },
+    "99642419-ab24-4770-9f1c-84d2806441b5": {
+      "name": "Imperial Hellkite",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "0258678d"
     },
     "9965d9c5-2ebf-4a6c-930e-55c5890979be": {
       "name": "Thought Vessel",
@@ -11264,6 +11464,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "e8eeeb88"
+    },
+    "a0ff742b-f709-43ac-84d2-dc00c723bad6": {
+      "name": "Krosan Cloudscraper",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "79d91812"
     },
     "a145ff8c-5812-4bcb-bd16-9839dc25121d": {
       "name": "Storm-Kiln Artist",
@@ -12090,6 +12298,14 @@
       "reasons": [],
       "ast": "1fdb6959"
     },
+    "aca9df28-2df6-477c-b5b8-8e1863c84356": {
+      "name": "Master of Pearls",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "217170cd"
+    },
     "acc9c16a-5e72-43bd-87e1-56a16aa892f5": {
       "name": "Haven of the Spirit Dragon",
       "group": "training",
@@ -12234,6 +12450,14 @@
       "reasons": [],
       "ast": "f802e31f"
     },
+    "ae0701c1-7a99-46fe-bcb1-ea33ad2a0fc9": {
+      "name": "Mastery of the Unseen",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "78e68d12"
+    },
     "ae120613-97d6-4393-b39d-c3e6c076f5d6": {
       "name": "Deflecting Swat",
       "group": "training",
@@ -12339,6 +12563,14 @@
       "reasons": [],
       "ast": "b81efaf9"
     },
+    "af78c13f-67f8-42bf-b012-482a48af4f31": {
+      "name": "Kaust, Eyes of the Glade",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e15708f0"
+    },
     "afaef788-34d1-460b-b884-9d7ae6ddeb18": {
       "name": "Toxic Deluge",
       "group": "training",
@@ -12434,6 +12666,22 @@
       "unparsed": [],
       "reasons": [],
       "ast": "ec1fcda8"
+    },
+    "b0a54050-3493-4ff6-8eca-e43b92c1f3d3": {
+      "name": "Broodhatch Nantuko",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "91a36038"
+    },
+    "b0d3fd57-1420-4dd1-8410-9d659655287f": {
+      "name": "Neheb, the Eternal",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2b8e6aa9"
     },
     "b0d639cb-71d4-454f-9dd6-89cd7a59b702": {
       "name": "Serene Sleuth",
@@ -14215,6 +14463,14 @@
       "reasons": [],
       "ast": "aced302c"
     },
+    "cbf0190a-198b-49cc-8c79-4028da07fa77": {
+      "name": "Veiled Ascension",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e3cdd96a"
+    },
     "cc21b29f-2d1a-4769-9b65-f92bd2ca1cc8": {
       "name": "From the Catacombs",
       "group": "acceptance",
@@ -14950,6 +15206,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "cf821c17"
+    },
+    "d6158860-ada8-4e39-8156-23dee2f68f79": {
+      "name": "Ugin's Mastery",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "cf96c06a"
     },
     "d65728cf-e9ce-46d8-a890-e1295b18cfbe": {
       "name": "Endless Detour",
@@ -15735,6 +15999,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "90b0e9dd"
+    },
+    "e16cbcbd-b03a-404c-8d1e-0a05848181d9": {
+      "name": "Showstopping Surprise",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "89855059"
     },
     "e17ea7eb-362e-4c61-97cd-537f3921bced": {
       "name": "Deploy the Gatewatch",
@@ -17564,6 +17836,14 @@
       "reasons": [],
       "ast": "60653bd0"
     },
+    "fb2d7c3d-b68f-410e-9a73-cfcbfe702ade": {
+      "name": "Ashcloud Phoenix",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "6bf0e6fa"
+    },
     "fb3defc0-c93a-4423-9ff9-c399f8a8ef1f": {
       "name": "Jadar, Ghoulcaller of Nephalia",
       "group": "acceptance",
@@ -17864,8 +18144,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 1936,
-      "total": 1952
+      "supported": 1971,
+      "total": 1987
     }
   }
 }

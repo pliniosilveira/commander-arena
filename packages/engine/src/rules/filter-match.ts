@@ -34,7 +34,7 @@ export interface FilterSubject {
   readonly toughness?: number | null;
   /** The base power (CR 208.4b), read by `powerAboveBase` (D-431); left out where the caller does not know it, which fails that test closed. */
   readonly basePower?: number | null;
-  /** The base toughness (CR 208.4b), read by `basePowerOrToughnessIs`; left out where the caller does not know it, which fails that test closed. */
+  /** The base toughness (CR 208.4b), read by `baseToughnessIs` and `basePowerOrToughnessIs`; left out where the caller does not know it, which fails that test closed. */
   readonly baseToughness?: number | null;
   readonly manaValue?: number;
   /** The mana cost symbols, read by `xInManaCost`; left out where the caller does not know it, which fails that test closed. */
@@ -56,7 +56,7 @@ export interface FilterSubject {
   readonly goaded?: boolean;
   /** Whether the permanent is suspected (`suspected`, CR 701.60a); left out where the caller does not know, which fails the test closed. */
   readonly suspected?: boolean;
-  /** Whether the permanent is face down (`facing`, CR 708.2); left out where the caller does not know, which fails the test closed (a face-up test as well). */
+  /** Whether the permanent or spell is face down (`facing`, CR 708.2, 708.4); left out where the caller does not know, which fails the test closed (a face-up test as well). */
   readonly isFaceDown?: boolean;
 }
 
@@ -170,6 +170,8 @@ export interface FilterContext {
   readonly entered?: readonly ObjectId[];
   /** The permanents dealt damage this turn (`dealtDamageThisTurn`, CR 120.3): the turn log, read by the caller; absent fails the flag closed. */
   readonly damagedObjects?: readonly ObjectId[];
+  /** The permanents turned face up this turn (`turnedFaceUpThisTurn`, CR 701.40b): the turn log, read by the caller; absent fails the flag closed. */
+  readonly turnedUp?: readonly ObjectId[];
   /** The sources that dealt damage to the controller this turn (`dealtDamageToYouThisTurn`, CR 120.3): the turn log, read by the caller; absent fails the flag closed. */
   readonly damagedYouBy?: readonly ObjectId[];
   /** The cards the source exiled with its linked ability (`exiledWithSource`, Lorehold group 2, CR 607.2a): read from the source by the caller; absent fails the flag closed. */
@@ -607,6 +609,8 @@ export function matchesFilterWith(
   }
   // CR 400.7: "that entered this turn" is the same object that entered the battlefield during this turn.
   if (filter.enteredThisTurn === true && !(ctx.entered ?? []).includes(obj.id)) return false;
+  // CR 701.40b, 400.7: "that was turned face up this turn": the same object was turned face up during this turn.
+  if (filter.turnedFaceUpThisTurn === true && !(ctx.turnedUp ?? []).includes(obj.id)) return false;
   if (filter.dealtDamageThisTurn === true && !(ctx.damagedObjects ?? []).includes(obj.id)) {
     return false;
   }
@@ -686,6 +690,10 @@ export function matchesFilterWith(
   if (filter.basePowerIs !== undefined) {
     const base = d.basePower;
     if (base === null || base === undefined || base !== filter.basePowerIs) return false;
+  }
+  if (filter.baseToughnessIs !== undefined) {
+    const base = d.baseToughness;
+    if (base === null || base === undefined || base !== filter.baseToughnessIs) return false;
   }
   // CR 208.4b: "with base power or toughness 1": either base value is the number.
   if (filter.basePowerOrToughnessIs !== undefined) {

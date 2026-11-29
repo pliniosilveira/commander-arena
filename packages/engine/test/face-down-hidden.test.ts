@@ -369,6 +369,7 @@ const EVENT_CARD_FIELDS: Readonly<Record<GameEvent['kind'], readonly string[]>> 
   faceDownPileSeparated: ['faceUp'],
   pileChosen: ['names'],
   turnedFaceUp: ['card'],
+  turnedFaceDown: [],
   doorUnlocked: [],
   exploited: [],
   cardDrawn: [],

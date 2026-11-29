@@ -663,6 +663,8 @@ export const AMOUNT_FOR_EACH = defineRule<IrAmount>({
     'for each artifact and/or enchantment you control',
     'for each Angel or Cleric you control',
     'for each creature attacking you',
+    // CR 508.1k (Tesak, Judith's Hellhound): every attacking creature, whoever controls it.
+    'for each attacking creature',
     'for each Zombie card in your graveyard',
     'for each creature you control with power 4 or greater',
     'for each creature card in your opponents’ graveyards',

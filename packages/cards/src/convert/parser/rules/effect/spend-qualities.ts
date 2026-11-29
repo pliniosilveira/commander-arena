@@ -163,8 +163,39 @@ export const EFFECT_SPEND_ONLY_NOT_OWNED = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.spend-only-colorless`: "Spend this mana only to cast colorless spells." (Shrine of the Forsaken Gods; CR 106.6, 105.2c): the mana can pay for a spell that has no color. It says
+ * something about the mana ability before it; the lowering gives the engine its `spendOnly.colorless`. Not read: a spell type or quality ("colorless creature spells"), "a colorless
+ * spell" (one spell), another way of naming the spells, an ability.
+ */
+export const EFFECT_SPEND_ONLY_COLORLESS = defineRule<Clauses>({
+  id: 'effect.spend-only-colorless',
+  family: 'effect',
+  leading: ['spend'],
+  cites: ['CR 106.6 (Mana)', 'CR 105.2c (Colors)', 'CR 605.1a (Mana Abilities)'],
+  examples: ['spend this mana only to cast colorless spells'],
+  rejects: [
+    'spend this mana only to cast colorless creature spells',
+    'spend this mana only to cast a colorless spell',
+    'spend this mana only to cast colored spells',
+    'spend this mana only to cast colorless spells and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/spend this mana only to cast colorless spells(?![\p{L}\p{N}])/iu)(ctx, pos);
+    if (!r.ok) return r;
+    const id = 'effect.spend-only-colorless';
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: [makeClause(id, 'spendOnly', { colorless: flag(id, span) }, span)],
+      pos: r.pos,
+    };
+  },
+});
+
 export const SPEND_QUALITIES_EFFECT_RULES = [
   EFFECT_SPEND_ONLY_QUALITIES,
   EFFECT_SPEND_ONLY_FROM_GRAVEYARD,
   EFFECT_SPEND_ONLY_NOT_OWNED,
+  EFFECT_SPEND_ONLY_COLORLESS,
 ].map(quietly);

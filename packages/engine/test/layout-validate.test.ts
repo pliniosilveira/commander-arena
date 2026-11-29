@@ -258,7 +258,9 @@ describe('what is refused, naming the layout', () => {
       const riot = withFace(DUSK, 1, {
         abilities: [{ kind: 'keyword', keyword: { kind: 'riot' } }],
       });
-      expect(has(riot, /replacement effect, riot or devour on the combined face/)).toBe(true);
+      expect(has(riot, /replacement effect, riot, unleash or devour on the combined face/)).toBe(
+        true,
+      );
     });
   });
 

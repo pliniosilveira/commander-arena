@@ -3,8 +3,9 @@
  * card from your hand. If you don't, ~ enters tapped." and "As ~ enters, you may behold a Jace. If you don't, ~ enters tapped." (CR 614.1c, 614.12, 701.20,
  * 701.4). The permanent's own replacement effect (CR 603.6d), as the shock land's.
  */
-import { choice, fail, map, pattern, sequence } from '../../combinators';
-import type { IrAbility, IrClause, IrCondition } from '../../ir/types';
+import { choice, fail, literal, map, pattern, sequence } from '../../combinators';
+import type { IrAbility, IrClause, IrCondition, IrCounterSpec } from '../../ir/types';
+import { positiveCount } from '../amount/index';
 import { CREATURE_TYPES } from '../noun/creature-types';
 import { PLANESWALKER_TYPES } from '../noun/subtypes';
 import { defineRule, family, spanned } from '../registry';
@@ -214,7 +215,63 @@ export const REPLACEMENT_ENTERS_TAPPED_UNLESS_REVEALS_OR = defineRule<IrAbility>
   },
 });
 
+/**
+ * `replacement.as-turned-face-up-counters`: "As ~ is turned face up, put five +1/+1 counters on it." (CR 701.40b, 708.8, 614.1c; Hooded Hydra): counters put on the permanent
+ * as it is turned face up, by the special action or by an effect. The engine's `asTurnedFaceUp`. Not read: "a" counter, another count than a number, another object than "it",
+ * a condition, a following clause (Megamorph's own counter is the keyword's).
+ */
+export const REPLACEMENT_AS_TURNED_FACE_UP_COUNTERS = defineRule<IrAbility>({
+  id: 'replacement.as-turned-face-up-counters',
+  family: 'replacement',
+  leading: ['as'],
+  cites: [
+    'CR 701.40b (Manifest)',
+    'CR 708.8 (Face-Down Spells and Permanents)',
+    'CR 614.1c (Replacement Effects)',
+  ],
+  examples: [
+    'As ~ is turned face up, put five +1/+1 counters on it.',
+    'As ~ is turned face up, put two +1/+1 counters on it.',
+  ],
+  rejects: [
+    'As ~ is turned face up, put five +1/+1 counters on it',
+    'As ~ is turned face up, put X +1/+1 counters on it.',
+    'As ~ is turned face up, put five +1/+1 counters on target creature.',
+    'As ~ enters, put five +1/+1 counters on it.',
+    'As ~ is turned face up, put five +1/+1 counters on it and draw a card.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'replacement.as-turned-face-up-counters';
+    const r = sequence(
+      literal('as ~ is turned face up, put '),
+      positiveCount,
+      literal(' '),
+      spanned(pattern(/[+-]\d+\/[+-]\d+/u)),
+      literal(' counters on it.'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, count, , kind] = r.value;
+    const span = { start: pos, end: r.pos };
+    const counter: IrCounterSpec = {
+      kind: 'counterSpec',
+      name: kind.value[0].toLowerCase(),
+      span: kind.span,
+      rule: id,
+    };
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'asTurnedFaceUp',
+      args: { count: { kind: 'number', value: count, span }, counter },
+      optional: false,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: r.pos };
+  },
+});
+
 export const REVEAL_REPLACEMENT_RULES = [
+  REPLACEMENT_AS_TURNED_FACE_UP_COUNTERS,
   REPLACEMENT_ENTERS_TAPPED_UNLESS_REVEALS_OR,
   REPLACEMENT_ENTERS_TAPPED_UNLESS_REVEALS,
   REPLACEMENT_ENTERS_PREPARED,

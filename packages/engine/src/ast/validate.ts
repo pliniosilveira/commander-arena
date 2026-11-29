@@ -347,6 +347,15 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
     case 'entersTapped':
       if (r.unless !== undefined) checkCondition(r.unless, `${path}.unless`, out);
       break;
+    case 'asTurnedFaceUp':
+      // CR 701.40b, 708.8 (Hooded Hydra): a counter kind and a whole number of them.
+      if (typeof r.counter !== 'string' || r.counter === '') {
+        issue(out, `${path}.counter`, 'counter name must be non-empty');
+      }
+      if (!Number.isInteger(r.count) || r.count < 1) {
+        issue(out, `${path}.count`, 'the number of counters must be a whole number of 1 or more');
+      }
+      break;
     case 'entersPrepared':
       // D-214: where it may stand is checked with the layout (`layoutStructureIssues`).
       break;
@@ -1040,8 +1049,15 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       checkStaticSubject(s.subject, `${path}.subject`, out, true, true);
       checkGrantedKeyword(s.keyword, `${path}.keyword`, out);
       // D-185: riot is applied as a permanent enters, so only a group the battlefield names can give it (CR 614.12).
-      if (s.keyword?.kind === 'riot' && s.subject?.kind !== 'filter') {
-        issue(out, `${path}.subject`, 'riot is given to a group of permanents, as they enter');
+      if (
+        (s.keyword?.kind === 'riot' || s.keyword?.kind === 'unleash') &&
+        s.subject?.kind !== 'filter'
+      ) {
+        issue(
+          out,
+          `${path}.subject`,
+          `${s.keyword.kind} is given to a group of permanents, as they enter`,
+        );
       }
       break;
     case 'loseKeyword':
@@ -1223,6 +1239,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         if (
           inner.kind === 'grantKeyword' &&
           (inner.keyword?.kind === 'riot' ||
+            inner.keyword?.kind === 'unleash' ||
             (inner.keyword?.kind === 'protection' &&
               inner.keyword.from !== 'color' &&
               inner.keyword.from !== 'cardType'))
@@ -1230,7 +1247,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           issue(
             out,
             `${path}.ability.static.keyword`,
-            'a granted keyword is one with no choice and no source to read: not riot, and a protection only from colors or card types',
+            'a granted keyword is one with no choice and no source to read: not riot or unleash, and a protection only from colors or card types',
           );
         }
         if (s.ability.condition !== undefined || s.ability.functionsIn !== undefined) {
@@ -2058,7 +2075,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       break;
     case 'dealsDamage':
       checkTriggerSubject(t.what, true, `${path}.what`, out);
-      if (!isOneOf(t.to, ['opponent', 'player', 'you'])) {
+      if (!isOneOf(t.to, ['opponent', 'player', 'you', 'any'])) {
         issue(out, `${path}.to`, `unknown recipient ${String(t.to)}`);
       }
       break;

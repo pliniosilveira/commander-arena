@@ -5,9 +5,11 @@
  */
 import type { ChosenTarget } from '../state/chosen';
 import type { TargetsDecision } from '../state/decisions';
+import type { GameEvent } from '../state/events';
 import { patchObject } from '../state/ops';
 import type { GameState, Instruction } from '../state/types';
 import { becameTargetEvents } from './becomes-target';
+import { controllerOf } from './control';
 import { sameTarget } from './select';
 import { continueResolution, type ResolveOutcome } from './stack';
 import { targetAnswerError } from './target-choice';
@@ -53,6 +55,7 @@ export function answerCopyTargets(
   const res = state.resolution;
   const head = res?.queue[0];
   const pending = state.pending;
+  if (res !== null && head?.kind === 'chooseNewTargets') return answerNewTargets(state, chosen);
   if (res === null || head?.kind !== 'copySpell' || head.stage !== 'targets') return null;
   if (pending?.kind !== 'targets' || pending.forCopy !== true || head.copy === null) return null;
   const refused = targetAnswerError(pending, chosen);
@@ -74,4 +77,46 @@ export function answerCopyTargets(
     { ...next, resolution: { ...res, queue: [after, ...res.queue.slice(1)] } },
     events,
   );
+}
+
+/**
+ * The answer to the question of `chooseNewTargets` (CR 115.7d, Boltbender): the spell or ability takes the targets (a target left as it is keeps its share, CR 115.7f), a
+ * `targetChanged` event follows for each target that is not the one it had and the new objects become targets (Ward and the like), and the resolution goes on.
+ */
+function answerNewTargets(
+  state: GameState,
+  chosen: readonly ChosenTarget[],
+): ResolveOutcome | { readonly error: string } | null {
+  const res = state.resolution;
+  const head = res?.queue[0];
+  const pending = state.pending;
+  if (res === null || head?.kind !== 'chooseNewTargets') return null;
+  if (pending?.kind !== 'targets' || pending.forCopy !== true) return null;
+  const refused = targetAnswerError(pending, chosen);
+  if (refused !== null) return { error: refused };
+  const subject = state.objects[head.object];
+  if (subject?.stack == null) return null;
+  const original = subject.stack.chosenTargets;
+  const kept = keepShares(pending, original, chosen);
+  const dropped = original.filter((t) => !kept.some((k) => sameTarget(k, t)));
+  const added = kept.filter((t) => !original.some((o) => sameTarget(o, t)));
+  const events: GameEvent[] = [];
+  for (const [i, to] of added.entries()) {
+    const from = dropped[i];
+    if (from !== undefined) {
+      events.push({ kind: 'targetChanged', seat: res.controller, object: subject.id, from, to });
+      if (to.kind === 'object') {
+        events.push({
+          kind: 'becameTarget',
+          object: to.id,
+          by: subject.id,
+          seat: controllerOf(state, subject),
+        });
+      }
+    }
+  }
+  const next = patchObject({ ...state, pending: null }, subject.id, {
+    stack: { ...subject.stack, chosenTargets: kept },
+  });
+  return continueResolution({ ...next, resolution: { ...res, queue: res.queue.slice(1) } }, events);
 }

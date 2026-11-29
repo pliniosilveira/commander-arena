@@ -320,6 +320,7 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
         issue(out, `${path}.of`, 'devour [quality]: the quality is an artifact type such as Food');
       }
       return true;
+    case 'unleash': // CR 702.98a: no parameter.
     case 'riot':
       // CR 702.136a (D-185): no parameter.
       return true;

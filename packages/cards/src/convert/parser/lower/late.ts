@@ -16,6 +16,10 @@ export interface LateLowerers {
     ability: Extract<IrAbility, { kind: 'activated' }>,
     ctx: LowerContext,
   ) => LowerResult<readonly Ability[]>;
+  /** The replacement a token has as it enters ("~ enters with X +1/+1 counters on it", CR 614.1c). */
+  readonly replacement: (
+    ability: Extract<IrAbility, { kind: 'replacement' }>,
+  ) => LowerResult<readonly Ability[]>;
   /** The static ability of an emblem (stage P47, D-201). */
   readonly static: (
     ability: Extract<IrAbility, { kind: 'static' }>,

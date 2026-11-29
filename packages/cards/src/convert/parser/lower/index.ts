@@ -67,7 +67,12 @@ import { VOTE_PERMANENTS_NEEDS } from './vote-permanents';
 import { WIN_GAME_NEEDS } from './win-game';
 
 // The clause that creates a token with an ability in quotes lowers that ability with these two (stage P35, D-176; `late.ts`).
-registerLateLowerers({ triggered: lowerTriggered, activated: lowerActivated, static: lowerStatic });
+registerLateLowerers({
+  triggered: lowerTriggered,
+  activated: lowerActivated,
+  static: lowerStatic,
+  replacement: lowerReplacement,
+});
 
 export type { FeatureRef } from './features';
 export { isRunnable, missingFeatures } from './features';

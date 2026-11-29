@@ -997,6 +997,12 @@ export interface ObjectFilter {
    */
   readonly dealtDamageThisTurn?: true;
   /**
+   * "A creature you control that was turned face up this turn" (Kaust, Eyes of the Glade, CR 701.40b, 708.8, 400.7): the permanent was turned face up during this turn, by the special
+   * action or by an effect, and is still the same object (it stays one when it is turned up; one that left and came back is a new one). Read from the turn log where the filter is matched
+   * against the game (a target slot, an `each` selector, the subject of a trigger); refused in a static ability, as `enteredThisTurn` is, and for a zone other than the battlefield.
+   */
+  readonly turnedFaceUpThisTurn?: true;
+  /**
    * "Destroy target creature that dealt damage to you this turn" (Otherworldly Escort, CR 120.3, 400.7): the permanent dealt damage this turn (combat or not, damage that was prevented
    * excluded) to the controller of the ability or spell the filter is read for, and is still the same object as it dealt it. Read from the turn log where the filter is matched against
    * the game (a target slot, an `each` selector); refused in a static ability, as `enteredThisTurn` is, and for a zone other than the battlefield.
@@ -1265,6 +1271,8 @@ export interface ObjectFilter {
    * without their own static abilities, as `basePowerOrToughnessIs` does (CR 613.8); not in a characteristic-defining ability.
    */
   readonly basePowerIs?: number;
+  /** "Creatures you control with base power and toughness 2/2" (Duskana, CR 208.4b), beside `basePowerIs`: the object's base toughness is this whole number. Read as `basePowerIs` is. */
+  readonly baseToughnessIs?: number;
   /**
    * "Creatures you control with base power or toughness 1" (CR 208.4b): the object's base power or its base toughness (what layer 7b leaves, before counters and "+N/+N"
    * effects) is this whole number. An object with no power and toughness matches nothing. Read from the object as it is, or as it last was when it has left (CR 113.7a). A count a
@@ -2374,6 +2382,7 @@ export type NamedAlternativeKind =
   | 'miracle'
   | 'foretell'
   | 'morph'
+  | 'disguise'
   | 'tapPermanents'
   | 'sacrificeFromGraveyard'
   | 'sacrificePermanents'
@@ -2446,6 +2455,8 @@ export type PermanentAlternativeKind =
  *   face-down creature spell with no name, text or mana cost, paying {3} rather than its mana cost, from any zone the card could be cast from. The engine adds the {3}, the
  *   face-down status of the spell and of the permanent it becomes, and the special action; the card lists only the morph cost. On a creature card (CR 701.40b: a face-down
  *   permanent is a creature).
+ * - `disguise` (CR 702.168a, 702.168c, 708.4): as `morph`, with the DISGUISE cost (mana only, no X) that turns the permanent face up (CR 702.168d); the face-down creature is a 2/2
+ *   with ward {2} (CR 702.168a). On a creature card.
  * - `tapPermanents` (D-149, CR 118.9): "You may pay {W} and tap four untapped creatures you control with flying rather than pay this
  *   spell's mana cost": the `cost` (mana only, no X) is paid instead of the mana cost, and the caster also taps `count` untapped
  *   permanents they control that match `filter` as part of it (CR 118.3, 601.2h). A permanent that came under their control this
@@ -3226,6 +3237,13 @@ export type Effect =
    * `filter.zone` the battlefield or left out); with `optional` they may choose none.
    */
   | { readonly kind: 'turnFaceUp'; readonly objects: ObjectSelector | ChooseSelector }
+  /**
+   * "Turn ~ face down" (CR 708.2a, 708.2b, 712.16, Obscuring Aether): each face-up permanent `objects` names on the battlefield becomes a 2/2 face-down creature with no name, other
+   * types, abilities or mana cost, the same object (nothing enters or leaves, CR 708.8), and the `turnedFaceDown` event comes out. It is face down as a morph is (`morph`): it can be
+   * turned face up for its morph cost if the card has one and never otherwise. A permanent that is already face down, a double-faced permanent (CR 712.16) and a token (no card
+   * stands behind it) are left alone.
+   */
+  | { readonly kind: 'turnFaceDown'; readonly objects: ObjectSelector }
   /**
    * CR 701.8 (Destroy). `cantBeRegenerated` is "It can't be regenerated" (CR 701.19c, D-120): the
    * regeneration shields of the permanents it destroys are not applied (they stay until they end).
@@ -4310,6 +4328,14 @@ export type Effect =
    * target can be changed, nothing happens.
    */
   | { readonly kind: 'changeTarget'; readonly object: ObjectRef; readonly to?: ObjectRef }
+  /**
+   * "You may choose new targets for any number of other spells and/or abilities." (CR 115.7, 115.7d, 115.7e, 115.7f, Boltbender): for each spell or ability on the stack other than the
+   * resolving ability that has a target, from the top of the stack down, the controller of the resolving ability may choose new targets for it (a `targets` decision with `forCopy`
+   * and `subject`), leaving any number of its targets unchanged even if illegal; each new target must be legal for its slot as the spell or ability could have chosen it (for its
+   * own controller, as it is now) and the whole final set is checked together. What it divides stays divided. An object with nothing to change is not asked about. Takes no
+   * arguments: the objects are every other spell and ability on the stack when it resolves.
+   */
+  | { readonly kind: 'chooseNewTargets' }
   /**
    * CR 702.40a (Storm, D-129): "copy it for each other spell that was cast before it this turn. If the spell has any
    * targets, you may choose new targets for any of the copies." The effect of "When you cast this spell" and nothing
@@ -6939,8 +6965,11 @@ export type Trigger =
   | {
       readonly kind: 'dealsDamage';
       readonly what: TriggerSubject;
-      /** `you` ("Whenever a permanent deals damage to you", Dissipation Field): the controller of this ability. */
-      readonly to: 'opponent' | 'player' | 'you';
+      /**
+       * `any` (Exalted Angel, "Whenever ~ deals damage, you gain that much life"): damage to a player, a creature, a planeswalker or a battle, once for each recipient (CR 120.2, 603.2c).
+       * `you` ("Whenever a permanent deals damage to you", Dissipation Field): the controller of this ability.
+       */
+      readonly to: 'opponent' | 'player' | 'you' | 'any';
     }
   /**
    * "Whenever a source you control deals noncombat damage to an opponent" (CR 120.2b, 603.2, 603.2c, D-333): once for each source and each player it
@@ -7442,6 +7471,11 @@ export type Trigger =
        * `attackedEnchantedPlayer`.
        */
       readonly attackingYourOpponents?: true;
+      /**
+       * "Whenever you attack with creatures with total power 6 or greater" (Ugin's Mastery, CR 508.1, 208.1, 603.2c): only when the creatures counted (`what`, as `atLeast` counts them) have this
+       * much power together as they are declared (a whole number of 1 or more); once for the declaration.
+       */
+      readonly totalPowerAtLeast?: number;
     }
   /**
    * "Whenever one or more creatures an opponent controls attack you and aren't blocked" (CR 509.1h, 603.2, 508.1b): once for each player `who` names (relative to the controller
@@ -8138,6 +8172,14 @@ export type Keyword =
    * creature enters (CR 614.12), and a permanent that has it only after it entered is not asked.
    */
   | { readonly kind: 'riot' }
+  /**
+   * CR 702.98a (Unleash): two static abilities, "You may have this permanent enter with an additional +1/+1 counter on it" and "This permanent can't block as long as it has a
+   * +1/+1 counter on it". The first is applied as the permanent enters (CR 614.12), as riot's is: its controller chooses (`chooseOption` of purpose `unleash`, the counter or none)
+   * before it is on the battlefield, once for each instance. The second is the static ability `restriction` `cantBlock` of the permanent, with a condition on a +1/+1 counter of any
+   * origin (`rules/derive-keywords.ts`). Grantable like riot: "Other Dogs you control have unleash" is read from the permanents on the battlefield as the creature enters, and a
+   * permanent that has it only after it entered is not asked (but it can't block while it has a +1/+1 counter).
+   */
+  | { readonly kind: 'unleash' }
   /**
    * CR 702.44a (Sunburst): "If this object is entering as a creature, ignoring any type-changing effects that would affect it, it enters with a +1/+1 counter on it for each color of mana
    * spent to cast it. Otherwise, it enters with a charge counter on it for each color of mana spent to cast it." A static ability that works as the object enters (CR 614.12), read
@@ -9081,6 +9123,12 @@ export type Replacement =
    * prepare spell in exile. Only on the first face of a card of the layout `prepare` (a permanent cannot be prepared without a prepare spell).
    */
   | { readonly kind: 'entersPrepared' }
+  /**
+   * "As ~ is turned face up, put five +1/+1 counters on it." (CR 701.40b, 708.8, 614.1c; Hooded Hydra): as the permanent is turned face up, by the special action or by an effect, `count`
+   * `counter` counters are put on it, before anything that triggers on its being turned face up is put on the stack. The ability is on the card's face-up side and is read from the
+   * card, since a face-down permanent has no abilities. Only a whole number of 1 or more.
+   */
+  | { readonly kind: 'asTurnedFaceUp'; readonly counter: string; readonly count: number }
   | {
       readonly kind: 'entersTappedUnlessReveals';
       readonly filter: ObjectFilter;
@@ -10465,6 +10513,8 @@ export type StaticEffect =
         | { readonly kind: 'creatureAttacks' }
         // Felix Five-Boots (CR 603.2d, 510.2): "If a creature you control dealing combat damage to a player causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a creature the doubler's controller controls dealing combat damage to a player (`dealsCombatDamage` to a player, or a `combatDamageBatch` of creatures you control) counts.
         | { readonly kind: 'creatureDealsCombatDamageToPlayer' }
+        // Panoptic Projektor (CR 603.2d, 701.40b, 708.8): "If turning a face-down permanent face up causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a permanent turned face up (`turnedFaceUp`, the permanent's own "When this creature is turned face up" included), whoever turned it, counts. A replacement effect ("As this is turned face up") is not a trigger and is not doubled.
+        | { readonly kind: 'permanentTurnedFaceUp' }
         // Yarok, the Desecrated (CR 603.2d, 603.6a): "If a permanent entering causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a permanent entering the battlefield, under any player's control (`entersBattlefield`, `entersBatch`, `landfall`) counts.
         | {
             readonly kind: 'permanentEnters';
@@ -11030,6 +11080,11 @@ export interface ManaAbility {
      * `notGeneric` or `fromGraveyard`.
      */
     readonly notOwned?: true;
+    /**
+     * "Spend this mana only to cast colorless spells." (Shrine of the Forsaken Gods; CR 106.6, 105.2c): the mana can pay for a spell that has no color (the colors it has as it is cast), never
+     * for a colored spell and never for an ability. Alone: no other `spendOnly` field.
+     */
+    readonly colorless?: true;
     /**
      * "Spend this mana only to turn permanents face up." (Overgrown Zealot; CR 106.6, 116.2b, 701.40b): the mana can pay only the cost of the special action of turning a face-down
      * permanent face up (a morph cost, the mana cost of a manifested creature card), never a spell and never an ability. Alone: no other `spendOnly` field.

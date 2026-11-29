@@ -112,6 +112,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-tapped-unless-reveals': asIs,
   'replacement.enters-tapped-unless-reveals-or': asIs,
   'replacement.enters-prepared': asIs,
+  'replacement.as-turned-face-up-counters': asIs,
   // Danitha deck, group 4 (D-417): the keyword line of an Aura.
   'replacement.umbra-armor': asIs,
   // Gisa deck, group 5 (D-482).
@@ -182,6 +183,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Morph (CR 702.37) is a line of its own.
   'keyword.morph': asIs,
   'keyword.megamorph': asIs,
+  'keyword.disguise': asIs,
   // Stage P27: Storm and Replicate are lines of their own.
   'keyword.storm': asIs,
   'keyword.gravestorm': asIs,
@@ -808,6 +810,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.others-enter-with-counters': asIs,
   'static.others-enter-with-counters-equal-to': asIs,
   'static.others-enter-with-x-counters': asIs,
+  'static.face-down-enter-with-counter': asIs,
+  'static.triggers-additional-time-turned-face-up': asIs,
   'static.tap-alt-cost': asIs,
   'trigger.life-gained': whenever,
   'trigger.investigates': whenever,
@@ -816,6 +820,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Midnight Clock (issue 121): the Nth counter of a kind put on the permanent.
   'trigger.nth-counter-put': whenever,
   'trigger.attack-batch': whenever,
+  'trigger.attack-total-power': whenever,
   'trigger.attack-with-self-or-commander': whenever,
   'effect.its-controller-may-pay-draw': permanent(
     (e) => `Whenever a creature deals combat damage to a player, ${e}.`,

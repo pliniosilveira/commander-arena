@@ -5,6 +5,7 @@
 import type { CardType, Effect, ObjectFilter } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { amountArg, arg, type Effects } from './clauses';
+import { missingFeatures } from './features';
 import type { Lowering } from './types';
 
 const NEXT_SPELL_MODIFIER: Lowering<IrClause, Effects> = {
@@ -17,9 +18,16 @@ const NEXT_SPELL_MODIFIER: Lowering<IrClause, Effects> = {
       return { ok: false, needs: [], at: clause.span, rule: clause.rule };
     }
     const cardTypes = types.cardTypes as readonly CardType[];
+    // Panoptic Projektor (CR 708.4): "the next face-down creature spell": the spell is cast face down, which the filter reads (`facing`).
+    const faceDown = arg(clause, 'faceDown')?.kind === 'flag';
+    if (faceDown) {
+      const blocked = missingFeatures(['selector:faceDown']);
+      if (blocked.length > 0)
+        return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
+    }
     const spells: ObjectFilter =
       cardTypes.length === 1
-        ? { types: [...cardTypes] }
+        ? { types: [...cardTypes], ...(faceDown ? { facing: 'down' as const } : {}) }
         : { anyOf: cardTypes.map((t) => ({ types: [t] })) };
     const keyword = arg(clause, 'keyword');
     let effect: Extract<Effect, { kind: 'nextSpellModifier' }>;

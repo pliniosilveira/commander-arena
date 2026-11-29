@@ -41,6 +41,7 @@ import { BOTTOM_GRAVEYARD_LOWERINGS } from './bottom-graveyard';
 import { CASE_LOWERINGS } from './case-solved';
 import { CHANGE_TARGET } from './change-target';
 import { CHOOSE_COPY_PAY_LOWERINGS } from './choose-copy-pay';
+import { CHOOSE_NEW_TARGETS_LOWERINGS } from './choose-new-targets';
 import { CHOOSE_ONE_OF_THEM_LOWERINGS } from './choose-one-of-them';
 import { CHOOSE_PER_OPPONENT_LOWERINGS } from './choose-per-opponent';
 import { CHOSEN_COLOR_MANA_LOWERINGS } from './chosen-color-mana';
@@ -832,6 +833,42 @@ const RETURN: Lowering<IrClause, Effects> = {
   needs: ['effect:moveToZone'],
   lower(clause, ctx) {
     const to = zoneOf(clause);
+    // "Return it to the battlefield face down under your control" (Ashcloud Phoenix, CR 708.2a, 708.3, 603.10a): "it" is the card a dying creature became; it enters as a face-down 2/2
+    // that morph can turn up (`faceDownAs` `morph`). Read nowhere else: face down is never dropped from another return.
+    if (to?.faceDown === true) {
+      const what = operand(clause, 'objects');
+      if (
+        to.zone !== 'battlefield' ||
+        !ctx.diesTrigger ||
+        what?.kind !== 'noun' ||
+        !/^it$/iu.test(what.filter.raw.trim()) ||
+        to.whose === 'owner'
+      ) {
+        return failure(clause);
+      }
+      const blocked = missingFeatures([
+        'selector:triggerCard',
+        'selector:triggerSubject',
+        'ability:moveFaceDownMorph',
+      ]);
+      if (blocked.length > 0) return failure(clause, blocked);
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'moveToZone',
+            objects:
+              ctx.triggerCardZones === undefined
+                ? { kind: 'triggerCard' }
+                : { kind: 'triggerCard', zones: [...ctx.triggerCardZones] },
+            to: 'battlefield',
+            controller: 'you',
+            faceDownAs: 'morph',
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     // "Return the exiled card to its owner's graveyard" (stage P68, D-230, CR 607.2a, 400.3): the card a linked ability exiled goes to its owner's graveyard.
     const linked = operand(clause, 'objects');
     if (to?.zone === 'graveyard' && linked?.kind === 'noun' && linked.det === 'linkedExile') {
@@ -1586,8 +1623,15 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
     if (stays) {
       const blockedStays = missingFeatures(['selector:manaStays']);
       if (blockedStays.length > 0) return failure(clause, blockedStays);
-      if (spec.what.kind !== 'symbols') return failure(clause);
+      // A choice of color is made as the effect resolves (the engine's `chooseOne`), and each option adds the mana that stays (CR 106.4, 500.5): "two mana of any one color", "{R} or {G}"
+      // and "in any combination of colors". "Different colors" is not said by `chooseOne` (below).
+      const choice =
+        spec.what.kind === 'anyColor' ||
+        spec.what.kind === 'oneOf' ||
+        (spec.what.kind === 'anyCombination' && spec.what.distinct !== true);
+      if (spec.what.kind !== 'symbols' && !choice) return failure(clause);
     }
+    const keeps = stays ? { staysUntilEndOfTurn: true as const } : {};
     // "Add {R} for each tapped land your opponents control." (stage P34, D-152, CR 106.1): the fixed mana once for each of an amount read
     // as the effect runs; a spell or a triggered ability only (a mana ability fixes its production before it resolves, CR 605.1a).
     if (arg(clause, 'times') !== undefined) {
@@ -1605,7 +1649,10 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
               times: times.value,
               options: spec.what.colors.map((color) => ({
                 label: `{${color}}`,
-                effect: { kind: 'addMana', mana: { kind: 'fixed', mana: [color as ManaColor] } },
+                effect: {
+                  kind: 'addMana',
+                  mana: { kind: 'fixed', mana: [color as ManaColor], ...keeps },
+                },
               })),
             },
           ],
@@ -1645,7 +1692,10 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
             times: spec.what.count,
             options: (spec.what.colors ?? (['W', 'U', 'B', 'R', 'G'] as const)).map((color) => ({
               label: `{${color}}`,
-              effect: { kind: 'addMana', mana: { kind: 'fixed', mana: [color] } } as Effect,
+              effect: {
+                kind: 'addMana',
+                mana: { kind: 'fixed', mana: [color], ...keeps },
+              } as Effect,
             })),
           },
         ],
@@ -1655,7 +1705,7 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
     // "Whenever a land you control enters, add one mana of any color." (Lotus Cobra, CR 106.1b, 608.2d, 605.1b): an instruction of a spell or of an ability that is not a mana ability
     // (a triggered ability whose event is not a mana ability uses the stack, CR 605.1b), so the color is chosen as it resolves: the engine's `chooseOne` of the five colors, each
     // option adding the mana of that one color ("two mana of any one color" adds both of the same color).
-    if (spec.what.kind === 'anyColor' && !stays) {
+    if (spec.what.kind === 'anyColor') {
       const blocked = missingFeatures(['effect:chooseOne']);
       if (blocked.length > 0) return failure(clause, blocked);
       const count = spec.what.count ?? 1;
@@ -1668,7 +1718,7 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
               label: `{${color}}`,
               effect: {
                 kind: 'addMana',
-                mana: { kind: 'fixed', mana: Array.from({ length: count }, () => color) },
+                mana: { kind: 'fixed', mana: Array.from({ length: count }, () => color), ...keeps },
               } as Effect,
             })),
           },
@@ -1678,7 +1728,7 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
     }
     // "+1: Add {R} or {G}." (Domri, Anarch of Bolas, CR 106.1b, 608.2d, 605.1a): a loyalty ability is no mana ability (CR 605.1a), so it uses the stack and the color is chosen as it
     // resolves: the engine's `chooseOne` of the colors named, each option adding the mana of that one color.
-    if (spec.what.kind === 'oneOf' && !stays) {
+    if (spec.what.kind === 'oneOf') {
       const blocked = missingFeatures(['effect:chooseOne']);
       if (blocked.length > 0) return failure(clause, blocked);
       return {
@@ -1688,7 +1738,10 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
             kind: 'chooseOne',
             options: spec.what.colors.map((color) => ({
               label: `{${color}}`,
-              effect: { kind: 'addMana', mana: { kind: 'fixed', mana: [color as ManaColor] } },
+              effect: {
+                kind: 'addMana',
+                mana: { kind: 'fixed', mana: [color as ManaColor], ...keeps },
+              },
             })),
           },
         ],
@@ -3471,6 +3524,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   // Federation Fleet deck, group F: creatures can't attack you until your next turn, a commander into the hand, Tuvok's reselection, Troi's free cast.
   ...FEDERATION_F_LOWERINGS,
   ...PRISMARI_G2_LOWERINGS,
+  ...CHOOSE_NEW_TARGETS_LOWERINGS,
   ...COPY_CAST_PAYING_LOWERINGS,
   // Prismari deck, group 3 (issue 87): spells cast from among exiled cards, piles of exiled cards, and the instructions that exile them.
   ...PRISMARI_G3_LOWERINGS,

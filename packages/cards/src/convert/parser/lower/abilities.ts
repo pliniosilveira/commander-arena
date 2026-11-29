@@ -982,6 +982,16 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'entersPrepared' });
   }
+  if (event.verb === 'asTurnedFaceUp') {
+    // CR 701.40b, 708.8 (Hooded Hydra): counters put on the permanent as it is turned face up.
+    const count = event.args.count;
+    const counter = event.args.counter;
+    if (count?.kind !== 'number' || counter?.kind !== 'counterSpec') return failure(ability);
+    if (event.condition !== undefined) return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:asTurnedFaceUp']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'asTurnedFaceUp', counter: counter.name, count: count.value });
+  }
   if (event.verb === 'entersTappedUnlessReveals') {
     // D-208 (CR 701.20, 701.4): "you may reveal a Mountain or Plains card from your hand" / "you may behold a Jace".
     const spec = event.args.reveal;
@@ -1553,6 +1563,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:embalm',
   'keyword:devour',
   'keyword:riot',
+  'keyword:unleash',
   'keyword:sunburst',
   'keyword:suspend',
   'keyword:storm',

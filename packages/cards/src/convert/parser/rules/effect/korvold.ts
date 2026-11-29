@@ -44,6 +44,8 @@ export const EFFECT_IT_HAS_ABILITY = defineRule<Clauses>({
     // Rite of the Raging Storm (CR 702.19, 702.10, 111.4): keywords of the token and then an ability in quotes.
     'It has trample, haste, and "At the beginning of the end step, sacrifice ~."',
     'it has flying and "Sacrifice ~: Add {C}."',
+    // Printlifter Ooze (CR 614.1c, 122.6): "The token enters with ..." is read as the token's own replacement.
+    'It has "~ enters with X +1/+1 counters on it, where X is the number of other creatures you control."',
   ],
   rejects: [
     'it has flying',

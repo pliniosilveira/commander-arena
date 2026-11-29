@@ -153,6 +153,17 @@ function tokenSelfInQuotes(text: string): string {
 }
 
 /**
+ * "Create a 0/0 green Ooze creature token with trample. The token enters with X +1/+1 counters on it, where X is the number of other creatures you control." (Printlifter Ooze,
+ * CR 111.4, 614.1c, 122.6): the sentence after the one that creates a token says what that token enters with, which is a replacement ability of the token itself, as
+ * `It has "~ enters with ..."` says it. Whether a token was just created is for the grammar to see: the sentence is read only after one (`effect.it-has-ability`).
+ */
+const TOKEN_ENTERS_WITH = /\. The token enters with ([^."\n]+\.)/gu;
+
+function tokenEntersWith(text: string): string {
+  return text.replace(TOKEN_ENTERS_WITH, '. It has "~ enters with $1"');
+}
+
+/**
  * Whether the text puts the card's own name inside a quotation (stage P36, D-178): there `~` is the card, where a quoted ability otherwise says
  * "this creature" or "this artifact" of the permanent that has it, and both are `~` once normalized. An ability granted to a group is not read
  * from such a text, since `~` could be either.
@@ -372,7 +383,7 @@ export function normalizeOracleText(text: string, options: NormalizeOptions): st
     out = out.replace(re, '~');
   }
   out = out.replace(SELF_NOUN_RE, '~');
-  out = tokenSelfInQuotes(out);
+  out = tokenSelfInQuotes(tokenEntersWith(out));
   let spree = false;
   return out
     .split('\n')

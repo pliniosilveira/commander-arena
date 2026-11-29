@@ -61,7 +61,12 @@ export function lowerTokenAbility(
   ctx: LowerContext,
 ): LowerResult<Ability> {
   const inner = quoted.ability;
-  if (inner.kind !== 'activated' && inner.kind !== 'triggered' && inner.kind !== 'static') {
+  if (
+    inner.kind !== 'activated' &&
+    inner.kind !== 'triggered' &&
+    inner.kind !== 'static' &&
+    inner.kind !== 'replacement'
+  ) {
     return failure(quoted);
   }
   const bound = bind(inner, {});
@@ -76,7 +81,9 @@ export function lowerTokenAbility(
         ? late.activated(bound.ability, own)
         : bound.ability.kind === 'static'
           ? late.static(bound.ability, own)
-          : null;
+          : bound.ability.kind === 'replacement'
+            ? late.replacement(bound.ability)
+            : null;
   if (lowered === null) return failure(quoted);
   if (!lowered.ok) return failure(quoted, lowered.needs);
   const [only, ...more] = lowered.value;
@@ -90,6 +97,12 @@ export function lowerTokenAbility(
         (only.static.restriction === 'cantBlock' ||
           // CR 508.1d (Goblin Spymaster, Pursued Whale): the token's "Creatures you control attack each combat if able."
           only.static.restriction === 'attacksEachCombat'))
+      ? { ok: true, value: only, rule: quoted.rule }
+      : failure(quoted);
+  }
+  // CR 614.1c, 122.6: the only replacement a token reads is the one that makes it enter with counters.
+  if (only.kind === 'replacement') {
+    return only.replacement.kind === 'entersWithCounters'
       ? { ok: true, value: only, rule: quoted.rule }
       : failure(quoted);
   }
