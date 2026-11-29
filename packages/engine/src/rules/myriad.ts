@@ -13,7 +13,7 @@ import type { Effect } from '../ast/types';
 import type { SeatId } from '../ids';
 import type { GameState, ResolutionContext, TriggeredAbility } from '../state/types';
 import { enterCombatAttacking } from './combat-enter';
-import { copiableValues } from './copiable';
+import { valuesToCopy } from './copiable';
 import { asking } from './damage-effects';
 import type { OrderFlow } from './damage-order';
 import { defendingPlayerOf } from './defending';
@@ -57,7 +57,7 @@ export function runMyriad(
   // The creature as it is, or as it last was when it has left the battlefield already (CR 608.2h).
   const original = state.objects[res.source] ?? state.lki[res.source]?.object;
   if (original === undefined) return done(state);
-  const values = copiableValues(state, original);
+  const values = valuesToCopy(state, original);
   const prepareOf = prepareCardOf(state, original); // CR 722.2b (D-225)
   const made = makeSettled(
     state,

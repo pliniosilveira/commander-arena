@@ -1004,7 +1004,11 @@ function walkAbility(
           ['mana', 'payLife'],
           true,
         );
-      } else if (a.keyword.kind === 'equip' || a.keyword.kind === 'reconfigure') {
+      } else if (
+        a.keyword.kind === 'equip' ||
+        a.keyword.kind === 'reconfigure' ||
+        a.keyword.kind === 'levelUp'
+      ) {
         // CR 702.6a, 702.151a: paid like any activation cost; only mana and life are run (as for Cycling).
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana', 'payLife']);
         if (a.keyword.kind === 'equip' && a.keyword.orCost !== undefined) {
@@ -1126,7 +1130,8 @@ function walkAbility(
     case 'level':
     case 'solved':
     case 'stationLevel':
-      // CR 716.2a (D-235), 721.2a: the abilities of a class level bar or a station symbol are held to the same rules as any other.
+    case 'levelBand':
+      // CR 716.2a (D-235), 721.2a, 711.2: the abilities of a class level bar or a station symbol are held to the same rules as any other.
       for (const [i, inner] of a.abilities.entries()) {
         walkAbility(inner, `${path}.abilities[${i}]`, out, owner);
       }

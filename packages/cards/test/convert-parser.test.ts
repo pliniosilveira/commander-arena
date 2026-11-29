@@ -336,6 +336,7 @@ describe('unmatched abilities', () => {
       'keyword.ward',
       'keyword.crew',
       'keyword.station',
+      'keyword.level-up',
       'keyword.buyback',
       'keyword.offspring',
       'keyword.replicate-tap',

@@ -81,7 +81,7 @@ import {
   runGainControl,
   runReturnControl,
 } from './control-effects';
-import { copiableValues } from './copiable';
+import { valuesToCopy } from './copiable';
 import { runCopyFromCards, startCopyFromCards } from './copy-card';
 import { copiedSpell, copyInstructions } from './copy-source';
 import { counterBonuses, counterCountOn } from './counter-bonus';
@@ -3855,7 +3855,7 @@ function runEffect(
       for (const id of resolveObjects(state, effect.objects, ctx, targets)) {
         const original = state.objects[id] ?? state.lki[id]?.object;
         if (original === undefined) continue;
-        const values = copiableValues(state, original);
+        const values = valuesToCopy(state, original);
         const prepareOf = prepareCardOf(state, original); // CR 722.2b (D-225)
         wanted.push({
           definition: {
@@ -5240,7 +5240,7 @@ function runEffect(
       // from its last-known information in the graveyard (CR 113.7a); a card that is not known has nothing to copy.
       const original = objectOrLki(state, res.source);
       if (original === null) return done(state);
-      const values = copiableValues(state, original);
+      const values = valuesToCopy(state, original);
       const prepareOf = prepareCardOf(state, original); // CR 722.2b (D-225)
       const definition = {
         ...values.characteristics,

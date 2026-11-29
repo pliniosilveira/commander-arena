@@ -88,6 +88,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activated',
     'level',
     'stationLevel',
+    // CR 711.2: the level symbol of a leveler card.
+    'levelBand',
     // CR 702.169: "Solved -- [ability]" on a Case.
     'solved',
   ],
@@ -934,6 +936,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'equip',
     // CR 702.151a: Reconfigure.
     'reconfigure',
+    // CR 702.87a: Level up.
+    'levelUp',
     'kicker',
     'flashback',
     'prowess',
@@ -1211,6 +1215,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'case',
     'prepare',
     'meld',
+    // CR 711 (Leveler Cards).
+    'leveler',
   ],
   cardTypes: [
     'artifact',
@@ -3791,6 +3797,7 @@ type KindTable<T extends string> = { readonly [K in T]: true };
 const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   level: true,
   stationLevel: true,
+  levelBand: true,
   solved: true,
   staticCondition: true,
   costReducedIf: true,
@@ -4279,6 +4286,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   enchant: true,
   equip: true,
   reconfigure: true,
+  levelUp: true,
   kicker: true,
   buyback: true,
   offspring: true,

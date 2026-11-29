@@ -163,6 +163,13 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
         }
       }
       break;
+    case 'levelUp':
+      // CR 702.87a: "[Cost]: Put a level counter on this permanent. Activate only as a sorcery."
+      checkCosts(k.cost, `${path}.cost`, out);
+      if (Array.isArray(k.cost) && k.cost.some((c) => c?.kind === 'discardThis')) {
+        issue(out, `${path}.cost`, 'discardThis is only a cost of a card in the hand');
+      }
+      break;
     case 'reconfigure':
       // CR 702.151a: "[Cost]: Attach this permanent to another target creature you control."
       checkCosts(k.cost, `${path}.cost`, out);
@@ -2532,7 +2539,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         issue(out, `${path}.abilities`, 'a class level bar adds at least one ability');
       } else {
         a.abilities.forEach((inner, i) => {
-          if (inner?.kind === 'level' || inner?.kind === 'solved') {
+          if (inner?.kind === 'level' || inner?.kind === 'solved' || inner?.kind === 'levelBand') {
             issue(out, `${path}.abilities[${i}]`, 'a class level bar does not hold another one');
           } else {
             checkAbility(inner, `${path}.abilities[${i}]`, out);
@@ -2549,12 +2556,47 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           if (
             inner?.kind === 'solved' ||
             inner?.kind === 'stationLevel' ||
+            inner?.kind === 'levelBand' ||
             inner?.kind === 'level'
           ) {
             issue(
               out,
               `${path}.abilities[${i}]`,
               `a "Solved" label does not hold a ${inner.kind} ability`,
+            );
+          } else {
+            checkAbility(inner, `${path}.abilities[${i}]`, out);
+          }
+        });
+      }
+      break;
+    case 'levelBand':
+      // CR 711.2a, 711.2b (Leveler): the abilities of a level symbol: from `min` level counters (a whole number from 1) to `max` (not below `min`) or with no end, one or more abilities, and no
+      // level symbol, class level bar, station symbol or "Solved" label inside.
+      if (!Number.isSafeInteger(a.min) || a.min < 1) {
+        issue(out, `${path}.min`, 'the first number of a level symbol is a whole number from 1');
+      }
+      if (a.max !== undefined && (!Number.isSafeInteger(a.max) || a.max < a.min)) {
+        issue(
+          out,
+          `${path}.max`,
+          'the last number of a level symbol is a whole number from the first',
+        );
+      }
+      if (!Array.isArray(a.abilities) || a.abilities.length === 0) {
+        issue(out, `${path}.abilities`, 'a level symbol gates at least one ability');
+      } else {
+        a.abilities.forEach((inner, i) => {
+          if (
+            inner?.kind === 'levelBand' ||
+            inner?.kind === 'stationLevel' ||
+            inner?.kind === 'level' ||
+            inner?.kind === 'solved'
+          ) {
+            issue(
+              out,
+              `${path}.abilities[${i}]`,
+              `a level symbol does not hold a ${inner.kind} ability`,
             );
           } else {
             checkAbility(inner, `${path}.abilities[${i}]`, out);
@@ -2577,6 +2619,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         a.abilities.forEach((inner, i) => {
           if (
             inner?.kind === 'stationLevel' ||
+            inner?.kind === 'levelBand' ||
             inner?.kind === 'level' ||
             inner?.kind === 'solved'
           ) {
@@ -3771,6 +3814,8 @@ const LAYOUT_FACES: Readonly<Record<string, number>> = {
   transform: 2,
   modal_dfc: 2,
   prepare: 2,
+  // CR 711: a leveler card, one face.
+  leveler: 1,
   // D-277: the front face and the combined back face of the meld pair.
   meld: 2,
 };

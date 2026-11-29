@@ -185,6 +185,46 @@ function caseStructureIssues(def: CardDefinition, out: AstIssue[]): void {
   });
 }
 
+/**
+ * CR 711.1, 711.2, 702.87b (Leveler): a leveler card is a creature, one face, with its level up ability and its level symbols (the `levelBand` abilities); only it has level symbols. The
+ * symbols go in order (CR 711.2: the first number of a symbol is above the last of the one before), and the card has the power and toughness of its uppermost box (CR 711.5) as its own.
+ */
+function levelerStructureIssues(def: CardDefinition, out: AstIssue[]): void {
+  def.faces.forEach((face, i) => {
+    const isLeveler = def.layout === 'leveler';
+    const bands = face.abilities.flatMap((a, index) =>
+      a.kind === 'levelBand' ? [{ a, index }] : [],
+    );
+    if (!isLeveler && bands.length > 0) {
+      out.push({
+        path: `faces[${i}].abilities`,
+        message: 'only a leveler card (layout leveler) has level symbols (CR 711.2)',
+      });
+    }
+    if (!isLeveler || i !== 0) return;
+    if (!face.types.includes('creature')) {
+      out.push({ path: `faces[${i}].types`, message: 'a leveler card is a creature (CR 711.1)' });
+    }
+    if (!face.abilities.some((a) => a.kind === 'keyword' && a.keyword.kind === 'levelUp')) {
+      out.push({
+        path: `faces[${i}].abilities`,
+        message: 'layout leveler needs a level up ability (CR 702.87b)',
+      });
+    }
+    let last = 0;
+    for (const { a, index } of bands) {
+      if (a.kind !== 'levelBand') continue;
+      if (a.min <= last) {
+        out.push({
+          path: `faces[${i}].abilities[${index}].min`,
+          message: 'the level symbols of a leveler go in order and do not overlap (CR 711.2)',
+        });
+      }
+      last = a.max ?? Number.POSITIVE_INFINITY;
+    }
+  });
+}
+
 /** The meld effects among the effects a face's abilities have, anywhere in them (the effect nodes are the only ones of the kind `meld`). */
 function meldEffectCount(face: CardFace): number {
   return JSON.stringify(face.abilities).split('"kind":"meld"').length - 1;
@@ -354,6 +394,7 @@ export function layoutStructureIssues(def: CardDefinition): AstIssue[] {
   meldStructureIssues(def, out);
   classStructureIssues(def, out);
   caseStructureIssues(def, out);
+  levelerStructureIssues(def, out);
   roomStructureIssues(def, out);
   dayNightStructureIssues(def, out);
   // CR 715.2: the Adventure is an instant or sorcery card face; it resolves to exile, never onto

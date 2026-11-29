@@ -29,7 +29,7 @@ import type {
 import { manaSymbolsOf } from './alt-costs';
 import { controllerOf } from './control';
 import { dropEffects, endOf } from './control-effects';
-import { copiableValues } from './copiable';
+import { copiableValues, valuesToCopy } from './copiable';
 import { derive } from './derive';
 import { ptAmountOf } from './effect-support';
 import { resolveObjects, resolvePlayers, type SelectContext } from './select';
@@ -283,7 +283,7 @@ export function copyEffect(
   affected: readonly ObjectId[],
 ): StepOutcome {
   const until = node.duration === 'untilEndOfTurn' ? 'endOfTurn' : 'permanent';
-  const original = copiableValues(state, source);
+  const original = valuesToCopy(state, source);
   // D-217 (CR 707.9b): "except it's an artifact in addition to its other types" changes the copiable values the copy effect gives.
   const added = (node.addTypes ?? []).filter((t) => !original.characteristics.types.includes(t));
   // Issue 103 (CR 707.9b, 205.4a): "except it's legendary in addition to its other types": the supertypes the exception adds.
