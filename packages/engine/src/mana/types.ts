@@ -57,6 +57,8 @@ export type ManaRestriction =
       readonly monocolored?: readonly string[];
       /** "Spend this mana only to cast a spell from your graveyard" (issue 102, CR 106.6, 601.2a): the spell is cast from a graveyard. Never with `alsoAbilities`. */
       readonly fromGraveyard?: true;
+      /** "Spend this mana only to cast colorless spells" (CR 106.6, 105.2c): the spell has no color at all. Never with `alsoAbilities`. */
+      readonly colorless?: true;
     };
 
 /**

@@ -355,9 +355,29 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
       ) {
         issue(out, `${path}.spendOnly`, 'spendOnly fromGraveyard names nothing else');
       }
+      // CR 105.2c, 106.6 (Shrine of the Forsaken Gods): "colorless spells" stands alone.
+      if (only.colorless !== undefined && only.colorless !== true) {
+        issue(out, `${path}.spendOnly.colorless`, 'colorless must be true when present');
+      }
+      if (
+        only.colorless === true &&
+        (only.types !== undefined ||
+          only.subtypes !== undefined ||
+          only.chosenType !== undefined ||
+          only.alsoAbilities !== undefined ||
+          only.qualities !== undefined ||
+          only.xCost !== undefined ||
+          only.abilitiesOnly !== undefined ||
+          only.monocoloredChosen !== undefined ||
+          only.notGeneric !== undefined ||
+          only.fromGraveyard !== undefined)
+      ) {
+        issue(out, `${path}.spendOnly`, 'spendOnly colorless names nothing else');
+      }
       if (
         only.types === undefined &&
         only.subtypes === undefined &&
+        only.colorless !== true &&
         only.fromGraveyard !== true &&
         only.chosenType !== true &&
         only.qualities === undefined &&

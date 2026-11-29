@@ -94,6 +94,11 @@ function spendOnlyOf(clause: IrClause): ManaAbility['spendOnly'] | null {
   if (fromGraveyard?.kind === 'flag' && fromGraveyard.value) {
     return plainClause(clause) ? { fromGraveyard: true } : null;
   }
+  // "Spend this mana only to cast colorless spells." (Shrine of the Forsaken Gods, CR 106.6, 105.2c).
+  const colorless = clause.args.colorless;
+  if (colorless?.kind === 'flag' && colorless.value) {
+    return plainClause(clause) ? { colorless: true } : null;
+  }
   // "Spend this mana only on costs that contain {X}." (Quandrix Unlimited group E, CR 106.6, 107.3).
   const xCost = clause.args.xCost;
   if (xCost?.kind === 'flag' && xCost.value) return plainClause(clause) ? { xCost: true } : null;
@@ -419,6 +424,7 @@ function lowerManaAbility(
       ? (['ability:manaSpendOnlyMonocolored'] as const)
       : []),
     ...(spendOnly?.fromGraveyard === true ? (['ability:manaSpendOnlyFromGraveyard'] as const) : []),
+    ...(spendOnly?.colorless === true ? (['ability:manaSpendOnlyColorless'] as const) : []),
     ...(riderClause === undefined ? [] : (['ability:manaSpentRider'] as const)),
     // D-328: the rider copies the spell the mana is spent on.
     ...(spentRider !== undefined &&

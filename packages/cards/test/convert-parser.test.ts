@@ -891,6 +891,7 @@ describe('unmatched abilities', () => {
       'effect.player-mana-ability',
       'effect.spend-only-qualities',
       'effect.spend-only-from-graveyard',
+      'effect.spend-only-colorless',
       'effect.mana-rider-copy',
       'effect.copy-spell-for-each',
       'effect.cast-graveyard-card',
