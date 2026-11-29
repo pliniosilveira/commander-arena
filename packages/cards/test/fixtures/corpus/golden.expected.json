@@ -1,5 +1,5 @@
 {
-  "parserVersion": 232,
+  "parserVersion": 233,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -2537,6 +2537,14 @@
       "reasons": [],
       "ast": "e32d51eb"
     },
+    "24645d9e-5e6d-411d-be41-c2bd1659937f": {
+      "name": "Primal Empathy",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "212fcdba"
+    },
     "2469c0b7-a045-4733-bf53-28f3fdbe3797": {
       "name": "Cosmic Crucible",
       "group": "acceptance",
@@ -3203,6 +3211,14 @@
       "reasons": [],
       "ast": "ba69e5f1"
     },
+    "2ef53e18-0baf-4eee-b671-4c19b464cbfb": {
+      "name": "Crafty Cutpurse",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8f8a0d46"
+    },
     "2ef75cf3-30dc-4852-a6d1-1d6391fad022": {
       "name": "Forgotten Ancient",
       "group": "acceptance",
@@ -3274,6 +3290,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "4658eab4"
+    },
+    "2fff8441-1f5a-423b-ab98-93016266f5c5": {
+      "name": "Paradox Zone",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2cfd46af"
     },
     "3029df1d-d02a-4fed-8ab4-000a2096f823": {
       "name": "Return to Dust",
@@ -8104,6 +8128,14 @@
       "reasons": [],
       "ast": "b6ce405d"
     },
+    "724700ad-1e4e-4cbc-af7f-0b3b87ed4bc8": {
+      "name": "Golden Ratio",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ca8c2c0f"
+    },
     "7264d3b3-fd46-4ea3-a85d-f0b068c331ad": {
       "name": "Calculating Lich",
       "group": "acceptance",
@@ -9582,6 +9614,14 @@
       "reasons": [],
       "ast": "9f284e71"
     },
+    "87c1bd51-6a85-4a14-af7b-a5b02ab69d73": {
+      "name": "Sequence Engine",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c30ad470"
+    },
     "87c43776-dd98-4e12-9b95-82d2b8f4f1ab": {
       "name": "Duskwatch Recruiter // Krallenhorde Howler",
       "group": "acceptance",
@@ -9831,6 +9871,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "531716a1"
+    },
+    "8c1ea1a5-5966-4d14-8361-ffc6a8d1bd79": {
+      "name": "Plaxcaster Frogling",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ef017bb4"
     },
     "8c1fda45-09f1-4b58-a487-e11c868e1357": {
       "name": "Ainok Strike Leader",
@@ -10329,6 +10377,14 @@
       "reasons": [],
       "ast": "3cb71643"
     },
+    "92acb789-0e42-465c-ac16-40fefec48805": {
+      "name": "Llanowar Reborn",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9fce38ce"
+    },
     "92d95e12-fa51-4360-88e4-9078ccc5d8d3": {
       "name": "Cindervines",
       "group": "acceptance",
@@ -10368,6 +10424,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "a85a697f"
+    },
+    "935bcf49-ec8b-4ad6-b12d-77dc7cccf1d4": {
+      "name": "Geometric Nexus",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d88b7550"
     },
     "9381b4a5-a8e0-412d-bc7f-ae15afa0f135": {
       "name": "Teferi's Reproach",
@@ -11241,6 +11305,14 @@
       "reasons": [],
       "ast": "49f61e6e"
     },
+    "9e4fb4b1-9b28-4a49-b4ac-d5549c08594d": {
+      "name": "Hydra Broodmaster",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ec1e109f"
+    },
     "9e62f30d-3130-416e-b459-48b5f71f8be9": {
       "name": "Pillar of Origins",
       "group": "acceptance",
@@ -11592,6 +11664,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "34a2acfe"
+    },
+    "a30dee74-86e3-4888-980e-b22437fbbb66": {
+      "name": "Spitting Image",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "96fcc3ff"
     },
     "a3112971-3af4-46e8-b2d6-a8759b39d0d1": {
       "name": "Ganax, Astral Hunter",
@@ -12619,6 +12699,14 @@
       "reasons": [],
       "ast": "309efe8c"
     },
+    "afeba4d7-b659-4fb1-84dd-27704fbb2621": {
+      "name": "Master Biomancer",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "10dd3aeb"
+    },
     "aff4e43d-cafa-47de-8e39-011f9254a26a": {
       "name": "Marwyn, the Clearcutter",
       "group": "acceptance",
@@ -12853,6 +12941,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "77946bac"
+    },
+    "b3b5137d-0225-4dba-9231-d235ab0f137c": {
+      "name": "Novijen, Heart of Progress",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "85f9fcff"
     },
     "b3b8c7d0-46b9-4519-808a-154e503a58b6": {
       "name": "Liliana's Devotee",
@@ -13774,6 +13870,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "5dd766c0"
+    },
+    "c2878f4e-3044-4d60-8ec1-b325edfca397": {
+      "name": "Lumbering Falls",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4d91a119"
     },
     "c288f184-0beb-4cc9-9b0a-5f3c4b9e70d7": {
       "name": "Eye of Nidhogg",
@@ -15327,6 +15431,14 @@
       "reasons": [],
       "ast": "33e4b542"
     },
+    "d760f2f0-6653-47c4-bd7b-aab2f398ddf2": {
+      "name": "Ruxa, Patient Professor",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c5829b10"
+    },
     "d78518ee-df79-48d1-b9d5-4f968b441899": {
       "name": "Coin of Mastery",
       "group": "acceptance",
@@ -16832,6 +16944,14 @@
       "reasons": [],
       "ast": "b615893e"
     },
+    "ee60ccae-b3ae-47a1-a0bb-2fe51645e95d": {
+      "name": "Kazandu Tuskcaller",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4f0f1c8b"
+    },
     "ee7ebbc1-2f9e-4867-a522-424869b6d772": {
       "name": "Combat Calligrapher",
       "group": "acceptance",
@@ -16977,6 +17097,14 @@
       "reasons": [],
       "ast": "9b9776e5"
     },
+    "efe7e212-5c91-42f0-9dff-591131b4f6d8": {
+      "name": "Theoretical Duplication",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "51bd8f23"
+    },
     "f00bc101-8082-4459-b987-f0c4b7a12344": {
       "name": "Advanced Reconstruction",
       "group": "acceptance",
@@ -16984,6 +17112,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "f0443af4"
+    },
+    "f0357833-80b5-40ba-874a-bd22ea6e4e46": {
+      "name": "Spawning Kraken",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "287cfa91"
     },
     "f03bc648-08e4-4ecd-b339-ff72b00367c2": {
       "name": "Kirri, Talented Sprout",
@@ -18144,8 +18280,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 1971,
-      "total": 1987
+      "supported": 1988,
+      "total": 2004
     }
   }
 }
