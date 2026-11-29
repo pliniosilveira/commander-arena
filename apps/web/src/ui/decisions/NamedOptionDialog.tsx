@@ -11,6 +11,7 @@ import {
   isProtectionColorChoice,
   isReplacementChoice,
   isRiotChoice,
+  isUnleashChoice,
   isVoteChoice,
   namedOptionPrompt,
   namedOptionRows,
@@ -55,7 +56,7 @@ export function NamedOptionDialog({
               ? 'Order the two cards'
               : isVoteChoice(d)
                 ? 'Vote'
-                : isEffectChoice(d) || isRiotChoice(d)
+                : isEffectChoice(d) || isRiotChoice(d) || isUnleashChoice(d)
                   ? 'Choose one'
                   : isProtectionColorChoice(d)
                     ? 'Choose a color'

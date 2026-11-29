@@ -7,7 +7,7 @@
 import type { ChooseOptionDecision } from '@commander-arena/engine';
 import { colorName } from '../../game/chosen';
 import { destroyReplacementPrompt, destroyReplacementThen } from '../../game/danitha-g4-text';
-import { RIOT_ROWS, riotPrompt } from '../../game/keywords-text';
+import { RIOT_ROWS, riotPrompt, UNLEASH_ROWS, unleashPrompt } from '../../game/keywords-text';
 import { romanNumeral } from '../../game/saga';
 
 type Asked = Pick<ChooseOptionDecision, 'purpose' | 'options'>;
@@ -103,6 +103,11 @@ export function optionList(options: readonly string[]): string {
     : `${options.slice(0, -1).join(', ')} or ${options[options.length - 1]}`;
 }
 
+/** True for an instance of unleash (CR 702.98a): the counter or none, as the permanent enters. */
+export function isUnleashChoice(d: Asked): boolean {
+  return d.purpose === 'unleash';
+}
+
 /**
  * The prompt: "As SYNTHETIC Siege of Choices enters, choose Khans or Dragons." and, for a Saga with read ahead, "Choose a chapter to
  * start with for SYNTHETIC Reading Rite."
@@ -117,6 +122,7 @@ export function namedOptionPrompt(
   if (isMeldOrderChoice(d)) return meldOrderPrompt(d.sourceName, d.meldOrder?.zone);
   if (isVoteChoice(d)) return votePrompt(d.options, d.vote, d.seat);
   if (isRiotChoice(d)) return riotPrompt(d.sourceName, d.riotSoFar ?? []);
+  if (isUnleashChoice(d)) return unleashPrompt(d.sourceName, d.riotSoFar ?? []);
   if (isReplacementChoice(d)) return replacementPrompt(d.replacement);
   // CR 122.1, 122.5: the permanent and kind of counter taken, asked again while another may be.
   if (isCounterPickChoice(d)) return `Choose a counter for ${d.sourceName}.`;
@@ -303,6 +309,13 @@ export function namedOptionRows(
       option,
       label: RIOT_ROWS[option]?.label ?? option,
       detail: RIOT_ROWS[option]?.detail ?? null,
+    }));
+  }
+  if (isUnleashChoice(d)) {
+    return d.options.map((option) => ({
+      option,
+      label: UNLEASH_ROWS[option]?.label ?? option,
+      detail: UNLEASH_ROWS[option]?.detail ?? null,
     }));
   }
   if (!isChapterChoice(d))

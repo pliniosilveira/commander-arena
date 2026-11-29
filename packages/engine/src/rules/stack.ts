@@ -1032,7 +1032,8 @@ export function answerResolutionEntersChosen(
 export function answerResolutionRiot(state: GameState, option: string): ResolveOutcome | null {
   const res = state.resolution;
   const d = state.pending;
-  if (!res || d?.kind !== 'chooseOption' || d.purpose !== 'riot') return null;
+  if (!res || d?.kind !== 'chooseOption' || (d.purpose !== 'riot' && d.purpose !== 'unleash'))
+    return null;
   const head = res.queue[0];
   const events: GameEvent[] = [
     { kind: 'optionChosen', seat: d.seat, source: d.source, purpose: d.purpose, option },

@@ -47,6 +47,32 @@ export function riotPrompt(sourceName: string, soFar: readonly string[]): string
   return `As ${sourceName} enters, choose a +1/+1 counter or haste (riot).${again}`;
 }
 
+/** The reminder of Unleash (CR 702.98a). */
+export const UNLEASH_REMINDER =
+  'You may have this permanent enter with a +1/+1 counter on it. It can\u2019t block as long as it has a +1/+1 counter on it.';
+
+/** The answers of an unleash question (CR 702.98a), as the buttons word them: `counter` and `none`. */
+export const UNLEASH_ROWS: Readonly<
+  Record<string, { readonly label: string; readonly detail: string }>
+> = {
+  counter: {
+    label: 'A +1/+1 counter',
+    detail: 'It enters with a +1/+1 counter on it and can\u2019t block while it has one.',
+  },
+  none: { label: 'No counter', detail: 'It enters without the counter and can block.' },
+};
+
+/** "As X enters, you may have it enter with a +1/+1 counter (unleash)." The next instance of unleash says so. */
+export function unleashPrompt(sourceName: string, soFar: readonly string[]): string {
+  const again = soFar.length === 0 ? '' : ' Another instance asks again.';
+  return `As ${sourceName} enters, choose whether it enters with a +1/+1 counter (unleash).${again}`;
+}
+
+/** What an unleash answer reads as in the log: "a +1/+1 counter" or "no counter". */
+export function unleashAnswerText(option: string): string {
+  return option === 'counter' ? 'a +1/+1 counter' : 'no counter';
+}
+
 /** What a riot answer reads as in the log: "a +1/+1 counter" or "haste". */
 export function riotAnswerText(option: string): string {
   return option === 'counter' ? 'a +1/+1 counter' : option;

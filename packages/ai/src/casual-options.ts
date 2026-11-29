@@ -11,7 +11,7 @@ import type { Action, ChooseOptionDecision, GameView, ObjectView } from '@comman
 import { chooseCardType } from './casual-card-type';
 import { chooseCounterPick } from './casual-counter-pick';
 import { chooseNamedOption } from './casual-dragons';
-import { chooseRiot } from './casual-keywords';
+import { chooseRiot, chooseUnleash } from './casual-keywords';
 import { chooseLifePaid } from './casual-life-paid';
 import { choosePile } from './casual-piles';
 import { chooseProtectionCardType, chooseProtectionColor } from './casual-protection';
@@ -154,6 +154,8 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   if (d.purpose === 'counterPick') return chooseCounterPick(view, d);
   // CR 702.136a (D-185): the counter or haste of riot.
   if (d.purpose === 'riot') return chooseRiot(view, d);
+  // CR 702.98a: the counter or none of unleash.
+  if (d.purpose === 'unleash') return chooseUnleash(view, d);
   // D-151: a name from a list the card gives, the chapter of a Saga with read ahead (casual-dragons.ts).
   if (d.purpose === 'option') return chooseNamedOption(d);
   // CR 119.4, 614.12: "As this artifact enters, pay any amount of life", a quarter of the life total while staying safe (casual-life-paid.ts).

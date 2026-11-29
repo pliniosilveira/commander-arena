@@ -199,7 +199,9 @@ describe('validation and what the other player sees', () => {
         alternativeCosts: [{ kind: 'morph', cost: [{ kind: 'mana', symbols: ['R'] }] }],
       })),
     };
-    expect(JSON.stringify(validateCard(bad as typeof base))).toContain('morph is on a creature or land');
+    expect(JSON.stringify(validateCard(bad as typeof base))).toContain(
+      'morph is on a creature or land',
+    );
   });
 
   test('the opponent sees a face-down spell and permanent as a nameless 2/2, the controller sees the card', () => {

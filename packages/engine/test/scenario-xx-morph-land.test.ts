@@ -20,12 +20,14 @@ const resolveTop = (g: ScenarioGame): void => {
   g.pass();
   g.pass();
 };
-const withForests = (n: number, ...hand: string[]) => (b: Builder) =>
-  b
-    .seat(0)
-    .hand(...hand)
-    .battlefield('Forest', { count: n })
-    .seat(0);
+const withForests =
+  (n: number, ...hand: string[]) =>
+  (b: Builder) =>
+    b
+      .seat(0)
+      .hand(...hand)
+      .battlefield('Forest', { count: n })
+      .seat(0);
 
 describe('a land card with morph', () => {
   test('is valid and supported (CR 702.37a: the card is cast face down as a creature)', () => {

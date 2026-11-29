@@ -587,6 +587,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'grantKeyword':
       // D-186: riot is read by the engine from the group's static ability as a permanent enters, and listed as a keyword of its own.
       if (effect.keyword === 'riot') return ['static:grantKeyword', 'keyword:riot'];
+      // CR 702.98a: the same for unleash.
+      if (effect.keyword === 'unleash') return ['static:grantKeyword', 'keyword:unleash'];
       // D-472, D-473: the keyword node of a granted afflict or landwalk is a kind of its own for the engine.
       if (AFFLICT_WORD.test(effect.keyword)) return ['static:grantKeyword', 'keyword:afflict'];
       if (MOBILIZE_WORD.test(effect.keyword)) return ['static:grantKeyword', 'keyword:mobilize'];

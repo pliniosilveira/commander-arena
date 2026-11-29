@@ -4942,13 +4942,17 @@ export function checkReplacementToken(spec: unknown, path: string, out: Out): vo
   if (
     Array.isArray(abilities) &&
     abilities.some(
-      (a) => a?.kind === 'keyword' && (a.keyword?.kind === 'devour' || a.keyword?.kind === 'riot'),
+      (a) =>
+        a?.kind === 'keyword' &&
+        (a.keyword?.kind === 'devour' ||
+          a.keyword?.kind === 'riot' ||
+          a.keyword?.kind === 'unleash'),
     )
   ) {
     issue(
       out,
       path,
-      'a token a replacement creates asks no question as it enters: no devour or riot',
+      'a token a replacement creates asks no question as it enters: no devour, riot or unleash',
     );
   }
 }

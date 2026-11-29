@@ -69,7 +69,8 @@ const GRANT_KEYWORD_YOUR_TURN: Lowering<IrClause, Effects> = {
     if (word?.kind !== 'keywordName' || word.protection !== undefined) return failure(clause);
     if (clause.duration?.scope !== 'untilEndOfTurn') return failure(clause);
     const kind = keywordKind(word.name);
-    if (kind === undefined || !isGrantable(kind) || kind === 'riot') return failure(clause);
+    if (kind === undefined || !isGrantable(kind) || kind === 'riot' || kind === 'unleash')
+      return failure(clause);
     const objects = objectSelectorOf(subject, ctx);
     if (!objects.ok) return objects;
     return {

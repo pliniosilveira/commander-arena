@@ -6,6 +6,8 @@
  * - Devour N: "As this object enters, you may sacrifice any number of creatures. This permanent enters with N +1/+1 counters on it for
  *   each creature sacrificed this way." The controller chooses the creatures among those they control, none being a legal answer
  *   (`devourDecision`); the permanent is not on the battlefield yet, so it is never one of them.
+ * - Unleash (CR 702.98a): "You may have this permanent enter with an additional +1/+1 counter on it", asked once for each instance after the instances of riot
+ *   (`entryQuestion`; the answers of both share one list). Its other half, "can't block as long as it has a +1/+1 counter", is a static ability `derive` expands.
  * - Riot: "You may have this permanent enter with an additional +1/+1 counter on it. If you don't, it gains haste." Each instance works
  *   separately (CR 702.136b), so the controller is asked once for each (`riotDecision`). An instance is a printed keyword or one that a
  *   permanent already on the battlefield gives (`grantKeyword`: "Nontoken creatures you control have riot"), which the entering permanent
@@ -42,16 +44,20 @@ export function devourQualityOf(abilities: readonly Ability[]): string | undefin
   return undefined;
 }
 
+/** The two answers to an unleash question, in the order the decision lists them (CR 702.98a). */
+export const UNLEASH_OPTIONS: readonly string[] = ['counter', 'none'];
+
 /**
- * How many instances of riot `entering` has as it enters (CR 702.136b): the printed ones in `abilities` and the ones the static abilities of the
- * permanents on the battlefield give it. `entering` is the permanent as it would be on the battlefield (`zone: 'battlefield'`, its controller).
+ * How many instances of the keyword `kind` (riot, CR 702.136b; unleash, CR 702.98a) `entering` has as it enters: the printed ones in `abilities` and the ones the static
+ * abilities of the permanents on the battlefield give it. `entering` is the permanent as it would be on the battlefield (`zone: 'battlefield'`, its controller).
  */
-export function riotInstances(
+function keywordInstances(
   state: GameState,
   abilities: readonly Ability[],
   entering: GameObject,
+  kind: 'riot' | 'unleash',
 ): number {
-  let count = abilities.filter((a) => a.kind === 'keyword' && a.keyword.kind === 'riot').length;
+  let count = abilities.filter((a) => a.kind === 'keyword' && a.keyword.kind === kind).length;
   for (const id of state.battlefield) {
     const permanent = state.objects[id];
     if (permanent === undefined || !mayHaveStatic(state, permanent, 'grantKeyword')) continue;
@@ -59,7 +65,7 @@ export function riotInstances(
       if (
         ability.kind !== 'static' ||
         ability.static.kind !== 'grantKeyword' ||
-        ability.static.keyword.kind !== 'riot' ||
+        ability.static.keyword.kind !== kind ||
         ability.static.subject.kind !== 'filter'
       ) {
         continue;
@@ -87,6 +93,61 @@ export function riotInstances(
   return count;
 }
 
+/** How many instances of riot `entering` has as it enters (CR 702.136b). */
+export function riotInstances(
+  state: GameState,
+  abilities: readonly Ability[],
+  entering: GameObject,
+): number {
+  return keywordInstances(state, abilities, entering, 'riot');
+}
+
+/** How many instances of unleash `entering` has as it enters (CR 702.98a): each is its own question, like riot's. */
+export function unleashInstances(
+  state: GameState,
+  abilities: readonly Ability[],
+  entering: GameObject,
+): number {
+  return keywordInstances(state, abilities, entering, 'unleash');
+}
+
+/** How many questions of riot and unleash `entering` asks as it enters. */
+export function entryQuestionCount(
+  state: GameState,
+  abilities: readonly Ability[],
+  entering: GameObject,
+): number {
+  return riotInstances(state, abilities, entering) + unleashInstances(state, abilities, entering);
+}
+
+/** Who asks an entry question, and about what: the player, the permanent (or the spell that makes a token) and its name and text. */
+export interface EntryAsker {
+  readonly seat: SeatId;
+  readonly source: ObjectId;
+  readonly name: string;
+  readonly text: string;
+}
+
+/**
+ * The next question of riot (CR 702.136a) or unleash (CR 702.98a) of `entering`, given the answers so far (the riot instances come first, then the unleash ones), or null when
+ * every instance has been answered.
+ */
+export function entryQuestion(
+  state: GameState,
+  abilities: readonly Ability[],
+  entering: GameObject,
+  who: EntryAsker,
+  soFar: readonly string[],
+): Omit<ChooseOptionDecision, 'id'> | null {
+  const riot = riotInstances(state, abilities, entering);
+  const asked = riotDecision(who.seat, who.source, who.name, who.text, soFar);
+  if (soFar.length < riot) return asked;
+  if (soFar.length < riot + unleashInstances(state, abilities, entering)) {
+    return { ...asked, purpose: 'unleash', options: UNLEASH_OPTIONS };
+  }
+  return null;
+}
+
 /**
  * The permanents `seat` controls, which devour may sacrifice (CR 702.82a), in battlefield order: creatures, or with `quality` ("Devour Food 3", CR 702.82c) the
  * permanents of that subtype, whatever else they are.
@@ -104,7 +165,7 @@ export function devourCandidates(state: GameState, seat: SeatId, quality?: strin
   });
 }
 
-/** The question of an instance of riot (CR 702.136a): `soFar` is what the earlier instances answered. */
+/** The question of an instance of riot (CR 702.136a): `soFar` is what the earlier instances answered (of riot, and for a later question of unleash, theirs too). */
 export function riotDecision(
   seat: SeatId,
   source: ObjectId,

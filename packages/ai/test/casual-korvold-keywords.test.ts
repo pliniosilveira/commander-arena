@@ -127,3 +127,38 @@ describe('Encore: an activation from the graveyard', () => {
     expect(a.kind).not.toBe('activate');
   });
 });
+
+describe('Unleash: the counter or none (CR 702.98a)', () => {
+  const RAIDER = 'SYNTHETIC Unleash Raider'; // {1}{R} 2/2, unleash
+  const asked = (
+    life: number,
+    opponent: (b: ReturnType<typeof scenario>) => void,
+  ): ScenarioGame => {
+    const b = scenario()
+      .seat(0)
+      .life(life)
+      .hand(RAIDER)
+      .battlefield('Mountain', { count: 2 })
+      .seat(1);
+    opponent(b);
+    const g = b.build();
+    g.act(0).cast(RAIDER, { pay: true });
+    g.passAll();
+    g.expect.pending('chooseOption', 0);
+    return g;
+  };
+
+  test('with no threat on the other side: the counter', async () => {
+    const g = asked(20, () => undefined);
+    const a = await answer(g);
+    expect(a).toEqual({ kind: 'chooseOption', option: 'counter' });
+    expectLegal(g, a);
+  });
+
+  test('when the opposing creatures could take all its life, it stays able to block: none', async () => {
+    const g = asked(2, (b) => b.battlefield(SPIDER));
+    const a = await answer(g);
+    expect(a).toEqual({ kind: 'chooseOption', option: 'none' });
+    expectLegal(g, a);
+  });
+});

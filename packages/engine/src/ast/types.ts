@@ -6422,6 +6422,14 @@ export type Keyword =
    */
   | { readonly kind: 'riot' }
   /**
+   * CR 702.98a (Unleash): two static abilities, "You may have this permanent enter with an additional +1/+1 counter on it" and "This permanent can't block as long as it has a
+   * +1/+1 counter on it". The first is applied as the permanent enters (CR 614.12), as riot's is: its controller chooses (`chooseOption` of purpose `unleash`, the counter or none)
+   * before it is on the battlefield, once for each instance. The second is the static ability `restriction` `cantBlock` of the permanent, with a condition on a +1/+1 counter of any
+   * origin (`rules/derive-keywords.ts`). Grantable like riot: "Other Dogs you control have unleash" is read from the permanents on the battlefield as the creature enters, and a
+   * permanent that has it only after it entered is not asked (but it can't block while it has a +1/+1 counter).
+   */
+  | { readonly kind: 'unleash' }
+  /**
    * CR 702.30a (Echo, D-127): "Echo [cost]" means "At the beginning of your upkeep, if this permanent came under
    * your control since the beginning of your last upkeep, sacrifice it unless you pay [cost]." A triggered
    * ability that `derive` expands (`rules/derive-keywords.ts`): the intervening "if" is the

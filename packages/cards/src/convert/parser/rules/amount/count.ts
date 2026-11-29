@@ -178,9 +178,9 @@ function battlefield(plural: boolean): Parser<{ filter: IrFilter; other: boolean
       if (filter.controller !== undefined) return fail(ctx, end);
       filter = { ...filter, attackingYou: true };
       end = attacking.pos;
-    } else if (filter.attacking === true && other.value && filter.controller === undefined) {
+    } else if (filter.attacking === true && filter.controller === undefined) {
       // CR 508.1k (Ghalta and Mavren): "other attacking creatures" names the objects by what they do, whoever controls them, and needs no "on the battlefield".
-      // Only with "other": the creatures attacking besides the source.
+      // With "other": the creatures attacking besides the source. Without it (Tesak, "for each attacking creature"): every attacking creature, the source included.
     } else if (filter.controller === undefined) {
       const targeted = TARGET_PLAYER_CONTROLS(ctx, end);
       const itsController = targeted.ok ? null : ITS_CONTROLLER_CONTROLS(ctx, end);
@@ -515,6 +515,8 @@ export const AMOUNT_FOR_EACH = defineRule<IrAmount>({
     'for each artifact and/or enchantment you control',
     'for each Angel or Cleric you control',
     'for each creature attacking you',
+    // CR 508.1k (Tesak, Judith's Hellhound): every attacking creature, whoever controls it.
+    'for each attacking creature',
     'for each Zombie card in your graveyard',
     'for each creature you control with power 4 or greater',
     'for each creature card in your opponents’ graveyards',

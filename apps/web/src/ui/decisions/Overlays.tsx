@@ -249,6 +249,7 @@ export function ModalOverlay(props: OverlayProps): ReactNode {
         d.purpose === 'cardType' ||
         d.purpose === 'effect' ||
         d.purpose === 'riot' ||
+        d.purpose === 'unleash' ||
         d.purpose === 'replacement' ||
         d.purpose === 'meldOrder' ||
         d.purpose === 'protectionColor' ||

@@ -795,6 +795,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'embalm',
     'devour',
     'riot',
+    'unleash',
     // D-127: Echo (CR 702.30a) and Cumulative upkeep (CR 702.24a).
     'echo',
     'cumulativeUpkeep',
@@ -1785,6 +1786,8 @@ export const GRANTABLE_KEYWORDS: readonly Keyword['kind'][] = [
   // D-185: Riot is read from the permanents on the battlefield as a permanent enters (`rules/enters-keywords.ts`), so only a static ability that
   // names a group can give it ("Nontoken creatures you control have riot"): an effect, an attached subject and an "enters as a copy" are refused.
   'riot',
+  // CR 702.98a: Unleash is read the same way as riot, from the permanents on the battlefield as a permanent enters (`rules/enters-keywords.ts`).
+  'unleash',
   // D-472: Afflict N (CR 702.130): each instance granted is a triggered ability of its own (CR 702.130b), like exalted's.
   'afflict',
   // Issue 101: Mobilize N (CR 702.181a): each instance granted is a triggered ability of its own, like afflict's.
@@ -3390,6 +3393,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   embalm: true,
   devour: true,
   riot: true,
+  unleash: true,
   echo: true,
   cumulativeUpkeep: true,
   suspend: true,

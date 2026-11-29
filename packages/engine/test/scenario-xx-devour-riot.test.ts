@@ -620,7 +620,7 @@ describe('validation', () => {
       ],
     } as never;
     expect(validateCard(bad).map((i) => i.message)).toContain(
-      'a token a replacement creates asks no question as it enters: no devour or riot',
+      'a token a replacement creates asks no question as it enters: no devour, riot or unleash',
     );
   });
 
