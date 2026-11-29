@@ -374,9 +374,9 @@ export interface GameObject {
 
 /**
  * What made a permanent (or a spell on the stack) face down (D-308): `manifest` (CR 701.40a) or `cloak` (CR 701.58a: a manifest that also has ward {2}), `morph` (CR 702.37c: the card was cast face down for {3} with its morph ability;
- * it is turned face up for its morph cost). Megamorph and Disguise would be more values.
+ * it is turned face up for its morph cost). `disguise` (CR 702.168a: cast face down like a morph, with ward {2}). Megamorph is a morph.
  */
-export type FaceDownBy = 'manifest' | 'cloak' | 'morph' | 'forestLand';
+export type FaceDownBy = 'manifest' | 'cloak' | 'morph' | 'disguise' | 'forestLand';
 
 /** A player chosen secretly for a permanent (`GameObject.secretChoice`): who is chosen, who chose, and whether it was revealed since. */
 export interface SecretChoice {

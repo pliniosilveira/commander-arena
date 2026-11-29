@@ -20,8 +20,9 @@ export function turnUpSymbols(state: GameState, obj: GameObject): readonly strin
   const by = faceDownBy(obj);
   const face = definitionOf(state, obj.card).faces[0];
   // CR 702.37e: a face-down permanent cast with its morph ability is turned face up for the morph cost the card lists; an {X} in it is 0 here as well.
-  if (by === 'morph') {
-    const cost = namedAlternativeCostOf(face ?? null, 'morph');
+  // CR 702.168d: the same with the disguise cost.
+  if (by === 'morph' || by === 'disguise') {
+    const cost = namedAlternativeCostOf(face ?? null, by);
     return cost === null
       ? null
       : manaSymbolsOf(cost).filter((symbol) => symbol !== 'X' && symbol !== '0');

@@ -38,12 +38,11 @@ describe('keyword.morph (CR 702.37a)', () => {
     expect(parsed.abilities).toHaveLength(1);
   });
 
-  test('a morph cost that is not plain mana is not read, and neither is Disguise', () => {
+  test('a morph cost that is not plain mana is not read', () => {
     for (const text of [
       'Morph—Reveal a blue card in your hand.',
       'Morph {X}{R}',
       'Megamorph—Pay 3 life.',
-      'Disguise {3}{W}',
     ]) {
       expect(read(text, 'creature').alternativeCosts).toEqual([]);
     }

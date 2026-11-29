@@ -322,6 +322,7 @@ describe('unmatched abilities', () => {
       'keyword.foretell',
       'keyword.morph',
       'keyword.megamorph',
+      'keyword.disguise',
       'keyword.miracle',
       'keyword.harmonize',
       'keyword.storm',

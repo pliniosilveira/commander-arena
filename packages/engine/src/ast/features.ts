@@ -2207,6 +2207,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'foretell',
     // CR 702.37 (Morph): cast face down for {3}; turned face up for the morph cost.
     'morph',
+    // CR 702.168 (Disguise): cast face down for {3} as a 2/2 with ward {2}; turned face up for the disguise cost.
+    'disguise',
     // D-149: "pay {W} and tap four untapped creatures you control with flying rather than pay this spell's mana cost".
     'tapPermanents',
     // D-667: Retrace (CR 702.81a), cast from the graveyard by discarding a land card as an additional cost.
@@ -3723,6 +3725,7 @@ export const CAST_ALTERNATIVE_KINDS = [
   'miracle',
   'foretell',
   'morph',
+  'disguise',
   'tapPermanents',
   'retrace',
   'jumpStart',

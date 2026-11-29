@@ -59,7 +59,7 @@ import { costReductionSources } from './derive-statics';
 import { amountOf } from './effect-support';
 import { lifeOf } from './enters';
 import { escapeOf, grantedEscapeOf } from './escape-grant';
-import { faceDownSpellFields, isFaceDown } from './face-down';
+import { faceDownByAlternative, faceDownSpellFields, isFaceDown } from './face-down';
 import { graveyardPlayPermission } from './graveyard-play';
 import { harmonizeReduction } from './harmonize';
 import { asFace } from './layouts';
@@ -160,6 +160,7 @@ export function isNamedAlternative(
     alternative === 'miracle' ||
     alternative === 'foretell' ||
     alternative === 'morph' ||
+    alternative === 'disguise' ||
     alternative === 'tapPermanents' ||
     alternative === 'sacrificeFromGraveyard' ||
     alternative === 'sacrificePermanents' ||
@@ -202,7 +203,8 @@ export function castAs(
 ): GameObject {
   const spell = { ...asFace(obj, face), controller: seat };
   // CR 702.37c, 708.4: a card cast with its morph ability is turned face down before it is cast: every effect and cost that reads the spell sees a 2/2 face-down creature.
-  return alternative === 'morph' ? { ...spell, ...faceDownSpellFields('morph', 1) } : spell;
+  const downBy = faceDownByAlternative(alternative);
+  return downBy !== null ? { ...spell, ...faceDownSpellFields(downBy, 1) } : spell;
 }
 
 export { reduceGeneric };
@@ -405,9 +407,10 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   const { seat, zone, alternative } = request;
   // CR 702.37c, 708.4: a card cast face down is turned face down before it is cast, so every effect that reads the spell (a cost reduction, a restriction) sees the 2/2 creature
   // with no mana cost it is; the card behind it still names the costs (`faceOfSpell` reads the card, not the characteristics).
+  const requestDownBy = faceDownByAlternative(alternative);
   const spell =
-    alternative === 'morph' && !isFaceDown(request.spell)
-      ? { ...request.spell, ...faceDownSpellFields('morph', 1) }
+    requestDownBy !== null && !isFaceDown(request.spell)
+      ? { ...request.spell, ...faceDownSpellFields(requestDownBy, 1) }
       : request.spell;
   const face = faceOfSpell(state, spell);
   // CR 702.34a: the printed flashback cost, or (the card was given flashback with the cost equal to its mana cost) its mana cost.
@@ -459,8 +462,8 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
           flashbackCostOf(face) === null
           ? withX(manaSymbolsOf(flashback), x)
           : manaSymbolsOf(flashback)
-        : alternative === 'morph' && named !== null
-          ? // CR 702.37a, 702.37c: a card cast face down pays {3} rather than its mana cost; the morph cost on the card is what turns it face up.
+        : requestDownBy !== null && named !== null
+          ? // CR 702.37a, 702.37c, 702.168a: a card cast face down pays {3} rather than its mana cost; the morph or disguise cost on the card is what turns it face up.
             ['3']
           : named !== null
             ? // D-274: the X of a miracle cost is the announced one (every other named alternative has none).
