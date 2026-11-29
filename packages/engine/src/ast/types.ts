@@ -9429,6 +9429,11 @@ export type Replacement =
          */
         | { readonly kind: 'toughnessOf'; readonly of: { readonly kind: 'this' } }
         /**
+         * "equal to ~'s power" (Master Biomancer, CR 614.12, 208.1): the power of the permanent with the ability (`of` is `this`), read as the other permanent enters
+         * (the ruling: use its power as that creature is entering), so a permanent that enters together with it gets nothing from it.
+         */
+        | { readonly kind: 'powerOf'; readonly of: { readonly kind: 'this' } }
+        /**
          * "... where X is the number of +1/+1 counters on ~" (Bloodspore Thrinax, CR 614.12, 122.1): the counters of the kind (every kind when `counter` is absent) on the permanent with the
          * ability (`of` is `this`), read as the other permanent enters, so a permanent that enters together with it is not counted.
          */
@@ -9437,6 +9442,11 @@ export type Replacement =
             readonly of: { readonly kind: 'this' };
             readonly counter?: string;
           };
+      /**
+       * "... and as a Mutant in addition to its other types" (Master Biomancer, CR 614.1c, 205.1b, 205.3m): the creature types each permanent the effect applies to enters
+       * with, besides its own (a replacement effect of its entering: it has them from then on, as one lasting type-adding effect on the permanent). Never empty.
+       */
+      readonly addSubtypes?: readonly Subtype[];
     }
   /**
    * "Lands you control enter untapped." (CR 614.1c, 614.12, 616.1, D-179): a replacement effect of a permanent on the battlefield for the permanents

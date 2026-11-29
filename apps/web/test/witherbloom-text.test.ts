@@ -43,6 +43,18 @@ describe('Witherbloom amounts and conditions', () => {
         count: { kind: 'diedThisTurn', types: ['creature'], controller: 'you' },
       }),
     ).toContain('for each of the creatures that died under your control this turn');
+    // Master Biomancer (CR 614.1c, 205.1b): the power of the permanent and a creature type as it enters.
+    expect(
+      othersEnterWithCountersWording({
+        kind: 'othersEnterWithCounters',
+        what: { types: ['creature'], controller: 'you', other: true },
+        counter: '+1/+1',
+        count: { kind: 'powerOf', of: { kind: 'this' } },
+        addSubtypes: ['Mutant'],
+      }),
+    ).toBe(
+      "Each other creature you control enters with a number of additional +1/+1 counters on it equal to this creature's power and as a Mutant in addition to its other types",
+    );
   });
 
   test('an opponent life total is not described as your life total', () => {

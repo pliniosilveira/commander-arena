@@ -120,6 +120,7 @@ function lowerOthersEnter(
     | ManaSpentAmount
     | Extract<Amount, { kind: 'enteredThisTurn' | 'diedThisTurn' }>
     | { readonly kind: 'toughnessOf'; readonly of: { readonly kind: 'this' } }
+    | { readonly kind: 'powerOf'; readonly of: { readonly kind: 'this' } }
     | {
         readonly kind: 'countersOn';
         readonly of: { readonly kind: 'this' };
@@ -147,6 +148,18 @@ function lowerOthersEnter(
       return failure(ability);
     }
     count = { kind: 'toughnessOf', of: { kind: 'this' } };
+  } else if (effect.count.kind === 'powerOf') {
+    // "equal to ~'s power" (Master Biomancer, CR 614.12, 208.1): the power of the permanent with the ability as the other one enters.
+    const counted = lowerAmount(effect.count, newContext('ability', []), ability.rule);
+    if (!counted.ok) return counted;
+    if (
+      typeof counted.value !== 'object' ||
+      counted.value.kind !== 'powerOf' ||
+      counted.value.of.kind !== 'this'
+    ) {
+      return failure(ability);
+    }
+    count = { kind: 'powerOf', of: { kind: 'this' } };
   } else if (effect.count.kind === 'countersOn') {
     // "where X is the number of +1/+1 counters on ~" (Bloodspore Thrinax, CR 614.12, 122.1): the counters of the permanent with the ability as the other one enters.
     const counted = lowerAmount(effect.count, newContext('ability', []), ability.rule);
@@ -188,6 +201,7 @@ function lowerOthersEnter(
           what: what.value,
           counter: effect.counter,
           count,
+          ...(effect.addSubtype === undefined ? {} : { addSubtypes: [effect.addSubtype] }),
         },
       },
     ],

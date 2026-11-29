@@ -4,7 +4,7 @@
  * know themselves.
  */
 
-import { CARD_TYPES } from '../characteristics';
+import { CARD_TYPES, isNonCreatureSubtype } from '../characteristics';
 import type { Amount, Condition, ObjectFilter, Replacement, StaticEffect, Trigger } from './types';
 import { checkProtectionTypes } from './validate-attach';
 import { isCount, isOneOf, kindOf } from './validate-base';
@@ -375,13 +375,17 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
       }
       if (['countOf', 'enteredThisTurn', 'diedThisTurn'].includes(kindOf(r.count))) {
         checkStateAmount(r.count as Amount, `${path}.count`, out, 'an enters-with count');
-      } else if (kindOf(r.count) === 'toughnessOf' || kindOf(r.count) === 'countersOn') {
-        // Arwen (CR 614.12): the toughness of the permanent with the ability; Bloodspore Thrinax (CR 122.1): its counters.
+      } else if (
+        kindOf(r.count) === 'toughnessOf' ||
+        kindOf(r.count) === 'powerOf' ||
+        kindOf(r.count) === 'countersOn'
+      ) {
+        // Arwen (CR 614.12): the toughness of the permanent with the ability; Master Biomancer: its power; Bloodspore Thrinax (CR 122.1): its counters.
         if (kindOf((r.count as { of?: unknown }).of) !== 'this') {
           issue(
             out,
             `${path}.count.of`,
-            'an enters-with count reads the toughness or the counters of this permanent only',
+            'an enters-with count reads the power, the toughness or the counters of this permanent only',
           );
         }
         const kind = (r.count as { counter?: unknown }).counter;
@@ -398,6 +402,15 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
         );
       } else if (!isCount(r.count) || r.count < 1) {
         issue(out, `${path}.count`, 'counter count must be a positive integer or a countOf');
+      }
+      // CR 614.1c, 205.1b (Master Biomancer): "and as a Mutant in addition to its other types": creature types.
+      if (
+        r.addSubtypes !== undefined &&
+        (!Array.isArray(r.addSubtypes) ||
+          r.addSubtypes.length === 0 ||
+          r.addSubtypes.some((t) => typeof t !== 'string' || isNonCreatureSubtype(t)))
+      ) {
+        issue(out, `${path}.addSubtypes`, 'addSubtypes is a non-empty list of creature types');
       }
       return true;
     case 'skipDraw':

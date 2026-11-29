@@ -147,3 +147,66 @@ describe('"Each other creature you control enters with a number of additional +1
     g.expect.counters(BEARS, {});
   });
 });
+
+describe('"Each other creature you control enters with a number of additional +1/+1 counters on it equal to ~\'s power and as a Mutant in addition to its other types." (CR 614.1c, 614.12, 122.6, 205.1b)', () => {
+  const biomancer = () =>
+    parsed(
+      'SYNTHETIC Parsed Biomancer',
+      'Creature — Elf Wizard',
+      "Each other creature you control enters with a number of additional +1/+1 counters on it equal to ~'s power and as a Mutant in addition to its other types.",
+      { manaCost: '{2}{G}{U}', power: '2', toughness: '4', colors: ['G', 'U'] },
+    );
+
+  test('a creature cast with it out enters with counters equal to its power and as a Mutant', () => {
+    const card = biomancer();
+    const g = main((b) =>
+      b
+        .define(card)
+        .hand(BEARS)
+        .battlefield(card.name)
+        .battlefield(...LANDS),
+    );
+    g.act(0).cast(BEARS, { pay: true });
+    g.passAll();
+    g.expect.counters(BEARS, { '+1/+1': 2 });
+    g.expect.pt(BEARS, 4, 4);
+    g.expect.derived(BEARS, { types: ['creature'], subtypes: ['Bear', 'Mutant'] });
+  });
+
+  test('the power is read as the creature enters: a +1/+1 counter on it makes the counters 3', () => {
+    const card = biomancer();
+    const g = main((b) =>
+      b
+        .define(card)
+        .hand(BEARS)
+        .battlefield(card.name, { counters: { '+1/+1': 1 } })
+        .battlefield(...LANDS),
+    );
+    g.act(0).cast(BEARS, { pay: true });
+    g.passAll();
+    g.expect.counters(BEARS, { '+1/+1': 3 });
+  });
+
+  test('with three seats the controller of the card still gets the counters and the type, and the others are not asked', () => {
+    const card = biomancer();
+    const g = scenario({ seats: 3 })
+      .define(card)
+      .seat(0)
+      .life(20)
+      .library(...FILLER)
+      .hand(BEARS)
+      .battlefield(card.name, ...LANDS)
+      .seat(1)
+      .life(20)
+      .library(...FILLER)
+      .seat(2)
+      .life(20)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(BEARS, { pay: true });
+    g.passAll();
+    g.expect.counters(BEARS, { '+1/+1': 2 });
+    g.expect.derived(BEARS, { subtypes: ['Bear', 'Mutant'] });
+  });
+});
