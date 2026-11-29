@@ -430,6 +430,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.creature-not-owned-dies': whenever,
   'trigger.sacrifice': whenever,
   'trigger.or-subjects': whenever,
+  'trigger.dies-or-subjects': whenever,
   'trigger.enters-from-graveyard': whenever,
   'trigger.cast': whenever,
   'trigger.becomes-target': whenever,
@@ -893,6 +894,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Whenever another player attacks with two or more creatures, they draw a card if ${e}.`,
   ),
   'trigger.opponent-attacks-bare': whenever,
+  'trigger.opponent-attacks-another-opponent': whenever,
   'condition.youre-defending-player': permanent(
     (e) => `Whenever a creature an opponent controls attacks, if ${e}, draw a card.`,
   ),
@@ -1200,6 +1202,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.win-coin-flip': whenever,
   // Marvo, Deep Operative (CR 701.30d): "you win a clash" follows "Whenever".
   'trigger.win-clash': whenever,
+  // Share the Spoils (CR 104.3): "an opponent loses the game" follows "Whenever".
+  'trigger.lose-game': whenever,
   // Secret council (Erestor of the Council, Model of Unity): "players finish voting" follows "Whenever"; the sentences read the record of the vote that finished.
   'trigger.players-finish-voting': whenever,
   'effect.secret-vote': spell((e) => `${cap(e)}.`),
@@ -1454,6 +1458,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.source-deals-damage': whenever,
   // Issue 347: "enchanted creature deals damage to an opponent" and "Treefolk and Forests you control".
   'trigger.deals-damage': whenever,
+  // Hellish Rebuke: read inside the quotation of a spell that gives the ability, where the card's name is written `¤`; the line here is the same trigger without it.
+  'trigger.deals-damage-to-spell-caster': whenever,
   'noun.creature-land-pair': spell((e) => `${cap(e)} gain indestructible until end of turn.`),
   'noun.that-sources-controller': permanent(
     (e) => `Whenever a source deals damage to ~, ${e} exiles a card from their hand at random.`,
@@ -1536,6 +1542,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // World Shaper deck: the permission to play the cards exiled with ~, a whole line; the condition after "as long as" of a permission to cast from the top of the library.
   'static.play-linked-exile': asIs,
   'static.play-linked-exile-lands-and-spells': asIs,
+  'static.play-linked-exile-each-turn': asIs,
   'condition.devotion': permanent((e) => `As long as ${e}, ~ has flying.`),
   'condition.control-different-powers': permanent(
     (e) => `As long as ${e}, you may cast creature spells from the top of your library.`,

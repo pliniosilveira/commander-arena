@@ -1569,6 +1569,13 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (t.fromExile !== undefined && t.fromExile !== true) {
         issue(out, `${path}.fromExile`, 'fromExile must be true when present');
       }
+      // Share the Spoils (CR 603.2, 607.2a): the player who plays the card, and a card played with the permission of this permanent's linked exile.
+      if (t.who !== undefined && !isOneOf(t.who, ['you', 'opponent', 'any'])) {
+        issue(out, `${path}.who`, `unknown player ${String(t.who)}`);
+      }
+      if (t.fromLinkedExile !== undefined && t.fromLinkedExile !== true) {
+        issue(out, `${path}.fromLinkedExile`, 'fromLinkedExile must be true when present');
+      }
       break;
     case 'dungeonCompleted':
       break;
@@ -1641,6 +1648,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'rollsHighest':
     case 'winsCoinFlip':
     case 'winsClash':
+    case 'losesGame':
       // D-464, D-465, D-513: the player who commits the crime, creates the token or scries, relative to the controller of this ability.
       if (!isOneOf(t.who, ['you', 'opponent', 'any'])) {
         issue(out, `${path}.who`, `unknown player ${String(t.who)}`);
@@ -2082,8 +2090,11 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       break;
     case 'dealsDamage':
       checkTriggerSubject(t.what, true, `${path}.what`, out);
-      if (!isOneOf(t.to, ['opponent', 'player', 'you', 'any'])) {
+      if (!isOneOf(t.to, ['opponent', 'player', 'you', 'any', 'spellCaster'])) {
         issue(out, `${path}.to`, `unknown recipient ${String(t.to)}`);
+      }
+      if (t.caster !== undefined && (t.to !== 'spellCaster' || !isCount(t.caster))) {
+        issue(out, `${path}.caster`, "caster is a seat, and only goes with to: 'spellCaster'");
       }
       break;
     case 'damageToPlayerPrevented':

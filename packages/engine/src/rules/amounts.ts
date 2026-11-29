@@ -434,6 +434,8 @@ export function amountOf(
   }
   // CR 706.2 (Galadriel group 3): "where X is the result": the natural result of the die rolled earlier in this resolution (0 when none was: `validateCard` forbids that).
   if (amount.kind === 'dieResult') return ctx.dieResult ?? 0;
+  // CR 706.3 (Reckless Endeavor): "the other result" of the two dice rolled, the one the controller did not choose.
+  if (amount.kind === 'otherDieResult') return ctx.otherDieResult ?? 0;
   if (amount.kind === 'x') {
     // CR 107.3a: the X announced for the spell or ability on the stack; 0 anywhere else (CR 107.3g).
     if (ctx.x !== undefined) return ctx.x;

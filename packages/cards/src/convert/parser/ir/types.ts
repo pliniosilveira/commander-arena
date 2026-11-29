@@ -860,6 +860,10 @@ export type IrAmount =
     }
   // Galadriel deck, group 3 (CR 706.2): "Scry X, where X is the result": the natural result of the die rolled earlier in the text
   | { readonly kind: 'dieResult'; readonly span: Span }
+  // Reckless Endeavor (CR 706.3): "the other result" of two dice rolled and one result chosen
+  | { readonly kind: 'otherDieResult'; readonly span: Span }
+  // Danse Macabre (CR 701.21a, 113.7a): "the toughness of the creature you sacrificed this way": the toughness the creature the controller sacrificed earlier in the text had (0 when none)
+  | { readonly kind: 'sacrificedToughness'; readonly span: Span }
   // Surrounded by Orcs (CR 701.47a, 701.47b, 208.1): "where X is the amassed Army's power": the power of the Army the amass before it chose, read as the effect runs
   | { readonly kind: 'amassedArmyPower'; readonly span: Span }
   // Phyrexian Processor (CR 119.4, 614.12): "where X is the life paid as ~ entered": what the permanent paid for "As ~ enters, pay any amount of life"
@@ -1494,6 +1498,8 @@ export interface IrZoneSpec extends IrNode {
   readonly attacking?: true;
   /** `top`, `bottom`, or "third from the top" as 3 (stage P30, CR 401.7): a number of 2 or more. */
   readonly position?: 'top' | 'bottom' | number;
+  /** "just beneath the top X cards of that library" (Underdark Rift, CR 401.7): the amount of cards above the permanent; the engine's `beneathTop`. Not with `position`. */
+  readonly beneath?: IrAmount;
   /** "on the bottom of their owners' libraries" (CR 401.4): a group of permanents goes to several libraries, and each owner arranges the cards that reach theirs. */
   readonly owners?: true;
   /** How many of the cards a search found go here: "put one onto ... and the other into ...". */
@@ -1893,7 +1899,7 @@ export interface IrSentence extends IrNode {
    * "1—9 | Tap all creatures your opponents control." (D-525, CR 706.3a): the sentence starts a row of the results table of the die roll before it, for the results from `from` to
    * `to` (a single number has both the same). The sentences after it, up to the next sentence with a `dieRow`, belong to the row. Read only in the text of a spell.
    */
-  readonly dieRow?: { readonly from: number; readonly to: number };
+  readonly dieRow?: { readonly from: number; readonly to: number; readonly open?: true };
 }
 export interface IrBody extends IrNode {
   readonly kind: 'body';
@@ -1947,7 +1953,9 @@ export interface IrTrigger extends IrNode {
     | 'opponents'
     | 'creature'
     | 'playerOrPlaneswalker'
-    | 'you';
+    | 'you'
+    // 'dealsDamage' (Hellish Rebuke, CR 603.2): "deals damage to the player who cast ¤", the player who cast the spell that gave the ability.
+    | 'spellCaster';
   /** 'endStep' "At the beginning of the monarch's end step" (CR 725.2, 603.2b): the turn of the player who is the monarch; `actor` is `eachPlayer`. */
   readonly monarchTurn?: true;
   /** 'endStep' "At the beginning of enchanted opponent's end step" (Tenuous Truce, CR 303.4m, 603.2b): the turn of the player the Aura is attached to; `actor` is `eachPlayer`. */
@@ -2014,6 +2022,8 @@ export interface IrTrigger extends IrNode {
   readonly attackedYouOrPlaneswalkers?: true;
   /** 'attackBatch' "Whenever you attack the player who has the initiative" (Loot Dispute, CR 726.1, 508.1b): the player who has the initiative was declared as attacked as a player. */
   readonly attackedInitiativeHolder?: true;
+  /** 'attackBatch' "Whenever an opponent attacks another one of your opponents" (Karazikar, CR 508.1b, 508.6): an opponent of the controller other than the attacker was declared as attacked as a player. */
+  readonly attackedOtherOpponent?: true;
   /** 'exerted' "If ~ hasn't been exerted this turn, you may exert it as it attacks" (Combat Celebrant, CR 701.43b): the exert is offered only to a creature not yet exerted this turn. */
   readonly unlessExertedThisTurn?: true;
   /** 'attackBatch' "Whenever ~ and at least two other creatures attack" (Frontline Medic, CR 508.1): the permanent with the ability is one of the attackers counted. */
@@ -2738,6 +2748,16 @@ export type IrStaticEffect =
    */
   | { readonly kind: 'linkedExilePlay' }
   /**
+   * "During each player's turn, that player may play a land or cast a spell from among cards exiled with ~, and they may spend mana as though it were mana of any color to cast that spell.
+   * When they do, exile the top card of their library." (Share the Spoils, CR 607.2a, 601.2a, 305.1, 609.4b): the player whose turn it is holds the permission, once a turn. `anyManaColor`: the
+   * mana rider is written; `thenExileTop`: the reflexive sentence is written. The statement has no subject condition.
+   */
+  | {
+      readonly kind: 'linkedExilePlayEachTurn';
+      readonly anyManaColor: boolean;
+      readonly thenExileTop: boolean;
+    }
+  /**
    * "Lands you control enter untapped." (stage P37, D-180, CR 614.1c, 614.12): the permanents that enter under the controller's control and that
    * the subject describes (a plural group of the controller's own) enter untapped. The subject is the group.
    */
@@ -2992,6 +3012,8 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'thisWay',
   'triggerDamage',
   'dieResult',
+  'otherDieResult',
+  'sacrificedToughness',
   'amassedArmyPower',
   'lifePaidAsEntered',
   'countersRemovedAsCost',

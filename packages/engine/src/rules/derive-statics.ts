@@ -259,6 +259,8 @@ export interface LinkedExilePlaySource {
   readonly object: GameObject;
   /** "During your turn, as long as you've sacrificed a nontoken permanent this turn": read where the card is played, for the controller of the permanent. */
   readonly condition?: Condition;
+  /** `turnPlayer` of the ability (Share the Spoils): the holder is the player whose turn it is, once a turn, and the condition is not read. */
+  readonly turnPlayer?: { readonly anyManaColor?: true };
 }
 
 /**
@@ -851,6 +853,7 @@ function buildIndex(state: GameState): BoardIndex {
         linkedExilePlays.push({
           object,
           ...(a.condition === undefined ? {} : { condition: a.condition }),
+          ...(a.static.turnPlayer === undefined ? {} : { turnPlayer: a.static.turnPlayer }),
         });
       }
     }

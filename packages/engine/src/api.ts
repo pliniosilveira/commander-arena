@@ -90,6 +90,7 @@ import { initiativeAfterLoss } from './rules/initiative';
 import { leaveGame } from './rules/leave-game';
 import { canPlayLand } from './rules/legality';
 import { applyLegendRule } from './rules/legend-rule';
+import { linkedExileTurnUse, markLinkedExileTurnUse } from './rules/linked-exile-play';
 import { activateManaAbility, namesUnlistedCombination } from './rules/mana-engine';
 import { sameCombination } from './rules/mana-outcomes';
 import { arrangeMeldedCards } from './rules/melded';
@@ -280,6 +281,8 @@ function playLand(
       : null;
   const graveyardSlot =
     graveyardUse === null ? undefined : slotOf(state, seat, obj, graveyardUse, true, permanentType);
+  // Share the Spoils (CR 607.2a, 305.1): a land from exile played with the permission of the player whose turn it is uses it for this turn.
+  const linkedUse = obj.zone === 'exile' ? linkedExileTurnUse(state, seat, obj) : null;
   // CR 305.1: playing a land is a special action that does not use the stack (CR 116.2a). A modal
   // double-faced card enters with the face the player chose up (CR 712.12).
   const moved = moveObject(state, {
@@ -312,6 +315,7 @@ function playLand(
   });
   // Nashi (CR 305.1): "you may play one of those cards": playing one of them from exile ends the permissions for the others.
   if (obj.zone === 'exile') next = endOneOfPermissions(next, seat, object);
+  if (linkedUse !== null) next = markLinkedExileTurnUse(next, linkedUse.object.id);
   if (graveyardUse !== null) {
     // A permission that is not used up ("You may play Forests from your graveyard") is not marked.
     if (graveyardUse.unlimited !== true) {
@@ -328,6 +332,7 @@ function playLand(
       ...(face === 0 ? {} : { face }),
       // CR 305.1: "Whenever you play a land from exile": the zone it was played from, when that is not the hand.
       ...(obj.zone === 'hand' ? {} : { fromZone: obj.zone }),
+      ...(linkedUse === null ? {} : { viaLinkedExile: linkedUse.object.id }),
     },
   ];
   next = { ...next, pending: null, turn: { ...next.turn, passedInSuccession: [] } };

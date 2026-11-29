@@ -443,8 +443,15 @@ const COMMANDER_IN_PLAY_MANA_VALUE: Parser<IrAmount> = (ctx, pos) => {
  * words "the result" followed by the end of the phrase; whether a die was rolled is the lowering's check.
  */
 const DIE_RESULT: Parser<IrAmount> = (ctx, pos) => {
-  const r = spanned(pattern(/the result(?![\p{L}\p{N}'’])/iu))(ctx, pos);
+  // "that result" (Reckless Endeavor): the result the controller chose of the two dice rolled before.
+  const r = spanned(pattern(/(?:the|that) result(?![\p{L}\p{N}'’])/iu))(ctx, pos);
   return r.ok ? { ok: true, value: { kind: 'dieResult', span: r.value.span }, pos: r.pos } : r;
+};
+
+/** "the other result" (Reckless Endeavor, CR 706.3): the result of the two dice rolled before that was not chosen. */
+const OTHER_DIE_RESULT: Parser<IrAmount> = (ctx, pos) => {
+  const r = spanned(pattern(/the other result(?![\p{L}\p{N}'’])/iu))(ctx, pos);
+  return r.ok ? { ok: true, value: { kind: 'otherDieResult', span: r.value.span }, pos: r.pos } : r;
 };
 
 /**
@@ -730,6 +737,7 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     DAMAGE_DEALT_AMOUNT,
     // Galadriel deck group 3 (CR 706.2): "the result" of a die rolled earlier in the text.
     DIE_RESULT,
+    OTHER_DIE_RESULT,
     // Phyrexian Processor (CR 119.4, 614.12): "the life paid as ~ entered".
     LIFE_PAID_AS_ENTERED,
     COST_COUNTERS_REMOVED_THIS_WAY,

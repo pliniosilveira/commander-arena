@@ -247,8 +247,9 @@ export const EFFECT_EXILE_TOP_OF_THAT_PLAYER = defineRule<Clauses>({
 const SPEND_ID = 'effect.may-cast-spend-any-color';
 
 /**
- * `effect.may-cast-spend-any-color`: "Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell." (Grenzo, Havoc Raiser; CR
- * 601.2, 609.4b, 611.2a: until the end of the turn the controller may cast the card an earlier instruction exiled, and pay for the spell with mana of any color for any colored symbol).
+ * `effect.may-cast-spend-any-color`: "Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell." (Grenzo, Havoc Raiser) and
+ * "Until the end of your next turn, ..." (Hurl Through Hell; CR 601.2, 609.4b, 611.2a: until the end of the turn, or of the controller's next turn, the controller may cast the card an earlier
+ * instruction exiled, and pay for the spell with mana of any color for any colored symbol).
  * The engine's `mayPlay` with `castOnly` and `anyManaColor`. The card is the one of the "exile" before it, which the lowering requires. Not read: a land to play, another length,
  * "mana of any type", "that card" left out, another thing said of the spell.
  */
@@ -264,11 +265,12 @@ export const EFFECT_MAY_CAST_SPEND_ANY_COLOR = defineRule<Clauses>({
   ],
   examples: [
     'until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell',
+    'until the end of your next turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell',
   ],
   rejects: [
     'until end of turn, you may cast that card and you may spend mana as though it were mana of any type to cast that spell',
     'until end of turn, you may play that card and you may spend mana as though it were mana of any color to cast that spell',
-    'until the end of your next turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell',
+    'until your next turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell',
     'you may cast that card and you may spend mana as though it were mana of any color to cast that spell',
     'until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast it',
     'until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell and draw a card',
@@ -279,7 +281,7 @@ export const EFFECT_MAY_CAST_SPEND_ANY_COLOR = defineRule<Clauses>({
     const r = spanned(
       pattern(
         new RegExp(
-          `until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell${BOUNDARY}(?!,| and\\b| then\\b)`,
+          `until (end of turn|the end of your next turn), you may cast that card and you may spend mana as though it were mana of any color to cast that spell${BOUNDARY}(?!,| and\\b| then\\b)`,
           'iu',
         ),
       ),
@@ -288,7 +290,8 @@ export const EFFECT_MAY_CAST_SPEND_ANY_COLOR = defineRule<Clauses>({
     const { span } = r.value;
     const duration: IrDuration = {
       kind: 'duration',
-      scope: 'untilEndOfTurn',
+      scope:
+        r.value.value[1]?.toLowerCase() === 'end of turn' ? 'untilEndOfTurn' : 'untilEndOfNextTurn',
       span,
       rule: SPEND_ID,
     };

@@ -14,7 +14,7 @@ import {
   satisfy,
   sequence,
 } from '../../combinators';
-import type { IrFilter, IrNoun, IrNounList, IrZoneSpec, Span } from '../../ir/types';
+import type { IrAmount, IrFilter, IrNoun, IrNounList, IrZoneSpec, Span } from '../../ir/types';
 import { positiveCount } from '../amount/index';
 import { CREATURE_TYPES } from '../noun/creature-types';
 import { defineRule, family, spanned } from '../registry';
@@ -96,6 +96,66 @@ export const EFFECT_PUT_LIBRARY_NTH = defineRule<Clauses>({
           whose: 'owner',
           span: where.span,
           rule: PUT_NTH_RULE,
+        },
+      },
+    }),
+  ),
+});
+
+const PUT_BENEATH_RULE = 'effect.put-library-beneath';
+
+/**
+ * `effect.put-library-beneath`: "put target artifact, creature, or planeswalker into its owner's library just beneath the top X cards of that library, where X is the result" (Underdark
+ * Rift; CR 401.7, 401.1, 706.2, 107.3c): the permanent goes into its owner's library below the first X cards, X being the amount the text defines (read as the effect resolves), or on the
+ * bottom when the library has fewer cards. The engine's `moveToZone` with `beneathTop`. Not read: a fixed number of cards, no definition of X, another zone, "on top of", "your library".
+ */
+export const EFFECT_PUT_LIBRARY_BENEATH = defineRule<Clauses>({
+  id: PUT_BENEATH_RULE,
+  family: 'effect',
+  leading: ['put'],
+  cites: [
+    'CR 401.7 (Library)',
+    'CR 401.1 (Library)',
+    'CR 706.2 (Rolling a Die)',
+    'CR 107.3c (Numbers and Symbols)',
+  ],
+  examples: [
+    "put target artifact, creature, or planeswalker into its owner's library just beneath the top X cards of that library, where X is the result",
+    "put target creature into its owner's library just beneath the top X cards of that library, where X is the result",
+    "put ~ into its owner's library just beneath the top X cards of that library, where X is the result",
+  ],
+  rejects: [
+    "put target creature into its owner's library just beneath the top X cards of that library",
+    "put target creature into its owner's library just beneath the top three cards of that library",
+    "put target creature into its owner's library just beneath the top X cards of your library, where X is the result",
+    "put target creature into its owner's graveyard just beneath the top X cards of that library, where X is the result",
+    "put target creature on top of its owner's library just beneath the top X cards of that library, where X is the result",
+    'put target creature into your library just beneath the top X cards of that library, where X is the result',
+  ],
+  parse: single(
+    PUT_BENEATH_RULE,
+    sequence(
+      literal('put '),
+      operands(['noun.self', 'noun.it', ...PERMANENT_OPERANDS], PUT_BENEATH_RULE),
+      spanned(
+        pattern(/ into its owner['’]s library just beneath the top X cards of that library, /iu),
+      ),
+      spanned(family<IrAmount>('amount', { only: ['amount.where-x'] })),
+    ),
+    ([, objects, where, amount]): {
+      verb: string;
+      args: { objects: IrNoun | IrNounList; to: IrZoneSpec };
+    } => ({
+      verb: 'putLibrary',
+      args: {
+        objects,
+        to: {
+          kind: 'zoneSpec',
+          zone: 'library',
+          beneath: amount.value,
+          whose: 'owner',
+          span: where.span,
+          rule: PUT_BENEATH_RULE,
         },
       },
     }),
@@ -622,6 +682,7 @@ export const EFFECT_PUT_SELF_LIBRARY = defineRule<Clauses>({
 
 export const RECURSION_EFFECT_RULES = [
   EFFECT_PUT_LIBRARY_NTH,
+  EFFECT_PUT_LIBRARY_BENEATH,
   EFFECT_MAY_CAST,
   EFFECT_MAY_CAST_SPELLS,
   EFFECT_MAY_CAST_ANY_GRAVEYARD,

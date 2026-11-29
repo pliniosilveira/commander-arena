@@ -5,14 +5,20 @@
  */
 import type { ObjectId, SeatId } from '../ids';
 import type { GameState } from '../state/types';
+import { linkedExileAnyColor } from './linked-exile-play';
 
 export function playPermissionAnyColor(state: GameState, seat: SeatId, object: ObjectId): boolean {
-  return state.continuousEffects.some(
-    (e) =>
-      e.change.kind === 'playPermission' &&
-      e.change.seat === seat &&
-      e.change.anyManaColor === true &&
-      e.objects.includes(object),
+  const card = state.objects[object];
+  return (
+    state.continuousEffects.some(
+      (e) =>
+        e.change.kind === 'playPermission' &&
+        e.change.seat === seat &&
+        e.change.anyManaColor === true &&
+        e.objects.includes(object),
+    ) ||
+    // Share the Spoils (CR 609.4b): "they may spend mana as though it were mana of any color to cast that spell" of the linked-exile permission the card is cast with.
+    (card !== undefined && linkedExileAnyColor(state, seat, card))
   );
 }
 

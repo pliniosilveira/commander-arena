@@ -121,6 +121,8 @@ export interface SelectContext {
   readonly voteCast?: readonly VoteCast[];
   /** The natural result of the latest die the resolution rolled, for the amount `dieResult` (CR 706.2, Galadriel group 3). Absent where none was rolled: the amount is 0. */
   readonly dieResult?: number;
+  /** The result of the two dice the resolution rolled that the controller did not choose, for the amount `otherDieResult` (CR 706.3, Reckless Endeavor). */
+  readonly otherDieResult?: number;
   /**
    * Whether `targetsObject` assumes a target the spell has not chosen yet could match (D-424): the question "may this spell be cast at all?" asks it before any target is chosen
    * (the cost reduction of a permanent that names the spells that target a kind of permanent).
@@ -1017,7 +1019,12 @@ export function resolveObjects(
       return ctx.triggerSubject === undefined ? [] : [ctx.triggerSubject];
     case 'sacrificed':
       // D-177, CR 608.2h: the permanents sacrificed earlier in this resolution, gone now: read through their old ids.
-      return [...(ctx.sacrificed ?? [])];
+      // `byController` (Danse Macabre, CR 113.7a): only those the controller of the effect controlled as they were sacrificed (last-known information).
+      return (ctx.sacrificed ?? []).filter((id) => {
+        if (selector.byController !== true) return true;
+        const was = state.lki[id]?.object;
+        return was !== undefined && controllerOf(state, was) === ctx.controller;
+      });
     case 'eachObject':
       return ctx.eachObject === undefined ? [] : [ctx.eachObject];
     case 'votedObjects': {
@@ -1109,9 +1116,14 @@ export function resolveObjects(
       // CR 712.21c (D-277): for a melded permanent that died, both cards.
       // Earthbend: "when it dies or is exiled, return it": the card in exile counts too (`zones`).
       const zones = selector.zones ?? ['graveyard'];
-      return ctx.triggerSubject === undefined
-        ? []
-        : successorsOf(state, ctx.triggerSubject, (o) => zones.includes(o.zone as 'graveyard'));
+      if (ctx.triggerSubject === undefined) return [];
+      // CR 603.2, 404.1 (Lorcan): "Whenever a creature card is put into an opponent's graveyard, put it onto the battlefield": the subject of a `putIntoGraveyard` trigger is the card
+      // in the graveyard already, and it is the card while it stays there (once it left, it would be a new object, CR 400.7).
+      const card = state.objects[ctx.triggerSubject];
+      if (card !== undefined && card.card !== null && zones.includes(card.zone as 'graveyard')) {
+        return [card.id];
+      }
+      return successorsOf(state, ctx.triggerSubject, (o) => zones.includes(o.zone as 'graveyard'));
     }
     case 'thisCard': {
       // CR 400.7, 603.10a: the card the source became when it left, if it is still in that zone. A

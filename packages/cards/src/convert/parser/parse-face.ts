@@ -527,8 +527,9 @@ function joinUntapLines(lines: readonly string[]): string[] {
  * The rows of the results table of a die roll (Hylda deck, group 2, D-525, CR 706.3a, 706.3b): "Roll a d20." and the lines "1—9 | Tap all creatures your opponents control." that
  * follow it are one ability, so they are read as one text, the roll and then each row (`IrSentence.dieRow`). A row line that does not follow the roll line is not joined (and is not read).
  */
-const DIE_ROLL_LINE = /^Roll a d\d+\.(?: |$)/u;
-const DIE_ROW_LINE = /^\d+(?:[—–-]\d+)? \| /u;
+// Danse Macabre: the roll may follow another sentence of its line and add an amount ("Each player sacrifices ... Roll a d20 and add the toughness of the creature you sacrificed this way.").
+const DIE_ROLL_LINE = /(?:^|\. )Roll a d\d+(?: and add [^.]*)?\.(?: |$)/u;
+const DIE_ROW_LINE = /^\d+(?:[—–-]\d+|\+)? \| /u;
 
 function joinDieTableLines(lines: readonly string[]): string[] {
   const out: string[] = [];
@@ -549,7 +550,13 @@ function exilesIn(effect: Effect): number {
     // CR 607.2a (Valakut Exploration): "exile the top card of your library" whose card another ability reads as "exiled with ~" (one card, a face-up exile of the controller's own library).
     case 'exileTop':
       // Journey to the Lost City: or several cards ("exile the top four cards of your library"): every card is remembered as it is exiled.
-      return effect.faceDown !== true && effect.from === undefined ? 1 : 0;
+      // Share the Spoils (CR 607.2a, 701.13): "exile the top card of each player's library" or "of their library" (the player of the event) is one instruction too.
+      return effect.faceDown !== true &&
+        (effect.from === undefined ||
+          effect.from.kind === 'eachPlayer' ||
+          effect.from.kind === 'triggerPlayer')
+        ? 1
+        : 0;
     // CR 607.2a, 610.3 (Foreboding Steamboat): "each player chooses two creatures they control. Exile them until ~ leaves the battlefield": the creatures the players chose are what
     // "a card exiled with it" names.
     case 'moveToZone':
@@ -763,8 +770,18 @@ function linkExile(abilities: readonly Ability[]): {
       : [],
   );
   if (readers.length === 0) return { abilities: [...abilities], refused: [] };
+  // Share the Spoils (CR 607.2a): "When they do, exile the top card of their library" of the permission itself is lowered already linked: it is the permission's own part, not another
+  // ability that exiles with the permanent, so it does not count as an exiler to link or to tell apart.
   const exilers = abilities.flatMap((a, i) =>
-    (a.kind === 'triggered' || a.kind === 'activated') && exilesIn(a.effect) > 0 ? [i] : [],
+    (a.kind === 'triggered' || a.kind === 'activated') &&
+    exilesIn(a.effect) > 0 &&
+    !(
+      a.kind === 'triggered' &&
+      a.trigger.kind === 'playsCard' &&
+      a.trigger.fromLinkedExile === true
+    )
+      ? [i]
+      : [],
   );
   // The Darkness Crystal (CR 607.2a): "If a nontoken creature an opponent controls would die, instead exile it ...": the replacement is what exiles, and the card it exiled is
   // what "exiled with ~" names. It is the one exiler of the face when no triggered or activated ability exiles.

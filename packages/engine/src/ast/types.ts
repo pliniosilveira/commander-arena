@@ -69,6 +69,11 @@ export type Amount =
    */
   | { readonly kind: 'dieResult' }
   /**
+   * "Then create a number of Treasure tokens equal to the other result" (Reckless Endeavor, CR 706.1, 706.3): the result of the two dice rolled by a `rollDie` with `count` 2 that the controller
+   * did not choose. Valid only after such a roll in the same sequence (`validateCard` checks it).
+   */
+  | { readonly kind: 'otherDieResult' }
+  /**
    * The power of an object a reference names, including a chosen target (`target`) or what an
    * earlier instruction moved (`moved`). Read as it is now when the object is where the effect
    * expected it, and from last-known information if it left (CR 608.2h, 113.7a): "Its controller
@@ -1589,8 +1594,10 @@ export type ObjectRef =
    * creature. When you do, ~ deals damage equal to that creature's power to any target"; the permanent is carried to the reflexive ability as it
    * goes on the stack). The permanent as it last was on the battlefield (CR 113.7a), always gone when the amount is read. Valid only as the object
    * of an amount that reads a value of an object (`powerOf`, `toughnessOf`, `manaValueOf`, `countersOn`); the first permanent sacrificed is read.
+   * `byController` (Danse Macabre, CR 701.21a, 113.7a: "the toughness of the creature you sacrificed this way"): only the permanents that the controller of the effect controlled as they
+   * were sacrificed count, so nothing is read when the controller sacrificed none, whatever the other players sacrificed.
    */
-  | { readonly kind: 'sacrificed' }
+  | { readonly kind: 'sacrificed'; readonly byController?: true }
   /**
    * "Enchanted creature", "equipped creature" in the effect or the condition of an ability of an Aura or an Equipment (D-139, CR
    * 303.4b, 301.5a): the permanent the permanent with the ability is attached to, as it is now, or as it was (CR 113.7a) when the
@@ -2808,6 +2815,13 @@ export interface ChooseSelector {
    * card was put into the hand, not the cards the mill moved.
    */
   readonly fromMoved?: true;
+  /**
+   * "Each player sacrifices a nontoken creature ... Return a creature card put into a graveyard this way to the battlefield under your control" (Danse Macabre, CR 701.21a, 608.2c, 400.7j):
+   * the candidates are the cards that the permanents sacrificed earlier in this resolution became in graveyards (a token ceases to exist, so none), in any player's graveyard, among those the
+   * filter matches; `optional` with a `count` chooses none up to that many ("up to two"). Only for `moveToZone` to the battlefield, with `filter.zone` `graveyard`, `fromAnyGraveyard`, after a
+   * `sacrifice` of the same sequence; not with `fromMoved`.
+   */
+  readonly fromSacrificed?: true;
   /**
    * "Destroy all creatures, then return a creature card put into a graveyard this way to the battlefield under your control" (issue 159, CR 608.2c, 400.7j): with
    * `fromMoved`, the candidates are the cards the effect before it moved that are in any player's graveyard (not only the chooser's), and they may be put onto the
@@ -4703,6 +4717,12 @@ export type Effect =
        */
       readonly position?: 'top' | 'bottom' | number;
       /**
+       * "Put target creature into its owner's library just beneath the top X cards of that library, where X is the result" (Underdark Rift, CR 401.7, 706.2): the object goes below the
+       * first `beneathTop` cards of its owner's library (the top when the amount is 0), or on the bottom when the library has fewer cards. Read as the effect runs. Only with `to` `library`,
+       * no `position`, and a selector that is no `choose`.
+       */
+      readonly beneathTop?: Amount;
+      /**
        * "Put the rest on the bottom of your library in a random order" (D-655, CR 401.4, 701.20): the cards the effect names (more than one) are put at the bottom in an order
        * the seeded generator makes, nobody choosing and nobody seeing it. Only with `to` `library` and `position` `bottom`.
        */
@@ -5842,7 +5862,30 @@ export type Effect =
    * one ability). A later roll of the same resolution replaces it. Only one die, rolled by the controller; "roll two dice", "each player rolls", modifiers,
    * rerolls and triggers on a roll are not built (`docs/ROADMAP.md`).
    */
-  | { readonly kind: 'rollDie'; readonly sides: number }
+  | {
+      readonly kind: 'rollDie';
+      readonly sides: number;
+      /**
+       * "Roll a d20 and add the toughness of the creature you sacrificed this way" (Danse Macabre, CR 706.2): the amount, read as the die is rolled, that modifies the roll. `dieResult`
+       * and the conditions of the results table then read the result after the modification (the natural result plus it); the `dieRolled` event keeps the natural result and the modifier.
+       * Not with `count`.
+       */
+      readonly plus?: Amount;
+      /**
+       * "Roll two d12 and choose one result" (Reckless Endeavor, CR 706.1, 706.3): two dice of `sides` sides are rolled and the controller chooses one result, with a `chooseOption` decision
+       * ("the higher", "the lower": the other result is the one the text calls "the other result"); `dieResult` is then the result chosen and `otherDieResult` the other. Not with `plus`.
+       */
+      readonly count?: 2;
+    }
+  /**
+   * What the engine itself puts in the choice of one of two dice (`rollDie` with `count` 2): the result chosen is the higher or the lower of `results`, the other one is the other result.
+   * It is never in card data (`validateCard` refuses it).
+   */
+  | {
+      readonly kind: 'pickDieResult';
+      readonly pick: 'higher' | 'lower';
+      readonly results: readonly [number, number];
+    }
   /**
    * "Each player rolls a d20. If one or more opponents had the highest result, this creature can't attack those players or planeswalkers they control this combat." (CR 706.1, 706.2,
    * 508.1a, 506.1): every player still in the game rolls one die of `sides` sides in turn order from the active player (`dieRolled` for each); the opponents of the controller whose
@@ -6853,7 +6896,20 @@ export type Trigger =
        * triggers it; a card played or cast from anywhere else does not.
        */
       readonly fromExile?: true;
+      /**
+       * "Whenever a player plays a land or casts a spell from among cards exiled with ~" (Share the Spoils, CR 305.1, 601.2a, 607.2a, 603.2): the player is the one `who` names, relative to the
+       * controller of the ability (`you` when left out); `triggerPlayer` is the player who played the card. With `fromLinkedExile`, only a card played with the permission of this permanent's
+       * `playFromLinkedExile` triggers it.
+       */
+      readonly who?: 'you' | 'opponent' | 'any';
+      readonly fromLinkedExile?: true;
     }
+  /**
+   * "Whenever an opponent loses the game" (CR 104.3, 603.2, 800.4a; Share the Spoils): once each time the player `who` names (relative to the controller of this ability) loses the game, for
+   * whatever reason (the event `playerLost`: conceding, state-based actions, an effect). The player who lost is `triggerPlayer`. A permanent the player controlled has left the game with them
+   * (CR 800.4a), so a player's own permanents never trigger on their own loss.
+   */
+  | { readonly kind: 'losesGame'; readonly who: 'you' | 'opponent' | 'any' }
   /**
    * "Whenever the Ring tempts you" (CR 701.54d, D-196): once each time the Ring tempts the controller of the ability, as they have done what
    * CR 701.54a says, even when some or all of it was impossible (no creature to choose). The creature they chose is in the event, not the
@@ -7008,9 +7064,13 @@ export type Trigger =
       readonly what: TriggerSubject;
       /**
        * `any` (Exalted Angel, "Whenever ~ deals damage, you gain that much life"): damage to a player, a creature, a planeswalker or a battle, once for each recipient (CR 120.2, 603.2c).
-       * `you` ("Whenever a permanent deals damage to you", Dissipation Field): the controller of this ability.
+       * `you` ("Whenever a permanent deals damage to you", Dissipation Field): the controller of this ability. `spellCaster` ("When this permanent deals damage to the player who cast
+       * Hellish Rebuke", CR 603.2, 608.2h): the player who cast the spell whose resolution gave this ability to the permanent, which `grantAbility` writes into `caster` as it resolves; an
+       * ability with no `caster` (given by anything but a spell that was cast, a copy of a spell included) never triggers.
        */
-      readonly to: 'opponent' | 'player' | 'you' | 'any';
+      readonly to: 'opponent' | 'player' | 'you' | 'any' | 'spellCaster';
+      /** The player `to` `spellCaster` names: filled in by the resolving `grantAbility`, never written on a card. */
+      readonly caster?: SeatId;
     }
   /**
    * "Whenever a source you control deals noncombat damage to an opponent" (CR 120.2b, 603.2, 603.2c, D-333): once for each source and each player it
@@ -7488,6 +7548,13 @@ export type Trigger =
        * creatures attack. Not with `attackedYou`, `attackedEnchantedPlayer` or `eachAttackedPlayer`.
        */
       readonly attackedInitiativeHolder?: true;
+      /**
+       * "Whenever an opponent attacks another one of your opponents" (Karazikar, the Eye Tyrant, CR 508.1b, 508.6, 603.2c): only when at least one creature of the declaration was
+       * declared as attacking, as a player, an opponent of the controller of this ability who is not the attacking player (an attack on the controller, on a planeswalker or on a battle
+       * does not count); it triggers once for the declaration, however many creatures attack. `triggerPlayer` is the attacking player. Only with `who` `opponent`; not with `attackedYou`,
+       * `attackedEnchantedPlayer`, `attackedInitiativeHolder`, `eachAttackedPlayer` or `eachAttackedOpponent`.
+       */
+      readonly attackedOtherOpponent?: true;
       /**
        * "Whenever one or more Demons you control attack a player" (CR 508.1b, 508.6, 603.2c, Demonic Covenant): one occurrence for each player the declaration attacks (as a player: an
        * attack on a planeswalker or a battle is not an attack on its controller or protector), counting only the creatures declared as attacking that player: the ability triggers once for
@@ -10738,7 +10805,16 @@ export type StaticEffect =
    * permanent exiled with its linked ability (`exile.linked`, `GameObject.linkedExile`), whoever owns it: a land as a land play (the turn's land drop, CR 305.2) and a spell cast at the timing of
    * its type paying its ordinary cost. The permission is not used up and lasts only while the permanent with the ability is on the battlefield with the condition true.
    */
-  | { readonly kind: 'playFromLinkedExile' }
+  | {
+      readonly kind: 'playFromLinkedExile';
+      /**
+       * "During each player's turn, that player may play a land or cast a spell from among cards exiled with this enchantment, and they may spend mana as though it were mana of any color to
+       * cast that spell" (Share the Spoils, CR 607.2a, 601.2a, 305.1, 609.4b, 604.1): the holder of the permission is the player whose turn it is, whoever controls the permanent (a player who
+       * has lost the game is no holder), and each of them plays one card, a land or a spell, in each turn of theirs (the permission is used up for the turn, and the land drop of the turn still
+       * applies). `anyManaColor`: the mana to cast such a spell may be spent as though it were mana of any color (CR 609.4b). The `condition` of the static ability is not read.
+       */
+      readonly turnPlayer?: { readonly anyManaColor?: true };
+    }
   /**
    * "You may activate abilities of creatures you control as though those creatures had haste." (CR 702.10b, 302.6, issue 345): while the permanent has the ability, a creature `creatures`
    * describes (read for the controller of the permanent: "you" is usual, the source is the permanent) is not held back by summoning sickness from an ability with {T} or {Q} in its

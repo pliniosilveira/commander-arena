@@ -391,6 +391,8 @@ export const COST_PAY_LIFE_AMOUNT = defineRule<IrCost>({
     "Pay life equal to the number of colors in your commanders' color identity",
     'Pay life equal to the number of creatures you control',
     'pay life equal to your devotion to black',
+    // Lorcan (CR 202.3, 603.2): the mana value of the card of the trigger, in the offer "you may pay life equal to its mana value".
+    'pay life equal to its mana value',
   ],
   rejects: [
     'Pay life',
@@ -407,7 +409,9 @@ export const COST_PAY_LIFE_AMOUNT = defineRule<IrCost>({
     map(
       sequence(
         literal('pay life '),
-        family<IrAmount>('amount', { only: ['amount.number-of', 'amount.equal-to'] }),
+        family<IrAmount>('amount', {
+          only: ['amount.number-of', 'amount.equal-to', 'amount.mana-value-of'],
+        }),
       ),
       ([, amount]) => amount,
     ),

@@ -2,7 +2,7 @@
  * Static rule of Evendo Brushrazer: "During your turn, as long as you've sacrificed a nontoken permanent this turn, you may play cards exiled with ~." (CR 607.2a: linked abilities, CR 601.2a,
  * 305.1: playing a card, CR 604.1: static abilities).
  */
-import { literal, sequence } from '../../combinators';
+import { literal, optional, sequence } from '../../combinators';
 import type { IrCondition, IrNoun, IrStatic } from '../../ir/types';
 import { defineRule, family } from '../registry';
 
@@ -171,7 +171,92 @@ export const STATIC_PLAY_LINKED_EXILE_LANDS_AND_SPELLS = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.play-linked-exile-each-turn`: "During each player's turn, that player may play a land or cast a spell from among cards exiled with ~, and they may spend mana as though it were mana of
+ * any color to cast that spell. When they do, exile the top card of their library." (Share the Spoils; CR 607.2a, 601.2a, 305.1, 609.4b, 604.1): the player whose turn it is may play one land or
+ * cast one spell from among the cards the permanent exiled with its linked ability, whoever controls it. The engine's `playFromLinkedExile` with `turnPlayer`, and for the last sentence a
+ * `playsCard` trigger whose `triggerPlayer` exiles the top card of their own library. Not read: "your turn", "each opponent's turn", "a player's turn", "may play a land and cast a spell", "play
+ * cards", "cast spells", a card exiled with another permanent, another mana rider, a last sentence that is not the reflexive one, "your library" for "their library", a missing comma or period.
+ */
+export const STATIC_PLAY_LINKED_EXILE_EACH_TURN = defineRule<IrStatic>({
+  id: 'static.play-linked-exile-each-turn',
+  family: 'static',
+  leading: ['during'],
+  cites: [
+    'CR 607.2a (Linked Abilities)',
+    'CR 601.2a (Casting Spells)',
+    'CR 305.1 (Lands)',
+    'CR 609.4b (Effects That Modify How Mana Is Spent)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: [
+    "During each player's turn, that player may play a land or cast a spell from among cards exiled with ~, and they may spend mana as though it were mana of any color to cast that spell. When they do, exile the top card of their library.",
+    "During each player's turn, that player may play a land or cast a spell from among cards exiled with ~.",
+    "During each player's turn, that player may play a land or cast a spell from among cards exiled with ~, and they may spend mana as though it were mana of any color to cast that spell.",
+  ],
+  rejects: [
+    'During your turn, you may play a land or cast a spell from among cards exiled with ~, and you may spend mana as though it were mana of any color to cast that spell.',
+    "During each opponent's turn, that player may play a land or cast a spell from among cards exiled with ~.",
+    "During a player's turn, that player may play a land or cast a spell from among cards exiled with ~.",
+    "During each player's turn, that player may play a land and cast a spell from among cards exiled with ~.",
+    "During each player's turn, that player may play cards exiled with ~.",
+    "During each player's turn, that player may cast a spell from among cards exiled with ~.",
+    "During each player's turn, that player may play a land or cast a spell from among cards exiled with target creature.",
+    "During each player's turn, that player may play a land or cast a spell from among cards exiled with ~",
+    "During each player's turn that player may play a land or cast a spell from among cards exiled with ~.",
+    "During each player's turn, that player may play a land or cast a spell from among cards exiled with ~, and they may spend mana as though it were mana of any type to cast that spell.",
+    "During each player's turn, that player may play a land or cast a spell from among cards exiled with ~, and they may spend mana as though it were mana of any color to cast that spell. When they do, exile the top card of your library.",
+    "During each player's turn, that player may play a land or cast a spell from among cards exiled with ~. When they do, draw a card.",
+    "During each player's turn, that player may play a land or cast a spell from among cards exiled with ~. When they do, exile the top card of their library",
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.play-linked-exile-each-turn';
+    const r = sequence(
+      literal(
+        "during each player's turn, that player may play a land or cast a spell from among cards exiled with ~",
+      ),
+      optional(
+        literal(', and they may spend mana as though it were mana of any color to cast that spell'),
+        null,
+      ),
+      literal('.'),
+      optional(literal(' when they do, exile the top card of their library.'), null),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, anyColor, , reflexive] = r.value;
+    const span = { start: pos, end: r.pos };
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'eachPlayer',
+      filter: { raw: 'each player' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span,
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [
+          {
+            kind: 'linkedExilePlayEachTurn',
+            anyManaColor: anyColor !== null,
+            thenExileTop: reflexive !== null,
+          },
+        ],
+        span,
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const LINKED_EXILE_PLAY_STATIC_RULES = [
   STATIC_PLAY_LINKED_EXILE,
   STATIC_PLAY_LINKED_EXILE_LANDS_AND_SPELLS,
+  STATIC_PLAY_LINKED_EXILE_EACH_TURN,
 ];

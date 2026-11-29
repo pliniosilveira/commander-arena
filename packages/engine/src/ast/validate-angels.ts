@@ -180,6 +180,25 @@ export function checkAngelsTrigger(t: Trigger, path: string, out: AstIssue[]): b
           'attackedInitiativeHolder does not go with attackedYou, attackedEnchantedPlayer, eachAttackedPlayer or eachAttackedOpponent',
         );
       }
+      if (t.attackedOtherOpponent !== undefined && t.attackedOtherOpponent !== true) {
+        issue(out, `${path}.attackedOtherOpponent`, 'attackedOtherOpponent is true when present');
+      }
+      if (
+        t.attackedOtherOpponent === true &&
+        (t.attackedYou === true ||
+          t.attackedYouOrPlaneswalkers === true ||
+          t.attackedEnchantedPlayer === true ||
+          t.attackedInitiativeHolder === true ||
+          t.eachAttackedPlayer === true ||
+          t.eachAttackedOpponent === true ||
+          t.who !== 'opponent')
+      ) {
+        issue(
+          out,
+          `${path}.attackedOtherOpponent`,
+          "attackedOtherOpponent is about the attacks of an 'opponent' and does not go with attackedYou, attackedYouOrPlaneswalkers, attackedEnchantedPlayer, attackedInitiativeHolder, eachAttackedPlayer or eachAttackedOpponent",
+        );
+      }
       if (t.eachAttackedPlayer !== undefined && t.eachAttackedPlayer !== true) {
         issue(out, `${path}.eachAttackedPlayer`, 'eachAttackedPlayer is true when present');
       }

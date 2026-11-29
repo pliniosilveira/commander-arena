@@ -120,6 +120,26 @@ function changeOf(
   }
 }
 
+/**
+ * CR 603.2, 608.2h (Hellish Rebuke): "...gain \"When this permanent deals damage to the player who cast ~, ...\"": a triggered ability that names the player who cast the spell has that
+ * player written into it as the spell resolves. A spell that was cast is a card on the stack; a copy of a spell (no card, CR 707.10) and an ability were not cast by anyone, so
+ * what they give has no player and never triggers.
+ */
+function withSpellCaster(state: GameState, ability: Ability, ctx: SelectContext): Ability {
+  if (
+    ability.kind !== 'triggered' ||
+    ability.trigger.kind !== 'dealsDamage' ||
+    ability.trigger.to !== 'spellCaster'
+  ) {
+    return ability;
+  }
+  const source = ctx.source === null ? undefined : state.objects[ctx.source];
+  const cast = source !== undefined && source.zone === 'stack' && source.card !== null;
+  const { caster: _unbound, ...trigger } = ability.trigger;
+  void _unbound;
+  return { ...ability, trigger: cast ? { ...trigger, caster: ctx.controller } : trigger };
+}
+
 /** Runs a continuous-effect node: records an effect for the permanents the selector names right now. */
 export function runContinuous(
   state: GameState,
@@ -165,7 +185,7 @@ export function runContinuous(
         timestamp,
         objects: affected,
         until,
-        change: { kind: 'grantAbility', ability },
+        change: { kind: 'grantAbility', ability: withSpellCaster(state, ability, ctx) },
       });
     }
     return done({ ...next, continuousEffects: [...next.continuousEffects, ...made] });

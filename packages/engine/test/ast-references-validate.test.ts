@@ -186,6 +186,7 @@ describe('amounts that read an object', () => {
       // D-654: "for each Aura you controlled that was attached to it" (CR 603.10a).
       'aurasAttachedToTriggerSubject',
       'dieResult',
+      'otherDieResult',
     ]);
   });
 });

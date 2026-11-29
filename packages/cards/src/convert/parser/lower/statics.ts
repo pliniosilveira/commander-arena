@@ -869,6 +869,18 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:playFromGraveyardOnceEachTurn'];
     case 'linkedExilePlay':
       return ['static:playFromLinkedExile'];
+    case 'linkedExilePlayEachTurn':
+      return [
+        'static:playFromLinkedExile',
+        ...(effect.thenExileTop
+          ? ([
+              'ability:triggered',
+              'trigger:playsCard',
+              'effect:exileTop',
+              'selector:triggerPlayer',
+            ] as const)
+          : []),
+      ];
     case 'groupEntersUntapped':
     case 'groupEntersTapped':
       return ['replacement:groupEntersUntapped'];
@@ -1447,6 +1459,47 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
       ok: true,
       value: [
         { kind: 'static', static: { kind: 'playFromLinkedExile' }, condition: lowered.value },
+      ],
+      rule: ability.rule,
+    };
+  }
+  // Share the Spoils (CR 607.2a, 601.2a, 305.1, 609.4b): "During each player's turn, that player may play a land or cast a spell from among cards exiled with ~, ...": the permission of the
+  // player whose turn it is, and "When they do, exile the top card of their library", a trigger of the player who played the card.
+  if (first.kind === 'linkedExilePlayEachTurn') {
+    if (more.length > 0 || statement.condition !== undefined || statement.also !== undefined) {
+      return failure(ability);
+    }
+    const missing = missingFeatures(needsOf(first));
+    if (missing.length > 0) return failure(ability, missing);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'static',
+          static: {
+            kind: 'playFromLinkedExile',
+            turnPlayer: first.anyManaColor ? { anyManaColor: true } : {},
+          },
+        },
+        ...(first.thenExileTop
+          ? [
+              {
+                kind: 'triggered' as const,
+                trigger: {
+                  kind: 'playsCard' as const,
+                  who: 'any' as const,
+                  fromLinkedExile: true as const,
+                },
+                // The card this exiles is exiled with the permanent too (CR 607.2a): the one that played the card exiles from their own library.
+                effect: {
+                  kind: 'exileTop' as const,
+                  count: 1,
+                  from: { kind: 'triggerPlayer' as const },
+                  linked: true as const,
+                },
+              },
+            ]
+          : []),
       ],
       rule: ability.rule,
     };
