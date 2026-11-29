@@ -23,6 +23,7 @@ import { HASHATON_G10_COST_RULES } from './hashaton-group-10';
 import { HOFRI_COST_RULES } from './hofri';
 import { PAY_ENERGY_COST_RULES } from './pay-energy';
 import { PUT_LINKED_EXILE_COST_RULES } from './put-linked-exile';
+import { REMOVE_ALL_COUNTERS_COST_RULES } from './remove-all-counters';
 import { SECRET_PLAYER_COST_RULES } from './secret-player';
 import { TAP_PERMANENTS_X_COST_RULES } from './tap-permanents-x';
 import { UNTAP_PERMANENTS_COST_RULES } from './untap-permanents';
@@ -995,4 +996,6 @@ export const COST_RULES = [
   // Federation Fleet deck, group D: "Remove two +1/+1 counters from among creatures you control".
   ...FEDERATION_D_COST_RULES,
   ...COUNTER_INTELLIGENCE_G2_COST_RULES,
+  // Quantum Quandrix deck (Geometric Nexus): "Remove all charge counters from ~".
+  ...REMOVE_ALL_COUNTERS_COST_RULES,
 ];

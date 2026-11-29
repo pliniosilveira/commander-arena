@@ -860,6 +860,8 @@ export type IrAmount =
   | { readonly kind: 'amassedArmyPower'; readonly span: Span }
   // Phyrexian Processor (CR 119.4, 614.12): "where X is the life paid as ~ entered": what the permanent paid for "As ~ enters, pay any amount of life"
   | { readonly kind: 'lifePaidAsEntered'; readonly span: Span }
+  // Geometric Nexus (CR 602.2b, 122.1): "where X is the number of charge counters removed this way": the counters of the kind the cost "Remove all charge counters from ~" took off
+  | { readonly kind: 'countersRemovedAsCost'; readonly counter: string; readonly span: Span }
   | { readonly kind: 'triggerTargetCount'; readonly span: Span }
   // Issue 81 (The Ur-Sphinx): "that many" in a "whenever one or more Sphinxes attack" trigger: the creatures of the declaration the trigger counted
   | { readonly kind: 'triggerAttackerCount'; readonly span: Span }
@@ -1345,6 +1347,8 @@ export type IrCost = IrNode &
     // Issue 105 (Confiscation Coup): "an amount of {E} equal to that permanent's mana value".
     | { readonly kind: 'energyAmount'; readonly amount: IrAmount }
     | { readonly kind: 'removeCounters'; readonly counter: string; readonly amount: IrAmount }
+    // "Remove all charge counters from ~" (Geometric Nexus, CR 118.3, 122.1): every counter of the kind off the permanent itself
+    | { readonly kind: 'removeAllCounters'; readonly counter: string }
     // "Exert ~" (issue 144, CR 701.43a): the permanent itself, as a cost
     | { readonly kind: 'exert' }
     // "Put a page counter on ~" (stage P31, CR 118.3, 122.1): counters put on the permanent itself as a cost
@@ -2980,6 +2984,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'dieResult',
   'amassedArmyPower',
   'lifePaidAsEntered',
+  'countersRemovedAsCost',
   'triggerTargetCount',
   'triggerAttackerCount',
   'triggerDamagedPlayerCount',

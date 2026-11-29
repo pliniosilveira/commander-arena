@@ -149,6 +149,8 @@ export interface Scope {
   readonly eachObject?: boolean;
   /** True in the effect of an activated ability whose cost taps permanents (`tappedAsCostPower`, CR 702.184a). */
   readonly tappedCost?: boolean;
+  /** True in the effect of an activated ability whose cost removes all the counters of a kind from its source (`countersRemovedAsCost`, CR 602.2b). */
+  readonly removedCost?: boolean;
   /** True in the effect of a triggered ability of a `combatDamageBatch` trigger: `triggerSources` names the creatures that dealt the damage. */
   readonly triggerSources?: boolean;
   /** True in the effect of a triggered ability about the cards that left a graveyard (`becomeCopyOfCard`, D-232). */
@@ -2726,6 +2728,16 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         );
       }
       break;
+    case 'countersRemovedAsCost':
+      // CR 602.2b (Geometric Nexus): the counters the cost took off the source, read when the ability resolves.
+      if (scope.removedCost !== true) {
+        issue(
+          out,
+          path,
+          "'countersRemovedAsCost' needs an activated ability whose cost removes all the counters of a kind (a removeAllCounters cost)",
+        );
+      }
+      break;
     case 'x':
       if (!scope.xAllowed)
         issue(out, path, 'X is used but nothing in this ability or spell has an X');
@@ -4301,6 +4313,11 @@ export function checkCost(cost: Cost, path: string, out: Out, allowTarget = fals
       // CR 606.4, 606.5 (D-200): [+N], [-N], [0] or [-X].
       if (cost.change !== 'x' && !Number.isSafeInteger(cost.change)) {
         issue(out, `${path}.change`, "a loyalty cost is a whole number or 'x' (for [-X])");
+      }
+      break;
+    case 'removeAllCounters':
+      if (typeof cost.counter !== 'string' || cost.counter === '') {
+        issue(out, `${path}.counter`, 'counter name must be non-empty');
       }
       break;
     case 'removeCounters':

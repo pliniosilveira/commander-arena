@@ -313,6 +313,11 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
         ? ok({ kind: 'discard', count: cost.amount.value, filter: narrowed.value })
         : narrowed;
     }
+    case 'removeAllCounters':
+      // "Remove all charge counters from ~" (Geometric Nexus, CR 118.3, 122.1): every counter of the kind off the permanent itself, a cost of an ordinary activated ability.
+      return options.ordinary === true
+        ? ok({ kind: 'removeAllCounters', counter: cost.counter })
+        : failure(cost);
     case 'putCounters':
       // "Put a page counter on ~" (stage P31, D-140, CR 118.3): counters on the permanent itself, a cost of an ordinary activated ability.
       // CR 118.3, 122.1: also the cost of a mana ability ("Put a -0/-1 counter on this creature: Add {G}.").
@@ -427,6 +432,7 @@ export const COST_NEEDS: readonly FeatureRef[] = [
   'cost:putOpponentExileInGraveyard',
   'cost:exileFromHand',
   'cost:removeCounters',
+  'cost:removeAllCounters',
   'cost:energy',
   'cost:putCounters',
   'cost:returnToHand',

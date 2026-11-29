@@ -315,6 +315,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
       `When ~ enters, return ${e} to the battlefield, where X is the number of opponents you have.`,
   ),
   'cost.remove-counters': permanent((e) => `${e}: Draw a card.`),
+  'cost.remove-all-counters': permanent((e) => `${e}: Draw a card.`),
   // Issue 144 (Arena of Glory).
   'cost.exert': permanent((e) => `{R}, ${e}: Draw a card.`),
   'restriction.sorcery': permanent((e) => `{1}: Draw a card. ${cap(e)}`),
