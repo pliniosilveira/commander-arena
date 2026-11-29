@@ -123,6 +123,10 @@ export function restrictionAllows(
     ) {
       return false;
     }
+    // CR 105.2c, 106.6: "colorless spells": the spell has no color (a spell that does not say its colors is not known to be colorless).
+    if (restriction.colorless === true && !('colors' in target && target.colors?.length === 0)) {
+      return false;
+    }
     // CR 105.2a, 106.6: "monocolored spells of that color": exactly one color, and it is the one named.
     if (restriction.monocolored !== undefined) {
       const colors = 'colors' in target ? (target.colors ?? []) : [];

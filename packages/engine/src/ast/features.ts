@@ -134,6 +134,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaSpendOnlyFromGraveyard',
     // Thieving Varmint: "Spend this mana only to cast spells you don't own." (`ManaAbility.spendOnly.notOwned`)
     'manaSpendOnlyNotOwned',
+    // CR 106.6, 105.2c (Shrine of the Forsaken Gods): "Spend this mana only to cast colorless spells." (`ManaAbility.spendOnly.colorless`)
+    'manaSpendOnlyColorless',
     // Overgrown Zealot: "Spend this mana only to turn permanents face up." (`ManaAbility.spendOnly.turnFaceUp`)
     'manaSpendOnlyTurnFaceUp',
     'spendOnlyChosenColor',
@@ -2412,6 +2414,8 @@ export const ABILITY_FEATURES = [
   'manaSpendOnlyFromGraveyard',
   /** "Spend this mana only to cast spells you don't own" (CR 106.6, 108.3, Thieving Varmint): `ManaAbility.spendOnly.notOwned`. */
   'manaSpendOnlyNotOwned',
+  /** "Spend this mana only to cast colorless spells" (CR 106.6, 105.2c): `ManaAbility.spendOnly.colorless`. */
+  'manaSpendOnlyColorless',
   /** "Spend this mana only to turn permanents face up" (CR 106.6, 701.40b, Overgrown Zealot): `ManaAbility.spendOnly.turnFaceUp`. */
   'manaSpendOnlyTurnFaceUp',
   /** "Spend only mana of the chosen color to activate this ability" (issue 144, CR 602.2b): the `onlyChosenColor` of the mana cost of an activated ability. */
@@ -3805,6 +3809,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   manaSpendOnlyTypesOrSubtypes: true,
   manaSpendOnlyFromGraveyard: true,
   manaSpendOnlyNotOwned: true,
+  manaSpendOnlyColorless: true,
   manaSpendOnlyTurnFaceUp: true,
   spendOnlyChosenColor: true,
   manaCountOwnCounters: true,

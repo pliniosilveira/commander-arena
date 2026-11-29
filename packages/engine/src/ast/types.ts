@@ -11047,6 +11047,11 @@ export interface ManaAbility {
      */
     readonly notOwned?: true;
     /**
+     * "Spend this mana only to cast colorless spells." (Shrine of the Forsaken Gods; CR 106.6, 105.2c): the mana can pay for a spell that has no color (the colors it has as it is cast), never
+     * for a colored spell and never for an ability. Alone: no other `spendOnly` field.
+     */
+    readonly colorless?: true;
+    /**
      * "Spend this mana only to turn permanents face up." (Overgrown Zealot; CR 106.6, 116.2b, 701.40b): the mana can pay only the cost of the special action of turning a face-down
      * permanent face up (a morph cost, the mana cost of a manifested creature card), never a spell and never an ability. Alone: no other `spendOnly` field.
      */
