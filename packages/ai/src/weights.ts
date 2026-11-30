@@ -45,6 +45,17 @@ export interface EvaluatorWeights {
   readonly landsFull: number;
   /** Each land past `landsFull`. */
   readonly landExtra: number;
+  /**
+   * Each land that makes no mana (a fetch land before it is sacrificed): it is no mana development, so it does not
+   * count toward `land`; this is what it is worth instead. Kept below `land`, so fetching a land scores.
+   */
+  readonly manalessLand: number;
+  /**
+   * A scry or surveil of the agent's own library, per card looked at for the first (`selectionValue`, growing with the
+   * square root of the count). The board shows nothing of it; about half a card drawn (`handCard`), kept just past
+   * `main.trickMargin` so a free look is taken and a costly one is not preferred to a card.
+   */
+  readonly scry: number;
   /** Each permanent that is neither a creature nor a land. */
   readonly otherPermanent: number;
   /** A token's share of `otherPermanent`. */
@@ -244,6 +255,8 @@ export const DEFAULT_WEIGHTS: AgentWeights = deepFreeze({
     land: 1.5,
     landsFull: 8,
     landExtra: 0.3,
+    manalessLand: 0.5,
+    scry: 0.6,
     otherPermanent: 1,
     otherTokenFactor: 0.5,
     loyalty: 0.3,

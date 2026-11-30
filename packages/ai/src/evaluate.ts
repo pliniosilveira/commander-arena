@@ -33,10 +33,17 @@
  *   weakest opponent in one turn (every creature with power and without defender) and L that opponent's life.
  *   It is what makes damage worth more as it brings a lethal clock closer: with a concave life curve alone a
  *   big board would see no point in attacking a player at 40 life.
- * - Cards in hand a small bonus, lands (mana development) a bonus that flattens past eight.
+ * - Cards in hand a small bonus, lands (mana development) a bonus that flattens past eight. Only a land that
+ *   makes mana (the view's `landMana`) is mana development: a land that makes none (a fetch land before it is
+ *   sacrificed, issue 624) is worth `manalessLand`, so fetching a land with it scores the land it finds.
  *
  * Not valued: abilities beyond the keyword list, the graveyard and library, the stack, and a creature's
  * restrictions (defender, cannot block). Those need the text of the card, which the evaluator does not read.
+ *
+ * What a board cannot show: `selectionValue` is the worth of a scry or surveil of the agent's own library (CR 701.22,
+ * 701.25), read from the parsed effect of an ability, not from a view: it changes only the order of the library,
+ * which no view lists. The searches that score an activation (`heuristic-activations.ts`, `heuristic-sacrifice.ts`)
+ * add it to what the board gains.
  */
 import type { GameView, ObjectView, SeatId } from '@commander-arena/engine';
 import { type AgentWeights, DEFAULT_WEIGHTS, type EvaluatorWeights } from './weights';
@@ -137,6 +144,42 @@ const handValue = (cards: number, w: EvaluatorWeights): number =>
 const landValue = (lands: number, w: EvaluatorWeights): number =>
   w.land * Math.min(lands, w.landsFull) + w.landExtra * Math.max(lands - w.landsFull, 0);
 
+/** CR 106.7: a land the view says can produce mana (`landMana` is absent for one that makes none). */
+const makesMana = (o: ObjectView): boolean => (o.landMana?.length ?? 0) > 0;
+
+type Node = Readonly<Record<string, unknown>>;
+
+const isNode = (x: unknown): x is Node => typeof x === 'object' && x !== null && !Array.isArray(x);
+
+/** Every node with a string `kind` in `x`, depth first; a token's definition is left out (it is the token's). */
+function nodesOf(x: unknown, out: Node[] = []): Node[] {
+  if (Array.isArray(x)) {
+    for (const y of x) nodesOf(y, out);
+  } else if (isNode(x)) {
+    if (typeof x.kind === 'string') out.push(x);
+    for (const [key, v] of Object.entries(x)) if (key !== 'definition') nodesOf(v, out);
+  }
+  return out;
+}
+
+/**
+ * The worth of the scries and surveils of the controller's own library in a parsed effect (CR 701.22 Scry, 701.25
+ * Surveil): `scry` for one card looked at, growing with the square root of the count (each further card matters
+ * less). Only a fixed count is valued (an X or a count read from the game is not guessed), and only the
+ * controller's own library (`player` left out or `you`). The agent does not know its library beyond its own
+ * sample, so a look is valued as a modest share of a card drawn (`handCard`), whatever the sample's top cards are.
+ */
+export function selectionValue(effect: unknown, weights: AgentWeights = DEFAULT_WEIGHTS): number {
+  let value = 0;
+  for (const n of nodesOf(effect)) {
+    if (n.kind !== 'scry' && n.kind !== 'surveil') continue;
+    const player = isNode(n.player) ? n.player.kind : 'you';
+    if (player !== 'you' || typeof n.count !== 'number' || n.count <= 0) continue;
+    value += weights.evaluator.scry * Math.sqrt(n.count);
+  }
+  return value;
+}
+
 /** The terms of one seat's own position, before the sign for the evaluated seat is applied. */
 function strengthTerms(
   view: GameView,
@@ -191,10 +234,15 @@ function strengthTerms(
       value: w.otherPermanent * (o.isToken ? w.otherTokenFactor : 1) + w.loyalty * loyalty,
     });
   }
-  terms.push({
-    reason: `lands ${mine.filter(isLand).length}`,
-    value: landValue(mine.filter(isLand).length, w),
-  });
+  const lands = mine.filter(isLand);
+  const manaLands = lands.filter(makesMana).length;
+  terms.push({ reason: `lands ${manaLands}`, value: landValue(manaLands, w) });
+  if (manaLands < lands.length) {
+    terms.push({
+      reason: `lands without mana ${lands.length - manaLands}`,
+      value: w.manalessLand * (lands.length - manaLands),
+    });
+  }
   terms.push({ reason: `cards in hand ${s.handCount}`, value: handValue(s.handCount, w) });
   return terms;
 }

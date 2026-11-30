@@ -154,3 +154,108 @@ export const BOMBARD_ENGINE = permanent(
     ),
   ],
 );
+
+/**
+ * SYNTHETIC: "{T}, Put a page counter on this artifact: Scry 1. {2}, {T}, Put a page counter on this artifact: Draw a
+ * card." The shape of the first two abilities of a page-counter tome (Mazemind Tome-like), as the parser reads them.
+ */
+export const PAGE_TOME = permanent(
+  'SYNTHETIC Page Tome',
+  ['artifact'],
+  '{T}, Put a page counter on this artifact: Scry 1.\n{2}, {T}, Put a page counter on this artifact: Draw a card.',
+  [
+    activated([{ kind: 'tap' }, { kind: 'putCounters', counter: 'page', count: 1 }], {
+      kind: 'scry',
+      count: 1,
+    }),
+    activated(
+      [
+        { kind: 'mana', symbols: ['2'] },
+        { kind: 'tap' },
+        { kind: 'putCounters', counter: 'page', count: 1 },
+      ],
+      { kind: 'draw', player: YOU, count: 1 },
+    ),
+  ],
+);
+
+/** SYNTHETIC: a 1/1 creature with "Sacrifice a creature: Scry 1." A free outlet that only scries (Viscera Seer-like). */
+export const SEER_OUTLET = permanent(
+  'SYNTHETIC Seer Outlet',
+  ['creature'],
+  'Sacrifice a creature: Scry 1.',
+  [activated([{ kind: 'sacrifice', what: { types: ['creature'] } }], { kind: 'scry', count: 1 })],
+  { power: 1, toughness: 1 },
+);
+
+/**
+ * SYNTHETIC: a land with "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the
+ * battlefield tapped, then shuffle." A fetch land (Evolving Wilds-like) that makes no mana itself.
+ */
+export const FETCH_LAND: CardDefinition = {
+  oracleId: null,
+  name: 'SYNTHETIC Fetching Wilds',
+  layout: 'normal',
+  faces: [
+    {
+      name: 'SYNTHETIC Fetching Wilds',
+      manaCost: null,
+      supertypes: [],
+      types: ['land'],
+      subtypes: [],
+      colors: [],
+      power: null,
+      toughness: null,
+      loyalty: null,
+      defense: null,
+      oracleText:
+        '{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.',
+      abilities: [
+        activated([{ kind: 'tap' }, { kind: 'sacrifice', what: { kind: 'this' } }], {
+          kind: 'search',
+          player: YOU,
+          filter: { types: ['land'], supertypes: ['basic'] },
+          max: 1,
+          destinations: [{ zone: 'battlefield', tapped: true, count: 1 }],
+          reveal: false,
+          shuffle: true,
+        } as Effect),
+      ],
+      spell: null,
+    },
+  ],
+  colorIdentity: [],
+  support: 'supported',
+};
+
+/**
+ * SYNTHETIC: "{2}, {T}: Reveal the top card of your library. If it's a creature card, create a 1/1 Saproling creature
+ * token. If it's a land card, put it onto the battlefield. If it's a noncreature, nonland card, you gain 2 life."
+ * (Druidic Satchel-like: every branch gives something.)
+ */
+export const SEED_SATCHEL = permanent(
+  'SYNTHETIC Seed Satchel',
+  ['artifact'],
+  "{2}, {T}: Reveal the top card of your library. If it's a creature card, create a 1/1 Saproling creature token. If it's a land card, put it onto the battlefield. If it's a noncreature, nonland card, you gain 2 life.",
+  [
+    activated([{ kind: 'mana', symbols: ['2'] }, { kind: 'tap' }], {
+      kind: 'revealTopBranches',
+      player: YOU,
+      branches: [
+        {
+          ifMatches: { types: ['creature'] },
+          onMatch: {
+            kind: 'createToken',
+            token: token('Saproling', ['creature'], 1, 1),
+            count: 1,
+          },
+        },
+        { ifMatches: { types: ['land'] }, to: 'battlefield' },
+        {
+          ifMatches: { notTypes: ['creature', 'land'] },
+          onMatch: { kind: 'gainLife', player: YOU, amount: 2 },
+        },
+      ],
+    } as Effect),
+  ],
+);
