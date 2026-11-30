@@ -127,8 +127,9 @@ export function* deepen(
         const played = yield { kind: 'play', line: index, scenario: j, record: false, horizon: 2 };
         work.deepPlayOuts += 1;
         if (played === null || played === undefined) {
-          // A play-out dropped by the budget ends the deepening; one the engine refused drops its line.
-          if (d.budget.over() !== null || index === 0) return null;
+          // A play-out dropped by the budget or the bound of the board ends the deepening; one the engine
+          // refused drops its line.
+          if (d.budget.over() !== null || work.pastBound || index === 0) return null;
           alive = alive.filter((i) => i !== index);
           open.delete(index);
           continue;

@@ -19,6 +19,9 @@ import type { DecideContext } from '../src/agent';
 import { evaluate } from '../src/evaluate';
 import {
   type Budget,
+  bounded,
+  DIRECT,
+  type Engine,
   startBudget,
   type Think,
   Work,
@@ -90,18 +93,21 @@ class FakePool implements PlayOutPool {
   /** The steps of the traces answered in which an opponent's combat search ran (`TraceMove.side`). */
   searched = 0;
   private readonly fail: 'none' | 'run' | 'open';
+  private readonly engine: Engine;
   private next = 0;
 
-  constructor(size: number, fail: 'none' | 'run' | 'open' = 'none') {
+  /** `engine`: the engine the workers' play-outs call (a smaller bound of the board, `bounded`). */
+  constructor(size: number, fail: 'none' | 'run' | 'open' = 'none', engine: Engine = DIRECT) {
     this.size = size;
     this.fail = fail;
+    this.engine = engine;
   }
 
   open(spec: PlanJobSpec): PlayOutJob {
     this.opened += 1;
     if (this.fail === 'open') throw new Error('no worker');
     // What a worker receives: a structured clone of the planning's plain data.
-    const service = new PlanService(simAgentsOf);
+    const service = new PlanService(simAgentsOf, this.engine);
     service.open(1, structuredClone(spec));
     return {
       run: async (line, scenarioIndex, record, _group, horizon) => {
@@ -167,8 +173,8 @@ function decisionOf(g: ScenarioGame, seed: number) {
   };
 }
 
-const budgetOf = (bounds: WorkBounds): Budget =>
-  startBudget({ budgetMs: 5000, now: () => 0 }, bounds);
+const budgetOf = (bounds: WorkBounds, engine: Engine = DIRECT): Budget =>
+  startBudget({ budgetMs: 5000, now: () => 0 }, bounds, engine);
 const UNBOUNDED: WorkBounds = { budget: 1e9, limit: 1e9 };
 
 const outcome = (r: { planning: ReturnType<typeof choosePlan>; used: number }) => ({
@@ -275,6 +281,31 @@ describe('the planner on a pool of workers', () => {
       // The pool played deep play-outs, and the clock cut a planning inside the deepening.
       expect(deepened).toBeGreaterThan(5);
       expect(cutInside).toBeGreaterThan(0);
+    },
+    60_000,
+  );
+
+  test.each(positions)(
+    '%s: a play-out dropped at the bound of the board is dropped at the same step on a pool, the search ended there',
+    async (_, make) => {
+      let cut = 0;
+      const size = make().state.battlefield.length;
+      for (const seed of [1, 2]) {
+        for (let max = size; max <= size + 5; max += 1) {
+          const engine = bounded(DIRECT, max);
+          // No work budget, then one that also cuts the larger plannings.
+          for (const b of [UNBOUNDED, { budget: 3000, limit: 4000 }]) {
+            const pool = new FakePool(3, 'none', engine);
+            const one = decisionOf(make(), seed).single(budgetOf(b, engine));
+            const many = await decisionOf(make(), seed).pooled(budgetOf(b, engine), pool);
+            expect(outcome(many)).toEqual(outcome(one));
+            expect(pool.closed).toBe(pool.opened);
+            // With no budget to cut it, only the bound of the board cuts a planning.
+            if (b === UNBOUNDED && one.planning.work.cut === 'work') cut += 1;
+          }
+        }
+      }
+      expect(cut).toBeGreaterThan(0);
     },
     60_000,
   );

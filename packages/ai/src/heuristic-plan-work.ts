@@ -77,6 +77,11 @@ export class PlanCounter {
   deepPlayOuts = 0;
   deepUnits = 0;
   cut: Cut | null = null;
+  /**
+   * Whether a play-out was dropped because its board passed the bound of the search (`BOARD_BOUND`,
+   * `heuristic-budget.ts`): a cut by the work that also ends the planning's search, which keeps what it scored.
+   */
+  pastBound = false;
   /** The decision's engine: what the planning has not kept it asks of it, counted there. */
   private readonly engine: Engine;
   private readonly viewed = new WeakMap<GameState, Map<SeatId, GameView>>();
@@ -143,6 +148,12 @@ export class PlanCounter {
       this.applied.set(state, byAction);
     }
     return result;
+  }
+
+  /** A play-out was dropped at the bound of the board (`pastBound`): a cut by the work. */
+  bound(): void {
+    this.pastBound = true;
+    this.stop('work');
   }
 
   /** Notes what cut the search; the clock is kept once it has cut. */

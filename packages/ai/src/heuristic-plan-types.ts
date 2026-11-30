@@ -67,9 +67,10 @@ export type SideCall =
 
 /**
  * How a play-out ended: `end` (it reached the start of the agent's next turn, or the game's end), `dropped`
- * (the engine refused an action, or a handler failed) or `maxsteps` (the step cap).
+ * (the engine refused an action, or a handler failed), `maxsteps` (the step cap) or `bound` (its last action
+ * refused because its board was past the bound of the search, `BOARD_BOUND`). The last two are cuts by the work.
  */
-export type TraceOutcome = 'end' | 'dropped' | 'maxsteps';
+export type TraceOutcome = 'end' | 'dropped' | 'maxsteps' | 'bound';
 
 export interface PlayOutTrace {
   readonly outcome: TraceOutcome;

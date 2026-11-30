@@ -34,8 +34,8 @@ class Recorder extends PlanCounter {
   /** False while the end state is scored: that view is not a step of the play-out. */
   recording = true;
 
-  constructor() {
-    super(DIRECT);
+  constructor(engine: Engine) {
+    super(engine);
   }
 
   override step(): void {
@@ -117,13 +117,15 @@ class Recorder extends PlanCounter {
 
 /** The play-outs of one planning, on the data the planner sent. */
 export class PlanRunner {
-  private readonly recorder = new Recorder();
+  private readonly recorder: Recorder;
   private readonly spec: PlanJobSpec;
   private readonly agents: SimAgents;
 
-  constructor(spec: PlanJobSpec, agents: SimAgents) {
+  /** `engine` replaces the engine the play-outs call (tests: a smaller bound of the board, `bounded`). */
+  constructor(spec: PlanJobSpec, agents: SimAgents, engine: Engine = DIRECT) {
     this.spec = spec;
     this.agents = agents;
+    this.recorder = new Recorder(engine);
   }
 
   /**
@@ -135,6 +137,7 @@ export class PlanRunner {
     const rec = this.recorder;
     rec.moves = [];
     rec.stopped = null;
+    rec.pastBound = false;
     rec.recording = true;
     const start = scenarios[scenario];
     const played = lines[line];
@@ -148,7 +151,10 @@ export class PlanRunner {
       horizon,
     );
     const moves: readonly TraceMove[] = rec.moves;
-    if (result === null) return { outcome: rec.stopped === 'work' ? 'maxsteps' : 'dropped', moves };
+    if (result === null) {
+      const outcome = rec.pastBound ? 'bound' : rec.stopped === 'work' ? 'maxsteps' : 'dropped';
+      return { outcome, moves };
+    }
     rec.recording = false;
     const score = evaluate(rec.view(result.end, me), me, weights).score;
     return {
@@ -165,14 +171,19 @@ export class PlanRunner {
 export class PlanService {
   private readonly jobs = new Map<number, PlanRunner>();
   private readonly agentsOf: (weights: AgentWeights) => SimAgents;
+  private readonly engine: Engine;
 
-  /** `agentsOf` builds the inner agents of a planning (`simAgentsOf`: it lives with the agent, which imports this). */
-  constructor(agentsOf: (weights: AgentWeights) => SimAgents) {
+  /**
+   * `agentsOf` builds the inner agents of a planning (`simAgentsOf`: it lives with the agent, which imports this);
+   * `engine` replaces the engine of the play-outs (tests).
+   */
+  constructor(agentsOf: (weights: AgentWeights) => SimAgents, engine: Engine = DIRECT) {
     this.agentsOf = agentsOf;
+    this.engine = engine;
   }
 
   open(id: number, spec: PlanJobSpec): void {
-    this.jobs.set(id, new PlanRunner(spec, this.agentsOf(spec.weights)));
+    this.jobs.set(id, new PlanRunner(spec, this.agentsOf(spec.weights), this.engine));
   }
 
   run(id: number, line: number, scenario: number, record: boolean, horizon = 1): PlayOutTrace {
