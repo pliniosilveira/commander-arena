@@ -33,6 +33,7 @@ import { laterAnswer } from './casual-later';
 import { chooseArrangement } from './casual-library';
 import { chooseModalTargets, chooseModesAnswer } from './casual-modes';
 import { hasNoTargetToChoose, noteCancelled, noteChoice, withoutTried } from './casual-no-target';
+import { guardOptionalTrigger } from './casual-optional-loop';
 import { chooseOptionAnswer } from './casual-options';
 import { choosePartyAnswer } from './casual-party';
 import { choosePayOptionsAnswer } from './casual-pay-options';
@@ -188,12 +189,18 @@ export function createCasualHandlers(
     chooseCards: (d) => chooseCardsFromZone(view, d),
     arrangeCards: (d) => chooseArrangement(view, d),
     orderTriggers: (d) => orderTriggersAsListed(d),
+    // A "you may" of a trigger that keeps coming back in one turn is declined after a while, so an optional loop ends (casual-optional-loop.ts).
     confirmOptional: (d) =>
-      giftAnswer(view, d) ?? // D-135: Gift
-      upkeepAnswer(view, d) ??
-      laterAnswer(view, d, worthCasting) ??
-      wardDiscardAnswer(view, d) ??
-      confirmOptional(d, view),
+      guardOptionalTrigger(
+        view,
+        d,
+        giftAnswer(view, d) ?? // D-135: Gift
+          upkeepAnswer(view, d) ??
+          laterAnswer(view, d, worthCasting) ??
+          wardDiscardAnswer(view, d) ??
+          confirmOptional(d, view),
+        activations,
+      ),
     chooseOption: (d) => chooseOptionAnswer(view, d),
     // CR 107.3a (D-103): the most X that is worth paying, see casual-x.ts.
     chooseX: (d) => chooseXAnswer(view, d),
