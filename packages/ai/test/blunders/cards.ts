@@ -290,3 +290,25 @@ export const WAR_DRUM = permanent(
     ),
   ],
 );
+
+const HASTE_SPURS_BASE = permanent(
+  'SYNTHETIC Haste Spurs',
+  ['artifact'],
+  'Equipped creature has haste. Equip {1}',
+  [
+    {
+      kind: 'static',
+      static: { kind: 'grantKeyword', subject: { kind: 'attached' }, keyword: { kind: 'haste' } },
+    } as Ability,
+    {
+      kind: 'keyword',
+      keyword: { kind: 'equip', cost: [{ kind: 'mana', symbols: ['1'] }] },
+    } as Ability,
+  ],
+);
+
+/** SYNTHETIC: an Equipment with "Equipped creature has haste. Equip {1}". */
+export const HASTE_SPURS: CardDefinition = {
+  ...HASTE_SPURS_BASE,
+  faces: HASTE_SPURS_BASE.faces.map((f) => ({ ...f, subtypes: ['Equipment'] })),
+};

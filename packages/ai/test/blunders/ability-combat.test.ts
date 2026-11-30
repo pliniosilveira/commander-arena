@@ -9,7 +9,7 @@
 import type { CardDefinition } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import { SERVO_WORKS, WAR_DRUM } from './cards';
+import { HASTE_SPURS, SCRY_ORB, SERVO_WORKS, WAR_DRUM } from './cards';
 import { nameOf, playUntilPass } from './drive';
 
 const BLADE = 'SYNTHETIC Blade'; // Equipped creature gets +2/+0. Equip {1}
@@ -25,7 +25,7 @@ const LIBRARY = { count: 10 } as const;
  * two Forests among them) and nothing in hand; the opponent at `life` with `theirs`.
  */
 function ownMain(
-  mine: { name: string; opts?: { tapped?: boolean; attachedTo?: string } }[],
+  mine: { name: string; opts?: { tapped?: boolean; attachedTo?: string; fresh?: boolean } }[],
   theirs: string[],
   life: number,
   defs: CardDefinition[] = [],
@@ -71,6 +71,25 @@ describe('an ability that wins the combat comes before one that only adds to the
     // Wrong to make a Servo here: the 3/3 is the only blocker and cannot block a flier, so the game ends now.
     const g = ownMain([{ name: BOOTS }, ...bears], [V3], 2);
     expect((await used(g))[0]).toBe(BOOTS);
+  });
+});
+
+describe('an ability that lets a creature attack is used before combat', () => {
+  test('the haste spurs go on the 3/3 that came in this turn: it attacks into an empty board', async () => {
+    // Wrong to scry or to wait here: the opponent has no creature, so the 3/3 deals 3 now and nothing is risked.
+    const g = ownMain(
+      [
+        { name: HASTE_SPURS.name },
+        { name: SCRY_ORB.name },
+        { name: V3, opts: { fresh: true } },
+        { name: 'Forest' },
+      ],
+      [],
+      20,
+      [HASTE_SPURS, SCRY_ORB],
+      0,
+    );
+    expect((await used(g))[0]).toBe(HASTE_SPURS.name);
   });
 });
 

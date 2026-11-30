@@ -8,7 +8,14 @@
  * budget (`Think.budget`, which counts these engine calls) stops the search: a play the search did not reach
  * is kept, as it was before.
  */
-import type { Action, GameState, GameView, PendingDecision, SeatId } from '@commander-arena/engine';
+import type {
+  Action,
+  GameState,
+  GameView,
+  ObjectId,
+  PendingDecision,
+  SeatId,
+} from '@commander-arena/engine';
 import type { Play } from './casual-priority';
 import { evaluate } from './evaluate';
 import type { Engine, Think } from './heuristic-budget';
@@ -47,9 +54,19 @@ export function applyAnswering(
 /** How the combat of a play-out goes: the agent's attack and the other seats' blocks (none when left out). */
 export type SimCombat = Pick<SimPolicy, 'attacks' | 'blocks'>;
 
+/** The view with the creatures in `ids` untapped. */
+const untapped = (view: GameView, ids: ReadonlySet<ObjectId>): GameView => ({
+  ...view,
+  battlefield: view.battlefield.map((o) =>
+    o.tapped && ids.has(o.id) ? { ...o, tapped: false } : o,
+  ),
+});
+
 /**
  * Casts `play` on the sample and plays the follow-up questions and the rest of the turn out; the score or null.
- * `combat` says how a combat in that rest is fought; without it nobody attacks.
+ * `combat` says how a combat in that rest is fought; without it nobody attacks. The agent's attackers are scored
+ * untapped, as the attack search scores a combat (`untappedFor`): its attack rule kept home the creatures the
+ * opponent's next attack calls for, so their being tapped is not counted again.
  */
 export function scoreCast(
   sample: ReturnType<Think['sample']>,
@@ -66,14 +83,27 @@ export function scoreCast(
   // Played on to the start of the next turn, so effects that last until end of turn (a pump) and marked
   // damage are gone and only what lasts is scored.
   const turn = sample.turn.number;
-  const end = playOut(
-    state,
-    me,
-    { ...within(think.budget), ...combat },
-    (s) => s.result !== null || s.turn.number > turn,
-    200,
-  );
-  return end === null ? null : evaluate(engine.view(end, me), me, think.weights).score;
+  const attacked = new Set<ObjectId>();
+  const attacks = combat.attacks;
+  const policy: SimPolicy = {
+    ...within(think.budget),
+    ...combat,
+    ...(attacks === undefined
+      ? {}
+      : {
+          attacks: (v, d) => {
+            const declared = attacks(v, d);
+            if (declared.kind === 'declareAttackers') {
+              for (const a of declared.attacks) attacked.add(a.attacker);
+            }
+            return declared;
+          },
+        }),
+  };
+  const end = playOut(state, me, policy, (s) => s.result !== null || s.turn.number > turn, 200);
+  if (end === null) return null;
+  const view = engine.view(end, me);
+  return evaluate(attacked.size === 0 ? view : untapped(view, attacked), me, think.weights).score;
 }
 
 /**
