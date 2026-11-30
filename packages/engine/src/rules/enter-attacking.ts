@@ -10,6 +10,7 @@ import type { AttackerState, ChosenTarget, GameState, ResolutionContext } from '
 import { controllerOf } from './control';
 import { attackedTarget, attackerDefender, defendingPlayerOf } from './defending';
 import { derive } from './derive';
+import { reselectAttackInstructions } from './reselect-attack';
 import { resolveObjects, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
 
@@ -60,16 +61,16 @@ export function runEnterAttacking(
       ],
     },
   };
-  // CR 508.4: the choice is the controller's, as each creature enters; `among` keeps it to what the effect names ("that player or a planeswalker they control").
+  // CR 508.4: the choice is the controller's, as each creature enters; `among` keeps it to what the effect names ("that player or a planeswalker they control"). The
+  // instructions run first, on `entered`; a creature with one target to choose from is asked nothing.
   return done(
     entered,
     [],
-    entering.map((object) => ({
-      kind: 'reselectAttack' as const,
-      object,
-      chosen: null,
-      ...(effect.thatPlayerOrTheirPlaneswalkers === true ? { among: target } : {}),
-    })),
+    reselectAttackInstructions(
+      entered,
+      entering,
+      effect.thatPlayerOrTheirPlaneswalkers === true ? target : undefined,
+    ),
   );
 }
 

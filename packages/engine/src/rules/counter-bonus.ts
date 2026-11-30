@@ -32,11 +32,16 @@ export interface CounterBonus {
 const hasCountersPlus = (abilities: ReturnType<typeof derive>['abilities']): boolean =>
   abilities.some((a) => a.kind === 'replacement' && a.replacement.kind === 'countersPlus');
 
+/** `counterBonuses` of a state, which depend on the state alone (a batch of tokens reads them once, `rules/tokens.ts`). The cache only saves work. */
+const bonusesCache = new WeakMap<GameState, readonly CounterBonus[]>();
+
 /**
  * The `countersPlus` abilities of the permanents on the battlefield as `derive` has them now. Empty in nearly every game, so a caller that puts many counters reads
  * this once and asks `bonusCounters` for each (a cheap check of the copiable abilities comes first).
  */
 export function counterBonuses(state: GameState): readonly CounterBonus[] {
+  const hit = bonusesCache.get(state);
+  if (hit !== undefined) return hit;
   const found: CounterBonus[] = [];
   for (const id of state.battlefield) {
     const obj = state.objects[id];
@@ -48,6 +53,7 @@ export function counterBonuses(state: GameState): readonly CounterBonus[] {
       }
     }
   }
+  bonusesCache.set(state, found);
   return found;
 }
 

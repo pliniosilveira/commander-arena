@@ -6,7 +6,7 @@
  * applies (CR 508.7b), so the candidates are all the opponents' players and permanents, as `attackTargets` lists them.
  */
 
-import type { SeatId } from '../ids';
+import type { ObjectId, SeatId } from '../ids';
 import type { AttackTarget } from '../state/combat-types';
 import type { GameEvent } from '../state/events';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
@@ -36,6 +36,42 @@ function allowedBy(state: GameState, target: AttackTarget, seat: SeatId): boolea
     derive(state, obj).types.includes('planeswalker') &&
     controllerOf(state, obj) === seat
   );
+}
+
+/**
+ * CR 508.4: the `reselectAttack` instructions that ask, for each creature of `objects` just put onto the battlefield attacking, what it attacks: one for each creature whose
+ * controller can choose among two or more targets. The instructions must run first, on `state` itself: each would read the same targets as computed here (`attackTargets` reads
+ * the battlefield and the players, which choosing an attack target does not change), so an instruction for a creature with one target or none would do nothing and is left out.
+ * The targets are computed once for each controller, not once for each creature of the batch.
+ */
+export function reselectAttackInstructions(
+  state: GameState,
+  objects: readonly ObjectId[],
+  among?: SeatId,
+): Instruction[] {
+  const counted = new Map<SeatId, number>();
+  const out: Instruction[] = [];
+  for (const object of objects) {
+    const obj = state.objects[object];
+    if (obj?.zone !== 'battlefield') continue;
+    if (!(state.combat?.attackers.some((a) => a.object === object) ?? false)) continue;
+    const controller = controllerOf(state, obj);
+    let choices = counted.get(controller);
+    if (choices === undefined) {
+      choices = attackTargets(state, controller).filter(
+        (t) => among === undefined || allowedBy(state, t, among),
+      ).length;
+      counted.set(controller, choices);
+    }
+    if (choices <= 1) continue;
+    out.push({
+      kind: 'reselectAttack',
+      object,
+      chosen: null,
+      ...(among === undefined ? {} : { among }),
+    });
+  }
+  return out;
 }
 
 export function runReselectAttack(

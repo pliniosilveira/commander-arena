@@ -33,6 +33,81 @@ export function groupEntrySubtypes(state: GameState, entering: GameObject): read
   return groupEntryEffects(state, entering).subtypes;
 }
 
+/** One `othersEnterWithCounters` replacement effect, with the player it is read for and the object it comes from. */
+interface EntrySource {
+  readonly replacement: OthersEnter;
+  readonly ctx: { readonly controller: SeatId; readonly source: ObjectId };
+}
+
+/** The permanents of the battlefield in timestamp order, each with its `othersEnterWithCounters` effects, and those of the cards in the graveyards that work from there. */
+interface EntrySources {
+  readonly battlefield: readonly {
+    readonly id: ObjectId;
+    readonly effects: readonly EntrySource[];
+  }[];
+  readonly graveyard: readonly EntrySource[];
+}
+
+/**
+ * CR 614.12: the replacement effects that already exist as a permanent enters, read from `state` (the game without the permanent). They depend on `state` alone, so they are read
+ * once for all the permanents that enter looking at the same `state`: the tokens created together by one instruction (`rules/tokens.ts`). The cache only saves work.
+ */
+const entrySourcesCache = new WeakMap<GameState, EntrySources>();
+
+function entrySources(state: GameState): EntrySources {
+  const hit = entrySourcesCache.get(state);
+  if (hit !== undefined) return hit;
+  const sorted = [...state.battlefield].sort(
+    (a, b) => (state.objects[a]?.timestamp ?? 0) - (state.objects[b]?.timestamp ?? 0),
+  );
+  const battlefield: { readonly id: ObjectId; readonly effects: readonly EntrySource[] }[] = [];
+  for (const id of sorted) {
+    const permanent = state.objects[id];
+    if (permanent === undefined) continue;
+    const effects: EntrySource[] = [];
+    for (const ability of derive(state, permanent).abilities) {
+      if (
+        ability.kind !== 'replacement' ||
+        ability.replacement.kind !== 'othersEnterWithCounters' ||
+        // CR 113.6b: an ability that works from the graveyard does not work on the battlefield.
+        ability.functionsIn === 'graveyard'
+      ) {
+        continue;
+      }
+      effects.push({
+        replacement: ability.replacement,
+        ctx: { controller: controllerOf(state, permanent), source: id },
+      });
+    }
+    battlefield.push({ id, effects });
+  }
+  // CR 113.6b, 614.12 (Dearly Departed): the abilities of the cards in the graveyards that work from there, for their owner, one effect for each card (the effects add up).
+  const graveyard: EntrySource[] = [];
+  for (const [owner, seat] of state.seats.entries()) {
+    for (const id of seat.graveyard) {
+      const card = state.objects[id]?.card;
+      const definition = card === null || card === undefined ? undefined : state.cards[card];
+      const face =
+        definition === undefined ? undefined : state.definitions[definition.definition]?.faces[0];
+      for (const ability of face?.abilities ?? []) {
+        if (
+          ability.kind === 'replacement' &&
+          ability.replacement.kind === 'othersEnterWithCounters' &&
+          ability.functionsIn === 'graveyard'
+        ) {
+          graveyard.push({
+            replacement: ability.replacement,
+            ctx: { controller: owner, source: id },
+          });
+        }
+      }
+    }
+  }
+  const fresh: EntrySources = { battlefield, graveyard };
+  entrySourcesCache.set(state, fresh);
+  return fresh;
+}
+
 /** What the `othersEnterWithCounters` replacement effects do to `entering`: the counters it gets and the creature types it gains. */
 function groupEntryEffects(
   state: GameState,
@@ -40,9 +115,6 @@ function groupEntryEffects(
 ): { readonly counters: Record<string, number>; readonly subtypes: readonly string[] } {
   const added: Record<string, number> = {};
   const types: string[] = [];
-  const sources = [...state.battlefield].sort(
-    (a, b) => (state.objects[a]?.timestamp ?? 0) - (state.objects[b]?.timestamp ?? 0),
-  );
   const apply = (r: OthersEnter, ctx: { controller: SeatId; source: ObjectId }): void => {
     if (!matchesFilter(state, entering, { ...r.what, zone: 'battlefield' }, ctx)) return;
     // D-183: "for each mana from an artifact source spent to cast it": the spell the entering permanent came from.
@@ -64,15 +136,9 @@ function groupEntryEffects(
       if (!types.includes(subtype)) types.push(subtype);
     }
   };
-  for (const id of [...sources, entering.id]) {
-    const permanent = id === entering.id ? entering : state.objects[id];
-    if (permanent === undefined) continue;
-    // CR 614.12: the entering permanent's own replacement effects also apply to itself.
-    const abilities =
-      id === entering.id
-        ? copiableValues(state, entering).abilities
-        : derive(state, permanent).abilities;
-    for (const ability of abilities) {
+  // CR 614.12: the entering permanent's own replacement effects also apply to itself.
+  const own = (): void => {
+    for (const ability of copiableValues(state, entering).abilities) {
       if (
         ability.kind !== 'replacement' ||
         ability.replacement.kind !== 'othersEnterWithCounters' ||
@@ -81,27 +147,22 @@ function groupEntryEffects(
       ) {
         continue;
       }
-      apply(ability.replacement, { controller: controllerOf(state, permanent), source: id });
+      apply(ability.replacement, {
+        controller: controllerOf(state, entering),
+        source: entering.id,
+      });
     }
-  }
-  // CR 113.6b, 614.12 (Dearly Departed): the abilities of the cards in the graveyards that work from there, for their owner, one effect for each card (the effects add up).
-  for (const [owner, seat] of state.seats.entries()) {
-    for (const id of seat.graveyard) {
-      const card = state.objects[id]?.card;
-      const definition = card === null || card === undefined ? undefined : state.cards[card];
-      const face =
-        definition === undefined ? undefined : state.definitions[definition.definition]?.faces[0];
-      for (const ability of face?.abilities ?? []) {
-        if (
-          ability.kind === 'replacement' &&
-          ability.replacement.kind === 'othersEnterWithCounters' &&
-          ability.functionsIn === 'graveyard'
-        ) {
-          apply(ability.replacement, { controller: owner, source: id });
-        }
-      }
+  };
+  const sources = entrySources(state);
+  for (const permanent of sources.battlefield) {
+    if (permanent.id === entering.id) {
+      own();
+      continue;
     }
+    for (const effect of permanent.effects) apply(effect.replacement, effect.ctx);
   }
+  own();
+  for (const effect of sources.graveyard) apply(effect.replacement, effect.ctx);
   return { counters: added, subtypes: types };
 }
 

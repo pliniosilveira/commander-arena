@@ -84,10 +84,31 @@ export function makeTokenParts(
 ): { state: GameState; events: GameEvent[] } {
   let state = input;
   const events: GameEvent[] = [];
+  // CR 608.2f, 614.12: the parts are one event, so each token enters looking at the game without any of them (`input`).
   for (const part of parts) {
     const r = part.original
-      ? makeTokens(state, seat, part.definition, part.count, chosen, enterTapped, entry, owner)
-      : makeTokens(state, seat, part.definition, part.count, undefined, false, undefined, owner);
+      ? makeTokens(
+          state,
+          seat,
+          part.definition,
+          part.count,
+          chosen,
+          enterTapped,
+          entry,
+          owner,
+          input,
+        )
+      : makeTokens(
+          state,
+          seat,
+          part.definition,
+          part.count,
+          undefined,
+          false,
+          undefined,
+          owner,
+          input,
+        );
     state = r.state;
     events.push(...r.events);
   }
@@ -114,6 +135,12 @@ export function makeTokens(
   },
   /** The player who creates the tokens and owns them (CR 111.2); `seat` is who controls them (they differ under Crafty Cutpurse's effect, `rules/token-control.ts`). */
   owner: SeatId = seat,
+  /**
+   * The game as it was before the event that creates these tokens, which may create other tokens too (`makeTokenParts`, `makeSettled`): what the replacement effects that
+   * modify how each token enters read (CR 614.12, 608.2f, the rule of `rules/enters-run.ts`). The tokens created together enter at the same time, so none of them sees the
+   * others there, nor their "enters with" effects, nor counts them as already controlled.
+   */
+  before: GameState = input,
 ): { state: GameState; events: GameEvent[] } {
   let state = input;
   const events: GameEvent[] = [];
@@ -129,8 +156,8 @@ export function makeTokens(
     const [id, s1] = allocateObjectId(state);
     const [timestamp, s2] = allocateTimestamp(s1);
     // CR 614.1c, 614.12: "enters tapped" and "enters with counters" apply as the token enters,
-    // looking at the battlefield without it (the token is not on it yet).
-    const tapped = enterTapped || entersTapped(state, abilities, { controller: seat, source: id });
+    // looking at the battlefield without it and without the tokens created with it (`before`).
+    const tapped = enterTapped || entersTapped(before, abilities, { controller: seat, source: id });
     // CR 714.3a: a token that is a Saga (a copy of one) enters with a lore counter too.
     const own = entersAsSaga(
       characteristics.subtypes,
@@ -143,10 +170,10 @@ export function makeTokens(
           a.kind === 'manaSpent'
             ? 0 // A token was not cast: no mana was spent on it (CR 111.1).
             : a.kind === 'diedThisTurn'
-              ? historyCount(state, a, seat)
+              ? historyCount(before, a, seat)
               : a.kind === 'aggregate'
-                ? amountOf(state, a, { controller: seat, source: id }, [])
-                : countMatching(state, a.filter, { controller: seat, source: id }),
+                ? amountOf(before, a, { controller: seat, source: id }, [])
+                : countMatching(before, a.filter, { controller: seat, source: id }),
         0,
         entry?.removed ?? 0,
       ),
@@ -199,17 +226,17 @@ export function makeTokens(
     // CR 614.1c, 122.6 (D-149): "each other Angel you control enters with an additional +1/+1 counter", read as the token enters.
     // D-380 (CR 122.6, 101.2): the counters a permanent on the battlefield says can't be put on it are not (a persist, riot or devour counter, an "enters with", a
     // loyalty counter, the +1/+1 counter another permanent gives it), whichever of them it would have entered with.
-    const entrySubtypes = groupEntrySubtypes(state, token);
+    const entrySubtypes = groupEntrySubtypes(before, token);
     const counters = entryCounters(
-      state,
+      before,
       token,
       addCounterMaps(
         addCounterMaps(intrinsic, entry?.counters ?? {}),
-        groupEntryCounters(state, token),
+        groupEntryCounters(before, token),
       ),
     );
     // CR 614.1c, 614.12 (D-519): "Until your next turn, creatures your opponents control enter tapped", read as the token enters.
-    const tappedByEffect = !token.tapped && enteredTappedByEffect(state, token);
+    const tappedByEffect = !token.tapped && enteredTappedByEffect(before, token);
     state = addToZone(
       setObject(s2, { ...token, counters, ...(tappedByEffect ? { tapped: true } : {}) }),
       'battlefield',

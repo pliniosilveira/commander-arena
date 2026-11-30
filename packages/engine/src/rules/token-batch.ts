@@ -45,7 +45,8 @@ export function makeSettled(
   const front: Instruction[] = [];
   for (const part of settled.parts) {
     const partTapped = part.original && tapped;
-    if (tokenAsks(next, seat, part.definition)) {
+    // CR 614.12, 614.12a: whether the token asks is read from the game before the event, as its "enters with" effects are: a token made with it is not there yet.
+    if (tokenAsks(state, seat, part.definition)) {
       // CR 702.128b: the token a resolving embalm ability creates is embalmed (a token a replacement effect made in its place is not).
       const instructions = enterTokenInstructions(
         seat,
@@ -75,6 +76,8 @@ export function makeSettled(
       partTapped,
       undefined,
       creator,
+      // CR 608.2f, 614.12: the tokens of every part enter together, each looking at the game as it was before the event.
+      state,
     );
     next = r.state;
     events.push(...r.events);
