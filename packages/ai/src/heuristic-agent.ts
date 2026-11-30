@@ -236,7 +236,7 @@ export class HeuristicAgent implements ExplainingAgent {
         // play-out have no sample to rank them on), so spare mana goes to one that gains, as today's rule does.
         const spare =
           step.action.kind === 'pass' && (when === 'main1' || when === 'main2')
-            ? spareAbility(view, d, ranked, this.weights.main.trickMargin)
+            ? spareAbility(view, d, ranked, this.weights)
             : null;
         if (spare !== null) return { action: spare, reason: 'ability' };
         return {
