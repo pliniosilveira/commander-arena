@@ -188,7 +188,7 @@ import { runRedirectDamageTo } from './redirect-effect';
 import { runRegenerate } from './regenerate';
 import { runRemoveFromCombat } from './remove-from-combat';
 import { runReplaceEnchant } from './replace-enchant';
-import { runReselectAttack } from './reselect-attack';
+import { reselectAttackInstructions, runReselectAttack } from './reselect-attack';
 import { canBeCountered } from './restrictions';
 import { runRevealTop } from './reveal-top';
 import { runRevealTopBranches } from './reveal-top-branches';
@@ -4024,9 +4024,18 @@ function runEffect(
           next = enterCombatAttacking(next, created, defender);
           // CR 508.4: "tapped and attacking" without a player named: the controller chooses what each token attacks (rules/reselect-attack.ts); with one target nothing is asked.
           if (effect.attacking.controllerChooses === true) {
-            for (const entered of next.combat?.attackers.slice(before) ?? []) {
-              front.push({ kind: 'reselectAttack', object: entered.object, chosen: null });
-            }
+            const entered = (next.combat?.attackers.slice(before) ?? []).map((a) => a.object);
+            // The questions run first, on `next`, when no token that asks as it enters comes before them: the targets are then computed once for the batch and a token
+            // with one target is asked nothing (`reselectAttackInstructions`). Otherwise each runs as it comes.
+            front.push(
+              ...(front.length === 0
+                ? reselectAttackInstructions(next, entered)
+                : entered.map((object) => ({
+                    kind: 'reselectAttack' as const,
+                    object,
+                    chosen: null,
+                  }))),
+            );
           }
         }
       }

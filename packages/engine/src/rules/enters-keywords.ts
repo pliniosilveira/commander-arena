@@ -13,7 +13,7 @@
  *   permanent already on the battlefield gives (`grantKeyword`: "Nontoken creatures you control have riot"), which the entering permanent
  *   sees as it enters (CR 614.12: the game looks at the permanents already there for the abilities that will apply to it).
  */
-import type { Ability } from '../ast/types';
+import type { Ability, ObjectFilter } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { ChooseOptionDecision, ChoosePermanentDecision } from '../state/decisions';
 import type { GameObject, GameState } from '../state/types';
@@ -59,6 +59,29 @@ function keywordInstances(
   kind: 'riot' | 'unleash',
 ): number {
   let count = abilities.filter((a) => a.kind === 'keyword' && a.keyword.kind === kind).length;
+  for (const grant of keywordGrants(state, kind)) {
+    if (matchesFilter(state, entering, grant.filter, grant.ctx)) count += 1;
+  }
+  return count;
+}
+
+/** One static ability of a permanent on the battlefield that gives riot or unleash to the permanents its filter names, and whose condition holds. */
+interface KeywordGrant {
+  readonly filter: ObjectFilter;
+  readonly ctx: { readonly controller: SeatId; readonly source: ObjectId };
+}
+
+/**
+ * The abilities that give the keyword `kind` in `state`, in the order of the battlefield. They depend on `state` alone, so the tokens created together, which all look at the
+ * game before them (`rules/token-batch.ts`), read them once. The cache only saves work.
+ */
+const grantsCache = new WeakMap<GameState, Map<'riot' | 'unleash', readonly KeywordGrant[]>>();
+
+function keywordGrants(state: GameState, kind: 'riot' | 'unleash'): readonly KeywordGrant[] {
+  let perState = grantsCache.get(state);
+  const hit = perState?.get(kind);
+  if (hit !== undefined) return hit;
+  const grants: KeywordGrant[] = [];
   for (const id of state.battlefield) {
     const permanent = state.objects[id];
     if (permanent === undefined || !mayHaveStatic(state, permanent, 'grantKeyword')) continue;
@@ -78,20 +101,18 @@ function keywordInstances(
         continue;
       }
       const { filter, other } = ability.static.subject;
-      const ctx = { controller: controllerOf(state, permanent), source: id };
-      if (
-        matchesFilter(
-          state,
-          entering,
-          { ...filter, ...(other === true ? { other: true } : {}), zone: 'battlefield' },
-          ctx,
-        )
-      ) {
-        count += 1;
-      }
+      grants.push({
+        filter: { ...filter, ...(other === true ? { other: true } : {}), zone: 'battlefield' },
+        ctx: { controller: controllerOf(state, permanent), source: id },
+      });
     }
   }
-  return count;
+  if (perState === undefined) {
+    perState = new Map();
+    grantsCache.set(state, perState);
+  }
+  perState.set(kind, grants);
+  return grants;
 }
 
 /** How many instances of riot `entering` has as it enters (CR 702.136b). */

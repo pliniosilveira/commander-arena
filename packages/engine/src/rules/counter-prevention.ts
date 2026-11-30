@@ -33,11 +33,16 @@ export interface CounterBlocker {
   readonly counter: string;
 }
 
+/** `counterBlockers` of a state, which depend on the state alone (a batch of tokens reads them once, `rules/tokens.ts`). The cache only saves work. */
+const blockersCache = new WeakMap<GameState, readonly CounterBlocker[]>();
+
 /**
  * The `cantHaveCounters` abilities of the permanents on the battlefield as `derive` has them now. Empty in nearly every game, so a caller that puts many counters
  * reads this once and asks `blocks` for each (a cheap check of the printed abilities comes first).
  */
 export function counterBlockers(state: GameState): readonly CounterBlocker[] {
+  const hit = blockersCache.get(state);
+  if (hit !== undefined) return hit;
   const found: CounterBlocker[] = [];
   for (const id of state.battlefield) {
     const obj = state.objects[id];
@@ -49,6 +54,7 @@ export function counterBlockers(state: GameState): readonly CounterBlocker[] {
       found.push({ source: id, holder, subject: s.subject, counter: s.counter });
     }
   }
+  blockersCache.set(state, found);
   return found;
 }
 
