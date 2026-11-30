@@ -11,6 +11,20 @@ import { CREATURE_TYPES } from '../noun/creature-types';
 import { defineRule, family, node } from '../registry';
 import { TYPECYCLINGS } from './vocabulary';
 
+/**
+ * The first words a typecycling keyword starts with, lowercased: the first word of each table entry, and each creature type followed by "cycling" (a type
+ * of two words, "Time Lord", starts with its first; an apostrophe is written both ways, as Oracle text and the tables differ).
+ */
+const TYPECYCLING_LEADING: readonly string[] = [
+  ...new Set([
+    ...TYPECYCLINGS.map(([word]) => word.split(' ')[0] ?? word),
+    ...[...CREATURE_TYPES].flatMap((type) => {
+      const first = `${type.toLowerCase()}cycling`.split(' ')[0] ?? '';
+      return [first, first.replaceAll('’', "'"), first.replaceAll("'", '’')];
+    }),
+  ]),
+];
+
 /** The words of the typecycling table, longest first: "basic landcycling" before any prefix. */
 const TYPE_WORD = choice(...TYPECYCLINGS.map(([word]) => map(literal(`${word} `), () => word)));
 
@@ -24,8 +38,8 @@ const TYPE_WORD = choice(...TYPECYCLINGS.map(([word]) => map(literal(`${word} `)
 export const KEYWORD_TYPECYCLING = defineRule<readonly IrKeyword[]>({
   id: 'keyword.typecycling',
   family: 'keyword',
-  // A creature type is any of ~300 words: no leading list (the rule is tried at every keyword position).
-  leading: [],
+  // The table's words ("basic landcycling") and every creature type glued to "cycling" ("Slivercycling"), as the parser reads them.
+  leading: TYPECYCLING_LEADING,
   cites: ['CR 702.29e (Typecycling)', 'CR 702.29f (Typecycling)', 'CR 701.23 (Search)'],
   examples: [
     'Basic landcycling {1}',

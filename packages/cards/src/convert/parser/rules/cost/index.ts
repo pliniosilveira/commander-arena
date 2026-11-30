@@ -8,7 +8,7 @@ import { choice, fail, literal, many, map, pattern, satisfy, sequence } from '..
 import type { IrAmount, IrCost, IrNoun } from '../../ir/types';
 import { quantity } from '../amount/index';
 import { permanentPhrase, withoutZone } from '../noun/phrases';
-import { defineRule, family, node, spanned } from '../registry';
+import { defineRule, family, node, SYMBOL, spanned } from '../registry';
 import { COST_BEHOLD } from './behold';
 import { COUNTER_INTELLIGENCE_G2_COST_RULES } from './counter-intelligence-g2';
 import { DANITHA_G5_COST_RULES } from './danitha-group-5';
@@ -75,7 +75,8 @@ const PLAIN_SYMBOLS = map(pattern(/(?:\{(?:0|[1-9][0-9]*|[WUBRGC])\})+/i), (m): 
 export const COST_MANA = defineRule<IrCost>({
   id: 'cost.mana',
   family: 'cost',
-  leading: [],
+  // A mana or energy cost is written in symbols: it starts with a brace.
+  leading: [SYMBOL],
   cites: [
     'CR 107.4 (Numbers and Symbols)',
     'CR 118.1 (Costs)',
@@ -111,7 +112,8 @@ const HYBRID_COST = new RegExp(
 export const COST_MANA_HYBRID = defineRule<IrCost>({
   id: 'cost.mana-hybrid',
   family: 'cost',
-  leading: [],
+  // A mana or energy cost is written in symbols: it starts with a brace.
+  leading: [SYMBOL],
   cites: [
     'CR 107.4e (Numbers and Symbols)',
     'CR 118.1 (Costs)',
@@ -160,7 +162,8 @@ const X_COST = /(?:\{(?:X|0|[1-9][0-9]*|[WUBRGC])\})+/i;
 export const COST_MANA_X = defineRule<IrCost>({
   id: 'cost.mana-x',
   family: 'cost',
-  leading: [],
+  // A mana or energy cost is written in symbols: it starts with a brace.
+  leading: [SYMBOL],
   cites: [
     'CR 107.3 (Numbers and Symbols)',
     'CR 107.3a (Numbers and Symbols)',
@@ -938,7 +941,8 @@ export const COST_MILL = defineRule<IrCost>({
 export const COST_ENERGY = defineRule<IrCost>({
   id: 'cost.energy',
   family: 'cost',
-  leading: [],
+  // A mana or energy cost is written in symbols: it starts with a brace.
+  leading: [SYMBOL],
   cites: ['CR 107.14 (Energy)', 'CR 118.3 (Costs)'],
   examples: ['{E}', '{E}{E}', '{E}{E}{E}'],
   rejects: ['{1}{E}', '{E}{R}', 'E', '{E', '{E}{E}{E}{E}{E}{E}{E}{E}{E}', '{e}{x}', '{E} {E}'],

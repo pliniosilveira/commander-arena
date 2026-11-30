@@ -131,7 +131,8 @@ export const KEYWORD_MULTIKICKER = defineRule<readonly IrKeyword[]>({
 export const KEYWORD_KICKER = defineRule<readonly IrKeyword[]>({
   id: 'keyword.kicker',
   family: 'keyword',
-  leading: [],
+  // The keyword, alone or glued to the em dash of its cost ("Kicker—Pay 3 life").
+  leading: ['kicker', 'kicker—'],
   cites: ['CR 702.33a (Kicker)', 'CR 118.8 (Costs)', 'CR 601.2b (Casting Spells)'],
   examples: [
     'Kicker {2}',
@@ -170,7 +171,8 @@ export const KEYWORD_KICKER = defineRule<readonly IrKeyword[]>({
 export const KEYWORD_FLASHBACK = defineRule<readonly IrKeyword[]>({
   id: 'keyword.flashback',
   family: 'keyword',
-  leading: [],
+  // The keyword, alone or glued to the em dash of its cost ("Flashback—Pay 3 life").
+  leading: ['flashback', 'flashback—'],
   cites: ['CR 702.34a (Flashback)', 'CR 118.9 (Costs)', 'CR 601.2b (Casting Spells)'],
   examples: [
     'Flashback {2}{B}',

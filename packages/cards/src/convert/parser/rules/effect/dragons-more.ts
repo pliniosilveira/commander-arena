@@ -15,6 +15,7 @@ import {
   sequence,
 } from '../../combinators';
 import type { IrAmount, IrFilter, IrNoun } from '../../ir/types';
+import { NUMBER_LEADING } from '../amount/number-words';
 import {
   PERMANENT_TYPES,
   permanentPhrase,
@@ -389,7 +390,8 @@ export const EFFECT_MANA_RIDER = defineRule<Clauses>({
 export const EFFECT_DAMAGE_OTHER_TARGETS = defineRule<Clauses>({
   id: 'effect.damage-other-targets',
   family: 'effect',
-  leading: [],
+  // The amount is a number or X (`amount.number`, `amount.x`).
+  leading: [...NUMBER_LEADING, 'x'],
   cites: ['CR 120.3 (Damage)', 'CR 115.3 (Targets)', 'CR 601.2c (Casting Spells)'],
   examples: [
     '3 damage to each of up to two other targets',

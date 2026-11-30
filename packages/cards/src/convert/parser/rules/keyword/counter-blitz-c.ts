@@ -14,7 +14,8 @@ import { defineRule, family, node } from '../registry';
 export const KEYWORD_ESCALATE_TAP = defineRule<readonly IrKeyword[]>({
   id: 'keyword.escalate-tap',
   family: 'keyword',
-  leading: [],
+  // The keyword, alone or glued to the em dash of its cost ("Escalate—Pay 3 life").
+  leading: ['escalate', 'escalate—'],
   cites: [
     'CR 702.120a (Escalate)',
     'CR 601.2f (Casting Spells)',

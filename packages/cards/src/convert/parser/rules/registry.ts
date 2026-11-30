@@ -24,7 +24,11 @@ export interface PhraseRule<T> {
    */
   readonly id: string;
   readonly family: RuleFamily;
-  /** First words (lowercased) that can start a match, for dispatch; [] means "try always". */
+  /**
+   * First words (lowercased) that can start a match, for dispatch; [] means "try always". Besides plain words, an entry may be a class
+   * (`DIGITS`: a word that starts with a digit, "3", "12"; `SYMBOL`: a word that starts with a brace, "{2}{B}") or a prefix that ends with an em dash
+   * ("kicker—": the keyword glued to its dash, "Kicker—Pay 3 life"), for words no list can hold.
+   */
   readonly leading: readonly string[];
   readonly parse: Parser<T>;
   /**
@@ -71,18 +75,32 @@ export interface RuleSet extends RuleLookup {
 /** The rule sets already built, by the rule list they were built from: a face's parse asks for the same list every time. */
 const BUILT = new WeakMap<readonly PhraseRule<unknown>[], RuleSet>();
 
-/** The rules of one family, indexed by the first word they can start with. */
-interface FamilyIndex {
-  /** The rules that start with any word (`leading` is []), in order: what a word no rule names gets. */
-  readonly always: readonly PhraseRule<unknown>[];
-  /** For each word some rule names in `leading`: the rules that start with it and the rules that start with any word, merged in order. */
-  readonly byWord: ReadonlyMap<string, readonly PhraseRule<unknown>[]>;
+/** A `leading` entry for any word that starts with a digit ("3", "12"): an amount written in digits. */
+export const DIGITS = '#digits';
+/** A `leading` entry for any word that starts with a brace ("{2}", "{X}{R}", "{E}"): a mana or energy cost. */
+export const SYMBOL = '#symbol';
+
+/** Whether a rule can start with `word` (the first word at the position, lowercased): an exact word, a class or an em-dash prefix of its `leading`. */
+function canStart(rule: PhraseRule<unknown>, word: string): boolean {
+  if (rule.leading.length === 0) return true;
+  for (const entry of rule.leading) {
+    if (entry === word) return true;
+    if (entry === DIGITS) {
+      if (/^[0-9]/.test(word)) return true;
+    } else if (entry === SYMBOL) {
+      if (word.startsWith('{')) return true;
+    } else if (entry.endsWith('—') && word.startsWith(entry)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /**
  * A set of rules; later duplicates of an id are dropped, order is kept (it is the try order). The candidates of a family at a position are looked up
- * by the first word, in an index built once with the set: scanning the whole family at every position grew with every rule added (about 5,800 checks
- * per card of the golden corpus to find the 880 candidates of its 32 lookups), and the set itself is built once per rule list, not once per face.
+ * by the first word: the rules of the family that can start with it are worked out once for each word met and kept, so scanning the family does not
+ * happen at every position (that scan grew with every rule added: about 5,800 checks per card of the golden corpus to find the 880 candidates of its
+ * 32 lookups). The set itself is built once per rule list, not once per face.
  */
 export function buildRuleSet(rules: readonly PhraseRule<unknown>[]): RuleSet {
   const known = BUILT.get(rules);
@@ -95,24 +113,25 @@ export function buildRuleSet(rules: readonly PhraseRule<unknown>[]): RuleSet {
     list.push(rule);
     byFamily.set(rule.family, list);
   }
-  const index = new Map<RuleFamily, FamilyIndex>();
-  for (const [name, list] of byFamily) {
-    const byWord = new Map<string, readonly PhraseRule<unknown>[]>();
-    for (const word of new Set(list.flatMap((r) => r.leading))) {
-      byWord.set(
-        word,
-        list.filter((r) => r.leading.length === 0 || r.leading.includes(word)),
-      );
-    }
-    index.set(name, { always: list.filter((r) => r.leading.length === 0), byWord });
-  }
+  // Family, then word: the candidates in registration order. Words are few (the first words of Oracle text), so the table stays small.
+  const memo = new Map<RuleFamily, Map<string, readonly PhraseRule<unknown>[]>>();
   const set: RuleSet = {
     rules: unique,
     byFamily,
     candidates(family, text, pos) {
-      const entry = index.get(family as RuleFamily);
-      if (entry === undefined) return [];
-      return entry.byWord.get(firstWord(text, pos)) ?? entry.always;
+      const list = byFamily.get(family as RuleFamily);
+      if (list === undefined) return [];
+      let byWord = memo.get(family as RuleFamily);
+      if (byWord === undefined) {
+        byWord = new Map();
+        memo.set(family as RuleFamily, byWord);
+      }
+      const word = firstWord(text, pos);
+      const cached = byWord.get(word);
+      if (cached !== undefined) return cached;
+      const found = list.filter((r) => canStart(r, word));
+      byWord.set(word, found);
+      return found;
     },
   };
   BUILT.set(rules, set);
