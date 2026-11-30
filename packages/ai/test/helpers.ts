@@ -4434,6 +4434,19 @@ const RANKED_CARD_NAMES = [
  * combat keywords, vanilla bodies, a planeswalker, a battle) joins the games as soon as it exists.
  * Legendary creatures are left out because the commanders are fixed (see COMMANDERS).
  */
+/** Whether any mana cost of the definition, wherever it is (a kicker, a cycling, an activated ability), has an {X}. */
+function hasXManaSymbol(card: CardDefinition): boolean {
+  const seen = (value: unknown): boolean => {
+    if (Array.isArray(value)) return value.some(seen);
+    if (typeof value !== 'object' || value === null) return false;
+    const node = value as Record<string, unknown>;
+    if (node.kind === 'mana' && Array.isArray(node.symbols) && node.symbols.includes('X'))
+      return true;
+    return Object.values(node).some(seen);
+  };
+  return seen(card);
+}
+
 const FIXTURES: readonly CardDefinition[] = [
   ...Object.values(FIXTURE_CARDS),
   ...Object.values(SYNTHETIC_CARDS),
@@ -4598,6 +4611,9 @@ const FIXTURES: readonly CardDefinition[] = [
   .filter((card) => !(X_BEYOND_COST_NAMES as readonly string[]).includes(card.name))
   // A card with {X} in its mana cost asks `chooseX`, a kind that only the 'x' style plays (games-100). Read from the cost, so a later X creature is kept out too.
   .filter((card) => !(card.faces[0]?.manaCost ?? []).includes('X'))
+  // So does an {X} in any other cost of the card: a kicker ("Kicker {X}", SYNTHETIC Kicked Magpie), a cycling or an activated ability. Read from every mana cost of the definition,
+  // so a later card of that kind is kept out without a name in a list.
+  .filter((card) => !hasXManaSymbol(card))
   .filter((card) => !(MODAL_CARD_NAMES as readonly string[]).includes(card.name))
   .filter((card) => !(PT_CARD_NAMES as readonly string[]).includes(card.name))
   .filter((card) => !(KEYWORD_BATCH_NAMES as readonly string[]).includes(card.name))

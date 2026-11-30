@@ -163,6 +163,8 @@ jobs:
         if: ${{ failure() && github.event_name == 'schedule' && needs.gate.outputs.run != 'false' }}
         env:
           GH_TOKEN: ${{ github.token }}
+          # This job checks out nothing, so gh has no repository to read from the working folder: it is named here.
+          GH_REPO: ${{ github.repository }}
         run: |
           gh issue create \
             --title "Nightly full suite failed on ${GITHUB_SHA::7}" \
