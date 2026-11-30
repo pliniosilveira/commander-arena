@@ -68,8 +68,25 @@ export interface RuleSet extends RuleLookup {
   candidates(family: RuleFamily, text: string, pos: number): readonly PhraseRule<unknown>[];
 }
 
-/** A set of rules; later duplicates of an id are dropped, order is kept (it is the try order). */
+/** The rule sets already built, by the rule list they were built from: a face's parse asks for the same list every time. */
+const BUILT = new WeakMap<readonly PhraseRule<unknown>[], RuleSet>();
+
+/** The rules of one family, indexed by the first word they can start with. */
+interface FamilyIndex {
+  /** The rules that start with any word (`leading` is []), in order: what a word no rule names gets. */
+  readonly always: readonly PhraseRule<unknown>[];
+  /** For each word some rule names in `leading`: the rules that start with it and the rules that start with any word, merged in order. */
+  readonly byWord: ReadonlyMap<string, readonly PhraseRule<unknown>[]>;
+}
+
+/**
+ * A set of rules; later duplicates of an id are dropped, order is kept (it is the try order). The candidates of a family at a position are looked up
+ * by the first word, in an index built once with the set: scanning the whole family at every position grew with every rule added (about 5,800 checks
+ * per card of the golden corpus to find the 880 candidates of its 32 lookups), and the set itself is built once per rule list, not once per face.
+ */
 export function buildRuleSet(rules: readonly PhraseRule<unknown>[]): RuleSet {
+  const known = BUILT.get(rules);
+  if (known !== undefined) return known;
   const seen = new Set<string>();
   const unique = rules.filter((r) => !seen.has(r.id) && seen.add(r.id));
   const byFamily = new Map<RuleFamily, PhraseRule<unknown>[]>();
@@ -78,15 +95,28 @@ export function buildRuleSet(rules: readonly PhraseRule<unknown>[]): RuleSet {
     list.push(rule);
     byFamily.set(rule.family, list);
   }
-  return {
+  const index = new Map<RuleFamily, FamilyIndex>();
+  for (const [name, list] of byFamily) {
+    const byWord = new Map<string, readonly PhraseRule<unknown>[]>();
+    for (const word of new Set(list.flatMap((r) => r.leading))) {
+      byWord.set(
+        word,
+        list.filter((r) => r.leading.length === 0 || r.leading.includes(word)),
+      );
+    }
+    index.set(name, { always: list.filter((r) => r.leading.length === 0), byWord });
+  }
+  const set: RuleSet = {
     rules: unique,
     byFamily,
     candidates(family, text, pos) {
-      const all = byFamily.get(family as RuleFamily) ?? [];
-      const word = firstWord(text, pos);
-      return all.filter((r) => r.leading.length === 0 || r.leading.includes(word));
+      const entry = index.get(family as RuleFamily);
+      if (entry === undefined) return [];
+      return entry.byWord.get(firstWord(text, pos)) ?? entry.always;
     },
   };
+  BUILT.set(rules, set);
+  return set;
 }
 
 export interface FamilyOptions {

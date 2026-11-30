@@ -11,6 +11,7 @@ import {
   runDetailed,
   segment,
 } from '../src/convert/parser/index';
+import { firstWord } from '../src/convert/parser/rules/registry';
 
 const RULES: readonly PhraseRule<unknown>[] = ALL_RULES;
 const SET = buildRuleSet(RULES);
@@ -19,6 +20,32 @@ const SET = buildRuleSet(RULES);
 function reads(rule: PhraseRule<unknown>, text: string) {
   return runDetailed(rule.parse, text, 0, text.length, SET);
 }
+
+describe('the first-word index', () => {
+  // The index must give, for every family and word, exactly what scanning the family gave: the rules that start with that word or with any word, in
+  // registration order (the try order). Checked for every word a rule names, a word none names, an empty position and a symbol.
+  test('the candidates are the rules of the family that can start with the word, in registration order', () => {
+    const words = [...new Set(RULES.flatMap((r) => r.leading)), 'zzzz', '', '{t}', '~'];
+    for (const [family, list] of SET.byFamily) {
+      for (const word of words) {
+        const text = `${word} rest`;
+        // What the old lookup compared: the first word as the parser reads it (a `leading` entry of several words never matched it).
+        const first = firstWord(text, 0);
+        const scanned = list
+          .filter((r) => r.leading.length === 0 || r.leading.includes(first))
+          .map((r) => r.id);
+        expect(
+          SET.candidates(family, text, 0).map((r) => r.id),
+          `${family} "${word}"`,
+        ).toEqual(scanned);
+      }
+    }
+  });
+
+  test('a rule list is indexed once: the same list gives the same set', () => {
+    expect(buildRuleSet(RULES)).toBe(SET);
+  });
+});
 
 describe('registration', () => {
   test('ids are unique, start with their family, and every rule documents itself', () => {
