@@ -11,13 +11,18 @@
  * the text of the id ("o105" before "o23"). The measure is honest about what it misses: a pump or a tapper
  * matters in a combat the pass-out does not play, so a low gain only ranks an ability later, it never drops it.
  *
+ * The board score cannot show a scry or surveil (it only reorders the library), so `unseenGain` adds the worth of
+ * one to the gain (`selectionValue` in `evaluate.ts`): a free look is no longer worth exactly nothing.
+ *
  * When nothing else is played, at the opponent's end step before the agent's turn or in its main phases, the
  * best ability whose gain beats `main.trickMargin` is today's choice (`heuristic-main.ts`): spare mana is used
  * even when no planning runs, or when the planning is cut before it reaches the ability lines.
  */
 import type { Action, GameView, ObjectId, PriorityDecision } from '@commander-arena/engine';
+import { selectionValue } from './evaluate';
 import type { Think } from './heuristic-budget';
 import { type Answer, scoreCast } from './heuristic-delta';
+import type { AgentWeights } from './weights';
 
 export type Activation = Extract<Action, { kind: 'activate' }>;
 
@@ -49,6 +54,10 @@ const abilityOf = (view: GameView, a: Activation) =>
   view.battlefield
     .find((o) => o.id === a.object)
     ?.activated?.find((x) => x.abilityIndex === a.abilityIndex)?.ability;
+
+/** What activating `a` gains that the board score of its play-out cannot show: its scries and surveils. */
+export const unseenGain = (view: GameView, a: Activation, weights: AgentWeights): number =>
+  selectionValue(abilityOf(view, a)?.effect, weights);
 
 /** Whether an ability taps its permanent (it can be activated once until the permanent untaps). */
 export const taps = (view: GameView, a: Activation): boolean =>
@@ -90,7 +99,9 @@ export function rankActivations(
   const scored = all.map((r, i) => {
     if (search.expired(i + 1) !== null) return r;
     const score = scoreCast(sample, view.viewer, r.action, answer, think);
-    return score === null ? r : { ...r, gain: score - base };
+    return score === null
+      ? r
+      : { ...r, gain: score - base + unseenGain(view, r.action, think.weights) };
   });
   return scored.sort(
     (a, b) =>

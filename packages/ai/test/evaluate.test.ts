@@ -11,8 +11,10 @@ import {
   creatureValue,
   evaluate,
   lifeValue,
+  selectionValue,
   VALUED_KEYWORDS,
 } from '../src/evaluate';
+import { DEFAULT_WEIGHTS, withWeights } from '../src/weights';
 
 /** A real two-seat view with one Grizzly Bears per seat: the base the cases are built from. */
 function baseView(): { view: GameView; bears: ObjectView } {
@@ -296,7 +298,7 @@ describe('cards in hand and mana development', () => {
       }),
     );
     const land = (id: ObjectView['id']) =>
-      creature({ id, types: ['land'], power: null, toughness: null });
+      creature({ id, types: ['land'], power: null, toughness: null, landMana: ['G'] });
     const lands = (n: number) =>
       viewWith({ mine: Array.from({ length: n }, (_, i) => land(`o${100 + i}`)) });
     fc.assert(
@@ -304,6 +306,19 @@ describe('cards in hand and mana development', () => {
         expect(scoreOf(lands(n + 1))).toBeGreaterThan(scoreOf(lands(n)));
       }),
     );
+  });
+
+  test('a land that makes no mana is worth less than one that does, so a fetch scores the land it finds', () => {
+    const forest = creature({ types: ['land'], power: null, toughness: null, landMana: ['G'] });
+    const wilds = creature({ id: 'o901', types: ['land'], power: null, toughness: null });
+    const fetched = scoreOf(viewWith({ mine: [forest] }));
+    const unfetched = scoreOf(viewWith({ mine: [wilds] }));
+    expect(unfetched).toBeGreaterThan(scoreOf(viewWith({ mine: [] })));
+    expect(fetched - unfetched).toBeCloseTo(
+      DEFAULT_WEIGHTS.evaluator.land - DEFAULT_WEIGHTS.evaluator.manalessLand,
+      9,
+    );
+    expect(fetched - unfetched).toBeGreaterThan(DEFAULT_WEIGHTS.main.trickMargin);
   });
 
   test('a card in hand is worth less than the creature it could become', () => {
@@ -389,5 +404,50 @@ describe('pressure (M7c)', () => {
     const plain = soloValue(creature({ power: 4, toughness: 4, keywords: [] }));
     const wall = soloValue(creature({ power: 4, toughness: 4, keywords: ['defender'] }));
     expect(plain).toBeGreaterThan(wall);
+  });
+});
+
+describe('what the board cannot show: scry and surveil (selectionValue)', () => {
+  const scry = (count: unknown, player?: unknown) => ({
+    kind: 'scry',
+    count,
+    ...(player === undefined ? {} : { player }),
+  });
+  const w = DEFAULT_WEIGHTS.evaluator;
+
+  test('a scry or surveil of one card is worth `scry`, more cards more but each less', () => {
+    expect(selectionValue(scry(1))).toBeCloseTo(w.scry, 9);
+    expect(selectionValue({ kind: 'surveil', count: 1, player: { kind: 'you' } })).toBeCloseTo(
+      w.scry,
+      9,
+    );
+    expect(selectionValue(scry(2))).toBeGreaterThan(selectionValue(scry(1)));
+    expect(selectionValue(scry(2))).toBeLessThan(2 * selectionValue(scry(1)));
+  });
+
+  test('a look is worth less than a card drawn, and a free one passes the trick margin', () => {
+    expect(selectionValue(scry(1))).toBeLessThan(w.handCard);
+    expect(selectionValue(scry(1))).toBeGreaterThan(DEFAULT_WEIGHTS.main.trickMargin);
+  });
+
+  test('scries inside a sequence add up; nothing else in an effect is valued', () => {
+    const effect = {
+      kind: 'sequence',
+      effects: [scry(1), { kind: 'draw', player: { kind: 'you' }, count: 1 }, scry(1)],
+    };
+    expect(selectionValue(effect)).toBeCloseTo(2 * w.scry, 9);
+    expect(selectionValue({ kind: 'draw', player: { kind: 'you' }, count: 1 })).toBe(0);
+    expect(selectionValue(undefined)).toBe(0);
+  });
+
+  test("an X or a count read from the game, and another player's library, are not valued", () => {
+    expect(selectionValue(scry({ kind: 'x' }))).toBe(0);
+    expect(selectionValue(scry(0))).toBe(0);
+    expect(selectionValue(scry(2, { kind: 'eachOpponent' }))).toBe(0);
+  });
+
+  test('the weight scales the value', () => {
+    const doubled = withWeights({ evaluator: { scry: 2 * w.scry } });
+    expect(selectionValue(scry(3), doubled)).toBeCloseTo(2 * selectionValue(scry(3)), 9);
   });
 });

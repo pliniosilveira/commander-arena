@@ -9,7 +9,8 @@
  * WHEN (`sacrificeResponse`): at a priority decision with a doomed creature, every activated ability the
  * engine lists now whose cost sacrifices a permanent a doomed creature could pay (or the doomed permanent
  * itself, "Sacrifice this") is activated on the determinized sample and the turn played out (`scoreCast`).
- * The best is activated when it beats passing by `main.trickMargin` (reason `sacrifice-response`). Passing
+ * The best is activated when it beats passing by `main.trickMargin` (reason `sacrifice-response`), a scry or
+ * surveil it makes counted (`unseenGain`). Passing
  * loses the creature on the sample too, so the scoring weighs only what the outlet gives; an outlet that would
  * eat a creature that is not doomed shows that loss and is held.
  *
@@ -28,7 +29,7 @@ import type {
 import { permanentValue } from './casual-permanents';
 import { losesCombat } from './casual-regenerate';
 import { hasKeyword, isCreature } from './casual-view';
-import { type Activation, idOrder, ownActivations } from './heuristic-activations';
+import { type Activation, idOrder, ownActivations, unseenGain } from './heuristic-activations';
 import type { Think } from './heuristic-budget';
 import { type Answer, scoreCast } from './heuristic-delta';
 import { threatened } from './heuristic-protect';
@@ -134,7 +135,8 @@ export function sacrificeResponse(
   let best: { action: Activation; score: number } | undefined;
   for (const [i, action] of outlets.entries()) {
     if (search.expired(i + 1) !== null) break;
-    const score = scoreCast(sample, view.viewer, action, answer, think);
+    const cast = scoreCast(sample, view.viewer, action, answer, think);
+    const score = cast === null ? null : cast + unseenGain(view, action, think.weights);
     if (
       score !== null &&
       score > base + think.weights.main.trickMargin &&
