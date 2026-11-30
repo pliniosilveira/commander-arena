@@ -5,9 +5,9 @@
  * never changed (`applyAction` is pure), so one sample serves every candidate of a decision.
  *
  * What the copy assumes about the seats that are not the agent: they pass priority (no tricks, no
- * spells), divide combat damage with the engine's default division, declare no attackers, and block as
- * `policy.blocks` says (no blocks without a policy). The agent attacks as `policy.attacks` says (no attack
- * without one). Every other decision (a trigger's targets, an
+ * spells), divide combat damage with the engine's default division, attack as `policy.theirAttacks` says and
+ * block as `policy.blocks` says (neither without a policy). The agent attacks as `policy.attacks` says and blocks
+ * as `policy.ownBlocks` says (neither without one). Every other decision (a trigger's targets, an
  * optional payment, ...) is answered by the casual handlers with a fixed draw, so a run is
  * deterministic. A run that the engine refuses at any point returns `null`: the caller drops that
  * candidate instead of guessing.
@@ -26,10 +26,14 @@ import { divideDamage } from './casual-damage';
 import { type Budget, DIRECT, type Engine } from './heuristic-budget';
 
 export interface SimPolicy {
-  /** How the agent attacks. Without it, nothing attacks. */
+  /** How the agent attacks. Without it, the agent does not attack. */
   readonly attacks?: (view: GameView, d: DeclareAttackersDecision) => Action;
+  /** How a seat other than the agent attacks. Without it, the other seats do not attack. */
+  readonly theirAttacks?: (view: GameView, d: DeclareAttackersDecision) => Action;
   /** How a seat other than the agent blocks. Without it, nothing blocks. */
   readonly blocks?: (view: GameView, d: DeclareBlockersDecision) => Action;
+  /** How the agent blocks. Without it, the agent does not block. */
+  readonly ownBlocks?: (view: GameView, d: DeclareBlockersDecision) => Action;
   /**
    * Asked before each engine step: when it says true the play-out is dropped (null), like a refused
    * action, so a candidate on a huge board cannot run past the decision's budget (D-164).
@@ -63,16 +67,18 @@ function simAction(state: GameState, me: SeatId, policy: SimPolicy): Action | nu
   if (d.kind === 'assignDamage')
     return { kind: 'assignDamage', assignments: divideDamage(d.choices) };
   if (d.kind === 'declareAttackers') {
-    const attacks = d.seat === me ? policy.attacks : undefined;
+    const attacks = d.seat === me ? policy.attacks : policy.theirAttacks;
     return attacks === undefined
       ? { kind: 'declareAttackers', attacks: [] }
       : attacks((policy.engine ?? DIRECT).view(state, d.seat), d);
   }
-  const view = (policy.engine ?? DIRECT).view(state, d.seat);
   if (d.kind === 'declareBlockers') {
-    if (d.seat !== me && policy.blocks !== undefined) return policy.blocks(view, d);
-    return { kind: 'declareBlockers', blocks: [] };
+    const blocks = d.seat === me ? policy.ownBlocks : policy.blocks;
+    return blocks === undefined
+      ? { kind: 'declareBlockers', blocks: [] }
+      : blocks((policy.engine ?? DIRECT).view(state, d.seat), d);
   }
+  const view = (policy.engine ?? DIRECT).view(state, d.seat);
   if (d.kind === 'payMana') return { kind: 'payAuto' };
   return handleDecision(
     d,

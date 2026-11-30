@@ -3,14 +3,15 @@
 // creature that can attack, a pump that can be used only now, evasion against the only blocker). The ranking of
 // its abilities plays each one out with the agent's attack and the opponent's blocks, so an ability that wins the
 // combat is not ranked below one that only adds to the board, and one that changes nothing in the combat is not
-// preferred to one that does something.
+// preferred to one that does something. The play-out goes on through the opponent's attack, so a creature tapped
+// for an ability is missing as a blocker there.
 //
 // Convention of the blunder suite: see `abilities.test.ts`.
 import type { CardDefinition } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import { HASTE_SPURS, SCRY_ORB, SERVO_WORKS, WAR_DRUM } from './cards';
-import { nameOf, playUntilPass } from './drive';
+import { HASTE_SPURS, SCRY_ORB, SERVO_WORKS, STUDY_SAGE, WAR_DRUM } from './cards';
+import { nameOf, playTurn, playUntilPass } from './drive';
 
 const BLADE = 'SYNTHETIC Blade'; // Equipped creature gets +2/+0. Equip {1}
 const BOOTS = 'SYNTHETIC Wing Boots'; // Equipped creature has flying and trample. Equip {1}
@@ -121,5 +122,39 @@ describe('an ability that changes nothing in the combat is not preferred', () =>
       1,
     );
     expect(await used(g)).toEqual([SERVO_WORKS.name]);
+  });
+});
+
+/**
+ * Seat 0 in its precombat main phase at `life`, with the Study Sage (its only creature) and an Island untapped and
+ * nothing in hand; the opponent with `theirs` untapped. The agent plays its turn to the end step.
+ */
+async function sageTurn(life: number, theirs: string[]): Promise<string[]> {
+  let b = scenario()
+    .define(STUDY_SAGE)
+    .seat(0)
+    .life(life)
+    .battlefield(STUDY_SAGE.name, 'Island')
+    .landsPlayed(1)
+    .library('Island', LIBRARY)
+    .seat(1);
+  if (theirs.length > 0) b = b.battlefield(...theirs);
+  const g = b.library('Island', LIBRARY).at('precombatMain', { active: 0 }).build();
+  const sage = g.id(STUDY_SAGE.name);
+  const played = await playTurn(g);
+  return played.flatMap(({ step, action }) =>
+    action.kind === 'activate' && action.object === sage ? [step] : [],
+  );
+}
+
+describe("the opponent's next attack is counted", () => {
+  test('at 3 life against an untapped 3/3, the Study Sage stays untapped to block', async () => {
+    // Wrong to draw here: the tapped Sage cannot block, and the 3/3 then attacks for exactly lethal.
+    expect(await sageTurn(3, [V3])).toEqual([]);
+  });
+
+  test('at 3 life against no creature, the Study Sage draws', async () => {
+    // Wrong to pass the turn without drawing: the opponent has nothing to attack with, so the tapped Sage costs nothing.
+    expect(await sageTurn(3, [])).toHaveLength(1);
   });
 });

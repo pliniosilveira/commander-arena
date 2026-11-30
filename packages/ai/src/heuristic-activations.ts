@@ -2,23 +2,24 @@
  * The activated abilities of the HeuristicAgent's own permanents, ranked (issue 624). The turn planner can
  * score only a few ability lines within a decision's work budget (`heuristic-plan-lines.ts`), so which
  * abilities get a line decides whether the agent ever uses them. Every ability the engine lists now is
- * activated once on the determinized sample and played out to the start of the next turn with everyone
- * passing (`scoreCast`, the same cheap measure the vetting of today's plays uses); its GAIN is that score
- * less passing's. The planner then tries the best first, and the commander's abilities always.
+ * activated once on the determinized sample and played out to the start of the agent's next turn (`scoreCast`,
+ * the cheap measure the vetting of today's plays uses, here with combats); its GAIN is that score less passing's.
+ * The planner then tries the best first, and the commander's abilities always.
  *
- * Before the agent's own combat (its turn, before attackers are declared) both play-outs, passing's and each
- * ability's, also fight that combat (`ownCombat`): the agent attacks by the rule its seat follows in the
- * planner's play-outs (`chooseHeuristicAttack` without a sample: the lethal check, else the attackers that
- * survive any block, less those needed at home), and the opponent blocks as the attack search assumes it does
- * (`defaultPlan`). So an Equipment moved onto the creature that can attack, a pump that can be used only now, or
- * evasion against the only blocker is worth the damage it deals, and a game it wins; with no attack, nothing
- * attacks and nothing blocks, so the static board alone counts, as it always did.
- *
+ * Both play-outs, passing's and each ability's, fight the same combats (`rankingCombat`), with no spell cast and no
+ * other ability activated: every seat attacks by the rule the agent's own seat follows in the planner's play-outs
+ * (`chooseHeuristicAttack` without a sample: the lethal check, else the attackers that survive any block, less those
+ * needed at home), the opponents block as the attack search assumes they do (`defaultPlan`), and the agent blocks
+ * by its rule without a sample (`defaultPlan` with the threat on). So an Equipment moved onto the creature that can
+ * attack, a pump that can be used only now, or evasion against the only blocker is worth the damage it deals, and a
+ * game it wins; and a creature tapped for an ability, or sent to attack, is missing as a blocker when the opponent
+ * attacks back, which can lose the game.
+
  * Order: the scored abilities by gain (best first), then the ones the budget did not reach; ties, and
  * everything without a sample, go by the order the objects were created in and the ability's index, never by
  * the text of the id ("o105" before "o23"). The measure is honest about what it misses: a pump or a tapper
- * matters in a combat the pass-out does not play (an opponent's, or the agent's after its attackers are
- * declared), so a low gain only ranks an ability later, it never drops it.
+ * matters after blockers are declared, which the play-out does not use them in, so a low gain only ranks an
+ * ability later, it never drops it.
  *
  * The board score cannot show a scry or surveil (it only reorders the library), so `unseenGain` adds the worth of
  * one to the gain (`selectionValue` in `evaluate.ts`): a free look is no longer worth exactly nothing.
@@ -93,33 +94,23 @@ export function unranked(view: GameView, d: PriorityDecision): RankedActivation[
   }));
 }
 
-/** The steps of a turn before its attackers are declared (CR 506.1, 507, 508). */
-const BEFORE_ATTACKS: ReadonlySet<GameView['step']> = new Set<GameView['step']>([
-  'untap',
-  'upkeep',
-  'draw',
-  'precombatMain',
-  'beginningOfCombat',
-]);
-
-/**
- * How the play-outs of the ranking fight the agent's own combat when it is still to come this turn (see the module
- * comment); no combat otherwise.
- */
-export function ownCombat(view: GameView, weights: AgentWeights): SimCombat {
-  if (view.activeSeat !== view.viewer || !BEFORE_ATTACKS.has(view.step)) return {};
+/** How the play-outs of the ranking fight their combats, to the start of the agent's next turn (see the module comment). */
+export function rankingCombat(weights: AgentWeights): SimCombat {
+  const attack = (v: GameView, d: Parameters<typeof chooseHeuristicAttack>[1]): Action =>
+    chooseHeuristicAttack(v, d, { sample: undefined, budget: NO_BUDGET, weights, passiveWeight: 0 })
+      .action;
   return {
-    attacks: (v, d) =>
-      chooseHeuristicAttack(v, d, {
-        sample: undefined,
-        budget: NO_BUDGET,
-        weights,
-        passiveWeight: 0,
-      }).action,
+    attacks: attack,
+    theirAttacks: attack,
     blocks: (v, d) => ({
       kind: 'declareBlockers',
       blocks: withinBlockBudget(d, defaultPlan(v, d, weights).blocks),
     }),
+    ownBlocks: (v, d) => ({
+      kind: 'declareBlockers',
+      blocks: withinBlockBudget(d, defaultPlan(v, d, weights, true).blocks),
+    }),
+    untilOwnTurn: true,
   };
 }
 
@@ -137,7 +128,7 @@ export function rankActivations(
   if (sample.pending.seat !== view.viewer) return all;
   const search = think.budget.search();
   // Passing and every ability fight the same combat (a paired comparison).
-  const combat = ownCombat(view, think.weights);
+  const combat = rankingCombat(think.weights);
   const base = scoreCast(sample, view.viewer, null, answer, think, combat);
   if (base === null) return all;
   const scored = all.map((r, i) => {

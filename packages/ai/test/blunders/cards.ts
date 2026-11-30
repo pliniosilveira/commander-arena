@@ -291,6 +291,23 @@ export const WAR_DRUM = permanent(
   ],
 );
 
+/** SYNTHETIC: a 1/1 creature with "{T}: Draw a card. Activate only as a sorcery." Card advantage that costs a blocker. */
+export const STUDY_SAGE = permanent(
+  'SYNTHETIC Study Sage',
+  ['creature'],
+  '{T}: Draw a card. Activate only as a sorcery.',
+  [
+    activated(
+      [{ kind: 'tap' }],
+      { kind: 'draw', player: YOU, count: 1 },
+      {
+        timing: 'sorcery',
+      },
+    ),
+  ],
+  { power: 1, toughness: 1 },
+);
+
 const HASTE_SPURS_BASE = permanent(
   'SYNTHETIC Haste Spurs',
   ['artifact'],

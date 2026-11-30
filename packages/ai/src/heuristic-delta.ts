@@ -8,14 +8,7 @@
  * budget (`Think.budget`, which counts these engine calls) stops the search: a play the search did not reach
  * is kept, as it was before.
  */
-import type {
-  Action,
-  GameState,
-  GameView,
-  ObjectId,
-  PendingDecision,
-  SeatId,
-} from '@commander-arena/engine';
+import type { Action, GameState, GameView, PendingDecision, SeatId } from '@commander-arena/engine';
 import type { Play } from './casual-priority';
 import { evaluate } from './evaluate';
 import type { Engine, Think } from './heuristic-budget';
@@ -51,22 +44,22 @@ export function applyAnswering(
   return current;
 }
 
-/** How the combat of a play-out goes: the agent's attack and the other seats' blocks (none when left out). */
-export type SimCombat = Pick<SimPolicy, 'attacks' | 'blocks'>;
+/**
+ * How the combats of a play-out go (`SimPolicy`: the agent's attacks and blocks, the other seats' attacks and blocks;
+ * none of what is left out), and whether it is played on through the other seats' turns to the start of the agent's
+ * next turn (`untilOwnTurn`) instead of to the start of the next turn.
+ */
+export type SimCombat = Pick<SimPolicy, 'attacks' | 'theirAttacks' | 'blocks' | 'ownBlocks'> & {
+  readonly untilOwnTurn?: boolean;
+};
 
-/** The view with the creatures in `ids` untapped. */
-const untapped = (view: GameView, ids: ReadonlySet<ObjectId>): GameView => ({
-  ...view,
-  battlefield: view.battlefield.map((o) =>
-    o.tapped && ids.has(o.id) ? { ...o, tapped: false } : o,
-  ),
-});
+/** The most actions a play-out takes in one turn. */
+const TURN_STEPS = 200;
 
 /**
  * Casts `play` on the sample and plays the follow-up questions and the rest of the turn out; the score or null.
- * `combat` says how a combat in that rest is fought; without it nobody attacks. The agent's attackers are scored
- * untapped, as the attack search scores a combat (`untappedFor`): its attack rule kept home the creatures the
- * opponent's next attack calls for, so their being tapped is not counted again.
+ * `combat` says how the combats of that rest are fought and how far it goes; without it nobody attacks and the
+ * play-out ends when the next turn starts.
  */
 export function scoreCast(
   sample: ReturnType<Think['sample']>,
@@ -80,30 +73,16 @@ export function scoreCast(
   const engine = think.budget.engine;
   const state = play === null ? sample : applyAnswering(sample, me, play, answer, engine);
   if (state === null) return null;
-  // Played on to the start of the next turn, so effects that last until end of turn (a pump) and marked
-  // damage are gone and only what lasts is scored.
+  // Played on to the start of the next turn (or of the agent's next turn), so effects that last until end of turn
+  // (a pump) and marked damage are gone and only what lasts is scored.
   const turn = sample.turn.number;
-  const attacked = new Set<ObjectId>();
-  const attacks = combat.attacks;
-  const policy: SimPolicy = {
-    ...within(think.budget),
-    ...combat,
-    ...(attacks === undefined
-      ? {}
-      : {
-          attacks: (v, d) => {
-            const declared = attacks(v, d);
-            if (declared.kind === 'declareAttackers') {
-              for (const a of declared.attacks) attacked.add(a.attacker);
-            }
-            return declared;
-          },
-        }),
-  };
-  const end = playOut(state, me, policy, (s) => s.result !== null || s.turn.number > turn, 200);
-  if (end === null) return null;
-  const view = engine.view(end, me);
-  return evaluate(attacked.size === 0 ? view : untapped(view, attacked), me, think.weights).score;
+  const { untilOwnTurn, ...fights } = combat;
+  const turns = untilOwnTurn === true ? sample.seats.filter((s) => !s.hasLost).length : 1;
+  const stop = (s: GameState): boolean =>
+    s.result !== null ||
+    (s.turn.number > turn && (untilOwnTurn !== true || s.turn.activeSeat === me));
+  const end = playOut(state, me, { ...within(think.budget), ...fights }, stop, TURN_STEPS * turns);
+  return end === null ? null : evaluate(engine.view(end, me), me, think.weights).score;
 }
 
 /**
