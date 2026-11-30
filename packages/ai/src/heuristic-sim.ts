@@ -6,13 +6,15 @@
  *
  * What the copy assumes about the seats that are not the agent: they pass priority (no tricks, no
  * spells), divide combat damage with the engine's default division, declare no attackers, and block as
- * `policy.blocks` says (no blocks without a policy). Every other decision (a trigger's targets, an
+ * `policy.blocks` says (no blocks without a policy). The agent attacks as `policy.attacks` says (no attack
+ * without one). Every other decision (a trigger's targets, an
  * optional payment, ...) is answered by the casual handlers with a fixed draw, so a run is
  * deterministic. A run that the engine refuses at any point returns `null`: the caller drops that
  * candidate instead of guessing.
  */
 import {
   type Action,
+  type DeclareAttackersDecision,
   type DeclareBlockersDecision,
   type GameState,
   type GameView,
@@ -24,6 +26,8 @@ import { divideDamage } from './casual-damage';
 import { type Budget, DIRECT, type Engine } from './heuristic-budget';
 
 export interface SimPolicy {
+  /** How the agent attacks. Without it, nothing attacks. */
+  readonly attacks?: (view: GameView, d: DeclareAttackersDecision) => Action;
   /** How a seat other than the agent blocks. Without it, nothing blocks. */
   readonly blocks?: (view: GameView, d: DeclareBlockersDecision) => Action;
   /**
@@ -58,7 +62,12 @@ function simAction(state: GameState, me: SeatId, policy: SimPolicy): Action | nu
   if (d.kind === 'priority') return { kind: 'pass' };
   if (d.kind === 'assignDamage')
     return { kind: 'assignDamage', assignments: divideDamage(d.choices) };
-  if (d.kind === 'declareAttackers') return { kind: 'declareAttackers', attacks: [] };
+  if (d.kind === 'declareAttackers') {
+    const attacks = d.seat === me ? policy.attacks : undefined;
+    return attacks === undefined
+      ? { kind: 'declareAttackers', attacks: [] }
+      : attacks((policy.engine ?? DIRECT).view(state, d.seat), d);
+  }
   const view = (policy.engine ?? DIRECT).view(state, d.seat);
   if (d.kind === 'declareBlockers') {
     if (d.seat !== me && policy.blocks !== undefined) return policy.blocks(view, d);

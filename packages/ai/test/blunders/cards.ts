@@ -259,3 +259,34 @@ export const SEED_SATCHEL = permanent(
     } as Effect),
   ],
 );
+
+/**
+ * SYNTHETIC: "{1}: Target creature gets +2/+0 until end of turn. Activate only as a sorcery." A pump that can be
+ * used only before combat, never after the blockers.
+ */
+export const WAR_DRUM = permanent(
+  'SYNTHETIC War Drum',
+  ['artifact'],
+  '{1}: Target creature gets +2/+0 until end of turn. Activate only as a sorcery.',
+  [
+    activated(
+      [{ kind: 'mana', symbols: ['1'] }],
+      {
+        kind: 'modifyPt',
+        objects: { kind: 'target', id: 't1' },
+        power: 2,
+        toughness: 0,
+        duration: 'untilEndOfTurn',
+      } as Effect,
+      {
+        targets: [
+          {
+            id: 't1',
+            what: { kind: 'object', filter: { zone: 'battlefield', types: ['creature'] } },
+          },
+        ],
+        timing: 'sorcery',
+      },
+    ),
+  ],
+);

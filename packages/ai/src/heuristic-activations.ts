@@ -6,10 +6,19 @@
  * passing (`scoreCast`, the same cheap measure the vetting of today's plays uses); its GAIN is that score
  * less passing's. The planner then tries the best first, and the commander's abilities always.
  *
+ * Before the agent's own combat (its turn, before attackers are declared) both play-outs, passing's and each
+ * ability's, also fight that combat (`ownCombat`): the agent attacks by the rule its seat follows in the
+ * planner's play-outs (`chooseHeuristicAttack` without a sample: the lethal check, else the attackers that
+ * survive any block, less those needed at home), and the opponent blocks as the attack search assumes it does
+ * (`defaultPlan`). So an Equipment moved onto the creature that can attack, a pump that can be used only now, or
+ * evasion against the only blocker is worth the damage it deals, and a game it wins; with no attack, nothing
+ * attacks and nothing blocks, so the static board alone counts, as it always did.
+ *
  * Order: the scored abilities by gain (best first), then the ones the budget did not reach; ties, and
  * everything without a sample, go by the order the objects were created in and the ability's index, never by
  * the text of the id ("o105" before "o23"). The measure is honest about what it misses: a pump or a tapper
- * matters in a combat the pass-out does not play, so a low gain only ranks an ability later, it never drops it.
+ * matters in a combat the pass-out does not play (an opponent's, or the agent's after its attackers are
+ * declared), so a low gain only ranks an ability later, it never drops it.
  *
  * The board score cannot show a scry or surveil (it only reorders the library), so `unseenGain` adds the worth of
  * one to the gain (`selectionValue` in `evaluate.ts`): a free look is no longer worth exactly nothing.
@@ -20,8 +29,11 @@
  */
 import type { Action, GameView, ObjectId, PriorityDecision } from '@commander-arena/engine';
 import { selectionValue } from './evaluate';
-import type { Think } from './heuristic-budget';
-import { type Answer, scoreCast } from './heuristic-delta';
+import { chooseHeuristicAttack } from './heuristic-attacks';
+import { defaultPlan } from './heuristic-blockplan';
+import { NO_BUDGET, type Think } from './heuristic-budget';
+import { type Answer, type SimCombat, scoreCast } from './heuristic-delta';
+import { withinBlockBudget } from './legal';
 import type { AgentWeights } from './weights';
 
 export type Activation = Extract<Action, { kind: 'activate' }>;
@@ -81,6 +93,36 @@ export function unranked(view: GameView, d: PriorityDecision): RankedActivation[
   }));
 }
 
+/** The steps of a turn before its attackers are declared (CR 506.1, 507, 508). */
+const BEFORE_ATTACKS: ReadonlySet<GameView['step']> = new Set<GameView['step']>([
+  'untap',
+  'upkeep',
+  'draw',
+  'precombatMain',
+  'beginningOfCombat',
+]);
+
+/**
+ * How the play-outs of the ranking fight the agent's own combat when it is still to come this turn (see the module
+ * comment); no combat otherwise.
+ */
+export function ownCombat(view: GameView, weights: AgentWeights): SimCombat {
+  if (view.activeSeat !== view.viewer || !BEFORE_ATTACKS.has(view.step)) return {};
+  return {
+    attacks: (v, d) =>
+      chooseHeuristicAttack(v, d, {
+        sample: undefined,
+        budget: NO_BUDGET,
+        weights,
+        passiveWeight: 0,
+      }).action,
+    blocks: (v, d) => ({
+      kind: 'declareBlockers',
+      blocks: withinBlockBudget(d, defaultPlan(v, d, weights).blocks),
+    }),
+  };
+}
+
 /** The own activations ranked by their gain on the sample (see the module comment). */
 export function rankActivations(
   view: GameView,
@@ -94,11 +136,13 @@ export function rankActivations(
   if (sample === undefined || sample.pending?.kind !== 'priority') return all;
   if (sample.pending.seat !== view.viewer) return all;
   const search = think.budget.search();
-  const base = scoreCast(sample, view.viewer, null, answer, think);
+  // Passing and every ability fight the same combat (a paired comparison).
+  const combat = ownCombat(view, think.weights);
+  const base = scoreCast(sample, view.viewer, null, answer, think, combat);
   if (base === null) return all;
   const scored = all.map((r, i) => {
     if (search.expired(i + 1) !== null) return r;
-    const score = scoreCast(sample, view.viewer, r.action, answer, think);
+    const score = scoreCast(sample, view.viewer, r.action, answer, think, combat);
     return score === null
       ? r
       : { ...r, gain: score - base + unseenGain(view, r.action, think.weights) };

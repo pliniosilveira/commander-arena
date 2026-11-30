@@ -12,7 +12,7 @@ import type { Action, GameState, GameView, PendingDecision, SeatId } from '@comm
 import type { Play } from './casual-priority';
 import { evaluate } from './evaluate';
 import type { Engine, Think } from './heuristic-budget';
-import { applyOrNull, playOut, within } from './heuristic-sim';
+import { applyOrNull, playOut, type SimPolicy, within } from './heuristic-sim';
 
 export type Answer = (view: GameView, pending: PendingDecision) => Action;
 
@@ -44,13 +44,20 @@ export function applyAnswering(
   return current;
 }
 
-/** Casts `play` on the sample and plays the follow-up questions and the rest of the turn out; the score or null. */
+/** How the combat of a play-out goes: the agent's attack and the other seats' blocks (none when left out). */
+export type SimCombat = Pick<SimPolicy, 'attacks' | 'blocks'>;
+
+/**
+ * Casts `play` on the sample and plays the follow-up questions and the rest of the turn out; the score or null.
+ * `combat` says how a combat in that rest is fought; without it nobody attacks.
+ */
 export function scoreCast(
   sample: ReturnType<Think['sample']>,
   me: number,
   play: Action | null,
   answer: Answer,
   think: Pick<Think, 'budget' | 'weights'>,
+  combat: SimCombat = {},
 ): number | null {
   if (sample === undefined) return null;
   const engine = think.budget.engine;
@@ -62,7 +69,7 @@ export function scoreCast(
   const end = playOut(
     state,
     me,
-    within(think.budget),
+    { ...within(think.budget), ...combat },
     (s) => s.result !== null || s.turn.number > turn,
     200,
   );
