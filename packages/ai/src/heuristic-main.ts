@@ -79,6 +79,7 @@ import {
 } from './heuristic-sets';
 import { bestRemovalTarget, isRemovalSpell } from './heuristic-targets';
 import type { Reason } from './reasons';
+import type { AgentWeights } from './weights';
 
 export interface PriorityChoice {
   readonly action: Action;
@@ -168,12 +169,9 @@ function mainPhase(
   }
   const rest = casualRemainder(view, d, think, activations, reserve !== null);
   if (rest.kind === 'pass') {
-    if (land?.hold === true) return { action: rest, reason: 'hold' };
-    const spare =
-      ranked === undefined ? null : spareAbility(view, d, ranked, weights.main.trickMargin);
-    return spare === null
-      ? { action: rest, reason: 'no-play' }
-      : { action: spare, reason: 'ability' };
+    const spare = ranked === undefined ? null : spareAbility(view, d, ranked, weights);
+    if (spare !== null) return { action: spare, reason: 'ability' };
+    return { action: rest, reason: land?.hold === true ? 'hold' : 'no-play' };
   }
   return { action: rest, reason: rest.kind === 'bringCompanion' ? 'companion' : 'delegated' };
 }
@@ -343,7 +341,7 @@ export function choosePriorityHeuristic(
   if (outlet !== null) return { action: outlet, reason: 'sacrifice-response' };
   const rest = casualRemainder(view, d, think, activations);
   if (rest.kind === 'pass' && ranked !== undefined) {
-    const spare = spareAbility(view, d, ranked, think.weights.main.trickMargin);
+    const spare = spareAbility(view, d, ranked, think.weights);
     if (spare !== null) return { action: spare, reason: 'end-step' };
   }
   return { action: rest, reason: rest.kind === 'pass' ? 'no-play' : 'delegated' };
@@ -359,12 +357,21 @@ export function spareAbility(
   view: GameView,
   d: PriorityDecision,
   ranked: () => readonly RankedActivation[],
-  margin: number,
+  weights: AgentWeights,
 ): Action | null {
   const when = windowOf(view, d);
   if (when !== 'theirEnd' && when !== 'main1' && when !== 'main2') return null;
-  // A land that may still be played this turn changes the mana: nothing is spent before it.
-  if (when !== 'theirEnd' && d.options.some((o) => o.kind === 'playLand')) return null;
+  // A land that may still be played this turn changes the mana: nothing is spent before it, unless the land
+  // is held back for combat (`planLand`), which it is only when the hand needs none of its mana. An Equipment
+  // equipped after combat adds nothing to the attack it was for.
+  if (
+    when !== 'theirEnd' &&
+    d.options.some((o) => o.kind === 'playLand') &&
+    planLand(view, d, weights)?.hold !== true
+  ) {
+    return null;
+  }
+  const margin = weights.main.trickMargin;
   for (const r of ranked()) {
     // Scored abilities come first, best first: past the margin nothing later beats it.
     if (r.gain === null || r.gain <= margin) return null;
