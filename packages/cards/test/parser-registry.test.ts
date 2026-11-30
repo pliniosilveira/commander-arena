@@ -11,7 +11,7 @@ import {
   runDetailed,
   segment,
 } from '../src/convert/parser/index';
-import { firstWord } from '../src/convert/parser/rules/registry';
+import { DIGITS, firstWord, SYMBOL } from '../src/convert/parser/rules/registry';
 
 const RULES: readonly PhraseRule<unknown>[] = ALL_RULES;
 const SET = buildRuleSet(RULES);
@@ -22,18 +22,40 @@ function reads(rule: PhraseRule<unknown>, text: string) {
 }
 
 describe('the first-word index', () => {
-  // The index must give, for every family and word, exactly what scanning the family gave: the rules that start with that word or with any word, in
-  // registration order (the try order). Checked for every word a rule names, a word none names, an empty position and a symbol.
+  // The index must give, for every family and word, exactly the rules that can start with that word, in registration order (the try order): a word
+  // in `leading`, a class (DIGITS, SYMBOL) the word belongs to, an em-dash prefix it starts with, or no `leading` at all. Checked for every word a
+  // rule names, a word none names, an empty position, digits, symbols and dash words.
+  const canStart = (rule: PhraseRule<unknown>, first: string) =>
+    rule.leading.length === 0 ||
+    rule.leading.some(
+      (entry) =>
+        entry === first ||
+        (entry === DIGITS && /^[0-9]/.test(first)) ||
+        (entry === SYMBOL && first.startsWith('{')) ||
+        (entry.endsWith('—') && first.startsWith(entry)),
+    );
+
   test('the candidates are the rules of the family that can start with the word, in registration order', () => {
-    const words = [...new Set(RULES.flatMap((r) => r.leading)), 'zzzz', '', '{t}', '~'];
+    const words = [
+      ...new Set(RULES.flatMap((r) => r.leading)),
+      'zzzz',
+      '',
+      '{t}',
+      '{2}{b}',
+      '3',
+      '12',
+      'x',
+      '~',
+      'kicker—pay',
+      'ward—{2}',
+      'slivercycling',
+    ];
     for (const [family, list] of SET.byFamily) {
       for (const word of words) {
         const text = `${word} rest`;
-        // What the old lookup compared: the first word as the parser reads it (a `leading` entry of several words never matched it).
+        // What a rule is compared with: the first word as the parser reads it (a `leading` entry of several words never matches it).
         const first = firstWord(text, 0);
-        const scanned = list
-          .filter((r) => r.leading.length === 0 || r.leading.includes(first))
-          .map((r) => r.id);
+        const scanned = list.filter((r) => canStart(r, first)).map((r) => r.id);
         expect(
           SET.candidates(family, text, 0).map((r) => r.id),
           `${family} "${word}"`,

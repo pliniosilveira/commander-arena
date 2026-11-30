@@ -333,7 +333,8 @@ const ESCAPE_CARDS = map(
 export const KEYWORD_ESCAPE = defineRule<readonly IrKeyword[]>({
   id: 'keyword.escape',
   family: 'keyword',
-  leading: [],
+  // The keyword, alone or glued to the em dash of its cost ("Escape—Pay 3 life").
+  leading: ['escape', 'escape—'],
   cites: ['CR 702.138a (Escape)', 'CR 118.9 (Alternative Costs)', 'CR 601.2b (Casting Spells)'],
   examples: [
     'Escape—{G}{G}{U}{U}, Exile five other cards from your graveyard.',
@@ -464,7 +465,8 @@ export const KEYWORD_BLITZ = defineRule<readonly IrKeyword[]>({
 export const KEYWORD_BLITZ_DISCARD = defineRule<readonly IrKeyword[]>({
   id: 'keyword.blitz-discard',
   family: 'keyword',
-  leading: [],
+  // The keyword, alone or glued to the em dash of its cost ("Blitz—Pay 3 life").
+  leading: ['blitz', 'blitz—'],
   cites: [
     'CR 702.152a (Blitz)',
     'CR 118.9 (Alternative Costs)',
@@ -521,7 +523,8 @@ export const KEYWORD_BLITZ_DISCARD = defineRule<readonly IrKeyword[]>({
 export const KEYWORD_EVOKE_EXILE = defineRule<readonly IrKeyword[]>({
   id: 'keyword.evoke-exile',
   family: 'keyword',
-  leading: [],
+  // The keyword, alone or glued to the em dash of its cost ("Evoke—Pay 3 life").
+  leading: ['evoke', 'evoke—'],
   cites: [
     'CR 702.74a (Evoke)',
     'CR 118.9 (Alternative Costs)',

@@ -20,8 +20,8 @@ const TAP_COST = satisfy(
 export const KEYWORD_REPLICATE_TAP = defineRule<readonly IrKeyword[]>({
   id: 'keyword.replicate-tap',
   family: 'keyword',
-  // The keyword is glued to its em dash, so the first word is not read: the rule is tried at every line.
-  leading: [],
+  // The keyword, alone or glued to the em dash of its cost ("Replicate—Pay 3 life").
+  leading: ['replicate', 'replicate—'],
   cites: ['CR 702.56a (Replicate)', 'CR 601.2b (Casting Spells)', 'CR 118.3 (Costs)'],
   examples: [
     'Replicate—Tap an untapped Horror you control.',

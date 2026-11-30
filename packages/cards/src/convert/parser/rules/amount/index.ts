@@ -30,6 +30,7 @@ import { AMOUNT_TIMES_KICKED } from './kicked';
 import { KORVOLD_AMOUNT_RULES } from './korvold';
 import { LOREHOLD_G2_AMOUNT_RULES } from './lorehold-g2';
 import { AMOUNT_FOR_EACH_COLOR_SPENT, AMOUNT_FOR_EACH_MANA_SPENT } from './mana-spent';
+import { NUMBER_LEADING, NUMBER_WORDS } from './number-words';
 import { OPPONENTS_BELOW_HALF_LIFE_AMOUNT_RULES } from './opponents-below-half-life';
 import { OPPONENTS_WHO_CONTROL_AMOUNT_RULES } from './opponents-who-control';
 import { PARTY_AMOUNT_RULES } from './party';
@@ -39,30 +40,6 @@ import { QUANDRIX_G_AMOUNT_RULES } from './quandrix-g';
 import { SPELLS_CAST_EACH_AMOUNT_RULES } from './spells-cast-each';
 import { THAT_NUMBER_AMOUNT_RULES } from './that-number';
 import { FOR_EACH_VALUE_RULES, VALUE_AMOUNT_RULES } from './value';
-
-/** The number words of Oracle text: one to twenty (stage P28: "thirteen tapped Zombie tokens"). */
-const NUMBER_WORDS = [
-  'one',
-  'two',
-  'three',
-  'four',
-  'five',
-  'six',
-  'seven',
-  'eight',
-  'nine',
-  'ten',
-  'eleven',
-  'twelve',
-  'thirteen',
-  'fourteen',
-  'fifteen',
-  'sixteen',
-  'seventeen',
-  'eighteen',
-  'nineteen',
-  'twenty',
-] as const;
 
 const WORD_RE = new RegExp(`(${NUMBER_WORDS.join('|')})(?![\\p{L}\\p{N}])`, 'iu');
 
@@ -94,7 +71,7 @@ function amountNode(parser: Parser<BareAmount>): Parser<IrAmount> {
 export const AMOUNT_NUMBER = defineRule<IrAmount>({
   id: 'amount.number',
   family: 'amount',
-  leading: [],
+  leading: NUMBER_LEADING,
   cites: ['CR 107.1 (Numbers and Symbols)'],
   examples: ['3', 'three', '12', 'ten', 'thirteen', 'twenty', 'one hundred'],
   rejects: ['X', 'a', 'zero', 'twenty-one', 'twentyone'],

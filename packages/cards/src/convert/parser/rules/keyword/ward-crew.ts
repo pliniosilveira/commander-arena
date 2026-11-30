@@ -89,8 +89,8 @@ const WARD_LINE: Parser<readonly IrKeyword[]> = (ctx, pos) => {
 export const KEYWORD_WARD = defineRule<readonly IrKeyword[]>({
   id: 'keyword.ward',
   family: 'keyword',
-  // D-467: "Ward—{2}, Pay 2 life." starts with its cost, whose words vary: tried at every keyword line (it fails at its first literal), as `keyword.equip` is.
-  leading: [],
+  // The keyword, alone or glued to the em dash of its cost ("Ward—Pay 3 life").
+  leading: ['ward', 'ward—'],
   cites: ['CR 702.21a (Ward)', 'CR 702.21b (Ward)', 'CR 118.1 (Costs)'],
   examples: [
     'Ward {2}',

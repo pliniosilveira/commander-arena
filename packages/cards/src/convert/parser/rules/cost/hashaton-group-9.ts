@@ -4,7 +4,7 @@
  */
 import { map, pattern, satisfy } from '../../combinators';
 import type { IrCost } from '../../ir/types';
-import { defineRule, node } from '../registry';
+import { defineRule, node, SYMBOL } from '../registry';
 
 /** A plain symbol (a number or one color) or a single-color Phyrexian one ({B/P}); a cost of only these. */
 const PHYREXIAN_COST = /(?:\{(?:0|[1-9][0-9]*|[WUBRGC])\}|\{[WUBRG]\/P\})+(?![\p{L}\p{N}{])/iu;
@@ -20,7 +20,8 @@ const PHYREXIAN_COST = /(?:\{(?:0|[1-9][0-9]*|[WUBRGC])\}|\{[WUBRG]\/P\})+(?![\p
 export const COST_MANA_PHYREXIAN = defineRule<IrCost>({
   id: 'cost.mana-phyrexian',
   family: 'cost',
-  leading: [],
+  // A mana or energy cost is written in symbols: it starts with a brace.
+  leading: [SYMBOL],
   cites: [
     'CR 107.4f (Numbers and Symbols)',
     'CR 118.1 (Costs)',

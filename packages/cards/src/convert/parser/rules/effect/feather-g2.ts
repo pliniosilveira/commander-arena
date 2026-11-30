@@ -5,6 +5,7 @@
  */
 import { literal, pattern, sequence } from '../../combinators';
 import type { IrAmount, IrNoun, IrNounList } from '../../ir/types';
+import { NUMBER_LEADING } from '../amount/number-words';
 import { defineRule, family, quietly, spanned } from '../registry';
 import { flag } from './dragons';
 import { type Clauses, DAMAGE_RECIPIENTS, makeClause, operands } from './operands';
@@ -17,7 +18,8 @@ import { type Clauses, DAMAGE_RECIPIENTS, makeClause, operands } from './operand
 export const EFFECT_DAMAGE_SAME_SOURCE = defineRule<Clauses>({
   id: 'effect.damage-same-source',
   family: 'effect',
-  leading: [],
+  // The amount is a number or X (`amount.number`, `amount.x`).
+  leading: [...NUMBER_LEADING, 'x'],
   cites: ['CR 120.3 (Damage)', 'CR 115.1 (Targets)', 'CR 608.2c (Resolving Spells and Abilities)'],
   examples: [
     '2 damage to target creature you control',

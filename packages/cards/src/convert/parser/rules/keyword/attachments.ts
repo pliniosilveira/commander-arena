@@ -136,8 +136,8 @@ export const KEYWORD_ENCHANT_OPPONENT = defineRule<readonly IrKeyword[]>({
 export const KEYWORD_EQUIP = defineRule<readonly IrKeyword[]>({
   id: 'keyword.equip',
   family: 'keyword',
-  // "Equip—{2}, Pay 2 life." starts with its cost, whose words vary: tried at every keyword line (it fails at its first literal).
-  leading: [],
+  // The keyword, alone or glued to the em dash of its cost ("Equip—Pay 3 life").
+  leading: ['equip', 'equip—'],
   cites: ['CR 702.6a (Equip)', 'CR 702.6c (Equip)', 'CR 118.1 (Costs)'],
   examples: [
     'Equip {1}',
