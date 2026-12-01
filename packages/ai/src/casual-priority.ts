@@ -70,6 +70,8 @@ import {
   withoutReminder,
 } from './casual-view';
 import { multikickerHasRoom, needsPaidX, xSpellHasRoom } from './casual-x';
+import { creatureValue } from './evaluate';
+import { DEFAULT_WEIGHTS } from './weights';
 
 /**
  * What a spell's text says it targets. The targets decision comes only after the cast has started
@@ -82,14 +84,40 @@ const TARGETS_CREATURE = /target creature/i;
 const RETURNS_X_CREATURE_CARDS = /\bX target creature cards? from your graveyard/i;
 const TARGETS_PERMANENT = /target (artifact|enchantment|planeswalker|battle|permanent)/i;
 
-/** Mass removal: only worth it when the opponent loses more creatures than we do. */
-const SWEEPER = /destroy all creatures|each creature|all creatures/i;
+/**
+ * Mass removal of creatures, read from the rules text without its reminder text: destroy, exile or return all creatures,
+ * damage or -N/-N to each creature, -1/-1 counters on each creature, all creatures to the bottom of the library. Only worth
+ * it when the opponent loses more than we do (`sweeperWorthCasting`). The words "each creature" alone are not a wipe: the
+ * reminder text of convoke ("Each creature you tap while casting this spell"), "Draw a card for each creature you control"
+ * and "Add {R} for each creature you control" were all read as one, and held back unless the opponent had more creatures.
+ */
+const SWEEPER =
+  /\b(?:destroy|exile) all (?:nontoken )?creatures\b|\breturn all creatures\b|\bdamage to each creature\b|\b(?:all|each) creatures? gets? -|-1\/-1 counters? on each creature\b|\bput all creatures on the bottom\b/i;
+/** A wipe of the opponents' creatures only ("Destroy all creatures you don't control"): the agent loses none of its own. */
+const ONE_SIDED = /\bcreatures you don['’]t control\b/i;
 
 /** Mass removal that spares the enchanted creatures (D-429, CR 303.4): "Destroy all creatures that aren't enchanted": only the creatures with no Aura attached are lost. */
 const SWEEPER_SPARING_ENCHANTED = /destroy all creatures that aren['’]t enchanted/i;
 
 const isNonPermanentSpell = (o: ObjectView): boolean =>
   o.types.includes('instant') || o.types.includes('sorcery');
+
+/**
+ * Whether a wipe of the creatures `lost` picks is worth casting: the creatures the opponents lose are worth more than the
+ * agent's own, each valued as the board evaluator values a creature (`creatureValue`: its body, its keywords, a token at a
+ * share), a commander with `main.commanderBonus` more, since it comes back only at a higher tax (CR 903.8). A count of
+ * creatures let the AI pilot games wipe a winning board of a 7/8, a 2/5 flier and a 2/2 to kill a 3/3, a 2/4 and two 1/1s.
+ */
+function sweeperWorthCasting(view: GameView, lost: (o: ObjectView) => boolean): boolean {
+  const worth = (own: boolean): number =>
+    view.battlefield
+      .filter((o) => isCreature(o) && (o.controller === view.viewer) === own && lost(o))
+      .reduce(
+        (sum, o) => sum + creatureValue(o) + (o.isCommander ? DEFAULT_WEIGHTS.main.commanderBonus : 0),
+        0,
+      );
+  return worth(false) > worth(true);
+}
 
 /**
  * Whether casting `spell` now is sensible. Permanents (creatures, artifacts, ...) are always cast.
@@ -100,7 +128,7 @@ const isNonPermanentSpell = (o: ObjectView): boolean =>
  *   other permanent types: when the opponent controls any permanent;
  * - a pump or keyword gain on a target creature (`casual-helpful.ts`): only when we control one.
  * Spells without such a target (burn that may go face, draw, life gain, discard) are cast freely.
- * A board wipe is cast only when the opponent has more creatures than we do.
+ * A board wipe is cast only when the creatures the opponents lose are worth more than ours (`sweeperWorthCasting`).
  * A damage prevention spell (a Fog) is cast only to survive combat damage (`casual-prevention.ts`).
  */
 export function worthCasting(view: GameView, spell: ObjectView): boolean {
@@ -122,14 +150,13 @@ export function worthCasting(view: GameView, spell: ObjectView): boolean {
     return ownGraveyardCreatures(view).length > 0;
   // D-429: the creatures that are lost are those with no Aura attached to them, on both sides.
   if (SWEEPER_SPARING_ENCHANTED.test(spell.oracleText)) {
-    const lost = (own: boolean) =>
-      view.battlefield.filter(
-        (o) => isCreature(o) && (o.controller === view.viewer) === own && !isEnchanted(view, o),
-      ).length;
-    return lost(false) > lost(true);
+    return sweeperWorthCasting(view, (o) => !isEnchanted(view, o));
   }
-  if (SWEEPER.test(spell.oracleText)) {
-    return opposingCreatures(view).length > ownCreatureCount(view);
+  const rules = withoutReminder(spell.oracleText);
+  if (SWEEPER.test(rules)) {
+    return ONE_SIDED.test(rules)
+      ? opposingCreatures(view).length > 0
+      : sweeperWorthCasting(view, () => true);
   }
   // D-129: a spell that copies a spell helps only when the spell on top is one of ours.
   if (copiesTargetSpell(spell.oracleText)) return copyWorthCasting(view);
