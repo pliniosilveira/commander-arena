@@ -12,6 +12,7 @@ import { useActions } from '../store-context';
 import { useDeckChoices } from '../use-deck-choices';
 import { ChallengeDialog } from './ChallengeDialog';
 import { DeckDialog } from './DeckDialog';
+import { GameHistoryCard } from './GameHistoryCard';
 import {
   defaultDecks,
   type MenuForm,
@@ -257,6 +258,8 @@ export function Menu() {
           </button>
         </div>
       </section>
+
+      <GameHistoryCard />
 
       <div className="scr-start-row">
         <div className="scr-seed">
