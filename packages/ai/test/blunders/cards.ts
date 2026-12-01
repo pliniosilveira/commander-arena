@@ -308,6 +308,23 @@ export const STUDY_SAGE = permanent(
   { power: 1, toughness: 1 },
 );
 
+/** SYNTHETIC: a 3/3 creature with "{T}: Draw a card. Activate only as a sorcery." The card or the attack: not both. */
+export const STUDY_BRUTE = permanent(
+  'SYNTHETIC Study Brute',
+  ['creature'],
+  '{T}: Draw a card. Activate only as a sorcery.',
+  [
+    activated(
+      [{ kind: 'tap' }],
+      { kind: 'draw', player: YOU, count: 1 },
+      {
+        timing: 'sorcery',
+      },
+    ),
+  ],
+  { power: 3, toughness: 3 },
+);
+
 const HASTE_SPURS_BASE = permanent(
   'SYNTHETIC Haste Spurs',
   ['artifact'],
