@@ -201,6 +201,8 @@ export interface MulliganWeights {
   readonly minLands: number;
   /** The most lands of a hand that is kept. */
   readonly maxLands: number;
+  /** The fewest mana sources (lands and cheap ramp) of a hand of seven that is kept (`heuristic-mulligan.ts`). */
+  readonly minSources: number;
 }
 
 export interface AgentWeights {
@@ -313,7 +315,7 @@ export const DEFAULT_WEIGHTS: AgentWeights = deepFreeze({
   removal: { nearEqual: 0.8, walkerBase: 6, walkerLoyalty: 0.6, lookMargin: 4 },
   threat: { commander: 2, lethal: 20 },
   protection: { margin: 0.5, commanderBonus: 4, permanentValue: 3, saveValue: 6 },
-  mulligan: { minLands: 2, maxLands: 5 },
+  mulligan: { minLands: 2, maxLands: 5, minSources: 3 },
 });
 
 const isRecord = (x: unknown): x is Record<string, unknown> =>

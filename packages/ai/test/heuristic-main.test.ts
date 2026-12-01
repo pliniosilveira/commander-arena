@@ -352,6 +352,25 @@ describe('the mulligan', () => {
     expect(r.action.kind).toBe('takeMulligan');
   });
 
+  test('sends back two lands with no ramp in a hand of seven (AI pilot: stuck on two lands with 4- to 8-drops)', async () => {
+    const r = await mulliganOf(['Forest', 'Forest', BEARS, V2, V3, SPIDER, V5]);
+    expect(r.action.kind).toBe('takeMulligan');
+  });
+
+  test('keeps two lands with a cheap mana source: a mana creature or a rock', async () => {
+    expect(
+      (await mulliganOf(['Forest', 'Forest', 'Llanowar Elves', V3, SPIDER, V5, V5])).action.kind,
+    ).toBe('keepHand');
+    expect(
+      (await mulliganOf(['Forest', 'Forest', 'Sol Ring', V3, SPIDER, V5, V5])).action.kind,
+    ).toBe('keepHand');
+  });
+
+  test('after a mulligan, two lands and a spell it can cast are kept', async () => {
+    const r = await mulliganOf(['Forest', 'Forest', BEARS, V2, V3, SPIDER, V5], 1);
+    expect(r.action.kind).toBe('keepHand');
+  });
+
   test('keeps at the minimum size whatever the hand is', async () => {
     // Two mulligans already: keeping now means 5 cards, the minimum.
     const r = await mulliganOf([BEARS, V2, V3, SPIDER, V5, V2, V3], 2);

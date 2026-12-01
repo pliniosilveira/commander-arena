@@ -113,7 +113,8 @@ function sweeperWorthCasting(view: GameView, lost: (o: ObjectView) => boolean): 
     view.battlefield
       .filter((o) => isCreature(o) && (o.controller === view.viewer) === own && lost(o))
       .reduce(
-        (sum, o) => sum + creatureValue(o) + (o.isCommander ? DEFAULT_WEIGHTS.main.commanderBonus : 0),
+        (sum, o) =>
+          sum + creatureValue(o) + (o.isCommander ? DEFAULT_WEIGHTS.main.commanderBonus : 0),
         0,
       );
   return worth(false) > worth(true);
