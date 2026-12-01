@@ -34,6 +34,9 @@
  *    (card draw, flash creatures, removal with a target), reason `end-step`; when none is cast and the casual
  *    rules pass, at the end step of the opponent just before the agent's turn, the activated ability that gains
  *    the most on the sample (`heuristic-activations.ts`) if it beats passing by `main.trickMargin`, reason `end-step`;
+ *  - in response to an opponent's spell or ability that names a permanent of the agent's or wipes its creatures: a
+ *    protection spell or a protective ability that beats passing on the sample (`heuristic-protect.ts`), reason
+ *    `protect-threatened` or `protect-wipe`;
  *  - in response to an opponent's spell (their object on top of the stack): a counterspell for a spell of
  *    mana value `main.counterMinValue` or more, reason `counter`; with a sample it is held (pass, reason `hold`)
  *    when playing the turn on without it scores better by `main.counterLookMargin` (`heuristic-response-look.ts`).
@@ -232,7 +235,6 @@ function windowPlay(
   const me = view.viewer;
   const weights = think.weights;
   const plays = spellPlays(view, d, activations);
-  if (plays.length === 0) return null;
   const top = view.stack[view.stack.length - 1];
   // D-408: an Aura that has flash only if it targets a commander is held up for the opponent's spell or ability that would destroy or damage the agent's
   // commander (`spellPlays` lists it only then, `commanderAuraWorthCasting`): indestructible saves it.
@@ -240,9 +242,11 @@ function windowPlay(
     const ward = plays.find((p) => isAura(p.obj) && flashesForCommander(p.obj));
     if (ward !== undefined) return { action: castAction(ward), reason: 'protect-commander' };
   }
-  // In response to an opponent's spell or ability that names a permanent of the agent's: a protection spell.
-  const shield = protectionPlay(view, plays, think, answer, castAction);
-  if (shield !== null) return { action: castAction(shield), reason: 'protect-threatened' };
+  // In response to an opponent's spell or ability that names a permanent of the agent's, or wipes its creatures:
+  // a protection spell or a protective ability (`heuristic-protect.ts`).
+  const shield = protectionPlay(view, d, plays, think, answer, castAction);
+  if (shield !== null) return shield;
+  if (plays.length === 0) return null;
   // In response to an opponent's spell: a counterspell for a spell worth it.
   if (top !== undefined && top.controller !== me && !top.abilitySource) {
     const counter = plays

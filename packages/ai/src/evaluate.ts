@@ -25,9 +25,11 @@
  * - Poison (CR 704.5c): the same shape toward 10.
  * - A seat that has lost scores `LOSS` less, and its opponent `LOSS` more.
  * - Creatures: a body term from power and toughness (damage marked counts against toughness) plus one
- *   term per valued keyword. Evasion and combat keywords grow with power; deathtouch, hexproof and
- *   indestructible are mostly flat. Tokens are worth `tokenFactor` of the same card, a tapped creature
- *   `tappedFactor` and a summoning-sick one `sickFactor` (the factors multiply).
+ *   term per valued keyword. Toughness past `toughnessKnee` is worth only `toughnessPast` a point: past what
+ *   blocking and surviving need it does little (unless the creature assigns combat damage by its toughness).
+ *   Evasion and combat keywords grow with power; deathtouch, hexproof and indestructible are mostly flat.
+ *   Tokens are worth `tokenFactor` of the same card, a tapped creature `tappedFactor` and a summoning-sick
+ *   one `sickFactor` (the factors multiply).
  * - Other permanents (not lands, not creatures) a flat point each (half for tokens), plus loyalty.
  * - Pressure (M7c): `pressure * min(1, P / L)` where P is the power the seat's creatures could put on the
  *   weakest opponent in one turn (every creature with power and without defender) and L that opponent's life.
@@ -97,6 +99,22 @@ export const VALUED_KEYWORDS: readonly string[] = Object.keys(DEFAULT_WEIGHTS.ev
 const isCreature = (o: ObjectView): boolean => o.types.includes('creature');
 const isLand = (o: ObjectView): boolean => o.types.includes('land');
 
+/**
+ * The body's worth of a creature's toughness left: `bodyToughness` a point up to `toughnessKnee`, `toughnessPast` a
+ * point past it, so toughness beyond what blocking and surviving need adds little. A creature that assigns combat damage
+ * equal to its toughness (CR 510.1a, the view's `assignsDamageByToughness`) uses all of it to attack, so every point is
+ * worth `bodyToughness`.
+ */
+function toughnessWorth(o: ObjectView, toughness: number, w: EvaluatorWeights): number {
+  if (o.restrictions?.includes('assignsDamageByToughness') === true) {
+    return w.bodyToughness * toughness;
+  }
+  const knee = Math.max(w.toughnessKnee, 0);
+  return (
+    w.bodyToughness * Math.min(toughness, knee) + w.toughnessPast * Math.max(toughness - knee, 0)
+  );
+}
+
 const readiness = (o: ObjectView, w: EvaluatorWeights): number =>
   (o.isToken ? w.tokenFactor : 1) *
   (o.tapped ? w.tappedFactor : 1) *
@@ -118,7 +136,7 @@ export function creatureTerms(
   const terms = [
     {
       reason: `creature body ${power}/${toughness}: ${label}`,
-      value: (w.bodyBase + w.bodyPower * power + w.bodyToughness * toughness) * factor,
+      value: (w.bodyBase + w.bodyPower * power + toughnessWorth(o, toughness, w)) * factor,
     },
   ];
   for (const keyword of o.keywords) {

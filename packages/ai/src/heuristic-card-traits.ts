@@ -26,6 +26,8 @@
  *  - winsOutright: it wins the game or takes an extra turn (what a combo deck plays for).
  *
  * Traits are a pure function of the definition, so they are kept for each definition object (`traitsOf`).
+ * The same reading of one spell or ability on the stack serves the protection of `heuristic-protect.ts`:
+ * `wipesCreatures` (the wipe trait, with the chosen modes only) and `shieldsOwn` (it protects its controller's own).
  */
 import type { CardDefinition, CardFace, TargetSpec } from '@commander-arena/engine';
 import { manaValue } from '@commander-arena/engine';
@@ -363,4 +365,40 @@ export function traitsOf(def: CardDefinition): CardTraits {
   const traits = readTraits(def);
   KEPT.set(def, traits);
   return traits;
+}
+
+/** A spell's or an ability's parts that resolve: its targets, its effect and its modes (`unitOf`). */
+type Part = Parameters<typeof unitOf>[0];
+
+/** The part with only the modes that were chosen (indices in printed order), or all of them without a choice. */
+const chosen = (part: Part, modes: readonly number[] | undefined): Part =>
+  modes === undefined || part.modes === undefined
+    ? part
+    : { ...part, modes: part.modes.filter((_, i) => modes.includes(i)) };
+
+/**
+ * Whether a spell or an ability on the stack (with its chosen modes) destroys, exiles, bounces, damages or shrinks
+ * every creature of a filter that is not only its controller's own: the `wipe` trait, read on one object.
+ */
+export function wipesCreatures(part: Part, modes?: readonly number[]): boolean {
+  const u = unitOf(chosen(part, modes));
+  return u.nodes.some((n) => hostileReach(u, n) === 'mass');
+}
+
+const SHIELD_KEYWORDS = new Set(['hexproof', 'shroud', 'indestructible', 'protection']);
+
+/**
+ * Whether a spell or an ability keeps its controller's own permanents from harm: it gives them hexproof, shroud,
+ * indestructible or protection, regenerates them or phases them out (CR 702.26), and harms none of them.
+ */
+export function shieldsOwn(part: Part): boolean {
+  const u = unitOf(part);
+  if (u.nodes.some((n) => hostileReach(u, n) !== null)) return false;
+  return u.nodes.some(
+    (n) =>
+      (n.kind === 'grantKeyword' &&
+        SHIELD_KEYWORDS.has(String(asNode(n.keyword)?.kind)) &&
+        friendly(u, n.objects)) ||
+      ((n.kind === 'regenerate' || n.kind === 'phaseOut') && friendly(u, n.objects)),
+  );
 }

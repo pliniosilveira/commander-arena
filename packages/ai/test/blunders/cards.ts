@@ -346,3 +346,69 @@ export const HASTE_SPURS: CardDefinition = {
   ...HASTE_SPURS_BASE,
   faces: HASTE_SPURS_BASE.faces.map((f) => ({ ...f, subtypes: ['Equipment'] })),
 };
+
+/** A 0/13 whose tap swaps its controller's life total with its toughness (the shape of an exchange of life, CR 701.12g). */
+export const LIFE_TREE = permanent(
+  'SYNTHETIC Life Tree',
+  ['creature'],
+  "{T}: Exchange your life total with this creature's toughness.",
+  [
+    activated([{ kind: 'tap' }], {
+      kind: 'exchangeLifeWithPt',
+      player: YOU,
+      object: { kind: 'this' },
+      stat: 'toughness',
+    }),
+  ],
+  { power: 0, toughness: 13 },
+);
+
+/** An artifact that makes each creature its controller controls assign combat damage by toughness (CR 510.1a). */
+export const TOUGH_HIDE = permanent(
+  'SYNTHETIC Tough Hide',
+  ['artifact'],
+  'Each creature you control assigns combat damage equal to its toughness rather than its power.',
+  [
+    {
+      kind: 'static',
+      static: {
+        kind: 'restriction',
+        subject: { kind: 'filter', filter: { types: ['creature'], controller: 'you' } },
+        restriction: 'assignsDamageByToughness',
+      },
+    },
+  ],
+);
+
+/**
+ * SYNTHETIC: "{2}: Put a +1/+1 counter on target creature you control. Activate only as a sorcery." A lasting pump
+ * that is lost with the creature it went on.
+ */
+export const GROWTH_ALTAR = permanent(
+  'SYNTHETIC Growth Altar',
+  ['artifact'],
+  '{2}: Put a +1/+1 counter on target creature you control. Activate only as a sorcery.',
+  [
+    activated(
+      [{ kind: 'mana', symbols: ['2'] }],
+      {
+        kind: 'addCounters',
+        objects: { kind: 'target', id: 't1' },
+        counter: '+1/+1',
+        count: 1,
+      } as Effect,
+      {
+        targets: [
+          {
+            id: 't1',
+            what: {
+              kind: 'object',
+              filter: { zone: 'battlefield', types: ['creature'], controller: 'you' },
+            },
+          },
+        ],
+        timing: 'sorcery',
+      },
+    ),
+  ],
+);
