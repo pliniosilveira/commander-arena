@@ -66,8 +66,17 @@ export interface EvaluatorWeights {
   readonly bodyBase: number;
   /** A creature body's value per point of power. */
   readonly bodyPower: number;
-  /** A creature body's value per point of toughness left (damage marked counts against it). */
+  /** A creature body's value per point of toughness left (damage marked counts against it), up to `toughnessKnee`. */
   readonly bodyToughness: number;
+  /**
+   * The toughness up to which each point is worth `bodyToughness`. Toughness is a creature's worth as a blocker and a
+   * survivor, and past the power of the creatures it meets that worth runs out: a 0/38 blocks no better than a 0/13.
+   * Valued linearly without end, a high life total traded for toughness (CR 701.12g) scored as a gain. Not applied to
+   * a creature that assigns combat damage equal to its toughness (CR 510.1a), whose toughness is its power too.
+   */
+  readonly toughnessKnee: number;
+  /** A creature body's value per point of toughness left past `toughnessKnee`. */
+  readonly toughnessPast: number;
   /** The keywords the evaluator values, by the engine's keyword names. */
   readonly keywords: Readonly<Record<string, KeywordWeight>>;
 }
@@ -263,6 +272,8 @@ export const DEFAULT_WEIGHTS: AgentWeights = deepFreeze({
     bodyBase: 1,
     bodyPower: 0.8,
     bodyToughness: 0.6,
+    toughnessKnee: 6,
+    toughnessPast: 0.15,
     keywords: {
       flying: keyword(0.5, 0.4),
       menace: keyword(0.3, 0.25),
