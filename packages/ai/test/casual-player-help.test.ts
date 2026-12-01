@@ -12,10 +12,16 @@ describe('what reads as helping its target player', () => {
     ['Target player draws two cards.', true],
     ['Target player may draw a card.', true],
     ['Target player gains 3 life.', true],
-    ['Target player gains X life, where X is the greatest power among creatures they control.', true],
+    [
+      'Target player gains X life, where X is the greatest power among creatures they control.',
+      true,
+    ],
     ['Target player creates a Treasure token.', true],
     ['Target player scries 2.', true],
-    ['Target player may put a card named Kamber into their hand from their library, then shuffle.', true],
+    [
+      'Target player may put a card named Kamber into their hand from their library, then shuffle.',
+      true,
+    ],
     ['Creatures target player controls get +2/+2 until end of turn. Untap them.', true],
     ['Target player draws two cards and loses 2 life.', false],
     ['Target player discards two cards.', false],

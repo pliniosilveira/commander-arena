@@ -103,21 +103,24 @@ const isNonPermanentSpell = (o: ObjectView): boolean =>
   o.types.includes('instant') || o.types.includes('sorcery');
 
 /**
- * Whether a wipe of the creatures `lost` picks is worth casting: the creatures the opponents lose are worth more than the
- * agent's own, each valued as the board evaluator values a creature (`creatureValue`: its body, its keywords, a token at a
- * share), a commander with `main.commanderBonus` more, since it comes back only at a higher tax (CR 903.8). A count of
- * creatures let the AI pilot games wipe a winning board of a 7/8, a 2/5 flier and a 2/2 to kill a 3/3, a 2/4 and two 1/1s.
+ * Whether a wipe of the creatures `lost` picks is worth casting: the opponents lose more creatures than the agent does (the wipe is
+ * a card, so an even trade of creatures is no gain) and the creatures they lose are worth more than the agent's, each valued as the
+ * board evaluator values a creature (`creatureValue`: its body, its keywords, a token at a share), a commander with
+ * `main.commanderBonus` more, since it comes back only at a higher tax (CR 903.8). The count alone let the AI pilot games wipe a
+ * winning board of a 7/8, a 2/5 flier and a 2/2 to kill a 3/3, a 2/4 and two 1/1s.
  */
 function sweeperWorthCasting(view: GameView, lost: (o: ObjectView) => boolean): boolean {
+  const side = (own: boolean): ObjectView[] =>
+    view.battlefield.filter(
+      (o) => isCreature(o) && (o.controller === view.viewer) === own && lost(o),
+    );
   const worth = (own: boolean): number =>
-    view.battlefield
-      .filter((o) => isCreature(o) && (o.controller === view.viewer) === own && lost(o))
-      .reduce(
-        (sum, o) =>
-          sum + creatureValue(o) + (o.isCommander ? DEFAULT_WEIGHTS.main.commanderBonus : 0),
-        0,
-      );
-  return worth(false) > worth(true);
+    side(own).reduce(
+      (sum, o) =>
+        sum + creatureValue(o) + (o.isCommander ? DEFAULT_WEIGHTS.main.commanderBonus : 0),
+      0,
+    );
+  return side(false).length > side(true).length && worth(false) > worth(true);
 }
 
 /**
@@ -129,7 +132,7 @@ function sweeperWorthCasting(view: GameView, lost: (o: ObjectView) => boolean): 
  *   other permanent types: when the opponent controls any permanent;
  * - a pump or keyword gain on a target creature (`casual-helpful.ts`): only when we control one.
  * Spells without such a target (burn that may go face, draw, life gain, discard) are cast freely.
- * A board wipe is cast only when the creatures the opponents lose are worth more than ours (`sweeperWorthCasting`).
+ * A board wipe is cast only when the opponents lose more creatures than we do, and creatures worth more (`sweeperWorthCasting`).
  * A damage prevention spell (a Fog) is cast only to survive combat damage (`casual-prevention.ts`).
  */
 export function worthCasting(view: GameView, spell: ObjectView): boolean {

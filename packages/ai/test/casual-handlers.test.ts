@@ -366,7 +366,9 @@ describe('priority', () => {
     const smalls = [1, 2, 3, 4].map(() => creature(1, 1, { controller: 1 }));
     expect(answer(view({ hand: [act], battlefield: [...mine, ...smalls] }), d).kind).toBe('pass');
     const bigs = [1, 2, 3].map(() => creature(5, 5, { controller: 1 }));
-    expect(answer(view({ hand: [act], battlefield: [...mine, ...bigs] }), d).kind).toBe('castSpell');
+    expect(answer(view({ hand: [act], battlefield: [...mine, ...bigs] }), d).kind).toBe(
+      'castSpell',
+    );
   });
 
   test('a wipe of the opponents creatures only is cast whenever they have one', () => {

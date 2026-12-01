@@ -29,7 +29,7 @@ const planOf = (view: GameView): TurnPlan => ({
   steps: [{ when: 'main1', action: { kind: 'pass' }, expect: boardPrint(view), reserve: null }],
   next: 0,
   line: 'nothing',
-  value: 0,
+  score: 0,
 });
 
 describe('the board print', () => {
