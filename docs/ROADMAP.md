@@ -200,6 +200,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Day and night: only daybound and nightbound set it, no condition reads it, and it settles with state-based actions.
 - `nextSpellPayLife`: hand, command zone only.
 - The AI's attack and block estimates use power, so they misjudge creatures that assign combat damage by toughness (`assignsDamageByToughness`); the engine's damage is correct.
+- The AI's evaluator values toughness linearly and life on a curve, so trading a high life total for toughness (`exchangeLifeWithPt`, Tree of Redemption at 35 life) scores as a gain.
 - Speed (CR 702.179) is not built; no duration lasts one combat.
 - "The copy targets that token" (CR 707.10e) takes the first legal token; no choice is asked.
 - Plot works from the hand with a mana cost; a card an effect makes plotted (CR 702.170c) and a plot ability working from another zone (CR 702.170f) are not built.
