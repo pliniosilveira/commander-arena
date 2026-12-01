@@ -17,6 +17,7 @@ import { isBiteSpell, strongestOwnCreature } from './casual-bite';
 import { chooseSpellToCopy } from './casual-copies';
 import { chooseCreatureToHelp, helpfulSpellBeingCast } from './casual-helpful';
 import { hasMadness } from './casual-later';
+import { helpedPlayer } from './casual-player-help';
 import { activatedAbilityOf, chooseTriggerTargets, triggeredAbilityOf } from './casual-triggers';
 import { findObject, isCreature, isLand, manaValueOf, powerOf } from './casual-view';
 
@@ -209,6 +210,12 @@ function chooseTargetsOf(view: GameView, d: TargetsDecision): Action {
     const dealer = bite ? strongestOwnCreature(view, spec.legal) : null;
     if (dealer !== null) {
       targets.push(dealer);
+      continue;
+    }
+    // "Target player draws two cards": a helpful effect goes to the agent itself (`casual-player-help.ts`).
+    const helped = helpedPlayer(view, d, spec);
+    if (helped !== null) {
+      targets.push(helped);
       continue;
     }
     // The player whose graveyard another slot takes cards from (`ownedBy`) is the agent: it shuffles its own cards back.
