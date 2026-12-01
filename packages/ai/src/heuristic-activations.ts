@@ -6,14 +6,17 @@
  * the cheap measure the vetting of today's plays uses, here with combats); its GAIN is that score less passing's.
  * The planner then tries the best first, and the commander's abilities always.
  *
- * Both play-outs, passing's and each ability's, fight the same combats (`rankingCombat`), with no spell cast and no
- * other ability activated: every seat attacks by the rule the agent's own seat follows in the planner's play-outs
+ * Both play-outs, passing's and each ability's, fight the same combats (`rankingCombat`), and the opponents cast by
+ * the same fixed rule in their main phases (`theirCasts`, `heuristic-their-casts.ts`: a wipe when behind, removal
+ * at the agent's best creature, else a creature, from their hands on the sample); the agent casts nothing and no
+ * other ability is activated. Every seat attacks by the rule the agent's own seat follows in the planner's play-outs
  * (`chooseHeuristicAttack` without a sample: the lethal check, else the attackers that survive any block, less those
  * needed at home), the opponents block as the attack search assumes they do (`defaultPlan`), and the agent blocks
  * by its rule without a sample (`defaultPlan` with the threat on). So an Equipment moved onto the creature that can
  * attack, a pump that can be used only now, or evasion against the only blocker is worth the damage it deals, and a
  * game it wins; and a creature tapped for an ability, or sent to attack, is missing as a blocker when the opponent
- * attacks back, which can lose the game.
+ * attacks back, which can lose the game; and a pump or an Equipment on the creature the opponent's removal in hand
+ * will kill is worth less than a token that stays.
 
  * Order: the scored abilities by gain (best first), then the ones the budget did not reach; ties, and
  * everything without a sample, go by the order the objects were created in and the ability's index, never by
@@ -34,6 +37,7 @@ import { chooseHeuristicAttack } from './heuristic-attacks';
 import { defaultPlan } from './heuristic-blockplan';
 import { NO_BUDGET, type Think } from './heuristic-budget';
 import { type Answer, type SimCombat, scoreCast } from './heuristic-delta';
+import { theirCasts } from './heuristic-their-casts';
 import { withinBlockBudget } from './legal';
 import type { AgentWeights } from './weights';
 
@@ -127,8 +131,8 @@ export function rankActivations(
   if (sample === undefined || sample.pending?.kind !== 'priority') return all;
   if (sample.pending.seat !== view.viewer) return all;
   const search = think.budget.search();
-  // Passing and every ability fight the same combat (a paired comparison).
-  const combat = rankingCombat(think.weights);
+  // Passing and every ability fight the same combat and meet the same casting rule (a paired comparison).
+  const combat = { ...rankingCombat(think.weights), theirChoices: theirCasts(think.weights) };
   const base = scoreCast(sample, view.viewer, null, answer, think, combat);
   if (base === null) return all;
   const scored = all.map((r, i) => {
