@@ -5,8 +5,8 @@
  * never changed (`applyAction` is pure), so one sample serves every candidate of a decision.
  *
  * What the copy assumes about the seats that are not the agent: they pass priority (no tricks, no
- * spells), divide combat damage with the engine's default division, attack as `policy.theirAttacks` says and
- * block as `policy.blocks` says (neither without a policy). The agent attacks as `policy.attacks` says and blocks
+ * spells) unless `policy.theirChoices` says otherwise, divide combat damage with the engine's default division,
+ * attack as `policy.theirAttacks` says and block as `policy.blocks` says (neither without a policy). The agent attacks as `policy.attacks` says and blocks
  * as `policy.ownBlocks` says (neither without one). Every other decision (a trigger's targets, an
  * optional payment, ...) is answered by the casual handlers with a fixed draw, so a run is
  * deterministic. A run that the engine refuses at any point returns `null`: the caller drops that
@@ -19,6 +19,7 @@ import {
   type GameState,
   type GameView,
   handleDecision,
+  type PendingDecision,
   type SeatId,
 } from '@commander-arena/engine';
 import { createCasualHandlers } from './casual-agent';
@@ -34,6 +35,15 @@ export interface SimPolicy {
   readonly blocks?: (view: GameView, d: DeclareBlockersDecision) => Action;
   /** How the agent blocks. Without it, the agent does not block. */
   readonly ownBlocks?: (view: GameView, d: DeclareBlockersDecision) => Action;
+  /**
+   * What a seat other than the agent does at a decision other than its attack and its blocks (`view` builds its
+   * view, only when asked); null leaves it to the defaults. Without it, those seats pass and answer by the defaults.
+   */
+  readonly theirChoices?: (
+    state: GameState,
+    d: PendingDecision,
+    view: () => GameView,
+  ) => Action | null;
   /**
    * Asked before each engine step: when it says true the play-out is dropped (null), like a refused
    * action, so a candidate on a huge board cannot run past the decision's budget (D-164).
@@ -63,6 +73,12 @@ export const combatOver = (s: GameState): boolean =>
 function simAction(state: GameState, me: SeatId, policy: SimPolicy): Action | null {
   const d = state.pending;
   if (d === null) return null;
+  if (d.seat !== me && policy.theirChoices !== undefined) {
+    const chosen = policy.theirChoices(state, d, () =>
+      (policy.engine ?? DIRECT).view(state, d.seat),
+    );
+    if (chosen !== null) return chosen;
+  }
   if (d.kind === 'priority') return { kind: 'pass' };
   if (d.kind === 'assignDamage')
     return { kind: 'assignDamage', assignments: divideDamage(d.choices) };
