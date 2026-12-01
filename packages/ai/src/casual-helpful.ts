@@ -33,11 +33,17 @@ const NOT_HURTING: readonly RegExp[] = [
   /becomes (?:white|blue|black|red|green) and (?=gains haste)/gi,
 ];
 
+const plainText = (oracleText: string): string =>
+  NOT_HURTING.reduce((t, words) => t.replace(words, ''), withoutReminder(oracleText));
+
 /** Whether the rules text of a spell reads as helping the creature it targets. */
 export function helpsItsTarget(oracleText: string): boolean {
-  const text = NOT_HURTING.reduce((t, words) => t.replace(words, ''), withoutReminder(oracleText));
+  const text = plainText(oracleText);
   return HELPS.test(text) && !HURTS.test(text);
 }
+
+/** Whether the rules text carries a word that hurts its target (see HURTS), its reminder text left out. */
+export const hurtsItsTarget = (oracleText: string): boolean => HURTS.test(plainText(oracleText));
 
 /** An instant or sorcery whose text helps its target. */
 export const isHelpfulSpell = (o: ObjectView): boolean =>
