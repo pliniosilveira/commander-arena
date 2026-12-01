@@ -14,7 +14,7 @@
  *  4. chump blocks, only while the damage that would get through leaves the agent "in danger"
  *     (`heuristic-danger.ts`: low life, poison toward 10, one commander toward 21): the strongest
  *     unblocked attackers first, with the blocker that survives or kills when there is one, else the
- *     cheapest, until the danger is gone.
+ *     one the other open attackers need least, then the cheapest, until the danger is gone.
  *
  * `blockPlans` returns a small list of whole plans (no block, tiers 1, 1+2 and 1+2+3 each with and
  * without the chump fill, the chump fill alone, and a block-everything plan when the danger does not
@@ -271,9 +271,22 @@ class Planner {
     }
   }
 
-  /** The blockers for `a`: one that survives and kills, else one that survives, else the cheapest. */
+  /**
+   * The free blockers of `a`, those that could block the fewest other open attackers first, then the cheapest: a flier or a creature
+   * with reach is kept for the flying attacker only it can stop (CR 702.9b, 702.17b). Cheapest first alone gave the cheap flier to the
+   * ground attacker and let the flier through (AI pilot: fliers chumped ground creatures while the opposing fliers hit for 12).
+   */
+  private scarce(draft: Draft, a: AttackerInfo): BlockerInfo[] {
+    const open = this.attackers.filter(
+      (x) => x.id !== a.id && x.atMe && !this.blocked(draft, x.id),
+    );
+    const others = (b: BlockerInfo): number => open.filter((x) => b.canBlock.has(x.id)).length;
+    return [...this.free(draft, a)].sort((x, y) => others(x) - others(y));
+  }
+
+  /** The blockers for `a`: one that survives and kills, else one that survives, else the one others need least (`scarce`). */
   private group(draft: Draft, a: AttackerInfo): BlockerInfo[] {
-    const free = this.free(draft, a);
+    const free = this.scarce(draft, a);
     if (a.minBlockers === 1) {
       const live = free.filter((b) => !duel(a.object, b.object).blockerDies);
       const killer = live.find((b) => duel(a.object, b.object).attackerDies);
