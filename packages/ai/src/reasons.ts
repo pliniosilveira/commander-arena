@@ -68,8 +68,10 @@ export const REASONS = [
   'counter',
   /** An Aura with flash for a commander (D-408) was cast in response to a removal that targets the agent's commander. */
   'protect-commander',
-  /** A protection spell was cast in response to a spell or ability that names a permanent of the agent's. */
+  /** A protection spell or a protective ability was used in response to a spell or ability that names a permanent of the agent's. */
   'protect-threatened',
+  /** A protection spell or a protective ability was used in response to an opponent's board wipe (`heuristic-protect.ts`). */
+  'protect-wipe',
   /** A sacrifice outlet was activated for a creature about to die (removal names it, or it loses its fight; `heuristic-sacrifice.ts`). */
   'sacrifice-response',
   /** A burn ability was activated at an opponent its repeated activations kill this turn (`heuristic-reach.ts`). */

@@ -72,7 +72,13 @@ import { choosePlanOn } from './heuristic-plan-pool';
 import { type Inner, type SimAgents, type Window, windowOf } from './heuristic-plan-sim';
 import type { Line, PlayOutPool } from './heuristic-plan-types';
 import type { PlanWork } from './heuristic-plan-work';
-import { isProtectionSpell, payHolding, protectedTarget } from './heuristic-protect';
+import {
+  isProtectionSpell,
+  payHolding,
+  protectedTarget,
+  protectionModes,
+  protectionTargets,
+} from './heuristic-protect';
 import { reachAim, reachPlay } from './heuristic-reach';
 import { chooseReplacementByOutcome } from './heuristic-replacement';
 import { pickRemovalTargets } from './heuristic-response-look';
@@ -437,8 +443,13 @@ export class HeuristicAgent implements ExplainingAgent {
             if (target !== null) return { kind: 'chooseTargets', targets: [target] };
           }
         }
+        // A protect mode of a modal spell, or a protection spell of several targets (`heuristic-protect.ts`).
+        const shielded = protectionTargets(view, d, this.weights);
+        if (shielded !== null) return { kind: 'chooseTargets', targets: shielded };
         return casual.targets(d);
       },
+      // A modal protection spell cast in response to an opponent's object takes its protect modes.
+      chooseModes: (d) => protectionModes(view, d) ?? casual.chooseModes(d),
       // The attack is not taken from the plan: the plan's play-out chose it from the view alone, and the
       // attack search on the sample (`heuristic-attacks.ts`) is the stronger rule and costs little.
       declareAttackers: (d) => {
