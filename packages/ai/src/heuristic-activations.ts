@@ -2,14 +2,24 @@
  * The activated abilities of the HeuristicAgent's own permanents, ranked (issue 624). The turn planner can
  * score only a few ability lines within a decision's work budget (`heuristic-plan-lines.ts`), so which
  * abilities get a line decides whether the agent ever uses them. Every ability the engine lists now is
- * activated once on the determinized sample and played out to the start of the next turn with everyone
- * passing (`scoreCast`, the same cheap measure the vetting of today's plays uses); its GAIN is that score
- * less passing's. The planner then tries the best first, and the commander's abilities always.
+ * activated once on the determinized sample and played out to the start of the agent's next turn (`scoreCast`,
+ * the cheap measure the vetting of today's plays uses, here with combats); its GAIN is that score less passing's.
+ * The planner then tries the best first, and the commander's abilities always.
  *
+ * Both play-outs, passing's and each ability's, fight the same combats (`rankingCombat`), with no spell cast and no
+ * other ability activated: every seat attacks by the rule the agent's own seat follows in the planner's play-outs
+ * (`chooseHeuristicAttack` without a sample: the lethal check, else the attackers that survive any block, less those
+ * needed at home), the opponents block as the attack search assumes they do (`defaultPlan`), and the agent blocks
+ * by its rule without a sample (`defaultPlan` with the threat on). So an Equipment moved onto the creature that can
+ * attack, a pump that can be used only now, or evasion against the only blocker is worth the damage it deals, and a
+ * game it wins; and a creature tapped for an ability, or sent to attack, is missing as a blocker when the opponent
+ * attacks back, which can lose the game.
+
  * Order: the scored abilities by gain (best first), then the ones the budget did not reach; ties, and
  * everything without a sample, go by the order the objects were created in and the ability's index, never by
  * the text of the id ("o105" before "o23"). The measure is honest about what it misses: a pump or a tapper
- * matters in a combat the pass-out does not play, so a low gain only ranks an ability later, it never drops it.
+ * matters after blockers are declared, which the play-out does not use them in, so a low gain only ranks an
+ * ability later, it never drops it.
  *
  * The board score cannot show a scry or surveil (it only reorders the library), so `unseenGain` adds the worth of
  * one to the gain (`selectionValue` in `evaluate.ts`): a free look is no longer worth exactly nothing.
@@ -20,8 +30,11 @@
  */
 import type { Action, GameView, ObjectId, PriorityDecision } from '@commander-arena/engine';
 import { selectionValue } from './evaluate';
-import type { Think } from './heuristic-budget';
-import { type Answer, scoreCast } from './heuristic-delta';
+import { chooseHeuristicAttack } from './heuristic-attacks';
+import { defaultPlan } from './heuristic-blockplan';
+import { NO_BUDGET, type Think } from './heuristic-budget';
+import { type Answer, type SimCombat, scoreCast } from './heuristic-delta';
+import { withinBlockBudget } from './legal';
 import type { AgentWeights } from './weights';
 
 export type Activation = Extract<Action, { kind: 'activate' }>;
@@ -81,6 +94,26 @@ export function unranked(view: GameView, d: PriorityDecision): RankedActivation[
   }));
 }
 
+/** How the play-outs of the ranking fight their combats, to the start of the agent's next turn (see the module comment). */
+export function rankingCombat(weights: AgentWeights): SimCombat {
+  const attack = (v: GameView, d: Parameters<typeof chooseHeuristicAttack>[1]): Action =>
+    chooseHeuristicAttack(v, d, { sample: undefined, budget: NO_BUDGET, weights, passiveWeight: 0 })
+      .action;
+  return {
+    attacks: attack,
+    theirAttacks: attack,
+    blocks: (v, d) => ({
+      kind: 'declareBlockers',
+      blocks: withinBlockBudget(d, defaultPlan(v, d, weights).blocks),
+    }),
+    ownBlocks: (v, d) => ({
+      kind: 'declareBlockers',
+      blocks: withinBlockBudget(d, defaultPlan(v, d, weights, true).blocks),
+    }),
+    untilOwnTurn: true,
+  };
+}
+
 /** The own activations ranked by their gain on the sample (see the module comment). */
 export function rankActivations(
   view: GameView,
@@ -94,11 +127,13 @@ export function rankActivations(
   if (sample === undefined || sample.pending?.kind !== 'priority') return all;
   if (sample.pending.seat !== view.viewer) return all;
   const search = think.budget.search();
-  const base = scoreCast(sample, view.viewer, null, answer, think);
+  // Passing and every ability fight the same combat (a paired comparison).
+  const combat = rankingCombat(think.weights);
+  const base = scoreCast(sample, view.viewer, null, answer, think, combat);
   if (base === null) return all;
   const scored = all.map((r, i) => {
     if (search.expired(i + 1) !== null) return r;
-    const score = scoreCast(sample, view.viewer, r.action, answer, think);
+    const score = scoreCast(sample, view.viewer, r.action, answer, think, combat);
     return score === null
       ? r
       : { ...r, gain: score - base + unseenGain(view, r.action, think.weights) };

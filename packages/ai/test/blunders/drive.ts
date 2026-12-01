@@ -58,6 +58,29 @@ export async function playUntilPass(
   return { actions, cast };
 }
 
+/**
+ * Both seats are played by HeuristicAgents (seat 0 by `agent`) from now until the turn of the seat now active ends
+ * (its end step is reached) or `limit` answers were given; the actions of seat 0 with the step each was taken in.
+ */
+export async function playTurn(
+  g: ScenarioGame,
+  agent: HeuristicAgent = blunderAgent(),
+  limit = 200,
+): Promise<{ step: string; action: Action }[]> {
+  const other = blunderAgent(2);
+  const turn = g.state.turn.number;
+  const out: { step: string; action: Action }[] = [];
+  for (let i = 0; i < limit && g.state.pending !== null && g.state.result === null; i += 1) {
+    if (g.state.turn.number !== turn || g.state.turn.step === 'end') break;
+    const seat = g.deciding;
+    const step = g.state.turn.step;
+    const action = await askHeuristic(g, seat === 0 ? agent : other);
+    if (seat === 0) out.push({ step, action });
+    g.choose(action);
+  }
+  return out;
+}
+
 /** Whether an answer activates an ability of a permanent that is not a mana ability (CR 602.2). */
 export const isActivation = (a: Action): boolean => a.kind === 'activate';
 

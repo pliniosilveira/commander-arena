@@ -259,3 +259,73 @@ export const SEED_SATCHEL = permanent(
     } as Effect),
   ],
 );
+
+/**
+ * SYNTHETIC: "{1}: Target creature gets +2/+0 until end of turn. Activate only as a sorcery." A pump that can be
+ * used only before combat, never after the blockers.
+ */
+export const WAR_DRUM = permanent(
+  'SYNTHETIC War Drum',
+  ['artifact'],
+  '{1}: Target creature gets +2/+0 until end of turn. Activate only as a sorcery.',
+  [
+    activated(
+      [{ kind: 'mana', symbols: ['1'] }],
+      {
+        kind: 'modifyPt',
+        objects: { kind: 'target', id: 't1' },
+        power: 2,
+        toughness: 0,
+        duration: 'untilEndOfTurn',
+      } as Effect,
+      {
+        targets: [
+          {
+            id: 't1',
+            what: { kind: 'object', filter: { zone: 'battlefield', types: ['creature'] } },
+          },
+        ],
+        timing: 'sorcery',
+      },
+    ),
+  ],
+);
+
+/** SYNTHETIC: a 1/1 creature with "{T}: Draw a card. Activate only as a sorcery." Card advantage that costs a blocker. */
+export const STUDY_SAGE = permanent(
+  'SYNTHETIC Study Sage',
+  ['creature'],
+  '{T}: Draw a card. Activate only as a sorcery.',
+  [
+    activated(
+      [{ kind: 'tap' }],
+      { kind: 'draw', player: YOU, count: 1 },
+      {
+        timing: 'sorcery',
+      },
+    ),
+  ],
+  { power: 1, toughness: 1 },
+);
+
+const HASTE_SPURS_BASE = permanent(
+  'SYNTHETIC Haste Spurs',
+  ['artifact'],
+  'Equipped creature has haste. Equip {1}',
+  [
+    {
+      kind: 'static',
+      static: { kind: 'grantKeyword', subject: { kind: 'attached' }, keyword: { kind: 'haste' } },
+    } as Ability,
+    {
+      kind: 'keyword',
+      keyword: { kind: 'equip', cost: [{ kind: 'mana', symbols: ['1'] }] },
+    } as Ability,
+  ],
+);
+
+/** SYNTHETIC: an Equipment with "Equipped creature has haste. Equip {1}". */
+export const HASTE_SPURS: CardDefinition = {
+  ...HASTE_SPURS_BASE,
+  faces: HASTE_SPURS_BASE.faces.map((f) => ({ ...f, subtypes: ['Equipment'] })),
+};

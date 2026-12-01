@@ -12,7 +12,7 @@ import type { Action, GameState, GameView, PendingDecision, SeatId } from '@comm
 import type { Play } from './casual-priority';
 import { evaluate } from './evaluate';
 import type { Engine, Think } from './heuristic-budget';
-import { applyOrNull, playOut, within } from './heuristic-sim';
+import { applyOrNull, playOut, type SimPolicy, within } from './heuristic-sim';
 
 export type Answer = (view: GameView, pending: PendingDecision) => Action;
 
@@ -44,28 +44,44 @@ export function applyAnswering(
   return current;
 }
 
-/** Casts `play` on the sample and plays the follow-up questions and the rest of the turn out; the score or null. */
+/**
+ * How the combats of a play-out go (`SimPolicy`: the agent's attacks and blocks, the other seats' attacks and blocks;
+ * none of what is left out), and whether it is played on through the other seats' turns to the start of the agent's
+ * next turn (`untilOwnTurn`) instead of to the start of the next turn.
+ */
+export type SimCombat = Pick<SimPolicy, 'attacks' | 'theirAttacks' | 'blocks' | 'ownBlocks'> & {
+  readonly untilOwnTurn?: boolean;
+};
+
+/** The most actions a play-out takes in one turn. */
+const TURN_STEPS = 200;
+
+/**
+ * Casts `play` on the sample and plays the follow-up questions and the rest of the turn out; the score or null.
+ * `combat` says how the combats of that rest are fought and how far it goes; without it nobody attacks and the
+ * play-out ends when the next turn starts.
+ */
 export function scoreCast(
   sample: ReturnType<Think['sample']>,
   me: number,
   play: Action | null,
   answer: Answer,
   think: Pick<Think, 'budget' | 'weights'>,
+  combat: SimCombat = {},
 ): number | null {
   if (sample === undefined) return null;
   const engine = think.budget.engine;
   const state = play === null ? sample : applyAnswering(sample, me, play, answer, engine);
   if (state === null) return null;
-  // Played on to the start of the next turn, so effects that last until end of turn (a pump) and marked
-  // damage are gone and only what lasts is scored.
+  // Played on to the start of the next turn (or of the agent's next turn), so effects that last until end of turn
+  // (a pump) and marked damage are gone and only what lasts is scored.
   const turn = sample.turn.number;
-  const end = playOut(
-    state,
-    me,
-    within(think.budget),
-    (s) => s.result !== null || s.turn.number > turn,
-    200,
-  );
+  const { untilOwnTurn, ...fights } = combat;
+  const turns = untilOwnTurn === true ? sample.seats.filter((s) => !s.hasLost).length : 1;
+  const stop = (s: GameState): boolean =>
+    s.result !== null ||
+    (s.turn.number > turn && (untilOwnTurn !== true || s.turn.activeSeat === me));
+  const end = playOut(state, me, { ...within(think.budget), ...fights }, stop, TURN_STEPS * turns);
   return end === null ? null : evaluate(engine.view(end, me), me, think.weights).score;
 }
 
