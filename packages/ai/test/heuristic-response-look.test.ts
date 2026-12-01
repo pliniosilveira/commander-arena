@@ -114,8 +114,8 @@ describe('removal targets', () => {
     expect(targetsToLook([], 4)).toEqual([]);
   });
 
-  // The wall has the higher value (1 + 0.6 * 9), the 4/1 is what kills a player at 4 life next turn.
-  const WALL = creature('SYNTHETIC Wall 0/9', 0, 9);
+  // The wall has the higher value (its body and deathtouch), the 4/1 is what takes a player at 5 life to 1 next turn.
+  const WALL = creature('SYNTHETIC Wall 0/9', 0, 9, ['deathtouch']);
   const RAIDER = creature('SYNTHETIC Raider 4/1', 4, 1);
 
   function raiderAndWall(life: number) {
