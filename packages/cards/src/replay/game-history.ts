@@ -1,6 +1,6 @@
 /**
  * The game history: every finished game the web app kept on the player's device, in a file the player can attach to a GitHub issue
- * ("Submit my games"), so that `tools/ai/human-compare.ts` replays the human's decisions and asks the AI what it would have done at
+ * ("Share my games"), so that `tools/ai/human-compare.ts` replays the human's decisions and asks the AI what it would have done at
  * each. One game is the replay of an AI report (`ai-report.ts`: seed, settings, decks, every action) for the whole game, with the
  * build that played it and how it ended; seat 0 is always the human.
  *

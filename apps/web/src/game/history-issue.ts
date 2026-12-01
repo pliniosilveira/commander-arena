@@ -1,5 +1,5 @@
 /**
- * "Submit my games": the GitHub issue that carries the player's game history. The games are far too big for an issue's description
+ * "Share my games": the GitHub issue that carries the player's game history. The games are far too big for an issue's description
  * (65,536 characters) or a prefilled address (`MAX_ISSUE_URL_LENGTH`), so they travel as a downloaded file the player attaches to the
  * issue; the address only fills the title, the label and a short body that says to drag the file in. Like the other issues of the
  * app, nothing is sent by the app: the player presses Submit on GitHub. No React.
@@ -13,11 +13,11 @@ export const HISTORY_LABELS = ['game-history'] as const;
 
 /** What the page says before the download: what becomes public, and that GitHub needs an account. */
 export const HISTORY_PUBLIC_WARNING =
-  "The file holds every game kept on this device: every move and the full decklist of every deck in them, yours and the opponents'. If you attach it to the issue it becomes public on GitHub, readable by anyone. Submitting needs a GitHub account.";
+  "The file holds every move and every decklist of these games, yours and the opponents'. Once you attach it to the issue it is public on GitHub. You need a GitHub account.";
 
 /** The line that says where the games are kept. */
 export const HISTORY_LOCAL_NOTE =
-  'Finished games are kept on this device only, in this browser; nothing is sent unless you submit them.';
+  'Your finished games stay on this device only. Sharing them shows us where the AI plays worse than people.';
 
 export interface HistoryIssue {
   readonly title: string;
@@ -38,12 +38,12 @@ export function historyIssue(games: number, version: VersionInfo): HistoryIssue 
   return { title, body, url };
 }
 
-/** The size of the history as the page says it: "3 games (120 KB)". */
+/** The size of the history as the page says it: "3 games kept (120 KB).". */
 export function historySizeText(games: number, bytes: number): string {
   if (games === 0) return 'No games kept yet.';
   const size =
     bytes < 1024 * 1024
       ? `${Math.max(1, Math.round(bytes / 1024))} KB`
       : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  return `${games} ${games === 1 ? 'game' : 'games'} (${size})`;
+  return `${games} ${games === 1 ? 'game' : 'games'} kept (${size}).`;
 }

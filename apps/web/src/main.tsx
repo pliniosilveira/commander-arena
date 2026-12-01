@@ -35,7 +35,7 @@ const params = new URLSearchParams(window.location.search);
 const aiDelay = params.get('autostart') === null ? null : autostartAiDelay(params);
 const worker = createWorkerClient(overrideFromParams(params));
 const client = aiDelay === null ? worker : withSlowOpponent(worker, aiDelay);
-// Every finished game is kept on this device (IndexedDB), for "Submit my games" in the menu.
+// Every finished game is kept on this device (IndexedDB), for "Share my games" in the menu.
 const history = new GameHistory(createIdbHistoryBackend());
 const store = createAppStore({
   client,

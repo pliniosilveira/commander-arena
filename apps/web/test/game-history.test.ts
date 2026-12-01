@@ -143,7 +143,7 @@ describe('the history', () => {
   });
 });
 
-describe('Submit my games', () => {
+describe('Share my games', () => {
   test('opens a labelled new issue that says to attach the downloaded file', () => {
     const issue = historyIssue(12, version);
     expect(issue.url.startsWith(`${ISSUES_NEW_URL}?`)).toBe(true);
@@ -165,8 +165,8 @@ describe('Submit my games', () => {
 
   test('the size reads in KB or MB', () => {
     expect(historySizeText(0, 0)).toBe('No games kept yet.');
-    expect(historySizeText(1, 10)).toBe('1 game (1 KB)');
-    expect(historySizeText(3, 120 * 1024)).toBe('3 games (120 KB)');
-    expect(historySizeText(200, 9.5 * 1024 * 1024)).toBe('200 games (9.5 MB)');
+    expect(historySizeText(1, 10)).toBe('1 game kept (1 KB).');
+    expect(historySizeText(3, 120 * 1024)).toBe('3 games kept (120 KB).');
+    expect(historySizeText(200, 9.5 * 1024 * 1024)).toBe('200 games kept (9.5 MB).');
   });
 });

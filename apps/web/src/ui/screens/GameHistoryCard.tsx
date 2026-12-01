@@ -1,6 +1,6 @@
 /**
- * The "My games" card of the menu: how many finished games this device keeps (`game/game-history.ts`), "Submit my games" (download
- * them all as one file and open a GitHub issue to attach it to) and "Clear my games". Shown only when the page has a history.
+ * "Help us improve the AI", a small collapsed section at the foot of the menu: how many finished games this device keeps (`game/game-history.ts`), "Share my games" (download
+ * them all as one file and open a GitHub issue to attach it to) and "Delete them". Shown only when the page has a history.
  */
 import { HISTORY_FILE_NAME } from '@commander-arena/cards';
 import { useEffect, useState } from 'react';
@@ -100,88 +100,72 @@ function HistoryCard({ history }: { history: GameHistory }) {
   };
 
   const games = summary?.games ?? 0;
+  const count = summary === null ? '' : historySizeText(summary.games, summary.bytes);
+  const cancel = (
+    <button type="button" className="scr-link" onClick={() => setStep({ kind: 'idle' })}>
+      Cancel
+    </button>
+  );
   return (
-    <section className="scr-card" aria-labelledby="scr-history-h" data-testid="game-history">
-      <h2 id="scr-history-h">My games</h2>
-      <p className="scr-help">{HISTORY_LOCAL_NOTE}</p>
-      <p data-testid="game-history-count">
-        {summary === null ? 'Reading…' : historySizeText(summary.games, summary.bytes)}
-      </p>
-      {step.kind === 'idle' && (
-        <div className="scr-modal-group">
-          <button
-            type="button"
-            className="scr-btn scr-btn-primary"
-            disabled={games === 0}
-            onClick={startSubmit}
-          >
-            Submit my games
-          </button>
-          <button
-            type="button"
-            className="scr-btn"
-            disabled={games === 0}
-            onClick={() => {
-              setMessage('');
-              setStep({ kind: 'clear' });
-            }}
-          >
-            Clear my games
-          </button>
-        </div>
-      )}
-      {step.kind === 'submit' && (
-        <>
-          <p className="scr-note" role="note" data-testid="game-history-warning">
-            {HISTORY_PUBLIC_WARNING}
-          </p>
-          <p className="scr-help">
-            The button downloads {HISTORY_FILE_NAME} and opens a new issue on GitHub; drag the file
-            into the issue, then press Submit there.
-          </p>
-          <div className="scr-modal-group">
+    <details className="scr-howto scr-improve" data-testid="game-history">
+      <summary>Help us improve the AI</summary>
+      <div className="scr-improve-body">
+        <p>
+          {HISTORY_LOCAL_NOTE} <span data-testid="game-history-count">{count}</span>
+        </p>
+        {step.kind === 'idle' && games > 0 && (
+          <p className="scr-improve-actions">
+            <button type="button" className="scr-link" onClick={startSubmit}>
+              Share my games
+            </button>
             <button
               type="button"
-              className="scr-btn scr-btn-primary"
-              data-testid="game-history-submit"
-              data-url={step.prepared?.issue.url}
-              disabled={step.prepared === null}
+              className="scr-link"
               onClick={() => {
-                if (step.prepared !== null) submit(step.prepared);
+                setMessage('');
+                setStep({ kind: 'clear' });
               }}
             >
-              Download and open GitHub
+              Delete them
             </button>
-            <button type="button" className="scr-btn" onClick={() => setStep({ kind: 'idle' })}>
-              Cancel
-            </button>
-          </div>
-        </>
-      )}
-      {step.kind === 'clear' && (
-        <>
-          <p className="scr-note" role="note">
-            Delete all {historySizeText(games, summary?.bytes ?? 0)} from this device? This cannot
-            be undone.
           </p>
-          <div className="scr-modal-group">
+        )}
+        {step.kind === 'submit' && (
+          <>
+            <p data-testid="game-history-warning">{HISTORY_PUBLIC_WARNING}</p>
+            <p className="scr-improve-actions">
+              <button
+                type="button"
+                className="scr-link"
+                data-testid="game-history-submit"
+                data-url={step.prepared?.issue.url}
+                disabled={step.prepared === null}
+                onClick={() => {
+                  if (step.prepared !== null) submit(step.prepared);
+                }}
+              >
+                Download {HISTORY_FILE_NAME} and open GitHub
+              </button>
+              {cancel}
+            </p>
+          </>
+        )}
+        {step.kind === 'clear' && (
+          <p className="scr-improve-actions">
+            <span>Delete them from this device? This cannot be undone.</span>
             <button
               type="button"
-              className="scr-btn scr-btn-primary"
+              className="scr-link"
               data-testid="game-history-clear"
               onClick={clear}
             >
-              Delete my games
+              Delete
             </button>
-            <button type="button" className="scr-btn" onClick={() => setStep({ kind: 'idle' })}>
-              Cancel
-            </button>
-          </div>
-        </>
-      )}
-      <p className="scr-help" role="status">
-        {message}
-      </p>
-    </section>
+            {cancel}
+          </p>
+        )}
+        {message !== '' && <p role="status">{message}</p>}
+      </div>
+    </details>
   );
 }

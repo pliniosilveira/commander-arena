@@ -259,8 +259,6 @@ export function Menu() {
         </div>
       </section>
 
-      <GameHistoryCard />
-
       <div className="scr-start-row">
         <div className="scr-seed">
           <label htmlFor="scr-seed-input">Seed</label>
@@ -306,6 +304,8 @@ export function Menu() {
           ))}
         </ul>
       </details>
+
+      <GameHistoryCard />
 
       {step === 'challenge-pick' && (
         <ChallengeDialog

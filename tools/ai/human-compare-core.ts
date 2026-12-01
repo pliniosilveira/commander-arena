@@ -1,4 +1,4 @@
-// The work of tools/ai/human-compare.ts: read a "Submit my games" file, replay each game, and at each decision of the human seat ask
+// The work of tools/ai/human-compare.ts: read a "Share my games" file, replay each game, and at each decision of the human seat ask
 // the HeuristicAgent what it would have done from the human's own view (`getView(state, human)`, never the full state). Optionally the
 // human's move and the AI's move are both played out on the same redrawn copies (human-compare-playout.ts), so a human move is judged,
 // not assumed right.

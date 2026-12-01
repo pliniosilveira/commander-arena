@@ -1,6 +1,6 @@
 /**
  * The player's game history: every finished game, kept compressed on this device only, so that the player can later submit them all
- * at once ("Submit my games") as one file attached to a GitHub issue, for `tools/ai/human-compare.ts`. Nothing is sent anywhere by
+ * at once ("Share my games") as one file attached to a GitHub issue, for `tools/ai/human-compare.ts`. Nothing is sent anywhere by
  * the app. Each game is the replay of the "That was a dumb move" report for the whole game (`GameRecord`), with the build that played
  * it and how it ended (`HistoryGame` of the cards package).
  *
@@ -153,7 +153,7 @@ export class GameHistory {
     return games;
   }
 
-  /** The file "Submit my games" downloads: every kept game, gzip-compressed, and how many it holds. */
+  /** The file "Share my games" downloads: every kept game, gzip-compressed, and how many it holds. */
   async file(): Promise<{ readonly bytes: Uint8Array; readonly games: number }> {
     const games = await this.games();
     return { bytes: await this.codec.gzip(historyFileText(games)), games: games.length };

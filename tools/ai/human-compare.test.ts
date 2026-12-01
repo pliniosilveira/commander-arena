@@ -1,4 +1,4 @@
-// tools/ai/human-compare.ts: a "Submit my games" file is read, each game this tree replays is replayed, and the HeuristicAgent's
+// tools/ai/human-compare.ts: a "Share my games" file is read, each game this tree replays is replayed, and the HeuristicAgent's
 // choice from the human's view is compared with the human's at each decision. The games are short games of the hidden test decks
 // (fixtures, some cards SYNTHETIC), with a CasualAgent standing in for the human.
 

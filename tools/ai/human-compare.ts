@@ -1,4 +1,4 @@
-// Where does the AI play worse than a person? Replays the games a player submitted with "Submit my games" (the file attached to a
+// Where does the AI play worse than a person? Replays the games a player submitted with "Share my games" (the file attached to a
 // `game-history` issue) and, at each decision of the human seat, asks the HeuristicAgent what it would have done from the human's own
 // view. Prints the disagreement rate overall and by decision kind, then the disagreements.
 //
