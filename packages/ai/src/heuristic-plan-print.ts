@@ -6,7 +6,11 @@
  *
  * What goes in: the turn, the step, the active seat, whether the stack is empty, the agent's own hand (object
  * ids), every permanent on the battlefield (id, tapped, power and toughness, damage, counters, controller),
- * the combat (attackers, their targets, their blockers), and each seat's life, poison and commander damage.
+ * the combat (attackers, their targets, their blockers), each seat's life, poison and commander damage, the exile
+ * (object ids) and the top card of the agent's library when it sees it. Exile and the library top are in because a
+ * card there may become playable ("exile the top card of your library; you may play it this turn"): without them a
+ * plan made before such a card appeared was followed past it, and in the AI pilot games the agent passed its main
+ * phase with no land played while a Mountain it could play sat in exile.
  * The agent's own objects have the same ids on the sample and in the real game, because a sample only deals
  * again what the agent cannot see.
  */
@@ -39,6 +43,8 @@ export function boardPrint(view: GameView): BoardPrint {
           .sort()
           .join(',');
   const seats = view.seats.map((s) => `${s.id}:${s.life}:${s.poison}:${s.hasLost ? 'x' : ''}`);
+  const exile = view.exile.map((o) => o.id).sort();
+  const top = me?.libraryTop?.id ?? '-';
   const damage = Object.keys(view.commanderDamage)
     .sort()
     .map((k) => `${k}=${view.commanderDamage[k]}`);
@@ -49,5 +55,7 @@ export function boardPrint(view: GameView): BoardPrint {
     combat,
     seats.join(','),
     damage.join(','),
+    exile.join(','),
+    top,
   ].join('|');
 }

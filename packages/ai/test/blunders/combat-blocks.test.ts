@@ -22,6 +22,7 @@ const ANGEL = 'Serra Angel'; // 4/4 flying vigilance
 const BEARS = 'Grizzly Bears'; // 2/2
 const SPIDER = 'Giant Spider'; // 2/4 reach
 const RATS = 'Typhoid Rats'; // 1/1 deathtouch
+const HAWK = "Healer's Hawk"; // 1/1 flying lifelink
 
 /** Seat 1 attacks seat 0 (the agent, at `life`) with `attackers`; seat 0 holds `blockers`. */
 function blockSetup(
@@ -97,6 +98,12 @@ describe('never take lethal with a blocker at home', () => {
     const unblocked = 3 - new Set(blocked).size;
     // Wrong to leave two unblocked here: 6 damage is lethal at 4; two blocks or more leave 3 through, alive at 1.
     expect(unblocked).toBeLessThanOrEqual(1);
+  });
+
+  test('in danger, the flier blocks the flier and the ground creature the ground attacker', async () => {
+    // Wrong here (AI pilot: its fliers chumped ground creatures while the opposing fliers hit for 12): the cheap Hawk on the 5/5 leaves the Angel's 4 unblockable.
+    const g = blockSetup([V5, ANGEL], [HAWK, V3], 10);
+    expect(await blocks(g)).toContainEqual([HAWK, ANGEL]);
   });
 });
 

@@ -354,6 +354,50 @@ describe('priority', () => {
     expect(answer(view({ hand: [wrath], battlefield: [mine, t1] }), d).kind).toBe('pass');
     expect(answer(view({ hand: [wrath], battlefield: [mine, t1, t2] }), d).kind).toBe('castSpell');
   });
+
+  test('weighs a sweeper by what each side loses, not by how many creatures (AI pilot, Blasphemous Act)', () => {
+    const act = obj({
+      types: ['sorcery'],
+      cost: ['8', 'R'],
+      text: 'This spell costs {1} less to cast for each creature on the battlefield.\nThis spell deals 13 damage to each creature.',
+    });
+    const d = priority(castOpt(act));
+    const mine = [creature(7, 8, { controller: 0 }), creature(2, 2, { controller: 0 })];
+    const smalls = [1, 2, 3, 4].map(() => creature(1, 1, { controller: 1 }));
+    expect(answer(view({ hand: [act], battlefield: [...mine, ...smalls] }), d).kind).toBe('pass');
+    const bigs = [1, 2, 3].map(() => creature(5, 5, { controller: 1 }));
+    expect(answer(view({ hand: [act], battlefield: [...mine, ...bigs] }), d).kind).toBe(
+      'castSpell',
+    );
+  });
+
+  test('a wipe of the opponents creatures only is cast whenever they have one', () => {
+    const wake = obj({
+      types: ['sorcery'],
+      cost: ['5', 'B', 'B'],
+      text: "Destroy all creatures you don't control and all planeswalkers you don't control.",
+    });
+    const d = priority(castOpt(wake));
+    const mine = [creature(7, 8, { controller: 0 }), creature(5, 5, { controller: 0 })];
+    expect(
+      answer(view({ hand: [wake], battlefield: [...mine, creature(1, 1, { controller: 1 })] }), d)
+        .kind,
+    ).toBe('castSpell');
+  });
+
+  test.each([
+    [
+      'convoke reminder text',
+      "Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)\nCreate three 1/1 green Saproling creature tokens.",
+    ],
+    ['a draw for each creature', 'Draw a card for each creature you control.'],
+    ['mana for each creature', 'Add {R} for each creature you control.'],
+  ])('"each creature" in %s is no sweeper: cast with the bigger board', (_label, text) => {
+    const spell = obj({ types: ['sorcery'], cost: ['2', 'G'], text });
+    const d = priority(castOpt(spell));
+    const mine = [creature(3, 3, { controller: 0 }), creature(3, 3, { controller: 0 })];
+    expect(answer(view({ hand: [spell], battlefield: mine }), d).kind).toBe('castSpell');
+  });
 });
 
 describe('targets', () => {

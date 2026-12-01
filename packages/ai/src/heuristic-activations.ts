@@ -58,19 +58,32 @@ export const idOrder = (a: ObjectId, b: ObjectId): number =>
 const byKey = (a: Activation, b: Activation): number =>
   idOrder(a.object, b.object) || a.abilityIndex - b.abilityIndex;
 
-/** The activated abilities of the agent's own permanents that the engine lists now, in creation order. */
+const abilityOf = (view: GameView, a: Activation) =>
+  view.battlefield
+    .find((o) => o.id === a.object)
+    ?.activated?.find((x) => x.abilityIndex === a.abilityIndex)?.ability;
+
+/**
+ * Whether activating `a` now changes nothing but its cost: an ability whose whole effect is "Untap this permanent" (CR 701.26b) on a
+ * permanent that is untapped (Leyline Dowser's "Tap an untapped legendary creature you control: Untap this artifact" with the artifact
+ * untapped). Its play-out differs from passing's only by the cost and by chance, and in the AI pilot games the chance won: the agent
+ * tapped its two blockers to untap an untapped artifact.
+ */
+export function doesNothing(view: GameView, a: Activation): boolean {
+  const effect = abilityOf(view, a)?.effect;
+  if (effect?.kind !== 'untap' || effect.objects.kind !== 'this') return false;
+  return view.battlefield.find((o) => o.id === a.object)?.tapped === false;
+}
+
+/** The activated abilities of the agent's own permanents that the engine lists now, in creation order, less those that would do nothing (`doesNothing`). */
 export function ownActivations(view: GameView, d: PriorityDecision): Activation[] {
   return d.options
     .filter((o): o is Activation => o.kind === 'activate')
     .filter((o) => view.battlefield.some((p) => p.id === o.object && p.controller === view.viewer))
     .map((o) => ({ kind: 'activate' as const, object: o.object, abilityIndex: o.abilityIndex }))
+    .filter((a) => !doesNothing(view, a))
     .sort(byKey);
 }
-
-const abilityOf = (view: GameView, a: Activation) =>
-  view.battlefield
-    .find((o) => o.id === a.object)
-    ?.activated?.find((x) => x.abilityIndex === a.abilityIndex)?.ability;
 
 /** What activating `a` gains that the board score of its play-out cannot show: its scries and surveils. */
 export const unseenGain = (view: GameView, a: Activation, weights: AgentWeights): number =>
