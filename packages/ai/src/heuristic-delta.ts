@@ -49,7 +49,10 @@ export function applyAnswering(
  * none of what is left out), and whether it is played on through the other seats' turns to the start of the agent's
  * next turn (`untilOwnTurn`) instead of to the start of the next turn.
  */
-export type SimCombat = Pick<SimPolicy, 'attacks' | 'theirAttacks' | 'blocks' | 'ownBlocks'> & {
+export type SimCombat = Pick<
+  SimPolicy,
+  'attacks' | 'theirAttacks' | 'blocks' | 'ownBlocks' | 'theirChoices'
+> & {
   readonly untilOwnTurn?: boolean;
 };
 
