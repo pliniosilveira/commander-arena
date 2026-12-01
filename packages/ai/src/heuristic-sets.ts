@@ -12,7 +12,7 @@ import { grantsLandDrops } from './casual-play-rules';
 import { type Play, spendOf, withFace, withType } from './casual-priority';
 import { hasKeyword, manaValueOf, withoutReminder } from './casual-view';
 import { creatureValue, evaluate } from './evaluate';
-import { canPayAll, costSymbols, type ownUnits } from './heuristic-mana';
+import { canPayAll, costSymbols, type ownUnits, unitsOf } from './heuristic-mana';
 import { bestRemovalTarget, isRemovalSpell } from './heuristic-targets';
 import type { AgentWeights } from './weights';
 
@@ -120,7 +120,19 @@ export function withCommanderRule(
   return spare < w.spareShare * units.length && !losing ? plays : others;
 }
 
-/** Order the plays of the set: reducers, removal at a big target, the rest, removal at a small one, Storm. */
+/**
+ * A mana rock: a noncreature permanent spell that taps for mana the turn it enters ("{T}: Add {C}{C}", read by `unitsOf`), and that does
+ * not enter tapped. Cast first, it adds its mana to what the rest of the set may spend; cast after a spell with X, it is left without
+ * the mana the X took (AI pilot: Shivan Devastator for X=1 with Sol Ring in hand). A creature that makes mana is summoning sick (CR 302.6).
+ */
+export function isManaRock(o: ObjectView): boolean {
+  if (o.types.includes('creature') || o.types.includes('land')) return false;
+  if (o.types.includes('instant') || o.types.includes('sorcery')) return false;
+  if (/enters tapped/i.test(withoutReminder(o.oracleText))) return false;
+  return unitsOf({ ...o, tapped: false }).length > 0;
+}
+
+/** Order the plays of the set: reducers and mana rocks, removal at a big target, the rest, removal at a small one, Storm. */
 export function order(view: GameView, set: readonly Play[], weights: AgentWeights): Play[] {
   const worth = (p: Play): number => worthOf(view, p, weights);
   const bestCreature = Math.max(
@@ -128,7 +140,7 @@ export function order(view: GameView, set: readonly Play[], weights: AgentWeight
     ...set.filter((p) => p.obj.types.includes('creature')).map(worth),
   );
   const rank = (p: Play): number => {
-    if (discountsHand(view, p.obj) || grantsLandDrops(view, p.obj)) return 0;
+    if (discountsHand(view, p.obj) || grantsLandDrops(view, p.obj) || isManaRock(p.obj)) return 0;
     if (hasStorm(p.obj)) return 4;
     if (isRemovalSpell(p.obj)) return worth(p) / weights.main.removalShare >= bestCreature ? 1 : 3;
     return 2;

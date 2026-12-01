@@ -15,6 +15,8 @@ import { askHeuristic } from '../heuristic-helpers';
 import { blunderAgent, playUntilPass } from './drive';
 
 const V2 = 'SYNTHETIC Vanilla 2/2';
+const V3 = 'SYNTHETIC Vanilla 3/3';
+const HYDRA = 'SYNTHETIC Hydra Cub'; // XG, enters with X +1/+1 counters
 const V5 = 'SYNTHETIC Vanilla 5/5';
 const BEARS = 'Grizzly Bears'; // 1G
 const FLASH_BEAR = 'SYNTHETIC Flash Bear'; // 1G, flash
@@ -51,6 +53,38 @@ describe('use the mana', () => {
       .build();
     const { cast } = await playUntilPass(g, 0);
     expect(cast).toEqual(['Sol Ring', V2]);
+  });
+
+  test('Sol Ring first with two lands: Sol Ring then the 3/3 its mana pays for, not the 2/2 that strands it', async () => {
+    // Wrong otherwise here: the 2/2 uses both lands; Sol Ring first makes four mana, enough for the 3/3.
+    const g = scenario()
+      .seat(0)
+      .hand('Sol Ring', V2, V3)
+      .battlefield('Plains', 'Plains')
+      .landsPlayed(1)
+      .library('Island', LIBRARY)
+      .seat(1)
+      .library('Island', LIBRARY)
+      .at('precombatMain', { active: 0 })
+      .build();
+    const { cast } = await playUntilPass(g, 0);
+    expect(cast).toEqual(['Sol Ring', V3]);
+  });
+
+  test('Sol Ring before an X spell: the X creature gets the ring mana instead of stranding the ring', async () => {
+    // Wrong otherwise here (AI pilot, Shivan Devastator for X=1 with Sol Ring in hand): the X spell first spends both lands on X=1 and Sol Ring is left in hand.
+    const g = scenario()
+      .seat(0)
+      .hand('Sol Ring', HYDRA)
+      .battlefield('Forest', 'Forest')
+      .landsPlayed(1)
+      .library('Island', LIBRARY)
+      .seat(1)
+      .library('Island', LIBRARY)
+      .at('precombatMain', { active: 0 })
+      .build();
+    const { cast } = await playUntilPass(g, 0);
+    expect(cast[0]).toBe('Sol Ring');
   });
 });
 
