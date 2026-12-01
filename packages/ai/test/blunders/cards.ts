@@ -379,3 +379,36 @@ export const TOUGH_HIDE = permanent(
     },
   ],
 );
+
+/**
+ * SYNTHETIC: "{2}: Put a +1/+1 counter on target creature you control. Activate only as a sorcery." A lasting pump
+ * that is lost with the creature it went on.
+ */
+export const GROWTH_ALTAR = permanent(
+  'SYNTHETIC Growth Altar',
+  ['artifact'],
+  '{2}: Put a +1/+1 counter on target creature you control. Activate only as a sorcery.',
+  [
+    activated(
+      [{ kind: 'mana', symbols: ['2'] }],
+      {
+        kind: 'addCounters',
+        objects: { kind: 'target', id: 't1' },
+        counter: '+1/+1',
+        count: 1,
+      } as Effect,
+      {
+        targets: [
+          {
+            id: 't1',
+            what: {
+              kind: 'object',
+              filter: { zone: 'battlefield', types: ['creature'], controller: 'you' },
+            },
+          },
+        ],
+        timing: 'sorcery',
+      },
+    ),
+  ],
+);
