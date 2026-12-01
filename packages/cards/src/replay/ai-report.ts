@@ -97,15 +97,15 @@ export function replayCard(card: SnapshotCard): SnapshotCard {
   };
 }
 
-const seat = z.number().int().min(0).max(3);
+export const seatSchema = z.number().int().min(0).max(3);
 
 // An action is checked for its shape only: the engine itself refuses an action that is not legal when the tool replays it.
-const step = z.strictObject({
-  seat,
+export const stepSchema = z.strictObject({
+  seat: seatSchema,
   action: z.looseObject({ kind: z.string().min(1) }),
 });
 
-const deck = z
+export const replayDeckSchema = z
   .strictObject({
     name: z.string(),
     decklist: z.string().min(1).optional(),
@@ -117,8 +117,8 @@ const deck = z
     message: 'a deck has a decklist or is a hidden test deck, not both',
   });
 
-const emblem = z.strictObject({
-  seat,
+export const emblemSchema = z.strictObject({
+  seat: seatSchema,
   text: z.string(),
   abilities: z.array(z.looseObject({ kind: z.string() })),
 });
@@ -132,10 +132,10 @@ const report = z.strictObject({
   seats: z.number().int().min(2).max(4),
   freeMulligan: z.boolean(),
   ai: z.enum(['casual', 'normal']),
-  aiSeat: seat,
-  decks: z.array(deck),
-  emblems: z.array(emblem),
-  actions: z.array(step).min(1),
+  aiSeat: seatSchema,
+  decks: z.array(replayDeckSchema),
+  emblems: z.array(emblemSchema),
+  actions: z.array(stepSchema).min(1),
   reported: z.number().int().min(0),
   comment: z.string().max(AI_REPORT_COMMENT_MAX),
 });

@@ -46,6 +46,20 @@ export {
   replayCard,
   reportComment,
 } from './replay/ai-report';
+export {
+  HISTORY_FILE_KIND,
+  HISTORY_FILE_NAME,
+  HISTORY_GAME_FORMAT,
+  HISTORY_HUMAN_SEAT,
+  type HistoryFile,
+  type HistoryGame,
+  type HistoryResult,
+  historyFileText,
+  historyGameText,
+  type ParsedHistoryGame,
+  parseHistoryFileText,
+  parseHistoryGame,
+} from './replay/game-history';
 export * from './scryfall/index';
 export type * from './types';
 export { RULE_FAMILIES, UNPARSED_REASONS } from './types';

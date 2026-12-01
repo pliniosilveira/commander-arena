@@ -130,6 +130,8 @@ Your imported decks are saved in your browser and appear on the **My decks** pag
 
 If the opponent makes a move you think is a mistake, press **That was a dumb move** in the log: it opens a GitHub issue with a replay of the game for you to submit, so the AI can learn from it.
 
+Every finished game is kept on your device only, in this browser (the last 200 games, up to 10 MB). **Help us improve the AI**, at the foot of the menu, can delete them or share them all: it downloads one file and opens a GitHub issue to drag it into. The file holds every move and every decklist of those games, and it becomes public once the issue is submitted; GitHub needs an account.
+
 The game passes for you when there is nothing to decide, and it always stops to show you an opponent's spell before it happens. **Settings** has the theme, text size, animation speed, where the game stops, and Concede.
 
 ## What to expect

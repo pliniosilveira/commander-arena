@@ -4,7 +4,7 @@
  * zustand vanilla store, so tests drive it without React.
  */
 import type { GameRecord } from '@commander-arena/cards';
-import type { Action, GameView, ObjectId, StepId } from '@commander-arena/engine';
+import type { Action, GameResult, GameView, ObjectId, StepId } from '@commander-arena/engine';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type {
   GameClient,
@@ -177,6 +177,11 @@ export interface StoreOptions {
    * effects of the last snapshot have played (never more than `MAX_WAIT_MS`). Absent: no wait.
    */
   readonly animationGate?: AnimationGate;
+  /**
+   * Called once when a game ends, with its replay and how it ended (the local game history, `game/game-history.ts`). Not called
+   * for a game the host cannot replay. An error in it never reaches the game.
+   */
+  readonly onGameEnd?: (record: GameRecord, result: GameResult, turns: number) => void;
 }
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -218,6 +223,10 @@ export function createAppStore(options: StoreOptions): AppStore {
         set({ error: snapshot.error });
         return;
       }
+      const result = snapshot.view.result;
+      if (result !== null && (get().snapshot?.view.result ?? null) === null) {
+        noteGameEnd(result, snapshot.view.turn);
+      }
       set((s) => {
         // Issue 82: an object that newly lands on top of the stack takes the preview panel, so it is
         // read without moving the pointer. The hover is dropped ; the pointer
@@ -241,6 +250,18 @@ export function createAppStore(options: StoreOptions): AppStore {
           preview,
         };
       });
+    }
+
+    /** Hands the finished game to `onGameEnd`, if any; a failure there is dropped. */
+    function noteGameEnd(result: GameResult, turns: number): void {
+      const onGameEnd = options.onGameEnd;
+      if (onGameEnd === undefined) return;
+      void client.gameRecord().then(
+        (record) => {
+          if (record !== null) onGameEnd(record, result, turns);
+        },
+        () => undefined,
+      );
     }
 
     /** Keeps the run of mana taps going when the action was one and the history grew by it, else ends it. */

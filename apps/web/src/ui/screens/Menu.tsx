@@ -12,6 +12,7 @@ import { useActions } from '../store-context';
 import { useDeckChoices } from '../use-deck-choices';
 import { ChallengeDialog } from './ChallengeDialog';
 import { DeckDialog } from './DeckDialog';
+import { GameHistoryCard } from './GameHistoryCard';
 import {
   defaultDecks,
   type MenuForm,
@@ -303,6 +304,8 @@ export function Menu() {
           ))}
         </ul>
       </details>
+
+      <GameHistoryCard />
 
       {step === 'challenge-pick' && (
         <ChallengeDialog

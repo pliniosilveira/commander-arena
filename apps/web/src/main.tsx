@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { autostartAi } from './game/autostart';
 import { createWorkerClient } from './game/client';
+import { GameHistory, historyGameOf } from './game/game-history';
+import { createIdbHistoryBackend } from './game/history-idb';
 import { overrideFromParams } from './game/play-out-pool';
 import { autostartAiDelay, withSlowOpponent } from './game/slow-opponent';
 import { createImportEnvironment } from './import';
@@ -15,11 +17,13 @@ import {
   startTableOptionsFor,
 } from './precons';
 import { createAppStore } from './store';
+import { HistoryProvider } from './ui/history-context';
 import { ImportProvider } from './ui/import/import-context';
 import { applyStoredCombatAnimations } from './ui/panels/animations';
 import { applyStoredTextSize } from './ui/panels/text-size';
 import { PreconsProvider } from './ui/precons-context';
 import { StoreProvider } from './ui/store-context';
+import { VERSION_INFO } from './version';
 import './styles.css';
 
 applyStoredTextSize();
@@ -31,7 +35,16 @@ const params = new URLSearchParams(window.location.search);
 const aiDelay = params.get('autostart') === null ? null : autostartAiDelay(params);
 const worker = createWorkerClient(overrideFromParams(params));
 const client = aiDelay === null ? worker : withSlowOpponent(worker, aiDelay);
-const store = createAppStore({ client, autoPassDelayMs: 160, animationGate });
+// Every finished game is kept on this device (IndexedDB), for "Share my games" in the menu.
+const history = new GameHistory(createIdbHistoryBackend());
+const store = createAppStore({
+  client,
+  autoPassDelayMs: 160,
+  animationGate,
+  onGameEnd: (record, result, turns) => {
+    void history.save(historyGameOf(record, VERSION_INFO, result, turns)).catch(() => undefined);
+  },
+});
 const importEnvironment = createImportEnvironment();
 
 // The precons also know the player's saved decks and edited precons (D-215).
@@ -91,7 +104,9 @@ createRoot(container).render(
     <StoreProvider store={store}>
       <ImportProvider environment={importEnvironment}>
         <PreconsProvider precons={precons} challenges={challenges}>
-          <App />
+          <HistoryProvider history={history}>
+            <App />
+          </HistoryProvider>
         </PreconsProvider>
       </ImportProvider>
     </StoreProvider>

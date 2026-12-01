@@ -183,6 +183,34 @@
   cursor: pointer;
   font-weight: 600;
 }
+.scr-improve summary {
+  font-weight: 400;
+  color: var(--text-dim);
+}
+.scr-improve-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+.scr-improve-body p {
+  margin: 0;
+}
+.scr-improve-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+}
+.scr-improve .scr-link {
+  font-size: 13px;
+}
+.scr-improve .scr-link:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
 .scr-howto ul {
   margin: 8px 0 0;
   padding-left: 20px;
