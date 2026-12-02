@@ -4399,7 +4399,8 @@ export function lowerSentences(
   const asksColor = sentences.find((s) => s.clauses.some((c) => c.verb === 'chooseColor'));
   if (asksColor !== undefined) {
     const text = JSON.stringify(sentences);
-    if (!text.includes('"chosen":"color"') && !text.includes('"exiledOfChosenColor"')) {
+    // The readers: a noun "of the chosen color" (`chosen: 'color'`), a count of the cards of the chosen color (`exiledOfChosenColor`) and the mana "of the chosen color" (`addManaChosenColor`).
+    if (!text.includes('"chosen":"color"') && !text.includes('ChosenColor"')) {
       return { ...refuse(asksColor), needs: ['selector:colorChoice'] };
     }
   }
