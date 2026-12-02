@@ -4412,6 +4412,10 @@ export function checkCost(cost: Cost, path: string, out: Out, allowTarget = fals
           'the card is one an opponent owns in exile: no zone, controller or owner',
         );
       }
+      // Ulamog's Nullifier (CR 608.2d): "two cards your opponents own".
+      if (cost.count !== undefined && (!Number.isSafeInteger(cost.count) || cost.count < 1)) {
+        issue(out, `${path}.count`, 'the number of cards is a positive whole number');
+      }
       break;
     case 'loyalty':
       // CR 606.4, 606.5 (D-200): [+N], [-N], [0] or [-X].

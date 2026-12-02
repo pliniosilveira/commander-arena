@@ -24,10 +24,11 @@ const real = (name: string) => {
 const SIRE = real('Sire of Stagnation');
 const RETURN = real("Kozilek's Return");
 const ULALEK = real('Ulalek, Fused Atrocity');
+const NULLIFIER = real("Ulamog's Nullifier");
 const FILLER = ['Plains', 'Plains', 'Plains', 'Plains'] as const;
 
 describe('the cards read', () => {
-  test.each([SIRE, RETURN, ULALEK])(
+  test.each([SIRE, RETURN, ULALEK, NULLIFIER])(
     '$golden.name: supported, nothing left unparsed, validateCard is clean',
     ({ card }) => {
       expect(card.support.status).toBe('supported');
@@ -434,5 +435,91 @@ describe('Ulalek, Fused Atrocity (CR 707.10, 707.10c, 707.10f, 113.7a)', () => {
   test('a spell that is not an Eldrazi does not trigger it', () => {
     const g = setUp(3, BEAST.name);
     g.expect.stack([`${ALTAR.name} (ability)`, BEAST.name, BOLT, BOLT]);
+  });
+});
+
+describe("the cards read: Ulamog's Nullifier", () => {
+  test('flash, flying and an enters trigger with a spell target: two cards of the opponents in exile offered as a payment, then the counter', () => {
+    const face = NULLIFIER.card.definition.faces[0];
+    expect(face?.abilities.filter((a) => a.kind === 'keyword')).toEqual([
+      { kind: 'keyword', keyword: { kind: 'devoid' } },
+      { kind: 'keyword', keyword: { kind: 'flash' } },
+      { kind: 'keyword', keyword: { kind: 'flying' } },
+    ]);
+    expect(face?.abilities.find((a) => a.kind === 'triggered')).toEqual({
+      kind: 'triggered',
+      trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
+      targets: [
+        { id: 't1', what: { kind: 'object', filter: { zone: 'stack', stackKind: 'spell' } } },
+      ],
+      effect: {
+        kind: 'mayPay',
+        cost: [{ kind: 'putOpponentExileInGraveyard', filter: {}, count: 2 }],
+        effect: { kind: 'counter', objects: { kind: 'target', id: 't1' } },
+      },
+    });
+  });
+});
+
+describe("Ulamog's Nullifier (CR 608.2d, 108.3, 404.1, 701.6)", () => {
+  const NAME = NULLIFIER.golden.name;
+  const DIVINATION = 'Divination';
+  /** Seat 1, the active player, casts Divination; seat 0 answers with the Nullifier. `exiled` is the card each seat has in exile. */
+  const table = (seats: 3 | 4, exiled: Partial<Record<number, string>>) => {
+    const b = scenario({ seats }).define(NULLIFIER.card.definition);
+    for (let s = 0; s < seats; s += 1) {
+      b.seat(s as 0 | 1 | 2 | 3).library(...FILLER);
+      const card = exiled[s];
+      if (card !== undefined) b.exile(card);
+      if (s === 0) b.hand(NAME).battlefield('Island', 'Swamp', 'Island', 'Swamp');
+      if (s === 1) b.hand(DIVINATION).battlefield('Island', 'Island', 'Island');
+    }
+    const g = b.at('precombatMain', { active: 1, turn: 3 }).build();
+    g.act(1).cast(DIVINATION, { pay: true });
+    for (let s = 1; s < seats; s += 1) g.pass(s as 1 | 2 | 3);
+    g.act(0).cast(NAME, { pay: true });
+    g.expect.stack([NAME, DIVINATION]);
+    return g;
+  };
+
+  test('3 seats: exactly two such cards, of two opponents, go to their owners’ graveyards without a question, and the spell is countered; the controller’s own exiled card is no candidate', () => {
+    const g = table(3, { 0: 'Swamp', 1: 'Plains', 2: 'Forest' });
+    g.passAll();
+    g.act(0).accept();
+    g.expect.zone('Plains', 'graveyard', { seat: 1 });
+    g.expect.zone('Forest', 'graveyard', { seat: 2 });
+    g.expect.zone('Swamp', 'exile', { seat: 0 });
+    g.expect.zone(DIVINATION, 'graveyard', { seat: 1 });
+    g.expect.handSize(1, 0);
+  });
+
+  test('4 seats: three such cards, the controller chooses two (the ruling: of different opponents)', () => {
+    const g = table(4, { 1: 'Plains', 2: 'Forest', 3: 'Mountain' });
+    g.passAll();
+    g.act(0).accept();
+    g.expect.pending('chooseCards', 0);
+    g.act(0).chooseCards({ name: 'Plains', seat: 1 }, { name: 'Mountain', seat: 3 });
+    g.expect.zone('Plains', 'graveyard', { seat: 1 });
+    g.expect.zone('Mountain', 'graveyard', { seat: 3 });
+    g.expect.zone('Forest', 'exile', { seat: 2 });
+    g.expect.zone(DIVINATION, 'graveyard', { seat: 1 });
+  });
+
+  test('one such card only: the player cannot do it (CR 608.2d), is not asked, and the spell resolves', () => {
+    const g = table(4, { 0: 'Swamp', 2: 'Forest' });
+    g.passAll();
+    g.expect.zone(NAME, 'battlefield', { seat: 0 });
+    g.expect.zone('Forest', 'exile', { seat: 2 });
+    g.expect.zone(DIVINATION, 'graveyard', { seat: 1 });
+    g.expect.handSize(1, 2);
+  });
+
+  test('declined: the cards stay in exile and the spell resolves', () => {
+    const g = table(3, { 1: 'Plains', 2: 'Forest' });
+    g.passAll();
+    g.expect.stack([`${NAME} (ability)`, DIVINATION]);
+    g.act(0).decline();
+    g.expect.zone('Plains', 'exile', { seat: 1 });
+    g.expect.stack([DIVINATION]);
   });
 });

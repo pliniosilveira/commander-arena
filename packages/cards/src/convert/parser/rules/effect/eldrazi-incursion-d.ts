@@ -2,7 +2,9 @@
  * Effect rule of group D of the Eldrazi Incursion deck (issue 115, Ulalek, Fused Atrocity): "copy all spells you control, then copy all other activated and triggered abilities you
  * control. You may choose new targets for the copies." (CR 707.10, 707.10c, 113.7a). The lowering is in `lower/eldrazi-incursion-d.ts`.
  */
-import { literal, optional, pattern, quiet, sequence } from '../../combinators';
+import { literal, optional, pattern, quiet, satisfy, sequence } from '../../combinators';
+import type { IrCost, IrNoun } from '../../ir/types';
+import { quantity } from '../amount/index';
 import { defineRule, spanned } from '../registry';
 import { type Clauses, makeClause } from './operands';
 
@@ -81,4 +83,71 @@ export const EFFECT_COPY_ALL_ON_STACK = defineRule<Clauses>({
   },
 });
 
-export const ELDRAZI_INCURSION_D_EFFECT_RULES = [EFFECT_COPY_ALL_ON_STACK];
+const PUT_ID = 'effect.offer-put-opponent-exile-graveyards';
+
+/**
+ * `effect.offer-put-opponent-exile-graveyards`: "put two cards your opponents own from exile into their owners' graveyards" (Ulamog's Nullifier; CR 608.2d, 108.3, 404.1), the offer
+ * of "you may ... If you do, ...": a `pay` clause whose cost is the engine's `putOpponentExileInGraveyard` with a count, joined to the "If you do" sentence as a `mayPay` by the
+ * lowering (`lower/sentences.ts`), so a player with fewer such cards is not offered it (CR 608.2d: an impossible option cannot be chosen). The cards may be owned by different opponents,
+ * each going to its owner's graveyard. Not read: one card ("a card", which the cost of an activated ability reads), "an opponent owns", "your graveyard", a kind of card, a trailing word.
+ */
+export const EFFECT_OFFER_PUT_OPPONENT_EXILE = defineRule<Clauses>({
+  id: PUT_ID,
+  family: 'effect',
+  leading: ['put'],
+  cites: ['CR 608.2d (Resolving Spells and Abilities)', 'CR 108.3 (Owner)', 'CR 404.1 (Graveyard)'],
+  examples: [
+    "put two cards your opponents own from exile into their owners' graveyards",
+    'put three cards your opponents own from exile into their owners’ graveyards',
+  ],
+  rejects: [
+    "put a card your opponents own from exile into their owners' graveyards",
+    "put two cards an opponent owns from exile into their owners' graveyards",
+    'put two cards your opponents own from exile into your graveyard',
+    "put two creature cards your opponents own from exile into their owners' graveyards",
+    "put two cards your opponents own from exile into their owners' graveyards and draw a card",
+    "put two cards your opponents own from exile into their owners' hands",
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      sequence(
+        literal('put '),
+        satisfy(quantity, (n) => n >= 2),
+        pattern(
+          /\s+cards your opponents own from exile into their owners['’] graveyards(?![\p{L}\p{N}'’])(?=\.|$)/iu,
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, count] = r.value.value;
+    const span = r.value.span;
+    const what: IrNoun = {
+      kind: 'noun',
+      det: 'a',
+      filter: { card: true, raw: ctx.text.slice(pos, r.pos) },
+      upTo: false,
+      plural: true,
+      other: false,
+      span,
+      rule: PUT_ID,
+    };
+    const cost: IrCost = { kind: 'putOpponentExile', what, count, span, rule: PUT_ID };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          PUT_ID,
+          'pay',
+          { cost: { kind: 'costList', costs: [cost], span, rule: PUT_ID } },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+export const ELDRAZI_INCURSION_D_EFFECT_RULES = [
+  EFFECT_COPY_ALL_ON_STACK,
+  EFFECT_OFFER_PUT_OPPONENT_EXILE,
+];

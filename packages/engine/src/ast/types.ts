@@ -2342,8 +2342,15 @@ export type Cost =
    * owner) and puts it into its owner's graveyard. The player chooses with a `chooseCards` decision of purpose `exile` and `forCost` (the engine takes the card when only one can be
    * chosen), and with no such card the ability cannot be activated (CR 118.3). A card exiled face down cannot be chosen (`docs/ROADMAP.md`). Only the cost of an ordinary activated
    * ability of a permanent.
+   * `count` (Ulamog's Nullifier, CR 608.2d, 118.3): "you may put two cards your opponents own from exile into their owners' graveyards. If you do, ...": that many cards, which may be owned
+   * by different opponents, each put into its owner's graveyard; a player with fewer such cards cannot do it (CR 608.2d: an impossible option cannot be chosen). Only in the cost of a
+   * `mayPay`, paid as `rules/pay-unless.ts` pays it. Left out, one card.
    */
-  | { readonly kind: 'putOpponentExileInGraveyard'; readonly filter: ObjectFilter }
+  | {
+      readonly kind: 'putOpponentExileInGraveyard';
+      readonly filter: ObjectFilter;
+      readonly count?: number;
+    }
   | {
       readonly kind: 'removeCounters';
       /**
