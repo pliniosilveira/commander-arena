@@ -485,6 +485,11 @@ export interface IrFilter {
    */
   readonly orPlaneswalker?: true;
   /**
+   * "target permanent or opponent" (Mutated Cultist, issue 115, CR 115.1): the words "permanent or" before a player noun, which the engine's target `playerOrObject` reads with an
+   * empty filter: a player, or any permanent (`noun.permanent-or-opponent`).
+   */
+  readonly orPermanent?: true;
+  /**
    * "that was put there from the battlefield this turn" (stage P37, D-180, CR 700.4): a card in a graveyard that went there from the battlefield
    * during this turn (the engine's `putFromBattlefieldThisTurn`).
    */

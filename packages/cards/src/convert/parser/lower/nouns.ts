@@ -1056,6 +1056,15 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         ...boundsOf(noun),
         ...(differentFrom === undefined ? {} : { differentFrom }),
       };
+    } else if (noun.filter.player !== undefined && noun.filter.orPermanent === true) {
+      // "target permanent or opponent" (Mutated Cultist, issue 115, CR 115.1): the engine's `playerOrObject` with an empty filter, any permanent.
+      const blocked = missingFeatures(['selector:playerOrObject']);
+      if (blocked.length > 0) return failure(noun, blocked);
+      spec = {
+        id,
+        what: { kind: 'playerOrObject', player: noun.filter.player, filter: {} },
+        ...boundsOf(noun),
+      };
     } else if (noun.filter.player !== undefined && noun.filter.orPlaneswalker === true) {
       // "target player or planeswalker" (stage P47, D-200, CR 115.1): the engine's `playerOrObject`.
       const blocked = missingFeatures(['selector:playerOrObject']);

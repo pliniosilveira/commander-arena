@@ -14,10 +14,13 @@ const NEXT_SPELL_MODIFIER: Lowering<IrClause, Effects> = {
   needs: ['effect:nextSpellModifier'],
   lower(clause, ctx) {
     const types = arg(clause, 'spells');
-    if (types?.kind !== 'typeList' || types.cardTypes === undefined) {
+    // Mutated Cultist (issue 115): "the next spell you cast this turn": no type list, any spell (an empty filter).
+    if (types !== undefined && (types.kind !== 'typeList' || types.cardTypes === undefined)) {
       return { ok: false, needs: [], at: clause.span, rule: clause.rule };
     }
-    const cardTypes = types.cardTypes as readonly CardType[];
+    const cardTypes = (
+      types?.kind === 'typeList' ? (types.cardTypes ?? []) : []
+    ) as readonly CardType[];
     // Panoptic Projektor (CR 708.4): "the next face-down creature spell": the spell is cast face down, which the filter reads (`facing`).
     const faceDown = arg(clause, 'faceDown')?.kind === 'flag';
     if (faceDown) {
@@ -25,10 +28,14 @@ const NEXT_SPELL_MODIFIER: Lowering<IrClause, Effects> = {
       if (blocked.length > 0)
         return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
     }
+    if (types === undefined && faceDown)
+      return { ok: false, needs: [], at: clause.span, rule: clause.rule };
     const spells: ObjectFilter =
-      cardTypes.length === 1
-        ? { types: [...cardTypes], ...(faceDown ? { facing: 'down' as const } : {}) }
-        : { anyOf: cardTypes.map((t) => ({ types: [t] })) };
+      types === undefined
+        ? {}
+        : cardTypes.length === 1
+          ? { types: [...cardTypes], ...(faceDown ? { facing: 'down' as const } : {}) }
+          : { anyOf: cardTypes.map((t) => ({ types: [t] })) };
     const keyword = arg(clause, 'keyword');
     let effect: Extract<Effect, { kind: 'nextSpellModifier' }>;
     if (keyword?.kind === 'keywordName') {

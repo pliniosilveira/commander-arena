@@ -174,6 +174,23 @@ function aggregateOf(
   const zone = filter.zone ?? (filter.stackKind ? 'stack' : 'battlefield');
   let best = 0;
   let total = 0;
+  // Benthic Anomaly (CR 608.2c, 608.2h): "the total power of those creatures": the permanents chosen earlier in this resolution, each as it is now or as it last was.
+  if (amount.chosen !== undefined) {
+    for (const id of ctx.chosenObjects?.[amount.chosen] ?? []) {
+      const value =
+        state.objects[id]?.zone === 'battlefield'
+          ? statOf(state, id, amount.stat)
+          : amount.stat === 'power'
+            ? (state.lki[id]?.power ?? null)
+            : amount.stat === 'toughness'
+              ? (state.lki[id]?.toughness ?? null)
+              : null;
+      if (value === null) continue;
+      best = Math.max(best, value);
+      total += value;
+    }
+    return amount.how === 'greatest' ? Math.max(0, best) : Math.max(0, total);
+  }
   for (const id of objectsInZone(state, zone)) {
     if (id === ctx.excluded) continue;
     const obj = state.objects[id];

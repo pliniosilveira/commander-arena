@@ -1272,25 +1272,32 @@ export function declareTargets(
         break;
       case 'anyTarget':
         break;
-      case 'playerOrObject':
-        // D-200: "target player or planeswalker": a player, or a planeswalker or battle (nothing else).
+      case 'playerOrObject': {
+        // D-200: "target player or planeswalker": a player, or a planeswalker or battle (nothing else). Mutated Cultist (issue 115, CR 115.1): "target permanent or opponent": a player,
+        // or any permanent, an empty filter.
         if (!isOneOf(what.player, ['any', 'opponent'])) {
           issue(out, `${p}.what.player`, `unknown player filter ${JSON.stringify(what.player)}`);
         }
         checkFilter(what.filter, `${p}.what.filter`, out);
+        const anyPermanent =
+          typeof what.filter === 'object' &&
+          what.filter !== null &&
+          Object.keys(what.filter).length === 0;
         if (
-          !Array.isArray(what.filter?.types) ||
-          what.filter.types.length === 0 ||
-          what.filter.types.some((t) => t !== 'planeswalker' && t !== 'battle') ||
-          what.filter.anyOf !== undefined
+          !anyPermanent &&
+          (!Array.isArray(what.filter?.types) ||
+            what.filter.types.length === 0 ||
+            what.filter.types.some((t) => t !== 'planeswalker' && t !== 'battle') ||
+            what.filter.anyOf !== undefined)
         ) {
           issue(
             out,
             `${p}.what.filter.types`,
-            'a target "player or ..." names planeswalkers, battles or both, and nothing else',
+            'a target "player or ..." names planeswalkers, battles or both, or any permanent (an empty filter), and nothing else',
           );
         }
         break;
+      }
       case 'objectOrGraveyardCard': {
         // D-270 (CR 115.1, 115.2): "target creatures from the battlefield and/or creature cards from graveyards": a permanent or a card of any graveyard.
         if (!crossZoneAllowed) {
@@ -2905,6 +2912,19 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         checkFilter(rest, `${path}.filter`, out);
       } else {
         checkFilter(a.filter, `${path}.filter`, out);
+      }
+      // Benthic Anomaly (CR 608.2c): "the total power of those creatures": the permanents an earlier `chooseObjects` remembered; the filter is then empty.
+      if (a.chosen !== undefined) {
+        if (typeof a.chosen !== 'string' || !scope.chosenObjects?.has(a.chosen)) {
+          issue(out, `${path}.chosen`, "'chosen' needs an earlier chooseObjects instruction");
+        }
+        if (
+          a.filter !== undefined &&
+          a.filter !== null &&
+          Object.keys(a.filter as object).length > 0
+        ) {
+          issue(out, `${path}.filter`, 'an aggregate of the chosen objects has an empty filter');
+        }
       }
       break;
     case 'cardTypesAmong':
@@ -6197,6 +6217,22 @@ function checkTokenSpec(
         issue(out, `${path}.addSubtypes`, 'addSubtypes is a non-empty list of creature types');
       }
       checkCopyExceptions(spec, path, out);
+      // Benthic Anomaly (CR 707.9b, 608.2h): power and toughness that are amounts read as the token is created.
+      if (spec.ptAmounts !== undefined) {
+        if (spec.ptAmounts === null || typeof spec.ptAmounts !== 'object') {
+          issue(out, `${path}.ptAmounts`, 'ptAmounts is a power and a toughness');
+        } else {
+          checkAmount(spec.ptAmounts.power, `${path}.ptAmounts.power`, scope, out);
+          checkAmount(spec.ptAmounts.toughness, `${path}.ptAmounts.toughness`, scope, out);
+        }
+        if (spec.setPt !== undefined || spec.halfPt !== undefined) {
+          issue(
+            out,
+            `${path}.ptAmounts`,
+            'ptAmounts, setPt and halfPt all give the power and toughness: only one',
+          );
+        }
+      }
       if (spec.abilities !== undefined) {
         if (!Array.isArray(spec.abilities))
           issue(out, `${path}.abilities`, 'abilities must be a list');
@@ -7023,6 +7059,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.chooser === undefined &&
         e.perChoice === undefined &&
         e.perPlayer === undefined &&
+        e.perOpponent === undefined &&
+        e.fromChosen === undefined &&
         e.damageSource !== true &&
         e.filter.controller !== 'you' &&
         !(e.filter.controller === undefined && e.exactly !== true) &&
@@ -7050,6 +7088,54 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             out,
             `${path}.perPlayer`,
             'perPlayer goes with no chooser, perVote, perChoice, anyNumber or fromMoved',
+          );
+        }
+      }
+      // CR 101.4, 608.2d (Benthic Anomaly): "for each opponent, choose a creature that player controls": the controller chooses among the permanents of each opponent.
+      if (e.perOpponent !== undefined) {
+        if (e.perOpponent !== true)
+          issue(out, `${path}.perOpponent`, 'perOpponent must be true when present');
+        if (
+          e.chooser !== undefined ||
+          e.perVote !== undefined ||
+          e.perChoice !== undefined ||
+          e.perPlayer !== undefined ||
+          e.anyNumber !== undefined ||
+          e.fromMoved !== undefined ||
+          e.fromChosen !== undefined ||
+          e.damageSource !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.perOpponent`,
+            'perOpponent goes with no chooser, perVote, perChoice, perPlayer, anyNumber, fromMoved, fromChosen or damageSource',
+          );
+        }
+        if (e.filter.controller !== undefined) {
+          issue(
+            out,
+            `${path}.filter.controller`,
+            'perOpponent reads the permanents of each opponent: the filter names no controller',
+          );
+        }
+      }
+      // Benthic Anomaly (CR 608.2d): "one of those creatures": among the permanents an earlier choice of the resolution remembered.
+      if (e.fromChosen !== undefined) {
+        if (typeof e.fromChosen !== 'string' || !scope.chosenObjects?.has(e.fromChosen)) {
+          issue(out, `${path}.fromChosen`, 'fromChosen needs an earlier chooseObjects instruction');
+        }
+        if (
+          e.chooser !== undefined ||
+          e.perVote !== undefined ||
+          e.perChoice !== undefined ||
+          e.perPlayer !== undefined ||
+          e.fromMoved !== undefined ||
+          e.damageSource !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.fromChosen`,
+            'fromChosen goes with no chooser, perVote, perChoice, perPlayer, fromMoved or damageSource',
           );
         }
       }

@@ -19,6 +19,7 @@ import { ANGEL_NEEDS } from './angels';
 import { ARDEN_NEEDS } from './arden';
 import { ATTACHMENT_NEEDS } from './attachments';
 import { AURA_GRAVEYARD_NEEDS } from './aura-graveyard';
+import { CHOOSE_PER_OPPONENT_COPY_NEEDS } from './choose-per-opponent-copy';
 import { CLASH_DEFENDING_NEEDS } from './clash-defending';
 import { CONDITION_NEEDS } from './conditions';
 import { COST_NEEDS } from './costs';
@@ -228,6 +229,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     ...SECRET_PLAYER_NEEDS,
     ...VOTE_PERMANENTS_NEEDS,
     ...PLAYER_CHOICES_NEEDS,
+    ...CHOOSE_PER_OPPONENT_COPY_NEEDS,
     ...FINALE_NEEDS,
     ...GIDEON_NEEDS,
     ...REVEAL_TOP_DUEL_NEEDS,

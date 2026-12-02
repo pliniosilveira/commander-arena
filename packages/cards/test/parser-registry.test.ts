@@ -1173,6 +1173,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Exile target card from a graveyard. If ${e}, draw a card.`,
   ),
   'noun.player-or-planeswalker': spell((e) => `~ deals 1 damage to ${e}.`),
+  // Issue 115 (Mutated Cultist): the target of a removal of every counter.
+  'noun.permanent-or-opponent': spell((e) => `Remove all counters from ${e}.`),
   'noun.each-permanent-of-player': spell((e) => `~ deals 1 damage to target player and ${e}.`),
   'amount.for-each-card-type': spell((e) => `Target creature gets +1/+1 until end of turn ${e}.`),
   // Eris (issue 121): the count of distinct mana values among the cards of a zone.
@@ -1228,6 +1230,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.enters-and-cast': permanent((e) => `When ${e}, you gain 1 life.`),
   // Sauron deck (March from the Black Gate): one ability that two events cause.
   'trigger.enters-and-attacks': permanent((e) => `When ${e}, you gain 1 life.`),
+  // Issue 115 (Titans' Vanguard): a cast trigger and an attack trigger in one ability.
+  'trigger.cast-self-and-attacks': permanent((e) => `When ${e}, you gain 1 life.`),
   'trigger.enters-causes-trigger': permanent((e) => `Whenever ${e}, you gain 1 life.`),
   'noun.each-of-them': spell((e) => `Tap up to two target creatures. Put a stun counter on ${e}.`),
   // Stage P49 (D-206): the Vraska deck's triggers, conditions and statics. A trigger follows "Whenever"; a condition follows the trigger it conditions or
@@ -1288,6 +1292,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.gain-control-per-chooser': spell((e) => `${cap(e)}.`),
   'effect.untap-chosen-gain-haste': spell((e) => `${cap(e)}.`),
   'effect.per-chooser-draw-treasure': spell((e) => `${cap(e)}.`),
+  // Issue 115 (Benthic Anomaly): two sentences read as one instruction.
+  'effect.choose-per-opponent-copy-total': permanent((e) => `When ~ enters, ${e}.`),
   'effect.voter-chooses-per-vote': spell((e) => `${cap(e)}.`),
   'effect.gain-control-chosen-cant-attack-owner': spell((e) => `${cap(e)}.`),
   'effect.then-for-each-vote-counters': spell((e) => `${cap(e)}.`),

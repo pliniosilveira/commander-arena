@@ -4,13 +4,22 @@
  * (`ctx.tokensMade`, the engine's `moved`); after anything else the sentence is not lowered (never guessed).
  */
 import type { IrClause } from '../ir/types';
-import { isGrantable, keywordKind, plainKeyword } from '../rules/keyword/vocabulary';
+import { grantedKeyword, keywordKind, plainKeyword } from '../rules/keyword/vocabulary';
 import { lowerAmount } from './amounts';
 import { arg, type Effects, eachObject, failure, operand } from './clauses';
+import { missingFeatures } from './features';
 import { objectRefOf, objectSelectorOf } from './nouns';
 import type { LowerContext, Lowering } from './types';
 
 const MOVED = { kind: 'moved' } as const;
+/** The granted keywords the engine lists as features of their own (as `lowerGainKeyword` checks them). */
+const PARAMETERED: ReadonlySet<string> = new Set([
+  'afflict',
+  'mobilize',
+  'firebending',
+  'landwalk',
+  'annihilator',
+]);
 const HASTE = { kind: 'keyword', keyword: { kind: 'haste' } } as const;
 
 /** The clause is about the tokens the instruction before made. */
@@ -44,15 +53,20 @@ const GRANT_TO_MADE: Lowering<IrClause, Effects> = {
       ctx.movedOnto !== null &&
       clause.duration !== undefined;
     if (!aboutMadeTokens(ctx) && group === null && !putOnto) return failure(clause);
-    const kind = keywordKind(word.name);
-    if (kind === undefined || !isGrantable(kind)) return failure(clause);
+    // Hideous Taskmaster (issue 115, CR 702.86a): "They gain trample, haste, and annihilator 1": a keyword with a number is granted as `effect.gain-keyword` grants it.
+    const keyword = grantedKeyword(word.name);
+    if (keyword === undefined) return failure(clause);
+    if (PARAMETERED.has(keyword.kind)) {
+      const blocked = missingFeatures([`keyword:${keyword.kind}`]);
+      if (blocked.length > 0) return failure(clause, blocked);
+    }
     return {
       ok: true,
       value: [
         {
           kind: 'grantKeyword',
           objects: group ?? MOVED,
-          keyword: plainKeyword(kind),
+          keyword,
           duration: clause.duration === undefined ? 'permanent' : 'untilEndOfTurn',
         },
       ],
