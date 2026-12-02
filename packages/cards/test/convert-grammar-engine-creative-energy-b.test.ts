@@ -1,5 +1,7 @@
 // The Creative Energy deck (issue 114), group B: paying a chosen amount of energy. REAL cards of the golden corpus read through the grammar only (no override), defined in an engine
-// scenario and played through applyAction on three and four seats: Sphinx of the Revelation ("{W}{U}{U}, {T}, Pay X {E}: Draw X cards.", CR 107.3a, 107.14, 118.3, 602.2b).
+// scenario and played through applyAction on three and four seats: Sphinx of the Revelation ("{W}{U}{U}, {T}, Pay X {E}: Draw X cards.", CR 107.3a, 107.14, 118.3, 602.2b) and
+// Localized Destruction ("You get {E}, then you may pay one or more {E}. If you do, each creature you control with power equal to the amount of {E} paid this way gains indestructible
+// until end of turn. Destroy all creatures.", CR 107.3f, 107.14, 208.1, 608.2c, 611.2c, 702.12b).
 import { readFileSync } from 'node:fs';
 import { validateCard } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
@@ -18,10 +20,13 @@ const real = (name: string) => {
 };
 
 const SPHINX = real('Sphinx of the Revelation');
+const RUIN = real('Localized Destruction');
+const BEARS = 'Grizzly Bears'; // 2/2
+const ANGEL = 'Serra Angel'; // 4/4
 const FILLER = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains'] as const;
 
 describe('the cards read', () => {
-  test.each([SPHINX])(
+  test.each([SPHINX, RUIN])(
     '$golden.name: supported, nothing left unparsed, validateCard is clean',
     ({ card }) => {
       expect(card.support.status).toBe('supported');
@@ -43,6 +48,43 @@ describe('the cards read', () => {
       ],
       effect: { kind: 'draw', player: { kind: 'you' }, count: { kind: 'x' } },
     });
+  });
+
+  test('Localized Destruction: the energy, the offer whose follow-up reads powerX, then the destruction', () => {
+    expect(RUIN.card.definition.faces[0]?.spell?.effect).toEqual({
+      kind: 'sequence',
+      effects: [
+        { kind: 'gainEnergy', player: { kind: 'you' }, amount: 1 },
+        {
+          kind: 'payAnyAmount',
+          symbol: 'E',
+          ifPaid: {
+            kind: 'grantKeyword',
+            objects: {
+              kind: 'each',
+              filter: { zone: 'battlefield', types: ['creature'], controller: 'you', powerX: true },
+            },
+            keyword: { kind: 'indestructible' },
+            duration: 'untilEndOfTurn',
+          },
+        },
+        {
+          kind: 'destroy',
+          objects: { kind: 'each', filter: { zone: 'battlefield', types: ['creature'] } },
+        },
+      ],
+    });
+  });
+
+  test.each([
+    // Without the offer before it there is no amount paid to read.
+    'Each creature you control with power equal to the amount of {E} paid this way gains indestructible until end of turn.',
+    'You may pay one or more {E}. If you do, each creature you control with mana value equal to the amount of {E} paid this way gains indestructible until end of turn.',
+  ])('still refused: %s', (text) => {
+    const card = parseOnly(
+      syntheticCard({ name: 'SYNTHETIC Near Miss', typeLine: 'Sorcery', oracleText: text }),
+    );
+    expect(card.support.status).toBe('unsupported');
   });
 
   test.each([
@@ -98,5 +140,57 @@ describe('Sphinx of the Revelation (CR 107.3a, 107.14, 118.3, 602.2b)', () => {
     g.advanceTo('postcombatMain');
     g.expect.life(2, 36);
     g.expect.energy(0, 4);
+  });
+});
+
+describe('Localized Destruction (CR 107.3f, 107.14, 208.1, 608.2c, 611.2c)', () => {
+  const table = (energy: number, seats: 3 | 4) => {
+    let b = scenario({ seats })
+      .define(RUIN.card.definition)
+      .seat(0)
+      .library(...FILLER)
+      .energy(energy)
+      .hand(RUIN.golden.name)
+      .battlefield('Plains', 'Plains', 'Plains', 'Plains', 'Plains', BEARS, ANGEL);
+    for (let s = 1; s < seats; s++)
+      b = b
+        .seat(s)
+        .library(...FILLER)
+        .battlefield(BEARS, ANGEL);
+    return b.at('precombatMain', { active: 0, turn: 3 }).build();
+  };
+  const cast = (g: ReturnType<typeof table>) => {
+    g.act(0).cast(RUIN.golden.name, { pay: true });
+    g.passAll();
+  };
+
+  test('four seats: the {E} is got before the offer; paying 4 keeps only my 4-power creature', () => {
+    const g = table(3, 4);
+    cast(g);
+    expect(g.state.pending).toMatchObject({ kind: 'chooseX', purpose: 'payAnyAmount', max: 4 });
+    g.act(0).chooseX(4);
+    g.expect.energy(0, 0);
+    g.expect.zone(ANGEL, 'battlefield', { seat: 0 });
+    g.expect.zone(BEARS, 'graveyard', { seat: 0 });
+    for (const seat of [1, 2, 3] as const) {
+      g.expect.zone(ANGEL, 'graveyard', { seat });
+      g.expect.zone(BEARS, 'graveyard', { seat });
+    }
+  });
+
+  test('three seats: paying 2 keeps my 2-power creature; paying none keeps the energy and saves nothing', () => {
+    const g = table(1, 3);
+    cast(g);
+    g.act(0).chooseX(2);
+    g.expect.energy(0, 0);
+    g.expect.zone(BEARS, 'battlefield', { seat: 0 });
+    g.expect.zone(ANGEL, 'graveyard', { seat: 0 });
+    g.expect.zone(BEARS, 'graveyard', { seat: 1 });
+    const h = table(1, 3);
+    cast(h);
+    h.act(0).chooseX(0);
+    h.expect.energy(0, 2);
+    h.expect.zone(BEARS, 'graveyard', { seat: 0 });
+    h.expect.zone(ANGEL, 'graveyard', { seat: 0 });
   });
 });

@@ -411,6 +411,7 @@ export const EFFECT_GAIN_KEYWORD_EACH = defineRule<Clauses>({
     'each creature gains flying until end of turn',
     'each creature you control gains haste until end of turn',
     'each Zombie you control gets +2/+2 and gains menace until end of turn',
+    'each creature you control with power equal to the amount of {E} paid this way gains indestructible until end of turn',
   ],
   rejects: [
     'each creature gain flying until end of turn',
@@ -421,7 +422,12 @@ export const EFFECT_GAIN_KEYWORD_EACH = defineRule<Clauses>({
     'creatures you control gain flying until end of turn',
     'all creatures gain flying until end of turn',
   ],
-  parse: gainParser('effect.gain-keyword-each', ['noun.each-permanent'], false),
+  // Issue 114 (Localized Destruction): "each creature you control with power equal to the amount of {E} paid this way", which `noun.each-permanent` would stop in the middle of.
+  parse: gainParser(
+    'effect.gain-keyword-each',
+    ['noun.each-permanent', 'noun.each-with-power-energy-paid'],
+    false,
+  ),
 });
 
 /** What follows the subject of a sentence that starts with its duration: a pump, keywords, or both in either order. */
