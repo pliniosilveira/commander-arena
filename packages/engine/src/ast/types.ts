@@ -556,6 +556,12 @@ export type Amount =
    */
   | { readonly kind: 'energyCounters' }
   /**
+   * "Where X is that excess damage" after "if that creature was dealt excess damage this turn" (CR 120.10, Overclocked Electromancer): the excess damage the creature the combat damage
+   * of a `dealsCombatDamage` trigger with `to: 'creature'` was dealt to has been dealt this turn (`TurnLog.excessDamage`, by the id it had as it was dealt the damage, so it is read
+   * once it died, CR 400.7). Read as the instruction runs. Only in such a trigger.
+   */
+  | { readonly kind: 'damagedExcessThisTurn' }
+  /**
    * "The number of creatures in your party" (CR 700.8, 700.8a, 700.8b; Archpriest of Iona, Malakir Blood-Priest): how many creatures are in the party of the controller of the spell or
    * ability (up to one Cleric, one Rogue, one Warrior and one Wizard among the creatures they control, a creature with several of the types filling one slot and the most creatures
    * counting), 0 to 4, read from the types the creatures have as the instruction runs. "You have a full party" (CR 700.8c) is `amountIs` of this equal to 4. A state amount, so valid wherever an
@@ -9231,6 +9237,11 @@ export type Condition =
    * about (that entered) is also on the battlefield under their control and unpaired. Engine only: built by `derive` for the keyword, refused in card data.
    */
   | { readonly kind: 'soulbondReady'; readonly with: 'another' | 'triggerSubject' }
+  /**
+   * "If that creature was dealt excess damage this turn" (CR 120.10, 603.4, Overclocked Electromancer): the creature the combat damage of a `dealsCombatDamage` trigger with
+   * `to: 'creature'` was dealt to has been dealt excess damage this turn (`damagedExcessThisTurn` is more than 0). Only the intervening "if" of such a trigger.
+   */
+  | { readonly kind: 'damagedDealtExcessThisTurn' }
   | { readonly kind: 'and' | 'or'; readonly terms: readonly Condition[] }
   | { readonly kind: 'not'; readonly term: Condition };
 

@@ -180,6 +180,8 @@ export interface Scope {
   readonly triggerDamagedPlayerCount?: boolean;
   /** True in the effect of a `damageBatch` trigger to opponents: `triggerDamagedPlayers` names the opponents dealt damage (CR 603.2c). */
   readonly triggerDamagedPlayers?: boolean;
+  /** True in the effect of a `dealsCombatDamage` trigger to a creature: `damagedExcessThisTurn` reads the creature damaged (CR 120.10). */
+  readonly triggerDamagedObject?: boolean;
   /** True in the effect of a cast trigger that requires targets (`triggerTargetCount`, D-574). */
   readonly triggerTargetCount?: boolean;
   /** True in the effect of a triggered ability whose trigger is a batch of attackers (`attackersAttackedYou`, D-149). */
@@ -3464,6 +3466,16 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         );
       }
       break;
+    case 'damagedExcessThisTurn':
+      // CR 120.10 (Overclocked Electromancer): the creature the trigger's combat damage was dealt to.
+      if (scope.triggerDamagedObject !== true) {
+        issue(
+          out,
+          path,
+          "'damagedExcessThisTurn' needs a triggered ability whose trigger is combat damage dealt to a creature",
+        );
+      }
+      break;
     case 'triggerDamagedPlayerCount':
       // CR 603.2c: the opponents the sources of the batch dealt damage to.
       if (scope.triggerDamagedPlayerCount !== true) {
@@ -4580,6 +4592,8 @@ function checkConditionPlayers(sel: PlayerSelector, path: string, out: Out): voi
  */
 export interface ConditionScope {
   readonly triggerPlayer?: boolean;
+  /** The intervening "if" of a `dealsCombatDamage` trigger to a creature: `damagedDealtExcessThisTurn` reads the creature damaged (CR 120.10, 603.4). */
+  readonly triggerDamagedObject?: boolean;
 }
 
 export function checkCondition(
@@ -4908,6 +4922,16 @@ export function checkCondition(
       // Where it may stand (an intervening "if" of a trigger whose event is about a player) is checked with the trigger (validate.ts).
       if (!isOneOf(c.stat, PLAYER_STATS))
         issue(out, `${path}.stat`, `unknown stat ${String(c.stat)}`);
+      break;
+    case 'damagedDealtExcessThisTurn':
+      // CR 120.10, 603.4 (Overclocked Electromancer): the creature the combat damage of the trigger was dealt to; only the intervening "if" of such a trigger.
+      if (scope.triggerDamagedObject !== true) {
+        issue(
+          out,
+          path,
+          'damagedDealtExcessThisTurn reads the creature a combat damage trigger is about: it is only valid in the intervening "if" of a trigger about combat damage to a creature',
+        );
+      }
       break;
     case 'triggerPlayerTurn':
       // Where it may stand (an intervening "if" of a trigger whose event is about a player) is checked with the trigger (validate.ts).

@@ -335,7 +335,11 @@ const energyAction: Action = (subject, you, rule) => {
     map(
       sequence(
         verbWord('get', you),
-        satisfy(QUANTITY, (a) => a.kind === 'number' && a.value >= 2),
+        // Overclocked Electromancer (CR 107.3c, 107.14): "you get X {E}, where X is that excess damage": an X the sentence defines.
+        choice(
+          satisfy(QUANTITY, (a) => a.kind === 'number' && a.value >= 2),
+          family<IrAmount>('amount', { only: ['amount.x'] }),
+        ),
         pattern(/ \{E\}(?![\p{L}\p{N}{])/u),
       ),
       ([, quantity]) => quantity,
@@ -879,6 +883,8 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'you get {E} for each creature you control',
     'you get an amount of {E} equal to the greatest power among creatures you control',
     'you get that many {E}',
+    // Overclocked Electromancer (CR 107.3c): an X the sentence defines ("where X is that excess damage").
+    'you get X {E}',
     'target player gets {E}',
     // CR 122.1: experience counters.
     'you get an experience counter',
@@ -938,6 +944,8 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'you get {E}{R}',
     'you get {E} {E}',
     'you get one {E}',
+    'you get Y {E}',
+    'you get X{E}',
     'you get an amount of {E}',
     'you get that much {E}',
     'you get E',

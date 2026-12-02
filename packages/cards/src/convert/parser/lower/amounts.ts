@@ -289,6 +289,12 @@ export function lowerAmount(
       // "The number of cards looked at while scrying this way" is the number of a scry event (CR 701.22), so it means nothing in the body of any other ability.
       if (amount.scry === true && !ctx.scryTrigger)
         return { ok: false, needs: [], at: amount.span, rule };
+      // CR 120.10 (Overclocked Electromancer): after "if that creature was dealt excess damage this turn", "that excess damage" is the excess the creature the trigger's combat
+      // damage was dealt to has been dealt this turn.
+      if (amount.excess === true && ctx.combatDamageToCreatureTrigger) {
+        const blocked = needs('damagedExcessThisTurn');
+        return blocked ?? { ok: true, value: { kind: 'damagedExcessThisTurn' }, rule };
+      }
       // "That excess damage" is the amount of a "dealt excess damage" trigger (CR 120.10), so it means nothing in the body of any other ability.
       if (amount.excess === true && !ctx.excessDamageTrigger)
         return { ok: false, needs: [], at: amount.span, rule };
@@ -1426,6 +1432,7 @@ export const AMOUNT_NEEDS = [
   'amount:energyPaidOrLostThisTurn',
   'amount:experienceCounters',
   'amount:energyCounters',
+  'amount:damagedExcessThisTurn',
   'amount:partySize',
   'amount:spellsCastThisTurn',
   'amount:greatestManaValueCast',

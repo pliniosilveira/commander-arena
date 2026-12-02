@@ -1086,6 +1086,9 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
     ...(res.triggerAttackers === undefined ? {} : { triggerAttackers: res.triggerAttackers }),
     ...(res.triggerCards === undefined ? {} : { triggerCards: res.triggerCards }),
     ...(res.triggerAttackedAt === undefined ? {} : { triggerAttackedAt: res.triggerAttackedAt }),
+    ...(res.triggerDamagedObject === undefined
+      ? {}
+      : { triggerDamagedObject: res.triggerDamagedObject }),
     ...(res.lifeLost === undefined ? {} : { lifeLost: res.lifeLost }),
     ...(res.thisWay === undefined ? {} : { thisWay: res.thisWay }),
     ...(res.votes === undefined ? {} : { votes: res.votes }),

@@ -2,7 +2,9 @@
 // in an engine scenario and played through applyAction on three and four seats. Blaster Hulk ("Whenever this creature attacks, you get {E}{E}, then you may pay eight {E}. When
 // you do, this creature deals 8 damage divided as you choose among up to eight targets", CR 603.12, 603.3d, 601.2d, 608.2b, 107.14) and the trigger of Razorfield Ripper
 // ("Whenever this creature or equipped creature attacks, you get {E}, then it gets +X/+X until end of turn, where X is the amount of {E} you have", CR 603.2c, 301.5c, 107.14,
-// 122.1; its Reconfigure line is group F's, so the real card is read here up to that line and its trigger is played on a SYNTHETIC card with the same text).
+// 122.1; its Reconfigure line is group F's, so the real card is read here up to that line and its trigger is played on a SYNTHETIC card with the same text), and Overclocked
+// Electromancer ("Whenever this creature deals combat damage to a creature, if that creature was dealt excess damage this turn, you get X {E}, where X is that excess damage",
+// CR 120.10, 603.4, 510.2).
 import { readFileSync } from 'node:fs';
 import { type ChosenTarget, type SeatId, validateCard } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
@@ -21,12 +23,13 @@ const real = (name: string) => {
 
 const HULK = real('Blaster Hulk');
 const RIPPER = real('Razorfield Ripper');
+const MANCER = real('Overclocked Electromancer');
 const RIPPER_TRIGGER = RIPPER.golden.faces[0]?.oracleText.split('\n')[0] ?? '';
 const BEARS = 'Grizzly Bears'; // 2/2
 const FILLER = ['Mountain', 'Mountain', 'Mountain', 'Mountain'] as const;
 
 describe('the cards read', () => {
-  test.each([HULK])(
+  test.each([HULK, MANCER])(
     '$golden.name: supported, nothing left unparsed, validateCard is clean',
     ({ card }) => {
       expect(card.support.status).toBe('supported');
@@ -73,6 +76,67 @@ const share = (
       ? { kind: 'object', id: g.id(who), specId: 't1', share: n }
       : { kind: 'player', seat: who, specId: 't1', share: n },
   );
+
+describe('Overclocked Electromancer (CR 120.10, 603.4, 510.2)', () => {
+  const NAME = MANCER.golden.name;
+
+  test('the excess damage trigger: an intervening "if" of the creature damaged, and its excess as the energy', () => {
+    const excess = MANCER.card.definition.faces[0]?.abilities.find(
+      (a) => a.kind === 'triggered' && a.trigger.kind === 'dealsCombatDamage',
+    );
+    expect(excess).toEqual({
+      kind: 'triggered',
+      trigger: { kind: 'dealsCombatDamage', what: { kind: 'this' }, to: 'creature' },
+      interveningIf: { kind: 'damagedDealtExcessThisTurn' },
+      effect: {
+        kind: 'gainEnergy',
+        player: { kind: 'you' },
+        amount: { kind: 'damagedExcessThisTurn' },
+      },
+    });
+  });
+
+  const table = (seats: 3 | 4, blocker: string) => {
+    let b = scenario({ seats })
+      .define(MANCER.card.definition)
+      .seat(0)
+      .library(...FILLER)
+      .battlefield(NAME)
+      .seat(1)
+      .library(...FILLER)
+      .battlefield(blocker)
+      .seat(2)
+      .library(...FILLER);
+    if (seats === 4) b = b.seat(3).library(...FILLER);
+    return b.at('precombatMain', { active: 0 }).build();
+  };
+
+  test.each([3, 4] as const)(
+    '%i seats: its power doubles as it attacks, 4 damage to a 2/2 blocker is 2 excess: two energy, though it died too',
+    (seats) => {
+      const g = table(seats, BEARS);
+      g.playCombat({
+        attack: [{ attacker: NAME, target: { player: 1 } }],
+        block: [{ blocker: BEARS, attacker: NAME }],
+        until: 'postcombatMain',
+      });
+      g.expect.zone(BEARS, 'graveyard', { seat: 1 });
+      g.expect.zone(NAME, 'graveyard', { seat: 0 });
+      g.expect.energy(0, 2);
+    },
+  );
+
+  test('exactly lethal damage to a 2/4 blocker is no excess: no energy', () => {
+    const g = table(3, 'Giant Spider');
+    g.playCombat({
+      attack: [{ attacker: NAME, target: { player: 1 } }],
+      block: [{ blocker: 'Giant Spider', attacker: NAME }],
+      until: 'postcombatMain',
+    });
+    g.expect.zone('Giant Spider', 'graveyard', { seat: 1 });
+    g.expect.energy(0, 0);
+  });
+});
 
 describe('Razorfield Ripper, the trigger (CR 603.2c, 301.5c, 107.14, 122.1)', () => {
   test('the real card: only the Reconfigure line is left unread', () => {

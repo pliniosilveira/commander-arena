@@ -445,6 +445,11 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
     case 'triggerPlayerHasMore':
       // "if that player controls more creatures than you" (CR 603.4): the player the event is about.
       return `that player ${negate ? "doesn't control" : 'controls'} more ${condition.stat === 'lands' ? 'lands' : condition.stat === 'creatures' ? 'creatures' : 'cards'} than you`;
+    case 'damagedDealtExcessThisTurn':
+      // CR 120.10, 603.4 (Overclocked Electromancer): "if that creature was dealt excess damage this turn".
+      return negate
+        ? "that creature wasn't dealt excess damage this turn"
+        : 'that creature was dealt excess damage this turn';
     case 'triggerPlayerTurn':
       // Tataru Taru (CR 603.4, 500.1): "if it isn't that player's turn".
       return negate ? "it isn't that player's turn" : "it's that player's turn";
