@@ -561,6 +561,8 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
     'Commanders you control have hexproof.',
     // CR 702.101b (Extort): a keyword whose instances each trigger, given to a group.
     'Other creatures you control have extort.',
+    // Issue 114 (Cayth, Famed Mechanist, CR 702.123a): a keyword with a number, given to a group.
+    'Other nontoken creatures you control have fabricate 1.',
     'Other commanders you control get +2/+2 and have lifelink.',
     'Creature tokens you control have haste.',
     'Zombie tokens you control have hexproof and menace.',
@@ -586,6 +588,8 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
     'Creatures you control assign combat damage equal to their power rather than their toughness.',
     "Slivers can't be blocked except by Slivers you control.",
     'Zombie tokens you control have flash.',
+    'Other nontoken creatures you control have fabricate 0.',
+    'Other nontoken creatures you control have fabricate X.',
     'Zombie token you control has haste.',
     'Treasure tokens you control have haste.',
     'Creatures you control gets +1/+1.',
