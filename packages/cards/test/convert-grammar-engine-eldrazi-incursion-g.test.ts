@@ -122,7 +122,7 @@ describe('"Colorless spells you cast cost {2} less to cast." (CR 601.2f, 118.7a,
     const forests = Object.values(g.state.objects).filter(
       (o) => o.zone === 'battlefield' && o.tapped,
     );
-    expect(forests.map((o) => o.cardId)).toHaveLength(2);
+    expect(forests).toHaveLength(2);
   });
 });
 
