@@ -359,6 +359,7 @@ function lowerFilterAt(
     noun.det === 'target';
   if (resolving && (inner || (noun.det !== 'each' && !aimedAtX))) return bad([]);
   if (filter.manaValueX === true) parts.push('selector:manaValueX');
+  if (filter.manaValueTriggerAmount === true) parts.push('selector:manaValueTriggerAmount');
   if (filter.controllerDamagedBySource === true) parts.push('selector:controllerDamagedBySource');
   // D-145 (stage P32): "with a counter on it" (CR 122.1) and "commander" (CR 903.3).
   if (filter.hasCounter !== undefined) parts.push('selector:hasCounter');
@@ -766,6 +767,7 @@ function lowerFilterAt(
     ...(filter.notCommander === true ? { notCommander: true as const } : {}),
     ...(filter.isSelf === true ? { isSource: true as const } : {}),
     ...(filter.manaValueX === true ? { manaValueX: true as const } : {}),
+    ...(filter.manaValueTriggerAmount === true ? { manaValueTriggerAmount: true as const } : {}),
     ...(filter.controllerDamagedBySource === true
       ? { controllerDealtDamageBySource: true as const }
       : {}),

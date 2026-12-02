@@ -420,3 +420,58 @@ describe('a token with a quoted ability, then "the token is goaded for the rest 
     expect(imported.support.status).toBe('unsupported');
   });
 });
+
+describe('you may pay {X}; when you do, you may cast target instant or sorcery card with mana value X from a graveyard (Halo Forager)', () => {
+  const TRIGGER =
+    'When ~ enters, you may pay {X}. When you do, you may cast target instant or sorcery card with mana value X from a graveyard without paying its mana cost. If that spell would be put into a graveyard, exile it instead.';
+
+  test('the number paid is the mana value of the target, cast free and exiled instead of going to a graveyard (CR 107.3f, 603.12, 118.9, 614.1a)', () => {
+    const def = parsed('SYNTHETIC Forager', 'Creature — Faerie Rogue', `Flying\n${TRIGGER}`, {
+      manaCost: '{1}{U}{B}',
+      power: '2',
+      toughness: '1',
+    });
+    const trigger = def.faces[0]?.abilities?.find((a) => a.kind === 'triggered');
+    expect(trigger?.kind === 'triggered' ? trigger.effect : null).toEqual({
+      kind: 'payAnyAmount',
+      symbol: '1',
+      reflexive: {
+        targets: [
+          {
+            id: 't1',
+            what: {
+              kind: 'object',
+              filter: {
+                zone: 'graveyard',
+                manaValueTriggerAmount: true,
+                anyOf: [{ types: ['instant'] }, { types: ['sorcery'] }],
+              },
+            },
+          },
+        ],
+        effect: {
+          kind: 'castCard',
+          object: { kind: 'target', id: 't1' },
+          exileInstead: true,
+          free: true,
+        },
+      },
+    });
+  });
+
+  test('without the exile rider the mana value X is still read, and a fixed number is not the paid amount', () => {
+    const imported = parseOnly(
+      syntheticCard({
+        name: 'SYNTHETIC Forager',
+        manaCost: '{1}{U}{B}',
+        typeLine: 'Creature — Faerie Rogue',
+        power: '2',
+        toughness: '1',
+        oracleText: TRIGGER.replace('with mana value X', 'with mana value 3'),
+      }),
+    );
+    expect(JSON.stringify(imported.definition.faces[0]?.abilities)).not.toContain(
+      'manaValueTriggerAmount',
+    );
+  });
+});

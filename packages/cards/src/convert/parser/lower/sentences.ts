@@ -877,6 +877,22 @@ function lowerPayAnyAmount(
  * on the stack with its own targets, X being the number they paid (`triggerDamage`). The offer is one clause that "you may" made optional; the sentence after it is "When you do," and
  * is the last of the body. Null when the sentence is not such an offer; one that does not fit is refused, never guessed.
  */
+/**
+ * Halo Forager (CR 107.3f, 202.3, 603.12): in the reflexive ability of "you may pay {X}", "target ... with mana value X" reads the number paid, not an X announced for a spell, so the
+ * noun's `manaValueX` is the engine's `manaValueTriggerAmount`.
+ */
+function readsPaidAmount(clause: IrClause): IrClause {
+  const args = Object.fromEntries(
+    Object.entries(clause.args).map(([key, value]) => {
+      if (value.kind !== 'noun' || value.filter.manaValueX !== true) return [key, value];
+      const { manaValueX: _x, ...rest } = value.filter;
+      void _x;
+      return [key, { ...value, filter: { ...rest, manaValueTriggerAmount: true as const } }];
+    }),
+  );
+  return { ...clause, args };
+}
+
 function lowerPayXReflexive(
   sentence: IrSentence,
   sentences: readonly IrSentence[],
@@ -898,7 +914,8 @@ function lowerPayXReflexive(
     next.condition !== undefined ||
     next.where !== undefined ||
     next.instead === true ||
-    next.clauses.some((c) => c.optional) ||
+    // Halo Forager: "When you do, you may cast target ... from a graveyard": the cast asks for itself (its own `may`), so the optional clause is that question.
+    next.clauses.some((c) => c.optional && c.verb !== 'castCard') ||
     i + 2 < sentences.length
   ) {
     return refuse(sentence);
@@ -909,7 +926,7 @@ function lowerPayXReflexive(
   const before = ctx.targets.length;
   const wasPayXReflexive = ctx.payXReflexive;
   ctx.payXReflexive = true;
-  const after = lowerClauses(next.clauses, ctx);
+  const after = lowerClauses(next.clauses.map(readsPaidAmount), ctx);
   ctx.payXReflexive = wasPayXReflexive;
   if (!after.ok) return after;
   const own = ctx.targets.splice(before);

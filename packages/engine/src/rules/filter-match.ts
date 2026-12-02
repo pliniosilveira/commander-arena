@@ -145,6 +145,8 @@ export interface FilterContext {
   readonly chosenNumber?: number;
   /** The number of cards in the hand of the controller of the effect, read by the caller as it resolves (CR 402.1), for `powerComparedToHandSize`; absent fails the comparison closed. */
   readonly handSize?: number;
+  /** The number paid for the `payAnyAmount` that created the reflexive ability being resolved (`triggerDamage`, "that much"), for `manaValueTriggerAmount`; absent fails the filter closed. */
+  readonly triggerDamage?: number;
   /** The name of the object `sameNameAs` names, read by the caller as the effect resolves (CR 201.2); null when it names nothing. Absent fails the filter closed. */
   readonly nameLimit?: string | null;
   /** The name of the permanent whose static ability the filter is the subject of, for `sameNameAsSource` (CR 201.2); absent fails the filter closed. */
@@ -470,6 +472,13 @@ export function matchesFilterWith(
     } else if (ctx.xUnannounced !== true || d.manaValue === null || d.manaValue === undefined) {
       return false;
     }
+  }
+  // CR 107.3f, 202.3, 603.12 (Halo Forager): "with mana value X" in the reflexive ability of "you may pay {X}": the number paid.
+  if (filter.manaValueTriggerAmount === true) {
+    if (ctx.triggerDamage === undefined || d.manaValue === null || d.manaValue === undefined) {
+      return false;
+    }
+    if (d.manaValue !== ctx.triggerDamage) return false;
   }
   // CR 510.2 (D-139): "whose controller was dealt combat damage by this creature this turn".
   if (

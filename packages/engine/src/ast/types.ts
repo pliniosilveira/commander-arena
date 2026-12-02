@@ -883,6 +883,12 @@ export interface ObjectFilter {
    */
   readonly manaValueX?: true;
   /**
+   * "When you do, you may cast target instant or sorcery card with mana value X from a graveyard" after "you may pay {X}" (Halo Forager, CR 107.3f, 202.3, 603.12): the object's mana
+   * value is the number the controller paid for the `payAnyAmount` that created the reflexive ability this filter is read in (`triggerDamage`, "that much"). Read in a target slot of
+   * that reflexive ability; anywhere else there is no such number and the filter matches nothing.
+   */
+  readonly manaValueTriggerAmount?: true;
+  /**
    * "Whose controller was dealt combat damage by this creature this turn" (D-139, CR 510.2, 120.2): the object's controller is a player who was
    * dealt combat damage this turn by the source of the ability (a creature, read by its id even if it has left). It reads the game: refused
    * in a static ability, as `attacking` is.

@@ -467,3 +467,75 @@ describe('Pirate Faerie: the damaged player gets a goaded Pirate that can’t bl
     g.expect.invariants();
   });
 });
+
+// "When this creature enters, you may pay {X}. When you do, you may cast target instant or sorcery card with mana value X from a graveyard without paying its mana cost. If that spell would
+// be put into a graveyard, exile it instead." (CR 107.3f, 202.3, 603.12, 118.9, 614.1a)
+const FORAGER = 'SYNTHETIC Echo Forager';
+const BOLT = 'Lightning Bolt'; // mana value 1
+const DIVINATION_CARD = 'Divination'; // mana value 3
+
+describe('Echo Forager: pay X, then cast an instant or sorcery with mana value X from a graveyard', () => {
+  const game = () =>
+    [FORAGER]
+      .reduce((b, n) => b.define(syntheticCard(n)), scenario())
+      .seat(0)
+      .library(...FILLER)
+      .hand(FORAGER)
+      .graveyard(BOLT)
+      .battlefield('Island', { count: 3 })
+      .battlefield('Swamp', { count: 3 })
+      .seat(1)
+      .library(...FILLER)
+      .graveyard(DIVINATION_CARD)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('the card is valid', () => {
+    expect(validateCard(syntheticCard(FORAGER))).toEqual([]);
+  });
+
+  test('paying 1 targets the only card with mana value 1, cast for free and exiled afterwards', () => {
+    const g = game();
+    g.act(0).cast(FORAGER, { pay: true });
+    g.passAll();
+    g.act(0).chooseX(1);
+    g.act(0).payAuto();
+    g.passAll();
+    // the only legal target is chosen for me; the reflexive ability resolves and asks whether to cast it
+    g.passAll();
+    g.expect.pending('confirmOptional', 0);
+    g.act(0).accept();
+    g.act(0).chooseTargets({ player: 1 });
+    g.passAll();
+    // the Bolt was cast for free and, resolving, went to exile, not to the graveyard
+    g.expect.life(1, 37);
+    g.expect.zone(BOLT, 'exile', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('paying 3 targets the only card with mana value 3, from the other player’s graveyard', () => {
+    const g = game();
+    g.act(0).cast(FORAGER, { pay: true });
+    g.passAll();
+    g.act(0).chooseX(3);
+    g.act(0).payAuto();
+    // the only legal target is chosen for me; the reflexive ability resolves and asks whether to cast it
+    g.passAll();
+    g.expect.pending('confirmOptional', 0);
+    g.act(0).accept();
+    g.passAll();
+    g.expect.zone(DIVINATION_CARD, 'exile', { seat: 1 });
+    g.expect.handSize(0, 2);
+    g.expect.invariants();
+  });
+
+  test('paying 2 finds no card with mana value 2: there is nothing to target', () => {
+    const g = game();
+    g.act(0).cast(FORAGER, { pay: true });
+    g.passAll();
+    g.act(0).chooseX(2);
+    g.act(0).payAuto();
+    g.passAll();
+    expect(g.state.pending?.kind).not.toBe('targets');
+  });
+});

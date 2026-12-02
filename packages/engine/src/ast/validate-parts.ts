@@ -889,6 +889,10 @@ export function checkFilter(
       issue(out, `${path}.${key}`, 'only an ability has a creature that dealt the damage');
     }
   }
+  // Halo Forager (CR 107.3f, 603.12): "with mana value X" in the reflexive ability of "you may pay {X}" is a flag; where there is no amount paid it matches nothing.
+  if (f.manaValueTriggerAmount !== undefined && f.manaValueTriggerAmount !== true) {
+    issue(out, `${path}.manaValueTriggerAmount`, 'manaValueTriggerAmount must be true');
+  }
   if (f.powerParity !== undefined && !isOneOf(f.powerParity, ['odd', 'even'])) {
     issue(out, `${path}.powerParity`, "powerParity must be 'odd' or 'even'");
   }
@@ -1125,6 +1129,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.powerComparedToHandSize !== undefined ||
   f.sameNameAs !== undefined ||
   f.manaValueX !== undefined ||
+  f.manaValueTriggerAmount !== undefined ||
   f.controllerDealtDamageBySource !== undefined ||
   f.controllerDealtCombatDamageByAtLeast !== undefined ||
   f.putFromBattlefieldThisTurn !== undefined ||

@@ -280,4 +280,49 @@ export const SYNTHETIC_FAE_DOMINION_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "When this creature enters, you may pay {X}. When you do, you may cast target instant or sorcery card with mana value X from a graveyard without paying its mana cost. If that spell would be put into a graveyard, exile it instead."
+  singleFace({
+    name: 'SYNTHETIC Echo Forager',
+    manaCost: ['1', 'U', 'B'],
+    types: ['creature'],
+    subtypes: ['Faerie', 'Rogue'],
+    colors: ['U', 'B'],
+    colorIdentity: ['U', 'B'],
+    power: 2,
+    toughness: 1,
+    oracleText:
+      'Flying\nWhen this creature enters, you may pay {X}. When you do, you may cast target instant or sorcery card with mana value X from a graveyard without paying its mana cost. If that spell would be put into a graveyard, exile it instead.',
+    abilities: [
+      kw('flying'),
+      {
+        kind: 'triggered',
+        trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
+        effect: {
+          kind: 'payAnyAmount',
+          symbol: '1',
+          reflexive: {
+            targets: [
+              {
+                id: 't1',
+                what: {
+                  kind: 'object',
+                  filter: {
+                    zone: 'graveyard',
+                    manaValueTriggerAmount: true,
+                    anyOf: [{ types: ['instant'] }, { types: ['sorcery'] }],
+                  },
+                },
+              },
+            ],
+            effect: {
+              kind: 'castCard',
+              object: { kind: 'target', id: 't1' },
+              exileInstead: true,
+              free: true,
+            },
+          },
+        },
+      },
+    ],
+  }),
 ];
