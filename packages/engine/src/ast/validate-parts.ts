@@ -1177,7 +1177,7 @@ export function declareTargets(
   specs: readonly TargetSpec[] | undefined,
   path: string,
   out: Out,
-  /** D-145: only the targets of a spell's own text, an activated ability or a triggered ability (not a mode, not a reflexive ability) can divide something among them (CR 601.2d). */
+  /** D-145: only the targets of a spell's own text, an activated ability or a triggered ability, a reflexive one included (not a mode), can divide something among them (CR 601.2d). */
   divideAllowed = false,
   /** D-187: only the targets of a reflexive ability after a sacrifice can be "up to that many" (CR 603.12); `'discarded'`: after a discard, in a reflexive ability that counts the cards discarded (`ifThisWay`). */
   thatManyAllowed: boolean | 'discarded' = false,
@@ -11069,11 +11069,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 603.4: the intervening "if" of the reflexive ability, read as it is created and as it resolves, about its source.
       if (e.interveningIf !== undefined)
         checkCondition(e.interveningIf, `${path}.interveningIf`, out);
+      // CR 603.12, 603.3d, 601.2d (Blaster Hulk): a reflexive ability is put on the stack as a triggered ability is, announcing a division with its targets.
       const own = declareTargets(
         e.targets,
         `${path}.targets`,
         out,
-        false,
+        true,
         scope.sacrificedEarlier === true ? true : e.ifThisWay === 'discarded' ? 'discarded' : false,
       );
       // Issue 89 (CR 603.12, 400.7j): "Create a token. When you do, return ... attached to that token": the ability carries the objects the resolution before it made.

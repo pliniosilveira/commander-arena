@@ -1090,6 +1090,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.one-two-or-three-targets-bare': spell(
     (e) => `~ deals 3 damage divided as you choose among ${e}.`,
   ),
+  // Blaster Hulk (issue 114): the targets of a divided damage, none to that many of any kind.
+  'noun.up-to-n-targets-bare': spell((e) => `~ deals 8 damage divided as you choose among ${e}.`),
   'condition.that-spells-stat': permanent(
     (e) => `Whenever you cast a creature spell, if ${e}, you gain 1 life.`,
   ),

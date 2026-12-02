@@ -908,7 +908,8 @@ export function declareDividedTarget(
     if (blockedAny.length > 0) return failure(noun, blockedAny);
     if (noun.anyNumber === true) {
       ctx.targets.push({ id, what: { kind: 'anyTarget' }, divide });
-    } else if (noun.minTargets !== undefined) {
+    } else if (noun.minTargets !== undefined || noun.upTo) {
+      // Blaster Hulk (CR 115.1, 601.2d): "up to eight targets": none to eight.
       ctx.targets.push({ id, what: { kind: 'anyTarget' }, ...boundsOf(noun), divide });
     } else {
       return failure(noun, []);

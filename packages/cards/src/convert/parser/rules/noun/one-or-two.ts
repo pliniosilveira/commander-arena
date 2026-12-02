@@ -5,6 +5,7 @@
  */
 import { pattern } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
+import { NUMBER_WORDS } from '../amount/number-words';
 import { defineRule, quietly, spanned } from '../registry';
 
 const END = '(?![\\p{L}\\p{N}])';
@@ -144,8 +145,62 @@ export const NOUN_ONE_TWO_OR_THREE_TARGETS_BARE = defineRule<IrNoun>({
   },
 });
 
+/** "Up to two" to "up to twenty": the number words after "up to" of a plural count of targets. */
+const UP_TO_COUNT = NUMBER_WORDS.slice(1).join('|');
+
+/**
+ * `noun.up-to-n-targets-bare`: "up to eight targets", the targets of "~ deals 8 damage divided as you choose among up to eight targets" (Blaster Hulk, CR 115.1, 115.4,
+ * 601.2c, 601.2d): one slot of any target (a creature, player, planeswalker or battle) with none to that many targets. Read only where the instruction that names it takes it
+ * (`effect.damage-divided`, where each target chosen gets at least 1). Not read: "up to one target" (the singular), a kind ("target creatures"), "other", a controller.
+ */
+export const NOUN_UP_TO_N_TARGETS_BARE = defineRule<IrNoun>({
+  id: 'noun.up-to-n-targets-bare',
+  family: 'noun',
+  leading: ['up'],
+  cites: [
+    'CR 115.1 (Targets)',
+    'CR 115.4 (Targets)',
+    'CR 601.2c (Casting Spells)',
+    'CR 601.2d (Casting Spells)',
+  ],
+  examples: ['up to eight targets', 'up to two targets'],
+  rejects: [
+    'up to one target',
+    'up to one targets',
+    'up to eight target',
+    'up to eight target creatures',
+    'up to eight other targets',
+    'up to eight targets you control',
+    'up to X targets',
+    'up to 8 targets',
+    'eight targets',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(pattern(new RegExp(`up to (${UP_TO_COUNT}) targets${END}`, 'iu')))(ctx, pos);
+    if (!r.ok) return r;
+    const word = (r.value.value[1] ?? '').toLowerCase();
+    const count = NUMBER_WORDS.indexOf(word as (typeof NUMBER_WORDS)[number]) + 1;
+    return {
+      ok: true,
+      value: {
+        kind: 'noun',
+        det: 'target',
+        filter: { anyTarget: true, raw: 'any target' },
+        count: { kind: 'number', value: count, span: r.value.span },
+        upTo: true,
+        plural: true,
+        other: false,
+        span: r.value.span,
+        rule: 'noun.up-to-n-targets-bare',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const ONE_OR_TWO_NOUN_RULES = [
   NOUN_ONE_OR_TWO_TARGETS,
   NOUN_ONE_OR_TWO_TARGETS_BARE,
   NOUN_ONE_TWO_OR_THREE_TARGETS_BARE,
+  NOUN_UP_TO_N_TARGETS_BARE,
 ].map(quietly);
