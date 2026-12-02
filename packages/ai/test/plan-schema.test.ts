@@ -106,11 +106,28 @@ describe('parsePlan', () => {
 });
 
 describe('parseCheck', () => {
-  test('reads a verdict and refuses anything else', () => {
-    expect(parseCheck({ holds: false, reason: ' changed ' })).toEqual({
+  test('reads the three verdicts and refuses anything else', () => {
+    expect(parseCheck({ verdict: 'holds', reason: ' fine ', patch: [] })).toEqual({
+      holds: true,
+      verdict: 'holds',
+      reason: 'fine',
+      patch: null,
+    });
+    const patch = [{ op: 'dropStep', step: 0 }];
+    expect(parseCheck({ verdict: 'adjust', reason: 'target died', patch })).toEqual({
       holds: false,
+      verdict: 'adjust',
+      reason: 'target died',
+      patch,
+    });
+    expect(parseCheck({ verdict: 'update', reason: 'x', patch: [] })?.verdict).toBe('update');
+    // The older boolean answer still reads.
+    expect(parseCheck({ holds: false, reason: ' changed ' })).toMatchObject({
+      holds: false,
+      verdict: 'update',
       reason: 'changed',
     });
+    expect(parseCheck({ verdict: 'maybe', reason: '' })).toBeNull();
     expect(parseCheck({ holds: 'yes', reason: '' })).toBeNull();
     expect(parseCheck(null)).toBeNull();
   });

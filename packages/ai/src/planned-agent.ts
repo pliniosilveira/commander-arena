@@ -4,8 +4,11 @@
  *
  * When it asks for a plan (`maybePlan`): at its first priority in its precombat main phase ("main"), in its
  * postcombat main phase ("postCombat"), at its first priority in another seat's turn ("defense": blocks,
- * responses, mana held up), and when a replan trigger fires (`plan-triggers.ts`; a soft trigger asks the checker
- * first). At most `MAX_CALLS_PER_TURN` calls a turn. Which model tier answers is the advisor's business; the
+ * responses, mana held up), and when a replan trigger fires (`plan-triggers.ts`: a hard one goes to the planner;
+ * soft ones wait for a decision with a real choice and share one check, which is skipped in another seat's turn
+ * when the seat has no response to make, `plan-batch.ts`). Plans and checks have their own caps a turn
+ * (`MAX_PLANS_PER_TURN`, `MAX_CHECKS_PER_TURN`); a cap reached keeps the plan in force and shows as `limit`, not
+ * as a failure. Every call and every soft trigger's fate is a note (`CallRecord`, `TriggerRecord`). Which model tier answers is the advisor's business; the
  * agent says which role it wants (`plan-escalation.ts` decides the escalation role).
  *
  * What it follows (`fromPlan`): in its own main phases with an empty stack, the next step (a land, a spell, an
@@ -32,6 +35,7 @@ import type {
   SeatId,
 } from '@commander-arena/engine';
 import type { Agent, DecideContext, FallbackRecord } from './agent';
+import { hasRealChoice, responseAvailable } from './plan-batch';
 import { escalationFor } from './plan-escalation';
 import {
   type CastRecord,
@@ -43,12 +47,16 @@ import {
   responseFires,
   stepAction,
 } from './plan-match';
+import { namesIn, sameAction } from './plan-names';
+import { applyPatch, parsePatch } from './plan-patch';
 import { parsePlan } from './plan-schema';
-import { type KnownDecklist, summarize, summaryIds } from './plan-summary';
-import { type Baseline, baselineOf, replanTrigger, type Trigger } from './plan-triggers';
+import { type KnownDecklist, type PlanSummary, summarize, summaryIds } from './plan-summary';
+import { type Baseline, baselineOf, replanTriggers, type Trigger } from './plan-triggers';
 import type {
+  AdjustRecord as Adjustment,
   AdvisorFailure,
   AdvisorStatus,
+  CallRecord,
   CheckReply,
   ModelRole,
   Plan,
@@ -60,10 +68,21 @@ import type {
   PlanResponse,
   PlanStep,
   PlanTarget,
+  TriggerRecord,
 } from './plan-types';
 
-/** Advisor calls (plans and checks) a turn, at most. */
-export const MAX_CALLS_PER_TURN = 8;
+type Failed = {
+  ok: false;
+  failure: AdvisorFailure;
+  message: string;
+  model: null;
+  usage?: undefined;
+};
+
+/** Plan calls (plans and replans) a turn, at most. */
+export const MAX_PLANS_PER_TURN = 8;
+/** Checks a turn, at most: their own cap, so checks never use up the plans (issue 747). */
+export const MAX_CHECKS_PER_TURN = 12;
 /** Plan requests in one window before the executor takes over: the planner twice, then the escalation model. */
 export const MAX_PLAN_ATTEMPTS = 3;
 /** Failed calls (connection errors, timeouts) a turn, at most: after that the offline AI plays the turn out. */
@@ -83,6 +102,8 @@ export interface PlannedAgentOptions {
   /** The opponents' initial decklists (A31). */
   readonly decklists?: readonly KnownDecklist[];
   readonly name?: string;
+  /** The caps of plans and checks a turn (`MAX_PLANS_PER_TURN`, `MAX_CHECKS_PER_TURN` by default; tests lower them). */
+  readonly caps?: { readonly plans: number; readonly checks: number };
 }
 
 /** A decision where the plan and the shadow HeuristicAgent disagreed. */
@@ -96,6 +117,8 @@ export interface ShadowEntry {
   /** The part of the plan the action came from: a step, a response or the blocks. */
   readonly planStep: PlanStep | PlanResponse | readonly PlanBlock[];
   readonly rationale: string;
+  /** The card names of the objects both actions and the plan step name, by id (visible objects only). */
+  readonly names: Readonly<Record<string, string>>;
 }
 
 export interface ShadowCounts {
@@ -116,20 +139,21 @@ interface Active {
 
 const PLAY_ACTIONS = new Set(['playLand', 'cast', 'activate']);
 
-/** Actions compared as canonical JSON (keys sorted), so field order does not matter. */
-export function sameAction(a: Action, b: Action): boolean {
-  const canon = (v: unknown): unknown => {
-    if (Array.isArray(v)) return v.map(canon);
-    if (typeof v === 'object' && v !== null) {
-      return Object.fromEntries(
-        Object.keys(v)
-          .sort()
-          .map((k) => [k, canon((v as Record<string, unknown>)[k])]),
-      );
-    }
-    return v;
-  };
-  return JSON.stringify(canon(a)) === JSON.stringify(canon(b));
+/** Why a trigger in another seat's end step is not worth a call (the seat's own turn plan comes next). */
+export const END_OF_TURN = "end of opponent's turn, turn plan follows";
+
+/** The words that keep a plan asked in another seat's end step to the end-of-turn play. */
+function endOfTurnScope(change: string, endOfTheirTurn: boolean): string {
+  return endOfTheirTurn
+    ? `${change} (it is the end of the opponent's turn: plan only the play to make before your turn; your turn plan follows)`
+    : change;
+}
+
+/** Why a plan call went out, as the call log says it. */
+function callReason(reason: PlanReason, rules: readonly string[]): string {
+  if (reason === 'main' || reason === 'postCombat') return 'scheduled turn plan';
+  if (reason === 'defense') return 'scheduled defensive plan';
+  return `trigger: ${rules.length === 0 ? 'unknown' : rules.join(', ')}`;
 }
 
 export class PlannedAgent implements Agent {
@@ -138,6 +162,7 @@ export class PlannedAgent implements Agent {
   private readonly shadowAgent: Agent | undefined;
   private readonly advisor: PlanAdvisor | undefined;
   private readonly decklists: readonly KnownDecklist[];
+  private readonly caps: { readonly plans: number; readonly checks: number };
 
   private plan: Plan | null = null;
   private planTurn = -1;
@@ -146,7 +171,11 @@ export class PlannedAgent implements Agent {
   private usedResponses = new Set<number>();
   private seenStack = new Set<string>();
   private readonly scheduled = new Set<string>();
-  private calls = { turn: -1, count: 0, failed: 0 };
+  private calls = { turn: -1, plans: 0, checks: 0, failed: 0 };
+  /** Soft triggers waiting for a decision with a real choice (`plan-batch.ts`). */
+  private pending: Trigger[] = [];
+  /** The model of the plan in force, for the limit status. */
+  private planModel: string | null = null;
   private connectionFailures = 0;
   private retryAt = Number.NEGATIVE_INFINITY;
   private statusNow: AdvisorStatus = { mode: 'idle' };
@@ -154,6 +183,9 @@ export class PlannedAgent implements Agent {
   private castTurn = -1;
   private active: Active | null = null;
   private failuresInARow = 0;
+  /** The plan as the planner last made it, and the checker's patches applied to it since (issue 747). */
+  private original: Plan | null = null;
+  private adjustments: readonly Adjustment[] = [];
   private planningMs = 0;
   private notes: PlanNote[] = [];
   private shadowEntries: ShadowEntry[] = [];
@@ -165,6 +197,7 @@ export class PlannedAgent implements Agent {
     this.shadowAgent = options.shadow;
     this.advisor = options.advisor;
     this.decklists = options.decklists ?? [];
+    this.caps = options.caps ?? { plans: MAX_PLANS_PER_TURN, checks: MAX_CHECKS_PER_TURN };
     this.name = options.name ?? `planned(${options.executor.name})`;
   }
 
@@ -210,8 +243,12 @@ export class PlannedAgent implements Agent {
       this.cast = new Map();
       this.castTurn = view.turn;
     }
-    if (decision.kind === 'priority') {
-      this.active = null;
+    if (decision.kind === 'priority') this.active = null;
+    if (
+      decision.kind === 'priority' ||
+      decision.kind === 'declareAttackers' ||
+      decision.kind === 'declareBlockers'
+    ) {
       await this.maybePlan(view, decision, ctx);
     }
     const followed = this.fromPlan(view, decision);
@@ -223,16 +260,38 @@ export class PlannedAgent implements Agent {
   // ---- planning ----
 
   /**
-   * Whether a call may go out now: under the turn's cap, under the turn's limit of failed calls, and past the
-   * backoff of the last failed connection (`BACKOFF_MS`, doubled after each failure in a row up to `BACKOFF_MAX_MS`).
+   * Whether a call of `kind` may go out now: `ok`; `limit` when the turn's cap of that kind is reached (plans and
+   * checks each have their own); `backoff` after the turn's limit of failed calls, or during the wait after a failed
+   * connection (`BACKOFF_MS`, doubled after each failure in a row up to `BACKOFF_MAX_MS`).
    */
-  private mayCall(turn: number, ctx: DecideContext): boolean {
-    if (this.calls.turn !== turn) this.calls = { turn, count: 0, failed: 0 };
-    return (
-      this.calls.count < MAX_CALLS_PER_TURN &&
-      this.calls.failed < MAX_FAILED_CALLS_PER_TURN &&
-      ctx.now() >= this.retryAt
-    );
+  private gate(
+    kind: 'plan' | 'check',
+    turn: number,
+    ctx: DecideContext,
+  ): 'ok' | 'limit' | 'backoff' {
+    if (this.calls.turn !== turn) this.calls = { turn, plans: 0, checks: 0, failed: 0 };
+    if (this.calls.failed >= MAX_FAILED_CALLS_PER_TURN || ctx.now() < this.retryAt)
+      return 'backoff';
+    const used = kind === 'plan' ? this.calls.plans : this.calls.checks;
+    return used < (kind === 'plan' ? this.caps.plans : this.caps.checks) ? 'ok' : 'limit';
+  }
+
+  /** A cap was reached: no failure; the plan in force stays (`AdvisorStatus` `limit`). */
+  private limited(kind: 'plan' | 'check'): void {
+    if (this.statusNow.mode === 'offline') return;
+    this.setStatus({ mode: 'limit', kind, model: this.planModel });
+  }
+
+  private triggerNote(
+    view: GameView,
+    t: Trigger,
+    outcome: TriggerRecord['outcome'],
+    reason: string,
+  ): void {
+    this.notes.push({
+      kind: 'trigger',
+      trigger: { turn: view.turn, step: view.step, rule: t.rule, text: t.text, outcome, reason },
+    });
   }
 
   /** A call that failed: offline, and the backoff for the connection failures. */
@@ -251,7 +310,8 @@ export class PlannedAgent implements Agent {
     const same =
       prev.mode === next.mode &&
       (prev.mode !== 'claude' || next.mode !== 'claude' || prev.model === next.model) &&
-      (prev.mode !== 'offline' || next.mode !== 'offline' || prev.failure === next.failure);
+      (prev.mode !== 'offline' || next.mode !== 'offline' || prev.failure === next.failure) &&
+      (prev.mode !== 'limit' || next.mode !== 'limit' || prev.kind === next.kind);
     this.statusNow = next;
     if (!same) this.notes.push({ kind: 'status', from: prev, to: next });
   }
@@ -261,25 +321,36 @@ export class PlannedAgent implements Agent {
     return this.statusNow;
   }
 
-  /** Runs one advisor call, timed (so the shadow decision knows the time it took) and never rejecting. */
+  /**
+   * Runs one advisor call, timed (so the shadow decision knows the time it took, and the call log its latency),
+   * counted against its kind's cap, and never rejecting. `log` turns the reply into the call log's entry.
+   */
   private async call<R extends PlanReply | CheckReply>(
     ctx: DecideContext,
+    kind: 'plan' | 'check',
     run: () => Promise<R>,
-  ): Promise<R | { ok: false; failure: AdvisorFailure; message: string; model: null }> {
-    this.calls.count += 1;
+    log: (reply: R | Failed, latencyMs: number) => CallRecord,
+    push = true,
+  ): Promise<{ reply: R | Failed; record: CallRecord }> {
+    if (kind === 'plan') this.calls.plans += 1;
+    else this.calls.checks += 1;
     const t0 = ctx.now();
+    let reply: R | Failed;
     try {
-      return await run();
+      reply = await run();
     } catch (error) {
-      return {
+      reply = {
         ok: false,
         failure: 'error',
         message: error instanceof Error ? error.message : String(error),
         model: null,
       };
-    } finally {
-      this.planningMs += ctx.now() - t0;
     }
+    const latency = ctx.now() - t0;
+    this.planningMs += latency;
+    const record = log(reply, latency);
+    if (push) this.notes.push({ kind: 'call', call: record });
+    return { reply, record };
   }
 
   private fallback(
@@ -298,100 +369,272 @@ export class PlannedAgent implements Agent {
     this.usedResponses = new Set();
   }
 
-  private async maybePlan(view: GameView, d: PriorityDecision, ctx: DecideContext) {
-    if (this.plan !== null && this.planTurn !== view.turn) this.dropPlan();
+  private async maybePlan(view: GameView, d: PendingDecision, ctx: DecideContext) {
+    if (this.plan !== null && this.planTurn !== view.turn) {
+      this.dropPlan();
+      for (const t of this.pending) this.triggerNote(view, t, 'skipped', 'the turn ended');
+      this.pending = [];
+    }
     if (this.advisor === undefined) return;
     const me = view.viewer;
-    let reason: PlanReason | null = null;
-    if (view.activeSeat !== me) reason = 'defense';
-    else if (view.step === 'precombatMain') reason = 'main';
-    else if (view.step === 'postcombatMain') reason = 'postCombat';
-    const key = `${view.turn}:${reason}`;
-    if (reason !== null && !this.scheduled.has(key)) {
-      this.scheduled.add(key);
-      await this.requestPlan(view, d, ctx, reason, null);
-      return;
+    if (d.kind === 'priority') {
+      let reason: PlanReason | null = null;
+      if (view.activeSeat !== me) reason = 'defense';
+      else if (view.step === 'precombatMain') reason = 'main';
+      else if (view.step === 'postcombatMain') reason = 'postCombat';
+      const key = `${view.turn}:${reason}`;
+      if (reason !== null && !this.scheduled.has(key)) {
+        this.scheduled.add(key);
+        // A new plan answers whatever was pending.
+        for (const t of this.pending)
+          this.triggerNote(view, t, 'skipped', `a ${reason} plan was asked`);
+        this.pending = [];
+        await this.requestPlan(view, d, ctx, reason, null);
+        return;
+      }
     }
     const plan = this.plan;
     const baseline = this.baseline;
     if (plan === null || baseline === null) return;
-    const trigger = replanTrigger({
+    const triggers = replanTriggers({
       view,
       plan: { ...plan, responses: plan.responses.filter((_, i) => !this.usedResponses.has(i)) },
       rest: plan.steps.slice(this.next),
       baseline,
       castNames: this.cast,
-      stepIllegal: this.nextStepIllegal(view, d),
+      stepIllegal: d.kind === 'priority' && this.nextStepIllegal(view, d),
       seenStack: this.seenStack,
     });
-    if (trigger === null) return;
     const top = view.stack[view.stack.length - 1];
     if (top !== undefined) this.seenStack.add(top.id);
-    if (!this.mayCall(view.turn, ctx)) return;
-    if (!trigger.hard && (await this.checkHolds(view, d, ctx, plan, trigger))) {
+    const endOfTheirTurn =
+      view.activeSeat !== me && (view.step === 'end' || view.step === 'cleanup');
+    const hard = triggers.find((t) => t.hard);
+    if (hard !== undefined) {
+      // In another seat's end step, the seat's own turn plan comes next: a replan now is worth it only for an
+      // instant-speed play it would make before its turn (`responseAvailable`).
+      if (endOfTheirTurn && !responseAvailable(view, d, plan)) {
+        this.triggerNote(view, hard, 'skipped', END_OF_TURN);
+        this.dropPlan();
+        return;
+      }
+      this.triggerNote(view, hard, 'replanned', 'a hard trigger goes straight to the planner');
+      for (const t of this.pending) this.triggerNote(view, t, 'skipped', 'a replan was asked');
+      this.pending = [];
+      if (hard.rule === 'step-illegal') this.failuresInARow += 1;
+      await this.requestPlan(view, d, ctx, 'replan', endOfTurnScope(hard.text, endOfTheirTurn), [
+        hard.rule,
+      ]);
+      return;
+    }
+    if (triggers.length > 0) {
+      // Taken as the new baseline at once: each change is counted once, then waits in `pending`.
+      this.baseline = baselineOf(view);
+      for (const t of triggers) {
+        if (!this.pending.some((p) => p.text === t.text)) this.pending.push(t);
+      }
+    }
+    if (this.pending.length === 0) return;
+    // In another seat's turn a change the seat cannot answer is not worth a call: skipped at once.
+    const answerable = view.activeSeat === me || responseAvailable(view, d, plan);
+    if (answerable && !hasRealChoice(view, d)) return;
+    const pending = this.pending;
+    this.pending = [];
+    const resolve = (outcome: TriggerRecord['outcome'], reason: string) => {
+      for (const t of pending) this.triggerNote(view, t, outcome, reason);
+    };
+    if (!answerable) {
+      resolve('skipped', endOfTheirTurn ? END_OF_TURN : 'no response available');
+      return;
+    }
+    const change = endOfTurnScope(pending.map((t) => t.text).join('; '), endOfTheirTurn);
+    const rules = [...new Set(pending.map((t) => t.rule))];
+    const gate = this.gate('check', view.turn, ctx);
+    if (gate !== 'ok') {
+      if (gate === 'limit') this.limited('check');
+      resolve(
+        gate === 'limit' ? 'limit' : 'skipped',
+        gate === 'limit' ? 'the turn’s checks are used up' : 'waiting after a failed call',
+      );
+      return;
+    }
+    resolve(
+      'checked',
+      pending.length === 1 ? 'one check' : `one check for ${pending.length} triggers`,
+    );
+    const verdict = await this.checkPlan(view, d, ctx, plan, change, rules);
+    if (verdict === 'holds' || verdict === 'adjusted') {
       this.baseline = baselineOf(view);
       return;
     }
-    if (trigger.rule === 'step-illegal') this.failuresInARow += 1;
-    await this.requestPlan(view, d, ctx, 'replan', trigger.text);
+    await this.requestPlan(view, d, ctx, 'replan', change, rules);
   }
 
-  /** Asks the checker whether the plan survives a soft trigger. A failed check counts as "update". */
-  private async checkHolds(
+  /**
+   * Asks the checker whether the plan survives the soft triggers in `change`: `holds`, `adjusted` (its patch was
+   * applied, `plan-patch.ts`), or `update` (the planner is asked). A failed check, or a patch that is refused or
+   * gives a plan that does not check, counts as `update`.
+   */
+  private async checkPlan(
     view: GameView,
-    d: PriorityDecision,
+    d: PendingDecision,
     ctx: DecideContext,
     plan: Plan,
-    trigger: Trigger,
-  ): Promise<boolean> {
+    change: string,
+    rules: readonly string[],
+  ): Promise<'holds' | 'adjusted' | 'update'> {
     const advisor = this.advisor;
-    if (advisor === undefined) return false;
+    if (advisor === undefined) return 'update';
     const summary = summarize(view, d, this.decklists);
-    const reply = await this.call(ctx, () =>
-      advisor.check({ role: 'checker', seat: view.viewer, summary, plan, change: trigger.text }),
+    const { reply, record } = await this.call(
+      ctx,
+      'check',
+      () =>
+        advisor.check({
+          role: 'checker',
+          seat: view.viewer,
+          summary,
+          plan,
+          change,
+          original: this.original,
+          adjustments: this.adjustments,
+        }),
+      (r, latencyMs) => ({
+        turn: view.turn,
+        step: view.step,
+        kind: 'check',
+        role: 'checker',
+        reason: `check: ${rules.join(', ')}`,
+        trigger: change,
+        model: r.model,
+        ...(r.ok && 'holds' in r
+          ? {
+              verdict: r.holds
+                ? ('holds' as const)
+                : r.patch != null
+                  ? ('adjust' as const)
+                  : ('update' as const),
+              verdictReason: r.reason,
+              ...(r.drift === undefined ? {} : { drift: r.drift }),
+            }
+          : {}),
+        latencyMs,
+        usage: r.usage ?? null,
+        outcome: r.ok ? 'ok' : r.failure,
+      }),
+      false,
     );
-    if (!reply.ok) {
-      this.fallback('checker', reply.model, reply.failure, `${reply.message}; replanning`);
-      return false;
+    if (!reply.ok || !('holds' in reply)) {
+      this.notes.push({ kind: 'call', call: record });
+      if (!reply.ok) {
+        this.fallback('checker', reply.model, reply.failure, `${reply.message}; replanning`);
+      }
+      return 'update';
     }
     this.connectionFailures = 0;
-    if (!('holds' in reply)) return false;
     this.notes.push({
       kind: 'check',
       model: reply.model,
       holds: reply.holds,
       reason: reply.reason,
-      change: trigger.text,
+      change,
     });
-    return reply.holds;
+    if (reply.holds || reply.patch == null) {
+      this.notes.push({ kind: 'call', call: record });
+      return reply.holds ? 'holds' : 'update';
+    }
+    const patched = this.patched(plan, reply.patch, view, d, summary);
+    this.notes.push({
+      kind: 'call',
+      call: {
+        ...record,
+        patch: reply.patch,
+        patchOutcome: patched.ok ? 'applied' : 'refused',
+        ...(patched.ok ? {} : { patchError: patched.error }),
+      },
+    });
+    this.notes.push({
+      kind: 'adjust',
+      model: reply.model,
+      reason: reply.reason,
+      applied: patched.ok,
+      error: patched.ok ? null : patched.error,
+    });
+    if (!patched.ok) return 'update';
+    this.plan = patched.plan;
+    this.adjustments = [
+      ...this.adjustments,
+      { trigger: change, patch: reply.patch, reason: reply.reason },
+    ];
+    return 'adjusted';
+  }
+
+  /** The plan after the checker's patch, checked like any plan; or why it is refused. */
+  private patched(
+    plan: Plan,
+    raw: unknown,
+    view: GameView,
+    d: PendingDecision,
+    summary: PlanSummary,
+  ): { ok: true; plan: Plan } | { ok: false; error: string } {
+    const ops = parsePatch(raw);
+    if (!ops.ok) return ops;
+    const applied = applyPatch(plan, this.next, ops.ops, view);
+    if (!applied.ok) return applied;
+    const parsed = parsePlan(applied.plan, summaryIds(summary));
+    if (!parsed.ok) return parsed;
+    // The next step must be playable now when the seat is in its own main phase.
+    const nextStep = parsed.plan.steps[this.next];
+    if (
+      d.kind === 'priority' &&
+      this.inOwnMain(view) &&
+      nextStep !== undefined &&
+      PLAY_ACTIONS.has(nextStep.action) &&
+      stepAction(d, nextStep) === null
+    ) {
+      return { ok: false, error: 'the next step of the patched plan matches no legal action' };
+    }
+    return { ok: true, plan: parsed.plan };
   }
 
   private async requestPlan(
     view: GameView,
-    d: PriorityDecision,
+    d: PendingDecision,
     ctx: DecideContext,
     reason: PlanReason,
     trigger: string | null,
+    rules: readonly string[] = [],
   ): Promise<void> {
     const advisor = this.advisor;
     if (advisor === undefined) return;
     const previous = this.plan;
     for (let attempt = 0; attempt < MAX_PLAN_ATTEMPTS; attempt++) {
-      if (!this.mayCall(view.turn, ctx)) {
-        if (this.statusNow.mode !== 'offline') {
-          this.setStatus({
-            mode: 'offline',
-            failure: 'limit',
-            detail: 'no more calls to Claude this turn',
-          });
-        }
-        break;
+      const gate = this.gate('plan', view.turn, ctx);
+      if (gate !== 'ok') {
+        // The plan in force stays at a cap; during a backoff the status already says offline.
+        if (gate === 'limit') this.limited('plan');
+        return;
       }
       const escalation = escalationFor(this.failuresInARow, view);
       const role = escalation === null ? 'planner' : 'escalation';
       const summary = summarize(view, d, this.decklists);
-      const reply = await this.call(ctx, () =>
-        advisor.plan({ role, seat: view.viewer, reason, trigger, escalation, summary, previous }),
+      const { reply } = await this.call(
+        ctx,
+        'plan',
+        () =>
+          advisor.plan({ role, seat: view.viewer, reason, trigger, escalation, summary, previous }),
+        (r, latencyMs) => ({
+          turn: view.turn,
+          step: view.step,
+          kind: reason === 'replan' ? 'replan' : 'plan',
+          role,
+          reason: callReason(reason, rules),
+          trigger: trigger ?? escalation,
+          model: r.model,
+          latencyMs,
+          usage: r.usage ?? null,
+          outcome: r.ok ? 'ok' : r.failure,
+        }),
       );
       if (!reply.ok) {
         this.fallback(role, reply.model, reply.failure, reply.message);
@@ -418,6 +661,10 @@ export class PlannedAgent implements Agent {
       this.next = 0;
       this.baseline = baselineOf(view);
       this.usedResponses = new Set();
+      this.planModel = reply.model;
+      // A plan of the planner starts the adjust history again (`CheckRequest.original`).
+      this.original = parsed.plan;
+      this.adjustments = [];
       this.setStatus({ mode: 'claude', role, model: reply.model });
       this.notes.push({
         kind: 'plan',
@@ -448,8 +695,8 @@ export class PlannedAgent implements Agent {
     if (lastAttack >= this.next) this.next = lastAttack + 1;
   }
 
-  private firstStepUnmatched(plan: Plan, view: GameView, d: PriorityDecision): boolean {
-    if (!this.inOwnMain(view)) return false;
+  private firstStepUnmatched(plan: Plan, view: GameView, d: PendingDecision): boolean {
+    if (d.kind !== 'priority' || !this.inOwnMain(view)) return false;
     let first = 0;
     if (view.step === 'postcombatMain') {
       first = plan.steps.findLastIndex((s) => s.action === 'attack') + 1;
@@ -597,6 +844,7 @@ export class PlannedAgent implements Agent {
       heuristic,
       planStep: followed.from,
       rationale: this.plan?.rationale ?? '',
+      names: namesIn(view, [followed.action, heuristic, followed.from]),
     });
   }
 }

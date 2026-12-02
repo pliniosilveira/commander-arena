@@ -21,7 +21,7 @@ export function ClaudeUsage() {
   );
   return (
     <p className="pnl-note" data-testid="claude-usage">
-      Claude this game: {parts.join(' · ')} · about ${estimatedCost(usage).toFixed(3)} (estimate)
+      Claude this game: {parts.join(' · ')} · about US${estimatedCost(usage).toFixed(3)} (estimate)
     </p>
   );
 }

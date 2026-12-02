@@ -25,6 +25,10 @@
   border-color: var(--focus);
   color: var(--focus);
 }
+.board-claude-limit {
+  border-color: var(--accent);
+  color: var(--accent);
+}
 .board-claude-offline {
   border-color: var(--bad);
   color: var(--bad);

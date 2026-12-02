@@ -97,9 +97,21 @@ export interface CheckRequest {
   readonly role: 'checker';
   readonly seat: SeatId;
   readonly summary: PlanSummary;
+  /** The plan in force (the planner's, with the patches applied since). */
   readonly plan: Plan;
   /** What changed since the plan was made, in words. */
   readonly change: string;
+  /** The plan as the planner last made it, so the checker can weigh how far the patches drifted (issue 747). */
+  readonly original?: Plan | null;
+  /** The patches applied since, oldest first, each with the triggers that caused it. */
+  readonly adjustments?: readonly AdjustRecord[];
+}
+
+/** One "adjust" of the checker that was applied (`plan-patch.ts`). */
+export interface AdjustRecord {
+  readonly trigger: string;
+  readonly patch: unknown;
+  readonly reason: string;
 }
 
 /** Why a call gave no usable answer. `no-match`: a plan whose first step matched no legal action. */
@@ -109,22 +121,90 @@ export type AdvisorFailure =
 
 /** A planner's answer. `plan` is the raw JSON the model returned: the agent validates it. */
 export type PlanReply =
-  | { readonly ok: true; readonly plan: unknown; readonly model: string }
+  | {
+      readonly ok: true;
+      readonly plan: unknown;
+      readonly model: string;
+      readonly usage?: TokenUsage;
+    }
   | {
       readonly ok: false;
       readonly failure: AdvisorFailure;
       readonly message: string;
       readonly model: string | null;
+      readonly usage?: TokenUsage;
     };
 
 export type CheckReply =
-  | { readonly ok: true; readonly holds: boolean; readonly reason: string; readonly model: string }
+  | {
+      readonly ok: true;
+      /** True for "holds". False with a `patch` is "adjust" (`plan-patch.ts`); false without one is "update". */
+      readonly holds: boolean;
+      readonly reason: string;
+      readonly model: string;
+      readonly usage?: TokenUsage;
+      /** The raw patch of an "adjust", which the agent checks. */
+      readonly patch?: unknown;
+      /** The checker's one-line note on how far the plan has drifted from the planner's (issue 747). */
+      readonly drift?: string;
+    }
   | {
       readonly ok: false;
       readonly failure: AdvisorFailure;
       readonly message: string;
       readonly model: string | null;
+      readonly usage?: TokenUsage;
     };
+
+/** The tokens of one call, when it reached the API (the call log, issue 624). */
+export interface TokenUsage {
+  readonly input: number;
+  readonly output: number;
+  readonly cacheRead: number;
+  readonly cacheWrite: number;
+}
+
+/** One call to the advisor, for the call log of the game record. */
+export interface CallRecord {
+  readonly turn: number;
+  readonly step: string;
+  /** `plan` at a scheduled point, `replan` after a trigger, `check` for a soft trigger. */
+  readonly kind: 'plan' | 'replan' | 'check';
+  readonly role: ModelRole;
+  /** The scheduled point (`main`, `postCombat`, `defense`) or `replan`/`check`. */
+  readonly reason: string;
+  /** What changed, for a replan or a check: every trigger it covers, in words. */
+  readonly trigger: string | null;
+  readonly model: string | null;
+  /** For a check that answered. */
+  readonly verdict?: 'holds' | 'adjust' | 'update';
+  readonly verdictReason?: string;
+  /** The checker's note on the plan's drift. */
+  readonly drift?: string;
+  /** For an adjust: the patch as the checker wrote it, and whether it was applied or refused (and why). */
+  readonly patch?: unknown;
+  readonly patchOutcome?: 'applied' | 'refused';
+  readonly patchError?: string;
+  /** The wait, by the context's clock. */
+  readonly latencyMs: number;
+  readonly usage: TokenUsage | null;
+  /** `ok`, or why the call gave nothing usable. */
+  readonly outcome: 'ok' | AdvisorFailure;
+}
+
+/**
+ * What happened to a soft trigger (`plan-triggers.ts`), for tuning: `batched` waits for the next decision with a
+ * real choice; `checked` went to the checker with the others pending then; `skipped` needed no call (the seat had no
+ * response to make); `limit` met the turn's cap of checks; `replanned` is a hard trigger that went to the planner.
+ */
+export interface TriggerRecord {
+  readonly turn: number;
+  readonly step: string;
+  readonly rule: string;
+  readonly text: string;
+  readonly outcome: 'batched' | 'checked' | 'skipped' | 'limit' | 'replanned';
+  readonly reason: string;
+}
 
 /** The injected advisor. Both calls must resolve, never reject; the agent treats a rejection as `error` all the same. */
 export interface PlanAdvisor {
@@ -141,7 +221,12 @@ export interface PlanAdvisor {
 export type AdvisorStatus =
   | { readonly mode: 'idle' }
   | { readonly mode: 'claude'; readonly role: 'planner' | 'escalation'; readonly model: string }
-  | { readonly mode: 'offline'; readonly failure: AdvisorFailure; readonly detail: string };
+  | { readonly mode: 'offline'; readonly failure: AdvisorFailure; readonly detail: string }
+  /**
+   * The turn's cap of calls was reached: no failure, the connection is fine. The plan in force (if any) is still
+   * followed; what it does not cover goes to the HeuristicAgent until the next turn.
+   */
+  | { readonly mode: 'limit'; readonly kind: 'plan' | 'check'; readonly model: string | null };
 
 /** What the agent did with the advisor, for the game log; drained by the host (`PlannedAgent.drainNotes`). */
 export type PlanNote =
@@ -162,6 +247,15 @@ export type PlanNote =
       readonly change: string;
     }
   | { readonly kind: 'status'; readonly from: AdvisorStatus; readonly to: AdvisorStatus }
+  | { readonly kind: 'call'; readonly call: CallRecord }
+  | {
+      readonly kind: 'adjust';
+      readonly model: string;
+      readonly reason: string;
+      readonly applied: boolean;
+      readonly error: string | null;
+    }
+  | { readonly kind: 'trigger'; readonly trigger: TriggerRecord }
   | {
       readonly kind: 'fallback';
       readonly role: ModelRole;

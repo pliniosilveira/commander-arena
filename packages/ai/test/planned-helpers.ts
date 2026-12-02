@@ -35,7 +35,7 @@ export function plan(partial: Partial<Plan> = {}): Plan {
 }
 
 type PlanAnswer = PlanReply | ((request: PlanRequest) => PlanReply) | Error;
-type CheckAnswer = CheckReply | Error;
+type CheckAnswer = CheckReply | ((request: CheckRequest) => CheckReply) | Error;
 
 /** An advisor whose answers are queued; past the queue it repeats the last plan answer, or holds the plan. */
 export class FakeAdvisor implements PlanAdvisor {
@@ -60,7 +60,7 @@ export class FakeAdvisor implements PlanAdvisor {
     if (answer === undefined)
       return { ok: true, holds: true, reason: 'fine', model: 'fake-checker' };
     if (answer instanceof Error) throw answer;
-    return answer;
+    return typeof answer === 'function' ? answer(request) : answer;
   }
 }
 

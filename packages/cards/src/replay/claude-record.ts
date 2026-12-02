@@ -32,17 +32,69 @@ export interface ClaudeDisagreement {
   readonly heuristic: Action;
   readonly planStep: unknown;
   readonly rationale: string;
+  /** The card names of the visible objects both actions and the plan step name, by id (issue 747). */
+  readonly names?: Readonly<Record<string, string>>;
 }
 
 export interface ClaudeSwitch {
   readonly actionIndex: number;
   readonly seat: number;
   readonly turn: number;
-  readonly to: 'claude' | 'offline';
-  /** With `claude`: the model of the plan. With `offline`: why (error, timeout, refusal, invalid, ...). */
+  readonly to: 'claude' | 'offline' | 'limit';
+  /**
+   * With `claude`: the model of the plan. With `offline`: why (error, timeout, refusal, invalid, ...). With `limit`:
+   * the turn's cap of plans or checks was reached (`failure` says which: `plan` or `check`); no failure.
+   */
   readonly model?: string;
   readonly failure?: string;
   readonly detail?: string;
+}
+
+/** One call to Claude (issue 747): what it was for, which model answered, how long it took, what it cost. */
+export interface ClaudeCall {
+  readonly actionIndex: number;
+  readonly seat: number;
+  readonly turn: number;
+  readonly step: string;
+  readonly kind: 'plan' | 'replan' | 'check';
+  readonly role: string;
+  /**
+   * Why the call went out: `scheduled turn plan`, `scheduled defensive plan`, `trigger: <rules>` (a replan) or
+   * `check: <rules>` (the soft triggers it checks).
+   */
+  readonly reason: string;
+  /** The triggers a replan or a check answers, in words. */
+  readonly trigger: string | null;
+  readonly model: string | null;
+  readonly verdict?: 'holds' | 'adjust' | 'update';
+  readonly verdictReason?: string;
+  /** The checker's one-line note on how far the plan has drifted from the planner's. */
+  readonly drift?: string;
+  /** For an adjust: the patch as the checker wrote it, and whether it was applied or refused (and why). */
+  readonly patch?: unknown;
+  readonly patchOutcome?: 'applied' | 'refused';
+  readonly patchError?: string;
+  readonly latencyMs: number;
+  readonly input: number;
+  readonly output: number;
+  readonly cacheRead: number;
+  readonly cacheWrite: number;
+  /** Estimated from the list prices, in US dollars. */
+  readonly costUsd: number;
+  /** `ok`, or why the call gave nothing usable (error, timeout, refusal, invalid, ...). */
+  readonly outcome: string;
+}
+
+/** A soft trigger's fate (issue 747): batched into a check, skipped (nothing to answer), or met the cap. */
+export interface ClaudeTrigger {
+  readonly actionIndex: number;
+  readonly seat: number;
+  readonly turn: number;
+  readonly step: string;
+  readonly rule: string;
+  readonly text: string;
+  readonly outcome: 'batched' | 'checked' | 'skipped' | 'limit' | 'replanned';
+  readonly reason: string;
 }
 
 export interface ClaudeGameRecord {
@@ -50,6 +102,10 @@ export interface ClaudeGameRecord {
   readonly skipped: number;
   readonly disagreements: readonly ClaudeDisagreement[];
   readonly switches: readonly ClaudeSwitch[];
+  /** Every call to Claude, oldest first (absent in records made before issue 747). */
+  readonly calls?: readonly ClaudeCall[];
+  /** Every soft or hard trigger and what became of it (absent in records made before issue 747). */
+  readonly triggers?: readonly ClaudeTrigger[];
 }
 
 const action = z.looseObject({ kind: z.string().min(1) });
@@ -70,6 +126,7 @@ export const claudeRecordSchema = z.strictObject({
       heuristic: action,
       planStep: z.unknown(),
       rationale: text,
+      names: z.record(z.string(), z.string().max(200)).optional(),
     }),
   ),
   switches: z.array(
@@ -77,12 +134,54 @@ export const claudeRecordSchema = z.strictObject({
       actionIndex: index,
       seat: seatSchema,
       turn: index,
-      to: z.enum(['claude', 'offline']),
+      to: z.enum(['claude', 'offline', 'limit']),
       model: z.string().max(80).optional(),
       failure: z.string().max(40).optional(),
       detail: text.optional(),
     }),
   ),
+  calls: z
+    .array(
+      z.strictObject({
+        actionIndex: index,
+        seat: seatSchema,
+        turn: index,
+        step: z.string().max(40),
+        kind: z.enum(['plan', 'replan', 'check']),
+        role: z.string().max(20),
+        reason: text,
+        trigger: text.nullable(),
+        model: z.string().max(80).nullable(),
+        verdict: z.enum(['holds', 'adjust', 'update']).optional(),
+        verdictReason: text.optional(),
+        drift: text.optional(),
+        patch: z.unknown().optional(),
+        patchOutcome: z.enum(['applied', 'refused']).optional(),
+        patchError: text.optional(),
+        latencyMs: z.number().min(0),
+        input: index,
+        output: index,
+        cacheRead: index,
+        cacheWrite: index,
+        costUsd: z.number().min(0),
+        outcome: z.string().max(40),
+      }),
+    )
+    .optional(),
+  triggers: z
+    .array(
+      z.strictObject({
+        actionIndex: index,
+        seat: seatSchema,
+        turn: index,
+        step: z.string().max(40),
+        rule: z.string().max(40),
+        text,
+        outcome: z.enum(['batched', 'checked', 'skipped', 'limit', 'replanned']),
+        reason: z.string().max(200),
+      }),
+    )
+    .optional(),
 });
 
 /** Cuts Claude's free text to the record's limit. */

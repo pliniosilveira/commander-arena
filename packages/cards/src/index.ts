@@ -48,9 +48,11 @@ export {
 } from './replay/ai-report';
 export {
   CLAUDE_TEXT_MAX,
+  type ClaudeCall,
   type ClaudeDisagreement,
   type ClaudeGameRecord,
   type ClaudeSwitch,
+  type ClaudeTrigger,
   claudeRecordSchema,
   claudeText,
 } from './replay/claude-record';

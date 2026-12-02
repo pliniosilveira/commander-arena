@@ -35,9 +35,16 @@ How to plan
 - Spend your mana well across the turn, keep removal for real threats, do not attack into bad blocks, and keep enough back to survive the crack-back.
 - Keep the plan short and concrete: the next few plays, the attack, and the responses that matter.`;
 
-export const CHECKER_SYSTEM = `You check whether the turn plan of an AI opponent in Commander Arena (Magic: The Gathering, Commander) still holds after something changed. You get the game summary from the AI seat's view, the plan as it stands, and what changed.
+export const CHECKER_SYSTEM = `You check whether the turn plan of an AI opponent in Commander Arena (Magic: The Gathering, Commander) still holds after something changed. You get the game summary from the AI seat's view, the plan in force, what changed, the plan as the planner last made it, and the small fixes ("adjusts") applied to it since.
 
-Answer holds = true only if you are sure the plan is still sound as written after the change: its steps still make sense, its attack is still safe and useful, its responses still cover the threats. If the change makes any part of the plan worse, if a new threat needs an answer the plan lacks, or if you are unsure, answer holds = false: a needless update costs little, a stale plan can lose the game. Give a one-line reason in plain words.`;
+Answer one verdict:
+- holds: only if you are sure the plan in force is still sound as written: its steps still make sense, its attack is still safe and useful, its responses still cover the threats.
+- adjust: only for a small local fix you can write as a patch, such as a target that died, a blocker that is gone or a land drop to swap. A patch may only: drop a step not taken yet (dropStep), change one target of a step to another object or player (retarget), change the attacker of one planned block (reblock, one at most), reorder the steps not taken yet (reorder, a permutation of their indices), replace the land of a land drop with another land card of the hand (swapLand), or remove from an attack step an attacker that is gone (dropAttacker). Step numbers count the steps not taken yet, from 0. A patch never adds a spell, an ability or a step, never changes an attack otherwise, and never touches the responses.
+- update: anything larger, or when unsure. A needless update costs little; a stale plan can lose the game.
+
+Each adjust degrades the plan a little. Before adjusting again, weigh the drift: how many adjusts there were and how large; whether the planner's original idea (its rationale) still holds; what the board now opens; the game context (lethal threats, a big swing, a new key card). Choose update when the patched plan no longer serves the original idea, or when a fresh plan would clearly be better.
+
+Give a one-line reason, and a one-line drift note: how far the plan in force has moved from the planner's. With holds or update, the patch is an empty list.`;
 
 /** The decklists block: static for a game, so cached after the system prompt. */
 export function decklistsText(summary: PlanSummary): string {
@@ -78,9 +85,16 @@ export function planMessage(request: PlanRequest): string {
 
 /** The user message of a check. */
 export function checkMessage(request: CheckRequest): string {
+  const adjustments = request.adjustments ?? [];
   return [
     `What changed: ${request.change}.`,
-    `The plan:\n${JSON.stringify(request.plan)}`,
+    `The plan in force:\n${JSON.stringify(request.plan)}`,
+    request.original == null
+      ? 'The planner made the plan in force; no adjust since.'
+      : `The plan as the planner made it:\n${JSON.stringify(request.original)}`,
+    adjustments.length === 0
+      ? 'Adjusts applied since: none.'
+      : `Adjusts applied since, oldest first:\n${JSON.stringify(adjustments)}`,
     `You are seat ${request.seat}. The game now:\n${JSON.stringify(board(request.summary))}`,
   ].join('\n\n');
 }

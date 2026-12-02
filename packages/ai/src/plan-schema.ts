@@ -5,6 +5,7 @@
  * (`summaryIds`), since a plan must name objects by id (issue 624). Hand-written because this package may import
  * nothing but the engine.
  */
+import { PATCH_OP_SCHEMA } from './plan-patch';
 import type {
   Plan,
   PlanAttack,
@@ -106,14 +107,27 @@ export const PLAN_JSON_SCHEMA = {
   },
 } as const;
 
-/** The JSON schema of the checker's answer ("does the plan still hold?"). */
+/**
+ * The JSON schema of the checker's answer: `holds`, `adjust` with a small patch (`plan-patch.ts`), or `update`
+ * (ask the planner). The patch is an empty list unless the verdict is `adjust`.
+ */
 export const CHECK_JSON_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['holds', 'reason'],
+  required: ['verdict', 'reason', 'drift', 'patch'],
   properties: {
-    holds: { type: 'boolean', description: 'True only if you are sure the plan still holds.' },
+    verdict: {
+      type: 'string',
+      enum: ['holds', 'adjust', 'update'],
+      description: 'holds only if sure; adjust only for a small local fix; else update.',
+    },
     reason: { type: 'string', description: 'One line.' },
+    drift: {
+      type: 'string',
+      description:
+        'One line: how far the plan has drifted from the planner’s, after the earlier adjusts.',
+    },
+    patch: { type: 'array', items: PATCH_OP_SCHEMA },
   },
 } as const;
 
@@ -270,10 +284,33 @@ export function parsePlan(raw: unknown, known: ReadonlySet<string>): ParsedPlan 
   }
 }
 
-/** The checker's answer, or null when it is not one. */
-export function parseCheck(raw: unknown): { holds: boolean; reason: string } | null {
+/** The checker's verdict. */
+export type CheckVerdict = 'holds' | 'adjust' | 'update';
+
+/**
+ * The checker's answer, or null when it is not one: a `verdict` (or the older boolean `holds`), a reason, and for
+ * `adjust` the raw patch, which the agent checks itself (`parsePatch`).
+ */
+export function parseCheck(raw: unknown): {
+  holds: boolean;
+  verdict: CheckVerdict;
+  reason: string;
+  patch: unknown;
+  drift?: string;
+} | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const r = raw as Record<string, unknown>;
-  if (typeof r.holds !== 'boolean' || typeof r.reason !== 'string') return null;
-  return { holds: r.holds, reason: r.reason.trim().slice(0, MAX_RATIONALE) };
+  if (typeof r.reason !== 'string') return null;
+  const reason = r.reason.trim().slice(0, MAX_RATIONALE);
+  if (typeof r.holds === 'boolean' && r.verdict === undefined) {
+    return { holds: r.holds, verdict: r.holds ? 'holds' : 'update', reason, patch: null };
+  }
+  if (r.verdict !== 'holds' && r.verdict !== 'adjust' && r.verdict !== 'update') return null;
+  return {
+    holds: r.verdict === 'holds',
+    verdict: r.verdict,
+    reason,
+    patch: r.verdict === 'adjust' ? (r.patch ?? null) : null,
+    ...(typeof r.drift === 'string' ? { drift: r.drift.trim().slice(0, MAX_RATIONALE) } : {}),
+  };
 }

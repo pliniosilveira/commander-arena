@@ -41,8 +41,17 @@ export type {
 } from './heuristic-plan-types';
 export type { PlanWork } from './heuristic-plan-work';
 export { firstAcceptedAction, firstSafeAction, preferredActions } from './legal';
+export { hasRealChoice, responseAvailable } from './plan-batch';
 export { ESCALATE_AFTER_FAILURES, escalationFor, lethalOnBoard } from './plan-escalation';
-export { CHECK_JSON_SCHEMA, PLAN_JSON_SCHEMA, parseCheck, parsePlan } from './plan-schema';
+export { namesIn, sameAction } from './plan-names';
+export { applyPatch, PATCH_OP_SCHEMA, type PatchOp, parsePatch } from './plan-patch';
+export {
+  CHECK_JSON_SCHEMA,
+  type CheckVerdict,
+  PLAN_JSON_SCHEMA,
+  parseCheck,
+  parsePlan,
+} from './plan-schema';
 export {
   type KnownDecklist,
   type PlanSummary,
@@ -51,8 +60,10 @@ export {
 } from './plan-summary';
 export { LIFE_DROP_MIN, type Trigger, type TriggerRule } from './plan-triggers';
 export type {
+  AdjustRecord,
   AdvisorFailure,
   AdvisorStatus,
+  CallRecord,
   CheckReply,
   CheckRequest,
   ModelRole,
@@ -63,18 +74,20 @@ export type {
   PlanReply,
   PlanRequest,
   PlanStep,
+  TokenUsage,
+  TriggerRecord,
 } from './plan-types';
 export {
   BACKOFF_MAX_MS,
   BACKOFF_MS,
-  MAX_CALLS_PER_TURN,
+  MAX_CHECKS_PER_TURN,
   MAX_FAILED_CALLS_PER_TURN,
+  MAX_PLANS_PER_TURN,
   PlannedAgent,
   type PlannedAgentOptions,
   SHADOW_MIN_SHARE,
   type ShadowCounts,
   type ShadowEntry,
-  sameAction,
 } from './planned-agent';
 export {
   createRandomHandlers,

@@ -39,7 +39,7 @@ const dollars = (n: number) => `$${n.toFixed(2)}`;
 /** The rough cost line: the default tiers, then each model alone. */
 export function costLine(): string {
   const single = (model: ClaudeModel) => gameCostEstimate({ kind: 'single', model });
-  return `Rough cost of one game: about ${dollars(gameCostEstimate({ kind: 'tiers' }))} with the default models; ${dollars(single('claude-haiku-5-5'))} with Haiku only, ${dollars(single('claude-sonnet-5-5'))} with Sonnet only, ${dollars(single('claude-opus-5-5'))} with Opus only. An estimate from Anthropic’s list prices; long games and big boards cost more.`;
+  return `Rough cost of one game: about ${dollars(gameCostEstimate({ kind: 'tiers' }))} with the default models; ${dollars(single('claude-haiku-5-5'))} with Haiku only, ${dollars(single('claude-sonnet-5-5'))} with Sonnet only, ${dollars(single('claude-opus-5-5'))} with Opus only. An estimate in US dollars from Anthropic’s list prices; long games and big boards cost more.`;
 }
 
 const external = { target: '_blank', rel: 'noopener noreferrer' } as const;

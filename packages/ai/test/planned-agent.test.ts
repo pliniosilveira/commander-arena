@@ -55,9 +55,11 @@ function mainBoard(life = 20): ScenarioGame {
 async function boltedBears(
   advisor: FakeAdvisor,
 ): Promise<{ g: ScenarioGame; agent: PlannedAgent }> {
+  // Seat 0 holds a Bolt of its own and a Mountain: it has a real choice when the opponent's Bolt is on the stack.
   const g = scenario()
     .seat(0)
-    .battlefield(BEARS, 'Forest')
+    .hand(BOLT)
+    .battlefield(BEARS, 'Forest', 'Mountain')
     .library('Island', { count: 10 })
     .seat(1)
     .hand(BOLT)

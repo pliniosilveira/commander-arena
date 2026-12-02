@@ -542,6 +542,7 @@ export class GameHost implements GameClient {
     const out: LogEntry[] = [];
     for (const note of agent.drainNotes()) {
       this.claudeLog.status(note, seat, state.turn.number, index);
+      this.claudeLog.note(note, seat, index);
       const line = noteLine(note);
       if (line === null) continue;
       out.push(this.gameLine(state, seat, line.text, line.major ? 'major' : 'detail'));
