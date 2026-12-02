@@ -342,3 +342,40 @@ describe('whenever you cast a Faerie or Wizard permanent spell, copy it (Archmag
     expect(imported.support.status).toBe('unsupported');
   });
 });
+
+describe('put onto the battlefield under your control all creature cards in all graveyards that were put there from the battlefield this turn (Thrilling Encore)', () => {
+  const TEXT =
+    'Put onto the battlefield under your control all creature cards in all graveyards that were put there from the battlefield this turn.';
+
+  test('every creature card of any graveyard that died this turn enters under your control (CR 404.1, 700.4, 110.2a)', () => {
+    const def = parsed('SYNTHETIC Encore', 'Instant', TEXT, { manaCost: '{4}{B}' });
+    expect(def.faces[0]?.spell?.effect).toEqual({
+      kind: 'moveToZone',
+      objects: {
+        kind: 'each',
+        filter: { zone: 'graveyard', types: ['creature'], putFromBattlefieldThisTurn: true },
+      },
+      to: 'battlefield',
+      controller: 'you',
+    });
+  });
+
+  test.each([
+    TEXT.replace(' under your control', ''),
+    TEXT.replace('all creature cards', 'target creature card'),
+    TEXT.replace(
+      ' that were put there from the battlefield this turn',
+      ' that were put there this turn',
+    ),
+  ])('a near miss is not read: %s', (text) => {
+    const imported = parseOnly(
+      syntheticCard({
+        name: 'SYNTHETIC Encore',
+        manaCost: '{4}{B}',
+        typeLine: 'Instant',
+        oracleText: text,
+      }),
+    );
+    expect(imported.support.status).toBe('unsupported');
+  });
+});

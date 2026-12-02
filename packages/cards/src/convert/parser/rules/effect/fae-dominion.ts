@@ -3,7 +3,15 @@
  * engine runs `counterUnlessPays` with a fixed generic cost and a counted generic amount, paid as one sum; the lowering is in `lower/fae-dominion.ts`.
  */
 import { literal, pattern, satisfy, sequence } from '../../combinators';
-import type { IrAmount, IrColorSpec, IrCost, IrDuration, IrNoun, IrTypeList } from '../../ir/types';
+import type {
+  IrAmount,
+  IrColorSpec,
+  IrCost,
+  IrDuration,
+  IrNoun,
+  IrTypeList,
+  IrZoneSpec,
+} from '../../ir/types';
 import { defineRule, family, quietly, spanned } from '../registry';
 import { BASE_PT, COLOR, CREATURE_TYPE_LIST } from './becomes';
 import { type Clauses, single } from './operands';
@@ -139,7 +147,59 @@ export const EFFECT_MAY_HAVE_IT_BECOME_IN_ADDITION = defineRule<Clauses>({
   ),
 });
 
+const PUT_ALL_ID = 'effect.put-all-graveyard-cards-onto-battlefield';
+
+/**
+ * `effect.put-all-graveyard-cards-onto-battlefield`: "put onto the battlefield under your control all creature cards in all graveyards that were put there from the battlefield this
+ * turn" (Thrilling Encore; CR 404.1, 400.3, 110.2a, 700.4: every card the noun names, whoever owns it, enters under the control of the player who put it there). The same instruction as
+ * "return all ... to the battlefield under your control" (`effect.return`): the engine's `moveToZone` of an `each` selector of graveyard cards, entering under the controller of the effect.
+ * Not read: a number, "target", "up to", another control ("under its owner's control"), no control said, a card type that is not in a graveyard phrase.
+ */
+export const EFFECT_PUT_ALL_GRAVEYARD_CARDS_ONTO_BATTLEFIELD = defineRule<Clauses>({
+  id: PUT_ALL_ID,
+  family: 'effect',
+  leading: ['put'],
+  cites: [
+    'CR 404.1 (Graveyard)',
+    'CR 400.3 (General)',
+    'CR 110.2a (Permanents)',
+    'CR 700.4 (Dies)',
+  ],
+  examples: [
+    'put onto the battlefield under your control all creature cards in all graveyards that were put there from the battlefield this turn',
+    'put onto the battlefield under your control all creature cards from all graveyards',
+    'put onto the battlefield under your control all creature cards from your graveyard',
+  ],
+  rejects: [
+    'put onto the battlefield all creature cards from all graveyards',
+    "put onto the battlefield under its owner's control all creature cards from all graveyards",
+    'put onto the battlefield under your control target creature card from your graveyard',
+    'put onto the battlefield under your control two creature cards from your graveyard',
+    'put onto the battlefield under your control all creature cards from all graveyards and draw a card',
+    'put onto the battlefield under your control all creatures',
+    'put into your hand all creature cards from your graveyard',
+  ],
+  parse: single(
+    PUT_ALL_ID,
+    sequence(
+      spanned(literal('put onto the battlefield under your control ')),
+      family<IrNoun>('noun', { only: ['noun.all-graveyard-cards'] }),
+    ),
+    ([control, objects]) => {
+      const to: IrZoneSpec = {
+        kind: 'zoneSpec',
+        zone: 'battlefield',
+        whose: 'you',
+        span: control.span,
+        rule: PUT_ALL_ID,
+      };
+      return { verb: 'return', args: { objects, to } };
+    },
+  ),
+});
+
 export const FAE_DOMINION_EFFECT_RULES = [
+  EFFECT_PUT_ALL_GRAVEYARD_CARDS_ONTO_BATTLEFIELD,
   EFFECT_COUNTER_UNLESS_PAYS_PLUS,
   EFFECT_MAY_HAVE_IT_BECOME_IN_ADDITION,
 ].map(quietly);

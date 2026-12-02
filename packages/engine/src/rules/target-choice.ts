@@ -85,7 +85,9 @@ export function slotCanBeFilled(
   // CR 115.1, 601.2c (Run Away Together): "two target creatures controlled by different players" needs targets of that many different controllers, not just that many targets.
   if (spec.differentControllers === true && spec.everyController !== true && min > 0) {
     const controllers = new Set(
-      legal.map((t) => (t.kind === 'object' ? controllerOf(state, getObject(state, t.id)) : t.id)),
+      legal.map((t) =>
+        t.kind === 'object' ? controllerOf(state, getObject(state, t.id)) : t.seat,
+      ),
     );
     if (controllers.size < min) return false;
   }

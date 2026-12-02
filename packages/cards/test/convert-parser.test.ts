@@ -930,6 +930,7 @@ describe('unmatched abilities', () => {
       'effect.counter-unless-pays-equal',
       'effect.draw-reveal-remove',
       'effect.cant-activate-its',
+      'effect.put-all-graveyard-cards-onto-battlefield',
       'effect.counter-unless-pays-plus',
       'effect.may-have-it-become-in-addition',
       'effect.damage-hand-of-player',

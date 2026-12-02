@@ -1323,7 +1323,10 @@ export function mixedSpellListPhrase(): Parser<IrFilter> {
  */
 const PUT_THERE_THIS_TURN: Parser<'battlefield' | 'discardedOrLibrary' | 'library'> = choice(
   map(
-    pattern(new RegExp(` that was put there from the battlefield this turn${BOUNDARY}`, 'iu')),
+    // "all creature cards ... that were put there from the battlefield this turn" (Thrilling Encore, issue 138): the plural of the same words.
+    pattern(
+      new RegExp(` that (?:was|were) put there from the battlefield this turn${BOUNDARY}`, 'iu'),
+    ),
     () => 'battlefield' as const,
   ),
   // Ahoy Mateys deck, Ghost of Ramirez DePietro (CR 701.9, 701.17): "that was discarded or put there from a library this turn".
@@ -1448,6 +1451,8 @@ export function graveyardPhrase(
                       ),
                       // "all creature cards from all graveyards" (stage P15): every graveyard, so no owner.
                       ...(plural ? [map(literal(' from all graveyards'), () => undefined)] : []),
+                      // Thrilling Encore (issue 138): "all creature cards in all graveyards", said with "in".
+                      ...(plural ? [map(literal(' in all graveyards'), () => undefined)] : []),
                       // "one, two, or three target creature cards from graveyards" (Aberrant Return): any player's graveyards, so no owner.
                       ...(plural ? [map(literal(' from graveyards'), () => undefined)] : []),
                     );

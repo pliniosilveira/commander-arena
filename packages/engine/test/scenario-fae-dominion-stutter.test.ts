@@ -391,3 +391,43 @@ describe('Echo Hall: copy a Faerie or Wizard permanent spell you cast', () => {
     expect(g.find({ name: BEARS, zone: 'battlefield', seat: 0 })).toHaveLength(1);
   });
 });
+
+// "Put onto the battlefield under your control all creature cards in all graveyards that were put there from the battlefield this turn." (CR 404.1, 700.4, 110.2a)
+const ENCORE = 'SYNTHETIC Grave Encore';
+const MURDER = 'Murder'; // {1}{B}{B}
+
+describe('Grave Encore: the creatures that died this turn come back under your control', () => {
+  const game = () =>
+    [ENCORE]
+      .reduce((b, n) => b.define(syntheticCard(n)), scenario())
+      .seat(0)
+      .library(...FILLER)
+      .hand(ENCORE, MURDER)
+      .battlefield('Swamp', { count: 8 })
+      .battlefield(BEARS)
+      .graveyard(SPIDER)
+      .seat(1)
+      .library(...FILLER)
+      .battlefield(ANGEL)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('the card is valid', () => {
+    expect(validateCard(syntheticCard(ENCORE))).toEqual([]);
+  });
+
+  test('a creature that died this turn returns under the caster’s control; one that was in the graveyard before does not', () => {
+    const g = game();
+    g.act(0).cast(MURDER, { targets: [{ name: ANGEL, seat: 1 }], pay: true });
+    g.passAll();
+    g.expect.zone(ANGEL, 'graveyard', { seat: 1 });
+    g.act(0).cast(ENCORE, { pay: true });
+    g.passAll();
+    // The Angel is back, under the control of seat 0, though seat 1 owns it.
+    const angel = g.find({ name: ANGEL, zone: 'battlefield' })[0];
+    expect(angel?.controller).toBe(0);
+    expect(angel?.owner).toBe(1);
+    g.expect.zone(SPIDER, 'graveyard', { seat: 0 });
+    g.expect.invariants();
+  });
+});

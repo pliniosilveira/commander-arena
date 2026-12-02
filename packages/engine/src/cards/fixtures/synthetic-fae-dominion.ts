@@ -198,4 +198,25 @@ export const SYNTHETIC_FAE_DOMINION_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "Put onto the battlefield under your control all creature cards in all graveyards that were put there from the battlefield this turn."
+  singleFace({
+    name: 'SYNTHETIC Grave Encore',
+    manaCost: ['4', 'B'],
+    types: ['instant'],
+    colors: ['B'],
+    colorIdentity: ['B'],
+    oracleText:
+      'Put onto the battlefield under your control all creature cards in all graveyards that were put there from the battlefield this turn.',
+    spell: {
+      effect: {
+        kind: 'moveToZone',
+        objects: {
+          kind: 'each',
+          filter: { zone: 'graveyard', types: ['creature'], putFromBattlefieldThisTurn: true },
+        },
+        to: 'battlefield',
+        controller: 'you',
+      },
+    },
+  }),
 ];
