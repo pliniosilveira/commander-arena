@@ -6634,7 +6634,7 @@ export type ManaProduction =
    * "Add two mana in any combination of colors." (D-151, CR 106.1b, 605.3b): `count` mana, each of a color of the five (colorless is not a color), chosen
    * independently as the ability resolves, so the activation names the combination (the same `combination` answer a filter land gets). At
    * least 2. `distinct: true` (D-319, "Add two mana of different colors."): no color is chosen twice, so the combinations are the sets of `count` different
-   * colors of the five (ten pairs for two mana; colorless is not a color, CR 105.1, 106.1b, so never one of them). At most 4 mana still.
+   * colors of the five (ten pairs for two mana; colorless is not a color, CR 105.1, 106.1b, so never one of them). At most 8 mana (issue 115), the most whose combinations are listed one by one.
    */
   | {
       readonly kind: 'anyCombination';

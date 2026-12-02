@@ -78,9 +78,10 @@ export function checkManaProduction(mp: ManaProduction, path: string, out: Out):
       }
       break;
     case 'anyCombination':
-      // D-151: "two mana in any combination of colors": 2 to 4 mana, each a color chosen on its own.
-      if (!Number.isSafeInteger(mp.count) || mp.count < 2 || mp.count > 4) {
-        issue(out, `${path}.count`, 'count is a whole number from 2 to 4');
+      // D-151: "two mana in any combination of colors": 2 to 8 mana, each a color chosen on its own (issue 115, Cascading Cataracts: five). Eight is the most whose
+      // combinations are listed one by one: C(8 + 4, 4) = 495, within `MAX_LISTED_COMBINATIONS` (rules/mana-outcomes.ts).
+      if (!Number.isSafeInteger(mp.count) || mp.count < 2 || mp.count > 8) {
+        issue(out, `${path}.count`, 'count is a whole number from 2 to 8');
       }
       // D-319: "two mana of different colors": no color twice. `distinct` is true or absent.
       if (mp.distinct !== undefined && mp.distinct !== true) {
