@@ -2,7 +2,15 @@
  * Effect rules of the Death Toll deck, group C (Mulch, Wrenn and Seven, Professor Onyx, Ob Nixilis Reignited, Grist the Hunger Tide): reveal the top cards and put the lands into the
  * hand, look and put one into the hand and the rest into the graveyard.
  */
-import { literal, optional, type Parser, pattern, satisfy, sequence } from '../../combinators';
+import {
+  choice,
+  literal,
+  optional,
+  type Parser,
+  pattern,
+  satisfy,
+  sequence,
+} from '../../combinators';
 import type { IrArg, IrNoun } from '../../ir/types';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule, family, spanned } from '../registry';
@@ -76,6 +84,8 @@ export const EFFECT_LOOK_TAKE_ONE_GRAVEYARD = defineRule<Clauses>({
   examples: [
     'Look at the top three cards of your library. Put one of them into your hand and the rest into your graveyard',
     'look at the top five cards of your library. put one of them into your hand and the rest into your graveyard',
+    // Nymris, Oona's Trickster (issue 138): two cards, one taken and "the other" into the graveyard.
+    'look at the top two cards of your library. put one of those cards into your hand and the other into your graveyard',
   ],
   rejects: [
     'look at the top three cards of your library. put one of them into your hand',
@@ -84,15 +94,27 @@ export const EFFECT_LOOK_TAKE_ONE_GRAVEYARD = defineRule<Clauses>({
     'look at the top three cards of your library. put one of them into your hand and the rest into exile',
     'look at the top one card of your library. put one of them into your hand and the rest into your graveyard',
     'look at the top x cards of your library. put one of them into your hand and the rest into your graveyard',
+    'look at the top three cards of your library. put one of those cards into your hand and the other into your graveyard',
+    'look at the top two cards of your library. put one of them into your hand and the other into your graveyard',
     'look at the top three cards of target player’s library. put one of them into your hand and the rest into your graveyard',
   ],
   parse: single(
     'effect.look-take-one-graveyard',
-    sequence(
-      literal('look at the top '),
-      satisfy(NUMBER, (a) => a.kind === 'number' && a.value >= 2),
-      literal(
-        ' cards of your library. put one of them into your hand and the rest into your graveyard',
+    choice(
+      sequence(
+        literal('look at the top '),
+        satisfy(NUMBER, (a) => a.kind === 'number' && a.value >= 2),
+        literal(
+          ' cards of your library. put one of them into your hand and the rest into your graveyard',
+        ),
+      ),
+      // "the other" says two cards: only a count of two reads it (Nymris, Oona's Trickster).
+      sequence(
+        literal('look at the top '),
+        satisfy(NUMBER, (a) => a.kind === 'number' && a.value === 2),
+        literal(
+          ' cards of your library. put one of those cards into your hand and the other into your graveyard',
+        ),
       ),
     ),
     ([, count]) => ({ verb: 'lookTakeOneGraveyard', args: { count } }),

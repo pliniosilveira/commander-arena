@@ -1072,7 +1072,7 @@ const PUT_ALL_REVEALED_HAND =
  * (`effect.look-take-one-graveyard`).
  */
 const PUT_HAND_REST_GRAVEYARD =
-  /^put one of them into your hand and the rest into your graveyard\.$/i;
+  /^put one of (?:them into your hand and the rest|those cards into your hand and the other) into your graveyard\.$/i;
 const PUT_ONE_PILE =
   /^put one pile into your hand and the other (?:into your graveyard|on the bottom of your library in any order)\.$/i;
 /**
