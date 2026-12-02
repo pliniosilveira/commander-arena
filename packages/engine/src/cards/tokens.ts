@@ -69,8 +69,8 @@ export const GINGERBRUTE_TOKEN: TokenDefinition = {
 
 /**
  * The Tarmogoyf token (issue 116, Disa the Restless, Tarmogoyf Nest; the reminder text of Tarmogoyf Nest): "It's a {1}{G} Lhurgoyf creature with \"Tarmogoyf's power is equal to the number
- * of card types among cards in all graveyards and its toughness is equal to that number plus 1.\"" Its mana cost is {1}{G}, so it is green (CR 202.2; the rules file was not available to
- * this build, rule not checked). The printed `*` power and toughness are defined by the ability (CR 208.2a, 604.3).
+ * of card types among cards in all graveyards and its toughness is equal to that number plus 1.\"" Scryfall's token card (Token Creature — Lhurgoyf, mana cost {1}{G}, green, printed
+ * `*`/`1+*`) agrees. Its power and toughness are defined by the ability (CR 208.2a, 604.3).
  */
 export const TARMOGOYF_TOKEN: TokenDefinition = {
   name: 'Tarmogoyf',
