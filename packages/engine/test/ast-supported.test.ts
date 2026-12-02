@@ -60,6 +60,7 @@ const EXECUTABLE_KEYWORDS = [
   'mobilize', // convert-grammar-engine-mardu-surge (issue 101, on the real cards)
   'fabricate', // convert-grammar-engine-mardu-surge (issue 101, on the real card)
   'graft', // scenario-xx-graft (CR 702.58)
+  'bloodthirst', // cards convert-grammar-engine-eldrazi-incursion-e1 (CR 702.54)
   'backup', // convert-grammar-engine-p69 (Guardian Scalelord, on the real card)
   'persist', // scenario-xx-persist-undying
   'undying', // scenario-xx-persist-undying
@@ -201,6 +202,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   mobilize: { kind: 'mobilize', count: 1 },
   fabricate: { kind: 'fabricate', count: 2 },
   graft: { kind: 'graft', count: 3 },
+  bloodthirst: { kind: 'bloodthirst', count: 2 },
   backup: { kind: 'backup', count: 1 },
   persist: { kind: 'persist' },
   undying: { kind: 'undying' },
