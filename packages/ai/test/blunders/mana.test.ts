@@ -12,8 +12,10 @@
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { askHeuristic } from '../heuristic-helpers';
+import { GOLD_INGOT } from './cards';
 import { blunderAgent, playUntilPass } from './drive';
 
+const V1 = 'SYNTHETIC Vanilla 1/1';
 const V2 = 'SYNTHETIC Vanilla 2/2';
 const V3 = 'SYNTHETIC Vanilla 3/3';
 const HYDRA = 'SYNTHETIC Hydra Cub'; // XG, enters with X +1/+1 counters
@@ -163,5 +165,24 @@ describe('hold up the counterspell', () => {
       kind: 'castSpell',
       object: g.id('Counterspell'),
     });
+  });
+});
+
+describe('mana from a source that does not tap', () => {
+  test('two Forests and an artifact that sacrifices for mana cast the 3/3, not the 1/1', async () => {
+    // Wrong to cast the 1/1 here: the artifact's mana (no {T} in its cost) makes three, and the 3/3 is the better body.
+    const g = scenario()
+      .define(GOLD_INGOT)
+      .seat(0)
+      .hand(V3, V1)
+      .battlefield('Forest', 'Forest', GOLD_INGOT.name)
+      .landsPlayed(1)
+      .library('Island', LIBRARY)
+      .seat(1)
+      .library('Island', LIBRARY)
+      .at('precombatMain', { active: 0 })
+      .build();
+    const { cast } = await playUntilPass(g, 0);
+    expect(cast).toContain(V3);
   });
 });

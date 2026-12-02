@@ -5,7 +5,8 @@
  * mana needs an estimate of the mana as a whole.
  *
  * A mana source is an untapped permanent of the agent with a "{T}: Add ..." ability in its text (a
- * creature must not be summoning sick, CR 302.6); its colours come from the text (a basic land type
+ * creature must not be summoning sick, CR 302.6), or with a "Sacrifice this artifact: Add ..." one that
+ * needs no {T} (a Gold token, CR 111.10c); its colours come from the text (a basic land type
  * is read as its mana ability, CR 305.6) and "any color" is read as all five. A source that makes
  * several mana ("{C}{C}") counts as that many units of its colours. A mana ability that may be activated only if
  * its controller controls N or more lands ("Activate only if you control five or more lands.", CR 602.5b) makes
@@ -34,7 +35,8 @@ const BASIC: Readonly<Record<string, Colour>> = {
 /** One unit of mana: the colours it can be. */
 export type Unit = readonly Colour[];
 
-const ADD = /\{T\}(?:, [^:]*)?: Add ([^.]*)\./i;
+// "{T}: Add", "{T}, Sacrifice this token: Add" (a Treasure), or a cost of the sacrifice alone (a Gold token, CR 111.10c).
+const ADD = /(?:\{T\}(?:, [^:]*)?|Sacrifice this (?:artifact|token)): Add ([^.]*)\./i;
 const SYMBOL = /\{([WUBRGC])\}/g;
 /** CR 602.5b: the restriction right after the "Add" sentence of the ability, on the same line. */
 const LANDS_GATE = /^ Activate only if you control (\w+) or more lands\./i;
