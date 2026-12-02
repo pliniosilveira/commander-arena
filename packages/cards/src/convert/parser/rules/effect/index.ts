@@ -115,6 +115,7 @@ import { EACH_PLAYER_CHOOSES_RULES } from './each-player-chooses';
 import { EACH_PLAYER_CHOOSES_EXILE_RULES } from './each-player-chooses-exile';
 import { EACH_RETURNS_EFFECT_RULES } from './each-returns';
 import { EARTHBEND_RULES } from './earthbend';
+import { ELDRAZI_INCURSION_A_EFFECT_RULES } from './eldrazi-incursion-a';
 import { ELVEN_COUNCIL_EFFECT_RULES } from './elven-council';
 import { ELVEN_COUNCIL_REVEAL_EFFECT_RULES } from './elven-council-reveal';
 import { ENCHANTED_PLAYER_EFFECT_RULES } from './enchanted-player';
@@ -1850,6 +1851,8 @@ export const EFFECT_RULES = [
   // Quandrix Unlimited deck: "Until end of turn, any time you could activate a mana ability, you may pay 1 life. If you do, add {C}." (Channel).
   ...PLAYER_MANA_ABILITY_EFFECT_RULES,
   ...SPEND_QUALITIES_EFFECT_RULES,
+  // Issue 115 (Eldrazi Temple): "Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi."
+  ...ELDRAZI_INCURSION_A_EFFECT_RULES,
   ...NIV_GROUP_2B_B_EFFECT_RULES,
   // D-337: "copy it for each time you've cast your commander from the command zone this game".
   ...NIV_GROUP_3_A_EFFECT_RULES,

@@ -1727,7 +1727,13 @@ function abilitySpend(
     ...x,
     ...only,
     ...blue,
-    source: { types: d.types, subtypes: d.subtypes },
+    // Issue 115 (CR 105.2, 109.2): the colors of the source and whether it is a permanent, which "abilities of colorless Eldrazi" reads.
+    source: {
+      types: d.types,
+      subtypes: d.subtypes,
+      colors: d.colors,
+      onBattlefield: obj.zone === 'battlefield',
+    },
   } as const;
 }
 

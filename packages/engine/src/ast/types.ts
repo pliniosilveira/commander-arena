@@ -11325,9 +11325,15 @@ export interface ManaAbility {
     readonly notOwned?: true;
     /**
      * "Spend this mana only to cast colorless spells." (Shrine of the Forsaken Gods; CR 106.6, 105.2c): the mana can pay for a spell that has no color (the colors it has as it is cast), never
-     * for a colored spell and never for an ability. Alone: no other `spendOnly` field.
+     * for a colored spell and never for an ability. Alone, or (issue 115, Eldrazi Temple: "Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless
+     * Eldrazi.") with `subtypes`, `alsoAbilities` and `abilitiesOfPermanents`: the spell is colorless and of one of the subtypes, and the abilities are of colorless permanents of one of them.
      */
     readonly colorless?: true;
+    /**
+     * "... or activate abilities of colorless Eldrazi" (issue 115, Eldrazi Temple; CR 109.2: a description with a subtype and no word "card", "spell" or "source" means a permanent on the
+     * battlefield): with `alsoAbilities`, the ability is of a permanent on the battlefield, never of a card in another zone (the card's ruling: not an Eldrazi card's ability in a hand).
+     */
+    readonly abilitiesOfPermanents?: true;
     /**
      * "Spend this mana only to turn permanents face up." (Overgrown Zealot; CR 106.6, 116.2b, 701.40b): the mana can pay only the cost of the special action of turning a face-down
      * permanent face up (a morph cost, the mana cost of a manifested creature card), never a spell and never an ability. Alone: no other `spendOnly` field.

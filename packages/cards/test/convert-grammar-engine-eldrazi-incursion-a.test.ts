@@ -1,6 +1,7 @@
 // The Eldrazi Incursion deck (issue 115), group A: restricted mana and mana abilities. REAL cards of the golden corpus read through the grammar only (no override), defined in an engine
 // scenario and played through applyAction on three and four seats: Cascading Cataracts ("{5}, {T}: Add five mana in any combination of colors.", CR 106.1b, 605.3b) and Ruins of
-// Oran-Rief ("{T}: Put a +1/+1 counter on target colorless creature that entered this turn.", CR 105.2c, 400.7, 115.1).
+// Oran-Rief ("{T}: Put a +1/+1 counter on target colorless creature that entered this turn.", CR 105.2c, 400.7, 115.1) and Eldrazi Temple ("{T}: Add {C}{C}. Spend this mana only to
+// cast colorless Eldrazi spells or activate abilities of colorless Eldrazi.", CR 106.6, 105.2c, 109.2, 702.114a).
 import { readFileSync } from 'node:fs';
 import { validateCard } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
@@ -19,10 +20,11 @@ const real = (name: string) => {
 
 const CATARACTS = real('Cascading Cataracts');
 const RUINS = real('Ruins of Oran-Rief');
+const TEMPLE = real('Eldrazi Temple');
 const FILLER = ['Plains', 'Plains', 'Plains', 'Plains'] as const;
 
 describe('the cards read', () => {
-  test.each([CATARACTS, RUINS])(
+  test.each([CATARACTS, RUINS, TEMPLE])(
     '$golden.name: supported, nothing left unparsed, validateCard is clean',
     ({ card }) => {
       expect(card.support.status).toBe('supported');
@@ -56,6 +58,25 @@ describe('the cards read', () => {
       ],
       effect: { kind: 'addCounters', counter: '+1/+1', count: 1 },
     });
+  });
+});
+
+describe('Eldrazi Temple: the restriction it lowers to', () => {
+  test('colorless Eldrazi spells and the abilities of colorless Eldrazi permanents', () => {
+    const abilities = TEMPLE.card.definition.faces[0]?.abilities ?? [];
+    expect(abilities).toMatchObject([
+      { kind: 'mana', production: { kind: 'fixed', mana: ['C'] } },
+      {
+        kind: 'mana',
+        production: { kind: 'fixed', mana: ['C', 'C'] },
+        spendOnly: {
+          colorless: true,
+          subtypes: ['Eldrazi'],
+          alsoAbilities: true,
+          abilitiesOfPermanents: true,
+        },
+      },
+    ]);
   });
 });
 
@@ -167,5 +188,142 @@ describe('Ruins of Oran-Rief (CR 105.2c, 400.7, 115.1)', () => {
     g.act(0).activate(NAME, { targets: [flash.name] });
     g.passAll();
     g.expect.counters(flash.name, { '+1/+1': 1 });
+  });
+});
+
+describe('Eldrazi Temple (CR 106.6, 105.2c, 109.2, 702.114a)', () => {
+  const NAME = TEMPLE.golden.name;
+  const drone = parsed('SYNTHETIC Eldrazi A Drone', 'Creature — Eldrazi Drone', '', {
+    manaCost: '{2}',
+    power: '2',
+    toughness: '2',
+  });
+  const devoid = parsed('SYNTHETIC Eldrazi A Devoid Drone', 'Creature — Eldrazi Drone', 'Devoid', {
+    manaCost: '{1}{G}',
+    power: '2',
+    toughness: '2',
+    colors: ['G'],
+  });
+  const colored = parsed('SYNTHETIC Eldrazi A Green Eldrazi', 'Creature — Eldrazi', '', {
+    manaCost: '{1}{G}',
+    power: '2',
+    toughness: '2',
+    colors: ['G'],
+  });
+  const golem = parsed('SYNTHETIC Eldrazi A Golem', 'Artifact Creature — Golem', '', {
+    manaCost: '{2}',
+    power: '2',
+    toughness: '2',
+  });
+  const pumper = parsed(
+    'SYNTHETIC Eldrazi A Pumper',
+    'Creature — Eldrazi',
+    '{2}: ~ gets +1/+1 until end of turn.',
+    { manaCost: '{3}', power: '1', toughness: '1' },
+  );
+  const greenPumper = parsed(
+    'SYNTHETIC Eldrazi A Green Pumper',
+    'Creature — Eldrazi',
+    '{2}: ~ gets +1/+1 until end of turn.',
+    { manaCost: '{2}{G}', power: '1', toughness: '1', colors: ['G'] },
+  );
+  const returner = parsed(
+    'SYNTHETIC Eldrazi A Returner',
+    'Creature — Eldrazi',
+    '{2}: Return ~ from your graveyard to your hand.',
+    { manaCost: '{4}', power: '3', toughness: '3' },
+  );
+  const cycler = parsed('SYNTHETIC Eldrazi A Cycler', 'Creature — Eldrazi', 'Cycling {2}', {
+    manaCost: '{4}',
+    power: '3',
+    toughness: '3',
+  });
+  const table = (
+    seats: 3 | 4,
+    hand: readonly string[],
+    battlefield: readonly string[] = [],
+    graveyard: readonly string[] = [],
+  ) => {
+    const b = scenario({ seats })
+      .define(TEMPLE.card.definition)
+      .define(drone)
+      .define(devoid)
+      .define(colored)
+      .define(golem)
+      .define(pumper)
+      .define(greenPumper)
+      .define(cycler)
+      .define(returner);
+    for (let seat = 0; seat < seats; seat += 1) b.seat(seat).library(...FILLER);
+    b.seat(0)
+      .hand(...hand)
+      .battlefield(NAME);
+    for (const card of battlefield) b.battlefield(card);
+    for (const card of graveyard) b.graveyard(card);
+    return b.at('precombatMain', { active: 0, turn: 3 }).build();
+  };
+
+  test('the two mana pay for a colorless Eldrazi spell', () => {
+    const g = table(4, [drone.name]);
+    g.act(0).tapForMana(NAME, { ability: 1 });
+    g.expect.pool(0, { C: 2 });
+    g.act(0).cast(drone.name, { pay: true });
+    g.passAll();
+    g.expect.zone(drone.name, 'battlefield', { seat: 0 });
+    g.expect.pool(0, {});
+    g.expect.invariants();
+  });
+
+  test('an Eldrazi spell with devoid is colorless (CR 702.114a): the mana pays its generic part', () => {
+    const g = table(3, [devoid.name], ['Forest']);
+    g.act(0).tapForMana(NAME, { ability: 1 });
+    g.act(0).cast(devoid.name, { pay: true });
+    g.passAll();
+    g.expect.zone(devoid.name, 'battlefield', { seat: 0 });
+    g.expect.pool(0, { C: 1 });
+  });
+
+  test('a colored Eldrazi spell and a colorless spell that is not an Eldrazi cannot take the mana', () => {
+    for (const card of [colored.name, golem.name]) {
+      const g = table(4, [card], ['Forest', 'Forest']);
+      g.act(0).tapForMana(NAME, { ability: 1 });
+      g.act(0).cast(card, { pay: true });
+      g.passAll();
+      g.expect.zone(card, 'battlefield', { seat: 0 });
+      // The Forests paid; the restricted mana is still in the pool.
+      g.expect.pool(0, { C: 2 });
+    }
+  });
+
+  test('the mana pays for an ability of a colorless Eldrazi permanent', () => {
+    const g = table(3, [], [pumper.name]);
+    g.act(0).tapForMana(NAME, { ability: 1 });
+    g.act(0).activate(pumper.name, { pay: true });
+    g.passAll();
+    g.expect.pool(0, {});
+    g.expect.pt(pumper.name, 2, 2);
+  });
+
+  test('not for an ability of a colored Eldrazi permanent', () => {
+    const g = table(3, [], [greenPumper.name]);
+    g.act(0).tapForMana(NAME, { ability: 1 });
+    expect(g.act(0).try.activate(greenPumper.name).ok).toBe(false);
+    g.expect.pool(0, { C: 2 });
+  });
+
+  test('the ruling: not for an ability of an Eldrazi card that is not on the battlefield (cycling from the hand, CR 109.2)', () => {
+    const g = table(4, [cycler.name]);
+    g.act(0).tapForMana(NAME, { ability: 1 });
+    expect(g.act(0).try.activate(cycler.name).ok).toBe(false);
+    g.expect.pool(0, { C: 2 });
+    g.expect.zone(cycler.name, 'hand', { seat: 0 });
+  });
+
+  test('the ruling: nor for an ability of an Eldrazi card in a graveyard (CR 109.2: "colorless Eldrazi" are permanents)', () => {
+    const g = table(3, [], [], [returner.name]);
+    g.act(0).tapForMana(NAME, { ability: 1 });
+    expect(g.act(0).try.activate(returner.name).ok).toBe(false);
+    g.expect.pool(0, { C: 2 });
+    g.expect.zone(returner.name, 'graveyard', { seat: 0 });
   });
 });

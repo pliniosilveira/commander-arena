@@ -136,15 +136,26 @@ function spendOnlyOf(clause: IrClause): ManaAbility['spendOnly'] | null {
   }
   const spells = clause.args.spells;
   if (spells?.kind !== 'noun' || !plainClause(clause)) return null;
-  const kinds = spellKindsOf(spells.filter, true);
+  // Issue 115 (Eldrazi Temple, CR 105.2c): "colorless Eldrazi spells": colorless, and of the creature types the rest of the noun names (no card type).
+  const { colorless: colorlessSpells, ...typed } = spells.filter;
+  if (colorlessSpells === true && (typed.types !== undefined || typed.subtypes === undefined)) {
+    return null;
+  }
+  const kinds = spellKindsOf(typed, true);
   if (kinds === null) return null;
   // "Spend this mana only to cast Dragon spells or activate abilities of Dragons." (stage P34, D-152): the abilities of the permanents that
   // are of the kinds the spells are (the engine's `alsoAbilities`), which the text says by naming the same kind.
   const abilities = clause.args.alsoAbilities;
   // Issue 151 (Secluded Courtyard): "or activate an ability of a creature source of the chosen type": the abilities of the creatures of the chosen type.
+  // Issue 115 (Eldrazi Temple, CR 109.2): "or activate abilities of colorless Eldrazi": of colorless permanents on the battlefield.
+  const permanents = clause.args.abilitiesOfPermanents;
   return {
     ...kinds,
+    ...(colorlessSpells === true ? { colorless: true as const } : {}),
     ...(abilities?.kind === 'flag' && abilities.value ? { alsoAbilities: true as const } : {}),
+    ...(permanents?.kind === 'flag' && permanents.value
+      ? { abilitiesOfPermanents: true as const }
+      : {}),
   };
 }
 
@@ -475,6 +486,10 @@ function lowerManaAbility(
       : []),
     ...(spendOnly?.fromGraveyard === true ? (['ability:manaSpendOnlyFromGraveyard'] as const) : []),
     ...(spendOnly?.colorless === true ? (['ability:manaSpendOnlyColorless'] as const) : []),
+    // Issue 115 (Eldrazi Temple): colorless spells of a subtype, and the abilities of colorless permanents of it.
+    ...(spendOnly?.colorless === true && spendOnly.subtypes !== undefined
+      ? (['ability:manaSpendOnlyColorlessKind'] as const)
+      : []),
     ...(spendOnly?.notOwned === true ? (['ability:manaSpendOnlyNotOwned'] as const) : []),
     ...(spendOnly?.turnFaceUp === true ? (['ability:manaSpendOnlyTurnFaceUp'] as const) : []),
     ...(riderClause === undefined ? [] : (['ability:manaSpentRider'] as const)),
@@ -1306,6 +1321,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:manaSpendOnlyTypesOrSubtypes',
   'ability:manaSpendOnlyFromGraveyard',
   'ability:manaSpendOnlyNotOwned',
+  'ability:manaSpendOnlyColorlessKind',
   'ability:manaSpendOnlyTurnFaceUp',
   'ability:spendOnlyChosenColor',
   'manaCost:tap',

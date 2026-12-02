@@ -50,7 +50,14 @@ export type SpendTarget =
        * cost (not generic-only mana, and no other color or colorless mana). Read by the payment planner.
        */
       readonly blueAsAnyColor?: true;
-      readonly source?: { readonly types: readonly string[]; readonly subtypes: readonly string[] };
+      readonly source?: {
+        readonly types: readonly string[];
+        readonly subtypes: readonly string[];
+        /** Its colors (CR 105.2), read by a `colorless` restriction with `alsoAbilities` (issue 115); left out, not known to be colorless. */
+        readonly colors?: readonly string[];
+        /** Whether it is a permanent on the battlefield (CR 109.2), read by `abilitiesOfPermanents` (issue 115); left out, not. */
+        readonly onBattlefield?: boolean;
+      };
     };
 
 export function emptyPool(): ManaObject[] {
@@ -87,6 +94,9 @@ export function restrictionAllows(
     if (restriction.kind !== 'spellMatch' || restriction.alsoAbilities !== true) return false;
     if (restriction.qualities !== undefined) return false;
     const source = 'source' in target ? target.source : undefined;
+    // Issue 115 (Eldrazi Temple, CR 105.2c, 109.2): "abilities of colorless Eldrazi": a colorless permanent on the battlefield.
+    if (restriction.colorless === true && source?.colors?.length !== 0) return false;
+    if (restriction.abilitiesOfPermanents === true && source?.onBattlefield !== true) return false;
     return (
       source !== undefined &&
       (restriction.types === undefined ||
