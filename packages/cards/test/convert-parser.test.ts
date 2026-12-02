@@ -1621,6 +1621,7 @@ describe('unmatched abilities', () => {
       'noun.commander-creatures-you-own',
       'noun.any-target',
       'noun.player-or-planeswalker',
+      'noun.permanent-or-opponent',
       'noun.each-permanent-of-player',
       'noun.you-and-player',
       'noun.each-other-player',

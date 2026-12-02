@@ -1173,6 +1173,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Exile target card from a graveyard. If ${e}, draw a card.`,
   ),
   'noun.player-or-planeswalker': spell((e) => `~ deals 1 damage to ${e}.`),
+  // Issue 115 (Mutated Cultist): the target of a removal of every counter.
+  'noun.permanent-or-opponent': spell((e) => `Remove all counters from ${e}.`),
   'noun.each-permanent-of-player': spell((e) => `~ deals 1 damage to target player and ${e}.`),
   'amount.for-each-card-type': spell((e) => `Target creature gets +1/+1 until end of turn ${e}.`),
   // Eris (issue 121): the count of distinct mana values among the cards of a zone.

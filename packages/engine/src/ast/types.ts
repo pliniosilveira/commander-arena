@@ -1932,7 +1932,7 @@ export interface TargetSpec {
     /**
      * "Target player or planeswalker", "target opponent or planeswalker" (CR 115.1, 120.2, D-200): a player (`player`: any player, or an
      * opponent) or a permanent the filter matches. The filter names planeswalkers, battles or both and nothing else ("target player
-     * or creature" is not a thing the engine reads). A chosen target is a player or an object, as for `anyTarget`, so `dealDamage` and every
+     * or creature" is not a thing the engine reads), or is empty: any permanent ("target permanent or opponent", Mutated Cultist, issue 115). A chosen target is a player or an object, as for `anyTarget`, so `dealDamage` and every
      * selector that takes a target reads it either way; the controller of the object is named by `controllerOf` of the target.
      */
     | {
@@ -5038,6 +5038,10 @@ export type Effect =
        */
       readonly counter?: string;
     }
+  /**
+   * "Remove all counters from target opponent" (CR 122.1): every poison, energy and experience counter of each player the selector names; the number removed is what `thisWay`
+   * `countersRemoved` reads afterwards, added to the counters a `removeAllCounters` of the same resolution took off permanents (Mutated Cultist, issue 115).
+   */
   | { readonly kind: 'removeAllPlayerCounters'; readonly player: PlayerSelector }
   /**
    * "Move all counters from target nonland permanent you control onto another target nonland permanent you control" (CR 122.1, 122.6): every counter of every kind on the

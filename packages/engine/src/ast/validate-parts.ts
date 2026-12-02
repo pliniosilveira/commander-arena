@@ -1272,25 +1272,32 @@ export function declareTargets(
         break;
       case 'anyTarget':
         break;
-      case 'playerOrObject':
-        // D-200: "target player or planeswalker": a player, or a planeswalker or battle (nothing else).
+      case 'playerOrObject': {
+        // D-200: "target player or planeswalker": a player, or a planeswalker or battle (nothing else). Mutated Cultist (issue 115, CR 115.1): "target permanent or opponent": a player,
+        // or any permanent, an empty filter.
         if (!isOneOf(what.player, ['any', 'opponent'])) {
           issue(out, `${p}.what.player`, `unknown player filter ${JSON.stringify(what.player)}`);
         }
         checkFilter(what.filter, `${p}.what.filter`, out);
+        const anyPermanent =
+          typeof what.filter === 'object' &&
+          what.filter !== null &&
+          Object.keys(what.filter).length === 0;
         if (
-          !Array.isArray(what.filter?.types) ||
-          what.filter.types.length === 0 ||
-          what.filter.types.some((t) => t !== 'planeswalker' && t !== 'battle') ||
-          what.filter.anyOf !== undefined
+          !anyPermanent &&
+          (!Array.isArray(what.filter?.types) ||
+            what.filter.types.length === 0 ||
+            what.filter.types.some((t) => t !== 'planeswalker' && t !== 'battle') ||
+            what.filter.anyOf !== undefined)
         ) {
           issue(
             out,
             `${p}.what.filter.types`,
-            'a target "player or ..." names planeswalkers, battles or both, and nothing else',
+            'a target "player or ..." names planeswalkers, battles or both, or any permanent (an empty filter), and nothing else',
           );
         }
         break;
+      }
       case 'objectOrGraveyardCard': {
         // D-270 (CR 115.1, 115.2): "target creatures from the battlefield and/or creature cards from graveyards": a permanent or a card of any graveyard.
         if (!crossZoneAllowed) {

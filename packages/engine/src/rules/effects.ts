@@ -5079,8 +5079,11 @@ function runEffect(
 
     case 'removeAllPlayerCounters': {
       const removed: GameEvent[] = [];
+      // Mutated Cultist (issue 115, CR 122.1, 608.2c): "for each counter removed this way" counts a player's counters too: poison, energy and experience.
+      let total = 0;
       for (const id of resolvePlayers(state, effect.player, ctx, targets)) {
         const seat = getSeat(next, id);
+        total += seat.poison + (seat.energy ?? 0) + (seat.experience ?? 0);
         if (seat.poison > 0) {
           removed.push({ kind: 'poisonChanged', seat: id, from: seat.poison, to: 0 });
         }
@@ -5097,7 +5100,10 @@ function runEffect(
         }
         next = patchSeat(lost.state, id, { poison: 0, experience: 0 });
       }
-      return done(next, removed);
+      return {
+        ...done(next, removed),
+        ...(total > 0 ? { thisWay: { countersRemoved: total } } : {}),
+      };
     }
 
     case 'removeAllCounters': {

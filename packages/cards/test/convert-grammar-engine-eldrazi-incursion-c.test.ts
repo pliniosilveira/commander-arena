@@ -3,7 +3,8 @@
 // whenever this creature attacks, put a +1/+1 counter on each colorless creature you control", CR 601.2i, 603.2c, 508.1, 122.6) and Vile Redeemer ("When you cast this spell, you may pay
 // {C}. If you do, create a 1/1 colorless Eldrazi Scion creature token for each nontoken creature that died under your control this turn. Those tokens have ...", CR 700.4, 107.4c, 111.4) and Hideous
 // Taskmaster ("When you cast this spell, for each opponent, gain control of up to one target creature that player controls until end of turn. Untap those creatures. They gain trample,
-// haste, and annihilator 1 until end of turn", CR 115.1, 613.1b, 701.26a, 702.86a).
+// haste, and annihilator 1 until end of turn", CR 115.1, 613.1b, 701.26a, 702.86a) and Mutated Cultist ("When you cast this spell, remove all counters from up to one target
+// permanent or opponent. The next spell you cast this turn costs {1} less to cast for each counter removed this way", CR 115.1, 122.1, 608.2c, 601.2f, 118.7a).
 import { readFileSync } from 'node:fs';
 import { validateCard } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
@@ -23,6 +24,7 @@ const real = (name: string) => {
 const VANGUARD = real("Titans' Vanguard");
 const REDEEMER = real('Vile Redeemer');
 const TASKMASTER = real('Hideous Taskmaster');
+const CULTIST = real('Mutated Cultist');
 const BEARS = 'Grizzly Bears'; // {1}{G}, green
 const FILLER = ['Plains', 'Plains', 'Plains', 'Plains'] as const;
 // SYNTHETIC: a colorless creature with no abilities.
@@ -34,7 +36,7 @@ const DRONE = parsed('SYNTHETIC Colorless Drone', 'Creature — Eldrazi Drone', 
 });
 
 describe('the cards read', () => {
-  test.each([VANGUARD, REDEEMER, TASKMASTER])(
+  test.each([VANGUARD, REDEEMER, TASKMASTER, CULTIST])(
     '$golden.name: supported, nothing left unparsed, validateCard is clean',
     ({ card }) => {
       expect(card.support.status).toBe('supported');
@@ -96,6 +98,37 @@ describe('the cards read', () => {
           grant({ kind: 'trample' }),
           grant({ kind: 'haste' }),
           grant({ kind: 'annihilator', count: 1 }),
+        ],
+      },
+    });
+  });
+});
+
+describe('the cards read: Mutated Cultist', () => {
+  test('one target, a permanent or an opponent; the counters of either come off, and the next spell of any kind costs that much less', () => {
+    const cast = CULTIST.card.definition.faces[0]?.abilities.find((a) => a.kind === 'triggered');
+    const t1 = { kind: 'target', id: 't1' };
+    expect(cast).toEqual({
+      kind: 'triggered',
+      trigger: { kind: 'castSpell', filter: { stackKind: 'spell' }, by: 'you', self: true },
+      targets: [
+        {
+          id: 't1',
+          what: { kind: 'playerOrObject', player: 'opponent', filter: {} },
+          min: 0,
+          max: 1,
+        },
+      ],
+      effect: {
+        kind: 'sequence',
+        effects: [
+          { kind: 'removeAllCounters', objects: t1 },
+          { kind: 'removeAllPlayerCounters', player: t1 },
+          {
+            kind: 'nextSpellModifier',
+            spells: {},
+            lessGeneric: { kind: 'thisWay', what: 'countersRemoved' },
+          },
         ],
       },
     });
@@ -375,5 +408,64 @@ describe('Hideous Taskmaster (CR 601.2i, 115.1, 613.1b, 611.2a, 701.26a, 702.86a
     g.expect.zone(BEARS, 'battlefield', { seat: 1 });
     g.expect.zone(ELVES, 'battlefield', { seat: 2 });
     g.expect.derived(BEARS, { keywords: [] });
+  });
+});
+
+describe('Mutated Cultist (CR 601.2i, 115.1, 122.1, 608.2c, 601.2f, 118.7a)', () => {
+  const NAME = CULTIST.golden.name;
+  const SPIDER = 'Giant Spider'; // {3}{G}
+  const table = (seats: 3 | 4) => {
+    const b = scenario({ seats })
+      .define(CULTIST.card.definition)
+      .seat(0)
+      .library(...FILLER)
+      .hand(NAME, SPIDER)
+      .battlefield('Swamp', 'Plains', 'Plains', 'Forest')
+      .seat(1)
+      .library(...FILLER)
+      .battlefield(BEARS, { counters: { '+1/+1': 2, stun: 1 } })
+      .seat(2)
+      .library(...FILLER)
+      .poison(2)
+      .energy(1);
+    if (seats === 4) b.seat(3).library(...FILLER);
+    return b.at('precombatMain', { active: 0, turn: 3 }).build();
+  };
+  /** Casts the Cultist with the Swamp and the Plains, so the Forest stays for the next spell. */
+  const cast = (g: ReturnType<typeof table>) => {
+    for (const land of ['Swamp', 'Plains[0]', 'Plains[1]']) g.act(0).tapForMana(land);
+    g.act(0).cast(NAME, { pay: true });
+  };
+
+  test('an opponent: their poison and energy counters come off (the ruling), and the next spell costs {1} less for each', () => {
+    const g = table(4);
+    cast(g);
+    g.act(0).chooseTargets({ player: 2 });
+    g.passAll();
+    expect(g.state.seats[2]?.poison).toBe(0);
+    g.expect.energy(2, 0);
+    g.act(0).cast(SPIDER, { pay: true });
+    g.passAll();
+    g.expect.zone(SPIDER, 'battlefield', { seat: 0 });
+  });
+
+  test('a permanent of any player: every kind of counter comes off (the ruling), each counted', () => {
+    const g = table(3);
+    cast(g);
+    g.act(0).chooseTargets(BEARS);
+    g.passAll();
+    g.expect.counters(BEARS, {});
+    g.act(0).cast(SPIDER, { pay: true });
+    g.passAll();
+    g.expect.zone(SPIDER, 'battlefield', { seat: 0 });
+  });
+
+  test('no target, or the caster (not an opponent): nothing removed, the next spell costs its full price', () => {
+    const g = table(3);
+    cast(g);
+    expect(() => g.act(0).chooseTargets({ player: 0 })).toThrow();
+    g.act(0).chooseTargets();
+    g.passAll();
+    g.expect.illegal(0, { cast: SPIDER });
   });
 });
