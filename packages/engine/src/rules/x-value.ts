@@ -29,6 +29,8 @@ export interface XCost {
   readonly removeCounters?: number;
   /** Cards of the graveyard exiled for each point of X ("Flashback—{3}{U}{R}, Exile X cards from your graveyard", CR 702.34a, 107.3a); absent for none. */
   readonly exile?: number;
+  /** Energy counters paid for each point of X ("Pay X {E}", CR 107.14, 118.3); absent for none. */
+  readonly energy?: number;
 }
 
 export const NO_X: XCost = { mana: 0, life: 0 };
@@ -79,6 +81,7 @@ export function abilityXCost(costs: readonly Cost[]): XCost {
   let sacrifice = 0;
   let discard = 0;
   let removeCounters = 0;
+  let energy = 0;
   for (const c of costs) {
     if (c.kind === 'mana') mana += xSymbolCount(c.symbols);
     else if (c.kind === 'payXLife') life += 1;
@@ -86,6 +89,7 @@ export function abilityXCost(costs: readonly Cost[]): XCost {
     else if (c.kind === 'sacrifice' && c.countX === true) sacrifice += 1;
     else if (c.kind === 'discard' && c.countX === true) discard += 1;
     else if (c.kind === 'removeCounters' && c.countX === true) removeCounters += 1;
+    else if (c.kind === 'energy' && c.countX === true) energy += 1;
   }
   return {
     mana,
@@ -94,6 +98,7 @@ export function abilityXCost(costs: readonly Cost[]): XCost {
     ...(sacrifice === 0 ? {} : { sacrifice }),
     ...(discard === 0 ? {} : { discard }),
     ...(removeCounters === 0 ? {} : { removeCounters }),
+    ...(energy === 0 ? {} : { energy }),
   };
 }
 
@@ -191,7 +196,8 @@ export function hasX(cost: XCost): boolean {
       (cost.discard ?? 0) +
       (cost.sacrifice ?? 0) +
       (cost.removeCounters ?? 0) +
-      (cost.exile ?? 0) >
+      (cost.exile ?? 0) +
+      (cost.energy ?? 0) >
     0
   );
 }

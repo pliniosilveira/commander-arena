@@ -331,6 +331,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `{4}, {T}: ${e}. Activate only as a sorcery.\n• Draw a card.\n• You gain 1 life.`,
   ),
   'cost.pay-energy': permanent((e) => `${e}: Draw a card.`),
+  'cost.pay-x-energy': permanent((e) => `{T}, ${e}: Draw X cards.`),
   'cost.energy': spell((e) => `Draw a card. Then discard a card at random unless you pay ${e}.`),
   'condition.control-commander': permanent(
     (e) => `If ${e}, you may cast ~ without paying its mana cost.`,

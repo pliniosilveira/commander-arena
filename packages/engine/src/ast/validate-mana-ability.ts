@@ -78,6 +78,13 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
         'a mana ability that taps a permanent does not also sacrifice one: the player would name two choices (D-625)',
       );
     }
+    if (c?.kind === 'energy' && c.countX !== undefined) {
+      issue(
+        out,
+        `${path}.cost[${i}].countX`,
+        'a mana ability pays a fixed number of energy counters: no X (it uses no stack to announce one)',
+      );
+    }
     if (c?.kind === 'sacrifice' && c.countX !== undefined) {
       issue(
         out,

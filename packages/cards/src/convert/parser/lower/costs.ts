@@ -281,6 +281,12 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
       // CR 118.1: the source card exiles itself as an ordinary activation cost from its graveyard.
       return options.ordinary === true ? ok({ kind: 'exileThis' }) : failure(cost);
     case 'energy':
+      // Issue 114 (Sphinx of the Revelation, CR 107.3a, 602.2b): "Pay X {E}": the X announced for an ordinary activated ability.
+      if (cost.x === true) {
+        return options.ordinary === true
+          ? ok({ kind: 'energy', count: 1, countX: true })
+          : failure(cost);
+      }
       // CR 107.14 (stage P51, D-209): paid by the player an "unless you pay" asks; issue 105: the cost of an activated ability and of a mana ability too.
       return (options.unless === true || options.ordinary === true || options.mana === true) &&
         cost.count >= 1

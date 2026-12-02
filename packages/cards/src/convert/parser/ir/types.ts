@@ -1352,7 +1352,8 @@ export type IrCost = IrNode &
     // "Mill a card" (stage P51, D-208, CR 701.17): the cost of a mana ability
     | { readonly kind: 'mill'; readonly amount: IrAmount }
     // "{E}{E}" (stage P51, D-209, CR 107.14): energy counters paid by the player that an "unless you pay" asks
-    | { readonly kind: 'energy'; readonly count: number }
+    // Issue 114 (Sphinx of the Revelation): "Pay X {E}", `x` with a count of 1: the X announced for an activated ability (CR 107.3a, 602.2b)
+    | { readonly kind: 'energy'; readonly count: number; readonly x?: true }
     // Issue 105 (Confiscation Coup): "an amount of {E} equal to that permanent's mana value".
     | { readonly kind: 'energyAmount'; readonly amount: IrAmount }
     | { readonly kind: 'removeCounters'; readonly counter: string; readonly amount: IrAmount }

@@ -2361,7 +2361,16 @@ export type Cost =
    * The cost an `unlessPays` or a `mayPay` effect asks the player to pay ("discard a card at random unless you pay {E}{E}"), and (issue 105, "Pay {E}{E}: ...") the cost of an
    * activated ability and of a mana ability; the supported gate refuses it as the cost of a spell.
    */
-  | { readonly kind: 'energy'; readonly count: number }
+  | {
+      readonly kind: 'energy';
+      readonly count: number;
+      /**
+       * "Pay X {E}" (Sphinx of the Revelation, issue 114; CR 107.3a, 107.14, 118.3, 602.2b): the number of energy counters is the X announced as the ability is activated (none for
+       * X = 0); X is offered only up to the energy the player has. `count` is 1 and unread. Only in the cost of an ordinary activated ability (not a mana ability, a spell's cost or
+       * the cost of an offer); the ability's effect reads that X.
+       */
+      readonly countX?: true;
+    }
   /**
    * "You may pay an amount of {E} equal to that permanent's mana value" (issue 105, Confiscation Coup; CR 107.14, 118.3, 608.2c): the energy the `mayPay` asks for is `amount`, worked out
    * once as the instruction resolves into a plain `energy` cost the question and the payment read (`rules/life-amounts.ts`). Only in the cost of a `mayPay`; an amount of 0 or less is

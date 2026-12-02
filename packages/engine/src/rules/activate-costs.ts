@@ -193,7 +193,8 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
         life += x;
         break;
       case 'energy':
-        energy += cost.count;
+        // Issue 114 (Sphinx of the Revelation, CR 107.3a, 602.2b): "Pay X {E}" is X energy counters, the X announced for the ability.
+        energy += cost.countX === true ? x : cost.count;
         break;
       case 'removeCounters':
         // Counters of a named kind off the permanent with the ability are paid with the other immediate costs; every other way to remove them is chosen by the player (`rules/activate-remove-counters.ts`).

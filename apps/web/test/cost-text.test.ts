@@ -31,6 +31,11 @@ describe('activation cost text', () => {
     expect(activationCostText([{ kind: 'discard', count: 1 }, { kind: 'discardThis' }])).toBe(
       'Discard a card, Discard this card',
     );
+    // Issue 114 (Sphinx of the Revelation): a fixed energy cost and "Pay X {E}".
+    expect(activationCostText([{ kind: 'energy', count: 2 }])).toBe('{E}{E}');
+    expect(activationCostText([{ kind: 'tap' }, { kind: 'energy', count: 1, countX: true }])).toBe(
+      '{T}, Pay X {E}',
+    );
   });
 });
 

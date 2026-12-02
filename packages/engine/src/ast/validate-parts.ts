@@ -4252,6 +4252,10 @@ export function checkCost(cost: Cost, path: string, out: Out, allowTarget = fals
       if (!isCount(cost.count) || cost.count < 1) {
         issue(out, `${path}.count`, 'energy count must be a positive integer');
       }
+      // Issue 114 (CR 107.3a): "Pay X {E}": the X announced for the ability, with a count of 1 that is not read.
+      if (cost.countX !== undefined && (cost.countX !== true || cost.count !== 1)) {
+        issue(out, `${path}.countX`, 'countX is true, with a count of 1');
+      }
       break;
     case 'discard':
       // Issue 101: "Discard X cards": the X announced for the ability, with a count of 0 and nothing that narrows the cards.
