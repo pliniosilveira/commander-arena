@@ -117,6 +117,7 @@ import {
 import { createEmblem } from './emblem';
 import { runEmpowerJace } from './empower';
 import { requireAttackingPlayer } from './encore';
+import { gainEnergy, loseEnergy } from './energy';
 import { runEnterAttacking } from './enter-attacking';
 import { auraTokenCanEnterAttached, runEnterToken } from './enter-token';
 import { runGainEscape } from './escape-grant';
@@ -137,7 +138,13 @@ import { runHandCards, startHandCards } from './hand-cards';
 import { runHeldByCounter } from './held-by-counter';
 import { bakeStillExiled, runExileTop, runMayPlay } from './impulse';
 import { takeInitiative } from './initiative';
-import { costWithHandSizeX, lifeAmountFor, resolveMayPayCost } from './life-amounts';
+import { runGainJumpStart } from './jump-start-grant';
+import {
+  costWithEnergyAmounts,
+  costWithHandSizeX,
+  lifeAmountFor,
+  resolveMayPayCost,
+} from './life-amounts';
 import { runLookSplit } from './look-split';
 import { runLookTake } from './look-take';
 import { loseTheGame } from './lose-game';
@@ -421,7 +428,7 @@ export function runInstruction(
   if (instruction.kind === 'chooseMove') return runChooseMove(state, res, instruction);
   if (instruction.kind === 'chooseTap') return runChooseTap(state, res, instruction);
   if (instruction.kind === 'chooseEach') return runChooseEach(state, res, instruction);
-  if (instruction.kind === 'proliferate') return runProliferate(state, res, instruction);
+  if (instruction.kind === 'proliferate') return runProliferate(state, res, instruction, flow);
   if (instruction.kind === 'auraEntry') return runAuraEntry(state, res, instruction);
   if (instruction.kind === 'reselectAttack') return runReselectAttack(state, res, instruction);
   if (instruction.kind === 'assignControl') return runAssignControl(state, res, instruction);
@@ -1080,6 +1087,9 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
     ...(res.triggerAttackers === undefined ? {} : { triggerAttackers: res.triggerAttackers }),
     ...(res.triggerCards === undefined ? {} : { triggerCards: res.triggerCards }),
     ...(res.triggerAttackedAt === undefined ? {} : { triggerAttackedAt: res.triggerAttackedAt }),
+    ...(res.triggerDamagedObject === undefined
+      ? {}
+      : { triggerDamagedObject: res.triggerDamagedObject }),
     ...(res.lifeLost === undefined ? {} : { lifeLost: res.lifeLost }),
     ...(res.thisWay === undefined ? {} : { thisWay: res.thisWay }),
     ...(res.votes === undefined ? {} : { votes: res.votes }),
@@ -1978,10 +1988,12 @@ function runEffect(
         state,
         [],
         resolvePlayers(state, effect.player, ctx, targets).flatMap((seat) => {
+          // Satya, Aetherflux Genius (CR 107.14, 608.2c): "an amount of {E} equal to its mana value" is worked out now into a plain energy cost (CR 118.5: one of 0 is still
+          // asked, the player acknowledging it).
           const cost =
             effect.xIsHandSize === true
               ? costWithHandSizeX(effect.cost, state.seats[seat]?.hand.length ?? 0)
-              : effect.cost;
+              : costWithEnergyAmounts(state, effect.cost, ctx, targets);
           if (cost === null) return [];
           // CR 701.21a (Enchanter's Bane): "unless that player sacrifices it" names the permanent a target chose; worked out now, as the target is now.
           const aimed = cost.find(
@@ -2636,11 +2648,18 @@ function runEffect(
             effect: { kind: 'sacrifice', objects: { kind: 'boundObjects', ids } },
           },
         };
+        // Satya, Aetherflux Genius (CR 603.7c, 608.2c): "unless you pay an amount of {E} equal to its mana value": the cost reads the token as `moved`, carried to the ability.
+        const readsMoved = effect.effect.cost.some((c) => c.kind === 'energyAmount');
         return done({
           ...state,
           delayedTriggers: [
             ...state.delayedTriggers,
-            { source: res.source, controller: res.controller, ability },
+            {
+              source: res.source,
+              controller: res.controller,
+              ability,
+              ...(readsMoved ? { movedBefore: ids } : {}),
+            },
           ],
         });
       }
@@ -3373,6 +3392,9 @@ function runEffect(
     case 'gainFlashbackFromManaCost':
       // CR 702.34a, 611.2c: "Each instant and sorcery card in your graveyard gains flashback until end of turn" (rules/flashback-grant.ts).
       return runGainFlashbackFromManaCost(state, res, effect);
+    case 'gainJumpStart':
+      // CR 702.133a, 611.2c (Filigree Racer): "target instant or sorcery card in your graveyard gains jump-start until end of turn" (rules/jump-start-grant.ts).
+      return runGainJumpStart(state, res, effect, ctx, targets);
     case 'gainEscape':
       // CR 702.138a, 611.2c: "Until end of turn, each creature card in your graveyard gains escape" (rules/escape-grant.ts).
       return runGainEscape(state, res, effect);
@@ -4183,13 +4205,14 @@ function runEffect(
     }
 
     case 'gainEnergy': {
-      // CR 107.14, 122.1 (D-209): "You get {E}{E}": the player puts that many energy counters on themselves.
+      // CR 107.14, 122.1 (D-209): "You get {E}{E}": the player puts that many energy counters on themselves, as replacement effects change the number (`rules/energy.ts`).
       const amount = amountOf(state, effect.amount, ctx, targets);
       if (amount <= 0) return done(state);
       for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
-        const had = getSeat(next, seat).energy ?? 0;
-        next = patchSeat(next, seat, { energy: had + amount });
-        events.push({ kind: 'energyChanged', seat, from: had, to: had + amount });
+        const got = gainEnergy(next, seat, amount, flow, res.source);
+        if (got.kind === 'asked') return { state, events: [], front: [], needs: got.decision };
+        next = got.state;
+        events.push(...got.events);
       }
       return done(next, events);
     }
@@ -4219,19 +4242,20 @@ function runEffect(
     }
 
     case 'doublePlayerCounters': {
-      // CR 701.10, 122.1 (issue 105, Aetheric Amplifier): each player named puts as many counters of each kind as they have of it: poison, energy and experience.
+      // CR 701.10, 122.1 (issue 105, Aetheric Amplifier): each player named puts as many counters of each kind as they have of it: poison, energy and experience. The
+      // energy is gotten, so the replacement effects of `rules/energy.ts` apply to it.
       for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
         const have = getSeat(next, seat);
         const poison = have.poison;
-        const energy = have.energy ?? 0;
         const experience = have.experience ?? 0;
-        next = patchSeat(next, seat, {
+        const got = gainEnergy(next, seat, have.energy ?? 0, flow, res.source);
+        if (got.kind === 'asked') return { state, events: [], front: [], needs: got.decision };
+        next = patchSeat(got.state, seat, {
           ...(poison > 0 ? { poison: poison * 2 } : {}),
-          ...(energy > 0 ? { energy: energy * 2 } : {}),
           ...(experience > 0 ? { experience: experience * 2 } : {}),
         });
         if (poison > 0) events.push({ kind: 'poisonChanged', seat, from: poison, to: poison * 2 });
-        if (energy > 0) events.push({ kind: 'energyChanged', seat, from: energy, to: energy * 2 });
+        events.push(...got.events);
         if (experience > 0) {
           events.push({ kind: 'experienceChanged', seat, from: experience, to: experience * 2 });
         }
@@ -4795,6 +4819,7 @@ function runEffect(
             ...(effect.creatureGains === undefined ? {} : { creatureGains: effect.creatureGains }),
             ...(effect.fromHand === true ? { fromHand: true as const } : {}),
             ...(effect.payInstead === undefined ? {} : { payInstead: effect.payInstead }),
+            ...(effect.energyForMana === true ? { energyForMana: true as const } : {}),
             chosen: null,
           },
         ],
@@ -5059,9 +5084,9 @@ function runEffect(
         if (seat.poison > 0) {
           removed.push({ kind: 'poisonChanged', seat: id, from: seat.poison, to: 0 });
         }
-        if ((seat.energy ?? 0) > 0) {
-          removed.push({ kind: 'energyChanged', seat: id, from: seat.energy ?? 0, to: 0 });
-        }
+        // CR 107.14: the energy counters removed are energy the player lost this turn.
+        const lost = loseEnergy(next, id, seat.energy ?? 0);
+        removed.push(...lost.events);
         if ((seat.experience ?? 0) > 0) {
           removed.push({
             kind: 'experienceChanged',
@@ -5070,7 +5095,7 @@ function runEffect(
             to: 0,
           });
         }
-        next = patchSeat(next, id, { poison: 0, energy: 0, experience: 0 });
+        next = patchSeat(lost.state, id, { poison: 0, experience: 0 });
       }
       return done(next, removed);
     }
@@ -5085,8 +5110,12 @@ function runEffect(
         // CR 122.1d (Fear of Sleep Paralysis): the kinds that can't be removed stay on the permanent.
         const kept: Record<string, number> = {};
         for (const [counter, count] of Object.entries(obj.counters)) {
-          if (count > 0 && counterRemovalLocked(cleared, obj, counter)) kept[counter] = count;
-          else if (count > 0) removed.push({ kind: 'counterRemoved', object: id, counter, count });
+          // Coalition Relic (issue 114, CR 122.1): "remove all charge counters": the counters of the other kinds stay.
+          const other = effect.counter !== undefined && counter !== effect.counter;
+          if (count > 0 && (other || counterRemovalLocked(cleared, obj, counter))) {
+            kept[counter] = count;
+          } else if (count > 0)
+            removed.push({ kind: 'counterRemoved', object: id, counter, count });
         }
         if (Object.keys(obj.counters).length > 0)
           cleared = patchObject(cleared, id, { counters: kept });

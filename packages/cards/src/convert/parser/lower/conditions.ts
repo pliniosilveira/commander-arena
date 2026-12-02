@@ -319,6 +319,15 @@ export function lowerCondition(
       if (blocked.length > 0) return failure(c, blocked);
       return ok({ kind, stat: test.stat });
     }
+    case 'damagedDealtExcessThisTurn': {
+      // CR 120.10, 603.4 (Overclocked Electromancer): the intervening "if" of a trigger about combat damage to a creature, of that creature.
+      if (ctx?.combatDamageToCreatureTrigger !== true || ctx.interveningCondition !== true) {
+        return failure(c, []);
+      }
+      const blocked = missingFeatures(['condition:damagedDealtExcessThisTurn']);
+      if (blocked.length > 0) return failure(c, blocked);
+      return ok({ kind: 'damagedDealtExcessThisTurn' });
+    }
     case 'thatPlayersTurn': {
       // CR 603.4, 500.1 (Tataru Taru): "it isn't that player's turn", the player the trigger is about; read as the intervening "if" of a trigger about a player.
       if (ctx?.thatPlayer?.selector.kind !== 'triggerPlayer' || ctx.interveningCondition !== true) {
@@ -791,6 +800,12 @@ export function lowerCondition(
       // CR 601.2a, 603.4: "if you cast it" is read only as the intervening "if" of a trigger about the source itself, where "it" is the permanent the spell became.
       const blocked = missingFeatures(['condition:wasCast']);
       if (blocked.length > 0) return failure(c, blocked);
+      if (test.from === 'hand') {
+        // Amped Raptor (CR 601.2a, 603.4, 608.2c): "if you cast it from your hand", the intervening "if" of a trigger about the source itself or the "if" of an instruction of its
+        // effect ("Then if you cast it from your hand, ..."), read as it resolves; "it" is the permanent the spell became.
+        if (!(itIsSelf || ctx?.itIsSelf === true)) return failure(c, []);
+        return ok({ kind: 'wasCast', from: 'hand' });
+      }
       if (!itIsSelf || ctx?.interveningCondition !== true) return failure(c, []);
       return ok({ kind: 'wasCast' });
     }
@@ -1202,6 +1217,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:subjectPowerLessThanThis',
   'condition:triggerPlayerHasMore',
   'condition:triggerPlayerTurn',
+  'condition:damagedDealtExcessThisTurn',
   'condition:triggerPlayerIsOpponent',
   'condition:triggerPlayerStat',
   'condition:thisMatches',

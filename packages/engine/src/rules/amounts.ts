@@ -19,6 +19,7 @@ import { countersOfKind } from './counters-of-kind';
 import { derive } from './derive';
 import { commandersCastCount, commandersManaValue } from './derive-count';
 import { devotionOf } from './devotion';
+import { energyPaidOrLostThisTurn } from './energy';
 import { timesKickedOf } from './kicks';
 import { manaSpentOf } from './mana-spent';
 import { manaValueOfCost } from './mana-value';
@@ -56,7 +57,10 @@ type StateAmount = Extract<
       | 'cardsStillExiled'
       | 'cardsDrawnThisTurn'
       | 'creaturesAttackedThisTurn'
+      | 'energyPaidOrLostThisTurn'
       | 'experienceCounters'
+      | 'energyCounters'
+      | 'damagedExcessThisTurn'
       | 'partySize'
       | 'spellsCastThisTurn'
       | 'greatestManaValueCast'
@@ -119,7 +123,10 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'cardsStillExiled' ||
     amount.kind === 'cardsDrawnThisTurn' ||
     amount.kind === 'creaturesAttackedThisTurn' ||
+    amount.kind === 'energyPaidOrLostThisTurn' ||
     amount.kind === 'experienceCounters' ||
+    amount.kind === 'energyCounters' ||
+    amount.kind === 'damagedExcessThisTurn' ||
     amount.kind === 'partySize' ||
     amount.kind === 'spellsCastThisTurn' ||
     amount.kind === 'greatestManaValueCast' ||
@@ -704,6 +711,9 @@ export function stateAmountOf(
     case 'creaturesAttackedThisTurn':
       // CR 508.1 (Rowdy Research): the different creatures any player declared as attackers this turn; the turn log keeps the ones that have since left the battlefield.
       return new Set(state.turnLog.attackedWith.map((a) => a.object)).size;
+    case 'energyPaidOrLostThisTurn':
+      // CR 107.14 (Blaster Hulk): the energy the controller of the effect paid or lost this turn (`TurnLog.energyPaidOrLost`, `rules/energy.ts`).
+      return energyPaidOrLostThisTurn(state, ctx.controller);
     case 'partySize':
       // CR 700.8a, 700.8b: the creatures the controller of the effect controls, read as they are now.
       return partySizeOf(
@@ -717,6 +727,14 @@ export function stateAmountOf(
     case 'experienceCounters':
       // CR 122.1 (Meren of Clan Nel Toth): the experience counters the controller of the effect has now (`SeatState.experience`).
       return getSeat(state, ctx.controller).experience ?? 0;
+    case 'damagedExcessThisTurn':
+      // CR 120.10 (Overclocked Electromancer): the excess damage the creature the trigger's combat damage was dealt to has been dealt this turn.
+      return ctx.triggerDamagedObject === undefined
+        ? 0
+        : (state.turnLog.excessDamage?.[ctx.triggerDamagedObject] ?? 0);
+    case 'energyCounters':
+      // CR 107.14, 122.1 (Razorfield Ripper): the energy counters the controller of the effect has now (`SeatState.energy`).
+      return getSeat(state, ctx.controller).energy ?? 0;
     case 'spellsCastThisTurn': {
       // CR 601.2i (D-638): the spells the controller has cast this turn (a copy is not cast, CR 707.10); `ofTypes` keeps those with one of the card types they were cast with.
       const types = amount.ofTypes;

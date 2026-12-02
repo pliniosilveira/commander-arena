@@ -45,17 +45,23 @@ export const COST_EXILE_THIS = defineRule<IrCost>({
   family: 'cost',
   leading: ['exile'],
   cites: ['CR 118.1 (Costs)', 'CR 406.1 (Exile)', 'CR 701.13a (Exile)'],
-  examples: ['Exile ~', 'exile ~'],
+  examples: [
+    'Exile ~',
+    'exile ~',
+    // Issue 114 (Hourglass of the Lost): the second cost of "Remove X time counters from ~ and exile it": the permanent itself.
+    'exile it',
+  ],
   rejects: [
     'Exile',
     'Exile this',
+    'exile it and',
     'Exile ~ from your graveyard',
     'Exile another creature',
     'Exile ~ and',
     'Exile two creature cards from your graveyard',
   ],
   parse: (ctx, pos) => {
-    const r = spanned(pattern(/exile ~(?![\p{L}\p{N}~])(?!\s+(?:and|from))/iu))(ctx, pos);
+    const r = spanned(pattern(/exile (?:~|it)(?![\p{L}\p{N}~])(?!\s+(?:and|from))/iu))(ctx, pos);
     if (!r.ok) return r;
     return {
       ok: true,

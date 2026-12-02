@@ -739,6 +739,8 @@ export interface StackData {
   readonly triggerAttackers?: readonly ObjectId[];
   /** For a triggered ability that reads `attackersAtYouAtLeast` (D-643): who each creature of its attack event was declared attacking, a player or the controller of a planeswalker. */
   readonly triggerAttackedAt?: readonly SeatId[];
+  /** For a `dealsCombatDamage` ability to a creature that reads `damagedExcessThisTurn`: the creature its combat damage was dealt to, by the id it had then. */
+  readonly triggerDamagedObject?: ObjectId;
   /**
    * For an activated ability whose cost sacrificed permanents (D-133): the ids they had on the battlefield, which the
    * `sacrificedCost` reference reads (from last-known information: they are gone). For a spell whose additional cost sacrificed any number of permanents
@@ -1094,6 +1096,8 @@ export interface PendingTrigger {
   readonly damage?: number;
   /** For a `damageBatch` trigger to opponents that reads `triggerDamagedPlayers`: the opponents dealt damage (CR 603.2c). */
   readonly damaged?: readonly SeatId[];
+  /** For a `dealsCombatDamage` trigger to a creature that reads `damagedExcessThisTurn`: the creature damaged, by the id it had then. */
+  readonly damagedObject?: ObjectId;
   readonly targetCount?: number;
   /** For a reflexive ability (D-177): the permanents the resolution that created it had sacrificed (`StackData.sacrificedBefore`). */
   readonly sacrificedBefore?: readonly ObjectId[];
@@ -1167,6 +1171,11 @@ export interface DelayedTrigger {
    * object on the stack, CR 400.7, but it is the same card).
    */
   readonly watchedCard?: CardId;
+  /**
+   * The objects the effects before it made, fixed as the ability was created, which `moved` names in its effect as it resolves (Satya, Aetherflux Genius: "sacrifice that token
+   * unless you pay an amount of {E} equal to its mana value", CR 603.7c, 608.2c). Absent for an ability whose effect reads no `moved`.
+   */
+  readonly movedBefore?: readonly ObjectId[];
 }
 
 /**
@@ -2548,6 +2557,8 @@ export type Instruction =
       readonly anyManaType?: true;
       /** `castFree.fromHand` (Silent-Blade Oni): the cards are in a hand, whoever's it is, and were looked at. */
       readonly fromHand?: true;
+      /** `castFree.energyForMana` (Amped Raptor, CR 118.9): each card is cast paying energy equal to its mana value rather than its mana cost (`payInsteadFor`, `rules/cast-free.ts`). */
+      readonly energyForMana?: true;
       readonly chosen: readonly ObjectId[] | null;
     };
 
@@ -2643,6 +2654,8 @@ export interface ResolutionContext {
   readonly triggerAttackers?: readonly ObjectId[];
   /** What `attackersAtYouAtLeast` reads (D-643): `StackData.triggerAttackedAt`. */
   readonly triggerAttackedAt?: readonly SeatId[];
+  /** What `damagedExcessThisTurn` reads: `StackData.triggerDamagedObject`. */
+  readonly triggerDamagedObject?: ObjectId;
   /** What `sacrificedCost` means (D-133): `StackData.sacrificedAsCost`. */
   readonly costSacrificed?: readonly ObjectId[];
   /** What `discardedAsCostMatches` reads: `StackData.discardedAsCost`. */
@@ -2876,6 +2889,11 @@ export type ContinuousChange =
    * decided (`rules/flashback-grant.ts`).
    */
   | { readonly kind: 'flashbackFromManaCost' }
+  /**
+   * "Target instant or sorcery card in your graveyard gains jump-start until end of turn" (`gainJumpStart`, CR 702.133a, 611.2a, 611.2c): each card the effect's `objects` names, in its
+   * owner's graveyard, has jump-start until the effect ends. No layer: read where casting is decided (`rules/jump-start-grant.ts`).
+   */
+  | { readonly kind: 'jumpStart' }
   /**
    * "Until end of turn, each creature card in your graveyard gains the escape ability "Escape, {3}{B}, exile four other cards from your graveyard" (`gainEscape`, CR 702.138a, 611.2a, 611.2c): each card the
    * effect's `objects` names, in its owner's graveyard, has escape with this cost until the effect ends. No layer: read where casting is decided (`rules/escape-grant.ts`).
@@ -3431,6 +3449,12 @@ export interface TurnLog {
    */
   readonly damagedObjects?: readonly ObjectId[];
   /**
+   * The excess damage each permanent has been dealt this turn (CR 120.10: damage beyond lethal damage, or beyond the loyalty of a planeswalker, damage already marked counted), by the
+   * id it had as it was dealt the damage (CR 400.7), added up over every damage event; a permanent never dealt excess damage is left out. For "if that creature was dealt excess damage
+   * this turn" (`damagedExcessThisTurn`). Absent until some permanent was, so the state of a game without any hashes as before.
+   */
+  readonly excessDamage?: Readonly<Record<ObjectId, number>>;
+  /**
    * The permanents that were turned face up this turn (CR 701.40b, 708.8: the same object, by the special action or by an effect), each once, for "a creature that was turned face up
    * this turn" (`ObjectFilter.turnedFaceUpThisTurn`). Absent until a permanent was turned face up, so the state of a game without any hashes as before.
    */
@@ -3575,6 +3599,11 @@ export interface TurnLog {
    * spends mana on a spell, and a seat that spent none has no entry.
    */
   readonly manaSpentOnSpells?: Readonly<Record<number, number>>;
+  /**
+   * CR 107.14 ("{E} you've paid or lost this turn"): the energy counters each player paid or lost this turn, by seat (a cost, a "you may pay {E}", counters an effect removed).
+   * Absent until a player pays or loses one; a seat with no entry lost none (`rules/energy.ts`).
+   */
+  readonly energyPaidOrLost?: readonly number[];
 }
 
 export const EMPTY_TURN_LOG: TurnLog = {

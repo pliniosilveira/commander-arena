@@ -249,6 +249,8 @@ const LEAD_CONDITIONS = [
   'condition.the-player-is-opponent-with-cards',
   // Transpose (CR 702.88a): "If this spell was cast from your hand, ..." in the text of a spell.
   'condition.cast-from-hand',
+  // Amped Raptor (CR 601.2a, 608.2c): "Then if you cast it from your hand, ..." in the effect of a trigger about the permanent itself.
+  'condition.was-cast-from-hand',
   // Foretell spells (Lifestream's Blessing): "If this spell was cast from exile, ..." in the text of a spell.
   'condition.cast-from-exile',
   ...LEAD_GAME_STATE_CONDITIONS,
@@ -795,7 +797,8 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
                 (c, p) => {
                   const ahead = pattern(
                     // Issue 244 (Return to Dust): "you may exile up to one other target ..." after a test of how the spell was cast.
-                    /(?=you may (?:sacrifice |discard |mill |shuffle\.|put it onto the battlefield|put an? [+-]\d+\/[+-]\d+ counter on a creature\.|exile up to one other target ))/iu,
+                    // Jolted Awake (issue 114): "Then you may pay an amount of {E} equal to that card's mana value.", the offer of energy as a sentence of its own.
+                    /(?=you may (?:sacrifice |discard |mill |shuffle\.|put it onto the battlefield|put an? [+-]\d+\/[+-]\d+ counter on a creature\.|exile up to one other target |pay an amount of \{E\} ))/iu,
                   )(c, p);
                   return ahead.ok ? literal('you may ')(c, p) : ahead;
                 },

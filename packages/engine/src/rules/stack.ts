@@ -98,6 +98,9 @@ export function resolveTop(input: GameState): ResolveOutcome {
       ...(obj.stack?.triggerAttacked === undefined
         ? {}
         : { triggerAttacked: obj.stack.triggerAttacked }),
+      ...(obj.stack?.triggerDamagedObject === undefined
+        ? {}
+        : { triggerDamagedObject: obj.stack.triggerDamagedObject }),
     })
   ) {
     events.push({ kind: 'fizzled', object: id, reason: 'interveningIf' });
@@ -240,6 +243,9 @@ export function resolveTop(input: GameState): ResolveOutcome {
       ...(obj.stack?.triggerAttackedAt === undefined
         ? {}
         : { triggerAttackedAt: obj.stack.triggerAttackedAt }),
+      ...(obj.stack?.triggerDamagedObject === undefined
+        ? {}
+        : { triggerDamagedObject: obj.stack.triggerDamagedObject }),
     },
   };
   return continueResolution(state, events);

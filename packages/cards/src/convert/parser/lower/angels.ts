@@ -471,6 +471,8 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'replacement:othersEnterWithCounters',
   'replacement:lifeGainBonus',
   'replacement:lifeGainDouble',
+  'replacement:energyGainDouble',
+  'replacement:energyGainBonus',
   'replacement:proliferateDouble',
   'static:blockTax',
   'castAlternative:tapPermanents',

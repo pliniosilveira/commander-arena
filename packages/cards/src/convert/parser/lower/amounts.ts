@@ -289,6 +289,12 @@ export function lowerAmount(
       // "The number of cards looked at while scrying this way" is the number of a scry event (CR 701.22), so it means nothing in the body of any other ability.
       if (amount.scry === true && !ctx.scryTrigger)
         return { ok: false, needs: [], at: amount.span, rule };
+      // CR 120.10 (Overclocked Electromancer): after "if that creature was dealt excess damage this turn", "that excess damage" is the excess the creature the trigger's combat
+      // damage was dealt to has been dealt this turn.
+      if (amount.excess === true && ctx.combatDamageToCreatureTrigger) {
+        const blocked = needs('damagedExcessThisTurn');
+        return blocked ?? { ok: true, value: { kind: 'damagedExcessThisTurn' }, rule };
+      }
       // "That excess damage" is the amount of a "dealt excess damage" trigger (CR 120.10), so it means nothing in the body of any other ability.
       if (amount.excess === true && !ctx.excessDamageTrigger)
         return { ok: false, needs: [], at: amount.span, rule };
@@ -468,6 +474,12 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'creaturesAttackedThisTurn' }, rule };
     }
+    case 'energyPaidOrLostThisTurn': {
+      // CR 107.14 (Blaster Hulk, Izzet Generatorium): the energy the controller paid or lost this turn, read as the cost is determined or the ability is activated.
+      const blocked = needs('energyPaidOrLostThisTurn');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'energyPaidOrLostThisTurn' }, rule };
+    }
     case 'partySize': {
       // CR 700.8 (Archpriest of Iona, Malakir Blood-Priest): the party of the controller, counted as the instruction runs.
       const blocked = needs('partySize');
@@ -479,6 +491,12 @@ export function lowerAmount(
       const blocked = needs('experienceCounters');
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'experienceCounters' }, rule };
+    }
+    case 'energyCounters': {
+      // CR 107.14, 122.1 (Razorfield Ripper): the energy counters the controller has now, read as the instruction runs; `validateCard` refuses it in a static ability.
+      const blocked = needs('energyCounters');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'energyCounters' }, rule };
     }
     case 'spellsCastThisTurn': {
       // CR 601.2i (D-638): the spells the controller has cast so far this turn, counted as the instruction runs; `validateCard` refuses it in a static ability.
@@ -1411,7 +1429,10 @@ export const AMOUNT_NEEDS = [
   'amount:diedThisTurn',
   'amount:cardsDrawnThisTurn',
   'amount:creaturesAttackedThisTurn',
+  'amount:energyPaidOrLostThisTurn',
   'amount:experienceCounters',
+  'amount:energyCounters',
+  'amount:damagedExcessThisTurn',
   'amount:partySize',
   'amount:spellsCastThisTurn',
   'amount:greatestManaValueCast',

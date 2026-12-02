@@ -180,6 +180,8 @@ export interface Scope {
   readonly triggerDamagedPlayerCount?: boolean;
   /** True in the effect of a `damageBatch` trigger to opponents: `triggerDamagedPlayers` names the opponents dealt damage (CR 603.2c). */
   readonly triggerDamagedPlayers?: boolean;
+  /** True in the effect of a `dealsCombatDamage` trigger to a creature: `damagedExcessThisTurn` reads the creature damaged (CR 120.10). */
+  readonly triggerDamagedObject?: boolean;
   /** True in the effect of a cast trigger that requires targets (`triggerTargetCount`, D-574). */
   readonly triggerTargetCount?: boolean;
   /** True in the effect of a triggered ability whose trigger is a batch of attackers (`attackersAttackedYou`, D-149). */
@@ -860,15 +862,22 @@ export function checkFilter(
   }
   // D-139: "mana value X" and "whose controller was dealt combat damage by this creature this turn" are flags read in an
   // effect's `each` selector (the one place with an X and a source ability).
-  for (const key of ['manaValueX', 'controllerDealtDamageBySource'] as const) {
+  // Issue 114 (Localized Destruction): "with power equal to the amount of {E} paid this way" reads the X the same way.
+  for (const key of ['manaValueX', 'powerX', 'controllerDealtDamageBySource'] as const) {
     if (f[key] === undefined) continue;
     if (f[key] !== true) issue(out, `${path}.${key}`, `${key} must be true`);
     else if (ownerScope === undefined && key === 'manaValueX' && where.xTarget === true) {
       // The X of the spell is announced before its targets are chosen (CR 601.2b, 601.2c); the spell checks that it has one.
     } else if (ownerScope === undefined) {
       issue(out, `${path}.${key}`, `${key} is only read in the 'each' selector of an effect`);
-    } else if (key === 'manaValueX' && !ownerScope.xAllowed) {
-      issue(out, `${path}.${key}`, 'mana value X is used but nothing in this ability has an X');
+    } else if ((key === 'manaValueX' || key === 'powerX') && !ownerScope.xAllowed) {
+      issue(
+        out,
+        `${path}.${key}`,
+        key === 'manaValueX'
+          ? 'mana value X is used but nothing in this ability has an X'
+          : 'power X is used but nothing in this ability has an X',
+      );
     } else if (key === 'controllerDealtDamageBySource' && ownerScope.owner !== 'ability') {
       issue(out, `${path}.${key}`, 'only an ability has a creature that dealt the damage');
     }
@@ -1108,6 +1117,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.powerGreaterThan !== undefined ||
   f.sameNameAs !== undefined ||
   f.manaValueX !== undefined ||
+  f.powerX !== undefined ||
   f.controllerDealtDamageBySource !== undefined ||
   f.controllerDealtCombatDamageByAtLeast !== undefined ||
   f.putFromBattlefieldThisTurn !== undefined ||
@@ -1177,7 +1187,7 @@ export function declareTargets(
   specs: readonly TargetSpec[] | undefined,
   path: string,
   out: Out,
-  /** D-145: only the targets of a spell's own text, an activated ability or a triggered ability (not a mode, not a reflexive ability) can divide something among them (CR 601.2d). */
+  /** D-145: only the targets of a spell's own text, an activated ability or a triggered ability, a reflexive one included (not a mode), can divide something among them (CR 601.2d). */
   divideAllowed = false,
   /** D-187: only the targets of a reflexive ability after a sacrifice can be "up to that many" (CR 603.12); `'discarded'`: after a discard, in a reflexive ability that counts the cards discarded (`ifThisWay`). */
   thatManyAllowed: boolean | 'discarded' = false,
@@ -2667,6 +2677,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'opponentCount':
     case 'opponentsAttackedThisCombat':
     case 'creaturesAttackedThisTurn':
+    case 'energyPaidOrLostThisTurn':
     case 'lifeGainedThisTurn':
     case 'controllerLifeLostThisTurn':
     case 'opponentsLifeLostThisTurn':
@@ -3150,6 +3161,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
     case 'experienceCounters':
       // CR 122.1 (Meren of Clan Nel Toth): the controller's own experience counters now; valid wherever an amount of an effect is (statics refuse it in `checkStateAmount`).
       break;
+    case 'energyCounters':
+      // CR 107.14, 122.1 (Razorfield Ripper): the controller's own energy counters now, as `experienceCounters` is.
+      break;
     case 'cardsDrawnThisTurn':
       // D-450 (CR 121.1): the controller's own count this turn; valid wherever an amount of an effect is (statics refuse it in `checkStateAmount`).
       break;
@@ -3302,6 +3316,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
     case 'opponentCount':
     case 'opponentsAttackedThisCombat':
     case 'creaturesAttackedThisTurn':
+    case 'energyPaidOrLostThisTurn':
       break;
     case 'damageToThisThisTurn':
       // CR 120.3: the damage the permanent of the ability was dealt, by the sources of the player who is "you" as it is read.
@@ -3456,6 +3471,16 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           out,
           path,
           "'triggerAttackerCount' needs a triggered ability whose trigger is a batch of attackers",
+        );
+      }
+      break;
+    case 'damagedExcessThisTurn':
+      // CR 120.10 (Overclocked Electromancer): the creature the trigger's combat damage was dealt to.
+      if (scope.triggerDamagedObject !== true) {
+        issue(
+          out,
+          path,
+          "'damagedExcessThisTurn' needs a triggered ability whose trigger is combat damage dealt to a creature",
         );
       }
       break;
@@ -4252,6 +4277,10 @@ export function checkCost(cost: Cost, path: string, out: Out, allowTarget = fals
       if (!isCount(cost.count) || cost.count < 1) {
         issue(out, `${path}.count`, 'energy count must be a positive integer');
       }
+      // Issue 114 (CR 107.3a): "Pay X {E}": the X announced for the ability, with a count of 1 that is not read.
+      if (cost.countX !== undefined && (cost.countX !== true || cost.count !== 1)) {
+        issue(out, `${path}.countX`, 'countX is true, with a count of 1');
+      }
       break;
     case 'discard':
       // Issue 101: "Discard X cards": the X announced for the ability, with a count of 0 and nothing that narrows the cards.
@@ -4575,6 +4604,8 @@ function checkConditionPlayers(sel: PlayerSelector, path: string, out: Out): voi
  */
 export interface ConditionScope {
   readonly triggerPlayer?: boolean;
+  /** The intervening "if" of a `dealsCombatDamage` trigger to a creature: `damagedDealtExcessThisTurn` reads the creature damaged (CR 120.10, 603.4). */
+  readonly triggerDamagedObject?: boolean;
 }
 
 export function checkCondition(
@@ -4784,6 +4815,10 @@ export function checkCondition(
         issue(out, `${path}.zone`, `unknown zone ${JSON.stringify(c.zone)}`);
       break;
     case 'wasCast':
+      // Amped Raptor (CR 601.2a): "if you cast it from your hand" names the hand only.
+      if (c.from !== undefined && c.from !== 'hand') {
+        issue(out, `${path}.from`, 'wasCast names the hand only');
+      }
       break;
     case 'sameNameAtLeast':
       // D-149: some name shared by `count` of the controller's permanents that match; whose they are is the condition's.
@@ -4899,6 +4934,16 @@ export function checkCondition(
       // Where it may stand (an intervening "if" of a trigger whose event is about a player) is checked with the trigger (validate.ts).
       if (!isOneOf(c.stat, PLAYER_STATS))
         issue(out, `${path}.stat`, `unknown stat ${String(c.stat)}`);
+      break;
+    case 'damagedDealtExcessThisTurn':
+      // CR 120.10, 603.4 (Overclocked Electromancer): the creature the combat damage of the trigger was dealt to; only the intervening "if" of such a trigger.
+      if (scope.triggerDamagedObject !== true) {
+        issue(
+          out,
+          path,
+          'damagedDealtExcessThisTurn reads the creature a combat damage trigger is about: it is only valid in the intervening "if" of a trigger about combat damage to a creature',
+        );
+      }
       break;
     case 'triggerPlayerTurn':
       // Where it may stand (an intervening "if" of a trigger whose event is about a player) is checked with the trigger (validate.ts).
@@ -8857,8 +8902,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       checkRef(e.to, 'object', `${path}.to`, scope, out);
       break;
-    case 'counter':
     case 'removeAllCounters':
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      // Coalition Relic (issue 114, CR 122.1): "remove all charge counters": the kind, a non-empty name, when the effect names one.
+      if (e.counter !== undefined && (typeof e.counter !== 'string' || e.counter === '')) {
+        issue(out, `${path}.counter`, 'counter name must be non-empty');
+      }
+      break;
+    case 'counter':
     case 'connive':
     case 'turnFaceDown':
     case 'reselectAttack':
@@ -9858,6 +9909,28 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             out,
             `${path}.payInstead`,
             "payInstead is one discard of one card, on the cards an effect before moved ('moved'), with no play, max, perOwner, player, remember, paying, fromHand or creatureGains",
+          );
+        }
+      }
+      // Amped Raptor (CR 118.9, 107.14): "by paying an amount of {E} equal to its mana value rather than paying its mana cost", for the card an effect before moved.
+      if (e.energyForMana !== undefined) {
+        if (
+          e.energyForMana !== true ||
+          kindOf(objects) !== 'moved' ||
+          e.payInstead !== undefined ||
+          e.play !== undefined ||
+          e.max !== undefined ||
+          e.perOwner !== undefined ||
+          e.player !== undefined ||
+          e.remember !== undefined ||
+          e.paying !== undefined ||
+          e.fromHand !== undefined ||
+          e.creatureGains !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.energyForMana`,
+            "energyForMana is true, on the cards an effect before moved ('moved'), with no payInstead, play, max, perOwner, player, remember, paying, fromHand or creatureGains",
           );
         }
       }
@@ -11035,11 +11108,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 603.4: the intervening "if" of the reflexive ability, read as it is created and as it resolves, about its source.
       if (e.interveningIf !== undefined)
         checkCondition(e.interveningIf, `${path}.interveningIf`, out);
+      // CR 603.12, 603.3d, 601.2d (Blaster Hulk): a reflexive ability is put on the stack as a triggered ability is, announcing a division with its targets.
       const own = declareTargets(
         e.targets,
         `${path}.targets`,
         out,
-        false,
+        true,
         scope.sacrificedEarlier === true ? true : e.ifThisWay === 'discarded' ? 'discarded' : false,
       );
       // Issue 89 (CR 603.12, 400.7j): "Create a token. When you do, return ... attached to that token": the ability carries the objects the resolution before it made.
@@ -11307,6 +11381,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       if (e.duration !== 'untilEndOfTurn') {
         issue(out, `${path}.duration`, 'the escape is gained until end of turn');
+      }
+      break;
+    case 'gainJumpStart':
+      // CR 702.133a, 611.2a (Filigree Racer): "target instant or sorcery card in your graveyard gains jump-start until end of turn": a target card, for the rest of the turn.
+      if (kindOf(e.objects) !== 'target') {
+        issue(out, `${path}.objects`, 'jump-start is given to a target card');
+      } else {
+        checkRef(e.objects as ObjectRef, 'object', `${path}.objects`, scope, out);
+      }
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(out, `${path}.duration`, 'jump-start is gained until end of turn');
       }
       break;
     case 'gainFlashbackFromManaCost':

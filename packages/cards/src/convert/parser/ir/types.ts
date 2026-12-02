@@ -581,6 +581,8 @@ export interface IrFilter {
   readonly totalPowerAtMost?: number;
   /** "with power greater than or equal to the chosen number" (Expel the Interlopers, CR 208.1, 608.2c): the engine's `powerAtLeastChosenNumber`, read by the group of an effect. */
   readonly powerAtLeastChosenNumber?: true;
+  /** "with power equal to the amount of {E} paid this way" (Localized Destruction, issue 114; CR 107.3f, 208.1): the engine's `powerX`, read by the group of the follow-up of an energy offer. */
+  readonly powerX?: true;
   /**
    * "with power greater than target creature's power" (CR 208.1, 608.2c): the engine's `powerGreaterThan` of the target this noun is. A target noun of its own, numbered with
    * the other targets of the text (the binding pass walks it, as it walks the controller of the filter); only the group of an effect reads it (`selectorOf`).
@@ -679,8 +681,12 @@ export type IrAmount =
   | { readonly kind: 'cardsDrawnThisTurn'; readonly span: Span }
   // "for each creature that attacked this turn" (Rowdy Research, CR 508.1): the different creatures declared as attackers this turn
   | { readonly kind: 'creaturesAttackedThisTurn'; readonly span: Span }
+  // "for each {E} you've paid or lost this turn" (Blaster Hulk, CR 107.14): the energy the controller paid or lost this turn
+  | { readonly kind: 'energyPaidOrLostThisTurn'; readonly span: Span }
   // "the number of experience counters you have" (Meren of Clan Nel Toth, CR 122.1): the experience counters the controller has now
   | { readonly kind: 'experienceCounters'; readonly span: Span }
+  // "the amount of {E} you have" (Razorfield Ripper, CR 107.14, 122.1): the energy counters the controller has now
+  | { readonly kind: 'energyCounters'; readonly span: Span }
   // "the number of creatures in your party" (CR 700.8): the party of the controller, up to one each of Cleric, Rogue, Warrior and Wizard
   | { readonly kind: 'partySize'; readonly span: Span }
   // "the number of instant and sorcery spells you've cast this turn" (Prismari deck group 1, D-638, CR 601.2i): the spells the controller has cast so far this turn, of the card types named.
@@ -1078,6 +1084,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'subjectControllerHasMore'; readonly stat: 'lands' | 'creatures' }
     // "it isn't that player's turn" (Tataru Taru, CR 603.4, 500.1): the player the event of a trigger is about is (or, negated, is not) the active player
     | { readonly kind: 'thatPlayersTurn'; readonly negated: boolean }
+    // "that creature was dealt excess damage this turn" (Overclocked Electromancer, CR 120.10, 603.4): the creature the combat damage of the trigger was dealt to
+    | { readonly kind: 'damagedDealtExcessThisTurn' }
     // "~ is paired with another creature" (D-286, CR 702.95b): the permanent the ability is on is paired
     // (`who` is the word the text used for the permanent: `~`, or "it", which is the source only in an ability about it)
     | { readonly kind: 'paired'; readonly who: 'self' | 'it' }
@@ -1122,7 +1130,8 @@ export interface IrCondition extends IrNode {
     // "if the gift was promised" (CR 702.174k, stage P30)
     | { readonly kind: 'giftPromised' }
     // "if you cast it" (CR 601.2a, 603.4): the permanent the trigger is about came from a spell that was cast
-    | { readonly kind: 'wasCast' }
+    // "if you cast it from your hand" (Amped Raptor, CR 601.2a, 608.2c): `from` the hand
+    | { readonly kind: 'wasCast'; readonly from?: 'hand' }
     // "an opponent controls four or more nonbasic lands" (stage P30): some one opponent controls that many
     | { readonly kind: 'opponentControls'; readonly noun: IrNoun; readonly atLeast: IrAmount }
     // "it escaped" (CR 702.138b), stage P23: the permanent was cast with its escape cost; the rule that reads
@@ -1351,7 +1360,8 @@ export type IrCost = IrNode &
     // "Mill a card" (stage P51, D-208, CR 701.17): the cost of a mana ability
     | { readonly kind: 'mill'; readonly amount: IrAmount }
     // "{E}{E}" (stage P51, D-209, CR 107.14): energy counters paid by the player that an "unless you pay" asks
-    | { readonly kind: 'energy'; readonly count: number }
+    // Issue 114 (Sphinx of the Revelation): "Pay X {E}", `x` with a count of 1: the X announced for an activated ability (CR 107.3a, 602.2b)
+    | { readonly kind: 'energy'; readonly count: number; readonly x?: true }
     // Issue 105 (Confiscation Coup): "an amount of {E} equal to that permanent's mana value".
     | { readonly kind: 'energyAmount'; readonly amount: IrAmount }
     | { readonly kind: 'removeCounters'; readonly counter: string; readonly amount: IrAmount }
@@ -2843,7 +2853,7 @@ export interface IrKeyword extends IrNode {
   readonly cost?: readonly IrCost[];
   /** "Kicker {X}. X can't be 0." (Thieving Skydiver, CR 702.33a, 107.3a): the kicker cost is {X}, announced as at least 1. */
   readonly xNotZero?: true;
-  /** "Equip—Pay {3} or remove a counter from ~" (Gavel of the Righteous, CR 702.6a, 118.3): the other way to pay the equip ability, which `cost` is the first of. */
+  /** "Equip—Pay {3} or remove a counter from ~" (Gavel of the Righteous, CR 702.6a, 118.3), "Reconfigure—Pay {2} or {E}{E}{E}" (Razorfield Ripper, CR 702.151a, 601.2b): the other way to pay, which `cost` is the first of. */
   readonly orCost?: readonly IrCost[];
   /** "Equip Wizard {1}" (stage P67, D-220, CR 702.6c): the creature type of the creature the equip ability attaches to. */
   readonly quality?: string;
@@ -2982,7 +2992,9 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'diedThisTurn',
   'cardsDrawnThisTurn',
   'creaturesAttackedThisTurn',
+  'energyPaidOrLostThisTurn',
   'experienceCounters',
+  'energyCounters',
   'partySize',
   'spellsCastThisTurn',
   'greatestManaValueCast',

@@ -45,6 +45,7 @@ import { hasGrantedFlashback } from './flashback-grant';
 import { freeCastCards, freeCastSlots } from './free-cast';
 import { graveyardCastTypes, graveyardPlayPermission } from './graveyard-play';
 import { harmonizeWays } from './harmonize';
+import { hasGrantedJumpStart } from './jump-start-grant';
 import { hasKeyword } from './keywords';
 import { asFace, castableFaces, choosesFace, isOmenFace } from './layouts';
 import { libraryLandPermission } from './library-play';
@@ -576,10 +577,15 @@ export function castZone(
   // CR 702.133a (Jump-start): a card with jump-start in its owner's graveyard is cast from there, paying its mana cost and discarding a card.
   if (alternative === 'jumpStart') {
     if (obj.zone !== 'graveyard' || obj.card === null || faceIndex !== 0) return null;
-    const jumpStart = faceOf(state, obj)?.abilities.some(
+    const face = faceOf(state, obj);
+    const jumpStart = face?.abilities.some(
       (a) => a.kind === 'keyword' && a.keyword.kind === 'jumpStart',
     );
-    return jumpStart === true ? 'graveyard' : null;
+    // Filigree Racer (CR 702.133a, 611.2a): or jump-start an effect gave this instant or sorcery card until end of turn (rules/jump-start-grant.ts).
+    const granted =
+      (face?.types.includes('instant') === true || face?.types.includes('sorcery') === true) &&
+      hasGrantedJumpStart(state, seat, obj);
+    return jumpStart === true || granted ? 'graveyard' : null;
   }
   if (alternative === 'flashback') {
     if (obj.zone !== 'graveyard' || obj.card === null || faceIndex !== 0) return null;

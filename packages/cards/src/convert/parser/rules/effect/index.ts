@@ -1043,8 +1043,14 @@ const RETURN_IT_FACE_DOWN: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec
 /** A creature's dies trigger may return the card that creature became to the battlefield. */
 const RETURN_IT_TO_BATTLEFIELD: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec }> = quiet(
   map(
-    sequence(literal('return '), operands(['noun.it'], 'effect.return'), TO_THE_BATTLEFIELD),
-    ([, objects, to]): { objects: IrNoun | IrNounList; to: IrZoneSpec } => ({ objects, to }),
+    sequence(
+      literal('return '),
+      operands(['noun.it'], 'effect.return'),
+      // Jolted Awake (issue 114): "return it from your graveyard to the battlefield", the zone said of the target card an earlier sentence chose.
+      optional(literal(' from your graveyard'), null),
+      TO_THE_BATTLEFIELD,
+    ),
+    ([, objects, , to]): { objects: IrNoun | IrNounList; to: IrZoneSpec } => ({ objects, to }),
   ),
 );
 
@@ -1289,6 +1295,8 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     "return it to its owner's hand",
     // Ashcloud Phoenix (CR 708.2a, 708.3): the card a creature became, back on the battlefield face down.
     'return it to the battlefield face down under your control',
+    // Jolted Awake (issue 114): the target card an earlier sentence chose, said with where it is.
+    'return it from your graveyard to the battlefield',
     "return it to the battlefield tapped under its owner's control",
     "return it to the battlefield tapped under its owner's control with a +1/+1 counter on it",
     // Otherworldly Escort (CR 122.6): several counters of one kind.
@@ -1382,6 +1390,8 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     "return target creature card and target land card from an opponent's graveyard to the battlefield",
     'return target creature card and target land card to the battlefield',
     'return it to the battlefield face down tapped',
+    "return it from your graveyard to its owner's hand",
+    "return it from an opponent's graveyard to the battlefield",
     'return it to the battlefield face up under your control',
     'return target creature card from your graveyard to the battlefield face down',
   ],

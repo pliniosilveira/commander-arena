@@ -307,11 +307,12 @@ function walkEffect(
     case 'unlessPays':
       // CR 118.12a: paid as Ward's cost is (rules/pay-unless.ts), and, D-209, with energy; what happens when it is not is any effect.
       // CR 107.3 (Champions of Minas Tirith): with `xIsHandSize` the {X} of the mana cost is a number of cards, worked out as the player is asked.
+      // Satya, Aetherflux Genius (CR 107.14, 608.2c): an amount of energy is worked out as the instruction resolves, as a `mayPay`'s is.
       activationCostIssues(
         effect.cost,
         `${path}.cost`,
         out,
-        ['mana', 'payLife', 'discard', 'energy', 'sacrifice'],
+        ['mana', 'payLife', 'discard', 'energy', 'energyAmount', 'sacrifice'],
         effect.xIsHandSize === true,
       );
       // CR 701.21a, 118.12a (Gitrog Monster): "unless you sacrifice a land" is paid as Ward—Sacrifice is.
@@ -633,7 +634,9 @@ function activationCostIssues(
       // D-386: "discard X cards" is an additional cost of a spell; an activated ability does not announce one.
       c.kind === 'discardX' ||
       // Issue 105: an amount of energy worked out as an offer is made belongs to a `mayPay` only.
-      (c.kind === 'energyAmount' && allowed?.includes('energyAmount') !== true)
+      (c.kind === 'energyAmount' && allowed?.includes('energyAmount') !== true) ||
+      // Issue 114 (CR 107.3a, 602.2b): "Pay X {E}" announces its X as an ordinary activated ability is activated (`allowed` is left out for that cost only).
+      (c.kind === 'energy' && c.countX === true && allowed !== undefined)
     ) {
       out.push({
         path: `${path}[${i}]`,
@@ -1014,6 +1017,14 @@ function walkAbility(
         if (a.keyword.kind === 'equip' && a.keyword.orCost !== undefined) {
           activationCostIssues(a.keyword.orCost, `${path}.keyword.orCost`, out, ['removeCounters']);
         }
+        // "Reconfigure—Pay {2} or {E}{E}{E}." (CR 702.151a, 601.2b, 107.14): the other way to pay, mana, life or energy counters.
+        if (a.keyword.kind === 'reconfigure' && a.keyword.orCost !== undefined) {
+          activationCostIssues(a.keyword.orCost, `${path}.keyword.orCost`, out, [
+            'mana',
+            'payLife',
+            'energy',
+          ]);
+        }
         if (a.keyword.kind === 'equip' && a.keyword.costReducedIf !== undefined) {
           conditionIssues(
             a.keyword.costReducedIf.condition,
@@ -1092,8 +1103,8 @@ function walkAbility(
         // CR 702.128a: paid like any activation cost from the graveyard; mana only.
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
       } else if (a.keyword.kind === 'unearth') {
-        // CR 702.84a: paid like any activation cost from the graveyard; mana only (D-124).
-        activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
+        // CR 702.84a: paid like any activation cost from the graveyard; mana (D-124) or energy counters (CR 107.14, "Unearth—Pay eight {E}.").
+        activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana', 'energy']);
       } else if (a.keyword.kind === 'enchant' && owner === 'token' && !attachedAura) {
         // An Aura token would enter the battlefield with no spell to say what it enchants (CR 303.4f): only `createToken.attachTo` names it.
         out.push({

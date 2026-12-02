@@ -527,6 +527,12 @@ function lowerFilterAt(
     if (inner) return bad([]);
     parts.push('selector:powerAtLeastChosenNumber');
   }
+  // Issue 114 (Localized Destruction, CR 107.3f, 208.1): "with power equal to the amount of {E} paid this way", the X of the follow-up of "you may pay one or more {E}", read where an
+  // effect's `each` selector is read.
+  if (filter.powerX === true) {
+    if (inner || noun.det !== 'each') return bad([]);
+    parts.push('selector:powerX');
+  }
   // Issue 104 (CR 201.2): "a card named X" of a library search, read where the filter is matched against the game; never a member of a choice.
   if (filter.named !== undefined) {
     if (inner) return bad([]);
@@ -825,6 +831,7 @@ function lowerFilterAt(
     ...(filter.powerAtLeastChosenNumber === true
       ? { powerAtLeastChosenNumber: true as const }
       : {}),
+    ...(filter.powerX === true ? { powerX: true as const } : {}),
     ...(filter.named === undefined ? {} : { named: filter.named }),
     ...(filter.singleTarget === true ? { singleTarget: true as const } : {}),
     ...(filter.sharesCreatureTypeWithIt === true
@@ -908,7 +915,8 @@ export function declareDividedTarget(
     if (blockedAny.length > 0) return failure(noun, blockedAny);
     if (noun.anyNumber === true) {
       ctx.targets.push({ id, what: { kind: 'anyTarget' }, divide });
-    } else if (noun.minTargets !== undefined) {
+    } else if (noun.minTargets !== undefined || noun.upTo) {
+      // Blaster Hulk (CR 115.1, 601.2d): "up to eight targets": none to eight.
       ctx.targets.push({ id, what: { kind: 'anyTarget' }, ...boundsOf(noun), divide });
     } else {
       return failure(noun, []);
@@ -1774,6 +1782,12 @@ function selectorOf(
         value: { kind: 'each', filter: { ...plain.value, named: ctx.selfName } },
         rule: noun.rule,
       };
+    }
+    // Issue 114 (Localized Destruction, CR 107.3f): "with power equal to the amount of {E} paid this way" is read only in the follow-up of "you may pay one or more {E}", whose X is
+    // the number paid; it uses that X.
+    if (noun.filter.powerX === true) {
+      if (!ctx.payEnergyX) return failure(noun, []);
+      ctx.usesX = true;
     }
     // "Destroy each nonland permanent with mana value X or less" (CR 107.3a, 202.3): the limit is the X announced for the spell (or the X the sentence defines), read as the
     // effect resolves; the flag is replaced by the engine's `manaValueAtMost`.

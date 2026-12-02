@@ -61,7 +61,11 @@ import { objectOrLki } from './source-info';
 import { findSpeedTriggers } from './speed';
 import { findStateTriggers } from './state-triggers';
 import { withDoubledTriggers } from './trigger-doubling';
-import { readsTriggerDamage, readsTriggerPlayer } from './trigger-subject';
+import {
+  readsTriggerDamage,
+  readsTriggerDamagedObject,
+  readsTriggerPlayer,
+} from './trigger-subject';
 import { isAbilityOfDoor } from './unlock-legality';
 
 /** Trigger kinds that look back in time (CR 603.10a). */
@@ -2052,6 +2056,8 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
               ...(occ.player === undefined ? {} : { triggerPlayer: occ.player }),
               ...(occ.attackedAt === undefined ? {} : { triggerAttackedAt: occ.attackedAt }),
               ...(occ.attacked === undefined ? {} : { triggerAttacked: occ.attacked }),
+              // CR 603.4, 120.10: "if that creature was dealt excess damage this turn".
+              ...(occ.damaged?.kind === 'object' ? { triggerDamagedObject: occ.damaged.id } : {}),
             })
           ) {
             continue;
@@ -2113,6 +2119,9 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
                       : occ.attackers,
                 }),
             ...(occ.attackedAt === undefined ? {} : { attackedAt: occ.attackedAt }),
+            ...(occ.damaged?.kind === 'object' && readsTriggerDamagedObject(ability)
+              ? { damagedObject: occ.damaged.id }
+              : {}),
             ...(occ.votes === undefined ? {} : { votes: occ.votes }),
             // D-232: "become a copy of an artifact or creature card from among those cards": every card of the player that left the graveyard in these events.
             ...(ability.trigger.kind === 'leftGraveyard'
@@ -2449,6 +2458,8 @@ function findDelayedTriggers(
           ? { player: delayed.player }
           : eventPlayer(delayed.ability, occurrence)),
         ...(occurrence.damage === undefined ? {} : { damage: occurrence.damage }),
+        // CR 603.7c: what the effects before it made, for `moved` in its effect.
+        ...(delayed.movedBefore === undefined ? {} : { movedBefore: delayed.movedBefore }),
       });
     }
     if (delayed.repeat === true) remaining.push(delayed);

@@ -19,8 +19,8 @@ import { type Clauses, makeClause, operands, single } from './operands';
 import { GAIN_SUBJECTS } from './pump';
 
 /**
- * `effect.remove-all-counters`: "remove all counters from it", "remove all counters from target creature" (CR 122.1, 122.2: every counter of every kind comes off).
- * The engine's `removeAllCounters`. Not read: a kind of counter ("remove all +1/+1 counters"), "a counter", a number of counters, "each".
+ * `effect.remove-all-counters`: "remove all counters from it", "remove all counters from target creature" (CR 122.1, 122.2: every counter of every kind comes off), and (issue 114,
+ * Coalition Relic) "remove all charge counters from ~": only the counters of the kind named. The engine's `removeAllCounters`. Not read: "a counter", a number of counters, "each".
  */
 export const EFFECT_REMOVE_ALL_COUNTERS = defineRule<Clauses>({
   id: 'effect.remove-all-counters',
@@ -32,26 +32,55 @@ export const EFFECT_REMOVE_ALL_COUNTERS = defineRule<Clauses>({
     'remove all counters from target creature',
     'remove all counters from ~',
     'Remove all counters from target permanent',
+    // Issue 114 (Coalition Relic, CR 122.1): the counters of one kind.
+    'remove all charge counters from ~',
+    'remove all +1/+1 counters from target creature',
   ],
   rejects: [
-    'remove all +1/+1 counters from it',
+    'remove all charge counter from ~',
     'remove a counter from it',
     'remove two counters from it',
     'remove all counters',
     'remove all counters from',
     'remove all counters from each creature',
     'remove counters from it',
+    'remove all charge counters',
   ],
   parse: single(
     'effect.remove-all-counters',
     sequence(
-      literal('remove all counters from '),
+      literal('remove all '),
+      optional(
+        spanned(
+          map(
+            pattern(/([+-]\d+\/[+-]\d+|(?!counters?(?![\p{L}\p{N}]))[a-z]+) (?=counters )/iu),
+            (m) => (m[1] ?? '').toLowerCase(),
+          ),
+        ),
+        null,
+      ),
+      literal('counters from '),
       operands(
         ['noun.self', 'noun.it', 'noun.target-permanent', 'noun.attached-permanent'],
         'effect.remove-all-counters',
       ),
     ),
-    ([, objects]) => ({ verb: 'removeAllCounters', args: { objects } }),
+    ([, kind, , objects]) => ({
+      verb: 'removeAllCounters',
+      args: {
+        objects,
+        ...(kind === null
+          ? {}
+          : {
+              counter: {
+                kind: 'counterSpec',
+                name: kind.value,
+                span: kind.span,
+                rule: 'effect.remove-all-counters',
+              } satisfies IrCounterSpec,
+            }),
+      },
+    }),
   ),
 });
 
@@ -211,6 +240,8 @@ export const EFFECT_CHOOSE_TARGET = defineRule<Clauses>({
     'choose up to one target nonland permanent',
     // Echoing Assault (Family Matters deck, group C): the creature attacking the player the trigger is about.
     "choose target nontoken creature that's attacking that player",
+    // Jolted Awake (issue 114): one card of your graveyard or none; the sentences after say "it".
+    'choose up to one target artifact or creature card in your graveyard',
   ],
   rejects: [
     'choose',
@@ -221,6 +252,8 @@ export const EFFECT_CHOOSE_TARGET = defineRule<Clauses>({
     'choose target creature and draw a card',
     'choose up to two target creatures',
     'choose up to one target creatures',
+    'choose up to two target creature cards in your graveyard',
+    "choose up to one target creature card in an opponent's graveyard",
   ],
   parse: single(
     'effect.choose-target',
@@ -233,14 +266,18 @@ export const EFFECT_CHOOSE_TARGET = defineRule<Clauses>({
           'noun.target-creature-attacking-that-player',
           'noun.target-permanent',
           'noun.player',
+          // Jolted Awake (issue 114): "choose up to one target artifact or creature card in your graveyard".
+          'noun.target-cards-in-your-graveyard',
         ],
         'effect.choose-target',
         {
           // One target, not "two target creatures" or "up to one target creature": the sentences after say "it".
           // Star Athlete: "choose up to one target nonland permanent" is one target or none (the sentences after it read "it" and "its controller" of a target that may be absent).
+          // Jolted Awake (issue 114): a card of your graveyard only as "up to one": "choose target creature card in your graveyard" is `effect.choose-graveyard-cards`.
           accept: (noun) =>
             !noun.plural &&
             noun.anyNumber === undefined &&
+            (noun.rule !== 'noun.target-cards-in-your-graveyard' || noun.upTo) &&
             (noun.upTo
               ? noun.count?.kind === 'number' && noun.count.value === 1
               : noun.count === undefined),

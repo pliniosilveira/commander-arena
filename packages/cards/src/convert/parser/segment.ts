@@ -883,7 +883,8 @@ const THEN_IF_CHOSEN_STILL_SEARCH =
  * with this ability and ends as it exiles another, so the two sentences are read as one instruction (the first may follow the comma of a condition).
  */
 const EXILE_TOP_CARD_SENTENCE = /(?:^|, )exile the top card of your library\.$/i;
-const PLAY_UNTIL_EXILE_ANOTHER = /^you may play that card until you exile another card with ~\.$/i;
+const PLAY_UNTIL_EXILE_ANOTHER =
+  /^you may play (?:that card|it) until you exile another card with ~\.$/i;
 
 /**
  * "An opponent chooses one of the exiled cards. You put that card on the bottom of your library and return the other to the battlefield tapped." (stage P72, D-232): the second
@@ -1295,6 +1296,15 @@ const PLAYER_EXILES_UNTIL_CAST =
   /^(?:target (?:opponent|player) exiles cards from the top of their library until they exile|exile cards from the top of your library until you exile) [^.]*\.$/i;
 const MAY_CAST_THAT_CARD_FREE = /^you may cast that card without paying its mana cost\.$/i;
 /**
+ * "Then if you cast it from your hand, exile cards from the top of your library until you exile a nonland card. You may cast that card by paying an amount of {E} equal to its mana value
+ * rather than paying its mana cost." (Amped Raptor, CR 701.13, 608.2g, 118.9): "that card" is the card the first sentence exiles, so the two are one instruction
+ * (`effect.exile-until-cast-by-discarding`); the first may follow the comma of a condition.
+ */
+const EXILE_UNTIL_YOU_EXILE =
+  /(?:^|, )exile cards from the top of your library until you exile [^.]*\.$/i;
+const MAY_CAST_THAT_CARD_ENERGY =
+  /^you may cast that card by paying an amount of \{E\} equal to its mana value rather than paying its mana cost\.$/i;
+/**
  * "Target opponent reveals their hand. You choose a nonland card from it. Exile that card." (Cruelclaw's Heist, issue 685, CR 701.20a, 402.3, 608.2d): "it" is the hand the first sentence
  * reveals and "that card" the one the second chooses, so the three sentences are one instruction (`effect.reveal-hand-choose-exile`).
  */
@@ -1572,6 +1582,17 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           : b;
       out.push({ start: a.start, end: last.end });
       i += last === b ? 1 : 2;
+      continue;
+    }
+    // Amped Raptor: the exile until a nonland card is found and the cast of it for energy.
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, EXILE_UNTIL_YOU_EXILE) &&
+      said(b, MAY_CAST_THAT_CARD_ENERGY)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
       continue;
     }
     // Issue 81 (Proteus Staff): "That creature's controller reveals cards from the top of their library until they reveal a creature card. The player puts that card onto the battlefield and
@@ -2232,7 +2253,7 @@ function costColon(text: string): number {
 
 /**
  * The costs of an activated ability, one span each (CR 118.1: costs are separated by commas). Grave Danger (issue 159, Grimoire of the Dead): the last cost may
- * join "sacrifice it" to the one before with "and" ("Remove three study counters from ~ and sacrifice it"): it is two costs, the second read by `cost.sacrifice`.
+ * join "sacrifice it" (or, issue 114, "exile it") to the one before with "and" ("Remove three study counters from ~ and sacrifice it"): it is two costs, the second read by `cost.sacrifice`.
  */
 function costSpans(text: string, end: number): Span[] {
   const spans: Span[] = [];
@@ -2256,10 +2277,11 @@ function costSpans(text: string, end: number): Span[] {
     from = comma + 1;
   }
   const last = trimmed(text, from, end);
-  const joined = /^(.*~) and (sacrifice it)$/isu.exec(text.slice(last.start, last.end));
-  if (joined !== null && joined[1] !== undefined) {
+  // Issue 114 (Hourglass of the Lost): "Remove X time counters from ~ and exile it", the second cost read by `cost.exile-this`.
+  const joined = /^(.*~) and ((?:sacrifice|exile) it)$/isu.exec(text.slice(last.start, last.end));
+  if (joined !== null && joined[1] !== undefined && joined[2] !== undefined) {
     spans.push({ start: last.start, end: last.start + joined[1].length });
-    spans.push({ start: last.end - 'sacrifice it'.length, end: last.end });
+    spans.push({ start: last.end - joined[2].length, end: last.end });
   } else {
     spans.push(last);
   }

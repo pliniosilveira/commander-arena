@@ -30,13 +30,14 @@
 import type { Cost, ObjectFilter } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
-import { getSeat, loseLifeBy, patchSeat } from '../state/ops';
+import { getSeat, loseLifeBy } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { manaSymbolsOf } from './alt-costs';
 import { blightCandidates } from './blight-candidates';
 import { blightChosenEvent, putBlightCounters } from './blight-effect';
 import { controllerOf } from './control';
 import { discardCostDecision, discardObjects } from './discard-cost';
+import { loseEnergy } from './energy';
 import { lifeOf } from './enters';
 import { applyPaymentPlan, payableSources, planFor } from './mana-engine';
 import { type ManualTap, payByTapping } from './pay-manual';
@@ -386,9 +387,9 @@ export function acceptUnless(
   // CR 107.14 (D-209): the energy is paid now, as the life is.
   const energy = energyOf(head.cost);
   if (energy > 0) {
-    const had = getSeat(next, payer).energy ?? 0;
-    next = patchSeat(next, payer, { energy: had - energy });
-    events.push({ kind: 'energyChanged', seat: payer, from: had, to: had - energy });
+    const paid = loseEnergy(next, payer, energy);
+    next = paid.state;
+    events.push(...paid.events);
   }
   const rest = res.queue.slice(1);
   // CR 701.68a (Ward—Blight 2): with several creatures that can take the counters the payer chooses one (stage 'blight'); with one the engine chooses it.

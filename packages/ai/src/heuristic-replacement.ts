@@ -37,7 +37,8 @@ export function chooseReplacementByOutcome(d: ChooseOptionDecision): Action {
       if (choice.outcome.aura === null) return { kind: 'chooseOption', option: choice.option };
       continue;
     }
-    if (choice.kind === 'lifeGain') {
+    // CR 616.1: the order of the effects that change the life or the energy counters the player gets: the order that gets the most.
+    if (choice.kind === 'lifeGain' || choice.kind === 'energy') {
       const cost = -choice.outcome.amount;
       if (cost < bestCost) {
         best = choice.option;

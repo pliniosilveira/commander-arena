@@ -674,6 +674,11 @@ export function matchesFilterWith(
     if (chosen === undefined || d.power === null || d.power === undefined) return false;
     if (!(d.power >= chosen)) return false;
   }
+  // CR 107.3f, 208.1, 608.2c (Localized Destruction): "with power equal to the amount of {E} paid this way": the X of the resolving spell or ability.
+  if (filter.powerX === true) {
+    if (ctx.x === undefined || d.power === null || d.power === undefined) return false;
+    if (d.power !== ctx.x) return false;
+  }
   // CR 201.2, 608.2c (Echoing Return): "with the same name as that card": the name of the object the effect names.
   if (filter.sameNameAs !== undefined) {
     const name = ctx.nameLimit;

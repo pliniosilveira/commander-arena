@@ -943,10 +943,15 @@ export const TOKEN_COPY = defineRule<IrToken>({
     // Flamerush Rider (CR 508.4, 110.5b, 707.2): a copy that enters tapped and attacking.
     "a token that's a copy of another target attacking creature and that's tapped and attacking",
     'a token that’s a copy of target creature you control and that’s tapped and attacking',
+    // Satya, Aetherflux Genius (CR 508.4, 110.5b): "tapped and attacking" before the token.
+    "a tapped and attacking token that's a copy of up to one other target nontoken creature you control",
+    'a tapped and attacking token that’s a copy of ~',
   ],
   rejects: [
     "a token that's a copy of target creature and that's tapped",
     "a tapped tapped token that's a copy of ~",
+    "a tapped and attacking token that's a copy of ~ and that's tapped and attacking",
+    "an attacking token that's a copy of ~",
     "a token tapped that's a copy of ~",
     "a untapped token that's a copy of ~",
     'two tapped tokens that are copies of target creature',
@@ -969,25 +974,35 @@ export const TOKEN_COPY = defineRule<IrToken>({
     'token.copy',
     choice<Bare>(
       map(
-        sequence(
-          map(spanned(article), ({ value, span }): IrAmount => ({ kind: 'number', value, span })),
-          pattern(/( tapped)? token that['’]s a copy of /i),
-          COPY_SOURCE,
-          optional(
-            pattern(
-              / and that['’]s tapped and attacking(?![\p{L}\p{N}'’]|\s+(?:a|that|and|or)(?![\p{L}\p{N}]))/iu,
+        satisfy(
+          sequence(
+            map(spanned(article), ({ value, span }): IrAmount => ({ kind: 'number', value, span })),
+            // Satya, Aetherflux Genius (CR 508.4, 110.5b): "a tapped and attacking token that's a copy of ...", the same as "... and that's tapped and attacking" after it.
+            pattern(/( tapped and attacking| tapped)? token that['’]s a copy of /i),
+            COPY_SOURCE,
+            optional(
+              pattern(
+                / and that['’]s tapped and attacking(?![\p{L}\p{N}'’]|\s+(?:a|that|and|or)(?![\p{L}\p{N}]))/iu,
+              ),
+              null,
             ),
-            null,
           ),
+          // Said once: before the token or after the copied permanent, never both.
+          ([, head, , attacking]) => attacking === null || head[1] === undefined,
         ),
-        ([count, head, copyOf, attacking]): Bare => ({
-          kind: 'token',
-          copyOf,
-          count,
-          // Scouring Swarm (CR 110.5b): "a tapped token that's a copy of ~": the token enters tapped.
-          ...(head[1] === undefined ? {} : { tapped: true as const }),
-          ...(attacking === null ? {} : { tappedAndAttacking: true as const }),
-        }),
+        ([count, head, copyOf, attacking]): Bare => {
+          const before = head[1]?.toLowerCase();
+          return {
+            kind: 'token',
+            copyOf,
+            count,
+            // Scouring Swarm (CR 110.5b): "a tapped token that's a copy of ~": the token enters tapped.
+            ...(before === ' tapped' ? { tapped: true as const } : {}),
+            ...(attacking !== null || before === ' tapped and attacking'
+              ? { tappedAndAttacking: true as const }
+              : {}),
+          };
+        },
       ),
       map(
         sequence(

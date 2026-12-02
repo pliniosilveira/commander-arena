@@ -445,6 +445,17 @@ export function dealDamageAsking(
         }
       }
       state = patchObject(state, to.id, { damage, damagedByDeathtouch, counters });
+      // CR 120.10: the excess damage this permanent has been dealt this turn, added up over the damage events (the excess of each was read before it was marked).
+      if (excess > 0) {
+        const log = state.turnLog.excessDamage ?? {};
+        state = {
+          ...state,
+          turnLog: {
+            ...state.turnLog,
+            excessDamage: { ...log, [to.id]: (log[to.id] ?? 0) + excess },
+          },
+        };
+      }
       // CR 120.3: this permanent has been dealt damage this turn ("a creature that was dealt damage this turn").
       if (!(state.turnLog.damagedObjects ?? []).includes(to.id)) {
         state = {

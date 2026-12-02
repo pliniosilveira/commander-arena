@@ -538,11 +538,29 @@ export type Amount =
    */
   | { readonly kind: 'creaturesAttackedThisTurn' }
   /**
+   * "For each {E} you've paid or lost this turn" (Blaster Hulk, Izzet Generatorium; CR 107.14, 601.2f): the energy counters the controller of the spell or ability (the caster, for a
+   * cost reduction) paid or otherwise lost this turn, on any player's turn (`TurnLog.energyPaidOrLost`): a cost paid with {E}, a "you may pay {E}" and counters an effect removes all
+   * count. Read as the amount is evaluated (a cost reduction reads it as the cost is determined, so no energy paid while casting the spell counts). Not for a static ability's power or
+   * toughness.
+   */
+  | { readonly kind: 'energyPaidOrLostThisTurn' }
+  /**
    * "The number of experience counters you have" (CR 122.1, Meren of Clan Nel Toth): the experience counters the controller of the spell or ability has now
    * (`SeatState.experience`, 0 when they have none), read as the instruction runs. A state amount, so valid wherever an amount is; a static ability is not refreshed when
    * the number changes (`validateCard` refuses it there).
    */
   | { readonly kind: 'experienceCounters' }
+  /**
+   * "Where X is the amount of {E} you have" (CR 107.14, 122.1, Razorfield Ripper): the energy counters the controller of the spell or ability has now (`SeatState.energy`, 0 when
+   * they have none), read as the instruction runs (the ruling: once, as the ability resolves). Valid wherever an amount of an effect is; not in a static ability.
+   */
+  | { readonly kind: 'energyCounters' }
+  /**
+   * "Where X is that excess damage" after "if that creature was dealt excess damage this turn" (CR 120.10, Overclocked Electromancer): the excess damage the creature the combat damage
+   * of a `dealsCombatDamage` trigger with `to: 'creature'` was dealt to has been dealt this turn (`TurnLog.excessDamage`, by the id it had as it was dealt the damage, so it is read
+   * once it died, CR 400.7). Read as the instruction runs. Only in such a trigger.
+   */
+  | { readonly kind: 'damagedExcessThisTurn' }
   /**
    * "The number of creatures in your party" (CR 700.8, 700.8a, 700.8b; Archpriest of Iona, Malakir Blood-Priest): how many creatures are in the party of the controller of the spell or
    * ability (up to one Cleric, one Rogue, one Warrior and one Wizard among the creatures they control, a creature with several of the types filling one slot and the most creatures
@@ -1312,6 +1330,12 @@ export interface ObjectFilter {
    */
   readonly powerAtLeastChosenNumber?: true;
   /**
+   * "Each creature you control with power equal to the amount of {E} paid this way" (Localized Destruction, issue 114; CR 107.3a, 107.3f, 208.1, 608.2c): the object's power as it
+   * is now is the X of the spell or ability that is resolving (the X announced for it, or, in the `ifPaid` of a `payAnyAmount`, the number paid). Read only in the filter of an
+   * `each` selector of an effect where an X is defined, as `manaValueX` is. An object with no power matches nothing.
+   */
+  readonly powerX?: true;
+  /**
    * "Return target creature card and all other cards with the same name as that card from your graveyard to your hand" (Echoing Return, CR 201.2, 608.2c): the object has the same
    * name as the object this reference names (the target card included, which has its own name), read as the effect resolves. Read only in the filter of an `each` selector of an effect,
    * which knows the targets (as `powerGreaterThan` is). A reference that names nothing matches nothing.
@@ -1955,7 +1979,8 @@ export interface TargetSpec {
    * greatest power among creatures you control as you cast this spell"): any amount that reads the game then (no target), or the X a spell's own text announces ("pay X life"). `max`
    * left out means any number (at most `total`, as each target needs 1); `min` defaults to 0 here. With a total of 0 no target can be chosen.
    * Only a slot of a spell's own text or of an activated or triggered ability (CR 601.2d, 602.2b, 603.3d: the division is announced as the ability is put on
-   * the stack), not of a mode or a reflexive ability; a `dealDividedDamage` effect of the same spell or ability must name it.
+   * the stack), a reflexive ability included (CR 603.12: put on the stack as a triggered ability, Blaster Hulk), not of a mode; a `dealDividedDamage` effect of the same spell or
+   * ability must name it.
    */
   readonly divide?: {
     readonly total: Amount;
@@ -2361,11 +2386,21 @@ export type Cost =
    * The cost an `unlessPays` or a `mayPay` effect asks the player to pay ("discard a card at random unless you pay {E}{E}"), and (issue 105, "Pay {E}{E}: ...") the cost of an
    * activated ability and of a mana ability; the supported gate refuses it as the cost of a spell.
    */
-  | { readonly kind: 'energy'; readonly count: number }
+  | {
+      readonly kind: 'energy';
+      readonly count: number;
+      /**
+       * "Pay X {E}" (Sphinx of the Revelation, issue 114; CR 107.3a, 107.14, 118.3, 602.2b): the number of energy counters is the X announced as the ability is activated (none for
+       * X = 0); X is offered only up to the energy the player has. `count` is 1 and unread. Only in the cost of an ordinary activated ability (not a mana ability, a spell's cost or
+       * the cost of an offer); the ability's effect reads that X.
+       */
+      readonly countX?: true;
+    }
   /**
    * "You may pay an amount of {E} equal to that permanent's mana value" (issue 105, Confiscation Coup; CR 107.14, 118.3, 608.2c): the energy the `mayPay` asks for is `amount`, worked out
    * once as the instruction resolves into a plain `energy` cost the question and the payment read (`rules/life-amounts.ts`). Only in the cost of a `mayPay`; an amount of 0 or less is
-   * no question and nothing is bought.
+   * a cost of no energy, still asked (CR 118.5: Jolted Awake returns a card with mana value 0 for no energy). Satya, Aetherflux Genius (CR 118.12a, 118.5): also the cost of an `unlessPays` ("sacrifice that token unless you pay an amount of {E} equal to its
+   * mana value"), where an amount of 0 or less is a cost of no energy, still asked.
    */
   | { readonly kind: 'energyAmount'; readonly amount: Amount }
   /**
@@ -3556,6 +3591,17 @@ export type Effect =
   | {
       readonly kind: 'gainFlashbackFromManaCost';
       readonly what: ObjectFilter;
+      readonly duration: 'untilEndOfTurn';
+    }
+  /**
+   * "Target instant or sorcery card in your graveyard gains jump-start until end of turn" (Filigree Racer; CR 702.133a, 611.2a, 611.2c): each card `objects` names (a target) that is
+   * in its owner's graveyard, owned by the controller of this effect, as the effect resolves has jump-start until the end of the turn: its owner may cast it from there by discarding a
+   * card in addition to its other costs, at the timing of its type, and it is exiled whenever it leaves the stack (as a printed jump-start, `Keyword` `jumpStart`). A card that leaves
+   * the graveyard is a new object without it (CR 400.7). Only an instant or a sorcery can be cast with it. `duration` is `untilEndOfTurn`.
+   */
+  | {
+      readonly kind: 'gainJumpStart';
+      readonly objects: ObjectSelector;
       readonly duration: 'untilEndOfTurn';
     }
   /**
@@ -4984,7 +5030,14 @@ export type Effect =
    * "Remove all counters from it" (CR 122.1, 122.2, D-207): every counter of every kind on each permanent the selector names (a lore or a stun counter too),
    * one `counterRemoved` event for each kind. Nothing for a permanent that has none or has left.
    */
-  | { readonly kind: 'removeAllCounters'; readonly objects: ObjectSelector }
+  | {
+      readonly kind: 'removeAllCounters';
+      readonly objects: ObjectSelector;
+      /**
+       * "Remove all charge counters from this artifact" (Coalition Relic, issue 114; CR 122.1): only the counters of this kind come off, the others stay. Left out, every kind.
+       */
+      readonly counter?: string;
+    }
   | { readonly kind: 'removeAllPlayerCounters'; readonly player: PlayerSelector }
   /**
    * "Move all counters from target nonland permanent you control onto another target nonland permanent you control" (CR 122.1, 122.6): every counter of every kind on the
@@ -6176,6 +6229,13 @@ export type Effect =
        * or `creatureGains`.
        */
       readonly payInstead?: readonly Cost[];
+      /**
+       * "You may cast that card by paying an amount of {E} equal to its mana value rather than paying its mana cost" (Amped Raptor, CR 118.9, 107.14, 202.3, 107.3b): the spell is cast as this
+       * resolves with the alternative cost of that many energy counters instead of its mana cost: the mana value of the card as it is in exile (an {X} counts as 0, CR 107.3b, since the cost
+       * paid has no X). A card is offered only when the caster has that many counters. Only with `objects` a `moved` reference, and with no `play`, `max`, `perOwner`, `player`, `remember`,
+       * `paying`, `fromHand`, `creatureGains` or `payInstead`.
+       */
+      readonly energyForMana?: true;
     }
   /**
    * "You may cast target instant or sorcery card from a graveyard, and mana of any type can be spent to cast that spell. If that spell would be put into a graveyard, exile it
@@ -7794,7 +7854,16 @@ export type Keyword =
    * permanent. Activate only if this permanent is attached to a creature and only as a sorcery." The engine expands it when it derives the object's abilities (`rules/derive-keywords.ts`);
    * CR 702.151b: while it is attached, the Equipment is not a creature (`rules/derive-view.ts`), and CR 301.5c lets an Equipment that is a creature equip only with this keyword.
    */
-  | { readonly kind: 'reconfigure'; readonly cost: readonly Cost[] }
+  | {
+      readonly kind: 'reconfigure';
+      readonly cost: readonly Cost[];
+      /**
+       * "Reconfigure—Pay {2} or {E}{E}{E}." (CR 702.151a, 107.14, 601.2b): the player may activate each of the two abilities by paying `cost` or by paying this cost instead, chosen as
+       * the ability is activated. The engine expands the keyword into the two abilities for `cost` and the same two for this one (after them), so the player picks the way to pay by
+       * activating one; each has the same effect and restriction. Costs as for `cost`: mana, life or energy.
+       */
+      readonly orCost?: readonly Cost[];
+    }
   /**
    * CR 702.87a (Level Up): "Level up [cost]" means "[Cost]: Put a level counter on this permanent. Activate only as a sorcery." The engine expands it into that activated ability
    * (`rules/derive-keywords.ts`); the level counters are counters of the kind `level`, which the `levelBand` abilities of a leveler card read (CR 711).
@@ -8985,9 +9054,14 @@ export type Condition =
   | { readonly kind: 'castFromZone'; readonly zone: Zone }
   /**
    * "When this creature enters, if you cast it, ..." (CR 601.2a, 603.4): the source, a permanent that has just entered (or what it was as it left), came from a spell that
-   * was cast (from any zone), not from an effect that put it onto the battlefield and not from a copy of a spell. The intervening "if" of an enters trigger of the permanent itself.
+   * was cast (from any zone), not from an effect that put it onto the battlefield and not from a copy of a spell. The intervening "if" of an enters trigger of the permanent itself,
+   * or (with `from`) the "if" of an instruction of that trigger's effect, read as it resolves (CR 608.2c).
    */
-  | { readonly kind: 'wasCast' }
+  | {
+      readonly kind: 'wasCast';
+      /** "Then if you cast it from your hand, ..." (Amped Raptor, CR 601.2a, 608.2c): the spell was cast from its caster's hand (`GameObject.castFrom`). Left out, from any zone. */
+      readonly from?: 'hand';
+    }
   /**
    * "This spell costs {3} less to cast if it targets a tapped creature" (CR 601.2c, 601.2f, D-207): at least one of the targets the source spell has chosen
    * is an object the filter matches (a player never is). The targets are chosen before the total cost is determined (CR 601.2c comes before 601.2f), so
@@ -9198,6 +9272,11 @@ export type Condition =
    * about (that entered) is also on the battlefield under their control and unpaired. Engine only: built by `derive` for the keyword, refused in card data.
    */
   | { readonly kind: 'soulbondReady'; readonly with: 'another' | 'triggerSubject' }
+  /**
+   * "If that creature was dealt excess damage this turn" (CR 120.10, 603.4, Overclocked Electromancer): the creature the combat damage of a `dealsCombatDamage` trigger with
+   * `to: 'creature'` was dealt to has been dealt excess damage this turn (`damagedExcessThisTurn` is more than 0). Only the intervening "if" of such a trigger.
+   */
+  | { readonly kind: 'damagedDealtExcessThisTurn' }
   | { readonly kind: 'and' | 'or'; readonly terms: readonly Condition[] }
   | { readonly kind: 'not'; readonly term: Condition };
 
@@ -9558,6 +9637,15 @@ export type Replacement =
    * It is the ability of the permanent (lost with "loses all abilities") and applies to its controller only.
    */
   | { readonly kind: 'proliferateDouble' }
+  /**
+   * "If you would get one or more {E}, you get twice that many {E} instead." (`energyGainDouble`, Aether Refinery) and "..., you get that many plus one {E} instead."
+   * (`energyGainBonus`, Izzet Generatorium) (CR 107.14, 122.1, 614.1a, 614.5, 616.1): a replacement effect of a permanent on the battlefield for every getting of energy counters by
+   * its controller: an effect that gives energy, proliferate and the doubling of a player's counters alike. Each applies once to an event (CR 614.5), so two doublers make four times
+   * as many; when the order of a doubling and an addition changes the result, the player who gets the energy chooses it (CR 616.1, the rulings). It is the ability of the permanent
+   * (lost with "loses all abilities") and applies to its controller only. `amount` is a positive whole number.
+   */
+  | { readonly kind: 'energyGainDouble' }
+  | { readonly kind: 'energyGainBonus'; readonly amount: number }
   /**
    * "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead." (CR 614.1a, 122.6,
    * 616.1): a replacement effect of a permanent on the battlefield for every putting of counters of the kind `counter` on a permanent that `what` matches

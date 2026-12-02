@@ -45,6 +45,11 @@ export const KEYWORD_WORD: Parser<string> = choice(
     pattern(new RegExp(`dredge\\s+([1-9]\\d*)${BOUNDARY}`, 'iu')),
     (m) => `dredge ${m[1]}` as string,
   ),
+  // Issue 114 (CR 702.123a): "fabricate 1", the number in digits, the word kept with its number ("fabricate 1").
+  map(
+    pattern(new RegExp(`fabricate\\s+([1-9]\\d*)${BOUNDARY}`, 'iu')),
+    (m) => `fabricate ${m[1]}` as string,
+  ),
   // D-472 (CR 702.130a): "afflict 3", the number in digits, the word kept with its number ("afflict 3").
   map(
     pattern(new RegExp(`afflict\\s+([1-9]\\d*)${BOUNDARY}`, 'iu')),

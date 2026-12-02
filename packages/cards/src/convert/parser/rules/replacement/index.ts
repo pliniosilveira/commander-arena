@@ -21,6 +21,7 @@ import { DRAGON_REPLACEMENT_RULES } from './dragons';
 import { DRAW_REDIRECT_REPLACEMENT_RULES } from './draw-redirect';
 import { EDHREC_REPLACEMENT_RULES } from './edhrec';
 import { EMBALM_REPLACEMENT_RULES } from './embalm';
+import { ENERGY_GAIN_REPLACEMENT_RULES } from './energy-gain';
 import { ENTERS_AS_COPY_COUNTERS_RULES } from './enters-as-copy-counters';
 import { EXILE_PAIR_COPY_REPLACEMENT_RULES } from './exile-pair-copy';
 import { GISA_G5_REPLACEMENT_RULES } from './gisa-g5';
@@ -422,6 +423,7 @@ export const REPLACEMENT_RULES = [
   ...DIE_REPLACEMENT_RULES,
   // Stage P33 (D-150): "If you would gain life, you gain that much life plus 1 instead."
   ...ANGEL_REPLACEMENT_RULES,
+  ...ENERGY_GAIN_REPLACEMENT_RULES,
   ...COUNTER_INTELLIGENCE_G2_REPLACEMENT_RULES,
   // Quandrix Unlimited deck, group A: "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead."
   ...COUNTERS_PLUS_REPLACEMENT_RULES,

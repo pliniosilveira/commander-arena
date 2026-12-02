@@ -8,9 +8,10 @@
  */
 import type { Cost, Effect } from '../ast/types';
 import type { SeatId } from '../ids';
-import { getSeat, patchSeat } from '../state/ops';
+import { getSeat } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { amountOf } from './amounts';
+import { loseEnergy } from './energy';
 import { planFor } from './mana-engine';
 import { sourceInfo } from './source-info';
 import { done, type StepOutcome } from './step-outcome';
@@ -96,11 +97,10 @@ export function runPayAmount(
     // CR 107.14, 118.3 (issue 105): energy needs no choice of how to pay, so it is paid here, at once, and the follow-up runs with the number paid.
     const had = getSeat(state, ins.seat).energy ?? 0;
     if (had < ins.amount) return done(state);
-    return done(
-      patchSeat(state, ins.seat, { energy: had - ins.amount }),
-      [{ kind: 'energyChanged', seat: ins.seat, from: had, to: had - ins.amount }],
-      [{ kind: 'effect', effect: { ...ins.effect, paid: ins.amount } }],
-    );
+    const paid = loseEnergy(state, ins.seat, ins.amount);
+    return done(paid.state, paid.events, [
+      { kind: 'effect', effect: { ...ins.effect, paid: ins.amount } },
+    ]);
   }
   // The payment is asked as a "you may pay" cost is, once the amount is known: no second question.
   return done(

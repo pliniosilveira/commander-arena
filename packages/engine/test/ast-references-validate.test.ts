@@ -164,8 +164,12 @@ describe('amounts that read an object', () => {
       // D-450: "for each card you've drawn this turn" (CR 121.1).
       'cardsDrawnThisTurn',
       'creaturesAttackedThisTurn',
+      // CR 107.14 (Blaster Hulk): the energy paid or lost this turn.
+      'energyPaidOrLostThisTurn',
       // CR 122.1: the experience counters a player has.
       'experienceCounters',
+      'energyCounters',
+      'damagedExcessThisTurn',
       'partySize',
       // D-638 (CR 601.2i): the instants and sorceries cast this turn.
       'spellsCastThisTurn',

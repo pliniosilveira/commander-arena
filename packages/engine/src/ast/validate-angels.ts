@@ -314,8 +314,15 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
         issue(out, `${path}.amount`, 'the extra life is a positive whole number');
       }
       return true;
+    case 'energyGainBonus':
+      // CR 614.1a, 122.1 (Izzet Generatorium): the extra energy counters.
+      if (!isCount(r.amount) || r.amount < 1) {
+        issue(out, `${path}.amount`, 'the extra energy is a positive whole number');
+      }
+      return true;
     case 'lifeGainDouble':
     case 'proliferateDouble':
+    case 'energyGainDouble':
       return true;
     case 'countersPlus':
       // CR 614.1a, 122.6: the permanents that get more counters of one kind, and how many more.
@@ -505,6 +512,7 @@ function checkEnteringFilter(what: ObjectFilter, path: string, out: AstIssue[]):
         f.blocking !== undefined ||
         f.unblocked !== undefined ||
         f.manaValueX !== undefined ||
+        f.powerX !== undefined ||
         f.powerLessThanSource !== undefined ||
         f.powerGreaterThanSource !== undefined ||
         f.controllerDealtDamageBySource !== undefined ||
