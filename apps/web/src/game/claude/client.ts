@@ -28,6 +28,7 @@ import {
   type PlanReply,
   type PlanRequest,
   parseCheck,
+  type TokenUsage,
 } from '@commander-arena/ai';
 import { CHECKER_SYSTEM, checkMessage, decklistsText, PLANNER_SYSTEM, planMessage } from './prompt';
 import { type ModelMode, modelFor } from './settings';
@@ -78,7 +79,13 @@ export interface ClaudeAdvisorOptions {
   readonly loadSdk?: () => Promise<Sdk>;
 }
 
-type Failure = { ok: false; failure: AdvisorFailure; message: string; model: string | null };
+type Failure = {
+  ok: false;
+  failure: AdvisorFailure;
+  message: string;
+  model: string | null;
+  usage?: TokenUsage;
+};
 
 export function createClaudeAdvisor(options: ClaudeAdvisorOptions): PlanAdvisor {
   const { apiKey } = options;
@@ -140,7 +147,7 @@ export function createClaudeAdvisor(options: ClaudeAdvisorOptions): PlanAdvisor 
     system: System,
     message: string,
     schema: Record<string, unknown>,
-  ): Promise<{ ok: true; json: unknown; model: string } | Failure> {
+  ): Promise<{ ok: true; json: unknown; model: string; usage: TokenUsage } | Failure> {
     const model = modelFor(options.mode, role);
     let sdk: Sdk | null = null;
     let answer: Message;
@@ -161,15 +168,13 @@ export function createClaudeAdvisor(options: ClaudeAdvisorOptions): PlanAdvisor 
     } catch (error) {
       return failure(sdk, error, model);
     }
-    const usage = answer.usage;
-    options.onUsage?.({
-      role,
-      model: answer.model,
-      input: usage.input_tokens ?? 0,
-      output: usage.output_tokens,
-      cacheRead: usage.cache_read_input_tokens ?? 0,
-      cacheWrite: usage.cache_creation_input_tokens ?? 0,
-    });
+    const usage: TokenUsage = {
+      input: answer.usage.input_tokens ?? 0,
+      output: answer.usage.output_tokens,
+      cacheRead: answer.usage.cache_read_input_tokens ?? 0,
+      cacheWrite: answer.usage.cache_creation_input_tokens ?? 0,
+    };
+    options.onUsage?.({ role, model: answer.model, ...usage });
     if (answer.stop_reason === 'refusal') {
       const category = answer.stop_details?.category ?? 'unspecified';
       return {
@@ -177,6 +182,7 @@ export function createClaudeAdvisor(options: ClaudeAdvisorOptions): PlanAdvisor 
         failure: 'refusal',
         message: `declined (${category})`,
         model: answer.model,
+        usage,
       };
     }
     if (answer.stop_reason === 'max_tokens') {
@@ -185,17 +191,19 @@ export function createClaudeAdvisor(options: ClaudeAdvisorOptions): PlanAdvisor 
         failure: 'invalid',
         message: 'the answer was cut off',
         model: answer.model,
+        usage,
       };
     }
     const text = answer.content.map((block) => (block.type === 'text' ? block.text : '')).join('');
     try {
-      return { ok: true, json: JSON.parse(text) as unknown, model: answer.model };
+      return { ok: true, json: JSON.parse(text) as unknown, model: answer.model, usage };
     } catch {
       return {
         ok: false,
         failure: 'invalid',
         message: 'the answer is not JSON',
         model: answer.model,
+        usage,
       };
     }
   }
@@ -211,7 +219,7 @@ export function createClaudeAdvisor(options: ClaudeAdvisorOptions): PlanAdvisor 
         },
       ];
       const r = await call(request.role, system, planMessage(request), PLAN_JSON_SCHEMA);
-      return r.ok ? { ok: true, plan: r.json, model: r.model } : r;
+      return r.ok ? { ok: true, plan: r.json, model: r.model, usage: r.usage } : r;
     },
     async check(request: CheckRequest): Promise<CheckReply> {
       const system: System = [
@@ -226,9 +234,18 @@ export function createClaudeAdvisor(options: ClaudeAdvisorOptions): PlanAdvisor 
           failure: 'invalid',
           message: 'the check is not a verdict',
           model: r.model,
+          usage: r.usage,
         };
       }
-      return { ok: true, ...verdict, model: r.model };
+      return {
+        ok: true,
+        holds: verdict.holds,
+        reason: verdict.reason,
+        model: r.model,
+        usage: r.usage,
+        ...(verdict.patch == null ? {} : { patch: verdict.patch }),
+        ...(verdict.drift === undefined ? {} : { drift: verdict.drift }),
+      };
     },
   };
 }

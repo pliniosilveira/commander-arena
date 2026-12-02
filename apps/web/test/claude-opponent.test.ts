@@ -160,6 +160,13 @@ describe('a game against the Claude opponent', () => {
     });
     const everything = JSON.stringify({ snaps, log, requests, record, history, issue });
     expect(record.claude).toBeDefined();
+    // The call log (issue 747) is part of the record, and of the check.
+    expect(record.claude?.calls?.length).toBeGreaterThan(0);
+    expect(record.claude?.calls?.[0]).toMatchObject({
+      kind: 'plan',
+      reason: expect.stringMatching(/^scheduled /),
+      outcome: 'ok',
+    });
     expect(everything).not.toContain(KEY);
     expect(everything).not.toContain('TEST-ONLY');
   }, 60_000);

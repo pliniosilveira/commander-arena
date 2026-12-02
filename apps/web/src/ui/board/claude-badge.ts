@@ -8,7 +8,7 @@ import type { AdvisorStatus } from '@commander-arena/ai';
 import { failureWords, modelLabel } from '../../game/claude-host';
 
 export interface ClaudeBadgeModel {
-  readonly state: 'planning' | 'claude' | 'offline' | 'idle';
+  readonly state: 'planning' | 'claude' | 'offline' | 'idle' | 'limit';
   readonly label: string;
   readonly detail: string;
 }
@@ -25,6 +25,12 @@ export function claudeBadge(status: AdvisorStatus, planning: boolean): ClaudeBad
         state: 'claude',
         label: `Claude · ${modelLabel(status.model)}`,
         detail: `Claude is playing: the opponent follows a plan made by ${modelLabel(status.model)}${status.role === 'escalation' ? ' (escalated: the turn may decide the game)' : ''}.`,
+      };
+    case 'limit':
+      return {
+        state: 'limit',
+        label: 'Claude (call limit this turn)',
+        detail: `Claude reached its limit of ${status.kind === 'plan' ? 'plans' : 'checks'} for this turn. The connection is fine: the plan in force stays, the built-in AI decides what it does not cover, and Claude plans again next turn.`,
       };
     case 'offline':
       return {

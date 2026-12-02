@@ -152,6 +152,13 @@ describe('the status badge', () => {
     );
     expect(offline).toMatchObject({ state: 'offline', label: 'Offline AI · timeout' });
     expect(offline.detail).toContain('no answer in 20 s');
+    // A reached cap is not a failure: the badge says so.
+    expect(
+      claudeBadge({ mode: 'limit', kind: 'check', model: 'claude-sonnet-5-5' }, false),
+    ).toMatchObject({
+      state: 'limit',
+      label: 'Claude (call limit this turn)',
+    });
   });
 });
 

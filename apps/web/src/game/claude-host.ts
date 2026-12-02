@@ -15,12 +15,15 @@ import type {
   ShadowEntry,
 } from '@commander-arena/ai';
 import {
+  type ClaudeCall,
   type ClaudeDisagreement,
   type ClaudeGameRecord,
   type ClaudeSwitch,
+  type ClaudeTrigger,
   claudeText,
 } from '@commander-arena/cards';
 import type { DeckConfig } from '@commander-arena/engine';
+import { callCostUsd } from './claude/prices';
 
 /**
  * The longest the host waits on one advisor call. The page's client has its own, shorter limits per model tier
@@ -133,6 +136,17 @@ export function noteLine(note: PlanNote): { text: string; major: boolean } | nul
       };
     case 'status':
       return statusLine(note.from, note.to);
+    case 'adjust':
+      return {
+        text: note.applied
+          ? `Claude's check (${modelLabel(note.model)}) adjusted the plan: ${note.reason}`
+          : `Claude's check (${modelLabel(note.model)}) proposed an adjust that was refused (${note.error ?? 'invalid'}); replanning.`,
+        major: false,
+      };
+    case 'call':
+    case 'trigger':
+      // The call log and the triggers' fates go to the game record, not the log.
+      return null;
   }
 }
 
@@ -146,6 +160,12 @@ function statusLine(
       major: true,
     };
   }
+  if (to.mode === 'limit') {
+    return {
+      text: `Claude reached its ${to.kind === 'plan' ? 'plan' : 'check'} limit for this turn: the plan in force stays, the built-in AI decides the rest.`,
+      major: true,
+    };
+  }
   if (to.mode === 'claude' && from.mode === 'offline') {
     return { text: `Claude is back (${modelLabel(to.model)}) and plans again.`, major: true };
   }
@@ -156,6 +176,52 @@ function statusLine(
 export class ClaudeLog {
   private readonly disagreements: ClaudeDisagreement[] = [];
   private readonly switches: ClaudeSwitch[] = [];
+  private readonly calls: ClaudeCall[] = [];
+  private readonly triggers: ClaudeTrigger[] = [];
+
+  /** Keeps a call or a trigger's fate of the call log (issue 747); `actionIndex` is the next action of the log. */
+  note(note: PlanNote, seat: number, actionIndex: number): void {
+    if (note.kind === 'call') {
+      const c = note.call;
+      const usage = c.usage ?? { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+      this.calls.push({
+        actionIndex,
+        seat,
+        turn: c.turn,
+        step: c.step,
+        kind: c.kind,
+        role: c.role,
+        reason: claudeText(c.reason),
+        trigger: c.trigger === null ? null : claudeText(c.trigger),
+        model: c.model,
+        ...(c.verdict === undefined ? {} : { verdict: c.verdict }),
+        ...(c.verdictReason === undefined ? {} : { verdictReason: claudeText(c.verdictReason) }),
+        ...(c.drift === undefined ? {} : { drift: claudeText(c.drift) }),
+        ...(c.patch === undefined ? {} : { patch: c.patch }),
+        ...(c.patchOutcome === undefined ? {} : { patchOutcome: c.patchOutcome }),
+        ...(c.patchError === undefined ? {} : { patchError: claudeText(c.patchError) }),
+        latencyMs: Math.max(0, Math.round(c.latencyMs)),
+        input: usage.input,
+        output: usage.output,
+        cacheRead: usage.cacheRead,
+        cacheWrite: usage.cacheWrite,
+        costUsd: callCostUsd(c.model, c.usage),
+        outcome: c.outcome,
+      });
+    } else if (note.kind === 'trigger') {
+      const t = note.trigger;
+      this.triggers.push({
+        actionIndex,
+        seat,
+        turn: t.turn,
+        step: t.step,
+        rule: t.rule,
+        text: claudeText(t.text),
+        outcome: t.outcome,
+        reason: t.reason,
+      });
+    }
+  }
 
   /** Keeps a disagreement for the action at `actionIndex` (the action Claude's plan chose and the host applied). */
   disagreement(entry: ShadowEntry, actionIndex: number): void {
@@ -169,6 +235,7 @@ export class ClaudeLog {
       heuristic: entry.heuristic,
       planStep: entry.planStep,
       rationale: claudeText(entry.rationale),
+      names: entry.names,
     });
   }
 
@@ -183,6 +250,7 @@ export class ClaudeLog {
       to: to.mode,
       ...(to.mode === 'claude' ? { model: to.model } : {}),
       ...(to.mode === 'offline' ? { failure: to.failure, detail: claudeText(to.detail) } : {}),
+      ...(to.mode === 'limit' ? { failure: to.kind } : {}),
     });
   }
 
@@ -193,6 +261,8 @@ export class ClaudeLog {
       skipped: counts.skipped,
       disagreements: this.disagreements.filter((d) => d.actionIndex < actions),
       switches: this.switches.filter((s) => s.actionIndex <= actions),
+      calls: this.calls.filter((c) => c.actionIndex <= actions),
+      triggers: this.triggers.filter((t) => t.actionIndex <= actions),
     };
   }
 }

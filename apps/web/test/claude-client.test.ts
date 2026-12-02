@@ -100,6 +100,7 @@ describe('the Claude advisor client', () => {
       ok: true,
       plan: PLAN,
       model: 'claude-sonnet-5-5',
+      usage: { input: 120, output: 40, cacheRead: 900, cacheWrite: 0 },
     });
     const [call] = sent;
     expect(call?.url).toContain('api.anthropic.com/v1/messages');
@@ -132,7 +133,7 @@ describe('the Claude advisor client', () => {
   test('each role goes to its tier, or every role to the one model chosen', async () => {
     const { sent, fetch } = fakeFetch(() => ({
       status: 200,
-      body: message(JSON.stringify({ holds: true, reason: 'ok' })),
+      body: message(JSON.stringify({ verdict: 'holds', reason: 'ok', drift: 'none', patch: [] })),
     }));
     const tiers = createClaudeAdvisor({ apiKey: KEY, mode: { kind: 'tiers' }, fetch });
     await tiers.check({ role: 'checker', seat: 1, summary, plan: PLAN, change: 'x' });
@@ -150,6 +151,44 @@ describe('the Claude advisor client', () => {
       ['claude-opus-5-5', 'medium'],
       ['claude-haiku-5-5', 'medium'],
     ]);
+  });
+
+  test('a check answers holds, adjust (with its patch and drift note) or update', async () => {
+    const patch = [
+      {
+        op: 'dropStep',
+        step: 0,
+        targetIndex: null,
+        object: null,
+        player: null,
+        blocker: null,
+        attacker: null,
+        order: [],
+      },
+    ];
+    const answers = [
+      message(
+        JSON.stringify({ verdict: 'adjust', reason: 'the target died', drift: 'small', patch }),
+      ),
+      message(JSON.stringify({ verdict: 'update', reason: 'new threat', drift: 'far', patch: [] })),
+    ];
+    const { sent, fetch } = fakeFetch(() => ({ status: 200, body: answers.shift() }));
+    const advisor = createClaudeAdvisor({ apiKey: KEY, mode: { kind: 'tiers' }, fetch });
+    const request = { role: 'checker', seat: 1, summary, plan: PLAN, change: 'x' } as const;
+    expect(await advisor.check(request)).toMatchObject({
+      ok: true,
+      holds: false,
+      reason: 'the target died',
+      drift: 'small',
+      patch,
+    });
+    const update = await advisor.check(request);
+    expect(update).toMatchObject({ ok: true, holds: false, drift: 'far' });
+    expect('patch' in update).toBe(false);
+    const config = sent[0]?.body.output_config as
+      | { format: { schema: { required: string[] } } }
+      | undefined;
+    expect(config?.format.schema.required).toEqual(['verdict', 'reason', 'drift', 'patch']);
   });
 
   test('a refusal, a cut-off answer and an answer that is not JSON are failures with the reason', async () => {
