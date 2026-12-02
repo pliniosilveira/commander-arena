@@ -4820,6 +4820,7 @@ function runEffect(
             ...(effect.fromHand === true ? { fromHand: true as const } : {}),
             ...(effect.payInstead === undefined ? {} : { payInstead: effect.payInstead }),
             ...(effect.energyForMana === true ? { energyForMana: true as const } : {}),
+            ...(effect.lifeForMana === true ? { lifeForMana: true as const } : {}),
             chosen: null,
           },
         ],

@@ -6236,6 +6236,12 @@ export type Effect =
        * `paying`, `fromHand`, `creatureGains` or `payInstead`.
        */
       readonly energyForMana?: true;
+      /**
+       * "You may cast that card by paying life equal to the spell's mana value rather than paying its mana cost" (Bismuth Mindrender, CR 118.9, 119.4, 202.3, 107.3b): as `energyForMana`,
+       * with life instead of energy: the alternative cost is paying that much life, the mana value of the card as it is in exile (an {X} counts as 0). A card is offered only when the
+       * caster can pay that life (CR 119.4: a life total of at least the amount; paying 0 life is always possible). Same restrictions as `energyForMana`, and not with it.
+       */
+      readonly lifeForMana?: true;
     }
   /**
    * "You may cast target instant or sorcery card from a graveyard, and mana of any type can be spent to cast that spell. If that spell would be put into a graveyard, exile it
