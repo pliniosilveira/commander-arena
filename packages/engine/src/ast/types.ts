@@ -1341,6 +1341,12 @@ export interface ObjectFilter {
    */
   readonly basePowerOrToughnessIs?: number;
   /**
+   * "Creatures each with base power or toughness 1 or less" (Angelic Aberration, CR 208.4b): the object's base power or its base toughness (what layer 7b leaves, before counters and
+   * "+N/+N" effects) is at most this whole number. An object with no power and toughness matches nothing. Read from the object as it is, or as it last was when it has left (CR 113.7a).
+   * Refused wherever `derive` matches filters (a static ability's subject or count), as `powerAboveBase` is.
+   */
+  readonly basePowerOrToughnessAtMost?: number;
+  /**
    * "Destroy all creatures with power greater than target creature's power" (CR 208.1, 608.2c): the object's power as it is now is more than the power of the object
    * this reference names, read as the effect resolves, with every effect and counter. Read only in the filter of an `each` selector of an effect, which knows the targets
    * (as `controlledBy` is). An object with no power, or a reference that names nothing, matches nothing.
@@ -2668,6 +2674,12 @@ export type AlternativeCost =
       /** How many: at least 1. */
       readonly count: number;
       readonly condition?: Condition;
+      /**
+       * Emerge (CR 702.119a, 702.119b): "Emerge [cost]": the total cost is reduced by an amount of generic mana equal to the sacrificed permanent's mana value (never the
+       * colored mana, CR 601.2f). The permanent is chosen as the cost is announced (CR 702.119c, 601.2b, before X and the targets: `StackData.emergeSacrifice`), stays on the
+       * battlefield while the cost is worked out and the mana paid, and is sacrificed as the total cost is paid (CR 601.2h). Only with `count` 1.
+       */
+      readonly reduceByManaValue?: true;
     }
   | {
       readonly kind: 'payLife';
@@ -7985,6 +7997,13 @@ export type Keyword =
    */
   | { readonly kind: 'kicker'; readonly cost: readonly Cost[]; readonly xNotZero?: true }
   /**
+   * CR 702.33b (Kicker): "Kicker [cost 1] and/or [cost 2]" means "Kicker [cost 1], kicker [cost 2]": two kicker costs, each paid or not. The caster is asked about the first, then
+   * about the second (CR 601.2b, before the targets), and pays each one chosen on top of the other costs (CR 601.2f). The spell is kicked when either was paid (CR 702.33d);
+   * which ones were is kept (`StackData.kickers`) for "if it was kicked with its [A] kicker" (the `kicked` condition's `withKicker`, CR 702.33f). Exactly two costs, each a
+   * mana cost with no X; not on a face that also has Kicker or Multikicker.
+   */
+  | { readonly kind: 'kickerAndOr'; readonly costs: readonly (readonly Cost[])[] }
+  /**
    * CR 702.27a (Buyback): "Buyback [cost]" means "You may pay an additional [cost] as you cast this spell" and "If the buyback cost was paid, put this spell into its owner's hand
    * instead of into that player's graveyard as it resolves." An instant or a sorcery; the caster is asked while casting (CR 601.2b, after the kicker questions and before X and the
    * targets), and a spell that was bought back pays the cost on top of its others (CR 601.2f). One buyback per card, only `mana` costs. A spell that is countered, or that is not
@@ -8643,7 +8662,14 @@ export type Condition =
    * ability of a permanent ("When this enters, if it was kicked"), from the permanent, which keeps
    * the fact from the spell it came from (and from its last-known information once it has left).
    */
-  | { readonly kind: 'kicked' }
+  | {
+      readonly kind: 'kicked';
+      /**
+       * "If it was kicked with its {G} kicker" (CR 702.33f): only the kicker cost of the face's "Kicker [A] and/or [B]" whose mana is these symbols counts. Absent: any kicker
+       * cost (CR 702.33d). Only on a face with `kickerAndOr` and one of its two costs (`validateCard`).
+       */
+      readonly withKicker?: readonly ManaSymbol[];
+    }
   /**
    * "If you cast this spell during your main phase" (CR 505.1, 601.2, issue 244): the spell is on the stack having been cast (not a copy) during a main phase of a turn of its
    * controller. A phase cannot end with a spell on the stack, so the turn's phase and active player as the spell resolves are those it was cast in. Read from the spell.

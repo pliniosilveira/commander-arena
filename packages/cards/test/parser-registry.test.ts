@@ -209,6 +209,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.evoke-exile': asIs,
   'keyword.dash': asIs,
   'keyword.bestow': asIs,
+  // Eldrazi Incursion deck, group F (Elder Deep-Fiend).
+  'keyword.emerge': asIs,
   // Stage P23: Spectacle, Unearth and Escape are lines of their own.
   'keyword.spectacle': asIs,
   'keyword.freerunning': asIs,

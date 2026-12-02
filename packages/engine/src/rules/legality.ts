@@ -40,6 +40,7 @@ import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { derive } from './derive';
 import { flashPermissionSources, libraryCastSources, onceCastSources } from './derive-statics';
+import { emergeCandidates, emergeOf } from './emerge';
 import { escapeOf, grantedEscapeOf } from './escape-grant';
 import { hasGrantedFlashback } from './flashback-grant';
 import { freeCastCards, freeCastSlots } from './free-cast';
@@ -1064,11 +1065,18 @@ export function canCast(
           ...modes,
         } as const;
         // CR 702.180a (Harmonize): paid with no creature tapped, or with one tapped (which then pays no mana).
-        return alternative === 'harmonize'
-          ? harmonizeWays(state, seat).some((way) =>
-              canPayRequest(way.state, seat, spell, { ...request, harmonizeTap: way.tap }),
-            )
-          : canPayRequest(state, seat, spell, request);
+        if (alternative === 'harmonize') {
+          return harmonizeWays(state, seat).some((way) =>
+            canPayRequest(way.state, seat, spell, { ...request, harmonizeTap: way.tap }),
+          );
+        }
+        // CR 702.119a (Emerge): paid by sacrificing one of the creatures, whose mana value is taken off the cost (it may still pay mana before it is sacrificed).
+        if (alternative === 'sacrificePermanents' && emergeOf(faceOf(state, spell)) !== null) {
+          return emergeCandidates(state, seat, obj.id, faceOf(state, spell)).some((id) =>
+            canPayRequest(state, seat, spell, { ...request, emergeSacrifice: id }),
+          );
+        }
+        return canPayRequest(state, seat, spell, request);
       }) &&
       targetsPossible(
         state,

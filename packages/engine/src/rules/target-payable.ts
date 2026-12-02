@@ -56,6 +56,7 @@ export function payableSpellTargets(
     alternative: alternativeOfStack(stack),
     kicked: stack.kicked === true,
     ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
+    ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
     x: stack.x ?? 0,
   };

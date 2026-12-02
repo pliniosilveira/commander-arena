@@ -300,6 +300,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'kickerX',
     // Plunder the Graves deck: "Kicker—Sacrifice a creature." (CR 702.33a, 118.8, 701.21a): the engine's `kicker` keyword with a `sacrifice` cost, paid after the mana.
     'kickerSacrifice',
+    // Eldrazi Incursion deck (issue 115): "Emerge {5}{U}{U}" (CR 702.119a): the `sacrificePermanents` alternative cost with `reduceByManaValue`.
+    'emerge',
     // Plunder the Graves deck: "Kicker—Sacrifice a creature." (CR 702.33a, 118.8, 701.21a): the engine's `kicker` keyword with a `sacrifice` cost, paid after the mana.
     'kickerSacrifice',
     // Counter Blitz deck, group C: "Each opponent chooses a creature with the greatest mana value among creatures they control. Return those creatures to their owners' hands" (CR 608.2d, 101.4): the engine's `moveToZone` with `player`, and `greatest` or `least` on its `choose`.
@@ -1037,6 +1039,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'typecycling',
     'ninjutsu',
     'multikicker',
+    // CR 702.33b, 702.33f: "Kicker {G} and/or {1}{U}", two kicker costs (Eldrazi Incursion deck, issue 115).
+    'kickerAndOr',
     // D-120: keyword batch 2.
     'skulk',
     'battleCry',
@@ -1579,6 +1583,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'baseToughnessIs',
     // "Creatures you control with base power or toughness 1" (`ObjectFilter.basePowerOrToughnessIs`).
     'basePowerOrToughnessIs',
+    // "Creatures each with base power or toughness 1 or less" (`ObjectFilter.basePowerOrToughnessAtMost`).
+    'basePowerOrToughnessAtMost',
     // "Destroy all creatures with power greater than target creature's power" (`ObjectFilter.powerGreaterThan`).
     'powerGreaterThan',
     // Expel the Interlopers: "with power greater than or equal to the chosen number" (`ObjectFilter.powerAtLeastChosenNumber`).
@@ -2676,6 +2682,8 @@ export const ABILITY_FEATURES = [
   'kickerX',
   /** "Kicker—Sacrifice a creature." (CR 702.33a, 118.8, 701.21a): the engine's `kicker` keyword with a `sacrifice` cost of one permanent chosen by a filter, paid after the mana. */
   'kickerSacrifice',
+  /** "Emerge {5}{U}{U}" (CR 702.119a, 702.119c): the `sacrificePermanents` alternative cost of one creature with `reduceByManaValue`. */
+  'emerge',
   /** "The owner of target spell, nonland permanent, or card in a graveyard puts it on their choice of the top or bottom of their library" (CR 115.1, 108.3, 401.4): a `TargetSpec` `objectOrSpell` with a `card` half, and an `ownerPutsOnLibrary` that moves a spell or a graveyard card. */
   'spellPermanentOrCard',
   'opponentsControlling',
@@ -3063,6 +3071,8 @@ export const SELECTOR_KINDS = [
   'baseToughnessIs',
   /** "With base power or toughness 1" (CR 208.4b): the engine's `ObjectFilter.basePowerOrToughnessIs`. */
   'basePowerOrToughnessIs',
+  /** "Each with base power or toughness 1 or less" (CR 208.4b): the engine's `ObjectFilter.basePowerOrToughnessAtMost`. */
+  'basePowerOrToughnessAtMost',
   /** "With power greater than target creature's power" (CR 208.1, 608.2c): the engine's `ObjectFilter.powerGreaterThan`. */
   'powerGreaterThan',
   /** "With power greater than or equal to the chosen number" (CR 208.1, 608.2c, Expel the Interlopers): the engine's `ObjectFilter.powerAtLeastChosenNumber`. */
@@ -4039,6 +4049,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   escalateTapCost: true,
   kickerX: true,
   kickerSacrifice: true,
+  emerge: true,
   moveChoosePlayers: true,
   attackTaxUntil: true,
   sacrificeX: true,
@@ -4487,6 +4498,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   typecycling: true,
   ninjutsu: true,
   multikicker: true,
+  kickerAndOr: true,
   skulk: true,
   battleCry: true,
   mentor: true,

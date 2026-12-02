@@ -1089,6 +1089,11 @@ function walkAbility(
           a.keyword.kind === 'kicker' ? ['mana', 'payLife', 'sacrifice'] : ['mana', 'payLife'],
           a.keyword.kind === 'kicker' && a.keyword.xNotZero === true,
         );
+      } else if (a.keyword.kind === 'kickerAndOr') {
+        // CR 702.33b: each of the two kicker costs is mana, paid by the cast (rules/cast-cost.ts).
+        a.keyword.costs.forEach((cost, i) => {
+          activationCostIssues(cost, `${path}.keyword.costs[${i}]`, out, ['mana']);
+        });
       } else if (a.keyword.kind === 'typecycling') {
         // CR 702.29e: paid like any activation cost, as for Cycling.
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana', 'payLife']);
@@ -1332,12 +1337,15 @@ export function unsupportedFeatureIssues(def: CardDefinition): AstIssue[] {
         message: 'more than one enchant ability is not implemented by the engine yet',
       });
     }
-    // CR 702.33b: a second kicker cost is not run, and neither is a kicker with a multikicker (D-110: one
-    // question, one cost); a card with two flashback costs would have two alternative costs to choose
+    // CR 702.33b: a second kicker ability is not run, and neither is a kicker with a multikicker (D-110: one
+    // question, one cost); "Kicker [A] and/or [B]" is one `kickerAndOr` and not run beside another; a card with two flashback costs would have two alternative costs to choose
     // from (CR 118.9a).
     const kickers = face.abilities.filter(
       (a) =>
-        a.kind === 'keyword' && (a.keyword.kind === 'kicker' || a.keyword.kind === 'multikicker'),
+        a.kind === 'keyword' &&
+        (a.keyword.kind === 'kicker' ||
+          a.keyword.kind === 'multikicker' ||
+          a.keyword.kind === 'kickerAndOr'),
     );
     if (kickers.length > 1) {
       out.push({

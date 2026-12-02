@@ -520,25 +520,34 @@ function powerAboveBase(plural: boolean): Parser<boolean> {
  * toughness 2/2" (`basePowerIs` and `baseToughnessIs`) and " with base power or toughness 1" (Sword of the Squeak), its `basePowerOrToughnessIs`. Only whole numbers are read; a
  * comparison and "X" are not.
  */
-/** What a "with base power ..." suffix says: the power alone, the power and the toughness, or the power or the toughness. */
+/** What a "with base power ..." suffix says: the power alone, the power and the toughness, or the power or the toughness (exactly, or at most the number). */
 type BasePt =
   | { basePowerIs: number; baseToughnessIs?: number }
-  | { basePowerOrToughnessIs: number };
+  | { basePowerOrToughnessIs: number }
+  | { basePowerOrToughnessAtMost: number };
 
-const basePowerSuffix: Parser<BasePt> = map(
-  pattern(
-    new RegExp(
-      ` with base power (?:and toughness (\\d+)\\/(\\d+)|(or toughness )?(\\d+))${BOUNDARY}`,
-      'iu',
+/**
+ * Angelic Aberration (CR 208.4b): "creatures each with base power or toughness 1 or less", the plural with "each" and the base power or toughness at most the number. "Or less" is
+ * read of the power-or-toughness form only; "or greater" is not read.
+ */
+function basePowerSuffix(plural: boolean): Parser<BasePt> {
+  const each = plural ? '(?: each)?' : '';
+  return map(
+    pattern(
+      new RegExp(
+        `${each} with base power (?:and toughness (\\d+)\\/(\\d+)|or toughness (\\d+)( or less)?|(\\d+))${BOUNDARY}`,
+        'iu',
+      ),
     ),
-  ),
-  (m): BasePt =>
-    m[4] === undefined
-      ? { basePowerIs: Number(m[1]), baseToughnessIs: Number(m[2]) }
-      : m[3] === undefined
-        ? { basePowerIs: Number(m[4]) }
-        : { basePowerOrToughnessIs: Number(m[4]) },
-);
+    (m): BasePt => {
+      if (m[5] !== undefined) return { basePowerIs: Number(m[5]) };
+      if (m[3] === undefined) return { basePowerIs: Number(m[1]), baseToughnessIs: Number(m[2]) };
+      return m[4] === undefined
+        ? { basePowerOrToughnessIs: Number(m[3]) }
+        : { basePowerOrToughnessAtMost: Number(m[3]) };
+    },
+  );
+}
 
 /**
  * " with power less than ~'s power" (Auron, Venerated Guardian, CR 208.1): the object's power is less than the power of the permanent with the ability, as it is now (the engine's
@@ -710,7 +719,7 @@ export function permanentPhrase(
     if (!aboveBase.ok) return aboveBase;
     let controller = control.value;
     // "creatures you control with base power 0" (Quandrix Unlimited deck, group G).
-    const basePower = optional(quiet(basePowerSuffix), undefined)(ctx, aboveBase.pos);
+    const basePower = optional(quiet(basePowerSuffix(plural)), undefined)(ctx, aboveBase.pos);
     if (!basePower.ok) return basePower;
     // "creature defending player controls with power less than ~'s power" (Auron, Venerated Guardian).
     const lessThanSelf = optional(quiet(powerLessThanSelf), false)(ctx, basePower.pos);

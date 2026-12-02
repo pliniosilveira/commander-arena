@@ -10,6 +10,7 @@ import type { ObjectId } from './ids';
 import {
   buybackCostOf,
   flashbackCostOf,
+  kickerAndOrCostsOf,
   kickerLikeCostOf,
   manaCostAsFlashbackCost,
   multikickerCostOf,
@@ -153,7 +154,8 @@ export function checkInvariants(state: GameState): string[] {
     const face = faceOf(state, obj);
     if (
       obj.stack?.kicked === true &&
-      (obj.stack.kind !== 'spell' || kickerLikeCostOf(face) === null)
+      (obj.stack.kind !== 'spell' ||
+        (kickerLikeCostOf(face) === null && kickerAndOrCostsOf(face) === null))
     ) {
       problems.push(`${id} is kicked but is not a spell with kicker`);
     }
@@ -301,12 +303,18 @@ export function checkInvariants(state: GameState): string[] {
     const tokenKicker =
       obj.token?.abilities.some(
         (a) =>
-          a.kind === 'keyword' && (a.keyword.kind === 'kicker' || a.keyword.kind === 'multikicker'),
+          a.kind === 'keyword' &&
+          (a.keyword.kind === 'kicker' ||
+            a.keyword.kind === 'multikicker' ||
+            a.keyword.kind === 'kickerAndOr'),
       ) === true;
     if (
       obj.kicked === true &&
       ((obj.zone !== 'battlefield' && obj.zone !== 'phased') ||
-        !(faces.some((f) => kickerLikeCostOf(f) !== null) || tokenKicker))
+        !(
+          faces.some((f) => kickerLikeCostOf(f) !== null || kickerAndOrCostsOf(f) !== null) ||
+          tokenKicker
+        ))
     ) {
       problems.push(`${id} remembers being kicked but is not a permanent with kicker`);
     }

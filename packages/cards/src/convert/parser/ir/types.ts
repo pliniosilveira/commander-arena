@@ -579,6 +579,8 @@ export interface IrFilter {
   readonly baseToughnessIs?: number;
   /** "with base power or toughness 1" (CR 208.4b): the engine's `basePowerOrToughnessIs`. */
   readonly basePowerOrToughnessIs?: number;
+  /** "each with base power or toughness 1 or less" (Angelic Aberration, CR 208.4b): the engine's `basePowerOrToughnessAtMost`. */
+  readonly basePowerOrToughnessAtMost?: number;
   /**
    * "any number of target creature cards with total power 10 or less from your graveyard" (Reunion of the House, CR 115.1, 208.1): the powers of the targets of the slot add up to at
    * most this number; the engine's `TargetSpec.totalPowerAtMost`. Read only by the target slot of a noun of any number of targets (`declareTarget`).
@@ -987,7 +989,12 @@ export interface IrCondition extends IrNode {
     // "two or more players have lost the game" (CR 104.3)
     | { readonly kind: 'playersLostAtLeast'; readonly atLeast: IrAmount }
     // "~ was kicked", "it was kicked" (CR 702.33d); `who` is the word the text used for the object
-    | { readonly kind: 'kicked'; readonly who: 'self' | 'it' }
+    // "it was kicked with its {G} kicker" (CR 702.33f): `withKicker` the mana symbols of the kicker cost named
+    | {
+        readonly kind: 'kicked';
+        readonly who: 'self' | 'it';
+        readonly withKicker?: readonly string[];
+      }
     // "~ was foretold" (CR 702.143a): the spell was cast for its foretell cost
     | { readonly kind: 'foretold' }
     // "the {1}{B} cost was paid" (Baleful Mastery, CR 118.9): the spell was cast for its alternative cost of mana `cost`

@@ -555,6 +555,16 @@ export function checkFilter(
   if (f.basePowerOrToughnessIs !== undefined && !Number.isInteger(f.basePowerOrToughnessIs)) {
     issue(out, `${path}.basePowerOrToughnessIs`, 'basePowerOrToughnessIs must be a whole number');
   }
+  if (
+    f.basePowerOrToughnessAtMost !== undefined &&
+    !Number.isInteger(f.basePowerOrToughnessAtMost)
+  ) {
+    issue(
+      out,
+      `${path}.basePowerOrToughnessAtMost`,
+      'basePowerOrToughnessAtMost must be a whole number',
+    );
+  }
   // D-131, CR 508.1b: "attacking you" is a flag; 'orPlaneswalkers' is "attacking you or a planeswalker you control".
   if (
     f.attackingYou !== undefined &&
@@ -1160,6 +1170,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.basePowerIs !== undefined ||
   f.baseToughnessIs !== undefined ||
   f.basePowerOrToughnessIs !== undefined ||
+  f.basePowerOrToughnessAtMost !== undefined ||
   f.powerGreaterThan !== undefined ||
   f.powerComparedToHandSize !== undefined ||
   f.sameNameAs !== undefined ||
@@ -5238,6 +5249,16 @@ export function checkCondition(
       }
       break;
     case 'kicked':
+      // CR 702.33f: "kicked with its [A] kicker" names the mana of one kicker cost (`checkCastFace` matches it with the face's "Kicker [A] and/or [B]").
+      if (
+        c.withKicker !== undefined &&
+        (!Array.isArray(c.withKicker) ||
+          c.withKicker.length === 0 ||
+          !c.withKicker.every((s) => typeof s === 'string'))
+      ) {
+        issue(out, `${path}.withKicker`, 'withKicker names the mana symbols of a kicker cost');
+      }
+      break;
     case 'castInOwnMainPhase': // issue 244: no parameters; it reads the spell it is asked of
     case 'sacrificedAsCost': // D-491: the face must list a cost that sacrifices any number of permanents (`checkSacrificedAsCost`)
     case 'additionalCostPaid': // CR 118.8, 701.68a: the face must list an optional blight additional cost (`checkAdditionalCostPaid`)
