@@ -40,6 +40,7 @@ import {
   evokeExileOf,
   flashbackCostOf,
   graveyardCostOf,
+  kickerAndOrCostsOf,
   kickerLikeCostOf,
   manaCostAsFlashbackCost,
   manaSymbolsOf,
@@ -290,6 +291,11 @@ export interface CostRequest {
    * out it is 1 for a kicked spell and 0 for one that is not, which is all plain Kicker has.
    */
   readonly kicks?: number;
+  /**
+   * Which kicker costs of a "Kicker [A] and/or [B]" are paid (CR 702.33b): 0 for the first, 1 for the second. Left out, what the spell on the stack says
+   * (`StackData.kickers`); none for a card that is not on the stack yet.
+   */
+  readonly kickers?: readonly number[];
   /** How many times the replicate cost is paid (CR 702.56a, D-129): 0 when it is not, or the spell has none. */
   readonly replicas?: number;
   /** Whether the buyback cost is paid (CR 702.27a): left out, what the spell on the stack says (`StackData.boughtBack`); false for a card that is not on the stack yet. */
@@ -496,6 +502,13 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   // CR 107.3a: the {X} of a kicker cost is the X announced (`withX`).
   if (kicker !== null) {
     for (let i = 0; i < kicks; i += 1) symbols.push(...withX(manaSymbolsOf(kicker), x));
+  }
+  // CR 702.33b, 601.2f: each kicker cost of a "Kicker [A] and/or [B]" the caster chose to pay is added (mana only, no X).
+  const andOr = kickerAndOrCostsOf(face);
+  if (andOr !== null) {
+    for (const i of request.kickers ?? spell.stack?.kickers ?? []) {
+      symbols.push(...manaSymbolsOf(andOr[i] ?? []));
+    }
   }
   // CR 702.56a: a replicate cost is an additional cost, paid once for each time the caster chose (mana only).
   const replicate = (request.replicas ?? 0) > 0 ? replicateCostFor(state, spell, face) : null;

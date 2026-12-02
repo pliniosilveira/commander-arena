@@ -5222,6 +5222,16 @@ export function checkCondition(
       }
       break;
     case 'kicked':
+      // CR 702.33f: "kicked with its [A] kicker" names the mana of one kicker cost (`checkCastFace` matches it with the face's "Kicker [A] and/or [B]").
+      if (
+        c.withKicker !== undefined &&
+        (!Array.isArray(c.withKicker) ||
+          c.withKicker.length === 0 ||
+          !c.withKicker.every((s) => typeof s === 'string'))
+      ) {
+        issue(out, `${path}.withKicker`, 'withKicker names the mana symbols of a kicker cost');
+      }
+      break;
     case 'castInOwnMainPhase': // issue 244: no parameters; it reads the spell it is asked of
     case 'sacrificedAsCost': // D-491: the face must list a cost that sacrifices any number of permanents (`checkSacrificedAsCost`)
     case 'additionalCostPaid': // CR 118.8, 701.68a: the face must list an optional blight additional cost (`checkAdditionalCostPaid`)

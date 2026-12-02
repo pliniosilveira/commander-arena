@@ -987,7 +987,12 @@ export interface IrCondition extends IrNode {
     // "two or more players have lost the game" (CR 104.3)
     | { readonly kind: 'playersLostAtLeast'; readonly atLeast: IrAmount }
     // "~ was kicked", "it was kicked" (CR 702.33d); `who` is the word the text used for the object
-    | { readonly kind: 'kicked'; readonly who: 'self' | 'it' }
+    // "it was kicked with its {G} kicker" (CR 702.33f): `withKicker` the mana symbols of the kicker cost named
+    | {
+        readonly kind: 'kicked';
+        readonly who: 'self' | 'it';
+        readonly withKicker?: readonly string[];
+      }
     // "~ was foretold" (CR 702.143a): the spell was cast for its foretell cost
     | { readonly kind: 'foretold' }
     // "the {1}{B} cost was paid" (Baleful Mastery, CR 118.9): the spell was cast for its alternative cost of mana `cost`

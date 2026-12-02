@@ -93,6 +93,7 @@ import {
   spellXCostOf,
 } from './cast-cost';
 import { answerGift, toGift } from './cast-gift';
+import { answerKickerAndOr, askKicker, castHasKickerAndOr } from './cast-kicker-and-or';
 import { answerOffspring as answerOffspringWith, toOffspring } from './cast-offspring';
 import { isUnlimitedOnceCast } from './cast-once';
 import { leastAllowedX } from './cast-restrictions';
@@ -618,6 +619,8 @@ function toKicker(state: GameState, events: GameEvent[]): Result {
     modes: stack.chosenModes.length,
     modeSet: stack.chosenModes,
   } as const;
+  // CR 702.33b: "Kicker [A] and/or [B]" asks about each of its two costs (`rules/cast-kicker-and-or.ts`).
+  if (castHasKickerAndOr(state)) return askKicker(state, events, 0, afterKicker);
   const kickerCost = kickerCostOf(faceOf(before, spell));
   // CR 702.33a, 107.3a ("Kicker {X}. X can't be 0."): the kicker is offered only when it can be paid with X at 1, the least a kicked spell announces.
   const kickedX = kickerXNotZero(faceOf(before, spell)) ? ({ x: 1 } as const) : {};
@@ -728,6 +731,7 @@ function toReplicate(state: GameState, events: GameEvent[]): Result {
     modes: stack.chosenModes.length,
     modeSet: stack.chosenModes,
     ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
+    ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
   } as const;
   const max = largestPayableX((n) =>
     canPayRequest(before, casting.seat, request.spell, { ...request, replicas: n }),
@@ -778,6 +782,7 @@ function toBuyback(state: GameState, events: GameEvent[]): Result {
     modes: stack.chosenModes.length,
     modeSet: stack.chosenModes,
     ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
+    ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
   } as const;
   if (!canPayRequest(before, casting.seat, request.spell, { ...request, bought: true })) {
@@ -905,6 +910,7 @@ function toCostChoice(state: GameState, events: GameEvent[]): Result {
     modes: stack.chosenModes.length,
     modeSet: stack.chosenModes,
     ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
+    ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
     offspring: stack.offspringPaid === true,
   } as const;
@@ -1048,6 +1054,7 @@ function toX(state: GameState, events: GameEvent[]): Result {
       alternative,
       kicked: stack.kicked,
       ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
+      ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
       ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
     }),
   );
@@ -1160,6 +1167,8 @@ function toTargets(state: GameState, events: GameEvent[]): Result {
 export function answerKicker(state: GameState, kicked: boolean): Result {
   const casting = state.casting;
   if (casting?.stage !== 'kicker') return fail('No kicker cost is being asked');
+  // CR 702.33b: one of the two questions of "Kicker [A] and/or [B]".
+  if (castHasKickerAndOr(state)) return answerKickerAndOr(state, kicked, afterKicker);
   const stack = getObject(state, casting.object).stack;
   if (!stack) return fail('The spell is not on the stack');
   const next = patchObject({ ...state, pending: null }, casting.object, {
@@ -1229,6 +1238,7 @@ function toPayment(state: GameState, events: GameEvent[]): Result {
     alternative: alternativeOfStack(stack),
     kicked: stack?.kicked === true,
     ...(stack?.kicks === undefined ? {} : { kicks: stack.kicks }),
+    ...(stack?.kickers === undefined ? {} : { kickers: stack.kickers }),
     ...(stack?.replicated === undefined ? {} : { replicas: stack.replicated }),
     // CR 601.2f: the X announced at 601.2b is part of the cost determined here (D-103).
     x: stack?.x ?? 0,
@@ -1505,6 +1515,7 @@ function toHarmonize(state: GameState, events: GameEvent[]): Result {
     modes: stack.chosenModes.length,
     modeSet: stack.chosenModes,
     ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
+    ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
     ...(stack.costOption === undefined ? {} : { costOption: stack.costOption }),
   } as const;

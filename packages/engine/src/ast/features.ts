@@ -1035,6 +1035,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'typecycling',
     'ninjutsu',
     'multikicker',
+    // CR 702.33b, 702.33f: "Kicker {G} and/or {1}{U}", two kicker costs (Eldrazi Incursion deck, issue 115).
+    'kickerAndOr',
     // D-120: keyword batch 2.
     'skulk',
     'battleCry',
@@ -4480,6 +4482,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   typecycling: true,
   ninjutsu: true,
   multikicker: true,
+  kickerAndOr: true,
   skulk: true,
   battleCry: true,
   mentor: true,

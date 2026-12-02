@@ -134,6 +134,11 @@ export interface GameObject {
    */
   readonly kicked?: true;
   /**
+   * The kicker costs of a "Kicker [A] and/or [B]" (CR 702.33b, 702.33f) the spell this permanent came from was kicked with: 0 for the first, 1 for the second, in that order.
+   * Present only with `kicked`, on a permanent whose face has `kickerAndOr`.
+   */
+  readonly kickers?: readonly number[];
+  /**
    * The Ring-bearer designation (CR 701.54a, 701.54b, D-196): present on a creature that is the Ring-bearer of the player it names. It is a
    * designation, not a copiable value (a copy effect does not touch it) and a new object after any zone change (CR 400.7) has none. It
    * ends when another creature becomes that player's Ring-bearer, or when another player gains control of the creature (`rules/ring.ts`,
@@ -503,6 +508,11 @@ export interface StackData {
    * a spell that has no multikicker, and for one whose caster paid it no times (`kicked` is false then).
    */
   readonly kicks?: number;
+  /**
+   * Which kicker costs of a "Kicker [A] and/or [B]" were paid (CR 702.33b, 702.33f): 0 for the first, 1 for the second, in that order, at least one when present (`kicked` is
+   * true then). Absent for a spell whose face has no `kickerAndOr`, and for one whose caster paid neither.
+   */
+  readonly kickers?: readonly number[];
   /**
    * How many times the replicate cost was paid (CR 702.56a, D-129), at least 1 when present. Absent for a spell that has
    * no replicate and for one whose caster paid it no times. A copy of the spell has it too (CR 707.10: the choices
@@ -1266,6 +1276,11 @@ export interface CastingContext {
    * other cast.
    */
   readonly kickerFirst?: 'pending' | 'answered';
+  /**
+   * A spell with "Kicker [A] and/or [B]" (CR 702.33b): true while the question about the second kicker cost is pending (the answer about the first is on the spell's `kickers`).
+   * Absent otherwise.
+   */
+  readonly kickerSecond?: true;
   /** Mana symbols of the total cost, locked in at CR 601.2f. Empty until the payment stage. */
   readonly totalCost: readonly string[];
   readonly commanderTax: number;
