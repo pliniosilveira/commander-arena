@@ -84,5 +84,3 @@ Mainboard
 1x Whirler Virtuoso
 5x Island
 5x Mountain
-
----
