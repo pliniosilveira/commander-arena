@@ -1556,6 +1556,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'powerGreaterThan',
     // Expel the Interlopers: "with power greater than or equal to the chosen number" (`ObjectFilter.powerAtLeastChosenNumber`).
     'powerAtLeastChosenNumber',
+    // "With power greater (or less) than the number of cards in your hand" (`ObjectFilter.powerComparedToHandSize`).
+    'powerComparedToHandSize',
     // CR 201.2 (Echoing Return): `ObjectFilter.sameNameAs`.
     'sameNameAs',
     // CR 201.2 (Mocking Doppelganger): `ObjectFilter.sameNameAsSource`, in the subject of a static ability.
@@ -2998,6 +3000,8 @@ export const SELECTOR_KINDS = [
   'powerGreaterThan',
   /** "With power greater than or equal to the chosen number" (CR 208.1, 608.2c, Expel the Interlopers): the engine's `ObjectFilter.powerAtLeastChosenNumber`. */
   'powerAtLeastChosenNumber',
+  /** "With power greater (or less) than the number of cards in your hand" (CR 208.1, 402.1, 608.2c): the engine's `ObjectFilter.powerComparedToHandSize`. */
+  'powerComparedToHandSize',
   /** "All other cards with the same name as that card" (CR 201.2, 608.2c): the engine's `ObjectFilter.sameNameAs`. */
   'sameNameAs',
   /** "Other creatures with the same name as this creature" (CR 201.2): the engine's `ObjectFilter.sameNameAsSource`, in the subject of a static ability. */

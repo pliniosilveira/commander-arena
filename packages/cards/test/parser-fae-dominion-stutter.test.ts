@@ -133,3 +133,37 @@ describe('a land that becomes a colored creature with keywords until end of turn
     expect(imported.support.status).toBe('unsupported');
   });
 });
+
+describe('exile each creature with power greater (less) than the number of cards in your hand (Nightmare Unmaking)', () => {
+  const SWEEP =
+    'Choose one —\n• Exile each creature with power greater than the number of cards in your hand.\n• Exile each creature with power less than the number of cards in your hand.';
+
+  test('each mode exiles an `each` selector with the comparison (CR 208.1, 402.1, 608.2c)', () => {
+    const def = parsed('SYNTHETIC Sweep', 'Sorcery', SWEEP, { manaCost: '{3}{B}{B}' });
+    const modes = def.faces[0]?.spell?.modes ?? [];
+    expect(modes.map((m) => m.effect)).toEqual(
+      (['greater', 'less'] as const).map((than) => ({
+        kind: 'exile',
+        objects: {
+          kind: 'each',
+          filter: { zone: 'battlefield', types: ['creature'], powerComparedToHandSize: than },
+        },
+      })),
+    );
+  });
+
+  test.each([
+    SWEEP.replaceAll('your hand', 'their hand'),
+    SWEEP.replaceAll('power greater than', 'power greater than or equal to'),
+  ])('a near miss is not read: %s', (text) => {
+    const imported = parseOnly(
+      syntheticCard({
+        name: 'SYNTHETIC Sweep',
+        manaCost: '{3}{B}{B}',
+        typeLine: 'Sorcery',
+        oracleText: text,
+      }),
+    );
+    expect(imported.support.status).toBe('unsupported');
+  });
+});

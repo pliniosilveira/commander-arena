@@ -581,6 +581,8 @@ export interface IrFilter {
   readonly totalPowerAtMost?: number;
   /** "with power greater than or equal to the chosen number" (Expel the Interlopers, CR 208.1, 608.2c): the engine's `powerAtLeastChosenNumber`, read by the group of an effect. */
   readonly powerAtLeastChosenNumber?: true;
+  /** "with power greater (less) than the number of cards in your hand" (Nightmare Unmaking, CR 208.1, 402.1, 608.2c): the engine's `powerComparedToHandSize`, read by the group of an effect. */
+  readonly powerComparedToHandSize?: 'greater' | 'less';
   /**
    * "with power greater than target creature's power" (CR 208.1, 608.2c): the engine's `powerGreaterThan` of the target this noun is. A target noun of its own, numbered with
    * the other targets of the text (the binding pass walks it, as it walks the controller of the filter); only the group of an effect reads it (`selectorOf`).

@@ -143,6 +143,8 @@ export interface FilterContext {
   readonly powerLimit?: number | null;
   /** The number a `chooseNumber` effect of the resolving spell or ability had its controller choose (CR 608.2d), for `powerAtLeastChosenNumber`; absent fails the comparison closed. */
   readonly chosenNumber?: number;
+  /** The number of cards in the hand of the controller of the effect, read by the caller as it resolves (CR 402.1), for `powerComparedToHandSize`; absent fails the comparison closed. */
+  readonly handSize?: number;
   /** The name of the object `sameNameAs` names, read by the caller as the effect resolves (CR 201.2); null when it names nothing. Absent fails the filter closed. */
   readonly nameLimit?: string | null;
   /** The name of the permanent whose static ability the filter is the subject of, for `sameNameAsSource` (CR 201.2); absent fails the filter closed. */
@@ -673,6 +675,14 @@ export function matchesFilterWith(
     const chosen = ctx.chosenNumber;
     if (chosen === undefined || d.power === null || d.power === undefined) return false;
     if (!(d.power >= chosen)) return false;
+  }
+  // CR 208.1, 402.1, 608.2c (Nightmare Unmaking): "with power greater (less) than the number of cards in your hand".
+  if (filter.powerComparedToHandSize !== undefined) {
+    const hand = ctx.handSize;
+    if (hand === undefined || d.power === null || d.power === undefined) return false;
+    if (filter.powerComparedToHandSize === 'greater' ? !(d.power > hand) : !(d.power < hand)) {
+      return false;
+    }
   }
   // CR 201.2, 608.2c (Echoing Return): "with the same name as that card": the name of the object the effect names.
   if (filter.sameNameAs !== undefined) {

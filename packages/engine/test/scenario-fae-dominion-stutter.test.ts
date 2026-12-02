@@ -153,3 +153,87 @@ describe('Faerie Springer: sacrifice it unless you return another creature you c
     g.expect.zone(BEARS, 'battlefield', { seat: 0 });
   });
 });
+
+// "Choose one — • Exile each creature with power greater than the number of cards in your hand. • Exile each creature with power less than the number of cards in your hand." (CR 208.1, 402.1, 608.2c)
+const SWEEP = 'SYNTHETIC Hand Sweep';
+const ANGEL = 'Serra Angel'; // 4/4
+const SPIDER = 'Giant Spider'; // 2/4
+
+describe('Hand Sweep: exile each creature with power compared to the cards in your hand', () => {
+  // seat 0 casts the sweep with `extraCards` more cards in hand (so the hand after casting is `extraCards`), over Bears (2), Spider (2), Angel (4) on seat 1's side.
+  const game = (extraCards: number, mode: 0 | 1) => {
+    const g = [SWEEP]
+      .reduce((b, n) => b.define(syntheticCard(n)), scenario())
+      .seat(0)
+      .library(...FILLER)
+      .hand(SWEEP, ...Array.from({ length: extraCards }, () => 'Plains'))
+      .battlefield('Swamp', { count: 5 })
+      .battlefield(BEARS)
+      .seat(1)
+      .library(...FILLER)
+      .battlefield(ANGEL)
+      .battlefield(SPIDER)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(SWEEP, { modes: [mode], pay: true });
+    g.passAll();
+    return g;
+  };
+
+  test('the card is valid', () => {
+    expect(validateCard(syntheticCard(SWEEP))).toEqual([]);
+  });
+
+  test('greater: with 3 cards left in hand, only the 4/4 is exiled (the hand is counted as it resolves, the sweep already left it)', () => {
+    const g = game(3, 0);
+    g.expect.zone(ANGEL, 'exile', { seat: 1 });
+    g.expect.zone(BEARS, 'battlefield', { seat: 0 });
+    g.expect.zone(SPIDER, 'battlefield', { seat: 1 });
+    g.expect.invariants();
+  });
+
+  test('less: with 3 cards left in hand, the 2-power creatures of both players are exiled and the 4/4 stays', () => {
+    const g = game(3, 1);
+    g.expect.zone(BEARS, 'exile', { seat: 0 });
+    g.expect.zone(SPIDER, 'exile', { seat: 1 });
+    g.expect.zone(ANGEL, 'battlefield', { seat: 1 });
+  });
+
+  test('a power equal to the hand size is neither greater nor less', () => {
+    const g = game(2, 0);
+    g.expect.zone(BEARS, 'battlefield', { seat: 0 });
+    g.expect.zone(ANGEL, 'exile', { seat: 1 });
+    const h = game(2, 1);
+    h.expect.zone(BEARS, 'battlefield', { seat: 0 });
+    h.expect.zone(ANGEL, 'battlefield', { seat: 1 });
+  });
+
+  test('the filter is refused outside the each selector of an effect', () => {
+    const def = syntheticCard(SWEEP);
+    const bad = {
+      ...def,
+      faces: [
+        {
+          ...def.faces[0],
+          spell: {
+            targets: [
+              {
+                id: 't1',
+                what: {
+                  kind: 'object',
+                  filter: {
+                    zone: 'battlefield',
+                    types: ['creature'],
+                    powerComparedToHandSize: 'greater',
+                  },
+                },
+              },
+            ],
+            effect: { kind: 'exile', objects: { kind: 'target', id: 't1' } },
+          },
+        },
+      ],
+    };
+    expect(validateCard(bad as unknown as typeof def).length).toBeGreaterThan(0);
+  });
+});

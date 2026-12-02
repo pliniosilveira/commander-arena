@@ -5,7 +5,7 @@
  * same nodes): an instant that counters a target spell unless its controller pays {2} plus an additional {1} for each Faerie the caster controls. Names start with "SYNTHETIC ";
  * oracleId is null. The text describes what the AST does; it is not Oracle text, and none of these is the definition of a real card.
  */
-import type { Ability, Effect, TargetSpec } from '../../ast/types';
+import type { Ability, Effect, SpellMode, TargetSpec } from '../../ast/types';
 import type { CardDefinition } from '../definition';
 import { kw, singleFace } from './helpers';
 
@@ -47,6 +47,20 @@ export const QUICKLING_TRIGGER: Ability = {
   },
 };
 
+/** "Exile each creature with power greater than the number of cards in your hand." / "... less than ..." (CR 208.1, 402.1, 608.2c) */
+export const HAND_SWEEP_MODES: readonly SpellMode[] = (['greater', 'less'] as const).map(
+  (than): SpellMode => ({
+    text: `Exile each creature with power ${than} than the number of cards in your hand.`,
+    effect: {
+      kind: 'exile',
+      objects: {
+        kind: 'each',
+        filter: { zone: 'battlefield', types: ['creature'], powerComparedToHandSize: than },
+      },
+    },
+  }),
+);
+
 export const SYNTHETIC_FAE_DOMINION_LIST: readonly CardDefinition[] = [
   singleFace({
     name: 'SYNTHETIC Faerie Stutter',
@@ -81,5 +95,14 @@ export const SYNTHETIC_FAE_DOMINION_LIST: readonly CardDefinition[] = [
     oracleText:
       "Flash\nFlying\nWhen this creature enters, sacrifice it unless you return another creature you control to its owner's hand.",
     abilities: [kw('flash'), kw('flying'), QUICKLING_TRIGGER],
+  }),
+  singleFace({
+    name: 'SYNTHETIC Hand Sweep',
+    manaCost: ['3', 'B', 'B'],
+    types: ['sorcery'],
+    colors: ['B'],
+    colorIdentity: ['B'],
+    oracleText: `Choose one —\n• ${HAND_SWEEP_MODES[0]?.text}\n• ${HAND_SWEEP_MODES[1]?.text}`,
+    spell: { chooseModes: { min: 1, max: 1 }, modes: [...HAND_SWEEP_MODES] },
   }),
 ];

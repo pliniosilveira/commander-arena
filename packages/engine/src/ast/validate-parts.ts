@@ -297,6 +297,22 @@ export function checkFilter(
       );
     }
   }
+  // CR 208.1, 402.1, 608.2c (Nightmare Unmaking): "with power greater than the number of cards in your hand" reads the hand of the controller of the effect, so only an `each` selector reads it.
+  if (f.powerComparedToHandSize !== undefined) {
+    if (f.powerComparedToHandSize !== 'greater' && f.powerComparedToHandSize !== 'less') {
+      issue(
+        out,
+        `${path}.powerComparedToHandSize`,
+        'powerComparedToHandSize must be greater or less',
+      );
+    } else if (ownerScope === undefined) {
+      issue(
+        out,
+        `${path}.powerComparedToHandSize`,
+        "powerComparedToHandSize is only read in the 'each' selector of an effect (not in a target slot, trigger, condition, static ability, search or cost)",
+      );
+    }
+  }
   // CR 201.2, 608.2c: "with the same name as that card" names an object the effect knows, so only an `each` selector reads it.
   if (f.sameNameAs !== undefined) {
     if (ownerScope === undefined) {
@@ -1106,6 +1122,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.baseToughnessIs !== undefined ||
   f.basePowerOrToughnessIs !== undefined ||
   f.powerGreaterThan !== undefined ||
+  f.powerComparedToHandSize !== undefined ||
   f.sameNameAs !== undefined ||
   f.manaValueX !== undefined ||
   f.controllerDealtDamageBySource !== undefined ||

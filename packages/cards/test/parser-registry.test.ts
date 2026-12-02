@@ -1864,6 +1864,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.all-with-power-at-least-chosen-number': spell(
     (e) => `Choose a number between 0 and 10. Destroy ${e}.`,
   ),
+  // Nightmare Unmaking (issue 138).
+  'noun.each-with-power-versus-hand-size': spell((e) => `Exile ${e}.`),
   'noun.any-number-target-graveyard-cards-total-power': spell(
     (e) => `Return ${e} to the battlefield.`,
   ),

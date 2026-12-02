@@ -527,6 +527,11 @@ function lowerFilterAt(
     if (inner) return bad([]);
     parts.push('selector:powerAtLeastChosenNumber');
   }
+  // Nightmare Unmaking (CR 208.1, 402.1, 608.2c): "with power greater than the number of cards in your hand", read where an effect's `each` selector is read.
+  if (filter.powerComparedToHandSize !== undefined) {
+    if (inner) return bad([]);
+    parts.push('selector:powerComparedToHandSize');
+  }
   // Issue 104 (CR 201.2): "a card named X" of a library search, read where the filter is matched against the game; never a member of a choice.
   if (filter.named !== undefined) {
     if (inner) return bad([]);
@@ -825,6 +830,9 @@ function lowerFilterAt(
     ...(filter.powerAtLeastChosenNumber === true
       ? { powerAtLeastChosenNumber: true as const }
       : {}),
+    ...(filter.powerComparedToHandSize === undefined
+      ? {}
+      : { powerComparedToHandSize: filter.powerComparedToHandSize }),
     ...(filter.named === undefined ? {} : { named: filter.named }),
     ...(filter.singleTarget === true ? { singleTarget: true as const } : {}),
     ...(filter.sharesCreatureTypeWithIt === true

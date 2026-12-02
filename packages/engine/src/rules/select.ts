@@ -99,6 +99,8 @@ export interface SelectContext {
   readonly controllers?: readonly SeatId[];
   /** The power `powerGreaterThan` of an `each` filter compares with, read as the effect resolves (see `FilterContext.powerLimit`). */
   readonly powerLimit?: number | null;
+  /** The number of cards in the controller's hand that `powerComparedToHandSize` of an `each` filter compares with, read as the effect resolves (see `FilterContext.handSize`). */
+  readonly handSize?: number;
   /** The name `sameNameAs` of an `each` filter compares with, read as the effect resolves (see `FilterContext.nameLimit`). */
   readonly nameLimit?: string | null;
   /**
@@ -1158,13 +1160,18 @@ export function resolveObjects(
                   .map((id) => powerOfObject(state, id))
                   .find((p) => p !== null) ?? null,
             };
+      // CR 208.1, 402.1, 608.2c (Nightmare Unmaking): "with power greater than the number of cards in your hand", read now: the hand of the controller of the effect.
+      const handed =
+        selector.filter.powerComparedToHandSize === undefined
+          ? limited
+          : { ...limited, handSize: getSeat(state, ctx.controller).hand.length };
       // CR 201.2, 608.2c: "with the same name as that card", read now, with the targets: the name of the first object the reference names.
       const nameRef = selector.filter.sameNameAs;
       const named =
         nameRef === undefined
-          ? limited
+          ? handed
           : {
-              ...limited,
+              ...handed,
               nameLimit:
                 resolveObjects(state, nameRef, ctx, targets)
                   .map((id) => derive(state, getObject(state, id)).name)
