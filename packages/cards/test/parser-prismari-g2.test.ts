@@ -236,8 +236,9 @@ describe('Magma Opus: damage divided among any number of targets (CR 601.2d, 115
     });
   });
 
-  test('not read: a maximum ("up to three targets")', () => {
-    NOT_READ('~ deals 4 damage divided as you choose among up to three targets.', 'instant');
+  // "up to three targets" is read since Blaster Hulk (issue 114, `noun.up-to-n-targets-bare`); "other" targets with a maximum are not.
+  test('not read: a maximum of other targets ("up to three other targets")', () => {
+    NOT_READ('~ deals 4 damage divided as you choose among up to three other targets.', 'instant');
   });
 });
 
