@@ -1515,6 +1515,7 @@ describe('unmatched abilities', () => {
       'effect.lead-gain',
       'effect.lead-gain-all',
       'effect.restrict-except',
+      'effect.restrict-attack-block',
       'effect.restrict',
       'effect.restrict-all',
       'effect.restrict-self',
