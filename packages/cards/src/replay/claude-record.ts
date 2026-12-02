@@ -84,6 +84,8 @@ export interface ClaudeCall {
   readonly cacheWrite: number;
   /** Estimated from the list prices, in US dollars. */
   readonly costUsd: number;
+  /** True when the tokens themselves are estimated: a call that timed out returned no usage. */
+  readonly costEstimated?: boolean;
   /** `ok`, or why the call gave nothing usable (error, timeout, refusal, invalid, ...). */
   readonly outcome: string;
 }
@@ -169,6 +171,7 @@ export const claudeRecordSchema = z.strictObject({
         cacheRead: index,
         cacheWrite: index,
         costUsd: z.number().min(0),
+        costEstimated: z.boolean().optional(),
         outcome: z.string().max(40),
       }),
     )

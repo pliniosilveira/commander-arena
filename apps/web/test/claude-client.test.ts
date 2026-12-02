@@ -4,9 +4,11 @@
  * caching) and how answers, refusals and errors come back. The key used here is SYNTHETIC.
  */
 
+import * as realSdk from '@anthropic-ai/sdk';
 import type { PlanRequest, PlanSummary } from '@commander-arena/ai';
 import { describe, expect, test } from 'vitest';
 import { type CallUsage, createClaudeAdvisor, FALLBACK_BETA } from '../src/game/claude/client';
+import { abortedUsage, callCostUsd, PRICES } from '../src/game/claude/prices';
 import { PLANNER_SYSTEM } from '../src/game/claude/prompt';
 
 const KEY = 'sk-ant-SYNTHETIC-test-key-000000';
@@ -177,8 +179,8 @@ describe('the Claude advisor client', () => {
       sent.map((s) => [s.body.model, (s.body.output_config as { effort: string }).effort]),
     ).toEqual([
       ['claude-haiku-5-5', 'low'],
-      ['claude-opus-5-5', 'medium'],
-      ['claude-haiku-5-5', 'medium'],
+      ['claude-opus-5-5', 'low'],
+      ['claude-haiku-5-5', 'low'],
     ]);
   });
 
@@ -259,5 +261,54 @@ describe('the Claude advisor client', () => {
     const offline = await advisor.plan(request('planner'));
     expect(offline).toMatchObject({ ok: false, failure: 'unavailable' });
     expect(JSON.stringify([refused, offline])).not.toContain(KEY);
+  });
+});
+
+describe('the cost of a call', () => {
+  test('a timed-out call gets estimated usage: the request size and the time it ran at the model rate', async () => {
+    let clock = 0;
+    // The SDK's own timeout error, thrown by a client that has run for 30 s.
+    class TimingOut {
+      beta = {
+        messages: {
+          create: async () => {
+            clock += 30_000;
+            throw new realSdk.APIConnectionTimeoutError();
+          },
+        },
+      };
+    }
+    const usages: CallUsage[] = [];
+    const advisor = createClaudeAdvisor({
+      apiKey: KEY,
+      mode: { kind: 'tiers' },
+      now: () => clock,
+      onUsage: (u) => usages.push(u),
+      loadSdk: async () => ({ ...realSdk, Anthropic: TimingOut }) as never,
+    });
+    const reply = await advisor.plan(request('escalation'));
+    expect(reply).toMatchObject({ ok: false, failure: 'timeout', model: 'claude-opus-5-5' });
+    const usage = reply.ok ? null : reply.usage;
+    expect(usage?.estimated).toBe(true);
+    // 30 s at Opus's 80 output tokens a second.
+    expect(usage?.output).toBe(2400);
+    expect(usage?.input).toBeGreaterThan(100);
+    expect(callCostUsd('claude-opus-5-5', usage ?? null)).toBeGreaterThan(0.048);
+    expect(usages).toHaveLength(1);
+    expect(abortedUsage('claude-sonnet-5-5', 4000, 10_000)).toEqual({
+      input: 1000,
+      output: 450,
+      cacheRead: 0,
+      cacheWrite: 0,
+      estimated: true,
+    });
+  });
+
+  test('the prices are the list prices of the claude-api reference, cache writes at 1.25 times input', () => {
+    expect(PRICES).toEqual({
+      'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
+      'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+      'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
+    });
   });
 });

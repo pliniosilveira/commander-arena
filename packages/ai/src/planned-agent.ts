@@ -156,6 +156,9 @@ interface Active {
 
 const PLAY_ACTIONS = new Set(['playLand', 'cast', 'activate']);
 
+/** The failures of an escalated call after which the planner is asked once (`requestPlan`). */
+const RETRY_WITH_PLANNER: ReadonlySet<AdvisorFailure> = new Set(['timeout', 'error', 'refusal']);
+
 /** Why a trigger in another seat's end step is not worth a call (the seat's own turn plan comes next). */
 export const END_OF_TURN = "end of opponent's turn, turn plan follows";
 
@@ -647,6 +650,9 @@ export class PlannedAgent implements Agent {
     const advisor = this.advisor;
     if (advisor === undefined) return;
     const previous = this.plan;
+    // After an escalated call that timed out, failed or was refused, the planner is asked once before the executor
+    // takes over (the owner's three-player game: two Opus turn plans timed out and the seat went offline).
+    let plannerAfterEscalation = false;
     for (let attempt = 0; attempt < MAX_PLAN_ATTEMPTS; attempt++) {
       const gate = this.gate('plan', view.turn, ctx);
       if (gate !== 'ok') {
@@ -655,7 +661,12 @@ export class PlannedAgent implements Agent {
         return;
       }
       const escalation = escalationFor(this.failuresInARow, view);
-      const role: ModelRole = escalation !== null ? 'escalation' : simple ? 'checker' : 'planner';
+      const role: ModelRole =
+        escalation !== null && !plannerAfterEscalation
+          ? 'escalation'
+          : simple && escalation === null
+            ? 'checker'
+            : 'planner';
       const summary = summarize(view, d, this.decklists);
       const { reply, record } = await this.call(
         ctx,
@@ -687,6 +698,10 @@ export class PlannedAgent implements Agent {
       });
       if (!reply.ok) {
         this.fallback(role, reply.model, reply.failure, reply.message);
+        if (role === 'escalation' && RETRY_WITH_PLANNER.has(reply.failure)) {
+          plannerAfterEscalation = true;
+          continue;
+        }
         this.failed(ctx, reply.failure, reply.message);
         break;
       }

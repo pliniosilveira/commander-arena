@@ -10,6 +10,7 @@
  */
 import type { GameView, ObjectView, PendingDecision } from '@commander-arena/engine';
 import { canPayAll, ownUnits, type Unit } from './heuristic-mana';
+import { facesLethal } from './plan-escalation';
 import type { Plan } from './plan-types';
 
 /** True when the decision offers the seat a choice worth a plan: a spell, an ability, a land, an attack or a block. */
@@ -60,25 +61,12 @@ export function instantPlays(view: GameView, d: PendingDecision): ObjectView[] {
 /** A counterspell or a protection effect: worth the planner (`defenseTier`). */
 const SUBTLE = /counter target|hexproof|indestructible|protection from|phase out|shroud/i;
 
-/** True when another seat's creatures have power enough to kill the seat, by the summary's numbers. */
-function lethalAgainst(view: GameView): boolean {
-  const me = view.seats.find((s) => s.id === view.viewer);
-  if (me === undefined) return false;
-  return view.seats.some((s) => {
-    if (s.id === view.viewer || s.hasLost) return false;
-    const power = view.battlefield
-      .filter((o) => o.controller === s.id && o.types.includes('creature'))
-      .reduce((sum, o) => sum + Math.max(0, o.power ?? 0), 0);
-    return power > 0 && power >= me.life;
-  });
-}
-
 /**
  * Who makes the scheduled defensive plan at the start of another seat's turn (the owner's game with two Claude
  * opponents: Sonnet called to say "all my lands are tapped, I will block"). One rule, in one place:
  * - `skip`: no instant-speed play (`instantPlays`); the HeuristicAgent blocks, as for any unplanned decision;
  * - `simple`: exactly one play, neither a counterspell nor a protection effect, and no lethal threat against the
- *   seat: the checker's model (Haiku) writes the plan;
+ *   seat (`facesLethal`, the rule of `plan-escalation.ts`): the checker's model (Haiku) writes the plan;
  * - `full`: anything else: the planner (Sonnet); the escalation rule still applies on top.
  * A play the seat gains later in the turn (it untaps, a flash card becomes castable) goes through the soft triggers.
  */
@@ -86,7 +74,7 @@ export function defenseTier(view: GameView, d: PendingDecision): 'skip' | 'simpl
   const plays = instantPlays(view, d);
   if (plays.length === 0) return 'skip';
   const subtle = plays.some((p) => SUBTLE.test(p.oracleText));
-  return plays.length === 1 && !subtle && !lethalAgainst(view) ? 'simple' : 'full';
+  return plays.length === 1 && !subtle && !facesLethal(view) ? 'simple' : 'full';
 }
 
 /** True when the seat could answer in another seat's turn (see the module comment). */

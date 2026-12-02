@@ -22,14 +22,14 @@ const triggers = (notes: readonly PlanNote[]) =>
   notes.flatMap((n) => (n.kind === 'trigger' ? [n.trigger] : []));
 
 /** Seat 1's turn begins its combat; seat 0 has `hand` and `lands`, seat 1 a 3/3 (and the life given to seat 0). */
-function board(hand: string[], lands: string[], life = 40): ScenarioGame {
+function board(hand: string[], lands: string[], life = 40, theirs: string[] = [V3]): ScenarioGame {
   let b = scenario().seat(0).life(life);
   if (hand.length > 0) b = b.hand(...hand);
   return b
     .battlefield(BEARS, ...lands)
     .library('Island', { count: 10 })
     .seat(1)
-    .battlefield(V3)
+    .battlefield(...theirs)
     .library('Island', { count: 10 })
     .at('beginningOfCombat', { active: 1 })
     .build();
@@ -80,8 +80,9 @@ describe('the scheduled defensive plan', () => {
 
   test('with one play but a lethal threat against the seat: the planner', async () => {
     const advisor = new FakeAdvisor([planned(plan())]);
-    // Seat 1's 3/3 kills seat 0 at 3 life; the escalation rule sees the same lethal and asks the strongest model.
-    await firstPriority(board([BOLT], ['Mountain'], 3), advisor);
+    // Two 3/3s against seat 0 at 3 life and one blocker: one gets through (`facesLethal`); the escalation rule sees
+    // the same lethal and asks the strongest model.
+    await firstPriority(board([BOLT], ['Mountain'], 3, [V3, V3]), advisor);
     expect(advisor.plans[0]?.role).not.toBe('checker');
   });
 
