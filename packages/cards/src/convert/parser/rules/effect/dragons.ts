@@ -139,6 +139,7 @@ export const EFFECT_MAY_PLAY = defineRule<Clauses>({
     'until the end of your next turn, you may play those cards',
     'until end of turn, you may play that card',
     'you may play those cards until your next end step',
+    'until your next end step, you may play those cards',
     'you may play those cards until the end of your next turn',
     'you may play cards exiled this way until the end of your next turn',
     'you may cast it this turn',
@@ -166,6 +167,8 @@ export const EFFECT_MAY_PLAY = defineRule<Clauses>({
     'you may play lands this turn',
     'until the end of your next turn, you may play that card until your next end step',
     'until your next turn, you may play those cards',
+    'until your next end step, you may play those cards until your next end step',
+    'until your next end step you may play those cards',
     'you may play spells from among those exiled cards this turn',
     'you may play it without paying its mana cost this turn without paying its mana cost',
     'you may play it this turn without paying its mana cost and draw a card',
@@ -183,6 +186,8 @@ export const EFFECT_MAY_PLAY = defineRule<Clauses>({
         choice(
           map(pattern(/until the end of your next turn, /iu), () => 'untilEndOfNextTurn' as const),
           map(pattern(/until end of turn, /iu), () => 'untilEndOfTurn' as const),
+          // Riveteers Charm: "Until your next end step, you may play those cards."
+          map(pattern(/until your next end step, /iu), () => 'untilYourNextEndStep' as const),
         ),
         null,
       ),
