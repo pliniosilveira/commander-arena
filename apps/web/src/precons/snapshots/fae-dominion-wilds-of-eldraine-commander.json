@@ -1,0 +1,3195 @@
+{
+  "id": "fae-dominion-wilds-of-eldraine-commander",
+  "name": "Fae Dominion",
+  "blurb": "A Commander precon led by Tegwyll, Duke of Splendor.",
+  "source": "oracle_cards-2026-11-24T22-02-02-009-00-00.jsonl.gz",
+  "decklist": "Commander\n1x Tegwyll, Duke of Splendor\n\nMainboard\n12x Swamp\n13x Island\n1x Alela, Cunning Conqueror\n1x Arcane Denial\n1x Arcane Signet\n1x Archmage of Echoes\n1x Blightwing Bandit\n1x Bojuka Bog\n1x Brazen Borrower // Petty Theft\n1x Choked Estuary\n1x Cloud of Faeries\n1x Command Tower\n1x Consider\n1x Darkwater Catacombs\n1x Dig Through Time\n1x Dimir Aqueduct\n1x Dimir Signet\n1x Distant Melody\n1x Exotic Orchard\n1x Fact or Fiction\n1x Faerie Bladecrafter\n1x Faerie Conclave\n1x Faerie Formation\n1x Faerie Seer\n1x Fellwar Stone\n1x Frantic Search\n1x Glen Elendra Archmage\n1x Glen Elendra Liege\n1x Halo Forager\n1x Hullbreaker Horror\n1x Hypnotic Sprite // Mesmeric Glare\n1x Illusionist's Gambit\n1x Keep Watch\n1x Kindred Dominance\n1x Malleable Impostor\n1x Midnight Clock\n1x Mind Stone\n1x Misleading Signpost\n1x Mocking Sprite\n1x Myriad Landscape\n1x Nettling Nuisance\n1x Nightmare Unmaking\n1x Nightveil Sprite\n1x Nymris, Oona's Trickster\n1x Obyra, Dreaming Duelist\n1x Oona, Queen of the Fae\n1x Opt\n1x Path of Ancestry\n1x Perplexing Test\n1x Picklock Prankster // Free the Fae\n1x Puppeteer Clique\n1x Quickling\n1x Rankle, Master of Pranks\n1x Reality Shift\n1x Reckless Spite\n1x Reconnaissance Mission\n1x Reflections of Littjara\n1x Repulse\n1x Run Away Together\n1x Scion of Oona\n1x Secluded Glen\n1x Shadow Puppeteers\n1x Snap\n1x Sol Ring\n1x Sower of Temptation\n1x Spell Stutter\n1x Spellscorn Coven // Take It Back\n1x Sunken Hollow\n1x Tainted Isle\n1x Talisman of Dominance\n1x Tegwyll's Scouring\n1x Temple of Deceit\n1x Temple of the False God\n1x Theoretical Duplication\n1x Thrilling Encore\n1x Wayfarer's Bauble\n",
+  "set": "Wilds of Eldraine Commander",
+  "year": 2023,
+  "cards": [
+    {
+      "oracleId": "1cae5752-b4af-4a8f-8c8c-2493e163083b",
+      "scryfallId": "79ba5c35-6e5c-406a-b95f-844d5ec296ab",
+      "name": "Alela, Cunning Conqueror",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Alela, Cunning Conqueror",
+          "manaCost": "{2}{U}{B}",
+          "typeLine": "Legendary Creature — Faerie Warlock",
+          "oracleText": "Flying\nWhenever you cast your first spell during each opponent's turn, create a 1/1 black Faerie Rogue creature token with flying.\nWhenever one or more Faeries you control deal combat damage to a player, goad target creature that player controls.",
+          "power": "2",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/7/9/79ba5c35-6e5c-406a-b95f-844d5ec296ab.jpg?1783914990",
+            "large": "https://cards.scryfall.io/large/front/7/9/79ba5c35-6e5c-406a-b95f-844d5ec296ab.jpg?1783914990",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/7/9/79ba5c35-6e5c-406a-b95f-844d5ec296ab.jpg?1783914990"
+          },
+          "artist": "Livia Prima"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "B",
+        "U"
+      ],
+      "keywords": [
+        "Flying",
+        "Goad"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 3508,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Alela, Cunning Conqueror",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Faerie Rogue",
+          "component": "token"
+        }
+      ]
+    },
+    {
+      "oracleId": "ab1cc360-b9de-48d9-9983-4dfe4a7d2a37",
+      "scryfallId": "5eb843ef-b223-40d0-a461-54b16d188d0e",
+      "name": "Arcane Denial",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Arcane Denial",
+          "manaCost": "{1}{U}",
+          "typeLine": "Instant",
+          "oracleText": "Counter target spell. Its controller may draw up to two cards at the beginning of the next turn's upkeep.\nYou draw a card at the beginning of the next turn's upkeep.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/e/5eb843ef-b223-40d0-a461-54b16d188d0e.jpg?1783903242",
+            "large": "https://cards.scryfall.io/large/front/5/e/5eb843ef-b223-40d0-a461-54b16d188d0e.jpg?1783903242",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/e/5eb843ef-b223-40d0-a461-54b16d188d0e.jpg?1783903242"
+          },
+          "artist": "Bastien L. Deharme"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 52,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+      "scryfallId": "795df2ee-fbfc-4961-852c-e3ec50cc52da",
+      "name": "Arcane Signet",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Arcane Signet",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add one mana of any color in your commander's color identity.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.jpg?1793021117",
+            "large": "https://cards.scryfall.io/large/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.jpg?1793021117",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.jpg?1793021117"
+          },
+          "artist": "Tomáš Honz"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 3,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "f1ecb3d7-5ea0-45b2-b1b0-d7ae304db2a1",
+      "scryfallId": "c8a40d37-6bd7-4476-9968-36b1988f36e2",
+      "name": "Archmage of Echoes",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Archmage of Echoes",
+          "manaCost": "{4}{U}",
+          "typeLine": "Creature — Faerie Wizard",
+          "oracleText": "Flying, ward {2}\nWhenever you cast a Faerie or Wizard permanent spell, copy it. (The copy becomes a token.)",
+          "power": "4",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/c/8/c8a40d37-6bd7-4476-9968-36b1988f36e2.jpg?1783914988",
+            "large": "https://cards.scryfall.io/large/front/c/8/c8a40d37-6bd7-4476-9968-36b1988f36e2.jpg?1783914988",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/c/8/c8a40d37-6bd7-4476-9968-36b1988f36e2.jpg?1783914988"
+          },
+          "artist": "Olena Richards"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Flying",
+        "Ward"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 4315,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "770894c0-01e7-4c1e-bcfb-989eee221dd2",
+      "scryfallId": "b91c8318-85a0-4c2e-9cef-cc00429218b1",
+      "name": "Blightwing Bandit",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Blightwing Bandit",
+          "manaCost": "{3}{B}",
+          "typeLine": "Creature — Faerie Rogue",
+          "oracleText": "Flying, deathtouch\nWhenever you cast your first spell during each opponent's turn, look at the top card of that player's library, then exile it face down. You may play that card for as long as it remains exiled, and mana of any type can be spent to cast it.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/9/b91c8318-85a0-4c2e-9cef-cc00429218b1.jpg?1783914988",
+            "large": "https://cards.scryfall.io/large/front/b/9/b91c8318-85a0-4c2e-9cef-cc00429218b1.jpg?1783914988",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/9/b91c8318-85a0-4c2e-9cef-cc00429218b1.jpg?1783914988"
+          },
+          "artist": "Marie Magny"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Deathtouch",
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 6357,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "04b7362d-0490-4cb0-b5d7-2a7732f659ce",
+      "scryfallId": "55b5b094-9d2d-4d96-b90c-78fecdae725a",
+      "name": "Bojuka Bog",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Bojuka Bog",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\nWhen this land enters, exile target player's graveyard.\n{T}: Add {B}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/5/55b5b094-9d2d-4d96-b90c-78fecdae725a.jpg?1783903734",
+            "large": "https://cards.scryfall.io/large/front/5/5/55b5b094-9d2d-4d96-b90c-78fecdae725a.jpg?1783903734",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/5/55b5b094-9d2d-4d96-b90c-78fecdae725a.jpg?1783903734"
+          },
+          "artist": "Howard Lyon"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 24,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "c7b044c3-3cfa-407e-bf20-2875e8e04b7b",
+      "scryfallId": "25d309d6-9e56-441e-bd29-5c903d5221bf",
+      "name": "Brazen Borrower // Petty Theft",
+      "layout": "adventure",
+      "faces": [
+        {
+          "name": "Brazen Borrower",
+          "manaCost": "{1}{U}{U}",
+          "typeLine": "Creature — Faerie Rogue",
+          "oracleText": "Flash\nFlying\nThis creature can block only creatures with flying.",
+          "power": "3",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/5/25d309d6-9e56-441e-bd29-5c903d5221bf.jpg?1783903792",
+            "large": "https://cards.scryfall.io/large/front/2/5/25d309d6-9e56-441e-bd29-5c903d5221bf.jpg?1783903792",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/5/25d309d6-9e56-441e-bd29-5c903d5221bf.jpg?1783903792"
+          },
+          "artist": "Eric Deschamps"
+        },
+        {
+          "name": "Petty Theft",
+          "manaCost": "{1}{U}",
+          "typeLine": "Instant — Adventure",
+          "oracleText": "Return target nonland permanent an opponent controls to its owner's hand.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/5/25d309d6-9e56-441e-bd29-5c903d5221bf.jpg?1783903792",
+            "large": "https://cards.scryfall.io/large/front/2/5/25d309d6-9e56-441e-bd29-5c903d5221bf.jpg?1783903792",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/5/25d309d6-9e56-441e-bd29-5c903d5221bf.jpg?1783903792"
+          },
+          "artist": "Eric Deschamps"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Flying",
+        "Flash"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 2679,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "On an Adventure",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Brazen Borrower // Petty Theft",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "d473b507-8c33-4118-bc10-b0a268776074",
+      "scryfallId": "9add2479-11f6-4f13-8a38-df0426a80ba1",
+      "name": "Choked Estuary",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Choked Estuary",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "As this land enters, you may reveal an Island or Swamp card from your hand. If you don't, this land enters tapped.\n{T}: Add {U} or {B}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/a/9add2479-11f6-4f13-8a38-df0426a80ba1.jpg?1793021260",
+            "large": "https://cards.scryfall.io/large/front/9/a/9add2479-11f6-4f13-8a38-df0426a80ba1.jpg?1793021260",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/a/9add2479-11f6-4f13-8a38-df0426a80ba1.jpg?1793021260"
+          },
+          "artist": "Jessica Rossier"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 293,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "adc1f3b4-cce7-42c9-a208-dbab1d1924f5",
+      "scryfallId": "03aff125-8962-4a0a-a2b4-e5d693b75400",
+      "name": "Cloud of Faeries",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Cloud of Faeries",
+          "manaCost": "{1}{U}",
+          "typeLine": "Creature — Faerie",
+          "oracleText": "Flying\nWhen this creature enters, untap up to two lands.\nCycling {2} ({2}, Discard this card: Draw a card.)",
+          "power": "1",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/3/03aff125-8962-4a0a-a2b4-e5d693b75400.jpg?1783917172",
+            "large": "https://cards.scryfall.io/large/front/0/3/03aff125-8962-4a0a-a2b4-e5d693b75400.jpg?1783917172",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/3/03aff125-8962-4a0a-a2b4-e5d693b75400.jpg?1783917172"
+          },
+          "artist": "Iris Compiet"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Flying",
+        "Cycling"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 1387,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+      "scryfallId": "a73297d2-580c-4174-a427-265f6916d09f",
+      "name": "Command Tower",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Command Tower",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add one mana of any color in your commander's color identity.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/7/a73297d2-580c-4174-a427-265f6916d09f.jpg?1793021256",
+            "large": "https://cards.scryfall.io/large/front/a/7/a73297d2-580c-4174-a427-265f6916d09f.jpg?1793021256",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/7/a73297d2-580c-4174-a427-265f6916d09f.jpg?1793021256"
+          },
+          "artist": "Arthur Yuan"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 2,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Command Tower",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Tower Winder",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "4c9bcba6-87b5-4fb3-97ee-6fe5b739337d",
+      "scryfallId": "4f28e706-c488-4525-ad8a-977a5fa77f80",
+      "name": "Consider",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Consider",
+          "manaCost": "{U}",
+          "typeLine": "Instant",
+          "oracleText": "Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)\nDraw a card.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/f/4f28e706-c488-4525-ad8a-977a5fa77f80.jpg?1783904806",
+            "large": "https://cards.scryfall.io/large/front/4/f/4f28e706-c488-4525-ad8a-977a5fa77f80.jpg?1783904806",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/f/4f28e706-c488-4525-ad8a-977a5fa77f80.jpg?1783904806"
+          },
+          "artist": "Brian Yuen"
+        }
+      ],
+      "cmc": 1,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Surveil"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 357,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "4869a530-757f-4364-8d8e-4dc8001f433c",
+      "scryfallId": "03fbf51d-f622-4629-a228-a03ce7caf500",
+      "name": "Darkwater Catacombs",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Darkwater Catacombs",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{1}, {T}: Add {U}{B}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/3/03fbf51d-f622-4629-a228-a03ce7caf500.jpg?1783906991",
+            "large": "https://cards.scryfall.io/large/front/0/3/03fbf51d-f622-4629-a228-a03ce7caf500.jpg?1783906991",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/3/03fbf51d-f622-4629-a228-a03ce7caf500.jpg?1783906991"
+          },
+          "artist": "Monte Michael Moore"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 329,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "f8b17b89-26ce-4208-874a-9e1d66514640",
+      "scryfallId": "020939d6-72f0-4aa0-9ac2-d16cc896cd7f",
+      "name": "Dig Through Time",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Dig Through Time",
+          "manaCost": "{6}{U}{U}",
+          "typeLine": "Instant",
+          "oracleText": "Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)\nLook at the top seven cards of your library. Put two of them into your hand and the rest on the bottom of your library in any order.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/2/020939d6-72f0-4aa0-9ac2-d16cc896cd7f.jpg?1783903792",
+            "large": "https://cards.scryfall.io/large/front/0/2/020939d6-72f0-4aa0-9ac2-d16cc896cd7f.jpg?1783903792",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/2/020939d6-72f0-4aa0-9ac2-d16cc896cd7f.jpg?1783903792"
+          },
+          "artist": "Ryan Yee"
+        }
+      ],
+      "cmc": 8,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Delve"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 634,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "378a1d57-e2f1-4b84-9692-1564602e9e99",
+      "scryfallId": "84bf9d60-64b8-4209-acfe-e07eefc6bf1f",
+      "name": "Dimir Aqueduct",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Dimir Aqueduct",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {U}{B}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/4/84bf9d60-64b8-4209-acfe-e07eefc6bf1f.jpg?1783909578",
+            "large": "https://cards.scryfall.io/large/front/8/4/84bf9d60-64b8-4209-acfe-e07eefc6bf1f.jpg?1783909578",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/4/84bf9d60-64b8-4209-acfe-e07eefc6bf1f.jpg?1783909578"
+          },
+          "artist": "John Avon"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 395,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "7d881c57-0bd9-4c57-aa4a-b10808b86143",
+      "scryfallId": "0862060d-3198-4eeb-af8c-efeb27f42a99",
+      "name": "Dimir Signet",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Dimir Signet",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "oracleText": "{1}, {T}: Add {U}{B}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/8/0862060d-3198-4eeb-af8c-efeb27f42a99.jpg?1789599833",
+            "large": "https://cards.scryfall.io/large/front/0/8/0862060d-3198-4eeb-af8c-efeb27f42a99.jpg?1789599833",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/8/0862060d-3198-4eeb-af8c-efeb27f42a99.jpg?1789599833"
+          },
+          "artist": "Raoul Vitale"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "B",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 158,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "ac6c5852-71c7-4f19-8c87-ccb345052862",
+      "scryfallId": "f1d7e8c9-0936-47eb-8996-309e7a7edcad",
+      "name": "Distant Melody",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Distant Melody",
+          "manaCost": "{3}{U}",
+          "typeLine": "Sorcery",
+          "oracleText": "Choose a creature type. Draw a card for each permanent you control of that type.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/1/f1d7e8c9-0936-47eb-8996-309e7a7edcad.jpg?1783911526",
+            "large": "https://cards.scryfall.io/large/front/f/1/f1d7e8c9-0936-47eb-8996-309e7a7edcad.jpg?1783911526",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/1/f1d7e8c9-0936-47eb-8996-309e7a7edcad.jpg?1783911526"
+          },
+          "artist": "Warren Mahy"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 664,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "27b047e3-0d41-45e2-98e9-9391d7923a1e",
+      "scryfallId": "0a4a51a3-fb8b-4611-8f94-fbcab547423c",
+      "name": "Exotic Orchard",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Exotic Orchard",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add one mana of any color that a land an opponent controls could produce.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/a/0a4a51a3-fb8b-4611-8f94-fbcab547423c.jpg?1793021293",
+            "large": "https://cards.scryfall.io/large/front/0/a/0a4a51a3-fb8b-4611-8f94-fbcab547423c.jpg?1793021293",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/a/0a4a51a3-fb8b-4611-8f94-fbcab547423c.jpg?1793021293"
+          },
+          "artist": "Leon Tukker"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 9,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "437b2dab-15e0-4b9a-a204-58622d37a3b3",
+      "scryfallId": "eb1a25c5-1918-40f3-b54f-5d31cf6b4eb2",
+      "name": "Fact or Fiction",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Fact or Fiction",
+          "manaCost": "{3}{U}",
+          "typeLine": "Instant",
+          "oracleText": "Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/e/b/eb1a25c5-1918-40f3-b54f-5d31cf6b4eb2.jpg?1789599811",
+            "large": "https://cards.scryfall.io/large/front/e/b/eb1a25c5-1918-40f3-b54f-5d31cf6b4eb2.jpg?1789599811",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/e/b/eb1a25c5-1918-40f3-b54f-5d31cf6b4eb2.jpg?1789599811"
+          },
+          "artist": "Matt Cavotta"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 699,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "164b064e-de50-468a-b874-b054897a5be9",
+      "scryfallId": "fffdf7f3-a230-417a-883a-069aabcbcca7",
+      "name": "Faerie Bladecrafter",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Faerie Bladecrafter",
+          "manaCost": "{2}{B}",
+          "typeLine": "Creature — Faerie Rogue",
+          "oracleText": "Flying\nWhenever one or more Faeries you control deal combat damage to a player, put a +1/+1 counter on this creature.\nWhen this creature dies, each opponent loses X life and you gain X life, where X is its power.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/f/fffdf7f3-a230-417a-883a-069aabcbcca7.jpg?1783914987",
+            "large": "https://cards.scryfall.io/large/front/f/f/fffdf7f3-a230-417a-883a-069aabcbcca7.jpg?1783914987",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/f/fffdf7f3-a230-417a-883a-069aabcbcca7.jpg?1783914987"
+          },
+          "artist": "Jodie Muir"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 6182,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0c25f6b1-8fb3-4406-9605-0282d2dbbcec",
+      "scryfallId": "8f4ab639-b439-462e-acc3-69b5d6bb29da",
+      "name": "Faerie Conclave",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Faerie Conclave",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\n{T}: Add {U}.\n{1}{U}: This land becomes a 2/1 blue Faerie creature with flying until end of turn. It's still a land.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/f/8f4ab639-b439-462e-acc3-69b5d6bb29da.jpg?1783936205",
+            "large": "https://cards.scryfall.io/large/front/8/f/8f4ab639-b439-462e-acc3-69b5d6bb29da.jpg?1783936205",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/f/8f4ab639-b439-462e-acc3-69b5d6bb29da.jpg?1783936205"
+          },
+          "artist": "Stephan Martiniere"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 5093,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0366c2f6-6e78-4526-808c-fa7bace6006e",
+      "scryfallId": "15709316-7382-46b9-9b70-53a5147e7051",
+      "name": "Faerie Formation",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Faerie Formation",
+          "manaCost": "{4}{U}",
+          "typeLine": "Creature — Faerie",
+          "oracleText": "Flying\n{3}{U}: Create a 1/1 blue Faerie creature token with flying. Draw a card.",
+          "power": "5",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/5/15709316-7382-46b9-9b70-53a5147e7051.jpg?1783932552",
+            "large": "https://cards.scryfall.io/large/front/1/5/15709316-7382-46b9-9b70-53a5147e7051.jpg?1783932552",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/5/15709316-7382-46b9-9b70-53a5147e7051.jpg?1783932552"
+          },
+          "artist": "Ryan Yee"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 7335,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Faerie Formation",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Faerie",
+          "component": "token"
+        }
+      ]
+    },
+    {
+      "oracleId": "b2e65e8b-5f08-4cc2-ab1d-00f8903dbea2",
+      "scryfallId": "f0b96dc7-d046-4b64-b3a8-8bf5ac7c8f9b",
+      "name": "Faerie Seer",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Faerie Seer",
+          "manaCost": "{U}",
+          "typeLine": "Creature — Faerie Wizard",
+          "oracleText": "Flying\nWhen this creature enters, scry 2. (Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)",
+          "power": "1",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/0/f0b96dc7-d046-4b64-b3a8-8bf5ac7c8f9b.jpg?1783908836",
+            "large": "https://cards.scryfall.io/large/front/f/0/f0b96dc7-d046-4b64-b3a8-8bf5ac7c8f9b.jpg?1783908836",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/0/f0b96dc7-d046-4b64-b3a8-8bf5ac7c8f9b.jpg?1783908836"
+          },
+          "artist": "Eelis Kyttanen"
+        }
+      ],
+      "cmc": 1,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Scry",
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 2417,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "95560508-7ac9-4be9-8a3f-3c7d5b52807b",
+      "scryfallId": "3ef87948-0ad9-4757-a692-2262c8e24367",
+      "name": "Fellwar Stone",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Fellwar Stone",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add one mana of any color that a land an opponent controls could produce.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/e/3ef87948-0ad9-4757-a692-2262c8e24367.jpg?1785759354",
+            "large": "https://cards.scryfall.io/large/front/3/e/3ef87948-0ad9-4757-a692-2262c8e24367.jpg?1785759354",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/e/3ef87948-0ad9-4757-a692-2262c8e24367.jpg?1785759354"
+          },
+          "artist": "John Avon"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 17,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "16e015b2-f8a3-4b1a-80be-58a8f5fb5e8c",
+      "scryfallId": "4547db5f-f031-4dc1-8a61-532c9be4533a",
+      "name": "Frantic Search",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Frantic Search",
+          "manaCost": "{2}{U}",
+          "typeLine": "Instant",
+          "oracleText": "Draw two cards, then discard two cards. Untap up to three lands.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/5/4547db5f-f031-4dc1-8a61-532c9be4533a.jpg?1793111872",
+            "large": "https://cards.scryfall.io/large/front/4/5/4547db5f-f031-4dc1-8a61-532c9be4533a.jpg?1793111872",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/5/4547db5f-f031-4dc1-8a61-532c9be4533a.jpg?1793111872"
+          },
+          "artist": "Leonardo Santanna"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 97,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "5f3f68b5-8c6a-4181-bb8a-9c73967d198a",
+      "scryfallId": "bd9af767-42da-46c7-a2b8-3957b2e3063f",
+      "name": "Glen Elendra Archmage",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Glen Elendra Archmage",
+          "manaCost": "{3}{U}",
+          "typeLine": "Creature — Faerie Wizard",
+          "oracleText": "Flying\n{U}, Sacrifice this creature: Counter target noncreature spell.\nPersist (When this creature dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.)",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/d/bd9af767-42da-46c7-a2b8-3957b2e3063f.jpg?1783933842",
+            "large": "https://cards.scryfall.io/large/front/b/d/bd9af767-42da-46c7-a2b8-3957b2e3063f.jpg?1783933842",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/d/bd9af767-42da-46c7-a2b8-3957b2e3063f.jpg?1783933842"
+          },
+          "artist": "Karl Kopinski"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Flying",
+        "Persist"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 1749,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "946bba74-0951-408c-b06f-167739b10934",
+      "scryfallId": "374d2d74-1209-4822-b370-ab8b049d4ce0",
+      "name": "Glen Elendra Liege",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Glen Elendra Liege",
+          "manaCost": "{1}{U/B}{U/B}{U/B}",
+          "typeLine": "Creature — Faerie Knight",
+          "oracleText": "Flying\nOther blue creatures you control get +1/+1.\nOther black creatures you control get +1/+1.",
+          "power": "2",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/7/374d2d74-1209-4822-b370-ab8b049d4ce0.jpg?1783921832",
+            "large": "https://cards.scryfall.io/large/front/3/7/374d2d74-1209-4822-b370-ab8b049d4ce0.jpg?1783921832",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/7/374d2d74-1209-4822-b370-ab8b049d4ce0.jpg?1783921832"
+          },
+          "artist": "Kev Walker"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "B",
+        "U"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 5184,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "210d1077-6e60-4f06-a8a4-10b842979ac5",
+      "scryfallId": "edb5f0cc-c826-4e7b-882c-63f6e51fa932",
+      "name": "Halo Forager",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Halo Forager",
+          "manaCost": "{1}{U}{B}",
+          "typeLine": "Creature — Faerie Rogue",
+          "oracleText": "Flying\nWhen this creature enters, you may pay {X}. When you do, you may cast target instant or sorcery card with mana value X from a graveyard without paying its mana cost. If that spell would be put into a graveyard, exile it instead.",
+          "power": "3",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/e/d/edb5f0cc-c826-4e7b-882c-63f6e51fa932.jpg?1783916950",
+            "large": "https://cards.scryfall.io/large/front/e/d/edb5f0cc-c826-4e7b-882c-63f6e51fa932.jpg?1783916950",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/e/d/edb5f0cc-c826-4e7b-882c-63f6e51fa932.jpg?1783916950"
+          },
+          "artist": "Kevin Sidharta"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "B",
+        "U"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 6617,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "d4a84e78-d9b9-4c67-8a4b-4329e65f0f15",
+      "scryfallId": "137acb70-a1fd-4ea9-a5d9-f4b438eb5e82",
+      "name": "Hullbreaker Horror",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Hullbreaker Horror",
+          "manaCost": "{5}{U}{U}",
+          "typeLine": "Creature — Kraken Horror",
+          "oracleText": "Flash\nThis spell can't be countered.\nWhenever you cast a spell, choose up to one —\n• Return target spell you don't control to its owner's hand.\n• Return target nonland permanent to its owner's hand.",
+          "power": "7",
+          "toughness": "8",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.jpg?1783908162",
+            "large": "https://cards.scryfall.io/large/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.jpg?1783908162",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.jpg?1783908162"
+          },
+          "artist": "Svetlin Velinov"
+        }
+      ],
+      "cmc": 7,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Flash"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 277,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "1f9efad1-9f51-47aa-a5a7-9c8103435a01",
+      "scryfallId": "7acbd812-b994-4e68-8f95-04222796e994",
+      "name": "Hypnotic Sprite // Mesmeric Glare",
+      "layout": "adventure",
+      "faces": [
+        {
+          "name": "Hypnotic Sprite",
+          "manaCost": "{U}{U}",
+          "typeLine": "Creature — Faerie",
+          "oracleText": "Flying",
+          "power": "2",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/7/a/7acbd812-b994-4e68-8f95-04222796e994.jpg?1783932656",
+            "large": "https://cards.scryfall.io/large/front/7/a/7acbd812-b994-4e68-8f95-04222796e994.jpg?1783932656",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/7/a/7acbd812-b994-4e68-8f95-04222796e994.jpg?1783932656"
+          },
+          "artist": "Irina Nordsol"
+        },
+        {
+          "name": "Mesmeric Glare",
+          "manaCost": "{2}{U}",
+          "typeLine": "Instant — Adventure",
+          "oracleText": "Counter target spell with mana value 3 or less. (Then exile this card. You may cast the creature later from exile.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/7/a/7acbd812-b994-4e68-8f95-04222796e994.jpg?1783932656",
+            "large": "https://cards.scryfall.io/large/front/7/a/7acbd812-b994-4e68-8f95-04222796e994.jpg?1783932656",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/7/a/7acbd812-b994-4e68-8f95-04222796e994.jpg?1783932656"
+          },
+          "artist": "Irina Nordsol"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 5817,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Hypnotic Sprite // Mesmeric Glare",
+          "component": "combo_piece"
+        },
+        {
+          "name": "On an Adventure",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "333745d9-e930-439b-94d6-3aeea2877f69",
+      "scryfallId": "a00cc6ab-e97c-4eba-bc7e-49d77690433b",
+      "name": "Illusionist's Gambit",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Illusionist's Gambit",
+          "manaCost": "{2}{U}{U}",
+          "typeLine": "Instant",
+          "oracleText": "Cast this spell only during the declare blockers step on an opponent's turn.\nRemove all attacking creatures from combat and untap them. After this phase, there is an additional combat phase. Each of those creatures attacks that combat if able. They can't attack you or planeswalkers you control that combat.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/0/a00cc6ab-e97c-4eba-bc7e-49d77690433b.jpg?1783939682",
+            "large": "https://cards.scryfall.io/large/front/a/0/a00cc6ab-e97c-4eba-bc7e-49d77690433b.jpg?1783939682",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/0/a00cc6ab-e97c-4eba-bc7e-49d77690433b.jpg?1783939682"
+          },
+          "artist": "Zoltan Boros"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 3911,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "b2c6aa39-2d2a-459c-a555-fb48ba993373",
+      "scryfallId": "1335d293-3dd2-4f13-bd2c-22181f4528ee",
+      "name": "Island",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Island",
+          "manaCost": "",
+          "typeLine": "Basic Land — Island",
+          "oracleText": "({T}: Add {U}.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/3/1335d293-3dd2-4f13-bd2c-22181f4528ee.jpg?1791578424",
+            "large": "https://cards.scryfall.io/large/front/1/3/1335d293-3dd2-4f13-bd2c-22181f4528ee.jpg?1791578424",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/3/1335d293-3dd2-4f13-bd2c-22181f4528ee.jpg?1791578424"
+          },
+          "artist": "Eren Arik"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": null,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "847b5be5-cb0c-4857-bcd9-c5cfe55fdaeb",
+      "scryfallId": "e98489bc-b5fd-43f2-9afb-198e34e70723",
+      "name": "Keep Watch",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Keep Watch",
+          "manaCost": "{2}{U}",
+          "typeLine": "Instant",
+          "oracleText": "Draw a card for each attacking creature.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/e/9/e98489bc-b5fd-43f2-9afb-198e34e70723.jpg?1783942335",
+            "large": "https://cards.scryfall.io/large/front/e/9/e98489bc-b5fd-43f2-9afb-198e34e70723.jpg?1783942335",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/e/9/e98489bc-b5fd-43f2-9afb-198e34e70723.jpg?1783942335"
+          },
+          "artist": "Fred Rahmqvist"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 4695,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "ccaa44f2-96be-44e2-884f-c31baa3908d5",
+      "scryfallId": "f6cd7c08-f5d4-4bdc-a254-809d900b0fc3",
+      "name": "Kindred Dominance",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Kindred Dominance",
+          "manaCost": "{5}{B}{B}",
+          "typeLine": "Sorcery",
+          "oracleText": "Choose a creature type. Destroy all creatures that aren't of the chosen type.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/6/f6cd7c08-f5d4-4bdc-a254-809d900b0fc3.jpg?1783903243",
+            "large": "https://cards.scryfall.io/large/front/f/6/f6cd7c08-f5d4-4bdc-a254-809d900b0fc3.jpg?1783903243",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/6/f6cd7c08-f5d4-4bdc-a254-809d900b0fc3.jpg?1783903243"
+          },
+          "artist": "Lordigan"
+        }
+      ],
+      "cmc": 7,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 689,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "acd209d1-37e9-4713-b320-ee52854790bb",
+      "scryfallId": "ad0fc934-f49d-4607-a52b-aea5c1d5d342",
+      "name": "Malleable Impostor",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Malleable Impostor",
+          "manaCost": "{3}{U}",
+          "typeLine": "Creature — Faerie Shapeshifter",
+          "oracleText": "Flash\nFlying\nYou may have this creature enter as a copy of a creature an opponent controls, except it's a Faerie Shapeshifter in addition to its other types and it has flying.",
+          "power": "0",
+          "toughness": "0",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/d/ad0fc934-f49d-4607-a52b-aea5c1d5d342.jpg?1783914989",
+            "large": "https://cards.scryfall.io/large/front/a/d/ad0fc934-f49d-4607-a52b-aea5c1d5d342.jpg?1783914989",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/d/ad0fc934-f49d-4607-a52b-aea5c1d5d342.jpg?1783914989"
+          },
+          "artist": "Alessandra Pisano"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Flying",
+        "Flash"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 4667,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "c68faebc-b2cd-461b-b93e-e1fcd4816810",
+      "scryfallId": "0b3c33b7-5b15-4b61-bfd6-1ffa823eb28a",
+      "name": "Midnight Clock",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Midnight Clock",
+          "manaCost": "{2}{U}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add {U}.\n{2}{U}: Put an hour counter on this artifact.\nAt the beginning of each upkeep, put an hour counter on this artifact.\nWhen the twelfth hour counter is put on this artifact, shuffle your hand and graveyard into your library, then draw seven cards. Exile this artifact.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/b/0b3c33b7-5b15-4b61-bfd6-1ffa823eb28a.jpg?1783911941",
+            "large": "https://cards.scryfall.io/large/front/0/b/0b3c33b7-5b15-4b61-bfd6-1ffa823eb28a.jpg?1783911941",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/b/0b3c33b7-5b15-4b61-bfd6-1ffa823eb28a.jpg?1783911941"
+          },
+          "artist": "Alexander Forssberg"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 669,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Midnight Clock",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Rusko, Clockmaker",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "c97361b5-af16-4a7b-af85-a429dbaf4ad2",
+      "scryfallId": "091600ae-6578-4353-8e0f-d170f555bcd0",
+      "name": "Mind Stone",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Mind Stone",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add {C}.\n{1}, {T}, Sacrifice this artifact: Draw a card.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/9/091600ae-6578-4353-8e0f-d170f555bcd0.jpg?1793965409",
+            "large": "https://cards.scryfall.io/large/front/0/9/091600ae-6578-4353-8e0f-d170f555bcd0.jpg?1793965409",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/9/091600ae-6578-4353-8e0f-d170f555bcd0.jpg?1793965409"
+          },
+          "artist": "Racrufi"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "C"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 32,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Mind Stone",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Boisterous Clique",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "eaffdf95-8e20-408d-99fa-3adc9e19523d",
+      "scryfallId": "a85e2eb8-ccae-4761-92a0-6bb24ee4a40c",
+      "name": "Misleading Signpost",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Misleading Signpost",
+          "manaCost": "{2}{U}",
+          "typeLine": "Artifact",
+          "oracleText": "Flash\nWhen this artifact enters during the declare attackers step, you may reselect which player or permanent target attacking creature is attacking. (It can't attack its controller or their permanents.)\n{T}: Add {U}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/8/a85e2eb8-ccae-4761-92a0-6bb24ee4a40c.jpg?1787701571",
+            "large": "https://cards.scryfall.io/large/front/a/8/a85e2eb8-ccae-4761-92a0-6bb24ee4a40c.jpg?1787701571",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/8/a85e2eb8-ccae-4761-92a0-6bb24ee4a40c.jpg?1787701571"
+          },
+          "artist": "Julian Kok Joon Wen"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Flash"
+      ],
+      "producedMana": [
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 3034,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "013ca531-1ff7-4efc-a280-4bc3ab574072",
+      "scryfallId": "d52d16be-c74b-4e40-94f9-2ffa497b6337",
+      "name": "Mocking Sprite",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Mocking Sprite",
+          "manaCost": "{2}{U}",
+          "typeLine": "Creature — Faerie Rogue",
+          "oracleText": "Flying\nInstant and sorcery spells you cast cost {1} less to cast.",
+          "power": "2",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/d/5/d52d16be-c74b-4e40-94f9-2ffa497b6337.jpg?1787563031",
+            "large": "https://cards.scryfall.io/large/front/d/5/d52d16be-c74b-4e40-94f9-2ffa497b6337.jpg?1787563031",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/d/5/d52d16be-c74b-4e40-94f9-2ffa497b6337.jpg?1787563031"
+          },
+          "artist": "Ben Hill"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 2952,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "2549bc57-9ffb-4053-9f10-f2a5f792b845",
+      "scryfallId": "a0e2098f-1d94-491a-a7e9-a45a9f69e3a8",
+      "name": "Myriad Landscape",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Myriad Landscape",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\n{T}: Add {C}.\n{2}, {T}, Sacrifice this land: Search your library for up to two basic land cards that share a land type, put them onto the battlefield tapped, then shuffle.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/0/a0e2098f-1d94-491a-a7e9-a45a9f69e3a8.jpg?1783906009",
+            "large": "https://cards.scryfall.io/large/front/a/0/a0e2098f-1d94-491a-a7e9-a45a9f69e3a8.jpg?1783906009",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/0/a0e2098f-1d94-491a-a7e9-a45a9f69e3a8.jpg?1783906009"
+          },
+          "artist": "Richard Wright"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "C"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 31,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "9662c579-f414-4c2d-b133-0f5f21d5c28a",
+      "scryfallId": "5826d347-9160-4471-af6f-ae6712048301",
+      "name": "Nettling Nuisance",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Nettling Nuisance",
+          "manaCost": "{2}{B}",
+          "typeLine": "Creature — Faerie Rogue",
+          "oracleText": "Flying\nWhenever one or more Faeries you control deal combat damage to a player, that player creates a 4/2 red Pirate creature token with \"This token can't block.\" The token is goaded for the rest of the game. (It attacks each combat if able and attacks a player other than you if able.)",
+          "power": "3",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/8/5826d347-9160-4471-af6f-ae6712048301.jpg?1783914986",
+            "large": "https://cards.scryfall.io/large/front/5/8/5826d347-9160-4471-af6f-ae6712048301.jpg?1783914986",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/8/5826d347-9160-4471-af6f-ae6712048301.jpg?1783914986"
+          },
+          "artist": "Kevin Sidharta"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Flying",
+        "Goad"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 8297,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Pirate",
+          "component": "token"
+        },
+        {
+          "name": "Nettling Nuisance",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "285fecb7-f872-454d-ac2f-bc5615c70cd8",
+      "scryfallId": "44dc5937-4186-4ebf-a3cb-053c270370f3",
+      "name": "Nightmare Unmaking",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Nightmare Unmaking",
+          "manaCost": "{3}{B}{B}",
+          "typeLine": "Sorcery",
+          "oracleText": "Choose one —\n• Exile each creature with power greater than the number of cards in your hand.\n• Exile each creature with power less than the number of cards in your hand.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/4/44dc5937-4186-4ebf-a3cb-053c270370f3.jpg?1783923267",
+            "large": "https://cards.scryfall.io/large/front/4/4/44dc5937-4186-4ebf-a3cb-053c270370f3.jpg?1783923267",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/4/44dc5937-4186-4ebf-a3cb-053c270370f3.jpg?1783923267"
+          },
+          "artist": "Izzy"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 11054,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "8ac23863-0aa7-41bc-b9b7-c5f0566172cf",
+      "scryfallId": "b5c266ca-f2fc-4815-be7e-ee59894e4cc4",
+      "name": "Nightveil Sprite",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Nightveil Sprite",
+          "manaCost": "{1}{U}",
+          "typeLine": "Creature — Faerie Rogue",
+          "oracleText": "Flying\nWhenever this creature attacks, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)",
+          "power": "1",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/5/b5c266ca-f2fc-4815-be7e-ee59894e4cc4.jpg?1783908763",
+            "large": "https://cards.scryfall.io/large/front/b/5/b5c266ca-f2fc-4815-be7e-ee59894e4cc4.jpg?1783908763",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/5/b5c266ca-f2fc-4815-be7e-ee59894e4cc4.jpg?1783908763"
+          },
+          "artist": "Uriah Voth"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Flying",
+        "Surveil"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 6747,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "9ee50bae-47c4-4ae7-a82b-f2a0b366df35",
+      "scryfallId": "b8cfc97a-3c8a-4d44-846b-7a523dc11878",
+      "name": "Nymris, Oona's Trickster",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Nymris, Oona's Trickster",
+          "manaCost": "{3}{U}{B}",
+          "typeLine": "Legendary Creature — Faerie Knight",
+          "oracleText": "Flash\nFlying\nWhenever you cast your first spell during each opponent's turn, look at the top two cards of your library. Put one of those cards into your hand and the other into your graveyard.",
+          "power": "1",
+          "toughness": "6",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/8/b8cfc97a-3c8a-4d44-846b-7a523dc11878.jpg?1783928768",
+            "large": "https://cards.scryfall.io/large/front/b/8/b8cfc97a-3c8a-4d44-846b-7a523dc11878.jpg?1783928768",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/8/b8cfc97a-3c8a-4d44-846b-7a523dc11878.jpg?1783928768"
+          },
+          "artist": "Johannes Voss"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "B",
+        "U"
+      ],
+      "keywords": [
+        "Flying",
+        "Flash"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 5767,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "4162e60f-9d70-4b8c-a838-df57b83c208d",
+      "scryfallId": "63ce03ee-279b-4955-98e3-9ce1990f8b7b",
+      "name": "Obyra, Dreaming Duelist",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Obyra, Dreaming Duelist",
+          "manaCost": "{U}{B}",
+          "typeLine": "Legendary Creature — Faerie Warrior",
+          "oracleText": "Flash\nFlying\nWhenever another Faerie you control enters, each opponent loses 1 life.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/6/3/63ce03ee-279b-4955-98e3-9ce1990f8b7b.jpg?1783915071",
+            "large": "https://cards.scryfall.io/large/front/6/3/63ce03ee-279b-4955-98e3-9ce1990f8b7b.jpg?1783915071",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/6/3/63ce03ee-279b-4955-98e3-9ce1990f8b7b.jpg?1783915071"
+          },
+          "artist": "Evyn Fong"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "B",
+        "U"
+      ],
+      "keywords": [
+        "Flying",
+        "Flash"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 3437,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "6052822d-47a2-4d69-a32d-40cdd600d7a9",
+      "scryfallId": "fbea42c8-6e9f-499d-9d26-401536afd5c2",
+      "name": "Oona, Queen of the Fae",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Oona, Queen of the Fae",
+          "manaCost": "{3}{U/B}{U/B}{U/B}",
+          "typeLine": "Legendary Creature — Faerie Wizard",
+          "oracleText": "Flying\n{X}{U/B}: Choose a color. Target opponent exiles the top X cards of their library. For each card of the chosen color exiled this way, create a 1/1 blue and black Faerie Rogue creature token with flying.",
+          "power": "5",
+          "toughness": "5",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/b/fbea42c8-6e9f-499d-9d26-401536afd5c2.jpg?1783929455",
+            "large": "https://cards.scryfall.io/large/front/f/b/fbea42c8-6e9f-499d-9d26-401536afd5c2.jpg?1783929455",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/b/fbea42c8-6e9f-499d-9d26-401536afd5c2.jpg?1783929455"
+          },
+          "artist": "Adam Rex"
+        }
+      ],
+      "cmc": 6,
+      "colorIdentity": [
+        "B",
+        "U"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 5199,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Oona, Queen of the Fae",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Faerie Rogue",
+          "component": "token"
+        }
+      ]
+    },
+    {
+      "oracleId": "713332c1-5bd8-400f-bfff-c1ca0697a043",
+      "scryfallId": "bbc99a51-1501-4525-a3cc-f48249b64bed",
+      "name": "Opt",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Opt",
+          "manaCost": "{U}",
+          "typeLine": "Instant",
+          "oracleText": "Scry 1. (Look at the top card of your library. You may put that card on the bottom.)\nDraw a card.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/b/bbc99a51-1501-4525-a3cc-f48249b64bed.jpg?1783907102",
+            "large": "https://cards.scryfall.io/large/front/b/b/bbc99a51-1501-4525-a3cc-f48249b64bed.jpg?1783907102",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/b/bbc99a51-1501-4525-a3cc-f48249b64bed.jpg?1783907102"
+          },
+          "artist": "Craig J Spearing"
+        }
+      ],
+      "cmc": 1,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Scry"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 219,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "b473e293-59e3-4e04-acf2-622604aeb25f",
+      "scryfallId": "4ac05a29-0722-4d8b-80e9-a46c38491c14",
+      "name": "Path of Ancestry",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Path of Ancestry",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\n{T}: Add one mana of any color in your commander's color identity. When that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1. (Look at the top card of your library. You may put that card on the bottom.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/a/4ac05a29-0722-4d8b-80e9-a46c38491c14.jpg?1793021342",
+            "large": "https://cards.scryfall.io/large/front/4/a/4ac05a29-0722-4d8b-80e9-a46c38491c14.jpg?1793021342",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/a/4ac05a29-0722-4d8b-80e9-a46c38491c14.jpg?1793021342"
+          },
+          "artist": "Arthur Yuan"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [
+        "Scry"
+      ],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 15,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "8682266c-2b0f-496e-b1c6-1fb338feac24",
+      "scryfallId": "cf5fe687-91e0-4a2b-b973-3190c268a8e2",
+      "name": "Perplexing Test",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Perplexing Test",
+          "manaCost": "{3}{U}{U}",
+          "typeLine": "Instant",
+          "oracleText": "Choose one —\n• Return all creature tokens to their owners' hands.\n• Return all nontoken creatures to their owners' hands.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/c/f/cf5fe687-91e0-4a2b-b973-3190c268a8e2.jpg?1783903793",
+            "large": "https://cards.scryfall.io/large/front/c/f/cf5fe687-91e0-4a2b-b973-3190c268a8e2.jpg?1783903793",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/c/f/cf5fe687-91e0-4a2b-b973-3190c268a8e2.jpg?1783903793"
+          },
+          "artist": "Fariba Khamseh"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 2123,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "22d82f4c-2896-477e-8d20-8fe43acd4ba2",
+      "scryfallId": "5ebac73a-1ecf-4e6d-87b1-ea560bfeb064",
+      "name": "Picklock Prankster // Free the Fae",
+      "layout": "adventure",
+      "faces": [
+        {
+          "name": "Picklock Prankster",
+          "manaCost": "{1}{U}",
+          "typeLine": "Creature — Faerie Rogue",
+          "oracleText": "Flying, vigilance",
+          "power": "1",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/e/5ebac73a-1ecf-4e6d-87b1-ea560bfeb064.jpg?1783915116",
+            "large": "https://cards.scryfall.io/large/front/5/e/5ebac73a-1ecf-4e6d-87b1-ea560bfeb064.jpg?1783915116",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/e/5ebac73a-1ecf-4e6d-87b1-ea560bfeb064.jpg?1783915116"
+          },
+          "artist": "Iris Compiet"
+        },
+        {
+          "name": "Free the Fae",
+          "manaCost": "{1}{U}",
+          "typeLine": "Instant — Adventure",
+          "oracleText": "Mill four cards. Then put an instant, sorcery, or Faerie card from among the milled cards into your hand.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/e/5ebac73a-1ecf-4e6d-87b1-ea560bfeb064.jpg?1783915116",
+            "large": "https://cards.scryfall.io/large/front/5/e/5ebac73a-1ecf-4e6d-87b1-ea560bfeb064.jpg?1783915116",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/e/5ebac73a-1ecf-4e6d-87b1-ea560bfeb064.jpg?1783915116"
+          },
+          "artist": "Iris Compiet"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Flying",
+        "Vigilance",
+        "Mill"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 8553,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Picklock Prankster // Free the Fae",
+          "component": "combo_piece"
+        },
+        {
+          "name": "On an Adventure",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "00e0b103-892c-49b3-836d-867fff197bbd",
+      "scryfallId": "ffb08d08-9936-4525-bd72-3c2b77783d7d",
+      "name": "Puppeteer Clique",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Puppeteer Clique",
+          "manaCost": "{3}{B}{B}",
+          "typeLine": "Creature — Faerie Wizard",
+          "oracleText": "Flying\nWhen this creature enters, put target creature card from an opponent's graveyard onto the battlefield under your control. It gains haste. At the beginning of your next end step, exile it.\nPersist (When this creature dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.)",
+          "power": "3",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/f/ffb08d08-9936-4525-bd72-3c2b77783d7d.jpg?1783904556",
+            "large": "https://cards.scryfall.io/large/front/f/f/ffb08d08-9936-4525-bd72-3c2b77783d7d.jpg?1783904556",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/f/ffb08d08-9936-4525-bd72-3c2b77783d7d.jpg?1783904556"
+          },
+          "artist": "Daren Bader"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Flying",
+        "Persist"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 2621,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "109899e1-abd7-4582-8b67-b0852755bf75",
+      "scryfallId": "278fbdb9-51e3-4ed6-bcc5-c5b86f06c216",
+      "name": "Quickling",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Quickling",
+          "manaCost": "{1}{U}",
+          "typeLine": "Creature — Faerie Rogue",
+          "oracleText": "Flash (You may cast this spell any time you could cast an instant.)\nFlying\nWhen this creature enters, sacrifice it unless you return another creature you control to its owner's hand.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/7/278fbdb9-51e3-4ed6-bcc5-c5b86f06c216.jpg?1783939188",
+            "large": "https://cards.scryfall.io/large/front/2/7/278fbdb9-51e3-4ed6-bcc5-c5b86f06c216.jpg?1783939188",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/7/278fbdb9-51e3-4ed6-bcc5-c5b86f06c216.jpg?1783939188"
+          },
+          "artist": "Clint Cearley"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Flying",
+        "Flash"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 7810,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "b8619990-9dc2-4fcc-bc7e-457b77cd2a8e",
+      "scryfallId": "4821d865-2a46-4611-ab93-1a9fdde08302",
+      "name": "Rankle, Master of Pranks",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Rankle, Master of Pranks",
+          "manaCost": "{2}{B}{B}",
+          "typeLine": "Legendary Creature — Faerie Rogue",
+          "oracleText": "Flying, haste\nWhenever Rankle deals combat damage to a player, choose any number —\n• Each player discards a card.\n• Each player loses 1 life and draws a card.\n• Each player sacrifices a creature of their choice.",
+          "power": "3",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/8/4821d865-2a46-4611-ab93-1a9fdde08302.jpg?1783911926",
+            "large": "https://cards.scryfall.io/large/front/4/8/4821d865-2a46-4611-ab93-1a9fdde08302.jpg?1783911926",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/8/4821d865-2a46-4611-ab93-1a9fdde08302.jpg?1783911926"
+          },
+          "artist": "Dmitry Burmak"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Flying",
+        "Haste"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 1436,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "70dc830e-d05b-4fc7-88dd-879e140b3fbf",
+      "scryfallId": "fd88231c-f193-4f11-8f1f-ff8d66ed9d8a",
+      "name": "Reality Shift",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Reality Shift",
+          "manaCost": "{1}{U}",
+          "typeLine": "Instant",
+          "oracleText": "Exile target creature. Its controller manifests the top card of their library. (That player puts the top card of their library onto the battlefield face down as a 2/2 creature. If it's a creature card, it can be turned face up any time for its mana cost.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/d/fd88231c-f193-4f11-8f1f-ff8d66ed9d8a.jpg?1793281352",
+            "large": "https://cards.scryfall.io/large/front/f/d/fd88231c-f193-4f11-8f1f-ff8d66ed9d8a.jpg?1793281352",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/d/fd88231c-f193-4f11-8f1f-ff8d66ed9d8a.jpg?1793281352"
+          },
+          "artist": "Berto Martinez"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Manifest"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 287,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Reality Shift",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Manifest",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "a684df3a-5441-4daa-86d1-c47a91b35e6a",
+      "scryfallId": "2c39aec6-5186-4329-80a1-52778f1d4fea",
+      "name": "Reckless Spite",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Reckless Spite",
+          "manaCost": "{1}{B}{B}",
+          "typeLine": "Instant",
+          "oracleText": "Destroy two target nonblack creatures. You lose 5 life.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/c/2c39aec6-5186-4329-80a1-52778f1d4fea.jpg?1783927552",
+            "large": "https://cards.scryfall.io/large/front/2/c/2c39aec6-5186-4329-80a1-52778f1d4fea.jpg?1783927552",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/c/2c39aec6-5186-4329-80a1-52778f1d4fea.jpg?1783927552"
+          },
+          "artist": "Karl Kopinski"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 13864,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "11bf211c-95a3-4e7f-bd08-13f979d54e73",
+      "scryfallId": "9fdd83d4-b473-498f-b45e-174f025e1259",
+      "name": "Reconnaissance Mission",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Reconnaissance Mission",
+          "manaCost": "{2}{U}{U}",
+          "typeLine": "Enchantment",
+          "oracleText": "Whenever a creature you control deals combat damage to a player, you may draw a card.\nCycling {2} ({2}, Discard this card: Draw a card.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/f/9fdd83d4-b473-498f-b45e-174f025e1259.jpg?1783903238",
+            "large": "https://cards.scryfall.io/large/front/9/f/9fdd83d4-b473-498f-b45e-174f025e1259.jpg?1783903238",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/f/9fdd83d4-b473-498f-b45e-174f025e1259.jpg?1783903238"
+          },
+          "artist": "Berto Martinez"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Cycling"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 914,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "c3fdfb94-2d10-4743-864c-a59fdd57d8b7",
+      "scryfallId": "578a1846-8c1a-4013-b669-1d3f4ddbbaa3",
+      "name": "Reflections of Littjara",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Reflections of Littjara",
+          "manaCost": "{4}{U}",
+          "typeLine": "Enchantment",
+          "oracleText": "As this enchantment enters, choose a creature type.\nWhenever you cast a spell of the chosen type, copy that spell. (A copy of a permanent spell becomes a token.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/7/578a1846-8c1a-4013-b669-1d3f4ddbbaa3.jpg?1783907098",
+            "large": "https://cards.scryfall.io/large/front/5/7/578a1846-8c1a-4013-b669-1d3f4ddbbaa3.jpg?1783907098",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/7/578a1846-8c1a-4013-b669-1d3f4ddbbaa3.jpg?1783907098"
+          },
+          "artist": "Aaron Miller"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 705,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Copy",
+          "component": "token"
+        },
+        {
+          "name": "Reflections of Littjara",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "6f7ef1d1-c441-41ba-b7d6-6b7727ffcf04",
+      "scryfallId": "4dc7777b-6e9e-4889-91da-fb5283340fa1",
+      "name": "Repulse",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Repulse",
+          "manaCost": "{2}{U}",
+          "typeLine": "Instant",
+          "oracleText": "Return target creature to its owner's hand.\nDraw a card.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/d/4dc7777b-6e9e-4889-91da-fb5283340fa1.jpg?1783937319",
+            "large": "https://cards.scryfall.io/large/front/4/d/4dc7777b-6e9e-4889-91da-fb5283340fa1.jpg?1783937319",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/d/4dc7777b-6e9e-4889-91da-fb5283340fa1.jpg?1783937319"
+          },
+          "artist": "Aaron Boyd"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 8703,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "290faa28-450e-4797-9a8f-642d8af3f82a",
+      "scryfallId": "35c56aff-1f0f-464a-b705-d67803e3d060",
+      "name": "Run Away Together",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Run Away Together",
+          "manaCost": "{1}{U}",
+          "typeLine": "Instant",
+          "oracleText": "Choose two target creatures controlled by different players. Return those creatures to their owners' hands.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/5/35c56aff-1f0f-464a-b705-d67803e3d060.jpg?1783904482",
+            "large": "https://cards.scryfall.io/large/front/3/5/35c56aff-1f0f-464a-b705-d67803e3d060.jpg?1783904482",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/5/35c56aff-1f0f-464a-b705-d67803e3d060.jpg?1783904482"
+          },
+          "artist": "Annie Stegg"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 1678,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "b34601d2-2aeb-4649-9d73-d0895611bd69",
+      "scryfallId": "a29f95fe-2efa-4788-84d8-2bd88d8650b4",
+      "name": "Scion of Oona",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Scion of Oona",
+          "manaCost": "{2}{U}",
+          "typeLine": "Creature — Faerie Soldier",
+          "oracleText": "Flash\nFlying\nOther Faerie creatures you control get +1/+1.\nOther Faeries you control have shroud. (They can't be the targets of spells or abilities.)",
+          "power": "1",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/2/a29f95fe-2efa-4788-84d8-2bd88d8650b4.jpg?1783939995",
+            "large": "https://cards.scryfall.io/large/front/a/2/a29f95fe-2efa-4788-84d8-2bd88d8650b4.jpg?1783939995",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/2/a29f95fe-2efa-4788-84d8-2bd88d8650b4.jpg?1783939995"
+          },
+          "artist": "Eric Fortune"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Flying",
+        "Flash"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 3530,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "09f52275-99e6-45e0-b2db-cafe26d5fb91",
+      "scryfallId": "9e4afa65-7933-4a64-b50f-a9a9f832b112",
+      "name": "Secluded Glen",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Secluded Glen",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "As this land enters, you may reveal a Faerie card from your hand. If you don't, this land enters tapped.\n{T}: Add {U} or {B}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/e/9e4afa65-7933-4a64-b50f-a9a9f832b112.jpg?1783942847",
+            "large": "https://cards.scryfall.io/large/front/9/e/9e4afa65-7933-4a64-b50f-a9a9f832b112.jpg?1783942847",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/e/9e4afa65-7933-4a64-b50f-a9a9f832b112.jpg?1783942847"
+          },
+          "artist": "Terese Nielsen"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 5223,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0a570fdb-2104-4592-b158-5b5d88f1d087",
+      "scryfallId": "2ad71a49-8a93-462f-a2c3-9362b33481fa",
+      "name": "Shadow Puppeteers",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Shadow Puppeteers",
+          "manaCost": "{6}{U}",
+          "typeLine": "Creature — Faerie Wizard",
+          "oracleText": "Flying, ward {2}\nWhen this creature enters, create two 1/1 black Faerie Rogue creature tokens with flying.\nWhenever a creature you control with flying attacks, you may have it become a red Dragon with base power and toughness 4/4 in addition to its other colors and types until end of turn.",
+          "power": "4",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/a/2ad71a49-8a93-462f-a2c3-9362b33481fa.jpg?1783914989",
+            "large": "https://cards.scryfall.io/large/front/2/a/2ad71a49-8a93-462f-a2c3-9362b33481fa.jpg?1783914989",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/a/2ad71a49-8a93-462f-a2c3-9362b33481fa.jpg?1783914989"
+          },
+          "artist": "Cristi Balanescu"
+        }
+      ],
+      "cmc": 7,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Flying",
+        "Ward"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 6228,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Shadow Puppeteers",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Faerie Rogue",
+          "component": "token"
+        }
+      ]
+    },
+    {
+      "oracleId": "ac914d98-221e-426c-8a50-342896b15f9e",
+      "scryfallId": "f13406c6-f208-402a-94d3-a94a24f03563",
+      "name": "Snap",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Snap",
+          "manaCost": "{1}{U}",
+          "typeLine": "Instant",
+          "oracleText": "Return target creature to its owner's hand. Untap up to two lands.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/1/f13406c6-f208-402a-94d3-a94a24f03563.jpg?1783918488",
+            "large": "https://cards.scryfall.io/large/front/f/1/f13406c6-f208-402a-94d3-a94a24f03563.jpg?1783918488",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/1/f13406c6-f208-402a-94d3-a94a24f03563.jpg?1783918488"
+          },
+          "artist": "Mike Raabe"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 279,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "6ad8011d-3471-4369-9d68-b264cc027487",
+      "scryfallId": "fc817e07-c1f3-469f-9cf7-0945dea7400f",
+      "name": "Sol Ring",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sol Ring",
+          "manaCost": "{1}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add {C}{C}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.jpg?1793021181",
+            "large": "https://cards.scryfall.io/large/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.jpg?1793021181",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.jpg?1793021181"
+          },
+          "artist": "Hector Ortiz"
+        }
+      ],
+      "cmc": 1,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "C"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 1,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "5881aac2-4f31-45cb-bdb5-64a29ec23316",
+      "scryfallId": "0d4a3eb3-8b28-49f7-a06c-eae26da6026b",
+      "name": "Sower of Temptation",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sower of Temptation",
+          "manaCost": "{2}{U}{U}",
+          "typeLine": "Creature — Faerie Wizard",
+          "oracleText": "Flying\nWhen this creature enters, gain control of target creature for as long as this creature remains on the battlefield.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/d/0d4a3eb3-8b28-49f7-a06c-eae26da6026b.jpg?1783934830",
+            "large": "https://cards.scryfall.io/large/front/0/d/0d4a3eb3-8b28-49f7-a06c-eae26da6026b.jpg?1783934830",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/d/0d4a3eb3-8b28-49f7-a06c-eae26da6026b.jpg?1783934830"
+          },
+          "artist": "Christopher Moeller"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 4150,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "f9bf996e-ae14-40a3-a8d8-f5725ddaa270",
+      "scryfallId": "24447e36-a42f-40a9-ad44-e904b6f9b276",
+      "name": "Spell Stutter",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Spell Stutter",
+          "manaCost": "{1}{U}",
+          "typeLine": "Instant",
+          "oracleText": "Counter target spell unless its controller pays {2} plus an additional {1} for each Faerie you control.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/4/24447e36-a42f-40a9-ad44-e904b6f9b276.jpg?1783915115",
+            "large": "https://cards.scryfall.io/large/front/2/4/24447e36-a42f-40a9-ad44-e904b6f9b276.jpg?1783915115",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/4/24447e36-a42f-40a9-ad44-e904b6f9b276.jpg?1783915115"
+          },
+          "artist": "Liiga Smilshkalne"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 4095,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "9357fc7f-c9d0-4ce2-a6dd-0ff1f24bfc56",
+      "scryfallId": "8c112f62-6034-4636-a75b-4a45bc916a91",
+      "name": "Spellscorn Coven // Take It Back",
+      "layout": "adventure",
+      "faces": [
+        {
+          "name": "Spellscorn Coven",
+          "manaCost": "{3}{B}",
+          "typeLine": "Creature — Faerie Warlock",
+          "oracleText": "Flying\nWhen this creature enters, each opponent discards a card.",
+          "power": "2",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/c/8c112f62-6034-4636-a75b-4a45bc916a91.jpg?1783915062",
+            "large": "https://cards.scryfall.io/large/front/8/c/8c112f62-6034-4636-a75b-4a45bc916a91.jpg?1783915062",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/c/8c112f62-6034-4636-a75b-4a45bc916a91.jpg?1783915062"
+          },
+          "artist": "Uriah Voth"
+        },
+        {
+          "name": "Take It Back",
+          "manaCost": "{2}{U}",
+          "typeLine": "Instant — Adventure",
+          "oracleText": "Return target spell to its owner's hand. (Then exile this card. You may cast the creature later from exile.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/c/8c112f62-6034-4636-a75b-4a45bc916a91.jpg?1783915062",
+            "large": "https://cards.scryfall.io/large/front/8/c/8c112f62-6034-4636-a75b-4a45bc916a91.jpg?1783915062",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/c/8c112f62-6034-4636-a75b-4a45bc916a91.jpg?1783915062"
+          },
+          "artist": "Uriah Voth"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "B",
+        "U"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 11777,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "On an Adventure",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Spellscorn Coven // Take It Back",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "cd2c90ac-2b04-461c-92f3-939871b6b6a3",
+      "scryfallId": "af0eb74d-c203-42ea-a24f-c70429b3e4c3",
+      "name": "Sunken Hollow",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sunken Hollow",
+          "manaCost": "",
+          "typeLine": "Land — Island Swamp",
+          "oracleText": "({T}: Add {U} or {B}.)\nThis land enters tapped unless you control two or more basic lands.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/f/af0eb74d-c203-42ea-a24f-c70429b3e4c3.jpg?1793021388",
+            "large": "https://cards.scryfall.io/large/front/a/f/af0eb74d-c203-42ea-a24f-c70429b3e4c3.jpg?1793021388",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/f/af0eb74d-c203-42ea-a24f-c70429b3e4c3.jpg?1793021388"
+          },
+          "artist": "Nadia Hurianova"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 87,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68",
+      "scryfallId": "b233b117-9369-45c1-80c5-cc857386b6be",
+      "name": "Swamp",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Swamp",
+          "manaCost": "",
+          "typeLine": "Basic Land — Swamp",
+          "oracleText": "({T}: Add {B}.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/2/b233b117-9369-45c1-80c5-cc857386b6be.jpg?1791578437",
+            "large": "https://cards.scryfall.io/large/front/b/2/b233b117-9369-45c1-80c5-cc857386b6be.jpg?1791578437",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/2/b233b117-9369-45c1-80c5-cc857386b6be.jpg?1791578437"
+          },
+          "artist": "Maojin Lee"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": null,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0222414f-98b5-458a-a0fd-831a66cd8b07",
+      "scryfallId": "70e8e7e2-e9ea-4358-805e-c5110c8d8443",
+      "name": "Tainted Isle",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Tainted Isle",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add {C}.\n{T}: Add {U} or {B}. Activate only if you control a Swamp.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/7/0/70e8e7e2-e9ea-4358-805e-c5110c8d8443.jpg?1783909566",
+            "large": "https://cards.scryfall.io/large/front/7/0/70e8e7e2-e9ea-4358-805e-c5110c8d8443.jpg?1783909566",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/7/0/70e8e7e2-e9ea-4358-805e-c5110c8d8443.jpg?1783909566"
+          },
+          "artist": "Alan Pollack"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "C",
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 542,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "4c0a0448-b9d6-43a0-8549-64066dac63f0",
+      "scryfallId": "4cfcaacc-216d-4872-8a7a-27eace8039ed",
+      "name": "Talisman of Dominance",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Talisman of Dominance",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add {C}.\n{T}: Add {U} or {B}. This artifact deals 1 damage to you.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/c/4cfcaacc-216d-4872-8a7a-27eace8039ed.jpg?1793021208",
+            "large": "https://cards.scryfall.io/large/front/4/c/4cfcaacc-216d-4872-8a7a-27eace8039ed.jpg?1793021208",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/c/4cfcaacc-216d-4872-8a7a-27eace8039ed.jpg?1793021208"
+          },
+          "artist": "Piotr Foksowicz"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "B",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "C",
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 91,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "58ebaaba-7e35-4588-9679-23b22e39789b",
+      "scryfallId": "8c50b2f9-036d-424c-9661-5cb56b8cddfd",
+      "name": "Tegwyll's Scouring",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Tegwyll's Scouring",
+          "manaCost": "{4}{B}{B}",
+          "typeLine": "Sorcery",
+          "oracleText": "You may cast this spell as though it had flash by tapping three untapped creatures you control with flying in addition to paying its other costs.\nDestroy all creatures. Create three 1/1 black Faerie Rogue creature tokens with flying.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/c/8c50b2f9-036d-424c-9661-5cb56b8cddfd.jpg?1783914986",
+            "large": "https://cards.scryfall.io/large/front/8/c/8c50b2f9-036d-424c-9661-5cb56b8cddfd.jpg?1783914986",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/c/8c50b2f9-036d-424c-9661-5cb56b8cddfd.jpg?1783914986"
+          },
+          "artist": "Campbell White"
+        }
+      ],
+      "cmc": 6,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 8277,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Tegwyll's Scouring",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Faerie Rogue",
+          "component": "token"
+        }
+      ]
+    },
+    {
+      "oracleId": "868f0a0a-ca9e-4baf-8295-6b228aa834e5",
+      "scryfallId": "03fab911-7bd4-45fa-ba07-cd0e51b0cd95",
+      "name": "Tegwyll, Duke of Splendor",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Tegwyll, Duke of Splendor",
+          "manaCost": "{1}{U}{B}",
+          "typeLine": "Legendary Creature — Faerie Noble",
+          "oracleText": "Flying, deathtouch\nOther Faeries you control get +1/+1.\nWhenever another Faerie you control dies, you draw a card and you lose 1 life.",
+          "power": "2",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/3/03fab911-7bd4-45fa-ba07-cd0e51b0cd95.jpg?1783914991",
+            "large": "https://cards.scryfall.io/large/front/0/3/03fab911-7bd4-45fa-ba07-cd0e51b0cd95.jpg?1783914991",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/3/03fab911-7bd4-45fa-ba07-cd0e51b0cd95.jpg?1783914991"
+          },
+          "artist": "Ekaterina Burmak"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "B",
+        "U"
+      ],
+      "keywords": [
+        "Deathtouch",
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 3880,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "33b9b3bd-33ca-46f3-b8bb-a978bc3d1085",
+      "scryfallId": "e18748ce-e52e-4cd1-89d4-cd2578a0d574",
+      "name": "Temple of Deceit",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Temple of Deceit",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\nWhen this land enters, scry 1. (Look at the top card of your library. You may put that card on the bottom.)\n{T}: Add {U} or {B}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/e/1/e18748ce-e52e-4cd1-89d4-cd2578a0d574.jpg?1783908897",
+            "large": "https://cards.scryfall.io/large/front/e/1/e18748ce-e52e-4cd1-89d4-cd2578a0d574.jpg?1783908897",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/e/1/e18748ce-e52e-4cd1-89d4-cd2578a0d574.jpg?1783908897"
+          },
+          "artist": "Jonas De Ro"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B",
+        "U"
+      ],
+      "keywords": [
+        "Scry"
+      ],
+      "producedMana": [
+        "B",
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 378,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "cfdd5dc6-593e-495a-8cfe-3a56b3c4c7df",
+      "scryfallId": "cd5e9799-00e1-41a9-b5b9-5d5164c71561",
+      "name": "Temple of the False God",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Temple of the False God",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add {C}{C}. Activate only if you control five or more lands.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/c/d/cd5e9799-00e1-41a9-b5b9-5d5164c71561.jpg?1793281644",
+            "large": "https://cards.scryfall.io/large/front/c/d/cd5e9799-00e1-41a9-b5b9-5d5164c71561.jpg?1793281644",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/c/d/cd5e9799-00e1-41a9-b5b9-5d5164c71561.jpg?1793281644"
+          },
+          "artist": "Raphael Lacoste"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "C"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 85,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "efe7e212-5c91-42f0-9dff-591131b4f6d8",
+      "scryfallId": "1575a14e-fa70-44f0-8384-95cb90031337",
+      "name": "Theoretical Duplication",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Theoretical Duplication",
+          "manaCost": "{2}{U}",
+          "typeLine": "Instant",
+          "oracleText": "Whenever a nontoken creature an opponent controls enters this turn, create a token that's a copy of that creature.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/5/1575a14e-fa70-44f0-8384-95cb90031337.jpg?1783927601",
+            "large": "https://cards.scryfall.io/large/front/1/5/1575a14e-fa70-44f0-8384-95cb90031337.jpg?1783927601",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/5/1575a14e-fa70-44f0-8384-95cb90031337.jpg?1783927601"
+          },
+          "artist": "Anna Christenson"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 6624,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Copy",
+          "component": "token"
+        },
+        {
+          "name": "Theoretical Duplication",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "2a114ff8-fa7d-41b8-b412-6232fbb68efc",
+      "scryfallId": "20b4d2f6-c49c-45d7-b172-2628d336e843",
+      "name": "Thrilling Encore",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Thrilling Encore",
+          "manaCost": "{4}{B}",
+          "typeLine": "Instant",
+          "oracleText": "Put onto the battlefield under your control all creature cards in all graveyards that were put there from the battlefield this turn.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/0/20b4d2f6-c49c-45d7-b172-2628d336e843.jpg?1783934860",
+            "large": "https://cards.scryfall.io/large/front/2/0/20b4d2f6-c49c-45d7-b172-2628d336e843.jpg?1783934860",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/0/20b4d2f6-c49c-45d7-b172-2628d336e843.jpg?1783934860"
+          },
+          "artist": "Alex Konstad"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 7862,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "31f15274-301b-47c5-ba19-0ced04520878",
+      "scryfallId": "7ccf086d-6ea2-4222-a7c1-325c22587ed6",
+      "name": "Wayfarer's Bauble",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Wayfarer's Bauble",
+          "manaCost": "{1}",
+          "typeLine": "Artifact",
+          "oracleText": "{2}, {T}, Sacrifice this artifact: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/7/c/7ccf086d-6ea2-4222-a7c1-325c22587ed6.jpg?1793021232",
+            "large": "https://cards.scryfall.io/large/front/7/c/7ccf086d-6ea2-4222-a7c1-325c22587ed6.jpg?1793021232",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/7/c/7ccf086d-6ea2-4222-a7c1-325c22587ed6.jpg?1793021232"
+          },
+          "artist": "David Álvarez"
+        }
+      ],
+      "cmc": 1,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 128,
+      "gameChanger": false,
+      "relatedParts": []
+    }
+  ]
+}
