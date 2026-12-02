@@ -309,9 +309,80 @@ export const EFFECT_NEXT_FACE_DOWN_SPELL_MODIFIER = defineRule<Clauses>({
   },
 });
 
+const SELF_COUNTERS_RULE = 'effect.self-enters-with-counters-for-each';
+
+/**
+ * `effect.self-enters-with-counters-for-each`: "~ enters with two +1/+1 counters on it for each creature sacrificed this way", the spell's own cast trigger telling the permanent it will
+ * become how many counters to enter with (Gluttonous Hellkite, CR 614.1c, 122.6, 603.2, 608.2c): the engine's `spellEntersWithCounters` of the spell the cast trigger is about (itself),
+ * with the count of the earlier instruction of the same trigger. Not read: no "for each", another counter text, "enters with" in the entering sentence of a permanent (that is a
+ * replacement effect of its own), a count of zero.
+ */
+export const EFFECT_SELF_ENTERS_WITH_COUNTERS_FOR_EACH = defineRule<Clauses>({
+  id: SELF_COUNTERS_RULE,
+  family: 'effect',
+  leading: ['~'],
+  cites: [
+    'CR 614.1c (Replacement Effects)',
+    'CR 122.6 (Counters)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    '~ enters with two +1/+1 counters on it for each creature sacrificed this way',
+    '~ enters with a +1/+1 counter on it for each creature sacrificed this way',
+  ],
+  rejects: [
+    '~ enters with two +1/+1 counters on it',
+    '~ enters with two +1/+1 counters for each creature sacrificed this way',
+    '~ enters with two counters on it for each creature sacrificed this way',
+    '~ enters tapped for each creature sacrificed this way',
+    'that creature enters with two +1/+1 counters on it for each creature sacrificed this way',
+  ],
+  parse: (ctx, pos) => {
+    const head = literal('~ enters with ')(ctx, pos);
+    if (!head.ok) return head;
+    const many = positiveCount(ctx, head.pos);
+    if (!many.ok) return fail(ctx, pos);
+    const after = many.pos;
+    const counter = pattern(/ ([+-]\d+\/[+-]\d+) counters? on it (?=for each )/iu)(ctx, after);
+    if (!counter.ok) return fail(ctx, pos);
+    const amount = family<IrAmount>('amount', { only: ['amount.for-each-this-way'] })(
+      ctx,
+      counter.pos,
+    );
+    if (!amount.ok) return fail(ctx, pos);
+    const factor = many.value;
+    const span = { start: pos, end: amount.pos };
+    const spec: IrCounterSpec = {
+      kind: 'counterSpec',
+      name: (counter.value[1] ?? '').toLowerCase(),
+      span: { start: after, end: counter.pos },
+      rule: SELF_COUNTERS_RULE,
+    };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          SELF_COUNTERS_RULE,
+          'spellEntersWithCounters',
+          {
+            counter: spec,
+            count:
+              factor === 1
+                ? amount.value
+                : { kind: 'multiple', factor, of: amount.value, span: amount.value.span },
+          },
+          span,
+        ),
+      ],
+      pos: amount.pos,
+    };
+  },
+});
+
 export const NEXT_SPELL_EFFECT_RULES = [
   EFFECT_NEXT_SPELL_MODIFIER,
   EFFECT_NEXT_FACE_DOWN_SPELL_MODIFIER,
   EFFECT_NEXT_SPELL_PAY_LIFE,
   EFFECT_SPELL_ENTERS_WITH_COUNTERS,
+  EFFECT_SELF_ENTERS_WITH_COUNTERS_FOR_EACH,
 ];

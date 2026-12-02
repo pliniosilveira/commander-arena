@@ -1201,6 +1201,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.keeps-damage': asIs,
   // Stage P39 (D-184): the mana spent to cast a spell. The trigger follows "When"; the amount follows a quantity of counters.
   'trigger.cast-self': permanent((e) => `When ${e}, you gain 1 life.`),
+  // Gluttonous Hellkite: the sentence after the sacrifice of the cast trigger that it counts.
+  'effect.self-enters-with-counters-for-each': permanent(
+    (e) => `When you cast this spell, each player sacrifices a creature. ${e}.`,
+  ),
   'amount.for-each-mana-spent': permanent(
     (e) => `Each creature you control enters with an additional +1/+1 counter on it ${e}.`,
   ),
