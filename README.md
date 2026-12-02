@@ -3,7 +3,7 @@
 # Commander Arena
 
 **Play Magic: The Gathering Commander in your browser.**<br>
-Free and unofficial. One-on-one against a computer opponent. Nothing to install, no account to create.
+Free and unofficial. You against one to three computer opponents. Nothing to install, no account to create.
 
 ### [▶ Play now](https://commander-arena.plinio89s.workers.dev)
 
@@ -25,22 +25,25 @@ Free and unofficial. One-on-one against a computer opponent. Nothing to install,
 
 ## Status
 
-Playable and still growing. You can play a full two-player Commander game against a computer opponent in the browser, from **Quick start** with one of the ready-made decks. Their card data ships with the game, so they start without a connection (card pictures load from Scryfall). You can also import your own Commander list from Moxfield, Archidekt, Arena or MTGO: the cards are looked up on Scryfall, checked against the Commander rules, and a report says which cards the game can play and why it cannot play the others. Only decks that follow the Commander rules and use cards the game fully supports can be played. A `Companion` section in the list is played too: the game checks the companion's condition and the commander's colors, and once per game you can pay {3} in your main phase to bring it into your hand.
+Playable and still growing. You can play a full Commander game in the browser against one, two or three computer opponents, with one of the ready-made decks or your own. Their card data ships with the game, so they start without a connection (card pictures load from Scryfall). You can also import your own Commander list from Moxfield, Archidekt, Arena or MTGO: the cards are looked up on Scryfall, checked against the Commander rules, and a report says which cards the game can play and why it cannot play the others. Only decks that follow the Commander rules and use cards the game fully supports can be played. A `Companion` section in the list is played too: the game checks the companion's condition and the commander's colors, and once per game you can pay {3} in your main phase to bring it into your hand.
 
 What exists today:
 
 - **The rules.** The stack, the turn structure and combat, triggered, activated and static abilities, replacement and prevention effects, tokens, copies, the common keywords, commander tax and commander damage, and split, Adventure, double-faced, meld and Saga cards.
-- **The opponent.** It plans its attacks and blocks by looking ahead, plans its mana and holds instants for a good moment.
+- **The opponents.** The built-in AI plans its attacks and blocks by looking ahead, plans its mana and holds instants for a good moment. If you have an Anthropic API key, Claude can plan the opponents' turns instead (see below).
+- **Challenges.** Face a prepared opponent at Easy, Medium or Hard; at the harder levels the opponent starts the game with emblems that help it.
 - **The table.** The board, your hand, a large card preview, the stack with arrows to what each spell targets, a game log, and a question on screen for every decision the rules ask of you. Cards and tokens show their real pictures, and every card is framed in its colours (a land in the colours of its mana).
-- **Sixty-six ready-made decks**, listed below, which you can also edit.
+- **Sixty-six ready-made decks**, listed below. You can switch off the ones you don't want offered.
 
-What does not exist yet: games with more than two players, play against other people online, an opponent that plans several turns ahead, and animation beyond combat damage and deaths. `docs/ROADMAP.md` has the full list.
+What does not exist yet: play against other people online, games with more than four players, an opponent that plans several turns ahead, and animation beyond combat damage and deaths. `docs/ROADMAP.md` has the full list.
 
 ## How to start a game
 
 1. Open the game with the link above.
-2. Under **Quick start**, pick a deck for you and one for the opponent.
-3. Press **Start game**.
+2. Under **Play a game**, choose the number of opponents (1, 2 or 3).
+3. Press **Start game**, then pick a deck for you and one for each opponent (or press one of the **Random** buttons).
+
+For a prepared opponent instead, pick a level under **Challenges**, then your deck and the challenge.
 
 The ready-made decks work without any setup:
 
@@ -119,7 +122,7 @@ Press **Import a deck** and paste a Commander list copied from Moxfield, Archide
 
 A deck can be played only when the game supports every card in it. The game never guesses at a card it does not fully understand, so a card is either supported or not. If some of your cards are not supported yet, the report says why, and the button **Ask for support on GitHub** opens a request with everything already filled in. You only press Submit. Requests are worked through in the order they arrive.
 
-Your imported decks are saved in your browser and appear on the **My decks** page, where you can also edit the ready-made decks.
+Your imported decks are saved in your browser and appear on the **My decks** page. There you can also switch off a ready-made deck, so it is no longer offered or picked at random.
 
 ## Controls
 
@@ -130,17 +133,29 @@ Your imported decks are saved in your browser and appear on the **My decks** pag
 - **Ctrl+Z** takes back a small action, such as tapping a land for mana.
 - **F** turns Full Control on or off. With it on, the game stops at every step so you can respond. With it off, the game also answers for you the two questions of "Partner with" when the partner is your commander and in plain sight: it cannot be in your library, so nobody searches.
 
-**Claude as your opponent (bring your own key).** On the start screen, the small link **Play against Claude (your API key)** opens the **Claude opponent** page, which takes your Anthropic API key (once it is saved, **Play a game** offers **Built-in AI** or **Claude** as the opponent) and says how to get one, step by step, with a rough cost per game: Claude plans the opponent's turns (by default Claude Haiku checks whether a plan still holds, Claude Sonnet makes the plans, and Claude Opus is asked when a turn may decide the game; you can choose one model for everything instead) and the built-in AI carries them out. The calls are billed to your Anthropic account; Settings shows this game's tokens and an estimated cost. Your key is kept in this browser only and sent only to Anthropic's API, directly from your browser; it is never part of a game record, a report or a shared game, and **Forget key** removes it. A badge by the opponent's name shows who is deciding: Claude, Claude planning, or the offline AI when Claude cannot answer (no connection, an error, a timeout, a refusal or a plan it could not use), and the log says why. Claude sees only what the opponent's seat may see, never your hand. Claude's reasoning (its plans, checks and mulligan reasons) is not shown during the game, since it would give away the opponent's hand and intentions; it is kept with the finished game, for the analysis of the AI.
-
 If the opponent makes a move you think is a mistake, press **That was a dumb move** in the log: it opens a GitHub issue with a replay of the game for you to submit, so the AI can learn from it.
 
 Every finished game is kept on your device only, in this browser (the last 200 games, up to 10 MB). **Help us improve the AI**, at the foot of the menu, can delete them or share them all: it downloads one file and opens a GitHub issue to drag it into. The file holds every move and every decklist of those games, and it becomes public once the issue is submitted; GitHub needs an account.
 
 The game passes for you when there is nothing to decide, and it always stops to show you an opponent's spell before it happens. **Settings** has the theme, text size, animation speed, where the game stops, and Concede.
 
+## Playing against Claude (bring your own key)
+
+The built-in AI is the main way to play. If you have an Anthropic API key, Claude can be your opponent instead:
+
+1. On the start screen, press the small link **Play against Claude (your API key)**. The **Claude opponent** page says how to get a key, step by step, with a rough cost per game.
+2. Paste your key and save it. From then on, **Play a game** offers **Built-in AI** or **Claude** as the opponent.
+
+How it works: Claude plans each opponent's turn and the built-in AI carries the plan out. Claude Haiku checks whether a plan still holds, Claude Sonnet makes the plans (and decides the mulligan), and Claude Opus is asked only when a turn may decide the game; you can choose one model for everything instead. With several opponents, each has its own plan.
+
+- **Cost.** The calls are billed to your Anthropic account. Settings shows this game's tokens and an estimated cost.
+- **Your key.** It is kept in this browser only and sent only to Anthropic's API, directly from your browser. It is never part of a game record, a report or a shared game. **Forget key** removes it.
+- **Who is deciding.** A badge by the opponent's name says Claude, Claude planning, or the offline AI when Claude cannot answer (no connection, an error, a timeout, a refusal or a plan it could not use); the log says why.
+- **Fair play.** Claude sees only what the opponent's seat may see, never your hand. Its reasoning is not shown during the game, since it would give away the opponent's hand and intentions; it is kept with the finished game, for the analysis of the AI.
+
 ## What to expect
 
-- It is Commander for two players: you against the computer. Games with more players, and games against other people online, are not available.
+- It is Commander against the computer: you and one to three opponents. Games against other people online are not available.
 - The opponent never looks at your hand or at the order of any deck.
 - Most common cards work, but not all of them. The picture at the top of this page shows the current share.
 - Importing a deck and loading card pictures need an internet connection. The ready-made decks start without one, with plain card frames in place of pictures.
@@ -157,7 +172,7 @@ pnpm install
 pnpm dev
 ```
 
-`CONTRIBUTING.md` explains how to contribute, `AGENTS.md` lists every command and the rules of the codebase, and the `docs/` folder holds the specification, the decision log, the roadmap and the current status.
+`CONTRIBUTING.md` explains how to contribute, `AGENTS.md` lists every command and the rules of the codebase, and the `docs/` folder holds the specification, the architecture, the roadmap and the rules coverage.
 
 ## Credits
 
