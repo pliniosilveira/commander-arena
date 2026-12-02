@@ -63,6 +63,7 @@ import { CHOOSE_ONE_OF_THEM_EFFECT_RULES } from './choose-one-of-them';
 import { CHOOSE_OPPONENT_EFFECT_RULES } from './choose-opponent';
 import { CHOOSE_OPPONENT_LIBRARY_CARD_EFFECT_RULES } from './choose-opponent-library-card';
 import { CHOOSE_PER_OPPONENT_EFFECT_RULES } from './choose-per-opponent';
+import { CHOOSE_PER_OPPONENT_COPY_EFFECT_RULES } from './choose-per-opponent-copy';
 import { CHOSEN_COLOR_MANA_EFFECT_RULES } from './chosen-color-mana';
 import { CLASH_DEFENDING_EFFECT_RULES } from './clash-defending';
 import { CLOAK_EFFECT_RULES } from './cloak';
@@ -1909,6 +1910,8 @@ export const EFFECT_RULES = [
   ...VOTE_PERMANENTS_EFFECT_RULES,
   // Seize the Spotlight: each opponent chooses a word, then a reward for each player who chose it.
   ...PLAYER_CHOICES_EFFECT_RULES,
+  // Issue 115 (Benthic Anomaly): "for each opponent, choose a creature that player controls. Create a token that's a copy of one of those creatures, except ...".
+  ...CHOOSE_PER_OPPONENT_COPY_EFFECT_RULES,
   // Stage P45 (D-197): "The Ring tempts you."
   ...RING_EFFECT_RULES,
   // CR 726 (From the Catacombs): "You take the initiative."

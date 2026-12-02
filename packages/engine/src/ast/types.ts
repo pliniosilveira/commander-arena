@@ -264,6 +264,11 @@ export type Amount =
        */
       readonly stat: 'power' | 'toughness' | 'manaValue' | 'counters';
       readonly filter: ObjectFilter;
+      /**
+       * "The total power of those creatures" (Benthic Anomaly, issue 115; CR 608.2c, 608.2h): the objects are the permanents an earlier `chooseObjects` of this resolution remembered
+       * under this id (each as it is now, or as it last was if it has left the battlefield), not the ones the filter finds; the filter is then empty.
+       */
+      readonly chosen?: string;
     }
   /**
    * "The greatest power among those creatures" (CR 508.1, 603.2; D-149's attack batch): over the creatures the attack event of this `attackBatch` trigger declared as attackers,
@@ -2729,6 +2734,12 @@ export type TokenSpec =
       readonly halfPt?: true;
       /** "..., except it's 4/4" (D-382, CR 707.9b, 707.9d): the copy has this power and toughness; a characteristic-defining ability that defines either is not copied. */
       readonly setPt?: { readonly power: number; readonly toughness: number };
+      /**
+       * "..., except its power is equal to the total power of those creatures, its toughness is equal to the total toughness of those creatures" (Benthic Anomaly, issue 115; CR 707.9b,
+       * 707.9d, 608.2h): the amounts are read once, as the token is created, and become the copy's power and toughness, part of its copiable values as `setPt`'s are. Not with `setPt`
+       * or `halfPt`.
+       */
+      readonly ptAmounts?: { readonly power: Amount; readonly toughness: Amount };
       /** "..., except it has no mana cost" (D-382, CR 707.9b, 202.1b): the copy's mana cost is nothing, so its mana value is 0. */
       readonly noManaCost?: true;
       /** "..., except it's not legendary" (Galadriel group 3, CR 707.9b, 205.4a): the copy does not have the supertype legendary; its other supertypes stay. Only `true`. */
@@ -3005,6 +3016,19 @@ export type Effect =
        * once). Not with `chooser`, `perVote`, `perChoice`, `anyNumber` or `fromMoved`.
        */
       readonly perPlayer?: true;
+      /**
+       * "For each opponent, choose a creature that player controls" (Benthic Anomaly, issue 115; CR 101.4, 608.2d): one choice of `count` permanents for each opponent of the controller
+       * still in the game, in turn order from the controller, made by the controller (not targeted), among the permanents the filter matches that THAT opponent controls (the filter's own
+       * `controller` is left out). Nothing is asked for an opponent with none. The choices are all remembered under `id`. Not with `chooser`, `perVote`, `perChoice`, `perPlayer`,
+       * `anyNumber`, `fromMoved`, `fromChosen` or `damageSource`.
+       */
+      readonly perOpponent?: true;
+      /**
+       * "Create a token that's a copy of one of those creatures" (Benthic Anomaly, issue 115; CR 608.2d): the candidates are only the permanents an earlier `chooseObjects` of this
+       * resolution remembered under this id that are still on the battlefield, among those the filter matches; the controller chooses. Not with `chooser`, `perVote`, `perChoice`,
+       * `perPlayer`, `perOpponent`, `fromMoved` or `damageSource`.
+       */
+      readonly fromChosen?: string;
       /**
        * "Proliferate, then choose any number of permanents you control that had a counter put on them this way" (Ripples of Potential, CR 608.2d, 701.34a): the controller chooses none, some
        * or all of the candidates, so `count` is not a limit (write 1). Not with `exactly`.

@@ -1289,6 +1289,7 @@ describe('unmatched abilities', () => {
       'effect.gain-control-per-chooser',
       'effect.untap-chosen-gain-haste',
       'effect.per-chooser-draw-treasure',
+      'effect.choose-per-opponent-copy-total',
       'effect.ring-tempts',
       'effect.exchange-life-pt',
       'effect.double-life-total',

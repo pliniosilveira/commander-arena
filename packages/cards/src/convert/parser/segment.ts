@@ -1268,6 +1268,13 @@ const THOSE_TOKENS_HAVE_QUOTED_ABILITY = /^those tokens have ["“].*["”]\.?$/
  */
 const CREATE_TOKEN_FOR_EACH = /(?:^|, )create [^.]* tokens? for each [^.]*\.$/i;
 /**
+ * "For each opponent, choose a creature that player controls. Create a token that's a copy of one of those creatures, except ..." (Benthic Anomaly, issue 115, CR 608.2d, 707.9b): the
+ * second sentence copies one of the creatures the first chose, so the two are read as one (`effect.choose-per-opponent-copy-total`).
+ */
+const CHOOSE_PER_OPPONENT = /(?:^|, )for each opponent, choose a creature that player controls\.$/i;
+const COPY_ONE_OF_THOSE =
+  /^create a token that['’]s a copy of one of those creatures, except [^.]*\.$/i;
+/**
  * "Create a white Aura enchantment token named Contract attached to target creature an opponent controls. The token has enchant creature and \"...\"" (issue 89, CR 303.4f, 702.5a): an
  * Aura token is created attached to a target and the sentence after it says what it enchants and has, so the two are read as one (`effect.create-token`).
  */
@@ -1934,6 +1941,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, LOOK_AT_DEFENDERS_HAND) && said(b, PUT_CREATURE_FROM_IT_ATTACKING)) ||
         (said(a, DELAYED_TOKENS_FOR_EACH_GRAVEYARD) && said(b, THOSE_TOKENS_HAVE_QUOTED_ABILITY)) ||
         (said(a, CREATE_TOKEN_FOR_EACH) && said(b, THOSE_TOKENS_HAVE_QUOTED_ABILITY)) ||
+        (said(a, CHOOSE_PER_OPPONENT) && said(b, COPY_ONE_OF_THOSE)) ||
         (said(a, CREATE_AURA_TOKEN) && said(b, TOKEN_HAS_ENCHANT)) ||
         (said(a, LOOK_AT_TOP_CARD) && said(b, IF_ITS_CARD_MAY_TAKE)) ||
         (said(a, LOOK_AT_TOP_CARD) && said(b, YOU_MAY_EXILE_IT_FACE_DOWN)) ||

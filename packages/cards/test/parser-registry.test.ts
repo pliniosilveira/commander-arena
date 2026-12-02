@@ -1292,6 +1292,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.gain-control-per-chooser': spell((e) => `${cap(e)}.`),
   'effect.untap-chosen-gain-haste': spell((e) => `${cap(e)}.`),
   'effect.per-chooser-draw-treasure': spell((e) => `${cap(e)}.`),
+  // Issue 115 (Benthic Anomaly): two sentences read as one instruction.
+  'effect.choose-per-opponent-copy-total': permanent((e) => `When ~ enters, ${e}.`),
   'effect.voter-chooses-per-vote': spell((e) => `${cap(e)}.`),
   'effect.gain-control-chosen-cant-attack-owner': spell((e) => `${cap(e)}.`),
   'effect.then-for-each-vote-counters': spell((e) => `${cap(e)}.`),

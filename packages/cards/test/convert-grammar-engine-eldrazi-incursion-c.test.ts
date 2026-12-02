@@ -4,7 +4,9 @@
 // {C}. If you do, create a 1/1 colorless Eldrazi Scion creature token for each nontoken creature that died under your control this turn. Those tokens have ...", CR 700.4, 107.4c, 111.4) and Hideous
 // Taskmaster ("When you cast this spell, for each opponent, gain control of up to one target creature that player controls until end of turn. Untap those creatures. They gain trample,
 // haste, and annihilator 1 until end of turn", CR 115.1, 613.1b, 701.26a, 702.86a) and Mutated Cultist ("When you cast this spell, remove all counters from up to one target
-// permanent or opponent. The next spell you cast this turn costs {1} less to cast for each counter removed this way", CR 115.1, 122.1, 608.2c, 601.2f, 118.7a).
+// permanent or opponent. The next spell you cast this turn costs {1} less to cast for each counter removed this way", CR 115.1, 122.1, 608.2c, 601.2f, 118.7a) and Benthic Anomaly
+// ("When you cast this spell, for each opponent, choose a creature that player controls. Create a token that's a copy of one of those creatures, except its power is equal to the total
+// power of those creatures, its toughness is equal to the total toughness of those creatures, and it's a colorless Eldrazi creature", CR 101.4, 608.2d, 707.2, 707.9b, 707.9d).
 import { readFileSync } from 'node:fs';
 import { validateCard } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
@@ -25,6 +27,7 @@ const VANGUARD = real("Titans' Vanguard");
 const REDEEMER = real('Vile Redeemer');
 const TASKMASTER = real('Hideous Taskmaster');
 const CULTIST = real('Mutated Cultist');
+const ANOMALY = real('Benthic Anomaly');
 const BEARS = 'Grizzly Bears'; // {1}{G}, green
 const FILLER = ['Plains', 'Plains', 'Plains', 'Plains'] as const;
 // SYNTHETIC: a colorless creature with no abilities.
@@ -36,7 +39,7 @@ const DRONE = parsed('SYNTHETIC Colorless Drone', 'Creature — Eldrazi Drone', 
 });
 
 describe('the cards read', () => {
-  test.each([VANGUARD, REDEEMER, TASKMASTER, CULTIST])(
+  test.each([VANGUARD, REDEEMER, TASKMASTER, CULTIST, ANOMALY])(
     '$golden.name: supported, nothing left unparsed, validateCard is clean',
     ({ card }) => {
       expect(card.support.status).toBe('supported');
@@ -128,6 +131,56 @@ describe('the cards read: Mutated Cultist', () => {
             kind: 'nextSpellModifier',
             spells: {},
             lessGeneric: { kind: 'thisWay', what: 'countersRemoved' },
+          },
+        ],
+      },
+    });
+  });
+});
+
+describe('the cards read: Benthic Anomaly', () => {
+  test('a creature of each opponent chosen, one of them copied with the totals, colorless and an Eldrazi creature instead of its other types', () => {
+    const cast = ANOMALY.card.definition.faces[0]?.abilities.find((a) => a.kind === 'triggered');
+    const total = (stat: string) => ({
+      kind: 'aggregate',
+      how: 'total',
+      stat,
+      filter: {},
+      chosen: 'perOpponent',
+    });
+    expect(cast).toEqual({
+      kind: 'triggered',
+      trigger: { kind: 'castSpell', filter: { stackKind: 'spell' }, by: 'you', self: true },
+      effect: {
+        kind: 'sequence',
+        effects: [
+          {
+            kind: 'chooseObjects',
+            id: 'perOpponent',
+            filter: { zone: 'battlefield', types: ['creature'] },
+            count: 1,
+            exactly: true,
+            perOpponent: true,
+          },
+          {
+            kind: 'chooseObjects',
+            id: 'perOpponentCopied',
+            filter: { zone: 'battlefield' },
+            count: 1,
+            exactly: true,
+            fromChosen: 'perOpponent',
+          },
+          {
+            kind: 'createToken',
+            token: {
+              kind: 'copyOf',
+              object: { kind: 'chosen', id: 'perOpponentCopied' },
+              ptAmounts: { power: total('power'), toughness: total('toughness') },
+              setColors: [],
+              setTypes: ['creature'],
+              setCreatureTypes: ['Eldrazi'],
+            },
+            count: 1,
           },
         ],
       },
@@ -467,5 +520,80 @@ describe('Mutated Cultist (CR 601.2i, 115.1, 122.1, 608.2c, 601.2f, 118.7a)', ()
     g.act(0).chooseTargets();
     g.passAll();
     g.expect.illegal(0, { cast: SPIDER });
+  });
+});
+
+describe('Benthic Anomaly (CR 601.2i, 101.4, 608.2d, 707.2, 707.9b, 707.9d)', () => {
+  const NAME = ANOMALY.golden.name;
+  const SPIDER = 'Giant Spider'; // 2/4, green
+  // SYNTHETIC: a legendary green artifact creature Elf Druid with flying, 3/1.
+  const RELIC = parsed(
+    'SYNTHETIC Legendary Relic Elf',
+    'Legendary Artifact Creature — Elf Druid',
+    'Flying',
+    {
+      manaCost: '{2}{G}',
+      power: '3',
+      toughness: '1',
+      colors: ['G'],
+    },
+  );
+  const ISLANDS = ['Island', 'Island', 'Island', 'Island', 'Island', 'Island', 'Island'] as const;
+  const table = (seats: 3 | 4) => {
+    const b = scenario({ seats })
+      .define(ANOMALY.card.definition)
+      .define(RELIC)
+      .seat(0)
+      .library(...FILLER)
+      .hand(NAME)
+      .battlefield(...ISLANDS, BEARS)
+      .seat(1)
+      .library(...FILLER)
+      .battlefield(RELIC.name, { counters: { '+1/+1': 1 } })
+      .battlefield(BEARS, { label: 'their bears' })
+      .seat(2)
+      .library(...FILLER)
+      .battlefield(SPIDER);
+    if (seats === 4) b.seat(3).library(...FILLER);
+    return b.at('precombatMain', { active: 0, turn: 3 }).build();
+  };
+
+  test('four seats: a creature of each opponent who has one (no target), one of them copied with the total power and toughness, before the spell resolves', () => {
+    const g = table(4);
+    g.act(0).cast(NAME, { pay: true });
+    g.expect.stack([`${NAME} (ability)`, NAME]);
+    g.passAll();
+    // The controller chooses for seat 1, then seat 2; seat 3 has no creature and is not asked. Its own Bears are never offered.
+    expect(() => g.act(0).choosePermanents({ name: BEARS, seat: 0 })).toThrow();
+    g.act(0).choosePermanents({ name: RELIC.name, seat: 1 });
+    g.act(0).choosePermanents({ name: SPIDER, seat: 2 });
+    g.act(0).choosePermanents({ name: RELIC.name, seat: 1 });
+    g.passAll();
+    const token = { name: RELIC.name, seat: 0, zone: 'battlefield' } as const;
+    // 4/2 (a counter on it) and 2/4: a 6/6. The counter is not copied (the ruling).
+    g.expect.pt(token, 6, 6);
+    g.expect.counters(token, {});
+    // The ruling: an Eldrazi creature instead of its other types and subtypes, colorless; it keeps legendary and its abilities.
+    g.expect.derived(token, {
+      types: ['creature'],
+      supertypes: ['legendary'],
+      subtypes: ['Eldrazi'],
+      colors: [],
+      keywords: ['flying'],
+    });
+    g.expect.zone(NAME, 'battlefield', { seat: 0 });
+  });
+
+  test('three seats: the copy of a vanilla creature', () => {
+    const g = table(3);
+    g.act(0).cast(NAME, { pay: true });
+    g.passAll();
+    g.act(0).choosePermanents('their bears');
+    g.act(0).choosePermanents({ name: SPIDER, seat: 2 });
+    g.act(0).choosePermanents({ name: SPIDER, seat: 2 });
+    g.passAll();
+    const token = { name: SPIDER, seat: 0, zone: 'battlefield' } as const;
+    g.expect.pt(token, 4, 6);
+    g.expect.derived(token, { types: ['creature'], subtypes: ['Eldrazi'], colors: [] });
   });
 });
