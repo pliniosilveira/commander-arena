@@ -69,6 +69,7 @@ import { applyPaymentPlan, planFor } from './mana-engine';
 import type { PlanOptions } from './mana-sources';
 import { nextSpellReduction } from './next-spell';
 import { payMechanismsOf, payOptionSources } from './pay-options';
+import { energyOf } from './pay-unless';
 import { playPermissionAnyColor, playPermissionAnyType } from './play-permission-color';
 import { playPermissionLess } from './play-permission-cost';
 import { lifeTotalIsLocked } from './player-lock';
@@ -704,7 +705,10 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     tax,
     taxLife,
     life,
-    energy: alternative === 'energyGrant' ? (grantedEnergyOf(state, seat, spell, zone) ?? 0) : 0,
+    energy:
+      (alternative === 'energyGrant' ? (grantedEnergyOf(state, seat, spell, zone) ?? 0) : 0) +
+      // CR 118.9, 107.14 (Amped Raptor: "by paying an amount of {E} equal to its mana value rather than paying its mana cost"): the energy of a free cast's alternative cost.
+      energyOf(payInstead ?? []),
     sacrifice,
     ...(sacrificeCount === 1 ? {} : { sacrificeCount }),
     ...(sacrificeAny === null ? {} : { sacrificeAny }),

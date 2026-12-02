@@ -6176,6 +6176,13 @@ export type Effect =
        * or `creatureGains`.
        */
       readonly payInstead?: readonly Cost[];
+      /**
+       * "You may cast that card by paying an amount of {E} equal to its mana value rather than paying its mana cost" (Amped Raptor, CR 118.9, 107.14, 202.3, 107.3b): the spell is cast as this
+       * resolves with the alternative cost of that many energy counters instead of its mana cost: the mana value of the card as it is in exile (an {X} counts as 0, CR 107.3b, since the cost
+       * paid has no X). A card is offered only when the caster has that many counters. Only with `objects` a `moved` reference, and with no `play`, `max`, `perOwner`, `player`, `remember`,
+       * `paying`, `fromHand`, `creatureGains` or `payInstead`.
+       */
+      readonly energyForMana?: true;
     }
   /**
    * "You may cast target instant or sorcery card from a graveyard, and mana of any type can be spent to cast that spell. If that spell would be put into a graveyard, exile it
@@ -8985,9 +8992,14 @@ export type Condition =
   | { readonly kind: 'castFromZone'; readonly zone: Zone }
   /**
    * "When this creature enters, if you cast it, ..." (CR 601.2a, 603.4): the source, a permanent that has just entered (or what it was as it left), came from a spell that
-   * was cast (from any zone), not from an effect that put it onto the battlefield and not from a copy of a spell. The intervening "if" of an enters trigger of the permanent itself.
+   * was cast (from any zone), not from an effect that put it onto the battlefield and not from a copy of a spell. The intervening "if" of an enters trigger of the permanent itself,
+   * or (with `from`) the "if" of an instruction of that trigger's effect, read as it resolves (CR 608.2c).
    */
-  | { readonly kind: 'wasCast' }
+  | {
+      readonly kind: 'wasCast';
+      /** "Then if you cast it from your hand, ..." (Amped Raptor, CR 601.2a, 608.2c): the spell was cast from its caster's hand (`GameObject.castFrom`). Left out, from any zone. */
+      readonly from?: 'hand';
+    }
   /**
    * "This spell costs {3} less to cast if it targets a tapped creature" (CR 601.2c, 601.2f, D-207): at least one of the targets the source spell has chosen
    * is an object the filter matches (a player never is). The targets are chosen before the total cost is determined (CR 601.2c comes before 601.2f), so

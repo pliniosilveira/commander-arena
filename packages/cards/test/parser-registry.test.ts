@@ -732,6 +732,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.gift-promised': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   // Issue 100 (Transcendent Dragon): the intervening "if" of an enters trigger of the permanent itself.
   'condition.was-cast': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
+  // Amped Raptor: the "if" of an instruction of an enters trigger about the permanent itself.
+  'condition.was-cast-from-hand': permanent(
+    (e) => `When ~ enters, you gain 1 life. Then if ${e}, draw a card.`,
+  ),
   'condition.opponent-controls-at-least': permanent(
     (e) =>
       `{4}{B}{B}: Return this card from your graveyard to the battlefield. This ability costs {4} less to activate if ${e}.`,

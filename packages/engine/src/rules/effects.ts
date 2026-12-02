@@ -4795,6 +4795,7 @@ function runEffect(
             ...(effect.creatureGains === undefined ? {} : { creatureGains: effect.creatureGains }),
             ...(effect.fromHand === true ? { fromHand: true as const } : {}),
             ...(effect.payInstead === undefined ? {} : { payInstead: effect.payInstead }),
+            ...(effect.energyForMana === true ? { energyForMana: true as const } : {}),
             chosen: null,
           },
         ],

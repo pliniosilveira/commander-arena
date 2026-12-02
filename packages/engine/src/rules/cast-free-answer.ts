@@ -12,7 +12,7 @@ import type { ObjectId } from '../ids';
 import type { GameEvent } from '../state/events';
 import type { GameState, Instruction } from '../state/types';
 import { beginCast } from './cast';
-import type { CastFreeInstruction } from './cast-free';
+import { type CastFreeInstruction, payInsteadFor } from './cast-free';
 import { fail, ok, type Result } from './result';
 import { continueResolution, type ResolveOutcome } from './stack';
 
@@ -52,6 +52,8 @@ export function acceptCastFree(state: GameState, card: ObjectId): Result {
   if (a === null || res === null) return fail('Nothing is asking');
   // "... then they may cast that card": the player the effect names casts it (and controls the spell).
   const caster = a.head.seat ?? res.controller;
+  // CR 118.9: what is paid rather than the mana cost (Amped Raptor: energy equal to the mana value of this card).
+  const payInstead = payInsteadFor(state, a.head, card);
   // Summon: Esper Valigarmanda (CR 608.2g, 609.4b): `paying` pays the mana cost of the card, `anyManaType` lets any mana pay it.
   const begun = beginCast(
     state,
@@ -64,7 +66,7 @@ export function acceptCastFree(state: GameState, card: ObjectId): Result {
     {
       ...(a.head.exileInstead === true ? { exileInstead: true } : {}),
       ...(a.head.anyManaType === true ? { anyManaType: true } : {}),
-      ...(a.head.payInstead === undefined ? {} : { payInstead: a.head.payInstead }),
+      ...(payInstead === undefined ? {} : { payInstead }),
       ...(a.head.creatureGains === undefined ? {} : { creatureGains: a.head.creatureGains }),
       ...(a.head.fromHand === true ? { fromHand: true } : {}),
     },

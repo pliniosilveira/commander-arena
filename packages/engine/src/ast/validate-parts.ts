@@ -4784,6 +4784,10 @@ export function checkCondition(
         issue(out, `${path}.zone`, `unknown zone ${JSON.stringify(c.zone)}`);
       break;
     case 'wasCast':
+      // Amped Raptor (CR 601.2a): "if you cast it from your hand" names the hand only.
+      if (c.from !== undefined && c.from !== 'hand') {
+        issue(out, `${path}.from`, 'wasCast names the hand only');
+      }
       break;
     case 'sameNameAtLeast':
       // D-149: some name shared by `count` of the controller's permanents that match; whose they are is the condition's.
@@ -9858,6 +9862,28 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             out,
             `${path}.payInstead`,
             "payInstead is one discard of one card, on the cards an effect before moved ('moved'), with no play, max, perOwner, player, remember, paying, fromHand or creatureGains",
+          );
+        }
+      }
+      // Amped Raptor (CR 118.9, 107.14): "by paying an amount of {E} equal to its mana value rather than paying its mana cost", for the card an effect before moved.
+      if (e.energyForMana !== undefined) {
+        if (
+          e.energyForMana !== true ||
+          kindOf(objects) !== 'moved' ||
+          e.payInstead !== undefined ||
+          e.play !== undefined ||
+          e.max !== undefined ||
+          e.perOwner !== undefined ||
+          e.player !== undefined ||
+          e.remember !== undefined ||
+          e.paying !== undefined ||
+          e.fromHand !== undefined ||
+          e.creatureGains !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.energyForMana`,
+            "energyForMana is true, on the cards an effect before moved ('moved'), with no payInstead, play, max, perOwner, player, remember, paying, fromHand or creatureGains",
           );
         }
       }

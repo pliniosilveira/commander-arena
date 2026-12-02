@@ -649,7 +649,11 @@ export function evaluateCondition(
     case 'wasCast': {
       // CR 601.2a, 603.4: the permanent came from a spell that was cast (the spell remembers where from), read from last-known information once it has left.
       const permanent = ctx.source === null ? null : objectOrLki(state, ctx.source);
-      return permanent?.castFrom !== undefined || permanent?.stack?.castFrom !== undefined;
+      const castFrom = permanent?.castFrom ?? permanent?.stack?.castFrom;
+      // Amped Raptor (CR 601.2a, 608.2c): "if you cast it from your hand": the zone the spell was cast from.
+      return (
+        castFrom !== undefined && (condition.from === undefined || castFrom === condition.from)
+      );
     }
     case 'yourTurn':
       // CR 611.3a, 613.8 (D-206): it is a turn of the controller.

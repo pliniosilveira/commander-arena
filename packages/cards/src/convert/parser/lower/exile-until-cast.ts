@@ -51,6 +51,15 @@ const EXILE_UNTIL_CAST_FREE: Lowering<IrClause, Effects> = {
       if (discard.kind !== 'flag' || creatureGains !== undefined) return failure(clause);
       if (blockedDiscard.length > 0) return failure(clause, blockedDiscard);
     }
+    // Amped Raptor (CR 118.9, 107.14): "You may cast that card by paying an amount of {E} equal to its mana value rather than paying its mana cost".
+    const energy = arg(clause, 'energyInstead');
+    if (energy !== undefined) {
+      const blockedEnergy = missingFeatures(['ability:castFreeEnergyForMana']);
+      if (energy.kind !== 'flag' || creatureGains !== undefined || discard !== undefined) {
+        return failure(clause);
+      }
+      if (blockedEnergy.length > 0) return failure(clause, blockedEnergy);
+    }
     const effects: Effect[] = [
       { kind: 'exileUntilFound', players: from.value, filter: filter.value },
       {
@@ -59,6 +68,7 @@ const EXILE_UNTIL_CAST_FREE: Lowering<IrClause, Effects> = {
         filter: filter.value,
         ...(creatureGains === undefined ? {} : { creatureGains }),
         ...(discard === undefined ? {} : { payInstead: [{ kind: 'discard' as const, count: 1 }] }),
+        ...(energy === undefined ? {} : { energyForMana: true as const }),
       },
     ];
     return { ok: true, value: effects, rule: clause.rule };
