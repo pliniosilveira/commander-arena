@@ -2548,6 +2548,8 @@ export type Instruction =
       readonly anyManaType?: true;
       /** `castFree.fromHand` (Silent-Blade Oni): the cards are in a hand, whoever's it is, and were looked at. */
       readonly fromHand?: true;
+      /** `castFree.energyForMana` (Amped Raptor, CR 118.9): each card is cast paying energy equal to its mana value rather than its mana cost (`payInsteadFor`, `rules/cast-free.ts`). */
+      readonly energyForMana?: true;
       readonly chosen: readonly ObjectId[] | null;
     };
 
