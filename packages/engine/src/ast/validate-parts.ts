@@ -2667,6 +2667,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'opponentCount':
     case 'opponentsAttackedThisCombat':
     case 'creaturesAttackedThisTurn':
+    case 'energyPaidOrLostThisTurn':
     case 'lifeGainedThisTurn':
     case 'controllerLifeLostThisTurn':
     case 'opponentsLifeLostThisTurn':
@@ -3302,6 +3303,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
     case 'opponentCount':
     case 'opponentsAttackedThisCombat':
     case 'creaturesAttackedThisTurn':
+    case 'energyPaidOrLostThisTurn':
       break;
     case 'damageToThisThisTurn':
       // CR 120.3: the damage the permanent of the ability was dealt, by the sources of the player who is "you" as it is read.

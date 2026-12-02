@@ -117,6 +117,7 @@ import {
 import { createEmblem } from './emblem';
 import { runEmpowerJace } from './empower';
 import { requireAttackingPlayer } from './encore';
+import { gainEnergy, loseEnergy } from './energy';
 import { runEnterAttacking } from './enter-attacking';
 import { auraTokenCanEnterAttached, runEnterToken } from './enter-token';
 import { runGainEscape } from './escape-grant';
@@ -421,7 +422,7 @@ export function runInstruction(
   if (instruction.kind === 'chooseMove') return runChooseMove(state, res, instruction);
   if (instruction.kind === 'chooseTap') return runChooseTap(state, res, instruction);
   if (instruction.kind === 'chooseEach') return runChooseEach(state, res, instruction);
-  if (instruction.kind === 'proliferate') return runProliferate(state, res, instruction);
+  if (instruction.kind === 'proliferate') return runProliferate(state, res, instruction, flow);
   if (instruction.kind === 'auraEntry') return runAuraEntry(state, res, instruction);
   if (instruction.kind === 'reselectAttack') return runReselectAttack(state, res, instruction);
   if (instruction.kind === 'assignControl') return runAssignControl(state, res, instruction);
@@ -4183,13 +4184,14 @@ function runEffect(
     }
 
     case 'gainEnergy': {
-      // CR 107.14, 122.1 (D-209): "You get {E}{E}": the player puts that many energy counters on themselves.
+      // CR 107.14, 122.1 (D-209): "You get {E}{E}": the player puts that many energy counters on themselves, as replacement effects change the number (`rules/energy.ts`).
       const amount = amountOf(state, effect.amount, ctx, targets);
       if (amount <= 0) return done(state);
       for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
-        const had = getSeat(next, seat).energy ?? 0;
-        next = patchSeat(next, seat, { energy: had + amount });
-        events.push({ kind: 'energyChanged', seat, from: had, to: had + amount });
+        const got = gainEnergy(next, seat, amount, flow, res.source);
+        if (got.kind === 'asked') return { state, events: [], front: [], needs: got.decision };
+        next = got.state;
+        events.push(...got.events);
       }
       return done(next, events);
     }
@@ -4219,19 +4221,20 @@ function runEffect(
     }
 
     case 'doublePlayerCounters': {
-      // CR 701.10, 122.1 (issue 105, Aetheric Amplifier): each player named puts as many counters of each kind as they have of it: poison, energy and experience.
+      // CR 701.10, 122.1 (issue 105, Aetheric Amplifier): each player named puts as many counters of each kind as they have of it: poison, energy and experience. The
+      // energy is gotten, so the replacement effects of `rules/energy.ts` apply to it.
       for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
         const have = getSeat(next, seat);
         const poison = have.poison;
-        const energy = have.energy ?? 0;
         const experience = have.experience ?? 0;
-        next = patchSeat(next, seat, {
+        const got = gainEnergy(next, seat, have.energy ?? 0, flow, res.source);
+        if (got.kind === 'asked') return { state, events: [], front: [], needs: got.decision };
+        next = patchSeat(got.state, seat, {
           ...(poison > 0 ? { poison: poison * 2 } : {}),
-          ...(energy > 0 ? { energy: energy * 2 } : {}),
           ...(experience > 0 ? { experience: experience * 2 } : {}),
         });
         if (poison > 0) events.push({ kind: 'poisonChanged', seat, from: poison, to: poison * 2 });
-        if (energy > 0) events.push({ kind: 'energyChanged', seat, from: energy, to: energy * 2 });
+        events.push(...got.events);
         if (experience > 0) {
           events.push({ kind: 'experienceChanged', seat, from: experience, to: experience * 2 });
         }
@@ -5060,9 +5063,9 @@ function runEffect(
         if (seat.poison > 0) {
           removed.push({ kind: 'poisonChanged', seat: id, from: seat.poison, to: 0 });
         }
-        if ((seat.energy ?? 0) > 0) {
-          removed.push({ kind: 'energyChanged', seat: id, from: seat.energy ?? 0, to: 0 });
-        }
+        // CR 107.14: the energy counters removed are energy the player lost this turn.
+        const lost = loseEnergy(next, id, seat.energy ?? 0);
+        removed.push(...lost.events);
         if ((seat.experience ?? 0) > 0) {
           removed.push({
             kind: 'experienceChanged',
@@ -5071,7 +5074,7 @@ function runEffect(
             to: 0,
           });
         }
-        next = patchSeat(next, id, { poison: 0, energy: 0, experience: 0 });
+        next = patchSeat(lost.state, id, { poison: 0, experience: 0 });
       }
       return done(next, removed);
     }

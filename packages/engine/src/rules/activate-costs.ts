@@ -20,7 +20,7 @@ import type { Cost, ObjectFilter } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { PaymentPlan } from '../mana';
 import type { GameEvent } from '../state/events';
-import { getSeat, loseLifeBy, patchObject, patchSeat } from '../state/ops';
+import { getSeat, loseLifeBy, patchObject } from '../state/ops';
 import type { ActivationContext, GameObject, GameState } from '../state/types';
 import {
   exileCostCandidates,
@@ -34,6 +34,7 @@ import { counterBlocked } from './counter-prevention';
 import { crewRefusal } from './crew';
 import { derive } from './derive';
 import { discardCandidates } from './discard-cost';
+import { loseEnergy } from './energy';
 import { discardOne } from './madness';
 import { isSummoningSickToActivate, planFor } from './mana-engine';
 import { millCards } from './mill';
@@ -508,9 +509,10 @@ export function payImmediateCosts(
     events.push({ kind: 'lifeChanged', seat, from: life, to: life - costs.life });
   }
   if (costs.energy > 0) {
-    const had = getSeat(state, seat).energy ?? 0;
-    state = patchSeat(state, seat, { energy: had - costs.energy });
-    events.push({ kind: 'energyChanged', seat, from: had, to: had - costs.energy });
+    // CR 107.14: paid by removing the counters, which the tally of the turn counts (`rules/energy.ts`).
+    const paid = loseEnergy(state, seat, costs.energy);
+    state = paid.state;
+    events.push(...paid.events);
   }
   for (const { counter, count } of costs.counters) {
     const obj = state.objects[source];

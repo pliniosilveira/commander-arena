@@ -19,6 +19,7 @@ import { countersOfKind } from './counters-of-kind';
 import { derive } from './derive';
 import { commandersCastCount, commandersManaValue } from './derive-count';
 import { devotionOf } from './devotion';
+import { energyPaidOrLostThisTurn } from './energy';
 import { timesKickedOf } from './kicks';
 import { manaSpentOf } from './mana-spent';
 import { manaValueOfCost } from './mana-value';
@@ -56,6 +57,7 @@ type StateAmount = Extract<
       | 'cardsStillExiled'
       | 'cardsDrawnThisTurn'
       | 'creaturesAttackedThisTurn'
+      | 'energyPaidOrLostThisTurn'
       | 'experienceCounters'
       | 'partySize'
       | 'spellsCastThisTurn'
@@ -119,6 +121,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'cardsStillExiled' ||
     amount.kind === 'cardsDrawnThisTurn' ||
     amount.kind === 'creaturesAttackedThisTurn' ||
+    amount.kind === 'energyPaidOrLostThisTurn' ||
     amount.kind === 'experienceCounters' ||
     amount.kind === 'partySize' ||
     amount.kind === 'spellsCastThisTurn' ||
@@ -704,6 +707,9 @@ export function stateAmountOf(
     case 'creaturesAttackedThisTurn':
       // CR 508.1 (Rowdy Research): the different creatures any player declared as attackers this turn; the turn log keeps the ones that have since left the battlefield.
       return new Set(state.turnLog.attackedWith.map((a) => a.object)).size;
+    case 'energyPaidOrLostThisTurn':
+      // CR 107.14 (Blaster Hulk): the energy the controller of the effect paid or lost this turn (`TurnLog.energyPaidOrLost`, `rules/energy.ts`).
+      return energyPaidOrLostThisTurn(state, ctx.controller);
     case 'partySize':
       // CR 700.8a, 700.8b: the creatures the controller of the effect controls, read as they are now.
       return partySizeOf(
