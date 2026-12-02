@@ -334,6 +334,9 @@ const COPY_TWICE = /(?:^|, )copy target [^.]* an opponent controls twice\.$/i;
 /** Jaya's Phoenix's sibling cards (issue 132): "... copy that ability." and "... copy that spell or ability twice." take the sentence about the new targets of the copies. */
 const COPY_ABILITY_COPIES =
   /(?:^|, )(?:until end of turn, whenever you activate an ability of a planeswalker of that type, copy that ability|when you next cast an instant spell, cast a sorcery spell, or activate a loyalty ability this turn, copy that spell or ability twice)\.$/i;
+/** Ulalek, Fused Atrocity (CR 707.10c): "copy all spells you control, then copy all other activated and triggered abilities you control." takes the sentence about the copies' new targets. */
+const COPY_ALL_ON_STACK =
+  /(?:^|, )copy all spells you control, then copy all other activated and triggered abilities you control\.$/i;
 
 /**
  * "Copy that spell for each other creature you control that the spell could target. Each copy targets a different one of those creatures." (Feather group 3, D-438, CR 707.10e): the
@@ -410,7 +413,8 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
     NEW_TARGETS_COPIES_SENTENCE.test(said) &&
     (COPY_FOR_EACH.test(text.slice(before.start, before.end)) ||
       COPY_TWICE.test(text.slice(before.start, before.end)) ||
-      COPY_ABILITY_COPIES.test(text.slice(before.start, before.end)))
+      COPY_ABILITY_COPIES.test(text.slice(before.start, before.end)) ||
+      COPY_ALL_ON_STACK.test(text.slice(before.start, before.end)))
   );
 }
 

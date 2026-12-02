@@ -8745,6 +8745,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.count`, 'the number of time counters is a positive whole number');
       }
       break;
+    case 'copyStackObjects':
+      // Ulalek, Fused Atrocity (CR 707.10, 707.10c): the spells, or the other abilities, of the controller on the stack.
+      if (!isOneOf(e.what, ['spells', 'abilities'])) {
+        issue(out, `${path}.what`, 'what is "spells" or "abilities"');
+      }
+      if (!isOneOf(e.newTargets, ['may', 'no'])) {
+        issue(out, `${path}.newTargets`, 'newTargets is "may" or "no"');
+      }
+      break;
     case 'unearth':
       // CR 702.84a: no operand; it is the effect of an ability that functions from the graveyard and stands nowhere else.
       if (scope.fromGraveyard !== true) {

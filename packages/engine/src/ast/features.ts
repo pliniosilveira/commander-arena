@@ -548,6 +548,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cascade',
     // D-129: copying a spell (CR 707.10) and Storm (CR 702.40a), the effect of the engine's expansion of the keyword.
     'copySpell',
+    // Ulalek, Fused Atrocity: "copy all spells you control, then copy all other activated and triggered abilities you control" (CR 707.10, 707.10c).
+    'copyStackObjects',
     // D-439: "exile that card instead of putting it into your graveyard as it resolves. If you do, return it to your hand at the beginning of the next end step" (`exileOnResolve`).
     'exileOnResolve',
     // Unbound Flourishing: "double the value of X" (`doubleSpellX`, CR 107.3).
@@ -4189,6 +4191,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   mayPay: true,
   cascade: true,
   copySpell: true,
+  copyStackObjects: true,
   exileOnResolve: true,
   doubleSpellX: true,
   exileSpellWithTimeCounters: true,

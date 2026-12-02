@@ -4524,6 +4524,18 @@ export type Effect =
    */
   | { readonly kind: 'cumulativeUpkeep'; readonly cost: readonly Cost[] }
   /**
+   * "Copy all spells you control, then copy all other activated and triggered abilities you control. You may choose new targets for the copies." (Ulalek, Fused Atrocity; CR 707.10,
+   * 707.10c, 113.7a, 605.3b): one copy of each object on the stack that the controller of the effect controls as this resolves: `spells` the spells (a copy of a spell is one too), and
+   * `abilities` the activated and triggered abilities other than the one that is resolving (mana abilities never use the stack, CR 605.3b). The copies are made as `copySpell`'s are,
+   * from the bottom of the stack up (the controller does not choose that order), under the control of the effect's controller; with `newTargets` `may` they may choose new targets for
+   * each copy (CR 707.10c). A copy of a spell is not cast and a copy of an ability is not activated (CR 707.10), so neither triggers what watches that.
+   */
+  | {
+      readonly kind: 'copyStackObjects';
+      readonly what: 'spells' | 'abilities';
+      readonly newTargets: 'may' | 'no';
+    }
+  /**
    * "[Do this] at the beginning of the next [step]" (CR 603.7, D-128): the effect creates a delayed triggered
    * ability, a new triggered ability that waits for the beginning of the next `at.step` and then triggers once
    * (CR 603.7b). `at.whose` is the turn it waits for, relative to the controller of the spell or ability that

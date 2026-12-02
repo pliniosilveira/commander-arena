@@ -1,7 +1,9 @@
 // The Eldrazi Incursion deck (issue 115), group D: opponent library and exile effects, and copies. REAL cards of the golden corpus read through the grammar only (no override), defined
 // in an engine scenario and played through applyAction on three and four seats: Sire of Stagnation ("Whenever a land an opponent controls enters, that player exiles the top two cards of
 // their library and you draw two cards", CR 603.2, 701.13, 401.1, 121.1) and Kozilek's Return ("Whenever you cast an Eldrazi creature spell with mana value 7 or greater, you may
-// exile this card from your graveyard. If you do, this card deals 5 damage to each creature", CR 113.6b, 113.7a, 400.7, 603.6).
+// exile this card from your graveyard. If you do, this card deals 5 damage to each creature", CR 113.6b, 113.7a, 400.7, 603.6) and Ulalek, Fused Atrocity ("Whenever you cast an Eldrazi
+// spell, you may pay {C}{C}. If you do, copy all spells you control, then copy all other activated and triggered abilities you control. You may choose new targets for the copies",
+// CR 707.10, 707.10c, 707.10f, 113.7a).
 import { readFileSync } from 'node:fs';
 import { validateCard } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
@@ -21,10 +23,11 @@ const real = (name: string) => {
 
 const SIRE = real('Sire of Stagnation');
 const RETURN = real("Kozilek's Return");
+const ULALEK = real('Ulalek, Fused Atrocity');
 const FILLER = ['Plains', 'Plains', 'Plains', 'Plains'] as const;
 
 describe('the cards read', () => {
-  test.each([SIRE, RETURN])(
+  test.each([SIRE, RETURN, ULALEK])(
     '$golden.name: supported, nothing left unparsed, validateCard is clean',
     ({ card }) => {
       expect(card.support.status).toBe('supported');
@@ -299,5 +302,137 @@ describe("Kozilek's Return (CR 113.6b, 113.7a, 400.7, 603.6)", () => {
     g.passAll();
     g.expect.zone(BEARS, 'battlefield', { seat: 0 });
     g.expect.damage(BEARS, 0);
+  });
+});
+
+describe('the cards read: Ulalek, Fused Atrocity', () => {
+  test('a cast trigger of Eldrazi spells, {C}{C} that may be paid, then the copies of the spells and of the other abilities', () => {
+    expect(ULALEK.card.definition.faces[0]?.abilities.find((a) => a.kind === 'triggered')).toEqual({
+      kind: 'triggered',
+      trigger: {
+        kind: 'castSpell',
+        filter: { subtypes: ['Eldrazi'], stackKind: 'spell' },
+        by: 'you',
+      },
+      effect: {
+        kind: 'mayPay',
+        cost: [{ kind: 'mana', symbols: ['C', 'C'] }],
+        effect: {
+          kind: 'sequence',
+          effects: [
+            { kind: 'copyStackObjects', what: 'spells', newTargets: 'may' },
+            { kind: 'copyStackObjects', what: 'abilities', newTargets: 'may' },
+          ],
+        },
+      },
+    });
+  });
+});
+
+describe('Ulalek, Fused Atrocity (CR 707.10, 707.10c, 707.10f, 113.7a)', () => {
+  const NAME = ULALEK.golden.name;
+  const BOLT = 'Lightning Bolt';
+  const BEARS = 'Grizzly Bears';
+  // SYNTHETIC: a colorless Eldrazi creature with flash, a non-Eldrazi one with flash, and a permanent whose ability triggers on any creature spell.
+  const DRONE = parsed('SYNTHETIC Flash Drone', 'Creature — Eldrazi Drone', 'Flash', {
+    manaCost: '{3}',
+    power: '3',
+    toughness: '3',
+    colors: [],
+  });
+  const BEAST = parsed('SYNTHETIC Flash Beast', 'Creature — Beast', 'Flash', {
+    manaCost: '{3}',
+    power: '3',
+    toughness: '3',
+    colors: [],
+  });
+  const ALTAR = parsed(
+    'SYNTHETIC Life Altar',
+    'Enchantment',
+    'Whenever you cast a creature spell, you gain 1 life.',
+    { manaCost: '{1}' },
+  );
+  /**
+   * Seat 0 casts a Bolt at seat 1's first Bears, seat 1 answers with a Bolt at seat 0, and seat 0 then casts `creature` with flash: the Altar's trigger and, for an Eldrazi,
+   * Ulalek's go on the stack, Ulalek's on top.
+   */
+  const setUp = (seats: 3 | 4, creature: string) => {
+    const b = scenario({ seats })
+      .define(ULALEK.card.definition)
+      .define(DRONE)
+      .define(BEAST)
+      .define(ALTAR)
+      .seat(0)
+      .library(...FILLER)
+      .hand(BOLT, creature)
+      .battlefield(NAME, ALTAR.name, 'Sol Ring', 'Mountain', 'Forest', 'Forest', 'Forest')
+      .seat(1)
+      .library(...FILLER)
+      .hand(BOLT)
+      .battlefield('Mountain', BEARS, BEARS)
+      .seat(2)
+      .library(...FILLER);
+    if (seats === 4) b.seat(3).library(...FILLER);
+    const g = b.at('precombatMain', { active: 0, turn: 3 }).build();
+    g.act(0).cast(BOLT, { targets: ['Grizzly Bears[0]'], pay: true });
+    g.pass(0);
+    g.act(1).cast(BOLT, { targets: [{ player: 0 }], pay: true });
+    g.pass(1);
+    g.pass(2);
+    if (seats === 4) g.pass(3);
+    // The Forests pay for the creature, so Sol Ring is left for {C}{C}.
+    for (const forest of ['Forest[0]', 'Forest[1]', 'Forest[2]']) g.act(0).tapForMana(forest);
+    g.act(0).cast(creature, { pay: true });
+    g.expect.tapped('Sol Ring', false);
+    return g;
+  };
+
+  test.each([3, 4] as const)(
+    '%i seats: paid, a copy of each spell its controller has (the Eldrazi becomes a token) and of the Altar’s trigger, none of the opponent’s spell or of Ulalek’s own trigger',
+    (seats) => {
+      const g = setUp(seats, DRONE.name);
+      g.act(0).orderTriggers(ALTAR.name, NAME);
+      g.expect.stack([`${NAME} (ability)`, `${ALTAR.name} (ability)`, DRONE.name, BOLT, BOLT]);
+      g.passAll();
+      g.act(0).accept();
+      g.act(0).payAuto();
+      // The copy of seat 0's Bolt may be aimed anew (CR 707.10c): the other Bears.
+      g.expect.pending('targets', 0);
+      g.act(0).chooseTargets('Grizzly Bears[1]');
+      g.expect.stack([
+        `${ALTAR.name} (ability)`,
+        DRONE.name,
+        BOLT,
+        `${ALTAR.name} (ability)`,
+        DRONE.name,
+        BOLT,
+        BOLT,
+      ]);
+      g.passAll();
+      g.passAll();
+      g.passAll();
+      g.passAll();
+      g.passAll();
+      g.passAll();
+      g.passAll();
+      g.expect.stack([]);
+      g.expect.zone(BEARS, 'graveyard', { seat: 1, count: 2 });
+      g.expect.zone(DRONE.name, 'battlefield', { seat: 0, count: 2 });
+      // 40, two life from the Altar's trigger and its copy, three from the one Bolt of seat 1.
+      g.expect.life(0, 39);
+    },
+  );
+
+  test('declined: nothing is copied', () => {
+    const g = setUp(3, DRONE.name);
+    g.act(0).orderTriggers(ALTAR.name, NAME);
+    g.passAll();
+    g.act(0).decline();
+    g.expect.stack([`${ALTAR.name} (ability)`, DRONE.name, BOLT, BOLT]);
+  });
+
+  test('a spell that is not an Eldrazi does not trigger it', () => {
+    const g = setUp(3, BEAST.name);
+    g.expect.stack([`${ALTAR.name} (ability)`, BEAST.name, BOLT, BOLT]);
   });
 });
