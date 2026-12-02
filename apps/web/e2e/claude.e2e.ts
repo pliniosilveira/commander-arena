@@ -30,6 +30,10 @@ test('the Claude page: reached from the menu, it explains how to get a key, chec
     'href',
     'https://platform.claude.com/settings/keys',
   );
+  await expect(page.getByRole('link', { name: 'Anthropic’s guide' })).toHaveAttribute(
+    'href',
+    'https://platform.claude.com/docs/en/get-api-key',
+  );
   await expect(page.getByTestId('claude-cost-estimate')).toContainText('Rough cost of one game');
   await expect(
     page.getByText('Your key stays in this browser and is sent only to Anthropic'),

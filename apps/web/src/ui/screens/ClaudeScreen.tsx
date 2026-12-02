@@ -32,6 +32,7 @@ export const KEY_NOTE =
 
 export const CONSOLE_URL = 'https://platform.claude.com/';
 export const KEYS_URL = 'https://platform.claude.com/settings/keys';
+export const GUIDE_URL = 'https://platform.claude.com/docs/en/get-api-key';
 export const CREDITS_URL =
   'https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers';
 
@@ -154,7 +155,8 @@ export function ClaudeScreen() {
             <a href={CONSOLE_URL} {...external}>
               Claude Console
             </a>
-            , Anthropic’s developer console, or create an account there.
+            , Anthropic’s developer console, or create an account there. If asked how you’ll use the
+            API, choose <strong>Individual</strong>: your own keys and your own billing.
           </li>
           <li>
             Add credits under <strong>Billing</strong> in the Console. The API is billed separately
@@ -170,13 +172,24 @@ export function ClaudeScreen() {
             <a href={KEYS_URL} {...external}>
               API keys
             </a>{' '}
-            page and click <strong>Create key</strong>. Keep the default workspace scope.
+            page and click <strong>Create key</strong>. If the dialog first offers other ways to
+            connect, choose <strong>Somewhere else</strong> or{' '}
+            <strong>Continue with an API key</strong>. Name the key and keep the default workspace
+            scope. If <strong>Create key</strong> is missing or disabled, your role may not allow
+            it, or an admin turned off key creation.
           </li>
           <li>
-            Copy the key (the Console shows it only once) and paste it above. It starts with{' '}
-            <code>{KEY_PREFIX}</code>.
+            Copy the key (the Console shows the full key only once) and paste it above. It starts
+            with <code>{KEY_PREFIX}</code>.
           </li>
         </ol>
+        <p className="scr-help">
+          Details in{' '}
+          <a href={GUIDE_URL} {...external}>
+            Anthropic’s guide
+          </a>
+          .
+        </p>
         <p className="scr-help" data-testid="claude-cost-estimate">
           {costLine()}
         </p>
