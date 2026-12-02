@@ -28,6 +28,11 @@ export function isOneOf(value: unknown, allowed: readonly string[]): boolean {
   return typeof value === 'string' && allowed.includes(value);
 }
 
+/** Whether the trigger is about combat damage dealt to a creature, which "that creature" names (`damagedExcessThisTurn`, CR 120.10, 510.2). */
+export function damagesACreature(t: Trigger): boolean {
+  return t?.kind === 'dealsCombatDamage' && t.to === 'creature';
+}
+
 /**
  * Whether the trigger's event is about a player, so that "that player" means one (D-133, `Scope.triggerPlayer`): a draw,
  * a cast, an attack, a sacrifice, becoming a target, damage dealt to a permanent (the controller of the source) and combat damage

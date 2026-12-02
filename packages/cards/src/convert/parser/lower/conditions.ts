@@ -319,6 +319,15 @@ export function lowerCondition(
       if (blocked.length > 0) return failure(c, blocked);
       return ok({ kind, stat: test.stat });
     }
+    case 'damagedDealtExcessThisTurn': {
+      // CR 120.10, 603.4 (Overclocked Electromancer): the intervening "if" of a trigger about combat damage to a creature, of that creature.
+      if (ctx?.combatDamageToCreatureTrigger !== true || ctx.interveningCondition !== true) {
+        return failure(c, []);
+      }
+      const blocked = missingFeatures(['condition:damagedDealtExcessThisTurn']);
+      if (blocked.length > 0) return failure(c, blocked);
+      return ok({ kind: 'damagedDealtExcessThisTurn' });
+    }
     case 'thatPlayersTurn': {
       // CR 603.4, 500.1 (Tataru Taru): "it isn't that player's turn", the player the trigger is about; read as the intervening "if" of a trigger about a player.
       if (ctx?.thatPlayer?.selector.kind !== 'triggerPlayer' || ctx.interveningCondition !== true) {
@@ -1208,6 +1217,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:subjectPowerLessThanThis',
   'condition:triggerPlayerHasMore',
   'condition:triggerPlayerTurn',
+  'condition:damagedDealtExcessThisTurn',
   'condition:triggerPlayerIsOpponent',
   'condition:triggerPlayerStat',
   'condition:thisMatches',

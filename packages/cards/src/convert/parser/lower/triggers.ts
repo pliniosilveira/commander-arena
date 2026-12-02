@@ -1862,6 +1862,9 @@ function lowerTriggeredAbility(
   ctx.scryTrigger = triggers.every((t) => t.kind === 'scries');
   ctx.excessDamageTrigger =
     triggers.length > 0 && triggers.every((t) => t.kind === 'dealtDamage' && t.excess === true);
+  ctx.combatDamageToCreatureTrigger =
+    triggers.length > 0 &&
+    triggers.every((t) => t.kind === 'dealsCombatDamage' && t.to === 'creature');
   ctx.triggeredBody = true;
   ctx.deathOfOther =
     triggers.length > 0 && triggers.every((t) => t.kind === 'dies' && !('kind' in t.what));

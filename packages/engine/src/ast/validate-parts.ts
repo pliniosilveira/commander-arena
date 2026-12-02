@@ -180,6 +180,8 @@ export interface Scope {
   readonly triggerDamagedPlayerCount?: boolean;
   /** True in the effect of a `damageBatch` trigger to opponents: `triggerDamagedPlayers` names the opponents dealt damage (CR 603.2c). */
   readonly triggerDamagedPlayers?: boolean;
+  /** True in the effect of a `dealsCombatDamage` trigger to a creature: `damagedExcessThisTurn` reads the creature damaged (CR 120.10). */
+  readonly triggerDamagedObject?: boolean;
   /** True in the effect of a cast trigger that requires targets (`triggerTargetCount`, D-574). */
   readonly triggerTargetCount?: boolean;
   /** True in the effect of a triggered ability whose trigger is a batch of attackers (`attackersAttackedYou`, D-149). */
@@ -1185,7 +1187,7 @@ export function declareTargets(
   specs: readonly TargetSpec[] | undefined,
   path: string,
   out: Out,
-  /** D-145: only the targets of a spell's own text, an activated ability or a triggered ability (not a mode, not a reflexive ability) can divide something among them (CR 601.2d). */
+  /** D-145: only the targets of a spell's own text, an activated ability or a triggered ability, a reflexive one included (not a mode), can divide something among them (CR 601.2d). */
   divideAllowed = false,
   /** D-187: only the targets of a reflexive ability after a sacrifice can be "up to that many" (CR 603.12); `'discarded'`: after a discard, in a reflexive ability that counts the cards discarded (`ifThisWay`). */
   thatManyAllowed: boolean | 'discarded' = false,
@@ -3159,6 +3161,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
     case 'experienceCounters':
       // CR 122.1 (Meren of Clan Nel Toth): the controller's own experience counters now; valid wherever an amount of an effect is (statics refuse it in `checkStateAmount`).
       break;
+    case 'energyCounters':
+      // CR 107.14, 122.1 (Razorfield Ripper): the controller's own energy counters now, as `experienceCounters` is.
+      break;
     case 'cardsDrawnThisTurn':
       // D-450 (CR 121.1): the controller's own count this turn; valid wherever an amount of an effect is (statics refuse it in `checkStateAmount`).
       break;
@@ -3466,6 +3471,16 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           out,
           path,
           "'triggerAttackerCount' needs a triggered ability whose trigger is a batch of attackers",
+        );
+      }
+      break;
+    case 'damagedExcessThisTurn':
+      // CR 120.10 (Overclocked Electromancer): the creature the trigger's combat damage was dealt to.
+      if (scope.triggerDamagedObject !== true) {
+        issue(
+          out,
+          path,
+          "'damagedExcessThisTurn' needs a triggered ability whose trigger is combat damage dealt to a creature",
         );
       }
       break;
@@ -4589,6 +4604,8 @@ function checkConditionPlayers(sel: PlayerSelector, path: string, out: Out): voi
  */
 export interface ConditionScope {
   readonly triggerPlayer?: boolean;
+  /** The intervening "if" of a `dealsCombatDamage` trigger to a creature: `damagedDealtExcessThisTurn` reads the creature damaged (CR 120.10, 603.4). */
+  readonly triggerDamagedObject?: boolean;
 }
 
 export function checkCondition(
@@ -4917,6 +4934,16 @@ export function checkCondition(
       // Where it may stand (an intervening "if" of a trigger whose event is about a player) is checked with the trigger (validate.ts).
       if (!isOneOf(c.stat, PLAYER_STATS))
         issue(out, `${path}.stat`, `unknown stat ${String(c.stat)}`);
+      break;
+    case 'damagedDealtExcessThisTurn':
+      // CR 120.10, 603.4 (Overclocked Electromancer): the creature the combat damage of the trigger was dealt to; only the intervening "if" of such a trigger.
+      if (scope.triggerDamagedObject !== true) {
+        issue(
+          out,
+          path,
+          'damagedDealtExcessThisTurn reads the creature a combat damage trigger is about: it is only valid in the intervening "if" of a trigger about combat damage to a creature',
+        );
+      }
       break;
     case 'triggerPlayerTurn':
       // Where it may stand (an intervening "if" of a trigger whose event is about a player) is checked with the trigger (validate.ts).
@@ -11081,11 +11108,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 603.4: the intervening "if" of the reflexive ability, read as it is created and as it resolves, about its source.
       if (e.interveningIf !== undefined)
         checkCondition(e.interveningIf, `${path}.interveningIf`, out);
+      // CR 603.12, 603.3d, 601.2d (Blaster Hulk): a reflexive ability is put on the stack as a triggered ability is, announcing a division with its targets.
       const own = declareTargets(
         e.targets,
         `${path}.targets`,
         out,
-        false,
+        true,
         scope.sacrificedEarlier === true ? true : e.ifThisWay === 'discarded' ? 'discarded' : false,
       );
       // Issue 89 (CR 603.12, 400.7j): "Create a token. When you do, return ... attached to that token": the ability carries the objects the resolution before it made.
@@ -11353,6 +11381,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       if (e.duration !== 'untilEndOfTurn') {
         issue(out, `${path}.duration`, 'the escape is gained until end of turn');
+      }
+      break;
+    case 'gainJumpStart':
+      // CR 702.133a, 611.2a (Filigree Racer): "target instant or sorcery card in your graveyard gains jump-start until end of turn": a target card, for the rest of the turn.
+      if (kindOf(e.objects) !== 'target') {
+        issue(out, `${path}.objects`, 'jump-start is given to a target card');
+      } else {
+        checkRef(e.objects as ObjectRef, 'object', `${path}.objects`, scope, out);
+      }
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(out, `${path}.duration`, 'jump-start is gained until end of turn');
       }
       break;
     case 'gainFlashbackFromManaCost':

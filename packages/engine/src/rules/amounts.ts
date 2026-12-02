@@ -59,6 +59,8 @@ type StateAmount = Extract<
       | 'creaturesAttackedThisTurn'
       | 'energyPaidOrLostThisTurn'
       | 'experienceCounters'
+      | 'energyCounters'
+      | 'damagedExcessThisTurn'
       | 'partySize'
       | 'spellsCastThisTurn'
       | 'greatestManaValueCast'
@@ -123,6 +125,8 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'creaturesAttackedThisTurn' ||
     amount.kind === 'energyPaidOrLostThisTurn' ||
     amount.kind === 'experienceCounters' ||
+    amount.kind === 'energyCounters' ||
+    amount.kind === 'damagedExcessThisTurn' ||
     amount.kind === 'partySize' ||
     amount.kind === 'spellsCastThisTurn' ||
     amount.kind === 'greatestManaValueCast' ||
@@ -723,6 +727,14 @@ export function stateAmountOf(
     case 'experienceCounters':
       // CR 122.1 (Meren of Clan Nel Toth): the experience counters the controller of the effect has now (`SeatState.experience`).
       return getSeat(state, ctx.controller).experience ?? 0;
+    case 'damagedExcessThisTurn':
+      // CR 120.10 (Overclocked Electromancer): the excess damage the creature the trigger's combat damage was dealt to has been dealt this turn.
+      return ctx.triggerDamagedObject === undefined
+        ? 0
+        : (state.turnLog.excessDamage?.[ctx.triggerDamagedObject] ?? 0);
+    case 'energyCounters':
+      // CR 107.14, 122.1 (Razorfield Ripper): the energy counters the controller of the effect has now (`SeatState.energy`).
+      return getSeat(state, ctx.controller).energy ?? 0;
     case 'spellsCastThisTurn': {
       // CR 601.2i (D-638): the spells the controller has cast this turn (a copy is not cast, CR 707.10); `ofTypes` keeps those with one of the card types they were cast with.
       const types = amount.ofTypes;

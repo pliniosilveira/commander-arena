@@ -551,6 +551,17 @@ export type Amount =
    */
   | { readonly kind: 'experienceCounters' }
   /**
+   * "Where X is the amount of {E} you have" (CR 107.14, 122.1, Razorfield Ripper): the energy counters the controller of the spell or ability has now (`SeatState.energy`, 0 when
+   * they have none), read as the instruction runs (the ruling: once, as the ability resolves). Valid wherever an amount of an effect is; not in a static ability.
+   */
+  | { readonly kind: 'energyCounters' }
+  /**
+   * "Where X is that excess damage" after "if that creature was dealt excess damage this turn" (CR 120.10, Overclocked Electromancer): the excess damage the creature the combat damage
+   * of a `dealsCombatDamage` trigger with `to: 'creature'` was dealt to has been dealt this turn (`TurnLog.excessDamage`, by the id it had as it was dealt the damage, so it is read
+   * once it died, CR 400.7). Read as the instruction runs. Only in such a trigger.
+   */
+  | { readonly kind: 'damagedExcessThisTurn' }
+  /**
    * "The number of creatures in your party" (CR 700.8, 700.8a, 700.8b; Archpriest of Iona, Malakir Blood-Priest): how many creatures are in the party of the controller of the spell or
    * ability (up to one Cleric, one Rogue, one Warrior and one Wizard among the creatures they control, a creature with several of the types filling one slot and the most creatures
    * counting), 0 to 4, read from the types the creatures have as the instruction runs. "You have a full party" (CR 700.8c) is `amountIs` of this equal to 4. A state amount, so valid wherever an
@@ -1968,7 +1979,8 @@ export interface TargetSpec {
    * greatest power among creatures you control as you cast this spell"): any amount that reads the game then (no target), or the X a spell's own text announces ("pay X life"). `max`
    * left out means any number (at most `total`, as each target needs 1); `min` defaults to 0 here. With a total of 0 no target can be chosen.
    * Only a slot of a spell's own text or of an activated or triggered ability (CR 601.2d, 602.2b, 603.3d: the division is announced as the ability is put on
-   * the stack), not of a mode or a reflexive ability; a `dealDividedDamage` effect of the same spell or ability must name it.
+   * the stack), a reflexive ability included (CR 603.12: put on the stack as a triggered ability, Blaster Hulk), not of a mode; a `dealDividedDamage` effect of the same spell or
+   * ability must name it.
    */
   readonly divide?: {
     readonly total: Amount;
@@ -3579,6 +3591,17 @@ export type Effect =
   | {
       readonly kind: 'gainFlashbackFromManaCost';
       readonly what: ObjectFilter;
+      readonly duration: 'untilEndOfTurn';
+    }
+  /**
+   * "Target instant or sorcery card in your graveyard gains jump-start until end of turn" (Filigree Racer; CR 702.133a, 611.2a, 611.2c): each card `objects` names (a target) that is
+   * in its owner's graveyard, owned by the controller of this effect, as the effect resolves has jump-start until the end of the turn: its owner may cast it from there by discarding a
+   * card in addition to its other costs, at the timing of its type, and it is exiled whenever it leaves the stack (as a printed jump-start, `Keyword` `jumpStart`). A card that leaves
+   * the graveyard is a new object without it (CR 400.7). Only an instant or a sorcery can be cast with it. `duration` is `untilEndOfTurn`.
+   */
+  | {
+      readonly kind: 'gainJumpStart';
+      readonly objects: ObjectSelector;
       readonly duration: 'untilEndOfTurn';
     }
   /**
@@ -9249,6 +9272,11 @@ export type Condition =
    * about (that entered) is also on the battlefield under their control and unpaired. Engine only: built by `derive` for the keyword, refused in card data.
    */
   | { readonly kind: 'soulbondReady'; readonly with: 'another' | 'triggerSubject' }
+  /**
+   * "If that creature was dealt excess damage this turn" (CR 120.10, 603.4, Overclocked Electromancer): the creature the combat damage of a `dealsCombatDamage` trigger with
+   * `to: 'creature'` was dealt to has been dealt excess damage this turn (`damagedExcessThisTurn` is more than 0). Only the intervening "if" of such a trigger.
+   */
+  | { readonly kind: 'damagedDealtExcessThisTurn' }
   | { readonly kind: 'and' | 'or'; readonly terms: readonly Condition[] }
   | { readonly kind: 'not'; readonly term: Condition };
 

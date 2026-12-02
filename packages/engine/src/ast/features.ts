@@ -625,6 +625,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'gainActivatedAbilitiesOf',
     // "Each instant and sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost." (CR 702.34a).
     'gainFlashbackFromManaCost',
+    // Filigree Racer: "target instant or sorcery card in your graveyard gains jump-start until end of turn" (CR 702.133a).
+    'gainJumpStart',
     // Ahoy Mateys deck: "until end of turn, each creature card in your graveyard gains escape" (CR 702.138a).
     'gainEscape',
     // D-139: "look at the top six cards of your library. You may reveal an artifact card from among them and put it into your hand".
@@ -1726,6 +1728,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Fevered Visions: "if the player is your opponent and has four or more cards in hand" in the effect of a trigger about a player.
     'triggerPlayerIsOpponent',
     'triggerPlayerStat',
+    // Overclocked Electromancer (CR 120.10): "if that creature was dealt excess damage this turn" in a trigger about combat damage to a creature.
+    'damagedDealtExcessThisTurn',
     // Kianne, Corrupted Memory: "as long as ~'s power is even", read as a permission to cast is used.
     'thisPowerParity',
     // D-229: "as long as there are fewer than eight cards in your graveyard".
@@ -2204,6 +2208,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'energyPaidOrLostThisTurn',
     // CR 122.1: "the number of experience counters you have".
     'experienceCounters',
+    // CR 107.14: "the amount of {E} you have" (Razorfield Ripper).
+    'energyCounters',
+    // CR 120.10: "that excess damage" of the creature a combat damage trigger is about (Overclocked Electromancer).
+    'damagedExcessThisTurn',
     // CR 700.8: "the number of creatures in your party".
     'partySize',
     // D-638: "the number of instant and sorcery spells you've cast this turn" (CR 601.2i).
@@ -3202,6 +3210,8 @@ export const CONDITION_KINDS = [
   'triggerPlayerIsOpponent',
   /** "If the player has four or more cards in hand", the player being the one of the event (CR 402.1, 608.2c): the engine's `triggerPlayerStat`. */
   'triggerPlayerStat',
+  /** "If that creature was dealt excess damage this turn" (CR 120.10, 603.4, Overclocked Electromancer): the engine's `damagedDealtExcessThisTurn`. */
+  'damagedDealtExcessThisTurn',
   /** "If it escaped", "unless it escaped" (CR 702.138b, D-124): the engine's `escaped`. */
   'escaped',
   /** "If this spell was foretold" (CR 702.143a): the engine's `foretold`. */
@@ -3753,6 +3763,10 @@ export const AMOUNT_KINDS = [
   'energyPaidOrLostThisTurn',
   /** "The number of experience counters you have" (CR 122.1): the engine's `experienceCounters`. */
   'experienceCounters',
+  /** "The amount of {E} you have" (CR 107.14, 122.1, Razorfield Ripper): the engine's `energyCounters`. */
+  'energyCounters',
+  /** "That excess damage" of the creature a combat damage trigger is about (CR 120.10, Overclocked Electromancer): the engine's `damagedExcessThisTurn`. */
+  'damagedExcessThisTurn',
   /** "The number of creatures in your party" (CR 700.8): the engine's `partySize`, an effect's amount, a cost reduction's, a condition's (a full party) or a characteristic-defining ability's. */
   'partySize',
   /** "The number of instant and sorcery spells you've cast this turn" (CR 601.2i, D-638): the engine's `spellsCastThisTurn`. */
@@ -4169,6 +4183,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   mayCastOneMilled: true,
   gainActivatedAbilitiesOf: true,
   gainFlashbackFromManaCost: true,
+  gainJumpStart: true,
   gainEscape: true,
   lookAtTop: true,
   revealUntil: true,

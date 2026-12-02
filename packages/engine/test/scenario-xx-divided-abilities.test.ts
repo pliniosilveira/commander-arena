@@ -59,23 +59,31 @@ describe('the cards are valid', () => {
     ).toBeGreaterThan(0);
   });
 
-  test('a mode, a static ability and a reflexive ability have no division', () => {
+  test('a reflexive ability divides among its own targets only, with its own effect (CR 603.12, 603.3d)', () => {
     const card = syntheticCard(ENTERER);
     const face = card.faces[0];
     const ability = face?.abilities[0];
     if (face === undefined || ability?.kind !== 'triggered') throw new Error('no trigger');
     const withAbility = (changed: unknown) =>
       ({ ...card, faces: [{ ...face, abilities: [changed] }] }) as never;
-    const reflexive = {
+    const draw = { kind: 'may', effect: { kind: 'draw', player: { kind: 'you' }, count: 1 } };
+    const reflexive = (effect: unknown, outer: unknown[] = []) => ({
       ...ability,
       targets: undefined,
       effect: {
-        kind: 'may',
-        effect: { kind: 'draw', player: { kind: 'you' }, count: 1 },
-        reflexive: { targets: ability.targets, effect: ability.effect },
+        kind: 'sequence',
+        effects: [draw, { kind: 'reflexive', targets: ability.targets, effect }, ...outer],
       },
-    };
-    expect(validateCard(withAbility(reflexive)).length).toBeGreaterThan(0);
+    });
+    expect(validateCard(withAbility(reflexive(ability.effect)))).toEqual([]);
+    // The damage dealt outside the reflexive ability names a slot that is not the ability's own.
+    expect(
+      validateCard(
+        withAbility(
+          reflexive({ kind: 'draw', player: { kind: 'you' }, count: 1 }, [ability.effect]),
+        ),
+      ).length,
+    ).toBeGreaterThan(0);
   });
 
   test('a target filter that reads the triggering spell needs a cast trigger', () => {

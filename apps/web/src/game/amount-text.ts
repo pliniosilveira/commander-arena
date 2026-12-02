@@ -489,6 +489,12 @@ export function amountPhrase(amount: Amount, ctx: AmountContext = {}): string {
     case 'experienceCounters':
       // CR 122.1: "the number of experience counters you have".
       return 'the number of experience counters you have';
+    case 'energyCounters':
+      // CR 107.14 (Razorfield Ripper): "where X is the amount of {E} you have".
+      return 'the amount of {E} you have';
+    case 'damagedExcessThisTurn':
+      // CR 120.10 (Overclocked Electromancer): "where X is that excess damage".
+      return 'the excess damage that creature was dealt this turn';
     case 'spellsCastThisTurn':
       // D-638 (CR 601.2i): "the number of instant and sorcery spells you've cast this turn".
       return amount.ofTypes === undefined

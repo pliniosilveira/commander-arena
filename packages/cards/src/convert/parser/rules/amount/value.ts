@@ -40,6 +40,7 @@ import { AMASSED_ARMY_POWER, EXCESS_DAMAGE_OF_TRIGGER } from './amassed';
 import { CARD_TYPES_AMONG_THOSE_VALUE, CARD_TYPES_AMONG_VALUE } from './card-types';
 import { countAmount, counted } from './count';
 import { DESTROYED_VALUE_AMOUNT } from './death-toll-d';
+import { ENERGY_YOU_HAVE } from './energy-paid';
 import { GOADED_POWER_AMOUNT } from './goaded-power';
 import { HISTORY_VALUE } from './history';
 import { DAMAGE_DEALT_AMOUNT } from './hofri';
@@ -749,6 +750,8 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     AMASSED_ARMY_POWER,
     // Fall of Cair Andros (CR 120.10): "that excess damage".
     EXCESS_DAMAGE_OF_TRIGGER,
+    // Razorfield Ripper (CR 107.14, 122.1): "the amount of {E} you have".
+    ENERGY_YOU_HAVE,
   );
 
 /** "half <atom>, rounded down" (CR 107.1a: the text always says how it rounds). */
@@ -1163,6 +1166,8 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is that excess damage',
     // Demon of Fate's Design (CR 202.3, 602.2c, 113.7a): the enchantment the cost of the ability sacrificed.
     "where X is the sacrificed enchantment's mana value",
+    // Razorfield Ripper (CR 107.14, 122.1): the energy counters the controller has.
+    'where X is the amount of {E} you have',
   ],
   rejects: [
     "where X is the amassed Army's toughness",
@@ -1215,6 +1220,9 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the number of creatures who lost life this turn',
     'where X is the amount of life you gained last turn',
     'where X is the number of cards looked at while scrying',
+    'where X is the amount of {E} an opponent has',
+    'where X is the number of {E} you have',
+    'where X is the amount of {E}{E} you have',
   ],
   parse: (ctx, pos) => {
     const head = pattern(/where X is /)(ctx, pos);

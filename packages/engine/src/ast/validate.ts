@@ -33,7 +33,7 @@ import {
   checkProtectionTypes,
   checkStaticSubject,
 } from './validate-attach';
-import { kindOf, triggerHasPlayer } from './validate-base';
+import { damagesACreature, kindOf, triggerHasPlayer } from './validate-base';
 import {
   castPhaseTargetsUsedUnguarded,
   checkCastFace,
@@ -2774,6 +2774,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         ...(a.trigger.kind === 'damageBatch' && a.trigger.to === 'opponents'
           ? { triggerDamagedPlayerCount: true, triggerDamagedPlayers: true }
           : {}),
+        ...(damagesACreature(a.trigger) ? { triggerDamagedObject: true } : {}),
         ...(triggerHasPlayer(a.trigger) ? { triggerPlayer: true } : {}),
         ...(hasDamage(a.trigger) ? { triggerDamage: true } : {}),
         ...(hasTargetCount(a.trigger) ? { triggerTargetCount: true } : {}),
@@ -2925,6 +2926,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           // CR 603.4: "if that player has no cards in hand" reads the player the event is about (`triggerPlayerStat`), which only such a trigger has.
           checkCondition(a.interveningIf, `${path}.interveningIf`, out, {
             triggerPlayer: triggerHasPlayer(a.trigger),
+            triggerDamagedObject: damagesACreature(a.trigger),
           });
         }
         // D-120: Evolve's comparison reads the creature that entered, so only an enters trigger has one.

@@ -1094,6 +1094,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.one-two-or-three-targets-bare': spell(
     (e) => `~ deals 3 damage divided as you choose among ${e}.`,
   ),
+  // Overclocked Electromancer (issue 114): the intervening "if" of a trigger about combat damage to a creature.
+  'condition.damaged-dealt-excess-this-turn': permanent(
+    (e) => `Whenever ~ deals combat damage to a creature, if ${e}, you get {E}.`,
+  ),
+  // Blaster Hulk (issue 114): the targets of a divided damage, none to that many of any kind.
+  'noun.up-to-n-targets-bare': spell((e) => `~ deals 8 damage divided as you choose among ${e}.`),
   'condition.that-spells-stat': permanent(
     (e) => `Whenever you cast a creature spell, if ${e}, you gain 1 life.`,
   ),
