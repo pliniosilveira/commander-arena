@@ -4394,6 +4394,15 @@ export function lowerSentences(
   // D-525 (CR 706.3): the rows of a results table make the whole text of the roll one ability.
   const firstRow = sentences.findIndex((s) => s.dieRow !== undefined);
   if (firstRow >= 0) return lowerDieTable(sentences, firstRow, ctx);
+  // CR 105.1, 608.2d (Oona): "Choose a color." is run only when something after it reads the color chosen ("of the chosen color"); one that nothing reads, or that "that color" reads
+  // in a way the engine does not run, is reported with the choice the engine cannot make, never run for nothing.
+  const asksColor = sentences.find((s) => s.clauses.some((c) => c.verb === 'chooseColor'));
+  if (asksColor !== undefined) {
+    const text = JSON.stringify(sentences);
+    if (!text.includes('"chosen":"color"') && !text.includes('"exiledOfChosenColor"')) {
+      return { ...refuse(asksColor), needs: ['selector:colorChoice'] };
+    }
+  }
   const steps: Step[] = [];
   const unordered = thisWaysAreSupported(sentences, ctx);
   if (unordered !== null) return refuse(unordered);
