@@ -2243,6 +2243,11 @@ export type IrStaticEffect =
   | {
       readonly kind: 'costReduction';
       readonly amount: IrAmount;
+      /**
+       * "cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay." (Morophon, the Boundless, issue 115, CR 118.7): the colors taken
+       * off, one mana each, colored mana only; `amount` is then 0. The engine's `colorCostReduction`.
+       */
+      readonly colors?: readonly ('W' | 'U' | 'B' | 'R' | 'G')[];
       readonly inCommandZone?: true;
       /** "~ costs {X} less to cast this way" (Visions of Glory, CR 702.34a): the reduction is for the flashback cost only. */
       readonly thisWay?: 'flashback';

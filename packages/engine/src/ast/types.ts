@@ -10397,6 +10397,19 @@ export type StaticEffect =
    */
   | { readonly kind: 'plotCostReduction'; readonly amount: number }
   /**
+   * "Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay." (Morophon, the Boundless, issue 115;
+   * CR 601.2f, 118.7, 118.7e, 118.7f, 604.2): a static ability of a permanent on the battlefield that takes up to one mana of each color of `colors` off the total cost of each spell
+   * `spells` describes (a spell being cast, as `costReduction`'s filter does), as that cost is determined, with the other reductions. It reduces only colored mana: a color the cost
+   * has no symbol of reduces nothing (the second sentence sets aside CR 118.7b and 118.7c, which would turn it into generic mana). A symbol of the color goes first, then a
+   * Phyrexian symbol of it (CR 118.7f); a hybrid symbol with the color as one half is reduced by choosing that half (CR 118.7e; the rulings: the caster chooses the halves before the
+   * total cost is determined), as many hybrid symbols as the colors left can take. Every instance applies.
+   */
+  | {
+      readonly kind: 'colorCostReduction';
+      readonly spells: ObjectFilter;
+      readonly colors: readonly Color[];
+    }
+  /**
    * "Activated abilities of creature cards in your graveyard cost {1} less to activate." (D-461, CR 601.2f, 602.2b, 118.7, 113.6b): a static ability of a permanent on the
    * battlefield that takes `amount` generic mana off the generic part of the first mana cost of every activated ability (not a mana ability) of an object `objects` describes, whoever
    * activates it. The object is a card in the graveyard (`zone` is `graveyard`, `controller: 'you'` is "your graveyard", relative to the controller of the permanent with this ability)

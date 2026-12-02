@@ -157,6 +157,34 @@ function reduction(): Parser<IrAmount> {
 
 const PERIOD = literal('.');
 
+/** What a reduction of spells takes off: generic mana (`amount`), or (issue 115) one mana of each color of `colors` and nothing else (`amount` 0). */
+interface ReductionTail {
+  readonly amount: IrAmount;
+  readonly colors?: readonly ('W' | 'U' | 'B' | 'R' | 'G')[];
+}
+
+/**
+ * "{W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay." (Morophon, the Boundless, issue 115; CR 118.7, 601.2f): colored mana symbols, each
+ * color once, and the sentence that keeps the reduction off generic mana (without it CR 118.7b and 118.7c would turn a color the cost lacks into generic mana, which is not read).
+ */
+const COLORED_REDUCTION: Parser<ReductionTail> = (ctx, pos) => {
+  const r = spanned(
+    pattern(
+      /((?:\{[WUBRG]\})+) less to cast\. This effect reduces only the amount of colored mana you pay\./iu,
+    ),
+  )(ctx, pos);
+  if (!r.ok) return r;
+  const colors = [...(r.value.value[1] ?? '').matchAll(/\{([WUBRG])\}/giu)].map(
+    (m) => (m[1] ?? '').toUpperCase() as 'W' | 'U' | 'B' | 'R' | 'G',
+  );
+  if (new Set(colors).size !== colors.length) return fail(ctx, pos);
+  return {
+    ok: true,
+    value: { amount: { kind: 'number', value: 0, span: r.value.span }, colors },
+    pos: r.pos,
+  };
+};
+
 /**
  * The conditions of "~ costs {3} less to cast if you control a creature with power 4 or greater." (stage P38, D-182, CR 601.2f): counts of the
  * permanents the controller has and their commander, read as the total cost is determined.
@@ -639,8 +667,16 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     // D-645 (Killian, Ink Duelist): the spells that target a creature.
     'Spells you cast that target a creature cost {2} less to cast.',
     'Aura spells you cast that target a creature you control cost {1} less to cast.',
+    // Morophon, the Boundless (issue 115, CR 118.7): one mana of each color, colored mana only.
+    'Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay.',
+    'Creature spells you cast cost {G} less to cast. This effect reduces only the amount of colored mana you pay.',
   ],
   rejects: [
+    'Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast.',
+    'Spells of the chosen type you cast cost {W}{W} less to cast. This effect reduces only the amount of colored mana you pay.',
+    'Spells of the chosen type you cast cost {2}{W} less to cast. This effect reduces only the amount of colored mana you pay.',
+    'Spells of the chosen type you cast cost {C} less to cast. This effect reduces only the amount of colored mana you pay.',
+    'Spells of the chosen type you cast cost {W} less to cast. This effect reduces only the amount of generic mana you pay.',
     'Angel spells and Angel spells you cast cost {1} less to cast.',
     'Blue spells and blue spells you cast cost {1} less to cast.',
     'Angel spells and Human you cast cost {1} less to cast.',
@@ -690,7 +726,14 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
   parse: (ctx, pos) => {
     // The subject and "you cast cost" are read as one: a line that merely starts like a subject
     // ("Creature spells you control can't be countered.") was never this statement.
-    const r = sequence(quiet(sequence(spellSubject(), CAST_HEAD)), reduction(), PERIOD)(ctx, pos);
+    const r = sequence(
+      quiet(sequence(spellSubject(), CAST_HEAD)),
+      choice<ReductionTail>(
+        map(sequence(reduction(), PERIOD), ([amount]) => ({ amount })),
+        // Morophon, the Boundless (issue 115, CR 118.7): "cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay.": colored mana only.
+        COLORED_REDUCTION,
+      ),
+    )(ctx, pos);
     if (!r.ok) return r;
     const [
       [
@@ -707,7 +750,7 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
           aimed,
         },
       ],
-      amount,
+      { amount, colors },
     ] = r.value;
     const subjectEnd = pos + filter.raw.length;
     const subject: IrNoun = {
@@ -734,7 +777,11 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
       span: { start: pos, end: subjectEnd },
       rule: 'static.spells-cost-reduction',
     };
-    const effect = { kind: 'costReduction' as const, amount };
+    const effect = {
+      kind: 'costReduction' as const,
+      amount,
+      ...(colors === undefined ? {} : { colors }),
+    };
     return {
       ok: true,
       value: statement('static.spells-cost-reduction', subject, effect, pos, r.pos),

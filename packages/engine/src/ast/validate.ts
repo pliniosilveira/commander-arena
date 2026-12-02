@@ -50,6 +50,7 @@ import {
   checkAdditionalCosts,
   checkAlternativeCosts,
   checkAttackTax,
+  checkColorCostReduction,
   checkCostIncrease,
   checkCostPerExtraTarget,
   checkCostReduction,
@@ -1115,6 +1116,9 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       break;
     case 'costIncrease':
       checkCostIncrease(s, path, out);
+      break;
+    case 'colorCostReduction':
+      checkColorCostReduction(s, path, out);
       break;
     case 'costPerExtraTarget':
       checkCostPerExtraTarget(s, path, out);

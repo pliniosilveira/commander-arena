@@ -20,6 +20,7 @@ const real = (name: string) => {
 const IMMUNITY = real('Eldritch Immunity');
 const ENDBRINGER = real('Endbringer');
 const AZLASK = real('Azlask, the Swelling Scourge');
+const MOROPHON = real('Morophon, the Boundless');
 /** SYNTHETIC colorless creatures: an Eldrazi Drone and an Eldrazi Scion (no colored mana symbol, CR 202.2). */
 const DRONE = parsed('SYNTHETIC Eldrazi Drone', 'Creature — Eldrazi Drone', '', {
   manaCost: '{2}',
@@ -36,7 +37,7 @@ const BEARS = 'Grizzly Bears';
 const BOLT = 'Lightning Bolt';
 
 describe('the cards read', () => {
-  test.each([IMMUNITY, ENDBRINGER, AZLASK])(
+  test.each([IMMUNITY, ENDBRINGER, AZLASK, MOROPHON])(
     '$golden.name: supported, nothing left unparsed, validateCard is clean',
     ({ card }) => {
       expect(card.support.status).toBe('supported');
@@ -56,6 +57,18 @@ describe('the cards read', () => {
     expect(face?.alternativeCosts).toEqual([
       { kind: 'overload', cost: [{ kind: 'mana', symbols: ['4', 'C'] }] },
     ]);
+  });
+
+  test('Morophon, the Boundless: one mana of each color off the spells of the chosen type, colored mana only', () => {
+    const statics = MOROPHON.card.definition.faces[0]?.abilities.filter((a) => a.kind === 'static');
+    expect(statics?.[0]).toEqual({
+      kind: 'static',
+      static: {
+        kind: 'colorCostReduction',
+        spells: { controller: 'you', chosenType: true },
+        colors: ['W', 'U', 'B', 'R', 'G'],
+      },
+    });
   });
 
   test('Endbringer: the two restrictions of one target for the turn, paid with {C} and {T}', () => {
@@ -277,5 +290,90 @@ describe('Azlask, the Swelling Scourge (CR 122.1, 107.3c, 611.2c, 702.86a)', () 
     g.act(0).attack(SCION.name, { player: 1 });
     g.passAll();
     g.expect.zone('Giant Spider', 'graveyard', { seat: 1 });
+  });
+});
+
+describe('Morophon, the Boundless (CR 614.12a, 601.2f, 118.7)', () => {
+  const NAME = MOROPHON.golden.name;
+  const onBattlefield = (lands: readonly string[], hand: readonly string[]) =>
+    scenario({ seats: 4 })
+      .define(MOROPHON.card.definition)
+      .define(IMMUNITY.card.definition)
+      .seat(0)
+      .library(...FILLER)
+      .hand(...hand)
+      .battlefield(NAME, { chosen: { creatureType: 'Bear' } })
+      .battlefield(...lands)
+      .seat(1)
+      .library(...FILLER)
+      .hand(BEARS)
+      .battlefield('Mountain')
+      .seat(2)
+      .library(...FILLER)
+      .seat(3)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+
+  test('cast: it asks for a creature type as it enters, and the other creatures of that type get +1/+1', () => {
+    const g = scenario({ seats: 3 })
+      .define(MOROPHON.card.definition)
+      .seat(0)
+      .library(...FILLER)
+      .hand(NAME)
+      .battlefield(BEARS, 'Sol Ring', 'Mountain', 'Mountain', 'Mountain', 'Mountain', 'Mountain')
+      .seat(1)
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast(NAME, { pay: true });
+    g.passAll();
+    g.act(0).chooseOption('Bear');
+    g.expect.chosen(NAME, { creatureType: 'Bear' });
+    g.expect.pt(BEARS, 3, 3);
+    g.expect.pt(NAME, 6, 6);
+  });
+
+  test('a creature spell of the chosen type costs {G} less: Grizzly Bears for one Mountain', () => {
+    const g = onBattlefield(['Mountain'], [BEARS]);
+    g.act(0).cast(BEARS, { pay: true });
+    g.passAll();
+    g.expect.zone(BEARS, 'battlefield', { seat: 0 });
+    g.expect.pt({ name: BEARS, seat: 0, zone: 'battlefield' }, 3, 3);
+  });
+
+  test('a spell of another type is not reduced', () => {
+    // Serra Angel is no Bear: {3}{W}{W} is not paid by four lands (reduced, {3}{W} would be).
+    const g = onBattlefield(['Plains', 'Plains', 'Mountain', 'Mountain'], ['Serra Angel']);
+    g.expect.illegal(0, { cast: 'Serra Angel' });
+  });
+
+  test('colorless mana is not colored: a Kindred Eldrazi spell of the chosen type still costs its {C}', () => {
+    const g = scenario({ seats: 4 })
+      .define(MOROPHON.card.definition)
+      .define(IMMUNITY.card.definition)
+      .seat(0)
+      .library(...FILLER)
+      .hand(IMMUNITY.golden.name)
+      .battlefield(NAME, { chosen: { creatureType: 'Eldrazi' } })
+      .battlefield(BEARS, 'Plains')
+      .seat(1)
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .seat(3)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.expect.illegal(0, { cast: IMMUNITY.golden.name });
+  });
+
+  test("an opponent's spell of the chosen type is not reduced", () => {
+    const g = onBattlefield([], []);
+    g.advanceTo('precombatMain', { turn: 'next' });
+    g.expect.step('precombatMain', { active: 1 });
+    g.expect.illegal(1, { cast: BEARS });
   });
 });
