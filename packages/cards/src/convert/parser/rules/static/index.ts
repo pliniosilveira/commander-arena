@@ -17,6 +17,7 @@ import { ANGEL_PLAY_RULES } from './angels-play';
 import { ANIMATE_STATIC_RULES } from './animate';
 import { ARTIFACT_STATIC_RULES } from './artifacts';
 import { ARWEN_STATIC_RULES } from './arwen';
+import { STATIC_ATTACHED_BECOMES_WITH_ABILITY } from './attached-becomes-ability';
 import { ATTACHED_CONDITION_STATIC_RULES } from './attached-conditions';
 import { BESTOW_PT_STATIC_RULES } from './bestow-pt';
 import { BLOCK_POWER_STATIC_RULES } from './block-power';
@@ -169,6 +170,8 @@ export const STATIC_RULES = [
   ...F144_STATIC_RULES,
   // Stage P32 (D-147): can't attack or block unless, an Aura that makes the creature something else, +X/+X for the commanders.
   ...DINOSAUR_STATIC_RULES,
+  // Imprisoned in the Moon: "Enchanted permanent is a colorless land with \"{T}: Add {C}\" and loses all other card types and abilities."
+  STATIC_ATTACHED_BECOMES_WITH_ABILITY,
   // Issue 160 (D-628): "Creatures with power less than ~'s power can't block creatures you control."
   ...BLOCK_POWER_STATIC_RULES,
   // Abzan Armor deck: "Creatures your opponents control without flying or reach can't block creatures with power 2 or less."

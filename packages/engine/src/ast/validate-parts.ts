@@ -164,6 +164,8 @@ export interface Scope {
   readonly sacrificedEarlier?: boolean;
   /** True after a `chooseNumber` effect in the same sequence: `powerAtLeastChosenNumber` has a number to read (Expel the Interlopers). */
   readonly chosenNumber?: boolean;
+  /** True after an `eachPlayerChooses` effect in the same sequence: `notColorlessNorOnlyChosenColor` has the choices to read (Selective Obliteration). */
+  readonly playersChose?: boolean;
   /** True in the effect of the triggered ability "When this permanent enters": `enteredX` reads the X of the spell it came from (CR 107.3m, Hylda group 3). */
   readonly entersX?: boolean;
   /** True in the effect (and the target counts) of the triggered ability "When this permanent becomes monstrous": `monstrousX` reads the X of its monstrosity (CR 701.37c). */
@@ -312,6 +314,22 @@ export function checkFilter(
         out,
         `${path}.powerComparedToHandSize`,
         "powerComparedToHandSize is only read in the 'each' selector of an effect (not in a target slot, trigger, condition, static ability, search or cost)",
+      );
+    }
+  }
+  // CR 105.2, 101.4, 608.2d (Selective Obliteration): "unless it's colorless or it's only the color its controller chose" reads the choices of an earlier `eachPlayerChooses`.
+  if (f.notColorlessNorOnlyChosenColor !== undefined) {
+    if (f.notColorlessNorOnlyChosenColor !== true) {
+      issue(
+        out,
+        `${path}.notColorlessNorOnlyChosenColor`,
+        'notColorlessNorOnlyChosenColor must be true when present',
+      );
+    } else if (ownerScope === undefined || ownerScope.playersChose !== true) {
+      issue(
+        out,
+        `${path}.notColorlessNorOnlyChosenColor`,
+        "notColorlessNorOnlyChosenColor is only read in the 'each' selector of an effect after an eachPlayerChooses effect of the same sequence",
       );
     }
   }
@@ -7263,6 +7281,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           }
           if (child?.kind === 'chooseNumber' && after.chosenNumber !== true) {
             after = { ...after, chosenNumber: true };
+          }
+          if (child?.kind === 'eachPlayerChooses' && after.playersChose !== true) {
+            after = { ...after, playersChose: true };
           }
           // D-120: after a `loseLife`, "the total life lost this way" can be read.
           if (child?.kind === 'loseLife' && after.lossAvailable !== true) {

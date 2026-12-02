@@ -810,6 +810,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cant-attack-block-unless': asIs,
   'static.creatures-with-less-power-cant-block': asIs,
   'static.attached-becomes': asIs,
+  'static.attached-becomes-with-ability': asIs,
   'static.pt-amount': asIs,
   'trigger.attacks-while': whenever,
   'trigger.cast-while': whenever,
@@ -1895,6 +1896,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Abzan Armor, group C (Expel the Interlopers, Reunion of the House, Will of the Abzan).
   'noun.all-with-power-at-least-chosen-number': spell(
     (e) => `Choose a number between 0 and 10. Destroy ${e}.`,
+  ),
+  // Selective Obliteration (issue 115).
+  'noun.each-permanent-unless-colorless-or-chosen-color': spell(
+    (e) => `Each player chooses a color. Then exile ${e}.`,
   ),
   // Nightmare Unmaking (issue 138).
   'noun.each-with-power-versus-hand-size': spell((e) => `Exile ${e}.`),

@@ -588,6 +588,8 @@ export interface IrFilter {
   readonly powerAtLeastChosenNumber?: true;
   /** "with power greater (less) than the number of cards in your hand" (Nightmare Unmaking, CR 208.1, 402.1, 608.2c): the engine's `powerComparedToHandSize`, read by the group of an effect. */
   readonly powerComparedToHandSize?: 'greater' | 'less';
+  /** "unless it's colorless or it's only the color its controller chose" (Selective Obliteration, CR 105.2, 101.4, 608.2d): the engine's `notColorlessNorOnlyChosenColor`, read by the group of an effect. */
+  readonly notColorlessNorOnlyChosenColor?: true;
   /** "with mana value X" in the reflexive ability of "you may pay {X}" (Halo Forager, CR 107.3f, 603.12): the engine's `manaValueTriggerAmount`. Set by the lowering of the payment, never by a rule. */
   readonly manaValueTriggerAmount?: true;
   /** "with power equal to the amount of {E} paid this way" (Localized Destruction, issue 114; CR 107.3f, 208.1): the engine's `powerX`, read by the group of the follow-up of an energy offer. */
