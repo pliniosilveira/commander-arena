@@ -1,0 +1,88 @@
+Commander
+1x Satya, Aetherflux Genius
+
+Mainboard
+10x Plains
+1x Adarkar Wastes
+1x Aether Hub
+1x Aether Refinery
+1x Aethergeode Miner
+1x Aethersphere Harvester
+1x Aethersquall Ancient
+1x Aetherstorm Roc
+1x Aethertide Whale
+1x Aetherworks Marvel
+1x Akroma's Will
+1x Amped Raptor
+1x Angel of Invention
+1x Arcane Signet
+1x Aurora Shifter
+1x Austere Command
+1x Azorius Chancery
+1x Battlefield Forge
+1x Bespoke Battlewagon
+1x Bident of Thassa
+1x Blaster Hulk
+1x Brudiclad, Telchor Engineer
+1x Burnished Hart
+1x Castle Vantress
+1x Cayth, Famed Mechanist
+1x Coalition Relic
+1x Combustible Gearhulk
+1x Command Tower
+1x Confiscation Coup
+1x Conversion Apparatus
+1x Coveted Jewel
+1x Decoction Module
+1x Demolition Field
+1x Era of Innovation
+1x Farewell
+1x Filigree Racer
+1x Frostboil Snarl
+1x Furycalm Snarl
+1x Glimmer of Genius
+1x Goldspan Dragon
+1x Gonti's Aether Heart
+1x Grenzo, Havoc Raiser
+1x Hourglass of the Lost
+1x Izzet Boilerworks
+1x Izzet Generatorium
+1x Jolted Awake
+1x Legion Loyalty
+1x Lightning Runner
+1x Localized Destruction
+1x Midnight Clock
+1x Myr Battlesphere
+1x Mystic Gate
+1x Mystic Monastery
+1x Overclocked Electromancer
+1x Port Town
+1x Prairie Stream
+1x Professional Face-Breaker
+1x Razorfield Ripper
+1x Roil Cartographer
+1x Salvation Colossus
+1x Scurry of Gremlins
+1x Shivan Reef
+1x Silverquill Lecturer
+1x Skyclave Apparition
+1x Sol Ring
+1x Solar Transformer
+1x Solemn Simulacrum
+1x Sphinx of the Revelation
+1x Stone Idol Generator
+1x Swords to Plowshares
+1x Talisman of Conviction
+1x Talisman of Creativity
+1x Talisman of Progress
+1x Temple of Enlightenment
+1x Temple of Epiphany
+1x Temple of Triumph
+1x Tezzeret's Gambit
+1x Unstable Amulet
+1x Wayfarer's Bauble
+1x Whirler Virtuoso
+5x Island
+5x Mountain
+
+---
