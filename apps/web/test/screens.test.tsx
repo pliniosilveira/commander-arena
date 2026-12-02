@@ -11,6 +11,7 @@ import type {
 } from '../src/game/protocol';
 import { createAppStore } from '../src/store';
 import { PreconsProvider } from '../src/ui/precons-context';
+import { ClaudeEntry } from '../src/ui/screens/ClaudeEntry';
 import { DeckDialog } from '../src/ui/screens/DeckDialog';
 import { GameOver } from '../src/ui/screens/GameOver';
 import { lossReason, outcomeFor } from '../src/ui/screens/game-over-model';
@@ -102,6 +103,30 @@ describe('Menu', () => {
     expect(out).toContain('How to play this build');
     expect(out).not.toContain('<details open');
     expect(out).not.toMatch(/<button[^>]*disabled=""[^>]*>Start game/);
+  });
+
+  test('the default home shows no Claude control but one small link (issue 624)', async () => {
+    const snapshot = await playableSnapshot('synthetic-a');
+    const store = createAppStore({ client: new GameHost({ clock: () => 0 }) });
+    const out = html(
+      store,
+      <PreconsProvider precons={preconsOf([snapshot])}>
+        <Menu />
+      </PreconsProvider>,
+    );
+    expect(out).toContain('Play against Claude (your API key)');
+    expect(out).not.toContain('Opponent: Claude');
+    expect(out).not.toContain('name="scr-ai"');
+    expect(out).not.toContain('API key</label>');
+  });
+
+  test('with Claude turned on the link becomes a quiet note (issue 624)', () => {
+    const store = createAppStore({ client: new GameHost({ clock: () => 0 }) });
+    const on = html(store, <ClaudeEntry on />);
+    expect(on).toContain('Opponent: Claude');
+    expect(on).toContain('>change</button>');
+    expect(on).not.toContain('Play against Claude');
+    expect(html(store, <ClaudeEntry on={false} />)).not.toContain('Opponent: Claude');
   });
 
   test('with no precon installed the home says so and Start is disabled, without crashing', () => {

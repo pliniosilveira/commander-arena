@@ -65,12 +65,13 @@
 
 /* The Claude opponent on the start screen (`ClaudeEntry.tsx`) and its page (`ClaudeScreen.tsx`). */
 .scr-claude-entry {
-  align-self: stretch;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 8px;
+  margin: -6px 0 0;
+  font-size: calc(13px * var(--text-scale));
+  color: var(--text-dim);
+}
+.scr-claude-entry .scr-link {
+  font-size: inherit;
+  color: var(--text-dim);
 }
 .scr-claude-head {
   display: flex;

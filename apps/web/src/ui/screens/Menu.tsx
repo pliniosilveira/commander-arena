@@ -11,7 +11,7 @@ import { useChallenges, usePrecons } from '../precons-context';
 import { useActions } from '../store-context';
 import { useDeckChoices } from '../use-deck-choices';
 import { ChallengeDialog } from './ChallengeDialog';
-import { ClaudeEntry, useClaudeChoice } from './ClaudeEntry';
+import { ClaudeEntry, useClaudeOpponent } from './ClaudeEntry';
 import { DeckDialog } from './DeckDialog';
 import { GameHistoryCard } from './GameHistoryCard';
 import {
@@ -58,8 +58,9 @@ export function Menu() {
     storeOpponentCount(n);
   };
   const [opponentIndex, setOpponentIndex] = useState(0);
-  // The Claude opponent (issue 624): the menu's games are against Claude when the player chose it and has a key.
-  const [claude, setClaude] = useClaudeChoice();
+  // The Claude opponent (issue 624): the menu's games are against Claude when the player turned it on on the
+  // Claude page and has a key; otherwise the built-in AI.
+  const claude = useClaudeOpponent();
   const ai = claude ? ('claude' as const) : ('normal' as const);
   const [opponentDecks, setOpponentDecks] = useState<readonly string[]>([]);
   // Medium and Hard offer only the challenges that have emblems for them.
@@ -191,13 +192,14 @@ export function Menu() {
             </fieldset>
           </div>
         </div>
-        <ClaudeEntry opponent={claude} onOpponent={setClaude} />
         {!installed && (
           <p className="scr-note scr-no-precon" role="note">
             No precon is installed yet. You can still import your own deck.
           </p>
         )}
       </section>
+
+      <ClaudeEntry on={claude} />
 
       <section className="scr-card" aria-labelledby="scr-decks-h">
         <h2 id="scr-decks-h">My decks</h2>

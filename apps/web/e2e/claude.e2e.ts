@@ -10,16 +10,25 @@ const game = (fake: 'ok' | 'fail') =>
   `/?autostart=white-knights,swamp-forest&seed=1&freeMulligan=0&ai=claude&fakeclaude=${fake}`;
 
 const badge = (page: Page) => page.locator('.board-strip-opp .board-claude');
-const entry = (page: Page) => page.getByRole('button', { name: /^Claude opponent: / });
-const claudeRadio = (page: Page) => page.getByRole('radio', { name: 'Claude (your API key)' });
+const link = (page: Page) =>
+  page.getByRole('button', { name: 'Play against Claude (your API key)' });
+const note = (page: Page) => page.locator('.scr-claude-entry', { hasText: 'Opponent: Claude' });
 
-test('the Claude page: reached from the menu, it explains how to get a key, checks it, keeps it, and forgets it', async ({
+test('the menu stays as it was but for one small link; the Claude page gets a key, checks it, turns Claude on and off, and forgets the key', async ({
   page,
 }) => {
   await page.goto('/?fakeclaude=ok');
-  await expect(entry(page)).toHaveText('Claude opponent: set up');
-  // Choosing Claude without a key leads to the Claude page.
-  await page.locator('.scr-seg-opt', { hasText: 'Claude (your API key)' }).click();
+  // The default menu: the "Play a game" card has no opponent choice; one small link leads to Claude.
+  await expect(
+    page
+      .locator('.scr-card')
+      .first()
+      .getByRole('radio', { name: /Claude/ }),
+  ).toHaveCount(0);
+  await expect(page.getByText(/Claude opponent: /)).toHaveCount(0);
+  await expect(note(page)).toHaveCount(0);
+  await link(page).click();
+
   await expect(page.getByRole('heading', { name: 'Claude opponent', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'How to get a key' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Claude Console' })).toHaveAttribute(
@@ -51,24 +60,30 @@ test('the Claude page: reached from the menu, it explains how to get a key, chec
   await page.getByRole('button', { name: 'Save key' }).click();
   await expect(page.getByTestId('claude-key-masked')).toHaveText('sk-ant-…0000');
   await expect(page.getByText(KEY)).toHaveCount(0);
-  await expect(page.getByLabel('Play against Claude in my next games')).toBeChecked();
+  const playClaude = page.getByLabel('Play against Claude in my next games');
+  await expect(playClaude).toBeChecked();
   await page.getByLabel('Use one model for everything').check();
   await page.getByLabel('Model', { exact: true }).selectOption('claude-opus-5-5');
 
-  // Back on the menu: ready, and Claude is the opponent; it survives a reload.
+  // Claude on: the menu shows the quiet note instead of the link, also after a reload.
   await page.getByRole('button', { name: 'Back to menu' }).click();
-  await expect(entry(page)).toHaveText('Claude opponent: ready');
-  await expect(claudeRadio(page)).toBeChecked();
+  await expect(note(page)).toBeVisible();
+  await expect(link(page)).toHaveCount(0);
   await page.reload();
-  await expect(claudeRadio(page)).toBeChecked();
+  await expect(note(page)).toBeVisible();
 
-  // Forget key: the menu offers the setup again and the key is gone from storage.
-  await entry(page).click();
+  // Claude off: the menu is back to the link.
+  await note(page).getByRole('button', { name: 'change' }).click();
+  await playClaude.uncheck();
+  await page.getByRole('button', { name: 'Back to menu' }).click();
+  await expect(note(page)).toHaveCount(0);
+  await expect(link(page)).toBeVisible();
+
+  // Forget key: the key is gone from storage.
+  await link(page).click();
   await page.getByRole('button', { name: 'Forget key' }).click();
   await expect(page.getByLabel('Anthropic API key')).toBeVisible();
-  await page.getByRole('button', { name: 'Back to menu' }).click();
-  await expect(entry(page)).toHaveText('Claude opponent: set up');
-  await expect(page.getByRole('radio', { name: 'Built-in AI' })).toBeChecked();
+  await expect(playClaude).toBeDisabled();
   const stored = await page.evaluate(() => JSON.stringify(window.localStorage));
   expect(stored).not.toContain(KEY);
 });
