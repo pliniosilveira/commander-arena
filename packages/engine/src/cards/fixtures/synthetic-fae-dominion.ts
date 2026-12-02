@@ -374,4 +374,33 @@ export const SYNTHETIC_FAE_DOMINION_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "You may cast this spell as though it had flash by tapping three untapped creatures you control with flying in addition to paying its other costs. / Destroy all creatures."
+  singleFace({
+    name: 'SYNTHETIC Faerie Scouring',
+    manaCost: ['4', 'B', 'B'],
+    types: ['sorcery'],
+    colors: ['B'],
+    colorIdentity: ['B'],
+    oracleText:
+      'You may cast this spell as though it had flash by tapping three untapped creatures you control with flying in addition to paying its other costs.\nDestroy all creatures.',
+    abilities: [
+      {
+        kind: 'static',
+        static: {
+          kind: 'castAsThoughFlash',
+          spells: { kind: 'this' },
+          instantSpeedTap: {
+            filter: { types: ['creature'], keywords: ['flying'], controller: 'you' },
+            count: 3,
+          },
+        },
+      },
+    ],
+    spell: {
+      effect: {
+        kind: 'destroy',
+        objects: { kind: 'each', filter: { zone: 'battlefield', types: ['creature'] } },
+      },
+    },
+  }),
 ];

@@ -2409,6 +2409,11 @@ export type IrStaticEffect =
    * cleanup step." (Necromancy, CR 601.3b, 307.1, 603.7, 514.3a): the spell's own permission with its rider, one whole line. The subject is `~`.
    */
   | { readonly kind: 'selfFlashSacrificeAtCleanup' }
+  /**
+   * "You may cast ~ as though it had flash by tapping three untapped creatures you control with flying in addition to paying its other costs." (Tegwyll's Scouring, CR 601.3b, 601.2h,
+   * 118.8): the spell's own permission, which costs the tapping of the permanents `cost` (a `tapPermanents`) names. The subject is `~`.
+   */
+  | { readonly kind: 'selfFlashByTapping'; readonly cost: IrCost }
   /** "Your opponents can't cast spells with mana value 3 or less." (stage P70, D-282, CR 101.2, 601.2). The subject is `you`. */
   | { readonly kind: 'opponentsCantCastSpells'; readonly spells: IrFilter }
   /**

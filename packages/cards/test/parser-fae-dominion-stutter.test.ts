@@ -533,3 +533,46 @@ describe('{X}{U/B}: choose a color, exile the top X cards, a token for each card
     expect(imported.support.status).toBe('unsupported');
   });
 });
+
+describe('you may cast this spell as though it had flash by tapping three untapped creatures you control with flying (Tegwyll’s Scouring)', () => {
+  const PERMISSION =
+    'You may cast ~ as though it had flash by tapping three untapped creatures you control with flying in addition to paying its other costs.';
+  const SPELL = `${PERMISSION}\nDestroy all creatures. Create three 1/1 black Faerie Rogue creature tokens with flying.`;
+
+  test('the spell’s own permission costs the tapping of the creatures (CR 601.3b, 601.2h, 118.8)', () => {
+    const def = parsed('SYNTHETIC Scouring', 'Sorcery', SPELL, { manaCost: '{4}{B}{B}' });
+    const statics = (def.faces[0]?.abilities ?? []).filter((a) => a.kind === 'static');
+    expect(statics).toEqual([
+      {
+        kind: 'static',
+        static: {
+          kind: 'castAsThoughFlash',
+          spells: { kind: 'this' },
+          instantSpeedTap: {
+            filter: { types: ['creature'], keywords: ['flying'], controller: 'you' },
+            count: 3,
+          },
+        },
+      },
+    ]);
+    expect(def.faces[0]?.spell?.effect?.kind).toBe('sequence');
+  });
+
+  test.each([
+    SPELL.replace(' by tapping three untapped creatures you control with flying', ''),
+    SPELL.replace('untapped ', ''),
+    SPELL.replace('by tapping', 'by sacrificing'),
+    SPELL.replace('you control with flying', 'an opponent controls'),
+    SPELL.replace(' in addition to paying its other costs', ''),
+  ])('a near miss is not read: %s', (text) => {
+    const imported = parseOnly(
+      syntheticCard({
+        name: 'SYNTHETIC Scouring',
+        manaCost: '{4}{B}{B}',
+        typeLine: 'Sorcery',
+        oracleText: text,
+      }),
+    );
+    expect(imported.support.status).toBe('unsupported');
+  });
+});

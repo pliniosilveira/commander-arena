@@ -325,6 +325,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'putWithSource',
     // CR 307.1, 603.7, 514.3a: "If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step" (Necromancy).
     'flashSacrificeRider',
+    // Tegwyll's Scouring: "by tapping three untapped creatures you control with flying" (`castAsThoughFlash.instantSpeedTap`).
+    'flashTapCost',
   ],
   effectKinds: [
     'sequence',
@@ -2675,6 +2677,8 @@ export const ABILITY_FEATURES = [
   'putWithSource',
   /** "If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step" (Necromancy): `castAsThoughFlash.sacrificeIfCastAtInstantSpeed`. */
   'flashSacrificeRider',
+  /** "You may cast this spell as though it had flash by tapping three untapped creatures you control with flying" (Tegwyll's Scouring): `castAsThoughFlash.instantSpeedTap`. */
+  'flashTapCost',
 ] as const;
 export type AbilityFeatureKind = (typeof ABILITY_FEATURES)[number];
 
@@ -4006,6 +4010,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   delayedReturnAttached: true,
   putWithSource: true,
   flashSacrificeRider: true,
+  flashTapCost: true,
   activateOnlyIf: true,
   xCost: true,
   modal: true,

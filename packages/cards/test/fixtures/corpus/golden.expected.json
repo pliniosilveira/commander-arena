@@ -1,5 +1,5 @@
 {
-  "parserVersion": 236,
+  "parserVersion": 237,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -6397,19 +6397,10 @@
     "58ebaaba-7e35-4588-9679-23b22e39789b": {
       "name": "Tegwyll's Scouring",
       "group": "acceptance",
-      "status": "unsupported",
-      "unparsed": [
-        {
-          "face": 0,
-          "ability": 0,
-          "text": "You may cast ~ as though it had flash by tapping three untapped creatures you control with flying in addition to paying its other costs.",
-          "reason": "unrecognised",
-          "slot": "noun",
-          "closestRule": "effect.player"
-        }
-      ],
+      "status": "supported",
+      "unparsed": [],
       "reasons": [],
-      "ast": "decea775"
+      "ast": "7651c0ad"
     },
     "58ee8c10-7be8-4889-944d-13cae0a4166d": {
       "name": "Frodo, Adventurous Hobbit",
@@ -18841,7 +18832,7 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2056,
+      "supported": 2057,
       "total": 2073
     }
   }

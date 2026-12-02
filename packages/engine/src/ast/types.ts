@@ -10970,6 +10970,13 @@ export type StaticEffect =
        * step; a spell that is countered, or cast when a sorcery could have been, has none. Only with `spells: { kind: 'this' }`, and only in a face with no condition on the permission.
        */
       readonly sacrificeIfCastAtInstantSpeed?: true;
+      /**
+       * "You may cast this spell as though it had flash by tapping three untapped creatures you control with flying in addition to paying its other costs." (Tegwyll's Scouring, CR 601.3b,
+       * 601.2h, 118.8, 302.6): the spell's own permission costs these permanents, tapped as one of the costs of the cast (`filter` describes them, `count` of them, untapped, a cost that
+       * is not {T}, so summoning sickness does not hold them back). It is paid exactly when the permission is what lets the spell be cast now: in a main phase of its caster with an empty
+       * stack nothing is tapped, as a sorcery is cast; the spell can be cast at another time only when that many matching untapped permanents can be tapped. Only with `spells: this`.
+       */
+      readonly instantSpeedTap?: { readonly filter: ObjectFilter; readonly count: number };
     }
   /**
    * "Your opponents can't cast spells during your turn." (CR 101.2, 601.2, 604.1, D-179): while the permanent has the ability (and its `condition`

@@ -487,6 +487,11 @@ export interface StackData {
    */
   readonly sacrificeAtCleanup?: true;
   /**
+   * Present on a spell cast at a time a sorcery could not have been cast whose own flash permission costs the tapping of permanents (`castAsThoughFlash.instantSpeedTap`, Tegwyll's
+   * Scouring): those permanents are tapped as one of the costs of the cast (CR 601.2h). Absent otherwise.
+   */
+  readonly instantSpeedTap?: { readonly filter: ObjectFilter; readonly count: number };
+  /**
    * The number an `asCast` amount of the spell's text worked out as the spell was cast (CR 601.2i: "the greatest power among creatures you controlled as you cast this spell"),
    * written when the spell becomes cast (`rules/cast-amount.ts`). Absent for a spell with no such amount, for an ability and for a spell put on the stack without being cast.
    */

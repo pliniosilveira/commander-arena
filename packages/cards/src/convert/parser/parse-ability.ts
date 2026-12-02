@@ -72,6 +72,8 @@ const SPELL_STATICS = [
   'static.pay-mana-alt-cost',
   // Illusionist's Gambit (CR 101.2, 601.3): "Cast this spell only during the declare blockers step on an opponent's turn."
   'static.cast-only-during-step',
+  // Tegwyll's Scouring (CR 601.3b, 601.2h): "You may cast ~ as though it had flash by tapping three untapped creatures you control with flying in addition to paying its other costs."
+  'static.cast-self-flash-by-tapping',
 ] as const;
 
 const FAMILIES: ReadonlySet<string> = new Set([

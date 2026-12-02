@@ -624,3 +624,143 @@ describe('Color Queen: choose a color, then exile the top X cards and make a tok
     expect(g.find({ name: 'Faerie Rogue', zone: 'battlefield', seat: 0 })).toHaveLength(0);
   });
 });
+
+// "You may cast this spell as though it had flash by tapping three untapped creatures you control with flying in addition to paying its other costs." (CR 601.3b, 601.2h, 118.8, 302.6, 307.1)
+const SCOURING = 'SYNTHETIC Faerie Scouring';
+
+describe('Faerie Scouring: flash by tapping three creatures with flying', () => {
+  const game = (opts: { fliers: number; active: 0 | 1; theirCreature?: boolean }) => {
+    let b = [SCOURING, PIXIE]
+      .reduce((x, n) => x.define(syntheticCard(n)), scenario())
+      .seat(0)
+      .library(...FILLER)
+      .hand(SCOURING)
+      .battlefield('Swamp', { count: 6 });
+    if (opts.fliers > 0) b = b.battlefield(PIXIE, { count: opts.fliers });
+    return b
+      .seat(1)
+      .library(...FILLER)
+      .at('precombatMain', { active: opts.active })
+      .build();
+  };
+  const pixies = (g: ReturnType<typeof game>) =>
+    g.find({ name: PIXIE, zone: 'battlefield', seat: 0 });
+
+  test('the card is valid', () => {
+    expect(validateCard(syntheticCard(SCOURING))).toEqual([]);
+  });
+
+  test('in my own main phase with an empty stack it is cast as a sorcery: nothing is tapped', () => {
+    const g = game({ fliers: 3, active: 0 });
+    g.act(0).cast(SCOURING, { pay: true });
+    expect(pixies(g).every((p) => !p.tapped)).toBe(true);
+    g.passAll();
+    g.expect.zone(SCOURING, 'graveyard', { seat: 0 });
+  });
+
+  test('on the opponent’s turn it can be cast by tapping three untapped creatures with flying', () => {
+    const g = game({ fliers: 3, active: 1 });
+    g.act(1).pass();
+    g.act(0).cast(SCOURING, { pay: true });
+    expect(pixies(g).filter((p) => p.tapped)).toHaveLength(3);
+  });
+
+  test('with only two creatures with flying it cannot be cast at that time', () => {
+    const g = game({ fliers: 2, active: 1 });
+    g.act(1).pass();
+    expect(g.act(0).try.cast(SCOURING).ok).toBe(false);
+  });
+
+  test('tapped creatures do not count: three fliers, one already tapped, cannot pay', () => {
+    const g = [SCOURING, PIXIE]
+      .reduce((x, n) => x.define(syntheticCard(n)), scenario())
+      .seat(0)
+      .library(...FILLER)
+      .hand(SCOURING)
+      .battlefield('Swamp', { count: 6 })
+      .battlefield(PIXIE, { count: 2 })
+      .battlefield(PIXIE, { tapped: true })
+      .seat(1)
+      .library(...FILLER)
+      .at('precombatMain', { active: 1 })
+      .build();
+    g.act(1).pass();
+    expect(g.act(0).try.cast(SCOURING).ok).toBe(false);
+  });
+
+  test('the spell then resolves as any spell does: all creatures, the tapped ones too, are destroyed', () => {
+    const g = game({ fliers: 3, active: 1 });
+    g.act(1).pass();
+    g.act(0).cast(SCOURING, { pay: true });
+    g.passAll();
+    g.expect.zone(SCOURING, 'graveyard', { seat: 0 });
+    expect(pixies(g)).toHaveLength(0);
+    g.expect.invariants();
+  });
+});
+
+describe('Faerie Scouring with more creatures than it needs', () => {
+  test('the caster chooses which of four creatures with flying are tapped', () => {
+    const g = [SCOURING, PIXIE]
+      .reduce((x, n) => x.define(syntheticCard(n)), scenario())
+      .seat(0)
+      .library(...FILLER)
+      .hand(SCOURING)
+      .battlefield('Swamp', { count: 6 })
+      .battlefield(PIXIE, { count: 4 })
+      .seat(1)
+      .library(...FILLER)
+      .at('precombatMain', { active: 1 })
+      .build();
+    g.act(1).pass();
+    g.act(0).cast(SCOURING);
+    g.act(0).payAuto();
+    // the question names the four as the ones that may be tapped, three of them to be chosen
+    const d = g.state.pending;
+    if (d?.kind !== 'choosePermanent') throw new Error('expected the choice of permanents to tap');
+    expect(d.purpose).toBe('tap');
+    expect([d.min, d.max, d.legal.length]).toEqual([3, 3, 4]);
+    const ids = g.find({ name: PIXIE, zone: 'battlefield', seat: 0 }).map((p) => p.id);
+    g.act(0).choosePermanents(...ids.slice(0, 3));
+    const after = g.find({ name: PIXIE, zone: 'battlefield', seat: 0 });
+    expect(after.filter((p) => p.tapped).map((p) => p.id)).toEqual(ids.slice(0, 3));
+    g.expect.invariants();
+  });
+});
+
+describe('the cost of tapping in the spell’s own flash permission is validated', () => {
+  const withStatic = (patch: Record<string, unknown>) => {
+    const def = syntheticCard(SCOURING);
+    const face = def.faces[0];
+    if (face === undefined) throw new Error('no face');
+    const [ability] = face.abilities;
+    if (ability?.kind !== 'static') throw new Error('no static');
+    return {
+      ...def,
+      faces: [{ ...face, abilities: [{ ...ability, static: { ...ability.static, ...patch } }] }],
+    } as unknown as typeof def;
+  };
+
+  test('a number of creatures of at least 1 and a filter are required', () => {
+    expect(validateCard(withStatic({}))).toEqual([]);
+    expect(
+      validateCard(withStatic({ instantSpeedTap: { filter: { types: ['creature'] }, count: 0 } }))
+        .length,
+    ).toBeGreaterThan(0);
+    expect(
+      validateCard(withStatic({ instantSpeedTap: { filter: { types: ['creature'] }, count: 1.5 } }))
+        .length,
+    ).toBeGreaterThan(0);
+  });
+
+  test('it belongs to the permission of the spell itself, not to a permanent’s', () => {
+    expect(
+      validateCard(
+        withStatic({
+          spells: { types: ['artifact'] },
+          instantSpeedTap: { filter: { types: ['creature'] }, count: 1 },
+        }),
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+});
