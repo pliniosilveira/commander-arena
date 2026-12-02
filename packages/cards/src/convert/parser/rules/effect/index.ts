@@ -117,6 +117,7 @@ import { EACH_PLAYER_CHOOSES_EXILE_RULES } from './each-player-chooses-exile';
 import { EACH_RETURNS_EFFECT_RULES } from './each-returns';
 import { EARTHBEND_RULES } from './earthbend';
 import { ELDRAZI_INCURSION_A_EFFECT_RULES } from './eldrazi-incursion-a';
+import { ELDRAZI_INCURSION_G_EFFECT_RULES } from './eldrazi-incursion-g';
 import { ELVEN_COUNCIL_EFFECT_RULES } from './elven-council';
 import { ELVEN_COUNCIL_REVEAL_EFFECT_RULES } from './elven-council-reveal';
 import { ENCHANTED_PLAYER_EFFECT_RULES } from './enchanted-player';
@@ -1589,6 +1590,8 @@ export const EFFECT_TAP = tapRule('tap');
 export const EFFECT_UNTAP = tapRule('untap');
 
 export const EFFECT_RULES = [
+  // Eldrazi Incursion deck, group G (Ugin, the Ineffable): "exile the top card of your library face down and look at it" starts like the plain exile of the top card, and is tried first.
+  ...ELDRAZI_INCURSION_G_EFFECT_RULES,
   // Stalking Leonin: "secretly choose an opponent" and "exile target creature that's attacking you if it's controlled by the chosen player" start like the plain choose and exile rules, and are tried first.
   ...SECRET_PLAYER_EFFECT_RULES,
   // Finale of Promise (issue 121): the four sentences of its one instruction start like a plain "you may cast", and are tried first.

@@ -265,6 +265,8 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     'token:tapped',
     // D-648: "that's attacking that opponent" (`createToken` `attacking`).
     'token:attacking',
+    // Ugin, the Ineffable: "When that token leaves the battlefield, put the exiled card into your hand" (`createToken.exiledToHandWhenLeaves`).
+    'token:leavesReturnsExiled',
     ...NOUN_EXTRA_NEEDS,
     'selector:colorChoice',
     // Issue 104: "search your graveyard, hand, and/or library" (the engine's `search.zones`).

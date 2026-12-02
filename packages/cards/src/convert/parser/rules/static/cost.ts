@@ -388,7 +388,8 @@ const subjectModifiers = (supertypes: boolean) =>
       (supertypes || parts.supertypes.length === 0) &&
       parts.notSupertypes.length === 0 &&
       parts.token === undefined &&
-      !parts.colorless &&
+      // Ugin, the Ineffable (CR 105.2c): "Colorless spells you cast": a spell with no color, never with a color word beside it.
+      (!parts.colorless || parts.colors.length === 0) &&
       parts.notColors.length === 0 &&
       !parts.attacking &&
       !parts.attackingOrBlocking &&
@@ -459,6 +460,7 @@ export function spellSubject(
           : { notKeywords: [keyword.keyword] }),
       ...(parts.notTypes.length > 0 ? { notTypes: parts.notTypes } : {}),
       ...(parts.colors.length > 0 ? { colors: parts.colors } : {}),
+      ...(parts.colorless ? { colorless: true as const } : {}),
       ...(parts.supertypes.length > 0 ? { supertypes: parts.supertypes } : {}),
       raw: ctx.text.slice(pos, r.pos),
     };
@@ -635,6 +637,9 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     'Blue spells and red spells you cast cost {1} less to cast.',
     'Aura and Equipment spells you cast cost {1} less to cast.',
     'Spells you cast cost {1} less to cast.',
+    // Ugin, the Ineffable (issue 115, CR 105.2c): spells with no color.
+    'Colorless spells you cast cost {2} less to cast.',
+    'Colorless creature spells you cast cost {1} less to cast.',
     'Creature spells you cast of the chosen type cost {1} less to cast.',
     'Creature spells of the chosen type you cast cost {1} less to cast.',
     // Stage P69 (D-255): Urza's Incubator.
@@ -672,6 +677,8 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     'Creature spells you cast cost {G} less to cast. This effect reduces only the amount of colored mana you pay.',
   ],
   rejects: [
+    'Colorless blue spells you cast cost {2} less to cast.',
+    'Colorless spells you cast cost {2} more to cast.',
     'Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast.',
     'Spells of the chosen type you cast cost {W}{W} less to cast. This effect reduces only the amount of colored mana you pay.',
     'Spells of the chosen type you cast cost {2}{W} less to cast. This effect reduces only the amount of colored mana you pay.',

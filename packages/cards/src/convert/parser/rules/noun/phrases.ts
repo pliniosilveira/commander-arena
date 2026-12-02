@@ -1897,6 +1897,8 @@ export function withoutZone(filter: IrFilter): IrFilter {
  * ("creature or planeswalker that's green or blue") gets one member for each type and color, a filter of one kind gets one member for each color. A filter that
  * already has a color of its own ("green creature that's blue or red") is not read.
  */
+const ONE_OR_MORE_COLORS = new RegExp(`[ ]that['’]s one or more colors${BOUNDARY}`, 'iu');
+
 export function withColorList(phrase: Parser<IrFilter>): Parser<IrFilter> {
   const word = COLOR_WORDS.join('|');
   const list = new RegExp(
@@ -1906,6 +1908,28 @@ export function withColorList(phrase: Parser<IrFilter>): Parser<IrFilter> {
   return (ctx, pos) => {
     const base = phrase(ctx, pos);
     if (!base.ok) return base;
+    // Ugin, the Ineffable (CR 105.2, 105.2c): "target permanent that's one or more colors": an object with at least one color (a colorless one has none), the engine's `colorCount`.
+    const colored = quiet(pattern(ONE_OR_MORE_COLORS))(ctx, base.pos);
+    if (colored.ok) {
+      const filter = base.value;
+      if (
+        (filter.colors?.length ?? 0) > 0 ||
+        filter.colorless === true ||
+        filter.colorCount !== undefined ||
+        (filter.notColors?.length ?? 0) > 0
+      ) {
+        return base;
+      }
+      return {
+        ok: true,
+        value: {
+          ...filter,
+          colorCount: { cmp: 'atLeast', value: 1 },
+          raw: ctx.text.slice(pos, colored.pos),
+        },
+        pos: colored.pos,
+      };
+    }
     const tail = quiet(pattern(list))(ctx, base.pos);
     if (!tail.ok) return base;
     const colors = tail.value

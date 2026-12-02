@@ -1067,6 +1067,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'amount.for-each-still-exiled': spell((e) => `~ deals 2 damage to each opponent ${e}.`),
   // Stage P35 (D-176): the Korvold deck's text and token slice. The effect is a sentence of its own; the noun follows a sentence about a target.
+  // Ugin, the Ineffable: the sentence about the token the instruction before it created, after an exile of the top card.
+  'effect.token-leaves-return-exiled': permanent(
+    (e) =>
+      `+1: Exile the top card of your library face down and look at it. Create a 2/2 colorless Spirit creature token. ${cap(e)}.`,
+  ),
   'effect.it-has-ability': permanent(
     (e) =>
       `At the beginning of your upkeep, create a 0/1 colorless Eldrazi Spawn creature token. ${cap(e)}`,

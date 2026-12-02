@@ -964,6 +964,9 @@ export const NOUN_TARGET_PERMANENT = defineRule<IrNoun>({
     // Issue 115 (Ruins of Oran-Rief, CR 400.7): a permanent that entered the battlefield this turn.
     'target colorless creature that entered this turn',
     'target creature you control that entered this turn',
+    // Ugin, the Ineffable (CR 105.2, 105.2c): a permanent with at least one color.
+    "target permanent that's one or more colors",
+    "target creature that's one or more colors",
   ],
   rejects: [
     'up to one target creatures',
@@ -1016,6 +1019,9 @@ export const NOUN_TARGET_PERMANENT = defineRule<IrNoun>({
     "target creature that's green or",
     'target colorless creature that entered',
     'target colorless creature that entered last turn',
+    "target green permanent that's one or more colors",
+    "target colorless permanent that's one or more colors",
+    "target permanent that's one or more color",
   ],
   // Stage P48 (D-205): one target may say which colors it has, "target creature or planeswalker that's green or blue".
   parse: targetOf(
