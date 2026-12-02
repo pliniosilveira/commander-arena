@@ -92,5 +92,3 @@ Mainboard
 3x Mountain
 4x Swamp
 5x Forest
-
----
