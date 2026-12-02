@@ -107,7 +107,17 @@ export function createClaudeAdvisor(options: ClaudeAdvisorOptions): PlanAdvisor 
         return { ok: false, failure: 'unavailable', message: 'no connection to the API', model };
       }
       if (error instanceof sdk.AuthenticationError) {
-        return { ok: false, failure: 'error', message: 'the API key was refused', model };
+        // An organization with zero data retention or a customer-managed key refuses calls from a browser with
+        // a valid key; Anthropic's docs give the message's opening words, so the player is told why.
+        const cors = message.includes('CORS requests are not allowed');
+        return {
+          ok: false,
+          failure: 'error',
+          message: cors
+            ? 'this Anthropic organization does not allow calls from a browser'
+            : 'the API key was refused',
+          model,
+        };
       }
       if (error instanceof sdk.RateLimitError) {
         return { ok: false, failure: 'error', message: 'rate limited by the API', model };

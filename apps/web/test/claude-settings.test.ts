@@ -3,9 +3,10 @@
  * mode, blocked storage, the session's counters and cost estimate, and the status badge. The key is SYNTHETIC.
  */
 import { describe, expect, test } from 'vitest';
-import { ClaudeSession, estimatedCost } from '../src/game/claude/session';
+import { ClaudeSession, estimatedCost, gameCostEstimate } from '../src/game/claude/session';
 import {
   forgetKey,
+  keyProblem,
   maskedKey,
   modelFor,
   readKey,
@@ -151,5 +152,26 @@ describe('the status badge', () => {
     );
     expect(offline).toMatchObject({ state: 'offline', label: 'Offline AI · timeout' });
     expect(offline.detail).toContain('no answer in 20 s');
+  });
+});
+
+describe('the key check and the cost estimate of the Claude page', () => {
+  test('a key must start with sk-ant- and hold no spaces', () => {
+    expect(keyProblem('  sk-ant-SYNTHETIC-123  ')).toBeNull();
+    expect(keyProblem('')).toBe('Paste your API key.');
+    expect(keyProblem('sk-SYNTHETIC')).toBe('An Anthropic API key starts with sk-ant-.');
+    expect(keyProblem('sk-ant-SYN THETIC')).toContain('no spaces');
+  });
+
+  test('the estimate of a game follows the prices: Haiku alone is cheapest, Opus alone dearest', () => {
+    const tiers = gameCostEstimate({ kind: 'tiers' });
+    const haiku = gameCostEstimate({ kind: 'single', model: 'claude-haiku-5-5' });
+    const sonnet = gameCostEstimate({ kind: 'single', model: 'claude-sonnet-5-5' });
+    const opus = gameCostEstimate({ kind: 'single', model: 'claude-opus-5-5' });
+    expect(haiku).toBeLessThan(tiers);
+    expect(tiers).toBeLessThan(sonnet);
+    expect(sonnet).toBeLessThan(opus);
+    // 20 Sonnet plans of 5,000 new, 2,000 cached and 1,500 output tokens: 20 x $0.0252.
+    expect(sonnet).toBeGreaterThan(0.5);
   });
 });

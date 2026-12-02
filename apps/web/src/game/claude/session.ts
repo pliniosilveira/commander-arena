@@ -10,7 +10,7 @@
 import type { CheckReply, PlanAdvisor, PlanReply } from '@commander-arena/ai';
 import type { GameClient, NewGameOptions } from '../protocol';
 import { type CallUsage, createClaudeAdvisor } from './client';
-import { type ModelMode, readKey, readMode } from './settings';
+import { type ModelMode, modelFor, readKey, readMode } from './settings';
 
 /** Dollars per million tokens (Anthropic's list prices); an estimate only, shown as such. */
 export const PRICES: Readonly<
@@ -34,6 +34,40 @@ export interface SessionState {
   readonly inFlight: number;
   /** This game's tokens, by the model that answered. */
   readonly usage: Readonly<Record<string, ModelUsage>>;
+}
+
+/**
+ * The assumed calls of one game, for the rough cost the Claude page shows: 10 AI turns, each with two plans of the
+ * planner and one check, and one escalated plan a game. A plan reads about 5,000 new tokens (the board) and 2,000
+ * cached ones (the system prompt and the decklists) and writes about 1,500 (thinking included); an escalated plan
+ * writes twice as much; a check reads about 4,000 and writes about 300. Assumptions, not measurements.
+ */
+export const GAME_ASSUMPTIONS = {
+  plans: 20,
+  checks: 10,
+  escalations: 1,
+  plan: { input: 5000, cacheRead: 2000, output: 1500 },
+  escalation: { input: 5000, cacheRead: 2000, output: 3000 },
+  check: { input: 4000, cacheRead: 0, output: 300 },
+} as const;
+
+function callCost(
+  model: string,
+  call: { input: number; cacheRead: number; output: number },
+): number {
+  const p = PRICES[model];
+  if (p === undefined) return 0;
+  return (call.input * p.input + call.cacheRead * p.cacheRead + call.output * p.output) / 1_000_000;
+}
+
+/** The rough cost in dollars of one game with `mode` (`GAME_ASSUMPTIONS` at the list prices of `PRICES`). */
+export function gameCostEstimate(mode: ModelMode): number {
+  const a = GAME_ASSUMPTIONS;
+  return (
+    a.plans * callCost(modelFor(mode, 'planner'), a.plan) +
+    a.checks * callCost(modelFor(mode, 'checker'), a.check) +
+    a.escalations * callCost(modelFor(mode, 'escalation'), a.escalation)
+  );
 }
 
 /** The estimated cost of `usage` in dollars; models without a known price count nothing. */

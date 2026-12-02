@@ -63,7 +63,34 @@
   }
 }
 
-/* The Claude card of the start screen (`ClaudeCard.tsx`). */
+/* The Claude opponent on the start screen (`ClaudeEntry.tsx`) and its page (`ClaudeScreen.tsx`). */
+.scr-claude-entry {
+  align-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+.scr-claude-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.scr-claude-head h1 {
+  margin: 0;
+}
+.scr-claude-steps {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.scr-claude-steps a,
+.scr-claude-page .scr-help a {
+  color: var(--focus);
+}
 .scr-claude-key {
   display: flex;
   flex-wrap: wrap;
@@ -89,4 +116,5 @@
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 2px 6px;
+  align-self: flex-start;
 }

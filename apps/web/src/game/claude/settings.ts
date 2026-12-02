@@ -110,3 +110,18 @@ export function storeOpponent(on: boolean, to: SettingsStorage | null = storage(
 export function maskedKey(key: string): string {
   return key.length <= 12 ? '••••' : `${key.slice(0, 7)}…${key.slice(-4)}`;
 }
+
+/** The prefix of an Anthropic API key. */
+export const KEY_PREFIX = 'sk-ant-';
+
+/**
+ * What is wrong with a pasted key at a glance, or null: it must start with `sk-ant-` and hold no spaces. Only a
+ * format check: the first call to the API is the real one (a refused key shows "Offline AI · API error").
+ */
+export function keyProblem(text: string): string | null {
+  const key = text.trim();
+  if (key === '') return 'Paste your API key.';
+  if (/\s/.test(key)) return 'An API key has no spaces: check that you copied it whole.';
+  if (!key.startsWith(KEY_PREFIX)) return `An Anthropic API key starts with ${KEY_PREFIX}.`;
+  return null;
+}

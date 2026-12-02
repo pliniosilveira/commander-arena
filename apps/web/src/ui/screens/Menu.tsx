@@ -11,7 +11,7 @@ import { useChallenges, usePrecons } from '../precons-context';
 import { useActions } from '../store-context';
 import { useDeckChoices } from '../use-deck-choices';
 import { ChallengeDialog } from './ChallengeDialog';
-import { ClaudeCard, useClaudeChoice } from './ClaudeCard';
+import { ClaudeEntry, useClaudeChoice } from './ClaudeEntry';
 import { DeckDialog } from './DeckDialog';
 import { GameHistoryCard } from './GameHistoryCard';
 import {
@@ -191,14 +191,13 @@ export function Menu() {
             </fieldset>
           </div>
         </div>
+        <ClaudeEntry opponent={claude} onOpponent={setClaude} />
         {!installed && (
           <p className="scr-note scr-no-precon" role="note">
             No precon is installed yet. You can still import your own deck.
           </p>
         )}
       </section>
-
-      <ClaudeCard opponent={claude} onOpponent={setClaude} />
 
       <section className="scr-card" aria-labelledby="scr-decks-h">
         <h2 id="scr-decks-h">My decks</h2>
