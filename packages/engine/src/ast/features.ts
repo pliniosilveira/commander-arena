@@ -1008,6 +1008,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'fabricate',
     // CR 702.58 (Graft).
     'graft',
+    // Issue 115 (CR 702.54): Bloodthirst N.
+    'bloodthirst',
     // D-230: Backup N (CR 702.165).
     'backup',
     'persist',
@@ -1657,6 +1659,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'colorCount',
     // Zimone's Hypothesis: "power of the chosen quality" (`ObjectFilter.powerParity`).
     'powerParity',
+    // Twins of Discord (issue 115): "mana value of that quality" (`ObjectFilter.manaValueParity`).
+    'manaValueParity',
     // D-139: "mana value X" and "whose controller was dealt combat damage by this creature this turn".
     'manaValueX',
     // Issue 114 (Localized Destruction): "with power equal to the amount of {E} paid this way" (`ObjectFilter.powerX`).
@@ -2340,6 +2344,8 @@ export const GRANTABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'firebending',
   // D-640: annihilator (CR 702.86): "Enchanted creature has annihilator 2"; each instance granted triggers separately (CR 702.86b), like afflict's.
   'annihilator',
+  // Issue 115 (Twins of Discord, CR 702.54c, 614.12): "Each other colorless creature you control has bloodthirst 2"; read as the permanent enters.
+  'bloodthirst',
   // Issue 114 (CR 702.123a, 702.123b, 603.6a): "Other nontoken creatures you control have fabricate 1"; a creature that enters while the grant applies has it as it enters, and each instance triggers separately.
   'fabricate',
   // CR 702.116a, 702.116b (Myriad): given to a creature by a static ability or an effect ("Creatures you control have myriad"); each instance is its own triggered ability.
@@ -3128,6 +3134,8 @@ export const SELECTOR_KINDS = [
   'colorCount',
   /** "Each creature with an odd power" (Zimone's Hypothesis): the engine's `ObjectFilter.powerParity`. */
   'powerParity',
+  /** "Creatures with mana value of that quality" (Twins of Discord, issue 115, CR 202.3): the engine's `ObjectFilter.manaValueParity`. */
+  'manaValueParity',
   /** "With mana value X" (CR 202.3, D-139): the engine's `ObjectFilter.manaValueX`. */
   'manaValueX',
   /** "With power equal to the amount of {E} paid this way" (CR 107.3f, 208.1, 608.2c, issue 114): the engine's `ObjectFilter.powerX`, the X of the resolving spell or ability. */
@@ -4416,6 +4424,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   mobilize: true,
   fabricate: true,
   graft: true,
+  bloodthirst: true,
   backup: true,
   persist: true,
   undying: true,

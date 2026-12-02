@@ -1128,6 +1128,11 @@ export interface ObjectFilter {
    * An object with no power matches neither.
    */
   readonly powerParity?: 'odd' | 'even';
+  /**
+   * "Creatures with mana value of that quality" (Twins of Discord, issue 115, after "choose odd or even"; CR 202.3): the object's mana value now is odd or even (zero is even:
+   * a token that copies nothing, a face-down creature and an {X} on the battlefield count 0, CR 202.3b, 202.3e). An object with no mana value matches neither.
+   */
+  readonly manaValueParity?: 'odd' | 'even';
   /** Only objects that are not this ability's source ("another creature"). */
   readonly other?: boolean;
   /**
@@ -5657,7 +5662,10 @@ export type Effect =
   | {
       readonly kind: 'restrictGroup';
       readonly creatures: ObjectFilter;
-      readonly restriction: 'canAttackAsThoughNoDefender' | 'assignsDamageByToughness';
+      readonly restriction:
+        | 'canAttackAsThoughNoDefender'
+        | 'assignsDamageByToughness'
+        | 'cantBlock';
       readonly duration: 'untilEndOfTurn';
     }
   /**
@@ -8123,6 +8131,13 @@ export type Keyword =
    * player controls the creature that enters). Each instance works separately. `count` is N, a positive integer. Printed only.
    */
   | { readonly kind: 'graft'; readonly count: number }
+  /**
+   * CR 702.54a, 702.54c (Bloodthirst, issue 115): "Bloodthirst N" means "If an opponent was dealt damage this turn, this permanent enters with N +1/+1 counters on it." A static ability
+   * applied as the permanent enters (`rules/enters-group.ts`), from its own instances and from the ones a static ability of a permanent on the battlefield gives it as it would be there
+   * (CR 614.12: "Each other colorless creature you control has bloodthirst 2", Twins of Discord); "an opponent" is one of its controller's opponents, the damage any damage dealt this turn
+   * (the turn log). Each instance applies separately. `count` is N, a positive integer.
+   */
+  | { readonly kind: 'bloodthirst'; readonly count: number }
   /**
    * CR 702.165a (Backup, D-230): "Backup N" means "When this creature enters, put N +1/+1 counters on target creature. If that's another creature, it also gains the
    * non-backup abilities of this creature printed below this one until end of turn." A triggered ability the engine writes when it derives the object's abilities

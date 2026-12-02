@@ -95,6 +95,12 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
         }
       }
       return true;
+    case 'bloodthirst':
+      // CR 702.54a: "Bloodthirst N": N is a number, at least 1.
+      if (!isCount(k.count) || k.count < 1) {
+        issue(out, `${path}.count`, 'bloodthirst needs a positive integer');
+      }
+      return true;
     case 'graft':
       // CR 702.58a: "Graft N": N is a number, at least 1.
       if (!isCount(k.count) || k.count < 1) {

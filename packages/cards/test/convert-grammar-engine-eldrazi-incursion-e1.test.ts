@@ -21,6 +21,7 @@ const IMMUNITY = real('Eldritch Immunity');
 const ENDBRINGER = real('Endbringer');
 const AZLASK = real('Azlask, the Swelling Scourge');
 const MOROPHON = real('Morophon, the Boundless');
+const TWINS = real('Twins of Discord');
 /** SYNTHETIC colorless creatures: an Eldrazi Drone and an Eldrazi Scion (no colored mana symbol, CR 202.2). */
 const DRONE = parsed('SYNTHETIC Eldrazi Drone', 'Creature — Eldrazi Drone', '', {
   manaCost: '{2}',
@@ -37,7 +38,7 @@ const BEARS = 'Grizzly Bears';
 const BOLT = 'Lightning Bolt';
 
 describe('the cards read', () => {
-  test.each([IMMUNITY, ENDBRINGER, AZLASK, MOROPHON])(
+  test.each([IMMUNITY, ENDBRINGER, AZLASK, MOROPHON, TWINS])(
     '$golden.name: supported, nothing left unparsed, validateCard is clean',
     ({ card }) => {
       expect(card.support.status).toBe('supported');
@@ -67,6 +68,36 @@ describe('the cards read', () => {
         kind: 'colorCostReduction',
         spells: { controller: 'you', chosenType: true },
         colors: ['W', 'U', 'B', 'R', 'G'],
+      },
+    });
+  });
+
+  test('Twins of Discord: a choice of two group restrictions by mana value parity, and a grant of bloodthirst 2', () => {
+    const [trigger, grant] = TWINS.card.definition.faces[0]?.abilities ?? [];
+    const parity = (manaValueParity: 'odd' | 'even') => ({
+      label: manaValueParity,
+      effect: {
+        kind: 'restrictGroup',
+        creatures: { types: ['creature'], manaValueParity },
+        restriction: 'cantBlock',
+        duration: 'untilEndOfTurn',
+      },
+    });
+    expect(trigger).toEqual({
+      kind: 'triggered',
+      trigger: { kind: 'attackBatch', who: 'you', atLeast: 1 },
+      effect: { kind: 'chooseOne', options: [parity('odd'), parity('even')] },
+    });
+    expect(grant).toEqual({
+      kind: 'static',
+      static: {
+        kind: 'grantKeyword',
+        subject: {
+          kind: 'filter',
+          filter: { types: ['creature'], colorless: true, controller: 'you' },
+          other: true,
+        },
+        keyword: { kind: 'bloodthirst', count: 2 },
       },
     });
   });
@@ -375,5 +406,152 @@ describe('Morophon, the Boundless (CR 614.12a, 601.2f, 118.7)', () => {
     g.advanceTo('precombatMain', { turn: 'next' });
     g.expect.step('precombatMain', { active: 1 });
     g.expect.illegal(1, { cast: BEARS });
+  });
+});
+
+describe('Twins of Discord: odd or even (CR 608.2d, 202.3, 509.1a, 611.2c)', () => {
+  const NAME = TWINS.golden.name;
+  const attacked = (parity: 'odd' | 'even') => {
+    const g = scenario({ seats: 4 })
+      .define(TWINS.card.definition)
+      .seat(0)
+      .library(...FILLER)
+      .battlefield(NAME)
+      .seat(1)
+      .library(...FILLER)
+      .battlefield('Raging Goblin', BEARS)
+      .seat(2)
+      .library(...FILLER)
+      .seat(3)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).attack(NAME, { player: 1 });
+    g.passAll();
+    g.act(0).chooseOption(parity);
+    g.advanceTo('declareBlockers', { block: false });
+    return g;
+  };
+  /** The creatures of the defending player that the declare blockers decision lets block. */
+  const blockers = (g: ReturnType<typeof attacked>) => {
+    const d = g.state.pending;
+    if (d?.kind !== 'declareBlockers') throw new Error('the defending player declares blockers');
+    const able = d.candidates.filter((c) => c.canBlock.length > 0).map((c) => c.blocker);
+    return [BEARS, 'Raging Goblin'].filter((name) =>
+      able.includes(g.find({ name, seat: 1, zone: 'battlefield' })[0]?.id ?? ('' as never)),
+    );
+  };
+
+  test('odd: the Goblin (mana value 1) cannot block, the Bears (2) can', () => {
+    expect(blockers(attacked('odd'))).toEqual([BEARS]);
+  });
+
+  test('even: the Bears cannot block, the Goblin can', () => {
+    expect(blockers(attacked('even'))).toEqual(['Raging Goblin']);
+  });
+});
+
+describe('Twins of Discord: bloodthirst 2 (CR 702.54a, 702.54c, 614.12)', () => {
+  const NAME = TWINS.golden.name;
+  const THIRSTY = parsed('SYNTHETIC Thirsty Drone', 'Creature — Eldrazi Drone', 'Bloodthirst 1', {
+    manaCost: '{2}',
+    power: '1',
+    toughness: '1',
+  });
+  const table = () =>
+    scenario({ seats: 4 })
+      .define(TWINS.card.definition)
+      .define(DRONE)
+      .define(THIRSTY)
+      .seat(0)
+      .library(...FILLER)
+      .hand(BOLT, DRONE.name, THIRSTY.name, BEARS)
+      .battlefield(NAME, 'Mountain', 'Forest', 'Sol Ring', 'Sol Ring')
+      .seat(1)
+      .library(...FILLER)
+      .hand(DRONE.name)
+      .battlefield('Sol Ring')
+      .seat(2)
+      .library(...FILLER)
+      .seat(3)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+  const boltOpponent = (g: ReturnType<typeof table>, seat: 0 | 1) => {
+    g.act(0).cast(BOLT, { targets: [{ player: seat }], pay: true });
+    g.passAll();
+  };
+
+  test('an opponent was dealt damage: another colorless creature you control enters with two +1/+1 counters', () => {
+    const g = table();
+    boltOpponent(g, 1);
+    g.act(0).cast({ name: DRONE.name, seat: 0 }, { pay: true });
+    g.passAll();
+    g.expect.counters({ name: DRONE.name, seat: 0, zone: 'battlefield' }, { '+1/+1': 2 });
+    g.expect.derived(
+      { name: DRONE.name, seat: 0, zone: 'battlefield' },
+      { keywords: ['bloodthirst'] },
+    );
+  });
+
+  test('no opponent was dealt damage (only you were): no counters', () => {
+    const g = table();
+    boltOpponent(g, 0);
+    g.act(0).cast({ name: DRONE.name, seat: 0 }, { pay: true });
+    g.passAll();
+    g.expect.counters({ name: DRONE.name, seat: 0, zone: 'battlefield' }, {});
+  });
+
+  test('the ruling: instances add up, a creature with bloodthirst 1 enters with three counters', () => {
+    const g = table();
+    boltOpponent(g, 1);
+    g.act(0).cast(THIRSTY.name, { pay: true });
+    g.passAll();
+    g.expect.counters(THIRSTY.name, { '+1/+1': 3 });
+  });
+
+  test('a colorless token you create gets it too (CR 614.12: as it would be on the battlefield)', () => {
+    const maker = parsed(
+      'SYNTHETIC Scion Maker',
+      'Sorcery',
+      'Create a 1/1 colorless Eldrazi Scion creature token.',
+      { manaCost: '{1}' },
+    );
+    const g = scenario({ seats: 3 })
+      .define(TWINS.card.definition)
+      .define(maker)
+      .seat(0)
+      .library(...FILLER)
+      .hand(BOLT, maker.name)
+      .battlefield(NAME, 'Mountain', 'Mountain')
+      .seat(1)
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast(BOLT, { targets: [{ player: 2 }], pay: true });
+    g.passAll();
+    g.act(0).cast(maker.name, { pay: true });
+    g.passAll();
+    g.expect.counters('Eldrazi Scion', { '+1/+1': 2 });
+  });
+
+  test('a green creature is not colorless: no counters', () => {
+    const g = table();
+    boltOpponent(g, 1);
+    g.act(0).cast(BEARS, { pay: true });
+    g.passAll();
+    g.expect.counters(BEARS, {});
+  });
+
+  test("an opponent's colorless creature is not given it", () => {
+    const g = table();
+    boltOpponent(g, 1);
+    g.advanceTo('precombatMain', { turn: 'next' });
+    g.act(1).cast({ name: DRONE.name, seat: 1 }, { pay: true });
+    g.passAll();
+    g.expect.counters({ name: DRONE.name, seat: 1, zone: 'battlefield' }, {});
   });
 });

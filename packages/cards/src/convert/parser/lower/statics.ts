@@ -20,6 +20,7 @@ import type { IrAbility, IrNoun, IrStaticEffect, IrStaticPart } from '../ir/type
 import {
   AFFLICT_WORD,
   ANNIHILATOR_WORD,
+  BLOODTHIRST_WORD,
   FABRICATE_WORD,
   FIREBENDING_WORD,
   grantedKeyword,
@@ -668,6 +669,10 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       // D-640, D-638: the keyword node of a granted annihilator or ward is a kind of its own for the engine.
       if (ANNIHILATOR_WORD.test(effect.keyword)) {
         return ['static:grantKeyword', 'keyword:annihilator'];
+      }
+      // Issue 115 (CR 702.54a): the keyword node of a granted bloodthirst.
+      if (BLOODTHIRST_WORD.test(effect.keyword)) {
+        return ['static:grantKeyword', 'keyword:bloodthirst'];
       }
       // CR 702.189a: the keyword node of a granted firebending.
       if (FIREBENDING_WORD.test(effect.keyword)) {

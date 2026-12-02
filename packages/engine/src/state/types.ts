@@ -3108,7 +3108,10 @@ export type ContinuousChange =
       readonly kind: 'groupRestriction';
       readonly filter: ObjectFilter;
       readonly controller: SeatId;
-      readonly restriction: 'canAttackAsThoughNoDefender' | 'assignsDamageByToughness';
+      readonly restriction:
+        | 'canAttackAsThoughNoDefender'
+        | 'assignsDamageByToughness'
+        | 'cantBlock';
     }
   /**
    * "During target opponent's next turn, creatures that player controls attack this planeswalker if able" (`requireAttackSource`, CR 508.1d, 611.2c): no layer and no
