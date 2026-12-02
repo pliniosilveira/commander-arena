@@ -130,6 +130,35 @@ describe('the Claude advisor client', () => {
     ]);
   });
 
+  test('a mulligan request: the planner model, the mulligan schema, the answer passed back', async () => {
+    const answer = { decision: 'keep', bottom: [], reason: 'lands and a curve' };
+    const { sent, fetch } = fakeFetch(() => ({
+      status: 200,
+      body: message(JSON.stringify(answer)),
+    }));
+    const advisor = createClaudeAdvisor({ apiKey: KEY, mode: { kind: 'tiers' }, fetch });
+    const mulligan = advisor.mulligan;
+    if (mulligan === undefined) throw new Error('the client answers mulligans');
+    const reply = await mulligan({
+      seat: 1,
+      hand: [],
+      commanders: [],
+      decklist: ['1 Sol Ring'],
+      mulligans: 0,
+      bottomIfKeep: 0,
+      bottomAfterNext: 1,
+      canMulligan: true,
+      freeFirstMulligan: false,
+      startingSeat: 0,
+    });
+    expect(reply).toMatchObject({ ok: true, answer, model: 'claude-sonnet-5-5' });
+    expect(sent[0]?.body.model).toBe('claude-sonnet-5-5');
+    const config = sent[0]?.body.output_config as
+      | { format: { schema: { required: string[] } } }
+      | undefined;
+    expect(config?.format.schema.required).toEqual(['decision', 'bottom', 'reason']);
+  });
+
   test('each role goes to its tier, or every role to the one model chosen', async () => {
     const { sent, fetch } = fakeFetch(() => ({
       status: 200,

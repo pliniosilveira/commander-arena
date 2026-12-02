@@ -56,10 +56,10 @@ export interface ClaudeCall {
   readonly seat: number;
   readonly turn: number;
   readonly step: string;
-  readonly kind: 'plan' | 'replan' | 'check';
+  readonly kind: 'plan' | 'replan' | 'check' | 'mulligan';
   readonly role: string;
   /**
-   * Why the call went out: `scheduled turn plan`, `scheduled defensive plan`, `trigger: <rules>` (a replan) or
+   * Why the call went out: `scheduled mulligan`, `scheduled turn plan`, `scheduled defensive plan`, `trigger: <rules>` (a replan) or
    * `check: <rules>` (the soft triggers it checks).
    */
   readonly reason: string;
@@ -70,6 +70,9 @@ export interface ClaudeCall {
   readonly verdictReason?: string;
   /** The checker's one-line note on how far the plan has drifted from the planner's. */
   readonly drift?: string;
+  /** For a plan: its rationale. For a mulligan: Claude's answer (decision, bottom cards, reason). */
+  readonly rationale?: string;
+  readonly answer?: unknown;
   /** For an adjust: the patch as the checker wrote it, and whether it was applied or refused (and why). */
   readonly patch?: unknown;
   readonly patchOutcome?: 'applied' | 'refused';
@@ -147,7 +150,7 @@ export const claudeRecordSchema = z.strictObject({
         seat: seatSchema,
         turn: index,
         step: z.string().max(40),
-        kind: z.enum(['plan', 'replan', 'check']),
+        kind: z.enum(['plan', 'replan', 'check', 'mulligan']),
         role: z.string().max(20),
         reason: text,
         trigger: text.nullable(),
@@ -155,6 +158,8 @@ export const claudeRecordSchema = z.strictObject({
         verdict: z.enum(['holds', 'adjust', 'update']).optional(),
         verdictReason: text.optional(),
         drift: text.optional(),
+        rationale: text.optional(),
+        answer: z.unknown().optional(),
         patch: z.unknown().optional(),
         patchOutcome: z.enum(['applied', 'refused']).optional(),
         patchError: text.optional(),

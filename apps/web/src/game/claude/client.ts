@@ -23,6 +23,9 @@ import {
   type CheckReply,
   type CheckRequest,
   type ModelRole,
+  MULLIGAN_JSON_SCHEMA,
+  type MulliganReply,
+  type MulliganRequest,
   PLAN_JSON_SCHEMA,
   type PlanAdvisor,
   type PlanReply,
@@ -30,7 +33,15 @@ import {
   parseCheck,
   type TokenUsage,
 } from '@commander-arena/ai';
-import { CHECKER_SYSTEM, checkMessage, decklistsText, PLANNER_SYSTEM, planMessage } from './prompt';
+import {
+  CHECKER_SYSTEM,
+  checkMessage,
+  decklistsText,
+  MULLIGAN_SYSTEM,
+  mulliganMessage,
+  PLANNER_SYSTEM,
+  planMessage,
+} from './prompt';
 import { type ModelMode, modelFor } from './settings';
 
 type Sdk = typeof import('@anthropic-ai/sdk');
@@ -147,6 +158,8 @@ export function createClaudeAdvisor(options: ClaudeAdvisorOptions): PlanAdvisor 
     system: System,
     message: string,
     schema: Record<string, unknown>,
+    // The limits of another role: a plan written by the checker's model needs a plan's room.
+    limits: ModelRole = role,
   ): Promise<{ ok: true; json: unknown; model: string; usage: TokenUsage } | Failure> {
     const model = modelFor(options.mode, role);
     let sdk: Sdk | null = null;
@@ -156,7 +169,7 @@ export function createClaudeAdvisor(options: ClaudeAdvisorOptions): PlanAdvisor 
       sdk = s;
       const body: Body = {
         model,
-        max_tokens: MAX_TOKENS[role],
+        max_tokens: MAX_TOKENS[limits],
         betas: [FALLBACK_BETA],
         fallbacks: 'default',
         thinking: { type: 'adaptive' },
@@ -164,7 +177,7 @@ export function createClaudeAdvisor(options: ClaudeAdvisorOptions): PlanAdvisor 
         system,
         messages: [{ role: 'user', content: message }],
       };
-      answer = await client.beta.messages.create(body, { timeout: TIMEOUT_MS[role] });
+      answer = await client.beta.messages.create(body, { timeout: TIMEOUT_MS[limits] });
     } catch (error) {
       return failure(sdk, error, model);
     }
@@ -218,8 +231,17 @@ export function createClaudeAdvisor(options: ClaudeAdvisorOptions): PlanAdvisor 
           cache_control: { type: 'ephemeral' },
         },
       ];
-      const r = await call(request.role, system, planMessage(request), PLAN_JSON_SCHEMA);
+      // A simple defensive plan goes to the checker's model (Haiku) with a plan's limits (`defenseTier`).
+      const limits = request.role === 'checker' ? 'planner' : request.role;
+      const r = await call(request.role, system, planMessage(request), PLAN_JSON_SCHEMA, limits);
       return r.ok ? { ok: true, plan: r.json, model: r.model, usage: r.usage } : r;
+    },
+    async mulligan(request: MulliganRequest): Promise<MulliganReply> {
+      const system: System = [
+        { type: 'text', text: MULLIGAN_SYSTEM, cache_control: { type: 'ephemeral' } },
+      ];
+      const r = await call('planner', system, mulliganMessage(request), MULLIGAN_JSON_SCHEMA);
+      return r.ok ? { ok: true, answer: r.json, model: r.model, usage: r.usage } : r;
     },
     async check(request: CheckRequest): Promise<CheckReply> {
       const system: System = [

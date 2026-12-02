@@ -9,6 +9,7 @@ import type {
   AdvisorStatus,
   CheckReply,
   KnownDecklist,
+  MulliganReply,
   PlanAdvisor,
   PlanNote,
   PlanReply,
@@ -71,6 +72,12 @@ export function guardedAdvisor(
   return {
     plan: (request) => run<PlanReply>((a) => a.plan(request)),
     check: (request) => run<CheckReply>((a) => a.check(request)),
+    mulligan: (request) =>
+      run<MulliganReply>((a) =>
+        a.mulligan === undefined
+          ? Promise.resolve(failed('unavailable', 'the advisor does not answer mulligans'))
+          : a.mulligan(request),
+      ),
   };
 }
 
@@ -109,43 +116,29 @@ export function modelLabel(model: string | null): string {
   return `${family} ${m[2]}${m[3] === undefined ? '' : `.${m[3]}`}`;
 }
 
-/** The log line of a note, and whether it is a major line; null for a note the log does not show. */
+/**
+ * The visible game-log line of a note, and whether it is a major line; null for a note the log does not show.
+ * Claude's reasoning never shows during a game (the owner's game of issue 747 logged "hold up Chaos Warp for their
+ * commander", a card of the AI's hidden hand): no plan rationale, no verdict, reason or drift note of a check, no
+ * adjust, no mulligan reason (the engine's own line says the seat kept or took a mulligan, as for any player). Only
+ * the neutral status shows: the switches between Claude and the offline AI with their reason, which are about the
+ * connection, not the game. The reasoning stays in the game record (`GameRecord.claude`), for after the game.
+ */
 export function noteLine(note: PlanNote): { text: string; major: boolean } | null {
   switch (note.kind) {
-    case 'plan': {
-      const why =
-        note.reason === 'replan' && note.trigger !== null
-          ? ` after ${note.trigger}`
-          : note.escalation !== null
-            ? ` (escalated: ${note.escalation})`
-            : '';
-      return {
-        text: `Claude's ${ROLE_WORDS[note.role]} (${modelLabel(note.model)})${why}: ${note.rationale}`,
-        major: true,
-      };
-    }
-    case 'check':
-      return {
-        text: `Claude's check (${modelLabel(note.model)}): the plan ${note.holds ? 'still holds' : 'needs an update'}. ${note.reason}`,
-        major: false,
-      };
-    case 'fallback':
-      return {
-        text: `Claude's ${ROLE_WORDS[note.role]} call failed (${failureWords(note.failure)}): ${note.message}`,
-        major: false,
-      };
     case 'status':
       return statusLine(note.from, note.to);
-    case 'adjust':
+    case 'fallback':
       return {
-        text: note.applied
-          ? `Claude's check (${modelLabel(note.model)}) adjusted the plan: ${note.reason}`
-          : `Claude's check (${modelLabel(note.model)}) proposed an adjust that was refused (${note.error ?? 'invalid'}); replanning.`,
+        text: `Claude's ${ROLE_WORDS[note.role]} call failed (${failureWords(note.failure)}).`,
         major: false,
       };
+    case 'plan':
+    case 'check':
+    case 'adjust':
+    case 'mulligan':
     case 'call':
     case 'trigger':
-      // The call log and the triggers' fates go to the game record, not the log.
       return null;
   }
 }
@@ -197,6 +190,8 @@ export class ClaudeLog {
         ...(c.verdict === undefined ? {} : { verdict: c.verdict }),
         ...(c.verdictReason === undefined ? {} : { verdictReason: claudeText(c.verdictReason) }),
         ...(c.drift === undefined ? {} : { drift: claudeText(c.drift) }),
+        ...(c.rationale === undefined ? {} : { rationale: claudeText(c.rationale) }),
+        ...(c.answer === undefined ? {} : { answer: c.answer }),
         ...(c.patch === undefined ? {} : { patch: c.patch }),
         ...(c.patchOutcome === undefined ? {} : { patchOutcome: c.patchOutcome }),
         ...(c.patchError === undefined ? {} : { patchError: claudeText(c.patchError) }),
