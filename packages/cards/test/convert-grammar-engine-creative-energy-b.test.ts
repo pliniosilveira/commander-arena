@@ -1,13 +1,14 @@
 // The Creative Energy deck (issue 114), group B: paying a chosen amount of energy. REAL cards of the golden corpus read through the grammar only (no override), defined in an engine
 // scenario and played through applyAction on three and four seats: Sphinx of the Revelation ("{W}{U}{U}, {T}, Pay X {E}: Draw X cards.", CR 107.3a, 107.14, 118.3, 602.2b) and
 // Localized Destruction ("You get {E}, then you may pay one or more {E}. If you do, each creature you control with power equal to the amount of {E} paid this way gains indestructible
-// until end of turn. Destroy all creatures.", CR 107.3f, 107.14, 208.1, 608.2c, 611.2c, 702.12b).
+// until end of turn. Destroy all creatures.", CR 107.3f, 107.14, 208.1, 608.2c, 611.2c, 702.12b) and Jolted Awake ("Choose up to one target artifact or creature card in your graveyard. You
+// get {E}{E}. Then you may pay an amount of {E} equal to that card's mana value. If you do, return it from your graveyard to the battlefield.", CR 115.1, 107.14, 118.3, 118.5, 608.2c).
 import { readFileSync } from 'node:fs';
 import { validateCard } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, type GoldenCard, importCard, parseGolden } from '../src/index';
-import { NO_OVERRIDES, parseOnly } from './convert-grammar-helpers';
+import { NO_OVERRIDES, parsed, parseOnly } from './convert-grammar-helpers';
 import { syntheticCard } from './convert-helpers';
 
 const cards: readonly GoldenCard[] = parseGolden(
@@ -21,12 +22,13 @@ const real = (name: string) => {
 
 const SPHINX = real('Sphinx of the Revelation');
 const RUIN = real('Localized Destruction');
+const JOLT = real('Jolted Awake');
 const BEARS = 'Grizzly Bears'; // 2/2
 const ANGEL = 'Serra Angel'; // 4/4
 const FILLER = ['Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains'] as const;
 
 describe('the cards read', () => {
-  test.each([SPHINX, RUIN])(
+  test.each([SPHINX, RUIN, JOLT])(
     '$golden.name: supported, nothing left unparsed, validateCard is clean',
     ({ card }) => {
       expect(card.support.status).toBe('supported');
@@ -74,6 +76,65 @@ describe('the cards read', () => {
         },
       ],
     });
+  });
+
+  test('Jolted Awake: up to one graveyard target, two energy, then the offer of its mana value in energy that returns it; and cycling', () => {
+    const face = JOLT.card.definition.faces[0];
+    expect(face?.spell).toEqual({
+      targets: [
+        {
+          id: 't1',
+          what: {
+            kind: 'object',
+            filter: {
+              zone: 'graveyard',
+              controller: 'you',
+              anyOf: [{ types: ['artifact'] }, { types: ['creature'] }],
+            },
+          },
+          min: 0,
+          max: 1,
+        },
+      ],
+      effect: {
+        kind: 'sequence',
+        effects: [
+          { kind: 'gainEnergy', player: { kind: 'you' }, amount: 2 },
+          {
+            kind: 'mayPay',
+            cost: [
+              {
+                kind: 'energyAmount',
+                amount: { kind: 'manaValueOf', of: { kind: 'target', id: 't1' } },
+              },
+            ],
+            effect: {
+              kind: 'moveToZone',
+              objects: { kind: 'target', id: 't1' },
+              to: 'battlefield',
+              controller: 'you',
+            },
+          },
+        ],
+      },
+    });
+    expect(face?.abilities).toContainEqual(
+      expect.objectContaining({
+        kind: 'keyword',
+        keyword: expect.objectContaining({ kind: 'cycling' }),
+      }),
+    );
+  });
+
+  test.each([
+    // "Return it from your graveyard" of a permanent target, and two cards chosen, are not read.
+    "Choose target creature. You get {E}{E}. Then you may pay an amount of {E} equal to that creature's mana value. If you do, return it from your graveyard to the battlefield.",
+    "Choose two target creature cards in your graveyard. You get {E}{E}. Then you may pay an amount of {E} equal to that card's mana value. If you do, return it from your graveyard to the battlefield.",
+  ])('still refused: %s', (text) => {
+    const card = parseOnly(
+      syntheticCard({ name: 'SYNTHETIC Near Miss', typeLine: 'Sorcery', oracleText: text }),
+    );
+    expect(card.support.status).toBe('unsupported');
   });
 
   test.each([
@@ -192,5 +253,85 @@ describe('Localized Destruction (CR 107.3f, 107.14, 208.1, 608.2c, 611.2c)', () 
     h.expect.energy(0, 2);
     h.expect.zone(BEARS, 'graveyard', { seat: 0 });
     h.expect.zone(ANGEL, 'graveyard', { seat: 0 });
+  });
+});
+
+describe('Jolted Awake (CR 115.1, 107.14, 118.3, 118.5, 608.2c)', () => {
+  // SYNTHETIC cards: an artifact creature of mana value 0, and a creature with {X} in its mana cost (X is 0 in a graveyard, the ruling: mana value 1).
+  const THOPTER = parsed('SYNTHETIC Zero Thopter', 'Artifact Creature — Thopter', 'Flying', {
+    manaCost: '{0}',
+    power: '1',
+    toughness: '1',
+  });
+  const X_BEAST = parsed('SYNTHETIC X Beast', 'Creature — Beast', '', {
+    manaCost: '{X}{G}',
+    power: '2',
+    toughness: '2',
+  });
+  const table = (energy: number, graveyard: readonly string[], seats: 3 | 4) => {
+    let b = scenario({ seats })
+      .define(JOLT.card.definition)
+      .define(THOPTER)
+      .define(X_BEAST)
+      .seat(0)
+      .library(...FILLER)
+      .energy(energy)
+      .hand(JOLT.golden.name)
+      .graveyard(...graveyard)
+      .battlefield('Plains', 'Plains', 'Plains');
+    for (let s = 1; s < seats; s++)
+      b = b
+        .seat(s)
+        .library(...FILLER)
+        .graveyard(BEARS);
+    return b.at('precombatMain', { active: 0, turn: 3 }).build();
+  };
+
+  test('four seats: two energy pay the mana value 2 of my Grizzly Bears, which returns under my control', () => {
+    const g = table(0, [BEARS], 4);
+    g.act(0).cast(JOLT.golden.name, { pay: true, targets: [{ name: BEARS, seat: 0 }] });
+    g.passAll();
+    g.expect.energy(0, 2);
+    expect(g.state.pending).toMatchObject({ kind: 'confirmOptional' });
+    g.act(0).accept();
+    g.expect.energy(0, 0);
+    g.expect.zone(BEARS, 'battlefield', { seat: 0 });
+  });
+
+  test('three seats: too little energy for Serra Angel (mana value 5) is no offer; declining the Bears keeps the energy', () => {
+    const g = table(2, [ANGEL], 3);
+    g.act(0).cast(JOLT.golden.name, { pay: true, targets: [{ name: ANGEL, seat: 0 }] });
+    g.passAll();
+    g.expect.energy(0, 4);
+    g.expect.zone(ANGEL, 'graveyard', { seat: 0 });
+    const h = table(0, [BEARS], 3);
+    h.act(0).cast(JOLT.golden.name, { pay: true, targets: [{ name: BEARS, seat: 0 }] });
+    h.passAll();
+    h.act(0).decline();
+    h.expect.energy(0, 2);
+    h.expect.zone(BEARS, 'graveyard', { seat: 0 });
+  });
+
+  test('a card with mana value 0 returns for no energy (CR 118.5); one with {X} costs its mana value with X = 0', () => {
+    const g = table(0, [THOPTER.name], 3);
+    g.act(0).cast(JOLT.golden.name, { pay: true, targets: [THOPTER.name] });
+    g.passAll();
+    expect(g.state.pending).toMatchObject({ kind: 'confirmOptional' });
+    g.act(0).accept();
+    g.expect.energy(0, 2);
+    g.expect.zone(THOPTER.name, 'battlefield', { seat: 0 });
+    const h = table(0, [X_BEAST.name], 4);
+    h.act(0).cast(JOLT.golden.name, { pay: true, targets: [X_BEAST.name] });
+    h.passAll();
+    h.act(0).accept();
+    h.expect.energy(0, 1);
+    h.expect.zone(X_BEAST.name, 'battlefield', { seat: 0 });
+  });
+
+  test("an opponent's graveyard card is not a legal target", () => {
+    const g = table(0, [], 3);
+    expect(() =>
+      g.act(0).cast(JOLT.golden.name, { pay: true, targets: [{ name: BEARS, seat: 1 }] }),
+    ).toThrow();
   });
 });

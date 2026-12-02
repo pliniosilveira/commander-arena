@@ -97,7 +97,7 @@ export function costWithEnergyAmounts(
 
 /**
  * The cost of a `mayPay` with its life amounts worked out (CR 608.2c): `triggerDamage` is the life that was gained, a count is what it is now. Null when
- * a payment of life comes to 0 or less (nothing to pay, nothing bought, CR 119.4: a gain of 0 life was no event).
+ * a payment of life comes to 0 or less (nothing to pay, nothing bought, CR 119.4: a gain of 0 life was no event). An amount of energy of 0 or less is a cost of no energy (CR 118.5).
  */
 export function resolveMayPayCost(
   state: GameState,
@@ -108,11 +108,13 @@ export function resolveMayPayCost(
 ): readonly Cost[] | null {
   const resolved: Cost[] = [];
   for (const c of cost) {
-    // Issue 105 (Confiscation Coup, CR 107.14, 608.2c): "an amount of {E} equal to ...", worked out once into a plain energy cost.
+    // Issue 105 (Confiscation Coup, CR 107.14, 608.2c): "an amount of {E} equal to ...", worked out once into a plain energy cost. Issue 114 (Jolted Awake, CR 118.5): an amount of 0
+    // or less is a cost of no energy, which the player still pays by acknowledging it, so the offer is made and buys the effect (a card with mana value 0).
     if (c.kind === 'energyAmount') {
-      const energy = amountOf(state, c.amount, ctx, targets);
-      if (energy <= 0) return null;
-      resolved.push({ kind: 'energy', count: energy });
+      resolved.push({
+        kind: 'energy',
+        count: Math.max(0, amountOf(state, c.amount, ctx, targets)),
+      });
       continue;
     }
     if (c.kind !== 'payLife' || typeof c.amount === 'number') {
