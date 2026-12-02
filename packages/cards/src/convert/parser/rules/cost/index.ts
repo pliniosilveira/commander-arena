@@ -464,26 +464,35 @@ export const COST_REMOVE_COUNTERS = defineRule<IrCost>({
     'Remove a +1/+1 counter from ~',
     'Remove a charge counter from ~',
     'Remove two +1/+1 counters from ~',
+    // Issue 114 (Hourglass of the Lost, CR 107.3a, 602.2b): X counters, the X announced as the ability is activated.
+    'Remove X time counters from ~',
   ],
   rejects: [
     'Remove a counter from ~',
     'Remove a +1/+1 counter from target creature',
-    'Remove X +1/+1 counters from ~',
+    'Remove X time counter from ~',
+    'Remove Y time counters from ~',
     'Remove all +1/+1 counters from ~',
     'Remove a +1/+1 counter from a creature you control',
   ],
   parse: (ctx, pos) =>
     map(
       spanned(
-        sequence(
-          literal('remove '),
-          satisfy(
-            family<IrAmount>('amount', { only: ['amount.number', 'amount.article'] }),
-            atLeastOne,
+        satisfy(
+          sequence(
+            literal('remove '),
+            satisfy(
+              family<IrAmount>('amount', {
+                only: ['amount.number', 'amount.article', 'amount.x'],
+              }),
+              (amount) => atLeastOne(amount) || amount.kind === 'x',
+            ),
+            literal(' '),
+            pattern(/[+-]\d+\/[+-]\d+|[a-z]+/i),
+            pattern(/ counters? from ~/i),
           ),
-          literal(' '),
-          pattern(/[+-]\d+\/[+-]\d+|[a-z]+/i),
-          pattern(/ counters? from ~/i),
+          // "Remove X time counters": X counters, in the plural.
+          ([, amount, , , tail]) => amount.kind !== 'x' || /^ counters /iu.test(tail[0]),
         ),
       ),
       ({ value, span }): IrCost => ({

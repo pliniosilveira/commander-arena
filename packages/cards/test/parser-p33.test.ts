@@ -206,6 +206,8 @@ const REAL: readonly (readonly [
                   filter: {
                     zone: 'graveyard',
                     controller: 'you',
+                    // Issue 114 (CR 205.2a): "nonland" leaves out a land of another type too.
+                    notTypes: ['land'],
                     anyOf: [
                       { types: ['artifact'] },
                       { types: ['creature'] },
@@ -1335,10 +1337,19 @@ describe('a card put back by an effect and a test of the permanent that triggere
   const RETURN =
     'Whenever a land you control enters, you may return target nonland permanent card from your graveyard to your hand.';
 
-  const target = (anyOf: unknown) => [
+  // Issue 114 (CR 205.2a): "nonland" or "noncreature" also leaves out a card of that type among the others (an artifact land, an artifact creature).
+  const target = (anyOf: unknown, notTypes?: readonly string[]) => [
     {
       id: 't1',
-      what: { kind: 'object', filter: { zone: 'graveyard', controller: 'you', anyOf } },
+      what: {
+        kind: 'object',
+        filter: {
+          zone: 'graveyard',
+          controller: 'you',
+          ...(notTypes === undefined ? {} : { notTypes }),
+          anyOf,
+        },
+      },
     },
   ];
 
@@ -1381,7 +1392,7 @@ describe('a card put back by an effect and a test of the permanent that triggere
             },
             else: { kind: 'may', effect: { kind: 'moveToZone', objects: T1, to: 'hand' } },
           },
-          { targets: target(PERMANENT_CARDS) },
+          { targets: target(PERMANENT_CARDS, ['land']) },
         ),
       );
     },
@@ -1411,10 +1422,11 @@ describe('a card put back by an effect and a test of the permanent that triggere
   });
 
   test.each([
-    ['nonland permanent card', PERMANENT_CARDS],
+    ['nonland permanent card', PERMANENT_CARDS, ['land']],
     [
       'permanent card',
       [...PERMANENT_CARDS.slice(0, 3), { types: ['land'] }, ...PERMANENT_CARDS.slice(3)],
+      undefined,
     ],
     [
       'noncreature permanent card',
@@ -1425,11 +1437,12 @@ describe('a card put back by an effect and a test of the permanent that triggere
         { types: ['planeswalker'] },
         { types: ['battle'] },
       ],
+      ['creature'],
     ],
-  ])('return target %s from your graveyard', (words, anyOf) => {
+  ])('return target %s from your graveyard', (words, anyOf, notTypes) => {
     expect(
       face(`Return target ${words} from your graveyard to your hand.`, 'sorcery').spell?.targets,
-    ).toEqual(target(anyOf));
+    ).toEqual(target(anyOf, notTypes));
   });
 
   test.each([

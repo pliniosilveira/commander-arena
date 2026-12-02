@@ -116,6 +116,10 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
       // CR 701.43a (issue 144): the cost of a mana ability only; an ordinary activated ability's `costKinds` does not list it, so that reading is refused with its feature.
       return ok({ kind: 'exert' });
     case 'removeCounters':
+      // Issue 114 (Hourglass of the Lost, CR 107.3a, 602.2b): "Remove X time counters from ~": the X announced for an ordinary activated ability, the counters off its own permanent.
+      if (cost.amount.kind === 'x' && options.ordinary === true) {
+        return ok({ kind: 'removeCounters', counter: cost.counter, count: 1, countX: true });
+      }
       return cost.amount.kind === 'number' && cost.amount.value >= 1
         ? ok({ kind: 'removeCounters', counter: cost.counter, count: cost.amount.value })
         : failure(cost);

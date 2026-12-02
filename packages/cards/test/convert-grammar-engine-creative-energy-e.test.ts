@@ -5,7 +5,7 @@ import { type CardDefinition, validateCard } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
-import { NO_OVERRIDES, parseOnly } from './convert-grammar-helpers';
+import { NO_OVERRIDES, parsed, parseOnly } from './convert-grammar-helpers';
 import { syntheticCard } from './convert-helpers';
 
 const GOLDEN = parseGolden(
@@ -247,5 +247,91 @@ describe('"for each <kind> counter removed this way" reads only a removal of tha
         'At the beginning of your upkeep, remove all charge counters from SYNTHETIC Counter Reader. Draw a card for each counter removed this way.',
       ),
     ).toBe('supported');
+  });
+});
+
+describe('Hourglass of the Lost: "{T}, Remove X time counters from ~ and exile it: Return each nonland permanent card with mana value X ..." (CR 107.3a, 602.2b, 118.3, 202.3e)', () => {
+  const hourglass = real('Hourglass of the Lost');
+  // SYNTHETIC cards: a land that is also an artifact, an artifact creature of mana value 0, and a creature with {X} in its mana cost.
+  const ARTIFACT_LAND = parsed('SYNTHETIC Artifact Land', 'Artifact Land', '', { manaCost: '' });
+  const THOPTER = parsed('SYNTHETIC Zero Thopter', 'Artifact Creature — Thopter', 'Flying', {
+    manaCost: '{0}',
+    power: '1',
+    toughness: '1',
+  });
+  const X_BEAST = parsed('SYNTHETIC X Beast', 'Creature — Beast', '', {
+    manaCost: '{X}{G}',
+    power: '2',
+    toughness: '2',
+  });
+  const start = (time: number, step: 'precombatMain' | 'upkeep' = 'precombatMain') =>
+    scenario({ seats: 3 })
+      .define(hourglass)
+      .define(ARTIFACT_LAND)
+      .define(THOPTER)
+      .define(X_BEAST)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(hourglass.name, { counters: time === 0 ? {} : { time } })
+      .graveyard(BEARS, THOPTER.name, ARTIFACT_LAND.name, X_BEAST.name, 'Lightning Bolt', 'Forest')
+      .seat(1)
+      .library(...LIBRARY)
+      .graveyard('Serra Angel')
+      .seat(2)
+      .library(...LIBRARY)
+      .at(step, { active: 0 })
+      .build();
+
+  test('the card is valid; the cost is {T}, X time counters and exiling it, the filter leaves lands out', () => {
+    expect(validateCard(hourglass)).toEqual([]);
+    const text = JSON.stringify(hourglass.faces[0]?.abilities);
+    expect(text).toContain(
+      '[{"kind":"tap"},{"kind":"removeCounters","counter":"time","count":1,"countX":true},{"kind":"exileThis"}]',
+    );
+    expect(text).toContain('"notTypes":["land"]');
+    expect(text).toContain('"manaValueX":true');
+  });
+
+  test('X = 2: the Bears come back, the rest stays; the Hourglass is exiled with its counters gone', () => {
+    const g = start(3);
+    g.act(0).activate(hourglass.name, { x: 2 });
+    g.passAll();
+    g.expect.zone(BEARS, 'battlefield', { seat: 0 });
+    g.expect.zone(THOPTER.name, 'graveyard', { seat: 0 });
+    g.expect.zone(hourglass.name, 'exile', { seat: 0 });
+    g.expect.zone('Serra Angel', 'graveyard', { seat: 1 });
+  });
+
+  test('X = 0: the artifact creature of mana value 0 comes back, the artifact land does not (nonland)', () => {
+    const g = start(1);
+    g.act(0).activate(hourglass.name, { x: 0 });
+    g.passAll();
+    g.expect.zone(THOPTER.name, 'battlefield', { seat: 0 });
+    g.expect.zone(ARTIFACT_LAND.name, 'graveyard', { seat: 0 });
+    g.expect.zone(BEARS, 'graveyard', { seat: 0 });
+  });
+
+  test('X = 1 returns the card with {X} in its mana cost: X is 0 in a graveyard (the ruling, CR 202.3e)', () => {
+    const g = start(1);
+    g.act(0).activate(hourglass.name, { x: 1 });
+    g.passAll();
+    g.expect.zone(X_BEAST.name, 'battlefield', { seat: 0 });
+  });
+
+  test('X can be no more than the time counters on it (CR 118.3)', () => {
+    const g = start(1);
+    expect(() => g.act(0).activate(hourglass.name, { x: 2 })).toThrow();
+  });
+
+  test('activate only as a sorcery', () => {
+    const g = start(3, 'upkeep');
+    expect(() => g.act(0).activate(hourglass.name, { x: 2 })).toThrow();
+  });
+
+  test('"{T}: Add {W}. Put a time counter on this artifact."', () => {
+    const g = start(0);
+    g.act(0).tapForMana(hourglass.name);
+    g.expect.counters(hourglass.name, { time: 1 });
+    expect(g.state.seats[0]?.manaPool.map((m) => m.color)).toEqual(['W']);
   });
 });

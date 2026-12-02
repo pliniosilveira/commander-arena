@@ -809,11 +809,12 @@ export const NOUN_ALL_GRAVEYARDS = defineRule<IrNoun>({
 /**
  * `noun.all-graveyard-cards`: "all land cards from your graveyard", and, with the graveyard of a player the text names, "all creature cards from target player's graveyard" (Crypt Incursion,
  * CR 404.1, 108.3, 115.1: the cards of that kind its owner has there; the player is a target, or each opponent, or each player, carried as `of` as `noun.player-graveyard` does).
+ * Issue 114 (Hourglass of the Lost): "each nonland permanent card with mana value X from your graveyard", the same cards said one by one, of the graveyard of the player whose ability it is.
  */
 export const NOUN_ALL_GRAVEYARD_CARDS = defineRule<IrNoun>({
   id: ID.allGraveyard,
   family: 'noun',
-  leading: ['all'],
+  leading: ['all', 'each'],
   cites: ['CR 404.1 (Graveyard)'],
   examples: [
     'all land cards from your graveyard',
@@ -823,11 +824,16 @@ export const NOUN_ALL_GRAVEYARD_CARDS = defineRule<IrNoun>({
     "all creature cards from target player's graveyard",
     'all cards from target opponent’s graveyard',
     "all land cards from each opponent's graveyard",
+    // Issue 114 (Hourglass of the Lost, CR 404.1): "each", one card at a time, from your own graveyard.
+    'each land card from your graveyard',
+    'each nonland permanent card with mana value X from your graveyard',
   ],
   rejects: [
     'all lands',
     'all instant and instant cards from your graveyard',
-    'each land card from your graveyard',
+    'each land cards from your graveyard',
+    "each creature card from target player's graveyard",
+    'each creature card from a graveyard',
     "all creature cards from target player's graveyards",
     "all creature cards from target creature's graveyard",
     "all creature cards from target player's library",
@@ -843,6 +849,19 @@ export const NOUN_ALL_GRAVEYARD_CARDS = defineRule<IrNoun>({
       (filter) => bare('each', filter, { plural: true }),
     )(ctx, pos);
     if (own.ok) return own;
+    // Issue 114 (Hourglass of the Lost): "each nonland permanent card with mana value X from your graveyard": the singular phrase, the controller's own graveyard only.
+    const each = node<IrFilter, IrNoun>(
+      ID.allGraveyard,
+      map(
+        satisfy(
+          sequence(literal('each '), graveyardPhrase(false, 'from')),
+          ([, filter]) => filter.controller === 'you',
+        ),
+        ([, filter]) => filter,
+      ),
+      (filter) => bare('each', filter, { plural: true }),
+    )(ctx, pos);
+    if (each.ok) return each;
     const r = sequence(
       literal('all '),
       graveyardPhrase(true, 'fromPlayers'),
