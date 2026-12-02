@@ -109,6 +109,8 @@ export interface ConditionContext {
   readonly triggerAttacked?: readonly SeatId[];
   /** For `attackersAtYouAtLeast` (D-643): who each creature of the trigger's attack event was declared attacking (a player, or the controller of a planeswalker). */
   readonly triggerAttackedAt?: readonly SeatId[];
+  /** For `damagedDealtExcessThisTurn` (CR 120.10): the creature the combat damage of the trigger was dealt to. Absent fails the condition closed. */
+  readonly triggerDamagedObject?: ObjectId;
   /**
    * Whether to assume a target the spell has not chosen yet could satisfy `spellTargets` (D-207): the question "may this spell be cast at all?" asks it before any
    * target is chosen, so a reduction that depends on the target is counted; the cost as it is paid is determined after the targets, without this.
@@ -480,6 +482,12 @@ export function evaluateCondition(
       const top = Math.max(...valued.map((v) => v.value));
       return valued.some((v) => v.value === top && v.controller === ctx.controller);
     }
+    case 'damagedDealtExcessThisTurn':
+      // CR 120.10, 603.4: the creature the trigger's combat damage was dealt to has been dealt excess damage this turn (by the id it had then).
+      return (
+        ctx.triggerDamagedObject !== undefined &&
+        (state.turnLog.excessDamage?.[ctx.triggerDamagedObject] ?? 0) > 0
+      );
     case 'amountIs': {
       // D-131: any state-reading amount against a number, as it is now (the validator allows only amounts that need
       // no target, X, trigger subject or earlier instruction).
@@ -649,7 +657,11 @@ export function evaluateCondition(
     case 'wasCast': {
       // CR 601.2a, 603.4: the permanent came from a spell that was cast (the spell remembers where from), read from last-known information once it has left.
       const permanent = ctx.source === null ? null : objectOrLki(state, ctx.source);
-      return permanent?.castFrom !== undefined || permanent?.stack?.castFrom !== undefined;
+      const castFrom = permanent?.castFrom ?? permanent?.stack?.castFrom;
+      // Amped Raptor (CR 601.2a, 608.2c): "if you cast it from your hand": the zone the spell was cast from.
+      return (
+        castFrom !== undefined && (condition.from === undefined || castFrom === condition.from)
+      );
     }
     case 'yourTurn':
       // CR 611.3a, 613.8 (D-206): it is a turn of the controller.

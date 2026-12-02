@@ -45,6 +45,8 @@ export interface AbilityObjectRequest {
   readonly attackers?: readonly ObjectId[];
   /** For a triggered ability that reads `attackersAtYouAtLeast` (D-643): who each creature of its attack event was declared attacking. */
   readonly attackedAt?: readonly SeatId[];
+  /** For a `dealsCombatDamage` ability that reads `damagedExcessThisTurn`: the creature its combat damage was dealt to. */
+  readonly damagedObject?: ObjectId;
   /** For a reflexive ability (D-177): the permanents the resolution that created it had sacrificed. */
   readonly sacrificedBefore?: readonly ObjectId[];
   /** For a reflexive ability (D-231): what the resolution that created it had counted. */
@@ -106,6 +108,9 @@ export function pushAbilityObject(
       ...(request.attacked === undefined ? {} : { triggerAttacked: request.attacked }),
       ...(request.attackers === undefined ? {} : { triggerAttackers: request.attackers }),
       ...(request.attackedAt === undefined ? {} : { triggerAttackedAt: request.attackedAt }),
+      ...(request.damagedObject === undefined
+        ? {}
+        : { triggerDamagedObject: request.damagedObject }),
       ...(request.sacrificedBefore === undefined
         ? {}
         : { sacrificedBefore: request.sacrificedBefore }),

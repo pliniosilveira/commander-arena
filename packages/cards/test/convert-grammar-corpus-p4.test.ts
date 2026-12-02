@@ -269,9 +269,9 @@ const TRIGGERS: readonly Line[] = [
   },
   {
     kind: 'creature',
-    // Issue 100: "if you cast it" is read now (`condition.was-cast`); where it was cast from is not.
+    // Issue 100: "if you cast it" is read (`condition.was-cast`); Amped Raptor: "from your hand" too (`condition.was-cast-from-hand`).
     text: 'When ~ enters, if you cast it from your hand, you gain 1 life.',
-    expect: no('from your hand, you gain 1 life.', 'condition.was-cast'),
+    expect: OK,
     note: 'backlog: 1 card',
   },
 ];

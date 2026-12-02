@@ -183,11 +183,52 @@ function lowerFlashbackSacrifice(
   };
 }
 
+/** "Reconfigure—Pay {2} or {E}{E}{E}." (CR 702.151a, 601.2b, 107.14): the engine's `reconfigure` with a mana `cost` and an energy `orCost`, each one cost. */
+function lowerReconfigureOrCost(ability: IrKeyword): LowerResult<readonly Ability[]> {
+  const [only, ...more] = ability.cost ?? [];
+  const [other, ...extra] = ability.orCost ?? [];
+  if (
+    only?.kind !== 'mana' ||
+    other?.kind !== 'energy' ||
+    more.length > 0 ||
+    extra.length > 0 ||
+    ability.params.length > 0 ||
+    ability.xNotZero === true
+  ) {
+    return failure(ability);
+  }
+  const mana = lowerCost(only);
+  if (!mana.ok) return mana;
+  // CR 107.14: energy counters paid as an activation cost, the cost of an ordinary activated ability.
+  const energy = lowerCost(other, { ordinary: true });
+  if (!energy.ok) return energy;
+  const blocked = gate(ability, [
+    'ability:keyword',
+    'keyword:reconfigure',
+    `cost:${mana.value.kind}` as FeatureRef,
+    `cost:${energy.value.kind}` as FeatureRef,
+  ]);
+  if (blocked !== null) return blocked;
+  return {
+    ok: true,
+    value: [
+      {
+        kind: 'keyword',
+        keyword: { kind: 'reconfigure', cost: [mana.value], orCost: [energy.value] },
+      },
+    ],
+    rule: 'keyword.reconfigure-or-energy',
+  };
+}
+
 function lowerCostedKeyword(
   ability: IrKeyword,
   name: CostedKeyword,
 ): LowerResult<readonly Ability[]> {
   const [only, ...more] = ability.cost ?? [];
+  // "Reconfigure—Pay {2} or {E}{E}{E}." (Razorfield Ripper, issue 114, CR 702.151a, 601.2b, 107.14): a mana cost, or energy counters.
+  if (ability.orCost !== undefined && name === 'reconfigure')
+    return lowerReconfigureOrCost(ability);
   // "Equip—Pay {3} or remove a counter from ~." (Gavel of the Righteous, CR 702.6a, 702.6d, 118.3): a mana cost, or the removal of a counter from the Equipment itself.
   if (ability.orCost !== undefined) {
     const [other, ...extra] = ability.orCost;
@@ -261,7 +302,6 @@ function lowerCostedKeyword(
     name === 'reconfigure' ||
     name === 'levelUp' ||
     name === 'multikicker' ||
-    name === 'unearth' ||
     name === 'encore' ||
     name === 'eternalize' ||
     name === 'embalm' ||
@@ -272,16 +312,19 @@ function lowerCostedKeyword(
     name === 'plot' ||
     name === 'ninjutsu'
       ? ['mana']
-      : // CR 702.56a (Psionic Ritual): a replicate cost is mana or the tapping of an untapped permanent, paid once for each copy.
-        // CR 702.120a (Collective Effort): "Escalate—Tap an untapped creature you control." is paid once for each mode chosen beyond the first.
-        name === 'replicate' || name === 'escalate'
-        ? ['mana', 'tapPermanents']
-        : name === 'ward'
-          ? ['mana', 'payLife', 'sacrifice', 'discard', 'blight']
-          : // CR 702.33a, 118.8, 701.21a: "Kicker—Sacrifice a creature." is paid after the mana, as an additional cost's sacrifice is.
-            name === 'kicker'
-            ? ['mana', 'payLife', 'sacrifice']
-            : ['mana', 'payLife'];
+      : // CR 702.84a, 107.14 (Salvation Colossus, issue 114): "Unearth—Pay eight {E}." is paid with energy counters.
+        name === 'unearth'
+        ? ['mana', 'energy']
+        : // CR 702.56a (Psionic Ritual): a replicate cost is mana or the tapping of an untapped permanent, paid once for each copy.
+          // CR 702.120a (Collective Effort): "Escalate—Tap an untapped creature you control." is paid once for each mode chosen beyond the first.
+          name === 'replicate' || name === 'escalate'
+          ? ['mana', 'tapPermanents']
+          : name === 'ward'
+            ? ['mana', 'payLife', 'sacrifice', 'discard', 'blight']
+            : // CR 702.33a, 118.8, 701.21a: "Kicker—Sacrifice a creature." is paid after the mana, as an additional cost's sacrifice is.
+              name === 'kicker'
+              ? ['mana', 'payLife', 'sacrifice']
+              : ['mana', 'payLife'];
   if (!kinds.includes(only.kind)) return failure(ability);
   // "Kicker {X}. X can't be 0." (Thieving Skydiver, CR 702.33a, 107.3a): only the kicker keyword, and only with that sentence.
   if (ability.xNotZero === true && name !== 'kicker') return failure(ability);
@@ -292,7 +335,9 @@ function lowerCostedKeyword(
       ? { x: true }
       : name === 'ward'
         ? { ward: true }
-        : (name === 'replicate' && only.kind === 'tapPermanents') || name === 'escalate'
+        : (name === 'replicate' && only.kind === 'tapPermanents') ||
+            name === 'escalate' ||
+            (name === 'unearth' && only.kind === 'energy')
           ? { ordinary: true }
           : {},
   );
@@ -362,7 +407,11 @@ function lowerCostedKeyword(
         } as Keyword,
       },
     ],
-    rule: KEYWORD_RULE[name],
+    // "Unearth—Pay eight {E}." is read by its own rule.
+    rule:
+      name === 'unearth' && cost.value.kind === 'energy'
+        ? 'keyword.unearth-energy'
+        : KEYWORD_RULE[name],
   };
 }
 
@@ -943,6 +992,24 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     const blocked = gate(ability, ['ability:replacement', 'replacement:lifeGainDouble']);
     if (blocked !== null) return blocked;
     return built({ kind: 'lifeGainDouble' });
+  }
+  if (event.verb === 'energyGainDouble') {
+    // CR 107.14, 614.1a (Aether Refinery): every getting of energy of the controller is doubled.
+    if (event.condition !== undefined || Object.keys(event.args).length > 0)
+      return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:energyGainDouble']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'energyGainDouble' });
+  }
+  if (event.verb === 'energyGainBonus') {
+    // CR 107.14, 614.1a (Izzet Generatorium): every getting of energy of the controller is more by this number.
+    const amount = event.args.amount;
+    if (amount?.kind !== 'number' || amount.value < 1 || event.condition !== undefined) {
+      return failure(ability);
+    }
+    const blocked = gate(ability, ['ability:replacement', 'replacement:energyGainBonus']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'energyGainBonus', amount: amount.value });
   }
   if (event.verb === 'skipDraw') {
     // CR 614.11, 121.6 (issue 25, D-332): every draw of the controller is skipped, or only while the plain condition holds.

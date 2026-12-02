@@ -12,6 +12,8 @@ import { getSeat, patchObject, patchSeat } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext, SeatState } from '../state/types';
 import { bonusCounters, counterBonuses } from './counter-bonus';
 import { blocks, counterBlockers } from './counter-prevention';
+import type { OrderFlow } from './damage-order';
+import { gainEnergy } from './energy';
 import { done, type StepOutcome } from './step-outcome';
 
 type ProliferateInstruction = Extract<Instruction, { kind: 'proliferate' }>;
@@ -44,6 +46,7 @@ export function runProliferate(
   state: GameState,
   res: ResolutionContext,
   instruction: ProliferateInstruction,
+  flow: OrderFlow,
 ): StepOutcome {
   if (instruction.chosen === null) {
     const { permanents, players } = proliferateCandidates(state);
@@ -99,9 +102,11 @@ export function runProliferate(
       events.push({ kind: 'poisonChanged', seat, from: s.poison, to: s.poison + 1 });
     }
     if ((s.energy ?? 0) > 0) {
-      const had = s.energy ?? 0;
-      next = patchSeat(next, seat, { energy: had + 1 });
-      events.push({ kind: 'energyChanged', seat, from: had, to: had + 1 });
+      // CR 122.1, 614.1a: the player gets an energy counter, which the energy replacement effects change (`rules/energy.ts`); a question comes back with nothing changed.
+      const got = gainEnergy(next, seat, 1, flow, res.object);
+      if (got.kind === 'asked') return { state, events: [], front: [], needs: got.decision };
+      next = got.state;
+      events.push(...got.events);
     }
     if ((s.experience ?? 0) > 0) {
       const had = s.experience ?? 0;

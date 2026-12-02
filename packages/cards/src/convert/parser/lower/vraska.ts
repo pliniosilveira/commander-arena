@@ -2,7 +2,7 @@
  * Lowerings of the Vraska deck (stage P50, D-207): the instructions the grammar reads for this deck that no other file lowers.
  */
 import type { IrClause } from '../ir/types';
-import { type Effects, eachObject, failure, operand } from './clauses';
+import { arg, type Effects, eachObject, failure, operand } from './clauses';
 import { itemsOf, objectRefOf, objectSelectorOf, playerSelectorOf } from './nouns';
 import { lowerTokenAbility } from './tokens';
 import type { Lowering } from './types';
@@ -12,10 +12,19 @@ const REMOVE_ALL_COUNTERS: Lowering<IrClause, Effects> = {
   head: 'removeAllCounters',
   id: 'lower.remove-all-counters',
   needs: ['effect:removeAllCounters'],
-  lower: (clause, ctx) =>
-    eachObject(clause, ctx, (objects) => ({ kind: 'removeAllCounters', objects }), 'objects', {
-      triggerSubject: true,
-    }),
+  lower: (clause, ctx) => {
+    // Issue 114 (Coalition Relic, CR 122.1): "remove all charge counters": only that kind.
+    const counter = arg(clause, 'counter');
+    if (counter !== undefined && counter.kind !== 'counterSpec') return failure(clause);
+    const kind = counter === undefined ? {} : { counter: counter.name };
+    return eachObject(
+      clause,
+      ctx,
+      (objects) => ({ kind: 'removeAllCounters', objects, ...kind }),
+      'objects',
+      { triggerSubject: true },
+    );
+  },
 };
 
 /**

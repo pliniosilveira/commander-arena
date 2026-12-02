@@ -93,6 +93,7 @@ export function groupIdentical(triggers: readonly PendingTrigger[]): PendingTrig
         ? `a${(t.attacked ?? []).join(',')}@${(t.attackedAt ?? []).join(',')}#`
         : '') +
       (readsTriggerAttackers(t.ability) ? `A${(t.attackers ?? []).join(',')}#` : '') +
+      (t.damagedObject === undefined ? '' : `o${t.damagedObject}#`) +
       // D-177: a reflexive ability reads the permanents its resolution sacrificed.
       (t.sacrificedBefore === undefined ? '' : `s${t.sacrificedBefore.join(',')}#`) +
       (t.thisWayBefore === undefined ? '' : `w${JSON.stringify(t.thisWayBefore)}#`) +
@@ -147,6 +148,7 @@ function pushTrigger(
     ...(trigger.attackedAt !== undefined && readsTriggerAttacked(trigger.ability)
       ? { attackedAt: trigger.attackedAt }
       : {}),
+    ...(trigger.damagedObject === undefined ? {} : { damagedObject: trigger.damagedObject }),
     ...(trigger.chapter === undefined ? {} : { chapter: trigger.chapter }),
     ...(trigger.sacrificedBefore === undefined
       ? {}

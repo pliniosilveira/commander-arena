@@ -187,6 +187,8 @@ describe('GRANTABLE_KEYWORDS is exported for the parser', () => {
         'annihilator',
         // CR 702.189a: firebending carries a number, checked by `checkGrantedParameter`; each instance granted triggers separately.
         'firebending',
+        // Issue 114 (CR 702.123a, 702.123b): fabricate carries a number, checked by `checkGrantedParameter`; each instance granted triggers separately.
+        'fabricate',
         // CR 702.121b: melee, given by a static ability (Depthshaker Titan); each instance granted triggers separately.
         'melee',
         // D-638: ward carries a cost, checked by `checkGrantedParameter`; each instance granted is a triggered ability of its own.

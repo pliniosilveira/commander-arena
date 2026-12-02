@@ -165,11 +165,32 @@ function nodesOfKind(
 
 /**
  * CR 601.2d (D-145): a slot with `divide` and the `dealDividedDamage` that deals its damage go together, in the same spell or ability: the
- * damage divided as the spell is cast or the ability is put on the stack (CR 602.2b, 603.3d), to the targets of that slot. A mode, a
- * static ability and a reflexive ability have no division.
+ * damage divided as the spell is cast or the ability is put on the stack (CR 602.2b, 603.3d), to the targets of that slot. A reflexive ability
+ * (CR 603.12, Blaster Hulk) is put on the stack as a triggered ability is, so it divides among its own targets, checked on its own. A mode and a
+ * static ability have no division.
  */
 const DIVIDING = ['dealDividedDamage', 'distributeCounters'] as const;
 const dividing = (node: unknown) => DIVIDING.flatMap((kind) => nodesOfKind(node, kind));
+/** The dividing effects of this value outside its reflexive abilities, and those reflexive abilities (the outermost ones). */
+function splitReflexive(
+  node: unknown,
+  own: Record<string, unknown>[] = [],
+  reflexive: Record<string, unknown>[] = [],
+): { own: Record<string, unknown>[]; reflexive: Record<string, unknown>[] } {
+  if (node === null || typeof node !== 'object') return { own, reflexive };
+  if (Array.isArray(node)) {
+    for (const n of node) splitReflexive(n, own, reflexive);
+    return { own, reflexive };
+  }
+  const record = node as Record<string, unknown>;
+  if (record.kind === 'reflexive') {
+    reflexive.push(record);
+    return { own, reflexive };
+  }
+  if ((DIVIDING as readonly unknown[]).includes(record.kind)) own.push(record);
+  for (const v of Object.values(record)) splitReflexive(v, own, reflexive);
+  return { own, reflexive };
+}
 
 function checkDividedDamage(face: CardFace, path: string, out: AstIssue[]): void {
   const spell = face.spell;
@@ -179,7 +200,16 @@ function checkDividedDamage(face: CardFace, path: string, out: AstIssue[]): void
     at: string,
   ): void => {
     const divided = (targets ?? []).filter((t) => t?.divide !== undefined).map((t) => t.id);
-    const named = dividing(effect).map((e) => (e.to as { id?: string } | undefined)?.id);
+    const split = splitReflexive(effect);
+    const named = split.own.map((e) => (e.to as { id?: string } | undefined)?.id);
+    // CR 603.12, 603.3d: a reflexive ability announces its own division as it goes on the stack.
+    for (const r of split.reflexive) {
+      checkOne(
+        r.targets as readonly { id: string; divide?: unknown }[] | undefined,
+        r.effect ?? null,
+        at,
+      );
+    }
     for (const id of named) {
       if (typeof id === 'string' && !divided.includes(id)) {
         issue(

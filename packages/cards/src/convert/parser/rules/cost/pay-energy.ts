@@ -88,4 +88,22 @@ export const COST_PAY_ENERGY_AMOUNT = defineRule<IrCost>({
   ),
 });
 
-export const PAY_ENERGY_COST_RULES = [COST_PAY_ENERGY, COST_PAY_ENERGY_AMOUNT];
+/**
+ * `cost.pay-x-energy`: "Pay X {E}" (issue 114, Sphinx of the Revelation; CR 107.3a, 107.14, 118.3, 602.2b): the X announced as the ability is activated, that many energy counters.
+ * Not read: "Pay X {E}{E}" (two counters for each X), "Pay {X}{E}", "Pay X life".
+ */
+export const COST_PAY_X_ENERGY = defineRule<IrCost>({
+  id: 'cost.pay-x-energy',
+  family: 'cost',
+  leading: ['pay'],
+  cites: ['CR 107.3a (Numbers and Symbols)', 'CR 107.14 (Energy)', 'CR 118.3 (Costs)'],
+  examples: ['Pay X {E}'],
+  rejects: ['Pay X {E}{E}', 'Pay {X}{E}', 'Pay X life', 'Pay X', 'Pays X {E}', 'Pay XX {E}'],
+  parse: node<string, IrCost>(
+    'cost.pay-x-energy',
+    map(pattern(/pay X \{E\}(?![\p{L}\p{N}{])/iu), (m) => m[0]),
+    () => ({ kind: 'energy', count: 1, x: true }),
+  ),
+});
+
+export const PAY_ENERGY_COST_RULES = [COST_PAY_ENERGY, COST_PAY_ENERGY_AMOUNT, COST_PAY_X_ENERGY];

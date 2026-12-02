@@ -9,7 +9,7 @@ import type { ObjectId, SeatId } from '../ids';
 import type { PaymentSource } from '../mana';
 import type { ManaColor } from '../mana/types';
 import type { GameEvent } from '../state/events';
-import { getSeat, loseLifeBy, patchObject, patchSeat } from '../state/ops';
+import { getSeat, loseLifeBy, patchObject } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { withArtifactActivation } from './artifact-activations';
 import { evaluateCondition } from './conditions';
@@ -17,6 +17,7 @@ import { controlledSince, controllerOf } from './control';
 import { counterBlocked } from './counter-prevention';
 import { derive } from './derive';
 import { hasteActivationSources } from './derive-statics';
+import { loseEnergy } from './energy';
 import { exertPermanent } from './exert';
 import { hasKeyword } from './keywords';
 import { effectiveManaAbility, isCombinationProduction, productionOutcomes } from './mana-outcomes';
@@ -487,9 +488,10 @@ export function payManaAbilityCosts(
   }
   const energy = energyCostOf(ability);
   if (energy > 0) {
-    const had = getSeat(next, seat).energy ?? 0;
-    next = patchSeat(next, seat, { energy: had - energy });
-    events.push({ kind: 'energyChanged', seat, from: had, to: had - energy });
+    // CR 107.14: the tally of the turn counts it (`rules/energy.ts`).
+    const paid = loseEnergy(next, seat, energy);
+    next = paid.state;
+    events.push(...paid.events);
   }
   const mill = millCostOf(ability);
   if (mill > 0) {

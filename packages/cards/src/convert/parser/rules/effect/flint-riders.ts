@@ -576,6 +576,74 @@ export const EFFECT_EXILE_UNTIL_CAST_BY_DISCARDING = defineRule<Clauses>({
   },
 });
 
+const UNTIL_ENERGY_ID = 'effect.exile-until-cast-by-paying-energy';
+
+/**
+ * `effect.exile-until-cast-by-paying-energy`: "Exile cards from the top of your library until you exile a nonland card. You may cast that card by paying an amount of {E} equal to its mana
+ * value rather than paying its mana cost." (Amped Raptor; CR 701.13, 608.2g, 118.9, 107.14, 202.3): the cards before the one found stay exiled, and the card found may be cast as this
+ * resolves with that many energy counters paid instead of its mana cost. The two sentences are one instruction that `splitSentences` keeps together. The engine's `exileUntilFound` of
+ * the controller's library, then the `castFree` of the card found with `energyForMana`. Not read: another player, another place, "without paying", another amount, "it", a rider.
+ */
+export const EFFECT_EXILE_UNTIL_CAST_BY_PAYING_ENERGY = defineRule<Clauses>({
+  id: UNTIL_ENERGY_ID,
+  family: 'effect',
+  leading: ['exile'],
+  cites: [
+    'CR 701.13 (Exile)',
+    'CR 608.2g (Resolving Spells and Abilities)',
+    'CR 118.9 (Alternative Costs)',
+    'CR 107.14 (The Energy Symbol)',
+    'CR 202.3 (Mana Value)',
+  ],
+  examples: [
+    'exile cards from the top of your library until you exile a nonland card. You may cast that card by paying an amount of {E} equal to its mana value rather than paying its mana cost',
+  ],
+  rejects: [
+    'exile cards from the top of your library until you exile a nonland card',
+    'exile cards from the top of your library until you exile a nonland card. You may cast that card by paying an amount of {E} equal to its power rather than paying its mana cost',
+    'exile cards from the top of your library until you exile a nonland card. You may cast that card by paying {E}{E} rather than paying its mana cost',
+    "exile cards from the top of target player's library until you exile a nonland card. You may cast that card by paying an amount of {E} equal to its mana value rather than paying its mana cost",
+    'exile cards from the top of your library until you exile a nonland card. You may cast it by paying an amount of {E} equal to its mana value rather than paying its mana cost',
+    'exile cards from the top of your library until you exile a nonland card. You may cast that card by paying an amount of {E} equal to its mana value rather than paying its mana cost and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const head = pattern(/exile cards from the top of your library until you exile /iu)(ctx, pos);
+    if (!head.ok) return head;
+    const card = family<IrNoun>('noun', { only: ['noun.library-card'] })(ctx, head.pos);
+    if (!card.ok) return card;
+    const tail = pattern(
+      /\. you may cast that card by paying an amount of \{E\} equal to its mana value rather than paying its mana cost(?![\p{L}\p{N}])(?!,| and\b| then\b)/iu,
+    )(ctx, card.pos);
+    if (!tail.ok) return tail;
+    const span = { start: pos, end: tail.pos };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          UNTIL_ENERGY_ID,
+          'exileUntilCastFree',
+          {
+            player: {
+              kind: 'noun',
+              det: 'you',
+              filter: { raw: 'you' },
+              upTo: false,
+              plural: false,
+              other: false,
+              span: { start: 0, end: 0 },
+              rule: UNTIL_ENERGY_ID,
+            } satisfies IrNoun,
+            card: { ...card.value, upTo: false, plural: false },
+            energyInstead: flag(UNTIL_ENERGY_ID, true, span),
+          },
+          span,
+        ),
+      ],
+      pos: tail.pos,
+    };
+  },
+});
+
 const RANDOM_ID = 'effect.choose-random-opponent-exile-top';
 
 /**
@@ -730,6 +798,7 @@ export const FLINT_RIDER_EFFECT_RULES = [
   EFFECT_OWNER_LOSES_LIFE_FOR_SPELL_CAST_THIS_WAY,
   EFFECT_REVEAL_HAND_CHOOSE_EXILE,
   EFFECT_EXILE_UNTIL_CAST_BY_DISCARDING,
+  EFFECT_EXILE_UNTIL_CAST_BY_PAYING_ENERGY,
   EFFECT_LOOK_AT_TOP_OF_TARGET_LIBRARY,
   EFFECT_MAY_PLAY_THOSE_CARDS_WHILE_EXILED_AND_SPEND,
   EFFECT_LOOK_EXILE_N_FACE_DOWN,

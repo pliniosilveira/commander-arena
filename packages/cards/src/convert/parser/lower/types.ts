@@ -351,6 +351,11 @@ export interface LowerContext {
   scryTrigger: boolean;
   /** Every trigger of the ability is "is dealt excess damage" (CR 120.10): "that excess damage" is the amount of its event. */
   excessDamageTrigger: boolean;
+  /**
+   * Every trigger of the ability is "~ deals combat damage to a creature" (CR 510.2, 120.10, Overclocked Electromancer): "that creature" is the creature damaged, and "that excess damage"
+   * after "if that creature was dealt excess damage this turn" is the excess it was dealt this turn.
+   */
+  combatDamageToCreatureTrigger: boolean;
   /** True while the reflexive ability of a payment made any number of times is lowered (issue 121, CR 603.12): the number of times paid is the number its event carries. */
   payReflexive: boolean;
   /** True while the reflexive ability of "you may pay {X}. When you do, ..." is lowered (Rose Room Treasurer, CR 107.3f, 603.12): X is the number paid, which its event carries (`triggerDamage`). */
@@ -579,6 +584,7 @@ export function newContext(
     spellGrant: false,
     scryTrigger: false,
     excessDamageTrigger: false,
+    combatDamageToCreatureTrigger: false,
     payReflexive: false,
     payXReflexive: false,
     payEnergyX: false,

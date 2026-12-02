@@ -3,10 +3,10 @@
  * flashback until end of turn. The flashback cost is equal to its mana cost." (CR 702.34a, 118.9, 611.2a, 611.2c). The engine runs `gainFlashbackFromManaCost`
  * (`rules/flashback-grant.ts`); what can be lowered is the lowering's business (`lower/jeskai-flashback.ts`).
  */
-import { fail, literal, type Parser, pattern, sequence } from '../../combinators';
+import { fail, literal, type Parser, pattern, satisfy, sequence } from '../../combinators';
 import type { IrFilter, IrNoun } from '../../ir/types';
 import { BOUNDARY, CARD_TYPES, typeChoice } from '../noun/phrases';
-import { defineRule, quietly } from '../registry';
+import { defineRule, family, quietly } from '../registry';
 import { type Clauses, single } from './operands';
 
 /**
@@ -100,5 +100,46 @@ export const EFFECT_GAIN_FLASHBACK_FROM_MANA_COST = defineRule<Clauses>({
   ),
 });
 
+const JUMP_START_RULE = 'effect.gain-jump-start';
+
+/**
+ * `effect.gain-jump-start`: "target instant or sorcery card in your graveyard gains jump-start until end of turn" (Filigree Racer; CR 702.133a: jump-start, cast from the graveyard by
+ * discarding a card in addition to its other costs, exiled as it leaves the stack; CR 611.2a: until end of turn). The card is one target of the controller's own graveyard
+ * (`noun.target-cards-in-your-graveyard`). The engine's `gainJumpStart`. Not read: several cards, another graveyard, "each", another duration, another keyword.
+ */
+export const EFFECT_GAIN_JUMP_START = defineRule<Clauses>({
+  id: JUMP_START_RULE,
+  family: 'effect',
+  leading: ['target'],
+  cites: ['CR 702.133a (Jump-Start)', 'CR 611.2a (Continuous Effects)', 'CR 115.1 (Targets)'],
+  examples: [
+    'target instant or sorcery card in your graveyard gains jump-start until end of turn',
+    'target instant card in your graveyard gains jump-start until end of turn',
+  ],
+  rejects: [
+    'target instant or sorcery card in your graveyard gains jump-start',
+    'target instant or sorcery card in your graveyard gains jump-start until your next turn',
+    'target instant or sorcery card in a graveyard gains jump-start until end of turn',
+    'two target instant cards in your graveyard gain jump-start until end of turn',
+    'target instant or sorcery card in your graveyard gains flashback until end of turn',
+    'target creature gains jump-start until end of turn',
+    'each instant card in your graveyard gains jump-start until end of turn',
+  ],
+  parse: single(
+    JUMP_START_RULE,
+    sequence(
+      satisfy(
+        family<IrNoun>('noun', { only: ['noun.target-cards-in-your-graveyard'] }),
+        (n) => !n.plural && !n.upTo,
+      ),
+      pattern(new RegExp(` gains jump-start until end of turn${BOUNDARY}`, 'iu')),
+    ),
+    ([cards]) => ({ verb: 'gainJumpStart', args: { objects: cards } }),
+  ),
+});
+
 /** Quiet: it starts like "each ...", and must leave the diagnostics of the lines it does not read where they were. */
-export const JESKAI_FLASHBACK_EFFECT_RULES = [quietly(EFFECT_GAIN_FLASHBACK_FROM_MANA_COST)];
+export const JESKAI_FLASHBACK_EFFECT_RULES = [
+  quietly(EFFECT_GAIN_FLASHBACK_FROM_MANA_COST),
+  EFFECT_GAIN_JUMP_START,
+];

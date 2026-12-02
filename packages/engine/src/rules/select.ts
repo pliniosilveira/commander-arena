@@ -93,6 +93,8 @@ export interface SelectContext {
   readonly triggerCards?: readonly ObjectId[];
   /** Who each creature of the attack event of this trigger was declared attacking (`attackersAtYouAtLeast`, D-643). */
   readonly triggerAttackedAt?: readonly SeatId[];
+  /** The creature the combat damage of this trigger was dealt to (`damagedExcessThisTurn`, CR 120.10). */
+  readonly triggerDamagedObject?: ObjectId;
   /** The seats an `owner` selector of the filter names (see `FilterContext.owners`). */
   readonly owners?: readonly SeatId[];
   /** The seats a `controlledBy` selector of the filter names (D-179, see `FilterContext.controllers`). */
@@ -390,7 +392,7 @@ export function matchesFilter(
     ctx.source !== null
       ? { sourcePower: powerOfObject(state, ctx.source) }
       : {}),
-    ...(filter.manaValueX === true ? xFilterContext(state, ctx) : {}),
+    ...(filter.manaValueX === true || filter.powerX === true ? xFilterContext(state, ctx) : {}),
     ...(filter.controller === 'defendingPlayer'
       ? (() => {
           const seat = defendingPlayerOfAbility(state, ctx);
@@ -476,6 +478,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.powerLessThanSource === true ||
     f.powerGreaterThanSource === true ||
     f.manaValueX === true ||
+    f.powerX === true ||
     f.controllerDealtDamageBySource === true ||
     f.controllerDealtCombatDamageByAtLeast !== undefined ||
     f.putFromBattlefieldThisTurn === true ||

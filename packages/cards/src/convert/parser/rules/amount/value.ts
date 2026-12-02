@@ -40,6 +40,7 @@ import { AMASSED_ARMY_POWER, EXCESS_DAMAGE_OF_TRIGGER } from './amassed';
 import { CARD_TYPES_AMONG_THOSE_VALUE, CARD_TYPES_AMONG_VALUE } from './card-types';
 import { countAmount, counted } from './count';
 import { DESTROYED_VALUE_AMOUNT } from './death-toll-d';
+import { ENERGY_YOU_HAVE } from './energy-paid';
 import { GOADED_POWER_AMOUNT } from './goaded-power';
 import { HISTORY_VALUE } from './history';
 import { DAMAGE_DEALT_AMOUNT } from './hofri';
@@ -749,6 +750,8 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     AMASSED_ARMY_POWER,
     // Fall of Cair Andros (CR 120.10): "that excess damage".
     EXCESS_DAMAGE_OF_TRIGGER,
+    // Razorfield Ripper (CR 107.14, 122.1): "the amount of {E} you have".
+    ENERGY_YOU_HAVE,
   );
 
 /** "half <atom>, rounded down" (CR 107.1a: the text always says how it rounds). */
@@ -1163,6 +1166,8 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is that excess damage',
     // Demon of Fate's Design (CR 202.3, 602.2c, 113.7a): the enchantment the cost of the ability sacrificed.
     "where X is the sacrificed enchantment's mana value",
+    // Razorfield Ripper (CR 107.14, 122.1): the energy counters the controller has.
+    'where X is the amount of {E} you have',
   ],
   rejects: [
     "where X is the amassed Army's toughness",
@@ -1215,6 +1220,9 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the number of creatures who lost life this turn',
     'where X is the amount of life you gained last turn',
     'where X is the number of cards looked at while scrying',
+    'where X is the amount of {E} an opponent has',
+    'where X is the number of {E} you have',
+    'where X is the amount of {E}{E} you have',
   ],
   parse: (ctx, pos) => {
     const head = pattern(/where X is /)(ctx, pos);
@@ -1395,15 +1403,19 @@ export const AMOUNT_FOR_EACH_THIS_WAY = defineRule<IrAmount>({
         pos: discarded.pos,
       };
     }
-    // Nexus Mentality (CR 122.1, 608.2c): "for each counter removed this way": the counters the `remove all counters` before it took off.
-    const removed = pattern(/for each counter removed this way(?![\p{L}\p{N}])/iu)(ctx, pos);
+    // Nexus Mentality (CR 122.1, 608.2c): "for each counter removed this way": the counters the `remove all counters` before it took off. Issue 114 (Coalition Relic):
+    // "for each charge counter removed this way", the kind in the words, which the lowering matches with the kind the removal names.
+    const removed = pattern(
+      /for each (?:([+-]\d+\/[+-]\d+|(?!counter(?![\p{L}\p{N}]))[a-z]+) )?counter removed this way(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
     if (removed.ok) {
+      const kind = removed.value[1]?.toLowerCase();
       return {
         ok: true,
         value: {
           kind: 'thisWay',
           what: 'countersRemoved',
-          words: ['counter'],
+          words: kind === undefined ? ['counter'] : [kind, 'counter'],
           span: { start: pos, end: removed.pos },
         },
         pos: removed.pos,

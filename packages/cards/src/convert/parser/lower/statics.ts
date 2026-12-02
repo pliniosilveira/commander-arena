@@ -20,6 +20,7 @@ import type { IrAbility, IrNoun, IrStaticEffect, IrStaticPart } from '../ir/type
 import {
   AFFLICT_WORD,
   ANNIHILATOR_WORD,
+  FABRICATE_WORD,
   FIREBENDING_WORD,
   grantedKeyword,
   landwalkOf,
@@ -662,6 +663,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       // D-472, D-473: the keyword node of a granted afflict or landwalk is a kind of its own for the engine.
       if (AFFLICT_WORD.test(effect.keyword)) return ['static:grantKeyword', 'keyword:afflict'];
       if (MOBILIZE_WORD.test(effect.keyword)) return ['static:grantKeyword', 'keyword:mobilize'];
+      // Issue 114 (CR 702.123a): the keyword node of a granted fabricate.
+      if (FABRICATE_WORD.test(effect.keyword)) return ['static:grantKeyword', 'keyword:fabricate'];
       // D-640, D-638: the keyword node of a granted annihilator or ward is a kind of its own for the engine.
       if (ANNIHILATOR_WORD.test(effect.keyword)) {
         return ['static:grantKeyword', 'keyword:annihilator'];

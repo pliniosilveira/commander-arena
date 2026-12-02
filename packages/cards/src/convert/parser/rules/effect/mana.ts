@@ -189,6 +189,9 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
     'add {G}{G} for each creature you control',
     'add {B} or {G} for each permanent destroyed this way',
     'add {R} or {G} for each creature you control',
+    // Issue 114 (Coalition Relic, CR 106.1b): one mana for each, each of a color chosen on its own.
+    'add one mana of any color for each charge counter removed this way',
+    'add one mana of any color for each creature you control',
     // Issue 102 (Crypt of Agadeem, CR 105.2): a color word before the cards counted.
     'add {B} for each black creature card in your graveyard',
     // CR 605.3b, 700.5: the color of the sentence "Choose a color." before it; the lowering reads it only there.
@@ -245,7 +248,7 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
     'add four mana of different colors',
     'add two mana of the same color',
     'add two mana of different colors for each creature you control',
-    'add one mana of any color for each creature you control',
+    'add two mana of any one color for each creature you control',
     'add {R} for each',
     'add an amount of mana of that color',
     'add an amount of mana of that color equal to your devotion to white',
@@ -359,11 +362,15 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
         // "Add {R} for each tapped land your opponents control" (stage P34, D-152): fixed mana, once for each of a count.
         optional(quiet(FOR_EACH_TAIL_ENDING), null),
       ),
-      // Only fixed mana is added once for each: a choice of colors would be chosen once or for each, which the words do not say.
+      // Fixed mana is added once for each, and "{R} or {G} for each" is a color chosen for each. Issue 114 (Coalition Relic): "one mana of any color for each" is one mana
+      // for each, each of a color chosen on its own (the card's ruling: "you may add a different color of mana for each one"). "Two mana of any one color for each" is not read.
       ([, what, each]) =>
         what.value.kind === 'thatColor'
           ? each !== null
-          : each === null || what.value.kind === 'symbols' || what.value.kind === 'oneOf',
+          : each === null ||
+            what.value.kind === 'symbols' ||
+            what.value.kind === 'oneOf' ||
+            (what.value.kind === 'anyColor' && what.value.count === undefined),
     ),
     ([, what, each]) => ({
       verb: 'addMana',

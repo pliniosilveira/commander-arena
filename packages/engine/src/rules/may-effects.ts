@@ -12,6 +12,7 @@ import type {
   GameState,
   PendingTrigger,
   ResolutionContext,
+  StackAbility,
   TriggeredAbility,
 } from '../state/types';
 import { thisWayCount } from './amounts';
@@ -77,11 +78,13 @@ export function runReflexive(
     const { upToThatMany: _fixed, ...rest } = spec;
     return { ...rest, min: 0, max: thatMany(spec) };
   });
+  // CR 603.12, 707.9b (Aurora Shifter): "When you do, ~ becomes a copy of ..., except it has this ability": "this ability" is the ability whose resolution creates this one.
+  const creator = state.objects[res.object]?.stack?.ability;
   const ability: TriggeredAbility = {
     kind: 'triggered',
     trigger: REFLEXIVE_TRIGGER,
     ...(targets === undefined ? {} : { targets }),
-    effect: effect.effect,
+    effect: creator == null ? effect.effect : withCreatorAbility(effect.effect, creator),
     ...(effect.interveningIf === undefined ? {} : { interveningIf: effect.interveningIf }),
     // D-511 (CR 603.12, 700.2b): "When you do, choose one —": the modes are chosen as the reflexive ability goes on the stack (CR 603.3c).
     ...(effect.modes === undefined ? {} : { modes: effect.modes }),
@@ -112,6 +115,32 @@ export function runReflexive(
       : {}),
   };
   return done({ ...state, pendingTriggers: [...state.pendingTriggers, pending] });
+}
+
+/**
+ * The effect of a reflexive ability with "this ability" of each `becomeCopy` written as the ability that created it (CR 603.12, 707.9b): the copy gets that ability among
+ * its copiable values, so a copy of the copy has it too. Looks inside a sequence, a `may` and a `conditional`; anything else is left as it is.
+ */
+function withCreatorAbility(effect: Effect, creator: StackAbility): Effect {
+  switch (effect.kind) {
+    case 'becomeCopy': {
+      if (effect.withThisAbility !== true) return effect;
+      const { withThisAbility: _bound, ...rest } = effect;
+      return { ...rest, abilities: [...(effect.abilities ?? []), creator] };
+    }
+    case 'sequence':
+      return { ...effect, effects: effect.effects.map((e) => withCreatorAbility(e, creator)) };
+    case 'may':
+      return { ...effect, effect: withCreatorAbility(effect.effect, creator) };
+    case 'conditional':
+      return {
+        ...effect,
+        effect: withCreatorAbility(effect.effect, creator),
+        ...(effect.else === undefined ? {} : { else: withCreatorAbility(effect.else, creator) }),
+      };
+    default:
+      return effect;
+  }
 }
 
 /** The objects this resolution moved that match `filter`, read where they are now (the filter names no zone). */

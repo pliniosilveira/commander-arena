@@ -812,6 +812,8 @@ export const EFFECT_DAMAGE_DIVIDED = defineRule<Clauses>({
     '~ deals 2 damage divided as you choose among one or two targets',
     // Inferno Titan (CR 601.2d, 603.3d): one to three targets of any kind.
     '~ deals 3 damage divided as you choose among one, two, or three targets',
+    // Blaster Hulk (CR 601.2d, 603.12): none to eight targets of any kind, each chosen one getting at least 1.
+    '~ deals 8 damage divided as you choose among up to eight targets',
     'it deals 5 damage divided as you choose among any number of target creatures and/or planeswalkers your opponents control',
   ],
   rejects: [
@@ -829,6 +831,7 @@ export const EFFECT_DAMAGE_DIVIDED = defineRule<Clauses>({
     '~ deals 3 damage divided as you choose among one, two or three targets',
     'it deals 2 damage divided as you choose among one or two creatures',
     'its deals 2 damage divided as you choose among one or two targets',
+    '~ deals 8 damage divided as you choose among up to eight other targets',
   ],
   parse: single(
     'effect.damage-divided',
@@ -849,6 +852,7 @@ export const EFFECT_DAMAGE_DIVIDED = defineRule<Clauses>({
             'noun.any-number-of-targets',
             'noun.one-or-two-targets-bare',
             'noun.one-two-or-three-targets-bare',
+            'noun.up-to-n-targets-bare',
           ],
         }),
         satisfy(

@@ -1257,11 +1257,32 @@ export interface LifeGainReplacementQuestion {
   readonly resume?: DamageResume;
 }
 
+/** The outcome of applying one energy replacement first and the remaining ones in the default order. */
+export interface EnergyReplacementChoice {
+  readonly kind: 'energy';
+  readonly option: string;
+  readonly text: string;
+  readonly object?: ObjectId;
+  readonly objectName?: string;
+  readonly outcome: { readonly amount: number };
+}
+
+/** CR 616.1 (Aether Refinery's ruling): the player getting energy orders the applicable replacements when the order changes how many they get. */
+export interface EnergyReplacementQuestion {
+  readonly energy: { readonly seat: SeatId; readonly amount: number };
+  readonly choices: readonly EnergyReplacementChoice[];
+  readonly event?: undefined;
+  readonly tokens?: undefined;
+  readonly destroy?: undefined;
+  readonly resume?: DamageResume;
+}
+
 export type ReplacementQuestion =
   | DamageReplacementQuestion
   | TokenReplacementQuestion
   | DestroyReplacementQuestion
-  | LifeGainReplacementQuestion;
+  | LifeGainReplacementQuestion
+  | EnergyReplacementQuestion;
 
 /**
  * CR 107.3a, 601.2b, 602.2b (D-103): the controller of a spell or activated ability with an {X} in its

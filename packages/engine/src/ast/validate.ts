@@ -33,7 +33,7 @@ import {
   checkProtectionTypes,
   checkStaticSubject,
 } from './validate-attach';
-import { kindOf, triggerHasPlayer } from './validate-base';
+import { damagesACreature, kindOf, triggerHasPlayer } from './validate-base';
 import {
   castPhaseTargetsUsedUnguarded,
   checkCastFace,
@@ -175,6 +175,13 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
       checkCosts(k.cost, `${path}.cost`, out);
       if (Array.isArray(k.cost) && k.cost.some((c) => c?.kind === 'discardThis')) {
         issue(out, `${path}.cost`, 'discardThis is only a cost of a card in the hand');
+      }
+      // "Reconfigure—Pay {2} or {E}{E}{E}." (CR 601.2b): the other way to pay both abilities.
+      if (k.orCost !== undefined) {
+        checkCosts(k.orCost, `${path}.orCost`, out);
+        if (Array.isArray(k.orCost) && k.orCost.some((c) => c?.kind === 'discardThis')) {
+          issue(out, `${path}.orCost`, 'discardThis is only a cost of a card in the hand');
+        }
       }
       break;
     case 'equip':
@@ -2418,6 +2425,8 @@ function hasXCost(
       (c.kind === 'sacrifice' && (c as { countX?: unknown }).countX === true) ||
       // Moxite Refinery: "Remove X counters from an artifact or creature you control" announces X as the ability is activated.
       (c.kind === 'removeCounters' && (c as { countX?: unknown }).countX === true) ||
+      // Issue 114 (Sphinx of the Revelation): "Pay X {E}" announces X as the ability is activated.
+      (c.kind === 'energy' && (c as { countX?: unknown }).countX === true) ||
       (c.kind === 'mana' && (c.symbols ?? []).includes('X')) ||
       // D-200: the X of "[-X]".
       (c.kind === 'loyalty' && c.change === 'x'),
@@ -2765,6 +2774,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         ...(a.trigger.kind === 'damageBatch' && a.trigger.to === 'opponents'
           ? { triggerDamagedPlayerCount: true, triggerDamagedPlayers: true }
           : {}),
+        ...(damagesACreature(a.trigger) ? { triggerDamagedObject: true } : {}),
         ...(triggerHasPlayer(a.trigger) ? { triggerPlayer: true } : {}),
         ...(hasDamage(a.trigger) ? { triggerDamage: true } : {}),
         ...(hasTargetCount(a.trigger) ? { triggerTargetCount: true } : {}),
@@ -2916,6 +2926,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           // CR 603.4: "if that player has no cards in hand" reads the player the event is about (`triggerPlayerStat`), which only such a trigger has.
           checkCondition(a.interveningIf, `${path}.interveningIf`, out, {
             triggerPlayer: triggerHasPlayer(a.trigger),
+            triggerDamagedObject: damagesACreature(a.trigger),
           });
         }
         // D-120: Evolve's comparison reads the creature that entered, so only an enters trigger has one.

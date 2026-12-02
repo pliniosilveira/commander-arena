@@ -55,8 +55,8 @@ const REPLAY: readonly Line[] = [
   {
     kind: 'instant',
     text: 'Choose one. If you control a commander as you cast ~, you may choose both instead.\n• Creatures you control gain flying, vigilance, and double strike until end of turn.\n• Creatures you control gain lifelink, indestructible, and protection from each color until end of turn.',
-    expect: no('protection from each color until end of turn.', 'effect.gain-keyword-all'),
-    note: 'replay: 1 card; the second mode grants "protection from each color", which no rule reads',
+    expect: OK,
+    note: 'replay: 1 card; the second mode grants "protection from each color", read since issue 114 (the five colors, CR 105.1)',
   },
   {
     kind: 'instant',

@@ -2,11 +2,12 @@
  * Lowerings of the Counter Intelligence deck, group 3 (copies, permanents that become creatures for good, and the permanents a proliferate gave counters to; CR 707.2, 613.1d, 701.34a,
  * 702.26a).
  */
-import type { CardType, Effect } from '@commander-arena/engine';
-import type { IrClause } from '../ir/types';
+import type { Ability, CardType, Effect } from '@commander-arena/engine';
+import type { IrClause, IrQuotedAbility } from '../ir/types';
 import { arg, type Effects, eachObject, failure, operand } from './clauses';
 import type { FeatureRef } from './features';
 import { objectRefOf } from './nouns';
+import { lowerQuotedGrantedAbility } from './quoted-ability';
 import type { Lowering } from './types';
 
 /** The id the permanents a proliferate gave counters to are chosen under (the choice and the phasing out are one sentence pair). */
@@ -30,10 +31,28 @@ const BECOME_COPY_OF_TARGET: Lowering<IrClause, Effects> = {
     const source = objectRefOf(of, ctx);
     if (!source.ok) return source;
     if (source.value.kind !== 'target') return failure(clause);
+    // Aurora Shifter (CR 707.9b): "..., except it has this ability and \"...\"": the resolving ability (of a permanent) and the quoted one are the copy's too.
+    const keeps = clause.args.thisAbility?.kind === 'flag';
+    if (keeps && ctx.owner !== 'ability') return failure(clause);
+    const quoted = clause.args.quoted;
+    let abilities: Ability[] | null = null;
+    if (quoted !== undefined) {
+      if (quoted.kind !== 'quoted') return failure(clause);
+      const granted = lowerQuotedGrantedAbility(quoted as IrQuotedAbility, clause, ctx);
+      if (!granted.ok) return granted;
+      abilities = [granted.value];
+    }
     return {
       ok: true,
       value: [
-        { kind: 'becomeCopy', objects: { kind: 'this' }, of: source.value, duration: 'permanent' },
+        {
+          kind: 'becomeCopy',
+          objects: { kind: 'this' },
+          of: source.value,
+          duration: 'permanent',
+          ...(abilities === null ? {} : { abilities }),
+          ...(keeps ? { withThisAbility: true as const } : {}),
+        },
       ],
       rule: clause.rule,
     };

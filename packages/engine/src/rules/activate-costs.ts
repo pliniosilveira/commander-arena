@@ -20,7 +20,7 @@ import type { Cost, ObjectFilter } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { PaymentPlan } from '../mana';
 import type { GameEvent } from '../state/events';
-import { getSeat, loseLifeBy, patchObject, patchSeat } from '../state/ops';
+import { getSeat, loseLifeBy, patchObject } from '../state/ops';
 import type { ActivationContext, GameObject, GameState } from '../state/types';
 import {
   exileCostCandidates,
@@ -34,6 +34,7 @@ import { counterBlocked } from './counter-prevention';
 import { crewRefusal } from './crew';
 import { derive } from './derive';
 import { discardCandidates } from './discard-cost';
+import { loseEnergy } from './energy';
 import { discardOne } from './madness';
 import { isSummoningSickToActivate, planFor } from './mana-engine';
 import { millCards } from './mill';
@@ -193,17 +194,16 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
         life += x;
         break;
       case 'energy':
-        energy += cost.count;
+        // Issue 114 (Sphinx of the Revelation, CR 107.3a, 602.2b): "Pay X {E}" is X energy counters, the X announced for the ability.
+        energy += cost.countX === true ? x : cost.count;
         break;
       case 'removeCounters':
         // Counters of a named kind off the permanent with the ability are paid with the other immediate costs; every other way to remove them is chosen by the player (`rules/activate-remove-counters.ts`).
-        if (
-          cost.among === undefined &&
-          cost.counter !== undefined &&
-          cost.countX !== true &&
-          cost.fromOne !== true
-        ) {
-          counters.set(cost.counter, (counters.get(cost.counter) ?? 0) + cost.count);
+        if (cost.among === undefined && cost.counter !== undefined && cost.fromOne !== true) {
+          // Issue 114 (Hourglass of the Lost, CR 107.3a, 602.2b): "Remove X time counters from this artifact" is X counters off the permanent with the ability, paid with the
+          // other immediate costs, so before "and exile it" takes the permanent away; X = 0 removes none.
+          const count = cost.countX === true ? x : cost.count;
+          if (count > 0) counters.set(cost.counter, (counters.get(cost.counter) ?? 0) + count);
           break;
         }
         removeAmongCosts += 1;
@@ -508,9 +508,10 @@ export function payImmediateCosts(
     events.push({ kind: 'lifeChanged', seat, from: life, to: life - costs.life });
   }
   if (costs.energy > 0) {
-    const had = getSeat(state, seat).energy ?? 0;
-    state = patchSeat(state, seat, { energy: had - costs.energy });
-    events.push({ kind: 'energyChanged', seat, from: had, to: had - costs.energy });
+    // CR 107.14: paid by removing the counters, which the tally of the turn counts (`rules/energy.ts`).
+    const paid = loseEnergy(state, seat, costs.energy);
+    state = paid.state;
+    events.push(...paid.events);
   }
   for (const { counter, count } of costs.counters) {
     const obj = state.objects[source];

@@ -147,6 +147,9 @@ const atStep = permanent((e) => `At ${e}, you gain 1 life.`);
 
 const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.life-gain-double': asIs,
+  // Issue 114 (Aether Refinery, Izzet Generatorium): the energy a player gets.
+  'replacement.energy-gain-double': asIs,
+  'replacement.energy-gain-bonus': asIs,
   // Counter Intelligence deck, group 2 (Tekuthal).
   'replacement.proliferate-twice': asIs,
   'keyword.line': asIs,
@@ -191,6 +194,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.enchant-opponent': asIs,
   'keyword.equip': asIs,
   'keyword.equip-or-remove-counter': asIs,
+  // Creative Energy deck, group F (Salvation Colossus, Razorfield Ripper).
+  'keyword.unearth-energy': asIs,
+  'keyword.reconfigure-or-energy': asIs,
   'keyword.kicker': asIs,
   'keyword.kicker-and-or': asIs,
   // Grand Larceny deck, group D1 (Thieving Skydiver).
@@ -331,6 +337,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `{4}, {T}: ${e}. Activate only as a sorcery.\n• Draw a card.\n• You gain 1 life.`,
   ),
   'cost.pay-energy': permanent((e) => `${e}: Draw a card.`),
+  'cost.pay-x-energy': permanent((e) => `{T}, ${e}: Draw X cards.`),
   'cost.energy': spell((e) => `Draw a card. Then discard a card at random unless you pay ${e}.`),
   'condition.control-commander': permanent(
     (e) => `If ${e}, you may cast ~ without paying its mana cost.`,
@@ -344,6 +351,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Flint deck (issue 685): the count of the spell's own cost reduction.
   'amount.for-each-opponents-life-lost': spell((e) => `~ costs {1} less to cast ${e}.`),
   'amount.for-each-creature-attacked': spell((e) => `~ costs {1} less to cast ${e}.`),
+  // Issue 114 (Blaster Hulk, CR 107.14).
+  'amount.for-each-energy-paid-or-lost': spell((e) => `~ costs {1} less to cast ${e}.`),
   // Celeborn the Wise (issue 98): the cards of the scry that caused the trigger.
   'amount.for-each-scried': permanent(
     (e) => `Whenever you scry, ~ gets +1/+1 until end of turn ${e}.`,
@@ -683,6 +692,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // CR 602.5b: "Activate only if ~ has a +1/+1 counter on it." is read after "if", like every condition.
   'condition.this-has-counter': permanent((e) => `{2}, {T}: Draw a card. Activate only if ${e}.`),
+  // Issue 114 (Izzet Generatorium, CR 107.14, 602.5b).
+  'condition.energy-paid-or-lost-at-least': permanent(
+    (e) => `{T}: Draw a card. Activate only if ${e}.`,
+  ),
   // Quandrix Unlimited deck, group F (Mana Bloom): the counters of ~ all gone, in the intervening "if" of an upkeep trigger.
   'condition.this-has-no-counters': permanent(
     (e) => `At the beginning of your upkeep, if ${e}, return ~ to its owner's hand.`,
@@ -733,6 +746,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.gift-promised': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   // Issue 100 (Transcendent Dragon): the intervening "if" of an enters trigger of the permanent itself.
   'condition.was-cast': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
+  // Amped Raptor: the "if" of an instruction of an enters trigger about the permanent itself.
+  'condition.was-cast-from-hand': permanent(
+    (e) => `When ~ enters, you gain 1 life. Then if ${e}, draw a card.`,
+  ),
   'condition.opponent-controls-at-least': permanent(
     (e) =>
       `{4}{B}{B}: Return this card from your graveyard to the battlefield. This ability costs {4} less to activate if ${e}.`,
@@ -1078,6 +1095,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.one-two-or-three-targets-bare': spell(
     (e) => `~ deals 3 damage divided as you choose among ${e}.`,
   ),
+  // Overclocked Electromancer (issue 114): the intervening "if" of a trigger about combat damage to a creature.
+  'condition.damaged-dealt-excess-this-turn': permanent(
+    (e) => `Whenever ~ deals combat damage to a creature, if ${e}, you get {E}.`,
+  ),
+  // Blaster Hulk (issue 114): the targets of a divided damage, none to that many of any kind.
+  'noun.up-to-n-targets-bare': spell((e) => `~ deals 8 damage divided as you choose among ${e}.`),
   'condition.that-spells-stat': permanent(
     (e) => `Whenever you cast a creature spell, if ${e}, you gain 1 life.`,
   ),
@@ -1867,6 +1890,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Nightmare Unmaking (issue 138).
   'noun.each-with-power-versus-hand-size': spell((e) => `Exile ${e}.`),
+  'noun.each-with-power-energy-paid': permanent(
+    (e) =>
+      `At the beginning of your upkeep, you may pay one or more {E}. If you do, ${e} gains indestructible until end of turn.`,
+  ),
   'noun.any-number-target-graveyard-cards-total-power': spell(
     (e) => `Return ${e} to the battlefield.`,
   ),
