@@ -3150,6 +3150,11 @@ function lowerCreatureDies(
   ) {
     return stop(refuse(sentence));
   }
+  // Infested Thrinax (CR 603.7, 700.4): "Until end of turn, whenever a nontoken creature you control dies, ...": the creatures the noun describes, as they were on the battlefield.
+  const named = sentence.delayed?.spell;
+  const dying = named === undefined ? undefined : lowerFilter(named);
+  if (dying !== undefined && !dying.ok) return stop(dying);
+  const { zone: _zone, ...onBattlefield } = dying?.value ?? { types: ['creature' as const] };
   const before = ctx.targets.length;
   const inner = lowerClauses(sentence.clauses, ctx);
   if (!inner.ok) return stop(inner);
@@ -3157,7 +3162,7 @@ function lowerCreatureDies(
   if (ctx.targets.length !== before) return stop(refuse(sentence));
   const effect: Effect = {
     kind: 'delayedDiesTurn',
-    filter: { types: ['creature'] },
+    filter: onBattlefield,
     effect: oneEffect(inner.value),
   };
   steps.push({ effects: [effect], replaceable: false });

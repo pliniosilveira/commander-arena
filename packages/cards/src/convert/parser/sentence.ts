@@ -519,6 +519,20 @@ const ENTERS_THIS_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
   }),
 );
 
+/** "Until end of turn, whenever a nontoken creature you control dies, " (Infested Thrinax): the permanent that dies is the subject (`triggerSubject`) of what the sentence does. */
+const DIES_UNTIL_END_OF_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
+  sequence(
+    literal('until end of turn, whenever '),
+    triggerSubject('sentence.delayed-dies'),
+    literal(' dies, '),
+  ),
+  ([, subject]) => ({
+    step: 'creatureDies' as const,
+    whose: 'you' as const,
+    spell: subject,
+  }),
+);
+
 /** "At the beginning of your next end step, " and "At the beginning of the next end step, " (stage P34, D-152): the delayed trigger's moment. */
 const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
   choice<NonNullable<IrSentence['delayed']>>(
@@ -569,6 +583,9 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
       step: 'creatureDies' as const,
       whose: 'you' as const,
     })),
+    // Infested Thrinax (CR 603.7, 603.10a, 700.4): "Until end of turn, whenever a nontoken creature you control dies, ": the creatures that die, for the rest of the turn; the creature that died
+    // is the subject (`triggerSubject`) of what the sentence does.
+    DIES_UNTIL_END_OF_TURN_LEAD,
     // Theoretical Duplication (CR 603.7, 603.6a): "Whenever a nontoken creature an opponent controls enters this turn, ": the permanents that enter, for the rest of the turn; the permanent
     // that entered is the subject of what the sentence does.
     ENTERS_THIS_TURN_LEAD,
