@@ -191,6 +191,14 @@ export class PlannedAgent implements Agent {
     return out;
   }
 
+  /**
+   * The time the last decision spent waiting on the advisor, by the context's clock: the host leaves it out of its
+   * watchdog (A28), which times the agent's own thinking, not the network.
+   */
+  get planningTime(): number {
+    return this.planningMs;
+  }
+
   get shadowCounts(): ShadowCounts {
     return { agreements: this.agreements, skipped: this.skipped };
   }

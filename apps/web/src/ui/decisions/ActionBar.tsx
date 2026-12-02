@@ -8,6 +8,8 @@ interface ActionBarProps {
   readonly passing: boolean;
   /** True while the opponent has been deciding for a while (`useOpponentThinking`, D-174). */
   readonly thinking?: boolean;
+  /** True while the Claude opponent waits on Claude (issue 624): the line says "Claude is planning". */
+  readonly planning?: boolean;
   /** True while a "Pass turn" runs (issue 46): the bar says so and offers to cancel it. */
   readonly passTurn: boolean;
   readonly onCancelPassTurn: () => void;
@@ -19,12 +21,24 @@ interface ActionBarProps {
  * region from the start, so the line appears and goes without moving anything in the dock and a screen
  * reader announces it. The dots stand still under `prefers-reduced-motion`.
  */
-function ThinkingStatus({ thinking }: { readonly thinking: boolean }) {
+function ThinkingStatus({
+  thinking,
+  planning,
+}: {
+  readonly thinking: boolean;
+  readonly planning: boolean;
+}) {
   return (
-    <p className="dec-thinking" role="status" aria-live="polite" data-thinking={thinking}>
-      {thinking ? (
+    <p
+      className="dec-thinking"
+      role="status"
+      aria-live="polite"
+      data-thinking={thinking || planning}
+      data-planning={planning}
+    >
+      {thinking || planning ? (
         <>
-          Opponent is thinking
+          {planning ? 'Claude is planning' : 'Opponent is thinking'}
           <span className="dec-dots" aria-hidden="true">
             <i>.</i>
             <i>.</i>
@@ -41,10 +55,10 @@ function ThinkingStatus({ thinking }: { readonly thinking: boolean }) {
  * manual mana, Undo and Concede live in the Settings panel (issue 43).
  */
 export function ActionBar(props: ActionBarProps) {
-  const { bar, passing, passTurn, waiting = null, thinking = false } = props;
+  const { bar, passing, passTurn, waiting = null, thinking = false, planning = false } = props;
   return (
     <section className="dec-bar dec-panel" aria-label="Actions">
-      <ThinkingStatus thinking={thinking} />
+      <ThinkingStatus thinking={thinking} planning={planning} />
       {passTurn ? (
         <div className="dec-passturn" role="status">
           <span className="dec-prompt">

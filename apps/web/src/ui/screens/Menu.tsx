@@ -11,6 +11,7 @@ import { useChallenges, usePrecons } from '../precons-context';
 import { useActions } from '../store-context';
 import { useDeckChoices } from '../use-deck-choices';
 import { ChallengeDialog } from './ChallengeDialog';
+import { ClaudeCard, useClaudeChoice } from './ClaudeCard';
 import { DeckDialog } from './DeckDialog';
 import { GameHistoryCard } from './GameHistoryCard';
 import {
@@ -57,6 +58,9 @@ export function Menu() {
     storeOpponentCount(n);
   };
   const [opponentIndex, setOpponentIndex] = useState(0);
+  // The Claude opponent (issue 624): the menu's games are against Claude when the player chose it and has a key.
+  const [claude, setClaude] = useClaudeChoice();
+  const ai = claude ? ('claude' as const) : ('normal' as const);
   const [opponentDecks, setOpponentDecks] = useState<readonly string[]>([]);
   // Medium and Hard offer only the challenges that have emblems for them.
   const challengeChoices = useMemo(
@@ -103,11 +107,7 @@ export function Menu() {
       // The last opponent's deck ends the flow: the game starts with every deck chosen.
       setRefused(null);
       setStarting(true);
-      void startTableFromForm(
-        actions.startGame,
-        { ...form, opponentDecks: decks, ai: 'normal' },
-        precons,
-      )
+      void startTableFromForm(actions.startGame, { ...form, opponentDecks: decks, ai }, precons)
         .then((result) => {
           if (!result.started && result.kind === 'refused') setRefused(result.reason);
         })
@@ -119,7 +119,7 @@ export function Menu() {
     setForm(next);
     setRefused(null);
     setStarting(true);
-    void startFromForm(actions.startGame, { ...next, ai: 'normal' }, precons)
+    void startFromForm(actions.startGame, { ...next, ai }, precons)
       .then((result) => {
         if (!result.started && result.kind === 'refused') setRefused(result.reason);
       })
@@ -197,6 +197,8 @@ export function Menu() {
           </p>
         )}
       </section>
+
+      <ClaudeCard opponent={claude} onOpponent={setClaude} />
 
       <section className="scr-card" aria-labelledby="scr-decks-h">
         <h2 id="scr-decks-h">My decks</h2>

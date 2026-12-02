@@ -29,6 +29,7 @@ export function withSlowOpponent(
     newGame: (options) => client.newGame(options),
     undo: () => client.undo(),
     gameRecord: () => client.gameRecord(),
+    setAdvisor: (advisor) => client.setAdvisor?.(advisor) ?? Promise.resolve(),
     async act(action: Action): Promise<Snapshot> {
       const reply = await client.act(action);
       if (reply.steps.some((step) => step.seat !== HUMAN)) await sleep(delayMs);

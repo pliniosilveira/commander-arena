@@ -11,5 +11,6 @@ export function createWorkerClient(playOutWorkers: number | null = null): GameCl
     type: 'module',
     name: workerNameFor(playOutWorkers),
   });
-  return wrap<GameClient>(worker);
+  // `Required`: Comlink maps an optional method to a union it cannot call; the Worker implements every method.
+  return wrap<Required<GameClient>>(worker);
 }

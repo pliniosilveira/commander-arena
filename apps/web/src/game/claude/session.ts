@@ -1,0 +1,213 @@
+/**
+ * The page's side of a game against the Claude opponent (issue 624): it builds the game's advisor from the stored
+ * key and model choice (`settings.ts`), hands it to the Worker before the game starts (`withClaudeAdvisor`), and
+ * keeps what the page shows: whether a call is in flight ("Claude is planning…") and the tokens of the game by model,
+ * with an estimated cost. The key stays here, on the page: the Worker gets a proxy of the advisor, never the key.
+ *
+ * `?fakeclaude=ok|fail` (a test seam like `?aidelay`, read only from the URL) replaces the API with a fake advisor:
+ * `ok` plans a land drop and holds, `fail` fails every call. It never reaches the network.
+ */
+import type { CheckReply, PlanAdvisor, PlanReply } from '@commander-arena/ai';
+import type { GameClient, NewGameOptions } from '../protocol';
+import { type CallUsage, createClaudeAdvisor } from './client';
+import { type ModelMode, readKey, readMode } from './settings';
+
+/** Dollars per million tokens (Anthropic's list prices); an estimate only, shown as such. */
+export const PRICES: Readonly<
+  Record<string, { input: number; output: number; cacheRead: number; cacheWrite: number }>
+> = {
+  'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
+  'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+  'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
+};
+
+export interface ModelUsage {
+  readonly calls: number;
+  readonly input: number;
+  readonly output: number;
+  readonly cacheRead: number;
+  readonly cacheWrite: number;
+}
+
+export interface SessionState {
+  /** Calls in flight now. */
+  readonly inFlight: number;
+  /** This game's tokens, by the model that answered. */
+  readonly usage: Readonly<Record<string, ModelUsage>>;
+}
+
+/** The estimated cost of `usage` in dollars; models without a known price count nothing. */
+export function estimatedCost(usage: SessionState['usage']): number {
+  let total = 0;
+  for (const [model, u] of Object.entries(usage)) {
+    const p = PRICES[model];
+    if (p === undefined) continue;
+    total +=
+      (u.input * p.input +
+        u.output * p.output +
+        u.cacheRead * p.cacheRead +
+        u.cacheWrite * p.cacheWrite) /
+      1_000_000;
+  }
+  return total;
+}
+
+export type FakeMode = 'ok' | 'fail';
+
+export function fakeModeFrom(params: URLSearchParams): FakeMode | null {
+  const value = params.get('fakeclaude');
+  return value === 'ok' || value === 'fail' ? value : null;
+}
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** The fake advisor of `?fakeclaude` and of the tests: no network, a short delay so the page can show it waiting. */
+export function fakeAdvisor(mode: FakeMode, delayMs = 300): PlanAdvisor {
+  return {
+    async plan(request): Promise<PlanReply> {
+      await wait(delayMs);
+      if (mode === 'fail') {
+        return { ok: false, failure: 'error', message: 'the fake advisor fails', model: null };
+      }
+      const land = request.summary.legalNow
+        .map((line) => /^playLand (o\d+)/.exec(line)?.[1])
+        .find((id) => id !== undefined);
+      const steps =
+        land === undefined
+          ? []
+          : [
+              {
+                action: 'playLand',
+                object: land,
+                ability: null,
+                targets: [],
+                modes: [],
+                x: null,
+                attacks: [],
+              },
+            ];
+      return {
+        ok: true,
+        plan: { rationale: 'Fake plan: play a land and see.', steps, responses: [], blocks: [] },
+        model: 'claude-sonnet-5-5',
+      };
+    },
+    async check(): Promise<CheckReply> {
+      await wait(delayMs);
+      if (mode === 'fail') {
+        return { ok: false, failure: 'error', message: 'the fake advisor fails', model: null };
+      }
+      return { ok: true, holds: true, reason: 'fake check', model: 'claude-haiku-5-5' };
+    },
+  };
+}
+
+export interface SessionOptions {
+  readonly fake?: FakeMode | null;
+  /** The real advisor for a key and a model choice (a test passes its own). */
+  readonly makeAdvisor?: (
+    apiKey: string,
+    mode: ModelMode,
+    onUsage: (u: CallUsage) => void,
+  ) => PlanAdvisor;
+  readonly readKey?: () => string | null;
+  readonly readMode?: () => ModelMode;
+}
+
+export class ClaudeSession {
+  private state: SessionState = { inFlight: 0, usage: {} };
+  private readonly listeners = new Set<() => void>();
+
+  constructor(private readonly options: SessionOptions = {}) {}
+
+  getState = (): SessionState => this.state;
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  private set(next: SessionState): void {
+    this.state = next;
+    for (const l of this.listeners) l();
+  }
+
+  private record(u: CallUsage): void {
+    const was = this.state.usage[u.model] ?? {
+      calls: 0,
+      input: 0,
+      output: 0,
+      cacheRead: 0,
+      cacheWrite: 0,
+    };
+    this.set({
+      ...this.state,
+      usage: {
+        ...this.state.usage,
+        [u.model]: {
+          calls: was.calls + 1,
+          input: was.input + u.input,
+          output: was.output + u.output,
+          cacheRead: was.cacheRead + u.cacheRead,
+          cacheWrite: was.cacheWrite + u.cacheWrite,
+        },
+      },
+    });
+  }
+
+  private tracked<R>(run: () => Promise<R>): Promise<R> {
+    this.set({ ...this.state, inFlight: this.state.inFlight + 1 });
+    return run().finally(() => this.set({ ...this.state, inFlight: this.state.inFlight - 1 }));
+  }
+
+  /**
+   * The advisor of a new game, with this game's counters reset: the fake of `?fakeclaude`, or the API with the
+   * stored key and model choice. Null without a key: the game then plays with the offline AI and says why.
+   */
+  advisorForGame(): PlanAdvisor | null {
+    this.set({ inFlight: 0, usage: {} });
+    const inner = this.innerAdvisor();
+    if (inner === null) return null;
+    return {
+      plan: (request) => this.tracked(() => inner.plan(request)),
+      check: (request) => this.tracked(() => inner.check(request)),
+    };
+  }
+
+  private innerAdvisor(): PlanAdvisor | null {
+    if (this.options.fake != null) return fakeAdvisor(this.options.fake);
+    const key = (this.options.readKey ?? readKey)();
+    if (key === null) return null;
+    const mode = (this.options.readMode ?? readMode)();
+    const onUsage = (u: CallUsage) => this.record(u);
+    const make =
+      this.options.makeAdvisor ??
+      ((apiKey: string, m: ModelMode, on: (u: CallUsage) => void) =>
+        createClaudeAdvisor({ apiKey, mode: m, onUsage: on }));
+    return make(key, mode, onUsage);
+  }
+}
+
+/**
+ * `client`, except that a new game first hands the Worker its advisor: the session's for a game against Claude,
+ * none otherwise. `wrapForWorker` makes the advisor callable from the Worker (Comlink's `proxy` on the page).
+ */
+export function withClaudeAdvisor(
+  client: GameClient,
+  session: ClaudeSession,
+  wrapForWorker: (advisor: PlanAdvisor) => PlanAdvisor = (a) => a,
+): GameClient {
+  return {
+    async newGame(options: NewGameOptions) {
+      const advisor = options.ai === 'claude' ? session.advisorForGame() : null;
+      await client.setAdvisor?.(advisor === null ? null : wrapForWorker(advisor));
+      return client.newGame(options);
+    },
+    act: (action) => client.act(action),
+    undo: () => client.undo(),
+    gameRecord: () => client.gameRecord(),
+    setAdvisor: (advisor) => client.setAdvisor?.(advisor) ?? Promise.resolve(),
+  };
+}
