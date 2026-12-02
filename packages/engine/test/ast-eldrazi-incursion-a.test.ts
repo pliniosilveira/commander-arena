@@ -1,4 +1,5 @@
-// Group A of the Eldrazi Incursion deck (issue 115): the mana restriction `spendOnly.colorless` with `subtypes` and `abilitiesOfPermanents` (Eldrazi Temple; CR 106.6, 105.2c, 109.2).
+// Group A of the Eldrazi Incursion deck (issue 115): the mana restrictions `spendOnly.colorless` with `subtypes` and `abilitiesOfPermanents` (Eldrazi Temple; CR 106.6, 105.2c, 109.2)
+// and `spendOnly.devoid` (Corrupted Crossroads; CR 106.6, 702.114a).
 // The plays through applyAction are in packages/cards/test/convert-grammar-engine-eldrazi-incursion-a.test.ts.
 import { describe, expect, test } from 'vitest';
 import { type CardDefinition, syntheticCard, validateCard } from '../src/index';
@@ -89,5 +90,30 @@ describe('restrictionAllows: colorless Eldrazi spells or abilities of colorless 
   test('without abilitiesOfPermanents (an Elemental source, D-151) a card off the battlefield still counts', () => {
     const sources = { kind: 'spellMatch', subtypes: ['Elemental'], alsoAbilities: true } as const;
     expect(restrictionAllows(sources, source(['R'], false, ['Elemental']))).toBe(true);
+  });
+});
+
+describe('the restriction to a spell with devoid', () => {
+  test('validateCard accepts it alone and refuses it with anything else', () => {
+    expect(messages(withMana({ devoid: true }))).toEqual([]);
+    expect(messages(withMana({ devoid: true, colorless: true })).join(' | ')).toContain(
+      'devoid names nothing else',
+    );
+    expect(messages(withMana({ devoid: false })).join(' | ')).toContain('must be true');
+  });
+
+  test('restrictionAllows: a spell with devoid, not a colorless spell without it, never an ability', () => {
+    const devoid = { kind: 'spellMatch', devoid: true } as const;
+    expect(restrictionAllows(devoid, { types: ['creature'], colors: [], devoid: true })).toBe(true);
+    expect(restrictionAllows(devoid, { types: ['artifact'], colors: [], devoid: false })).toBe(
+      false,
+    );
+    expect(restrictionAllows(devoid, { types: ['creature'], colors: ['G'] })).toBe(false);
+    expect(
+      restrictionAllows(devoid, {
+        ability: true,
+        source: { types: ['creature'], subtypes: [], colors: [], onBattlefield: true },
+      }),
+    ).toBe(false);
   });
 });

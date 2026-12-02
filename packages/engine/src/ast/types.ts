@@ -11335,6 +11335,11 @@ export interface ManaAbility {
      */
     readonly abilitiesOfPermanents?: true;
     /**
+     * "Spend this mana only to cast a spell with devoid." (issue 115, Corrupted Crossroads; CR 106.6, 702.114a): the mana can pay for a spell that has devoid as it is cast, never for
+     * another spell (a colorless one included, the card's ruling) and never for an ability. Alone: no other `spendOnly` field.
+     */
+    readonly devoid?: true;
+    /**
      * "Spend this mana only to turn permanents face up." (Overgrown Zealot; CR 106.6, 116.2b, 701.40b): the mana can pay only the cost of the special action of turning a face-down
      * permanent face up (a morph cost, the mana cost of a manifested creature card), never a spell and never an ability. Alone: no other `spendOnly` field.
      */

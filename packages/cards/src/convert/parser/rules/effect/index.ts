@@ -1851,7 +1851,7 @@ export const EFFECT_RULES = [
   // Quandrix Unlimited deck: "Until end of turn, any time you could activate a mana ability, you may pay 1 life. If you do, add {C}." (Channel).
   ...PLAYER_MANA_ABILITY_EFFECT_RULES,
   ...SPEND_QUALITIES_EFFECT_RULES,
-  // Issue 115 (Eldrazi Temple): "Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi."
+  // Issue 115 (Eldrazi Temple, Corrupted Crossroads): "Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi.", "... a spell with devoid."
   ...ELDRAZI_INCURSION_A_EFFECT_RULES,
   ...NIV_GROUP_2B_B_EFFECT_RULES,
   // D-337: "copy it for each time you've cast your commander from the command zone this game".

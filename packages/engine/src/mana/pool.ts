@@ -29,6 +29,8 @@ export type SpendTarget =
       readonly castFrom?: string;
       /** Whether the spell's owner is not the player who casts it (CR 108.3); read by a `notOwned` restriction (Thieving Varmint, CR 106.6). */
       readonly notOwnedByCaster?: boolean;
+      /** Whether the spell has devoid as it is cast (CR 702.114a); read by a `devoid` restriction (issue 115, Corrupted Crossroads). */
+      readonly devoid?: boolean;
     }
   /** An activated ability; with `source` (D-151) the card types and subtypes of the permanent it belongs to. */
   | {
@@ -133,6 +135,9 @@ export function restrictionAllows(
     ) {
       return false;
     }
+    // Issue 115 (Corrupted Crossroads, CR 106.6, 702.114a): "a spell with devoid": the spell has the keyword; a colorless spell without it does not do (the card's ruling).
+    if (restriction.devoid === true && !('devoid' in target && target.devoid === true))
+      return false;
     // CR 105.2c, 106.6: "colorless spells": the spell has no color (a spell that does not say its colors is not known to be colorless).
     if (restriction.colorless === true && !('colors' in target && target.colors?.length === 0)) {
       return false;

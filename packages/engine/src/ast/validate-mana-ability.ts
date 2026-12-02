@@ -486,6 +486,14 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
           'spendOnly colorless names nothing else but subtypes and their abilities',
         );
       }
+      // Issue 115 (Corrupted Crossroads, CR 702.114a): "a spell with devoid" stands alone.
+      if (only.devoid !== undefined) {
+        if (only.devoid !== true) {
+          issue(out, `${path}.spendOnly.devoid`, 'devoid must be true when present');
+        } else if (Object.keys(only).some((k) => k !== 'devoid')) {
+          issue(out, `${path}.spendOnly`, 'spendOnly devoid names nothing else');
+        }
+      }
       // CR 106.6, 108.3 (Thieving Varmint): "spells you don't own" stands alone.
       if (only.notOwned !== undefined && only.notOwned !== true) {
         issue(out, `${path}.spendOnly.notOwned`, 'notOwned must be true when present');
@@ -533,6 +541,7 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
         only.fromGraveyard !== true &&
         only.notOwned !== true &&
         only.colorless !== true &&
+        only.devoid !== true &&
         only.chosenType !== true &&
         only.qualities === undefined &&
         only.xCost !== true &&

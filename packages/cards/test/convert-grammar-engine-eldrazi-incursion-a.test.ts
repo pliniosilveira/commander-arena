@@ -1,7 +1,8 @@
 // The Eldrazi Incursion deck (issue 115), group A: restricted mana and mana abilities. REAL cards of the golden corpus read through the grammar only (no override), defined in an engine
 // scenario and played through applyAction on three and four seats: Cascading Cataracts ("{5}, {T}: Add five mana in any combination of colors.", CR 106.1b, 605.3b) and Ruins of
 // Oran-Rief ("{T}: Put a +1/+1 counter on target colorless creature that entered this turn.", CR 105.2c, 400.7, 115.1) and Eldrazi Temple ("{T}: Add {C}{C}. Spend this mana only to
-// cast colorless Eldrazi spells or activate abilities of colorless Eldrazi.", CR 106.6, 105.2c, 109.2, 702.114a).
+// cast colorless Eldrazi spells or activate abilities of colorless Eldrazi.", CR 106.6, 105.2c, 109.2, 702.114a) and Corrupted Crossroads ("{T}, Pay 1 life: Add one mana of any color.
+// Spend this mana only to cast a spell with devoid.", CR 106.6, 702.114a, 119.4).
 import { readFileSync } from 'node:fs';
 import { validateCard } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
@@ -21,10 +22,11 @@ const real = (name: string) => {
 const CATARACTS = real('Cascading Cataracts');
 const RUINS = real('Ruins of Oran-Rief');
 const TEMPLE = real('Eldrazi Temple');
+const CROSSROADS = real('Corrupted Crossroads');
 const FILLER = ['Plains', 'Plains', 'Plains', 'Plains'] as const;
 
 describe('the cards read', () => {
-  test.each([CATARACTS, RUINS, TEMPLE])(
+  test.each([CATARACTS, RUINS, TEMPLE, CROSSROADS])(
     '$golden.name: supported, nothing left unparsed, validateCard is clean',
     ({ card }) => {
       expect(card.support.status).toBe('supported');
@@ -75,6 +77,21 @@ describe('Eldrazi Temple: the restriction it lowers to', () => {
           alsoAbilities: true,
           abilitiesOfPermanents: true,
         },
+      },
+    ]);
+  });
+});
+
+describe('Corrupted Crossroads: the restriction it lowers to', () => {
+  test('one mana of any color for {T} and 1 life, spent only on a spell with devoid', () => {
+    const abilities = CROSSROADS.card.definition.faces[0]?.abilities ?? [];
+    expect(abilities).toMatchObject([
+      { kind: 'mana', production: { kind: 'fixed', mana: ['C'] } },
+      {
+        kind: 'mana',
+        cost: [{ kind: 'tap' }, { kind: 'payLife', amount: 1 }],
+        production: { kind: 'anyColor' },
+        spendOnly: { devoid: true },
       },
     ]);
   });
@@ -325,5 +342,70 @@ describe('Eldrazi Temple (CR 106.6, 105.2c, 109.2, 702.114a)', () => {
     expect(g.act(0).try.activate(returner.name).ok).toBe(false);
     g.expect.pool(0, { C: 2 });
     g.expect.zone(returner.name, 'graveyard', { seat: 0 });
+  });
+});
+
+describe('Corrupted Crossroads (CR 106.6, 702.114a, 119.4)', () => {
+  const NAME = CROSSROADS.golden.name;
+  const devoid = parsed('SYNTHETIC Eldrazi A Devoid Scion', 'Creature — Eldrazi Drone', 'Devoid', {
+    manaCost: '{G}',
+    power: '1',
+    toughness: '1',
+    colors: ['G'],
+  });
+  const colorless = parsed('SYNTHETIC Eldrazi A Plain Drone', 'Creature — Eldrazi Drone', '', {
+    manaCost: '{1}',
+    power: '1',
+    toughness: '1',
+  });
+  const green = parsed('SYNTHETIC Eldrazi A Green Bear', 'Creature — Bear', '', {
+    manaCost: '{G}',
+    power: '1',
+    toughness: '1',
+    colors: ['G'],
+  });
+  const table = (seats: 3 | 4, hand: readonly string[], battlefield: readonly string[] = []) => {
+    const b = scenario({ seats })
+      .define(CROSSROADS.card.definition)
+      .define(devoid)
+      .define(colorless)
+      .define(green);
+    for (let seat = 0; seat < seats; seat += 1) b.seat(seat).library(...FILLER);
+    b.seat(0)
+      .hand(...hand)
+      .battlefield(NAME);
+    for (const card of battlefield) b.battlefield(card);
+    return b.at('precombatMain', { active: 0, turn: 3 }).build();
+  };
+
+  test('one mana of the color named, for 1 life, pays for a spell with devoid', () => {
+    const g = table(4, [devoid.name]);
+    g.act(0).tapForMana(NAME, { ability: 1, color: 'G' });
+    g.expect.life(0, 39);
+    g.expect.pool(0, { G: 1 });
+    g.act(0).cast(devoid.name, { pay: true });
+    g.passAll();
+    g.expect.zone(devoid.name, 'battlefield', { seat: 0 });
+    g.expect.pool(0, {});
+    g.expect.invariants();
+  });
+
+  test('the ruling: a colorless spell without devoid cannot take it, nor can a colored spell', () => {
+    for (const card of [colorless.name, green.name]) {
+      const g = table(3, [card], ['Forest']);
+      g.act(0).tapForMana(NAME, { ability: 1, color: 'G' });
+      g.act(0).cast(card, { pay: true });
+      g.passAll();
+      g.expect.zone(card, 'battlefield', { seat: 0 });
+      // The Forest paid; the restricted mana is still in the pool.
+      g.expect.pool(0, { G: 1 });
+    }
+  });
+
+  test('the first ability adds {C} with no life paid', () => {
+    const g = table(4, []);
+    g.act(0).tapForMana(NAME, { ability: 0 });
+    g.expect.pool(0, { C: 1 });
+    g.expect.life(0, 40);
   });
 });

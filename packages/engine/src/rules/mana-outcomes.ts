@@ -68,6 +68,8 @@ export function spendRestrictionOf(
   if (only.fromGraveyard === true) return { kind: 'spellMatch', fromGraveyard: true };
   // CR 106.6, 108.3 (Thieving Varmint): "Spend this mana only to cast spells you don't own".
   if (only.notOwned === true) return { kind: 'spellMatch', notOwned: true };
+  // Issue 115 (Corrupted Crossroads, CR 106.6, 702.114a): "Spend this mana only to cast a spell with devoid".
+  if (only.devoid === true) return { kind: 'spellMatch', devoid: true };
   // CR 106.6, 107.3 (Elementalist's Palette): "Spend this mana only on costs that contain {X}".
   if (only.xCost === true) return { kind: 'xCost' };
   // CR 106.6, 701.40b (Overgrown Zealot): "Spend this mana only to turn permanents face up".

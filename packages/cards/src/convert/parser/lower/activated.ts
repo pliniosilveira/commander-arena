@@ -106,6 +106,9 @@ function spendOnlyOf(clause: IrClause): ManaAbility['spendOnly'] | null {
   if (colorless?.kind === 'flag' && colorless.value) {
     return plainClause(clause) ? { colorless: true } : null;
   }
+  // "Spend this mana only to cast a spell with devoid." (issue 115, Corrupted Crossroads, CR 106.6, 702.114a).
+  const devoid = clause.args.devoid;
+  if (devoid?.kind === 'flag' && devoid.value) return plainClause(clause) ? { devoid: true } : null;
   const notOwned = clause.args.notOwned;
   if (notOwned?.kind === 'flag' && notOwned.value) {
     return plainClause(clause) ? { notOwned: true } : null;
@@ -486,6 +489,7 @@ function lowerManaAbility(
       : []),
     ...(spendOnly?.fromGraveyard === true ? (['ability:manaSpendOnlyFromGraveyard'] as const) : []),
     ...(spendOnly?.colorless === true ? (['ability:manaSpendOnlyColorless'] as const) : []),
+    ...(spendOnly?.devoid === true ? (['ability:manaSpendOnlyDevoid'] as const) : []),
     // Issue 115 (Eldrazi Temple): colorless spells of a subtype, and the abilities of colorless permanents of it.
     ...(spendOnly?.colorless === true && spendOnly.subtypes !== undefined
       ? (['ability:manaSpendOnlyColorlessKind'] as const)
@@ -1322,6 +1326,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:manaSpendOnlyFromGraveyard',
   'ability:manaSpendOnlyNotOwned',
   'ability:manaSpendOnlyColorlessKind',
+  'ability:manaSpendOnlyDevoid',
   'ability:manaSpendOnlyTurnFaceUp',
   'ability:spendOnlyChosenColor',
   'manaCost:tap',

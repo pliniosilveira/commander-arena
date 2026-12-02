@@ -1,9 +1,9 @@
 /**
  * Effect rules of group A of the Eldrazi Incursion deck (issue 115): restrictions on the mana of a mana ability. "Spend this mana only to cast colorless Eldrazi spells or activate
- * abilities of colorless Eldrazi." (Eldrazi Temple). It says something about the mana ability before it: the lowering of that ability gives the engine its `spendOnly`; anywhere else
- * it is read and not run.
+ * abilities of colorless Eldrazi." (Eldrazi Temple) and "Spend this mana only to cast a spell with devoid." (Corrupted Crossroads). Each says something about the mana ability before
+ * it: the lowering of that ability gives the engine its `spendOnly`; anywhere else it is read and not run.
  */
-import { fail, literal, map, optional, sequence } from '../../combinators';
+import { fail, literal, map, optional, pattern, sequence } from '../../combinators';
 import type { IrFilter, IrFlag, IrNoun, Span } from '../../ir/types';
 import { permanentPhrase, withoutZone } from '../noun/phrases';
 import { defineRule, quietly, spanned } from '../registry';
@@ -109,4 +109,40 @@ export const EFFECT_SPEND_ONLY_COLORLESS_KIND = defineRule<Clauses>({
   },
 });
 
-export const ELDRAZI_INCURSION_A_EFFECT_RULES = [EFFECT_SPEND_ONLY_COLORLESS_KIND].map(quietly);
+/**
+ * `effect.spend-only-devoid`: "Spend this mana only to cast a spell with devoid." (Corrupted Crossroads; CR 106.6; CR 702.114a: devoid is a keyword the spell has). The mana can pay
+ * for a spell with devoid and nothing else; a colorless spell without devoid does not do (the card's ruling). Not read: another keyword, "spells with devoid", an ability.
+ */
+export const EFFECT_SPEND_ONLY_DEVOID = defineRule<Clauses>({
+  id: 'effect.spend-only-devoid',
+  family: 'effect',
+  leading: ['spend'],
+  cites: ['CR 106.6 (Mana)', 'CR 702.114a (Devoid)', 'CR 605.1a (Mana Abilities)'],
+  examples: ['spend this mana only to cast a spell with devoid'],
+  rejects: [
+    'spend this mana only to cast a spell with flying',
+    'spend this mana only to cast spells with devoid',
+    'spend this mana only to cast a creature spell with devoid',
+    'spend this mana only to cast a spell with devoid or activate abilities',
+    'spend this mana only to cast a spell with devoid and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/spend this mana only to cast a spell with devoid(?![\p{L}\p{N}])/iu)(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const id = 'effect.spend-only-devoid';
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: [makeClause(id, 'spendOnly', { devoid: flag(id, span) }, span)],
+      pos: r.pos,
+    };
+  },
+});
+
+export const ELDRAZI_INCURSION_A_EFFECT_RULES = [
+  EFFECT_SPEND_ONLY_COLORLESS_KIND,
+  EFFECT_SPEND_ONLY_DEVOID,
+].map(quietly);
