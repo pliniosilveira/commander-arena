@@ -2,7 +2,7 @@
  * Effect rules of the Fae Dominion deck (issue 138): "counter target spell unless its controller pays {2} plus an additional {1} for each Faerie you control" (Spell Stutter). The
  * engine runs `counterUnlessPays` with a fixed generic cost and a counted generic amount, paid as one sum; the lowering is in `lower/fae-dominion.ts`.
  */
-import { literal, pattern, sequence } from '../../combinators';
+import { literal, pattern, satisfy, sequence } from '../../combinators';
 import type { IrAmount, IrCost, IrNoun } from '../../ir/types';
 import { defineRule, family, quietly } from '../registry';
 import { type Clauses, single } from './operands';
@@ -43,7 +43,11 @@ export const EFFECT_COUNTER_UNLESS_PAYS_PLUS = defineRule<Clauses>({
       literal('counter '),
       family<IrNoun>('noun', { only: ['noun.target-spell'] }),
       literal(' unless its controller pays '),
-      family<IrCost>('cost', { only: ['cost.mana'] }),
+      // Generic mana only: the engine adds the counted amount to a generic number (CR 118.12a).
+      satisfy(
+        family<IrCost>('cost', { only: ['cost.mana'] }),
+        (cost) => cost.kind === 'mana' && cost.symbols.every((symbol) => /^\d+$/.test(symbol)),
+      ),
       literal(' plus an additional '),
       pattern(/\{1\}/),
       literal(' '),

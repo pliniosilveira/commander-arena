@@ -37,3 +37,99 @@ describe('counter unless its controller pays a fixed cost plus a counted amount'
     expect(imported.support.status).toBe('unsupported');
   });
 });
+
+describe('sacrifice it unless you return another creature you control to its owner’s hand (Quickling)', () => {
+  const QUICK =
+    "Flash\nFlying\nWhen ~ enters, sacrifice it unless you return another creature you control to its owner's hand.";
+
+  test('the offer is a choice that leaves the source out, then the sacrifice if it was not taken', () => {
+    const def = parsed('SYNTHETIC Springer', 'Creature — Faerie', QUICK, {
+      manaCost: '{3}{U}',
+      power: '2',
+      toughness: '2',
+    });
+    const trigger = def.faces[0]?.abilities?.find((a) => a.kind === 'triggered');
+    expect(trigger?.kind === 'triggered' ? trigger.effect : null).toEqual({
+      kind: 'sequence',
+      effects: [
+        {
+          kind: 'may',
+          effect: {
+            kind: 'moveToZone',
+            objects: {
+              kind: 'choose',
+              filter: { types: ['creature'], other: true, controller: 'you' },
+            },
+            to: 'hand',
+          },
+        },
+        {
+          kind: 'conditional',
+          condition: { kind: 'not', term: { kind: 'didPrevious' } },
+          effect: { kind: 'sacrifice', objects: { kind: 'this' } },
+        },
+      ],
+    });
+  });
+
+  test("another creature of an opponent is not read ('you control' is required)", () => {
+    const imported = parseOnly(
+      syntheticCard({
+        name: 'SYNTHETIC Springer',
+        manaCost: '{3}{U}',
+        typeLine: 'Creature — Faerie',
+        power: '2',
+        toughness: '2',
+        oracleText: QUICK.replace(' you control', ''),
+      }),
+    );
+    expect(imported.support.status).toBe('unsupported');
+  });
+});
+
+describe('a land that becomes a colored creature with keywords until end of turn (Faerie Conclave)', () => {
+  const MANLAND =
+    "{1}{U}: ~ becomes a 2/1 blue Faerie creature with flying until end of turn. It's still a land.";
+
+  test('the land is a blue Faerie creature of 2/1 with flying, its land type kept (CR 613.1d, 613.1e, 613.1f)', () => {
+    const def = parsed('SYNTHETIC Conclave', 'Land', MANLAND);
+    const ability = def.faces[0]?.abilities?.find((a) => a.kind === 'activated');
+    expect(ability?.kind === 'activated' ? ability.effect : null).toEqual({
+      kind: 'sequence',
+      effects: [
+        {
+          kind: 'setTypes',
+          objects: { kind: 'this' },
+          types: ['creature'],
+          subtypes: ['Faerie'],
+          additive: true,
+          duration: 'untilEndOfTurn',
+        },
+        { kind: 'setColors', objects: { kind: 'this' }, colors: ['U'], duration: 'untilEndOfTurn' },
+        {
+          kind: 'setPt',
+          objects: { kind: 'this' },
+          power: 2,
+          toughness: 1,
+          duration: 'untilEndOfTurn',
+        },
+        {
+          kind: 'grantKeyword',
+          objects: { kind: 'this' },
+          keyword: { kind: 'flying' },
+          duration: 'untilEndOfTurn',
+        },
+      ],
+    });
+  });
+
+  test.each([
+    MANLAND.replace('2/1 ', ''),
+    MANLAND.replace('until end of turn', 'until your next turn'),
+  ])('a near miss is not read: %s', (text) => {
+    const imported = parseOnly(
+      syntheticCard({ name: 'SYNTHETIC Conclave', typeLine: 'Land', oracleText: text }),
+    );
+    expect(imported.support.status).toBe('unsupported');
+  });
+});

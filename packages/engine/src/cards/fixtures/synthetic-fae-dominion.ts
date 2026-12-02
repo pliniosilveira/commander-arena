@@ -5,9 +5,9 @@
  * same nodes): an instant that counters a target spell unless its controller pays {2} plus an additional {1} for each Faerie the caster controls. Names start with "SYNTHETIC ";
  * oracleId is null. The text describes what the AST does; it is not Oracle text, and none of these is the definition of a real card.
  */
-import type { Effect, TargetSpec } from '../../ast/types';
+import type { Ability, Effect, TargetSpec } from '../../ast/types';
 import type { CardDefinition } from '../definition';
-import { singleFace } from './helpers';
+import { kw, singleFace } from './helpers';
 
 /** "Counter target spell unless its controller pays {2} plus an additional {1} for each Faerie you control." */
 export const STUTTER_TARGETS: readonly TargetSpec[] = [
@@ -18,6 +18,33 @@ export const STUTTER_EFFECT: Effect = {
   objects: { kind: 'target', id: 't1' },
   cost: [{ kind: 'mana', symbols: ['2'] }],
   genericAmount: { kind: 'countOf', filter: { subtypes: ['Faerie'], controller: 'you' } },
+};
+
+/** "When this creature enters, sacrifice it unless you return another creature you control to its owner's hand." (CR 118.12a, 608.2d: the return is offered, and "another" leaves the source out) */
+export const QUICKLING_TRIGGER: Ability = {
+  kind: 'triggered',
+  trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
+  effect: {
+    kind: 'sequence',
+    effects: [
+      {
+        kind: 'may',
+        effect: {
+          kind: 'moveToZone',
+          objects: {
+            kind: 'choose',
+            filter: { types: ['creature'], other: true, controller: 'you' },
+          },
+          to: 'hand',
+        },
+      },
+      {
+        kind: 'conditional',
+        condition: { kind: 'not', term: { kind: 'didPrevious' } },
+        effect: { kind: 'sacrifice', objects: { kind: 'this' } },
+      },
+    ],
+  },
 };
 
 export const SYNTHETIC_FAE_DOMINION_LIST: readonly CardDefinition[] = [
@@ -41,5 +68,18 @@ export const SYNTHETIC_FAE_DOMINION_LIST: readonly CardDefinition[] = [
     power: 1,
     toughness: 1,
     oracleText: '',
+  }),
+  singleFace({
+    name: 'SYNTHETIC Faerie Springer',
+    manaCost: ['3', 'U'],
+    types: ['creature'],
+    subtypes: ['Faerie'],
+    colors: ['U'],
+    colorIdentity: ['U'],
+    power: 2,
+    toughness: 2,
+    oracleText:
+      "Flash\nFlying\nWhen this creature enters, sacrifice it unless you return another creature you control to its owner's hand.",
+    abilities: [kw('flash'), kw('flying'), QUICKLING_TRIGGER],
   }),
 ];

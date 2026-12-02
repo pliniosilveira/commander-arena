@@ -196,6 +196,7 @@ import { KENRITH_EFFECT_RULES } from './kenrith';
 import { KIMAHRI_EFFECT_RULES } from './kimahri';
 import { KORVOLD_EFFECT_RULES } from './korvold';
 import { LAND_CREATURE_ABILITY_EFFECT_RULES } from './land-creature-ability';
+import { LAND_CREATURE_COLORED_KEYWORDS_EFFECT_RULES } from './land-creature-colored-keywords';
 import { LAND_CREATURE_COLORLESS_EFFECT_RULES } from './land-creature-colorless';
 import { LAND_CREATURE_KEYWORDS_EFFECT_RULES } from './land-creature-keywords';
 import { LAND_CREATURE_UNBLOCKABLE_EFFECT_RULES } from './land-creature-unblockable';
@@ -853,7 +854,7 @@ const RETURN_CHOSEN = map(
     literal('return '),
     satisfy(
       family<IrNoun>('noun', { only: ['noun.a-permanent'] }),
-      (noun) => noun.filter.controller === 'you' && !noun.plural && !noun.other,
+      (noun) => noun.filter.controller === 'you' && !noun.plural,
     ),
     spanned(pattern(/ to its owner['’]s hand/i)),
   ),
@@ -1304,6 +1305,7 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     'return an artifact you control to its owner’s hand',
     "return a nonland permanent you control to its owner's hand",
     "return a Forest you control to its owner's hand",
+    "return another creature you control to its owner's hand",
     // Phenomenon Investigators (CR 108.3): a permanent you own, whoever controls it, to your hand.
     'return a nonland permanent you own to your hand',
     'return a creature you own to your hand',
@@ -1338,7 +1340,7 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     'return this card to your hand',
     "return a land to its owner's hand",
     "return a creature an opponent controls to its owner's hand",
-    "return another creature you control to its owner's hand",
+    "return another creature to its owner's hand",
     "return two lands you control to their owners' hands",
     'return a land you control to your hand',
     'return a land you control you own to your hand',
@@ -1748,6 +1750,7 @@ export const EFFECT_RULES = [
   // Strago and Relm (issue 97): "Target opponent exiles cards from the top of their library until they exile ... You may cast that card without paying its mana cost."
   ...EXILE_UNTIL_CAST_EFFECT_RULES,
   ...LAND_CREATURE_KEYWORDS_EFFECT_RULES,
+  ...LAND_CREATURE_COLORED_KEYWORDS_EFFECT_RULES,
   ...LAND_CREATURE_COLORLESS_EFFECT_RULES,
   ...BECOMES_COPY_GRAVEYARD_EFFECT_RULES,
   ...RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES,

@@ -101,3 +101,55 @@ describe('validation', () => {
     expect(validateCard(bad as typeof def).length).toBeGreaterThan(0);
   });
 });
+
+// "When ~ enters, sacrifice it unless you return another creature you control to its owner's hand." (CR 118.12a, 608.2d, 109.1)
+const SPRINGER = 'SYNTHETIC Faerie Springer';
+const BEARS = 'Grizzly Bears';
+
+describe('Faerie Springer: sacrifice it unless you return another creature you control', () => {
+  const board = (withBears: boolean) => {
+    const base = [SPRINGER]
+      .reduce((b, n) => b.define(syntheticCard(n)), scenario())
+      .seat(0)
+      .library(...FILLER)
+      .hand(SPRINGER)
+      .battlefield('Island', { count: 4 });
+    return (withBears ? base.battlefield(BEARS) : base)
+      .seat(1)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+  };
+
+  test('the card is valid', () => {
+    expect(validateCard(syntheticCard(SPRINGER))).toEqual([]);
+  });
+
+  test('with no other creature, nothing can be returned: the Springer is sacrificed, not offered itself', () => {
+    const g = board(false);
+    g.act(0).cast(SPRINGER, { pay: true });
+    g.passAll();
+    g.expect.zone(SPRINGER, 'graveyard', { seat: 0 });
+  });
+
+  test('returning the other creature keeps the Springer', () => {
+    const g = board(true);
+    g.act(0).cast(SPRINGER, { pay: true });
+    g.passAll();
+    g.act(0).accept();
+    g.passAll();
+    g.expect.zone(BEARS, 'hand', { seat: 0 });
+    g.expect.zone(SPRINGER, 'battlefield', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('declining the return sacrifices the Springer and keeps the other creature', () => {
+    const g = board(true);
+    g.act(0).cast(SPRINGER, { pay: true });
+    g.passAll();
+    g.act(0).decline();
+    g.passAll();
+    g.expect.zone(SPRINGER, 'graveyard', { seat: 0 });
+    g.expect.zone(BEARS, 'battlefield', { seat: 0 });
+  });
+});
