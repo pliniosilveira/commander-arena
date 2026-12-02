@@ -1,7 +1,9 @@
 // The Eldrazi Incursion deck (issue 115), group C: "When you cast this spell" abilities that work over each opponent, and counters on colorless creatures. REAL cards of the golden corpus
 // read through the grammar only (no override), defined in an engine scenario and played through applyAction on three and four seats: Titans' Vanguard ("When you cast this spell and
 // whenever this creature attacks, put a +1/+1 counter on each colorless creature you control", CR 601.2i, 603.2c, 508.1, 122.6) and Vile Redeemer ("When you cast this spell, you may pay
-// {C}. If you do, create a 1/1 colorless Eldrazi Scion creature token for each nontoken creature that died under your control this turn. Those tokens have ...", CR 700.4, 107.4c, 111.4).
+// {C}. If you do, create a 1/1 colorless Eldrazi Scion creature token for each nontoken creature that died under your control this turn. Those tokens have ...", CR 700.4, 107.4c, 111.4) and Hideous
+// Taskmaster ("When you cast this spell, for each opponent, gain control of up to one target creature that player controls until end of turn. Untap those creatures. They gain trample,
+// haste, and annihilator 1 until end of turn", CR 115.1, 613.1b, 701.26a, 702.86a).
 import { readFileSync } from 'node:fs';
 import { validateCard } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
@@ -20,6 +22,7 @@ const real = (name: string) => {
 
 const VANGUARD = real("Titans' Vanguard");
 const REDEEMER = real('Vile Redeemer');
+const TASKMASTER = real('Hideous Taskmaster');
 const BEARS = 'Grizzly Bears'; // {1}{G}, green
 const FILLER = ['Plains', 'Plains', 'Plains', 'Plains'] as const;
 // SYNTHETIC: a colorless creature with no abilities.
@@ -31,7 +34,7 @@ const DRONE = parsed('SYNTHETIC Colorless Drone', 'Creature — Eldrazi Drone', 
 });
 
 describe('the cards read', () => {
-  test.each([VANGUARD, REDEEMER])(
+  test.each([VANGUARD, REDEEMER, TASKMASTER])(
     '$golden.name: supported, nothing left unparsed, validateCard is clean',
     ({ card }) => {
       expect(card.support.status).toBe('supported');
@@ -61,6 +64,41 @@ describe('the cards read', () => {
       },
       { kind: 'triggered', trigger: { kind: 'attacks', what: { kind: 'this' } }, effect },
     ]);
+  });
+
+  test('Hideous Taskmaster: one target of each opponent, the control and the untap, then three keywords of the turn for those targets', () => {
+    const cast = TASKMASTER.card.definition.faces[0]?.abilities.find((a) => a.kind === 'triggered');
+    const t1 = { kind: 'target', id: 't1' };
+    const grant = (keyword: object) => ({
+      kind: 'grantKeyword',
+      objects: t1,
+      keyword,
+      duration: 'untilEndOfTurn',
+    });
+    expect(cast).toEqual({
+      kind: 'triggered',
+      trigger: { kind: 'castSpell', filter: { stackKind: 'spell' }, by: 'you', self: true },
+      targets: [
+        {
+          id: 't1',
+          what: {
+            kind: 'object',
+            filter: { zone: 'battlefield', types: ['creature'], controller: 'opponent' },
+          },
+          onePerOpponent: true,
+        },
+      ],
+      effect: {
+        kind: 'sequence',
+        effects: [
+          { kind: 'gainControl', objects: t1, duration: 'untilEndOfTurn' },
+          { kind: 'untap', objects: t1 },
+          grant({ kind: 'trample' }),
+          grant({ kind: 'haste' }),
+          grant({ kind: 'annihilator', count: 1 }),
+        ],
+      },
+    });
   });
 });
 
@@ -240,5 +278,102 @@ describe('Vile Redeemer (CR 601.2i, 700.4, 107.4c, 111.4, 605.1a)', () => {
     g.expect.zone(NAME, 'battlefield', { seat: 0 });
     g.expect.noObject(SCION);
     g.expect.tapped('Forest[3]', false);
+  });
+});
+
+describe('Hideous Taskmaster (CR 601.2i, 115.1, 613.1b, 611.2a, 701.26a, 702.86a)', () => {
+  const NAME = TASKMASTER.golden.name;
+  const ELVES = 'Llanowar Elves';
+  const table = (seats: 3 | 4) => {
+    const b = scenario({ seats })
+      .define(TASKMASTER.card.definition)
+      .seat(0)
+      .library(...FILLER)
+      .hand(NAME)
+      .battlefield(
+        'Mountain',
+        'Mountain',
+        'Mountain',
+        'Mountain',
+        'Mountain',
+        'Mountain',
+        'Mountain',
+      )
+      .seat(1)
+      .library(...FILLER)
+      .battlefield(BEARS, { tapped: true, label: 'taken' })
+      .battlefield('Plains', 'Island')
+      .seat(2)
+      .library(...FILLER)
+      .battlefield(ELVES);
+    if (seats === 4)
+      b.seat(3)
+        .library(...FILLER)
+        .battlefield(BEARS, { label: 'kept' });
+    return b.at('precombatMain', { active: 0, turn: 3 }).build();
+  };
+
+  test('the trigger: one creature of each opponent at most (CR 115.1), taken, untapped and given trample, haste and annihilator 1 until end of turn', () => {
+    const g = table(4);
+    g.act(0).cast(NAME, { pay: true });
+    g.act(0).chooseTargets('taken', ELVES);
+    // The ruling: the trigger resolves before the spell.
+    g.expect.stack([`${NAME} (ability)`, NAME]);
+    g.passAll();
+    g.expect.zone(BEARS, 'battlefield', { seat: 0, count: 1 });
+    g.expect.zone(ELVES, 'battlefield', { seat: 0 });
+    g.expect.zone(BEARS, 'battlefield', { seat: 3, count: 1 });
+    g.expect.tapped('taken', false);
+    for (const stolen of ['taken', ELVES]) {
+      g.expect.derived(stolen, { keywords: ['trample', 'haste', 'annihilator'] });
+    }
+  });
+
+  test('two targets of the same opponent are refused (CR 115.1, one for each opponent)', () => {
+    const g = scenario({ seats: 3 })
+      .define(TASKMASTER.card.definition)
+      .seat(0)
+      .library(...FILLER)
+      .hand(NAME)
+      .battlefield(
+        'Mountain',
+        'Mountain',
+        'Mountain',
+        'Mountain',
+        'Mountain',
+        'Mountain',
+        'Mountain',
+      )
+      .seat(1)
+      .library(...FILLER)
+      .battlefield(BEARS, { count: 2 })
+      .seat(2)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast(NAME, { pay: true });
+    expect(() => g.act(0).chooseTargets(`${BEARS}[0]`, `${BEARS}[1]`)).toThrow();
+    g.act(0).chooseTargets(`${BEARS}[0]`);
+    g.passAll();
+    g.expect.zone(BEARS, 'battlefield', { seat: 0, count: 1 });
+  });
+
+  test('a stolen creature attacks its owner with haste and annihilator: the owner sacrifices a permanent; control returns at end of turn', () => {
+    const g = table(3);
+    g.act(0).cast(NAME, { pay: true });
+    g.act(0).chooseTargets(BEARS, ELVES);
+    g.passAll();
+    g.passAll();
+    g.expect.zone(NAME, 'battlefield', { seat: 0 });
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(BEARS, { player: 1 });
+    g.passAll();
+    g.act(1).choosePermanents({ name: 'Plains', seat: 1, zone: 'battlefield' });
+    g.expect.zone('Plains', 'graveyard', { seat: 1 });
+    g.expect.zone('Island', 'battlefield', { seat: 1 });
+    g.advanceTo('upkeep', { turn: 'next' });
+    g.expect.zone(BEARS, 'battlefield', { seat: 1 });
+    g.expect.zone(ELVES, 'battlefield', { seat: 2 });
+    g.expect.derived(BEARS, { keywords: [] });
   });
 });
