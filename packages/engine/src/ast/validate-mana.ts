@@ -87,6 +87,10 @@ export function checkManaProduction(mp: ManaProduction, path: string, out: Out):
       if (mp.distinct !== undefined && mp.distinct !== true) {
         issue(out, `${path}.distinct`, 'distinct is true or absent');
       }
+      // D-319: "two mana of different colors" is read for two or three; the limit of four stays for it.
+      if (mp.distinct === true && mp.count > 4) {
+        issue(out, `${path}.count`, 'count of different colors is a whole number from 2 to 4');
+      }
       // "in any combination of {U}, {B}, and/or {R}": two to four different colors of the five.
       if (mp.colors !== undefined) {
         if (!Array.isArray(mp.colors) || mp.colors.length < 2 || mp.colors.length > 4) {
