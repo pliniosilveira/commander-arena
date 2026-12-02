@@ -182,6 +182,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:basePowerIs',
   'selector:baseToughnessIs',
   'selector:basePowerOrToughnessIs',
+  'selector:basePowerOrToughnessAtMost',
   'selector:named',
   'selector:sharesCreatureTypeWith',
   'selector:sharesCreatureTypeWithSource',
@@ -523,6 +524,9 @@ function lowerFilterAt(
   if (filter.basePowerIs !== undefined) parts.push('selector:basePowerIs');
   if (filter.baseToughnessIs !== undefined) parts.push('selector:baseToughnessIs');
   if (filter.basePowerOrToughnessIs !== undefined) parts.push('selector:basePowerOrToughnessIs');
+  if (filter.basePowerOrToughnessAtMost !== undefined) {
+    parts.push('selector:basePowerOrToughnessAtMost');
+  }
   // Expel the Interlopers (CR 208.1, 608.2c): "with power greater than or equal to the chosen number", read where an effect's `each` selector is read (the engine checks the choice).
   if (filter.powerAtLeastChosenNumber === true) {
     if (inner) return bad([]);
@@ -835,6 +839,9 @@ function lowerFilterAt(
     ...(filter.basePowerOrToughnessIs === undefined
       ? {}
       : { basePowerOrToughnessIs: filter.basePowerOrToughnessIs }),
+    ...(filter.basePowerOrToughnessAtMost === undefined
+      ? {}
+      : { basePowerOrToughnessAtMost: filter.basePowerOrToughnessAtMost }),
     ...(filter.powerAtLeastChosenNumber === true
       ? { powerAtLeastChosenNumber: true as const }
       : {}),

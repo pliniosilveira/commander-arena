@@ -1577,6 +1577,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'baseToughnessIs',
     // "Creatures you control with base power or toughness 1" (`ObjectFilter.basePowerOrToughnessIs`).
     'basePowerOrToughnessIs',
+    // "Creatures each with base power or toughness 1 or less" (`ObjectFilter.basePowerOrToughnessAtMost`).
+    'basePowerOrToughnessAtMost',
     // "Destroy all creatures with power greater than target creature's power" (`ObjectFilter.powerGreaterThan`).
     'powerGreaterThan',
     // Expel the Interlopers: "with power greater than or equal to the chosen number" (`ObjectFilter.powerAtLeastChosenNumber`).
@@ -3057,6 +3059,8 @@ export const SELECTOR_KINDS = [
   'baseToughnessIs',
   /** "With base power or toughness 1" (CR 208.4b): the engine's `ObjectFilter.basePowerOrToughnessIs`. */
   'basePowerOrToughnessIs',
+  /** "Each with base power or toughness 1 or less" (CR 208.4b): the engine's `ObjectFilter.basePowerOrToughnessAtMost`. */
+  'basePowerOrToughnessAtMost',
   /** "With power greater than target creature's power" (CR 208.1, 608.2c): the engine's `ObjectFilter.powerGreaterThan`. */
   'powerGreaterThan',
   /** "With power greater than or equal to the chosen number" (CR 208.1, 608.2c, Expel the Interlopers): the engine's `ObjectFilter.powerAtLeastChosenNumber`. */

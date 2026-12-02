@@ -1341,6 +1341,12 @@ export interface ObjectFilter {
    */
   readonly basePowerOrToughnessIs?: number;
   /**
+   * "Creatures each with base power or toughness 1 or less" (Angelic Aberration, CR 208.4b): the object's base power or its base toughness (what layer 7b leaves, before counters and
+   * "+N/+N" effects) is at most this whole number. An object with no power and toughness matches nothing. Read from the object as it is, or as it last was when it has left (CR 113.7a).
+   * Refused wherever `derive` matches filters (a static ability's subject or count), as `powerAboveBase` is.
+   */
+  readonly basePowerOrToughnessAtMost?: number;
+  /**
    * "Destroy all creatures with power greater than target creature's power" (CR 208.1, 608.2c): the object's power as it is now is more than the power of the object
    * this reference names, read as the effect resolves, with every effect and counter. Read only in the filter of an `each` selector of an effect, which knows the targets
    * (as `controlledBy` is). An object with no power, or a reference that names nothing, matches nothing.

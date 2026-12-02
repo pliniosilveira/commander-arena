@@ -740,6 +740,13 @@ export function matchesFilterWith(
       return false;
     }
   }
+  // CR 208.4b (Angelic Aberration): "each with base power or toughness 1 or less": either base value is at most the number.
+  if (filter.basePowerOrToughnessAtMost !== undefined) {
+    const most = filter.basePowerOrToughnessAtMost;
+    const fits = (base: number | null | undefined): boolean =>
+      base !== null && base !== undefined && base <= most;
+    if (!fits(d.basePower) && !fits(d.baseToughness)) return false;
+  }
   // D-100, CR 607.2d: "of the chosen type" / "of the chosen color" is what the source chose as it entered.
   // CR 101.4 (Harsh Mercy): "each player chooses a creature type" chose several; "of a type chosen this way" is any of them, "aren't of a type chosen this way" none.
   if (filter.chosenType === true) {
