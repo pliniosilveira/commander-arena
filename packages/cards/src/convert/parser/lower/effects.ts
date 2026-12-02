@@ -2824,6 +2824,27 @@ function ownTokenName(named: string, ctx: LowerContext): string | null {
  * "Investigate" (CR 701.16a, issue 128): the `createToken` of the Clue marks that the keyword action was done, for "whenever you investigate" (the engine's `investigate`).
  */
 function lowerCreateToken(clause: IrClause, ctx: LowerContext): LowerResult<Effects> {
+  // Ugin, the Ineffable (CR 603.7, 603.7c): "When that token leaves the battlefield, put the exiled card into your hand" (folded in by `ir/fold-token.ts`): only right after an exile of
+  // the top card, which the card is; the one `createToken` of the controller's own tokens carries the delayed ability.
+  const leaves = arg(clause, 'exiledToHandWhenLeaves');
+  if (leaves !== undefined) {
+    if (leaves.kind !== 'flag' || ctx.exiled !== 'top') return failure(clause);
+    const blocked = missingFeatures(['token:leavesReturnsExiled']);
+    if (blocked.length > 0) return failure(clause, blocked);
+    const { exiledToHandWhenLeaves: _flag, ...args } = clause.args;
+    const inner = lowerCreateToken({ ...clause, args }, ctx);
+    if (!inner.ok) return inner;
+    const [made, ...rest] = inner.value;
+    if (
+      made?.kind !== 'createToken' ||
+      rest.length > 0 ||
+      made.controller !== undefined ||
+      made.forEachOpponent !== undefined
+    ) {
+      return failure(clause);
+    }
+    return { ...inner, value: [{ ...made, exiledToHandWhenLeaves: true }] };
+  }
   const lowered = lowerCreateTokenBase(clause, ctx);
   if (!lowered.ok) return lowered;
   const token = arg(clause, 'token');

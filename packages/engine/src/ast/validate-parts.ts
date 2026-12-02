@@ -109,6 +109,11 @@ export interface Scope {
    */
   readonly movedAvailable?: boolean;
   /**
+   * True right after an `exileTop` of the controller's own library in the same sequence, until another effect moves objects: what `moved` names is the cards it exiled
+   * (`createToken.exiledToHandWhenLeaves`, Ugin, the Ineffable).
+   */
+  readonly ownTopExiled?: boolean;
+  /**
    * True after an effect that makes players lose life (`loseLife`) in the same sequence: the amount
    * `lifeLostThisWay` has something to read (CR 702.101a, D-120).
    */
@@ -7273,6 +7278,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           if (movesObjects(child) && after.movedAvailable !== true) {
             after = { ...after, movedAvailable: true };
           }
+          // Ugin, the Ineffable: the cards of the controller's own library an `exileTop` exiled are `moved` until another effect moves something.
+          if (
+            child?.kind === 'exileTop' &&
+            child.from === undefined &&
+            child.randomOpponent === undefined &&
+            child.bottom === undefined
+          ) {
+            after = { ...after, ownTopExiled: true };
+          } else if (movesObjects(child) && after.ownTopExiled === true) {
+            after = { ...after, ownTopExiled: false };
+          }
           if (child?.kind === 'chooseObjects') {
             after = {
               ...after,
@@ -7647,6 +7663,27 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       // CR 303.4f, 303.4g, 701.3 (issue 89): an Aura token is created attached to a target of the ability (its host is named by the effect, never chosen), and only an Aura token is.
       checkAuraTokenAttachment(e, path, scope, out);
+      // Ugin, the Ineffable (CR 603.7, 603.7c): "When that token leaves the battlefield, put the exiled card into your hand": the cards an earlier effect of the sequence exiled
+      // (`moved`, the scope's `ownTopExiled`), the tokens the controller's own.
+      if (e.exiledToHandWhenLeaves !== undefined) {
+        if (e.exiledToHandWhenLeaves !== true) {
+          issue(out, `${path}.exiledToHandWhenLeaves`, 'exiledToHandWhenLeaves must be true');
+        }
+        if (scope.ownTopExiled !== true) {
+          issue(
+            out,
+            `${path}.exiledToHandWhenLeaves`,
+            'the exiled card is put into the hand only right after an exileTop of the controller’s own library in the same sequence',
+          );
+        }
+        if (e.controller !== undefined || e.forEachOpponent !== undefined) {
+          issue(
+            out,
+            `${path}.exiledToHandWhenLeaves`,
+            'the tokens whose leaving returns the exiled card are the controller’s own',
+          );
+        }
+      }
       // D-652 (CR 508.1d, 101.4): "for each opponent, create ... tokens that attack that opponent this turn if able": the controller of the effect makes them for each opponent;
       // the tokens are plain (keywords only), so nothing is asked as they enter and each opponent's tokens are known.
       if (e.forEachOpponent !== undefined) {
