@@ -1678,7 +1678,8 @@ function lowerMay(
   if (sentence.where !== undefined || next.where !== undefined || next.instead === true) {
     return refuse(next);
   }
-  if (next.clauses.some((c) => c.optional)) return refuse(next);
+  // Barrowgoyf (CR 608.2d): "If you do, you may put a creature card from among them into your hand": the choice of none or one card is the offer of the sentence (`lower.put-from-among`).
+  if (next.clauses.some((c) => c.optional && c.verb !== 'putFromAmong')) return refuse(next);
   // A reflexive ability is the last effect of its sequence (`validateCard`).
   if (reflexive && i + 2 < sentences.length) return refuse(next);
   const offered = lowerClauses(
@@ -1756,7 +1757,10 @@ function lowerMay(
         used: false,
       };
     }
+    // Barrowgoyf (CR 701.17a, 608.2c): "you may mill that many cards. If you do, you may put a creature card from among them into your hand": "them" are the cards of the offered mill.
+    ctx.milled = only.kind === 'mill' && only.player.kind === 'you';
     const after = lowerClauses(next.clauses, ctx);
+    ctx.milled = false;
     ctx.xIs = outer;
     if (!after.ok) return after;
     // "If a creature is destroyed this way": what the destroy counted, not whether the offer was accepted (an indestructible target is accepted and not destroyed).
