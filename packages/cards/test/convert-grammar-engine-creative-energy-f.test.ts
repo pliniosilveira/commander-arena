@@ -40,11 +40,9 @@ describe('the cards read', () => {
     });
   });
 
-  test('Razorfield Ripper: only the attack trigger is left unread; the reconfigure line is read', () => {
-    expect(RIPPER.card.support.status).toBe('unsupported');
-    expect(RIPPER.card.support.unparsed.map((u) => u.text)).toEqual([
-      'Whenever ~ or equipped creature attacks, you get {E}, then it gets +X/+X until end of turn, where X is the amount of {E} you have.',
-    ]);
+  test('Razorfield Ripper: the reconfigure line is read, and since group G so is the attack trigger', () => {
+    expect(RIPPER.card.support.status).toBe('supported');
+    expect(RIPPER.card.support.unparsed).toEqual([]);
   });
 
   test('the reconfigure line lowers to the keyword with the mana cost and the energy as the other way to pay', () => {

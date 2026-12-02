@@ -59,15 +59,13 @@ describe('the cards read', () => {
     ]);
   });
 
-  test('Blaster Hulk: the cost reduction is read; only the attack trigger is left, so the card is unsupported', () => {
+  test('Blaster Hulk: the cost reduction is read, and since group G so is the attack trigger', () => {
     expect(HULK.card.definition.faces[0]?.abilities).toContainEqual({
       kind: 'static',
       static: { kind: 'costReduction', spells: { kind: 'this' }, amount: PAID_OR_LOST },
     });
-    expect(HULK.card.support.status).toBe('unsupported');
-    expect(HULK.card.support.unparsed.map((u) => u.text)).toEqual([
-      'Whenever ~ attacks, you get {E}{E}, then you may pay eight {E}. When you do, ~ deals 8 damage divided as you choose among up to eight targets.',
-    ]);
+    expect(HULK.card.support.status).toBe('supported');
+    expect(HULK.card.support.unparsed).toEqual([]);
   });
 });
 

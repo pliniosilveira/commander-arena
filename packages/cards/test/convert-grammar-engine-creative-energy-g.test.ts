@@ -221,10 +221,9 @@ describe('Filigree Racer (CR 702.133a, 611.2a, 603.12, 702.122a)', () => {
 });
 
 describe('Razorfield Ripper, the trigger (CR 603.2c, 301.5c, 107.14, 122.1)', () => {
-  test('the real card: only the Reconfigure line is left unread', () => {
-    expect(RIPPER.card.support.unparsed.map((u) => u.text)).toEqual([
-      'Reconfigure—Pay {2} or {E}{E}{E}.',
-    ]);
+  test('the real card: the trigger and the Reconfigure line (group F) are both read', () => {
+    expect(RIPPER.card.support.status).toBe('supported');
+    expect(RIPPER.card.support.unparsed).toEqual([]);
   });
 
   const NAME = 'SYNTHETIC Ripper Trigger';
