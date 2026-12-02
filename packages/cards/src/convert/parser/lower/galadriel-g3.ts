@@ -2,10 +2,11 @@
  * Lowerings of group 3 of the Galadriel deck (issue 43): "Exchange control of ~ and target nonland permanent", "counter up to one target spell unless its controller pays mana equal to
  * ...", "Draw a card and reveal it. Remove a number of loyalty counters equal to that card's mana value from ~." and "Its activated abilities can't be activated this turn."
  */
-import type { Effect } from '@commander-arena/engine';
+import type { Cost, Effect } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { lowerAmount } from './amounts';
 import { arg, type Effects, eachObject, failure, operand } from './clauses';
+import { lowerCost } from './costs';
 import { objectRefOf, objectSelectorOf } from './nouns';
 import type { Lowering } from './types';
 
@@ -61,10 +62,21 @@ const COUNTER_UNLESS_PAYS_AMOUNT: Lowering<IrClause, Effects> = {
       }
     })();
     if (!how.ok) return how;
+    // Spell Stutter (issue 138): "pays {2} plus an additional {1} for each Faerie you control": the fixed generic cost the counted amount is added to.
+    const fixedArg = arg(clause, 'fixed');
+    const fixed: Cost[] = [];
+    if (fixedArg !== undefined) {
+      if (fixedArg.kind !== 'costList') return failure(clause);
+      for (const c of fixedArg.costs) {
+        const lowered = lowerCost(c);
+        if (!lowered.ok) return lowered;
+        fixed.push(lowered.value);
+      }
+    }
     const effect: Effect = {
       kind: 'counterUnlessPays',
       objects: spell.value,
-      cost: [],
+      cost: fixed,
       genericAmount: how.value,
     };
     return { ok: true, value: [effect], rule: clause.rule };

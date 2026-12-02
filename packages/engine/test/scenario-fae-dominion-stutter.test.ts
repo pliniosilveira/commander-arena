@@ -1,0 +1,103 @@
+// Fae Dominion (issue 138): "counter target spell unless its controller pays {2} plus an additional {1} for each Faerie you control" (CR 118.12a, 608.2c): the fixed generic mana and
+// the counted amount are one payment, the amount read as the counter resolves. Cards are SYNTHETIC (src/cards/fixtures/synthetic-fae-dominion.ts) or real fixtures.
+import { describe, expect, test } from 'vitest';
+import { syntheticCard, validateCard } from '../src/index';
+import { scenario } from '../src/testing/index';
+
+const STUTTER = 'SYNTHETIC Faerie Stutter';
+const PIXIE = 'SYNTHETIC Faerie Pixie';
+const DIVINATION = 'Divination'; // {2}{U}
+const FILLER = Array.from({ length: 14 }, () => 'Plains');
+
+describe('the cards are valid', () => {
+  test.each([STUTTER, PIXIE])('%s', (name) => {
+    expect(validateCard(syntheticCard(name))).toEqual([]);
+  });
+});
+
+describe('Faerie Stutter', () => {
+  const duel = (opts: { faeries: number; theirLands: number }) => {
+    const base = [STUTTER, PIXIE]
+      .reduce((b, n) => b.define(syntheticCard(n)), scenario())
+      .seat(0)
+      .library(...FILLER)
+      .hand(STUTTER)
+      .battlefield('Island');
+    const g = (opts.faeries > 0 ? base.battlefield(PIXIE, { count: opts.faeries }) : base)
+      .seat(1)
+      .library(...FILLER)
+      .hand(DIVINATION)
+      .battlefield('Island', { count: opts.theirLands })
+      .at('precombatMain', { active: 1 })
+      .build();
+    g.act(1).cast(DIVINATION, { pay: true });
+    g.act(1).pass();
+    g.act(0).cast(STUTTER, { targets: [{ name: DIVINATION, seat: 1 }], pay: true });
+    return g;
+  };
+
+  test('with no Faerie the cost is {2}: the caster of the spell is asked and pays exactly that', () => {
+    const g = duel({ faeries: 0, theirLands: 6 });
+    g.pass(0);
+    g.pass(1);
+    g.expect.pending('confirmOptional', 1);
+    const d = g.state.pending;
+    if (d?.kind !== 'confirmOptional') throw new Error('expected a question');
+    expect(d.purpose).toBe('counterUnlessPays');
+    expect(d.cost).toEqual([{ kind: 'mana', symbols: ['2'] }]);
+  });
+
+  test('each Faerie adds {1}: two Faeries make it {4}, paid in one payment', () => {
+    const g = duel({ faeries: 2, theirLands: 7 });
+    g.pass(0);
+    g.pass(1);
+    const d = g.state.pending;
+    if (d?.kind !== 'confirmOptional') throw new Error('expected a question');
+    expect(d.cost).toEqual([{ kind: 'mana', symbols: ['4'] }]);
+    g.act(1).accept();
+    g.act(1).payAuto();
+    g.passAll();
+    g.expect.zone(DIVINATION, 'graveyard', { seat: 1 });
+    g.expect.handSize(1, 2);
+  });
+
+  test('a spell whose controller cannot pay the whole sum is countered without being asked', () => {
+    // seat 1 spends 3 of 6 lands on Divination: three are left, and {2} plus two Faeries is {4}
+    const g = duel({ faeries: 2, theirLands: 6 });
+    g.passAll();
+    g.expect.zone(DIVINATION, 'graveyard', { seat: 1 });
+    g.expect.noEvent({ kind: 'cardDrawn', seat: 1 });
+    g.expect.invariants();
+  });
+
+  test('declining to pay counters the spell', () => {
+    const g = duel({ faeries: 1, theirLands: 7 });
+    g.pass(0);
+    g.pass(1);
+    g.act(1).decline();
+    g.expect.noEvent({ kind: 'cardDrawn', seat: 1 });
+    g.expect.eventLog([{ kind: 'countered' }]);
+  });
+});
+
+describe('validation', () => {
+  test('a fixed cost that is not generic mana is refused next to a counted amount', () => {
+    const def = syntheticCard(STUTTER);
+    const face = def.faces[0];
+    const effect = face?.spell?.effect;
+    if (effect?.kind !== 'counterUnlessPays') throw new Error('unexpected shape');
+    const bad = {
+      ...def,
+      faces: [
+        {
+          ...face,
+          spell: {
+            ...face?.spell,
+            effect: { ...effect, cost: [{ kind: 'mana', symbols: ['U'] }] },
+          },
+        },
+      ],
+    };
+    expect(validateCard(bad as typeof def).length).toBeGreaterThan(0);
+  });
+});

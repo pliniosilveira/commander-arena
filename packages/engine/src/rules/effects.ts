@@ -1950,9 +1950,17 @@ function runEffect(
         effect.genericAmount === undefined
           ? null
           : amountOf(state, effect.genericAmount, ctx, targets);
-      if (owed === 0) return done(state);
+      // CR 118.12a (Spell Stutter): "unless its controller pays {2} plus an additional {1} for each Faerie you control": the fixed generic mana of `cost` and the counted amount are
+      // one payment of their sum. The validator allows only generic numeric symbols in that fixed part.
+      const fixed = effect.cost.reduce(
+        (sum, c) =>
+          c.kind === 'mana' ? sum + c.symbols.reduce((n, sym) => n + Number(sym), 0) : sum,
+        0,
+      );
+      const total = owed === null ? null : fixed + owed;
+      if (total === 0) return done(state);
       const cost: typeof effect.cost =
-        owed === null ? effect.cost : [{ kind: 'mana', symbols: [String(owed)] }];
+        total === null ? effect.cost : [{ kind: 'mana', symbols: [String(total)] }];
       return done(
         state,
         [],

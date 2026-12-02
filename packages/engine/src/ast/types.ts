@@ -4806,7 +4806,7 @@ export type Effect =
       readonly cost: readonly Cost[];
       /**
        * "Counter target spell unless its controller pays mana equal to the greatest power among creatures you control" (CR 118.12a, 202.1; Galadriel group 3): the payer must also pay
-       * that much generic mana, the amount read as this effect resolves (CR 608.2c), before the payer is asked. `cost` is then empty. An amount of 0 is a payment of nothing, so
+       * that much generic mana, the amount read as this effect resolves (CR 608.2c), before the payer is asked. `cost` is then empty, or one generic mana cost the amount is added to ("pays {2} plus an additional {1} for each Faerie you control", CR 118.12a). An amount of 0 is a payment of nothing, so
        * nothing is countered. Only a target spell (not the triggering spell of a Ward).
        */
       readonly genericAmount?: Amount;

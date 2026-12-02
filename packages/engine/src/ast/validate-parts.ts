@@ -7520,8 +7520,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         if (kindOf(e.objects) !== 'target') {
           issue(out, `${path}.genericAmount`, 'a generic amount to pay is for a target spell');
         }
-        if (!Array.isArray(e.cost) || e.cost.length !== 0) {
-          issue(out, `${path}.cost`, 'the cost is empty when the amount to pay is generic');
+        // Spell Stutter: the cost is empty, or one mana cost of generic numbers only ("{2} plus an additional {1} for each Faerie you control"); both are one generic payment.
+        const fixed = Array.isArray(e.cost) ? (e.cost as readonly Cost[]) : [];
+        if (
+          !Array.isArray(e.cost) ||
+          fixed.length > 1 ||
+          fixed.some((c) => c.kind !== 'mana' || c.symbols.some((sym) => !/^\d+$/.test(sym)))
+        ) {
+          issue(
+            out,
+            `${path}.cost`,
+            'the cost is empty, or one generic mana cost, when the amount to pay is generic',
+          );
         }
         checkAmount(e.genericAmount, `${path}.genericAmount`, scope, out);
       } else {
