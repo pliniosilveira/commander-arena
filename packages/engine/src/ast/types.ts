@@ -4984,7 +4984,14 @@ export type Effect =
    * "Remove all counters from it" (CR 122.1, 122.2, D-207): every counter of every kind on each permanent the selector names (a lore or a stun counter too),
    * one `counterRemoved` event for each kind. Nothing for a permanent that has none or has left.
    */
-  | { readonly kind: 'removeAllCounters'; readonly objects: ObjectSelector }
+  | {
+      readonly kind: 'removeAllCounters';
+      readonly objects: ObjectSelector;
+      /**
+       * "Remove all charge counters from this artifact" (Coalition Relic, issue 114; CR 122.1): only the counters of this kind come off, the others stay. Left out, every kind.
+       */
+      readonly counter?: string;
+    }
   | { readonly kind: 'removeAllPlayerCounters'; readonly player: PlayerSelector }
   /**
    * "Move all counters from target nonland permanent you control onto another target nonland permanent you control" (CR 122.1, 122.6): every counter of every kind on the

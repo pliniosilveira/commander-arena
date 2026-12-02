@@ -8857,8 +8857,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       checkRef(e.to, 'object', `${path}.to`, scope, out);
       break;
-    case 'counter':
     case 'removeAllCounters':
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      // Coalition Relic (issue 114, CR 122.1): "remove all charge counters": the kind, a non-empty name, when the effect names one.
+      if (e.counter !== undefined && (typeof e.counter !== 'string' || e.counter === '')) {
+        issue(out, `${path}.counter`, 'counter name must be non-empty');
+      }
+      break;
+    case 'counter':
     case 'connive':
     case 'turnFaceDown':
     case 'reselectAttack':

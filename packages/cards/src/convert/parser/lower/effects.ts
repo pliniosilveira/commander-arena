@@ -1653,10 +1653,16 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
     // "Add {R} for each tapped land your opponents control." (stage P34, D-152, CR 106.1): the fixed mana once for each of an amount read
     // as the effect runs; a spell or a triggered ability only (a mana ability fixes its production before it resolves, CR 605.1a).
     if (arg(clause, 'times') !== undefined) {
-      if (spec.what.kind !== 'symbols' && spec.what.kind !== 'oneOf') return failure(clause);
+      // Issue 114 (Coalition Relic, CR 106.1b): "one mana of any color for each ...": a color of the five chosen for each mana, on its own (the card's ruling).
+      const anyColor = spec.what.kind === 'anyColor' && spec.what.count === undefined;
+      if (spec.what.kind !== 'symbols' && spec.what.kind !== 'oneOf' && !anyColor) {
+        return failure(clause);
+      }
       const times = amountArg(clause, 'times', ctx);
       if (!times.ok) return times;
-      if (spec.what.kind === 'oneOf') {
+      if (spec.what.kind === 'oneOf' || spec.what.kind === 'anyColor') {
+        const colors: readonly string[] =
+          spec.what.kind === 'oneOf' ? spec.what.colors : ['W', 'U', 'B', 'R', 'G'];
         const blocked = missingFeatures(['effect:chooseOne']);
         if (blocked.length > 0) return failure(clause, blocked);
         return {
@@ -1665,7 +1671,7 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
             {
               kind: 'chooseOne',
               times: times.value,
-              options: spec.what.colors.map((color) => ({
+              options: colors.map((color) => ({
                 label: `{${color}}`,
                 effect: {
                   kind: 'addMana',

@@ -5,7 +5,8 @@ import { type CardDefinition, validateCard } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
-import { NO_OVERRIDES } from './convert-grammar-helpers';
+import { NO_OVERRIDES, parseOnly } from './convert-grammar-helpers';
+import { syntheticCard } from './convert-helpers';
 
 const GOLDEN = parseGolden(
   readFileSync(new URL('./fixtures/corpus/golden.jsonl', import.meta.url), 'utf8'),
@@ -166,5 +167,85 @@ describe("Akroma's Will: choose one, or both with a commander; protection from e
     g.act(0).cast(will.name, { modes: [0], pay: true });
     g.passAll();
     g.expect.zone(BEARS, 'graveyard', { seat: 0 });
+  });
+});
+
+describe('Coalition Relic: remove all charge counters, then one mana of any color for each removed (CR 122.1, 608.2c, 106.1b)', () => {
+  const relic = real('Coalition Relic');
+  const start = (counters: Record<string, number>) =>
+    scenario({ seats: 3 })
+      .define(relic)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(relic.name, { counters })
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('draw', { active: 0 })
+      .build();
+
+  test('the card is valid; the trigger removes only charge counters and repeats a choice of the five colors', () => {
+    expect(validateCard(relic)).toEqual([]);
+    const text = JSON.stringify(relic.faces[0]?.abilities);
+    expect(text).toContain(
+      '{"kind":"removeAllCounters","objects":{"kind":"this"},"counter":"charge"}',
+    );
+    expect(text).toContain(
+      '"kind":"chooseOne","times":{"kind":"thisWay","what":"countersRemoved"}',
+    );
+  });
+
+  test('two charge counters: two mana, each of a color chosen on its own (the ruling)', () => {
+    const g = start({ charge: 2 });
+    g.passAll();
+    g.passAll();
+    g.act(0).chooseOption('{W}');
+    g.act(0).chooseOption('{U}');
+    g.expect.counters(relic.name, {});
+    expect(g.state.seats[0]?.manaPool.map((m) => m.color).sort()).toEqual(['U', 'W']);
+  });
+
+  test('with no charge counter the trigger adds nothing', () => {
+    const g = start({});
+    g.passAll();
+    g.passAll();
+    expect(g.state.seats[0]?.manaPool).toEqual([]);
+  });
+
+  test('"{T}: Put a charge counter on this artifact." stores the mana for the next turn', () => {
+    const g = start({});
+    g.passAll();
+    g.passAll();
+    g.act(0).activate(relic.name, { ability: 1 });
+    g.passAll();
+    g.expect.counters(relic.name, { charge: 1 });
+  });
+});
+
+describe('"for each <kind> counter removed this way" reads only a removal of that kind (issue 114)', () => {
+  const status = (text: string) =>
+    parseOnly(
+      syntheticCard({ name: 'SYNTHETIC Counter Reader', typeLine: 'Artifact', oracleText: text }),
+    ).support.status;
+
+  test.each([
+    'At the beginning of your upkeep, remove all counters from SYNTHETIC Counter Reader. Add one mana of any color for each charge counter removed this way.',
+    'At the beginning of your upkeep, remove all +1/+1 counters from SYNTHETIC Counter Reader. Draw a card for each charge counter removed this way.',
+  ])('refused: %s', (text) => {
+    expect(status(text)).toBe('unsupported');
+  });
+
+  test('read: the same kind, and "for each counter" after a removal of one kind', () => {
+    expect(
+      status(
+        'At the beginning of your upkeep, remove all charge counters from SYNTHETIC Counter Reader. Draw a card for each charge counter removed this way.',
+      ),
+    ).toBe('supported');
+    expect(
+      status(
+        'At the beginning of your upkeep, remove all charge counters from SYNTHETIC Counter Reader. Draw a card for each counter removed this way.',
+      ),
+    ).toBe('supported');
   });
 });
