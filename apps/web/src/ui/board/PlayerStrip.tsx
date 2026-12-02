@@ -9,6 +9,7 @@ import { useInteraction } from '../interaction';
 import { ManaSymbol } from '../mana';
 import { areaClass } from './active-area';
 import { CostDisplay } from './CardFace';
+import { ClaudeBadge } from './ClaudeBadge';
 import { HandBacks } from './Hand';
 import { useHoverPreview } from './hover';
 import { bandBackground, commanderDamageTaken, commandersOf, seatLabel } from './resolve';
@@ -431,6 +432,7 @@ export function PlayerStrip({
           {seat.hasLost && <span className="board-flag board-flag-warn">Lost</span>}
         </span>
       </button>
+      {!mine && <ClaudeBadge seat={seat.id} />}
       <div className="board-counts">
         <span className="board-count-item" title="Cards in hand">
           <span className="board-stat-label">Hand</span>

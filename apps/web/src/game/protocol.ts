@@ -2,6 +2,7 @@
  * What crosses the Worker boundary (SPEC 10, D-016): plain, structured-cloneable data only.
  * The Worker owns the real `GameState`; the page only ever sees a `GameView` for the human seat.
  */
+import type { AdvisorStatus, PlanAdvisor } from '@commander-arena/ai';
 import type { GameRecord, ReplayDeck } from '@commander-arena/cards';
 import type {
   Ability,
@@ -23,12 +24,14 @@ export const FIRST_AI_SEAT: SeatId = 1;
 /**
  * Which agent plays the opponent: `'normal'` is the `HeuristicAgent`, the only level there is (the
  * difficulty setting was removed, D-168); `'casual'` is the `CasualAgent` of M3, the opponent the tests
- * were written against (reachable from the player only through `?ai=casual`).
+ * were written against (reachable from the player only through `?ai=casual`). `'claude'` is the Claude opponent
+ * (issue 624): a `PlannedAgent` that follows Claude's plans and lets the `HeuristicAgent` decide the rest; Claude is
+ * reached through the advisor the page hands the Worker (`GameClient.setAdvisor`, `game/claude/`).
  */
-export type AiKind = 'casual' | 'normal';
+export type AiKind = 'casual' | 'normal' | 'claude';
 
 export function isAiKind(value: unknown): value is AiKind {
-  return value === 'casual' || value === 'normal';
+  return value === 'casual' || value === 'normal' || value === 'claude';
 }
 
 /** One AI opponent: the same fields as the singular `ai*` options of `NewGameOptions`. */
@@ -168,6 +171,11 @@ export interface Snapshot {
   readonly aiFallbacks: number;
   /** The engine refused the action; the snapshot is unchanged. */
   readonly error: string | null;
+  /**
+   * In a game against the Claude opponent: who decides for each AI seat, by seat (`AdvisorStatus`: Claude following a
+   * plan, or the offline AI after a failure). Absent in other games.
+   */
+  readonly claudeStatus?: Readonly<Record<number, AdvisorStatus>>;
   /** How many human actions may be taken back right now (D-050). Zero when none. */
   readonly undoDepth: number;
   /**
@@ -204,4 +212,10 @@ export interface GameClient {
    * before a game, or when a deck's origin is not known (then the game cannot be replayed elsewhere).
    */
   gameRecord(): Promise<GameRecord | null>;
+  /**
+   * The advisor of the Claude opponent (issue 624), or null: the page holds the API key and calls Claude; the Worker
+   * only asks the advisor (through Comlink, a proxy of the page's object), so the key never enters the Worker or the
+   * game. Set before `newGame`; a game against `'claude'` without one plays with the offline AI and says so.
+   */
+  setAdvisor?(advisor: PlanAdvisor | null): Promise<void>;
 }

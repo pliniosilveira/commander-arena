@@ -1,0 +1,234 @@
+/**
+ * The Claude advisor (issue 624): calls Anthropic's Messages API from the browser with the player's own key
+ * (`dangerouslyAllowBrowser`: the key is the player's, typed into this page, and goes only to Anthropic). The SDK
+ * is loaded on the first call, so a player who never picks Claude never downloads it.
+ *
+ * Every call:
+ * - goes to the model of its role (`settings.ts`: Haiku checks, Sonnet plans, Opus escalates; or one model);
+ * - uses adaptive thinking at effort `low` for the checker and the planner, `medium` for the escalation: a turn plan
+ *   has to arrive within a few seconds of a player waiting, the HeuristicAgent executes the details (payment,
+ *   damage, triggers), and the escalation role is asked only when the turn may decide the game;
+ * - returns structured output (`output_config.format` with the plan's JSON schema: forced tool choice is refused by
+ *   Sonnet 5.5 and Opus 5.5), which the agent checks again on receipt;
+ * - puts the static system prompt first, then the game's decklists, each a prompt-cache breakpoint;
+ * - asks for the server-side refusal fallback (`fallbacks: "default"`), and reports a refusal that remains;
+ * - has a time limit per role and no automatic retry: the agent's own backoff decides when to try again.
+ * The key is never logged and is removed from any error message before it leaves this module.
+ */
+
+import type Anthropic from '@anthropic-ai/sdk';
+import {
+  type AdvisorFailure,
+  CHECK_JSON_SCHEMA,
+  type CheckReply,
+  type CheckRequest,
+  type ModelRole,
+  PLAN_JSON_SCHEMA,
+  type PlanAdvisor,
+  type PlanReply,
+  type PlanRequest,
+  parseCheck,
+} from '@commander-arena/ai';
+import { CHECKER_SYSTEM, checkMessage, decklistsText, PLANNER_SYSTEM, planMessage } from './prompt';
+import { type ModelMode, modelFor } from './settings';
+
+type Sdk = typeof import('@anthropic-ai/sdk');
+type Body = Anthropic.Beta.Messages.MessageCreateParamsNonStreaming;
+type Message = Anthropic.Beta.Messages.BetaMessage;
+type System = Anthropic.Beta.Messages.BetaTextBlockParam[];
+
+/** The tokens of one call, for the cost display. `model` is the model that answered (a fallback may differ). */
+export interface CallUsage {
+  readonly role: ModelRole;
+  readonly model: string;
+  readonly input: number;
+  readonly output: number;
+  readonly cacheRead: number;
+  readonly cacheWrite: number;
+}
+
+export const EFFORT: Readonly<Record<ModelRole, 'low' | 'medium'>> = {
+  checker: 'low',
+  planner: 'low',
+  escalation: 'medium',
+};
+
+export const MAX_TOKENS: Readonly<Record<ModelRole, number>> = {
+  checker: 1500,
+  planner: 8000,
+  escalation: 16000,
+};
+
+export const TIMEOUT_MS: Readonly<Record<ModelRole, number>> = {
+  checker: 10_000,
+  planner: 20_000,
+  escalation: 30_000,
+};
+
+export const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
+
+export interface ClaudeAdvisorOptions {
+  readonly apiKey: string;
+  readonly mode: ModelMode;
+  /** Called after every call that reached the API, with its tokens. */
+  readonly onUsage?: (usage: CallUsage) => void;
+  /** Test seam: the fetch the SDK uses (the tests answer without a network). */
+  readonly fetch?: typeof fetch;
+  /** Test seam: how the SDK is loaded. */
+  readonly loadSdk?: () => Promise<Sdk>;
+}
+
+type Failure = { ok: false; failure: AdvisorFailure; message: string; model: string | null };
+
+export function createClaudeAdvisor(options: ClaudeAdvisorOptions): PlanAdvisor {
+  const { apiKey } = options;
+  let loaded: Promise<{ sdk: Sdk; client: Anthropic }> | null = null;
+  const load = () => {
+    loaded ??= (options.loadSdk ?? (() => import('@anthropic-ai/sdk')))().then((sdk) => ({
+      sdk,
+      client: new sdk.Anthropic({
+        apiKey,
+        dangerouslyAllowBrowser: true,
+        maxRetries: 0,
+        ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
+      }),
+    }));
+    return loaded;
+  };
+  const redact = (text: string) => text.split(apiKey).join('[key]');
+
+  function failure(sdk: Sdk | null, error: unknown, model: string): Failure {
+    const message = redact(error instanceof Error ? error.message : String(error));
+    if (sdk !== null) {
+      if (error instanceof sdk.APIConnectionTimeoutError) {
+        return { ok: false, failure: 'timeout', message: 'the call timed out', model };
+      }
+      if (error instanceof sdk.APIConnectionError) {
+        return { ok: false, failure: 'unavailable', message: 'no connection to the API', model };
+      }
+      if (error instanceof sdk.AuthenticationError) {
+        // An organization with zero data retention or a customer-managed key refuses calls from a browser with
+        // a valid key; Anthropic's docs give the message's opening words, so the player is told why.
+        const cors = message.includes('CORS requests are not allowed');
+        return {
+          ok: false,
+          failure: 'error',
+          message: cors
+            ? 'this Anthropic organization does not allow calls from a browser'
+            : 'the API key was refused',
+          model,
+        };
+      }
+      if (error instanceof sdk.RateLimitError) {
+        return { ok: false, failure: 'error', message: 'rate limited by the API', model };
+      }
+      if (error instanceof sdk.APIError) {
+        return {
+          ok: false,
+          failure: 'error',
+          message: `API error ${error.status ?? ''}: ${message}`,
+          model,
+        };
+      }
+    }
+    return { ok: false, failure: 'error', message, model };
+  }
+
+  /** One call; the parsed JSON of the answer, or why there is none. */
+  async function call(
+    role: ModelRole,
+    system: System,
+    message: string,
+    schema: Record<string, unknown>,
+  ): Promise<{ ok: true; json: unknown; model: string } | Failure> {
+    const model = modelFor(options.mode, role);
+    let sdk: Sdk | null = null;
+    let answer: Message;
+    try {
+      const { sdk: s, client } = await load();
+      sdk = s;
+      const body: Body = {
+        model,
+        max_tokens: MAX_TOKENS[role],
+        betas: [FALLBACK_BETA],
+        fallbacks: 'default',
+        thinking: { type: 'adaptive' },
+        output_config: { effort: EFFORT[role], format: { type: 'json_schema', schema } },
+        system,
+        messages: [{ role: 'user', content: message }],
+      };
+      answer = await client.beta.messages.create(body, { timeout: TIMEOUT_MS[role] });
+    } catch (error) {
+      return failure(sdk, error, model);
+    }
+    const usage = answer.usage;
+    options.onUsage?.({
+      role,
+      model: answer.model,
+      input: usage.input_tokens ?? 0,
+      output: usage.output_tokens,
+      cacheRead: usage.cache_read_input_tokens ?? 0,
+      cacheWrite: usage.cache_creation_input_tokens ?? 0,
+    });
+    if (answer.stop_reason === 'refusal') {
+      const category = answer.stop_details?.category ?? 'unspecified';
+      return {
+        ok: false,
+        failure: 'refusal',
+        message: `declined (${category})`,
+        model: answer.model,
+      };
+    }
+    if (answer.stop_reason === 'max_tokens') {
+      return {
+        ok: false,
+        failure: 'invalid',
+        message: 'the answer was cut off',
+        model: answer.model,
+      };
+    }
+    const text = answer.content.map((block) => (block.type === 'text' ? block.text : '')).join('');
+    try {
+      return { ok: true, json: JSON.parse(text) as unknown, model: answer.model };
+    } catch {
+      return {
+        ok: false,
+        failure: 'invalid',
+        message: 'the answer is not JSON',
+        model: answer.model,
+      };
+    }
+  }
+
+  return {
+    async plan(request: PlanRequest): Promise<PlanReply> {
+      const system: System = [
+        { type: 'text', text: PLANNER_SYSTEM, cache_control: { type: 'ephemeral' } },
+        {
+          type: 'text',
+          text: decklistsText(request.summary),
+          cache_control: { type: 'ephemeral' },
+        },
+      ];
+      const r = await call(request.role, system, planMessage(request), PLAN_JSON_SCHEMA);
+      return r.ok ? { ok: true, plan: r.json, model: r.model } : r;
+    },
+    async check(request: CheckRequest): Promise<CheckReply> {
+      const system: System = [
+        { type: 'text', text: CHECKER_SYSTEM, cache_control: { type: 'ephemeral' } },
+      ];
+      const r = await call('checker', system, checkMessage(request), CHECK_JSON_SCHEMA);
+      if (!r.ok) return r;
+      const verdict = parseCheck(r.json);
+      if (verdict === null) {
+        return {
+          ok: false,
+          failure: 'invalid',
+          message: 'the check is not a verdict',
+          model: r.model,
+        };
+      }
+      return { ok: true, ...verdict, model: r.model };
+    },
+  };
+}

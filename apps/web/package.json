@@ -11,6 +11,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.13.0",
     "@commander-arena/ai": "workspace:*",
     "@commander-arena/cards": "workspace:*",
     "@commander-arena/engine": "workspace:*",

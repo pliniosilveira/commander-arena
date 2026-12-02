@@ -94,6 +94,8 @@ export function historyGameOf(
     actions: record.actions,
     result,
     turns,
+    // The Claude opponent's section (issue 624): its plays against the shadow HeuristicAgent, and its switches.
+    ...(record.claude === undefined ? {} : { claude: record.claude }),
   };
 }
 
