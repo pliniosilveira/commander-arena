@@ -1938,6 +1938,7 @@ describe('unmatched abilities', () => {
       'static.cant-attack-block-unless',
       'static.attached-becomes',
       'static.pt-amount',
+      'static.attached-becomes-with-ability',
       'static.creatures-with-less-power-cant-block',
       'static.creatures-without-keywords-cant-block-low-power',
       'static.player-hexproof',

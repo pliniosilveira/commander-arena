@@ -810,6 +810,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cant-attack-block-unless': asIs,
   'static.creatures-with-less-power-cant-block': asIs,
   'static.attached-becomes': asIs,
+  'static.attached-becomes-with-ability': asIs,
   'static.pt-amount': asIs,
   'trigger.attacks-while': whenever,
   'trigger.cast-while': whenever,

@@ -1,6 +1,7 @@
 // The Eldrazi Incursion deck (issue 115), group E2: type-changing and choice effects. REAL cards of the golden corpus read through the grammar only (no override), defined in an
 // engine scenario and played through applyAction on three and four seats: Inversion Behemoth ("At the beginning of combat on your turn, switch the power and toughness of each of any
-// number of target creatures until end of turn", CR 613.4d, 115.1, 514.2).
+// number of target creatures until end of turn", CR 613.4d, 115.1, 514.2) and Imprisoned in the Moon ("Enchanted permanent is a colorless land with \"{T}: Add {C}\" and
+// loses all other card types and abilities.", CR 613.1d-f, 205.1a, 704.5m, 704.5n).
 import { readFileSync } from 'node:fs';
 import { validateCard } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
@@ -18,6 +19,7 @@ const real = (name: string) => {
 };
 
 const BEHEMOTH = real('Inversion Behemoth');
+const MOON = real('Imprisoned in the Moon');
 /** SYNTHETIC: a green instant that gives +3/+3 until end of turn. */
 const GROWTH = parsed(
   'SYNTHETIC Growth',
@@ -32,7 +34,7 @@ const BEARS = 'Grizzly Bears';
 const SPIDER = 'Giant Spider';
 
 describe('the cards read', () => {
-  test.each([BEHEMOTH])(
+  test.each([BEHEMOTH, MOON])(
     '$golden.name: supported, nothing left unparsed, validateCard is clean',
     ({ card }) => {
       expect(card.support.status).toBe('supported');
@@ -58,6 +60,102 @@ describe('the cards read', () => {
         duration: 'untilEndOfTurn',
       },
     });
+  });
+});
+
+describe('Imprisoned in the Moon: the statics read', () => {
+  test('the types, then the colors, then the loss of all abilities, then the mana ability, all of the attached permanent', () => {
+    const [enchant, ...statics] = MOON.card.definition.faces[0]?.abilities ?? [];
+    expect(enchant).toMatchObject({ kind: 'keyword', keyword: { kind: 'enchant' } });
+    const attached = { kind: 'attached' };
+    expect(statics).toEqual([
+      { kind: 'static', static: { kind: 'setTypes', subject: attached, types: ['land'] } },
+      { kind: 'static', static: { kind: 'setColors', subject: attached, colors: [] } },
+      { kind: 'static', static: { kind: 'loseAllAbilities', subject: attached } },
+      {
+        kind: 'static',
+        static: {
+          kind: 'grantAbility',
+          subject: attached,
+          ability: {
+            kind: 'mana',
+            cost: [{ kind: 'tap' }],
+            production: { kind: 'fixed', mana: ['C'] },
+          },
+        },
+      },
+    ]);
+  });
+});
+
+describe('Imprisoned in the Moon (CR 613.1d, 613.1e, 613.1f, 205.1a, 704.5m, 704.5n)', () => {
+  const NAME = MOON.golden.name;
+  const ANGEL = 'Serra Angel';
+  const table = (seats: 3 | 4) => {
+    const b = scenario({ seats })
+      .define(MOON.card.definition)
+      .seat(0)
+      .library(...FILLER)
+      .hand(NAME)
+      .battlefield('Island', 'Island', 'Island')
+      .seat(1)
+      .library(...FILLER)
+      .battlefield(ANGEL, 'Forest', 'Isamaru, Hound of Konda')
+      .battlefield('SYNTHETIC Might Aura', { attachedTo: ANGEL })
+      .battlefield('SYNTHETIC Blade', { attachedTo: ANGEL })
+      .seat(2)
+      .library(...FILLER)
+      .battlefield(SPIDER);
+    const withFour = seats === 4 ? b.seat(3).library(...FILLER) : b;
+    return withFour.at('precombatMain', { active: 0, turn: 3 }).build();
+  };
+
+  test.each([3, 4] as const)(
+    "%i seats: an opponent's creature becomes a colorless land with only {T}: Add {C}; its controller taps it for {C}",
+    (seats) => {
+      const g = table(seats);
+      g.expect.derived(ANGEL, { types: ['creature'], keywords: ['flying', 'vigilance'] });
+      g.act(0).cast(NAME, { targets: [ANGEL], pay: true });
+      g.passAll();
+      g.expect.attached(NAME, ANGEL);
+      g.expect.derived(ANGEL, { types: ['land'], subtypes: [], colors: [], keywords: [] });
+      // The ruling: an Aura that can no longer enchant it goes to the graveyard, an Equipment becomes unattached and stays.
+      g.expect.zone('SYNTHETIC Might Aura', 'graveyard', { seat: 1 });
+      g.expect.zone('SYNTHETIC Blade', 'battlefield', { seat: 1 });
+      g.expect.attached('SYNTHETIC Blade', null);
+      g.act(0).pass();
+      g.act(1).tapForMana(ANGEL);
+      g.expect.pool(1, 'C');
+    },
+  );
+
+  test('the ruling: a land keeps its land types and taps only for {C}', () => {
+    const g = table(4);
+    g.act(0).cast(NAME, { targets: ['Forest'], pay: true });
+    g.passAll();
+    g.expect.derived('Forest', { types: ['land'], subtypes: ['Forest'], colors: [] });
+    g.act(0).pass();
+    g.act(1).tapForMana('Forest');
+    g.expect.pool(1, 'C');
+  });
+
+  test('the ruling: a legendary creature stays legendary', () => {
+    const g = table(3);
+    g.act(0).cast(NAME, { targets: ['Isamaru, Hound of Konda'], pay: true });
+    g.passAll();
+    g.expect.derived('Isamaru, Hound of Konda', {
+      types: ['land'],
+      supertypes: ['legendary'],
+      subtypes: [],
+      colors: [],
+    });
+  });
+
+  test('a creature of another opponent is a legal target too: it loses reach and its creature type', () => {
+    const g = table(4);
+    g.act(0).cast(NAME, { targets: [SPIDER], pay: true });
+    g.passAll();
+    g.expect.derived(SPIDER, { types: ['land'], subtypes: [], keywords: [] });
   });
 });
 
