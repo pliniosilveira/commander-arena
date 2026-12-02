@@ -869,7 +869,13 @@ export function checkFilter(
     } else if (ownerScope === undefined) {
       issue(out, `${path}.${key}`, `${key} is only read in the 'each' selector of an effect`);
     } else if ((key === 'manaValueX' || key === 'powerX') && !ownerScope.xAllowed) {
-      issue(out, `${path}.${key}`, `${key} is used but nothing in this ability has an X`);
+      issue(
+        out,
+        `${path}.${key}`,
+        key === 'manaValueX'
+          ? 'mana value X is used but nothing in this ability has an X'
+          : 'power X is used but nothing in this ability has an X',
+      );
     } else if (key === 'controllerDealtDamageBySource' && ownerScope.owner !== 'ability') {
       issue(out, `${path}.${key}`, 'only an ability has a creature that dealt the damage');
     }
