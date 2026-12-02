@@ -337,6 +337,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `{4}, {T}: ${e}. Activate only as a sorcery.\n• Draw a card.\n• You gain 1 life.`,
   ),
   'cost.pay-energy': permanent((e) => `${e}: Draw a card.`),
+  'cost.pay-x-energy': permanent((e) => `{T}, ${e}: Draw X cards.`),
   'cost.energy': spell((e) => `Draw a card. Then discard a card at random unless you pay ${e}.`),
   'condition.control-commander': permanent(
     (e) => `If ${e}, you may cast ~ without paying its mana cost.`,
@@ -1879,6 +1880,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Abzan Armor, group C (Expel the Interlopers, Reunion of the House, Will of the Abzan).
   'noun.all-with-power-at-least-chosen-number': spell(
     (e) => `Choose a number between 0 and 10. Destroy ${e}.`,
+  ),
+  'noun.each-with-power-energy-paid': permanent(
+    (e) =>
+      `At the beginning of your upkeep, you may pay one or more {E}. If you do, ${e} gains indestructible until end of turn.`,
   ),
   'noun.any-number-target-graveyard-cards-total-power': spell(
     (e) => `Return ${e} to the battlefield.`,

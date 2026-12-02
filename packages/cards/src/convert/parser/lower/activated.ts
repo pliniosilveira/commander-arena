@@ -969,7 +969,9 @@ function prepare(
       // Issue 101 (CR 107.3a): "Discard X cards".
       (c.kind === 'discard' && c.countX === true) ||
       // Moxite Refinery (CR 107.3a, 602.2b): "Remove X counters from an artifact or creature you control".
-      (c.kind === 'removeCounters' && c.countX === true),
+      (c.kind === 'removeCounters' && c.countX === true) ||
+      // Issue 114 (Sphinx of the Revelation, CR 107.3a): "Pay X {E}".
+      (c.kind === 'energy' && c.countX === true),
   );
   // CR 606.2 (stage P47, D-202): a loyalty symbol is the cost of an ability of a planeswalker, once, and nothing else is paid with it
   // that the rules of 606 do not know (a loyalty ability has no "Activate only" restriction of its own, CR 606.3).
@@ -998,6 +1000,10 @@ function prepare(
     // Issue 102 (Necropolis Fiend): "Exile X cards from your graveyard".
     ...(costs.value.some((c) => c.kind === 'exileFromGraveyard' && c.countX === true)
       ? (['ability:exileFromGraveyardX'] as const)
+      : []),
+    // Issue 114 (Sphinx of the Revelation): "Pay X {E}".
+    ...(costs.value.some((c) => c.kind === 'energy' && c.countX === true)
+      ? (['ability:energyCostX'] as const)
       : []),
     // D-583: "Sacrifice one or more artifacts".
     ...(costs.value.some((c) => c.kind === 'sacrifice' && c.atLeastOne === true)
@@ -1348,6 +1354,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:sacrificeX',
   'ability:discardCostX',
   'ability:exileFromGraveyardX',
+  'ability:energyCostX',
   'ability:sacrificeOneOrMore',
   'ability:sacrificeEach',
 ];

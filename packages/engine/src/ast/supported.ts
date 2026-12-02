@@ -634,7 +634,9 @@ function activationCostIssues(
       // D-386: "discard X cards" is an additional cost of a spell; an activated ability does not announce one.
       c.kind === 'discardX' ||
       // Issue 105: an amount of energy worked out as an offer is made belongs to a `mayPay` only.
-      (c.kind === 'energyAmount' && allowed?.includes('energyAmount') !== true)
+      (c.kind === 'energyAmount' && allowed?.includes('energyAmount') !== true) ||
+      // Issue 114 (CR 107.3a, 602.2b): "Pay X {E}" announces its X as an ordinary activated ability is activated (`allowed` is left out for that cost only).
+      (c.kind === 'energy' && c.countX === true && allowed !== undefined)
     ) {
       out.push({
         path: `${path}[${i}]`,

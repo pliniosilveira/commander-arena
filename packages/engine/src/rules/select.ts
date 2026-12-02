@@ -388,7 +388,7 @@ export function matchesFilter(
     ctx.source !== null
       ? { sourcePower: powerOfObject(state, ctx.source) }
       : {}),
-    ...(filter.manaValueX === true ? xFilterContext(state, ctx) : {}),
+    ...(filter.manaValueX === true || filter.powerX === true ? xFilterContext(state, ctx) : {}),
     ...(filter.controller === 'defendingPlayer'
       ? (() => {
           const seat = defendingPlayerOfAbility(state, ctx);
@@ -474,6 +474,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.powerLessThanSource === true ||
     f.powerGreaterThanSource === true ||
     f.manaValueX === true ||
+    f.powerX === true ||
     f.controllerDealtDamageBySource === true ||
     f.controllerDealtCombatDamageByAtLeast !== undefined ||
     f.putFromBattlefieldThisTurn === true ||

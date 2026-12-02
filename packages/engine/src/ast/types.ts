@@ -1319,6 +1319,12 @@ export interface ObjectFilter {
    */
   readonly powerAtLeastChosenNumber?: true;
   /**
+   * "Each creature you control with power equal to the amount of {E} paid this way" (Localized Destruction, issue 114; CR 107.3a, 107.3f, 208.1, 608.2c): the object's power as it
+   * is now is the X of the spell or ability that is resolving (the X announced for it, or, in the `ifPaid` of a `payAnyAmount`, the number paid). Read only in the filter of an
+   * `each` selector of an effect where an X is defined, as `manaValueX` is. An object with no power matches nothing.
+   */
+  readonly powerX?: true;
+  /**
    * "Return target creature card and all other cards with the same name as that card from your graveyard to your hand" (Echoing Return, CR 201.2, 608.2c): the object has the same
    * name as the object this reference names (the target card included, which has its own name), read as the effect resolves. Read only in the filter of an `each` selector of an effect,
    * which knows the targets (as `powerGreaterThan` is). A reference that names nothing matches nothing.
@@ -2368,11 +2374,20 @@ export type Cost =
    * The cost an `unlessPays` or a `mayPay` effect asks the player to pay ("discard a card at random unless you pay {E}{E}"), and (issue 105, "Pay {E}{E}: ...") the cost of an
    * activated ability and of a mana ability; the supported gate refuses it as the cost of a spell.
    */
-  | { readonly kind: 'energy'; readonly count: number }
+  | {
+      readonly kind: 'energy';
+      readonly count: number;
+      /**
+       * "Pay X {E}" (Sphinx of the Revelation, issue 114; CR 107.3a, 107.14, 118.3, 602.2b): the number of energy counters is the X announced as the ability is activated (none for
+       * X = 0); X is offered only up to the energy the player has. `count` is 1 and unread. Only in the cost of an ordinary activated ability (not a mana ability, a spell's cost or
+       * the cost of an offer); the ability's effect reads that X.
+       */
+      readonly countX?: true;
+    }
   /**
    * "You may pay an amount of {E} equal to that permanent's mana value" (issue 105, Confiscation Coup; CR 107.14, 118.3, 608.2c): the energy the `mayPay` asks for is `amount`, worked out
    * once as the instruction resolves into a plain `energy` cost the question and the payment read (`rules/life-amounts.ts`). Only in the cost of a `mayPay`; an amount of 0 or less is
-   * no question and nothing is bought. Satya, Aetherflux Genius (CR 118.12a, 118.5): also the cost of an `unlessPays` ("sacrifice that token unless you pay an amount of {E} equal to its
+   * a cost of no energy, still asked (CR 118.5: Jolted Awake returns a card with mana value 0 for no energy). Satya, Aetherflux Genius (CR 118.12a, 118.5): also the cost of an `unlessPays` ("sacrifice that token unless you pay an amount of {E} equal to its
    * mana value"), where an amount of 0 or less is a cost of no energy, still asked.
    */
   | { readonly kind: 'energyAmount'; readonly amount: Amount }

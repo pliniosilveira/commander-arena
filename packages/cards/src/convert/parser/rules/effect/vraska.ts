@@ -240,6 +240,8 @@ export const EFFECT_CHOOSE_TARGET = defineRule<Clauses>({
     'choose up to one target nonland permanent',
     // Echoing Assault (Family Matters deck, group C): the creature attacking the player the trigger is about.
     "choose target nontoken creature that's attacking that player",
+    // Jolted Awake (issue 114): one card of your graveyard or none; the sentences after say "it".
+    'choose up to one target artifact or creature card in your graveyard',
   ],
   rejects: [
     'choose',
@@ -250,6 +252,8 @@ export const EFFECT_CHOOSE_TARGET = defineRule<Clauses>({
     'choose target creature and draw a card',
     'choose up to two target creatures',
     'choose up to one target creatures',
+    'choose up to two target creature cards in your graveyard',
+    "choose up to one target creature card in an opponent's graveyard",
   ],
   parse: single(
     'effect.choose-target',
@@ -262,14 +266,18 @@ export const EFFECT_CHOOSE_TARGET = defineRule<Clauses>({
           'noun.target-creature-attacking-that-player',
           'noun.target-permanent',
           'noun.player',
+          // Jolted Awake (issue 114): "choose up to one target artifact or creature card in your graveyard".
+          'noun.target-cards-in-your-graveyard',
         ],
         'effect.choose-target',
         {
           // One target, not "two target creatures" or "up to one target creature": the sentences after say "it".
           // Star Athlete: "choose up to one target nonland permanent" is one target or none (the sentences after it read "it" and "its controller" of a target that may be absent).
+          // Jolted Awake (issue 114): a card of your graveyard only as "up to one": "choose target creature card in your graveyard" is `effect.choose-graveyard-cards`.
           accept: (noun) =>
             !noun.plural &&
             noun.anyNumber === undefined &&
+            (noun.rule !== 'noun.target-cards-in-your-graveyard' || noun.upTo) &&
             (noun.upTo
               ? noun.count?.kind === 'number' && noun.count.value === 1
               : noun.count === undefined),

@@ -860,15 +860,22 @@ export function checkFilter(
   }
   // D-139: "mana value X" and "whose controller was dealt combat damage by this creature this turn" are flags read in an
   // effect's `each` selector (the one place with an X and a source ability).
-  for (const key of ['manaValueX', 'controllerDealtDamageBySource'] as const) {
+  // Issue 114 (Localized Destruction): "with power equal to the amount of {E} paid this way" reads the X the same way.
+  for (const key of ['manaValueX', 'powerX', 'controllerDealtDamageBySource'] as const) {
     if (f[key] === undefined) continue;
     if (f[key] !== true) issue(out, `${path}.${key}`, `${key} must be true`);
     else if (ownerScope === undefined && key === 'manaValueX' && where.xTarget === true) {
       // The X of the spell is announced before its targets are chosen (CR 601.2b, 601.2c); the spell checks that it has one.
     } else if (ownerScope === undefined) {
       issue(out, `${path}.${key}`, `${key} is only read in the 'each' selector of an effect`);
-    } else if (key === 'manaValueX' && !ownerScope.xAllowed) {
-      issue(out, `${path}.${key}`, 'mana value X is used but nothing in this ability has an X');
+    } else if ((key === 'manaValueX' || key === 'powerX') && !ownerScope.xAllowed) {
+      issue(
+        out,
+        `${path}.${key}`,
+        key === 'manaValueX'
+          ? 'mana value X is used but nothing in this ability has an X'
+          : 'power X is used but nothing in this ability has an X',
+      );
     } else if (key === 'controllerDealtDamageBySource' && ownerScope.owner !== 'ability') {
       issue(out, `${path}.${key}`, 'only an ability has a creature that dealt the damage');
     }
@@ -1108,6 +1115,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.powerGreaterThan !== undefined ||
   f.sameNameAs !== undefined ||
   f.manaValueX !== undefined ||
+  f.powerX !== undefined ||
   f.controllerDealtDamageBySource !== undefined ||
   f.controllerDealtCombatDamageByAtLeast !== undefined ||
   f.putFromBattlefieldThisTurn !== undefined ||
@@ -4253,6 +4261,10 @@ export function checkCost(cost: Cost, path: string, out: Out, allowTarget = fals
       // D-209 (CR 107.14): a whole number of one or more energy counters, paid by the player an `unlessPays` names.
       if (!isCount(cost.count) || cost.count < 1) {
         issue(out, `${path}.count`, 'energy count must be a positive integer');
+      }
+      // Issue 114 (CR 107.3a): "Pay X {E}": the X announced for the ability, with a count of 1 that is not read.
+      if (cost.countX !== undefined && (cost.countX !== true || cost.count !== 1)) {
+        issue(out, `${path}.countX`, 'countX is true, with a count of 1');
       }
       break;
     case 'discard':

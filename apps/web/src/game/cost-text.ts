@@ -205,8 +205,8 @@ export function activationCostPart(cost: Cost, self = 'permanent'): string {
       // Issue 105 (CR 107.14): "an amount of {E}", worked out as the offer is made.
       return 'an amount of {E}';
     case 'energy':
-      // D-209 (CR 107.14): "{E}{E}".
-      return '{E}'.repeat(cost.count);
+      // D-209 (CR 107.14): "{E}{E}"; issue 114: "Pay X {E}", the X announced for the ability.
+      return cost.countX === true ? 'Pay X {E}' : '{E}'.repeat(cost.count);
     case 'discard':
       return cost.named === true
         ? `Discard another card named ${self === 'permanent' ? 'this card' : self}`

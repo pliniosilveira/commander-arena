@@ -38,6 +38,7 @@ import {
   NOUN_ITS_OWNER,
 } from './controller';
 import { COUNTER_BLITZ_C_NOUN_RULES } from './counter-blitz-c';
+import { CREATIVE_ENERGY_B_NOUN_RULES } from './creative-energy-b';
 import { CREATURE_LAND_PAIR_NOUN_RULES } from './creature-land-pair';
 import { CREATURES_NAMED_NOUN_RULES } from './creatures-named';
 import { CROSS_ZONE_NOUN_RULES } from './cross-zone';
@@ -1314,6 +1315,7 @@ export const NOUN_RULES = [
   // CR 208.1: "all creatures with power greater than target creature's power", whose first words are those of `noun.all-permanents`.
   ...POWER_ABOVE_TARGET_NOUN_RULES,
   ...ABZAN_SPELLS_NOUN_RULES,
+  ...CREATIVE_ENERGY_B_NOUN_RULES,
   ...SAME_NAME_NOUN_RULES,
   ...QUANDRIX_D1_NOUN_RULES,
   NOUN_ALL_PERMANENTS,
