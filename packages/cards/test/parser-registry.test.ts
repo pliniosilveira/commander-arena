@@ -616,7 +616,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
       'At the beginning of your upkeep, exile the top four cards of your library. Put all permanent cards exiled with ~ onto the battlefield, then sacrifice it.',
   ),
   'amount.for-each-creature-card-among-those-cards': spell(
-    (e) => `Exile the top four cards of your library. Draw a card ${e}.`,
+    (e) =>
+      `Exile the top four cards of your library. Create a 1/1 blue Faerie creature token ${e}.`,
   ),
   'condition.designation': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'condition.completed-dungeon': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
@@ -2091,6 +2092,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.target-permanent-you-own': spell((e) => `Destroy ${e}.`),
   'noun.up-to-targets-controlled-by-different-players': spell((e) => `Exile ${e}.`),
+  // Oona, Queen of the Fae (issue 138): after a "Choose a color" and an exile of cards.
+  'amount.for-each-chosen-color-exiled': spell(
+    (e) =>
+      `Choose a color. Target opponent exiles the top three cards of their library. Create a 1/1 blue Faerie creature token ${e}.`,
+  ),
   'noun.exactly-targets-controlled-by-different-players': spell(
     (e) => `Choose ${e}. Return those creatures to their owners' hands.`,
   ),

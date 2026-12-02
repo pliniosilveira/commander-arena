@@ -692,9 +692,16 @@ export function stateAmountOf(
       const attacked = new Set(record.attacks.map((a) => a.player));
       return opponentsOf(state, ctx.controller).filter((seat) => attacked.has(seat)).length;
     }
-    case 'movedCount':
+    case 'movedCount': {
       // CR 608.2c: "that much" after cards were put somewhere: the objects the instruction before it moved (what `moved` names).
-      return (ctx.moved ?? []).length;
+      const filter = amount.filter;
+      if (filter === undefined) return (ctx.moved ?? []).length;
+      // Oona (CR 105.1): "for each card of the chosen color exiled this way": only the moved objects the filter matches, as they are now.
+      return (ctx.moved ?? []).filter((id) => {
+        const obj = state.objects[id];
+        return obj !== undefined && matchesFilter(state, obj, { ...filter, zone: obj.zone }, ctx);
+      }).length;
+    }
     case 'cardsStillExiled':
       // CR 400.7: a card that left exile is a new object, so only the very objects still there count.
       return amount.objects.filter((id) => state.objects[id]?.zone === 'exile').length;

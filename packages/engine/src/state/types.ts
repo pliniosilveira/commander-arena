@@ -1381,6 +1381,10 @@ export type Instruction =
       readonly chosen: SeatId | null;
     }
   | {
+      readonly kind: 'chooseColor';
+      readonly chosen: string | null;
+    }
+  | {
       readonly kind: 'chooseCreatureType';
       readonly chosen: string | null;
       /** `chooseCreatureType.planeswalker`: the options are the planeswalker types. */
@@ -2566,6 +2570,8 @@ export interface ResolutionContext {
   readonly controller: SeatId;
   /** Creature type chosen by a resolving instruction such as "choose a creature type". */
   readonly chosenCreatureType?: string;
+  /** The color a resolving `chooseColor` instruction had its controller choose (CR 105.1, 608.2d), what `chosenColor` of a filter reads in the instructions after it. */
+  readonly chosenColor?: string;
   /** The number a resolving `chooseNumber` effect had its controller choose (CR 608.2d), what `powerAtLeastChosenNumber` reads. */
   readonly chosenNumber?: number;
   /** The player a `choosePlayer` instruction of this resolution chose, which the selector `chosenPlayer` ("that player") reads. */

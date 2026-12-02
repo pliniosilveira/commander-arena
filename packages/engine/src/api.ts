@@ -118,6 +118,7 @@ import {
   answerResolutionCipher,
   answerResolutionClash,
   answerResolutionClashOpponent,
+  answerResolutionColor,
   answerResolutionCommanderChoice,
   answerResolutionCounterPick,
   answerResolutionCreatureType,
@@ -627,6 +628,11 @@ function answerChooseOption(
   if (d.purpose === 'creatureType' && state.resolution?.queue[0]?.kind === 'chooseCreatureType') {
     if (!d.options.includes(option)) return fail('That is not one of the options');
     return finishResolutionAnswer(answerResolutionCreatureType(state, option));
+  }
+  if (d.purpose === 'resolvingColor') {
+    // CR 105.1, 608.2d (Oona): the color the controller chose for "Choose a color".
+    if (!d.options.includes(option)) return fail('That is not one of the options');
+    return finishResolutionAnswer(answerResolutionColor(state, option));
   }
   if (d.purpose === 'protectionColor') {
     // CR 702.16, 608.2d (D-451): the color the controller chose for "gains protection from the color of your choice".

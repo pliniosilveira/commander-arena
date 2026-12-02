@@ -475,3 +475,61 @@ describe('you may pay {X}; when you do, you may cast target instant or sorcery c
     );
   });
 });
+
+describe('{X}{U/B}: choose a color, exile the top X cards, a token for each card of the chosen color (Oona, Queen of the Fae)', () => {
+  const ABILITY =
+    '{X}{U/B}: Choose a color. Target opponent exiles the top X cards of their library. For each card of the chosen color exiled this way, create a 1/1 blue and black Faerie Rogue creature token with flying.';
+
+  test('the color is chosen as the ability resolves, and the tokens are counted among the cards exiled (CR 105.1, 608.2c, 608.2d)', () => {
+    const def = parsed(
+      'SYNTHETIC Queen',
+      'Legendary Creature — Faerie Wizard',
+      `Flying\n${ABILITY}`,
+      {
+        manaCost: '{3}{U/B}{U/B}{U/B}',
+        power: '5',
+        toughness: '5',
+      },
+    );
+    const activated = def.faces[0]?.abilities?.find((a) => a.kind === 'activated');
+    expect(activated?.kind === 'activated' ? activated.cost : null).toEqual([
+      { kind: 'mana', symbols: ['X', 'U/B'] },
+    ]);
+    const effect = activated?.kind === 'activated' ? activated.effect : null;
+    const steps = effect?.kind === 'sequence' ? effect.effects : [];
+    expect(steps.map((e) => e.kind)).toEqual(['chooseColor', 'exileTop', 'createToken']);
+    expect(steps[2]?.kind === 'createToken' ? steps[2].count : null).toEqual({
+      kind: 'movedCount',
+      filter: { chosenColor: true },
+    });
+  });
+
+  test('a hybrid symbol beside X is an ordinary cost', () => {
+    const def = parsed('SYNTHETIC Rotator', 'Artifact', '{X}{R/G}, {T}: Draw X cards.', {
+      manaCost: '{2}',
+    });
+    const activated = def.faces[0]?.abilities?.find((a) => a.kind === 'activated');
+    expect(activated?.kind === 'activated' ? activated.cost : null).toEqual([
+      { kind: 'mana', symbols: ['X', 'R/G'] },
+      { kind: 'tap' },
+    ]);
+  });
+
+  test.each([
+    ABILITY.replace('of the chosen color', 'of that color'),
+    ABILITY.replace('Choose a color. ', ''),
+    ABILITY.replace('exiled this way', 'put into a graveyard this way'),
+  ])('a near miss is not read: %s', (text) => {
+    const imported = parseOnly(
+      syntheticCard({
+        name: 'SYNTHETIC Queen',
+        manaCost: '{3}{U/B}{U/B}{U/B}',
+        typeLine: 'Legendary Creature — Faerie Wizard',
+        power: '5',
+        toughness: '5',
+        oracleText: text,
+      }),
+    );
+    expect(imported.support.status).toBe('unsupported');
+  });
+});

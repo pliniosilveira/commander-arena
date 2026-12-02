@@ -497,7 +497,14 @@ export type Amount =
    * "That much" after cards were put somewhere (Valakut Exploration, CR 608.2c): the number of objects `moved` names, the cards the instruction before it moved
    * (`moveToZone`, `exile`, `exileTop`), counted as the amount is read. 0 when it moved nothing. Not for a static ability.
    */
-  | { readonly kind: 'movedCount' }
+  | {
+      readonly kind: 'movedCount';
+      /**
+       * "For each card of the chosen color exiled this way" (Oona, Queen of the Fae, CR 608.2c, 105.1): only the objects `moved` names that this filter matches, each as it is now (a
+       * card that was exiled keeps its colors). The filter names no zone and no controller; `chosenColor` reads the color a `chooseColor` of the same resolution chose.
+       */
+      readonly filter?: ObjectFilter;
+    }
   /**
    * "For each of those cards that are still exiled" (D-151): the cards the effect before this one in the sequence that created the delayed trigger
    * exiled (`moved`), counted when the delayed trigger resolves: those that are still in exile, as the same objects (a card that left exile
@@ -2999,6 +3006,12 @@ export type Effect =
        */
       readonly damageSource?: true;
     }
+  /**
+   * "Choose a color" as the effect resolves (CR 105.1, 608.2d; Oona, Queen of the Fae): the controller chooses one of the five colors, a `chooseOption` decision of purpose
+   * `resolvingColor`. The color is what `chosenColor` of an object filter reads in the instructions after it, in the same resolution (the filter reads the permanent's own choice
+   * when nothing chose one while resolving).
+   */
+  | { readonly kind: 'chooseColor' }
   /**
    * "Choose a creature type" as the effect resolves (CR 205.3m, 608.2d): the controller chooses. With `players` (Harsh Mercy: "Each player chooses a creature type", CR 101.4): each player the
    * selector names chooses one, one after the other in turn order (the active player first), and the creature types chosen are what `notChosenType` and `chosenType` read afterwards (an

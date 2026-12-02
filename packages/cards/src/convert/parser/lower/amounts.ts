@@ -992,6 +992,15 @@ export function lowerAmount(
         return { ok: false, needs: [], at: amount.span, rule };
       return { ok: true, value: { kind: 'movedCount' }, rule };
     }
+    case 'exiledOfChosenColor': {
+      // CR 608.2c, 105.1 (Oona): the cards of the chosen color among those the exile before it moved (`moved`).
+      const blocked = needs('movedCount');
+      if (blocked !== null) return blocked;
+      if (ctx.lastEffectKind !== 'exileTop' && ctx.lastEffectKind !== 'exile') {
+        return { ok: false, needs: [], at: amount.span, rule };
+      }
+      return { ok: true, value: { kind: 'movedCount', filter: { chosenColor: true } }, rule };
+    }
     case 'exiledStillThere': {
       // CR 400.7 (stage P34, D-152): the cards the instruction before it exiled, counted when a delayed trigger resolves.
       if (ctx.exiled !== 'top') return { ok: false, needs: [], at: amount.span, rule };

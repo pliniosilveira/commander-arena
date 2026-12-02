@@ -111,6 +111,8 @@ export const FOR_EACH_AMOUNTS = [
   'amount.for-each-other-spell-cast',
   // D-654 (Hateful Eidolon): the Auras the controller controlled that were attached to the creature that died.
   'amount.for-each-aura-attached',
+  // Oona, Queen of the Fae (issue 138): the cards of the chosen color an earlier exile exiled.
+  'amount.for-each-chosen-color-exiled',
   // Lorehold Spirit deck group 2 (issue 86): the votes for one option of the vote the text made.
   'amount.for-each-vote',
   // CR 700.4: the creatures that died this turn (history, read from the turn log).

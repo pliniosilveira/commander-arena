@@ -539,3 +539,88 @@ describe('Echo Forager: pay X, then cast an instant or sorcery with mana value X
     expect(g.state.pending?.kind).not.toBe('targets');
   });
 });
+
+// "{X}{U/B}: Choose a color. Target opponent exiles the top X cards of their library. For each card of the chosen color exiled this way, create a 1/1 blue and black Faerie Rogue creature
+// token with flying." (CR 105.1, 107.3a, 107.4e, 608.2c, 608.2d, 701.13)
+const COLOR_QUEEN = 'SYNTHETIC Color Queen';
+
+describe('Color Queen: choose a color, then exile the top X cards and make a token for each of that color', () => {
+  // Seat 1's library, top first: Grizzly Bears (green), Serra Angel (white), Giant Spider (green), Divination (blue).
+  const game = () =>
+    [COLOR_QUEEN]
+      .reduce((b, n) => b.define(syntheticCard(n)), scenario())
+      .seat(0)
+      .library(...FILLER)
+      .battlefield(COLOR_QUEEN)
+      .battlefield('Island', { count: 5 })
+      .seat(1)
+      .library(BEARS, ANGEL, SPIDER, DIVINATION_CARD, ...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  const tokens = (g: ReturnType<typeof game>) =>
+    g.find({ name: 'Faerie Rogue', zone: 'battlefield', seat: 0 });
+
+  test('the card is valid', () => {
+    expect(validateCard(syntheticCard(COLOR_QUEEN))).toEqual([]);
+  });
+
+  test('the controller is asked for a color when the ability resolves, not when it is activated', () => {
+    const g = game();
+    g.act(0).activate(COLOR_QUEEN, { x: 3, targets: [{ player: 1 }], pay: true });
+    g.expect.pending('priority', 0);
+    g.passAll();
+    g.expect.pending('chooseOption', 0);
+    const d = g.state.pending;
+    if (d?.kind !== 'chooseOption') throw new Error('expected a color question');
+    expect(d.purpose).toBe('resolvingColor');
+    expect(d.options).toEqual(['W', 'U', 'B', 'R', 'G']);
+  });
+
+  test('green with X = 3 exiles Bears, Angel and Spider and makes two tokens', () => {
+    const g = game();
+    g.act(0).activate(COLOR_QUEEN, { x: 3, targets: [{ player: 1 }], pay: true });
+    g.passAll();
+    g.act(0).chooseOption('G');
+    g.passAll();
+    g.expect.zone(BEARS, 'exile', { seat: 1 });
+    g.expect.zone(ANGEL, 'exile', { seat: 1 });
+    g.expect.zone(SPIDER, 'exile', { seat: 1 });
+    expect(tokens(g)).toHaveLength(2);
+    g.expect.invariants();
+  });
+
+  test('a color none of the exiled cards has makes no token; X = 4 reaches the blue card', () => {
+    const none = game();
+    none.act(0).activate(COLOR_QUEEN, { x: 3, targets: [{ player: 1 }], pay: true });
+    none.passAll();
+    none.act(0).chooseOption('R');
+    none.passAll();
+    expect(tokens(none)).toHaveLength(0);
+    const blue = game();
+    blue.act(0).activate(COLOR_QUEEN, { x: 4, targets: [{ player: 1 }], pay: true });
+    blue.passAll();
+    blue.act(0).chooseOption('U');
+    blue.passAll();
+    expect(tokens(blue)).toHaveLength(1);
+  });
+
+  test('the cards of the chosen color that were exiled are counted, not the ones already in exile', () => {
+    const g = [COLOR_QUEEN]
+      .reduce((b, n) => b.define(syntheticCard(n)), scenario())
+      .seat(0)
+      .library(...FILLER)
+      .battlefield(COLOR_QUEEN)
+      .battlefield('Island', { count: 5 })
+      .seat(1)
+      .library(ANGEL, ...FILLER)
+      .exile(BEARS)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).activate(COLOR_QUEEN, { x: 1, targets: [{ player: 1 }], pay: true });
+    g.passAll();
+    g.act(0).chooseOption('G');
+    g.passAll();
+    expect(g.find({ name: 'Faerie Rogue', zone: 'battlefield', seat: 0 })).toHaveLength(0);
+  });
+});

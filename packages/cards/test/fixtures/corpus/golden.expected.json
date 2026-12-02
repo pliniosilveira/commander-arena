@@ -1,5 +1,5 @@
 {
-  "parserVersion": 235,
+  "parserVersion": 236,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -6923,19 +6923,10 @@
     "6052822d-47a2-4d69-a32d-40cdd600d7a9": {
       "name": "Oona, Queen of the Fae",
       "group": "acceptance",
-      "status": "unsupported",
-      "unparsed": [
-        {
-          "face": 0,
-          "ability": 1,
-          "text": "{X}{U/B}: Choose a color. Target opponent exiles the top X cards of their library. For each card of the chosen color exiled this way, create a 1/1 blue and black Faerie Rogue creature token with flying.",
-          "reason": "unrecognised",
-          "slot": "cost",
-          "closestRule": "cost.mana-x"
-        }
-      ],
+      "status": "supported",
+      "unparsed": [],
       "reasons": [],
-      "ast": "ce7d6561"
+      "ast": "d8f011a8"
     },
     "605c1ee0-5e8a-4e0a-a99b-42a38873f822": {
       "name": "Welcoming Vampire",
@@ -18642,7 +18633,7 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2029,
+      "supported": 2030,
       "total": 2047
     }
   }

@@ -328,6 +328,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'repeatWhile',
     'chooseObjects',
     'chooseCreatureType',
+    // Oona, Queen of the Fae: "Choose a color" as an effect resolves (`chooseColor`, CR 105.1, 608.2d).
+    'chooseColor',
     // Expel the Interlopers: "Choose a number between 0 and 10" (`chooseNumber`, CR 608.2d).
     'chooseNumber',
     // Exit from Exile deck (Xenagos, the Reveler): "Add X mana in any combination of {R} and/or {G}" as an effect (`addManaCombination`).
@@ -4173,6 +4175,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   assignControlToOpponents: true,
   chooseOne: true,
   chooseCreatureType: true,
+  chooseColor: true,
   chooseNumber: true,
   addManaCombination: true,
   vote: true,

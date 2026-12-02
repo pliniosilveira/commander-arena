@@ -1790,17 +1790,16 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
 };
 
 /**
- * "Choose a color." (CR 105.1, 605.3b): a color is chosen as the mana ability that says so resolves, which `lowerChosenColorDevotion` reads together with the sentence
- * after it. Anywhere else the engine has no way to ask for a color while an instruction resolves, so it is reported, never guessed.
+ * "Choose a color." (CR 105.1, 608.2d): the engine's `chooseColor`, the controller choosing one of the five colors as the effect resolves; "of the chosen color" in the instructions
+ * after it reads that color. In a mana ability the sentence is read together with the one after it (`lowerChosenColorDevotion`, CR 605.3b), before this lowering is reached.
  */
 const CHOOSE_COLOR: Lowering<IrClause, Effects> = {
   head: 'chooseColor',
   id: 'lower.choose-color',
-  needs: [],
+  needs: ['effect:chooseColor'],
   lower: (clause) => ({
-    ok: false,
-    needs: ['selector:colorChoice'],
-    at: clause.span,
+    ok: true,
+    value: [{ kind: 'chooseColor' }],
     rule: clause.rule,
   }),
 };

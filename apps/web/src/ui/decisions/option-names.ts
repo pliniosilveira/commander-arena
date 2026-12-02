@@ -73,6 +73,11 @@ export function isCardTypeChoice(d: Asked): boolean {
   return d.purpose === 'cardType';
 }
 
+/** True for "Choose a color" as an effect resolves (CR 105.1, 608.2d; Oona, Queen of the Fae): the options are the five color letters, and the color is read by what comes after it. */
+export function isResolvingColorChoice(d: Asked): boolean {
+  return d.purpose === 'resolvingColor';
+}
+
 /** True for "gains protection from the color of your choice" (CR 702.16, 608.2d, D-451): the options are the five color letters, chosen as the effect resolves. */
 export function isProtectionColorChoice(d: Asked): boolean {
   return d.purpose === 'protectionColor';
@@ -144,6 +149,8 @@ export function namedOptionPrompt(
   }
   if (isCardTypeChoice(d)) return `As ${d.sourceName} enters, choose a card type.`;
   if (isPlayerChoice(d)) return `As ${d.sourceName} enters, choose a player.`;
+  // CR 105.1, 608.2d (Oona): asked as the ability resolves, so there is no "enters".
+  if (isResolvingColorChoice(d)) return `Choose a color for ${d.sourceName}.`;
   // D-451 (CR 702.16, 608.2d): asked as the spell resolves, so there is no "enters".
   if (isProtectionColorChoice(d)) {
     return `Choose a color for ${d.sourceName}: protection from it until end of turn.`;
@@ -346,7 +353,7 @@ export function namedOptionRows(
       detail: null,
     }));
   }
-  if (isProtectionColorChoice(d)) {
+  if (isProtectionColorChoice(d) || isResolvingColorChoice(d)) {
     return d.options.map((option) => ({ option, label: colorName(option), detail: null }));
   }
   if (isRiotChoice(d)) {

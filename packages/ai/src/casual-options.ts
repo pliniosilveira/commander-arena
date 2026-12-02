@@ -28,7 +28,9 @@ function namesOf(
   o: ObjectView,
   spelled: ReadonlyMap<string, string>,
 ): string[] {
-  if (d.purpose === 'color') return o.colors.filter((c) => d.options.includes(c));
+  if (d.purpose === 'color' || d.purpose === 'resolvingColor') {
+    return o.colors.filter((c) => d.options.includes(c));
+  }
   // A creature type is a subtype of a creature or kindred card; the rules spell two of them with a
   // typographic apostrophe, which a card's text may write plainly.
   if (!o.types.includes('creature') && !o.types.includes('kindred')) return [];

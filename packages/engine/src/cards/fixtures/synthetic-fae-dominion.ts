@@ -325,4 +325,53 @@ export const SYNTHETIC_FAE_DOMINION_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "{X}{U/B}: Choose a color. Target opponent exiles the top X cards of their library. For each card of the chosen color exiled this way, create a 1/1 blue and black Faerie Rogue creature token with flying."
+  singleFace({
+    name: 'SYNTHETIC Color Queen',
+    manaCost: ['3', 'U'],
+    types: ['enchantment'],
+    colors: ['U'],
+    colorIdentity: ['U', 'B'],
+    oracleText:
+      '{X}{U/B}: Choose a color. Target opponent exiles the top X cards of their library. For each card of the chosen color exiled this way, create a 1/1 blue and black Faerie Rogue creature token with flying.',
+    abilities: [
+      {
+        kind: 'activated',
+        cost: [{ kind: 'mana', symbols: ['X', 'U/B'] }],
+        targets: [{ id: 't1', what: { kind: 'player', filter: 'opponent' } }],
+        effect: {
+          kind: 'sequence',
+          effects: [
+            { kind: 'chooseColor' },
+            {
+              kind: 'exileTop',
+              count: { kind: 'x' },
+              from: { kind: 'target', id: 't1' },
+            },
+            {
+              kind: 'createToken',
+              token: {
+                kind: 'custom',
+                definition: {
+                  name: 'Faerie Rogue',
+                  manaCost: null,
+                  supertypes: [],
+                  types: ['creature'],
+                  subtypes: ['Faerie', 'Rogue'],
+                  colors: ['U', 'B'],
+                  power: 1,
+                  toughness: 1,
+                  loyalty: null,
+                  defense: null,
+                  oracleText: '',
+                  abilities: [kw('flying')],
+                },
+              },
+              count: { kind: 'movedCount', filter: { chosenColor: true } },
+            },
+          ],
+        },
+      },
+    ],
+  }),
 ];

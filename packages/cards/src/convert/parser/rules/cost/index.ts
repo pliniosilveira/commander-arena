@@ -151,7 +151,7 @@ export const COST_MANA_HYBRID = defineRule<IrCost>({
  * The symbols of a cost with an {X}: {X} (once or more), generic numbers and single colors, as
  * `{X}{R}{G}`. At least one {X}, which is what tells it from `cost.mana`.
  */
-const X_COST = /(?:\{(?:X|0|[1-9][0-9]*|[WUBRGC])\})+/i;
+const X_COST = /(?:\{(?:X|0|[1-9][0-9]*|[WUBRGC]|[WUBRG]\/[WUBRG])\})+/i;
 
 /**
  * `cost.mana-x`: "{X}", "{X}{X}", "{X}{R}{G}" (CR 107.3: X is announced as the ability is activated,
@@ -169,8 +169,20 @@ export const COST_MANA_X = defineRule<IrCost>({
     'CR 107.3a (Numbers and Symbols)',
     'CR 602.2b (Activating Activated Abilities)',
   ],
-  examples: ['{X}', '{X}{X}', '{X}{R}{G}', '{1}{X}', '{x}'],
-  rejects: ['{1}', '{R}', '{T}', '{X/R}', '{X}{R/W}', '{X}{G/P}', '{X}{S}', 'X', '{X} {R}'],
+  // Oona, Queen of the Fae (issue 138, CR 107.4e): a hybrid symbol beside the X.
+  examples: ['{X}', '{X}{X}', '{X}{R}{G}', '{1}{X}', '{x}', '{X}{R/W}', '{X}{U/B}{U/B}'],
+  rejects: [
+    '{1}',
+    '{R}',
+    '{T}',
+    '{X/R}',
+    '{X}{R/R/W}',
+    '{X}{G/P}',
+    '{X}{S}',
+    '{X}{2/W}',
+    'X',
+    '{X} {R}',
+  ],
   parse: node<string[], IrCost>(
     'cost.mana-x',
     satisfy(

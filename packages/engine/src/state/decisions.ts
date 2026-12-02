@@ -951,6 +951,8 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'meldOrder'
     | 'pile'
     | 'protectionColor'
+    // CR 105.1, 608.2d (Oona, Queen of the Fae): "Choose a color" as an effect resolves: the options are `W`, `U`, `B`, `R`, `G`; the answer is kept for the rest of the resolution.
+    | 'resolvingColor'
     | 'protectionCardType'
     | 'counterPick'
     | 'clashOpponent'

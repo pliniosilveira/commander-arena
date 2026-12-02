@@ -1838,6 +1838,7 @@ describe('unmatched abilities', () => {
       'amount.times-kicked',
       'amount.for-each-still-exiled',
       'amount.for-each-aura-attached',
+      'amount.for-each-chosen-color-exiled',
       'amount.for-each-mana-spent',
       'amount.for-each-color-spent',
       'amount.for-each-vote',
