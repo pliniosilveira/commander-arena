@@ -888,6 +888,7 @@ describe('unmatched abilities', () => {
       'effect.exile-copy-cast',
       'effect.lead-becomes-land-creature',
       'effect.switch-self-pt',
+      'effect.switch-pt-each-target',
       'effect.choose-new-targets',
       'effect.exile-copy-card-times',
       'effect.create-tokens-per-opponent-tapped-attacking',
