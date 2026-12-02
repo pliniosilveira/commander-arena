@@ -791,6 +791,12 @@ export function lowerCondition(
       // CR 601.2a, 603.4: "if you cast it" is read only as the intervening "if" of a trigger about the source itself, where "it" is the permanent the spell became.
       const blocked = missingFeatures(['condition:wasCast']);
       if (blocked.length > 0) return failure(c, blocked);
+      if (test.from === 'hand') {
+        // Amped Raptor (CR 601.2a, 603.4, 608.2c): "if you cast it from your hand", the intervening "if" of a trigger about the source itself or the "if" of an instruction of its
+        // effect ("Then if you cast it from your hand, ..."), read as it resolves; "it" is the permanent the spell became.
+        if (!(itIsSelf || ctx?.itIsSelf === true)) return failure(c, []);
+        return ok({ kind: 'wasCast', from: 'hand' });
+      }
       if (!itIsSelf || ctx?.interveningCondition !== true) return failure(c, []);
       return ok({ kind: 'wasCast' });
     }

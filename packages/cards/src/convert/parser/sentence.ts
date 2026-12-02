@@ -249,6 +249,8 @@ const LEAD_CONDITIONS = [
   'condition.the-player-is-opponent-with-cards',
   // Transpose (CR 702.88a): "If this spell was cast from your hand, ..." in the text of a spell.
   'condition.cast-from-hand',
+  // Amped Raptor (CR 601.2a, 608.2c): "Then if you cast it from your hand, ..." in the effect of a trigger about the permanent itself.
+  'condition.was-cast-from-hand',
   // Foretell spells (Lifestream's Blessing): "If this spell was cast from exile, ..." in the text of a spell.
   'condition.cast-from-exile',
   ...LEAD_GAME_STATE_CONDITIONS,
