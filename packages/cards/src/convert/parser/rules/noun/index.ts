@@ -80,6 +80,7 @@ import { NOUN_OTHER_SUBTYPE_PAIR } from './other-subtype-pair';
 import { PAIR_NOUN_RULES } from './pair';
 import { PERMANENT_SPELLS_NOUN_RULES } from './permanent-spells';
 import {
+  BOUNDARY,
   graveyardPhrase,
   PLURAL_TYPE_UNION,
   permanentPhrase,
@@ -959,6 +960,9 @@ export const NOUN_TARGET_PERMANENT = defineRule<IrNoun>({
     // CR 105.2, 205.4: a color the object must not have, alone or after another "non" word.
     'target nonblack creature',
     'target nonartifact, nonblack creature',
+    // Issue 115 (Ruins of Oran-Rief, CR 400.7): a permanent that entered the battlefield this turn.
+    'target colorless creature that entered this turn',
+    'target creature you control that entered this turn',
   ],
   rejects: [
     'up to one target creatures',
@@ -1009,6 +1013,8 @@ export const NOUN_TARGET_PERMANENT = defineRule<IrNoun>({
     "target creatures that's green or blue",
     "target creature that's colorless or blue",
     "target creature that's green or",
+    'target colorless creature that entered',
+    'target colorless creature that entered last turn',
   ],
   // Stage P48 (D-205): one target may say which colors it has, "target creature or planeswalker that's green or blue".
   parse: targetOf(
@@ -1021,12 +1027,24 @@ export const NOUN_TARGET_PERMANENT = defineRule<IrNoun>({
       const base = plural
         ? withToken(permanentPhrase(true, 'all', true))
         : withColorList(withToken(permanentPhrase(false, 'all', true)));
-      return choice(
-        map(sequence(literal('nonattacking '), base), ([, filter]) => ({
-          ...filter,
-          notAttacking: true as const,
-        })),
-        base,
+      // Issue 115 (Ruins of Oran-Rief, CR 400.7): "target colorless creature that entered this turn", the permanents that entered the battlefield during this turn and are still the
+      // same objects (the engine's `enteredThisTurn`, read from the turn log as the target is chosen and checked).
+      return map(
+        sequence(
+          choice(
+            map(sequence(literal('nonattacking '), base), ([, filter]) => ({
+              ...filter,
+              notAttacking: true as const,
+            })),
+            base,
+          ),
+          optional(
+            map(pattern(new RegExp(` that entered this turn${BOUNDARY}`, 'iu')), () => true),
+            false,
+          ),
+        ),
+        ([filter, entered]): IrFilter =>
+          entered ? { ...filter, enteredThisTurn: true as const } : filter,
       );
     },
     true,

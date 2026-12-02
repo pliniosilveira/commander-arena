@@ -642,7 +642,19 @@ export function planActivationMana(
     costs.mana,
     d === null
       ? { ability: true, ...x, ...only, ...blue }
-      : { ability: true, ...x, ...only, ...blue, source: { types: d.types, subtypes: d.subtypes } },
+      : {
+          ability: true,
+          ...x,
+          ...only,
+          ...blue,
+          // Issue 115 (CR 105.2, 109.2): the colors of the source and whether it is a permanent, which "abilities of colorless Eldrazi" reads.
+          source: {
+            types: d.types,
+            subtypes: d.subtypes,
+            colors: d.colors,
+            onBattlefield: obj?.zone === 'battlefield',
+          },
+        },
   );
 }
 

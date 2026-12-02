@@ -59,8 +59,19 @@ const MANA_CHOICE = satisfy(
   (colors) => colors.length >= 2 && new Set(colors).size === colors.length,
 );
 
-/** The number words "in any combination of colors" takes. */
-const COMBINATION_COUNT: Readonly<Record<string, number>> = { two: 2, three: 3, four: 4 };
+/**
+ * The number words "in any combination of colors" takes: up to eight, the most whose combinations the engine still lists one by one (C(8 + 4, 4) = 495, its
+ * `MAX_LISTED_COMBINATIONS`; Cascading Cataracts adds five, issue 115).
+ */
+const COMBINATION_COUNT: Readonly<Record<string, number>> = {
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+};
 
 /** The number words "N mana of any one color" takes (CR 106.1b: all of the one color the player chooses; Apex of Power adds ten). */
 const ANY_ONE_COLOR_COUNT: Readonly<Record<string, number>> = {
@@ -179,6 +190,8 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
     'add two mana in any combination of colors',
     'add three mana in any combination of colors',
     'add four mana in any combination of colors',
+    // Issue 115 (Cascading Cataracts): five mana.
+    'add five mana in any combination of colors',
     // Relic of Sauron (CR 106.1b, 605.3b): each mana one of the colors listed.
     'add two mana in any combination of {u}, {b}, and/or {r}',
     'add three mana in any combination of {w} or {g}',
@@ -233,7 +246,8 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
     'add one mana of any color that a creature you control could produce',
     'add one mana of any color that a land you could produce',
     'add one mana in any combination of colors',
-    'add five mana in any combination of colors',
+    // Issue 115: past eight the combinations are too many to list one by one (`MAX_LISTED_COMBINATIONS`).
+    'add nine mana in any combination of colors',
     'add two mana in any combination of color',
     'add two mana of any combination of colors',
     'add two mana in any combination of {u}',
@@ -337,9 +351,11 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
             map(pattern(/one mana of that color(?![\p{L}\p{N}])/iu), () => ({
               kind: 'thatColor' as const,
             })),
-            // Stage P34 (D-152, CR 106.1b, 605.3b): "two mana in any combination of colors", each of a color chosen on its own.
+            // Stage P34 (D-152, CR 106.1b, 605.3b): "two mana in any combination of colors", each of a color chosen on its own; issue 115 (Cascading Cataracts): up to eight.
             map(
-              pattern(/(two|three|four) mana in any combination of colors(?![\p{L}\p{N}])/iu),
+              pattern(
+                /(two|three|four|five|six|seven|eight) mana in any combination of colors(?![\p{L}\p{N}])/iu,
+              ),
               (m) => ({
                 kind: 'anyCombination' as const,
                 count: COMBINATION_COUNT[(m[1] ?? '').toLowerCase()] ?? 2,

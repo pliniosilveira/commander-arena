@@ -138,6 +138,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaSpendOnlyNotOwned',
     // CR 106.6, 105.2c (Shrine of the Forsaken Gods): "Spend this mana only to cast colorless spells." (`ManaAbility.spendOnly.colorless`)
     'manaSpendOnlyColorless',
+    // Issue 115 (Eldrazi Temple): "Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi." (`spendOnly.colorless` with `subtypes`, `abilitiesOfPermanents`)
+    'manaSpendOnlyColorlessKind',
+    // Issue 115 (Corrupted Crossroads): "Spend this mana only to cast a spell with devoid." (`ManaAbility.spendOnly.devoid`)
+    'manaSpendOnlyDevoid',
     // Overgrown Zealot: "Spend this mana only to turn permanents face up." (`ManaAbility.spendOnly.turnFaceUp`)
     'manaSpendOnlyTurnFaceUp',
     'spendOnlyChosenColor',
@@ -2479,6 +2483,10 @@ export const ABILITY_FEATURES = [
   'manaSpendOnlyNotOwned',
   /** "Spend this mana only to cast colorless spells" (CR 106.6, 105.2c): `ManaAbility.spendOnly.colorless`. */
   'manaSpendOnlyColorless',
+  /** "Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi" (issue 115, CR 106.6, 105.2c, 109.2): `spendOnly.colorless` with `subtypes`, and the abilities of colorless permanents of them (`abilitiesOfPermanents`). */
+  'manaSpendOnlyColorlessKind',
+  /** "Spend this mana only to cast a spell with devoid" (issue 115, CR 106.6, 702.114a): `ManaAbility.spendOnly.devoid`. */
+  'manaSpendOnlyDevoid',
   /** "Spend this mana only to turn permanents face up" (CR 106.6, 701.40b, Overgrown Zealot): `ManaAbility.spendOnly.turnFaceUp`. */
   'manaSpendOnlyTurnFaceUp',
   /** "Spend only mana of the chosen color to activate this ability" (issue 144, CR 602.2b): the `onlyChosenColor` of the mana cost of an activated ability. */
@@ -3904,6 +3912,8 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   manaSpendOnlyFromGraveyard: true,
   manaSpendOnlyNotOwned: true,
   manaSpendOnlyColorless: true,
+  manaSpendOnlyColorlessKind: true,
+  manaSpendOnlyDevoid: true,
   manaSpendOnlyTurnFaceUp: true,
   spendOnlyChosenColor: true,
   manaCountOwnCounters: true,

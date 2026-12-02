@@ -6640,7 +6640,7 @@ export type ManaProduction =
    * "Add two mana in any combination of colors." (D-151, CR 106.1b, 605.3b): `count` mana, each of a color of the five (colorless is not a color), chosen
    * independently as the ability resolves, so the activation names the combination (the same `combination` answer a filter land gets). At
    * least 2. `distinct: true` (D-319, "Add two mana of different colors."): no color is chosen twice, so the combinations are the sets of `count` different
-   * colors of the five (ten pairs for two mana; colorless is not a color, CR 105.1, 106.1b, so never one of them). At most 4 mana still.
+   * colors of the five (ten pairs for two mana; colorless is not a color, CR 105.1, 106.1b, so never one of them). At most 8 mana (issue 115), the most whose combinations are listed one by one.
    */
   | {
       readonly kind: 'anyCombination';
@@ -11331,9 +11331,20 @@ export interface ManaAbility {
     readonly notOwned?: true;
     /**
      * "Spend this mana only to cast colorless spells." (Shrine of the Forsaken Gods; CR 106.6, 105.2c): the mana can pay for a spell that has no color (the colors it has as it is cast), never
-     * for a colored spell and never for an ability. Alone: no other `spendOnly` field.
+     * for a colored spell and never for an ability. Alone, or (issue 115, Eldrazi Temple: "Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless
+     * Eldrazi.") with `subtypes`, `alsoAbilities` and `abilitiesOfPermanents`: the spell is colorless and of one of the subtypes, and the abilities are of colorless permanents of one of them.
      */
     readonly colorless?: true;
+    /**
+     * "... or activate abilities of colorless Eldrazi" (issue 115, Eldrazi Temple; CR 109.2: a description with a subtype and no word "card", "spell" or "source" means a permanent on the
+     * battlefield): with `alsoAbilities`, the ability is of a permanent on the battlefield, never of a card in another zone (the card's ruling: not an Eldrazi card's ability in a hand).
+     */
+    readonly abilitiesOfPermanents?: true;
+    /**
+     * "Spend this mana only to cast a spell with devoid." (issue 115, Corrupted Crossroads; CR 106.6, 702.114a): the mana can pay for a spell that has devoid as it is cast, never for
+     * another spell (a colorless one included, the card's ruling) and never for an ability. Alone: no other `spendOnly` field.
+     */
+    readonly devoid?: true;
     /**
      * "Spend this mana only to turn permanents face up." (Overgrown Zealot; CR 106.6, 116.2b, 701.40b): the mana can pay only the cost of the special action of turning a face-down
      * permanent face up (a morph cost, the mana cost of a manifested creature card), never a spell and never an ability. Alone: no other `spendOnly` field.

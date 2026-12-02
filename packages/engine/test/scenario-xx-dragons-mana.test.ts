@@ -58,7 +58,7 @@ describe('the cards are valid', () => {
     expect(text).toContain('read before the costs are paid');
   });
 
-  test('the count of a combination is from 2 to 4', () => {
+  test('the count of a combination is from 2 to 8 (issue 115: the most whose combinations are listed one by one)', () => {
     const card = syntheticCard(ORB);
     const face = card.faces[0];
     if (face === undefined) throw new Error('no face');
@@ -80,7 +80,8 @@ describe('the cards are valid', () => {
       }) as never;
     expect(validateCard(withCount(3))).toEqual([]);
     expect(validateCard(withCount(1)).length).toBeGreaterThan(0);
-    expect(validateCard(withCount(5)).length).toBeGreaterThan(0);
+    expect(validateCard(withCount(8))).toEqual([]);
+    expect(validateCard(withCount(9)).length).toBeGreaterThan(0);
   });
 });
 
