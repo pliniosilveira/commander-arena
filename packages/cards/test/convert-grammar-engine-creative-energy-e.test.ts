@@ -92,3 +92,79 @@ describe('Cayth, Famed Mechanist: "Other nontoken creatures you control have fab
     g.expect.counters(cayth.name, { '+1/+1': 1 });
   });
 });
+
+describe("Akroma's Will: choose one, or both with a commander; protection from each color (CR 700.2, 702.16a, 105.1)", () => {
+  const will = real("Akroma's Will");
+  const BOLT = 'Lightning Bolt';
+  const start = (commander: boolean) => {
+    const base = scenario({ seats: 3 })
+      .define(will)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(will.name)
+      .battlefield('Plains', 'Plains', 'Plains', 'Plains')
+      .battlefield(BEARS, { label: 'mine' });
+    return (commander ? base.battlefield('Isamaru, Hound of Konda', { commander: true }) : base)
+      .seat(1)
+      .library(...LIBRARY)
+      .hand(BOLT)
+      .battlefield('Mountain')
+      .battlefield(BEARS, { label: 'theirs' })
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, priority: 0 })
+      .build();
+  };
+
+  test('the card is valid; protection from each color is protection from the five colors', () => {
+    expect(validateCard(will)).toEqual([]);
+    expect(JSON.stringify(will.faces[0]?.spell)).toContain(
+      '"keyword":{"kind":"protection","from":"color","colors":["W","U","B","R","G"]}',
+    );
+  });
+
+  test('without a commander only one mode can be chosen', () => {
+    const g = start(false);
+    g.act(0).cast(will.name);
+    expect(g.state.pending).toMatchObject({ kind: 'chooseModes', min: 1, max: 1 });
+  });
+
+  test('with a commander both modes: your creatures gain the six keywords, the opponent’s creature none', () => {
+    const g = start(true);
+    g.act(0).cast(will.name);
+    expect(g.state.pending).toMatchObject({ kind: 'chooseModes', min: 1, max: 2 });
+    g.act(0).chooseModes(0, 1);
+    g.act(0).payAuto();
+    g.passAll();
+    g.expect.derived('mine', {
+      keywords: ['flying', 'vigilance', 'doubleStrike', 'lifelink', 'indestructible', 'protection'],
+    });
+    const theirs = g.view(1).battlefield.find((o) => o.id === g.id('theirs'));
+    expect(theirs?.keywords ?? []).toEqual([]);
+  });
+
+  test('in response to a Bolt, the second mode fizzles it: the creature has protection from red', () => {
+    const g = start(false);
+    g.act(0).pass();
+    g.act(1).cast(BOLT, { targets: ['mine'], pay: true });
+    g.act(1).pass();
+    g.act(2).pass();
+    g.act(0).cast(will.name, { modes: [1], pay: true });
+    g.passAll();
+    g.expect.zone(BOLT, 'graveyard', { seat: 1 });
+    g.expect.damage('mine', 0);
+    g.expect.zone(BEARS, 'battlefield', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('the first mode alone saves nothing from the Bolt', () => {
+    const g = start(false);
+    g.act(0).pass();
+    g.act(1).cast(BOLT, { targets: ['mine'], pay: true });
+    g.act(1).pass();
+    g.act(2).pass();
+    g.act(0).cast(will.name, { modes: [0], pay: true });
+    g.passAll();
+    g.expect.zone(BEARS, 'graveyard', { seat: 0 });
+  });
+});

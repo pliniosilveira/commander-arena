@@ -33,7 +33,8 @@ import type {
   Span,
 } from '../../ir/types';
 import { FOR_EACH_TAIL } from '../amount/scaled';
-import { KEYWORD_WORDS } from '../keyword/list';
+import { KEYWORD_WORD, KEYWORD_WORDS, keywordWordsOf } from '../keyword/list';
+import { PROTECTION_COLORS } from '../keyword/protection';
 import { defineRule, family, spanned } from '../registry';
 import { readQuotedAbility } from '../static/quoted';
 import { type Clauses, makeClause } from './operands';
@@ -78,6 +79,37 @@ interface GainRequirement {
   readonly scope: 'thisTurn' | 'thisCombat';
 }
 
+/** The five colors (CR 105.1), the words of "protection from each color". */
+const EACH_COLOR = ['white', 'blue', 'black', 'red', 'green'] as const;
+
+/** The words a protection of a keyword list is kept as: "protection from " and then the color words joined by " and from ". */
+const PROTECTION_PREFIX = 'protection from ';
+
+/**
+ * A protection among the keywords a group gains (issue 114, Akroma's Will, CR 702.16a, 702.16g): "protection from red", "protection from red and from blue", and
+ * "protection from each color", which the ruling of the card reads as shorthand for protection from white, from blue, from black, from red and from green (CR 105.1; colorless is
+ * not a color). Kept as its words, with the colors written out, so `keywordWordsOf` lists it with the keywords; `clausesOf` makes it the protection of a `keywordName`.
+ */
+const PROTECTION_ITEM: Parser<string> = choice(
+  map(
+    pattern(/protection from each color(?![\p{L}\p{N}'’])/iu),
+    () => `${PROTECTION_PREFIX}${EACH_COLOR.join(' and from ')}`,
+  ),
+  map(PROTECTION_COLORS, (colors) => `${PROTECTION_PREFIX}${colors.join(' and from ')}`),
+);
+
+/** The keywords a group gains, a protection from colors among them (issue 114): "lifelink, indestructible, and protection from each color". */
+const KEYWORDS_WITH_PROTECTION: Parser<string[]> = keywordWordsOf(
+  choice(KEYWORD_WORD, PROTECTION_ITEM),
+);
+
+/** The keyword argument of one word of a gain: a protection read by `PROTECTION_ITEM` carries its colors. */
+function keywordArg(rule: string, name: string, span: Span): IrKeywordArg {
+  if (!name.startsWith(PROTECTION_PREFIX)) return { kind: 'keywordName', name, span, rule };
+  const colors = name.slice(PROTECTION_PREFIX.length).split(' and from ');
+  return { kind: 'keywordName', name: 'protection', protection: { colors }, span, rule };
+}
+
 /** The clauses of one gain sentence: the pump if there is one, then a grant per keyword. */
 function clausesOf(rule: string, parts: GainParts): Clauses {
   const { subject, pt, keywords, gains, duration, requirement } = parts;
@@ -87,7 +119,7 @@ function clausesOf(rule: string, parts: GainParts): Clauses {
     clauses.push({ ...clause, duration, connector: 'and' });
   }
   keywords.forEach((name, i) => {
-    const keyword: IrKeywordArg = { kind: 'keywordName', name, span: gains, rule };
+    const keyword = keywordArg(rule, name, gains);
     const clause = makeClause(rule, 'grantKeyword', { objects: subject, keyword }, gains);
     const more = i < keywords.length - 1 || requirement !== undefined;
     clauses.push({ ...clause, duration, ...(more ? { connector: 'and' } : {}) });
@@ -129,11 +161,13 @@ export function gainParser(
   durationParser: Parser<IrDuration> = family<IrDuration>('duration'),
   /** Stage P53 (D-212): another way to read the subject, a list of nouns ("~ and that creature each"); `subjects` is then not read. */
   subjectParser?: Parser<IrNoun | IrNounList>,
+  /** The keywords the subject gains: `KEYWORD_WORDS`, or (issue 114) the same with a protection from colors among them. */
+  keywordList: Parser<string[]> = KEYWORD_WORDS,
 ): Parser<Clauses> {
   // The verb is read with its spaces in one pattern, so a subject followed by some other verb fails
   // where `effect.pump` fails and the diagnostic (`closestRule`) names the earlier rule of the two.
   const keywords = (verb: RegExp) =>
-    spanned(map(sequence(pattern(verb), KEYWORD_WORDS), ([, words]): readonly string[] => words));
+    spanned(map(sequence(pattern(verb), keywordList), ([, words]): readonly string[] => words));
   const pumped = map<[unknown, IrPtChange, GainTail['gains']], GainTail>(
     sequence(
       pattern(plural ? / get / : / gets /),
@@ -287,8 +321,17 @@ export const EFFECT_GAIN_KEYWORD_ALL = defineRule<Clauses>({
     'Treefolk and Forests you control gain indestructible until end of turn',
     // Assault on Osgiliath (CR 205.3m): two creature types said in the plural.
     'Goblins and Orcs you control gain double strike and haste until end of turn',
+    // Issue 114 (Akroma's Will, CR 702.16a, 702.16g): a protection from colors among the keywords; "each color" is the five colors.
+    'creatures you control gain lifelink, indestructible, and protection from each color until end of turn',
+    'creatures you control gain protection from each color until end of turn',
+    'creatures you control gain flying and protection from red and from blue until end of turn',
   ],
   rejects: [
+    'creatures you control gain lifelink, indestructible, and protection from each color',
+    'creatures you control gain lifelink, indestructible and protection from each color until end of turn',
+    "creatures you control gain protection from each color that's not in your commander's color identity until end of turn",
+    'creatures you control gain protection from each colors until end of turn',
+    'creatures you control gain protection from red and protection from red until end of turn',
     'Goblins and Orcs you control gain flying',
     'Goblins or Orcs you control gain flying until end of turn',
     'creatures you control gains flying until end of turn',
@@ -311,6 +354,11 @@ export const EFFECT_GAIN_KEYWORD_ALL = defineRule<Clauses>({
       'noun.subtype-pair',
     ],
     true,
+    undefined,
+    undefined,
+    undefined,
+    // Issue 114 (Akroma's Will, CR 702.16a): a protection from colors among the keywords.
+    KEYWORDS_WITH_PROTECTION,
   ),
 });
 
