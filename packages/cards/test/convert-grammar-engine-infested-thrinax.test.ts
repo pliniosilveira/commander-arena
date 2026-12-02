@@ -22,7 +22,18 @@ const game = (mine: readonly string[], theirs: readonly string[]) =>
     .define(card)
     .seat(0)
     .hand(card.name, 'Murder')
-    .battlefield('Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Forest', ...mine)
+    .battlefield(
+      'Swamp',
+      'Swamp',
+      'Swamp',
+      'Swamp',
+      'Swamp',
+      'Swamp',
+      'Swamp',
+      'Swamp',
+      'Forest',
+      ...mine,
+    )
     .seat(1)
     .battlefield(...theirs)
     .build();

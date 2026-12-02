@@ -30,7 +30,7 @@ function checkDamageBonus(
   }
   checkFilter(r.sources, `${path}.sources`, out);
   if (r.kind === 'damageDouble' && r.recipients !== undefined) {
-    if (!isOneOf(r.recipients, ['opponents', 'opponentPlayers'])) {
+    if (!isOneOf(r.recipients, ['opponents', 'opponentPlayers', 'chosenPlayer'])) {
       issue(out, `${path}.recipients`, `unknown recipients ${JSON.stringify(r.recipients)}`);
     }
     if (r.sources.controller !== undefined) {

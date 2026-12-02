@@ -76,5 +76,5 @@ test('Finality: the counters can only go on a creature its controller controls',
   g.passAll();
   const target = g.find({ name: ANGEL, zone: 'battlefield', seat: 1 })[0];
   if (target === undefined) throw new Error('no angel');
-  expect(g.act(0).try.action({ kind: 'choosePermanents', objects: [target] }).ok).toBe(false);
+  expect(g.act(0).try.action({ kind: 'choosePermanents', objects: [target.id] }).ok).toBe(false);
 });
