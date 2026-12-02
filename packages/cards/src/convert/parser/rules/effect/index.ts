@@ -581,7 +581,7 @@ export const EFFECT_DAMAGE_IT = defineRule<Clauses>({
 export const EFFECT_DAMAGE_BY_IT = defineRule<Clauses>({
   id: 'effect.damage-by-it',
   family: 'effect',
-  leading: ['it', 'that'],
+  leading: ['it', 'that', 'this'],
   cites: ['CR 120.2 (Damage)', 'CR 113.7a (Abilities)', 'CR 115.4 (Targets)'],
   examples: [
     'it deals 1 damage to you',
@@ -598,6 +598,8 @@ export const EFFECT_DAMAGE_BY_IT = defineRule<Clauses>({
     // The creature the trigger is about, said by name (Flayer of the Hatebound).
     'that creature deals damage equal to its power to any target',
     'that permanent deals 2 damage to each opponent',
+    // Kozilek's Return (CR 113.6b, 113.7a): the card of an ability that works from the graveyard, after the ability exiled it.
+    'this card deals 5 damage to each creature',
   ],
   rejects: [
     'that creatures deals 1 damage to you',
@@ -616,7 +618,7 @@ export const EFFECT_DAMAGE_BY_IT = defineRule<Clauses>({
     'effect.damage-by-it',
     satisfy(
       sequence(
-        family<IrNoun>('noun', { only: ['noun.it', 'noun.that-object'] }),
+        family<IrNoun>('noun', { only: ['noun.it', 'noun.that-object', 'noun.this-card'] }),
         literal(' deals '),
         DAMAGE_AMOUNT,
         literal(' to '),
@@ -791,7 +793,7 @@ export const EFFECT_EXILE = defineRule<Clauses>({
           'effect.exile',
         ),
         // The graveyard the card is in is the one it went to: "from your graveyard" after "that card" (CR 400.7).
-        optional(literal(' from your graveyard'), null),
+        optional(spanned(literal(' from your graveyard')), null),
         // Stage P33 (D-150, CR 610.3): "... until ~ leaves the battlefield", of permanents that are targets only.
         optional(spanned(UNTIL_SOURCE_LEAVES), null),
         // Stage P70 (D-231, CR 610.3): "... until an opponent becomes the monarch".
@@ -806,10 +808,21 @@ export const EFFECT_EXILE = defineRule<Clauses>({
           objects.orCard === undefined &&
           objects.filter.player === undefined),
     ),
-    ([, objects, , until, monarch]) => ({
+    ([, objects, graveyard, until, monarch]) => ({
       verb: 'exile',
       args: {
         objects,
+        // Kozilek's Return (CR 113.6b): "exile this card from your graveyard" says where the card is, which an ability that works from the graveyard needs (`lower.exile`).
+        ...(graveyard !== null && objects.kind === 'noun' && objects.det === 'thisCard'
+          ? {
+              fromYourGraveyard: {
+                kind: 'flag' as const,
+                value: true,
+                span: graveyard.span,
+                rule: 'effect.exile',
+              },
+            }
+          : {}),
         ...(until === null
           ? {}
           : { until: { kind: 'flag', value: true, span: until.span, rule: 'effect.exile' } }),
