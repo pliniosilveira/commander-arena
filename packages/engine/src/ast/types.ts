@@ -9798,11 +9798,13 @@ export type Replacement =
    * With `recipients`, only damage dealt to the opponents of the controller (every opponent, at any number of seats, CR 102.2): `opponentPlayers` "to an opponent" (Fiendish Duo:
    * players only), `opponents` "to an opponent or a permanent an opponent controls" (Gisela, Blade of Goldnight: also a creature, planeswalker or battle such an opponent
    * controls). Then `sources` names no controller: the source is any source, whoever controls it, and the doubled damage is still dealt by it (CR 120.3).
+   * `chosenPlayer` (Sawhorn Nemesis, CR 607.2d, 614.1a): "to the chosen player or a permanent they control": only the player the permanent with the ability chose as it entered
+   * (`asEntersChoose` of `player`) and the creatures, planeswalkers and battles that player controls; nothing applies when no player was chosen.
    */
   | {
       readonly kind: 'damageDouble';
       readonly sources: ObjectFilter;
-      readonly recipients?: 'opponents' | 'opponentPlayers';
+      readonly recipients?: 'opponents' | 'opponentPlayers' | 'chosenPlayer';
     }
   /**
    * "If you would draw a card, skip that draw instead." (D-332, CR 614.1a, 614.11, 121.6): a replacement effect of a permanent on the battlefield

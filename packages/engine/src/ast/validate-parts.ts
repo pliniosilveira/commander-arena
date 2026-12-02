@@ -8269,7 +8269,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'the permanents that die are read as they were on the battlefield: no zone',
         );
       }
-      checkEffect(e.effect, `${path}.effect`, { ...scope, targets: new Map() }, out);
+      // Infested Thrinax: what the ability does may name the permanent that died (`triggerSubject`), as it last existed on the battlefield (CR 603.10a), and no target.
+      checkEffect(
+        e.effect,
+        `${path}.effect`,
+        { ...scope, targets: new Map(), triggerSubject: 'permanent' },
+        out,
+      );
       break;
     }
     case 'delayedEntersTurn': {

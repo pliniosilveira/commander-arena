@@ -1860,7 +1860,8 @@ export interface IrSentence extends IrNode {
     readonly whose: 'you' | 'each';
     /**
      * `creatureDies` (Massacre Girl, CR 603.7, 603.10a, 700.4): "Whenever a creature dies this turn, each creature other than ~ gets -1/-1 until end of turn": a delayed ability for the
-     * turn that triggers for each creature that dies.
+     * turn that triggers for each creature that dies. With `spell` (Infested Thrinax, "Until end of turn, whenever a nontoken creature you control dies, ..."): only for the permanents that noun
+     * describes, and the permanent that died is the subject (`triggerSubject`) of what the sentence does.
      */
     /**
      * `combatDamageBatch` (Forth Eorlingas!, CR 603.7, 603.2c, 510.2): "Whenever one or more creatures you control deal combat damage to one or more players this turn, you become
