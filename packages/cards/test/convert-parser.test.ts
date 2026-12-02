@@ -460,6 +460,7 @@ describe('unmatched abilities', () => {
       'trigger.cast-from-exile',
       'trigger.cast-or-land-enters-from-exile',
       'trigger.enters-and-attacks',
+      'trigger.cast-self-and-attacks',
       'trigger.cast-x',
       'trigger.cast-or-activate',
       'trigger.enters-causes-trigger',
