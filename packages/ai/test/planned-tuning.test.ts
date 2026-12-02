@@ -6,7 +6,7 @@ import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { sameAction } from '../src/plan-names';
 import type { PlanNote } from '../src/plan-types';
-import { END_OF_TURN, PlannedAgent } from '../src/planned-agent';
+import { PlannedAgent } from '../src/planned-agent';
 import {
   CTX,
   drive,
@@ -247,10 +247,12 @@ describe('disagreements and agreements', () => {
 
 describe('when a check is worth it', () => {
   test("in the opponent's turn, no check goes out when the seat has no response it could make", async () => {
-    // Seat 0 has a Counterspell but no Island: nothing to answer with.
+    // Seat 0 has a Counterspell and blue mana in its pool: it can counter the Bolt, so the defense plan is made;
+    // once the Bolt has resolved there is no spell to counter, so the Bears' death has nothing to answer.
     const g = scenario()
       .seat(0)
       .hand('Counterspell')
+      .pool('UU')
       .battlefield(BEARS, 'Forest')
       .library('Island', { count: 10 })
       .seat(1)
@@ -357,16 +359,14 @@ describe("the opponent's end step", () => {
     );
     await agent.decide(g.view(0), pending(g, 0), CTX);
     expect(advisor.checks).toHaveLength(0);
-    expect(advisor.plans.map((r) => r.reason)).toEqual(['defense', 'main']);
+    // No instant-speed play: the defensive plan is skipped too, and the turn plan follows.
+    expect(advisor.plans.map((r) => r.reason)).toEqual(['main']);
     const notes = agent.drainNotes();
     expect(triggers(notes)).toContainEqual(
-      expect.objectContaining({ rule: 'creature-died', outcome: 'skipped', reason: END_OF_TURN }),
+      expect.objectContaining({ rule: 'defense-plan', outcome: 'skipped' }),
     );
     // Why each call went out, in the call log.
-    expect(calls(notes).map((c) => c.reason)).toEqual([
-      'scheduled defensive plan',
-      'scheduled turn plan',
-    ]);
+    expect(calls(notes).map((c) => c.reason)).toEqual(['scheduled turn plan']);
   });
 
   test('with an instant it could cast, the checker is asked', async () => {

@@ -5,7 +5,7 @@
  *
  * The summary is the deciding seat's view only (`summarize` of the ai package): no hidden card is ever sent.
  */
-import type { CheckRequest, PlanRequest, PlanSummary } from '@commander-arena/ai';
+import type { CheckRequest, MulliganRequest, PlanRequest, PlanSummary } from '@commander-arena/ai';
 
 export const PLANNER_SYSTEM = `You are the planner of an AI opponent in Commander Arena, a browser game of Magic: The Gathering Commander. You plan the turn of one seat ("you"); a rules engine plays it. You see exactly what that seat may see: never another player's hand or any library order.
 
@@ -45,6 +45,19 @@ Answer one verdict:
 Each adjust degrades the plan a little. Before adjusting again, weigh the drift: how many adjusts there were and how large; whether the planner's original idea (its rationale) still holds; what the board now opens; the game context (lethal threats, a big swing, a new key card). Choose update when the patched plan no longer serves the original idea, or when a fresh plan would clearly be better.
 
 Give a one-line reason, and a one-line drift note: how far the plan in force has moved from the planner's. With holds or update, the patch is an empty list.`;
+
+export const MULLIGAN_SYSTEM = `You decide the opening hand of an AI opponent in Commander Arena, a browser game of Magic: The Gathering Commander. You see the seat's seven-card hand, its commander(s) and its own decklist, and the mulligan rules of this game as the engine applies them.
+
+The rules (London mulligan): to mulligan, the hand is shuffled back and seven new cards are drawn. A keep after mulligans puts some cards from the hand on the bottom of the library; the request says how many a keep puts there now (bottomIfKeep) and how many after one more mulligan (bottomAfterNext). freeFirstMulligan says whether the game's first mulligan costs no card.
+
+Answer keep or mulligan, with a one-sentence reason shown to the human player (plain words, no ids). With keep and bottomIfKeep above 0, bottom lists exactly that many ids of cards from the hand, the ones you want least; otherwise bottom is an empty list.
+
+Keep hands that can cast spells on time: enough lands for the colors they need, early plays, a route to the commander. Weigh the card you lose to a mulligan against how bad the hand is.`;
+
+/** The user message of a mulligan request. */
+export function mulliganMessage(request: MulliganRequest): string {
+  return `You are seat ${request.seat}. The mulligan decision:\n${JSON.stringify(request)}`;
+}
 
 /** The decklists block: static for a game, so cached after the system prompt. */
 export function decklistsText(summary: PlanSummary): string {

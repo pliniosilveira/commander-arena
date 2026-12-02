@@ -41,8 +41,15 @@ export type {
 } from './heuristic-plan-types';
 export type { PlanWork } from './heuristic-plan-work';
 export { firstAcceptedAction, firstSafeAction, preferredActions } from './legal';
-export { hasRealChoice, responseAvailable } from './plan-batch';
+export { defenseTier, hasRealChoice, instantPlays, responseAvailable } from './plan-batch';
 export { ESCALATE_AFTER_FAILURES, escalationFor, lethalOnBoard } from './plan-escalation';
+export {
+  MULLIGAN_JSON_SCHEMA,
+  type MulliganAnswer,
+  type MulliganRules,
+  mulliganRequest,
+  parseMulligan,
+} from './plan-mulligan';
 export { namesIn, sameAction } from './plan-names';
 export { applyPatch, PATCH_OP_SCHEMA, type PatchOp, parsePatch } from './plan-patch';
 export {
@@ -67,6 +74,8 @@ export type {
   CheckReply,
   CheckRequest,
   ModelRole,
+  MulliganReply,
+  MulliganRequest,
   Plan,
   PlanAdvisor,
   PlanNote,

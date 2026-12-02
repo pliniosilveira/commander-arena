@@ -244,14 +244,17 @@ function moveTopToHand(state: GameState, seat: SeatId, id: ObjectId): GameState 
   return addToZone(next, 'hand', seat, id);
 }
 
-/** CR 103.5c: in a multiplayer game the first mulligan is free; in two-player it is a house rule. */
-function free(state: GameState): boolean {
+/**
+ * CR 103.5c: in a multiplayer game the first mulligan is free; in two-player it is a house rule. Exported so that a
+ * host can tell an agent the mulligan rules of the game (the Claude opponent, issue 624) from this one source.
+ */
+export function firstMulliganFree(state: GameState): boolean {
   return state.settings.freeFirstMulligan || state.seats.length > 2;
 }
 
 function bottomCountFor(state: GameState, seat: SeatId): number {
   const taken = getSeat(state, seat).mulligans;
-  return Math.max(0, taken - (free(state) ? 1 : 0));
+  return Math.max(0, taken - (firstMulliganFree(state) ? 1 : 0));
 }
 
 function askMulligan(state: GameState, seat: SeatId): GameState {
@@ -264,7 +267,7 @@ function askMulligan(state: GameState, seat: SeatId): GameState {
     // CR 103.5: a player can take mulligans until their opening hand would be zero cards, so the
     // next mulligan must leave at most seven cards to put on the bottom (CR 103.5c: a free first
     // mulligan puts none and does not count toward that number).
-    canMulligan: Math.max(0, s.mulligans + 1 - (free(state) ? 1 : 0)) <= OPENING_HAND,
+    canMulligan: Math.max(0, s.mulligans + 1 - (firstMulliganFree(state) ? 1 : 0)) <= OPENING_HAND,
   });
 }
 

@@ -94,7 +94,7 @@ test('with a key the menu offers Built-in AI or Claude; choosing Claude starts a
   expect(stored).not.toContain('commander-arena.claude.opponent');
 });
 
-test('a game against a fake Claude shows the Claude badge and the plan in the log', async ({
+test('a game against a fake Claude shows the Claude badge and keeps the reasoning out of the log', async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -105,7 +105,9 @@ test('a game against a fake Claude shows the Claude badge and the plan in the lo
   await settled(page);
   await expect(badge(page)).toHaveAttribute('data-claude', 'claude', { timeout: 30_000 });
   await expect(badge(page)).toHaveText('Claude · Sonnet 5.5');
-  await expect(page.locator('.pnl-log')).toContainText('Fake plan: play a land and see.');
+  // Claude's reasoning never shows during the game (it would reveal the AI's hand).
+  await expect(page.locator('.pnl-log')).not.toContainText('Fake plan');
+  await expect(page.locator('.pnl-log')).not.toContainText('Fake mulligan');
   expect(errors).toEqual([]);
 });
 

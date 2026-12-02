@@ -7,7 +7,13 @@
  * `?fakeclaude=ok|fail` (a test seam like `?aidelay`, read only from the URL) replaces the API with a fake advisor:
  * `ok` plans a land drop and holds, `fail` fails every call. It never reaches the network.
  */
-import type { CheckReply, PlanAdvisor, PlanReply } from '@commander-arena/ai';
+import type {
+  CheckReply,
+  MulliganReply,
+  MulliganRequest,
+  PlanAdvisor,
+  PlanReply,
+} from '@commander-arena/ai';
 import type { GameClient, NewGameOptions } from '../protocol';
 import { type CallUsage, createClaudeAdvisor } from './client';
 import { PRICES } from './prices';
@@ -120,6 +126,21 @@ export function fakeAdvisor(mode: FakeMode, delayMs = 300): PlanAdvisor {
         model: 'claude-sonnet-5-5',
       };
     },
+    async mulligan(request): Promise<MulliganReply> {
+      await wait(delayMs);
+      if (mode === 'fail') {
+        return { ok: false, failure: 'error', message: 'the fake advisor fails', model: null };
+      }
+      return {
+        ok: true,
+        answer: {
+          decision: 'keep',
+          bottom: request.hand.slice(0, request.bottomIfKeep).map((c) => c.id),
+          reason: 'Fake mulligan: keep.',
+        },
+        model: 'claude-sonnet-5-5',
+      };
+    },
     async check(): Promise<CheckReply> {
       await wait(delayMs);
       if (mode === 'fail') {
@@ -201,6 +222,14 @@ export class ClaudeSession {
     return {
       plan: (request) => this.tracked(() => inner.plan(request)),
       check: (request) => this.tracked(() => inner.check(request)),
+      ...(inner.mulligan === undefined
+        ? {}
+        : {
+            mulligan: (request: MulliganRequest) =>
+              this.tracked(
+                () => inner.mulligan?.(request) ?? Promise.reject(new Error('no mulligan')),
+              ),
+          }),
     };
   }
 
