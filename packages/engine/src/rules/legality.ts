@@ -56,6 +56,7 @@ import { chosenModeSpecs, legalModeSets, modalOfAbility, modalOfSpellText } from
 import { mayPayLifeForMana } from './next-spell-life';
 import { hasGrantedFlashCasting } from './player-flash';
 import { preparedPermanentOf } from './prepare';
+import { tapCandidates } from './sacrifice';
 import { matchesFilter } from './select';
 import { splitSecondOnStack } from './split-second';
 import { landPlaysAllowed } from './statics';
@@ -119,6 +120,32 @@ export function castTiming(
 }
 
 /**
+ * CR 601.3b, 601.2h, 118.8 (Tegwyll's Scouring): the permanents the spell's own flash permission has the caster tap as a cost of the cast (`castAsThoughFlash.instantSpeedTap`), or null.
+ * It is a cost exactly when the permission is what lets the spell be cast now (the other ways to cast it at this time are tried first, as `castTiming` does): at a time a sorcery could
+ * be cast, or with flash from another source, nothing is tapped.
+ */
+export function instantSpeedTapOf(
+  state: GameState,
+  seat: SeatId,
+  obj: GameObject,
+): { readonly filter: ObjectFilter; readonly count: number } | null {
+  const own = (faceOf(state, obj)?.abilities ?? []).flatMap((a) =>
+    a.kind === 'static' &&
+    a.static.kind === 'castAsThoughFlash' &&
+    'kind' in a.static.spells &&
+    a.static.instantSpeedTap !== undefined
+      ? [a.static.instantSpeedTap]
+      : [],
+  );
+  const tap = own[0];
+  if (tap === undefined) return null;
+  if (derive(state, obj).types.includes('instant') || hasKeyword(state, obj, 'flash')) return null;
+  if (flashPermitted(state, seat, obj) || hasGrantedFlashCasting(state, seat)) return null;
+  if (hasSorceryTiming(state, seat)) return null;
+  return tap;
+}
+
+/**
  * CR 307.1, 601.3b, 603.7 (Necromancy): whether casting the spell with the face `face` now makes the permanent it becomes get the delayed sacrifice of the rider "If you cast it any
  * time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step" (`castAsThoughFlash` with `spells: this` and
  * `sacrificeIfCastAtInstantSpeed`): the face has the rider and `seat` could not cast a sorcery at this moment (it is not their main phase with an empty stack, CR 307.1). Read as the
@@ -160,6 +187,14 @@ function ownFlashPermission(
       a.kind !== 'static' ||
       a.static.kind !== 'castAsThoughFlash' ||
       !('kind' in a.static.spells)
+    ) {
+      continue;
+    }
+    // Tegwyll's Scouring (CR 601.2h): the permission costs the tapping of permanents, so it is there only while that many untapped ones the caster controls can be tapped.
+    if (
+      a.static.instantSpeedTap !== undefined &&
+      tapCandidates(state, seat, spell.id, a.static.instantSpeedTap.filter).length <
+        a.static.instantSpeedTap.count
     ) {
       continue;
     }

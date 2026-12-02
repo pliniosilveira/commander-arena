@@ -1714,6 +1714,38 @@ export function answerResolutionChooseOne(state: GameState, option: string): Res
   );
 }
 
+/** Records the color chosen by a resolving "Choose a color" (CR 105.1, 608.2d) and continues the resolution; null when no such question is waiting. */
+export function answerResolutionColor(state: GameState, option: string): ResolveOutcome | null {
+  const res = state.resolution;
+  const head = res?.queue[0];
+  const d = state.pending;
+  if (
+    !res ||
+    head?.kind !== 'chooseColor' ||
+    head.chosen !== null ||
+    d?.kind !== 'chooseOption' ||
+    d.purpose !== 'resolvingColor' ||
+    !d.options.includes(option)
+  )
+    return null;
+  const updated: Instruction = { ...head, chosen: option };
+  const event: GameEvent = {
+    kind: 'optionChosen',
+    seat: d.seat,
+    source: d.source,
+    purpose: d.purpose,
+    option,
+  };
+  return continueResolution(
+    {
+      ...state,
+      pending: null,
+      resolution: { ...res, chosenColor: option, queue: [updated, ...res.queue.slice(1)] },
+    },
+    [event],
+  );
+}
+
 /** Records the creature type chosen by a resolving instruction and continues its spell. */
 export function answerResolutionCreatureType(
   state: GameState,

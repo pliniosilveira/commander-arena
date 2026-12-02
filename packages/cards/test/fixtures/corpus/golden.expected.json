@@ -1,5 +1,5 @@
 {
-  "parserVersion": 235,
+  "parserVersion": 237,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -831,6 +831,22 @@
       "reasons": [],
       "ast": "3209f033"
     },
+    "09f52275-99e6-45e0-b2db-cafe26d5fb91": {
+      "name": "Secluded Glen",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f1b5f853"
+    },
+    "0a570fdb-2104-4592-b158-5b5d88f1d087": {
+      "name": "Shadow Puppeteers",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e584c3d8"
+    },
     "0a79237e-0811-4a8a-bd4d-db3ca91bff22": {
       "name": "Everflowing Chalice",
       "group": "acceptance",
@@ -943,6 +959,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "b6bb3c3e"
+    },
+    "0c25f6b1-8fb3-4406-9605-0282d2dbbcec": {
+      "name": "Faerie Conclave",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b044a269"
     },
     "0c2841bb-038c-4fbf-8360-bc0a1522b58d": {
       "name": "Exploration",
@@ -1255,6 +1279,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "a407f84a"
+    },
+    "109899e1-abd7-4582-8b67-b0852755bf75": {
+      "name": "Quickling",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c1c73c18"
     },
     "10d482fd-e034-4187-b148-51fe15885360": {
       "name": "Sunbird's Invocation",
@@ -2041,6 +2073,14 @@
       "reasons": [],
       "ast": "8b02ea48"
     },
+    "1cae5752-b4af-4a8f-8c8c-2493e163083b": {
+      "name": "Alela, Cunning Conqueror",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "90cbcf1c"
+    },
     "1ccb8122-9135-4b8d-b1d1-18997fd7e9d2": {
       "name": "Summon: Ixion",
       "group": "acceptance",
@@ -2361,6 +2401,14 @@
       "reasons": [],
       "ast": "bec7dff8"
     },
+    "210d1077-6e60-4f06-a8a4-10b842979ac5": {
+      "name": "Halo Forager",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "821dbdf3"
+    },
     "21254bdb-7b1f-4ac6-8fdd-f0ac2c35f47d": {
       "name": "Grim Flayer",
       "group": "acceptance",
@@ -2472,6 +2520,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "ed69deee"
+    },
+    "22d82f4c-2896-477e-8d20-8fe43acd4ba2": {
+      "name": "Picklock Prankster // Free the Fae",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e3157156"
     },
     "23467047-6dba-4498-b783-1ebc4f74b8c2": {
       "name": "Ancient Tomb",
@@ -2801,6 +2857,14 @@
       "reasons": [],
       "ast": "e484684d"
     },
+    "285fecb7-f872-454d-ac2f-bc5615c70cd8": {
+      "name": "Nightmare Unmaking",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "24b423cc"
+    },
     "287aae84-b098-456e-b9cb-8eac51c36360": {
       "name": "Lidless Gaze",
       "group": "acceptance",
@@ -2857,6 +2921,14 @@
       "reasons": [],
       "ast": "adab8df3"
     },
+    "290faa28-450e-4797-9a8f-642d8af3f82a": {
+      "name": "Run Away Together",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d056a61b"
+    },
     "295cd8e1-0830-46c1-9957-556afd4bcee6": {
       "name": "Aetheric Amplifier",
       "group": "acceptance",
@@ -2912,6 +2984,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "95b3d0b8"
+    },
+    "2a114ff8-fa7d-41b8-b412-6232fbb68efc": {
+      "name": "Thrilling Encore",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ecbf0f69"
     },
     "2a14670b-2ab6-4e1d-9b33-610a87bdb7ce": {
       "name": "Prosperous Bandit",
@@ -6274,6 +6354,14 @@
       "reasons": [],
       "ast": "396cf337"
     },
+    "5881aac2-4f31-45cb-bdb5-64a29ec23316": {
+      "name": "Sower of Temptation",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "0aeb0a93"
+    },
     "58916455-844c-4d97-908f-8205bdc117c0": {
       "name": "Exorcise",
       "group": "training",
@@ -6305,6 +6393,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "6afa1b54"
+    },
+    "58ebaaba-7e35-4588-9679-23b22e39789b": {
+      "name": "Tegwyll's Scouring",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "7651c0ad"
     },
     "58ee8c10-7be8-4889-944d-13cae0a4166d": {
       "name": "Frodo, Adventurous Hobbit",
@@ -6878,6 +6974,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "e477ccf0"
+    },
+    "6052822d-47a2-4d69-a32d-40cdd600d7a9": {
+      "name": "Oona, Queen of the Fae",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d8f011a8"
     },
     "605c1ee0-5e8a-4e0a-a99b-42a38873f822": {
       "name": "Welcoming Vampire",
@@ -8601,6 +8705,14 @@
       "reasons": [],
       "ast": "c45a13d9"
     },
+    "770894c0-01e7-4c1e-bcfb-989eee221dd2": {
+      "name": "Blightwing Bandit",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c4339fe6"
+    },
     "77216636-f76d-4c5e-b1ac-ab1844753f05": {
       "name": "Excava, the Risen Past",
       "group": "acceptance",
@@ -9621,6 +9733,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "ddbb4931"
+    },
+    "847b5be5-cb0c-4857-bcd9-c5cfe55fdaeb": {
+      "name": "Keep Watch",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "783ca1cb"
     },
     "84adce5c-39c7-425e-b163-4a1a3977364b": {
       "name": "Skycat Sovereign",
@@ -10649,6 +10769,14 @@
       "reasons": [],
       "ast": "a85a697f"
     },
+    "9357fc7f-c9d0-4ce2-a6dd-0ff1f24bfc56": {
+      "name": "Spellscorn Coven // Take It Back",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e54573f3"
+    },
     "935bcf49-ec8b-4ad6-b12d-77dc7cccf1d4": {
       "name": "Geometric Nexus",
       "group": "acceptance",
@@ -10848,6 +10976,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "c3727953"
+    },
+    "9662c579-f414-4c2d-b133-0f5f21d5c28a": {
+      "name": "Nettling Nuisance",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c0262c03"
     },
     "969fa9b9-161f-461e-8878-9ebcff5a2669": {
       "name": "Lulu, Stern Guardian",
@@ -11624,6 +11760,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "50e87670"
+    },
+    "9ee50bae-47c4-4ae7-a82b-f2a0b366df35": {
+      "name": "Nymris, Oona's Trickster",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "cb017ece"
     },
     "9f2d2fda-f098-4375-8fe9-63f929e3928c": {
       "name": "God-Pharaoh's Gift",
@@ -12649,6 +12793,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "a760db47"
+    },
+    "acd209d1-37e9-4713-b320-ee52854790bb": {
+      "name": "Malleable Impostor",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4859aef6"
     },
     "acdcbb49-9d71-4c36-8ccb-650fb11c3a58": {
       "name": "Yuffie, Materia Hunter",
@@ -14894,6 +15046,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "5323f377"
+    },
+    "ccaa44f2-96be-44e2-884f-c31baa3908d5": {
+      "name": "Kindred Dominance",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "056e39f5"
     },
     "ccb39f4a-2684-4eb7-9066-aad81ae08962": {
       "name": "Massacre Girl, Known Killer",
@@ -17585,6 +17745,14 @@
       "reasons": [],
       "ast": "06186796"
     },
+    "f1ecb3d7-5ea0-45b2-b1b0-d7ae304db2a1": {
+      "name": "Archmage of Echoes",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "7e9da415"
+    },
     "f2000fb8-39c6-4ad6-a020-5245faaa1eba": {
       "name": "Fire Nation Palace",
       "group": "acceptance",
@@ -18212,6 +18380,14 @@
       "reasons": [],
       "ast": "7bace397"
     },
+    "f9bf996e-ae14-40a3-a8d8-f5725ddaa270": {
+      "name": "Spell Stutter",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "24ccfbe6"
+    },
     "f9f82958-a7c6-4161-b0d8-fdbf7a3dd911": {
       "name": "Entrancing Melody",
       "group": "acceptance",
@@ -18656,8 +18832,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2035,
-      "total": 2051
+      "supported": 2057,
+      "total": 2073
     }
   }
 }

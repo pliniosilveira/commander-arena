@@ -359,6 +359,7 @@ function lowerFilterAt(
     noun.det === 'target';
   if (resolving && (inner || (noun.det !== 'each' && !aimedAtX))) return bad([]);
   if (filter.manaValueX === true) parts.push('selector:manaValueX');
+  if (filter.manaValueTriggerAmount === true) parts.push('selector:manaValueTriggerAmount');
   if (filter.controllerDamagedBySource === true) parts.push('selector:controllerDamagedBySource');
   // D-145 (stage P32): "with a counter on it" (CR 122.1) and "commander" (CR 903.3).
   if (filter.hasCounter !== undefined) parts.push('selector:hasCounter');
@@ -526,6 +527,11 @@ function lowerFilterAt(
   if (filter.powerAtLeastChosenNumber === true) {
     if (inner) return bad([]);
     parts.push('selector:powerAtLeastChosenNumber');
+  }
+  // Nightmare Unmaking (CR 208.1, 402.1, 608.2c): "with power greater than the number of cards in your hand", read where an effect's `each` selector is read.
+  if (filter.powerComparedToHandSize !== undefined) {
+    if (inner) return bad([]);
+    parts.push('selector:powerComparedToHandSize');
   }
   // Issue 114 (Localized Destruction, CR 107.3f, 208.1): "with power equal to the amount of {E} paid this way", the X of the follow-up of "you may pay one or more {E}", read where an
   // effect's `each` selector is read.
@@ -767,6 +773,7 @@ function lowerFilterAt(
     ...(filter.notCommander === true ? { notCommander: true as const } : {}),
     ...(filter.isSelf === true ? { isSource: true as const } : {}),
     ...(filter.manaValueX === true ? { manaValueX: true as const } : {}),
+    ...(filter.manaValueTriggerAmount === true ? { manaValueTriggerAmount: true as const } : {}),
     ...(filter.controllerDamagedBySource === true
       ? { controllerDealtDamageBySource: true as const }
       : {}),
@@ -831,6 +838,9 @@ function lowerFilterAt(
     ...(filter.powerAtLeastChosenNumber === true
       ? { powerAtLeastChosenNumber: true as const }
       : {}),
+    ...(filter.powerComparedToHandSize === undefined
+      ? {}
+      : { powerComparedToHandSize: filter.powerComparedToHandSize }),
     ...(filter.powerX === true ? { powerX: true as const } : {}),
     ...(filter.named === undefined ? {} : { named: filter.named }),
     ...(filter.singleTarget === true ? { singleTarget: true as const } : {}),
@@ -1317,7 +1327,11 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         const blocked = missingFeatures(['selector:differentControllers']);
         if (blocked.length > 0) return failure(noun, blocked);
         // Only a slot of any number of objects, or of up to a number of them ("up to two target artifacts and/or enchantments controlled by different players"), says it.
-        if (!anyNumberTarget && !(noun.upTo && noun.count?.kind === 'number')) {
+        // Run Away Together: "two target creatures controlled by different players" is exactly that many (`boundsOf` gives the fewest and the most).
+        if (
+          !anyNumberTarget &&
+          !(noun.count?.kind === 'number' && (noun.upTo || noun.count.value >= 2))
+        ) {
           return failure(noun, []);
         }
       }

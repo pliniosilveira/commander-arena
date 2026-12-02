@@ -1098,11 +1098,20 @@ export function spellPhrase(plural = false): Parser<IrFilter> {
         map(typeChoice(SUBTYPE_WORD, true), (words) => ({ words, subtypes: true })),
       ),
       literal(' '),
+      // "Faerie or Wizard permanent spell" (Archmage of Echoes, issue 138, CR 110.4b): a spell that will enter the battlefield as a permanent is one that is no instant and no sorcery.
+      optional(literal('permanent '), null),
       spellWord,
     )(ctx, pos);
     if (!r.ok) return r;
     const { words, subtypes } = r.value[0];
-    const base = toFilter('stack', NO_PARTS, ctx.text.slice(pos, r.pos));
+    const permanent = r.value[2] !== null;
+    // Only a choice of creature types says it: "instant or sorcery permanent spell" is nothing.
+    if (permanent && !subtypes) return fail(ctx, pos);
+    const base = toFilter(
+      'stack',
+      permanent ? { ...NO_PARTS, notTypes: ['instant', 'sorcery'] } : NO_PARTS,
+      ctx.text.slice(pos, r.pos),
+    );
     const anyOf = words.map(
       (w): IrFilter => (subtypes ? { subtypes: [w], raw: w } : { types: [w], raw: w }),
     );
@@ -1314,7 +1323,10 @@ export function mixedSpellListPhrase(): Parser<IrFilter> {
  */
 const PUT_THERE_THIS_TURN: Parser<'battlefield' | 'discardedOrLibrary' | 'library'> = choice(
   map(
-    pattern(new RegExp(` that was put there from the battlefield this turn${BOUNDARY}`, 'iu')),
+    // "all creature cards ... that were put there from the battlefield this turn" (Thrilling Encore, issue 138): the plural of the same words.
+    pattern(
+      new RegExp(` that (?:was|were) put there from the battlefield this turn${BOUNDARY}`, 'iu'),
+    ),
     () => 'battlefield' as const,
   ),
   // Ahoy Mateys deck, Ghost of Ramirez DePietro (CR 701.9, 701.17): "that was discarded or put there from a library this turn".
@@ -1439,6 +1451,8 @@ export function graveyardPhrase(
                       ),
                       // "all creature cards from all graveyards" (stage P15): every graveyard, so no owner.
                       ...(plural ? [map(literal(' from all graveyards'), () => undefined)] : []),
+                      // Thrilling Encore (issue 138): "all creature cards in all graveyards", said with "in".
+                      ...(plural ? [map(literal(' in all graveyards'), () => undefined)] : []),
                       // "one, two, or three target creature cards from graveyards" (Aberrant Return): any player's graveyards, so no owner.
                       ...(plural ? [map(literal(' from graveyards'), () => undefined)] : []),
                     );

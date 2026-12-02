@@ -140,12 +140,14 @@ export const CONDITION_UNLESS_RETURN = defineRule<IrCondition>({
     'unless you return an untapped Plains you control to its owner’s hand',
     "unless you return a land you control to its owner's hand",
     "unless you return a Forest you control to its owner's hand",
+    // Quickling (issue 138, CR 608.2c): "another" is any other permanent than the one with the ability.
+    "unless you return another creature you control to its owner's hand",
   ],
   rejects: [
     "unless you return a land to its owner's hand",
     "unless you return target land to its owner's hand",
     "unless you return ~ to its owner's hand",
-    "unless you return another land you control to its owner's hand",
+    "unless you return another land to its owner's hand",
     "unless you return two lands you control to their owners' hands",
     "unless an opponent returns a land you control to its owner's hand",
     "unless that player returns a land they control to its owner's hand",

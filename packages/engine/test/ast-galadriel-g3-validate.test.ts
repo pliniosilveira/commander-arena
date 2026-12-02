@@ -338,8 +338,20 @@ describe('counterUnlessPays with a generic amount (CR 118.12a)', () => {
       }),
     );
 
-  test('with a generic amount the cost is empty', () => {
-    has(counter({ cost: [{ kind: 'mana', symbols: ['1'] }], genericAmount: 2 }), 'cost is empty');
+  test('with a generic amount the cost is empty or one generic mana cost (Spell Stutter, issue 138)', () => {
+    has(counter({ cost: [{ kind: 'mana', symbols: ['U'] }], genericAmount: 2 }), 'cost is empty');
+    has(
+      counter({
+        cost: [
+          { kind: 'mana', symbols: ['1'] },
+          { kind: 'mana', symbols: ['1'] },
+        ],
+        genericAmount: 2,
+      }),
+      'cost is empty',
+    );
+    has(counter({ cost: [{ kind: 'payLife', amount: 2 }], genericAmount: 2 }), 'cost is empty');
+    expect(counter({ cost: [{ kind: 'mana', symbols: ['1'] }], genericAmount: 2 })).toEqual([]);
     expect(counter({ cost: [], genericAmount: 2 })).toEqual([]);
   });
 

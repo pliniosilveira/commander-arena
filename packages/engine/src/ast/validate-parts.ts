@@ -299,6 +299,22 @@ export function checkFilter(
       );
     }
   }
+  // CR 208.1, 402.1, 608.2c (Nightmare Unmaking): "with power greater than the number of cards in your hand" reads the hand of the controller of the effect, so only an `each` selector reads it.
+  if (f.powerComparedToHandSize !== undefined) {
+    if (f.powerComparedToHandSize !== 'greater' && f.powerComparedToHandSize !== 'less') {
+      issue(
+        out,
+        `${path}.powerComparedToHandSize`,
+        'powerComparedToHandSize must be greater or less',
+      );
+    } else if (ownerScope === undefined) {
+      issue(
+        out,
+        `${path}.powerComparedToHandSize`,
+        "powerComparedToHandSize is only read in the 'each' selector of an effect (not in a target slot, trigger, condition, static ability, search or cost)",
+      );
+    }
+  }
   // CR 201.2, 608.2c: "with the same name as that card" names an object the effect knows, so only an `each` selector reads it.
   if (f.sameNameAs !== undefined) {
     if (ownerScope === undefined) {
@@ -882,6 +898,10 @@ export function checkFilter(
       issue(out, `${path}.${key}`, 'only an ability has a creature that dealt the damage');
     }
   }
+  // Halo Forager (CR 107.3f, 603.12): "with mana value X" in the reflexive ability of "you may pay {X}" is a flag; where there is no amount paid it matches nothing.
+  if (f.manaValueTriggerAmount !== undefined && f.manaValueTriggerAmount !== true) {
+    issue(out, `${path}.manaValueTriggerAmount`, 'manaValueTriggerAmount must be true');
+  }
   if (f.powerParity !== undefined && !isOneOf(f.powerParity, ['odd', 'even'])) {
     issue(out, `${path}.powerParity`, "powerParity must be 'odd' or 'even'");
   }
@@ -1115,8 +1135,10 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.baseToughnessIs !== undefined ||
   f.basePowerOrToughnessIs !== undefined ||
   f.powerGreaterThan !== undefined ||
+  f.powerComparedToHandSize !== undefined ||
   f.sameNameAs !== undefined ||
   f.manaValueX !== undefined ||
+  f.manaValueTriggerAmount !== undefined ||
   f.powerX !== undefined ||
   f.controllerDealtDamageBySource !== undefined ||
   f.controllerDealtCombatDamageByAtLeast !== undefined ||
@@ -7101,6 +7123,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         }
       }
       break;
+    case 'chooseColor':
+      break;
     case 'chooseCreatureType':
       // CR 101.4 (Harsh Mercy): "each player chooses a creature type" names the players who choose.
       if (e.players !== undefined) checkPlayerSelector(e.players, `${path}.players`, scope, out);
@@ -7565,8 +7589,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         if (kindOf(e.objects) !== 'target') {
           issue(out, `${path}.genericAmount`, 'a generic amount to pay is for a target spell');
         }
-        if (!Array.isArray(e.cost) || e.cost.length !== 0) {
-          issue(out, `${path}.cost`, 'the cost is empty when the amount to pay is generic');
+        // Spell Stutter: the cost is empty, or one mana cost of generic numbers only ("{2} plus an additional {1} for each Faerie you control"); both are one generic payment.
+        const fixed = Array.isArray(e.cost) ? (e.cost as readonly Cost[]) : [];
+        if (
+          !Array.isArray(e.cost) ||
+          fixed.length > 1 ||
+          fixed.some((c) => c.kind !== 'mana' || c.symbols.some((sym) => !/^\d+$/.test(sym)))
+        ) {
+          issue(
+            out,
+            `${path}.cost`,
+            'the cost is empty, or one generic mana cost, when the amount to pay is generic',
+          );
         }
         checkAmount(e.genericAmount, `${path}.genericAmount`, scope, out);
       } else {

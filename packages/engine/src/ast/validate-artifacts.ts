@@ -334,6 +334,34 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
           );
         }
       }
+      // Tegwyll's Scouring (CR 601.2h, 118.8): the permanents tapped as a cost of the spell's own permission.
+      if (s.instantSpeedTap !== undefined) {
+        const tap = s.instantSpeedTap as { filter?: unknown; count?: unknown } | null;
+        if ((s.spells as { kind?: unknown } | null)?.kind !== 'this') {
+          issue(
+            out,
+            `${path}.instantSpeedTap`,
+            "the cost of tapping works with the spell's own permission (`this`)",
+          );
+        } else if (
+          tap === null ||
+          typeof tap !== 'object' ||
+          typeof tap.count !== 'number' ||
+          !Number.isInteger(tap.count) ||
+          tap.count < 1 ||
+          tap.filter === undefined ||
+          tap.filter === null ||
+          typeof tap.filter !== 'object'
+        ) {
+          issue(
+            out,
+            `${path}.instantSpeedTap`,
+            'instantSpeedTap names a filter and a whole number of permanents of at least 1',
+          );
+        } else {
+          checkDescribing(tap.filter as ObjectFilter, `${path}.instantSpeedTap.filter`, out);
+        }
+      }
       return true;
     case 'setTypes':
       // The "in addition to its other types" form with named types; the chosen-type form is checked in validate.ts.
