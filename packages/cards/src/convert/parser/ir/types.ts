@@ -1614,6 +1614,7 @@ export interface IrToken extends IrNode {
     | 'Gold'
     | 'Map'
     | 'Gingerbrute'
+    | 'Tarmogoyf'
     | 'Lander'
     | 'Wicked Role'
     | 'Junk'

@@ -5369,6 +5369,7 @@ const TOKEN_PRESET_NAMES: readonly TokenPreset[] = [
   'Gold',
   'Map',
   'Gingerbrute',
+  'Tarmogoyf',
   'Incubator',
   'Lander',
   'Wicked Role',

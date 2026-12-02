@@ -184,7 +184,7 @@ const DEFINES = pattern(
 );
 
 const TOUGHNESS_PLUS = map(
-  pattern(/ ?and its toughness is equal to that number plus (\d+)(?=\.)/i),
+  pattern(/ ?and its toughness is equal to that number plus ([1-9]\d*)(?=\.)/i),
   (m) => Number(m[1]),
 );
 

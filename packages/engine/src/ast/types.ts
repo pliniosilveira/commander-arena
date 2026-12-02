@@ -2691,6 +2691,7 @@ export type TokenPreset =
   | 'Gold'
   | 'Map'
   | 'Gingerbrute'
+  | 'Tarmogoyf'
   | 'Incubator'
   | 'Lander'
   | 'Wicked Role'
