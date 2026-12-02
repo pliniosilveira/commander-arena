@@ -2,7 +2,7 @@
  * Effect rule of group D of the Eldrazi Incursion deck (issue 115, Ulalek, Fused Atrocity): "copy all spells you control, then copy all other activated and triggered abilities you
  * control. You may choose new targets for the copies." (CR 707.10, 707.10c, 113.7a). The lowering is in `lower/eldrazi-incursion-d.ts`.
  */
-import { literal, optional, pattern, quiet, satisfy, sequence } from '../../combinators';
+import { fail, literal, optional, pattern, quiet, satisfy, sequence } from '../../combinators';
 import type { IrCost, IrNoun } from '../../ir/types';
 import { quantity } from '../amount/index';
 import { defineRule, spanned } from '../registry';
@@ -109,17 +109,20 @@ export const EFFECT_OFFER_PUT_OPPONENT_EXILE = defineRule<Clauses>({
     "put two cards your opponents own from exile into their owners' hands",
   ],
   parse: (ctx, pos) => {
+    // One pattern, so that a line that is not this offer ("put those counters on ~") records nothing of it.
     const r = spanned(
-      sequence(
-        literal('put '),
-        satisfy(quantity, (n) => n >= 2),
-        pattern(
-          /\s+cards your opponents own from exile into their owners['’] graveyards(?![\p{L}\p{N}'’])(?=\.|$)/iu,
-        ),
+      pattern(
+        /put (\S+) cards your opponents own from exile into their owners['’] graveyards(?![\p{L}\p{N}'’])(?=\.|$)/iu,
       ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [, count] = r.value.value;
+    const word = r.value.value[1] ?? '';
+    const counted = satisfy(quantity, (n) => n >= 2)(
+      { ...ctx, text: word, farthest: 0, farthestRule: null },
+      0,
+    );
+    if (!counted.ok || counted.pos !== word.length) return fail(ctx, pos);
+    const count = counted.value;
     const span = r.value.span;
     const what: IrNoun = {
       kind: 'noun',

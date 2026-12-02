@@ -848,6 +848,8 @@ describe('unmatched abilities', () => {
       'effect.exile-on-resolve',
       'effect.double-x',
       'effect.copy-spell-or-ability',
+      'effect.copy-all-on-stack',
+      'effect.offer-put-opponent-exile-graveyards',
       'effect.counter-that-unless',
       'effect.put-commander-from-command-zone',
       'effect.return-to-command-zone-at-end-step',
