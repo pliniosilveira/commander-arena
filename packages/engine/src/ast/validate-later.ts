@@ -3,7 +3,7 @@
  * further down, Suspend, Madness and Foretell. Self-contained (it reads only `validate-base`), so
  * `validate-parts.ts` can call it.
  */
-import { type Amount, type Effect, TRIGGER_STEPS } from './types';
+import { type Amount, type Cost, type Effect, TRIGGER_STEPS } from './types';
 import { isCount, isOneOf, issue, kindOf, type Out } from './validate-base';
 
 type Delayed = Extract<Effect, { kind: 'delayedTrigger' }>;
@@ -79,10 +79,19 @@ export function checkDelayedTrigger(
     return;
   }
   // CR 603.7c, 118.12a, 701.21a (Ashling, the Limitless): "At the beginning of your next end step, sacrifice it unless you pay {W}{U}{B}{R}{G}", about the permanents an earlier effect of the
-  // same sequence made (`moved`, bound as the ability is created): its controller pays a mana cost, or the permanents are sacrificed.
+  // same sequence made (`moved`, bound as the ability is created): its controller pays a mana cost, or the permanents are sacrificed. Satya, Aetherflux Genius (CR 107.14, 608.2c):
+  // energy, a number of it or "an amount of {E} equal to its mana value", the mana value of those permanents (`moved`, carried to the delayed ability) as it resolves.
   if (kind === 'unlessPays') {
     const unless = inner as Extract<Effect, { kind: 'unlessPays' }>;
     const sacrifice = unless.effect;
+    const payable = (c: Cost | undefined): boolean =>
+      c?.kind === 'mana' ||
+      c?.kind === 'energy' ||
+      (c?.kind === 'energyAmount' &&
+        typeof c.amount === 'object' &&
+        c.amount !== null &&
+        c.amount.kind === 'manaValueOf' &&
+        kindOf(c.amount.of) === 'moved');
     if (
       !exiledAvailable ||
       kindOf(sacrifice) !== 'sacrifice' ||
@@ -94,12 +103,12 @@ export function checkDelayedTrigger(
       unless.upkeep !== undefined ||
       !Array.isArray(unless.cost) ||
       unless.cost.length === 0 ||
-      unless.cost.some((c) => c?.kind !== 'mana')
+      !unless.cost.every(payable)
     ) {
       issue(
         out,
         `${path}.effect`,
-        "a delayed 'unless pays' has its controller pay a mana cost or sacrifice the objects an effect before it made ('moved')",
+        "a delayed 'unless pays' has its controller pay a mana or energy cost or sacrifice the objects an effect before it made ('moved')",
       );
     }
     return;

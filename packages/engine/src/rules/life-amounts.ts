@@ -77,6 +77,25 @@ export function costWithHandSizeX(cost: readonly Cost[], n: number): readonly Co
 }
 
 /**
+ * The cost of an `unlessPays` with its energy amounts worked out (Satya, Aetherflux Genius: "unless you pay an amount of {E} equal to its mana value", CR 107.14, 608.2c): each
+ * `energyAmount` is a plain `energy` cost of that many counters as the instruction resolves, 0 for an amount of 0 or less (CR 118.5: a cost of nothing is still paid by the player
+ * acknowledging it, so the question is asked). The cost itself when it has none.
+ */
+export function costWithEnergyAmounts(
+  state: GameState,
+  cost: readonly Cost[],
+  ctx: SelectContext,
+  targets: readonly ChosenTarget[],
+): readonly Cost[] {
+  if (!cost.some((c) => c.kind === 'energyAmount')) return cost;
+  return cost.map((c) =>
+    c.kind === 'energyAmount'
+      ? { kind: 'energy', count: Math.max(0, amountOf(state, c.amount, ctx, targets)) }
+      : c,
+  );
+}
+
+/**
  * The cost of a `mayPay` with its life amounts worked out (CR 608.2c): `triggerDamage` is the life that was gained, a count is what it is now. Null when
  * a payment of life comes to 0 or less (nothing to pay, nothing bought, CR 119.4: a gain of 0 life was no event).
  */

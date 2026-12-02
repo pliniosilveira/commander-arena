@@ -2365,7 +2365,8 @@ export type Cost =
   /**
    * "You may pay an amount of {E} equal to that permanent's mana value" (issue 105, Confiscation Coup; CR 107.14, 118.3, 608.2c): the energy the `mayPay` asks for is `amount`, worked out
    * once as the instruction resolves into a plain `energy` cost the question and the payment read (`rules/life-amounts.ts`). Only in the cost of a `mayPay`; an amount of 0 or less is
-   * no question and nothing is bought.
+   * no question and nothing is bought. Satya, Aetherflux Genius (CR 118.12a, 118.5): also the cost of an `unlessPays` ("sacrifice that token unless you pay an amount of {E} equal to its
+   * mana value"), where an amount of 0 or less is a cost of no energy, still asked.
    */
   | { readonly kind: 'energyAmount'; readonly amount: Amount }
   /**

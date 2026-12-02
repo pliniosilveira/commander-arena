@@ -137,7 +137,12 @@ import { runHandCards, startHandCards } from './hand-cards';
 import { runHeldByCounter } from './held-by-counter';
 import { bakeStillExiled, runExileTop, runMayPlay } from './impulse';
 import { takeInitiative } from './initiative';
-import { costWithHandSizeX, lifeAmountFor, resolveMayPayCost } from './life-amounts';
+import {
+  costWithEnergyAmounts,
+  costWithHandSizeX,
+  lifeAmountFor,
+  resolveMayPayCost,
+} from './life-amounts';
 import { runLookSplit } from './look-split';
 import { runLookTake } from './look-take';
 import { loseTheGame } from './lose-game';
@@ -1978,10 +1983,12 @@ function runEffect(
         state,
         [],
         resolvePlayers(state, effect.player, ctx, targets).flatMap((seat) => {
+          // Satya, Aetherflux Genius (CR 107.14, 608.2c): "an amount of {E} equal to its mana value" is worked out now into a plain energy cost (CR 118.5: one of 0 is still
+          // asked, the player acknowledging it).
           const cost =
             effect.xIsHandSize === true
               ? costWithHandSizeX(effect.cost, state.seats[seat]?.hand.length ?? 0)
-              : effect.cost;
+              : costWithEnergyAmounts(state, effect.cost, ctx, targets);
           if (cost === null) return [];
           // CR 701.21a (Enchanter's Bane): "unless that player sacrifices it" names the permanent a target chose; worked out now, as the target is now.
           const aimed = cost.find(
@@ -2636,11 +2643,18 @@ function runEffect(
             effect: { kind: 'sacrifice', objects: { kind: 'boundObjects', ids } },
           },
         };
+        // Satya, Aetherflux Genius (CR 603.7c, 608.2c): "unless you pay an amount of {E} equal to its mana value": the cost reads the token as `moved`, carried to the ability.
+        const readsMoved = effect.effect.cost.some((c) => c.kind === 'energyAmount');
         return done({
           ...state,
           delayedTriggers: [
             ...state.delayedTriggers,
-            { source: res.source, controller: res.controller, ability },
+            {
+              source: res.source,
+              controller: res.controller,
+              ability,
+              ...(readsMoved ? { movedBefore: ids } : {}),
+            },
           ],
         });
       }

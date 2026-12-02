@@ -1167,6 +1167,11 @@ export interface DelayedTrigger {
    * object on the stack, CR 400.7, but it is the same card).
    */
   readonly watchedCard?: CardId;
+  /**
+   * The objects the effects before it made, fixed as the ability was created, which `moved` names in its effect as it resolves (Satya, Aetherflux Genius: "sacrifice that token
+   * unless you pay an amount of {E} equal to its mana value", CR 603.7c, 608.2c). Absent for an ability whose effect reads no `moved`.
+   */
+  readonly movedBefore?: readonly ObjectId[];
 }
 
 /**
