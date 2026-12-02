@@ -139,6 +139,8 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
+- A color chosen while a spell or ability resolves has no decision yet ("Choose a color. ... for each card of the chosen color exiled this way", Oona, Queen of the Fae); proposal on issue 138.
+- A spell cast at instant speed by tapping creatures as an extra cost ("by tapping three untapped creatures you control with flying", Tegwyll's Scouring) has no additional cost of tapping; proposal on issue 138.
 - Crafty Cutpurse effects of three or more players: the player a token would be created for should choose which applies next (ruling 2018-01-19); the oldest applies first, with no question.
 - "With no abilities" in a static ability's group does not see abilities that a static ability of another permanent gave (Dancer's Chakrams); only a "+N/+N" and the as-though-unblocked rule may name it.
 - Maximum hand size (CR 613.11): a "no maximum hand size" or "maximum hand size is N" static ability granted by another effect is ordered by its permanent's timestamp, not the later timestamp of the granting effect (CR 613.7a).
