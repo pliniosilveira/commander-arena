@@ -6,7 +6,7 @@ import { validateCard } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, type GoldenCard, importCard, parseGolden } from '../src/index';
-import { NO_OVERRIDES } from './convert-grammar-helpers';
+import { NO_OVERRIDES, parsed } from './convert-grammar-helpers';
 
 const cards: readonly GoldenCard[] = parseGolden(
   readFileSync(new URL('./fixtures/corpus/golden.jsonl', import.meta.url), 'utf8'),
@@ -19,12 +19,24 @@ const real = (name: string) => {
 
 const IMMUNITY = real('Eldritch Immunity');
 const ENDBRINGER = real('Endbringer');
+const AZLASK = real('Azlask, the Swelling Scourge');
+/** SYNTHETIC colorless creatures: an Eldrazi Drone and an Eldrazi Scion (no colored mana symbol, CR 202.2). */
+const DRONE = parsed('SYNTHETIC Eldrazi Drone', 'Creature — Eldrazi Drone', '', {
+  manaCost: '{2}',
+  power: '1',
+  toughness: '1',
+});
+const SCION = parsed('SYNTHETIC Eldrazi Scion', 'Creature — Eldrazi Scion', '', {
+  manaCost: '{1}',
+  power: '1',
+  toughness: '1',
+});
 const FILLER = ['Plains', 'Plains', 'Plains', 'Plains'] as const;
 const BEARS = 'Grizzly Bears';
 const BOLT = 'Lightning Bolt';
 
 describe('the cards read', () => {
-  test.each([IMMUNITY, ENDBRINGER])(
+  test.each([IMMUNITY, ENDBRINGER, AZLASK])(
     '$golden.name: supported, nothing left unparsed, validateCard is clean',
     ({ card }) => {
       expect(card.support.status).toBe('supported');
@@ -199,5 +211,71 @@ describe('Eldritch Immunity (CR 702.16a, 105.1, 702.96a)', () => {
     g.expect.derived({ name: BEARS, seat: 0 }, { keywords: ['protection'] });
     g.expect.derived('Serra Angel', { keywords: ['flying', 'vigilance', 'protection'] });
     g.expect.derived({ name: BEARS, seat: 1 }, { keywords: [] });
+  });
+});
+
+describe('Azlask, the Swelling Scourge (CR 122.1, 107.3c, 611.2c, 702.86a)', () => {
+  const NAME = AZLASK.golden.name;
+  const FIVE = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'] as const;
+  const table = () =>
+    scenario({ seats: 4 })
+      .define(AZLASK.card.definition)
+      .define(DRONE)
+      .define(SCION)
+      .seat(0)
+      .library(...FILLER)
+      .hand(BOLT, BOLT)
+      .battlefield(NAME, DRONE.name, SCION.name, BEARS, ...FIVE, 'Mountain', 'Mountain')
+      .seat(1)
+      .library(...FILLER)
+      .battlefield('Giant Spider')
+      .seat(2)
+      .library(...FILLER)
+      .seat(3)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+  const experience = (g: ReturnType<typeof table>) => g.state.seats[0]?.experience ?? 0;
+
+  test('another colorless creature you control dies: an experience counter; a green one: none', () => {
+    const g = table();
+    g.act(0).cast(`${BOLT}[0]`, { targets: [BEARS], pay: true });
+    g.passAll();
+    expect(experience(g)).toBe(0);
+    g.act(0).cast(`${BOLT}[0]`, { targets: [DRONE.name], pay: true });
+    g.passAll();
+    g.passAll();
+    expect(experience(g)).toBe(1);
+  });
+
+  test('+X/+X for X experience counters, and the Scions gain indestructible and annihilator 1; X is read as it resolves', () => {
+    const g = table();
+    g.act(0).cast(`${BOLT}[0]`, { targets: [DRONE.name], pay: true });
+    g.passAll();
+    g.passAll();
+    g.act(0).activate(NAME, { pay: true });
+    g.passAll();
+    g.expect.pt(NAME, 3, 3);
+    g.expect.pt(BEARS, 3, 3);
+    g.expect.pt(SCION.name, 2, 2);
+    g.expect.derived(SCION.name, { keywords: ['indestructible', 'annihilator'] });
+    g.expect.derived(BEARS, { keywords: [] });
+    // The ruling: X was fixed as the ability resolved, so a later experience counter (Azlask itself dies) changes nothing (CR 611.2c).
+    g.act(0).cast(`${BOLT}[0]`, { targets: [NAME], pay: true });
+    g.passAll();
+    g.passAll();
+    expect(experience(g)).toBe(2);
+    g.expect.pt(SCION.name, 2, 2);
+    g.expect.pt(BEARS, 3, 3);
+  });
+
+  test('the Scion attacks with annihilator 1: the defending player sacrifices a permanent', () => {
+    const g = table();
+    g.act(0).activate(NAME, { pay: true });
+    g.passAll();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).attack(SCION.name, { player: 1 });
+    g.passAll();
+    g.expect.zone('Giant Spider', 'graveyard', { seat: 1 });
   });
 });
