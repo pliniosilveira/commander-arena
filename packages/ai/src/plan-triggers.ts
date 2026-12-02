@@ -27,7 +27,9 @@ export type TriggerRule =
   | 'opponent-spell'
   | 'creature-died'
   | 'life-drop'
-  | 'new-threat';
+  | 'new-threat'
+  /** Not a trigger: the scheduled defensive plan, when it is skipped (`defenseTier`), for the record. */
+  | 'defense-plan';
 
 export interface Trigger {
   readonly rule: TriggerRule;

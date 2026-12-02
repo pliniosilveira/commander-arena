@@ -5,7 +5,7 @@
  * the id the summary gave it (`plan-summary.ts`), never by a name alone.
  */
 import type { SeatId } from '@commander-arena/engine';
-import type { PlanSummary } from './plan-summary';
+import type { PlanSummary, SummaryObject } from './plan-summary';
 
 /** What one step of a plan does. `attack` with no attacks says "do not attack"; `holdMana` passes in a main phase. */
 export type StepAction = 'playLand' | 'cast' | 'activate' | 'attack' | 'holdMana';
@@ -81,7 +81,8 @@ export type PlanReason = 'main' | 'postCombat' | 'defense' | 'replan';
 export type ModelRole = 'checker' | 'planner' | 'escalation';
 
 export interface PlanRequest {
-  readonly role: 'planner' | 'escalation';
+  /** `checker` for a simple defensive plan (`defenseTier`): the cheap model writes it. */
+  readonly role: ModelRole;
   readonly seat: SeatId;
   readonly reason: PlanReason;
   /** For a replan: what changed (the trigger, in words). Null otherwise. */
@@ -159,9 +160,12 @@ export type CheckReply =
 /** The tokens of one call, when it reached the API (the call log, issue 624). */
 export interface TokenUsage {
   readonly input: number;
+  /** Output tokens, thinking included (the API's `output_tokens` counts the thinking, billed as output). */
   readonly output: number;
   readonly cacheRead: number;
   readonly cacheWrite: number;
+  /** True for a call the client gave up on: the API returned no usage, so these are estimates. */
+  readonly estimated?: boolean;
 }
 
 /** One call to the advisor, for the call log of the game record. */
@@ -169,7 +173,7 @@ export interface CallRecord {
   readonly turn: number;
   readonly step: string;
   /** `plan` at a scheduled point, `replan` after a trigger, `check` for a soft trigger. */
-  readonly kind: 'plan' | 'replan' | 'check';
+  readonly kind: 'plan' | 'replan' | 'check' | 'mulligan';
   readonly role: ModelRole;
   /** The scheduled point (`main`, `postCombat`, `defense`) or `replan`/`check`. */
   readonly reason: string;
@@ -181,6 +185,10 @@ export interface CallRecord {
   readonly verdictReason?: string;
   /** The checker's note on the plan's drift. */
   readonly drift?: string;
+  /** For a plan: its rationale (for after the game, never shown during it). */
+  readonly rationale?: string;
+  /** For a mulligan: Claude's raw answer (decision, bottom cards, reason). */
+  readonly answer?: unknown;
   /** For an adjust: the patch as the checker wrote it, and whether it was applied or refused (and why). */
   readonly patch?: unknown;
   readonly patchOutcome?: 'applied' | 'refused';
@@ -206,11 +214,46 @@ export interface TriggerRecord {
   readonly reason: string;
 }
 
-/** The injected advisor. Both calls must resolve, never reject; the agent treats a rejection as `error` all the same. */
+/** The injected advisor. Every call must resolve, never reject; the agent treats a rejection as `error` all the same. */
 export interface PlanAdvisor {
   plan(request: PlanRequest): Promise<PlanReply>;
   check(request: CheckRequest): Promise<CheckReply>;
+  /** The mulligan decision of the seat (`plan-mulligan.ts`). Absent: the executor decides it. */
+  mulligan?(request: MulliganRequest): Promise<MulliganReply>;
 }
+
+export interface MulliganRequest {
+  readonly seat: number;
+  readonly hand: readonly SummaryObject[];
+  readonly commanders: readonly SummaryObject[];
+  /** The seat's own decklist (it knows its own deck), card names with counts. */
+  readonly decklist: readonly string[];
+  /** Mulligans taken so far. */
+  readonly mulligans: number;
+  /** Cards a keep now puts on the bottom of the library (the engine's count). */
+  readonly bottomIfKeep: number;
+  /** Cards a keep after one more mulligan would put on the bottom. */
+  readonly bottomAfterNext: number;
+  readonly canMulligan: boolean;
+  readonly freeFirstMulligan: boolean;
+  /** The seat that plays first. */
+  readonly startingSeat: number;
+}
+
+export type MulliganReply =
+  | {
+      readonly ok: true;
+      readonly answer: unknown;
+      readonly model: string;
+      readonly usage?: TokenUsage;
+    }
+  | {
+      readonly ok: false;
+      readonly failure: AdvisorFailure;
+      readonly message: string;
+      readonly model: string | null;
+      readonly usage?: TokenUsage;
+    };
 
 /**
  * Who decides for the seat, as the page shows it: `idle` before the first plan, `claude` while a valid plan made by
@@ -220,7 +263,7 @@ export interface PlanAdvisor {
  */
 export type AdvisorStatus =
   | { readonly mode: 'idle' }
-  | { readonly mode: 'claude'; readonly role: 'planner' | 'escalation'; readonly model: string }
+  | { readonly mode: 'claude'; readonly role: ModelRole; readonly model: string }
   | { readonly mode: 'offline'; readonly failure: AdvisorFailure; readonly detail: string }
   /**
    * The turn's cap of calls was reached: no failure, the connection is fine. The plan in force (if any) is still
@@ -232,7 +275,7 @@ export type AdvisorStatus =
 export type PlanNote =
   | {
       readonly kind: 'plan';
-      readonly role: 'planner' | 'escalation';
+      readonly role: ModelRole;
       readonly model: string;
       readonly reason: PlanReason;
       readonly trigger: string | null;
@@ -248,6 +291,13 @@ export type PlanNote =
     }
   | { readonly kind: 'status'; readonly from: AdvisorStatus; readonly to: AdvisorStatus }
   | { readonly kind: 'call'; readonly call: CallRecord }
+  | {
+      readonly kind: 'mulligan';
+      readonly model: string;
+      readonly decision: 'keep' | 'mulligan';
+      readonly bottom: readonly string[];
+      readonly reason: string;
+    }
   | {
       readonly kind: 'adjust';
       readonly model: string;

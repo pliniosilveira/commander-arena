@@ -90,7 +90,8 @@ function short(text: string): string {
   return text.length <= MAX_TEXT ? text : `${text.slice(0, MAX_TEXT - 1)}…`;
 }
 
-function objectOf(o: ObjectView): SummaryObject {
+/** One object as the summary gives it (also the mulligan request's hand, `plan-mulligan.ts`). */
+export function summarizeObject(o: ObjectView): SummaryObject {
   const counters = Object.keys(o.counters).length > 0 ? o.counters : null;
   return {
     id: o.id,
@@ -185,9 +186,9 @@ export function summarize(
       landsPlayedThisTurn: s.landsPlayedThisTurn,
       landPlaysAllowed: s.landPlaysAllowed,
     })),
-    battlefield: view.battlefield.map(objectOf),
-    yourHand: (mine?.hand ?? []).map(objectOf),
-    commandZone: view.seats.flatMap((s) => s.command.map(objectOf)),
+    battlefield: view.battlefield.map(summarizeObject),
+    yourHand: (mine?.hand ?? []).map(summarizeObject),
+    commandZone: view.seats.flatMap((s) => s.command.map(summarizeObject)),
     graveyards: view.seats.map((s) => ({
       seat: s.id,
       cards: s.graveyard.map((o) => ({ id: o.id, name: o.name })),

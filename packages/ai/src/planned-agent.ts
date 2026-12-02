@@ -30,12 +30,15 @@
 import type {
   Action,
   GameView,
+  MulliganBottomDecision,
+  MulliganDecision,
+  ObjectId,
   PendingDecision,
   PriorityDecision,
   SeatId,
 } from '@commander-arena/engine';
 import type { Agent, DecideContext, FallbackRecord } from './agent';
-import { hasRealChoice, responseAvailable } from './plan-batch';
+import { defenseTier, hasRealChoice, responseAvailable } from './plan-batch';
 import { escalationFor } from './plan-escalation';
 import {
   type CastRecord,
@@ -47,6 +50,12 @@ import {
   responseFires,
   stepAction,
 } from './plan-match';
+import {
+  type MulliganAnswer,
+  type MulliganRules,
+  mulliganRequest,
+  parseMulligan,
+} from './plan-mulligan';
 import { namesIn, sameAction } from './plan-names';
 import { applyPatch, parsePatch } from './plan-patch';
 import { parsePlan } from './plan-schema';
@@ -59,6 +68,7 @@ import type {
   CallRecord,
   CheckReply,
   ModelRole,
+  MulliganReply,
   Plan,
   PlanAdvisor,
   PlanBlock,
@@ -104,6 +114,8 @@ export interface PlannedAgentOptions {
   readonly name?: string;
   /** The caps of plans and checks a turn (`MAX_PLANS_PER_TURN`, `MAX_CHECKS_PER_TURN` by default; tests lower them). */
   readonly caps?: { readonly plans: number; readonly checks: number };
+  /** The mulligan rules of the game the host read from it (`plan-mulligan.ts`); default: no free first mulligan. */
+  readonly mulliganRules?: MulliganRules;
 }
 
 /** A decision where the plan and the shadow HeuristicAgent disagreed. */
@@ -115,7 +127,7 @@ export interface ShadowEntry {
   readonly claude: Action;
   readonly heuristic: Action;
   /** The part of the plan the action came from: a step, a response or the blocks. */
-  readonly planStep: PlanStep | PlanResponse | readonly PlanBlock[];
+  readonly planStep: PlanStep | PlanResponse | readonly PlanBlock[] | MulliganAnswer;
   readonly rationale: string;
   /** The card names of the objects both actions and the plan step name, by id (visible objects only). */
   readonly names: Readonly<Record<string, string>>;
@@ -126,7 +138,12 @@ export interface ShadowCounts {
   readonly skipped: number;
 }
 
-type Followed = { readonly action: Action; readonly from: ShadowEntry['planStep'] };
+type Followed = {
+  readonly action: Action;
+  readonly from: ShadowEntry['planStep'];
+  /** The rationale of the record, when it is not the plan's (a mulligan's reason). */
+  readonly rationale?: string;
+};
 
 /** The parts of a step a cast in progress still needs (targets, modes, X), and the response's trigger. */
 interface Active {
@@ -138,6 +155,9 @@ interface Active {
 }
 
 const PLAY_ACTIONS = new Set(['playLand', 'cast', 'activate']);
+
+/** The failures of an escalated call after which the planner is asked once (`requestPlan`). */
+const RETRY_WITH_PLANNER: ReadonlySet<AdvisorFailure> = new Set(['timeout', 'error', 'refusal']);
 
 /** Why a trigger in another seat's end step is not worth a call (the seat's own turn plan comes next). */
 export const END_OF_TURN = "end of opponent's turn, turn plan follows";
@@ -163,6 +183,9 @@ export class PlannedAgent implements Agent {
   private readonly advisor: PlanAdvisor | undefined;
   private readonly decklists: readonly KnownDecklist[];
   private readonly caps: { readonly plans: number; readonly checks: number };
+  private readonly mulliganRules: MulliganRules;
+  /** Claude's kept hand: the cards to put on the bottom when the engine asks, from the same answer. */
+  private bottomPick: MulliganAnswer | null = null;
 
   private plan: Plan | null = null;
   private planTurn = -1;
@@ -198,6 +221,7 @@ export class PlannedAgent implements Agent {
     this.advisor = options.advisor;
     this.decklists = options.decklists ?? [];
     this.caps = options.caps ?? { plans: MAX_PLANS_PER_TURN, checks: MAX_CHECKS_PER_TURN };
+    this.mulliganRules = options.mulliganRules ?? { freeFirst: false };
     this.name = options.name ?? `planned(${options.executor.name})`;
   }
 
@@ -251,7 +275,12 @@ export class PlannedAgent implements Agent {
     ) {
       await this.maybePlan(view, decision, ctx);
     }
-    const followed = this.fromPlan(view, decision);
+    const followed =
+      decision.kind === 'mulligan'
+        ? await this.mulliganFromClaude(view, decision, ctx)
+        : decision.kind === 'mulliganBottom'
+          ? this.bottomFromClaude(decision)
+          : this.fromPlan(view, decision);
     if (followed === null) return this.executor.decide(view, decision, ctx);
     await this.shadowOf(view, decision, ctx, followed, started);
     return followed.action;
@@ -385,11 +414,23 @@ export class PlannedAgent implements Agent {
       const key = `${view.turn}:${reason}`;
       if (reason !== null && !this.scheduled.has(key)) {
         this.scheduled.add(key);
+        const tier = reason === 'defense' ? defenseTier(view, d) : 'full';
+        if (tier === 'skip') {
+          // Nothing the seat could do before its turn: no call, no log line; the HeuristicAgent blocks.
+          this.triggerNote(
+            view,
+            { rule: 'defense-plan', hard: false, text: 'the scheduled defensive plan' },
+            'skipped',
+            'no instant-speed play: defensive plan skipped',
+          );
+          this.dropPlan();
+          return;
+        }
         // A new plan answers whatever was pending.
         for (const t of this.pending)
           this.triggerNote(view, t, 'skipped', `a ${reason} plan was asked`);
         this.pending = [];
-        await this.requestPlan(view, d, ctx, reason, null);
+        await this.requestPlan(view, d, ctx, reason, null, [], tier === 'simple');
         return;
       }
     }
@@ -604,10 +645,14 @@ export class PlannedAgent implements Agent {
     reason: PlanReason,
     trigger: string | null,
     rules: readonly string[] = [],
+    simple = false,
   ): Promise<void> {
     const advisor = this.advisor;
     if (advisor === undefined) return;
     const previous = this.plan;
+    // After an escalated call that timed out, failed or was refused, the planner is asked once before the executor
+    // takes over (the owner's three-player game: two Opus turn plans timed out and the seat went offline).
+    let plannerAfterEscalation = false;
     for (let attempt = 0; attempt < MAX_PLAN_ATTEMPTS; attempt++) {
       const gate = this.gate('plan', view.turn, ctx);
       if (gate !== 'ok') {
@@ -616,9 +661,14 @@ export class PlannedAgent implements Agent {
         return;
       }
       const escalation = escalationFor(this.failuresInARow, view);
-      const role = escalation === null ? 'planner' : 'escalation';
+      const role: ModelRole =
+        escalation !== null && !plannerAfterEscalation
+          ? 'escalation'
+          : simple && escalation === null
+            ? 'checker'
+            : 'planner';
       const summary = summarize(view, d, this.decklists);
-      const { reply } = await this.call(
+      const { reply, record } = await this.call(
         ctx,
         'plan',
         () =>
@@ -635,9 +685,23 @@ export class PlannedAgent implements Agent {
           usage: r.usage ?? null,
           outcome: r.ok ? 'ok' : r.failure,
         }),
+        false,
       );
+      // The call log keeps the plan's rationale (for after the game; it never shows in the game log).
+      const rationale =
+        reply.ok && 'plan' in reply && typeof reply.plan === 'object' && reply.plan !== null
+          ? (reply.plan as { rationale?: unknown }).rationale
+          : undefined;
+      this.notes.push({
+        kind: 'call',
+        call: typeof rationale === 'string' ? { ...record, rationale } : record,
+      });
       if (!reply.ok) {
         this.fallback(role, reply.model, reply.failure, reply.message);
+        if (role === 'escalation' && RETRY_WITH_PLANNER.has(reply.failure)) {
+          plannerAfterEscalation = true;
+          continue;
+        }
         this.failed(ctx, reply.failure, reply.message);
         break;
       }
@@ -711,6 +775,98 @@ export class PlannedAgent implements Agent {
     this.skipPastCombat(view, plan);
     const step = plan.steps[this.next];
     return step !== undefined && PLAY_ACTIONS.has(step.action) && stepAction(d, step) === null;
+  }
+
+  // ---- the mulligan ----
+
+  /**
+   * Claude's answer to a mulligan decision of the seat: one planner call, which counts against no cap (it is not
+   * a turn plan) but waits out a backoff like any call. Its keep also gives the cards for the bottom, answered at
+   * the engine's next decision without a second call. Null (the executor decides) when there is no advisor or it
+   * cannot answer, and when the answer does not check (`parseMulligan`).
+   */
+  private async mulliganFromClaude(
+    view: GameView,
+    d: MulliganDecision,
+    ctx: DecideContext,
+  ): Promise<Followed | null> {
+    this.bottomPick = null;
+    const advisor = this.advisor;
+    if (advisor?.mulligan === undefined) return null;
+    if (this.calls.failed >= MAX_FAILED_CALLS_PER_TURN || ctx.now() < this.retryAt) return null;
+    const request = mulliganRequest(view, d, this.mulliganRules, this.decklists);
+    const t0 = ctx.now();
+    let reply: MulliganReply;
+    try {
+      reply = await advisor.mulligan(request);
+    } catch (error) {
+      reply = {
+        ok: false,
+        failure: 'error',
+        message: error instanceof Error ? error.message : String(error),
+        model: null,
+      };
+    }
+    const latencyMs = ctx.now() - t0;
+    this.planningMs += latencyMs;
+    this.notes.push({
+      kind: 'call',
+      call: {
+        turn: view.turn,
+        step: view.step,
+        kind: 'mulligan',
+        role: 'planner',
+        reason: 'scheduled mulligan',
+        trigger: null,
+        model: reply.model,
+        latencyMs,
+        usage: reply.usage ?? null,
+        outcome: reply.ok ? 'ok' : reply.failure,
+        // Claude's raw answer, kept for after the game (the reason never shows in the game log).
+        ...(reply.ok ? { answer: reply.answer } : {}),
+      },
+    });
+    if (!reply.ok) {
+      this.fallback('planner', reply.model, reply.failure, reply.message);
+      this.failed(ctx, reply.failure, reply.message);
+      return null;
+    }
+    this.connectionFailures = 0;
+    const parsed = parseMulligan(reply.answer, d);
+    if (!parsed.ok) {
+      this.fallback('planner', reply.model, 'invalid', parsed.error);
+      this.failed(ctx, 'invalid', parsed.error);
+      return null;
+    }
+    const answer = parsed.answer;
+    this.planModel = reply.model;
+    this.setStatus({ mode: 'claude', role: 'planner', model: reply.model });
+    this.notes.push({
+      kind: 'mulligan',
+      model: reply.model,
+      decision: answer.decision,
+      bottom: answer.bottom,
+      reason: answer.reason,
+    });
+    if (answer.decision === 'keep' && answer.bottom.length > 0) this.bottomPick = answer;
+    return {
+      action: answer.decision === 'keep' ? { kind: 'keepHand' } : { kind: 'takeMulligan' },
+      from: answer,
+      rationale: answer.reason,
+    };
+  }
+
+  /** The bottom cards of Claude's keep, when they still answer the engine's question. */
+  private bottomFromClaude(d: MulliganBottomDecision): Followed | null {
+    const pick = this.bottomPick;
+    this.bottomPick = null;
+    if (pick === null || pick.bottom.length !== d.count) return null;
+    if (!pick.bottom.every((id) => (d.hand as readonly string[]).includes(id))) return null;
+    return {
+      action: { kind: 'chooseCards', objects: pick.bottom as ObjectId[] },
+      from: pick,
+      rationale: pick.reason,
+    };
   }
 
   // ---- following ----
@@ -843,7 +999,7 @@ export class PlannedAgent implements Agent {
       claude: followed.action,
       heuristic,
       planStep: followed.from,
-      rationale: this.plan?.rationale ?? '',
+      rationale: followed.rationale ?? this.plan?.rationale ?? '',
       names: namesIn(view, [followed.action, heuristic, followed.from]),
     });
   }

@@ -127,6 +127,14 @@
   color: var(--text-dim);
   font-size: calc(12px * var(--text-scale));
   line-height: 1.3;
+  /* "Opponent 2: Claude is planning…" stays on its one line in a narrow dock. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The answer is sent and the game has not replied: the locked buttons say the page is working. */
+.dec-bar[data-awaiting="true"] .dec-btn:disabled {
+  cursor: progress;
 }
 .dec-dots i {
   font-style: normal;

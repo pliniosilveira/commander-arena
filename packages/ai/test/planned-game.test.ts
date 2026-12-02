@@ -11,7 +11,7 @@ import { plan, step } from './planned-helpers';
 
 const TIMEOUT_MS = 180_000;
 
-/** Plays the first land the summary lists, then holds; blocks nothing; always says the plan holds. */
+/** Plays the first land the summary lists, then holds; blocks nothing; always says the plan holds; decides the mulligan. */
 function landAdvisor(): PlanAdvisor {
   return {
     async plan(request: PlanRequest) {
@@ -23,6 +23,14 @@ function landAdvisor(): PlanAdvisor {
     },
     async check() {
       return { ok: true, holds: true, reason: 'fine', model: 'fake' };
+    },
+    // Mulligans once with a seven-card hand of no land, else keeps with the first cards to the bottom.
+    async mulligan(request) {
+      const lands = request.hand.filter((c) => c.types.includes('land')).length;
+      const decision = lands === 0 && request.canMulligan ? 'mulligan' : 'keep';
+      const bottom =
+        decision === 'keep' ? request.hand.slice(0, request.bottomIfKeep).map((c) => c.id) : [];
+      return { ok: true, answer: { decision, bottom, reason: 'fake' }, model: 'fake' };
     },
   };
 }

@@ -1346,8 +1346,9 @@ export function describeEvent(
       );
     case 'crimeCommitted':
       // CR 700.13 (D-464): the spell or ability targets an opponent, something an opponent controls or a card in an opponent's graveyard.
+      // A detail line: the main log leaves it out as noise; a trigger it causes logs "X triggers." as usual.
       return line(
-        'major',
+        'detail',
         `${who(event.seat)} ${verb(event.seat, 'commit', 'commits')} a crime with ${label(event.object)}.`,
         event.seat,
         [event.object],

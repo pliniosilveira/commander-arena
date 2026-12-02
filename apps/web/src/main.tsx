@@ -8,7 +8,7 @@ import { createWorkerClient } from './game/client';
 import { GameHistory, historyGameOf } from './game/game-history';
 import { createIdbHistoryBackend } from './game/history-idb';
 import { overrideFromParams } from './game/play-out-pool';
-import { autostartAiDelay, withSlowOpponent } from './game/slow-opponent';
+import { autostartAiDelay, fakeClaudeDelay, withSlowOpponent } from './game/slow-opponent';
 import { createImportEnvironment } from './import';
 import { animationGate } from './policy/animation-gate';
 import {
@@ -39,7 +39,11 @@ const aiDelay = params.get('autostart') === null ? null : autostartAiDelay(param
 const worker = createWorkerClient(overrideFromParams(params));
 // The Claude opponent (issue 624): the page holds the key and calls Claude; the Worker gets a Comlink proxy of the
 // advisor. `?fakeclaude=ok|fail` (a test seam) answers without the network.
-const claude = new ClaudeSession({ fake: fakeModeFrom(params) });
+const fakeDelay = fakeClaudeDelay(params);
+const claude = new ClaudeSession({
+  fake: fakeModeFrom(params),
+  ...(fakeDelay === null ? {} : { fakeDelayMs: fakeDelay }),
+});
 const withClaude = withClaudeAdvisor(worker, claude, (advisor) => proxy(advisor));
 const client = aiDelay === null ? withClaude : withSlowOpponent(withClaude, aiDelay);
 // Every finished game is kept on this device (IndexedDB), for "Share my games" in the menu.
@@ -52,6 +56,8 @@ const store = createAppStore({
     void history.save(historyGameOf(record, VERSION_INFO, result, turns)).catch(() => undefined);
   },
 });
+// The Worker tells the page which AI seat decides while it plays, for "Waiting for Opponent 2…" in the bar.
+void worker.setDecidingListener?.(proxy((seat: number) => store.getState().noteDeciding(seat)));
 const importEnvironment = createImportEnvironment();
 
 // The precons also know the player's saved decks and edited precons (D-215).

@@ -6,10 +6,18 @@ interface ActionBarProps {
   /** What the opponent is doing when the game waits for them (a search, a discard), if known. */
   readonly waiting?: string | null;
   readonly passing: boolean;
-  /** True while the opponent has been deciding for a while (`useOpponentThinking`, D-174). */
-  readonly thinking?: boolean;
-  /** True while the Claude opponent waits on Claude (issue 624): the line says "Claude is planning". */
+  /**
+   * The status line while the player waits on the game (`waitingStatus`): "Waiting for Opponent 2",
+   * "Opponent 2: Claude is planning". Null or absent shows nothing.
+   */
+  readonly status?: string | null;
+  /** True while the Claude opponent waits on Claude (issue 624): marks the line `data-planning`. */
   readonly planning?: boolean;
+  /**
+   * True while the game has not answered the player's action yet (`awaitingReply`): the bar is marked
+   * busy. The buttons come locked in `bar` (`lockedBar`).
+   */
+  readonly awaiting?: boolean;
   /** True while a "Pass turn" runs (issue 46): the bar says so and offers to cancel it. */
   readonly passTurn: boolean;
   readonly onCancelPassTurn: () => void;
@@ -17,15 +25,15 @@ interface ActionBarProps {
 }
 
 /**
- * The "Opponent is thinking" line (D-174). Its box is always there, one line tall, and a polite live
- * region from the start, so the line appears and goes without moving anything in the dock and a screen
- * reader announces it. The dots stand still under `prefers-reduced-motion`.
+ * The waiting line (D-174): "Waiting for Opponent 2…". Its box is always there, one line tall, and a
+ * polite live region from the start, so the line appears and goes without moving anything in the dock
+ * and a screen reader announces it. The dots stand still under `prefers-reduced-motion`.
  */
 function ThinkingStatus({
-  thinking,
+  status,
   planning,
 }: {
-  readonly thinking: boolean;
+  readonly status: string | null;
   readonly planning: boolean;
 }) {
   return (
@@ -33,12 +41,12 @@ function ThinkingStatus({
       className="dec-thinking"
       role="status"
       aria-live="polite"
-      data-thinking={thinking || planning}
-      data-planning={planning}
+      data-thinking={status !== null}
+      data-planning={planning && status !== null}
     >
-      {thinking || planning ? (
+      {status !== null ? (
         <>
-          {planning ? 'Claude is planning' : 'Opponent is thinking'}
+          {status}
           <span className="dec-dots" aria-hidden="true">
             <i>.</i>
             <i>.</i>
@@ -55,10 +63,16 @@ function ThinkingStatus({
  * manual mana, Undo and Concede live in the Settings panel (issue 43).
  */
 export function ActionBar(props: ActionBarProps) {
-  const { bar, passing, passTurn, waiting = null, thinking = false, planning = false } = props;
+  const { bar, passing, passTurn, waiting = null, status = null, planning = false } = props;
+  const awaiting = props.awaiting === true;
   return (
-    <section className="dec-bar dec-panel" aria-label="Actions">
-      <ThinkingStatus thinking={thinking} planning={planning} />
+    <section
+      className="dec-bar dec-panel"
+      aria-label="Actions"
+      aria-busy={awaiting}
+      data-awaiting={awaiting}
+    >
+      <ThinkingStatus status={status} planning={planning} />
       {passTurn ? (
         <div className="dec-passturn" role="status">
           <span className="dec-prompt">

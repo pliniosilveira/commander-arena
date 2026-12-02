@@ -104,5 +104,7 @@ describe('the log', () => {
     const crime = described.find((d) => d.text.includes('commit a crime'));
     expect(crime?.text).toBe('You commit a crime with Lightning Bolt.');
     expect(crime?.rule).toBe('CR 700.13');
+    // Only the detailed log shows it: in the main log it is noise.
+    expect(crime?.level).toBe('detail');
   });
 });

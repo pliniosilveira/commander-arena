@@ -23,6 +23,9 @@ import {
   type CheckReply,
   type CheckRequest,
   type ModelRole,
+  MULLIGAN_JSON_SCHEMA,
+  type MulliganReply,
+  type MulliganRequest,
   PLAN_JSON_SCHEMA,
   type PlanAdvisor,
   type PlanReply,
@@ -30,7 +33,16 @@ import {
   parseCheck,
   type TokenUsage,
 } from '@commander-arena/ai';
-import { CHECKER_SYSTEM, checkMessage, decklistsText, PLANNER_SYSTEM, planMessage } from './prompt';
+import { abortedUsage } from './prices';
+import {
+  CHECKER_SYSTEM,
+  checkMessage,
+  decklistsText,
+  MULLIGAN_SYSTEM,
+  mulliganMessage,
+  PLANNER_SYSTEM,
+  planMessage,
+} from './prompt';
 import { type ModelMode, modelFor } from './settings';
 
 type Sdk = typeof import('@anthropic-ai/sdk');
@@ -51,7 +63,8 @@ export interface CallUsage {
 export const EFFORT: Readonly<Record<ModelRole, 'low' | 'medium'>> = {
   checker: 'low',
   planner: 'low',
-  escalation: 'medium',
+  // Low since the owner's three-player game: Opus turn plans averaged about 20 s and two hit the 30 s limit.
+  escalation: 'low',
 };
 
 export const MAX_TOKENS: Readonly<Record<ModelRole, number>> = {
@@ -77,6 +90,8 @@ export interface ClaudeAdvisorOptions {
   readonly fetch?: typeof fetch;
   /** Test seam: how the SDK is loaded. */
   readonly loadSdk?: () => Promise<Sdk>;
+  /** Test seam: the clock that times a call, for the estimate of a timed-out call. */
+  readonly now?: () => number;
 }
 
 type Failure = {
@@ -147,16 +162,21 @@ export function createClaudeAdvisor(options: ClaudeAdvisorOptions): PlanAdvisor 
     system: System,
     message: string,
     schema: Record<string, unknown>,
+    // The limits of another role: a plan written by the checker's model needs a plan's room.
+    limits: ModelRole = role,
   ): Promise<{ ok: true; json: unknown; model: string; usage: TokenUsage } | Failure> {
     const model = modelFor(options.mode, role);
     let sdk: Sdk | null = null;
     let answer: Message;
+    const now = options.now ?? (() => performance.now());
+    const started = now();
+    let sent: Body | null = null;
     try {
       const { sdk: s, client } = await load();
       sdk = s;
       const body: Body = {
         model,
-        max_tokens: MAX_TOKENS[role],
+        max_tokens: MAX_TOKENS[limits],
         betas: [FALLBACK_BETA],
         fallbacks: 'default',
         thinking: { type: 'adaptive' },
@@ -164,9 +184,18 @@ export function createClaudeAdvisor(options: ClaudeAdvisorOptions): PlanAdvisor 
         system,
         messages: [{ role: 'user', content: message }],
       };
-      answer = await client.beta.messages.create(body, { timeout: TIMEOUT_MS[role] });
+      sent = body;
+      answer = await client.beta.messages.create(body, { timeout: TIMEOUT_MS[limits] });
     } catch (error) {
-      return failure(sdk, error, model);
+      const failed = failure(sdk, error, model);
+      // A call the client gave up on was likely billed for what the model read and wrote until then; the SDK
+      // returns no usage for it, so it is estimated (`abortedUsage`) and marked as such.
+      if (failed.failure === 'timeout' && sent !== null) {
+        const usage = abortedUsage(model, JSON.stringify(sent).length, now() - started);
+        options.onUsage?.({ role, model, ...usage });
+        return { ...failed, usage };
+      }
+      return failed;
     }
     const usage: TokenUsage = {
       input: answer.usage.input_tokens ?? 0,
@@ -218,8 +247,17 @@ export function createClaudeAdvisor(options: ClaudeAdvisorOptions): PlanAdvisor 
           cache_control: { type: 'ephemeral' },
         },
       ];
-      const r = await call(request.role, system, planMessage(request), PLAN_JSON_SCHEMA);
+      // A simple defensive plan goes to the checker's model (Haiku) with a plan's limits (`defenseTier`).
+      const limits = request.role === 'checker' ? 'planner' : request.role;
+      const r = await call(request.role, system, planMessage(request), PLAN_JSON_SCHEMA, limits);
       return r.ok ? { ok: true, plan: r.json, model: r.model, usage: r.usage } : r;
+    },
+    async mulligan(request: MulliganRequest): Promise<MulliganReply> {
+      const system: System = [
+        { type: 'text', text: MULLIGAN_SYSTEM, cache_control: { type: 'ephemeral' } },
+      ];
+      const r = await call('planner', system, mulliganMessage(request), MULLIGAN_JSON_SCHEMA);
+      return r.ok ? { ok: true, answer: r.json, model: r.model, usage: r.usage } : r;
     },
     async check(request: CheckRequest): Promise<CheckReply> {
       const system: System = [

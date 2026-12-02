@@ -4,7 +4,14 @@
  * zustand vanilla store, so tests drive it without React.
  */
 import type { GameRecord } from '@commander-arena/cards';
-import type { Action, GameResult, GameView, ObjectId, StepId } from '@commander-arena/engine';
+import type {
+  Action,
+  GameResult,
+  GameView,
+  ObjectId,
+  SeatId,
+  StepId,
+} from '@commander-arena/engine';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type {
   GameClient,
@@ -111,6 +118,12 @@ export interface AppState {
    * Not the same as `busy`, which also covers the pause before an automatic pass and the undo.
    */
   readonly hostCall: number | null;
+  /**
+   * The AI seat whose agent is deciding during the Worker call in flight, as the host reported it
+   * (`GameClient.setDecidingListener`, `noteDeciding`); null when no call is in flight or no seat was
+   * reported yet. The action bar names it ("Waiting for Opponent 2…").
+   */
+  readonly deciding: SeatId | null;
   readonly preview: PreviewState;
   /**
    * The mana abilities the player used one after another with nothing else in between (issue 19):
@@ -165,9 +178,30 @@ export interface AppActions {
   clearError(): void;
   /** Shows a message from the page itself (not from the engine), like a refused action's error. */
   fail(message: string): void;
+  /** The host's notice that `seat` decides now (`GameClient.setDecidingListener`); ignored when no call is in flight. */
+  noteDeciding(seat: SeatId): void;
 }
 
 export type AppStore = StoreApi<AppState & AppActions>;
+
+/**
+ * True while the page waits on the game for an answer to something the player did: their action, an
+ * undo or the automatic payment and questions after it, with the autopilot not passing and no "Pass
+ * turn" running (those have their own lines in the bar). The view on screen is then the one the player
+ * answered, so its buttons are locked and a click on it is dropped (`act`): a second click on Resolve
+ * must not send a second action.
+ */
+export function awaitingReply(
+  state: Pick<AppState, 'busy' | 'passing' | 'yieldTurn' | 'snapshot'>,
+): boolean {
+  return (
+    state.busy &&
+    !state.passing &&
+    state.yieldTurn === null &&
+    state.snapshot !== null &&
+    state.snapshot.view.result === null
+  );
+}
 
 export interface StoreOptions {
   readonly client: GameClient;
@@ -211,11 +245,11 @@ export function createAppStore(options: StoreOptions): AppStore {
     async function callAct(action: Action): Promise<Snapshot> {
       callSeq += 1;
       const call = callSeq;
-      set({ hostCall: call });
+      set({ hostCall: call, deciding: null });
       try {
         return await client.act(action);
       } finally {
-        if (get().hostCall === call) set({ hostCall: null });
+        if (get().hostCall === call) set({ hostCall: null, deciding: null });
       }
     }
 
@@ -363,6 +397,10 @@ export function createAppStore(options: StoreOptions): AppStore {
      * that starts a "Pass turn"; any other click ends a running one.
      */
     async function runAct(action: Action, startYield: boolean): Promise<void> {
+      // The game has not answered the player's last action yet: the screen still shows the question
+      // they answered, so this click (a second click on the same button) is dropped. Conceding is
+      // never dropped: it is queued like a click made while the autopilot passes.
+      if (awaitingReply(get()) && action.kind !== 'concede') return;
       // Any action of the player closes the preview: the hover, a reveal and the stack's top card.
       set((s) => ({
         preview: {
@@ -419,6 +457,7 @@ export function createAppStore(options: StoreOptions): AppStore {
       yieldTurn: null,
       busy: false,
       hostCall: null,
+      deciding: null,
       preview: { hovered: null, revealed: [] },
       manaTaps: [],
       error: null,
@@ -617,6 +656,10 @@ export function createAppStore(options: StoreOptions): AppStore {
 
       fail(message) {
         set({ error: message });
+      },
+
+      noteDeciding(seat) {
+        if (get().hostCall !== null) set({ deciding: seat });
       },
     };
   });

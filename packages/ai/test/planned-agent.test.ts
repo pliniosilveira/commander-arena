@@ -125,9 +125,11 @@ describe('following a plan', () => {
   });
 
   test('a defense plan blocks the biggest attacker with the planned blocker', async () => {
+    // A Bolt and a Mountain: an instant-speed play, so the defensive plan is made (`defenseTier`).
     const g = scenario()
       .seat(0)
-      .battlefield(BEARS)
+      .hand(BOLT)
+      .battlefield(BEARS, 'Mountain')
       .library('Island', { count: 10 })
       .seat(1)
       .battlefield(V3, V1)
