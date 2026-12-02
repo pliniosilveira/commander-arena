@@ -655,3 +655,4 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - AI play-out pool: tried in Chromium only; memory per worker is not measured, and the player has no setting to turn the pool off.
 - AI searches act on no board past 200 permanents (`MAX_BOARD`): making many permanents at once takes engine time growing with the board (token creation, entering attacking), so a real board that large gets no search.
 - Selvala, Explorer Returned: a commander drawn by its mana ability goes to the hand without the owner's choice of the command zone (CR 903.9a); the ability cannot wait for an answer.
+- Morophon, the Boundless (`colorCostReduction`): hybrid halves are chosen to remove the most symbols; when two such choices leave different hybrid symbols, the engine picks one and does not ask the caster (CR 118.7e).
