@@ -160,9 +160,12 @@ export type CheckReply =
 /** The tokens of one call, when it reached the API (the call log, issue 624). */
 export interface TokenUsage {
   readonly input: number;
+  /** Output tokens, thinking included (the API's `output_tokens` counts the thinking, billed as output). */
   readonly output: number;
   readonly cacheRead: number;
   readonly cacheWrite: number;
+  /** True for a call the client gave up on: the API returned no usage, so these are estimates. */
+  readonly estimated?: boolean;
 }
 
 /** One call to the advisor, for the call log of the game record. */

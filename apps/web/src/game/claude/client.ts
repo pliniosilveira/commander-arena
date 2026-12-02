@@ -33,6 +33,7 @@ import {
   parseCheck,
   type TokenUsage,
 } from '@commander-arena/ai';
+import { abortedUsage } from './prices';
 import {
   CHECKER_SYSTEM,
   checkMessage,
@@ -62,7 +63,8 @@ export interface CallUsage {
 export const EFFORT: Readonly<Record<ModelRole, 'low' | 'medium'>> = {
   checker: 'low',
   planner: 'low',
-  escalation: 'medium',
+  // Low since the owner's three-player game: Opus turn plans averaged about 20 s and two hit the 30 s limit.
+  escalation: 'low',
 };
 
 export const MAX_TOKENS: Readonly<Record<ModelRole, number>> = {
@@ -88,6 +90,8 @@ export interface ClaudeAdvisorOptions {
   readonly fetch?: typeof fetch;
   /** Test seam: how the SDK is loaded. */
   readonly loadSdk?: () => Promise<Sdk>;
+  /** Test seam: the clock that times a call, for the estimate of a timed-out call. */
+  readonly now?: () => number;
 }
 
 type Failure = {
@@ -164,6 +168,9 @@ export function createClaudeAdvisor(options: ClaudeAdvisorOptions): PlanAdvisor 
     const model = modelFor(options.mode, role);
     let sdk: Sdk | null = null;
     let answer: Message;
+    const now = options.now ?? (() => performance.now());
+    const started = now();
+    let sent: Body | null = null;
     try {
       const { sdk: s, client } = await load();
       sdk = s;
@@ -177,9 +184,18 @@ export function createClaudeAdvisor(options: ClaudeAdvisorOptions): PlanAdvisor 
         system,
         messages: [{ role: 'user', content: message }],
       };
+      sent = body;
       answer = await client.beta.messages.create(body, { timeout: TIMEOUT_MS[limits] });
     } catch (error) {
-      return failure(sdk, error, model);
+      const failed = failure(sdk, error, model);
+      // A call the client gave up on was likely billed for what the model read and wrote until then; the SDK
+      // returns no usage for it, so it is estimated (`abortedUsage`) and marked as such.
+      if (failed.failure === 'timeout' && sent !== null) {
+        const usage = abortedUsage(model, JSON.stringify(sent).length, now() - started);
+        options.onUsage?.({ role, model, ...usage });
+        return { ...failed, usage };
+      }
+      return failed;
     }
     const usage: TokenUsage = {
       input: answer.usage.input_tokens ?? 0,

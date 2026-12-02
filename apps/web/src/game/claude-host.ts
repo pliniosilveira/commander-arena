@@ -201,6 +201,7 @@ export class ClaudeLog {
         cacheRead: usage.cacheRead,
         cacheWrite: usage.cacheWrite,
         costUsd: callCostUsd(c.model, c.usage),
+        ...(c.usage?.estimated === true ? { costEstimated: true } : {}),
         outcome: c.outcome,
       });
     } else if (note.kind === 'trigger') {
