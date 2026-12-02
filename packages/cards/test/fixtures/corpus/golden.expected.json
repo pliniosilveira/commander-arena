@@ -1,5 +1,5 @@
 {
-  "parserVersion": 234,
+  "parserVersion": 235,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -40,6 +40,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "a73dc4d0"
+    },
+    "008cb342-79f5-4df6-a6b7-0e9e22ed693f": {
+      "name": "Coalition Relic",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8b527597"
     },
     "00bf9859-d5bf-455a-a4be-965ea4250c7e": {
       "name": "Hot Pursuit",
@@ -589,6 +597,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "24a8fee4"
+    },
+    "06f09e5a-5cfb-437f-9dd1-1682d71f4e7f": {
+      "name": "Aetherstorm Roc",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "63167675"
     },
     "06f11ff8-cc99-411d-b00b-464ba4b7b87d": {
       "name": "Summon: Magus Sisters",
@@ -3297,7 +3313,7 @@
       "status": "supported",
       "unparsed": [],
       "reasons": [],
-      "ast": "eadf6f87"
+      "ast": "31d3aa50"
     },
     "2fdc0d17-b683-4263-949e-4f74ec76badf": {
       "name": "Temur Battle Rage",
@@ -4448,6 +4464,14 @@
       "reasons": [],
       "ast": "22596f4a"
     },
+    "3cd7ef87-4cb4-42ff-842f-e9a465dab165": {
+      "name": "Roil Cartographer",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "62900b51"
+    },
     "3ceca713-38de-4428-a4f1-2146f6e98393": {
       "name": "Rumor Gatherer",
       "group": "acceptance",
@@ -4535,6 +4559,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "5e379997"
+    },
+    "3ed14ea7-ee62-4604-af3b-deafb00108c3": {
+      "name": "Amped Raptor",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2abeff3d"
     },
     "3f21c1c6-7992-4036-ad3e-b599153e54fe": {
       "name": "Dredger's Insight",
@@ -4648,6 +4680,14 @@
       "reasons": [],
       "ast": "b6d82bc8"
     },
+    "411c3636-a5b3-42fa-8020-ceacf581a4f3": {
+      "name": "Stone Idol Generator",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "cccd0d21"
+    },
     "41459587-7509-404e-bd7d-fb8831dee789": {
       "name": "Hostile Desert",
       "group": "acceptance",
@@ -4743,6 +4783,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "754f985b"
+    },
+    "4306a9e5-6845-4fd4-96ad-8888147612aa": {
+      "name": "Jolted Awake",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "24dd1c15"
     },
     "4345c359-b9d6-43c8-997f-e00746e6e318": {
       "name": "Genesis Hydra",
@@ -5054,7 +5102,7 @@
       "status": "supported",
       "unparsed": [],
       "reasons": [],
-      "ast": "79e7b8e9"
+      "ast": "67af76fe"
     },
     "47bce63e-8edb-43c1-b273-4b86da5c616b": {
       "name": "Lyse Hext",
@@ -5335,6 +5383,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "61589060"
+    },
+    "4b8ca7fd-3c8e-44fe-ab0a-0ddc2f2b047c": {
+      "name": "Blaster Hulk",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "cf62c4e5"
     },
     "4baa6145-216e-476b-b178-aaaa1e633701": {
       "name": "Tempt with Discovery",
@@ -6582,6 +6638,14 @@
       "reasons": [],
       "ast": "84bd97b0"
     },
+    "5d93b4a9-0d51-45bd-a0e7-90737d019822": {
+      "name": "Filigree Racer",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c11e764e"
+    },
     "5dba7746-c087-4ec1-92ca-ab9882dea24d": {
       "name": "Great Oak Guardian",
       "group": "acceptance",
@@ -7536,6 +7600,14 @@
       "reasons": [],
       "ast": "0775952a"
     },
+    "69428825-3c40-486d-b051-14e97a598ce6": {
+      "name": "Gonti's Aether Heart",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "7d4fc79a"
+    },
     "696363c9-e8a7-4c65-b65c-4a94891ec43d": {
       "name": "Gisa, the Hellraiser",
       "group": "acceptance",
@@ -7639,6 +7711,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "226b04c1"
+    },
+    "6a618c4a-e604-4dce-a078-755fd35ac5d9": {
+      "name": "Izzet Generatorium",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4f7b2e1b"
     },
     "6a6c5e17-6465-4a1f-9d63-8a3ce2edc522": {
       "name": "Sulfur Falls",
@@ -8849,6 +8929,14 @@
       "reasons": [],
       "ast": "6a899a06"
     },
+    "7b3e74ad-0179-480b-871c-9e3bc30a43ff": {
+      "name": "Aethersphere Harvester",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d4ff8fae"
+    },
     "7b600c0e-5ad2-48a2-a147-346ca78c8629": {
       "name": "Liliana's Standard Bearer",
       "group": "acceptance",
@@ -9285,6 +9373,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "520b8199"
+    },
+    "810e1371-e028-47e7-b97e-a627a35932e0": {
+      "name": "Localized Destruction",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "59367556"
     },
     "8134f3fd-197a-4b44-a370-311cc955dea3": {
       "name": "Ainok Wayfarer",
@@ -9904,6 +10000,14 @@
       "reasons": [],
       "ast": "d789dcbd"
     },
+    "8b5c6754-36bd-44ac-b0c0-5a3cd2d9f2c3": {
+      "name": "Salvation Colossus",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ed85d2e2"
+    },
     "8b755881-a72d-4e21-a369-d2924eb4585a": {
       "name": "Cultivate",
       "group": "training",
@@ -10185,6 +10289,14 @@
       "reasons": [],
       "ast": "16b50d86"
     },
+    "8e576de0-0846-4665-a07c-83fe483ac196": {
+      "name": "Overclocked Electromancer",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "03a6a4fb"
+    },
     "8e589dca-d31e-4d2f-81b1-18e5f9198795": {
       "name": "Timely Ward",
       "group": "acceptance",
@@ -10385,6 +10497,14 @@
       "reasons": [],
       "ast": "ccb59907"
     },
+    "92045f6c-9ec2-4bf0-826c-e21ef253011c": {
+      "name": "Aethergeode Miner",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "337d0c25"
+    },
     "920c4df3-9517-44cd-8304-28b1ef69d60e": {
       "name": "Colfenor's Urn",
       "group": "acceptance",
@@ -10496,6 +10616,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "d6d93b34"
+    },
+    "931d3dcb-4bbb-4f1a-95e2-7e315faf4158": {
+      "name": "Conversion Apparatus",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "46960bb4"
     },
     "93438939-3909-4e59-bfe4-760ec73eb57d": {
       "name": "Graywater's Fixer",
@@ -11153,6 +11281,14 @@
       "reasons": [],
       "ast": "ff998ab6"
     },
+    "9b8f6c6a-49a1-4061-a2c4-5be612e138fa": {
+      "name": "Sphinx of the Revelation",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8615bd22"
+    },
     "9b93ff69-f195-4d72-8e1d-574c3e53bca8": {
       "name": "Sleep",
       "group": "acceptance",
@@ -11448,6 +11584,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "7d6f9e36"
+    },
+    "9e9cde32-0568-44bc-a00a-9709f15c1350": {
+      "name": "Aether Refinery",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b5b7714f"
     },
     "9e9d538b-a9e5-4d59-b7c1-208fe18110e3": {
       "name": "Siege-Gang Lieutenant",
@@ -13759,6 +13903,14 @@
       "reasons": [],
       "ast": "4c90170b"
     },
+    "bf89bd6d-aa6c-4fd8-9278-151529ab0e62": {
+      "name": "Hourglass of the Lost",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "1ca76986"
+    },
     "bfb5104b-01e3-4d37-ac93-1dc342121531": {
       "name": "Enhanced Surveillance",
       "group": "acceptance",
@@ -14863,6 +15015,14 @@
       "reasons": [],
       "ast": "d3422f02"
     },
+    "ce8af7dd-49df-4419-9776-4157efc60b0f": {
+      "name": "Satya, Aetherflux Genius",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "7280e342"
+    },
     "cecd2f49-8ccb-472d-9cf1-fd0f4d93546d": {
       "name": "Summon: Esper Valigarmanda",
       "group": "acceptance",
@@ -15078,6 +15238,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "fc33c5d6"
+    },
+    "d18a014e-16a0-4641-9546-ff3729437eed": {
+      "name": "Cayth, Famed Mechanist",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "6c8ec662"
     },
     "d1946630-e224-40db-8f0d-388b09622288": {
       "name": "Thriving Heath",
@@ -15319,6 +15487,14 @@
       "reasons": [],
       "ast": "152a8d0c"
     },
+    "d499e473-aed8-4c8b-8cf0-a43bcc5f40cf": {
+      "name": "Aurora Shifter",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "27ea436e"
+    },
     "d4a84e78-d9b9-4c67-8a4b-4329e65f0f15": {
       "name": "Hullbreaker Horror",
       "group": "acceptance",
@@ -15485,7 +15661,7 @@
       "status": "supported",
       "unparsed": [],
       "reasons": [],
-      "ast": "416ba3c5"
+      "ast": "aa1bbb38"
     },
     "d6d72f5f-8f5d-4180-b514-f22ff5482902": {
       "name": "Bonecrusher Giant // Stomp",
@@ -16982,7 +17158,7 @@
       "status": "supported",
       "unparsed": [],
       "reasons": [],
-      "ast": "e5b6bfd6"
+      "ast": "177209bf"
     },
     "ed2f3339-5c3e-473f-b08e-58288c4ad9c2": {
       "name": "Niblis of Frost",
@@ -17224,6 +17400,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "77abf448"
+    },
+    "ef842299-8a31-4793-9142-2bcd7a8b2fab": {
+      "name": "Razorfield Ripper",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9d46face"
     },
     "ef86989d-ce80-4e55-aece-7d11710eeffa": {
       "name": "Polluted Delta",
@@ -17595,6 +17779,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "f52df1d0"
+    },
+    "f3d4f5ab-0ff4-48e1-8cf0-163b290804a5": {
+      "name": "Unstable Amulet",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "481049d4"
     },
     "f3e23d5e-bd88-4e7c-a3fb-db2a8cb05b22": {
       "name": "Gisela, the Broken Blade",
@@ -18292,6 +18484,14 @@
       "reasons": [],
       "ast": "da115b8a"
     },
+    "fd949f82-fc10-4e37-8aa9-6c7569fe3c55": {
+      "name": "Akroma's Will",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a23e7e1e"
+    },
     "fdb96b5c-ecac-4db3-8b9a-24f824149f91": {
       "name": "Nissa, Steward of Elements",
       "group": "acceptance",
@@ -18356,6 +18556,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "eb2bef80"
+    },
+    "ff24d18d-9c5d-4ffe-846f-a8d568b32724": {
+      "name": "Scurry of Gremlins",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "6780244a"
     },
     "ff3de07d-86c3-49e1-9de0-97c85301ff93": {
       "name": "Parasitic Impetus",
@@ -18448,8 +18656,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2009,
-      "total": 2025
+      "supported": 2035,
+      "total": 2051
     }
   }
 }
