@@ -48,6 +48,7 @@ import { DINOSAUR_CONDITION_RULES } from './dinosaurs';
 import { DRAGON_CONDITION_RULES } from './dragons';
 import { DREW_THIS_WAY_CONDITION_RULES } from './drew-this-way';
 import { EDHREC_CONDITION_RULES } from './edhrec';
+import { ENERGY_PAID_CONDITION_RULES } from './energy-paid';
 import { ENTERED_FROM_GRAVEYARD_CONDITION_RULES } from './entered-from-graveyard';
 import { CONDITION_UNLESS_ESCAPED } from './escaped';
 import { EXACT_PT_CONDITION_RULES } from './exact-pt';
@@ -728,6 +729,7 @@ export const CONDITION_RULES = [
   CONDITION_THAT_OBJECT_GREATER_POWER_THAN_SELF,
   // Meren of Clan Nel Toth: "that card's mana value is less than or equal to the number of experience counters you have".
   ...EXPERIENCE_CONDITION_RULES,
+  ...ENERGY_PAID_CONDITION_RULES,
   // CR 700.8c: "you have a full party".
   ...PARTY_CONDITION_RULES,
   ...MANA_VALUE_AT_LEAST_CONDITION_RULES,

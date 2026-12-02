@@ -99,6 +99,7 @@ import { leastAllowedX } from './cast-restrictions';
 import { commanderCreatureTypes } from './commander-identity';
 import { crimeEvents } from './crime';
 import { derive } from './derive';
+import { loseEnergy } from './energy';
 import { escapeGrantData } from './escape-grant';
 import { faceDownByAlternative, faceDownSpellFields, nextFaceDownNumber } from './face-down';
 import { freeCastSlotToUse } from './free-cast';
@@ -1252,9 +1253,9 @@ function toPayment(state: GameState, events: GameEvent[]): Result {
   };
   if (cost.energy > 0) {
     // CR 107.14, 118.3: the energy counters are removed as the cost is paid.
-    const had = getSeat(next, casting.seat).energy ?? 0;
-    next = patchSeat(next, casting.seat, { energy: had - cost.energy });
-    events.push({ kind: 'energyChanged', seat: casting.seat, from: had, to: had - cost.energy });
+    const paid = loseEnergy(next, casting.seat, cost.energy);
+    next = paid.state;
+    events.push(...paid.events);
   }
   if (cost.life > 0) {
     const life = getSeat(next, casting.seat).life;

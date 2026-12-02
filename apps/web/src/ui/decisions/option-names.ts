@@ -188,6 +188,7 @@ export function votePrompt(
 export function replacementTitle(d: Pick<ChooseOptionDecision, 'replacement'>): string {
   const replacement = d.replacement;
   if (replacement !== undefined && 'lifeGain' in replacement) return 'Life gain replacement';
+  if (replacement !== undefined && 'energy' in replacement) return 'Energy replacement';
   return replacement?.destroy === undefined ? 'Damage replacement' : 'Destruction replacement';
 }
 
@@ -201,6 +202,10 @@ export function replacementPrompt(replacement: ChooseOptionDecision['replacement
   if (replacement.destroy !== undefined) {
     // D-418 (CR 616.1): the permanent that would be destroyed, and the effects that replace it.
     return destroyReplacementPrompt(replacement.destroy.objectName);
+  }
+  if ('energy' in replacement) {
+    // CR 616.1 (Aether Refinery's ruling): the energy the player would get, and the effects that change how many.
+    return `You would get ${replacement.energy.amount} energy. Several effects change that amount. Choose which to apply first.`;
   }
   if ('lifeGain' in replacement) {
     return `You would gain ${replacement.lifeGain.amount} life. Several effects change that amount. Choose which to apply first.`;
@@ -309,6 +314,8 @@ export function namedOptionRows(
       if (choice !== undefined && 'aura' in choice.outcome) {
         // D-418: the Aura destroyed in place of the permanent, or the regeneration (tapped, removed from combat).
         detail = destroyReplacementThen(choice.outcome);
+      } else if (choice?.kind === 'energy') {
+        detail = `Then: ${choice.outcome.amount} energy`;
       } else if (choice?.kind === 'lifeGain') {
         detail = `Then: ${choice.outcome.amount} life`;
       } else if (

@@ -491,6 +491,13 @@ export function replacementWording(replacement: Replacement, noun = 'permanent')
   }
   // D-149 (CR 119.10, 614.1c): "you gain that much life plus 1 instead", "Each other Angel you control enters with an additional counter".
   if (replacement.kind === 'lifeGainBonus') return lifeGainBonusWording(replacement.amount);
+  // CR 614.1a, 122.1 (Aether Refinery, Izzet Generatorium): the energy its controller gets.
+  if (replacement.kind === 'energyGainDouble') {
+    return 'If you would get one or more {E}, you get twice that many {E} instead';
+  }
+  if (replacement.kind === 'energyGainBonus') {
+    return `If you would get one or more {E}, you get that many plus ${replacement.amount} {E} instead`;
+  }
   if (replacement.kind === 'othersEnterWithCounters') {
     return othersEnterWithCountersWording(replacement);
   }

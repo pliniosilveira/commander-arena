@@ -147,6 +147,9 @@ const atStep = permanent((e) => `At ${e}, you gain 1 life.`);
 
 const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.life-gain-double': asIs,
+  // Issue 114 (Aether Refinery, Izzet Generatorium): the energy a player gets.
+  'replacement.energy-gain-double': asIs,
+  'replacement.energy-gain-bonus': asIs,
   // Counter Intelligence deck, group 2 (Tekuthal).
   'replacement.proliferate-twice': asIs,
   'keyword.line': asIs,
@@ -344,6 +347,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Flint deck (issue 685): the count of the spell's own cost reduction.
   'amount.for-each-opponents-life-lost': spell((e) => `~ costs {1} less to cast ${e}.`),
   'amount.for-each-creature-attacked': spell((e) => `~ costs {1} less to cast ${e}.`),
+  // Issue 114 (Blaster Hulk, CR 107.14).
+  'amount.for-each-energy-paid-or-lost': spell((e) => `~ costs {1} less to cast ${e}.`),
   // Celeborn the Wise (issue 98): the cards of the scry that caused the trigger.
   'amount.for-each-scried': permanent(
     (e) => `Whenever you scry, ~ gets +1/+1 until end of turn ${e}.`,
@@ -682,6 +687,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // CR 602.5b: "Activate only if ~ has a +1/+1 counter on it." is read after "if", like every condition.
   'condition.this-has-counter': permanent((e) => `{2}, {T}: Draw a card. Activate only if ${e}.`),
+  // Issue 114 (Izzet Generatorium, CR 107.14, 602.5b).
+  'condition.energy-paid-or-lost-at-least': permanent(
+    (e) => `{T}: Draw a card. Activate only if ${e}.`,
+  ),
   // Quandrix Unlimited deck, group F (Mana Bloom): the counters of ~ all gone, in the intervening "if" of an upkeep trigger.
   'condition.this-has-no-counters': permanent(
     (e) => `At the beginning of your upkeep, if ${e}, return ~ to its owner's hand.`,

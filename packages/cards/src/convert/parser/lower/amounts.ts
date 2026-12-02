@@ -468,6 +468,12 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'creaturesAttackedThisTurn' }, rule };
     }
+    case 'energyPaidOrLostThisTurn': {
+      // CR 107.14 (Blaster Hulk, Izzet Generatorium): the energy the controller paid or lost this turn, read as the cost is determined or the ability is activated.
+      const blocked = needs('energyPaidOrLostThisTurn');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'energyPaidOrLostThisTurn' }, rule };
+    }
     case 'partySize': {
       // CR 700.8 (Archpriest of Iona, Malakir Blood-Priest): the party of the controller, counted as the instruction runs.
       const blocked = needs('partySize');
@@ -1411,6 +1417,7 @@ export const AMOUNT_NEEDS = [
   'amount:diedThisTurn',
   'amount:cardsDrawnThisTurn',
   'amount:creaturesAttackedThisTurn',
+  'amount:energyPaidOrLostThisTurn',
   'amount:experienceCounters',
   'amount:partySize',
   'amount:spellsCastThisTurn',

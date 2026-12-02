@@ -3582,6 +3582,11 @@ export interface TurnLog {
    * spends mana on a spell, and a seat that spent none has no entry.
    */
   readonly manaSpentOnSpells?: Readonly<Record<number, number>>;
+  /**
+   * CR 107.14 ("{E} you've paid or lost this turn"): the energy counters each player paid or lost this turn, by seat (a cost, a "you may pay {E}", counters an effect removed).
+   * Absent until a player pays or loses one; a seat with no entry lost none (`rules/energy.ts`).
+   */
+  readonly energyPaidOrLost?: readonly number[];
 }
 
 export const EMPTY_TURN_LOG: TurnLog = {

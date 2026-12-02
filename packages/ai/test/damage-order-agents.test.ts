@@ -175,6 +175,33 @@ test('the heuristic orders an additive and a multiplicative life replacement for
   });
 });
 
+test('the heuristic orders an energy doubling and an addition for the most energy (CR 616.1)', () => {
+  const base = question(boltQuestion());
+  const d = {
+    ...base,
+    options: ['double-first', 'bonus-first'],
+    replacement: {
+      energy: { seat: 1, amount: 2 },
+      choices: [
+        {
+          kind: 'energy',
+          option: 'double-first',
+          text: 'Get twice that much energy',
+          outcome: { amount: 5 },
+        },
+        {
+          kind: 'energy',
+          option: 'bonus-first',
+          text: 'Get 1 more energy',
+          outcome: { amount: 6 },
+        },
+      ],
+    },
+  } as unknown as ChooseOptionDecision;
+
+  expect(chooseReplacementByOutcome(d)).toEqual({ kind: 'chooseOption', option: 'bonus-first' });
+});
+
 describe('the heuristic agent chooses by what each choice leads to', () => {
   const decision = (
     choices: readonly { amount: number; prevented: number }[],
