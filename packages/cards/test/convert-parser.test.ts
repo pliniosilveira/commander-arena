@@ -1690,6 +1690,7 @@ describe('unmatched abilities', () => {
       'noun.target-creature-dealt-damage-to-you',
       'noun.target-creature-token',
       'noun.target-permanent-controller-dealt-damage-by',
+      'noun.exactly-targets-controlled-by-different-players',
       'noun.target-permanent-you-own',
       'noun.up-to-targets-controlled-by-different-players',
       'noun.target-permanent-and-same-name-tokens',

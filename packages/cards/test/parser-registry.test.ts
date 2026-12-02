@@ -2091,6 +2091,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.target-permanent-you-own': spell((e) => `Destroy ${e}.`),
   'noun.up-to-targets-controlled-by-different-players': spell((e) => `Exile ${e}.`),
+  'noun.exactly-targets-controlled-by-different-players': spell(
+    (e) => `Choose ${e}. Return those creatures to their owners' hands.`,
+  ),
   'static.creatures-without-keywords-cant-block-low-power': asIs,
   // Jump Scare! deck, group C: a permission of the card read "as long as" the condition holds, and the card's own restriction lifted "unless" it holds.
   'condition.this-power-parity': permanent(

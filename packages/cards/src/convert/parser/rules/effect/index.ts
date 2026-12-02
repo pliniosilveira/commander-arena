@@ -925,6 +925,8 @@ const RETURN_TO_HAND = map(
       [
         ...SELF_OR_PERMANENT_OPERANDS,
         'noun.target-permanent-of-that-player',
+        // Run Away Together (issue 138): "choose two target creatures ... return those creatures to their owners' hands".
+        'noun.those-creatures',
         // "return target spell you don't control to its owner's hand" (Hullbreaker Horror, CR 405.1, 108.3): a spell on the stack goes to its owner's hand.
         'noun.target-spell',
       ],
@@ -1286,6 +1288,7 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     "return target creature card from an opponent's graveyard to the battlefield under their control",
     "return ~ to its owner's hand",
     "return target creature that player controls to its owner's hand",
+    "return those creatures to their owners' hands",
     "return target spell you don't control to its owner's hand",
     // Stage P35 (D-176): "it", the card a permanent became when it went to its owner's graveyard.
     "return it to its owner's hand",

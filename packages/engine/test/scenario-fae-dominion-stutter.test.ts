@@ -237,3 +237,65 @@ describe('Hand Sweep: exile each creature with power compared to the cards in yo
     expect(validateCard(bad as unknown as typeof def).length).toBeGreaterThan(0);
   });
 });
+
+// "Choose two target creatures controlled by different players. Return those creatures to their owners' hands." (CR 115.1, 601.2c, 400.3)
+const APART = 'SYNTHETIC Run Apart';
+
+describe('Run Apart: two target creatures controlled by different players', () => {
+  const game = (opts: { theirs: boolean }) => {
+    const base = [APART]
+      .reduce((b, n) => b.define(syntheticCard(n)), scenario())
+      .seat(0)
+      .library(...FILLER)
+      .hand(APART)
+      .battlefield('Island', { count: 2 })
+      .battlefield(BEARS)
+      .battlefield(SPIDER);
+    const seat1 = base.seat(1).library(...FILLER);
+    return (opts.theirs ? seat1.battlefield(ANGEL) : seat1)
+      .at('precombatMain', { active: 0 })
+      .build();
+  };
+
+  test('the card is valid', () => {
+    expect(validateCard(syntheticCard(APART))).toEqual([]);
+  });
+
+  test('one creature of each player returns to its owner’s hand', () => {
+    const g = game({ theirs: true });
+    g.act(0).cast(APART, {
+      targets: [
+        { name: BEARS, seat: 0 },
+        { name: ANGEL, seat: 1 },
+      ],
+      pay: true,
+    });
+    g.passAll();
+    g.expect.zone(BEARS, 'hand', { seat: 0 });
+    g.expect.zone(ANGEL, 'hand', { seat: 1 });
+    g.expect.zone(SPIDER, 'battlefield', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('two creatures of the same player are not a legal choice', () => {
+    const g = game({ theirs: true });
+    g.act(0).cast(APART);
+    const ids = (name: string) => g.find({ name, zone: 'battlefield', seat: 0 })[0]?.id;
+    const bears = ids(BEARS);
+    const spider = ids(SPIDER);
+    if (bears === undefined || spider === undefined) throw new Error('missing creature');
+    const r = g.act(0).try.action({
+      kind: 'chooseTargets',
+      targets: [
+        { kind: 'object', id: bears, specId: 't1' },
+        { kind: 'object', id: spider, specId: 't1' },
+      ],
+    });
+    expect(r.ok).toBe(false);
+  });
+
+  test('with creatures of one player only, the spell cannot be cast', () => {
+    const g = game({ theirs: false });
+    expect(g.act(0).try.cast(APART).ok).toBe(false);
+  });
+});

@@ -1317,7 +1317,11 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         const blocked = missingFeatures(['selector:differentControllers']);
         if (blocked.length > 0) return failure(noun, blocked);
         // Only a slot of any number of objects, or of up to a number of them ("up to two target artifacts and/or enchantments controlled by different players"), says it.
-        if (!anyNumberTarget && !(noun.upTo && noun.count?.kind === 'number')) {
+        // Run Away Together: "two target creatures controlled by different players" is exactly that many (`boundsOf` gives the fewest and the most).
+        if (
+          !anyNumberTarget &&
+          !(noun.count?.kind === 'number' && (noun.upTo || noun.count.value >= 2))
+        ) {
           return failure(noun, []);
         }
       }

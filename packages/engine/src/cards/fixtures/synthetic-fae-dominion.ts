@@ -105,4 +105,26 @@ export const SYNTHETIC_FAE_DOMINION_LIST: readonly CardDefinition[] = [
     oracleText: `Choose one —\n• ${HAND_SWEEP_MODES[0]?.text}\n• ${HAND_SWEEP_MODES[1]?.text}`,
     spell: { chooseModes: { min: 1, max: 1 }, modes: [...HAND_SWEEP_MODES] },
   }),
+  // "Choose two target creatures controlled by different players. Return those creatures to their owners' hands."
+  singleFace({
+    name: 'SYNTHETIC Run Apart',
+    manaCost: ['1', 'U'],
+    types: ['instant'],
+    colors: ['U'],
+    colorIdentity: ['U'],
+    oracleText:
+      "Choose two target creatures controlled by different players. Return those creatures to their owners' hands.",
+    spell: {
+      targets: [
+        {
+          id: 't1',
+          what: { kind: 'object', filter: { zone: 'battlefield', types: ['creature'] } },
+          min: 2,
+          max: 2,
+          differentControllers: true,
+        },
+      ],
+      effect: { kind: 'moveToZone', objects: { kind: 'target', id: 't1' }, to: 'hand' },
+    },
+  }),
 ];

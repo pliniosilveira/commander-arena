@@ -204,3 +204,40 @@ describe('look at the top two cards, one into your hand and the other into your 
     },
   );
 });
+
+describe('choose two target creatures controlled by different players, return those creatures (Run Away Together)', () => {
+  const TEXT =
+    "Choose two target creatures controlled by different players. Return those creatures to their owners' hands.";
+
+  test('one slot of exactly two targets with different controllers, then the return of that slot (CR 115.1, 601.2c, 400.3)', () => {
+    const def = parsed('SYNTHETIC Apart', 'Instant', TEXT, { manaCost: '{1}{U}' });
+    expect(def.faces[0]?.spell).toEqual({
+      targets: [
+        {
+          id: 't1',
+          what: { kind: 'object', filter: { zone: 'battlefield', types: ['creature'] } },
+          min: 2,
+          max: 2,
+          differentControllers: true,
+        },
+      ],
+      effect: { kind: 'moveToZone', objects: { kind: 'target', id: 't1' }, to: 'hand' },
+    });
+  });
+
+  test.each([
+    TEXT.replace(' controlled by different players', ''),
+    TEXT.replace('different players', 'different opponents'),
+    TEXT.replace('Choose two', 'Choose up to two'),
+  ])('a near miss is not read: %s', (text) => {
+    const imported = parseOnly(
+      syntheticCard({
+        name: 'SYNTHETIC Apart',
+        manaCost: '{1}{U}',
+        typeLine: 'Instant',
+        oracleText: text,
+      }),
+    );
+    expect(imported.support.status).toBe('unsupported');
+  });
+});
