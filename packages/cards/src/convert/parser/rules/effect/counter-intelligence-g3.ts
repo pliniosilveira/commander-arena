@@ -5,18 +5,24 @@
  * permanents phase out." (Ripples of Potential, CR 701.34a, 702.26a). ("You may cast that card this turn" of Emry, Lurker of the Loch is `effect.may-play`, which `lower.may-play`
  * lowers as a `mayCast` after a target card of the graveyard.)
  */
-import { literal, map, pattern, satisfy, sequence } from '../../combinators';
-import type { IrBasePt, IrNoun, IrTypeList } from '../../ir/types';
+import { literal, map, optional, type Parser, pattern, satisfy, sequence } from '../../combinators';
+import type { IrBasePt, IrNoun, IrQuotedAbility, IrTypeList } from '../../ir/types';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule, family, quietly, spanned } from '../registry';
+import { readQuotedAbility } from '../static/quoted';
 import { type Clauses, single } from './operands';
 
 const COPY_ID = 'effect.becomes-copy-of-target';
 
+/** A triggered or activated ability in quotes, the copy's own (CR 707.9b). */
+const QUOTED: Parser<IrQuotedAbility> = (ctx, pos) => readQuotedAbility(ctx, pos, { mana: false });
+
 /**
  * `effect.becomes-copy-of-target`: "~ becomes a copy of target nontoken artifact you control with mana value X" (CR 707.2: the permanent gets the copiable values of the target as they
  * are when the effect resolves; CR 707.3: counters, damage and effects stay; CR 611.2a, 613.2a: a layer 1 effect with no duration lasts until the permanent leaves the battlefield or
- * another effect changes it). The engine's `becomeCopy` of the permanent itself, for good. Not read: another subject, a duration, "except ...", "up to one", several targets,
+ * another effect changes it). The engine's `becomeCopy` of the permanent itself, for good. Aurora Shifter (CR 707.9b): "..., except it has this ability and \"Whenever ~ deals combat
+ * damage to a player, you get that many {E}.\"": the resolving ability (in a reflexive "When you do" ability, the ability that created it, CR 603.12) and the quoted ability are
+ * abilities of the copy besides the ones it copies (`withThisAbility`, `abilities`). Not read: another subject, a duration, another exception, "up to one", several targets,
  * "any" or "each" for the copied, a second instruction joined to it.
  */
 export const EFFECT_BECOMES_COPY_OF_TARGET = defineRule<Clauses>({
@@ -28,15 +34,24 @@ export const EFFECT_BECOMES_COPY_OF_TARGET = defineRule<Clauses>({
     'CR 707.3 (Copying Objects)',
     'CR 611.2a (Continuous Effects)',
     'CR 613.2a (Interaction of Continuous Effects)',
+    'CR 707.9b (Copying Objects)',
+    'CR 603.12 (Handling Triggered Abilities)',
   ],
   examples: [
     '~ becomes a copy of target nontoken artifact you control with mana value X',
     '~ becomes a copy of target artifact you control',
     '~ becomes a copy of target creature',
+    // Aurora Shifter (CR 707.9b): the resolving ability and a quoted one are the copy's too.
+    '~ becomes a copy of another target creature you control, except it has this ability and "Whenever ~ deals combat damage to a player, you get that many {E}."',
+    '~ becomes a copy of another target creature you control, except it has this ability',
   ],
   rejects: [
     '~ becomes a copy of target artifact you control until end of turn',
     '~ becomes a copy of target artifact you control, except it has haste',
+    '~ becomes a copy of target artifact you control, except it has haste and this ability',
+    '~ becomes a copy of target artifact you control, except it has this ability and haste',
+    '~ becomes a copy of target creature, except it has this ability and "Whenever ~ deals combat damage to a player, you get that many {E}." and haste',
+    '~ becomes a copy of target creature, except it has this ability and "Banana."',
     '~ becomes a copy of target artifact you control, except its name is ~',
     '~ becomes a copy of up to one target artifact you control',
     '~ becomes a copy of any artifact you control',
@@ -58,12 +73,33 @@ export const EFFECT_BECOMES_COPY_OF_TARGET = defineRule<Clauses>({
           family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
           (noun) => noun.det === 'target' && !noun.plural && !noun.upTo && noun.anyNumber !== true,
         ),
-        // Nothing joined to the clause: a duration, an exception or a second instruction is another statement.
+        // Aurora Shifter (CR 707.9b): ", except it has this ability" and, after it, one quoted ability.
+        optional(
+          sequence(
+            spanned(literal(', except it has this ability')),
+            optional(
+              map(sequence(literal(' and '), QUOTED), ([, quoted]) => quoted),
+              null,
+            ),
+          ),
+          null,
+        ),
+        // Nothing joined to the clause: a duration, another exception or a second instruction is another statement.
         pattern(/(?=\.|$)/u),
       ),
-      ([objects, , of]) => ({ objects, of }),
+      ([objects, , of, except]) => ({ objects, of, except }),
     ),
-    ({ objects, of }) => ({ verb: 'becomeCopyOfTarget', args: { objects, of } }),
+    ({ objects, of, except }) => ({
+      verb: 'becomeCopyOfTarget',
+      args: {
+        objects,
+        of,
+        ...(except === null
+          ? {}
+          : { thisAbility: { kind: 'flag', value: true, span: except[0].span, rule: COPY_ID } }),
+        ...(except?.[1] == null ? {} : { quoted: except[1] }),
+      },
+    }),
   ),
 });
 

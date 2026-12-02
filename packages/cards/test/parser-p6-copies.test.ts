@@ -317,11 +317,11 @@ describe('what a copy can still not say (CR 707.9 "except", others stay unread)'
 
   test('"becomes a copy" has no backlog line of the plain shape: it is still not read', () => {
     // Shifting Woodland's shape copies a card in a graveyard, which the engine's becomeCopy does
-    // not take, and the other lines carry an "except". The engine node exists; the rule does not.
+    // not take, and the other lines carry an "except" that is not "it has this ability". The engine node exists; the rule does not.
     for (const text of [
       'Target creature becomes a copy of target creature until end of turn.',
       '{2}{G}{G}: ~ becomes a copy of target permanent card in your graveyard until end of turn.',
-      '{2}, {T}: ~ becomes a copy of target land, except it has this ability.',
+      '{2}, {T}: ~ becomes a copy of target land, except it has haste.',
     ]) {
       expect(dropped(text, 'creature').reason, text).toBe('unrecognised');
     }

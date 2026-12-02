@@ -307,11 +307,12 @@ function walkEffect(
     case 'unlessPays':
       // CR 118.12a: paid as Ward's cost is (rules/pay-unless.ts), and, D-209, with energy; what happens when it is not is any effect.
       // CR 107.3 (Champions of Minas Tirith): with `xIsHandSize` the {X} of the mana cost is a number of cards, worked out as the player is asked.
+      // Satya, Aetherflux Genius (CR 107.14, 608.2c): an amount of energy is worked out as the instruction resolves, as a `mayPay`'s is.
       activationCostIssues(
         effect.cost,
         `${path}.cost`,
         out,
-        ['mana', 'payLife', 'discard', 'energy', 'sacrifice'],
+        ['mana', 'payLife', 'discard', 'energy', 'energyAmount', 'sacrifice'],
         effect.xIsHandSize === true,
       );
       // CR 701.21a, 118.12a (Gitrog Monster): "unless you sacrifice a land" is paid as Ward—Sacrifice is.

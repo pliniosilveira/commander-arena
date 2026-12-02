@@ -2449,6 +2449,8 @@ function findDelayedTriggers(
           ? { player: delayed.player }
           : eventPlayer(delayed.ability, occurrence)),
         ...(occurrence.damage === undefined ? {} : { damage: occurrence.damage }),
+        // CR 603.7c: what the effects before it made, for `moved` in its effect.
+        ...(delayed.movedBefore === undefined ? {} : { movedBefore: delayed.movedBefore }),
       });
     }
     if (delayed.repeat === true) remaining.push(delayed);
