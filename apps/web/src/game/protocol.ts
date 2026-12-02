@@ -218,4 +218,10 @@ export interface GameClient {
    * game. Set before `newGame`; a game against `'claude'` without one plays with the offline AI and says so.
    */
   setAdvisor?(advisor: PlanAdvisor | null): Promise<void>;
+  /**
+   * Who the page is waiting on: the host calls `listener` with an AI seat each time that seat's agent starts a
+   * decision, while `act` runs (the Worker answers only once, after the AI's whole run). The action bar names that seat
+   * ("Waiting for Opponent 2…"). Only a notice: the page never acts on it. Null removes the listener.
+   */
+  setDecidingListener?(listener: ((seat: SeatId) => void) | null): Promise<void>;
 }

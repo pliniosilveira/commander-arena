@@ -27,6 +27,7 @@ import {
   type GameState,
   type GameView,
   getView,
+  type SeatId,
 } from '@commander-arena/engine';
 import { type AgentExtras, createAgent } from './agents';
 import {
@@ -275,6 +276,8 @@ export class GameHost implements GameClient {
   private advisor: PlanAdvisor | null = null;
   private claudeLog = new ClaudeLog();
   private readonly maxAiSteps: number;
+  /** The page's listener of `setDecidingListener`, or null. */
+  private decidingListener: ((seat: SeatId) => void) | null = null;
 
   private state: GameState | null = null;
   private agents = new Map<number, Agent>();
@@ -392,6 +395,22 @@ export class GameHost implements GameClient {
     this.advisor = advisor;
   }
 
+  async setDecidingListener(listener: ((seat: SeatId) => void) | null): Promise<void> {
+    this.decidingListener = listener;
+  }
+
+  /** Tells the page which seat decides now. A notice only: a listener that throws or rejects changes nothing here. */
+  private noteDeciding(seat: SeatId): void {
+    const listener = this.decidingListener;
+    if (listener === null) return;
+    try {
+      // Through Comlink the call returns a promise; nothing waits on it.
+      void Promise.resolve(listener(seat)).catch(() => undefined);
+    } catch {
+      // A local listener that throws is ignored the same way.
+    }
+  }
+
   async undo(): Promise<Snapshot> {
     this.requireState();
     const point = this.undoStack.pop();
@@ -484,6 +503,7 @@ export class GameHost implements GameClient {
       const view = getView(before, seat);
       const decision = view.pending;
       if (decision === null) break;
+      this.noteDeciding(seat);
       const started = this.clock();
       let action: Action;
       try {

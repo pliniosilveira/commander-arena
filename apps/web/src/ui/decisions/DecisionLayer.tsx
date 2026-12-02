@@ -5,7 +5,7 @@
 import type { Action, DecisionId } from '@commander-arena/engine';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { untappableSources } from '../../store';
+import { awaitingReply, untappableSources } from '../../store';
 import { questionZoneToOpen } from '../board/target-zone';
 import { attachDeps, startAndTarget } from '../dnd/attach-flow';
 import { type DndPlan, DragProvider, NO_DND } from '../dnd/DragProvider';
@@ -25,6 +25,7 @@ import { DockPanel, ModalOverlay } from './Overlays';
 import { useOpponentThinking } from './thinking';
 import { initialUi, type UiState, uiFor } from './ui-state';
 import { withManaUntap } from './untap-mana';
+import { lockedBar, waitingStatus } from './waiting-status';
 import { barWhileClosed, ZoneDecisionProvider, ZoneGateProvider } from './zone-decision';
 
 /** Decisions whose overlay shows the engine's refusal itself; the toast would repeat it. */
@@ -48,6 +49,9 @@ export function DecisionLayer({ children }: { children: ReactNode }) {
   const undoDepth = useApp((s) => s.snapshot?.undoDepth ?? 0);
   const manaTaps = useApp((s) => s.manaTaps);
   const options = useApp((s) => s.options);
+  // The player's answer is sent and the game has not replied: the bar is locked (`awaitingReply`).
+  const awaiting = useApp(awaitingReply);
+  const deciding = useApp((s) => s.deciding);
   // The screen before the mulligan of a game started from the menu, until Start game is pressed.
   const [introSeen, setIntroSeen] = useState<unknown>(null);
   const thinking = useOpponentThinking();
@@ -131,6 +135,9 @@ export function DecisionLayer({ children }: { children: ReactNode }) {
           }
         : builtModel;
   const interactive = model !== null && !passing;
+  // While the game has not answered, the bar shows the question just answered with its buttons locked.
+  const bar = interactive ? (awaiting ? lockedBar(model.bar) : model.bar) : null;
+  const status = view === null ? null : waitingStatus({ view, thinking, planning, deciding });
   // A land tapped for mana whose mana is unspent can be clicked to take the tap back (issue 19).
   const interaction = interactive
     ? withManaUntap(
@@ -172,7 +179,7 @@ export function DecisionLayer({ children }: { children: ReactNode }) {
       ? { onStart: () => setIntroSeen(options) }
       : null;
   useDecisionKeys({
-    bar: interactive && intro === null ? model.bar : null,
+    bar: intro === null ? bar : null,
     chooserOpen: ui.chooser !== null,
     canUndo: undoDepth > 0 && !passing,
     passTurnActive: passTurn,
@@ -203,11 +210,12 @@ export function DecisionLayer({ children }: { children: ReactNode }) {
       <div className="dec-dock">
         {overlayProps === null ? null : <DockPanel {...overlayProps} />}
         <ActionBar
-          bar={interactive ? model.bar : null}
+          bar={bar}
           waiting={view === null ? null : waitingText(view)}
           passing={passing && pending !== null}
-          thinking={thinking}
+          status={status}
           planning={planning}
+          awaiting={awaiting && bar !== null}
           passTurn={passTurn}
           onCancelPassTurn={() => actions.cancelPassTurn()}
           onSeize={() => actions.seize()}
