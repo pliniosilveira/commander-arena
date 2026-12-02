@@ -43,7 +43,7 @@ import {
 import { isLand, manaValueOf, powerOf } from './casual-view';
 import { type CardTraits, traitsOf } from './heuristic-card-traits';
 import { hitDamage } from './heuristic-danger';
-import { canPayAll, type Unit, unitsOf } from './heuristic-mana';
+import { canPayAll, landCount, type Unit, unitsOf } from './heuristic-mana';
 import { attacksAtOnce, definitionOf, type OpponentProfile, profileOf } from './heuristic-profile';
 import { isInstantSpeed } from './heuristic-sets';
 import type { AgentWeights } from './weights';
@@ -140,9 +140,10 @@ export function poolOf(sample: GameState, seat: SeatId, see: ViewOf = getView): 
 
 /** The units of mana `seat` has: untapped now, or all of them (its own next turn). */
 function unitsOfSeat(view: GameView, seat: SeatId, all: boolean): Unit[] {
+  const lands = landCount(view, seat);
   return view.battlefield
     .filter((o) => o.controller === seat)
-    .flatMap((o) => unitsOf(all ? { ...o, tapped: false, summoningSick: false } : o));
+    .flatMap((o) => unitsOf(all ? { ...o, tapped: false, summoningSick: false } : o, false, lands));
 }
 
 const costOf = (o: ObjectView): readonly string[] => o.castCost ?? o.manaCost ?? [];

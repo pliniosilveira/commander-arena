@@ -24,6 +24,7 @@ import { hasKeyword, isLand, ownCommandZone, ownHand, powerOf } from './casual-v
 import {
   canPayAll,
   costSymbols,
+  landCount,
   missingColours,
   ownUnits,
   type Unit,
@@ -100,10 +101,14 @@ export function planLand(
   const hand = plannedSpells(view, weights);
   const units = ownUnits(view);
   const without = bestSpend(hand, units);
+  // The land played is one more land (CR 602.5b: a "five or more lands" mana ability counts it).
+  const landsAfter = landCount(view) + 1;
   const ranked = lands
     .map((play) => {
       const tapped = entersTapped(play.obj);
-      const add = tapped ? [] : unitsOf({ ...play.obj, tapped: false, summoningSick: false });
+      const add = tapped
+        ? []
+        : unitsOf({ ...play.obj, tapped: false, summoningSick: false }, false, landsAfter);
       const spend = bestSpend(hand, [...units, ...add]);
       // Colours the hand needs that this land makes and nothing on the battlefield does (a tapped land counts: it fixes next turn).
       const fixed =
