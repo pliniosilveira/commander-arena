@@ -11,7 +11,7 @@ import { useChallenges, usePrecons } from '../precons-context';
 import { useActions } from '../store-context';
 import { useDeckChoices } from '../use-deck-choices';
 import { ChallengeDialog } from './ChallengeDialog';
-import { ClaudeEntry, useClaudeOpponent } from './ClaudeEntry';
+import { ClaudeEntry, OpponentChoice, useClaudeChoice } from './ClaudeEntry';
 import { DeckDialog } from './DeckDialog';
 import { GameHistoryCard } from './GameHistoryCard';
 import {
@@ -58,10 +58,9 @@ export function Menu() {
     storeOpponentCount(n);
   };
   const [opponentIndex, setOpponentIndex] = useState(0);
-  // The Claude opponent (issue 624): the menu's games are against Claude when the player turned it on on the
-  // Claude page and has a key; otherwise the built-in AI.
-  const claude = useClaudeOpponent();
-  const ai = claude ? ('claude' as const) : ('normal' as const);
+  // The Claude opponent (issue 624): with a saved key the card offers it beside the built-in AI (the default).
+  const claude = useClaudeChoice();
+  const ai = claude.on ? ('claude' as const) : ('normal' as const);
   const [opponentDecks, setOpponentDecks] = useState<readonly string[]>([]);
   // Medium and Hard offer only the challenges that have emblems for them.
   const challengeChoices = useMemo(
@@ -172,6 +171,7 @@ export function Menu() {
           >
             Start game
           </button>
+          <OpponentChoice choice={claude} />
           <div className="scr-seg-group">
             <span id="scr-opponents-label" className="scr-seg-label">
               Number of opponents
@@ -199,7 +199,7 @@ export function Menu() {
         )}
       </section>
 
-      <ClaudeEntry on={claude} />
+      <ClaudeEntry />
 
       <section className="scr-card" aria-labelledby="scr-decks-h">
         <h2 id="scr-decks-h">My decks</h2>

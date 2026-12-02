@@ -17,10 +17,8 @@ import {
   maskedKey,
   readKey,
   readMode,
-  readOpponent,
   storeKey,
   storeMode,
-  storeOpponent,
 } from '../../game/claude/settings';
 import { ClaudeUsage } from '../panels/ClaudeUsage';
 import { useActions } from '../store-context';
@@ -51,12 +49,7 @@ export function ClaudeScreen() {
   const [key, setKey] = useState<string | null>(() => readKey());
   const [draft, setDraft] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
-  const [opponent, setOpponentState] = useState(() => readOpponent());
   const [mode, setModeState] = useState<ModelMode>(() => readMode());
-  const setOpponent = (on: boolean) => {
-    setOpponentState(on);
-    storeOpponent(on);
-  };
   const setMode = (next: ModelMode) => {
     setModeState(next);
     storeMode(next);
@@ -90,8 +83,6 @@ export function ClaudeScreen() {
               storeKey(draft);
               setKey(readKey() ?? draft.trim());
               setDraft('');
-              // A key set up from here is for playing: the next games are against Claude.
-              setOpponent(true);
             }}
           >
             <label htmlFor="scr-claude-key-input">Anthropic API key</label>
@@ -128,7 +119,6 @@ export function ClaudeScreen() {
               onClick={() => {
                 forgetKey();
                 setKey(null);
-                setOpponentState(false);
               }}
             >
               Forget key
@@ -136,15 +126,11 @@ export function ClaudeScreen() {
           </div>
         )}
         <p className="scr-help">{KEY_NOTE}</p>
-        <label className="scr-check">
-          <input
-            type="checkbox"
-            checked={opponent && key !== null}
-            disabled={key === null}
-            onChange={(e) => setOpponent(e.target.checked)}
-          />
-          Play against Claude in my next games
-        </label>
+        <p className="scr-help">
+          {key === null
+            ? 'With a key saved, the start screen lets you choose Claude as the opponent.'
+            : 'Choose Claude as the opponent on the start screen, under “Play a game”.'}
+        </p>
       </section>
 
       <section className="scr-card" aria-labelledby="scr-claude-how-h">
