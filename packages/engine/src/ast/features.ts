@@ -2321,6 +2321,8 @@ export const GRANTABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'firebending',
   // D-640: annihilator (CR 702.86): "Enchanted creature has annihilator 2"; each instance granted triggers separately (CR 702.86b), like afflict's.
   'annihilator',
+  // Issue 114 (CR 702.123a, 702.123b, 603.6a): "Other nontoken creatures you control have fabricate 1"; a creature that enters while the grant applies has it as it enters, and each instance triggers separately.
+  'fabricate',
   // CR 702.116a, 702.116b (Myriad): given to a creature by a static ability or an effect ("Creatures you control have myriad"); each instance is its own triggered ability.
   'myriad',
   // CR 702.121a, 702.121b (Melee): given to a creature by a static ability ("Each artifact creature you control has melee"); each instance is its own triggered ability.

@@ -1547,7 +1547,9 @@ export function graveyardPhrase(
       parts.colorCount === undefined;
     const left = PERMANENT_CARD_TYPES.filter((t) => !parts.notTypes.includes(t));
     if (!plain || left.length === 0) return fail(ctx, pos);
-    return { ok: true, value: { types: [], anyOf: left, subtypes: [] }, pos: r.pos };
+    // Issue 114 (CR 205.2a): a card of two types is of both, so "nonland" also leaves out an artifact land or a creature land (Dryad Arbor) the choice of types would match.
+    const notTypes = parts.notTypes.length > 0 ? { notTypes: parts.notTypes } : {};
+    return { ok: true, value: { types: [], anyOf: left, subtypes: [], ...notTypes }, pos: r.pos };
   };
   // "artifact, creature, or non-Aura enchantment card" (stage P68, D-230, CR 205.2a, 205.3h): a choice of card types in which the last is an enchantment that is no Aura.
   const withNonAura: Parser<CardWords> = (ctx, pos) => {

@@ -71,7 +71,19 @@ describe('Fabricate N (CR 702.123a)', () => {
     }
   });
 
-  test('it cannot be granted: only keywords without parameters, afflict, mobilize and the like can', () => {
-    expect(GRANTABLE_KEYWORDS).not.toContain('fabricate');
+  test('a granted fabricate is checked the same way (issue 114: "have fabricate 1")', () => {
+    const grantedFabricate = (count: unknown): Ability => ({
+      kind: 'static',
+      static: {
+        kind: 'grantKeyword',
+        subject: { kind: 'filter', filter: { types: ['creature'] } },
+        keyword: { kind: 'fabricate', count } as never,
+      },
+    });
+    expect(GRANTABLE_KEYWORDS).toContain('fabricate');
+    expect(validateCard(creature([grantedFabricate(1)]))).toEqual([]);
+    expect(messages(creature([grantedFabricate(0)]))).toContain(
+      'fabricate needs a positive integer',
+    );
   });
 });

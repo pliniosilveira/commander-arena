@@ -1395,15 +1395,19 @@ export const AMOUNT_FOR_EACH_THIS_WAY = defineRule<IrAmount>({
         pos: discarded.pos,
       };
     }
-    // Nexus Mentality (CR 122.1, 608.2c): "for each counter removed this way": the counters the `remove all counters` before it took off.
-    const removed = pattern(/for each counter removed this way(?![\p{L}\p{N}])/iu)(ctx, pos);
+    // Nexus Mentality (CR 122.1, 608.2c): "for each counter removed this way": the counters the `remove all counters` before it took off. Issue 114 (Coalition Relic):
+    // "for each charge counter removed this way", the kind in the words, which the lowering matches with the kind the removal names.
+    const removed = pattern(
+      /for each (?:([+-]\d+\/[+-]\d+|(?!counter(?![\p{L}\p{N}]))[a-z]+) )?counter removed this way(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
     if (removed.ok) {
+      const kind = removed.value[1]?.toLowerCase();
       return {
         ok: true,
         value: {
           kind: 'thisWay',
           what: 'countersRemoved',
-          words: ['counter'],
+          words: kind === undefined ? ['counter'] : [kind, 'counter'],
           span: { start: pos, end: removed.pos },
         },
         pos: removed.pos,

@@ -79,7 +79,15 @@ describe('the vocabulary and the engine agree on what can be granted', () => {
 
   test('the grantable words are exactly the engine list (no copy kept here)', () => {
     // Afflict, landwalk and ward take a number, a land type and a cost: `grantedKeyword` reads them (D-472, D-473, D-638), the words of this table are the others.
-    const withParameter = ['afflict', 'landwalk', 'ward', 'annihilator', 'firebending', 'mobilize'];
+    const withParameter = [
+      'afflict',
+      'landwalk',
+      'ward',
+      'annihilator',
+      'firebending',
+      'mobilize',
+      'fabricate',
+    ];
     expect(GRANTABLE_KEYWORDS.map(([, kind]) => kind).sort()).toEqual(
       [...ENGINE_GRANTABLE].filter((kind) => !withParameter.includes(kind)).sort(),
     );
@@ -91,6 +99,7 @@ describe('the vocabulary and the engine agree on what can be granted', () => {
     expect(grantedKeyword('nonbasic landwalk')).toEqual({ kind: 'landwalk', landType: 'nonbasic' });
     expect(grantedKeyword('annihilator 2')).toEqual({ kind: 'annihilator', count: 2 });
     expect(grantedKeyword('firebending 4')).toEqual({ kind: 'firebending', count: 4 });
+    expect(grantedKeyword('fabricate 1')).toEqual({ kind: 'fabricate', count: 1 });
     expect(grantedKeyword('ward {2}')).toEqual({
       kind: 'ward',
       cost: [{ kind: 'mana', symbols: ['2'] }],
@@ -107,6 +116,8 @@ describe('the vocabulary and the engine agree on what can be granted', () => {
       'afflict x',
       'annihilator',
       'annihilator 0',
+      'fabricate',
+      'fabricate 0',
       'ward',
       'ward 2',
       'ward {x}',

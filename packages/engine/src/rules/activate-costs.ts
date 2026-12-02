@@ -197,13 +197,11 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
         break;
       case 'removeCounters':
         // Counters of a named kind off the permanent with the ability are paid with the other immediate costs; every other way to remove them is chosen by the player (`rules/activate-remove-counters.ts`).
-        if (
-          cost.among === undefined &&
-          cost.counter !== undefined &&
-          cost.countX !== true &&
-          cost.fromOne !== true
-        ) {
-          counters.set(cost.counter, (counters.get(cost.counter) ?? 0) + cost.count);
+        if (cost.among === undefined && cost.counter !== undefined && cost.fromOne !== true) {
+          // Issue 114 (Hourglass of the Lost, CR 107.3a, 602.2b): "Remove X time counters from this artifact" is X counters off the permanent with the ability, paid with the
+          // other immediate costs, so before "and exile it" takes the permanent away; X = 0 removes none.
+          const count = cost.countX === true ? x : cost.count;
+          if (count > 0) counters.set(cost.counter, (counters.get(cost.counter) ?? 0) + count);
           break;
         }
         removeAmongCosts += 1;

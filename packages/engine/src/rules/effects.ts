@@ -5100,8 +5100,12 @@ function runEffect(
         // CR 122.1d (Fear of Sleep Paralysis): the kinds that can't be removed stay on the permanent.
         const kept: Record<string, number> = {};
         for (const [counter, count] of Object.entries(obj.counters)) {
-          if (count > 0 && counterRemovalLocked(cleared, obj, counter)) kept[counter] = count;
-          else if (count > 0) removed.push({ kind: 'counterRemoved', object: id, counter, count });
+          // Coalition Relic (issue 114, CR 122.1): "remove all charge counters": the counters of the other kinds stay.
+          const other = effect.counter !== undefined && counter !== effect.counter;
+          if (count > 0 && (other || counterRemovalLocked(cleared, obj, counter))) {
+            kept[counter] = count;
+          } else if (count > 0)
+            removed.push({ kind: 'counterRemoved', object: id, counter, count });
         }
         if (Object.keys(obj.counters).length > 0)
           cleared = patchObject(cleared, id, { counters: kept });
