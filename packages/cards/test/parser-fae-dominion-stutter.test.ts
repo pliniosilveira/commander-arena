@@ -379,3 +379,44 @@ describe('put onto the battlefield under your control all creature cards in all 
     expect(imported.support.status).toBe('unsupported');
   });
 });
+
+describe('a token with a quoted ability, then "the token is goaded for the rest of the game" (Nettling Nuisance)', () => {
+  const TRIGGER =
+    'Whenever one or more Faeries you control deal combat damage to a player, that player creates a 4/2 red Pirate creature token with "This token can\'t block." The token is goaded for the rest of the game.';
+
+  test('the damaged player creates the token, which is goaded with no end (CR 701.15a, 611.2b)', () => {
+    const def = parsed('SYNTHETIC Nuis', 'Creature — Faerie Rogue', TRIGGER, {
+      manaCost: '{2}{B}',
+      power: '3',
+      toughness: '1',
+    });
+    const trigger = def.faces[0]?.abilities?.find((a) => a.kind === 'triggered');
+    const effect = trigger?.kind === 'triggered' ? trigger.effect : null;
+    expect(effect?.kind === 'sequence' ? effect.effects.map((e) => e.kind) : null).toEqual([
+      'createToken',
+      'goad',
+    ]);
+    expect(effect?.kind === 'sequence' ? effect.effects[1] : null).toEqual({
+      kind: 'goad',
+      objects: { kind: 'moved' },
+      forever: true,
+    });
+  });
+
+  test('a quoted token followed by another sentence stays one sentence, as before', () => {
+    const imported = parseOnly(
+      syntheticCard({
+        name: 'SYNTHETIC Nuis',
+        manaCost: '{2}{B}',
+        typeLine: 'Creature — Faerie Rogue',
+        power: '3',
+        toughness: '1',
+        oracleText: TRIGGER.replace(
+          'The token is goaded for the rest of the game',
+          'The token is goaded',
+        ),
+      }),
+    );
+    expect(imported.support.status).toBe('unsupported');
+  });
+});

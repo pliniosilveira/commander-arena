@@ -1,7 +1,7 @@
 // Fae Dominion (issue 138): "counter target spell unless its controller pays {2} plus an additional {1} for each Faerie you control" (CR 118.12a, 608.2c): the fixed generic mana and
 // the counted amount are one payment, the amount read as the counter resolves. Cards are SYNTHETIC (src/cards/fixtures/synthetic-fae-dominion.ts) or real fixtures.
 import { describe, expect, test } from 'vitest';
-import { syntheticCard, validateCard } from '../src/index';
+import { getView, syntheticCard, validateCard } from '../src/index';
 import { scenario } from '../src/testing/index';
 
 const STUTTER = 'SYNTHETIC Faerie Stutter';
@@ -428,6 +428,42 @@ describe('Grave Encore: the creatures that died this turn come back under your c
     expect(angel?.controller).toBe(0);
     expect(angel?.owner).toBe(1);
     g.expect.zone(SPIDER, 'graveyard', { seat: 0 });
+    g.expect.invariants();
+  });
+});
+
+// "... that player creates a 4/2 red Pirate creature token with "This token can't block." The token is goaded for the rest of the game." (CR 701.15a, 111.2, 611.2b)
+const NUISANCE = 'SYNTHETIC Pirate Faerie';
+
+describe('Pirate Faerie: the damaged player gets a goaded Pirate that can’t block', () => {
+  const game = () => {
+    const g = [NUISANCE]
+      .reduce((b, n) => b.define(syntheticCard(n)), scenario())
+      .seat(0)
+      .library(...FILLER)
+      .battlefield(NUISANCE)
+      .seat(1)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(NUISANCE);
+    g.advanceTo('postcombatMain');
+    g.passAll();
+    return g;
+  };
+
+  test('the card is valid', () => {
+    expect(validateCard(syntheticCard(NUISANCE))).toEqual([]);
+  });
+
+  test('the token is the damaged player’s, goaded by the controller of the Faerie with no end', () => {
+    const g = game();
+    const pirates = g.find({ name: 'Pirate', zone: 'battlefield' });
+    expect(pirates).toHaveLength(1);
+    expect(pirates[0]?.controller).toBe(1);
+    expect(getView(g.state, 1).battlefield.find((o) => o.name === 'Pirate')?.goadedBy).toEqual([0]);
+    g.expect.derived(pirates[0]?.id ?? '', { types: ['creature'], subtypes: ['Pirate'] });
     g.expect.invariants();
   });
 });

@@ -219,4 +219,65 @@ export const SYNTHETIC_FAE_DOMINION_LIST: readonly CardDefinition[] = [
       },
     },
   }),
+  // "Whenever one or more Faeries you control deal combat damage to a player, that player creates a 4/2 red Pirate creature token with "This token can't block." The token is goaded for the rest of the game."
+  singleFace({
+    name: 'SYNTHETIC Pirate Faerie',
+    manaCost: ['2', 'B'],
+    types: ['creature'],
+    subtypes: ['Faerie', 'Rogue'],
+    colors: ['B'],
+    colorIdentity: ['B'],
+    power: 3,
+    toughness: 1,
+    oracleText:
+      'Flying\nWhenever one or more Faeries you control deal combat damage to a player, that player creates a 4/2 red Pirate creature token with "This token can\'t block." The token is goaded for the rest of the game.',
+    abilities: [
+      kw('flying'),
+      {
+        kind: 'triggered',
+        trigger: {
+          kind: 'combatDamageBatch',
+          what: { subtypes: ['Faerie'], controller: 'you' },
+          to: 'player',
+        },
+        effect: {
+          kind: 'sequence',
+          effects: [
+            {
+              kind: 'createToken',
+              token: {
+                kind: 'custom',
+                definition: {
+                  name: 'Pirate',
+                  manaCost: null,
+                  supertypes: [],
+                  types: ['creature'],
+                  subtypes: ['Pirate'],
+                  colors: ['R'],
+                  power: 4,
+                  toughness: 2,
+                  loyalty: null,
+                  defense: null,
+                  oracleText: "This creature can't block.",
+                  abilities: [
+                    {
+                      kind: 'static',
+                      static: {
+                        kind: 'restriction',
+                        subject: { kind: 'this' },
+                        restriction: 'cantBlock',
+                      },
+                    },
+                  ],
+                },
+              },
+              count: 1,
+              controller: { kind: 'triggerPlayer' },
+            },
+            { kind: 'goad', objects: { kind: 'moved' }, forever: true },
+          ],
+        },
+      },
+    ],
+  }),
 ];
