@@ -423,6 +423,8 @@ const LOOK_AT_TOP = /^look at the top [^.]* cards of your library\.$/i;
 const TAKE_FROM_AMONG =
   /^you may reveal [^.]* from among them and put (?:it|that card|them|those cards) (?:into your hand|onto the battlefield(?: tapped)?)\.$/i;
 const PUT_THE_REST = /^put the rest [^.]*\.$/i;
+/** "Then put the rest on the bottom of your library in any order." (Ancient Stirrings): the third sentence of `effect.look-take`, with a leading "Then". */
+const THEN_PUT_THE_REST = /^then put the rest [^.]*\.$/i;
 /**
  * "Each player chooses a number of lands they control equal to the number of lands controlled by the player who controls the fewest, then sacrifices the rest. Players discard cards and
  * sacrifice creatures the same way." (Magus of the Balance, CR 101.4, 608.2d, 701.9, 701.21a): two sentences that are one instruction (`effect.balance`).
@@ -1305,6 +1307,13 @@ const EXILE_UNTIL_YOU_EXILE =
 const MAY_CAST_THAT_CARD_ENERGY =
   /^you may cast that card by paying an amount of \{E\} equal to its mana value rather than paying its mana cost\.$/i;
 /**
+ * "Whenever ~ deals combat damage to a player, that player exiles cards from the top of their library until they exile a nonland card. You may cast that card by paying life equal to the
+ * spell's mana value rather than paying its mana cost." (Bismuth Mindrender, CR 701.13, 608.2g, 118.9): "that card" is the card the first sentence exiles, so the two are one instruction
+ * (`effect.that-player-exiles-until-cast-by-paying-life`); the first may follow the comma of a trigger.
+ */
+const MAY_CAST_THAT_CARD_LIFE =
+  /^you may cast that card by paying life equal to the spell['’]s mana value rather than paying its mana cost\.$/i;
+/**
  * "Target opponent reveals their hand. You choose a nonland card from it. Exile that card." (Cruelclaw's Heist, issue 685, CR 701.20a, 402.3, 608.2d): "it" is the hand the first sentence
  * reveals and "that card" the one the second chooses, so the three sentences are one instruction (`effect.reveal-hand-choose-exile`).
  */
@@ -1588,8 +1597,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     if (
       a !== undefined &&
       b !== undefined &&
-      said(a, EXILE_UNTIL_YOU_EXILE) &&
-      said(b, MAY_CAST_THAT_CARD_ENERGY)
+      ((said(a, EXILE_UNTIL_YOU_EXILE) && said(b, MAY_CAST_THAT_CARD_ENERGY)) ||
+        (said(a, THAT_PLAYER_EXILES_UNTIL) && said(b, MAY_CAST_THAT_CARD_LIFE)))
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;
@@ -2017,7 +2026,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           said(b, CAST_FROM_AMONG_FREE))) ||
         (said(a, REVEAL_THE_TOP) && said(b, PUT_FROM_AMONG_REVEALED)) ||
         (said(a, REVEAL_TOP_X_WHERE) && said(b, CAST_FROM_AMONG_REVEALED))) &&
-      said(c, PUT_THE_REST)
+      (said(c, PUT_THE_REST) ||
+        (said(a, LOOK_AT_TOP) && said(b, TAKE_FROM_AMONG) && said(c, THEN_PUT_THE_REST)))
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
