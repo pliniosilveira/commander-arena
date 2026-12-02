@@ -31,6 +31,7 @@ import { ATTACKING_YOU_NOUN_RULES } from './attacking-you';
 import { AURA_GRAVEYARD_NOUN_RULES } from './aura-graveyard';
 import { CHOOSE_NOUN_RULES, NOUN_UP_TO_GRAVEYARD_CARDS, NOUN_UP_TO_ONE_PERMANENT } from './choose';
 import { CHOSEN_BY_PLAYER_NOUN_RULES } from './chosen-by-player';
+import { COLOR_CHOICE_NOUN_RULES } from './color-choice';
 import {
   NOUN_EACH_EXILED_CONTROLLER,
   NOUN_EACH_GRAVEYARDED_CONTROLLER,
@@ -1334,6 +1335,8 @@ export const NOUN_RULES = [
   // CR 208.1: "all creatures with power greater than target creature's power", whose first words are those of `noun.all-permanents`.
   ...POWER_ABOVE_TARGET_NOUN_RULES,
   ...ABZAN_SPELLS_NOUN_RULES,
+  // Selective Obliteration: "each permanent unless it's colorless or it's only the color its controller chose", whose first words are those of `noun.each-permanent`.
+  ...COLOR_CHOICE_NOUN_RULES,
   ...FAE_DOMINION_NOUN_RULES,
   ...CREATIVE_ENERGY_B_NOUN_RULES,
   ...SAME_NAME_NOUN_RULES,

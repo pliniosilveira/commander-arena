@@ -1,7 +1,8 @@
 // The Eldrazi Incursion deck (issue 115), group E2: type-changing and choice effects. REAL cards of the golden corpus read through the grammar only (no override), defined in an
 // engine scenario and played through applyAction on three and four seats: Inversion Behemoth ("At the beginning of combat on your turn, switch the power and toughness of each of any
 // number of target creatures until end of turn", CR 613.4d, 115.1, 514.2) and Imprisoned in the Moon ("Enchanted permanent is a colorless land with \"{T}: Add {C}\" and
-// loses all other card types and abilities.", CR 613.1d-f, 205.1a, 704.5m, 704.5n).
+// loses all other card types and abilities.", CR 613.1d-f, 205.1a, 704.5m, 704.5n) and Selective Obliteration ("Each player chooses a color. Then exile each permanent unless it's
+// colorless or it's only the color its controller chose.", CR 105.1, 105.2, 101.4, 608.2d).
 import { readFileSync } from 'node:fs';
 import { validateCard } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
@@ -20,6 +21,7 @@ const real = (name: string) => {
 
 const BEHEMOTH = real('Inversion Behemoth');
 const MOON = real('Imprisoned in the Moon');
+const OBLITERATION = real('Selective Obliteration');
 /** SYNTHETIC: a green instant that gives +3/+3 until end of turn. */
 const GROWTH = parsed(
   'SYNTHETIC Growth',
@@ -34,7 +36,7 @@ const BEARS = 'Grizzly Bears';
 const SPIDER = 'Giant Spider';
 
 describe('the cards read', () => {
-  test.each([BEHEMOTH, MOON])(
+  test.each([BEHEMOTH, MOON, OBLITERATION])(
     '$golden.name: supported, nothing left unparsed, validateCard is clean',
     ({ card }) => {
       expect(card.support.status).toBe('supported');
@@ -222,5 +224,99 @@ describe('Inversion Behemoth (CR 613.4d, 115.1, 514.2)', () => {
     g.advanceTo('beginningOfCombat', { attack: false });
     g.expect.stack([]);
     g.expect.pt(NAME, 2, 9);
+  });
+});
+
+describe('Selective Obliteration (CR 105.1, 105.2a, 105.2c, 101.4, 608.2d)', () => {
+  const NAME = OBLITERATION.golden.name;
+  const CZAR = 'SYNTHETIC Czar of Two Colors';
+  const ANGEL = 'Serra Angel';
+
+  test('the AST: every player chooses one of the five colors, then the exile reads the choices', () => {
+    expect(OBLITERATION.card.definition.faces[0]?.spell?.effect).toEqual({
+      kind: 'sequence',
+      effects: [
+        {
+          kind: 'eachPlayerChooses',
+          players: { kind: 'eachPlayer' },
+          options: ['white', 'blue', 'black', 'red', 'green'],
+        },
+        {
+          kind: 'exile',
+          objects: {
+            kind: 'each',
+            filter: { zone: 'battlefield', notColorlessNorOnlyChosenColor: true },
+          },
+        },
+      ],
+    });
+  });
+
+  const table = (seats: 3 | 4) => {
+    const b = scenario({ seats })
+      .define(OBLITERATION.card.definition)
+      .seat(0)
+      .library(...FILLER)
+      .hand(NAME)
+      .battlefield('Sol Ring', 'Island', 'Island', 'Island', ANGEL, BEARS, CZAR)
+      .seat(1)
+      .library(...FILLER)
+      .battlefield(ANGEL, BEARS, 'Forest')
+      .seat(2)
+      .library(...FILLER)
+      .battlefield(SPIDER, 'Llanowar Elves');
+    const withFour =
+      seats === 4
+        ? b
+            .seat(3)
+            .library(...FILLER)
+            .battlefield(BEARS)
+        : b;
+    return withFour.at('precombatMain', { active: 0, turn: 3 }).build();
+  };
+
+  test.each([3, 4] as const)(
+    '%i seats: each player keeps only their permanents of the one color they chose, and every colorless one',
+    (seats) => {
+      const g = table(seats);
+      g.act(0).cast(NAME, { pay: true });
+      g.passAll();
+      // The ruling: in turn order, starting with the active player (CR 101.4).
+      g.expect.pending('chooseOption', 0);
+      g.act(0).chooseOption('white');
+      g.expect.pending('chooseOption', 1);
+      g.act(1).chooseOption('green');
+      g.expect.pending('chooseOption', 2);
+      g.act(2).chooseOption('green');
+      if (seats === 4) g.act(3).chooseOption('red');
+      // Seat 0 chose white: its Angel stays, its Bears and its two-color Czar go; the Sol Ring and the lands are colorless (CR 105.2c).
+      g.expect.zone(ANGEL, 'battlefield', { seat: 0 });
+      g.expect.zone(BEARS, 'exile', { seat: 0 });
+      g.expect.zone(CZAR, 'exile', { seat: 0 });
+      g.expect.zone('Sol Ring', 'battlefield', { seat: 0 });
+      g.expect.zone('Island', 'battlefield', { seat: 0 });
+      // The ruling: one player's choice says nothing of another player's permanents. Seat 1 chose green: its Bears stay, its Angel goes.
+      g.expect.zone(BEARS, 'battlefield', { seat: 1 });
+      g.expect.zone(ANGEL, 'exile', { seat: 1 });
+      g.expect.zone('Forest', 'battlefield', { seat: 1 });
+      g.expect.zone(SPIDER, 'battlefield', { seat: 2 });
+      g.expect.zone('Llanowar Elves', 'battlefield', { seat: 2 });
+      if (seats === 4) g.expect.zone(BEARS, 'exile', { seat: 3 });
+    },
+  );
+
+  test('the ruling: a multicolored permanent goes whatever its controller chose', () => {
+    const g = table(4);
+    g.act(0).cast(NAME, { pay: true });
+    g.passAll();
+    g.act(0).chooseOption('blue');
+    g.act(1).chooseOption('white');
+    g.act(2).chooseOption('black');
+    g.act(3).chooseOption('green');
+    g.expect.zone(CZAR, 'exile', { seat: 0 });
+    g.expect.zone(ANGEL, 'exile', { seat: 0 });
+    g.expect.zone(ANGEL, 'battlefield', { seat: 1 });
+    g.expect.zone(SPIDER, 'exile', { seat: 2 });
+    g.expect.zone(BEARS, 'battlefield', { seat: 3 });
   });
 });

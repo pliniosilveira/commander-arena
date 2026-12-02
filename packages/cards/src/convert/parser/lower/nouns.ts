@@ -528,6 +528,11 @@ function lowerFilterAt(
     if (inner) return bad([]);
     parts.push('selector:powerAtLeastChosenNumber');
   }
+  // Selective Obliteration (CR 105.2, 101.4, 608.2d): "unless it's colorless or it's only the color its controller chose", read where an effect's `each` selector is read (the engine checks the choice).
+  if (filter.notColorlessNorOnlyChosenColor === true) {
+    if (inner) return bad([]);
+    parts.push('selector:notColorlessNorOnlyChosenColor');
+  }
   // Nightmare Unmaking (CR 208.1, 402.1, 608.2c): "with power greater than the number of cards in your hand", read where an effect's `each` selector is read.
   if (filter.powerComparedToHandSize !== undefined) {
     if (inner) return bad([]);
@@ -841,6 +846,9 @@ function lowerFilterAt(
     ...(filter.powerComparedToHandSize === undefined
       ? {}
       : { powerComparedToHandSize: filter.powerComparedToHandSize }),
+    ...(filter.notColorlessNorOnlyChosenColor === true
+      ? { notColorlessNorOnlyChosenColor: true as const }
+      : {}),
     ...(filter.powerX === true ? { powerX: true as const } : {}),
     ...(filter.named === undefined ? {} : { named: filter.named }),
     ...(filter.singleTarget === true ? { singleTarget: true as const } : {}),

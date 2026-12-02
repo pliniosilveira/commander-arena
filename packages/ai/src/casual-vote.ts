@@ -8,7 +8,35 @@
  *    option, so with two options it takes the one the controller did not.
  * Every answer is one of the options, so it is always legal.
  */
-import type { Action, ChooseOptionDecision } from '@commander-arena/engine';
+import type { Action, ChooseOptionDecision, GameView } from '@commander-arena/engine';
+
+const COLOR_WORDS: Readonly<Record<string, string>> = {
+  white: 'W',
+  blue: 'U',
+  black: 'B',
+  red: 'R',
+  green: 'G',
+};
+
+/**
+ * "Each player chooses a color" (CR 105.1, 101.4: Selective Obliteration keeps the permanents of only the color each controller chose): when every option is a color word, the
+ * color of most of the agent's own monocolored permanents, the first listed on a tie; null when the options are not colors. Deterministic, no randomness.
+ */
+export function chooseColorWord(view: GameView, d: ChooseOptionDecision): Action | null {
+  const first = d.options[0];
+  if (first === undefined || !d.options.every((o) => COLOR_WORDS[o] !== undefined)) return null;
+  const mine = view.battlefield.filter((o) => o.controller === d.seat && o.colors.length === 1);
+  let best = first;
+  let most = -1;
+  for (const option of d.options) {
+    const count = mine.filter((o) => o.colors[0] === COLOR_WORDS[option]).length;
+    if (count > most) {
+      best = option;
+      most = count;
+    }
+  }
+  return { kind: 'chooseOption', option: best };
+}
 
 export function chooseVote(d: ChooseOptionDecision): Action {
   const first = d.options[0];

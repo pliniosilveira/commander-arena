@@ -1359,6 +1359,13 @@ export interface ObjectFilter {
    */
   readonly powerComparedToHandSize?: 'greater' | 'less';
   /**
+   * "Exile each permanent unless it's colorless or it's only the color its controller chose" (Selective Obliteration, CR 105.1, 105.2a, 105.2c, 101.4, 608.2d): the object has at least
+   * one color and is not exactly the one color its controller chose in the latest `eachPlayerChooses` of this resolution (an option is a color word, "white" to "green"). A
+   * multicolored object always matches, whatever was chosen; a controller who chose nothing (or a word that is no color) keeps none of their colored objects. Read only in the filter
+   * of an `each` selector of an effect after an `eachPlayerChooses` of the same sequence.
+   */
+  readonly notColorlessNorOnlyChosenColor?: true;
+  /**
    * "Each creature you control with power equal to the amount of {E} paid this way" (Localized Destruction, issue 114; CR 107.3a, 107.3f, 208.1, 608.2c): the object's power as it
    * is now is the X of the spell or ability that is resolving (the X announced for it, or, in the `ifPaid` of a `payAnyAmount`, the number paid). Read only in the filter of an
    * `each` selector of an effect where an X is defined, as `manaValueX` is. An object with no power matches nothing.

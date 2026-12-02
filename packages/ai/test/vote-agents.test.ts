@@ -13,7 +13,7 @@ import {
 } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
-import { chooseVote } from '../src/casual-vote';
+import { chooseColorWord, chooseVote } from '../src/casual-vote';
 import { evaluate } from '../src/evaluate';
 import {
   type Agent,
@@ -240,5 +240,44 @@ describe('a choice of "each opponent chooses fame or fortune" (CR 101.4, 701.38c
       kind: 'chooseOption',
       option: 'fame',
     });
+  });
+});
+
+describe('CasualAgent: a choice of a color word (CR 105.1, 101.4, Selective Obliteration)', () => {
+  const board = () =>
+    scenario({ seats: 3 })
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield('Serra Angel', BEARS, BEARS, 'SYNTHETIC Czar of Two Colors', 'Sol Ring')
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield('Serra Angel', 'Serra Angel')
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain')
+      .build();
+  const ask = (seat: 0 | 1 | 2, options: readonly string[]) =>
+    ({ kind: 'chooseOption', seat, purpose: 'vote', options }) as unknown as ChooseOptionDecision;
+  const COLORS = ['white', 'blue', 'black', 'red', 'green'];
+
+  test('the color of most of its own monocolored permanents; a multicolored or colorless one counts for none', () => {
+    const g = board();
+    expect(chooseColorWord(getView(g.state, 0), ask(0, COLORS))).toEqual({
+      kind: 'chooseOption',
+      option: 'green',
+    });
+    expect(chooseColorWord(getView(g.state, 1), ask(1, COLORS))).toEqual({
+      kind: 'chooseOption',
+      option: 'white',
+    });
+  });
+
+  test('nothing to count: the first color listed; options that are not colors: no answer', () => {
+    const g = board();
+    expect(chooseColorWord(getView(g.state, 2), ask(2, COLORS))).toEqual({
+      kind: 'chooseOption',
+      option: 'white',
+    });
+    expect(chooseColorWord(getView(g.state, 0), ask(0, ['fame', 'fortune']))).toBeNull();
   });
 });

@@ -1897,6 +1897,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.all-with-power-at-least-chosen-number': spell(
     (e) => `Choose a number between 0 and 10. Destroy ${e}.`,
   ),
+  // Selective Obliteration (issue 115).
+  'noun.each-permanent-unless-colorless-or-chosen-color': spell(
+    (e) => `Each player chooses a color. Then exile ${e}.`,
+  ),
   // Nightmare Unmaking (issue 138).
   'noun.each-with-power-versus-hand-size': spell((e) => `Exile ${e}.`),
   'noun.each-with-power-energy-paid': permanent(
