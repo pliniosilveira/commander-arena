@@ -2200,6 +2200,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'energyPaidOrLostThisTurn',
     // CR 122.1: "the number of experience counters you have".
     'experienceCounters',
+    // CR 107.14: "the amount of {E} you have" (Razorfield Ripper).
+    'energyCounters',
     // CR 700.8: "the number of creatures in your party".
     'partySize',
     // D-638: "the number of instant and sorcery spells you've cast this turn" (CR 601.2i).
@@ -3745,6 +3747,8 @@ export const AMOUNT_KINDS = [
   'energyPaidOrLostThisTurn',
   /** "The number of experience counters you have" (CR 122.1): the engine's `experienceCounters`. */
   'experienceCounters',
+  /** "The amount of {E} you have" (CR 107.14, 122.1, Razorfield Ripper): the engine's `energyCounters`. */
+  'energyCounters',
   /** "The number of creatures in your party" (CR 700.8): the engine's `partySize`, an effect's amount, a cost reduction's, a condition's (a full party) or a characteristic-defining ability's. */
   'partySize',
   /** "The number of instant and sorcery spells you've cast this turn" (CR 601.2i, D-638): the engine's `spellsCastThisTurn`. */

@@ -486,6 +486,12 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'experienceCounters' }, rule };
     }
+    case 'energyCounters': {
+      // CR 107.14, 122.1 (Razorfield Ripper): the energy counters the controller has now, read as the instruction runs; `validateCard` refuses it in a static ability.
+      const blocked = needs('energyCounters');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'energyCounters' }, rule };
+    }
     case 'spellsCastThisTurn': {
       // CR 601.2i (D-638): the spells the controller has cast so far this turn, counted as the instruction runs; `validateCard` refuses it in a static ability.
       const blocked = needs('spellsCastThisTurn');
@@ -1419,6 +1425,7 @@ export const AMOUNT_NEEDS = [
   'amount:creaturesAttackedThisTurn',
   'amount:energyPaidOrLostThisTurn',
   'amount:experienceCounters',
+  'amount:energyCounters',
   'amount:partySize',
   'amount:spellsCastThisTurn',
   'amount:greatestManaValueCast',

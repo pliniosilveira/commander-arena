@@ -551,6 +551,11 @@ export type Amount =
    */
   | { readonly kind: 'experienceCounters' }
   /**
+   * "Where X is the amount of {E} you have" (CR 107.14, 122.1, Razorfield Ripper): the energy counters the controller of the spell or ability has now (`SeatState.energy`, 0 when
+   * they have none), read as the instruction runs (the ruling: once, as the ability resolves). Valid wherever an amount of an effect is; not in a static ability.
+   */
+  | { readonly kind: 'energyCounters' }
+  /**
    * "The number of creatures in your party" (CR 700.8, 700.8a, 700.8b; Archpriest of Iona, Malakir Blood-Priest): how many creatures are in the party of the controller of the spell or
    * ability (up to one Cleric, one Rogue, one Warrior and one Wizard among the creatures they control, a creature with several of the types filling one slot and the most creatures
    * counting), 0 to 4, read from the types the creatures have as the instruction runs. "You have a full party" (CR 700.8c) is `amountIs` of this equal to 4. A state amount, so valid wherever an

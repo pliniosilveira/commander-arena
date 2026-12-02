@@ -90,6 +90,7 @@ import { RECURSION_TRIGGER_RULES } from './recursion';
 import { RIDERS_C_TRIGGER_RULES } from './riders-c';
 import { ROOM_TRIGGER_RULES } from './room';
 import {
+  attachedSubject,
   isPlainLandYouControl,
   makeNoun,
   objectSubject,
@@ -775,7 +776,9 @@ export const TRIGGER_OR = defineRule<IrTrigger>({
  * enters": two subjects with one event. It is one ability that triggers for either (CR 603.2c),
  * so each subject is an engine ability of its own with the same body, as for `trigger.or`: the
  * event cannot happen to both at once, because "another" excludes this permanent. The second
- * subject must say "another" (without it, "~ or a creature" would be the same creature twice).
+ * subject must say "another" (without it, "~ or a creature" would be the same creature twice), or be
+ * "equipped creature" (Razorfield Ripper, an Equipment creature with reconfigure): an Equipment is never
+ * attached to itself (CR 301.5c), so the equipped creature is always another permanent.
  */
 export const TRIGGER_OR_SUBJECTS = defineRule<IrTrigger>({
   id: 'trigger.or-subjects',
@@ -791,8 +794,12 @@ export const TRIGGER_OR_SUBJECTS = defineRule<IrTrigger>({
     '~ or another creature you control leaves the battlefield',
     '~ or another creature you control is turned face up',
     '~ or another permanent you control is turned face up',
+    // Razorfield Ripper (issue 114, CR 301.5a, 301.5c, 508.1): this creature, or the creature it is attached to.
+    '~ or equipped creature attacks',
   ],
   rejects: [
+    '~ or equipped creatures attacks',
+    '~ or enchanted creature attacks',
     '~ or a creature leaves the battlefield',
     '~ or another creature leaves',
     '~ or a creature dies',
@@ -807,7 +814,10 @@ export const TRIGGER_OR_SUBJECTS = defineRule<IrTrigger>({
     const r = sequence(
       spanned(literal('~')),
       literal(' or '),
-      satisfy(objectSubject('trigger.or-subjects'), (n) => n.other),
+      choice(
+        satisfy(objectSubject('trigger.or-subjects'), (n) => n.other),
+        satisfy(attachedSubject(), (n) => n.det === 'equipped'),
+      ),
       OR_SUBJECTS_EVENT,
     )(ctx, pos);
     if (!r.ok) return r;
