@@ -560,6 +560,11 @@ export interface StackData {
    */
   readonly harmonizeTap?: ObjectId | null;
   /**
+   * The permanent chosen to be sacrificed for an emerge cost (CR 702.119a, 702.119c), chosen as the cost is announced: its mana value in generic mana is taken off the total
+   * cost, and it is the permanent sacrificed as the cost is paid (CR 601.2h). Absent until the choice is made, and for a spell not cast for an emerge cost.
+   */
+  readonly emergeSacrifice?: ObjectId;
+  /**
    * True when cast from the graveyard by paying its flashback cost (CR 702.34a): the spell is
    * exiled instead of going anywhere else when it leaves the stack. Always false for an ability.
    */
@@ -1256,6 +1261,7 @@ export interface CastingContext {
     | 'additionalExile'
     | 'linkedExile'
     | 'harmonize'
+    | 'emerge'
     | 'sacrifice'
     | 'discard'
     | 'exile'

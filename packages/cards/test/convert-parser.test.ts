@@ -317,6 +317,7 @@ describe('unmatched abilities', () => {
       'keyword.impending',
       'keyword.blitz',
       'keyword.blitz-discard',
+      'keyword.emerge',
       'keyword.echo',
       'keyword.cumulative-upkeep',
       'keyword.suspend',

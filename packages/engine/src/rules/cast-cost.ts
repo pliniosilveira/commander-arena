@@ -59,6 +59,7 @@ import { derive } from './derive';
 import { expandKeywords } from './derive-keywords';
 import { costReductionSources } from './derive-statics';
 import { amountOf } from './effect-support';
+import { emergeReduction } from './emerge';
 import { lifeOf } from './enters';
 import { escapeOf, grantedEscapeOf } from './escape-grant';
 import { faceDownByAlternative, faceDownSpellFields, isFaceDown } from './face-down';
@@ -331,6 +332,11 @@ export interface CostRequest {
    * chosen yet, the most any creature could take off when `optimistic`.
    */
   readonly harmonizeTap?: ObjectId | null;
+  /**
+   * The permanent sacrificed for an emerge cost (CR 702.119a): left out, what the spell on the stack says (`StackData.emergeSacrifice`) and, while nothing is chosen yet, the
+   * most any candidate could take off when `optimistic`.
+   */
+  readonly emergeSacrifice?: ObjectId;
   /** Whether a reduction that depends on the spell's targets is counted although none is chosen yet (D-207): the check that a spell may be cast at all. */
   readonly optimistic?: boolean;
   /**
@@ -647,6 +653,17 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
             state,
             seat,
             request.harmonizeTap === undefined ? spell.stack?.harmonizeTap : request.harmonizeTap,
+            request.optimistic === true,
+          )
+        : 0) +
+      // CR 702.119a (Emerge): the sacrificed permanent's mana value in generic mana off the total cost.
+      (alternative === 'sacrificePermanents'
+        ? emergeReduction(
+            state,
+            seat,
+            request.excluded ?? spell.id,
+            face,
+            request.emergeSacrifice ?? spell.stack?.emergeSacrifice,
             request.optimistic === true,
           )
         : 0),

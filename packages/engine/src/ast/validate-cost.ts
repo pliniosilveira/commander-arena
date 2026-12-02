@@ -314,6 +314,18 @@ export function checkAlternativeCosts(
       if (!Number.isSafeInteger(alt.count) || alt.count < 1) {
         issue(out, `${p}.count`, `${alt.kind} sacrifices a positive whole number of permanents`);
       }
+      // CR 702.119a: emerge sacrifices one permanent, whose mana value reduces the cost.
+      const emerge = (alt as { readonly reduceByManaValue?: unknown }).reduceByManaValue;
+      if (
+        emerge !== undefined &&
+        (emerge !== true || alt.kind !== 'sacrificePermanents' || alt.count !== 1)
+      ) {
+        issue(
+          out,
+          `${p}.reduceByManaValue`,
+          'reduceByManaValue (emerge) is true, on a sacrificePermanents cost of one permanent',
+        );
+      }
     } else if (
       (alt as { readonly filter?: unknown }).filter !== undefined ||
       (alt as { readonly count?: unknown }).count !== undefined

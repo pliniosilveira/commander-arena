@@ -2660,6 +2660,12 @@ export type AlternativeCost =
       /** How many: at least 1. */
       readonly count: number;
       readonly condition?: Condition;
+      /**
+       * Emerge (CR 702.119a, 702.119b): "Emerge [cost]": the total cost is reduced by an amount of generic mana equal to the sacrificed permanent's mana value (never the
+       * colored mana, CR 601.2f). The permanent is chosen as the cost is announced (CR 702.119c, 601.2b, before X and the targets: `StackData.emergeSacrifice`), stays on the
+       * battlefield while the cost is worked out and the mana paid, and is sacrificed as the total cost is paid (CR 601.2h). Only with `count` 1.
+       */
+      readonly reduceByManaValue?: true;
     }
   | {
       readonly kind: 'payLife';
