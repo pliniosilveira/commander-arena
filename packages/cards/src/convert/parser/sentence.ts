@@ -50,8 +50,29 @@ const LIST_COMMA: Parser<string> = (ctx, pos) => {
 
 const CLAUSE_ITEM = family<readonly IrClause[]>('effect');
 
-const CLAUSES: Parser<{ items: (readonly IrClause[])[]; joins: string[] }> = listWithJoins(
-  CLAUSE_ITEM,
+/** A group of clauses, with the definition of X that may follow it in the middle of the sentence (`CLAUSE_GROUP`). */
+interface ClauseGroup {
+  readonly clauses: readonly IrClause[];
+  readonly where?: IrAmount;
+}
+
+/**
+ * "Scry X, where X is the greatest mana value among permanents you control, then draw three cards." (Ugin's Insight, CR 107.3c, 608.2c): the definition of X may close the
+ * group of clauses that says X and come before the ", then " of the next instruction, not only at the end of the sentence. Read only when ", then " follows it, so a
+ * definition that ends the sentence stays `WHERE_X`'s; a sentence has one definition at most.
+ */
+const CLAUSE_GROUP: Parser<ClauseGroup> = (ctx, pos) => {
+  const clauses = CLAUSE_ITEM(ctx, pos);
+  if (!clauses.ok) return clauses;
+  const where = WHERE_X(ctx, clauses.pos);
+  if (where.ok && literal(', then ')(ctx, where.pos).ok) {
+    return { ok: true, value: { clauses: clauses.value, where: where.value }, pos: where.pos };
+  }
+  return { ok: true, value: { clauses: clauses.value }, pos: clauses.pos };
+};
+
+const CLAUSES: Parser<{ items: ClauseGroup[]; joins: string[] }> = listWithJoins(
+  CLAUSE_GROUP,
   choice(CLAUSE_JOIN, LIST_COMMA),
 );
 
@@ -71,8 +92,10 @@ const THEN_MAY_JOIN: Parser<string> = (ctx, pos) => {
 };
 
 /** The clauses of a sentence of a body that offers things (`may: true`): the same list, with the join of an offer in the middle. */
-const CLAUSES_WITH_OFFER: Parser<{ items: (readonly IrClause[])[]; joins: string[] }> =
-  listWithJoins(CLAUSE_ITEM, choice(THEN_MAY_JOIN, CLAUSE_JOIN, LIST_COMMA));
+const CLAUSES_WITH_OFFER: Parser<{ items: ClauseGroup[]; joins: string[] }> = listWithJoins(
+  CLAUSE_GROUP,
+  choice(THEN_MAY_JOIN, CLAUSE_JOIN, LIST_COMMA),
+);
 
 /**
  * The conditions of stage P30 (D-135) that may begin a sentence: "If it's a Zombie card, draw a card." (CR 608.2c: what an
@@ -863,8 +886,16 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
       SENTENCE_END,
     )(ctx, prefix.pos);
     if (!r.ok) return r;
-    const [list, trailingIf, where, unlessPays, instead] = r.value;
-    const { items, joins } = list;
+    const [list, trailingIf, endWhere, unlessPays, instead] = r.value;
+    const { joins } = list;
+    const items = list.items.map((g) => g.clauses);
+    // One definition of X in a sentence: in the middle (`CLAUSE_GROUP`) or at its end.
+    const wheres = [
+      ...list.items.flatMap((g) => (g.where === undefined ? [] : [g.where])),
+      ...(endWhere === null ? [] : [endWhere]),
+    ];
+    if (wheres.length > 1) return fail(ctx, prefix.pos);
+    const where = wheres[0] ?? null;
     // The test after the instruction is the sentence's own only when it is one instruction, and the sentence has no test before it.
     if (trailingIf !== null && (items.length !== 1 || (items[0]?.length ?? 0) !== 1)) {
       return fail(ctx, prefix.pos);
