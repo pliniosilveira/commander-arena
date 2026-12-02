@@ -4095,6 +4095,35 @@ function runEffect(
         const exiled = (ctx.moved ?? []).filter((id) => next.objects[id]?.zone === 'exile');
         for (const id of created) next = patchObject(next, id, { linkedExile: exiled });
       }
+      // Ugin, the Ineffable (CR 603.7, 603.7c, 603.7e, 603.6c): "When that token leaves the battlefield, put the exiled card into your hand": one delayed ability of the controller for each
+      // token made, about that token only (`watched`), with no end but the event, once. The cards the effect before this one exiled are bound now (CR 603.7c: one that left exile is a new
+      // object and is not found); with none exiled there is nothing to return, and no ability.
+      if (effect.exiledToHandWhenLeaves === true) {
+        const exiled = (ctx.moved ?? []).filter((id) => next.objects[id]?.zone === 'exile');
+        const tokens = created.filter((id) => next.objects[id]?.zone === 'battlefield');
+        if (exiled.length > 0 && tokens.length > 0) {
+          next = {
+            ...next,
+            delayedTriggers: [
+              ...next.delayedTriggers,
+              ...tokens.map((watched) => ({
+                source: res.source,
+                controller: res.controller,
+                watched,
+                ability: {
+                  kind: 'triggered' as const,
+                  trigger: { kind: 'leavesBattlefield' as const, what: {} },
+                  effect: {
+                    kind: 'moveToZone' as const,
+                    objects: { kind: 'boundObjects' as const, ids: exiled, zone: 'exile' as const },
+                    to: 'hand' as const,
+                  },
+                },
+              })),
+            ],
+          };
+        }
+      }
       // CR 508.4 (D-648): "tapped and attacking that opponent": the creature tokens just created start attacking the player the selector names, while a combat is on. They were
       // never declared as attackers.
       if (effect.attacking !== undefined && next.combat !== null && created.length > 0) {

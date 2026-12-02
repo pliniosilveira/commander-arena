@@ -2112,6 +2112,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attacking',
     // Issue 89: an Aura token that enters attached to a target (`createToken.attachTo`).
     'attached',
+    // Ugin, the Ineffable: "When that token leaves the battlefield, put the exiled card into your hand" (`createToken.exiledToHandWhenLeaves`).
+    'leavesReturnsExiled',
   ],
   amountKinds: [
     'number',
@@ -3662,6 +3664,8 @@ export const TOKEN_KINDS = [
   'attacking',
   /** "Create a white Aura enchantment token ... attached to target creature" (CR 303.4f, 111.2): the engine's `createToken.attachTo`. */
   'attached',
+  /** "Create a 2/2 ... token. When that token leaves the battlefield, put the exiled card into your hand." (CR 603.7, 603.7c): the engine's `createToken.exiledToHandWhenLeaves`. */
+  'leavesReturnsExiled',
 ] as const;
 export type TokenKind = (typeof TOKEN_KINDS)[number];
 

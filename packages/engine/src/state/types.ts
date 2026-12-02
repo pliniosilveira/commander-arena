@@ -2523,7 +2523,8 @@ export type Instruction =
       readonly faceDown?: true;
       /**
        * With `faceDown` and `linkTo`: the player who looked at the card as it was exiled (Lobelia, Defender of Bag End, CR 406.3) and may go on looking at it; the card is `exiledFaceDown` with
-       * this player in its `lookers`, not Hideaway's (whose looker is whoever controls the permanent).
+       * this player in its `lookers`, not Hideaway's (whose looker is whoever controls the permanent). Also with `faceDown` alone (Ugin, the Ineffable: "exile the top card of your library face
+       * down and look at it").
        */
       readonly lookBy?: SeatId;
       /** The land is played (CR 305.1, 305.2a: it counts as the player's land play), as an effect allows (`castFree` with `play`, D-145). */

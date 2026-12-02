@@ -127,10 +127,16 @@ export function runExileTop(
       ),
     );
   }
+  // Ugin, the Ineffable (CR 406.3): "exile the top card of your library face down and look at it": the controller looked and may go on looking, while the card stays in exile.
+  const looked = effect.faceDown === true && effect.lookAt === true ? res.controller : undefined;
   return moving(
     current,
     effect.faceDown === true
-      ? moves.map((m) => (m.kind === 'move' ? { ...m, faceDown: true as const } : m))
+      ? moves.map((m) =>
+          m.kind === 'move'
+            ? { ...m, faceDown: true as const, ...(looked === undefined ? {} : { lookBy: looked }) }
+            : m,
+        )
       : moves,
   );
 }

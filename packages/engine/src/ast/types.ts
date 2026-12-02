@@ -3707,6 +3707,7 @@ export type Effect =
       /**
        * "Look at the top card of each opponent's library and exile those cards face down" (Lobelia, Defender of Bag End, CR 406.3, 607.2a): with `linked` and `faceDown`, the controller looked at each card
        * as it was exiled and may go on looking at it (only they, even if another player gains control of the permanent), while it stays in exile.
+       * "Exile the top card of your library face down and look at it" (Ugin, the Ineffable, CR 406.3): with `faceDown` and no `linked`, the controller's own library; the controller looks the same way.
        */
       readonly lookAt?: true;
       /**
@@ -6635,6 +6636,14 @@ export type Effect =
        * not "enchant player"), whose host is a target of the ability; the token is attached when it is created, so no player can respond between the two.
        */
       readonly attachTo?: { readonly kind: 'target'; readonly id: string };
+      /**
+       * "Create a 2/2 colorless Spirit creature token. When that token leaves the battlefield, put the exiled card into your hand." (Ugin, the Ineffable; CR 603.7, 603.7c, 603.7e,
+       * 603.6c): for each token created, a delayed triggered ability of the controller of the effect, about that token only, that triggers the first time it leaves the battlefield
+       * (whoever controls it then, whatever became of the source) and puts the cards the effect before this one exiled (`moved`, bound as the ability is created) into their owner's
+       * hand, each only if it is still that card in exile (CR 400.7). Two tokens made at once (a replacement effect) make one ability each about the same cards: the first to resolve
+       * takes them and the other finds nothing. Nothing exiled, no ability. Only after an `exileTop` of the controller's own library in the same sequence (`validateCard`).
+       */
+      readonly exiledToHandWhenLeaves?: true;
     }
   /**
    * CR 701.3 (Attach): `object` (an Aura or Equipment) becomes attached to `to`. If it cannot be
