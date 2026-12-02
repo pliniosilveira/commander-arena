@@ -4,7 +4,7 @@
  */
 import type { Ability, ObjectFilter } from '@commander-arena/engine';
 import type { IrAbility, IrClause, IrNoun, IrStaticEffect } from '../ir/types';
-import { type Effects, failure, operand } from './clauses';
+import { type Effects, eachObject, failure, operand } from './clauses';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerFilter } from './nouns';
 import type { LowerFailure, Lowering, LowerResult } from './types';
@@ -86,6 +86,26 @@ const GAIN_FLASHBACK_FROM_MANA_COST: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Target instant or sorcery card in your graveyard gains jump-start until end of turn" (Filigree Racer; CR 702.133a, 611.2a): the engine's `gainJumpStart` on the target card, for the
+ * rest of the turn. The card is a target of the controller's own graveyard.
+ */
+const GAIN_JUMP_START: Lowering<IrClause, Effects> = {
+  head: 'gainJumpStart',
+  id: 'lower.gain-jump-start',
+  needs: ['effect:gainJumpStart', 'selector:target', 'duration:untilEndOfTurn'],
+  lower(clause, ctx) {
+    const objects = operand(clause, 'objects');
+    if (objects?.kind !== 'noun' || objects.det !== 'target') return failure(clause);
+    return eachObject(clause, ctx, (selected) => ({
+      kind: 'gainJumpStart',
+      objects: selected,
+      duration: 'untilEndOfTurn',
+    }));
+  },
+};
+
 export const JESKAI_FLASHBACK_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   GAIN_FLASHBACK_FROM_MANA_COST,
+  GAIN_JUMP_START,
 ];

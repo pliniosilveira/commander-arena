@@ -138,6 +138,7 @@ import { runHandCards, startHandCards } from './hand-cards';
 import { runHeldByCounter } from './held-by-counter';
 import { bakeStillExiled, runExileTop, runMayPlay } from './impulse';
 import { takeInitiative } from './initiative';
+import { runGainJumpStart } from './jump-start-grant';
 import {
   costWithEnergyAmounts,
   costWithHandSizeX,
@@ -3391,6 +3392,9 @@ function runEffect(
     case 'gainFlashbackFromManaCost':
       // CR 702.34a, 611.2c: "Each instant and sorcery card in your graveyard gains flashback until end of turn" (rules/flashback-grant.ts).
       return runGainFlashbackFromManaCost(state, res, effect);
+    case 'gainJumpStart':
+      // CR 702.133a, 611.2c (Filigree Racer): "target instant or sorcery card in your graveyard gains jump-start until end of turn" (rules/jump-start-grant.ts).
+      return runGainJumpStart(state, res, effect, ctx, targets);
     case 'gainEscape':
       // CR 702.138a, 611.2c: "Until end of turn, each creature card in your graveyard gains escape" (rules/escape-grant.ts).
       return runGainEscape(state, res, effect);

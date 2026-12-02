@@ -11371,6 +11371,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.duration`, 'the escape is gained until end of turn');
       }
       break;
+    case 'gainJumpStart':
+      // CR 702.133a, 611.2a (Filigree Racer): "target instant or sorcery card in your graveyard gains jump-start until end of turn": a target card, for the rest of the turn.
+      if (kindOf(e.objects) !== 'target') {
+        issue(out, `${path}.objects`, 'jump-start is given to a target card');
+      } else {
+        checkRef(e.objects as ObjectRef, 'object', `${path}.objects`, scope, out);
+      }
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(out, `${path}.duration`, 'jump-start is gained until end of turn');
+      }
+      break;
     case 'gainFlashbackFromManaCost':
       // CR 702.34a: "each instant and sorcery card in your graveyard gains flashback until end of turn": a filter of the cards, for the rest of the turn.
       checkFilter(e.what, `${path}.what`, out);

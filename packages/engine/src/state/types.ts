@@ -2890,6 +2890,11 @@ export type ContinuousChange =
    */
   | { readonly kind: 'flashbackFromManaCost' }
   /**
+   * "Target instant or sorcery card in your graveyard gains jump-start until end of turn" (`gainJumpStart`, CR 702.133a, 611.2a, 611.2c): each card the effect's `objects` names, in its
+   * owner's graveyard, has jump-start until the effect ends. No layer: read where casting is decided (`rules/jump-start-grant.ts`).
+   */
+  | { readonly kind: 'jumpStart' }
+  /**
    * "Until end of turn, each creature card in your graveyard gains the escape ability "Escape, {3}{B}, exile four other cards from your graveyard" (`gainEscape`, CR 702.138a, 611.2a, 611.2c): each card the
    * effect's `objects` names, in its owner's graveyard, has escape with this cost until the effect ends. No layer: read where casting is decided (`rules/escape-grant.ts`).
    */

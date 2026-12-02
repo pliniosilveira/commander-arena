@@ -623,6 +623,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'gainActivatedAbilitiesOf',
     // "Each instant and sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost." (CR 702.34a).
     'gainFlashbackFromManaCost',
+    // Filigree Racer: "target instant or sorcery card in your graveyard gains jump-start until end of turn" (CR 702.133a).
+    'gainJumpStart',
     // Ahoy Mateys deck: "until end of turn, each creature card in your graveyard gains escape" (CR 702.138a).
     'gainEscape',
     // D-139: "look at the top six cards of your library. You may reveal an artifact card from among them and put it into your hand".
@@ -4172,6 +4174,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   mayCastOneMilled: true,
   gainActivatedAbilitiesOf: true,
   gainFlashbackFromManaCost: true,
+  gainJumpStart: true,
   gainEscape: true,
   lookAtTop: true,
   revealUntil: true,

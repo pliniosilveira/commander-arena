@@ -3579,6 +3579,17 @@ export type Effect =
       readonly duration: 'untilEndOfTurn';
     }
   /**
+   * "Target instant or sorcery card in your graveyard gains jump-start until end of turn" (Filigree Racer; CR 702.133a, 611.2a, 611.2c): each card `objects` names (a target) that is
+   * in its owner's graveyard, owned by the controller of this effect, as the effect resolves has jump-start until the end of the turn: its owner may cast it from there by discarding a
+   * card in addition to its other costs, at the timing of its type, and it is exiled whenever it leaves the stack (as a printed jump-start, `Keyword` `jumpStart`). A card that leaves
+   * the graveyard is a new object without it (CR 400.7). Only an instant or a sorcery can be cast with it. `duration` is `untilEndOfTurn`.
+   */
+  | {
+      readonly kind: 'gainJumpStart';
+      readonly objects: ObjectSelector;
+      readonly duration: 'untilEndOfTurn';
+    }
+  /**
    * "Until end of turn, each creature card in your graveyard gains the escape ability "Escape, {3}{B}, exile four other cards from your graveyard" (Ahoy Mateys deck, The Grim Captain's Locker; CR 702.138a,
    * 611.2a, 611.2c, 613.1f): the cards that `what` describes in the controller's graveyard as the effect resolves have escape until the end of the turn, with the cost `cost` (mana only) and
    * `exile` other cards of their owner's graveyard exiled as part of it. A card cast that way is cast as one with a printed escape is (`CastAlternative` `escape`). The cards are fixed as

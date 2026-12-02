@@ -4,7 +4,8 @@
 // ("Whenever this creature or equipped creature attacks, you get {E}, then it gets +X/+X until end of turn, where X is the amount of {E} you have", CR 603.2c, 301.5c, 107.14,
 // 122.1; its Reconfigure line is group F's, so the real card is read here up to that line and its trigger is played on a SYNTHETIC card with the same text), and Overclocked
 // Electromancer ("Whenever this creature deals combat damage to a creature, if that creature was dealt excess damage this turn, you get X {E}, where X is that excess damage",
-// CR 120.10, 603.4, 510.2).
+// CR 120.10, 603.4, 510.2) and Filigree Racer ("Whenever this Vehicle attacks, you may pay {E}{E}. When you do, target instant or sorcery card in your graveyard gains jump-start until
+// end of turn", CR 702.133a, 611.2a, 603.12, 702.122a).
 import { readFileSync } from 'node:fs';
 import { type ChosenTarget, type SeatId, validateCard } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
@@ -24,12 +25,13 @@ const real = (name: string) => {
 const HULK = real('Blaster Hulk');
 const RIPPER = real('Razorfield Ripper');
 const MANCER = real('Overclocked Electromancer');
+const RACER = real('Filigree Racer');
 const RIPPER_TRIGGER = RIPPER.golden.faces[0]?.oracleText.split('\n')[0] ?? '';
 const BEARS = 'Grizzly Bears'; // 2/2
 const FILLER = ['Mountain', 'Mountain', 'Mountain', 'Mountain'] as const;
 
 describe('the cards read', () => {
-  test.each([HULK, MANCER])(
+  test.each([HULK, MANCER, RACER])(
     '$golden.name: supported, nothing left unparsed, validateCard is clean',
     ({ card }) => {
       expect(card.support.status).toBe('supported');
@@ -136,6 +138,86 @@ describe('Overclocked Electromancer (CR 120.10, 603.4, 510.2)', () => {
     g.expect.zone('Giant Spider', 'graveyard', { seat: 1 });
     g.expect.energy(0, 0);
   });
+});
+
+describe('Filigree Racer (CR 702.133a, 611.2a, 603.12, 702.122a)', () => {
+  const NAME = RACER.golden.name;
+  const BOLT = 'Lightning Bolt';
+
+  test('the attack trigger: two energy, then a reflexive ability that gives the target card jump-start for the turn', () => {
+    const attacks = RACER.card.definition.faces[0]?.abilities.find(
+      (a) => a.kind === 'triggered' && a.trigger.kind === 'attacks',
+    );
+    expect(attacks).toEqual({
+      kind: 'triggered',
+      trigger: { kind: 'attacks', what: { kind: 'this' } },
+      effect: {
+        kind: 'mayPay',
+        cost: [{ kind: 'energy', count: 2 }],
+        effect: {
+          kind: 'reflexive',
+          targets: [
+            {
+              id: 't1',
+              what: {
+                kind: 'object',
+                filter: {
+                  zone: 'graveyard',
+                  controller: 'you',
+                  anyOf: [{ types: ['instant'] }, { types: ['sorcery'] }],
+                },
+              },
+            },
+          ],
+          effect: {
+            kind: 'gainJumpStart',
+            objects: { kind: 'target', id: 't1' },
+            duration: 'untilEndOfTurn',
+          },
+          afterPayment: true,
+        },
+      },
+    });
+  });
+
+  test.each([3, 4] as const)(
+    '%i seats: crewed, it attacks; two energy paid, the Bolt in the graveyard is cast with jump-start and exiled',
+    (seats) => {
+      let b = scenario({ seats })
+        .define(RACER.card.definition)
+        .seat(0)
+        .energy(2)
+        .library(...FILLER)
+        .battlefield(NAME, BEARS, 'Mountain')
+        .graveyard(BOLT)
+        .hand('Island')
+        .seat(1)
+        .library(...FILLER)
+        .seat(2)
+        .library(...FILLER);
+      if (seats === 4) b = b.seat(3).library(...FILLER);
+      const g = b.at('precombatMain', { active: 0 }).build();
+      g.act(0).activate(NAME);
+      g.passAll();
+      g.advanceTo('declareAttackers');
+      g.act(0).attack(NAME, { player: 2 });
+      g.passAll();
+      g.act(0).accept();
+      g.passAll();
+      g.expect.energy(0, 0);
+      g.act(0).cast(
+        { name: BOLT, zone: 'graveyard', seat: 0 },
+        { alternative: 'jumpStart', targets: [{ player: 1 }], pay: true },
+      );
+      // The only card of the hand is the one discarded for jump-start.
+      g.expect.zone('Island', 'graveyard', { seat: 0 });
+      g.passAll();
+      g.expect.zone(BOLT, 'exile', { seat: 0 });
+      g.expect.life(1, 37);
+      g.advanceTo('end');
+      g.expect.life(2, 35);
+    },
+  );
 });
 
 describe('Razorfield Ripper, the trigger (CR 603.2c, 301.5c, 107.14, 122.1)', () => {
