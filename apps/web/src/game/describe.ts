@@ -1231,6 +1231,16 @@ export function describeEvent(
           'CR 701.38a',
         );
       }
+      // CR 105.1, 608.2d (Oona, Queen of the Fae): "You choose Green for Oona." The color is public: what comes after it reads it.
+      if (event.purpose === 'resolvingColor') {
+        return line(
+          'major',
+          `${who(event.seat)} ${verb(event.seat, 'choose', 'chooses')} ${optionText(event.purpose, event.option)} for ${label(event.source)}.`,
+          event.seat,
+          [],
+          'CR 105.1',
+        );
+      }
       // CR 702.16, 608.2d (D-451): "You choose Red for Gods Willing (protection from that color)." The choice is public: the player who did not choose needs the color.
       if (event.purpose === 'protectionColor') {
         return line(

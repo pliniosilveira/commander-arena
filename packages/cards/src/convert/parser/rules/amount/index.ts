@@ -13,6 +13,7 @@ import { AMOUNT_FOR_EACH_AURA_ATTACHED, AMOUNT_FOR_EACH_STILL_EXILED } from './d
 import { ENERGY_PAID_AMOUNT_RULES } from './energy-paid';
 import { EXPERIENCE_AMOUNT_RULES } from './experience';
 import { F144_AMOUNT_RULES } from './f144';
+import { FAE_DOMINION_AMOUNT_RULES } from './fae-dominion';
 import { FEATHER_G1_AMOUNT_RULES } from './feather-g1';
 import { FLINT_AMOUNT_RULES } from './flint';
 import { GALADRIEL_G2_AMOUNT_RULES } from './galadriel-g2';
@@ -563,6 +564,8 @@ export const AMOUNT_RULES = [
   AMOUNT_TIMES_KICKED,
   AMOUNT_FOR_EACH_STILL_EXILED,
   AMOUNT_FOR_EACH_AURA_ATTACHED,
+  // Oona, Queen of the Fae (issue 138): "for each card of the chosen color exiled this way".
+  ...FAE_DOMINION_AMOUNT_RULES,
   AMOUNT_FOR_EACH_MANA_SPENT,
   AMOUNT_FOR_EACH_COLOR_SPENT,
   // Lorehold Spirit deck, group 2 (issue 86): "for each past vote".

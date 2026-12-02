@@ -190,6 +190,9 @@ export const EFFECT_TOKENS_GOADED = defineRule<Clauses>({
   examples: [
     'the tokens are goaded for the rest of the game',
     'The tokens are goaded for the rest of the game',
+    // Nettling Nuisance (issue 138): the one token the instruction before it created.
+    'the token is goaded for the rest of the game',
+    'The token is goaded for the rest of the game',
   ],
   rejects: [
     'the tokens are goaded',
@@ -197,14 +200,18 @@ export const EFFECT_TOKENS_GOADED = defineRule<Clauses>({
     'the tokens are goaded for the rest of the turn',
     'the creatures are goaded for the rest of the game',
     'those tokens are goaded for the rest of the game',
-    'the token is goaded for the rest of the game',
+    'the token is goaded for the rest of the turn',
+    'the token are goaded for the rest of the game',
+    'the tokens is goaded for the rest of the game',
     'goad the tokens for the rest of the game',
     'the tokens are goaded for the rest of the game and',
     'tokens are goaded for the rest of the game',
   ],
   parse: single(
     'effect.tokens-goaded',
-    spanned(pattern(/the tokens are goaded for the rest of the game(?![\p{L}\p{N}])/iu)),
+    spanned(
+      pattern(/the (?:tokens are|token is) goaded for the rest of the game(?![\p{L}\p{N}])/iu),
+    ),
     (found) => {
       // "the tokens" are the tokens the instruction before it made, which the binding pass names for "that token": the noun is that pronoun (the engine's `moved` holds all of them).
       const objects: IrNoun = {

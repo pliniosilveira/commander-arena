@@ -132,6 +132,7 @@ import { EXILECAST1_EFFECT_RULES } from './exilecast1';
 import { EXILED_WITH_EFFECT_RULES } from './exiled-with';
 import { EXTRA_TURN_EFFECT_RULES } from './extra-turns';
 import { F144_EFFECT_RULES, F144_FIRST_EFFECT_RULES } from './f144';
+import { FAE_DOMINION_EFFECT_RULES } from './fae-dominion';
 import { FAMILY_MATTERS_C_EFFECT_RULES } from './family-matters-c';
 import { FEATHER_G1_EFFECT_RULES } from './feather-g1';
 import { FEATHER_G2_EFFECT_RULES } from './feather-g2';
@@ -195,6 +196,7 @@ import { KENRITH_EFFECT_RULES } from './kenrith';
 import { KIMAHRI_EFFECT_RULES } from './kimahri';
 import { KORVOLD_EFFECT_RULES } from './korvold';
 import { LAND_CREATURE_ABILITY_EFFECT_RULES } from './land-creature-ability';
+import { LAND_CREATURE_COLORED_KEYWORDS_EFFECT_RULES } from './land-creature-colored-keywords';
 import { LAND_CREATURE_COLORLESS_EFFECT_RULES } from './land-creature-colorless';
 import { LAND_CREATURE_KEYWORDS_EFFECT_RULES } from './land-creature-keywords';
 import { LAND_CREATURE_UNBLOCKABLE_EFFECT_RULES } from './land-creature-unblockable';
@@ -852,7 +854,7 @@ const RETURN_CHOSEN = map(
     literal('return '),
     satisfy(
       family<IrNoun>('noun', { only: ['noun.a-permanent'] }),
-      (noun) => noun.filter.controller === 'you' && !noun.plural && !noun.other,
+      (noun) => noun.filter.controller === 'you' && !noun.plural,
     ),
     spanned(pattern(/ to its owner['’]s hand/i)),
   ),
@@ -923,6 +925,8 @@ const RETURN_TO_HAND = map(
       [
         ...SELF_OR_PERMANENT_OPERANDS,
         'noun.target-permanent-of-that-player',
+        // Run Away Together (issue 138): "choose two target creatures ... return those creatures to their owners' hands".
+        'noun.those-creatures',
         // "return target spell you don't control to its owner's hand" (Hullbreaker Horror, CR 405.1, 108.3): a spell on the stack goes to its owner's hand.
         'noun.target-spell',
       ],
@@ -1290,6 +1294,7 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     "return target creature card from an opponent's graveyard to the battlefield under their control",
     "return ~ to its owner's hand",
     "return target creature that player controls to its owner's hand",
+    "return those creatures to their owners' hands",
     "return target spell you don't control to its owner's hand",
     // Stage P35 (D-176): "it", the card a permanent became when it went to its owner's graveyard.
     "return it to its owner's hand",
@@ -1311,6 +1316,7 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     'return an artifact you control to its owner’s hand',
     "return a nonland permanent you control to its owner's hand",
     "return a Forest you control to its owner's hand",
+    "return another creature you control to its owner's hand",
     // Phenomenon Investigators (CR 108.3): a permanent you own, whoever controls it, to your hand.
     'return a nonland permanent you own to your hand',
     'return a creature you own to your hand',
@@ -1345,7 +1351,7 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     'return this card to your hand',
     "return a land to its owner's hand",
     "return a creature an opponent controls to its owner's hand",
-    "return another creature you control to its owner's hand",
+    "return another creature to its owner's hand",
     "return two lands you control to their owners' hands",
     'return a land you control to your hand',
     'return a land you control you own to your hand',
@@ -1688,6 +1694,7 @@ export const EFFECT_RULES = [
   // Galadriel deck, group 3 (issue 43): "Exchange control of ~ and target nonland permanent", "counter ... unless its controller pays mana equal to ...", "Draw a card and reveal it.
   // Remove ..." and "Its activated abilities can't be activated this turn." start like the plain counter, draw and pronoun rules, and are tried first.
   ...GALADRIEL_G3_EFFECT_RULES,
+  ...FAE_DOMINION_EFFECT_RULES,
   // CR 402.1: "it deals damage to each opponent equal to the number of cards in that player's hand", before the plain damage rules it starts like.
   ...DAMAGE_HAND_EFFECT_RULES,
   ...DAMAGE_IT_COUNT_EFFECT_RULES,
@@ -1756,6 +1763,7 @@ export const EFFECT_RULES = [
   // Strago and Relm (issue 97): "Target opponent exiles cards from the top of their library until they exile ... You may cast that card without paying its mana cost."
   ...EXILE_UNTIL_CAST_EFFECT_RULES,
   ...LAND_CREATURE_KEYWORDS_EFFECT_RULES,
+  ...LAND_CREATURE_COLORED_KEYWORDS_EFFECT_RULES,
   ...LAND_CREATURE_COLORLESS_EFFECT_RULES,
   ...BECOMES_COPY_GRAVEYARD_EFFECT_RULES,
   ...RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES,

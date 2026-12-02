@@ -7,6 +7,7 @@ import {
   type Agent,
   HeuristicAgent,
   type PlanAdvisor,
+  type PlanNote,
   PlannedAgent,
   type PlanRequest,
   RandomLegalAgent,
@@ -16,7 +17,7 @@ import { describe, expect, test } from 'vitest';
 import { createAgent } from '../src/game/agents';
 import { dumbMoveIssue } from '../src/game/ai-report';
 import { ClaudeSession, fakeAdvisor, withClaudeAdvisor } from '../src/game/claude/session';
-import { guardedAdvisor } from '../src/game/claude-host';
+import { guardedAdvisor, noteLine } from '../src/game/claude-host';
 import { historyGameOf } from '../src/game/game-history';
 import { GameHost, type HostOptions } from '../src/game/host';
 import type { AiKind, GameClient, LogEntry, Snapshot } from '../src/game/protocol';
@@ -55,6 +56,7 @@ async function play(
           return advisor.plan(r);
         },
         check: (r) => advisor.check(r),
+        ...(advisor.mulligan === undefined ? {} : { mulligan: advisor.mulligan }),
       };
     },
   });
@@ -82,15 +84,34 @@ async function recordOf(client: GameClient): Promise<GameRecord> {
 }
 
 describe('a game against the Claude opponent', () => {
-  test("writes the plan's rationale in the log and shows Claude in the status", async () => {
-    const { snaps, log, requests } = await play(fakeAdvisor('ok', 0), 30);
+  test("keeps Claude's reasoning out of the game log, in the record, and shows Claude in the status", async () => {
+    const { client, snaps, requests } = await play(fakeAdvisor('ok', 0), 30);
     expect(requests.length).toBeGreaterThan(0);
     expect(requests[0]?.summary.yourHand).toBeDefined();
     // The summary is the AI seat's view: the human's hand is a count only.
     expect(requests.every((r) => r.summary.yourHand.every((o) => o.controller === r.seat))).toBe(
       true,
     );
-    expect(log.some((l) => l.text.startsWith("Claude's plan (Sonnet 5.5)"))).toBe(true);
+    // During the game, no line carries a plan's rationale, a check's reason or a mulligan's reason (issue 747).
+    const texts = JSON.stringify(snaps.map((x) => x.log));
+    for (const words of [
+      'Fake plan',
+      'Fake mulligan',
+      'fake check',
+      "Claude's plan",
+      'Claude keeps',
+    ]) {
+      expect(texts).not.toContain(words);
+    }
+    // The record keeps them, for after the game.
+    const record = await recordOf(client);
+    expect(record.claude?.calls).toContainEqual(
+      expect.objectContaining({ kind: 'plan', rationale: 'Fake plan: play a land and see.' }),
+    );
+    expect(record.claude?.calls?.[0]).toMatchObject({
+      kind: 'mulligan',
+      answer: { decision: 'keep', reason: 'Fake mulligan: keep.' },
+    });
     expect(snaps.at(-1)?.claudeStatus?.[1]).toEqual({
       mode: 'claude',
       role: 'planner',
@@ -132,7 +153,7 @@ describe('a game against the Claude opponent', () => {
     const { client } = await play(fakeAdvisor('ok', 0), 40, { makeAgent });
     const record = await recordOf(client);
     expect(record.ai).toBe('claude');
-    const first = record.claude?.disagreements[0];
+    const first = record.claude?.disagreements.find((x) => x.claude.kind === 'playLand');
     expect(first).toMatchObject({
       seat: 1,
       claude: { kind: 'playLand' },
@@ -162,11 +183,20 @@ describe('a game against the Claude opponent', () => {
     expect(record.claude).toBeDefined();
     // The call log (issue 747) is part of the record, and of the check.
     expect(record.claude?.calls?.length).toBeGreaterThan(0);
+    expect(record.claude?.calls).toContainEqual(
+      expect.objectContaining({
+        kind: 'plan',
+        reason: expect.stringMatching(/^scheduled /),
+        outcome: 'ok',
+      }),
+    );
+    // Claude's mulligan (its call and the log line) is part of the record and of the check too.
     expect(record.claude?.calls?.[0]).toMatchObject({
-      kind: 'plan',
-      reason: expect.stringMatching(/^scheduled /),
+      kind: 'mulligan',
+      reason: 'scheduled mulligan',
       outcome: 'ok',
     });
+    expect(log.some((l) => l.text.includes('Fake mulligan'))).toBe(false);
     expect(everything).not.toContain(KEY);
     expect(everything).not.toContain('TEST-ONLY');
   }, 60_000);
@@ -190,5 +220,31 @@ describe('the guard around the advisor', () => {
       ok: false,
       failure: 'unavailable',
     });
+  });
+});
+
+describe('the visible log of the notes', () => {
+  test('a plan, a check, an adjust and a mulligan write no line; a switch writes a neutral one', () => {
+    const notes: PlanNote[] = [
+      {
+        kind: 'plan',
+        role: 'planner',
+        model: 'claude-sonnet-5-5',
+        reason: 'main',
+        trigger: null,
+        escalation: null,
+        rationale: 'hold up Chaos Warp for their commander',
+      },
+      { kind: 'check', model: 'm', holds: false, reason: 'keep Chaos Warp', change: 'x' },
+      { kind: 'adjust', model: 'm', reason: 'retarget Chaos Warp', applied: true, error: null },
+      { kind: 'mulligan', model: 'm', decision: 'keep', bottom: [], reason: 'Chaos Warp in hand' },
+    ];
+    for (const note of notes) expect(noteLine(note)).toBeNull();
+    const line = noteLine({
+      kind: 'status',
+      from: { mode: 'claude', role: 'planner', model: 'claude-sonnet-5-5' },
+      to: { mode: 'offline', failure: 'timeout', detail: 'no answer in 20 s' },
+    });
+    expect(line?.text).toBe('Claude unavailable (timeout); the offline AI is playing.');
   });
 });

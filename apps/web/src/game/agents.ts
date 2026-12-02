@@ -11,6 +11,7 @@ import {
   CasualAgent,
   HeuristicAgent,
   type KnownDecklist,
+  type MulliganRules,
   type PlanAdvisor,
   PlannedAgent,
 } from '@commander-arena/ai';
@@ -20,6 +21,7 @@ import type { AiKind } from './protocol';
 export interface AgentExtras {
   readonly advisor?: PlanAdvisor;
   readonly decklists?: readonly KnownDecklist[];
+  readonly mulliganRules?: MulliganRules;
 }
 
 /** The agent for `kind`, seeded with `seed` (its own PRNG; the game's is never shared). */
@@ -32,6 +34,7 @@ export function createAgent(seed: number, kind: AiKind, extras: AgentExtras = {}
       shadow: new HeuristicAgent({ seed, name: `shadow#${seed}` }),
       ...(extras.advisor === undefined ? {} : { advisor: extras.advisor }),
       ...(extras.decklists === undefined ? {} : { decklists: extras.decklists }),
+      ...(extras.mulliganRules === undefined ? {} : { mulliganRules: extras.mulliganRules }),
     });
   }
   return new HeuristicAgent({ seed });

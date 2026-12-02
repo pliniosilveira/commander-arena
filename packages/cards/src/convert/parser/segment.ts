@@ -939,7 +939,7 @@ const PLAY_THE_EXILED_CARD = /^you may play the exiled card this turn\.$/i;
  * (`effect.cast-graveyard-card`; the first may follow the comma of a trigger).
  */
 const CAST_TARGET_FROM_GRAVEYARD =
-  /(?:^|, )you may cast target [^.,]* cards? from a graveyard(?:, and mana of any type can be spent to cast that spell| without paying its mana cost)?\.$/i;
+  /(?:^|, )you may cast target [^.,]* cards?(?: with mana value X)? from a graveyard(?:, and mana of any type can be spent to cast that spell| without paying its mana cost)?\.$/i;
 const EXILE_THAT_SPELL_INSTEAD =
   /^if that spell would be put into a graveyard, exile it instead\.$/i;
 
@@ -1073,7 +1073,7 @@ const PUT_ALL_REVEALED_HAND =
  * (`effect.look-take-one-graveyard`).
  */
 const PUT_HAND_REST_GRAVEYARD =
-  /^put one of them into your hand and the rest into your graveyard\.$/i;
+  /^put one of (?:them into your hand and the rest|those cards into your hand and the other) into your graveyard\.$/i;
 const PUT_ONE_PILE =
   /^put one pile into your hand and the other (?:into your graveyard|on the bottom of your library in any order)\.$/i;
 /**
@@ -2210,6 +2210,10 @@ export function splitSentences(text: string, start: number, end: number): Span[]
         ) ||
           // Issue 81 (White Sun's Twilight): a token's quoted ability ends with its period and the next sentence is the condition on X: `... "This token can't block." If X is 5 or more, ...`.
           /^\s+if x is\b/iu.test(text.slice(i + 1, end)) ||
+          // Issue 138 (Nettling Nuisance): a token's quoted ability ends with its period and the next sentence goads it for good: `... "This token can't block." The token is goaded for the rest of the game.`.
+          /^\s+the tokens? (?:is|are) goaded for the rest of the game\.?$/iu.test(
+            text.slice(i + 1, end),
+          ) ||
           // The same after "it becomes an Aura with "enchant creature put onto the battlefield with ~."" (Necromancy, CR 303.4, 702.5a).
           (/\s(?:gains|becomes an aura with) "enchant [^"]*$/iu.test(text.slice(from, i)) &&
             /^\s+\S/u.test(text.slice(i + 1, end))))

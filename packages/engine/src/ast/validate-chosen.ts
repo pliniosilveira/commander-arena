@@ -93,6 +93,16 @@ function asksSecretPlayer(value: unknown): boolean {
   return Object.entries(o).some(([key, child]) => key !== 'definition' && asksSecretPlayer(child));
 }
 
+function asksColorWhileResolving(value: unknown): boolean {
+  if (value === null || typeof value !== 'object') return false;
+  if (Array.isArray(value)) return value.some(asksColorWhileResolving);
+  const o = value as Record<string, unknown>;
+  if (o.kind === 'chooseColor') return true;
+  return Object.entries(o).some(
+    ([key, child]) => key !== 'definition' && asksColorWhileResolving(child),
+  );
+}
+
 function asksCreatureTypeWhileResolving(value: unknown): boolean {
   if (value === null || typeof value !== 'object') return false;
   if (Array.isArray(value)) return value.some(asksCreatureTypeWhileResolving);
@@ -228,6 +238,8 @@ export function chosenIssues(
   referencedChoices(abilities, used);
   referencedChoices(others, used);
   const resolutionTypeChoice = asksCreatureTypeWhileResolving(others);
+  const resolutionColorChoice =
+    asksColorWhileResolving(others) || asksColorWhileResolving(abilities);
   const secretPlayerChoice = asksSecretPlayer(abilities);
   // D-151: a `chosenOption` names one of the options the permanent chooses among.
   const names = new Set<string>();
@@ -252,6 +264,7 @@ export function chosenIssues(
     if (
       !asked.includes(choice) &&
       !(choice === 'creatureType' && resolutionTypeChoice) &&
+      !(choice === 'color' && resolutionColorChoice) &&
       !(choice === 'secretPlayer' && secretPlayerChoice)
     ) {
       out.push({

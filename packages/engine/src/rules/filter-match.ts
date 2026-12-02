@@ -143,6 +143,10 @@ export interface FilterContext {
   readonly powerLimit?: number | null;
   /** The number a `chooseNumber` effect of the resolving spell or ability had its controller choose (CR 608.2d), for `powerAtLeastChosenNumber`; absent fails the comparison closed. */
   readonly chosenNumber?: number;
+  /** The number of cards in the hand of the controller of the effect, read by the caller as it resolves (CR 402.1), for `powerComparedToHandSize`; absent fails the comparison closed. */
+  readonly handSize?: number;
+  /** The number paid for the `payAnyAmount` that created the reflexive ability being resolved (`triggerDamage`, "that much"), for `manaValueTriggerAmount`; absent fails the filter closed. */
+  readonly triggerDamage?: number;
   /** The name of the object `sameNameAs` names, read by the caller as the effect resolves (CR 201.2); null when it names nothing. Absent fails the filter closed. */
   readonly nameLimit?: string | null;
   /** The name of the permanent whose static ability the filter is the subject of, for `sameNameAsSource` (CR 201.2); absent fails the filter closed. */
@@ -469,6 +473,13 @@ export function matchesFilterWith(
       return false;
     }
   }
+  // CR 107.3f, 202.3, 603.12 (Halo Forager): "with mana value X" in the reflexive ability of "you may pay {X}": the number paid.
+  if (filter.manaValueTriggerAmount === true) {
+    if (ctx.triggerDamage === undefined || d.manaValue === null || d.manaValue === undefined) {
+      return false;
+    }
+    if (d.manaValue !== ctx.triggerDamage) return false;
+  }
   // CR 510.2 (D-139): "whose controller was dealt combat damage by this creature this turn".
   if (
     filter.controllerDealtDamageBySource === true &&
@@ -673,6 +684,14 @@ export function matchesFilterWith(
     const chosen = ctx.chosenNumber;
     if (chosen === undefined || d.power === null || d.power === undefined) return false;
     if (!(d.power >= chosen)) return false;
+  }
+  // CR 208.1, 402.1, 608.2c (Nightmare Unmaking): "with power greater (less) than the number of cards in your hand".
+  if (filter.powerComparedToHandSize !== undefined) {
+    const hand = ctx.handSize;
+    if (hand === undefined || d.power === null || d.power === undefined) return false;
+    if (filter.powerComparedToHandSize === 'greater' ? !(d.power > hand) : !(d.power < hand)) {
+      return false;
+    }
   }
   // CR 107.3f, 208.1, 608.2c (Localized Destruction): "with power equal to the amount of {E} paid this way": the X of the resolving spell or ability.
   if (filter.powerX === true) {

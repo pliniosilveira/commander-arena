@@ -18,6 +18,7 @@ import {
   sequence,
 } from '../../combinators';
 import type { IrCondition, IrFilter, IrNoun, IrStatic, Span } from '../../ir/types';
+import { tapPermanentsObjects } from '../cost';
 import {
   BOUNDARY,
   CARD_TYPES,
@@ -388,7 +389,61 @@ export const STATIC_CAST_SELF_FLASH_SACRIFICE_AT_CLEANUP = defineRule<IrStatic>(
   },
 });
 
+/**
+ * `static.cast-self-flash-by-tapping`: "You may cast ~ as though it had flash by tapping three untapped creatures you control with flying in addition to paying its other costs."
+ * (Tegwyll's Scouring; CR 601.3b, 601.2h, 118.8, 302.6). The spell's own permission, which costs the tapping of permanents of the caster's: the engine's `castAsThoughFlash` on `this` with
+ * `instantSpeedTap`. The permanents are said as the cost "Tap three untapped ... you control" says them. The subject is `~` ("this spell" after normalization). Not read: no tapping,
+ * another timing word, a cost that is not tapping, another controller, "one or more", a line that does not end in a period.
+ */
+export const STATIC_CAST_SELF_FLASH_BY_TAPPING = defineRule<IrStatic>({
+  id: 'static.cast-self-flash-by-tapping',
+  family: 'static',
+  leading: ['you'],
+  cites: [
+    'CR 601.3b (Casting Spells)',
+    'CR 601.2h (Casting Spells)',
+    'CR 118.8 (Costs)',
+    'CR 302.6 (Summoning Sickness)',
+  ],
+  examples: [
+    'You may cast ~ as though it had flash by tapping three untapped creatures you control with flying in addition to paying its other costs.',
+    'You may cast ~ as though it had flash by tapping two untapped artifacts you control in addition to paying its other costs.',
+    'You may cast ~ as though it had flash by tapping an untapped creature you control in addition to paying its other costs.',
+  ],
+  rejects: [
+    'You may cast ~ as though it had flash by tapping three untapped creatures you control with flying in addition to paying its other costs',
+    'You may cast ~ as though it had flash by tapping three creatures you control with flying in addition to paying its other costs.',
+    'You may cast ~ as though it had flash by tapping three untapped creatures with flying in addition to paying its other costs.',
+    'You may cast ~ as though it had flash by tapping three untapped creatures you control with flying.',
+    'You may cast ~ as though it had flash by sacrificing three creatures you control with flying in addition to paying its other costs.',
+    'You may cast ~ as though it had haste by tapping three untapped creatures you control with flying in addition to paying its other costs.',
+    'You may cast ~ as though it had flash by tapping three untapped creatures an opponent controls in addition to paying its other costs.',
+    'You may cast artifact spells as though they had flash by tapping three untapped creatures you control in addition to paying their other costs.',
+  ],
+  parse: (ctx, pos) => {
+    const head = quiet(literal('you may cast ~ as though it had flash by tapping '))(ctx, pos);
+    if (!head.ok) return head;
+    const cost = tapPermanentsObjects(ctx, head.pos, head.pos);
+    if (!cost.ok) return cost;
+    const tail = literal(' in addition to paying its other costs.')(ctx, cost.pos);
+    if (!tail.ok) return tail;
+    const id = 'static.cast-self-flash-by-tapping';
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject: subjectNoun('self', '~', { start: pos + 13, end: pos + 14 }, id),
+        effects: [{ kind: 'selfFlashByTapping', cost: cost.value }],
+        span: { start: pos, end: tail.pos },
+        rule: id,
+      },
+      pos: tail.pos,
+    };
+  },
+});
+
 export const ARTIFACT_STATIC_RULES = [
+  STATIC_CAST_SELF_FLASH_BY_TAPPING,
   STATIC_CAST_AS_THOUGH_FLASH,
   STATIC_CAST_SELF_AS_THOUGH_FLASH,
   STATIC_CAST_SELF_FLASH_SACRIFICE_AT_CLEANUP,

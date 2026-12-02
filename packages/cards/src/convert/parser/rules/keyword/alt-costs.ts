@@ -17,14 +17,21 @@
  * reported as text the grammar does not read, never half-executed. A hybrid symbol is not read either
  * (`cost.mana` does not read it).
  */
-import { literal, map, pattern, sequence } from '../../combinators';
+import { literal, map, pattern, satisfy, sequence } from '../../combinators';
 import type { IrCost, IrKeyword, Span } from '../../ir/types';
 import { defineRule, family, node, spanned } from '../registry';
 
 const MANA_COST = family<IrCost>('cost', { only: ['cost.mana'] });
 
 /** A plain mana cost, or one with an {X} (`cost.mana-x`): Miracle's cost may have one (CR 107.3a), no other named alternative cost does. */
-const MANA_COST_WITH_X = family<IrCost>('cost', { only: ['cost.mana', 'cost.mana-x'] });
+const MANA_COST_WITH_X = satisfy(
+  family<IrCost>('cost', { only: ['cost.mana', 'cost.mana-x'] }),
+  // A hybrid symbol beside the {X} is read by an activated ability's cost (Oona, Queen of the Fae), not by these keywords' costs (CR 107.4e).
+  (cost) =>
+    cost.kind !== 'mana' ||
+    !cost.symbols.includes('X') ||
+    !cost.symbols.some((symbol) => symbol.includes('/')),
+);
 
 /** "<word> {M}": the keyword node with its one mana cost (with an {X} when `x` is set, D-274). */
 export function altCostKeyword(id: string, word: string, x = false) {

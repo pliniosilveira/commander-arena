@@ -38,6 +38,57 @@ function units(view: GameView) {
   return [...ownUnits(view), ...pool.map((m): Unit => [m.color])];
 }
 
+/** The instant-speed plays the seat could make now: spells it can pay for with its untapped mana, and non-mana abilities. */
+export function instantPlays(view: GameView, d: PendingDecision): ObjectView[] {
+  if (d.kind !== 'priority') return [];
+  const objects = visible(view);
+  const mana = units(view);
+  const plays: ObjectView[] = [];
+  for (const o of d.options) {
+    if (o.kind !== 'castSpell' && o.kind !== 'activate') continue;
+    const card = objects.find((x) => x.id === o.object);
+    if (card === undefined) continue;
+    if (o.kind === 'castSpell') {
+      const cost = card.castCost ?? card.manaCost ?? [];
+      if (o.alternative !== 'free' && !canPayAll([cost], mana)) continue;
+    }
+    if (!plays.some((p) => p.id === card.id)) plays.push(card);
+  }
+  return plays;
+}
+
+/** A counterspell or a protection effect: worth the planner (`defenseTier`). */
+const SUBTLE = /counter target|hexproof|indestructible|protection from|phase out|shroud/i;
+
+/** True when another seat's creatures have power enough to kill the seat, by the summary's numbers. */
+function lethalAgainst(view: GameView): boolean {
+  const me = view.seats.find((s) => s.id === view.viewer);
+  if (me === undefined) return false;
+  return view.seats.some((s) => {
+    if (s.id === view.viewer || s.hasLost) return false;
+    const power = view.battlefield
+      .filter((o) => o.controller === s.id && o.types.includes('creature'))
+      .reduce((sum, o) => sum + Math.max(0, o.power ?? 0), 0);
+    return power > 0 && power >= me.life;
+  });
+}
+
+/**
+ * Who makes the scheduled defensive plan at the start of another seat's turn (the owner's game with two Claude
+ * opponents: Sonnet called to say "all my lands are tapped, I will block"). One rule, in one place:
+ * - `skip`: no instant-speed play (`instantPlays`); the HeuristicAgent blocks, as for any unplanned decision;
+ * - `simple`: exactly one play, neither a counterspell nor a protection effect, and no lethal threat against the
+ *   seat: the checker's model (Haiku) writes the plan;
+ * - `full`: anything else: the planner (Sonnet); the escalation rule still applies on top.
+ * A play the seat gains later in the turn (it untaps, a flash card becomes castable) goes through the soft triggers.
+ */
+export function defenseTier(view: GameView, d: PendingDecision): 'skip' | 'simple' | 'full' {
+  const plays = instantPlays(view, d);
+  if (plays.length === 0) return 'skip';
+  const subtle = plays.some((p) => SUBTLE.test(p.oracleText));
+  return plays.length === 1 && !subtle && !lethalAgainst(view) ? 'simple' : 'full';
+}
+
 /** True when the seat could answer in another seat's turn (see the module comment). */
 export function responseAvailable(view: GameView, d: PendingDecision, plan: Plan): boolean {
   if (d.kind === 'declareBlockers') return plan.blocks.length > 0;

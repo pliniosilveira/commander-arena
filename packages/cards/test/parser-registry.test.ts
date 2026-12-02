@@ -625,7 +625,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
       'At the beginning of your upkeep, exile the top four cards of your library. Put all permanent cards exiled with ~ onto the battlefield, then sacrifice it.',
   ),
   'amount.for-each-creature-card-among-those-cards': spell(
-    (e) => `Exile the top four cards of your library. Draw a card ${e}.`,
+    (e) =>
+      `Exile the top four cards of your library. Create a 1/1 blue Faerie creature token ${e}.`,
   ),
   'condition.designation': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'condition.completed-dungeon': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
@@ -1525,6 +1526,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.blight': permanent((e) => `{1}, ${e}: Draw a card.`),
   'static.cast-self-as-though-flash': asIs,
   'static.cast-self-flash-sacrifice-at-cleanup': asIs,
+  // Tegwyll's Scouring (issue 138): the permission is a line of a spell.
+  'static.cast-self-flash-by-tapping': spell((e) => e),
   // Group 9 of the Hashaton deck (D-390 to D-395): the Phyrexian cost of an ordinary activation, the trigger about a source, its controller and the exile of a random card.
   'cost.mana-phyrexian': permanent((e) => `${e}: Draw a card.`),
   'trigger.source-deals-damage': whenever,
@@ -1887,6 +1890,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.all-with-power-at-least-chosen-number': spell(
     (e) => `Choose a number between 0 and 10. Destroy ${e}.`,
   ),
+  // Nightmare Unmaking (issue 138).
+  'noun.each-with-power-versus-hand-size': spell((e) => `Exile ${e}.`),
   'noun.each-with-power-energy-paid': permanent(
     (e) =>
       `At the beginning of your upkeep, you may pay one or more {E}. If you do, ${e} gains indestructible until end of turn.`,
@@ -2116,6 +2121,14 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.target-permanent-you-own': spell((e) => `Destroy ${e}.`),
   'noun.up-to-targets-controlled-by-different-players': spell((e) => `Exile ${e}.`),
+  // Oona, Queen of the Fae (issue 138): after a "Choose a color" and an exile of cards.
+  'amount.for-each-chosen-color-exiled': spell(
+    (e) =>
+      `Choose a color. Target opponent exiles the top three cards of their library. Create a 1/1 blue Faerie creature token ${e}.`,
+  ),
+  'noun.exactly-targets-controlled-by-different-players': spell(
+    (e) => `Choose ${e}. Return those creatures to their owners' hands.`,
+  ),
   'static.creatures-without-keywords-cant-block-low-power': asIs,
   // Jump Scare! deck, group C: a permission of the card read "as long as" the condition holds, and the card's own restriction lifted "unless" it holds.
   'condition.this-power-parity': permanent(

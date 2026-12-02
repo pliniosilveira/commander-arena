@@ -21,6 +21,7 @@ import {
   createRng,
   type DeckConfig,
   determinize,
+  firstMulliganFree,
   type GameConfig,
   type GameEvent,
   type GameState,
@@ -323,6 +324,7 @@ export class GameHost implements GameClient {
     this.agents = new Map();
     this.claudeLog = new ClaudeLog();
     const kind = options.ai ?? 'casual';
+    const created = createGame(config);
     // The Claude opponent asks the page's advisor through a guard (a time limit, no rejection), and knows the
     // other seats' decklists (A31). The key stays on the page.
     const extras: AgentExtras =
@@ -330,6 +332,8 @@ export class GameHost implements GameClient {
         ? {
             advisor: guardedAdvisor(() => this.advisor, this.advisorTimeoutMs),
             decklists: decklistsOf(decks),
+            // The mulligan rules of this game, from the engine (CR 103.5c), for Claude's mulligan.
+            mulliganRules: { freeFirst: firstMulliganFree(created.state) },
           }
         : {};
     for (let seat = 1; seat <= opponents.length; seat++) {
@@ -337,7 +341,6 @@ export class GameHost implements GameClient {
     }
     // The play-out workers load their code while the player looks at the opening hand.
     if (kind === 'normal' || kind === 'claude') this.playOuts?.warm?.();
-    const created = createGame(config);
     this.state = created.state;
     const log = this.logFor(created.state, created.state, created.events);
     // The opening decision may belong to the AI; settle it before the first snapshot.

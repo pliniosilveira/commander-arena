@@ -88,6 +88,7 @@ import { SYNTHETIC_EXERT_LIST } from './synthetic-exert';
 import { SYNTHETIC_EXPEND_LIST } from './synthetic-expend';
 import { SYNTHETIC_EXPERIENCE_LIST } from './synthetic-experience';
 import { SYNTHETIC_EXTRA_TURNS_LIST } from './synthetic-extra-turns';
+import { SYNTHETIC_FAE_DOMINION_LIST } from './synthetic-fae-dominion';
 import { SYNTHETIC_FEATHER_G1_LIST } from './synthetic-feather-g1';
 import { SYNTHETIC_FEATHER_G2_LIST } from './synthetic-feather-g2';
 import { SYNTHETIC_FEATHER_G3_LIST } from './synthetic-feather-g3';
@@ -551,6 +552,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_HYLDA_G2_LIST,
   ...SYNTHETIC_GALADRIEL_G2_LIST,
   ...SYNTHETIC_GALADRIEL_G3_LIST,
+  ...SYNTHETIC_FAE_DOMINION_LIST,
   ...SYNTHETIC_HASHATON_G10_LIST,
   ...SYNTHETIC_HASHATON_G9_LIST,
   ...SYNTHETIC_HYLDA_G1_LIST,

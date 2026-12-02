@@ -497,7 +497,14 @@ export type Amount =
    * "That much" after cards were put somewhere (Valakut Exploration, CR 608.2c): the number of objects `moved` names, the cards the instruction before it moved
    * (`moveToZone`, `exile`, `exileTop`), counted as the amount is read. 0 when it moved nothing. Not for a static ability.
    */
-  | { readonly kind: 'movedCount' }
+  | {
+      readonly kind: 'movedCount';
+      /**
+       * "For each card of the chosen color exiled this way" (Oona, Queen of the Fae, CR 608.2c, 105.1): only the objects `moved` names that this filter matches, each as it is now (a
+       * card that was exiled keeps its colors). The filter names no zone and no controller; `chosenColor` reads the color a `chooseColor` of the same resolution chose.
+       */
+      readonly filter?: ObjectFilter;
+    }
   /**
    * "For each of those cards that are still exiled" (D-151): the cards the effect before this one in the sequence that created the delayed trigger
    * exiled (`moved`), counted when the delayed trigger resolves: those that are still in exile, as the same objects (a card that left exile
@@ -900,6 +907,12 @@ export interface ObjectFilter {
    * belongs to (a `destroy each` or similar, `each` selector of an ability with an {X} in its cost). Refused where there is no X.
    */
   readonly manaValueX?: true;
+  /**
+   * "When you do, you may cast target instant or sorcery card with mana value X from a graveyard" after "you may pay {X}" (Halo Forager, CR 107.3f, 202.3, 603.12): the object's mana
+   * value is the number the controller paid for the `payAnyAmount` that created the reflexive ability this filter is read in (`triggerDamage`, "that much"). Read in a target slot of
+   * that reflexive ability; anywhere else there is no such number and the filter matches nothing.
+   */
+  readonly manaValueTriggerAmount?: true;
   /**
    * "Whose controller was dealt combat damage by this creature this turn" (D-139, CR 510.2, 120.2): the object's controller is a player who was
    * dealt combat damage this turn by the source of the ability (a creature, read by its id even if it has left). It reads the game: refused
@@ -1329,6 +1342,12 @@ export interface ObjectFilter {
    * An object with no power matches nothing.
    */
   readonly powerAtLeastChosenNumber?: true;
+  /**
+   * "Exile each creature with power greater than the number of cards in your hand" / "... less than ..." (Nightmare Unmaking, CR 208.1, 402.1, 608.2c): the object's power as it is now is
+   * more (`greater`) or less (`less`) than the number of cards in the hand of the controller of the effect, read as the effect resolves. Read only in the filter of an `each` selector
+   * of an effect. An object with no power matches nothing.
+   */
+  readonly powerComparedToHandSize?: 'greater' | 'less';
   /**
    * "Each creature you control with power equal to the amount of {E} paid this way" (Localized Destruction, issue 114; CR 107.3a, 107.3f, 208.1, 608.2c): the object's power as it
    * is now is the X of the spell or ability that is resolving (the X announced for it, or, in the `ifPaid` of a `payAnyAmount`, the number paid). Read only in the filter of an
@@ -3022,6 +3041,12 @@ export type Effect =
        */
       readonly damageSource?: true;
     }
+  /**
+   * "Choose a color" as the effect resolves (CR 105.1, 608.2d; Oona, Queen of the Fae): the controller chooses one of the five colors, a `chooseOption` decision of purpose
+   * `resolvingColor`. The color is what `chosenColor` of an object filter reads in the instructions after it, in the same resolution (the filter reads the permanent's own choice
+   * when nothing chose one while resolving).
+   */
+  | { readonly kind: 'chooseColor' }
   /**
    * "Choose a creature type" as the effect resolves (CR 205.3m, 608.2d): the controller chooses. With `players` (Harsh Mercy: "Each player chooses a creature type", CR 101.4): each player the
    * selector names chooses one, one after the other in turn order (the active player first), and the creature types chosen are what `notChosenType` and `chosenType` read afterwards (an
@@ -4852,7 +4877,7 @@ export type Effect =
       readonly cost: readonly Cost[];
       /**
        * "Counter target spell unless its controller pays mana equal to the greatest power among creatures you control" (CR 118.12a, 202.1; Galadriel group 3): the payer must also pay
-       * that much generic mana, the amount read as this effect resolves (CR 608.2c), before the payer is asked. `cost` is then empty. An amount of 0 is a payment of nothing, so
+       * that much generic mana, the amount read as this effect resolves (CR 608.2c), before the payer is asked. `cost` is then empty, or one generic mana cost the amount is added to ("pays {2} plus an additional {1} for each Faerie you control", CR 118.12a). An amount of 0 is a payment of nothing, so
        * nothing is countered. Only a target spell (not the triggering spell of a Ward).
        */
       readonly genericAmount?: Amount;
@@ -10945,6 +10970,13 @@ export type StaticEffect =
        * step; a spell that is countered, or cast when a sorcery could have been, has none. Only with `spells: { kind: 'this' }`, and only in a face with no condition on the permission.
        */
       readonly sacrificeIfCastAtInstantSpeed?: true;
+      /**
+       * "You may cast this spell as though it had flash by tapping three untapped creatures you control with flying in addition to paying its other costs." (Tegwyll's Scouring, CR 601.3b,
+       * 601.2h, 118.8, 302.6): the spell's own permission costs these permanents, tapped as one of the costs of the cast (`filter` describes them, `count` of them, untapped, a cost that
+       * is not {T}, so summoning sickness does not hold them back). It is paid exactly when the permission is what lets the spell be cast now: in a main phase of its caster with an empty
+       * stack nothing is tapped, as a sorcery is cast; the spell can be cast at another time only when that many matching untapped permanents can be tapped. Only with `spells: this`.
+       */
+      readonly instantSpeedTap?: { readonly filter: ObjectFilter; readonly count: number };
     }
   /**
    * "Your opponents can't cast spells during your turn." (CR 101.2, 601.2, 604.1, D-179): while the permanent has the ability (and its `condition`
