@@ -81,7 +81,8 @@ export const SYNTHETIC_FAE_DOMINION_LIST: readonly CardDefinition[] = [
     colorIdentity: ['U'],
     power: 1,
     toughness: 1,
-    oracleText: '',
+    oracleText: 'Flying',
+    abilities: [kw('flying')],
   }),
   singleFace({
     name: 'SYNTHETIC Faerie Springer',
@@ -126,5 +127,51 @@ export const SYNTHETIC_FAE_DOMINION_LIST: readonly CardDefinition[] = [
       ],
       effect: { kind: 'moveToZone', objects: { kind: 'target', id: 't1' }, to: 'hand' },
     },
+  }),
+  // "Whenever a creature you control with flying attacks, you may have it become a red Dragon with base power and toughness 4/4 in addition to its other colors and types until end of turn."
+  singleFace({
+    name: 'SYNTHETIC Dragon Caller',
+    manaCost: ['4', 'U'],
+    types: ['enchantment'],
+    colors: ['U'],
+    colorIdentity: ['U'],
+    oracleText:
+      'Whenever a creature you control with flying attacks, you may have it become a red Dragon with base power and toughness 4/4 in addition to its other colors and types until end of turn.',
+    abilities: [
+      {
+        kind: 'triggered',
+        trigger: {
+          kind: 'attacks',
+          what: { types: ['creature'], keywords: ['flying'], controller: 'you' },
+        },
+        effect: {
+          kind: 'sequence',
+          effects: [
+            {
+              kind: 'setTypes',
+              objects: { kind: 'triggerSubject' },
+              subtypes: ['Dragon'],
+              additive: true,
+              duration: 'untilEndOfTurn',
+            },
+            {
+              kind: 'setColors',
+              objects: { kind: 'triggerSubject' },
+              colors: ['R'],
+              duration: 'untilEndOfTurn',
+              additive: true,
+            },
+            {
+              kind: 'setPt',
+              objects: { kind: 'triggerSubject' },
+              power: 4,
+              toughness: 4,
+              duration: 'untilEndOfTurn',
+            },
+          ],
+        },
+        optional: true,
+      },
+    ],
   }),
 ];

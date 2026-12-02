@@ -1533,6 +1533,8 @@ export interface IrKeywordList extends IrNode {
 export interface IrColorSpec extends IrNode {
   readonly kind: 'colorSpec';
   readonly colors: readonly string[];
+  /** "... a red Dragon in addition to its other colors and types" (Shadow Puppeteers, CR 105.3, 613.1e): the colors are added to the ones the object has. */
+  readonly additive?: true;
 }
 
 /**

@@ -931,6 +931,7 @@ describe('unmatched abilities', () => {
       'effect.draw-reveal-remove',
       'effect.cant-activate-its',
       'effect.counter-unless-pays-plus',
+      'effect.may-have-it-become-in-addition',
       'effect.damage-hand-of-player',
       'effect.damage-by-it-count',
       'effect.damage-per-opponent-vote',

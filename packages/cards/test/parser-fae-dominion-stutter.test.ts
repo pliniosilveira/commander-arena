@@ -241,3 +241,68 @@ describe('choose two target creatures controlled by different players, return th
     expect(imported.support.status).toBe('unsupported');
   });
 });
+
+describe('you may have it become a red Dragon in addition to its other colors and types (Shadow Puppeteers)', () => {
+  const TRIGGER =
+    'Whenever a creature you control with flying attacks, you may have it become a red Dragon with base power and toughness 4/4 in addition to its other colors and types until end of turn.';
+
+  test('the colors and the creature type are added, the base power and toughness set, and the trigger is optional (CR 613.1d, 613.1e, 613.4b, 608.2d)', () => {
+    const def = parsed('SYNTHETIC Puppets', 'Creature — Faerie Wizard', TRIGGER, {
+      manaCost: '{6}{U}',
+      power: '4',
+      toughness: '4',
+    });
+    const trigger = def.faces[0]?.abilities?.find((a) => a.kind === 'triggered');
+    expect(trigger).toEqual({
+      kind: 'triggered',
+      trigger: {
+        kind: 'attacks',
+        what: { types: ['creature'], keywords: ['flying'], controller: 'you' },
+      },
+      effect: {
+        kind: 'sequence',
+        effects: [
+          {
+            kind: 'setTypes',
+            objects: { kind: 'triggerSubject' },
+            subtypes: ['Dragon'],
+            additive: true,
+            duration: 'untilEndOfTurn',
+          },
+          {
+            kind: 'setColors',
+            objects: { kind: 'triggerSubject' },
+            colors: ['R'],
+            duration: 'untilEndOfTurn',
+            additive: true,
+          },
+          {
+            kind: 'setPt',
+            objects: { kind: 'triggerSubject' },
+            power: 4,
+            toughness: 4,
+            duration: 'untilEndOfTurn',
+          },
+        ],
+      },
+      optional: true,
+    });
+  });
+
+  test.each([
+    TRIGGER.replace('colors and types', 'types'),
+    TRIGGER.replace(' with base power and toughness 4/4', ''),
+  ])('a near miss is not read: %s', (text) => {
+    const imported = parseOnly(
+      syntheticCard({
+        name: 'SYNTHETIC Puppets',
+        manaCost: '{6}{U}',
+        typeLine: 'Creature — Faerie Wizard',
+        power: '4',
+        toughness: '4',
+        oracleText: text,
+      }),
+    );
+    expect(imported.support.status).toBe('unsupported');
+  });
+});

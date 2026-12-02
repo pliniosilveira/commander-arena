@@ -299,3 +299,55 @@ describe('Run Apart: two target creatures controlled by different players', () =
     expect(g.act(0).try.cast(APART).ok).toBe(false);
   });
 });
+
+// "Whenever a creature you control with flying attacks, you may have it become a red Dragon with base power and toughness 4/4 in addition to its other colors and types until end of turn." (CR 611.2a, 613.1d, 613.1e, 613.4b, 105.3)
+const CALLER = 'SYNTHETIC Dragon Caller';
+
+describe('Dragon Caller: a creature with flying that attacks may become a red Dragon', () => {
+  const attackWith = (name: string) => {
+    const g = [CALLER, PIXIE]
+      .reduce((b, n) => b.define(syntheticCard(n)), scenario())
+      .seat(0)
+      .library(...FILLER)
+      .battlefield(CALLER)
+      .battlefield(PIXIE)
+      .battlefield(BEARS)
+      .seat(1)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(name);
+    return g;
+  };
+
+  test('the card is valid', () => {
+    expect(validateCard(syntheticCard(CALLER))).toEqual([]);
+  });
+
+  test('accepting: red is added to blue, Dragon to Faerie, and the base power and toughness are 4/4', () => {
+    const g = attackWith(PIXIE);
+    g.passAll();
+    g.act(0).accept();
+    g.passAll();
+    g.expect.pt(PIXIE, 4, 4);
+    g.expect.derived(PIXIE, { colors: ['U', 'R'], subtypes: ['Faerie', 'Dragon'] });
+    g.expect.invariants();
+  });
+
+  test('declining leaves the creature as it was', () => {
+    const g = attackWith(PIXIE);
+    g.passAll();
+    g.act(0).decline();
+    g.passAll();
+    g.expect.pt(PIXIE, 1, 1);
+    g.expect.derived(PIXIE, { colors: ['U'], subtypes: ['Faerie'] });
+  });
+
+  test('a creature without flying that attacks does not trigger it', () => {
+    const g = attackWith(BEARS);
+    g.passAll();
+    g.expect.pt(BEARS, 2, 2);
+    expect(g.state.pending?.kind).not.toBe('confirmOptional');
+  });
+});
