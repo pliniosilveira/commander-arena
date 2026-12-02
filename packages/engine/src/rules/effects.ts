@@ -14,6 +14,7 @@ import type {
   Trigger,
   Zone,
 } from '../ast/types';
+import { COLORS, type Color } from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
 import { PLANESWALKER_TYPES } from '../data/planeswalker-types';
 import type { ObjectId, SeatId } from '../ids';
@@ -307,6 +308,25 @@ export function runInstruction(
         seat: res.controller,
         purpose: 'playerChoice',
         options: candidates.map((seat) => `seat:${seat}`),
+        source: res.object,
+        sourceName: info?.name ?? '',
+        sourceOracleText: info?.oracleText ?? '',
+      },
+    };
+  }
+  if (instruction.kind === 'chooseColor') {
+    // CR 105.1, 608.2d (Oona, Queen of the Fae): the controller chooses one of the five colors as the effect resolves; the answer is kept for what comes after it.
+    if (instruction.chosen !== null) return done(state);
+    const info = sourceInfo(state, res.source);
+    return {
+      state,
+      events: [],
+      front: [],
+      needs: {
+        kind: 'chooseOption',
+        seat: res.controller,
+        purpose: 'resolvingColor',
+        options: COLORS,
         source: res.object,
         sourceName: info?.name ?? '',
         sourceOracleText: info?.oracleText ?? '',
@@ -1055,14 +1075,18 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
   return {
     controller: res.controller,
     source: res.source,
-    ...(res.chosenCreatureType === undefined
+    ...(res.chosenCreatureType === undefined && res.chosenColor === undefined
       ? {}
       : {
           sourceChosen: {
-            creatureType: res.chosenCreatureType,
+            ...(res.chosenCreatureType === undefined
+              ? {}
+              : { creatureType: res.chosenCreatureType }),
             ...(res.chosenCreatureTypes === undefined
               ? {}
               : { creatureTypes: res.chosenCreatureTypes }),
+            // CR 105.1, 608.2d: the color "Choose a color" chose as this resolved, read as "of the chosen color".
+            ...(res.chosenColor === undefined ? {} : { color: res.chosenColor as Color }),
           },
         }),
     ...(res.chosenObjects === undefined ? {} : { chosenObjects: res.chosenObjects }),
@@ -1250,6 +1274,8 @@ function runEffect(
         ],
       );
     }
+    case 'chooseColor':
+      return done(state, [], [{ kind: 'chooseColor', chosen: null }]);
     case 'chooseCreatureType':
       if (effect.planeswalker === true) {
         return done(state, [], [{ kind: 'chooseCreatureType', chosen: null, planeswalker: true }]);
@@ -1984,9 +2010,17 @@ function runEffect(
         effect.genericAmount === undefined
           ? null
           : amountOf(state, effect.genericAmount, ctx, targets);
-      if (owed === 0) return done(state);
+      // CR 118.12a (Spell Stutter): "unless its controller pays {2} plus an additional {1} for each Faerie you control": the fixed generic mana of `cost` and the counted amount are
+      // one payment of their sum. The validator allows only generic numeric symbols in that fixed part.
+      const fixed = effect.cost.reduce(
+        (sum, c) =>
+          c.kind === 'mana' ? sum + c.symbols.reduce((n, sym) => n + Number(sym), 0) : sum,
+        0,
+      );
+      const total = owed === null ? null : fixed + owed;
+      if (total === 0) return done(state);
       const cost: typeof effect.cost =
-        owed === null ? effect.cost : [{ kind: 'mana', symbols: [String(owed)] }];
+        total === null ? effect.cost : [{ kind: 'mana', symbols: [String(total)] }];
       return done(
         state,
         [],

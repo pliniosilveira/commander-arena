@@ -487,6 +487,11 @@ export interface StackData {
    */
   readonly sacrificeAtCleanup?: true;
   /**
+   * Present on a spell cast at a time a sorcery could not have been cast whose own flash permission costs the tapping of permanents (`castAsThoughFlash.instantSpeedTap`, Tegwyll's
+   * Scouring): those permanents are tapped as one of the costs of the cast (CR 601.2h). Absent otherwise.
+   */
+  readonly instantSpeedTap?: { readonly filter: ObjectFilter; readonly count: number };
+  /**
    * The number an `asCast` amount of the spell's text worked out as the spell was cast (CR 601.2i: "the greatest power among creatures you controlled as you cast this spell"),
    * written when the spell becomes cast (`rules/cast-amount.ts`). Absent for a spell with no such amount, for an ability and for a spell put on the stack without being cast.
    */
@@ -1390,6 +1395,10 @@ export type Instruction =
       readonly kind: 'chooseOpponent';
       readonly seat: SeatId;
       readonly chosen: SeatId | null;
+    }
+  | {
+      readonly kind: 'chooseColor';
+      readonly chosen: string | null;
     }
   | {
       readonly kind: 'chooseCreatureType';
@@ -2581,6 +2590,8 @@ export interface ResolutionContext {
   readonly controller: SeatId;
   /** Creature type chosen by a resolving instruction such as "choose a creature type". */
   readonly chosenCreatureType?: string;
+  /** The color a resolving `chooseColor` instruction had its controller choose (CR 105.1, 608.2d), what `chosenColor` of a filter reads in the instructions after it. */
+  readonly chosenColor?: string;
   /** The number a resolving `chooseNumber` effect had its controller choose (CR 608.2d), what `powerAtLeastChosenNumber` reads. */
   readonly chosenNumber?: number;
   /** The player a `choosePlayer` instruction of this resolution chose, which the selector `chosenPlayer` ("that player") reads. */

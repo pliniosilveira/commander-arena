@@ -723,6 +723,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:castAsThoughFlash'];
     case 'selfFlashSacrificeAtCleanup':
       return ['static:castAsThoughFlash', 'ability:flashSacrificeRider'];
+    case 'selfFlashByTapping':
+      return ['static:castAsThoughFlash', 'ability:flashTapCost'];
     case 'opponentsCantCastSpells':
       return ['static:opponentsCantCastSpells'];
     case 'takeFromLinkedExile':
@@ -1837,6 +1839,37 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
             kind: 'castAsThoughFlash',
             spells: { kind: 'this' },
             sacrificeIfCastAtInstantSpeed: true,
+          },
+        },
+      ],
+      rule: ability.rule,
+    };
+  }
+  // "You may cast ~ as though it had flash by tapping three untapped creatures you control with flying in addition to paying its other costs." (Tegwyll's Scouring, CR 601.3b, 601.2h): the
+  // spell's own permission and the permanents it has the caster tap; no condition, nothing after it.
+  if (first.kind === 'selfFlashByTapping' && statement.subject.det === 'self') {
+    if (more.length > 0 || statement.condition !== undefined || statement.also !== undefined) {
+      return failure(ability);
+    }
+    const missing = missingFeatures([
+      'ability:static',
+      'static:castAsThoughFlash',
+      'ability:flashTapCost',
+    ]);
+    if (missing.length > 0) return failure(ability, missing);
+    // The tapping is read as the cost of an ordinary ability is (the permanents are the caster's own, CR 118.3).
+    const cost = lowerCost(first.cost, { ordinary: true });
+    if (!cost.ok) return cost;
+    if (cost.value.kind !== 'tapPermanents') return failure(ability);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'static',
+          static: {
+            kind: 'castAsThoughFlash',
+            spells: { kind: 'this' },
+            instantSpeedTap: { filter: cost.value.filter, count: cost.value.count },
           },
         },
       ],

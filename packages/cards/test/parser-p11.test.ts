@@ -587,11 +587,7 @@ describe('"Return a land you control to its owner\'s hand": the controller choos
       'an opponent controls to its owner’s hand.',
       'noun.a-permanent',
     ],
-    [
-      'Return another creature you control to its owner’s hand.',
-      'you control to its owner’s hand.',
-      'effect.return',
-    ],
+    ['Return another creature to its owner’s hand.', 'to its owner’s hand.', 'effect.return'],
     [
       'Return two lands you control to their owners’ hands.',
       'lands you control to their owners’ hands.',

@@ -10,6 +10,7 @@ import {
   useAnimationSpeed,
   useCombatAnimations,
 } from './animations';
+import { ClaudeUsage } from './ClaudeUsage';
 import { Segmented } from './Segmented';
 import { ThemeToggle } from './ThemeToggle';
 import { setTextSize, type TextSize, useTextSize } from './text-size';
@@ -248,6 +249,7 @@ export function SettingsPanel({ startOpen = false }: { startOpen?: boolean }) {
               Leave game
             </button>
           </div>
+          <ClaudeUsage />
         </div>
       )}
     </section>

@@ -13,6 +13,7 @@ import type { Ability, Action } from '@commander-arena/engine';
 import { z } from 'zod';
 import { fencedPayload, fencedPayloadBlock } from '../corpus/issue-block';
 import { type SnapshotCard, snapshotCardSchema } from '../precon/snapshot';
+import type { ClaudeGameRecord } from './claude-record';
 
 /** The version of the format; a reader refuses any other. */
 export const AI_REPORT_FORMAT = 1;
@@ -58,8 +59,13 @@ export interface ReplayEmblem {
 export interface GameRecord {
   readonly seed: number;
   readonly freeMulligan: boolean;
-  /** The agent that played the AI seats (`AiKind` of the web app). */
-  readonly ai: 'casual' | 'normal';
+  /**
+   * The agent that played the AI seats (`AiKind` of the web app). `claude` is the Claude opponent (issue 624): Claude
+   * plans, the HeuristicAgent decides the rest; its actions replay without Claude like any other.
+   */
+  readonly ai: 'casual' | 'normal' | 'claude';
+  /** For a game against the Claude opponent: what the analysis of its play needs (`claude-record.ts`). */
+  readonly claude?: ClaudeGameRecord;
   /** One per seat, seat 0 (the human) first. */
   readonly decks: readonly ReplayDeck[];
   readonly emblems: readonly ReplayEmblem[];
@@ -131,7 +137,7 @@ const report = z.strictObject({
   seed: z.number().int(),
   seats: z.number().int().min(2).max(4),
   freeMulligan: z.boolean(),
-  ai: z.enum(['casual', 'normal']),
+  ai: z.enum(['casual', 'normal', 'claude']),
   aiSeat: seatSchema,
   decks: z.array(replayDeckSchema),
   emblems: z.array(emblemSchema),

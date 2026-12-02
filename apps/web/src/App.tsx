@@ -10,6 +10,7 @@ import { ReportDock } from './ui/panels/ReportDock';
 import { SettingsDock } from './ui/panels/SettingsDock';
 import { StackPanel } from './ui/panels/StackPanel';
 import { TurnTracker } from './ui/panels/TurnTracker';
+import { ClaudeScreen } from './ui/screens/ClaudeScreen';
 import { GameOver } from './ui/screens/GameOver';
 import { HonestyBanner } from './ui/screens/HonestyBanner';
 import { Menu } from './ui/screens/Menu';
@@ -94,6 +95,8 @@ export function App() {
         <Suspense fallback={<p className="loading">Loading…</p>}>
           <ImportScreen />
         </Suspense>
+      ) : screen === 'claude' ? (
+        <ClaudeScreen />
       ) : screen === 'loading' ? (
         <p className="loading">Shuffling…</p>
       ) : screen === 'table' ? (

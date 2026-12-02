@@ -11,6 +11,7 @@ import type {
 } from '../src/game/protocol';
 import { createAppStore } from '../src/store';
 import { PreconsProvider } from '../src/ui/precons-context';
+import { ClaudeEntry, OpponentChoice } from '../src/ui/screens/ClaudeEntry';
 import { DeckDialog } from '../src/ui/screens/DeckDialog';
 import { GameOver } from '../src/ui/screens/GameOver';
 import { lossReason, outcomeFor } from '../src/ui/screens/game-over-model';
@@ -102,6 +103,35 @@ describe('Menu', () => {
     expect(out).toContain('How to play this build');
     expect(out).not.toContain('<details open');
     expect(out).not.toMatch(/<button[^>]*disabled=""[^>]*>Start game/);
+  });
+
+  test('the default home shows no Claude control but one small link (issue 624)', async () => {
+    const snapshot = await playableSnapshot('synthetic-a');
+    const store = createAppStore({ client: new GameHost({ clock: () => 0 }) });
+    const out = html(
+      store,
+      <PreconsProvider precons={preconsOf([snapshot])}>
+        <Menu />
+      </PreconsProvider>,
+    );
+    expect(out).toContain('Play against Claude (your API key)');
+    expect(out).not.toContain('Opponent: Claude');
+    expect(out).not.toContain('name="scr-ai"');
+    expect(out).not.toContain('API key</label>');
+  });
+
+  test('with a saved key the card offers Built-in AI or Claude, the built-in AI first (issue 624)', () => {
+    const store = createAppStore({ client: new GameHost({ clock: () => 0 }) });
+    const choice = (ready: boolean, on: boolean) =>
+      html(store, <OpponentChoice choice={{ ready, on, set: () => undefined }} />);
+    expect(choice(false, false)).toBe('');
+    const offered = choice(true, false);
+    expect(offered).toContain('Built-in AI');
+    expect(offered).toMatch(
+      /<input type="radio" name="scr-ai" checked=""[^>]*\/><span>Built-in AI/,
+    );
+    expect(choice(true, true)).toMatch(/checked=""[^>]*\/><span>Claude</);
+    expect(html(store, <ClaudeEntry />)).toContain('Play against Claude (your API key)');
   });
 
   test('with no precon installed the home says so and Start is disabled, without crashing', () => {

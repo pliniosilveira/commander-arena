@@ -1,0 +1,194 @@
+/**
+ * The Claude opponent in the host (issue 624), with fake advisors and no network: the plan's rationale and the
+ * switches in the game log, the badge's status in the snapshot, the Claude section of the finished game, and the
+ * rule that the API key never reaches a game, a replay, a report or the game history.
+ */
+import {
+  type Agent,
+  HeuristicAgent,
+  type PlanAdvisor,
+  PlannedAgent,
+  type PlanRequest,
+  RandomLegalAgent,
+} from '@commander-arena/ai';
+import { type GameRecord, historyGameText, parseHistoryGame } from '@commander-arena/cards';
+import { describe, expect, test } from 'vitest';
+import { createAgent } from '../src/game/agents';
+import { dumbMoveIssue } from '../src/game/ai-report';
+import { ClaudeSession, fakeAdvisor, withClaudeAdvisor } from '../src/game/claude/session';
+import { guardedAdvisor } from '../src/game/claude-host';
+import { historyGameOf } from '../src/game/game-history';
+import { GameHost, type HostOptions } from '../src/game/host';
+import type { AiKind, GameClient, LogEntry, Snapshot } from '../src/game/protocol';
+
+const KEY = 'sk-ant-api03-TEST-ONLY-not-a-real-key-0123456789';
+const clock = () => 0;
+const options = {
+  seed: 11,
+  humanDeck: 'white-knights',
+  aiDeck: 'swamp-forest',
+  ai: 'claude' as AiKind,
+};
+const version = { commit: 'abc1234', date: '2026-12-01', engine: 5, parser: 6 };
+
+interface Played {
+  client: GameClient;
+  snaps: Snapshot[];
+  log: LogEntry[];
+  requests: PlanRequest[];
+}
+
+/** A game against Claude through the page's wrapper: `advisor` stands for the API, the human answers at random. */
+async function play(
+  advisor: PlanAdvisor | null,
+  answers: number,
+  hostOptions: Partial<HostOptions> = {},
+): Promise<Played> {
+  const requests: PlanRequest[] = [];
+  const session = new ClaudeSession({
+    readKey: () => (advisor === null ? null : KEY),
+    makeAdvisor: () => {
+      if (advisor === null) throw new Error('no advisor');
+      return {
+        plan: (r) => {
+          requests.push(r);
+          return advisor.plan(r);
+        },
+        check: (r) => advisor.check(r),
+      };
+    },
+  });
+  const client = withClaudeAdvisor(new GameHost({ clock, ...hostOptions }), session);
+  let snap = (await client.newGame(options)).snapshot;
+  const snaps = [snap];
+  const log = [...snap.log];
+  const human = new RandomLegalAgent({ seed: 3 });
+  for (let i = 0; i < answers && snap.view.result === null; i++) {
+    const decision = snap.view.pending;
+    if (decision === null) break;
+    snap = await client.act(
+      await human.decide(snap.view, decision, { budgetMs: 1000, now: clock }),
+    );
+    snaps.push(snap);
+    log.push(...snap.log);
+  }
+  return { client, snaps, log, requests };
+}
+
+async function recordOf(client: GameClient): Promise<GameRecord> {
+  const record = await client.gameRecord();
+  if (record === null) throw new Error('expected a record');
+  return record;
+}
+
+describe('a game against the Claude opponent', () => {
+  test("writes the plan's rationale in the log and shows Claude in the status", async () => {
+    const { snaps, log, requests } = await play(fakeAdvisor('ok', 0), 30);
+    expect(requests.length).toBeGreaterThan(0);
+    expect(requests[0]?.summary.yourHand).toBeDefined();
+    // The summary is the AI seat's view: the human's hand is a count only.
+    expect(requests.every((r) => r.summary.yourHand.every((o) => o.controller === r.seat))).toBe(
+      true,
+    );
+    expect(log.some((l) => l.text.startsWith("Claude's plan (Sonnet 5.5)"))).toBe(true);
+    expect(snaps.at(-1)?.claudeStatus?.[1]).toEqual({
+      mode: 'claude',
+      role: 'planner',
+      model: 'claude-sonnet-5-5',
+    });
+  }, 60_000);
+
+  test('a failing advisor switches to the offline AI, says so, and records the switch', async () => {
+    const { client, snaps, log } = await play(fakeAdvisor('fail', 0), 20);
+    expect(snaps.at(-1)?.claudeStatus?.[1]).toMatchObject({ mode: 'offline', failure: 'error' });
+    expect(log.map((l) => l.text)).toContain(
+      'Claude unavailable (API error); the offline AI is playing.',
+    );
+    // The offline AI still plays: the game goes on.
+    expect(snaps.at(-1)?.actionCount).toBeGreaterThan(10);
+    const record = await recordOf(client);
+    expect(record.claude?.switches[0]).toMatchObject({ seat: 1, to: 'offline', failure: 'error' });
+  }, 60_000);
+
+  test('without a key the game plays with the offline AI and says why', async () => {
+    const { snaps } = await play(null, 5);
+    expect(snaps.at(-1)?.claudeStatus?.[1]).toMatchObject({
+      mode: 'offline',
+      failure: 'unavailable',
+      detail: 'no Claude API key is set',
+    });
+  }, 60_000);
+
+  test('keeps the shadow disagreements in the finished-game record, which the history reads back', async () => {
+    // The shadow always passes, so every land the plan plays is a disagreement.
+    const makeAgent: HostOptions['makeAgent'] = (seed, kind, extras) =>
+      kind !== 'claude'
+        ? createAgent(seed, kind, extras)
+        : new PlannedAgent({
+            executor: new HeuristicAgent({ seed }),
+            shadow: { name: 'passer', decide: async () => ({ kind: 'pass' }) } satisfies Agent,
+            ...(extras?.advisor === undefined ? {} : { advisor: extras.advisor }),
+          });
+    const { client } = await play(fakeAdvisor('ok', 0), 40, { makeAgent });
+    const record = await recordOf(client);
+    expect(record.ai).toBe('claude');
+    const first = record.claude?.disagreements[0];
+    expect(first).toMatchObject({
+      seat: 1,
+      claude: { kind: 'playLand' },
+      heuristic: { kind: 'pass' },
+      rationale: 'Fake plan: play a land and see.',
+    });
+    // The index is the action Claude's plan chose, in the game's action log.
+    expect(record.actions[first?.actionIndex ?? -1]).toEqual({ seat: 1, action: first?.claude });
+    const game = historyGameOf(record, version, { kind: 'win', winner: 0 }, 5);
+    expect(parseHistoryGame(JSON.parse(historyGameText(game))).claude).toEqual(record.claude);
+  }, 60_000);
+
+  test('the API key is in no game data: snapshots, log, requests, record, history, report', async () => {
+    const { client, snaps, log, requests } = await play(fakeAdvisor('ok', 0), 30);
+    const record = await recordOf(client);
+    const history = historyGameText(historyGameOf(record, version, { kind: 'win', winner: 0 }, 5));
+    const reported = record.actions.findIndex((a) => a.seat === 1);
+    const issue = await dumbMoveIssue({
+      record,
+      reported,
+      summary: 'played a land',
+      turn: "Opponent's turn 2",
+      comment: '',
+      version,
+    });
+    const everything = JSON.stringify({ snaps, log, requests, record, history, issue });
+    expect(record.claude).toBeDefined();
+    // The call log (issue 747) is part of the record, and of the check.
+    expect(record.claude?.calls?.length).toBeGreaterThan(0);
+    expect(record.claude?.calls?.[0]).toMatchObject({
+      kind: 'plan',
+      reason: expect.stringMatching(/^scheduled /),
+      outcome: 'ok',
+    });
+    expect(everything).not.toContain(KEY);
+    expect(everything).not.toContain('TEST-ONLY');
+  }, 60_000);
+});
+
+describe('the guard around the advisor', () => {
+  test('a call that never answers becomes a timeout, and a rejection an error', async () => {
+    const never: PlanAdvisor = {
+      plan: () => new Promise(() => undefined),
+      check: () => Promise.reject(new Error('boom')),
+    };
+    const guarded = guardedAdvisor(() => never, 20);
+    const request = {} as PlanRequest;
+    expect(await guarded.plan(request)).toMatchObject({ ok: false, failure: 'timeout' });
+    expect(await guarded.check({} as never)).toMatchObject({
+      ok: false,
+      failure: 'error',
+      message: 'boom',
+    });
+    expect(await guardedAdvisor(() => null).plan(request)).toMatchObject({
+      ok: false,
+      failure: 'unavailable',
+    });
+  });
+});

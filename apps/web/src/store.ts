@@ -25,7 +25,7 @@ import {
   shouldStop,
 } from './policy/should-stop';
 
-export type Screen = 'menu' | 'import' | 'loading' | 'playing' | 'table';
+export type Screen = 'menu' | 'import' | 'claude' | 'loading' | 'playing' | 'table';
 
 /**
  * The decks of a game with more than one opponent (the "more opponents" project), for the versus
@@ -151,6 +151,8 @@ export interface AppActions {
   backToMenu(): void;
   /** Opens the deck import screen (M4) on the given section. */
   openImport(tab?: ImportTab): void;
+  /** Opens the Claude opponent's page (issue 624): the API key, the models, how to get a key. */
+  openClaude(): void;
   setSettings(patch: Partial<StopSettings>): void;
   toggleStop(side: 'mine' | 'opponent', step: StepId): void;
   toggleThisTurn(step: StepId): void;
@@ -547,6 +549,12 @@ export function createAppStore(options: StoreOptions): AppStore {
           passing: false,
           error: null,
         });
+      },
+
+      openClaude() {
+        generation += 1;
+        gate?.release();
+        set({ screen: 'claude', snapshot: null, log: [], passing: false, error: null });
       },
 
       openImport(tab = 'import') {

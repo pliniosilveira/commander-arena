@@ -335,6 +335,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'putWithSource',
     // CR 307.1, 603.7, 514.3a: "If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step" (Necromancy).
     'flashSacrificeRider',
+    // Tegwyll's Scouring: "by tapping three untapped creatures you control with flying" (`castAsThoughFlash.instantSpeedTap`).
+    'flashTapCost',
   ],
   effectKinds: [
     'sequence',
@@ -342,6 +344,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'repeatWhile',
     'chooseObjects',
     'chooseCreatureType',
+    // Oona, Queen of the Fae: "Choose a color" as an effect resolves (`chooseColor`, CR 105.1, 608.2d).
+    'chooseColor',
     // Expel the Interlopers: "Choose a number between 0 and 10" (`chooseNumber`, CR 608.2d).
     'chooseNumber',
     // Exit from Exile deck (Xenagos, the Reveler): "Add X mana in any combination of {R} and/or {G}" as an effect (`addManaCombination`).
@@ -1577,6 +1581,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'powerGreaterThan',
     // Expel the Interlopers: "with power greater than or equal to the chosen number" (`ObjectFilter.powerAtLeastChosenNumber`).
     'powerAtLeastChosenNumber',
+    // "With power greater (or less) than the number of cards in your hand" (`ObjectFilter.powerComparedToHandSize`).
+    'powerComparedToHandSize',
     // CR 201.2 (Echoing Return): `ObjectFilter.sameNameAs`.
     'sameNameAs',
     // CR 201.2 (Mocking Doppelganger): `ObjectFilter.sameNameAsSource`, in the subject of a static ability.
@@ -1673,6 +1679,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaValueParity',
     // D-139: "mana value X" and "whose controller was dealt combat damage by this creature this turn".
     'manaValueX',
+    // "With mana value X" in the reflexive ability of "you may pay {X}" (`ObjectFilter.manaValueTriggerAmount`).
+    'manaValueTriggerAmount',
     // Issue 114 (Localized Destruction): "with power equal to the amount of {E} paid this way" (`ObjectFilter.powerX`).
     'powerX',
     'controllerDamagedBySource',
@@ -2697,6 +2705,8 @@ export const ABILITY_FEATURES = [
   'putWithSource',
   /** "If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step" (Necromancy): `castAsThoughFlash.sacrificeIfCastAtInstantSpeed`. */
   'flashSacrificeRider',
+  /** "You may cast this spell as though it had flash by tapping three untapped creatures you control with flying" (Tegwyll's Scouring): `castAsThoughFlash.instantSpeedTap`. */
+  'flashTapCost',
 ] as const;
 export type AbilityFeatureKind = (typeof ABILITY_FEATURES)[number];
 
@@ -3051,6 +3061,8 @@ export const SELECTOR_KINDS = [
   'powerGreaterThan',
   /** "With power greater than or equal to the chosen number" (CR 208.1, 608.2c, Expel the Interlopers): the engine's `ObjectFilter.powerAtLeastChosenNumber`. */
   'powerAtLeastChosenNumber',
+  /** "With power greater (or less) than the number of cards in your hand" (CR 208.1, 402.1, 608.2c): the engine's `ObjectFilter.powerComparedToHandSize`. */
+  'powerComparedToHandSize',
   /** "All other cards with the same name as that card" (CR 201.2, 608.2c): the engine's `ObjectFilter.sameNameAs`. */
   'sameNameAs',
   /** "Other creatures with the same name as this creature" (CR 201.2): the engine's `ObjectFilter.sameNameAsSource`, in the subject of a static ability. */
@@ -3158,6 +3170,8 @@ export const SELECTOR_KINDS = [
   'manaValueParity',
   /** "With mana value X" (CR 202.3, D-139): the engine's `ObjectFilter.manaValueX`. */
   'manaValueX',
+  /** "With mana value X" in the reflexive ability of "you may pay {X}" (CR 107.3f, 603.12): the engine's `ObjectFilter.manaValueTriggerAmount`. */
+  'manaValueTriggerAmount',
   /** "With power equal to the amount of {E} paid this way" (CR 107.3f, 208.1, 608.2c, issue 114): the engine's `ObjectFilter.powerX`, the X of the resolving spell or ability. */
   'powerX',
   /** "Whose controller was dealt combat damage by this creature this turn" (CR 510.2, D-139): the engine's `ObjectFilter.controllerDealtDamageBySource`. */
@@ -4033,6 +4047,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   delayedReturnAttached: true,
   putWithSource: true,
   flashSacrificeRider: true,
+  flashTapCost: true,
   activateOnlyIf: true,
   xCost: true,
   modal: true,
@@ -4240,6 +4255,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   assignControlToOpponents: true,
   chooseOne: true,
   chooseCreatureType: true,
+  chooseColor: true,
   chooseNumber: true,
   addManaCombination: true,
   vote: true,

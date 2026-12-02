@@ -586,6 +586,10 @@ export interface IrFilter {
   readonly totalPowerAtMost?: number;
   /** "with power greater than or equal to the chosen number" (Expel the Interlopers, CR 208.1, 608.2c): the engine's `powerAtLeastChosenNumber`, read by the group of an effect. */
   readonly powerAtLeastChosenNumber?: true;
+  /** "with power greater (less) than the number of cards in your hand" (Nightmare Unmaking, CR 208.1, 402.1, 608.2c): the engine's `powerComparedToHandSize`, read by the group of an effect. */
+  readonly powerComparedToHandSize?: 'greater' | 'less';
+  /** "with mana value X" in the reflexive ability of "you may pay {X}" (Halo Forager, CR 107.3f, 603.12): the engine's `manaValueTriggerAmount`. Set by the lowering of the payment, never by a rule. */
+  readonly manaValueTriggerAmount?: true;
   /** "with power equal to the amount of {E} paid this way" (Localized Destruction, issue 114; CR 107.3f, 208.1): the engine's `powerX`, read by the group of the follow-up of an energy offer. */
   readonly powerX?: true;
   /**
@@ -906,6 +910,8 @@ export type IrAmount =
   | { readonly kind: 'exiledStillThere'; readonly span: Span }
   // Issue 144 (CR 608.2c): "for each card put into your graveyard this way", the cards the instruction before it moved
   | { readonly kind: 'movedCount'; readonly span: Span }
+  // Oona, Queen of the Fae (issue 138, CR 608.2c, 105.1): "for each card of the chosen color exiled this way", the cards the instruction before it exiled that have the color a "Choose a color" chose
+  | { readonly kind: 'exiledOfChosenColor'; readonly span: Span }
   // D-654 (CR 603.10a, 113.7a): "for each Aura you controlled that was attached to it": the Auras of the controller that were attached to the permanent the trigger is about
   | { readonly kind: 'aurasAttachedToIt'; readonly span: Span }
   /** Number of cards selected for the spell's optional additional exile cost (D-575). */
@@ -1546,6 +1552,8 @@ export interface IrKeywordList extends IrNode {
 export interface IrColorSpec extends IrNode {
   readonly kind: 'colorSpec';
   readonly colors: readonly string[];
+  /** "... a red Dragon in addition to its other colors and types" (Shadow Puppeteers, CR 105.3, 613.1e): the colors are added to the ones the object has. */
+  readonly additive?: true;
 }
 
 /**
@@ -2411,6 +2419,11 @@ export type IrStaticEffect =
    * cleanup step." (Necromancy, CR 601.3b, 307.1, 603.7, 514.3a): the spell's own permission with its rider, one whole line. The subject is `~`.
    */
   | { readonly kind: 'selfFlashSacrificeAtCleanup' }
+  /**
+   * "You may cast ~ as though it had flash by tapping three untapped creatures you control with flying in addition to paying its other costs." (Tegwyll's Scouring, CR 601.3b, 601.2h,
+   * 118.8): the spell's own permission, which costs the tapping of the permanents `cost` (a `tapPermanents`) names. The subject is `~`.
+   */
+  | { readonly kind: 'selfFlashByTapping'; readonly cost: IrCost }
   /** "Your opponents can't cast spells with mana value 3 or less." (stage P70, D-282, CR 101.2, 601.2). The subject is `you`. */
   | { readonly kind: 'opponentsCantCastSpells'; readonly spells: IrFilter }
   /**

@@ -466,7 +466,14 @@ export const BECOMES: Lowering<IrClause, Effects> = {
       const objects = objectSelectorOf(item, ctx, TRIGGER_SUBJECT);
       if (!objects.ok) return objects;
       effects.push(
-        ...becoming(objects.value, types, colors && letters, pt, nextTurn ? NEXT_TURN : END),
+        ...becoming(
+          objects.value,
+          types,
+          colors && letters,
+          pt,
+          nextTurn ? NEXT_TURN : END,
+          colors?.additive === true,
+        ),
       );
     }
     return { ok: true, value: effects, rule: clause.rule };
@@ -564,6 +571,7 @@ function becoming(
   colors: readonly Color[] | undefined,
   base: { power: PtAmount; toughness: PtAmount } | undefined,
   duration: typeof END | typeof NEXT_TURN,
+  additiveColors = false,
 ): Effect[] {
   const out: Effect[] = [];
   // "Each noncreature artifact you control becomes a 4/4 artifact creature" (stage P64, D-217, CR 611.2c, 613.4b): a group is fixed once, as the effect begins, so its
@@ -605,7 +613,15 @@ function becoming(
       out.push({ kind: 'setTypes', objects, allCreatureTypes: true, duration });
     }
   }
-  if (colors !== undefined) out.push({ kind: 'setColors', objects, colors, duration: END });
+  if (colors !== undefined) {
+    out.push({
+      kind: 'setColors',
+      objects,
+      colors,
+      duration: END,
+      ...(additiveColors ? { additive: true as const } : {}),
+    });
+  }
   if (base !== undefined) {
     out.push({
       kind: 'setPt',

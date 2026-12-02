@@ -15,6 +15,7 @@ import {
   seatSchema,
   stepSchema,
 } from './ai-report';
+import { claudeRecordSchema } from './claude-record';
 
 /** The version of one game's format; a reader refuses any other. */
 export const HISTORY_GAME_FORMAT = 1;
@@ -63,7 +64,8 @@ const gameSchema = z.strictObject({
   seed: z.number().int(),
   seats: z.number().int().min(2).max(4),
   freeMulligan: z.boolean(),
-  ai: z.enum(['casual', 'normal']),
+  ai: z.enum(['casual', 'normal', 'claude']),
+  claude: claudeRecordSchema.optional(),
   decks: z.array(replayDeckSchema),
   emblems: z.array(emblemSchema),
   actions: z.array(stepSchema).min(1),

@@ -53,6 +53,7 @@ import { EDHREC_EARLY_NOUN_RULES, EDHREC_NOUN_RULES } from './edhrec';
 import { ENCHANTED_BY_YOU_NOUN_RULES } from './enchanted-by-you';
 import { ESPERS_NOUN_RULES } from './espers';
 import { ETERNAL_MIGHT_NOUN_RULES } from './eternal-might';
+import { FAE_DOMINION_NOUN_RULES } from './fae-dominion';
 import { FEDERATION_F_NOUN_RULES } from './federation-f';
 import { GALADRIEL_G3_NOUN_RULES } from './galadriel-g3';
 import { GISA_G2_NOUN_RULES } from './gisa-g2';
@@ -1333,6 +1334,7 @@ export const NOUN_RULES = [
   // CR 208.1: "all creatures with power greater than target creature's power", whose first words are those of `noun.all-permanents`.
   ...POWER_ABOVE_TARGET_NOUN_RULES,
   ...ABZAN_SPELLS_NOUN_RULES,
+  ...FAE_DOMINION_NOUN_RULES,
   ...CREATIVE_ENERGY_B_NOUN_RULES,
   ...SAME_NAME_NOUN_RULES,
   ...QUANDRIX_D1_NOUN_RULES,

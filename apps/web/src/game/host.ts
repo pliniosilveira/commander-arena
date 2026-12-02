@@ -4,10 +4,13 @@
  * tests drive it in process (SPEC 4.1, 10, 17.6 A28).
  */
 import {
+  type AdvisorStatus,
   type Agent,
   DEFAULT_BUDGET_MS,
   firstAcceptedAction,
   firstSafeAction,
+  type PlanAdvisor,
+  PlannedAgent,
   type PlayOutPool,
 } from '@commander-arena/ai';
 import type { GameRecord } from '@commander-arena/cards';
@@ -24,7 +27,14 @@ import {
   type GameView,
   getView,
 } from '@commander-arena/engine';
-import { createAgent } from './agents';
+import { type AgentExtras, createAgent } from './agents';
+import {
+  ADVISOR_TIMEOUT_MS,
+  ClaudeLog,
+  decklistsOf,
+  guardedAdvisor,
+  noteLine,
+} from './claude-host';
 import { definedPtNotes } from './defined-pt';
 import { describeEvents } from './describe';
 import { isUnlessPurpose } from './describe-ward';
@@ -59,7 +69,9 @@ export interface HostOptions {
    * `'casual'` when absent). The default is `createAgent`: `HeuristicAgent`, or
    * `CasualAgent`.
    */
-  readonly makeAgent?: (seed: number, kind: AiKind) => Agent;
+  readonly makeAgent?: (seed: number, kind: AiKind, extras?: AgentExtras) => Agent;
+  /** The longest the host waits on one call of the Claude advisor (`claude-host.ts`). */
+  readonly advisorTimeoutMs?: number;
   /**
    * Workers that play out the AI's plannings in parallel (`play-out-pool.ts`, issue 653 step 2c): handed to
    * the agent in each decision's context. The AI decides the same with and without them; they only make it
@@ -256,7 +268,11 @@ export class GameHost implements GameClient {
   private readonly budgetMs: number;
   private readonly playOuts: PlayOutPool | undefined;
   private readonly marginMs: number;
-  private readonly makeAgent: (seed: number, kind: AiKind) => Agent;
+  private readonly makeAgent: (seed: number, kind: AiKind, extras?: AgentExtras) => Agent;
+  private readonly advisorTimeoutMs: number;
+  /** The page's advisor of the Claude opponent (`setAdvisor`), or null. */
+  private advisor: PlanAdvisor | null = null;
+  private claudeLog = new ClaudeLog();
   private readonly maxAiSteps: number;
 
   private state: GameState | null = null;
@@ -275,6 +291,7 @@ export class GameHost implements GameClient {
     this.playOuts = options.playOuts;
     this.marginMs = options.aiMarginMs ?? DEFAULT_MARGIN_MS;
     this.makeAgent = options.makeAgent ?? createAgent;
+    this.advisorTimeoutMs = options.advisorTimeoutMs ?? ADVISOR_TIMEOUT_MS;
     this.maxAiSteps = options.maxAiSteps ?? DEFAULT_MAX_AI_STEPS;
   }
 
@@ -301,11 +318,22 @@ export class GameHost implements GameClient {
     // Seat 1 keeps the seed of the two-player game, so a 1v1 game plays as it always did; the other
     // seats derive theirs from the seat.
     this.agents = new Map();
+    this.claudeLog = new ClaudeLog();
+    const kind = options.ai ?? 'casual';
+    // The Claude opponent asks the page's advisor through a guard (a time limit, no rejection), and knows the
+    // other seats' decklists (A31). The key stays on the page.
+    const extras: AgentExtras =
+      kind === 'claude'
+        ? {
+            advisor: guardedAdvisor(() => this.advisor, this.advisorTimeoutMs),
+            decklists: decklistsOf(decks),
+          }
+        : {};
     for (let seat = 1; seat <= opponents.length; seat++) {
-      this.agents.set(seat, this.makeAgent(agentSeed(options.seed, seat), options.ai ?? 'casual'));
+      this.agents.set(seat, this.makeAgent(agentSeed(options.seed, seat), kind, extras));
     }
     // The play-out workers load their code while the player looks at the opening hand.
-    if (options.ai === 'normal') this.playOuts?.warm?.();
+    if (kind === 'normal' || kind === 'claude') this.playOuts?.warm?.();
     const created = createGame(config);
     this.state = created.state;
     const log = this.logFor(created.state, created.state, created.events);
@@ -346,7 +374,19 @@ export class GameHost implements GameClient {
 
   async gameRecord(): Promise<GameRecord | null> {
     if (this.started === null || this.state === null) return null;
-    return gameRecordOf(this.started.options, this.started.opponents, this.actions);
+    const record = gameRecordOf(this.started.options, this.started.opponents, this.actions);
+    if (record === null || this.started.options.ai !== 'claude') return record;
+    const counts = { agreements: 0, skipped: 0 };
+    for (const agent of this.agents.values()) {
+      if (!(agent instanceof PlannedAgent)) continue;
+      counts.agreements += agent.shadowCounts.agreements;
+      counts.skipped += agent.shadowCounts.skipped;
+    }
+    return { ...record, claude: this.claudeLog.record(counts, this.actions.length) };
+  }
+
+  async setAdvisor(advisor: PlanAdvisor | null): Promise<void> {
+    this.advisor = advisor;
   }
 
   async undo(): Promise<Snapshot> {
@@ -455,8 +495,11 @@ export class GameHost implements GameClient {
         this.countFallback(seat);
         action = firstSafeAction(decision);
       }
-      // The watchdog (A28): an answer that arrives far past its budget is replaced and counted.
-      if (this.clock() - started > this.budgetMs + this.marginMs) {
+      // The watchdog (A28): an answer that arrives far past its budget is replaced and counted. The time a Claude
+      // opponent waited on its advisor is not the agent's thinking: the advisor has its own limit (`claude-host.ts`).
+      const waited = agent instanceof PlannedAgent ? agent.planningTime : 0;
+      const planned = action;
+      if (this.clock() - started - waited > this.budgetMs + this.marginMs) {
         this.countFallback(seat);
         action = firstSafeAction(decision);
       }
@@ -472,6 +515,9 @@ export class GameHost implements GameClient {
         action = fallback.action;
         applied = fallback.value;
       }
+      if (agent instanceof PlannedAgent) {
+        log.push(...this.claudeNotes(agent, seat, before, action === planned));
+      }
       this.state = applied.state;
       this.actions.push({ seat, action });
       steps.push({ seat, action, events: applied.events });
@@ -479,6 +525,64 @@ export class GameHost implements GameClient {
       log.push(...this.logFor(before, applied.state, applied.events, action, at));
     }
     return { steps, log };
+  }
+
+  /**
+   * The game-log lines of what a Claude opponent did with its advisor in the decision just answered, its status
+   * switches and shadow disagreements for the game's record. A disagreement is kept only when the host applied the
+   * plan's action (`kept`), which is then the next action of the log.
+   */
+  private claudeNotes(
+    agent: PlannedAgent,
+    seat: number,
+    state: GameState,
+    kept: boolean,
+  ): LogEntry[] {
+    const index = this.actions.length;
+    const out: LogEntry[] = [];
+    for (const note of agent.drainNotes()) {
+      this.claudeLog.status(note, seat, state.turn.number, index);
+      this.claudeLog.note(note, seat, index);
+      const line = noteLine(note);
+      if (line === null) continue;
+      out.push(this.gameLine(state, seat, line.text, line.major ? 'major' : 'detail'));
+    }
+    for (const entry of agent.drainShadow()) {
+      if (kept) this.claudeLog.disagreement(entry, index);
+    }
+    return out;
+  }
+
+  /** A line of the log written by the host itself (not by an event). */
+  private gameLine(
+    state: GameState,
+    seat: number,
+    text: string,
+    level: LogEntry['level'],
+  ): LogEntry {
+    const entry: LogEntry = {
+      id: this.logId++,
+      turn: state.turn.number,
+      activeSeat: state.turn.activeSeat,
+      round: roundOf(state.turn.number, state.seats.length, state.extraTurnsTaken),
+      seat,
+      level,
+      text,
+      objects: [],
+      rule: null,
+    };
+    this.logAll.push(entry);
+    return entry;
+  }
+
+  /** Who decides for each Claude seat (the badge), or null when the game is not against Claude. */
+  private claudeStatus(): Record<number, AdvisorStatus> | null {
+    if (this.started?.options.ai !== 'claude') return null;
+    const out: Record<number, AdvisorStatus> = {};
+    for (const [seat, agent] of this.agents) {
+      if (agent instanceof PlannedAgent) out[seat] = agent.status;
+    }
+    return out;
   }
 
   private countFallback(seat: number): void {
@@ -519,6 +623,7 @@ export class GameHost implements GameClient {
     const definedPt = definedPtNotes(state, view);
     const statics = staticNotes(state, view);
     const looked = lookedCards(state, HUMAN);
+    const claude = this.claudeStatus();
     const revealed = revealedCards(
       state,
       steps.flatMap((step) => step.events),
@@ -538,6 +643,7 @@ export class GameHost implements GameClient {
         ? {}
         : { aiFallbacksBySeat: Object.fromEntries(this.aiFallbacks) }),
       error,
+      ...(claude === null ? {} : { claudeStatus: claude }),
       undoDepth: this.undoStack.length,
       logReset,
     };

@@ -877,6 +877,22 @@ function lowerPayAnyAmount(
  * on the stack with its own targets, X being the number they paid (`triggerDamage`). The offer is one clause that "you may" made optional; the sentence after it is "When you do," and
  * is the last of the body. Null when the sentence is not such an offer; one that does not fit is refused, never guessed.
  */
+/**
+ * Halo Forager (CR 107.3f, 202.3, 603.12): in the reflexive ability of "you may pay {X}", "target ... with mana value X" reads the number paid, not an X announced for a spell, so the
+ * noun's `manaValueX` is the engine's `manaValueTriggerAmount`.
+ */
+function readsPaidAmount(clause: IrClause): IrClause {
+  const args = Object.fromEntries(
+    Object.entries(clause.args).map(([key, value]) => {
+      if (value.kind !== 'noun' || value.filter.manaValueX !== true) return [key, value];
+      const { manaValueX: _x, ...rest } = value.filter;
+      void _x;
+      return [key, { ...value, filter: { ...rest, manaValueTriggerAmount: true as const } }];
+    }),
+  );
+  return { ...clause, args };
+}
+
 function lowerPayXReflexive(
   sentence: IrSentence,
   sentences: readonly IrSentence[],
@@ -898,7 +914,8 @@ function lowerPayXReflexive(
     next.condition !== undefined ||
     next.where !== undefined ||
     next.instead === true ||
-    next.clauses.some((c) => c.optional) ||
+    // Halo Forager: "When you do, you may cast target ... from a graveyard": the cast asks for itself (its own `may`), so the optional clause is that question.
+    next.clauses.some((c) => c.optional && c.verb !== 'castCard') ||
     i + 2 < sentences.length
   ) {
     return refuse(sentence);
@@ -909,7 +926,7 @@ function lowerPayXReflexive(
   const before = ctx.targets.length;
   const wasPayXReflexive = ctx.payXReflexive;
   ctx.payXReflexive = true;
-  const after = lowerClauses(next.clauses, ctx);
+  const after = lowerClauses(next.clauses.map(readsPaidAmount), ctx);
   ctx.payXReflexive = wasPayXReflexive;
   if (!after.ok) return after;
   const own = ctx.targets.splice(before);
@@ -4377,6 +4394,16 @@ export function lowerSentences(
   // D-525 (CR 706.3): the rows of a results table make the whole text of the roll one ability.
   const firstRow = sentences.findIndex((s) => s.dieRow !== undefined);
   if (firstRow >= 0) return lowerDieTable(sentences, firstRow, ctx);
+  // CR 105.1, 608.2d (Oona): "Choose a color." is run only when something after it reads the color chosen ("of the chosen color"); one that nothing reads, or that "that color" reads
+  // in a way the engine does not run, is reported with the choice the engine cannot make, never run for nothing.
+  const asksColor = sentences.find((s) => s.clauses.some((c) => c.verb === 'chooseColor'));
+  if (asksColor !== undefined) {
+    const text = JSON.stringify(sentences);
+    // The readers: a noun "of the chosen color" (`chosen: 'color'`), a count of the cards of the chosen color (`exiledOfChosenColor`) and the mana "of the chosen color" (`addManaChosenColor`).
+    if (!text.includes('"chosen":"color"') && !text.includes('ChosenColor"')) {
+      return { ...refuse(asksColor), needs: ['selector:colorChoice'] };
+    }
+  }
   const steps: Step[] = [];
   const unordered = thisWaysAreSupported(sentences, ctx);
   if (unordered !== null) return refuse(unordered);

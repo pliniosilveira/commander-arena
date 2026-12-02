@@ -1,7 +1,9 @@
+import { proxy } from 'comlink';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { autostartAi } from './game/autostart';
+import { ClaudeSession, fakeModeFrom, withClaudeAdvisor } from './game/claude/session';
 import { createWorkerClient } from './game/client';
 import { GameHistory, historyGameOf } from './game/game-history';
 import { createIdbHistoryBackend } from './game/history-idb';
@@ -17,6 +19,7 @@ import {
   startTableOptionsFor,
 } from './precons';
 import { createAppStore } from './store';
+import { ClaudeProvider } from './ui/claude-context';
 import { HistoryProvider } from './ui/history-context';
 import { ImportProvider } from './ui/import/import-context';
 import { applyStoredCombatAnimations } from './ui/panels/animations';
@@ -34,7 +37,11 @@ if (!container) throw new Error('Missing #root element');
 const params = new URLSearchParams(window.location.search);
 const aiDelay = params.get('autostart') === null ? null : autostartAiDelay(params);
 const worker = createWorkerClient(overrideFromParams(params));
-const client = aiDelay === null ? worker : withSlowOpponent(worker, aiDelay);
+// The Claude opponent (issue 624): the page holds the key and calls Claude; the Worker gets a Comlink proxy of the
+// advisor. `?fakeclaude=ok|fail` (a test seam) answers without the network.
+const claude = new ClaudeSession({ fake: fakeModeFrom(params) });
+const withClaude = withClaudeAdvisor(worker, claude, (advisor) => proxy(advisor));
+const client = aiDelay === null ? withClaude : withSlowOpponent(withClaude, aiDelay);
 // Every finished game is kept on this device (IndexedDB), for "Share my games" in the menu.
 const history = new GameHistory(createIdbHistoryBackend());
 const store = createAppStore({
@@ -105,7 +112,9 @@ createRoot(container).render(
       <ImportProvider environment={importEnvironment}>
         <PreconsProvider precons={precons} challenges={challenges}>
           <HistoryProvider history={history}>
-            <App />
+            <ClaudeProvider session={claude}>
+              <App />
+            </ClaudeProvider>
           </HistoryProvider>
         </PreconsProvider>
       </ImportProvider>

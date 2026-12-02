@@ -126,7 +126,70 @@ export const NOUN_UP_TO_TARGETS_DIFFERENT_PLAYERS = defineRule<IrNoun>({
   },
 });
 
+const EXACT_ID = 'noun.exactly-targets-controlled-by-different-players';
+
+/**
+ * `noun.exactly-targets-controlled-by-different-players`: "two target creatures controlled by different players" (Run Away Together; CR 115.1, 601.2c, 603.3d: exactly that many
+ * targets, no two of them controlled by the same player; the engine's `differentControllers` with a fewest and a most of the number). The words before " controlled by different
+ * players" are one `noun.target-permanent` of a number of two or more, without "up to"; it names no controller of its own. Not read: "up to", one target, "different opponents",
+ * "different owners", "each", any number.
+ */
+export const NOUN_EXACTLY_TARGETS_DIFFERENT_PLAYERS = defineRule<IrNoun>({
+  id: EXACT_ID,
+  family: 'noun',
+  leading: ['two', 'three'],
+  cites: [
+    'CR 115.1 (Targets)',
+    'CR 601.2c (Casting Spells)',
+    'CR 603.3d (Handling Triggered Abilities)',
+  ],
+  examples: [
+    'two target creatures controlled by different players',
+    'two target artifacts and/or enchantments controlled by different players',
+    'three target nonland permanents controlled by different players',
+  ],
+  rejects: [
+    'two target creatures',
+    'up to two target creatures controlled by different players',
+    'one target creature controlled by different players',
+    'two target creatures controlled by different opponents',
+    'two target creatures controlled by different owners',
+    'two target creatures controlled by different players.',
+    'two target creatures you control controlled by different players',
+    'two target creatures an opponent controls controlled by different players',
+    'two creatures controlled by different players',
+    'any number of target creatures controlled by different players',
+  ],
+  parse: (ctx, pos) => {
+    // Looked at first, so that a "two target ..." without the words stops where it always did.
+    const seen = pattern(
+      /(?=(?:two|three) target [^.,;:]*? controlled by different players(?![\p{L}\p{N}'’]))/iu,
+    )(ctx, pos);
+    if (!seen.ok) return seen;
+    const base = family<IrNoun>('noun', { only: ['noun.target-permanent'] })(ctx, pos);
+    if (!base.ok) return base;
+    const target = base.value;
+    if (target.upTo || target.count?.kind !== 'number' || target.count.value < 2) {
+      return fail(ctx, pos);
+    }
+    if (target.filter.controller !== undefined || target.filter.player !== undefined) {
+      return fail(ctx, pos);
+    }
+    const tail = pattern(/ controlled by different players(?![\p{L}\p{N}'’])/iu)(ctx, base.pos);
+    if (!tail.ok) return fail(ctx, pos);
+    const noun: IrNoun = {
+      ...target,
+      filter: { ...target.filter, raw: ctx.text.slice(pos, tail.pos) },
+      differentControllers: true,
+      span: { start: pos, end: tail.pos },
+      rule: EXACT_ID,
+    };
+    return { ok: true, value: noun, pos: tail.pos };
+  },
+});
+
 export const ABZAN_ARMOR_NOUN_RULES = [
+  NOUN_EXACTLY_TARGETS_DIFFERENT_PLAYERS,
   NOUN_TARGET_PERMANENT_YOU_OWN,
   NOUN_UP_TO_TARGETS_DIFFERENT_PLAYERS,
 ];

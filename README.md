@@ -32,7 +32,7 @@ What exists today:
 - **The rules.** The stack, the turn structure and combat, triggered, activated and static abilities, replacement and prevention effects, tokens, copies, the common keywords, commander tax and commander damage, and split, Adventure, double-faced, meld and Saga cards.
 - **The opponent.** It plans its attacks and blocks by looking ahead, plans its mana and holds instants for a good moment.
 - **The table.** The board, your hand, a large card preview, the stack with arrows to what each spell targets, a game log, and a question on screen for every decision the rules ask of you. Cards and tokens show their real pictures, and every card is framed in its colours (a land in the colours of its mana).
-- **Sixty-five ready-made decks**, listed below, which you can also edit.
+- **Sixty-six ready-made decks**, listed below, which you can also edit.
 
 What does not exist yet: games with more than two players, play against other people online, an opponent that plans several turns ahead, and animation beyond combat damage and deaths. `docs/ROADMAP.md` has the full list.
 
@@ -111,6 +111,7 @@ The ready-made decks work without any setup:
 | Quantum Quandrix | A Commander precon led by Adrix and Nev, Twincasters. |
 | Planar Portal | A Commander precon led by Prosper, Tome-Bound. |
 | Creative Energy | A Commander precon led by Satya, Aetherflux Genius. |
+| Fae Dominion | A Commander precon led by Tegwyll, Duke of Splendor. |
 
 ## Playing with your own deck
 
@@ -128,6 +129,8 @@ Your imported decks are saved in your browser and appear on the **My decks** pag
 - **P** passes the rest of your turn. **Esc** cancels.
 - **Ctrl+Z** takes back a small action, such as tapping a land for mana.
 - **F** turns Full Control on or off. With it on, the game stops at every step so you can respond. With it off, the game also answers for you the two questions of "Partner with" when the partner is your commander and in plain sight: it cannot be in your library, so nobody searches.
+
+**Claude as your opponent (bring your own key).** On the start screen, the small link **Play against Claude (your API key)** opens the **Claude opponent** page, which takes your Anthropic API key (once it is saved, **Play a game** offers **Built-in AI** or **Claude** as the opponent) and says how to get one, step by step, with a rough cost per game: Claude plans the opponent's turns (by default Claude Haiku checks whether a plan still holds, Claude Sonnet makes the plans, and Claude Opus is asked when a turn may decide the game; you can choose one model for everything instead) and the built-in AI carries them out. The calls are billed to your Anthropic account; Settings shows this game's tokens and an estimated cost. Your key is kept in this browser only and sent only to Anthropic's API, directly from your browser; it is never part of a game record, a report or a shared game, and **Forget key** removes it. A badge by the opponent's name shows who is deciding: Claude, Claude planning, or the offline AI when Claude cannot answer (no connection, an error, a timeout, a refusal or a plan it could not use), and the log says why. Claude sees only what the opponent's seat may see, never your hand.
 
 If the opponent makes a move you think is a mistake, press **That was a dumb move** in the log: it opens a GitHub issue with a replay of the game for you to submit, so the AI can learn from it.
 

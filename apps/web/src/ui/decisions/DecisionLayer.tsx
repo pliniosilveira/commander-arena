@@ -14,6 +14,7 @@ import { InteractionProvider, NO_INTERACTION } from '../interaction';
 import { useActions, useApp, useStoreApi } from '../store-context';
 import { ActionBar } from './ActionBar';
 import './decisions.css';
+import { useClaudePlanning } from '../claude-context';
 import { ChooserPopover } from './Chooser';
 import { waitingText } from './cards-picker';
 import { useDockSlot } from './dock-slot';
@@ -50,6 +51,7 @@ export function DecisionLayer({ children }: { children: ReactNode }) {
   // The screen before the mulligan of a game started from the menu, until Start game is pressed.
   const [introSeen, setIntroSeen] = useState<unknown>(null);
   const thinking = useOpponentThinking();
+  const planning = useClaudePlanning();
   const actions = useActions();
   const store = useStoreApi();
   const layer = useRef<HTMLDivElement>(null);
@@ -205,6 +207,7 @@ export function DecisionLayer({ children }: { children: ReactNode }) {
           waiting={view === null ? null : waitingText(view)}
           passing={passing && pending !== null}
           thinking={thinking}
+          planning={planning}
           passTurn={passTurn}
           onCancelPassTurn={() => actions.cancelPassTurn()}
           onSeize={() => actions.seize()}

@@ -4,7 +4,17 @@
  * "Pay X life" and "Remove a counter from ~" are read; every other cost (exile, tap an untapped
  * creature, ...) is a new rule here plus the engine feature it needs.
  */
-import { choice, fail, literal, many, map, pattern, satisfy, sequence } from '../../combinators';
+import {
+  choice,
+  fail,
+  literal,
+  many,
+  map,
+  type Parser,
+  pattern,
+  satisfy,
+  sequence,
+} from '../../combinators';
 import type { IrAmount, IrCost, IrNoun } from '../../ir/types';
 import { quantity } from '../amount/index';
 import { permanentPhrase, withoutZone } from '../noun/phrases';
@@ -151,7 +161,7 @@ export const COST_MANA_HYBRID = defineRule<IrCost>({
  * The symbols of a cost with an {X}: {X} (once or more), generic numbers and single colors, as
  * `{X}{R}{G}`. At least one {X}, which is what tells it from `cost.mana`.
  */
-const X_COST = /(?:\{(?:X|0|[1-9][0-9]*|[WUBRGC])\})+/i;
+const X_COST = /(?:\{(?:X|0|[1-9][0-9]*|[WUBRGC]|[WUBRG]\/[WUBRG])\})+/i;
 
 /**
  * `cost.mana-x`: "{X}", "{X}{X}", "{X}{R}{G}" (CR 107.3: X is announced as the ability is activated,
@@ -169,8 +179,20 @@ export const COST_MANA_X = defineRule<IrCost>({
     'CR 107.3a (Numbers and Symbols)',
     'CR 602.2b (Activating Activated Abilities)',
   ],
-  examples: ['{X}', '{X}{X}', '{X}{R}{G}', '{1}{X}', '{x}'],
-  rejects: ['{1}', '{R}', '{T}', '{X/R}', '{X}{R/W}', '{X}{G/P}', '{X}{S}', 'X', '{X} {R}'],
+  // Oona, Queen of the Fae (issue 138, CR 107.4e): a hybrid symbol beside the X.
+  examples: ['{X}', '{X}{X}', '{X}{R}{G}', '{1}{X}', '{x}', '{X}{R/W}', '{X}{U/B}{U/B}'],
+  rejects: [
+    '{1}',
+    '{R}',
+    '{T}',
+    '{X/R}',
+    '{X}{R/R/W}',
+    '{X}{G/P}',
+    '{X}{S}',
+    '{X}{2/W}',
+    'X',
+    '{X} {R}',
+  ],
   parse: node<string[], IrCost>(
     'cost.mana-x',
     satisfy(
@@ -533,6 +555,70 @@ export const COST_EXERT = defineRule<IrCost>({
 });
 
 /**
+ * The part of `cost.tap-permanents` after its verb: "three untapped Zombies you control", "another untapped creature you control" (CR 118.3). `pos` is where the cost starts (its span),
+ * `from` where the words after the verb start. Shared with the permissions that say "by tapping ..." (Tegwyll's Scouring).
+ */
+export function tapPermanentsObjects(
+  ctx: Parameters<Parser<IrCost>>[0],
+  pos: number,
+  from: number,
+): ReturnType<Parser<IrCost>> {
+  const howMany = choice(
+    map(spanned(satisfy(quantity, (n) => n >= 2)), ({ value, span }) => ({
+      count: value,
+      other: false,
+      plural: true,
+      span,
+    })),
+    map(spanned(literal('another ')), ({ span }) => ({
+      count: 1,
+      other: true,
+      plural: false,
+      span,
+    })),
+    map(spanned(pattern(/an? /i)), ({ span }) => ({
+      count: 1,
+      other: false,
+      plural: false,
+      span,
+    })),
+  )(ctx, from);
+  if (!howMany.ok) return howMany;
+  const { count, other, plural, span } = howMany.value;
+  // "two untapped": the space is before the word; "another " and "an " end in it.
+  const word = pattern(/ ?untapped /iu)(ctx, howMany.pos);
+  if (!word.ok) return word;
+  const phrase = satisfy(
+    map(permanentPhrase(plural, 'all'), withoutZone),
+    (filter) => filter.controller === 'you',
+  )(ctx, word.pos);
+  if (!phrase.ok) return phrase;
+  if (phrase.value.anyOf !== undefined) return fail(ctx, pos);
+  const noun: IrNoun = {
+    kind: 'noun',
+    det: 'a',
+    filter: phrase.value,
+    upTo: false,
+    plural,
+    other,
+    ...(plural ? { count: { kind: 'number' as const, value: count, span } } : {}),
+    span: { start: word.pos, end: phrase.pos },
+    rule: 'cost.tap-permanents',
+  };
+  return {
+    ok: true,
+    value: {
+      kind: 'tapPermanents',
+      what: noun,
+      count,
+      span: { start: pos, end: phrase.pos },
+      rule: 'cost.tap-permanents',
+    },
+    pos: phrase.pos,
+  };
+}
+
+/**
  * `cost.tap-permanents`: "Tap three untapped Zombies you control", "Tap two untapped artifacts you control", "Tap
  * another untapped creature you control", "Tap an untapped creature you control" (stage P29, D-133, CR 118.3, 602.2,
  * 302.6: tapping permanents is a cost, and only a creature's own {T} ability is held back by summoning sickness). The
@@ -577,59 +663,7 @@ export const COST_TAP_PERMANENTS = defineRule<IrCost>({
   parse: (ctx, pos) => {
     const lead = literal('tap ')(ctx, pos);
     if (!lead.ok) return lead;
-    const howMany = choice(
-      map(spanned(satisfy(quantity, (n) => n >= 2)), ({ value, span }) => ({
-        count: value,
-        other: false,
-        plural: true,
-        span,
-      })),
-      map(spanned(literal('another ')), ({ span }) => ({
-        count: 1,
-        other: true,
-        plural: false,
-        span,
-      })),
-      map(spanned(pattern(/an? /i)), ({ span }) => ({
-        count: 1,
-        other: false,
-        plural: false,
-        span,
-      })),
-    )(ctx, lead.pos);
-    if (!howMany.ok) return howMany;
-    const { count, other, plural, span } = howMany.value;
-    // "two untapped": the space is before the word; "another " and "an " end in it.
-    const word = pattern(/ ?untapped /iu)(ctx, howMany.pos);
-    if (!word.ok) return word;
-    const phrase = satisfy(
-      map(permanentPhrase(plural, 'all'), withoutZone),
-      (filter) => filter.controller === 'you',
-    )(ctx, word.pos);
-    if (!phrase.ok) return phrase;
-    if (phrase.value.anyOf !== undefined) return fail(ctx, pos);
-    const noun: IrNoun = {
-      kind: 'noun',
-      det: 'a',
-      filter: phrase.value,
-      upTo: false,
-      plural,
-      other,
-      ...(plural ? { count: { kind: 'number' as const, value: count, span } } : {}),
-      span: { start: word.pos, end: phrase.pos },
-      rule: 'cost.tap-permanents',
-    };
-    return {
-      ok: true,
-      value: {
-        kind: 'tapPermanents',
-        what: noun,
-        count,
-        span: { start: pos, end: phrase.pos },
-        rule: 'cost.tap-permanents',
-      },
-      pos: phrase.pos,
-    };
+    return tapPermanentsObjects(ctx, pos, lead.pos);
   },
 });
 

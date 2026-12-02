@@ -47,6 +47,16 @@ export {
   reportComment,
 } from './replay/ai-report';
 export {
+  CLAUDE_TEXT_MAX,
+  type ClaudeCall,
+  type ClaudeDisagreement,
+  type ClaudeGameRecord,
+  type ClaudeSwitch,
+  type ClaudeTrigger,
+  claudeRecordSchema,
+  claudeText,
+} from './replay/claude-record';
+export {
   HISTORY_FILE_KIND,
   HISTORY_FILE_NAME,
   HISTORY_GAME_FORMAT,

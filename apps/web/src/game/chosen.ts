@@ -42,12 +42,15 @@ export function optionText(
     | 'unleash'
     | 'vote'
     | 'protectionColor'
+    | 'resolvingColor'
     | 'protectionCardType'
     | 'counterPick',
   option: string,
 ): string {
   // D-451: "gains protection from the color of your choice", answered with a color letter.
-  if (purpose === 'color' || purpose === 'protectionColor') return colorName(option);
+  if (purpose === 'color' || purpose === 'protectionColor' || purpose === 'resolvingColor') {
+    return colorName(option);
+  }
   if (purpose === 'riot') return riotAnswerText(option);
   if (purpose === 'unleash') return unleashAnswerText(option);
   // Issue 81 (Dack Fayden): "seat:1" is the opponent in that seat (seats count from 0).
@@ -95,12 +98,13 @@ export function purposeNoun(
     | 'vote'
     | 'meldOrder'
     | 'protectionColor'
+    | 'resolvingColor'
     | 'protectionCardType'
     | 'counterPick',
 ): string {
   if (purpose === 'counterPick') return 'counter';
   if (purpose === 'meldOrder') return 'order of the two cards';
-  if (purpose === 'protectionColor') return 'color';
+  if (purpose === 'protectionColor' || purpose === 'resolvingColor') return 'color';
   if (purpose === 'protectionCardType') return 'card type';
   if (purpose === 'riot') return 'riot choice';
   if (purpose === 'unleash') return 'unleash choice';

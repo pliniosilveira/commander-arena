@@ -1,0 +1,234 @@
+/**
+ * The Claude advisor's API client (issue 624) with the real SDK and a fake `fetch`: no key, no network. It checks
+ * the request each role sends (model, adaptive thinking, effort, structured output, the refusal fallback, prompt
+ * caching) and how answers, refusals and errors come back. The key used here is SYNTHETIC.
+ */
+
+import type { PlanRequest, PlanSummary } from '@commander-arena/ai';
+import { describe, expect, test } from 'vitest';
+import { type CallUsage, createClaudeAdvisor, FALLBACK_BETA } from '../src/game/claude/client';
+import { PLANNER_SYSTEM } from '../src/game/claude/prompt';
+
+const KEY = 'sk-ant-SYNTHETIC-test-key-000000';
+
+const summary: PlanSummary = {
+  you: 1,
+  turn: 3,
+  activeSeat: 1,
+  step: 'precombatMain',
+  seats: [],
+  battlefield: [],
+  yourHand: [],
+  commandZone: [],
+  graveyards: [],
+  exile: [],
+  stack: [],
+  combat: [],
+  commanderDamage: {},
+  legalNow: ['playLand o5 (Forest)'],
+  decklists: [{ seat: 0, cards: ['1 Sol Ring'] }],
+};
+
+const request = (role: PlanRequest['role']): PlanRequest => ({
+  role,
+  seat: 1,
+  reason: 'main',
+  trigger: null,
+  escalation: null,
+  summary,
+  previous: null,
+});
+
+const PLAN = { rationale: 'Land, then pass.', steps: [], responses: [], blocks: [] };
+
+interface Sent {
+  url: string;
+  headers: Headers;
+  body: Record<string, unknown>;
+}
+
+function message(text: string, extra: Record<string, unknown> = {}) {
+  return {
+    id: 'msg_1',
+    type: 'message',
+    role: 'assistant',
+    model: 'claude-sonnet-5-5',
+    content: [{ type: 'text', text }],
+    stop_reason: 'end_turn',
+    stop_details: null,
+    stop_sequence: null,
+    usage: {
+      input_tokens: 120,
+      output_tokens: 40,
+      cache_read_input_tokens: 900,
+      cache_creation_input_tokens: 0,
+    },
+    ...extra,
+  };
+}
+
+/** A fetch that records each request and answers with `status` and `body`. */
+function fakeFetch(answer: () => { status: number; body: unknown } | Error) {
+  const sent: Sent[] = [];
+  const fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    sent.push({
+      url: String(input),
+      headers: new Headers(init?.headers),
+      body: JSON.parse(String(init?.body)) as Record<string, unknown>,
+    });
+    const a = answer();
+    if (a instanceof Error) throw a;
+    return new Response(JSON.stringify(a.body), {
+      status: a.status,
+      headers: { 'content-type': 'application/json', 'request-id': 'req_1' },
+    });
+  };
+  return { sent, fetch: fetch as typeof globalThis.fetch };
+}
+
+describe('the Claude advisor client', () => {
+  test('a plan request: the planner model, adaptive thinking, low effort, the plan schema, caching', async () => {
+    const { sent, fetch } = fakeFetch(() => ({ status: 200, body: message(JSON.stringify(PLAN)) }));
+    const usage: CallUsage[] = [];
+    const advisor = createClaudeAdvisor({
+      apiKey: KEY,
+      mode: { kind: 'tiers' },
+      fetch,
+      onUsage: (u) => usage.push(u),
+    });
+    expect(await advisor.plan(request('planner'))).toEqual({
+      ok: true,
+      plan: PLAN,
+      model: 'claude-sonnet-5-5',
+      usage: { input: 120, output: 40, cacheRead: 900, cacheWrite: 0 },
+    });
+    const [call] = sent;
+    expect(call?.url).toContain('api.anthropic.com/v1/messages');
+    // The key goes to Anthropic's API only, in the SDK's authentication header.
+    const auth = call?.headers.get('x-api-key') ?? call?.headers.get('authorization');
+    expect(auth?.endsWith(KEY)).toBe(true);
+    expect(call?.headers.get('anthropic-beta')).toContain(FALLBACK_BETA);
+    expect(call?.body).toMatchObject({
+      model: 'claude-sonnet-5-5',
+      thinking: { type: 'adaptive' },
+      fallbacks: 'default',
+      output_config: { effort: 'low', format: { type: 'json_schema' } },
+    });
+    expect(call?.body.tool_choice).toBeUndefined();
+    const system = call?.body.system as { text: string; cache_control?: unknown }[];
+    expect(system[0]).toMatchObject({ text: PLANNER_SYSTEM, cache_control: { type: 'ephemeral' } });
+    expect(system[1]?.text).toContain('1 Sol Ring');
+    expect(usage).toEqual([
+      {
+        role: 'planner',
+        model: 'claude-sonnet-5-5',
+        input: 120,
+        output: 40,
+        cacheRead: 900,
+        cacheWrite: 0,
+      },
+    ]);
+  });
+
+  test('each role goes to its tier, or every role to the one model chosen', async () => {
+    const { sent, fetch } = fakeFetch(() => ({
+      status: 200,
+      body: message(JSON.stringify({ verdict: 'holds', reason: 'ok', drift: 'none', patch: [] })),
+    }));
+    const tiers = createClaudeAdvisor({ apiKey: KEY, mode: { kind: 'tiers' }, fetch });
+    await tiers.check({ role: 'checker', seat: 1, summary, plan: PLAN, change: 'x' });
+    await tiers.plan(request('escalation'));
+    const single = createClaudeAdvisor({
+      apiKey: KEY,
+      mode: { kind: 'single', model: 'claude-haiku-5-5' },
+      fetch,
+    });
+    await single.plan(request('escalation'));
+    expect(
+      sent.map((s) => [s.body.model, (s.body.output_config as { effort: string }).effort]),
+    ).toEqual([
+      ['claude-haiku-5-5', 'low'],
+      ['claude-opus-5-5', 'medium'],
+      ['claude-haiku-5-5', 'medium'],
+    ]);
+  });
+
+  test('a check answers holds, adjust (with its patch and drift note) or update', async () => {
+    const patch = [
+      {
+        op: 'dropStep',
+        step: 0,
+        targetIndex: null,
+        object: null,
+        player: null,
+        blocker: null,
+        attacker: null,
+        order: [],
+      },
+    ];
+    const answers = [
+      message(
+        JSON.stringify({ verdict: 'adjust', reason: 'the target died', drift: 'small', patch }),
+      ),
+      message(JSON.stringify({ verdict: 'update', reason: 'new threat', drift: 'far', patch: [] })),
+    ];
+    const { sent, fetch } = fakeFetch(() => ({ status: 200, body: answers.shift() }));
+    const advisor = createClaudeAdvisor({ apiKey: KEY, mode: { kind: 'tiers' }, fetch });
+    const request = { role: 'checker', seat: 1, summary, plan: PLAN, change: 'x' } as const;
+    expect(await advisor.check(request)).toMatchObject({
+      ok: true,
+      holds: false,
+      reason: 'the target died',
+      drift: 'small',
+      patch,
+    });
+    const update = await advisor.check(request);
+    expect(update).toMatchObject({ ok: true, holds: false, drift: 'far' });
+    expect('patch' in update).toBe(false);
+    const config = sent[0]?.body.output_config as
+      | { format: { schema: { required: string[] } } }
+      | undefined;
+    expect(config?.format.schema.required).toEqual(['verdict', 'reason', 'drift', 'patch']);
+  });
+
+  test('a refusal, a cut-off answer and an answer that is not JSON are failures with the reason', async () => {
+    const answers = [
+      message('', {
+        stop_reason: 'refusal',
+        stop_details: { type: 'refusal', category: 'cyber', explanation: null },
+      }),
+      message('{"rationale": "half', { stop_reason: 'max_tokens' }),
+      message('not json'),
+    ];
+    const { fetch } = fakeFetch(() => ({ status: 200, body: answers.shift() }));
+    const advisor = createClaudeAdvisor({ apiKey: KEY, mode: { kind: 'tiers' }, fetch });
+    expect(await advisor.plan(request('planner'))).toMatchObject({
+      ok: false,
+      failure: 'refusal',
+      message: 'declined (cyber)',
+    });
+    expect(await advisor.plan(request('planner'))).toMatchObject({ ok: false, failure: 'invalid' });
+    expect(await advisor.plan(request('planner'))).toMatchObject({ ok: false, failure: 'invalid' });
+  });
+
+  test('a refused key and a lost connection are failures, and no message carries the key', async () => {
+    const answers: ({ status: number; body: unknown } | Error)[] = [
+      {
+        status: 401,
+        body: { type: 'error', error: { type: 'authentication_error', message: `bad key ${KEY}` } },
+      },
+      new TypeError('Failed to fetch'),
+    ];
+    const { fetch } = fakeFetch(() => answers.shift() ?? new Error('no more'));
+    const advisor = createClaudeAdvisor({ apiKey: KEY, mode: { kind: 'tiers' }, fetch });
+    const refused = await advisor.plan(request('planner'));
+    expect(refused).toMatchObject({
+      ok: false,
+      failure: 'error',
+      message: 'the API key was refused',
+    });
+    const offline = await advisor.plan(request('planner'));
+    expect(offline).toMatchObject({ ok: false, failure: 'unavailable' });
+    expect(JSON.stringify([refused, offline])).not.toContain(KEY);
+  });
+});
