@@ -401,11 +401,20 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
     }
     case 'putOpponentExile': {
       // "Put a card an opponent owns from exile into that player's graveyard" (CR 108.3, 118.3): the engine's `putOpponentExileInGraveyard`, the cost of an ordinary activated ability.
-      if (options.ordinary !== true) return failure(cost);
+      // Ulamog's Nullifier (CR 608.2d): "you may put two cards your opponents own from exile into their owners' graveyards. If you do, ..." is the offer of a `mayPay` (`unless`), with a count.
+      if (cost.count === undefined ? options.ordinary !== true : options.unless !== true) {
+        return failure(cost);
+      }
       const blocked = missingFeatures(['cost:putOpponentExileInGraveyard']);
       if (blocked.length > 0) return failure(cost, blocked);
       const filter = lowerFilter(cost.what);
-      return filter.ok ? ok({ kind: 'putOpponentExileInGraveyard', filter: filter.value }) : filter;
+      return filter.ok
+        ? ok({
+            kind: 'putOpponentExileInGraveyard',
+            filter: filter.value,
+            ...(cost.count === undefined ? {} : { count: cost.count }),
+          })
+        : filter;
     }
     case 'exileFromHand': {
       if (options.additional !== true || cost.what.anyNumber !== true) return failure(cost);

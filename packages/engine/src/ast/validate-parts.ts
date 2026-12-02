@@ -4435,6 +4435,10 @@ export function checkCost(cost: Cost, path: string, out: Out, allowTarget = fals
           'the card is one an opponent owns in exile: no zone, controller or owner',
         );
       }
+      // Ulamog's Nullifier (CR 608.2d): "two cards your opponents own".
+      if (cost.count !== undefined && (!Number.isSafeInteger(cost.count) || cost.count < 1)) {
+        issue(out, `${path}.count`, 'the number of cards is a positive whole number');
+      }
       break;
     case 'loyalty':
       // CR 606.4, 606.5 (D-200): [+N], [-N], [0] or [-X].
@@ -8801,6 +8805,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       if (!Number.isSafeInteger(e.count) || e.count < 1) {
         issue(out, `${path}.count`, 'the number of time counters is a positive whole number');
+      }
+      break;
+    case 'copyStackObjects':
+      // Ulalek, Fused Atrocity (CR 707.10, 707.10c): the spells, or the other abilities, of the controller on the stack.
+      if (!isOneOf(e.what, ['spells', 'abilities'])) {
+        issue(out, `${path}.what`, 'what is "spells" or "abilities"');
+      }
+      if (!isOneOf(e.newTargets, ['may', 'no'])) {
+        issue(out, `${path}.newTargets`, 'newTargets is "may" or "no"');
       }
       break;
     case 'unearth':

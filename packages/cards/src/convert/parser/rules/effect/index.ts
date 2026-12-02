@@ -117,6 +117,7 @@ import { EACH_PLAYER_CHOOSES_EXILE_RULES } from './each-player-chooses-exile';
 import { EACH_RETURNS_EFFECT_RULES } from './each-returns';
 import { EARTHBEND_RULES } from './earthbend';
 import { ELDRAZI_INCURSION_A_EFFECT_RULES } from './eldrazi-incursion-a';
+import { ELDRAZI_INCURSION_D_EFFECT_RULES } from './eldrazi-incursion-d';
 import { ELDRAZI_INCURSION_G_EFFECT_RULES } from './eldrazi-incursion-g';
 import { ELVEN_COUNCIL_EFFECT_RULES } from './elven-council';
 import { ELVEN_COUNCIL_REVEAL_EFFECT_RULES } from './elven-council-reveal';
@@ -582,7 +583,7 @@ export const EFFECT_DAMAGE_IT = defineRule<Clauses>({
 export const EFFECT_DAMAGE_BY_IT = defineRule<Clauses>({
   id: 'effect.damage-by-it',
   family: 'effect',
-  leading: ['it', 'that'],
+  leading: ['it', 'that', 'this'],
   cites: ['CR 120.2 (Damage)', 'CR 113.7a (Abilities)', 'CR 115.4 (Targets)'],
   examples: [
     'it deals 1 damage to you',
@@ -599,6 +600,8 @@ export const EFFECT_DAMAGE_BY_IT = defineRule<Clauses>({
     // The creature the trigger is about, said by name (Flayer of the Hatebound).
     'that creature deals damage equal to its power to any target',
     'that permanent deals 2 damage to each opponent',
+    // Kozilek's Return (CR 113.6b, 113.7a): the card of an ability that works from the graveyard, after the ability exiled it.
+    'this card deals 5 damage to each creature',
   ],
   rejects: [
     'that creatures deals 1 damage to you',
@@ -617,7 +620,7 @@ export const EFFECT_DAMAGE_BY_IT = defineRule<Clauses>({
     'effect.damage-by-it',
     satisfy(
       sequence(
-        family<IrNoun>('noun', { only: ['noun.it', 'noun.that-object'] }),
+        family<IrNoun>('noun', { only: ['noun.it', 'noun.that-object', 'noun.this-card'] }),
         literal(' deals '),
         DAMAGE_AMOUNT,
         literal(' to '),
@@ -792,7 +795,7 @@ export const EFFECT_EXILE = defineRule<Clauses>({
           'effect.exile',
         ),
         // The graveyard the card is in is the one it went to: "from your graveyard" after "that card" (CR 400.7).
-        optional(literal(' from your graveyard'), null),
+        optional(spanned(literal(' from your graveyard')), null),
         // Stage P33 (D-150, CR 610.3): "... until ~ leaves the battlefield", of permanents that are targets only.
         optional(spanned(UNTIL_SOURCE_LEAVES), null),
         // Stage P70 (D-231, CR 610.3): "... until an opponent becomes the monarch".
@@ -807,10 +810,21 @@ export const EFFECT_EXILE = defineRule<Clauses>({
           objects.orCard === undefined &&
           objects.filter.player === undefined),
     ),
-    ([, objects, , until, monarch]) => ({
+    ([, objects, graveyard, until, monarch]) => ({
       verb: 'exile',
       args: {
         objects,
+        // Kozilek's Return (CR 113.6b): "exile this card from your graveyard" says where the card is, which an ability that works from the graveyard needs (`lower.exile`).
+        ...(graveyard !== null && objects.kind === 'noun' && objects.det === 'thisCard'
+          ? {
+              fromYourGraveyard: {
+                kind: 'flag' as const,
+                value: true,
+                span: graveyard.span,
+                rule: 'effect.exile',
+              },
+            }
+          : {}),
         ...(until === null
           ? {}
           : { until: { kind: 'flag', value: true, span: until.span, rule: 'effect.exile' } }),
@@ -1630,6 +1644,8 @@ export const EFFECT_RULES = [
   ...FEATHER_G3_EFFECT_RULES,
   // Quandrix Unlimited deck, group I (Unbound Flourishing): "double the value of X" and "copy that spell or ability" start like a plain double and a plain copy, and are tried first.
   ...UNBOUND_I_EFFECT_RULES,
+  // Eldrazi Incursion deck, group D (Ulalek, Fused Atrocity): "copy all spells you control, then copy all other activated and triggered abilities you control" starts like a plain copy, and is tried first.
+  ...ELDRAZI_INCURSION_D_EFFECT_RULES,
   // Issue 133 (Diffusion Sliver): "counter that spell or ability unless its controller pays {2}" starts like the plain counter rules, and is tried first.
   ...COUNTER_TRIGGER_EFFECT_RULES,
   // Gisa deck, group 4 (issue 41, D-459, D-460): "Exile it at the beginning of the next end step." and "Put each creature card exiled with ~ onto the battlefield ..." start like a plain

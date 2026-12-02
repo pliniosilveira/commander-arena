@@ -2216,6 +2216,25 @@ function runEffect(
       };
     }
 
+    case 'copyStackObjects': {
+      // Ulalek, Fused Atrocity (CR 707.10, 707.10c, 113.7a): every spell, or every other activated or triggered ability, of the controller on the stack as this resolves, from the
+      // bottom up; each copy is made as `copySpell`'s is. Mana abilities never use the stack (CR 605.3b), so they are never here.
+      const objects = state.stack.filter((id) => {
+        const obj = state.objects[id];
+        if (obj?.stack == null || id === res.object) return false;
+        if (controllerOf(state, obj) !== res.controller) return false;
+        return effect.what === 'spells' ? obj.stack.kind === 'spell' : obj.stack.kind === 'ability';
+      });
+      return {
+        ...done(
+          state,
+          [],
+          objects.flatMap((id) => copyInstructions(id, 1, effect.newTargets)),
+        ),
+        performed: objects.length,
+      };
+    }
+
     case 'exileOnResolve': {
       // D-439 (CR 614.1a, 608.2n): the spell whose casting caused the trigger carries the replacement from now on (`rules/exile-on-resolve.ts`).
       const spells = resolveObjects(state, effect.spell, ctx, targets);
