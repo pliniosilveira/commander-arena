@@ -5,8 +5,8 @@
  */
 import type { Ability } from '../ast/types';
 import type { ManaSymbol } from '../mana/types';
+import { definitionOf, printedCard } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
-import { faceOf } from './legality';
 
 export function timesKickedOf(obj: GameObject | null): number {
   if (obj === null) return 0;
@@ -25,7 +25,10 @@ export function kickedWith(
   obj: GameObject,
   symbols: readonly ManaSymbol[],
 ): boolean {
-  const abilities: readonly Ability[] = faceOf(state, obj)?.abilities ?? obj.token?.abilities ?? [];
+  // The face as `faceOf` reads it (a copy of a spell has the face it copies); not imported from `legality.ts`, which imports this module.
+  const card = printedCard(obj);
+  const face = card === null ? undefined : definitionOf(state, card).faces[obj.face];
+  const abilities: readonly Ability[] = face?.abilities ?? obj.token?.abilities ?? [];
   let costs: readonly (readonly { readonly kind: string }[])[] = [];
   for (const a of abilities) {
     if (a.kind === 'keyword' && a.keyword.kind === 'kickerAndOr') costs = a.keyword.costs;
