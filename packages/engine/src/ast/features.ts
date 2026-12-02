@@ -233,6 +233,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'castFreeDiscardInstead',
     // Amped Raptor (CR 118.9, 107.14): "You may cast that card by paying an amount of {E} equal to its mana value rather than paying its mana cost" (`castFree.energyForMana`).
     'castFreeEnergyForMana',
+    // Eldrazi Incursion deck (Bismuth Mindrender, CR 118.9, 119.4): "You may cast that card by paying life equal to the spell's mana value rather than paying its mana cost" (`castFree.lifeForMana`).
+    'castFreeLifeForMana',
     // Grand Larceny deck, group B (Nashi, Moon Sage's Scion): "you may play one of those cards. If you cast a spell this way, pay life equal to its mana value rather than paying its mana cost" (`mayPlay.oneOf`, `mayPlay.lifeForMana`).
     'mayPlayOneLifeForMana',
     // Grand Larceny deck, group B (Silent-Blade Oni, Extract Brain): "You may cast a spell from among those cards without paying its mana cost" after looking at a hand (`castFree.fromHand`).
@@ -2575,6 +2577,8 @@ export const ABILITY_FEATURES = [
   'castFreeDiscardInstead',
   /** "You may cast that card by paying an amount of {E} equal to its mana value rather than paying its mana cost" (Amped Raptor, CR 118.9, 107.14): the engine's `castFree.energyForMana`. */
   'castFreeEnergyForMana',
+  /** "You may cast that card by paying life equal to the spell's mana value rather than paying its mana cost" (Bismuth Mindrender, CR 118.9, 119.4): the engine's `castFree.lifeForMana`. */
+  'castFreeLifeForMana',
   /** "Until end of turn, you may play one of those cards. If you cast a spell this way, pay life equal to its mana value rather than paying its mana cost" (Nashi, Moon Sage's Scion, CR 118.9, 601.2): the engine's `mayPlay.oneOf` and `mayPlay.lifeForMana`. */
   'mayPlayOneLifeForMana',
   /** "You may cast a spell from among those cards without paying its mana cost" after "look at that player's hand" (Silent-Blade Oni, Extract Brain, CR 608.2g, 402.3): the engine's `castFree.fromHand`. */
@@ -3949,6 +3953,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   castFreeCreatureGains: true,
   castFreeDiscardInstead: true,
   castFreeEnergyForMana: true,
+  castFreeLifeForMana: true,
   castFreeFromHand: true,
   lookRevealCastFree: true,
   mayPlayOneLifeForMana: true,

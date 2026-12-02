@@ -9934,6 +9934,29 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // Bismuth Mindrender (CR 118.9, 119.4): "by paying life equal to the spell's mana value rather than paying its mana cost", for the card an effect before moved.
+      if (e.lifeForMana !== undefined) {
+        if (
+          e.lifeForMana !== true ||
+          kindOf(objects) !== 'moved' ||
+          e.energyForMana !== undefined ||
+          e.payInstead !== undefined ||
+          e.play !== undefined ||
+          e.max !== undefined ||
+          e.perOwner !== undefined ||
+          e.player !== undefined ||
+          e.remember !== undefined ||
+          e.paying !== undefined ||
+          e.fromHand !== undefined ||
+          e.creatureGains !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.lifeForMana`,
+            "lifeForMana is true, on the cards an effect before moved ('moved'), with no energyForMana, payInstead, play, max, perOwner, player, remember, paying, fromHand or creatureGains",
+          );
+        }
+      }
       // D-655: "an Aura spell from among them": a filter for the cards a reference names; a choice from the hand has its own.
       if (e.filter !== undefined) {
         if (kindOf(objects) === 'choose') {
