@@ -174,4 +174,28 @@ export const SYNTHETIC_FAE_DOMINION_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "Whenever you cast a Faerie or Wizard permanent spell, copy it."
+  singleFace({
+    name: 'SYNTHETIC Echo Hall',
+    manaCost: ['3', 'U'],
+    types: ['enchantment'],
+    colors: ['U'],
+    colorIdentity: ['U'],
+    oracleText: 'Whenever you cast a Faerie or Wizard permanent spell, copy it.',
+    abilities: [
+      {
+        kind: 'triggered',
+        trigger: {
+          kind: 'castSpell',
+          filter: {
+            notTypes: ['instant', 'sorcery'],
+            stackKind: 'spell',
+            anyOf: [{ subtypes: ['Faerie'] }, { subtypes: ['Wizard'] }],
+          },
+          by: 'you',
+        },
+        effect: { kind: 'copySpell', spell: { kind: 'triggerSubject' }, newTargets: 'no' },
+      },
+    ],
+  }),
 ];

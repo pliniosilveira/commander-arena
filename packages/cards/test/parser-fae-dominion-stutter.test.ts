@@ -306,3 +306,39 @@ describe('you may have it become a red Dragon in addition to its other colors an
     expect(imported.support.status).toBe('unsupported');
   });
 });
+
+describe('whenever you cast a Faerie or Wizard permanent spell, copy it (Archmage of Echoes)', () => {
+  const HALL = 'Whenever you cast a Faerie or Wizard permanent spell, copy it.';
+
+  test('a permanent spell is one that is no instant and no sorcery (CR 110.4b)', () => {
+    const def = parsed('SYNTHETIC Hall', 'Enchantment', HALL, { manaCost: '{3}{U}' });
+    expect(def.faces[0]?.abilities?.find((a) => a.kind === 'triggered')).toEqual({
+      kind: 'triggered',
+      trigger: {
+        kind: 'castSpell',
+        filter: {
+          notTypes: ['instant', 'sorcery'],
+          stackKind: 'spell',
+          anyOf: [{ subtypes: ['Faerie'] }, { subtypes: ['Wizard'] }],
+        },
+        by: 'you',
+      },
+      effect: { kind: 'copySpell', spell: { kind: 'triggerSubject' }, newTargets: 'no' },
+    });
+  });
+
+  test.each([
+    HALL.replace('Faerie or Wizard', 'instant or sorcery'),
+    HALL.replace('Faerie or Wizard permanent', 'Faerie or Wizard noncreature permanent'),
+  ])('a near miss is not read: %s', (text) => {
+    const imported = parseOnly(
+      syntheticCard({
+        name: 'SYNTHETIC Hall',
+        manaCost: '{3}{U}',
+        typeLine: 'Enchantment',
+        oracleText: text,
+      }),
+    );
+    expect(imported.support.status).toBe('unsupported');
+  });
+});

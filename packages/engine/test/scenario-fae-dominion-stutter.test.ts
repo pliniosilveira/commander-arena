@@ -351,3 +351,43 @@ describe('Dragon Caller: a creature with flying that attacks may become a red Dr
     expect(g.state.pending?.kind).not.toBe('confirmOptional');
   });
 });
+
+// "Whenever you cast a Faerie or Wizard permanent spell, copy it." (CR 110.4b, 601.2i, 707.10, 111.12: the copy of a permanent spell becomes a token)
+const HALL = 'SYNTHETIC Echo Hall';
+
+describe('Echo Hall: copy a Faerie or Wizard permanent spell you cast', () => {
+  const game = () =>
+    [HALL, PIXIE]
+      .reduce((b, n) => b.define(syntheticCard(n)), scenario())
+      .seat(0)
+      .library(...FILLER)
+      .hand(PIXIE, BEARS)
+      .battlefield(HALL)
+      .battlefield('Island', { count: 2 })
+      .battlefield('Forest', { count: 2 })
+      .seat(1)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('the card is valid', () => {
+    expect(validateCard(syntheticCard(HALL))).toEqual([]);
+  });
+
+  test('a Faerie creature spell is copied, and the copy enters as a token', () => {
+    const g = game();
+    g.act(0).cast(PIXIE, { pay: true });
+    g.passAll();
+    const pixies = g.find({ name: PIXIE, zone: 'battlefield', seat: 0 });
+    expect(pixies).toHaveLength(2);
+    expect(pixies.filter((p) => p.token !== null)).toHaveLength(1);
+    g.expect.invariants();
+  });
+
+  test('a spell that is no Faerie or Wizard is not copied', () => {
+    const g = game();
+    g.act(0).cast(BEARS, { pay: true });
+    g.passAll();
+    expect(g.find({ name: BEARS, zone: 'battlefield', seat: 0 })).toHaveLength(1);
+  });
+});

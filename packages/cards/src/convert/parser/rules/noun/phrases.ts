@@ -1098,11 +1098,20 @@ export function spellPhrase(plural = false): Parser<IrFilter> {
         map(typeChoice(SUBTYPE_WORD, true), (words) => ({ words, subtypes: true })),
       ),
       literal(' '),
+      // "Faerie or Wizard permanent spell" (Archmage of Echoes, issue 138, CR 110.4b): a spell that will enter the battlefield as a permanent is one that is no instant and no sorcery.
+      optional(literal('permanent '), null),
       spellWord,
     )(ctx, pos);
     if (!r.ok) return r;
     const { words, subtypes } = r.value[0];
-    const base = toFilter('stack', NO_PARTS, ctx.text.slice(pos, r.pos));
+    const permanent = r.value[2] !== null;
+    // Only a choice of creature types says it: "instant or sorcery permanent spell" is nothing.
+    if (permanent && !subtypes) return fail(ctx, pos);
+    const base = toFilter(
+      'stack',
+      permanent ? { ...NO_PARTS, notTypes: ['instant', 'sorcery'] } : NO_PARTS,
+      ctx.text.slice(pos, r.pos),
+    );
     const anyOf = words.map(
       (w): IrFilter => (subtypes ? { subtypes: [w], raw: w } : { types: [w], raw: w }),
     );
