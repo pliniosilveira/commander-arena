@@ -191,6 +191,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.enchant-opponent': asIs,
   'keyword.equip': asIs,
   'keyword.equip-or-remove-counter': asIs,
+  // Creative Energy deck, group F (Salvation Colossus, Razorfield Ripper).
+  'keyword.unearth-energy': asIs,
+  'keyword.reconfigure-or-energy': asIs,
   'keyword.kicker': asIs,
   'keyword.kicker-and-or': asIs,
   // Grand Larceny deck, group D1 (Thieving Skydiver).

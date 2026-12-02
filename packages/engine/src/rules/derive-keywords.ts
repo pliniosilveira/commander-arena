@@ -1043,7 +1043,13 @@ export function expansionOf(ability: Ability): Ability[] {
           : [equipAbility(ability.keyword.orCost, ability.keyword.restriction)]),
       ];
     case 'reconfigure':
-      return reconfigureAbilities(ability.keyword.cost);
+      return [
+        ...reconfigureAbilities(ability.keyword.cost),
+        // CR 702.151a, 601.2b: "Reconfigure—Pay {2} or {E}{E}{E}.": the other way to pay is the same two abilities with that cost, the player picks by activating one.
+        ...(ability.keyword.orCost === undefined
+          ? []
+          : reconfigureAbilities(ability.keyword.orCost)),
+      ];
     case 'levelUp':
       return [levelUpAbility(ability.keyword.cost)];
     case 'prowess':

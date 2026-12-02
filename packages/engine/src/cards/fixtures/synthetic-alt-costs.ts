@@ -477,6 +477,21 @@ export const SYNTHETIC_ALT_COST_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // Unearth paid with energy (CR 702.84a, 107.14): the cost is eight energy counters and no mana.
+  singleFace({
+    name: 'SYNTHETIC Energy Unearth Hulk',
+    manaCost: ['6', 'W'],
+    types: ['artifact', 'creature'],
+    subtypes: ['Construct'],
+    colors: ['W'],
+    colorIdentity: ['W'],
+    power: 6,
+    toughness: 6,
+    oracleText: 'Unearth—Pay eight {E}.',
+    abilities: [
+      { kind: 'keyword', keyword: { kind: 'unearth', cost: [{ kind: 'energy', count: 8 }] } },
+    ],
+  }),
   // ---- Bestow (CR 702.103)
   // "Bestow {3}{W}. Enchanted creature gets +2/+2." The Aura half is the engine's; the card writes its own creature text and the static ability the bestowed permanent has.
   singleFace({

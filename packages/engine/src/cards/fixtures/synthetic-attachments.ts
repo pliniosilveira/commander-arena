@@ -141,6 +141,25 @@ export const SYNTHETIC_ATTACHMENT_LIST: readonly CardDefinition[] = [
     oracleText: 'Equipped creature gets +2/+0. Reconfigure {2}',
     abilities: [pt(2, 0), { kind: 'keyword', keyword: { kind: 'reconfigure', cost: [mana('2')] } }],
   }),
+  // Reconfigure with two ways to pay (CR 702.151a, 107.14, 601.2b): {2}, or three energy counters.
+  singleFace({
+    name: 'SYNTHETIC Energy Reconfigure Spur',
+    manaCost: ['2', 'W'],
+    types: ['artifact', 'creature'],
+    subtypes: ['Equipment', 'Rhino'],
+    colors: ['W'],
+    colorIdentity: ['W'],
+    power: 2,
+    toughness: 2,
+    oracleText: 'Equipped creature gets +1/+1. Reconfigure—Pay {2} or {E}{E}{E}.',
+    abilities: [
+      pt(1, 1),
+      {
+        kind: 'keyword',
+        keyword: { kind: 'reconfigure', cost: [mana('2')], orCost: [{ kind: 'energy', count: 3 }] },
+      },
+    ],
+  }),
   singleFace({
     name: 'SYNTHETIC Library Chip',
     manaCost: ['1', 'U'],

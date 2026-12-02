@@ -193,9 +193,10 @@ const UNREAD: readonly Line[] = [
   },
   {
     kind: 'creature',
-    text: 'Unearth—Pay 2 life.',
-    expect: no('Unearth—Pay 2 life.', NONE),
-    note: 'SYNTHETIC: a cost that is not mana',
+    // "Unearth—Pay eight {E}." is read since issue 114 (group F), which reaches into "Unearth—Pay": a cost no rule starts.
+    text: 'Unearth—Sacrifice a creature.',
+    expect: no('Unearth—Sacrifice a creature.', NONE),
+    note: 'SYNTHETIC: a cost that is neither mana nor energy',
   },
   {
     kind: 'creature',
