@@ -252,6 +252,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     'token:Clue',
     'token:Map',
     'token:Gingerbrute',
+    'token:Tarmogoyf',
     'token:Incubator',
     'token:Lander',
     'token:Wicked Role',

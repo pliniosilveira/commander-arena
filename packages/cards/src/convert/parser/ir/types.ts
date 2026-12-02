@@ -1614,6 +1614,7 @@ export interface IrToken extends IrNode {
     | 'Gold'
     | 'Map'
     | 'Gingerbrute'
+    | 'Tarmogoyf'
     | 'Lander'
     | 'Wicked Role'
     | 'Junk'
@@ -2185,6 +2186,8 @@ export type IrStaticEffect =
       readonly kind: 'definesPt';
       readonly stats: 'both' | 'power' | 'toughness';
       readonly count: IrAmount;
+      /** Lhurgoyf: "... and its toughness is equal to that number plus 1": the whole number the toughness adds to the same count (stats is then 'power'). */
+      readonly toughnessPlus?: number;
     }
   | { readonly kind: 'grantKeyword'; readonly keyword: string; readonly params?: readonly IrArg[] }
   // Colossus Hammer (CR 613.1f): "loses flying": a keyword without parameters the subject no longer has (the engine's `loseKeyword`).

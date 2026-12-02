@@ -68,6 +68,39 @@ export const GINGERBRUTE_TOKEN: TokenDefinition = {
 };
 
 /**
+ * The Tarmogoyf token (issue 116, Disa the Restless, Tarmogoyf Nest; the reminder text of Tarmogoyf Nest): "It's a {1}{G} Lhurgoyf creature with \"Tarmogoyf's power is equal to the number
+ * of card types among cards in all graveyards and its toughness is equal to that number plus 1.\"" Its mana cost is {1}{G}, so it is green (CR 202.2; the rules file was not available to
+ * this build, rule not checked). The printed `*` power and toughness are defined by the ability (CR 208.2a, 604.3).
+ */
+export const TARMOGOYF_TOKEN: TokenDefinition = {
+  name: 'Tarmogoyf',
+  manaCost: ['1', 'G'],
+  supertypes: [],
+  types: ['creature'],
+  subtypes: ['Lhurgoyf'],
+  colors: ['G'],
+  power: '*',
+  toughness: '*',
+  loyalty: null,
+  defense: null,
+  oracleText:
+    "Tarmogoyf's power is equal to the number of card types among cards in all graveyards and its toughness is equal to that number plus 1.",
+  abilities: [
+    {
+      kind: 'static',
+      static: {
+        kind: 'characteristicPt',
+        power: { kind: 'cardTypesAmong', filter: { zone: 'graveyard' } },
+        toughness: {
+          kind: 'sum',
+          of: [{ kind: 'cardTypesAmong', filter: { zone: 'graveyard' } }, 1],
+        },
+      },
+    },
+  ],
+};
+
+/**
  * The Incubator token (CR 111.10i, 701.53b, issue 81): a double-faced token. Its front face is a colorless Incubator artifact with "{2}: Transform this token." Its back face is a 0/0 colorless
  * Phyrexian artifact creature named Phyrexian Token. The counters it was made with stay on it as it transforms (CR 701.27a: the same permanent).
  */
@@ -158,6 +191,8 @@ const WICKED_ROLE_TOKEN: TokenDefinition = {
 export const TOKEN_PRESETS: Readonly<Record<TokenPreset, TokenDefinition>> = {
   // Issue 81: the token of Ginger, Queen of Sweets and the cards like it.
   Gingerbrute: GINGERBRUTE_TOKEN,
+  // Issue 116: the token of Disa the Restless and Tarmogoyf Nest.
+  Tarmogoyf: TARMOGOYF_TOKEN,
   // CR 111.10i, 701.53b (issue 81): the token of Incubate.
   Incubator: INCUBATOR_TOKEN,
   // CR 111.10, 303.7: the token of Witch's Mark and the cards like it.

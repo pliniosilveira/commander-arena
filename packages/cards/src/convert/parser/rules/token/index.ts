@@ -91,6 +91,7 @@ const PREDEFINED = [
   'Gold',
   'Map',
   'Gingerbrute',
+  'Tarmogoyf',
   'Lander',
   'Wicked Role',
   'Junk',
@@ -155,6 +156,8 @@ export const TOKEN_PREDEFINED = defineRule<IrToken>({
     'a Clue token',
     'a Gold token',
     'a Gingerbrute token',
+    // Disa the Restless, Tarmogoyf Nest: a Lhurgoyf creature token with a power and toughness defined by the card types in all graveyards.
+    'a Tarmogoyf token',
     // CR 111.10u (Horizon Explorer, Seedship Impact).
     'a Lander token',
     // CR 111.10, 303.7 (Witch's Mark): a Role token.
