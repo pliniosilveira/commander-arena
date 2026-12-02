@@ -3,10 +3,10 @@ import { toggleSetting } from './harness/settings';
 import { settled } from './harness/settle';
 
 /**
- * "Opponent is thinking" (D-174). `&aidelay=<ms>` (game/slow-opponent.ts) holds back every answer of
- * the Worker in which the AI acted, as a long AI decision would. The status shows once a request has
- * lasted about 400 ms, goes the instant the answer arrives, and the dock does not move, grow or jump
- * between the two states.
+ * "Waiting for the opponent" (D-174). `&aidelay=<ms>` (game/slow-opponent.ts) holds back every answer
+ * of the Worker in which the AI acted, as a long AI decision would. The button that sent the answer is
+ * locked at once; the status shows once a request has lasted about 300 ms, goes the instant the answer
+ * arrives, and the dock does not move, grow or jump between the two states.
  */
 const delayMs = 3000;
 const game = `/?autostart=white-knights,swamp-forest&seed=1&freeMulligan=0&aidelay=${delayMs}`;
@@ -20,7 +20,7 @@ async function box(target: Locator) {
   return b;
 }
 
-test('a long AI answer shows "Opponent is thinking" without moving the dock, and it goes with the answer', async ({
+test('a long AI answer locks the button and shows "Waiting for the opponent" without moving the dock, and both go with the answer', async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -40,13 +40,16 @@ test('a long AI answer shows "Opponent is thinking" without moving the dock, and
   // The pass is answered after the AI's own pass, which the seam holds back for 3 s.
   await primary(page).click();
   await expect(page.locator('.app')).toHaveAttribute('data-settled', 'false');
-  // At once the request is young: nothing shows yet (the delay is 400 ms).
+  // The button that sent the pass is locked at once, and the bar says it is busy.
+  await expect(primary(page)).toBeDisabled();
+  await expect(page.locator('.dec-bar')).toHaveAttribute('aria-busy', 'true');
+  // At once the request is young: nothing shows yet (the delay is 300 ms).
   await expect(status(page)).toHaveAttribute('data-thinking', 'false');
   const early = await box(dock(page));
 
   // Within a second it shows, in a polite live region.
   await expect(status(page)).toHaveAttribute('data-thinking', 'true', { timeout: 1500 });
-  await expect(status(page)).toContainText('Opponent is thinking');
+  await expect(status(page)).toContainText('Waiting for the opponent');
   await expect(status(page)).toHaveAttribute('role', 'status');
   await expect(status(page)).toHaveAttribute('aria-live', 'polite');
   await expect(page.locator('.app')).toHaveAttribute('data-settled', 'false');
@@ -56,10 +59,12 @@ test('a long AI answer shows "Opponent is thinking" without moving the dock, and
   expect(thinking).toEqual(early);
   expect(early).toEqual(quiet);
 
-  // The answer arrives: the status goes at once and stays gone.
+  // The answer arrives: the status goes at once and stays gone, and the next question takes a click.
   await settled(page);
   await expect(status(page)).toHaveAttribute('data-thinking', 'false');
   await expect(status(page)).toHaveText('');
+  await expect(page.locator('.dec-bar')).toHaveAttribute('aria-busy', 'false');
+  await expect(primary(page)).toBeEnabled();
   expect(errors).toEqual([]);
 });
 

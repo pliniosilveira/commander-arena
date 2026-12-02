@@ -132,6 +132,8 @@ export function fakeAdvisor(mode: FakeMode, delayMs = 300): PlanAdvisor {
 
 export interface SessionOptions {
   readonly fake?: FakeMode | null;
+  /** How long each call of the fake advisor takes (`?fakeclaudedelay=<ms>`, `slow-opponent.ts`); 300 ms when absent. */
+  readonly fakeDelayMs?: number;
   /** The real advisor for a key and a model choice (a test passes its own). */
   readonly makeAdvisor?: (
     apiKey: string,
@@ -205,7 +207,7 @@ export class ClaudeSession {
   }
 
   private innerAdvisor(): PlanAdvisor | null {
-    if (this.options.fake != null) return fakeAdvisor(this.options.fake);
+    if (this.options.fake != null) return fakeAdvisor(this.options.fake, this.options.fakeDelayMs);
     const key = (this.options.readKey ?? readKey)();
     if (key === null) return null;
     const mode = (this.options.readMode ?? readMode)();

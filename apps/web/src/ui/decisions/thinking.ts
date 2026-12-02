@@ -11,7 +11,7 @@ import type { AppStore } from '../../store';
 import { useStoreApi } from '../store-context';
 
 /** How long a request to the Worker must have lasted before the status shows. */
-export const THINKING_DELAY_MS = 400;
+export const THINKING_DELAY_MS = 300;
 
 /** The timer the watcher uses; a test passes its own, the page uses `setTimeout`. */
 export interface Timers {
