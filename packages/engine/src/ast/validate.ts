@@ -176,6 +176,13 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
       if (Array.isArray(k.cost) && k.cost.some((c) => c?.kind === 'discardThis')) {
         issue(out, `${path}.cost`, 'discardThis is only a cost of a card in the hand');
       }
+      // "Reconfigure—Pay {2} or {E}{E}{E}." (CR 601.2b): the other way to pay both abilities.
+      if (k.orCost !== undefined) {
+        checkCosts(k.orCost, `${path}.orCost`, out);
+        if (Array.isArray(k.orCost) && k.orCost.some((c) => c?.kind === 'discardThis')) {
+          issue(out, `${path}.orCost`, 'discardThis is only a cost of a card in the hand');
+        }
+      }
       break;
     case 'equip':
       // CR 702.6a: "[Cost]: Attach this permanent to target creature you control."

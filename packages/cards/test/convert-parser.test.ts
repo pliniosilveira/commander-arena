@@ -295,6 +295,8 @@ describe('unmatched abilities', () => {
       'keyword.equip-legendary',
       'keyword.reconfigure',
       'keyword.equip-or-remove-counter',
+      'keyword.unearth-energy',
+      'keyword.reconfigure-or-energy',
       'keyword.kicker-x',
       'keyword.kicker',
       'keyword.kicker-and-or',

@@ -334,12 +334,17 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
       // CR 702.44a: no parameter.
       return true;
     case 'unearth':
-      // CR 702.84a (D-124): the unearth cost is paid like an activation cost from the graveyard: mana, no X.
+      // CR 702.84a (D-124): the unearth cost is paid like an activation cost from the graveyard: mana, no X; or energy counters ("Unearth—Pay eight {E}.", CR 107.14).
       checkCosts(k.cost, `${path}.cost`, out);
       if (Array.isArray(k.cost)) {
         k.cost.forEach((c, i) => {
+          if (c?.kind === 'energy') return;
           if (c?.kind !== 'mana') {
-            issue(out, `${path}.cost[${i}]`, 'an unearth cost may be mana only in this engine');
+            issue(
+              out,
+              `${path}.cost[${i}]`,
+              'an unearth cost may be mana or energy only in this engine',
+            );
           } else if (c.symbols?.includes('X')) {
             issue(out, `${path}.cost[${i}]`, 'X in an unearth cost is not supported');
           }

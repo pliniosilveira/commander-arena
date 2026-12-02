@@ -7816,7 +7816,16 @@ export type Keyword =
    * permanent. Activate only if this permanent is attached to a creature and only as a sorcery." The engine expands it when it derives the object's abilities (`rules/derive-keywords.ts`);
    * CR 702.151b: while it is attached, the Equipment is not a creature (`rules/derive-view.ts`), and CR 301.5c lets an Equipment that is a creature equip only with this keyword.
    */
-  | { readonly kind: 'reconfigure'; readonly cost: readonly Cost[] }
+  | {
+      readonly kind: 'reconfigure';
+      readonly cost: readonly Cost[];
+      /**
+       * "Reconfigure—Pay {2} or {E}{E}{E}." (CR 702.151a, 107.14, 601.2b): the player may activate each of the two abilities by paying `cost` or by paying this cost instead, chosen as
+       * the ability is activated. The engine expands the keyword into the two abilities for `cost` and the same two for this one (after them), so the player picks the way to pay by
+       * activating one; each has the same effect and restriction. Costs as for `cost`: mana, life or energy.
+       */
+      readonly orCost?: readonly Cost[];
+    }
   /**
    * CR 702.87a (Level Up): "Level up [cost]" means "[Cost]: Put a level counter on this permanent. Activate only as a sorcery." The engine expands it into that activated ability
    * (`rules/derive-keywords.ts`); the level counters are counters of the kind `level`, which the `levelBand` abilities of a leveler card read (CR 711).

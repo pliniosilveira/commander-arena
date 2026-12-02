@@ -11,6 +11,7 @@ import { COMPANION_KEYWORD_RULES } from './companion';
 import { COPY_KEYWORD_RULES } from './copies';
 import { COUNTER_BLITZ_C_KEYWORD_RULES } from './counter-blitz-c';
 import { COUNTER_INTELLIGENCE_G2_KEYWORD_RULES } from './counter-intelligence-g2';
+import { CREATIVE_ENERGY_F_KEYWORD_RULES } from './creative-energy-f';
 import { DECK_LIMIT_KEYWORD_RULES } from './deck-limit';
 import { ESCALATE_KEYWORD_RULES } from './escalate';
 import { GALADRIEL_G3_KEYWORD_RULES } from './galadriel-g3';
@@ -461,6 +462,8 @@ export const KEYWORD_RULES = [
   ...ATTACHMENT_KEYWORD_RULES,
   // Counter Intelligence deck, group 2: "Equip—Pay {3} or remove a counter from ~."
   ...COUNTER_INTELLIGENCE_G2_KEYWORD_RULES,
+  // Creative Energy deck, group F (issue 114): "Unearth—Pay eight {E}.", "Reconfigure—Pay {2} or {E}{E}{E}."
+  ...CREATIVE_ENERGY_F_KEYWORD_RULES,
   ...CASTING_KEYWORD_RULES,
   ...ALT_COST_KEYWORD_RULES,
   ...UPKEEP_KEYWORD_RULES,

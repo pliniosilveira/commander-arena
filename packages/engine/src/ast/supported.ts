@@ -1015,6 +1015,14 @@ function walkAbility(
         if (a.keyword.kind === 'equip' && a.keyword.orCost !== undefined) {
           activationCostIssues(a.keyword.orCost, `${path}.keyword.orCost`, out, ['removeCounters']);
         }
+        // "Reconfigure—Pay {2} or {E}{E}{E}." (CR 702.151a, 601.2b, 107.14): the other way to pay, mana, life or energy counters.
+        if (a.keyword.kind === 'reconfigure' && a.keyword.orCost !== undefined) {
+          activationCostIssues(a.keyword.orCost, `${path}.keyword.orCost`, out, [
+            'mana',
+            'payLife',
+            'energy',
+          ]);
+        }
         if (a.keyword.kind === 'equip' && a.keyword.costReducedIf !== undefined) {
           conditionIssues(
             a.keyword.costReducedIf.condition,
@@ -1093,8 +1101,8 @@ function walkAbility(
         // CR 702.128a: paid like any activation cost from the graveyard; mana only.
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
       } else if (a.keyword.kind === 'unearth') {
-        // CR 702.84a: paid like any activation cost from the graveyard; mana only (D-124).
-        activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
+        // CR 702.84a: paid like any activation cost from the graveyard; mana (D-124) or energy counters (CR 107.14, "Unearth—Pay eight {E}.").
+        activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana', 'energy']);
       } else if (a.keyword.kind === 'enchant' && owner === 'token' && !attachedAura) {
         // An Aura token would enter the battlefield with no spell to say what it enchants (CR 303.4f): only `createToken.attachTo` names it.
         out.push({
