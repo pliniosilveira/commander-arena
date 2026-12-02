@@ -27,6 +27,7 @@ import type {
   Restriction,
   StaticEffect,
 } from '../ast/types';
+import type { Color } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameObject, GameState } from '../state/types';
 import { colorsNotInCommanderIdentity } from './commander-colors';
@@ -157,6 +158,8 @@ export interface CostReductionSource {
   readonly object: GameObject;
   readonly spells: ObjectFilter;
   readonly amount: Amount;
+  /** A `colorCostReduction` (issue 115, CR 118.7): the colors it takes one mana of each off, colored mana only; `amount` is then 0. */
+  readonly colors?: readonly Color[];
 }
 
 /**
@@ -507,6 +510,11 @@ function costReductionsOf(
 ): CostReductionSource[] {
   const out: CostReductionSource[] = [];
   for (const a of abilities) {
+    // Issue 115 (Morophon, the Boundless): a reduction of colored mana only, read with the others as the cost is determined (CR 601.2f).
+    if (a.kind === 'static' && a.static.kind === 'colorCostReduction' && !commandZone) {
+      out.push({ object, spells: a.static.spells, amount: 0, colors: a.static.colors });
+      continue;
+    }
     if (a.kind !== 'static' || a.static.kind !== 'costReduction') continue;
     if (commandZone && a.static.inCommandZone !== true) continue;
     // `this` is the spell's own ability, which works on the stack only (CR 113.6d).

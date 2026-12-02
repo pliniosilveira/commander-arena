@@ -1133,6 +1133,11 @@ export interface ObjectFilter {
    * An object with no power matches neither.
    */
   readonly powerParity?: 'odd' | 'even';
+  /**
+   * "Creatures with mana value of that quality" (Twins of Discord, issue 115, after "choose odd or even"; CR 202.3): the object's mana value now is odd or even (zero is even:
+   * a token that copies nothing, a face-down creature and an {X} on the battlefield count 0, CR 202.3b, 202.3e). An object with no mana value matches neither.
+   */
+  readonly manaValueParity?: 'odd' | 'even';
   /** Only objects that are not this ability's source ("another creature"). */
   readonly other?: boolean;
   /**
@@ -5685,7 +5690,10 @@ export type Effect =
   | {
       readonly kind: 'restrictGroup';
       readonly creatures: ObjectFilter;
-      readonly restriction: 'canAttackAsThoughNoDefender' | 'assignsDamageByToughness';
+      readonly restriction:
+        | 'canAttackAsThoughNoDefender'
+        | 'assignsDamageByToughness'
+        | 'cantBlock';
       readonly duration: 'untilEndOfTurn';
     }
   /**
@@ -8158,6 +8166,13 @@ export type Keyword =
    */
   | { readonly kind: 'graft'; readonly count: number }
   /**
+   * CR 702.54a, 702.54c (Bloodthirst, issue 115): "Bloodthirst N" means "If an opponent was dealt damage this turn, this permanent enters with N +1/+1 counters on it." A static ability
+   * applied as the permanent enters (`rules/enters-group.ts`), from its own instances and from the ones a static ability of a permanent on the battlefield gives it as it would be there
+   * (CR 614.12: "Each other colorless creature you control has bloodthirst 2", Twins of Discord); "an opponent" is one of its controller's opponents, the damage any damage dealt this turn
+   * (the turn log). Each instance applies separately. `count` is N, a positive integer.
+   */
+  | { readonly kind: 'bloodthirst'; readonly count: number }
+  /**
    * CR 702.165a (Backup, D-230): "Backup N" means "When this creature enters, put N +1/+1 counters on target creature. If that's another creature, it also gains the
    * non-backup abilities of this creature printed below this one until end of turn." A triggered ability the engine writes when it derives the object's abilities
    * (`rules/derive-keywords.ts`), from the abilities printed after the keyword; they are fixed as the ability goes on the stack (CR 702.165d).
@@ -10430,6 +10445,19 @@ export type StaticEffect =
    * this is no `costReduction`; it never takes the cost below zero and changes no colored mana, and every instance applies.
    */
   | { readonly kind: 'plotCostReduction'; readonly amount: number }
+  /**
+   * "Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay." (Morophon, the Boundless, issue 115;
+   * CR 601.2f, 118.7, 118.7e, 118.7f, 604.2): a static ability of a permanent on the battlefield that takes up to one mana of each color of `colors` off the total cost of each spell
+   * `spells` describes (a spell being cast, as `costReduction`'s filter does), as that cost is determined, with the other reductions. It reduces only colored mana: a color the cost
+   * has no symbol of reduces nothing (the second sentence sets aside CR 118.7b and 118.7c, which would turn it into generic mana). A symbol of the color goes first, then a
+   * Phyrexian symbol of it (CR 118.7f); a hybrid symbol with the color as one half is reduced by choosing that half (CR 118.7e; the rulings: the caster chooses the halves before the
+   * total cost is determined), as many hybrid symbols as the colors left can take. Every instance applies.
+   */
+  | {
+      readonly kind: 'colorCostReduction';
+      readonly spells: ObjectFilter;
+      readonly colors: readonly Color[];
+    }
   /**
    * "Activated abilities of creature cards in your graveyard cost {1} less to activate." (D-461, CR 601.2f, 602.2b, 118.7, 113.6b): a static ability of a permanent on the
    * battlefield that takes `amount` generic mana off the generic part of the first mana cost of every activated ability (not a mana ability) of an object `objects` describes, whoever

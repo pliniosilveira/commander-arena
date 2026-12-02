@@ -452,6 +452,11 @@ export function matchesFilterWith(
   }
   if (!compares(filter.toughness, d.toughness)) return false;
   if (!compares(filter.manaValue, d.manaValue)) return false;
+  // Twins of Discord (issue 115, CR 202.3): "creatures with mana value of that quality": the mana value now is odd or even (0 is even).
+  if (filter.manaValueParity !== undefined) {
+    if (d.manaValue === null || d.manaValue === undefined) return false;
+    if ((d.manaValue % 2 === 1) !== (filter.manaValueParity === 'odd')) return false;
+  }
   // CR 202.3 (D-230): "mana value X or less, where X is ...": the limit is worked out by the caller (`select.ts`); without it the filter fails closed.
   if (filter.manaValueAtMost !== undefined || filter.manaValueBelow !== undefined) {
     if (ctx.manaValueLimit === undefined || d.manaValue === null || d.manaValue === undefined) {

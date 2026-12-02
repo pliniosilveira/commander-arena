@@ -885,6 +885,9 @@ export function checkFilter(
   if (f.powerParity !== undefined && !isOneOf(f.powerParity, ['odd', 'even'])) {
     issue(out, `${path}.powerParity`, "powerParity must be 'odd' or 'even'");
   }
+  if (f.manaValueParity !== undefined && !isOneOf(f.manaValueParity, ['odd', 'even'])) {
+    issue(out, `${path}.manaValueParity`, "manaValueParity must be 'odd' or 'even'");
+  }
   // D-111: power, toughness and mana value comparisons.
   for (const key of ['power', 'toughness', 'manaValue', 'colorCount'] as const) {
     const c = f[key];
@@ -10982,11 +10985,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'a group rule change names creatures by type, color, keyword, controller and the like (the battlefield, as they are when the rule acts): no zone, owner, stackKind, combat or trigger player',
         );
       }
-      if (!isOneOf(e.restriction, ['canAttackAsThoughNoDefender', 'assignsDamageByToughness'])) {
+      if (
+        !isOneOf(e.restriction, [
+          'canAttackAsThoughNoDefender',
+          'assignsDamageByToughness',
+          // Twins of Discord (issue 115, CR 509.1a, 611.2c): "Creatures with mana value of that quality can't block this turn."
+          'cantBlock',
+        ])
+      ) {
         issue(
           out,
           `${path}.restriction`,
-          `a group rule change gives canAttackAsThoughNoDefender or assignsDamageByToughness, not ${JSON.stringify(e.restriction)}`,
+          `a group rule change gives canAttackAsThoughNoDefender, assignsDamageByToughness or cantBlock, not ${JSON.stringify(e.restriction)}`,
         );
       }
       if (e.duration !== 'untilEndOfTurn') {

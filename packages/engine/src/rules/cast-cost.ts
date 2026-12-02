@@ -50,6 +50,7 @@ import {
   replicateCostOf,
 } from './alt-costs';
 import { beholdCandidates } from './behold';
+import { colorReductionFor, reduceColored } from './color-reduction';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { costIncreaseFor } from './cost-increase';
@@ -251,6 +252,8 @@ function reductionFor(
     total += amountOf(state, a.static.amount, { controller: seat, source: spell.id, ...base }, []);
   }
   for (const source of costReductionSources(state)) {
+    // Issue 115: a reduction of colored mana only takes no generic mana (`colorReductionFor`).
+    if (source.colors !== undefined) continue;
     // The filter describes a spell being cast: it is on the stack (CR 601.2a).
     const ctx: SelectContext = {
       controller: controllerOf(state, source.object),
@@ -605,8 +608,16 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   if (alternative === 'retrace' || alternative === 'jumpStart') discard += 1;
   // CR 702.152a, 118.9 ("Blitz—{2}{R}{R}, Discard a card."): the cards of the hand a blitz cost discards are part of the alternative cost.
   if (alternative === 'blitz') discard += alternativeOf(face, 'blitz')?.discard ?? 0;
+  // Issue 115 (Morophon, the Boundless; CR 601.2f, 118.7e, 118.7f): the reductions of colored mana only, applied with the generic ones (the order does not matter: they touch different symbols).
+  const colorsOff = colorReductionFor(
+    state,
+    spell,
+    request.excluded,
+    request.optimistic === true,
+    request.zone,
+  );
   const reduced = reduceGeneric(
-    symbols,
+    colorsOff.length === 0 ? symbols : reduceColored(symbols, colorsOff),
     reductionFor(
       state,
       seat,

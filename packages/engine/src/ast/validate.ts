@@ -50,6 +50,7 @@ import {
   checkAdditionalCosts,
   checkAlternativeCosts,
   checkAttackTax,
+  checkColorCostReduction,
   checkCostIncrease,
   checkCostPerExtraTarget,
   checkCostReduction,
@@ -1063,8 +1064,11 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       checkStaticSubject(s.subject, `${path}.subject`, out, true, true);
       checkGrantedKeyword(s.keyword, `${path}.keyword`, out);
       // D-185: riot is applied as a permanent enters, so only a group the battlefield names can give it (CR 614.12).
+      // Issue 115 (CR 702.54a, 614.12): bloodthirst too, read from a group's grant as a permanent enters.
       if (
-        (s.keyword?.kind === 'riot' || s.keyword?.kind === 'unleash') &&
+        (s.keyword?.kind === 'riot' ||
+          s.keyword?.kind === 'unleash' ||
+          s.keyword?.kind === 'bloodthirst') &&
         s.subject?.kind !== 'filter'
       ) {
         issue(
@@ -1115,6 +1119,9 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       break;
     case 'costIncrease':
       checkCostIncrease(s, path, out);
+      break;
+    case 'colorCostReduction':
+      checkColorCostReduction(s, path, out);
       break;
     case 'costPerExtraTarget':
       checkCostPerExtraTarget(s, path, out);

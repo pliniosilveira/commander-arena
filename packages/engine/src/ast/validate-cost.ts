@@ -453,6 +453,44 @@ export function checkCostReduction(
   }
 }
 
+/** The colors of a `colorCostReduction` (CR 105.1): colorless is no color, so it is not one of them. */
+const REDUCIBLE_COLORS = ['W', 'U', 'B', 'R', 'G'] as const;
+
+/**
+ * Issue 115 (Morophon, the Boundless; CR 601.2f, 118.7): a reduction of colored mana only. `spells` describes a spell being cast, as a `costReduction`'s filter does (no zone
+ * or stack kind); `colors` lists one to five different colors.
+ */
+export function checkColorCostReduction(
+  s: Extract<StaticEffect, { kind: 'colorCostReduction' }>,
+  path: string,
+  out: Out,
+): void {
+  if (typeof s.spells !== 'object' || s.spells === null || 'kind' in s.spells) {
+    issue(out, `${path}.spells`, 'the spells a colored reduction applies to are a filter');
+  } else {
+    const { targetsObject: _targets, ...spell } = s.spells;
+    checkFilter(spell, `${path}.spells`, out);
+    if (
+      _targets !== undefined ||
+      filterSome(spell, (f) => f.zone !== undefined || f.stackKind !== undefined)
+    ) {
+      issue(
+        out,
+        `${path}.spells`,
+        'the filter describes a spell being cast: zone, stackKind and targetsObject are not set',
+      );
+    }
+  }
+  if (
+    !Array.isArray(s.colors) ||
+    s.colors.length === 0 ||
+    !s.colors.every((c) => isOneOf(c, REDUCIBLE_COLORS)) ||
+    new Set(s.colors).size !== s.colors.length
+  ) {
+    issue(out, `${path}.colors`, 'a colored reduction names one to five different colors');
+  }
+}
+
 /**
  * CR 601.2f, 601.2c (D-149): "Spells your opponents cast that target this creature cost {2} more to cast." `spells` describes a spell being cast, as a `costReduction`'s
  * filter does (zone and stackKind are not set; `targetsObject` may say what it targets, `isSource` being the permanent with the ability); `amount` is a positive number of generic mana.

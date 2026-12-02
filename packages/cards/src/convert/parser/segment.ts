@@ -625,6 +625,10 @@ const IF_YOU_DO_ADD_SENTENCE = /^if you do, add [^.]*\.$/i;
 const CHOOSE_ODD_OR_EVEN = /^(?:then )?choose odd or even\.$/i;
 const RETURN_CHOSEN_PARITY =
   /^return each creature with power of the chosen quality to its owner['’]s hand\.$/i;
+/** "Whenever you attack, choose odd or even. Creatures with mana value of that quality can't block this turn." (Twins of Discord, issue 115): kept together for `effect.choose-parity-cant-block`. */
+const TRIGGER_CHOOSE_ODD_OR_EVEN = /^whenever [^,.]*, choose odd or even\.$/i;
+const CHOSEN_PARITY_CANT_BLOCK =
+  /^creatures with mana value of that quality can['’]t block this turn\.$/i;
 
 /**
  * "Prevent all combat damage that would be dealt to you this turn. For each 1 damage prevented this way, create a 2/1 white and black Inkling creature token with flying." (CR 615.5):
@@ -2002,6 +2006,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, CAST_SPELL_FROM_YOUR_GRAVEYARD_FREE) && said(b, EXILE_THAT_SPELL_INSTEAD_YOUR)) ||
         (said(a, ADD_MANA_SENTENCE) && said(b, MANA_STAYS_SENTENCE)) ||
         (said(a, CHOOSE_ODD_OR_EVEN) && said(b, RETURN_CHOSEN_PARITY)) ||
+        ((said(a, CHOOSE_ODD_OR_EVEN) || said(a, TRIGGER_CHOOSE_ODD_OR_EVEN)) &&
+          said(b, CHOSEN_PARITY_CANT_BLOCK)) ||
         (said(a, CHOOSE_ANY_OPPONENT_AT_RANDOM) && said(b, ATTACKS_THAT_PLAYER_THIS_COMBAT)) ||
         (said(a, EACH_PLAYER_ROLLS_D) && said(b, IF_OPPONENTS_HIGHEST_CANT_ATTACK)) ||
         (said(a, PLAYER_MANA_ABILITY_SENTENCE) && said(b, IF_YOU_DO_ADD_SENTENCE)) ||
