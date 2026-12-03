@@ -1438,6 +1438,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 205.3m (Titan of Littjara, Descendants' Fury): `sharesCreatureTypeWith` of the source of the ability, or of the creature an earlier sacrifice sacrificed.
     'sharesCreatureTypeWithSource',
     'sharesCreatureTypeWithSacrificed',
+    // CR 205.3m (Descendants' Path): `sharesCreatureTypeWith` of a creature the controller of the ability controls.
+    'sharesCreatureTypeWithControlled',
     // CR 205.3m (Shared Animosity): "each other attacking creature" besides the creature the trigger is about (`ObjectFilter.otherThanTriggerSubject`).
     'otherThanTriggerSubject',
     // CR 603.2c (Descendants' Fury): `ChooseSelector.fromTriggerSources`, "sacrifice one of them".
@@ -2867,6 +2869,8 @@ export const SELECTOR_KINDS = [
   'sharesCreatureTypeWithSource',
   /** "A creature card that shares a creature type with the sacrificed creature" (CR 205.3m, 701.21a, Descendants' Fury): `ObjectFilter.sharesCreatureTypeWith: 'sacrificed'`. */
   'sharesCreatureTypeWithSacrificed',
+  /** "A creature card that shares a creature type with a creature you control" (CR 205.3m, Descendants' Path): `ObjectFilter.sharesCreatureTypeWith: 'controlled'`. */
+  'sharesCreatureTypeWithControlled',
   /** "Each other attacking creature that shares a creature type with it" (CR 205.3m, 508.1, Shared Animosity): the engine's `ObjectFilter.otherThanTriggerSubject`. */
   'otherThanTriggerSubject',
   /** "You may sacrifice one of them" after a batch of combat damage (CR 603.2c, 701.21a, Descendants' Fury): the engine's `ChooseSelector.fromTriggerSources`. */

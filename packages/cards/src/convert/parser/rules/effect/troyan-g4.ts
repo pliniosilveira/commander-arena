@@ -119,7 +119,65 @@ export const EFFECT_EXILE_TOP_PUT_CAST_EACH_TYPE = defineRule<Clauses>({
 });
 
 /** Quiet: the words "reveal the top" and "exile the top" start other rules' lines, which must stop where they always did. */
+/**
+ * `effect.reveal-top-cast-shared-type`: "reveal the top card of your library. If it's a creature card that shares a creature type with a creature you control, you may cast it without
+ * paying its mana cost. If you don't cast it, put it on the bottom of your library." (Descendants' Path, CR 701.20a, 205.3m, 608.2g, 118.9: the card is revealed and stays on top; when
+ * it is a creature card with a creature type in common with a creature of the controller's it may be cast as the effect resolves; otherwise, or when it is not cast, it goes on the bottom).
+ * The three sentences are one instruction, kept together by the segmenter. Not read: another kind of card or type, "a creature an opponent controls", another place for the card, a
+ * mana cost paid, "if you don't cast it" with any other fate, more instructions after it.
+ */
+export const EFFECT_REVEAL_TOP_CAST_SHARED_TYPE = defineRule<Clauses>({
+  id: 'effect.reveal-top-cast-shared-type',
+  family: 'effect',
+  leading: ['reveal'],
+  cites: [
+    'CR 701.20a (Reveal)',
+    'CR 205.3m (Subtypes)',
+    'CR 608.2g (Resolving Spells and Abilities)',
+    'CR 118.9 (Costs)',
+  ],
+  examples: [
+    "reveal the top card of your library. if it's a creature card that shares a creature type with a creature you control, you may cast it without paying its mana cost. if you don't cast it, put it on the bottom of your library",
+    'reveal the top card of your library. if it’s a creature card that shares a creature type with a creature you control, you may cast it without paying its mana cost. if you don’t cast it, put it on the bottom of your library',
+  ],
+  rejects: [
+    "reveal the top card of your library. if it's a creature card that shares a creature type with a creature you control, you may cast it without paying its mana cost",
+    "reveal the top card of your library. if it's a creature card that shares a creature type with a creature you control, you may cast it without paying its mana cost. if you don't cast it, put it into your hand",
+    "reveal the top card of your library. if it's an artifact card that shares a creature type with a creature you control, you may cast it without paying its mana cost. if you don't cast it, put it on the bottom of your library",
+    "reveal the top card of your library. if it's a creature card that shares a creature type with a creature an opponent controls, you may cast it without paying its mana cost. if you don't cast it, put it on the bottom of your library",
+    "reveal the top card of your library. if it's a creature card, you may cast it without paying its mana cost. if you don't cast it, put it on the bottom of your library",
+    "reveal the top card of target player's library. if it's a creature card that shares a creature type with a creature you control, you may cast it without paying its mana cost. if you don't cast it, put it on the bottom of your library",
+    "reveal the top card of your library. if it's a creature card that shares a creature type with a creature you control, you may cast it without paying its mana cost. if you don't cast it, put it on the bottom of your library and draw a card",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /reveal the top card of your library\. if it['’]s a creature card that shares a creature type with a creature you control, you may cast it without paying its mana cost\. if you don['’]t cast it, put it on the bottom of your library(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const flag: IrFlag = {
+      kind: 'flag',
+      value: true,
+      span,
+      rule: 'effect.reveal-top-cast-shared-type',
+    };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.reveal-top-cast-shared-type',
+          'revealTopCastSharedType',
+          { creatureSharingType: flag },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const TROYAN_G4_EFFECT_RULES = [
   quietly(EFFECT_REVEAL_TOP_CAST),
+  quietly(EFFECT_REVEAL_TOP_CAST_SHARED_TYPE),
   quietly(EFFECT_EXILE_TOP_PUT_CAST_EACH_TYPE),
 ];

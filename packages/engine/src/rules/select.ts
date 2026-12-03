@@ -447,18 +447,21 @@ export function matchesFilter(
     // D-261: the creature the trigger is about, as it last was (a dies trigger reads the permanent that left, CR 603.10a, 113.7a).
     // CR 205.2a, 701.21a (Braids): "shares a card type with it" after a sacrifice reads the permanent sacrificed first in this resolution, as it last was.
     // CR 205.3m, 113.7a (Titan of Littjara): "shares a creature type with it" of an ability about its own source reads the source, as it is or as it last was.
-    ...(readsSharedType(filter)
-      ? subjectSubtypesOf(
-          state,
-          readsSacrificedType(filter)
-            ? ctx.sacrificed?.[0]
-            : readsTargetType(filter)
-              ? (ctx.targets ?? []).find((t) => t.kind === 'object')?.id
-              : readsSourceType(filter)
-                ? (ctx.source ?? undefined)
-                : ctx.triggerSubject,
-        )
-      : {}),
+    // CR 205.3m (Descendants' Path): "shares a creature type with a creature you control" reads the creature types of the controller's creatures on the battlefield.
+    ...(readsControlledType(filter)
+      ? { subjectSubtypes: creatureTypesControlled(state, ctx.controller) }
+      : readsSharedType(filter)
+        ? subjectSubtypesOf(
+            state,
+            readsSacrificedType(filter)
+              ? ctx.sacrificed?.[0]
+              : readsTargetType(filter)
+                ? (ctx.targets ?? []).find((t) => t.kind === 'object')?.id
+                : readsSourceType(filter)
+                  ? (ctx.source ?? undefined)
+                  : ctx.triggerSubject,
+          )
+        : {}),
   };
   return matchesFilterWith(state, obj, () => describeObject(state, obj), filter, reading);
 }
@@ -522,6 +525,24 @@ function readsSacrificedType(f: ObjectFilter): boolean {
 /** Whether the filter, or one of its `anyOf` members, asks for a card type shared with the target of the ability (`sharesCardTypeWith: 'target'`, Spirit-Sister's Call). */
 function readsTargetType(f: ObjectFilter): boolean {
   return f.sharesCardTypeWith === 'target' || (f.anyOf?.some(readsTargetType) ?? false);
+}
+
+/** Whether the filter, or one of its `anyOf` members, asks for a creature type shared with a creature its controller controls (Descendants' Path). */
+function readsControlledType(f: ObjectFilter): boolean {
+  return f.sharesCreatureTypeWith === 'controlled' || (f.anyOf?.some(readsControlledType) ?? false);
+}
+
+/** The subtypes of the creatures `seat` controls on the battlefield (CR 205.3m, 702.73a: a changeling has them all, as `derive` says). */
+function creatureTypesControlled(state: GameState, seat: SeatId): readonly Subtype[] {
+  const out = new Set<Subtype>();
+  for (const id of objectsInZone(state, 'battlefield')) {
+    const obj = getObject(state, id);
+    if (controllerOf(state, obj) !== seat) continue;
+    const d = derive(state, obj);
+    if (!d.types.includes('creature')) continue;
+    for (const s of d.subtypes) out.add(s);
+  }
+  return [...out];
 }
 
 /** Whether the filter, or one of its `anyOf` members, asks for a creature type shared with the source of the ability (Titan of Littjara). */

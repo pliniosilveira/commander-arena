@@ -5355,7 +5355,13 @@ function runEffect(
             found: null,
             variant: {
               rest: 'stayExiled',
-              revealTop: { below: amountOf(state, effect.manaValueBelow, ctx, targets) },
+              revealTop: {
+                ...(effect.manaValueBelow === undefined
+                  ? {}
+                  : { below: amountOf(state, effect.manaValueBelow, ctx, targets) }),
+                ...(effect.ifMatches === undefined ? {} : { matches: effect.ifMatches }),
+                ...(effect.otherwiseTo === 'bottom' ? { bottom: true as const } : {}),
+              },
             },
           },
         ],

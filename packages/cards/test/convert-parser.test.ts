@@ -1126,6 +1126,7 @@ describe('unmatched abilities', () => {
       'effect.for-each-create',
       'effect.damage-divided',
       'effect.reveal-top-cast',
+      'effect.reveal-top-cast-shared-type',
       'effect.exile-top-put-cast-each-type',
       'effect.distribute-counters',
       'effect.remove-counters-self',

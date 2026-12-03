@@ -1381,9 +1381,10 @@ export interface ObjectFilter {
    * `source` (Titan of Littjara: "each other creature you control that shares a creature type with it", CR 205.3m, 702.73a): the creature types of the source of the ability, as it is or as it
    * last was (CR 113.7a); read anywhere a filter is matched against the game. `sacrificed` (Descendants' Fury: "a creature card that shares a creature type with the sacrificed creature",
    * CR 701.21a, 113.7a): the creature types the first permanent an earlier `sacrifice` of this resolution sacrificed last had on the battlefield, in the filter of a `revealUntil` that
-   * follows that sacrifice (or the `may` of one) in the same sequence.
+   * follows that sacrifice (or the `may` of one) in the same sequence. `controlled` (Descendants' Path: "a creature card that shares a creature type with a creature you control", CR 205.3m,
+   * 702.73a): a creature type that at least one creature the controller of the ability controls has, read as the filter is matched.
    */
-  readonly sharesCreatureTypeWith?: 'triggerSubject' | 'source' | 'sacrificed';
+  readonly sharesCreatureTypeWith?: 'triggerSubject' | 'source' | 'sacrificed' | 'controlled';
   /**
    * "Each other attacking creature that shares a creature type with it" (CR 508.1, 205.3m, Shared Animosity): the permanent the trigger is about (`triggerSubject`, a creature that
    * attacks) is not matched, whoever controls it: "other" is besides that creature, not besides the permanent with the ability. Only in a count read by a trigger about a permanent
@@ -4205,7 +4206,18 @@ export type Effect =
    * card too). `manaValueBelow` is read as the effect runs; "lesser mana value" than the spell that caused a cast trigger is `manaValueOf` the `triggerSubject`, which keeps the
    * spell as it last was on the stack once it has left (CR 113.7a, 608.2h: the spell may have been countered in response to the trigger).
    */
-  | { readonly kind: 'revealTopCast'; readonly manaValueBelow: Amount }
+  | {
+      readonly kind: 'revealTopCast';
+      /** The card must have a mana value below this (an amount read as the effect runs). One of `manaValueBelow` and `ifMatches` is written. */
+      readonly manaValueBelow?: Amount;
+      /**
+       * "If it's a creature card that shares a creature type with a creature you control, you may cast it without paying its mana cost" (Descendants' Path, CR 701.20a, 608.2g): the card
+       * may be cast only when this filter describes it as it was revealed (in a library); a land card is never cast.
+       */
+      readonly ifMatches?: ObjectFilter;
+      /** "If you don't cast it, put it on the bottom of your library": where the card goes when it is not cast, instead of into the hand. */
+      readonly otherwiseTo?: 'bottom';
+    }
 
   /**
    * "Each player exiles cards from the top of their library until they exile a nonland card." (CR 701.13, 101.4, D-660, Plargg and Nassari): each player `players` names, the

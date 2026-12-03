@@ -401,7 +401,24 @@ export function checkDragonsEffect(
       return true;
     case 'revealTopCast':
       // CR 701.20a, 608.2g: the limit on the mana value of the card revealed, an amount read as the effect runs.
-      checkAmount(e.manaValueBelow, `${path}.manaValueBelow`, scope, out);
+      if (e.manaValueBelow === undefined && e.ifMatches === undefined) {
+        issue(
+          out,
+          path,
+          'a revealTopCast needs manaValueBelow or ifMatches to say which card may be cast',
+        );
+      }
+      if (e.manaValueBelow !== undefined) {
+        checkAmount(e.manaValueBelow, `${path}.manaValueBelow`, scope, out);
+      }
+      if (e.ifMatches !== undefined) checkFilter(e.ifMatches, `${path}.ifMatches`, out);
+      if (e.otherwiseTo !== undefined && e.otherwiseTo !== 'bottom') {
+        issue(
+          out,
+          `${path}.otherwiseTo`,
+          'a card that is not cast goes on the bottom of the library or, by default, into the hand',
+        );
+      }
       return true;
     case 'replaceEnchant':
       // CR 702.5a, 613.1f (Animate Dead): the Aura with the ability swaps one enchant ability of permanents for another.
