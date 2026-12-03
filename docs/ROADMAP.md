@@ -141,7 +141,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 
 - Crafty Cutpurse effects of three or more players: the player a token would be created for should choose which applies next (ruling 2018-01-19); the oldest applies first, with no question.
 - "With no abilities" in a static ability's group does not see abilities that a static ability of another permanent gave (Dancer's Chakrams); only a "+N/+N" and the as-though-unblocked rule may name it.
-- Planar Nexus "is every nonbasic land type" adds its land types to the ones an older effect gave, where it may replace them (CR 205.1a, unverified: no rules text here); an effect setting a nonbasic land type likewise keeps the old ones.
+- Planar Nexus "is every nonbasic land type" adds its land types to those an older effect gave, where it may replace them (CR 205.1a, unverified here); setting a nonbasic land type keeps the old ones likewise.
 - Maximum hand size (CR 613.11): a "no maximum hand size" or "maximum hand size is N" static ability granted by another effect is ordered by its permanent's timestamp, not the later timestamp of the granting effect (CR 613.7a).
 - Offspring given to spells (Zinnia, Valley's Voice): the permanent keeps the token trigger after the giver leaves, and a spell with printed offspring is asked about its own cost only. Rulings and CR 702.156 (Ravenous) numbering unverified.
 - "Put onto the battlefield with this ability" (Kodama of the East Tree) is remembered per source object, not per ability: a permanent with two such abilities would not tell them apart. No card has both.
