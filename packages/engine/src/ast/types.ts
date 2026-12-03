@@ -4172,6 +4172,11 @@ export type Effect =
       readonly spells: ObjectFilter;
       readonly lessGeneric?: Amount;
       readonly grants?: 'storm' | 'cascade';
+      /**
+       * "The next spell of the chosen type you cast this turn can be cast as though it had flash" (Progenitor's Icon, CR 601.3b, 702.8a): the spell `spells` describes may be cast at
+       * the timing of an instant (it gets no flash keyword). `chosenType` in `spells` reads the choice of the source as this resolves (CR 607.2d); the cast that matches uses it up.
+       */
+      readonly flash?: true;
     }
   /**
    * "Until your next turn, instant, sorcery, and planeswalker spells that player casts cost {2} less to cast." (CR 601.2f, 118.7a, 611.2a, 500.1; Will Kenrith): each player `player` names

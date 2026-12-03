@@ -366,8 +366,8 @@ export function checkDragonsEffect(
           );
         }
       }
-      if (e.lessGeneric === undefined && e.grants === undefined) {
-        issue(out, path, 'nextSpellModifier needs a reduction or a keyword to grant');
+      if (e.lessGeneric === undefined && e.grants === undefined && e.flash !== true) {
+        issue(out, path, 'nextSpellModifier needs a reduction, a keyword or flash to grant');
       }
       if (e.lessGeneric !== undefined)
         checkAmount(e.lessGeneric, `${path}.lessGeneric`, scope, out);
@@ -392,10 +392,7 @@ export function checkDragonsEffect(
           checkAmount(e.foundAtMost, `${path}.foundAtMost`, scope, out);
         }
       }
-      if (
-        e.castAtMost !== undefined &&
-        (!Number.isSafeInteger(e.castAtMost) || e.castAtMost < 0)
-      ) {
+      if (e.castAtMost !== undefined && (!Number.isSafeInteger(e.castAtMost) || e.castAtMost < 0)) {
         issue(out, `${path}.castAtMost`, 'castAtMost must be a non-negative whole number');
       }
       if (!isOneOf(e.rest, ['bottomRandom', 'stayExiled'])) {

@@ -993,6 +993,7 @@ describe('unmatched abilities', () => {
       'effect.cant-be-blocked-by-opponents-creatures',
       'effect.choose-target-dies-return',
       'effect.next-spell-modifier',
+      'effect.next-chosen-type-spell-flash',
       'effect.next-face-down-spell-modifier',
       'effect.next-spell-pay-life',
       'effect.spell-enters-with-counters',
