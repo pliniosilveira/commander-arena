@@ -187,7 +187,8 @@ export interface StaticPrevention {
     | 'dealtToYouAndYourOtherPermanents'
     | 'dealtToYouAndYourPlaneswalkers'
     | 'dealtToYouAndYourPermanents'
-    | 'dealtToYourOther';
+    | 'dealtToYourOther'
+    | 'dealtToYour';
   /** The `recipients` filter of a `dealtToYourOther` prevention, for its text. */
   readonly recipients?: ObjectFilter;
   /** "Prevent half that damage, rounded up" (Gisela, Blade of Goldnight): half of the damage of an event, rounded up, is prevented. */
@@ -295,9 +296,10 @@ function aroundPreventions(
             : recipient !== undefined &&
               recipient.zone === 'battlefield' &&
               controllerOf(state, recipient) === controller &&
-              (a.static.events === 'dealtToYourOther'
+              (a.static.events === 'dealtToYourOther' || a.static.events === 'dealtToYour'
                 ? // CR 109.4, 120.3 (Temple Altisaur): "another Dinosaur you control": not this permanent, one the controller controls that the filter matches, as it is now.
-                  recipient.id !== obj.id &&
+                  // `dealtToYour` (CR 611.2c, Losheel): this permanent too, and the filter may read combat ("attacking") as the damage would be dealt.
+                  (a.static.events === 'dealtToYour' || recipient.id !== obj.id) &&
                   a.static.recipients !== undefined &&
                   matchesFilter(
                     state,

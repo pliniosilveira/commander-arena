@@ -2685,8 +2685,9 @@ export type IrStaticEffect =
         | 'dealtToYouAndYourOtherPermanents'
         | 'dealtToYouAndYourPlaneswalkers'
         | 'dealtToYouAndYourPermanents'
-        | 'dealtToYourOther';
-      /** `dealtToYourOther` (Temple Altisaur, "another Dinosaur you control"): what the other permanent is, with no zone, controller or owner. */
+        | 'dealtToYourOther'
+        | 'dealtToYour';
+      /** `dealtToYour` (Losheel, "attacking artifact creatures you control": this permanent too) and `dealtToYourOther` (Temple Altisaur, "another Dinosaur you control"): what the other permanent is, with no zone, controller or owner. */
       readonly recipients?: IrFilter;
       /** "Prevent all but 1 of that damage" (Ajani Steadfast's emblem): the damage left. */
       readonly keep?: number;

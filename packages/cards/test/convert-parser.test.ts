@@ -2046,6 +2046,7 @@ describe('unmatched abilities', () => {
       'static.graveyard-ability-cost-reduction',
       'static.creature-ability-cost-reduction-power',
       'static.prevent-all-but-to-other',
+      'static.prevent-damage-to-your-group',
       'static.permanent-ability-cost-reduction',
       'static.first-artifact-ability-cost-reduction',
       'static.cost-per-extra-target',

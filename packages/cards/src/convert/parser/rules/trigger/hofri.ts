@@ -258,6 +258,7 @@ export const TRIGGER_ENTERS_ONE_OR_MORE_CREATURES = defineRule<IrTrigger>({
     // Food and Fellowship deck, group B (Merry): a group of artifacts is one event for the ability just as a group of creatures is.
     'one or more artifacts you control enter',
     'one or more nontoken artifacts you control enter',
+    'one or more artifact creatures you control enter',
     // Elvish Warmaster (CR 205.3m): a creature type.
     'one or more other Elves you control enter',
     'one or more Elves you control enter',
@@ -272,6 +273,9 @@ export const TRIGGER_ENTERS_ONE_OR_MORE_CREATURES = defineRule<IrTrigger>({
     'one or more creatures you control enter or',
     'one or more lands you control enter',
     'one or more artifact creatures you control and lands enter',
+    'one or more artifact creatures your opponents control enter',
+    'one or more artifact or creature cards you control enter',
+    'one or more artifact creatures enter',
     'one or more artifacts your opponents control enter',
     'one or more Elves enter',
     'one or more Elves your opponents control enter',
@@ -300,7 +304,11 @@ export const TRIGGER_ENTERS_ONE_OR_MORE_CREATURES = defineRule<IrTrigger>({
       filter.anyOf === undefined &&
       (creatureType ||
         (filter.types?.length === 1 &&
-          (filter.types[0] === 'creature' || filter.types[0] === 'artifact')));
+          (filter.types[0] === 'creature' || filter.types[0] === 'artifact')) ||
+        // Losheel, Clockwork Scholar: "artifact creatures" is a permanent that is both types (CR 205.2a).
+        (filter.types?.length === 2 &&
+          filter.types.includes('artifact') &&
+          filter.types.includes('creature')));
     if (!creatures || filter.controller !== 'you') return fail(ctx, pos);
     const subject: IrNoun = {
       ...makeNoun(id, phrase.span, 'a', filter),
