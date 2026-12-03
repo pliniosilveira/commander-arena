@@ -266,9 +266,12 @@ function insideActivationKindList(text: string, at: number): boolean {
     'iu',
   );
   const ifClause = /activates? an ability of an? [a-z, ]+ on the battlefield$/iu;
+  // Battlemage's Bracers (CR 602.2, 603.4, 301.5a): "an ability of equipped creature is activated, if it isn't a mana ability, ...": the comma before the intervening "if".
+  const attachedIf = /an ability of (?:equipped|enchanted) creature is activated$/iu;
   return (
     (head.test(before) && tail.test(after)) ||
-    (ifClause.test(before) && /^, if it (?:isn['’]t|is not) a mana ability,/iu.test(after))
+    (ifClause.test(before) && /^, if it (?:isn['’]t|is not) a mana ability,/iu.test(after)) ||
+    (attachedIf.test(before) && /^, if it (?:isn['’]t|is not) a mana ability,/iu.test(after))
   );
 }
 
@@ -1083,7 +1086,7 @@ const PUT_ALL_FROM_AMONG =
  * second sentence says what is done with the cards the first one reveals, so the two are one instruction (`effect.reveal-put-all-hand`).
  */
 const PUT_ALL_REVEALED_HAND =
-  /^put all [^.]* cards revealed this way into your hand and the rest into your graveyard\.$/i;
+  /^put all [^.]* cards revealed this way into your hand and the rest (?:into your graveyard|on the bottom of your library in any order)\.$/i;
 /**
  * "Look at the top three cards of your library. Put one of them into your hand and the rest into your graveyard." (Professor Onyx, CR 401.2): one instruction in two sentences
  * (`effect.look-take-one-graveyard`).
@@ -2063,7 +2066,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, COPY_EACH_EXILED_WITH) && said(b, MAY_CAST_ANY_COPIES)) ||
         (said(a, PAY_REFLEXIVE_AND_COPY_THEM) && said(b, MAY_CAST_ANY_COPIES)) ||
         (said(a, REVEAL_THE_TOP) && said(b, PUT_ALL_FROM_AMONG)) ||
-        (said(a, REVEAL_THE_TOP) && said(b, PUT_ALL_REVEALED_HAND)) ||
+        (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ALL_REVEALED_HAND)) ||
         (said(a, CHOOSE_PER_PLAYER_GRAVEYARD) && said(b, PUT_THOSE_CARDS_ONTO)) ||
         (said(a, CHOOSE_TARGET_CREATURE) && said(b, WHEN_THAT_CREATURE_DIES_RETURN)) ||
         (said(a, OPPONENTS_CHOOSE_GRAVEYARD_CARD) && said(b, RETURN_EACH_CARD_CHOSEN)) ||

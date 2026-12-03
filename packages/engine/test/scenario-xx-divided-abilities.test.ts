@@ -91,7 +91,8 @@ describe('the cards are valid', () => {
     const face = card.faces[0];
     const ability = face?.abilities[0];
     if (face === undefined || ability?.kind !== 'triggered') throw new Error('no trigger');
-    const upkeep = { ...ability, trigger: { kind: 'dies', what: { kind: 'this' } } };
+    // A trigger about a permanent reads that permanent's mana value as it last was (Scrap Trawler, CR 603.10a), so the trigger with no subject at all is the one with nothing to read.
+    const upkeep = { ...ability, trigger: { kind: 'step', step: 'upkeep', whose: 'you' } };
     expect(
       validateCard({ ...card, faces: [{ ...face, abilities: [upkeep] }] } as never).length,
     ).toBeGreaterThan(0);

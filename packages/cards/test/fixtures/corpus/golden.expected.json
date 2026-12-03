@@ -1,5 +1,5 @@
 {
-  "parserVersion": 242,
+  "parserVersion": 244,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -1711,6 +1711,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "bd3017f8"
+    },
+    "164f3f85-21fc-40b7-9871-4f303ba98428": {
+      "name": "Scrap Trawler",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "eeb79244"
     },
     "16629f59-bae8-4c19-bf50-443eb0ed6856": {
       "name": "Felidar Retreat",
@@ -3585,6 +3593,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "0db1c71f"
+    },
+    "2fb6f65f-a0fb-4d45-be1b-d6405e61d47a": {
+      "name": "Bosh, Iron Golem",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c7b0d8e6"
     },
     "2fbfdbcc-5f89-47b2-bd8d-49c797e0624f": {
       "name": "Loamcrafter Faun",
@@ -5583,6 +5599,14 @@
       "reasons": [],
       "ast": "7c4d8970"
     },
+    "496ecb73-f508-4ac7-b101-23e03404580f": {
+      "name": "Skemfar Shadowsage",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "361552a1"
+    },
     "4993651f-f161-4007-b485-a0c66a02f91b": {
       "name": "Inkshape Demonstrator",
       "group": "acceptance",
@@ -6264,6 +6288,14 @@
       "reasons": [],
       "ast": "fb6f03ab"
     },
+    "525c0e33-f073-4bed-be8a-14e436a0bcf1": {
+      "name": "Audacious Reshapers",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "3f713f85"
+    },
     "52714c3c-6821-44dd-88ba-813554df9914": {
       "name": "Path of Discovery",
       "group": "acceptance",
@@ -6705,6 +6737,14 @@
       "reasons": [],
       "ast": "7be7d95d"
     },
+    "58020778-554c-4af6-8484-0b90f64bc5d9": {
+      "name": "Poison the Cup",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "06667baf"
+    },
     "580996d4-db9a-4b57-a0e1-a2dbb524121a": {
       "name": "Razorlash Transmogrant",
       "group": "training",
@@ -6851,8 +6891,8 @@
           "ability": 0,
           "text": "+1: Up to one target creature gets -2/-0 until your next turn.",
           "reason": "unrecognised",
-          "slot": "noun",
-          "closestRule": "effect.doesnt-untap-next"
+          "slot": "duration",
+          "closestRule": "effect.pump"
         },
         {
           "face": 1,
@@ -7140,6 +7180,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "84bd97b0"
+    },
+    "5d451958-25f3-4e70-8be2-c832f60f39e9": {
+      "name": "Serpent's Soul-Jar",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "1e6b79c8"
     },
     "5d93b4a9-0d51-45bd-a0e7-90737d019822": {
       "name": "Filigree Racer",
@@ -7895,6 +7943,14 @@
       "reasons": [],
       "ast": "9316f863"
     },
+    "66093486-c9c3-42c5-97d1-ec0fe54f65b0": {
+      "name": "Twinblade Assassins",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e75dacad"
+    },
     "660f370a-b25b-4ea5-b765-7abf96899c1c": {
       "name": "The Darkness Crystal",
       "group": "acceptance",
@@ -8094,6 +8150,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "da2ca53d"
+    },
+    "6895d7a2-264b-4731-9294-c02e1e220384": {
+      "name": "Miara, Thorn of the Glade",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b314450d"
     },
     "689cd6a8-8be0-49a6-9758-a81cc9f55cc8": {
       "name": "Haunted One",
@@ -8399,6 +8463,14 @@
       "reasons": [],
       "ast": "6d0bd036"
     },
+    "6c85271c-c711-49b0-a72e-9e576c33714d": {
+      "name": "Sculpting Steel",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "380020ae"
+    },
     "6c87c261-00a8-46f2-92c8-42009a0a2faf": {
       "name": "Lorcan, Warlock Collector",
       "group": "acceptance",
@@ -8702,6 +8774,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "171504ef"
+    },
+    "70965b80-c8ad-4718-ae20-12a4d8228898": {
+      "name": "Skemfar Elderhall",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e6d20d6c"
     },
     "70a6f08e-854d-4e2f-9d8c-c45ec3231157": {
       "name": "Faeburrow Elder",
@@ -9908,6 +9988,14 @@
       "reasons": [],
       "ast": "ad85820c"
     },
+    "7f4aa98d-3572-4637-9b0d-3c12f63a96ec": {
+      "name": "Numa, Joraga Chieftain",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ace36763"
+    },
     "7f77a84e-5a4b-4834-aefa-3cecc175ae8e": {
       "name": "Jace, the Mind Sculptor",
       "group": "acceptance",
@@ -10751,6 +10839,14 @@
       "reasons": [],
       "ast": "da1f8822"
     },
+    "8badfd34-9b63-4ada-8012-b8cddaf5b492": {
+      "name": "Wirewood Channeler",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "21f73726"
+    },
     "8bcbae66-1854-480e-a449-33e5389610ab": {
       "name": "Sapling Nursery",
       "group": "acceptance",
@@ -11112,6 +11208,14 @@
       "reasons": [],
       "ast": "9d0de40e"
     },
+    "8f6af612-a4a1-4165-ae4d-ff6353cbaf8d": {
+      "name": "Roots of Wisdom",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a77748aa"
+    },
     "8f933fae-6c0c-42d7-a817-14760d8285cd": {
       "name": "Exquisite Blood",
       "group": "acceptance",
@@ -11263,6 +11367,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "f0b9eac2"
+    },
+    "922a030c-857b-4c61-93df-b70ebb32abd3": {
+      "name": "Bronze Guardian",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "567b4263"
     },
     "922c6e1b-abcf-40e0-847e-9ebb7d0b6fd4": {
       "name": "Grimoire of the Dead",
@@ -11760,6 +11872,14 @@
       "reasons": [],
       "ast": "ea79c856"
     },
+    "97fad58a-8ee4-4f01-a47a-5ddc9ed845af": {
+      "name": "Reconstruct History",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c984e80e"
+    },
     "981298e6-ddee-49c0-9377-f47f019b4138": {
       "name": "Currency Converter",
       "group": "acceptance",
@@ -12039,6 +12159,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "093760f4"
+    },
+    "9b568c34-ba0a-44a7-a0ee-bee3a37b3396": {
+      "name": "Lathril, Blade of the Elves",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4e246301"
     },
     "9b598025-80a3-4144-be9a-863165161594": {
       "name": "Shield of the Oversoul",
@@ -13641,6 +13769,14 @@
       "reasons": [],
       "ast": "7f8c0cb8"
     },
+    "add020f8-a6ae-4ce1-8d4e-f48f3fd14767": {
+      "name": "Osgir, the Reconstructor",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "db9d8bed"
+    },
     "add60aad-2532-4f59-bfb9-f0168c2adda6": {
       "name": "Cosmic Rebirth",
       "group": "acceptance",
@@ -14309,6 +14445,14 @@
       "reasons": [],
       "ast": "0c6da243"
     },
+    "b7ebd207-43e3-49eb-86ca-b5987ef9e22f": {
+      "name": "Lys Alana Scarblade",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2a645ffa"
+    },
     "b81eaa2f-0554-41c6-bdf6-d1cb73b8f56f": {
       "name": "Realmwalker",
       "group": "holdout",
@@ -14549,6 +14693,14 @@
       "reasons": [],
       "ast": "dae4024d"
     },
+    "ba310102-8272-4d64-a00b-9e7346cb5f46": {
+      "name": "Sylvan Messenger",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b03a6296"
+    },
     "ba72d4a9-6f36-4796-bd71-2342fa9b4a30": {
       "name": "Yuna, Grand Summoner",
       "group": "acceptance",
@@ -14701,6 +14853,14 @@
       "reasons": [],
       "ast": "231bc7c5"
     },
+    "bd56225e-8c80-4328-9ca0-0fff4969573d": {
+      "name": "Battlemage's Bracers",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ed097271"
+    },
     "bd7accec-ca8a-49c7-9ae4-fe97d99b4a34": {
       "name": "Barbflare Gremlin",
       "group": "acceptance",
@@ -14748,6 +14908,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "820bba93"
+    },
+    "be094704-5232-4b10-beeb-aa9bbfae063d": {
+      "name": "Feldon of the Third Path",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "47aa91a1"
     },
     "be4f47e9-1bd2-4aa9-bc85-3f203ad21639": {
       "name": "Rionya, Fire Dancer",
@@ -15646,6 +15814,14 @@
       "reasons": [],
       "ast": "075b3463"
     },
+    "ca4c0945-7035-47dc-aba8-fbda351d9b7b": {
+      "name": "Cultivator of Blades",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "1a4a227f"
+    },
     "ca9ab230-51e2-4ef2-a7b9-4e325d9f9657": {
       "name": "Sephiroth, Fallen Hero",
       "group": "acceptance",
@@ -16077,6 +16253,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "2cdda8aa"
+    },
+    "cf9db2be-3c95-45a2-ab85-694e3bd3bf1d": {
+      "name": "Hoard-Smelter Dragon",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "52a44d8a"
     },
     "cfa5b168-d112-4b92-ac42-8bba30f15d77": {
       "name": "Wake the Dragon",
@@ -16653,6 +16837,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "4e17a1d7"
+    },
+    "d69aa624-23d1-406a-b7e0-9140a6f57929": {
+      "name": "Rout",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8f5de344"
     },
     "d6ae77b3-59e7-475c-800c-930a5cb2e0ca": {
       "name": "Aboleth Spawn",
@@ -17695,6 +17887,14 @@
       "reasons": [],
       "ast": "8046f045"
     },
+    "e4bfe005-7c4e-4178-ae41-a28eb2352ad1": {
+      "name": "Bounty of Skemfar",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2faaddbf"
+    },
     "e4ed7935-0263-4cde-8118-ac18fffce3ef": {
       "name": "Determined Iteration",
       "group": "acceptance",
@@ -17710,6 +17910,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "f1fd7506"
+    },
+    "e57025ed-3de6-4b2f-92bd-5481fd33b7f1": {
+      "name": "Digsite Engineer",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d10344b3"
     },
     "e5912d21-e188-4b9e-8e92-a6e8196353c6": {
       "name": "Mogis, God of Slaughter",
@@ -18047,6 +18255,14 @@
       "reasons": [],
       "ast": "a587d734"
     },
+    "ea9f4de3-fc35-435a-8dff-a5657d14a9bd": {
+      "name": "Daretti, Scrap Savant",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "3d4f9061"
+    },
     "eaabd151-2160-4bff-82c0-3fa88659be98": {
       "name": "Anger",
       "group": "training",
@@ -18310,6 +18526,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "fc02ddcc"
+    },
+    "ee35de1c-aef1-4bd4-85fd-fe77bc927790": {
+      "name": "Marwyn, the Nurturer",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "43525dbf"
     },
     "ee4b7aca-31dd-4369-8e85-b300892b9b41": {
       "name": "Perennial Behemoth",
@@ -19251,6 +19475,14 @@
       "reasons": [],
       "ast": "39e03f50"
     },
+    "f8c2a972-e38f-47e5-a355-6f30ad09b1ae": {
+      "name": "Losheel, Clockwork Scholar",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2908ca2b"
+    },
     "f8dab16e-1d50-443e-9431-8b6f1cf61c9c": {
       "name": "Notion Thief",
       "group": "acceptance",
@@ -19775,8 +20007,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2176,
-      "total": 2192
+      "supported": 2205,
+      "total": 2221
     }
   }
 }

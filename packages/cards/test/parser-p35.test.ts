@@ -997,7 +997,7 @@ describe('the siblings of the new rules read', () => {
 
 const REFUSED: readonly (readonly [string, FaceType, readonly string[], string])[] = [
   [
-    'Create a 1/1 white Soldier creature token with "This creature gets +1/+1 for each artifact you control."',
+    'Create a 1/1 white Soldier creature token with "Creatures you control get +1/+1 for each artifact you control."',
     'sorcery',
     [],
     'unrecognised',

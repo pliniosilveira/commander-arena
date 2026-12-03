@@ -398,19 +398,48 @@ describe('Magmatic Insight: the card discarded as a cost is a land card', () => 
     g.expect.illegal(0, { cast: INSIGHT.name });
   });
 
-  test('a discard of a card named like the spell, or of a subtype, is not an additional cost the engine pays', () => {
+  test('a discard of a card named like the spell is not an additional cost the engine pays', () => {
     expect(
       statusOf(
         'Sorcery',
         'As an additional cost to cast ~, discard another card named ~.\nDraw two cards.',
       ),
     ).not.toBe('supported');
-    expect(
-      statusOf(
-        'Sorcery',
-        'As an additional cost to cast ~, discard a Goblin card.\nDraw two cards.',
-      ),
-    ).not.toBe('supported');
+  });
+
+  // The engine's `discardFilter` of a cast matches the hand with the cost's own filter, so a subtype is paid like a card type
+  // (CR 118.8, 701.9, 205.3m): the engine learned it with Lys Alana Scarblade's "Discard an Elf card".
+  test('a discard of a card of a subtype is an additional cost the engine pays', () => {
+    const BEAR_COST = parsed(
+      'SYNTHETIC Parsed Bear Insight',
+      'Sorcery',
+      'As an additional cost to cast ~, discard a Bear card.\nDraw two cards.',
+      { manaCost: '{R}', colors: ['R'] },
+    );
+    expect(BEAR_COST.faces[0]?.additionalCosts).toEqual([
+      { kind: 'discard', count: 1, filter: { subtypes: ['Bear'] } },
+    ]);
+    const build = (...hand: string[]) =>
+      scenario()
+        .define(BEAR_COST)
+        .seat(0)
+        .life(20)
+        .hand(BEAR_COST.name, ...hand)
+        .battlefield('Mountain')
+        .library('Giant Spider', 'Serra Angel', 'Sol Ring')
+        .seat(1)
+        .life(20)
+        .library(...FILLER)
+        .at('precombatMain', { active: 0 })
+        .build();
+    const g = build('Grizzly Bears', 'Serra Angel');
+    g.act(0).cast(BEAR_COST.name, { pay: true });
+    g.expect.zone('Grizzly Bears', 'graveyard', { seat: 0 });
+    g.passAll();
+    g.expect.handSize(0, 3);
+    g.expect.invariants();
+    // A hand without a Bear cannot pay it (CR 118.3).
+    build('Serra Angel').expect.illegal(0, { cast: BEAR_COST.name });
   });
 
   test('with two lands the player chooses which', () => {

@@ -650,8 +650,14 @@ export const NOUN_TARGET_CARDS_IN_YOUR_GRAVEYARD = defineRule<IrNoun>({
     'target card in your graveyard',
     // Lazav, the Multifarious (CR 107.3a): the mana value of the card is the X of the ability.
     'target creature card in your graveyard with mana value X',
+    // Scrap Trawler (CR 202.3, 603.10a): less than the mana value of the permanent the trigger is about.
+    'target artifact card in your graveyard with lesser mana value',
   ],
   rejects: [
+    'target artifact card in your graveyard with lesser mana values',
+    'target artifact card in your graveyard with greater mana value',
+    'target artifact card in your graveyard with lesser mana value than that',
+    'target artifact card with lesser mana value in your graveyard',
     'target creature card in a graveyard',
     'target creature card in your graveyard with mana value Y',
     "target creature card in an opponent's graveyard",

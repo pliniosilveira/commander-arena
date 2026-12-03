@@ -241,6 +241,9 @@ function thisWayPhrase(what: ThisWayKind): string {
     case 'cardsDrawn':
       // Communal Brewing (CR 121.1): "for each card drawn this way".
       return 'the number of cards drawn this way';
+    case 'cardsRevealed':
+      // Audacious Reshapers (CR 701.20a, 608.2c): "the number of cards revealed this way".
+      return 'the number of cards revealed this way';
     case 'tapped':
       // D-139: "the number of Myr tapped this way".
       return 'the number of permanents tapped this way';
@@ -400,6 +403,13 @@ export function amountPhrase(amount: Amount, ctx: AmountContext = {}): string {
       // CR 105.2 (Vivid): "the number of colors among permanents you control".
       const things = thingsPhrase(amount.filter, true);
       return things === null ? UNKNOWN_AMOUNT : `the number of colors among ${things}`;
+    }
+    case 'greatestSharedCreatureType': {
+      // CR 205.3m (Skemfar Shadowsage).
+      const things = thingsPhrase(amount.filter, true);
+      return things === null
+        ? UNKNOWN_AMOUNT
+        : `the greatest number of ${things} that have a creature type in common`;
     }
     case 'differentPowersAmong':
       // CR 208.1 (Augur of Autumn).

@@ -74,6 +74,8 @@ const SPELL_STATICS = [
   'static.cast-only-during-step',
   // Tegwyll's Scouring (CR 601.3b, 601.2h): "You may cast ~ as though it had flash by tapping three untapped creatures you control with flying in addition to paying its other costs."
   'static.cast-self-flash-by-tapping',
+  // Rout (CR 601.3b, 601.2f): "You may cast ~ as though it had flash if you pay {2} more to cast it."
+  'static.cast-self-flash-if-pay-more',
 ] as const;
 
 const FAMILIES: ReadonlySet<string> = new Set([

@@ -5,6 +5,7 @@
 import {
   choice,
   literal,
+  map,
   optional,
   type Parser,
   pattern,
@@ -13,10 +14,11 @@ import {
 } from '../../combinators';
 import type { IrArg, IrNoun } from '../../ir/types';
 import { BOUNDARY } from '../noun/phrases';
+import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { defineRule, family, spanned } from '../registry';
 import { type Clauses, single } from './operands';
 import { EMBLEM_ABILITY } from './planeswalker';
-import { KIND, kindOfCards } from './reveal-x-cards';
+import { KIND, kindOfCards, subtypeOfCards } from './reveal-x-cards';
 
 /** A number of cards: digits or a word from one to ten (X is not read). */
 const NUMBER = family<IrArg>('amount', { only: ['amount.number'] });
@@ -39,6 +41,9 @@ export const EFFECT_REVEAL_PUT_ALL_HAND = defineRule<Clauses>({
   examples: [
     'Reveal the top four cards of your library. Put all land cards revealed this way into your hand and the rest into your graveyard',
     'reveal the top five cards of your library. put all creature cards revealed this way into your hand and the rest into your graveyard',
+    // Sylvan Messenger (CR 701.20a, 401.4): a creature type, and the rest on the bottom in the order the player chooses.
+    'Reveal the top four cards of your library. Put all Elf cards revealed this way into your hand and the rest on the bottom of your library in any order',
+    'reveal the top four cards of your library. put all land cards revealed this way into your hand and the rest on the bottom of your library in any order',
   ],
   rejects: [
     'reveal the top four cards of your library',
@@ -51,6 +56,10 @@ export const EFFECT_REVEAL_PUT_ALL_HAND = defineRule<Clauses>({
     'reveal the top x cards of your library. put all land cards revealed this way into your hand and the rest into your graveyard',
     'reveal the top four cards of target player’s library. put all land cards revealed this way into your hand and the rest into your graveyard',
     'reveal the top four cards of your library. put all instant cards revealed this way into your hand and the rest into your graveyard',
+    'reveal the top four cards of your library. put all instant cards revealed this way into your hand and the rest on the bottom of your library in any order',
+    'reveal the top four cards of your library. put all elf cards revealed this way into your hand and the rest on the bottom of your library in any order',
+    'reveal the top four cards of your library. put all Elf cards revealed this way into your hand and the rest on top of your library in any order',
+    'reveal the top four cards of your library. put all Elf cards revealed this way into your hand and the rest on the bottom of your library in a random order',
   ],
   parse: single(
     'effect.reveal-put-all-hand',
@@ -58,14 +67,37 @@ export const EFFECT_REVEAL_PUT_ALL_HAND = defineRule<Clauses>({
       literal('reveal the top '),
       satisfy(NUMBER, (a) => a.kind === 'number' && a.value >= 2),
       literal(' cards of your library. put all '),
-      spanned(pattern(new RegExp(`${KIND}(?= cards revealed this way)`, 'u'))),
-      literal(' cards revealed this way into your hand and the rest into your graveyard'),
+      choice(
+        map(spanned(pattern(new RegExp(`${KIND}(?= cards revealed this way)`, 'u'))), (kind) =>
+          kindOfCards('effect.reveal-put-all-hand', kind.value[1] ?? '', kind.span),
+        ),
+        // Sylvan Messenger (CR 205.3): "Elf cards", a subtype.
+        map(spanned(satisfy(SUBTYPE_WORD_NUMBERED, (w) => w.plural !== true)), (word) =>
+          subtypeOfCards('effect.reveal-put-all-hand', word.value.subtype, word.span),
+        ),
+      ),
+      literal(' cards revealed this way into your hand and the rest '),
+      choice(
+        map(literal('into your graveyard'), () => false),
+        // CR 401.4: "on the bottom of your library in any order": the controller chooses the order.
+        map(literal('on the bottom of your library in any order'), () => true),
+      ),
     ),
-    ([, count, , kind]) => ({
+    ([, count, , card, , bottom]) => ({
       verb: 'revealPutAllHand',
       args: {
         count,
-        card: kindOfCards('effect.reveal-put-all-hand', kind.value[1] ?? '', kind.span),
+        card,
+        ...(bottom
+          ? {
+              bottomAnyOrder: {
+                kind: 'flag' as const,
+                value: true,
+                span: card.span,
+                rule: 'effect.reveal-put-all-hand',
+              },
+            }
+          : {}),
       },
     }),
   ),

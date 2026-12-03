@@ -71,6 +71,7 @@ import { grantedMiracleCost } from './mana-cost-keyword-grant';
 import { applyPaymentPlan, planFor } from './mana-engine';
 import type { PlanOptions } from './mana-sources';
 import { nextSpellReduction } from './next-spell';
+import { instantSpeedManaOf } from './own-flash';
 import { payMechanismsOf, payOptionSources } from './pay-options';
 import { energyOf } from './pay-unless';
 import { playPermissionAnyColor, playPermissionAnyType } from './play-permission-color';
@@ -550,6 +551,13 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     ...{ castFrom: zone },
   });
   for (let i = 0; i < taxed; i += 1) symbols.push('1');
+  // CR 601.2f, 118.8 (Rout): "You may cast this spell as though it had flash if you pay {2} more to cast it": the mana of the spell's own flash permission, an increase of the total cost
+  // that is there exactly when the permission is what lets the spell be cast now (recorded on the spell once it is cast).
+  const flashMana =
+    spell.stack === undefined || spell.stack === null
+      ? instantSpeedManaOf(state, seat, spell)
+      : (spell.stack.instantSpeedMana ?? null);
+  if (flashMana !== null) symbols.push(...manaSymbolsOf(flashMana));
   // CR 700.2h, 702.183a (D-433): a mode with a cost before its effect is an additional cost if the mode is chosen; all the costs of the modes chosen are paid.
   symbols.push(
     ...manaSymbolsOf(modeCostsOf(face, request.modeSet ?? spell.stack?.chosenModes ?? [])),
