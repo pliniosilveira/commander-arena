@@ -231,3 +231,63 @@ describe('Omo, Queen of Vesuva: the everything counter', () => {
     g.expect.derived('bare', { types: ['land'], subtypes: ['Mountain'] });
   });
 });
+
+describe('Wonderscape Sage: "{T}, Return a land you control to its owner\'s hand: Draw a card. Then discard a card unless that land had a nonbasic land type."', () => {
+  const sage = real('Wonderscape Sage');
+  const nexus = real('Planar Nexus');
+  const omo = real('Omo, Queen of Vesuva');
+  const start = (battlefield: readonly [string, Record<string, unknown>?][]) => {
+    let b = scenario().define(sage).define(nexus).define(omo).seat(0).battlefield(sage.name);
+    for (const [name, options] of battlefield) b = b.battlefield(name, options);
+    return b
+      .hand('Grizzly Bears')
+      .library('Forest', 'Island', 'Island')
+      .seat(1)
+      .library(...FILLER)
+      .at('precombatMain')
+      .build();
+  };
+
+  test('the card is valid', () => {
+    expect(validateCard(sage)).toEqual([]);
+  });
+
+  test('a basic land returned: the card is drawn and a card must be discarded', () => {
+    const g = start([['Mountain', { label: 'land' }]]);
+    g.act(0).activate(sage.name, { ability: 1 });
+    g.passAll();
+    g.expect.pending('chooseCards', 0);
+    g.expect.zone('Mountain', 'hand', { seat: 0 });
+    g.act(0).chooseCards('Grizzly Bears');
+    g.expect.zone('Grizzly Bears', 'graveyard', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('a land with a nonbasic land type returned (Planar Nexus): the card is drawn and nothing is discarded', () => {
+    const g = start([[nexus.name]]);
+    g.act(0).activate(sage.name, { ability: 1 });
+    g.passAll();
+    g.expect.pending('priority', 0);
+    g.expect.zone('Grizzly Bears', 'hand', { seat: 0 });
+    g.expect.zone('Forest', 'hand', { seat: 0 });
+    g.expect.zone(nexus.name, 'hand', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('the land types are read as the land last was on the battlefield, not the card it became (CR 113.7a)', () => {
+    // A Forest with an everything counter, by Omo, is every land type there; in the hand it is a plain Forest card.
+    const g = start([[omo.name], ['Forest', { label: 'land', counters: { everything: 1 } }]]);
+    g.act(0).activate(sage.name, { ability: 1 });
+    g.passAll();
+    g.expect.pending('priority', 0);
+    g.expect.zone('Grizzly Bears', 'hand', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('without Omo the same Forest has no nonbasic land type: a card is discarded', () => {
+    const g = start([['Forest', { label: 'land', counters: { everything: 1 } }]]);
+    g.act(0).activate(sage.name, { ability: 1 });
+    g.passAll();
+    g.expect.pending('chooseCards', 0);
+  });
+});

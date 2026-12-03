@@ -96,6 +96,8 @@ export interface ConditionContext {
   readonly costSacrificed?: readonly ObjectId[];
   /** The cards discarded to pay the cost of the activated ability that is resolving, for `discardedAsCostMatches` (CR 602.2b, 701.9a). Absent for any other spell or ability. */
   readonly costDiscarded?: readonly ObjectId[];
+  /** The permanents returned to their owners' hands to pay the cost of the activated ability that is resolving, for `returnedAsCostMatches` (CR 602.2b). Absent for any other spell or ability. */
+  readonly costReturned?: readonly ObjectId[];
   readonly performed?: number;
   /** The result of the latest die the resolution rolled, for `dieResult` (D-271). Absent where none was rolled, which fails that condition closed. */
   readonly dieResult?: number;
@@ -403,6 +405,21 @@ export function evaluateCondition(
     case 'discardedAsCostMatches': {
       // CR 602.2b, 701.9a, 608.2h: the card the cost discarded, as it is in the graveyard (or exile) or as it last was once it has left, against the filter.
       return (ctx.costDiscarded ?? []).some((id) => {
+        const named = objectOrLki(state, id);
+        return (
+          named !== null &&
+          matchesFilter(
+            state,
+            named,
+            { ...condition.filter, zone: named.zone },
+            { controller: ctx.controller, source: ctx.source },
+          )
+        );
+      });
+    }
+    case 'returnedAsCostMatches': {
+      // CR 602.2b, 118.3, 113.7a (Wonderscape Sage): the permanent the cost returned to its owner's hand, as it last was on the battlefield, against the filter.
+      return (ctx.costReturned ?? []).some((id) => {
         const named = objectOrLki(state, id);
         return (
           named !== null &&

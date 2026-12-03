@@ -1096,6 +1096,7 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
     ...(res.triggerSubject === undefined ? {} : { triggerSubject: res.triggerSubject }),
     ...(res.costSacrificed === undefined ? {} : { costSacrificed: res.costSacrificed }),
     ...(res.costDiscarded === undefined ? {} : { costDiscarded: res.costDiscarded }),
+    ...(res.costReturned === undefined ? {} : { costReturned: res.costReturned }),
     ...(res.costTappedPower === undefined ? {} : { costTappedPower: res.costTappedPower }),
     ...(res.costCountersRemoved === undefined
       ? {}

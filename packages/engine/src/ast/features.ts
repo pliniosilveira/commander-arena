@@ -1674,6 +1674,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackedBy',
     // D-145: "with a counter on it" (`ObjectFilter.hasCounter`), "target commander" (`ObjectFilter.commander`).
     'hasCounter',
+    // CR 205.3i (Wonderscape Sage): "a nonbasic land type" (`ObjectFilter.nonbasicLandType`).
+    'nonbasicLandType',
     // Puca's Covenant: "another target permanent card ... from your graveyard" of a trigger about a creature that died (`ObjectFilter.notTriggerCard`).
     'notTriggerCard',
     'commander',
@@ -1792,6 +1794,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'objectMatches',
     // CR 602.2b, 701.9a (Moria Scavenger): "If the discarded card was a creature card".
     'discardedAsCostMatches',
+    // CR 602.2b, 113.7a (Wonderscape Sage): "unless that land had a nonbasic land type" (`returnedAsCostMatches`, `ObjectFilter.nonbasicLandType`).
+    'returnedAsCostMatches',
     'giftPromised',
     // CR 702.175a: "if its offspring cost was paid".
     'offspringPaid',
@@ -3150,6 +3154,8 @@ export const SELECTOR_KINDS = [
   'attackedBy',
   /** "A creature with a counter on it" (CR 122.1, D-145): the engine's `ObjectFilter.hasCounter`. */
   'hasCounter',
+  /** "That land had a nonbasic land type" (CR 205.3i, 305.6): the engine's `ObjectFilter.nonbasicLandType`. */
+  'nonbasicLandType',
   /** "Another target permanent card" besides the card the creature that died became (CR 400.7, 603.10a, 109.1): the engine's `ObjectFilter.notTriggerCard`. */
   'notTriggerCard',
   /** "Target commander" (CR 903.3, D-145): the engine's `ObjectFilter.commander`. */
@@ -3256,6 +3262,8 @@ export const CONDITION_KINDS = [
   'objectMatches',
   /** "If the discarded card was a creature card" (CR 602.2b, 701.9a): the engine's `discardedAsCostMatches`. */
   'discardedAsCostMatches',
+  /** "Unless that land had a nonbasic land type" (CR 602.2b, 113.7a): the engine's `returnedAsCostMatches`. */
+  'returnedAsCostMatches',
   /** "If the gift was promised" (CR 702.174k, D-135): the engine's `giftPromised`. */
   'giftPromised',
   /** "If its offspring cost was paid" (CR 702.175a): the engine's `offspringPaid`. */

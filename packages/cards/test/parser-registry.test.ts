@@ -740,6 +740,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Whenever you cast a noncreature spell that targets only ~, ${/^you may/i.test(e) ? e : `you may ${e}`}.`,
   ),
+  'condition.returned-land-had-nonbasic-land-type': permanent(
+    (e) =>
+      `{T}, Return a land you control to its owner's hand: Draw a card. Then discard a card unless ${e}.`,
+  ),
   'condition.discarded-card-matches': permanent(
     (e) => `{T}, Discard a card: Draw a card. If ${e}, you gain 1 life.`,
   ),

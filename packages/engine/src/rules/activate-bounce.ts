@@ -52,6 +52,15 @@ function rememberAttack(state: GameState, ability: ObjectId, id: ObjectId): Game
   });
 }
 
+/** Writes the id a permanent had on the battlefield on the ability that is being paid for (`StackData.returnedAsCost`), for `returnedAsCostMatches` (CR 602.2b, 113.7a). */
+function rememberReturned(state: GameState, ability: ObjectId, id: ObjectId): GameState {
+  const stack = state.objects[ability]?.stack;
+  if (stack == null) return state;
+  return patchObject(state, ability, {
+    stack: { ...stack, returnedAsCost: [...(stack.returnedAsCost ?? []), id] },
+  });
+}
+
 /** Writes the cards the cost exiled on the ability that is being paid for (`StackData.movedBefore`), for `moved` in its effect. */
 function rememberExiled(
   state: GameState,
@@ -107,7 +116,7 @@ function returnAll(
       };
       return ok(setPending(collectTriggers(paused, events), moved.decision), events);
     }
-    current = moved.state;
+    current = rememberReturned(moved.state, casting.object, id);
     events.push(...moved.events);
     if (toExile && moved.newObject !== null) exiled.push(moved.newObject);
   }

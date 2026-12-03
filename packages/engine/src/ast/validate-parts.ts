@@ -421,6 +421,9 @@ export function checkFilter(
   ) {
     issue(out, `${path}.hasCounter`, 'hasCounter must be true or the name of a counter');
   }
+  if (f.nonbasicLandType !== undefined && f.nonbasicLandType !== true) {
+    issue(out, `${path}.nonbasicLandType`, 'nonbasicLandType must be true');
+  }
   if (f.otherThanTriggerSubject !== undefined) {
     if (f.otherThanTriggerSubject !== true) {
       issue(
@@ -4758,6 +4761,7 @@ export function checkCondition(
     case 'manaValueAtLeastAmount':
     case 'objectMatches':
     case 'discardedAsCostMatches':
+    case 'returnedAsCostMatches':
       // D-135: these read what a resolving effect knows (what it did, the object it names), so only a `conditional` effect has them.
       issue(out, path, `${c.kind} is only valid in a conditional effect (D-135)`);
       break;
@@ -6671,6 +6675,26 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
           out,
           `${path}.filter`,
           'discardedAsCostMatches describes the card (type, subtype, color, ...): no zone, controller, owner or stackKind',
+        );
+      }
+      break;
+    case 'returnedAsCostMatches':
+      // CR 602.2b, 118.3: the permanent the cost returned; the face is checked as a whole (`checkReturnedAsCost`: only an activated ability whose cost returns a permanent).
+      checkFilter(c.filter, `${path}.filter`, out);
+      if (
+        filterSome(
+          c.filter,
+          (f) =>
+            f.zone !== undefined ||
+            f.stackKind !== undefined ||
+            f.controller !== undefined ||
+            f.owner !== undefined,
+        )
+      ) {
+        issue(
+          out,
+          `${path}.filter`,
+          'returnedAsCostMatches describes the permanent (type, subtype, ...): no zone, controller, owner or stackKind',
         );
       }
       break;

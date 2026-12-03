@@ -205,6 +205,9 @@ export function resolveTop(input: GameState): ResolveOutcome {
       ...(obj.stack?.discardedAsCost === undefined
         ? {}
         : { costDiscarded: obj.stack.discardedAsCost }),
+      ...(obj.stack?.returnedAsCost === undefined
+        ? {}
+        : { costReturned: obj.stack.returnedAsCost }),
       ...(obj.stack?.sacrificedBefore === undefined
         ? {}
         : { sacrificed: obj.stack.sacrificedBefore }),
