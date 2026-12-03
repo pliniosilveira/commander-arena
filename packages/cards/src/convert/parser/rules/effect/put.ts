@@ -28,6 +28,7 @@ import type {
   IrNounList,
   IrZoneSpec,
 } from '../../ir/types';
+import { VALUE } from '../amount/value';
 import { PERMANENT_CARD_TYPES, PERMANENT_TYPES, typeWords } from '../noun/phrases';
 import { OTHER_SUBTYPES, SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { defineRule, family, spanned } from '../registry';
@@ -256,6 +257,8 @@ export const EFFECT_PUT_BATTLEFIELD = defineRule<Clauses>({
 });
 
 const FROM_HAND_RULE = 'effect.put-from-hand';
+/** The mana value limit of `effect.put-from-hand`: the X of the spell, the damage of the trigger (`true`), the mana value of the trigger's subject, or the power of an object (`powerLimit`). */
+type PutLimit = IrArg | true | 'subject' | { readonly powerLimit: IrAmount };
 /** Stands for "permanent" among the words read before the filter is built. */
 const PERMANENT_MARK = 'permanent';
 /** Starts the two types of "a creature or land card" (Composer of Spring): a card of either type, not of both. */
@@ -305,6 +308,8 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
     'you may put a basic land card from your hand onto the battlefield tapped',
     // Kodama of the East Tree (CR 202.3): the mana value of the permanent the trigger is about.
     'you may put a permanent card with equal or lesser mana value from your hand onto the battlefield',
+    // Minn, Wily Illusionist (CR 202.3, 208.1): the power of the creature the trigger is about.
+    "you may put a permanent card with mana value less than or equal to that creature's power from your hand onto the battlefield",
   ],
   rejects: [
     'you may put a basic card from your hand onto the battlefield',
@@ -329,6 +334,7 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
     'you may put a permanent card with mana value x or more from your hand onto the battlefield',
     'you may put a permanent card with mana value y or less from your hand onto the battlefield',
     'you may put a permanent card with mana value less than or equal to that much from your hand onto the battlefield',
+    "you may put a permanent card with mana value less than or equal to that creature's toughness from your hand onto the battlefield",
     'you may put a permanent card with mana value less than or equal to that damage from your library onto the battlefield',
     'you may put a permanent card from your hand onto the battlefield for each vote',
     'you may put a permanent card from your hand onto the battlefield for each free votes',
@@ -386,14 +392,14 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
                 // CR 107.3a, 202.3: "with mana value X or less", the X of the spell (Mind into Matter); read as the effect resolves.
                 // Issue 103 (CR 202.3, 603.2c): "with mana value less than or equal to that damage", the damage the trigger event carries (`true`).
                 optional(
-                  choice<IrArg | true | 'subject'>(
+                  choice<PutLimit>(
                     map(
                       sequence(
                         literal(' with mana value '),
                         family<IrArg>('amount', { only: ['amount.x'] }),
                         literal(' or less'),
                       ),
-                      ([, x]): IrArg | true | 'subject' => x,
+                      ([, x]): PutLimit => x,
                     ),
                     // Kodama of the East Tree (CR 202.3, 603.2c): "with equal or lesser mana value", the mana value of the permanent the trigger is about.
                     map(
@@ -405,6 +411,14 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
                         / with mana value less than or equal to that damage(?![\p{L}\p{N}])/iu,
                       ),
                       () => true as const,
+                    ),
+                    // Minn, Wily Illusionist (CR 202.3, 208.1, 608.2h): "with mana value less than or equal to that creature's power", the power of the permanent the trigger is about.
+                    map(
+                      sequence(
+                        literal(' with mana value less than or equal to '),
+                        satisfy(VALUE(FROM_HAND_RULE), (a) => a.kind === 'powerOf'),
+                      ),
+                      ([, power]): PutLimit => ({ powerLimit: power }),
                     ),
                   ),
                   null,
@@ -447,7 +461,14 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
       }
       // "a permanent card" (CR 110.1, 400.1): a card of any permanent type, never an instant or a sorcery.
       const anyPermanent = typeWordsRead.includes(PERMANENT_MARK);
-      const atMostX = limit === true || limit === 'subject' || limit === null ? null : limit;
+      const stat =
+        limit !== null && typeof limit === 'object' && 'powerLimit' in limit
+          ? limit.powerLimit
+          : null;
+      const atMostX =
+        limit === true || limit === 'subject' || limit === null || stat !== null
+          ? null
+          : (limit as IrArg);
       const either = typeWordsRead.find((w) => w.startsWith(EITHER_MARK));
       const eitherTypes = either === undefined ? [] : either.slice(EITHER_MARK.length).split(',');
       const types = anyPermanent || either !== undefined ? [] : typeWordsRead;
@@ -482,6 +503,8 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
                   span: card.span,
                 },
               }),
+          // Minn, Wily Illusionist: the power of "that creature", which the binding pass resolves.
+          ...(stat === null ? {} : { manaValueAtMostAmount: stat }),
           raw: ctx.text.slice(card.span.start, card.span.end),
         },
         upTo: false,

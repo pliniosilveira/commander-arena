@@ -5,6 +5,7 @@
 import { type IrClause, isIrAmount } from '../ir/types';
 import { lowerAmount } from './amounts';
 import { type Effects, failure } from './clauses';
+import { missingFeatures } from './features';
 import type { Lowering } from './types';
 
 /**
@@ -108,8 +109,37 @@ export const FLIP_COIN: Lowering<IrClause, Effects> = {
   }),
 };
 
+/**
+ * `returnRowGroup`: "return those cards from your graveyard to the battlefield" in a row of a results table (Revivify, CR 706.3, 608.2c, 110.2a): the cards of the graveyard the row before it
+ * moved all of (`ctx.dieRowGroup`), selected again as this row runs, since only one row runs; they enter under the control of the player who returns them. Refused anywhere else.
+ */
+export const RETURN_ROW_GROUP: Lowering<IrClause, Effects> = {
+  head: 'returnRowGroup',
+  id: 'lower.return-row-group',
+  needs: ['effect:moveToZone', 'selector:each'],
+  lower: (clause, ctx) => {
+    const group = ctx.dieRowGroup;
+    if (group === null || clause.args.battlefield?.kind !== 'flag') return failure(clause);
+    const blocked = missingFeatures(['effect:moveToZone', 'selector:each']);
+    if (blocked.length > 0) return failure(clause, blocked);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'moveToZone',
+          objects: { kind: 'each', filter: group },
+          to: 'battlefield',
+          controller: 'you',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const ARDEN_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ROLL,
+  RETURN_ROW_GROUP,
   EACH_PLAYER_ROLLS_BAR_HIGHEST,
   CLASH,
   FLIP_COIN,

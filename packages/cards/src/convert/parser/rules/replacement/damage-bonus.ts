@@ -311,6 +311,7 @@ export const REPLACEMENT_DAMAGE_DOUBLE_OPPONENTS = defineRule<IrAbility>({
   examples: [
     'If a source would deal damage to an opponent, it deals double that damage to that player instead.',
     'If a source would deal damage to an opponent or a permanent an opponent controls, that source deals double that damage to that player or permanent instead.',
+    'If a source would deal damage to the chosen player or a permanent they control, it deals double that damage instead.',
   ],
   rejects: [
     'If a source would deal damage to an opponent, it deals double that damage to that player instead',
@@ -321,20 +322,42 @@ export const REPLACEMENT_DAMAGE_DOUBLE_OPPONENTS = defineRule<IrAbility>({
     'If a source would deal damage to an opponent or a permanent an opponent controls, that source deals double that damage to that player instead.',
     'If a source would deal damage to an opponent, it deals double that damage to that player instead. Draw a card.',
     'If a source would deal combat damage to an opponent, it deals double that damage to that player instead.',
+    'If a source would deal damage to the chosen player or a permanent they control, it deals triple that damage instead.',
+    'If a source would deal damage to the chosen player, it deals double that damage instead.',
   ],
   parse: (ctx, pos) => {
     const id = 'replacement.damage-double-opponents';
     const players = literal(
       'if a source would deal damage to an opponent, it deals double that damage to that player instead.',
     )(ctx, pos);
+    // Sawhorn Nemesis (CR 607.2d, 614.1a): "the chosen player or a permanent they control", the player the permanent chose as it entered.
+    const chosen = literal(
+      'if a source would deal damage to the chosen player or a permanent they control, it deals double that damage instead.',
+    )(ctx, pos);
     const both = players.ok
       ? players
-      : literal(
-          'if a source would deal damage to an opponent or a permanent an opponent controls, that source deals double that damage to that player or permanent instead.',
-        )(ctx, pos);
+      : chosen.ok
+        ? chosen
+        : literal(
+            'if a source would deal damage to an opponent or a permanent an opponent controls, that source deals double that damage to that player or permanent instead.',
+          )(ctx, pos);
     if (!both.ok) return both;
     const span = { start: pos, end: both.pos };
     const flag = { kind: 'flag' as const, value: true, span, rule: id };
+    if (chosen.ok) {
+      const event: IrClause = {
+        kind: 'clause',
+        verb: 'damageDouble',
+        args: {
+          sources: damageSources({ raw: 'source' }, span, id),
+          toChosenPlayer: flag,
+        },
+        optional: false,
+        span,
+        rule: id,
+      };
+      return { ok: true, value: replacement(id, span, event), pos: both.pos };
+    }
     const event: IrClause = {
       kind: 'clause',
       verb: 'damageDouble',

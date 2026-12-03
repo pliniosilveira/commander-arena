@@ -7,6 +7,7 @@
 import type { Effect, ObjectFilter } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { amountArg, arg, type Effects, failure } from './clauses';
+import { missingFeatures } from './features';
 import type { Lowering } from './types';
 
 const NOT_LAND = { notTypes: ['land' as const] };
@@ -105,9 +106,19 @@ const CAST_FROM_AMONG: Lowering<IrClause, Effects> = {
     const offered: ObjectFilter | undefined = onlyNonland
       ? { ...(filter ?? {}), ...NOT_LAND }
       : filter;
+    // Rod of Absorption (CR 608.2g, 202.3, 107.3a): "with total mana value X or less": the X of the ability, which its cost shows.
+    const totalX = arg(clause, 'totalX');
+    const total = totalX?.kind === 'flag' && totalX.value;
+    if (total && (!fromLinked || max !== 'any')) return failure(clause);
+    if (total) {
+      const blocked = missingFeatures(['ability:castFreeTotalManaValue']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      ctx.usesX = true;
+    }
     const effect: Effect = {
       kind: 'castFree',
       objects: fromLinked ? { kind: 'linkedExile' } : { kind: 'moved' },
+      ...(total ? { totalManaValueAtMost: { kind: 'x' } as const } : {}),
       ...(max === undefined ? {} : { max }),
       ...(offered === undefined ? {} : { filter: offered }),
       ...(remember ? { remember: true as const } : {}),

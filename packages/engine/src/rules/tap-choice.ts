@@ -8,6 +8,7 @@ import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { objectsInZone, patchObject } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
+import { createReflexive } from './may-effects';
 import { tapCandidates } from './sacrifice';
 import { matchesFilter } from './select';
 import { done, type StepOutcome } from './step-outcome';
@@ -101,6 +102,7 @@ export function runChooseTap(
       },
     };
   }
+  if (instruction.perOpponent !== undefined) return runTapPerOpponent(state, res, instruction);
   if (instruction.chosen !== null) {
     const r = tapAll(state, instruction.chosen, res.controller);
     return { ...r, events: [chosenEvent(instruction.chosen, false), ...r.events] };
@@ -126,4 +128,75 @@ export function runChooseTap(
       legal,
     },
   };
+}
+
+/**
+ * Nihiloor (CR 603.12, 608.2d, 701.26a, rulings 2021-07-23): "For each opponent, tap up to one untapped creature you control. When you do, ...". The controller chooses up to one
+ * permanent for each opponent in turn (one already chosen is not offered again), then every chosen permanent is tapped at the same time, and one reflexive ability is created for each
+ * permanent tapped, about the opponent it was chosen for (the ability's trigger player, its "that player") and carrying that permanent (`moved`).
+ */
+function runTapPerOpponent(
+  state: GameState,
+  res: ResolutionContext,
+  instruction: ChooseTapInstruction,
+): StepOutcome {
+  const per = instruction.perOpponent;
+  if (per === undefined) return done(state);
+  const [player, ...others] = per.remaining;
+  if (player !== undefined && instruction.chosen !== null) {
+    const [object] = instruction.chosen;
+    const picks = object === undefined ? per.picks : [...per.picks, { player, object }];
+    return done(
+      state,
+      [],
+      [{ ...instruction, chosen: null, perOpponent: { ...per, remaining: others, picks } }],
+    );
+  }
+  if (player !== undefined) {
+    const taken = new Set(per.picks.map((p) => p.object));
+    const legal = tapCandidates(state, res.controller, res.source, instruction.filter).filter(
+      (id) => !taken.has(id),
+    );
+    if (legal.length === 0) {
+      return done(state, [], [{ ...instruction, perOpponent: { ...per, remaining: others } }]);
+    }
+    return {
+      state,
+      events: [],
+      front: [],
+      needs: {
+        kind: 'choosePermanent',
+        seat: res.controller,
+        source: res.object,
+        purpose: 'effect',
+        min: 0,
+        max: 1,
+        legal,
+        forPlayer: player,
+      },
+    };
+  }
+  // Every chosen permanent is tapped at the same time; one that is no longer an untapped permanent on the battlefield is not tapped and makes no ability.
+  const tapped = per.picks.filter((p) => {
+    const obj = state.objects[p.object];
+    return obj?.zone === 'battlefield' && !obj.tapped;
+  });
+  const r = tapAll(
+    state,
+    tapped.map((p) => p.object),
+    res.controller,
+  );
+  let next = r.state;
+  for (const pick of tapped) {
+    next = createReflexive(next, res, per.reflexive, [pick.object], pick.player);
+  }
+  const chosen: GameEvent = {
+    kind: 'permanentsChosen',
+    seat: res.controller,
+    source: res.object,
+    objects: tapped.map((p) => p.object),
+    purpose: 'effect',
+    automatic: false,
+  };
+  return { ...r, state: next, events: [chosen, ...r.events] };
 }

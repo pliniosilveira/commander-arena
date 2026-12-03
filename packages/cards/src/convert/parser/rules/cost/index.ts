@@ -20,7 +20,7 @@ import { quantity } from '../amount/index';
 import { permanentPhrase, withoutZone } from '../noun/phrases';
 import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { defineRule, family, node, SYMBOL, spanned } from '../registry';
-import { COST_BEHOLD, COST_REVEAL_HAND_CARD } from './behold';
+import { COST_BEHOLD, COST_REVEAL_FROM_HAND, COST_REVEAL_HAND_CARD } from './behold';
 import { COUNTER_INTELLIGENCE_G2_COST_RULES } from './counter-intelligence-g2';
 import { DANITHA_G5_COST_RULES } from './danitha-group-5';
 import { EXILE_PERMANENT_COST_RULES } from './exile-permanent';
@@ -35,8 +35,10 @@ import { HOFRI_COST_RULES } from './hofri';
 import { PAY_ENERGY_COST_RULES } from './pay-energy';
 import { PUT_LINKED_EXILE_COST_RULES } from './put-linked-exile';
 import { REMOVE_ALL_COUNTERS_COST_RULES } from './remove-all-counters';
+import { ROLL_DIE_COST_RULES } from './roll-die';
 import { SECRET_PLAYER_COST_RULES } from './secret-player';
 import { TAP_PERMANENTS_X_COST_RULES } from './tap-permanents-x';
+import { UNBOUND_B_COST_RULES } from './unbound-b';
 import { UNTAP_PERMANENTS_COST_RULES } from './untap-permanents';
 
 /** `cost.tap`: "{T}" (CR 107.5 the tap symbol, 602.5a: tapping as a cost). */
@@ -1029,6 +1031,7 @@ export const COST_ENERGY = defineRule<IrCost>({
 
 export const COST_RULES = [
   COST_BEHOLD,
+  COST_REVEAL_FROM_HAND,
   COST_REVEAL_HAND_CARD,
   COST_TAP,
   COST_UNTAP,
@@ -1040,6 +1043,8 @@ export const COST_RULES = [
   ...HASHATON_G9_COST_RULES,
   COST_MANA,
   COST_SACRIFICE,
+  // Kozilek, the Great Distortion (Eldrazi Unbound deck, group B): "Discard a card with mana value X" starts like `cost.discard`, which would stop after "a card": tried first.
+  ...UNBOUND_B_COST_RULES,
   COST_DISCARD,
   COST_DISCARD_HAND,
   COST_DISCARD_FILTERED,
@@ -1081,4 +1086,5 @@ export const COST_RULES = [
   ...COUNTER_INTELLIGENCE_G2_COST_RULES,
   // Quantum Quandrix deck (Geometric Nexus): "Remove all charge counters from ~".
   ...REMOVE_ALL_COUNTERS_COST_RULES,
+  ...ROLL_DIE_COST_RULES,
 ];

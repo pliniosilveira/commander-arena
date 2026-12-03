@@ -365,8 +365,13 @@ export const NOUN_A_GREATEST_PERMANENT = defineRule<IrNoun>({
     'a creature with the least power among creatures they control',
     'a creature or planeswalker with the greatest mana value among creatures and planeswalkers they control',
     'a permanent with the least mana value among permanents they control',
+    // Riveteers Charm (CR 701.21a): the controller is said once after the kind as well: "a creature or planeswalker they control with the greatest ...".
+    'a creature or planeswalker they control with the greatest mana value among creatures and planeswalkers they control',
+    'a creature they control with the greatest power among creatures they control',
   ],
   rejects: [
+    'a creature you control with the greatest power among creatures they control',
+    'a creature they control with the greatest power among creatures you control',
     'a creature with the greatest power among creatures you control',
     'a creature with the greatest power among creatures that player',
     'a creature with the greatest power among creatures that players control',
@@ -391,6 +396,7 @@ export const NOUN_A_GREATEST_PERMANENT = defineRule<IrNoun>({
           map(permanentPhrase(false, 'all'), withoutZone),
           (filter) => filter.controller === undefined,
         ),
+        optional(choice(literal(' they control'), literal(' that player controls')), undefined),
         pattern(/ with the (greatest|least) (power|toughness|mana value) among /i),
         satisfy(
           map(choice(PLURAL_TYPE_UNION, permanentPhrase(true, 'all')), withoutZone),
@@ -399,7 +405,7 @@ export const NOUN_A_GREATEST_PERMANENT = defineRule<IrNoun>({
         choice(literal(' they control'), literal(' that player controls')),
       )(ctx, pos);
       if (!head.ok) return head;
-      const [, once, words, among] = head.value;
+      const [, once, , words, among] = head.value;
       // The same kind of permanent, once in the singular and once in the plural.
       const kind = (filter: IrFilter) => JSON.stringify({ ...filter, raw: '' });
       if (kind(once) !== kind(among)) return fail(ctx, pos);

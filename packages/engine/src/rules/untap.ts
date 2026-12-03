@@ -35,8 +35,19 @@ export function untapPermanent(state: GameState, id: ObjectId): Untapped {
       events: [{ kind: 'counterRemoved', object: id, counter: STUN_COUNTER, count: 1 }],
     };
   }
+  const untapped = patchObject(state, id, { tapped: false });
+  // CR 611.2b (Immovable Rod): an effect that lasts "for as long as this artifact remains tapped" ends, for good, as the permanent untaps.
+  const ended = untapped.continuousEffects.filter(
+    (e) => typeof e.until === 'object' && e.until.kind === 'whileTapped' && e.until.source === id,
+  );
   return {
-    state: patchObject(state, id, { tapped: false }),
+    state:
+      ended.length === 0
+        ? untapped
+        : {
+            ...untapped,
+            continuousEffects: untapped.continuousEffects.filter((e) => !ended.includes(e)),
+          },
     events: [{ kind: 'untapped', object: id }],
   };
 }

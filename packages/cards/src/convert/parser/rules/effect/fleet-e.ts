@@ -127,7 +127,53 @@ export const EFFECT_EXILE_MADE_TOKEN_AT_END_OF_COMBAT = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.sacrifice-made-token-at-end-of-combat`: "Sacrifice that token at end of combat." (Phantom Steed; CR 603.7, 603.7c, 511.1, 701.21a): one delayed triggered ability, about the one
+ * token the instruction before made and no other object, that sacrifices it as the end of combat step begins; a token that has left by then is a new object and nothing happens to it,
+ * and only its controller can sacrifice it. The engine's `delayedTrigger` at the end of combat step of a `sacrifice` of `moved`. Not read: "it", several tokens, another time, another verb.
+ */
+export const EFFECT_SACRIFICE_MADE_TOKEN_AT_END_OF_COMBAT = defineRule<Clauses>({
+  id: 'effect.sacrifice-made-token-at-end-of-combat',
+  family: 'effect',
+  leading: ['sacrifice'],
+  cites: [
+    'CR 603.7 (Delayed Triggered Abilities)',
+    'CR 603.7c (Delayed Triggered Abilities)',
+    'CR 511.1 (End of Combat Step)',
+    'CR 701.21a (Sacrifice)',
+  ],
+  examples: [
+    'sacrifice that token at end of combat',
+    'Sacrifice that token at end of combat',
+    'sacrifice the token at end of combat',
+  ],
+  rejects: [
+    'sacrifice the tokens at end of combat',
+    'sacrifice it at end of combat',
+    'sacrifice that creature at end of combat',
+    'sacrifice that token at the end of combat',
+    'sacrifice that token at end of combat and draw a card',
+    'sacrifice that token at the beginning of the next end step',
+    'exile that token at end of combat',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.sacrifice-made-token-at-end-of-combat';
+    const r = map(
+      spanned(pattern(/sacrifice (?:that|the) token at end of combat(?![\p{L}\p{N}])/iu)),
+      ({ span }) => span,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    if (!/^(?:\.|$)/u.test(ctx.text.slice(r.pos))) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: [makeClause(id, 'sacrificeAtEndOfCombatMade', {}, r.value)],
+      pos: r.pos,
+    };
+  },
+});
+
 export const FLEET_E_EFFECT_RULES = [
   EFFECT_OWNER_DRAWS_THEN_SHUFFLES,
   EFFECT_EXILE_MADE_TOKEN_AT_END_OF_COMBAT,
+  EFFECT_SACRIFICE_MADE_TOKEN_AT_END_OF_COMBAT,
 ].map(quietly);

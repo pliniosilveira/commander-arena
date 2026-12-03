@@ -164,18 +164,14 @@ export function lowerSpellKeywordStatic(ability: Static): LowerResult<readonly A
   if (blocked.length > 0) return fail(blocked);
   const what = lowerFilter(statement.subject);
   if (!what.ok) return what;
+  // "Cascade, cascade." (CR 702.85a, 702.85c): each instance of the keyword is a grant of its own, and each triggers separately.
+  const grant: Ability = {
+    kind: 'static',
+    static: { kind: 'grantKeywordToSpells', what: what.value, keyword: { kind: effect.keyword } },
+  };
   return {
     ok: true,
-    value: [
-      {
-        kind: 'static',
-        static: {
-          kind: 'grantKeywordToSpells',
-          what: what.value,
-          keyword: { kind: effect.keyword },
-        },
-      },
-    ],
+    value: Array.from({ length: effect.times ?? 1 }, () => grant),
     rule: ability.rule,
   };
 }

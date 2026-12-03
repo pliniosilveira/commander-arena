@@ -54,6 +54,8 @@ export interface LowerContext {
    * none. "The number of charge counters removed this way" in its text counts them (the engine's `countersRemovedAsCost`).
    */
   costRemovedAll: string | null;
+  /** Kozilek, the Great Distortion (CR 202.3, 602.2b): the cost of this activated ability is "Discard a card with mana value X", the mana value of the spell its effect targets. */
+  costDiscardsByTargetManaValue: boolean;
   /**
    * True when "it" in the text of this ability is the object the ability belongs to: a triggered
    * ability whose every event is about `~` itself (stage P17: "for each time it was kicked" reads the
@@ -192,6 +194,11 @@ export interface LowerContext {
   twoDice: boolean;
   /** True after a roll that adds an amount to the natural result: the results table that reads it has no last number (CR 706.2, Danse Macabre). */
   dieModified: boolean;
+  /**
+   * In a row of a results table (Revivify, CR 706.3, 608.2c): the cards of a graveyard the row before it moved all of ("Return all creature cards in your graveyard that were put there
+   * from the battlefield this turn to your hand"), which "those cards" of this row names again. Null anywhere else.
+   */
+  dieRowGroup: ObjectFilter | null;
   /** True after a clause that sacrificed permanents, until a later clause destroys, exiles or moves something else (Danse Macabre): "the creature you sacrificed this way" and "a creature card put into a graveyard this way" name what it sacrificed. */
   sacrificedEarlier: boolean;
   /** True once the text clashed (CR 701.30b): "If you win" reads who won it. A second clash in one text is refused. */
@@ -509,6 +516,11 @@ export interface LowerContext {
    */
   comparedSpellMana: boolean;
   /**
+   * Kozilek, the Great Distortion (CR 402.1): the intervening "if" "you have fewer than seven cards in hand" compared the cards in the controller's hand with this number, which "equal to
+   * the difference" after it is of. Null before one.
+   */
+  comparedHandLimit: number | null;
+  /**
    * What "that creature" means after a sacrifice (stage P36, D-178, CR 603.12, 608.2h): the reference of the noun the last sacrifice of one chosen
    * permanent named, which the engine's `sacrificed` names. Null before a sacrifice of one.
    */
@@ -555,6 +567,7 @@ export function newContext(
     selfGone: false,
     costSacrifice: null,
     costRemovedAll: null,
+    costDiscardsByTargetManaValue: false,
     staticSubjectIsSelf: false,
     itIsSelf: false,
     selfCast: false,
@@ -631,6 +644,7 @@ export function newContext(
     comparedStat: null,
     comparedPowerOf: null,
     comparedSpellMana: false,
+    comparedHandLimit: null,
     namedInQuotes: false,
     readAsCast: false,
     createdPer: null,
@@ -642,6 +656,7 @@ export function newContext(
     dieSides: null,
     twoDice: false,
     dieModified: false,
+    dieRowGroup: null,
     sacrificedEarlier: false,
     clashed: false,
     eachMentions: new Map(),

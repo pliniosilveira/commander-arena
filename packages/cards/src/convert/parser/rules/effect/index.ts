@@ -57,6 +57,7 @@ import { BRAINSTEALER_G9_EFFECT_RULES } from './brainstealer-g9';
 import { BRUNA_EFFECT_RULES } from './bruna';
 import { CASE_EFFECT_RULES } from './case-solved';
 import { CAST_AMONG_EXILED_EFFECT_RULES } from './cast-among-exiled';
+import { CAST_COMMANDER_FREE_EFFECT_RULES } from './cast-commander-free';
 import { CAST_FREE_HAND_VALUE_EFFECT_RULES } from './cast-free-hand-value';
 import { CAST_MILLED_EFFECT_RULES } from './cast-milled';
 import { EFFECT_CHANGE_TARGET } from './change-target';
@@ -108,9 +109,12 @@ import { DAWNBREAK_EFFECT_RULES } from './dawnbreak';
 import { DEATH_TOLL_B_EFFECT_RULES } from './death-toll-b';
 import { DEATH_TOLL_C_EFFECT_RULES } from './death-toll-c';
 import { DEATH_TOLL_WINTER_EFFECT_RULES } from './death-toll-winter';
+import { DEFENDING_EXILES_EFFECT_RULES } from './defending-exiles';
 import { DELAYED_RULES } from './delayed';
 import { DESTROY_COUNTERED_SOURCE_EFFECT_RULES } from './destroy-countered-source';
+import { DICE_TABLE_EFFECT_RULES } from './dice-table';
 import { DINOSAUR_EFFECT_RULES } from './dinosaurs';
+import { DOD_STATICS_EFFECT_RULES } from './dod-statics';
 import { DRAGON_EFFECT_RULES } from './dragons';
 import { DRAGON_LIBRARY_EFFECT_RULES } from './dragons-more';
 import { DRAW_COMMANDER_CASTS_EFFECT_RULES } from './draw-commander-casts';
@@ -214,6 +218,7 @@ import { LAND_CREATURE_COLORED_KEYWORDS_EFFECT_RULES } from './land-creature-col
 import { LAND_CREATURE_COLORLESS_EFFECT_RULES } from './land-creature-colorless';
 import { LAND_CREATURE_KEYWORDS_EFFECT_RULES } from './land-creature-keywords';
 import { LAND_CREATURE_UNBLOCKABLE_EFFECT_RULES } from './land-creature-unblockable';
+import { LEAD_BASE_PT_GAINS_EFFECT_RULES } from './lead-base-pt-gains';
 import { LEAD_GAIN_NEXT_TURN_EFFECT_RULES } from './lead-gain-next-turn';
 import { LEAD_PUMP_GRANT_ABILITY_RULES } from './lead-pump-grant-ability-all';
 import { LIBRARY_RULES } from './library';
@@ -321,9 +326,11 @@ import { RETURN_CONTROL_EFFECT_RULES } from './return-control';
 import { RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES } from './return-it-self-graveyard';
 import { RETURNED_LAND_EFFECT_RULES } from './returned-land';
 import { REVEAL_CHOSEN_TYPE_EFFECT_RULES } from './reveal-chosen-type';
+import { REVEAL_COMPARE_EFFECT_RULES } from './reveal-compare';
 import { REVEAL_TAKE_EFFECT_RULES } from './reveal-take';
 import { REVEAL_THAT_MANY_EFFECT_RULES } from './reveal-that-many';
 import { REVEAL_TOP_DUEL_EFFECT_RULES } from './reveal-top-duel';
+import { REVEAL_TOP_MAY_PUT_EFFECT_RULES } from './reveal-top-may-put';
 import { REVEAL_UNTIL_OTHER_EFFECT_RULES } from './reveal-until-other';
 import { REVEAL_X_CARDS_EFFECT_RULES } from './reveal-x-cards';
 import { REVIVAL_TRANCE_EFFECT_RULES } from './revival-trance';
@@ -345,6 +352,7 @@ import { SPEND_QUALITIES_EFFECT_RULES } from './spend-qualities';
 import { SQUIRRELED_G4_EFFECT_RULES } from './squirreled-g4';
 import { STACK_SPELLS_D_EFFECT_RULES } from './stack-spells-d';
 import { SUSPECT_EFFECT_RULES } from './suspect';
+import { TAP_FOR_EACH_OPPONENT_EFFECT_RULES } from './tap-for-each-opponent';
 import { THE_TOKEN_EFFECT_RULES } from './the-token';
 import { THEN_MAY_RETURN_EFFECT_RULES } from './then-may-return';
 import { THRONE_EFFECT_RULES } from './throne';
@@ -354,10 +362,12 @@ import { TRANSFORM_RULES } from './transform';
 import { TRICKY_TERRAIN_MISC_EFFECT_RULES } from './tricky-terrain-misc';
 import { TROYAN_G4_EFFECT_RULES } from './troyan-g4';
 import { TYPE_SHARERS_EFFECT_RULES } from './type-sharers';
+import { UNBOUND_B_EFFECT_RULES } from './unbound-b';
 import { UNBOUND_I_EFFECT_RULES } from './unbound-i';
 import { UP_TO_THAT_MANY_EFFECT_RULES } from './up-to-that-many';
 import { VALIGARMANDA_EFFECT_RULES } from './valigarmanda';
 import { VELOCI_B_EFFECT_RULES } from './veloci-b';
+import { EFFECT_VENTURE } from './venture';
 import { VOTE_EFFECT_RULES } from './vote';
 import { VOTE_PERMANENTS_EFFECT_RULES } from './vote-permanents';
 import { VRASKA_EFFECT_RULES } from './vraska';
@@ -1586,6 +1596,10 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
           'noun.target-spell-activated-or-triggered-ability',
           // Ahoy Mateys deck, group 10 (Siren Stormtamer).
           'noun.target-spell-or-ability-targeting-you',
+          // Eldrazi Unbound deck, group B (Not of This World).
+          'noun.target-spell-or-ability-targeting-your-permanent',
+          // Kozilek, the Great Distortion: "Counter target spell with mana value X", read only in an ability whose cost discards a card with mana value X.
+          'noun.target-spell-mana-value-of-discarded',
         ],
       }),
     ),
@@ -2011,6 +2025,10 @@ export const EFFECT_RULES = [
   ...EACH_RETURNS_EFFECT_RULES,
   ...EACH_PLAYER_CHOOSES_EXILE_RULES,
   ...CAST_FREE_HAND_VALUE_EFFECT_RULES,
+  // Geode Golem (CR 903.8): "you may cast your commander from the command zone without paying its mana cost".
+  ...CAST_COMMANDER_FREE_EFFECT_RULES,
+  // Calamity of the Titans, Titan's Presence: "the revealed card's mana value / power".
+  ...REVEAL_COMPARE_EFFECT_RULES,
   // Lorwyn Eclipsed (CR 701.68a): "blight 1" as an instruction.
   ...BLIGHT_EFFECT_RULES,
   // Aberrant Return: "Each of them enters with an additional -1/-1 counter on it." after a put onto the battlefield.
@@ -2034,6 +2052,8 @@ export const EFFECT_RULES = [
   // Issue 160 (D-628): "Each player gains control of all creatures they own."
   ...RETURN_CONTROL_EFFECT_RULES,
   ...CONTROL_EFFECT_RULES,
+  // Nihiloor: "For each opponent, tap up to one untapped creature you control. When you do, gain control of ...".
+  ...TAP_FOR_EACH_OPPONENT_EFFECT_RULES,
   // Stage P44 (D-195): "starting with you, each player votes for profit or security".
   ...VOTE_EFFECT_RULES,
   // Issue 17 (Elven Council): "for each Redhorn Pass vote, ...", "each player returns up to two cards ...".
@@ -2074,6 +2094,8 @@ export const EFFECT_RULES = [
   EFFECT_EXILE,
   // Witherbloom Witchcraft, group C (issue 190): "return it to the battlefield face down under its owner's control. It's a Forest land".
   ...WITHERBLOOM_C_EARLY_EFFECT_RULES,
+  // Desecrate Reality (Eldrazi Unbound deck, group B): "return a permanent card with an odd mana value from your graveyard to the battlefield", a rule of its own that `effect.return` reads no part of.
+  ...UNBOUND_B_EFFECT_RULES,
   EFFECT_RETURN,
   // Before the plain counter: its phrase is a prefix of this one.
   EFFECT_COUNTER_UNLESS,
@@ -2089,6 +2111,9 @@ export const EFFECT_RULES = [
   // Federation Fleet deck, group B: "each player reveals the top card of their library, then draws a card. For each nonland card revealed this way, put a +1/+1 counter on ~."
   ...PARLEY_EFFECT_RULES,
   ...BECOMES_PERMANENTLY_EFFECT_RULES,
+  ...REVEAL_TOP_MAY_PUT_EFFECT_RULES,
+  ...DEFENDING_EXILES_EFFECT_RULES,
+  ...LEAD_BASE_PT_GAINS_EFFECT_RULES,
   ...GRANT_PERMANENTLY_EFFECT_RULES,
   ...OPPONENT_REVEALS_PUT_EFFECT_RULES,
   // Issue 144 (Throne of Eldraine): the two sentences that restrict mana to the chosen color.
@@ -2103,6 +2128,7 @@ export const EFFECT_RULES = [
   ...VRASKA_EFFECT_RULES,
   // Haunted One: "it and other creatures you control that share a creature type with it each get +2/+0 and gain undying until end of turn".
   ...TYPE_SHARERS_EFFECT_RULES,
+  ...DOD_STATICS_EFFECT_RULES,
   // Stage P69 (D-256, D-257): the Bruna deck, "Do this only once each turn" and "pay {X}, where X is less than or equal to the amount of life you gained".
   ...BRUNA_EFFECT_RULES,
   // Rose Room Treasurer: "pay {X}", the offer whose "When you do, ..." reads X.
@@ -2111,6 +2137,8 @@ export const EFFECT_RULES = [
   ...CROSS_ZONE_EFFECT_RULES,
   // Stage P69 (D-271): rolling a die, "roll a four-sided die".
   ...ARDEN_EFFECT_RULES,
+  // Revivify (CR 706.3): "return those cards ..." in a row of a results table.
+  ...DICE_TABLE_EFFECT_RULES,
   ...CLASH_DEFENDING_EFFECT_RULES,
   // Locke, Treasure Hunter (issue 97): "you may cast a spell from among those cards".
   ...LOCKE_EFFECT_RULES,
@@ -2188,6 +2216,8 @@ export const EFFECT_RULES = [
   ...DELAYED_RULES,
   EFFECT_PLAYER,
   EFFECT_DRAW,
+  // CR 701.49: "Venture into the dungeon."
+  EFFECT_VENTURE,
   // Before `effect.discard`: "discard their hand" has no number of cards.
   EFFECT_DISCARD_HAND,
   EFFECT_DISCARD,

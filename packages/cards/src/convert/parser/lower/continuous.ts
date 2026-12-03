@@ -158,6 +158,8 @@ export const RESTRICT: Lowering<IrClause, Effects> = {
     const whileRemains = scope === 'whileSelfRemains';
     // "attacks this combat if able" (issue 144, CR 506.1, 508.1d): the requirement of one combat, the engine's `thisCombat`.
     const thisCombat = scope === 'thisCombat';
+    // "for as long as ~ remains tapped" (Immovable Rod, CR 611.2b): "can't attack or block" while the permanent with the ability stays tapped.
+    const whileTapped = scope === 'whileSelfTapped';
     // "Until your next turn, target creature can't be blocked" (Sly Instigator, CR 611.2a, 500.1): the engine's `untilYourNextTurn`, with `cantBeBlocked` only.
     const nextTurn = scope === 'untilYourNextTurn';
     if (
@@ -166,9 +168,18 @@ export const RESTRICT: Lowering<IrClause, Effects> = {
       !whileControlling &&
       !whileRemains &&
       !thisCombat &&
-      !nextTurn
+      !nextTurn &&
+      !whileTapped
     ) {
       return failure(clause);
+    }
+    if (whileTapped) {
+      if (given.restriction !== 'cantAttack' && given.restriction !== 'cantBlock') {
+        return failure(clause);
+      }
+      const blocked = missingFeatures(['duration:forAsLongAsThisRemainsTapped']);
+      if (blocked.length > 0)
+        return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
     }
     if (nextTurn) {
       if (given.restriction !== 'cantBeBlocked') return failure(clause);
@@ -194,7 +205,7 @@ export const RESTRICT: Lowering<IrClause, Effects> = {
       restriction !== 'cantBlock' &&
       // "can't attack or block this turn" (Endbringer, issue 115, CR 508.1a): `cantAttack` for the turn too.
       (restriction !== 'cantAttack' ||
-        (!whileRemains && scope !== 'thisTurn' && scope !== 'untilEndOfTurn')) &&
+        (!whileRemains && !whileTapped && scope !== 'thisTurn' && scope !== 'untilEndOfTurn')) &&
       restriction !== 'cantBeBlocked' &&
       restriction !== 'attacksEachCombat' &&
       restriction !== 'mustBeBlocked' &&
@@ -271,11 +282,13 @@ export const RESTRICT: Lowering<IrClause, Effects> = {
           ? 'forAsLongAsYouControlThis'
           : whileRemains
             ? 'forAsLongAsThisRemains'
-            : thisCombat
-              ? 'thisCombat'
-              : nextTurn
-                ? 'untilYourNextTurn'
-                : END,
+            : whileTapped
+              ? 'forAsLongAsThisRemainsTapped'
+              : thisCombat
+                ? 'thisCombat'
+                : nextTurn
+                  ? 'untilYourNextTurn'
+                  : END,
       }),
       'objects',
       // "That token attacks this combat if able": the token the sentence before made (the noun is bound by the earlier instruction).
@@ -295,7 +308,14 @@ export const LOSE_ALL_ABILITIES: Lowering<IrClause, Effects> = {
     const whileRemains = clause.duration?.scope === 'whileSelfRemains';
     // "Until your next turn, up to two target creatures each have base power and toughness 0/3 and lose all abilities" (Will Kenrith, CR 611.2a, 500.1).
     const nextTurn = endsWithYourNextTurn(clause);
-    if (!endsWithTurn(clause) && !whileRemains && !nextTurn) return failure(clause);
+    // "For as long as ~ remains tapped, another target permanent loses all abilities" (Immovable Rod, CR 611.2b).
+    const whileTapped = clause.duration?.scope === 'whileSelfTapped';
+    if (!endsWithTurn(clause) && !whileRemains && !nextTurn && !whileTapped) return failure(clause);
+    if (whileTapped) {
+      const blocked = missingFeatures(['duration:forAsLongAsThisRemainsTapped']);
+      if (blocked.length > 0)
+        return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
+    }
     if (whileRemains || nextTurn) {
       const blocked = missingFeatures([
         whileRemains ? 'duration:forAsLongAsThisRemains' : 'duration:untilYourNextTurn',
@@ -311,9 +331,11 @@ export const LOSE_ALL_ABILITIES: Lowering<IrClause, Effects> = {
         objects,
         duration: whileRemains
           ? ('forAsLongAsThisRemains' as const)
-          : nextTurn
-            ? ('untilYourNextTurn' as const)
-            : END,
+          : whileTapped
+            ? ('forAsLongAsThisRemainsTapped' as const)
+            : nextTurn
+              ? ('untilYourNextTurn' as const)
+              : END,
       }),
       'objects',
       TRIGGER_SUBJECT,

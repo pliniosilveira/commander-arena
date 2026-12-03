@@ -24,11 +24,11 @@ import type { Ability, Keyword } from '../ast/types';
 import {
   type CardType,
   type Color,
-  isNonCreatureSubtype,
   LAND_TYPES,
   type Subtype,
   type Supertype,
   subtypeFitsTypes,
+  subtypeSet,
 } from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
 import type { ContinuousChange, ContinuousEffect } from '../state/types';
@@ -61,7 +61,8 @@ export interface TypeLine {
 /**
  * Layer 4 (CR 613.1d): "becomes a [type]" effects, in timestamp order.
  * - New card types replace the old ones, except that an instant or sorcery stays one (CR 205.1a).
- * - New subtypes replace the creature types and keep the others (CR 205.1a, 205.3d).
+ * - New subtypes replace the subtypes of their own set and keep the others (CR 205.1a, 205.3d): creature types replace the creature types,
+ *   an artifact type ("is a Treasure artifact", Minimus Containment) the artifact types.
  * - A card type that is gone takes its correlated subtypes with it (CR 205.1a): without creature or
  *   kindred, no creature type stays, and a planeswalker that is no longer one loses its planeswalker type.
  * - An `additive` effect ("becomes an artifact creature", "in addition to its other types", CR
@@ -104,7 +105,7 @@ export function applyTypeLayer(
       // CR 305.7, 205.1a (D-474): basic land types set a land's subtype: the land types it had go and everything else, creature types too, stays.
       subtypes = areBasicLandTypes(e.change.subtypes)
         ? [...new Set([...subtypes.filter((s) => !LAND_TYPES.includes(s)), ...e.change.subtypes])]
-        : [...new Set([...subtypes.filter(isNonCreatureSubtype), ...e.change.subtypes])];
+        : replaceSubtypeSets(subtypes, e.change.subtypes);
     }
     // CR 205.1a (Sarkhan the Masterless): a card type that was replaced takes its subtypes with it, a planeswalker's too, unless another type the object has allows them.
     subtypes = subtypes.filter((s) => subtypeFitsTypes(s, types));
@@ -128,6 +129,15 @@ export function applySupertypes(
     if (fresh.length > 0) out = [...out, ...fresh];
   }
   return out;
+}
+
+/** CR 205.1a: `next` replaces the subtypes of `subtypes` that are of the same sets (creature types, artifact types, ...) as one of `next`; the others stay. */
+function replaceSubtypeSets(
+  subtypes: readonly Subtype[],
+  next: readonly Subtype[],
+): readonly Subtype[] {
+  const sets = new Set(next.map(subtypeSet));
+  return [...new Set([...subtypes.filter((s) => !sets.has(subtypeSet(s))), ...next])];
 }
 
 /** CR 612.8: the name an object has after the effects that set it, the last one winning (timestamp order, CR 613.7). */

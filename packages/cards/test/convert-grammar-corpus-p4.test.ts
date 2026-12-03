@@ -146,12 +146,14 @@ const KICKER: readonly Line[] = [
   {
     kind: 'creature',
     text: 'Kicker {2}\nIf ~ was kicked, it enters with two +1/+1 counters on it.',
-    expect: no(
-      'If ~ was kicked, it enters with two +1/+1 counters on it.',
-      'replacement.enters-with-counters-kicked',
-      NOT_RUNNABLE,
-    ),
-    note: 'SYNTHETIC; the engine has no conditional replacement',
+    expect: OK,
+    note: "SYNTHETIC; read since the Eldrazi Unbound deck: the engine's `entersWithCounters` with `onlyIfKicked`",
+  },
+  {
+    kind: 'creature',
+    text: 'Kicker {2}\nIf ~ was kicked, it enters with X +1/+1 counters on it.',
+    expect: no('X +1/+1 counters on it.', 'replacement.enters-with-counters-kicked'),
+    note: 'SYNTHETIC; an X count is not read after a condition',
   },
   {
     kind: 'creature',

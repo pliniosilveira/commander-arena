@@ -2,7 +2,8 @@
  * Effect rules of "manifest dread" (CR 701.62a, Duskmourn): "Look at the top two cards of your library. Manifest one of them, then put the cards you looked at that were not manifested
  * this way into your graveyard." The lowering is in `lower/manifest-dread.ts`.
  */
-import { choice, map, pattern } from '../../combinators';
+import { choice, literal, map, pattern, sequence } from '../../combinators';
+import { NUMBER_OF_ANY_COUNTERS } from '../amount/value';
 import { defineRule } from '../registry';
 import { type Clauses, single } from './operands';
 
@@ -62,7 +63,45 @@ export const EFFECT_MANIFEST_FROM_HAND = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.manifest-counted`: "manifest a number of cards from the top of your library equal to the number of counters on it" (Omarthis, Ghostfire Initiate; CR 701.40a, 701.40d, 122.1,
+ * 603.10a: the number is read as the ability resolves, of the object as it last existed when it has left the battlefield; the cards are manifested one at a time). The engine's `repeat`
+ * of a `manifest` of your own library. Not read: another library, another amount, a number word, "manifest the top card" (`effect.manifest`), no amount.
+ */
+export const EFFECT_MANIFEST_COUNTED = defineRule<Clauses>({
+  id: 'effect.manifest-counted',
+  family: 'effect',
+  leading: ['manifest'],
+  cites: [
+    'CR 701.40a (Manifest)',
+    'CR 122.1 (Counters)',
+    'CR 603.10a (Handling Triggered Abilities)',
+  ],
+  examples: [
+    'manifest a number of cards from the top of your library equal to the number of counters on it',
+    'manifest a number of cards from the top of your library equal to the number of counters on ~',
+  ],
+  rejects: [
+    'manifest a number of cards from the top of your library',
+    'manifest a number of cards from the top of their library equal to the number of counters on it',
+    'manifest a number of cards from your hand equal to the number of counters on it',
+    'manifest a number of cards from the top of your library equal to the number of cards in your hand',
+    'manifest a number of cards from the top of your library equal to the number of +1/+1 counters on it',
+    'manifests a number of cards from the top of your library equal to the number of counters on it',
+    'manifest two cards from the top of your library equal to the number of counters on it',
+  ],
+  parse: single(
+    'effect.manifest-counted',
+    sequence(
+      literal('manifest a number of cards from the top of your library equal to '),
+      NUMBER_OF_ANY_COUNTERS('effect.manifest-counted'),
+    ),
+    ([, count]) => ({ verb: 'manifestCounted', args: { count } }),
+  ),
+});
+
 export const MANIFEST_DREAD_EFFECT_RULES = [
   EFFECT_MANIFEST_DREAD,
   EFFECT_MANIFEST_FROM_HAND,
+  EFFECT_MANIFEST_COUNTED,
 ] as const;

@@ -831,7 +831,15 @@ export function lowerAmount(
       }
       const filter = countFilter(amount.of);
       if (!filter.ok) return filter;
-      return { ok: true, value: { kind: 'greatestCountOfAnOpponent', filter: filter.value }, rule };
+      return {
+        ok: true,
+        value: {
+          kind: 'greatestCountOfAnOpponent',
+          filter: filter.value,
+          ...(amount.anyPlayer === true ? { anyPlayer: true as const } : {}),
+        },
+        rule,
+      };
     }
     case 'damageDealtToThisTurn': {
       const blocked = needs('damageDealtToThisTurn');
@@ -988,6 +996,23 @@ export function lowerAmount(
             of: [
               { kind: 'manaValueOf', of: { kind: 'triggerSubject' } },
               { kind: 'manaSpent', of: { kind: 'triggerSubject' } },
+            ],
+          },
+          rule,
+        };
+      }
+      // CR 402.1, 107.1b, 608.2c (Kozilek, the Great Distortion): "if you have fewer than seven cards in hand, draw cards equal to the difference": the number less the cards in the controller's hand
+      // now (the condition says the hand is smaller, so the gap is never negative).
+      if (!ctx.choseAPlayer && ctx.comparedHandLimit !== null) {
+        const gap = needs('subtract') ?? needs('countOf');
+        if (gap !== null) return gap;
+        return {
+          ok: true,
+          value: {
+            kind: 'subtract',
+            of: [
+              ctx.comparedHandLimit,
+              { kind: 'countOf', filter: { zone: 'hand', controller: 'you' } },
             ],
           },
           rule,

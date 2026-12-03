@@ -463,8 +463,6 @@ export interface IrFilter {
    * of the kind named ("+1/+1", "stun").
    */
   readonly hasCounter?: true | string;
-  /** "without a fate counter on it" (Oblivion Stone, CR 122.1): no counter of the kind named (the engine's `lacksCounter`). */
-  readonly lacksCounter?: string;
   /** "had a nonbasic land type" (Wonderscape Sage, CR 205.3i): the object has a land type that is not a basic land type (the engine's `ObjectFilter.nonbasicLandType`). */
   readonly nonbasicLandType?: true;
   /** "without a counter on it", "without a +1/+1 counter on it" (CR 122.1; Wave Goodbye): the engine's `noCounter`, the same values as `hasCounter`. */
@@ -539,6 +537,10 @@ export interface IrFilter {
   readonly nthSpellThisTurn?: number;
   /** "the first artifact spell you cast each turn" (Artifact Class, CR 601.2i): the spell is the first of its caster's this turn that has one of `types` (the engine's `firstOfTypeThisTurn`). */
   readonly firstOfTypeThisTurn?: true;
+  /** "target spell with mana value X" (Kozilek, the Great Distortion): X is the mana value of the card the cost of the same ability discards; the lowering of the counter reads it only with that cost. */
+  readonly manaValueOfDiscarded?: true;
+  /** "with an even mana value" (Desecrate Reality, CR 202.3): the mana value is odd or even (the engine's `manaValueParity`; zero is even). */
+  readonly manaValueParity?: 'odd' | 'even';
   /** "that entered this turn" (group 4 of the Vraska deck, CR 400.7): a permanent that entered the battlefield during this turn (the engine's `enteredThisTurn`). */
   readonly enteredThisTurn?: true;
   /** "that was dealt damage this turn" (Bitter Downfall, CR 120.3): the permanent has been dealt damage this turn (the engine's `dealtDamageThisTurn`). */
@@ -636,6 +638,8 @@ export interface IrFilter {
   readonly powerLessThanSource?: true;
   /** "with mana value less than ~'s power" (Pollywog Prodigy, CR 202.3, 208.1): the engine's `manaValueBelow` of the power of the permanent with the ability, as it is when the spell is cast. */
   readonly manaValueBelowSourcePower?: true;
+  /** "with mana value less than the revealed card's mana value" (Calamity of the Titans, CR 202.3, 608.2h): the engine's `manaValueBelow` of the amount `revealedCard`. */
+  readonly manaValueBelowRevealedCard?: true;
   /** "that creature has greater power than ~" (Conformer Shuriken, CR 208.1): the engine's `powerGreaterThanSource`. */
   readonly powerGreaterThanSource?: true;
   /** "any target": a creature, player, planeswalker or battle (CR 115.4). */
@@ -791,7 +795,13 @@ export type IrAmount =
   // "the amount of damage dealt to ~ this turn by sources they controlled" (Grothama, All-Devouring, CR 120.3): what sources of each player dealt to the permanent of the ability
   | { readonly kind: 'damageToThisThisTurn'; readonly span: Span }
   // "the greatest number of artifacts an opponent controls" (CR 109.4): the most of those objects any one opponent controls
-  | { readonly kind: 'greatestCountOfAnOpponent'; readonly of: IrNoun; readonly span: Span }
+  | {
+      readonly kind: 'greatestCountOfAnOpponent';
+      readonly of: IrNoun;
+      readonly span: Span;
+      /** "the greatest number of creatures a player controls" (Investigator's Journal, CR 109.4): every player, the controller too. */
+      readonly anyPlayer?: true;
+    }
   // "the number of profit votes" (stage P44, D-195, CR 701.38a): the votes for one option of a vote earlier in the text, the option as the card writes it
   | { readonly kind: 'votesFor'; readonly option: string; readonly span: Span }
   // "your devotion to black" (CR 700.5), "the number of colors in your commanders' color identity" (CR 903.4)
@@ -961,6 +971,8 @@ export interface IrDuration extends IrNode {
     | 'whileYouControlSelf'
     // "for as long as ~ remains on the battlefield" (stage P50, D-207, CR 611.2b): the effect of an ability of a permanent ends as that permanent leaves
     | 'whileSelfRemains'
+    // "for as long as ~ remains tapped" (Immovable Rod, CR 611.2b): the effect of an ability of a permanent ends as that permanent untaps or leaves
+    | 'whileSelfTapped'
     | 'asLongAs'
     | 'thisTurn'
     // "attacks this combat if able" (issue 144, CR 506.1, 508.1d, 611.2a): the requirement ends with the combat phase
@@ -1194,7 +1206,13 @@ export interface IrCondition extends IrNode {
     // Stage P28 (D-131): "if creatures you control have total power 8 or greater", "if you have seven or more
     // creature cards in your graveyard", "if an opponent controls more creatures than you": any amount of the
     // game compared with a number
-    | { readonly kind: 'amountIs'; readonly amount: IrAmount; readonly compare: IrComparison }
+    | {
+        readonly kind: 'amountIs';
+        readonly amount: IrAmount;
+        readonly compare: IrComparison;
+        /** "you have fewer than seven cards in hand" (Kozilek, the Great Distortion): the number the hand is below, which "equal to the difference" after it is of. */
+        readonly fewerThan?: number;
+      }
     /** "you control a prime number of lands" (Zimone, All-Questioning): the engine's `amountIsPrime`. */
     | { readonly kind: 'amountIsPrime'; readonly amount: IrAmount }
     // "if you're the monarch", "if an opponent is the monarch" (CR 725.1: a designation); `not` for the negative
@@ -1252,6 +1270,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'youAreDefendingPlayer' }
     /** "that opponent has more life than another of your opponents" (D-653, CR 603.4): the player a `playerAttacksOpponent` trigger is about. */
     | { readonly kind: 'attackedHasMoreLife' }
+    /** "another opponent controls one or more nonland permanents that spell could target" (Exterminator Magmarch, CR 603.4, 707.10e): the engine's `spellCouldTarget` with `exceptTargetController`. */
+    | { readonly kind: 'spellCouldTargetOtherOpponent' }
     // Stage P33 (D-150): "you control three or more lands with the same name": some name is shared by at least that many of the permanents
     // that match (CR 201.2: two objects have the same name when their names are identical)
     | { readonly kind: 'sameName'; readonly noun: IrNoun; readonly atLeast: number }
@@ -1269,6 +1289,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'yourTurn' }
     // Revenant Recon deck (Final-Word Phantom, CR 513.1): "during each opponent's end step"
     | { readonly kind: 'opponentsEndStep' }
+    // Eternal Dragon (CR 503.1): "during your upkeep"
+    | { readonly kind: 'yourUpkeep' }
     // Evendo Brushrazer (CR 701.21a): "you've sacrificed a nontoken permanent this turn": `types` the card types the permanent had, `token` false for "nontoken"
     | {
         readonly kind: 'sacrificedThisTurn';
@@ -1284,6 +1306,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'triggerSpellManaValue'; readonly atLeast: number }
     // Flint deck (issue 685, CR 601.2h): "mana from a Treasure was spent to cast it": the spell of a cast trigger was paid in part with mana a source of this subtype made.
     | { readonly kind: 'manaSpentFromSubtype'; readonly subtype: string }
+    // Eldrazi Unbound deck, group B (Desecrate Reality, CR 106.1, 601.2h): "at least three colorless mana was spent to cast ~": the spell the text belongs to; lowered in the effect of a spell only.
+    | { readonly kind: 'colorlessManaSpentAtLeast'; readonly count: number }
     // Flint deck (issue 685, Anje Falkenrath, CR 603.4, 702.35): "if it has madness": the card a discard trigger is about has the keyword; a part of the filter of that trigger.
     | { readonly kind: 'discardedCardHasKeyword'; readonly keyword: string }
     // Prismari deck, group 3 (D-661, CR 202.3, 608.2c): "the total mana value of the cards exiled this way is 13 or less": the cards the instructions before it exiled, added up; lowered
@@ -1392,6 +1416,8 @@ export type IrCost = IrNode &
         readonly amount: IrAmount;
         readonly filter?: IrFilter;
         readonly named?: true;
+        // Kozilek, the Great Distortion (CR 202.3, 602.2b): "Discard a card with mana value X": the mana value of the spell the first target of the ability chose (the engine's `manaValueOfTarget`).
+        readonly manaValueOfTarget?: true;
       }
     | { readonly kind: 'exile'; readonly what: IrNoun }
     // "Put a creature card exiled with ~ into its owner's graveyard" (Shelob, Dread Weaver, CR 607.2a, 118.3): one card of the kind `what` names that the permanent exiled with its linked ability
@@ -1412,6 +1438,7 @@ export type IrCost = IrNode &
     // "Exile this card from your graveyard" marks the activated ability as functioning there.
     | { readonly kind: 'exileThisFromGraveyard' }
     // "Behold a Jace" (CR 701.4, D-151): as an additional cost of a spell, reveal a matching hand card or choose a matching permanent.
+    // `handOnly` ("reveal a colorless creature card from your hand", Calamity of the Titans, CR 701.20a): a card of the hand only, remembered by the spell.
     | { readonly kind: 'behold'; readonly what: IrNoun; readonly handOnly?: true }
     // "Mill a card" (stage P51, D-208, CR 701.17): the cost of a mana ability
     | { readonly kind: 'mill'; readonly amount: IrAmount }
@@ -1423,6 +1450,8 @@ export type IrCost = IrNode &
     | { readonly kind: 'removeCounters'; readonly counter: string; readonly amount: IrAmount }
     // "Remove all charge counters from ~" (Geometric Nexus, CR 118.3, 122.1): every counter of the kind off the permanent itself
     | { readonly kind: 'removeAllCounters'; readonly counter: string }
+    // "Roll a d8" (Clay Golem, CR 706.1, 602.2b): one die of `sides` sides rolled as the ability is activated, whose result the effect reads
+    | { readonly kind: 'rollDie'; readonly sides: number }
     // "Exert ~" (issue 144, CR 701.43a): the permanent itself, as a cost
     | { readonly kind: 'exert' }
     // "Put a page counter on ~" (stage P31, CR 118.3, 122.1): counters put on the permanent itself as a cost
@@ -1549,6 +1578,8 @@ export interface IrZoneSpec extends IrNode {
     /** "with a vigilance counter and a lifelink counter on it" (Gilraen, CR 122.6): the further kinds of counter it enters with. */
     readonly also?: readonly { readonly counter: string; readonly count: number }[];
   };
+  /** "with a number of +1/+1 counters on it equal to that result" (Grave Endeavor, CR 122.6, 608.2h): the card enters with as many counters of the kind as the amount, read as it runs. */
+  readonly countersAmount?: { readonly counter: string; readonly amount: IrAmount };
   /**
    * Whose zone, when the text says: "your hand", "its owner's hand". For the battlefield, who
    * controls what enters: "under your control", "under its owner's control" (CR 110.2a); absent when
@@ -1666,6 +1697,7 @@ export interface IrToken extends IrNode {
     | 'Gold'
     | 'Map'
     | 'Gingerbrute'
+    | 'Tarmogoyf'
     | 'Lander'
     | 'Wicked Role'
     | 'Virtuous Role'
@@ -1903,6 +1935,8 @@ export interface IrSentence extends IrNode {
      */
     readonly step:
       | 'endStep'
+      // Vanish into Memory (CR 603.7, 603.7c): "At the beginning of your next upkeep, ": the controller's next upkeep.
+      | 'upkeep'
       | 'thatCombat'
       | 'nextCast'
       | 'combatDamageToThatPlayer'
@@ -1923,7 +1957,8 @@ export interface IrSentence extends IrNode {
     readonly whose: 'you' | 'each';
     /**
      * `creatureDies` (Massacre Girl, CR 603.7, 603.10a, 700.4): "Whenever a creature dies this turn, each creature other than ~ gets -1/-1 until end of turn": a delayed ability for the
-     * turn that triggers for each creature that dies.
+     * turn that triggers for each creature that dies. With `spell` (Infested Thrinax, "Until end of turn, whenever a nontoken creature you control dies, ..."): only for the permanents that noun
+     * describes, and the permanent that died is the subject (`triggerSubject`) of what the sentence does.
      */
     /**
      * `combatDamageBatch` (Forth Eorlingas!, CR 603.7, 603.2c, 510.2): "Whenever one or more creatures you control deal combat damage to one or more players this turn, you become
@@ -2156,6 +2191,8 @@ export interface IrTrigger extends IrNode {
    * battlefield.
    */
   readonly fromNotBattlefield?: true;
+  /** 'putIntoGraveyard' with `fromNotBattlefield`, "put into your graveyard from anywhere other than the battlefield" (Disa the Restless, CR 603.2, 404.1): only the graveyard of the controller of the ability. */
+  readonly ownGraveyard?: true;
   /** 'putIntoGraveyard' "a card is put into an opponent's graveyard from anywhere" (CR 603.2, 404.1): the graveyard of a player other than the controller of the ability. */
   readonly opponentGraveyard?: true;
   /** 'putIntoGraveyard' "a land card is put into a graveyard from anywhere" (Centaur Vinecrasher, CR 603.2, 404.1): the graveyard of any player, from any zone (the battlefield too). */
@@ -2253,6 +2290,8 @@ export type IrStaticEffect =
       readonly kind: 'definesPt';
       readonly stats: 'both' | 'power' | 'toughness';
       readonly count: IrAmount;
+      /** Lhurgoyf: "... and its toughness is equal to that number plus 1": the whole number the toughness adds to the same count (stats is then 'power'). */
+      readonly toughnessPlus?: number;
     }
   | { readonly kind: 'grantKeyword'; readonly keyword: string; readonly params?: readonly IrArg[] }
   // Colossus Hammer (CR 613.1f): "loses flying": a keyword without parameters the subject no longer has (the engine's `loseKeyword`).
@@ -2563,6 +2602,8 @@ export type IrStaticEffect =
   | {
       readonly kind: 'spellKeyword';
       readonly keyword: 'demonstrate' | 'convoke' | 'improvise' | 'cascade' | 'replicateAtManaCost';
+      /** "Cascade, cascade." (Zhulodok, CR 702.85a): the keyword is given this many times (2), each an instance that triggers by itself; left out, once. */
+      readonly times?: number;
     }
   /**
    * "Elemental permanent spells you cast from your hand gain evoke {4} as you cast them." (CR 702.74a, 118.9, 601.2b): the permanent spells the subject names (a noun with the controller
@@ -2630,6 +2671,8 @@ export type IrStaticEffect =
       readonly oncePerTurn?: true;
       /** The card types of the spells the grant is for ("a creature spell"); left out for permanent spells. */
       readonly types?: readonly string[];
+      /** Darksteel Monolith (CR 118.9, 601.2b): "... for a colorless spell you cast from your hand": the spells are colorless ones of any kind, not only permanent spells. */
+      readonly colorless?: true;
     }
   /**
    * "Once during each of your turns, you may cast an enchantment spell by paying life equal to its mana value rather than paying its mana cost." (issue 109, CR 118.9, 601.2b): one
@@ -2693,6 +2736,8 @@ export type IrStaticEffect =
   | { readonly kind: 'cantHaveCounters'; readonly counter: string }
   /** "This artifact can't be sacrificed." (CR 701.21a, 101.2; Hithlain Rope). The subject is `~`. */
   | { readonly kind: 'cantBeSacrificed' }
+  /** "Room abilities of dungeons you own trigger an additional time." (Hama Pashar, Ruin Seeker; CR 603.2d, 309.4c). The subject is "room abilities", read only for its span. */
+  | { readonly kind: 'roomAbilitiesTriggerAgain' }
   /**
    * "Prevent all combat damage that would be dealt to ~." (stage P33, D-150, CR 615.1): the damage of the kind named that would be dealt to
    * the permanent is prevented. The subject is `~`.
@@ -2812,6 +2857,8 @@ export type IrStaticEffect =
    * The subject is `you`.
    */
   | { readonly kind: 'playSurveiledFromGraveyard' }
+  /** "During each of your turns, you may play a land and cast a spell from among cards in graveyards that were put there from libraries this turn." (Coram, the Undertaker, CR 601.2a, 305.1, 404.1): the engine's `playFromGraveyardsPutFromLibraries`. The subject is `you`. */
+  | { readonly kind: 'playFromGraveyardsPutFromLibraries' }
   /**
    * "~ gets +1/+1 for each unspent mana you have." (issue 81, Omnath, CR 106.4, 613.4c): +1 to each stat whose flag is set, for each mana in the controller's pool (the engine's `unspentMana`).
    */

@@ -287,6 +287,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'token.copy-except-additive': permanent(
     (e) => `Whenever you discard a creature card, create ${e}.`,
   ),
+  // Dungeons of Death deck (issue 184, Phantom Steed): a copy with one more creature type.
+  'token.copy-adds-subtype': permanent((e) => `Whenever ~ attacks, create ${e}.`),
   'token.copies-except-additive': permanent(
     (e) => `Whenever you discard a creature card, create ${e}.`,
   ),
@@ -323,6 +325,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.defines-pt': asIs,
   'static.self-and-enchanted-pt-count': asIs,
   'static.self-and-enchanted-pt-amount': asIs,
+  'cost.discard-mana-value-x': permanent((e) => `${e}: Counter target spell with mana value X.`),
   'cost.discard': permanent((e) => `${e}: Draw a card.`),
   'cost.discard-hand': permanent((e) => `${e}: Draw a card.`),
   'cost.mill': permanent((e) => `{T}, ${e}: Add {C}.`),
@@ -337,6 +340,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.triggers-additional-time-entering-land': asIs,
   'static.pay-energy-alt-cost-permanents': asIs,
   'static.pay-zero-alt-cost-creatures-from-exile': asIs,
+  'static.pay-zero-alt-cost-colorless-from-hand': asIs,
   'effect.each-player-may-choose': permanent(
     (e) => `When ~ enters, ${e}. Destroy each permanent chosen this way.`,
   ),
@@ -390,6 +394,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'cost.remove-counters': permanent((e) => `${e}: Draw a card.`),
   'cost.remove-all-counters': permanent((e) => `${e}: Draw a card.`),
+  'cost.roll-die': permanent((e) => `${e}: Draw a card.`),
   // Issue 144 (Arena of Glory).
   'cost.exert': permanent((e) => `{R}, ${e}: Draw a card.`),
   'restriction.sorcery': permanent((e) => `{1}: Draw a card. ${cap(e)}`),
@@ -401,6 +406,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Erebos and Ghost Vacuum that need the instruction before them (a return from the graveyard, the exile that links).
   'restriction.during-your-turn': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.during-your-turn-and-if': permanent((e) => `{1}: Draw a card. ${e}`),
+  // Dungeons of Death deck (issue 184, Eternal Dragon): the restriction of the upkeep.
+  'restriction.during-your-upkeep': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.opponents-only': permanent((e) => `{1}: Draw a card. ${e}`),
   'cost.reveal-this': permanent((e) => `{B}, ${e}: Draw a card.`),
   // Stalking Leonin: the cost of the ability that reveals the player the permanent chose secretly.
@@ -500,6 +507,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.landfall': whenever,
   // Brainstealer Dragon.
   'trigger.enters-under-your-control-opponent-owned': whenever,
+  'trigger.attack-with-opponent-owned': whenever,
   'trigger.creature-not-owned-dies': whenever,
   'trigger.sacrifice': whenever,
   'trigger.or-subjects': whenever,
@@ -564,6 +572,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'effect.may-cast': spell((e) => `${cap(e).replace('. if that', '. If that')}.`),
   'effect.may-cast-spells': spell((e) => `${cap(e)}.`),
+  'effect.return-parity-graveyard-card': spell((e) => `${cap(e)}.`),
   'effect.may-cast-any-graveyard': spell((e) => `${cap(e).replace('. when', '. When')}.`),
   'noun.target-card-in-a-graveyard': spell((e) => `You may cast ${e} this turn.`),
   'noun.player-graveyard': spell((e) => `Exile ${e}.`),
@@ -1001,6 +1010,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.attacked-has-more-life': permanent(
     (e) => `Whenever a player attacks one of your opponents, if ${e}, draw a card.`,
   ),
+  // Exterminator Magmarch (CR 603.4): the intervening "if" of a cast trigger about a spell that targets only a permanent an opponent controls.
+  'condition.other-opponent-controls-targetable': permanent(
+    (e) =>
+      `Whenever you cast an instant or sorcery spell that targets only a single nonland permanent an opponent controls, if ${e}, draw a card.`,
+  ),
   'condition.same-name': permanent((e) => `{2}, {T}: Draw a card. Activate only if ${e}.`),
   'noun.that-card': spell(
     (e) =>
@@ -1019,6 +1033,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-as-copy-except': asIs,
   'replacement.enters-as-copy-extra-counters': asIs,
   'replacement.enters-as-copy-except-quoted': asIs,
+  // Dungeons of Death deck (issue 184, Phantasmal Image).
+  'replacement.enters-as-copy-except-type-quoted': asIs,
   'replacement.enters-as-copy-graveyard': asIs,
   'replacement.enters-as-copy-exile-two': asIs,
   // Counter Intelligence deck, group 3 (Phyrexian Metamorph).
@@ -1237,6 +1253,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.keeps-damage': asIs,
   // Stage P39 (D-184): the mana spent to cast a spell. The trigger follows "When"; the amount follows a quantity of counters.
   'trigger.cast-self': permanent((e) => `When ${e}, you gain 1 life.`),
+  // Gluttonous Hellkite: the sentence after the sacrifice of the cast trigger that it counts.
+  'effect.self-enters-with-counters-for-each': permanent(
+    (e) => `When you cast this spell, each player sacrifices a creature. ${e}.`,
+  ),
+  // Coram, the Undertaker: the whole static line.
+  'static.play-library-graveyards': asIs,
   'amount.for-each-mana-spent': permanent(
     (e) => `Each creature you control enters with an additional +1/+1 counter on it ${e}.`,
   ),
@@ -1369,6 +1391,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.first-spell-with-treasure-mana-has-cascade': asIs,
   'static.each-spell-you-cast-has-replicate': asIs,
   'static.permanent-spells-from-hand-gain-evoke': asIs,
+  'static.colorless-spells-from-hand-have-double-cascade': asIs,
   'static.spells-you-cast-gain-offspring': asIs,
   'static.legend-rule-doesnt-apply': asIs,
   'static.groups-are-the-chosen-type': asIs,
@@ -1524,6 +1547,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.equip-legendary': asIs,
   // Ahoy Mateys deck, group 10 (Siren Stormtamer): the target of a counter, in the activated ability that sacrifices the creature.
   'noun.target-spell-or-ability-targeting-you': permanent((e) => `{U}, Sacrifice ~: Counter ${e}.`),
+  'noun.target-spell-or-ability-targeting-your-permanent': permanent(
+    (e) => `{U}, Sacrifice ~: Counter ${e}.`,
+  ),
+  'noun.target-spell-mana-value-of-discarded': permanent(
+    (e) => `Discard a card with mana value X: Counter ${e}.`,
+  ),
   // Ahoy Mateys deck, group 10 (Arm-Mounted Anchor): the equip line with its cost reduction, and the condition of that reduction.
   'keyword.equip-cost-reduced': asIs,
   'condition.you-have-few-cards-in-hand': permanent(
@@ -1546,6 +1575,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.token-swap': asIs,
   'static.cant-have-counters': asIs,
   'static.cant-be-sacrificed': asIs,
+  'static.room-abilities-trigger-again': asIs,
   'static.for-each-assign-as-unblocked': asIs,
   'static.attached-assign-as-unblocked': asIs,
   'static.group-have-umbra-armor': asIs,
@@ -1681,6 +1711,13 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Stage P50 (D-207): the costs, nouns and conditions of the Vraska deck's third group.
   'condition.it-targets': permanent((e) => `~ costs {3} less to cast if ${e}.`),
+  'condition.colorless-mana-spent-at-least': spell((e) => `Draw a card. If ${e}, you gain 3 life.`),
+  'condition.you-have-fewer-than-cards-in-hand': permanent(
+    (e) => `When you cast this spell, if ${e}, draw a card.`,
+  ),
+  'condition.it-targets-spell-or-ability-targeting': permanent(
+    (e) => `~ costs {3} less to cast if ${e}.`,
+  ),
   'cost.discard-filtered': permanent((e) => `{1}, {T}, ${e}: Draw a card.`),
   'noun.target-triggered-ability-or-spell': spell((e) => `Counter ${e}.`),
   // Issue 26 (the Danitha deck, D-426 to D-428): the conditions about the permanent an Aura enchants, a group of the creatures that are not enchanted, and the Equip reduction.
@@ -1834,6 +1871,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.exile-this-from-graveyard': permanent((e) => `{1}, ${e}: Draw a card.`),
   'cost.reveal-hand-card': spell((e) => `As an additional cost to cast ~, ${e}. Draw a card.`),
   'cost.behold': spell((e) => `As an additional cost to cast ~, ${e}. Draw a card.`),
+  'cost.reveal-from-hand': spell((e) => `As an additional cost to cast ~, ${e}. Draw a card.`),
   // Group 5 (D-233): the exile of cards of the graveyard as a cost.
   'cost.exile-graveyard-cards': permanent((e) => `{1}, {T}, ${e}: Draw a card.`),
   'cost.put-linked-exile-graveyard': permanent((e) => `{1}, {T}, ${e}: Draw a card.`),
@@ -2222,6 +2260,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Peace Offering deck: the intervening "if" of an upkeep trigger (Triskaidekaphile, Ghirapur Orrery) and the trailing "if" of an attack trigger (Twenty-Toed Toad).
   'condition.you-have-exactly-cards-in-hand': permanent(
     (e) => `At the beginning of your upkeep, if ${e}, you win the game.`,
+  ),
+  // Eldrazi Unbound deck (Sea Gate Wreckage): the restriction of an activated ability.
+  'condition.you-have-no-cards-in-hand': permanent(
+    (e) => `{T}: You gain 1 life. Activate only if ${e}.`,
   ),
   'condition.that-player-has-cards-in-hand': permanent(
     (e) => `At the beginning of each player's upkeep, if ${e}, that player draws three cards.`,

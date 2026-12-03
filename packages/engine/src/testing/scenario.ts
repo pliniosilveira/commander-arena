@@ -12,7 +12,7 @@
  * true })`. Library order is top first; every other zone keeps the order given.
  */
 
-import type { UndercityRoom } from '../ast/types';
+import type { DungeonId, DungeonRooms } from '../ast/types';
 import { validateCardStructure } from '../ast/validate';
 import type { CardDefinition } from '../cards/definition';
 import type { SeatId } from '../ids';
@@ -55,8 +55,8 @@ export interface ScenarioBuilder {
   citysBlessing(): ScenarioBuilder;
   /** The seat has this speed at the start (CR 702.179b): 1 to 4; without it the seat has no speed. */
   speed(speed: number): ScenarioBuilder;
-  /** The seat has Undercity in the command zone with its venture marker on this room at the start (CR 309.4, 701.49). */
-  dungeon(room: UndercityRoom): ScenarioBuilder;
+  /** The seat has the dungeon (Undercity when left out) in the command zone with its venture marker on this room at the start (CR 309.4, 701.49). */
+  dungeon<D extends DungeonId = 'undercity'>(room: DungeonRooms[D], dungeon?: D): ScenarioBuilder;
   hand(name: string, options?: PlaceOptions): ScenarioBuilder;
   hand(...names: string[]): ScenarioBuilder;
   /** Top of the library first. */
@@ -191,8 +191,8 @@ export function scenario(options: ScenarioOptions = {}): ScenarioBuilder {
       seatSpec('speed').speed = speed;
       return builder;
     },
-    dungeon(room) {
-      seatSpec('dungeon').dungeon = room;
+    dungeon(room, dungeon) {
+      seatSpec('dungeon').dungeon = { dungeon: dungeon ?? 'undercity', room };
       return builder;
     },
     ring(tempted) {

@@ -72,10 +72,12 @@ import { SYNTHETIC_DIES_RETURN_LIST } from './synthetic-dies-return';
 import { SYNTHETIC_DISGUISE_LIST } from './synthetic-disguise';
 import { SYNTHETIC_DIVIDE_LIST } from './synthetic-divide';
 import { SYNTHETIC_DIVIDE_ABILITIES_LIST } from './synthetic-divide-abilities';
+import { SYNTHETIC_DOD_STATICS_LIST } from './synthetic-dod-statics';
 import { SYNTHETIC_DOUBLING_LIST } from './synthetic-doubling';
 import { SYNTHETIC_DRAGONS_LIST } from './synthetic-dragons';
 import { SYNTHETIC_EACH_TYPE_LIST } from './synthetic-each-type';
 import { SYNTHETIC_EDHREC_LIST } from './synthetic-edhrec';
+import { SYNTHETIC_ELDRAZI_COUNTERS_LIST } from './synthetic-eldrazi-counters';
 import { SYNTHETIC_EMBALM_LIST } from './synthetic-embalm';
 import { SYNTHETIC_ENCHANTED_LAND_MANA_LIST } from './synthetic-enchanted-land-mana';
 import { SYNTHETIC_ENERGY_LIST } from './synthetic-energy';
@@ -569,6 +571,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_FEATHER_G3_LIST,
   ...SYNTHETIC_GISA_G1_LIST,
   ...SYNTHETIC_GISA_G3_LIST,
+  ...SYNTHETIC_DOD_STATICS_LIST,
   ...SYNTHETIC_SACRIFICE_MANA_LIST,
   ...SYNTHETIC_FEATHER_G1_LIST,
   ...SYNTHETIC_GISA_G4_LIST,
@@ -666,6 +669,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_DOUBLING_LIST,
   ...SYNTHETIC_POLYMORPH_LIST,
   ...SYNTHETIC_MANA_INSTEAD_LIST,
+  ...SYNTHETIC_ELDRAZI_COUNTERS_LIST,
   ...SYNTHETIC_URZA_LANDS_LIST,
   ...SYNTHETIC_ATTACK_LIMIT_LIST,
   ...SYNTHETIC_DRAGONS_LIST,

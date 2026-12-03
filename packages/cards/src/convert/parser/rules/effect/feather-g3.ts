@@ -185,6 +185,56 @@ export const EFFECT_EXILE_ON_RESOLVE = defineRule<Clauses>({
   },
 });
 
-export const FEATHER_G3_EFFECT_RULES = [EFFECT_COPY_SPELL_EACH, EFFECT_EXILE_ON_RESOLVE].map(
-  quietly,
-);
+/**
+ * `effect.exile-on-resolve-linked`: "exile it instead of putting it into a graveyard as it resolves" (Rod of Absorption; CR 614.1a, 608.2n, 607.2a): the spell whose casting caused the
+ * trigger is exiled as it resolves instead of going to its owner's graveyard, and the permanent with the ability remembers it as exiled with it, for the linked ability that casts the
+ * cards "exiled with this artifact". The engine's `exileOnResolve` with `linked`. Not read: "your graveyard", a return, a join with a second instruction.
+ */
+export const EFFECT_EXILE_ON_RESOLVE_LINKED = defineRule<Clauses>({
+  id: 'effect.exile-on-resolve-linked',
+  family: 'effect',
+  leading: ['exile'],
+  cites: [
+    'CR 614.1a (Replacement Effects)',
+    'CR 608.2n (Resolving Spells and Abilities)',
+    'CR 607.2a (Linked Abilities)',
+  ],
+  examples: ['exile it instead of putting it into a graveyard as it resolves'],
+  rejects: [
+    'exile it instead of putting it into your graveyard as it resolves',
+    'exile it instead of putting it into a graveyard',
+    'exile it instead of putting it into a graveyard as it resolves and draw a card',
+    'exile target card instead of putting it into a graveyard as it resolves',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.exile-on-resolve-linked';
+    const r = sequence(
+      literal('exile '),
+      spanned(pattern(new RegExp(`it${BOUNDARY}`, 'iu'))),
+      literal(' instead of putting it into a graveyard as it resolves'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const stop = CLAUSE_END(ctx, r.pos);
+    if (!stop.ok) return stop;
+    const [, word] = r.value;
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          id,
+          'exileOnResolve',
+          { spell: spellNoun(id, word, ctx.text), linked: flag(id, true, span) },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+export const FEATHER_G3_EFFECT_RULES = [
+  EFFECT_COPY_SPELL_EACH,
+  EFFECT_EXILE_ON_RESOLVE,
+  EFFECT_EXILE_ON_RESOLVE_LINKED,
+].map(quietly);

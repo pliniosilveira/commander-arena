@@ -384,9 +384,76 @@ export const STATIC_SPELLS_YOU_CAST_GAIN_OFFSPRING = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.colorless-spells-from-hand-have-double-cascade`: "Colorless spells you cast from your hand with mana value 7 or greater have "Cascade, cascade."" (Zhulodok, Void Gorger). A static
+ * ability of a permanent that gives two instances of cascade (CR 702.85a, 702.85c: each triggers separately) to the colorless spells its controller casts from the hand whose mana
+ * value is at least the number (CR 202.3, 601.2a, 613.1f). The engine's `grantKeywordToSpells` of `cascade`, twice. Not read: another keyword or a different number of them, another
+ * zone, "or less", spells of other players, another quality of the spell.
+ */
+export const STATIC_COLORLESS_SPELLS_FROM_HAND_HAVE_DOUBLE_CASCADE = defineRule<IrStatic>({
+  id: 'static.colorless-spells-from-hand-have-double-cascade',
+  family: 'static',
+  leading: ['colorless'],
+  cites: [
+    'CR 702.85a (Cascade)',
+    'CR 202.3 (Mana Value)',
+    'CR 601.2a (Casting Spells)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 604.2 (Handling Static Abilities)',
+  ],
+  examples: [
+    'Colorless spells you cast from your hand with mana value 7 or greater have "Cascade, cascade."',
+  ],
+  rejects: [
+    'Colorless spells you cast from your hand with mana value 7 or greater have "Cascade, cascade"',
+    'Colorless spells you cast from your hand with mana value 7 or greater have "Cascade."',
+    'Colorless spells you cast from your hand with mana value 7 or greater have "Cascade, cascade, cascade."',
+    'Colorless spells you cast from your hand with mana value 7 or greater have "Cascade, convoke."',
+    'Colorless spells you cast from your hand with mana value 7 or less have "Cascade, cascade."',
+    'Colorless spells you cast with mana value 7 or greater have "Cascade, cascade."',
+    'Colorless spells your opponents cast from their hand with mana value 7 or greater have "Cascade, cascade."',
+    'Colorless creature spells you cast from your hand with mana value 7 or greater have "Cascade, cascade."',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /colorless spells you cast from your hand with mana value (\d+) or greater have "cascade, cascade\."(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const rule = 'static.colorless-spells-from-hand-have-double-cascade';
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: {
+        controller: 'you',
+        colorless: true,
+        castFromHand: true,
+        manaValue: { cmp: 'atLeast', value: Number(r.value[1]) },
+        raw: 'colorless spells you cast from your hand with mana value 7 or greater',
+      },
+      upTo: false,
+      plural: true,
+      other: false,
+      span: { start: pos, end: r.pos },
+      rule,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [{ kind: 'spellKeyword', keyword: 'cascade', times: 2 }],
+        span: { start: pos, end: r.pos },
+        rule,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const SPELL_KEYWORD_GRANT_STATIC_RULES = [
   STATIC_SPELLS_YOU_CAST_GAIN_OFFSPRING,
   STATIC_SPELLS_YOU_CAST_HAVE_KEYWORD,
   STATIC_EACH_SPELL_YOU_CAST_HAS_REPLICATE,
   STATIC_PERMANENT_SPELLS_FROM_HAND_GAIN_EVOKE,
+  STATIC_COLORLESS_SPELLS_FROM_HAND_HAVE_DOUBLE_CASCADE,
 ];

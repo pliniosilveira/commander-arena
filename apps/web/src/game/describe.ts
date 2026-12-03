@@ -13,7 +13,7 @@ import type {
   SeatId,
   StepId,
 } from '@commander-arena/engine';
-import { DUNGEONS, faceDownLabel } from '@commander-arena/engine';
+import { DUNGEONS, faceDownLabel, roomData } from '@commander-arena/engine';
 import { alternativeLogWords, isNamedAlternative } from './alt-cost';
 import { findEffect } from './artifacts-text';
 import { castCardAnswerLine } from './cast-card-text';
@@ -1230,6 +1230,16 @@ export function describeEvent(
           'CR 701.49b',
         );
       }
+      // CR 701.49a, 701.49c: "You choose Tomb of Annihilation to venture into." The dungeon is public.
+      if (event.purpose === 'dungeon') {
+        return line(
+          'major',
+          `${who(event.seat)} ${verb(event.seat, 'choose', 'chooses')} ${optionText(event.purpose, event.option)} to venture into.`,
+          event.seat,
+          [],
+          'CR 701.49a',
+        );
+      }
       // CR 701.38a (D-194): "You vote for profit (Emissary Green)."/ "Opponent votes for security (Emissary Green)." A vote is public.
       if (event.purpose === 'vote') {
         return line(
@@ -1696,7 +1706,7 @@ export function describeEvent(
     case 'ventured': {
       // CR 701.49, 309.4a, 309.5a: the venture marker moved into a room of the dungeon (the dungeon came into the command zone when `from` is null).
       const dungeon = DUNGEONS[event.dungeon];
-      const room = dungeon.rooms[event.room].name;
+      const room = roomData(event.dungeon, event.room)?.name ?? '';
       return line(
         'major',
         event.from === null

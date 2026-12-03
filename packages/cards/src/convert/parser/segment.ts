@@ -109,6 +109,8 @@ const COST_WORDS =
   /^(?:sacrifice|discard|pay|remove|exile|tap|reveal this card from your hand|reveal the player you chose)\b/i;
 /** "Put a -1/-1 counter on ~: Untap ~." (Devoted Druid, CR 118.3, 122.1): counters put on the permanent are a cost with no symbol before it. */
 const COST_PUT_COUNTERS_WORDS = /^put (?:an? |\w+ )[^:,]* counters? on ~$/i;
+/** "Roll a d8: ..." (CR 602.2b, 706.1): a die rolled as the cost of an activated ability, with no symbol before it (`cost.roll-die`). */
+const COST_ROLL_DIE_WORDS = /^roll a d\d+$/i;
 /**
  * The loyalty symbol that starts a loyalty ability (CR 606.2, 606.4, 606.5; stage P47, D-202): "+1", "−2" (U+2212, which Oracle text writes; a hyphen-minus and an
  * en dash too), "0", "−X", each with or without the square brackets of the rules text. The colon follows at once.
@@ -356,6 +358,15 @@ const RETURN_EXILED_SENTENCE =
   /^if you do, return it to your hand at the beginning of the next end step\.$/i;
 const EXILE_ON_RESOLVE =
   /(?:^|, )exile that card instead of putting it into your graveyard as it resolves\.$/i;
+/**
+ * "For each opponent, tap up to one untapped creature you control. When you do, gain control of target creature that player controls with power less than or equal to the tapped
+ * creature's power for as long as you control ~." (Nihiloor, CR 603.12): "that player" and "the tapped creature" of the reflexive ability are those of each choice of the sentence
+ * before it, so the two are read as one (`effect.tap-for-each-opponent`).
+ */
+const STEAL_WHEN_YOU_DO_SENTENCE =
+  /^when you do, gain control of target creature that player controls with power less than or equal to the tapped creature['’]s power for as long as you control ~\.$/i;
+const TAP_FOR_EACH_OPPONENT =
+  /(?:^|, )for each opponent, tap up to one untapped creature you control\.$/i;
 
 /**
  * "Copy that spell if it targets a permanent or player, and you may choose new targets for the copy. If you don't copy a spell this way, draw a card." (Shiko and Narset, Unified, CR 608.2c): the
@@ -409,6 +420,7 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
   if (EXILE_INSTEAD_SENTENCE.test(said)) return MAY_CAST_ANY_TYPE_END.test(beforeText);
   if (COPY_EACH_SENTENCE.test(said)) return COPY_FOR_EACH_OTHER.test(beforeText);
   if (RETURN_EXILED_SENTENCE.test(said)) return EXILE_ON_RESOLVE.test(beforeText);
+  if (STEAL_WHEN_YOU_DO_SENTENCE.test(said)) return TAP_FOR_EACH_OPPONENT.test(beforeText);
   if (NOT_COPIED_SENTENCE.test(said)) return COPY_IF_TARGETS.test(beforeText);
   if (COPY_TARGETS_TOKEN_SENTENCE.test(said)) return COPY_THAT_SPELL_END.test(beforeText);
   if (COPY_GAINS_SENTENCE.test(said)) return COPY_WITH_NEW_TARGETS_END.test(beforeText);
@@ -1206,6 +1218,8 @@ const OTHERWISE_PUT_INTO_HAND = /^otherwise, put that card into your hand\.$/i;
 const MAY_CAST_IF_LESSER =
   /^you may cast it without paying its mana cost if it['’]s a spell with lesser mana value\.$/i;
 const ELSE_CAST_INTO_HAND = /^if you don['’]t cast it, put it into your hand\.$/i;
+/** "You may put that card onto the battlefield if it's a permanent card with mana value 3 or less." (Matter Reshaper, issue 130): the middle sentence of `effect.reveal-top-may-put`, with `OTHERWISE_PUT_INTO_HAND` after it. */
+const MAY_PUT_ONTO_IF_CARD = /^you may put that card onto the battlefield if it['’]s an? [^.]*\.$/i;
 /** Descendants' Path (CR 701.20a, 205.3m, 608.2g): the same three sentences with a creature card that shares a creature type with a creature you control, and the bottom of the library. */
 const MAY_CAST_IF_SHARES =
   /^if it['’]s a creature card that shares a creature type with a creature you control, you may cast it without paying its mana cost\.$/i;
@@ -1945,6 +1959,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, REVEAL_TOP_CARD) &&
       said(b, MAY_CAST_IF_LESSER) &&
       said(c, ELSE_CAST_INTO_HAND)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, REVEAL_TOP_CARD) &&
+      said(b, MAY_PUT_ONTO_IF_CARD) &&
+      said(c, OTHERWISE_PUT_INTO_HAND)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
@@ -2740,7 +2763,8 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     if (
       costText.includes('{') ||
       COST_WORDS.test(costText) ||
-      COST_PUT_COUNTERS_WORDS.test(costText)
+      COST_PUT_COUNTERS_WORDS.test(costText) ||
+      COST_ROLL_DIE_WORDS.test(costText)
     ) {
       return activatedSkeleton(text, colon, base);
     }

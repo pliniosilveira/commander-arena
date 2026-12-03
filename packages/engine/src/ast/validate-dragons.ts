@@ -604,6 +604,16 @@ export function checkDragonsEffect(
           'otherwiseTo is "hand", and only with `to` (a card that matches onMatch stays on top)',
         );
       }
+      if (
+        e.optional !== undefined &&
+        (e.optional !== true || e.to === undefined || e.otherwiseTo === undefined)
+      ) {
+        issue(
+          out,
+          `${path}.optional`,
+          'optional is true, and only with `to` and `otherwiseTo` (a card the player declines goes there)',
+        );
+      }
       if (e.tapped !== undefined && (e.tapped !== true || e.to !== 'battlefield')) {
         issue(
           out,
@@ -1049,6 +1059,7 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
       return true;
     case 'playFromGraveyardEachType':
       return true;
+    case 'playFromGraveyardsPutFromLibraries':
     case 'playSurveiledFromGraveyard':
       // CR 701.25a (Eye of Duskmantle): no parameters; the permanent's own ability.
       return true;
@@ -1369,7 +1380,13 @@ export function checkDragonsFace(face: CardFace, path: string, out: AstIssue[]):
       }
     }
     // The player of the event is the trigger's: a filter that says `controller: "triggerPlayer"` outside such an ability matches nothing.
-    if (JSON.stringify(a ?? null).includes('"controller":"triggerPlayer"')) {
+    // Nihiloor (CR 603.12): the reflexive ability of `tapForEachOpponent` is about the opponent each permanent was tapped for, its own trigger player.
+    const ownPlayer = JSON.stringify(a ?? null, (_key, v: unknown) =>
+      typeof v === 'object' && v !== null && (v as { kind?: unknown }).kind === 'tapForEachOpponent'
+        ? { ...v, reflexive: undefined }
+        : v,
+    );
+    if (ownPlayer.includes('"controller":"triggerPlayer"')) {
       if (!triggered || !triggerHasPlayer(a.trigger)) {
         issue(
           out,

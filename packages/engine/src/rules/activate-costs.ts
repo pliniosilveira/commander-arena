@@ -41,6 +41,7 @@ import { isSummoningSickToActivate, planFor } from './mana-engine';
 import { millCards } from './mill';
 import { lifeTotalIsLocked } from './player-lock';
 import { type RemoveCountersSpec, removeCountersRefusal } from './remove-counters-spec';
+import { rollDie as rollDieOf } from './roll-die';
 import { controlledCandidates, sacrificeCandidates, tapCandidates } from './sacrifice';
 import { canAssignDistinct } from './sacrifice-groups';
 import { cantBeSacrificed } from './sacrifice-prevention';
@@ -81,7 +82,10 @@ export interface CostBreakdown {
   /** "Discard your hand" (D-626, CR 701.9): every card of the hand goes, none chosen; `discard` is 0 then. */
   readonly discardHand: boolean;
   /** "Discard a legendary card" / "another card named ~" (D-207): what narrows the cards that may be discarded, or null for any. */
-  readonly discardOf: Pick<Extract<Cost, { kind: 'discard' }>, 'filter' | 'named'> | null;
+  readonly discardOf: Pick<
+    Extract<Cost, { kind: 'discard' }>,
+    'filter' | 'named' | 'manaValueOfTarget'
+  > | null;
   /** The mana symbols of every `mana` cost, in order. */
   readonly mana: readonly string[];
   /** The cost has an {X} (CR 107.3, 602.2b): `mana` has it paid already as generic mana. */
@@ -127,6 +131,8 @@ export interface CostBreakdown {
   readonly blight: number;
   /** "Remove two +1/+1 counters from among creatures you control" (CR 118.3, 122.1): the counters taken off the player's permanents the filter matches, or null. */
   readonly removeAmong: RemoveCountersSpec | null;
+  /** "Roll a d8" (Clay Golem, CR 706.1, 602.2b): the sides of the die the controller rolls as the cost is paid, or null for no roll. */
+  readonly rollDie: number | null;
 }
 
 /**
@@ -180,6 +186,8 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
   let blueAsAnyColor = false;
   let loyalty: number | null = null;
   let loyaltyCosts = 0;
+  let rollDie: number | null = null;
+  let rollDieCosts = 0;
   const mana: string[] = [];
   const counters = new Map<string, number>();
   const put = new Map<string, number>();
@@ -265,10 +273,15 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
         discards += 1;
         discard += cost.countX === true ? x : cost.count;
         if (cost.hand === true) discardHand = true;
-        if (cost.filter !== undefined || cost.named !== undefined) {
+        if (
+          cost.filter !== undefined ||
+          cost.named !== undefined ||
+          cost.manaValueOfTarget !== undefined
+        ) {
           discardOf = {
             ...(cost.filter === undefined ? {} : { filter: cost.filter }),
             ...(cost.named === undefined ? {} : { named: true as const }),
+            ...(cost.manaValueOfTarget === undefined ? {} : { manaValueOfTarget: true as const }),
           };
         }
         break;
@@ -320,6 +333,10 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
         blightCosts += 1;
         blight = cost.count;
         break;
+      case 'rollDie':
+        rollDieCosts += 1;
+        rollDie = cost.sides;
+        break;
       default:
         return null;
     }
@@ -335,7 +352,8 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
     linkedExileCosts > 1 ||
     loyaltyCosts > 1 ||
     blightCosts > 1 ||
-    removeAmongCosts > 1
+    removeAmongCosts > 1 ||
+    rollDieCosts > 1
   ) {
     return null;
   }
@@ -396,6 +414,7 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
     tapCreatures,
     blight,
     removeAmong,
+    rollDie,
   };
 }
 
@@ -499,9 +518,10 @@ export function payImmediateCosts(
   source: ObjectId,
   costs: CostBreakdown,
   x = 0,
-): { state: GameState; events: GameEvent[] } {
+): { state: GameState; events: GameEvent[]; rolled?: number } {
   let state = input;
   const events: GameEvent[] = [];
+  let rolled: number | undefined;
   if (costs.tap) {
     state = patchObject(state, source, { tapped: true });
     events.push({ kind: 'tapped', object: source, by: seat });
@@ -617,7 +637,14 @@ export function payImmediateCosts(
       events.push(...moved.events);
     }
   }
-  return { state, events };
+  if (costs.rollDie !== null) {
+    // CR 706.1, 706.2, 602.2b (Clay Golem): the die is rolled as the cost is paid, with the other costs that need no mana; its result is what the effect reads as "the result".
+    const roll = rollDieOf(state, seat, costs.rollDie);
+    state = roll.state;
+    events.push(...roll.events);
+    rolled = roll.result;
+  }
+  return { state, events, ...(rolled === undefined ? {} : { rolled }) };
 }
 
 /**

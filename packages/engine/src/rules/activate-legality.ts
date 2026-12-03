@@ -18,6 +18,7 @@ import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { derive } from './derive';
 import { encoreGrantSources } from './derive-statics';
+import { discardsByTargetManaValue, holdsCardOfManaValueOf } from './discard-cost';
 import { hasSorceryTiming } from './legality';
 import { isLoyaltyAbility, loyaltyLimitReached } from './loyalty';
 import { legalModeSets, modalOfAbility } from './modes';
@@ -166,6 +167,17 @@ export function activationRefusal(
       ? targetSlotsFillable(ability.targets ?? [], (spec) => legalTargets(state, spec, ctx))
       : legalModeSets(state, modal, ctx).length > 0;
   if (!targetable) return 'That ability has no legal targets';
+  // Kozilek, the Great Distortion (CR 202.3, 602.2b): "Discard a card with mana value X: Counter target spell with mana value X" needs a spell the hand holds a card of the same mana value for.
+  if (
+    discardsByTargetManaValue(ability.cost) &&
+    !(ability.targets?.[0] === undefined
+      ? false
+      : legalTargets(state, ability.targets[0], ctx).some(
+          (t) => t.kind === 'object' && holdsCardOfManaValueOf(state, seat, t.id),
+        ))
+  ) {
+    return 'No spell has the mana value of a card in your hand';
+  }
   // D-135: the cost as it stands now (a life amount worked out, a reduction that applies).
   const adjusted = adjustedAbility(state, seat, obj, ability);
   // CR 107.3a, 602.2b: "X can't be 0": the cost must be payable with X = 1.

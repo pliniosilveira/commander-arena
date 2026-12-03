@@ -58,6 +58,48 @@ export const STATIC_PAY_ZERO_ALT_COST_FROM_EXILE = defineRule<IrStatic>({
   },
 });
 
+export const STATIC_PAY_ZERO_ALT_COST_COLORLESS_FROM_HAND = defineRule<IrStatic>({
+  id: 'static.pay-zero-alt-cost-colorless-from-hand',
+  family: 'static',
+  leading: ['once'],
+  cites: [
+    'CR 118.9 (Alternative Costs)',
+    'CR 601.2a (Casting Spells)',
+    'CR 601.2b (Casting Spells)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+  ],
+  examples: [
+    'Once each turn, you may pay {0} rather than pay the mana cost for a colorless spell you cast from your hand.',
+  ],
+  rejects: [
+    'Once each turn, you may pay {0} rather than pay the mana cost for a colorless spell you cast from your hand',
+    'Once each turn, you may pay {1} rather than pay the mana cost for a colorless spell you cast from your hand.',
+    'Once each turn, you may pay {0} rather than pay the mana cost for a colorless spell you cast from exile.',
+    'Once each turn, you may pay {0} rather than pay the mana cost for a colorless spell you cast.',
+    'Once each turn, you may pay {0} rather than pay the mana cost for colorless spells you cast from your hand.',
+    'You may pay {0} rather than pay the mana cost for a colorless spell you cast from your hand.',
+    'Once each turn, you may pay {0} rather than pay the mana cost for a colorless spell an opponent casts from their hand.',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /once each turn, you may pay \{0\} rather than pay the mana cost for a colorless spell you cast from your hand\.(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const id = 'static.pay-zero-alt-cost-colorless-from-hand';
+    return {
+      ok: true,
+      value: staticOf(
+        id,
+        subjectNoun('you', 'you', { start: pos, end: r.pos }, id),
+        [{ kind: 'energyAlternative', count: 0, oncePerTurn: true, colorless: true }],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
 export const STATIC_PAY_ENERGY_ALT_COST = defineRule<IrStatic>({
   id: 'static.pay-energy-alt-cost-permanents',
   family: 'static',

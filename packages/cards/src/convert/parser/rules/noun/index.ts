@@ -107,6 +107,7 @@ import { STACK_ABILITY_EARLY_NOUN_RULES, STACK_ABILITY_NOUN_RULES } from './stac
 import { NOUN_SELF_AND_GROUP, NOUN_SUBTYPE_UNION, SUBJECT_NOUN_RULES } from './subjects';
 import { withSubtypeClause } from './subtype-clause';
 import { TARGET_ISNT_SUBTYPE_NOUN_RULES } from './target-isnt-subtype';
+import { UNBOUND_B_NOUN_RULES } from './unbound-b';
 import { VIRTUE_AURA_NOUN_RULES } from './virtue-auras';
 import { VRASKA_EARLY_NOUN_RULES, VRASKA_NOUN_RULES } from './vraska';
 
@@ -889,6 +890,9 @@ export const NOUN_ALL_GRAVEYARD_CARDS = defineRule<IrNoun>({
     // Issue 114 (Hourglass of the Lost, CR 404.1): "each", one card at a time, from your own graveyard.
     'each land card from your graveyard',
     'each nonland permanent card with mana value X from your graveyard',
+    // Revivify (CR 404.1, 700.4): "in your graveyard", and the cards that went there from the battlefield this turn.
+    'all creature cards in your graveyard',
+    'all creature cards in your graveyard that were put there from the battlefield this turn',
   ],
   rejects: [
     'all lands',
@@ -900,6 +904,8 @@ export const NOUN_ALL_GRAVEYARD_CARDS = defineRule<IrNoun>({
     "all creature cards from target creature's graveyard",
     "all creature cards from target player's library",
     "all creature cards from target player's",
+    'all creature card in your graveyard',
+    'all creature cards in your graveyard that was put there from the battlefield',
   ],
   parse: (ctx, pos) => {
     const own = node<IrFilter, IrNoun>(
@@ -911,6 +917,16 @@ export const NOUN_ALL_GRAVEYARD_CARDS = defineRule<IrNoun>({
       (filter) => bare('each', filter, { plural: true }),
     )(ctx, pos);
     if (own.ok) return own;
+    // Revivify (CR 404.1): "all creature cards in your graveyard that were put there from the battlefield this turn": the same cards, said with "in".
+    const inOwn = node<IrFilter, IrNoun>(
+      ID.allGraveyard,
+      map(
+        sequence(literal('all '), graveyardPhrase(true, 'in', undefined, false, false, true)),
+        ([, filter]) => filter,
+      ),
+      (filter) => bare('each', filter, { plural: true }),
+    )(ctx, pos);
+    if (inOwn.ok) return inOwn;
     // Issue 114 (Hourglass of the Lost): "each nonland permanent card with mana value X from your graveyard": the singular phrase, the controller's own graveyard only.
     const each = node<IrFilter, IrNoun>(
       ID.allGraveyard,
@@ -1256,7 +1272,7 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
       ([, other, filter, entered, otherThanSelf, limit, lacks]) => ({
         filter: {
           ...(entered ? { ...filter, enteredThisTurn: true as const } : filter),
-          ...(lacks === null ? {} : { lacksCounter: lacks }),
+          ...(lacks === null ? {} : { noCounter: lacks }),
           ...(limit === null
             ? {}
             : { manaValueAtMostAmount: limit, manaValueExact: true as const }),
@@ -1346,6 +1362,8 @@ export const NOUN_RULES = [
   NOUN_PLAYER,
   // Ahoy Mateys deck, group 10 (Siren Stormtamer): "target spell or ability that targets you or a creature you control" starts like "target spell", which reads a prefix of it: tried first.
   ...AHOY_G10_NOUN_RULES,
+  // Eldrazi Unbound deck, group B (Not of This World): "target spell or ability that targets a permanent you control", also starting like "target spell".
+  ...UNBOUND_B_NOUN_RULES,
   // Issue 105 (Disallow): "target spell, activated ability, or triggered ability", whose first words are those of `noun.target-spell`.
   ...STACK_ABILITY_EARLY_NOUN_RULES,
   NOUN_TARGET_SPELL,

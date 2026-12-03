@@ -624,6 +624,8 @@ export function lowerCondition(
       const amount = lowerAmount(test.amount, ctx ?? newContext('ability', []), c.rule);
       if (!amount.ok) return amount;
       const { cmp, value } = test.compare;
+      // CR 402.1, 608.2c (Kozilek, the Great Distortion): "equal to the difference" after "if you have fewer than seven cards in hand" is the number less the cards in hand.
+      if (test.fewerThan !== undefined && ctx !== undefined) ctx.comparedHandLimit = test.fewerThan;
       return ok({ kind: 'amountIs', amount: amount.value, compare: { cmp, value } });
     }
     case 'amountIsPrime': {
@@ -903,6 +905,19 @@ export function lowerCondition(
         ? failure(c, blocked)
         : ok({ kind: 'attackedHasMoreLifeThanOtherOpponent' });
     }
+    case 'spellCouldTargetOtherOpponent': {
+      // CR 603.4, 707.10e (Exterminator Magmarch): the permanents of an opponent other than the one who controls what the spell targets that the spell could target; the ability must be a
+      // cast trigger of the controller about a spell that targets only a permanent an opponent controls (the lowering of the trigger checks it).
+      const blocked = missingFeatures(['condition:spellCouldTarget']);
+      return blocked.length > 0
+        ? failure(c, blocked)
+        : ok({
+            kind: 'spellCouldTarget',
+            spell: { kind: 'triggerSubject' },
+            filter: { notTypes: ['land'], controller: 'opponent' },
+            exceptTargetController: true,
+          });
+    }
     case 'loyaltyActivatedThisTurn': {
       // CR 606.3 (The Chain Veil): a loyalty ability the controller activated this turn, read from the turn log.
       const blocked = missingFeatures(['condition:loyaltyAbilityActivatedThisTurn']);
@@ -1014,6 +1029,14 @@ export function lowerCondition(
         ? failure(c, blocked)
         : ok({ kind: 'manaSpentFromSubtype', subtype: test.subtype });
     }
+    case 'colorlessManaSpentAtLeast': {
+      // CR 106.1, 601.2h (Desecrate Reality): "~" is the spell the text belongs to, read from its own stack data; in any other text no spell is named, so it is not lowered.
+      if (ctx?.owner !== 'spell') return failure(c, []);
+      const blocked = missingFeatures(['condition:colorlessManaSpentAtLeast']);
+      return blocked.length > 0
+        ? failure(c, blocked)
+        : ok({ kind: 'colorlessManaSpentAtLeast', count: test.count });
+    }
     case 'cardLeftYourGraveyard': {
       // CR 400.7 (stage P49, D-206): the turn log of cards that left a graveyard.
       const blocked = missingFeatures(['condition:cardLeftYourGraveyard']);
@@ -1068,6 +1091,11 @@ export function lowerCondition(
       // CR 611.3a (stage P49, D-206): the active player is the controller, read each time the static ability is looked at.
       const blocked = missingFeatures(['condition:yourTurn']);
       return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'yourTurn' });
+    }
+    case 'yourUpkeep': {
+      // CR 503.1 (Eternal Dragon): the upkeep step of a turn of the controller, read as the ability is activated.
+      const blocked = missingFeatures(['condition:yourUpkeep']);
+      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'yourUpkeep' });
     }
     case 'opponentsEndStep': {
       // CR 513.1 (Final-Word Phantom): the end step of a turn of an opponent, read where the permission of a `castAsThoughFlash` is used.
@@ -1323,6 +1351,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:attackersAttackedYou',
   'condition:attackersAtYouAtLeast',
   'condition:attackedHasMoreLifeThanOtherOpponent',
+  'condition:spellCouldTarget',
   'condition:sameNameAtLeast',
   'condition:attackingMostLife',
   'condition:attackersTotalPower',
@@ -1345,6 +1374,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:yourCombatPhase',
   'condition:thisAttackedThisTurn',
   'condition:yourTurn',
+  'condition:yourUpkeep',
   'condition:manaSpentAtLeast',
   'condition:manaSpentLessThanManaValue',
   'condition:cardLeftYourGraveyard',
@@ -1352,6 +1382,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:playedLandThisTurn',
   'condition:castFromZone',
   'condition:spellTargets',
+  'condition:colorlessManaSpentAtLeast',
   'condition:controlsRingBearer',
   'condition:thisIsRingBearer',
   'condition:ringTemptedAtLeast',

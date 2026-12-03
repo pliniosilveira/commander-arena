@@ -280,6 +280,8 @@ const LEAD_CONDITIONS = [
   'condition.was-cast-from-hand',
   // Foretell spells (Lifestream's Blessing): "If this spell was cast from exile, ..." in the text of a spell.
   'condition.cast-from-exile',
+  // Desecrate Reality (CR 601.2h, 608.2c): "If at least three colorless mana was spent to cast ~, ..." in the text of a spell.
+  'condition.colorless-mana-spent-at-least',
   ...LEAD_GAME_STATE_CONDITIONS,
   // Slithermuse: "If that player has more cards in hand than you, ..." after "Choose an opponent.".
   ...CHOSEN_PLAYER_CONDITION_RULES.map((r) => r.id),
@@ -550,6 +552,20 @@ const ENTERS_THIS_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
   }),
 );
 
+/** "Until end of turn, whenever a nontoken creature you control dies, " (Infested Thrinax): the permanent that dies is the subject (`triggerSubject`) of what the sentence does. */
+const DIES_UNTIL_END_OF_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
+  sequence(
+    literal('until end of turn, whenever '),
+    triggerSubject('sentence.delayed-dies'),
+    literal(' dies, '),
+  ),
+  ([, subject]) => ({
+    step: 'creatureDies' as const,
+    whose: 'you' as const,
+    spell: subject,
+  }),
+);
+
 /** "At the beginning of your next end step, " and "At the beginning of the next end step, " (stage P34, D-152): the delayed trigger's moment. */
 const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
   choice<NonNullable<IrSentence['delayed']>>(
@@ -560,6 +576,11 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
     map(literal('at the beginning of the next end step, '), () => ({
       step: 'endStep' as const,
       whose: 'each' as const,
+    })),
+    // Vanish into Memory (CR 603.7, 603.7c): the controller's next upkeep.
+    map(literal('at the beginning of your next upkeep, '), () => ({
+      step: 'upkeep' as const,
+      whose: 'you' as const,
     })),
     // Stage P41 (D-188): the combat phase the sentence before it added (the lowering folds it into that sentence's effect).
     map(literal('at the beginning of that combat, '), () => ({
@@ -600,6 +621,9 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
       step: 'creatureDies' as const,
       whose: 'you' as const,
     })),
+    // Infested Thrinax (CR 603.7, 603.10a, 700.4): "Until end of turn, whenever a nontoken creature you control dies, ": the creatures that die, for the rest of the turn; the creature that died
+    // is the subject (`triggerSubject`) of what the sentence does.
+    DIES_UNTIL_END_OF_TURN_LEAD,
     // Theoretical Duplication (CR 603.7, 603.6a): "Whenever a nontoken creature an opponent controls enters this turn, ": the permanents that enter, for the rest of the turn; the permanent
     // that entered is the subject of what the sentence does.
     ENTERS_THIS_TURN_LEAD,
@@ -831,7 +855,7 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
                   const ahead = pattern(
                     // Issue 244 (Return to Dust): "you may exile up to one other target ..." after a test of how the spell was cast.
                     // Jolted Awake (issue 114): "Then you may pay an amount of {E} equal to that card's mana value.", the offer of energy as a sentence of its own.
-                    /(?=you may (?:sacrifice |discard |mill |shuffle\.|put it onto the battlefield|put an? [+-]\d+\/[+-]\d+ counter on a creature\.|exile up to one other target |pay an amount of \{E\} ))/iu,
+                    /(?=you may (?:sacrifice |discard |mill |shuffle\.|put it onto the battlefield|put (?:an? [+-]\d+\/[+-]\d+ counter|two [+-]\d+\/[+-]\d+ counters) on a creature(?: you control)?\.|exile up to one other target |pay an amount of \{E\} ))/iu,
                   )(c, p);
                   return ahead.ok ? literal('you may ')(c, p) : ahead;
                 },

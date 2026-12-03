@@ -1055,7 +1055,10 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const kind = t.subject?.filter;
       const filter =
         t.subject === undefined ||
-        (kind?.types === undefined && kind?.notTypes === undefined && kind?.subtypes === undefined)
+        (kind?.types === undefined &&
+          kind?.notTypes === undefined &&
+          kind?.subtypes === undefined &&
+          kind?.anyOf === undefined)
           ? null
           : lowerFilter(t.subject);
       if (filter !== null && !filter.ok) return filter;
@@ -1063,7 +1066,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         kind: 'putIntoGraveyard',
         // "from anywhere other than the battlefield" is the card of any player's graveyard (CR 603.2, 404.1, 700.4).
         who:
-          t.fromNotBattlefield === true || t.anyGraveyard === true
+          (t.fromNotBattlefield === true && t.ownGraveyard !== true) || t.anyGraveyard === true
             ? 'any'
             : t.opponentGraveyard === true
               ? 'opponent'
@@ -1133,9 +1136,11 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
   }
   // Brainstealer Dragon (CR 108.3, 110.2): "a nonland permanent an opponent owns enters under your control, they lose life ...": "they" is the opponent who owns it, since the permanent
   // is under your control.
+  // Nihiloor (CR 108.3, 508.1): "you attack with a creature an opponent owns, ... that player loses 2 life": the opponent who owns the attacking creature.
   if (
-    only.event === 'enters' &&
-    only.rule === 'trigger.enters-under-your-control-opponent-owned' &&
+    ((only.event === 'enters' &&
+      only.rule === 'trigger.enters-under-your-control-opponent-owned') ||
+      (only.event === 'attacks' && only.rule === 'trigger.attack-with-opponent-owned')) &&
     only.actor === undefined
   ) {
     return {
@@ -2524,6 +2529,19 @@ function lowerTriggeredAbility(
   if (
     JSON.stringify(interveningIf ?? null).includes('"attackedHasMoreLifeThanOtherOpponent"') &&
     !triggers.every((t) => t.kind === 'playerAttacksOpponent')
+  ) {
+    return failure(ability);
+  }
+  // Exterminator Magmarch (CR 603.4, 707.10e): "another opponent" is another than the one who controls what the spell targets, so the spell is one the controller cast that targets only a
+  // permanent an opponent controls.
+  if (
+    JSON.stringify([effect, interveningIf ?? null]).includes('"exceptTargetController"') &&
+    !triggers.every(
+      (t) =>
+        t.kind === 'castSpell' &&
+        t.by === 'you' &&
+        t.filter?.targetsOnly?.controller === 'opponent',
+    )
   ) {
     return failure(ability);
   }

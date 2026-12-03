@@ -498,6 +498,7 @@ describe('supported feature gate', () => {
       'Gold',
       'Map',
       'Gingerbrute',
+      'Tarmogoyf',
       'Incubator',
       'Lander',
       'Wicked Role',

@@ -71,6 +71,58 @@ export const CONDITION_YOU_HAVE_EXACTLY_CARDS_IN_HAND = defineRule<IrCondition>(
   },
 });
 
+/**
+ * `condition.you-have-no-cards-in-hand`: "you have no cards in hand" (Sea Gate Wreckage: "Activate only if you have no cards in hand."; CR 402.1: the cards a player holds, CR 602.5b: read as the
+ * ability is activated). The engine's `amountIs` of a `countOf` the cards in the controller's hand, at most 0. Not read: another player, "no cards in your hand" (said with "your"), "no cards"
+ * alone, a word after "hand", "exactly no cards".
+ */
+export const CONDITION_YOU_HAVE_NO_CARDS_IN_HAND = defineRule<IrCondition>({
+  id: 'condition.you-have-no-cards-in-hand',
+  family: 'condition',
+  leading: ['you'],
+  cites: ['CR 402.1 (Hand)', 'CR 602.5b (Activating Activated Abilities)'],
+  examples: ['you have no cards in hand'],
+  rejects: [
+    'you have no cards in your hand',
+    'you have no cards',
+    'you have no cards in hand.',
+    'you have exactly no cards in hand',
+    'an opponent has no cards in hand',
+    'a player has no cards in hand',
+    'you have no cards in graveyard',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(new RegExp(`you have no cards in hand${BOUNDARY}`, 'iu'))(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const id = 'condition.you-have-no-cards-in-hand';
+    const amount: IrAmount = {
+      kind: 'countOf',
+      of: {
+        kind: 'noun',
+        det: 'each',
+        filter: { zone: 'hand', controller: 'you', card: true, raw: ctx.text.slice(pos, r.pos) },
+        upTo: false,
+        plural: true,
+        other: false,
+        span,
+        rule: id,
+      },
+      span,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'amountIs', amount, compare: { cmp: 'atMost', value: 0 } },
+        span,
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 /** "no cards in hand", "three or more cards in hand", "one or fewer cards in hand": the size of a hand compared with a number (CR 402.1). */
 const HAND_COMPARE: Parser<IrComparison> = (ctx, pos) => {
   const none = pattern(new RegExp(`no cards in hand${BOUNDARY}`, 'iu'))(ctx, pos);
@@ -252,6 +304,7 @@ export const CONDITION_OR = defineRule<IrCondition>({
 export const HAND_SIZE_CONDITION_RULES = [
   CONDITION_OR,
   CONDITION_YOU_HAVE_EXACTLY_CARDS_IN_HAND,
+  CONDITION_YOU_HAVE_NO_CARDS_IN_HAND,
   CONDITION_THAT_PLAYER_HAS_CARDS_IN_HAND,
   CONDITION_THERE_ARE_COUNTERS_ON_IT,
 ];

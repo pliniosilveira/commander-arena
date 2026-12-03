@@ -652,6 +652,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
           ...copiedEntry.abilities,
           ...(copyRule.gains ?? []).map((keyword) => ({ kind: 'keyword' as const, keyword })),
           ...(copyRule.addStatics ?? []),
+          ...(copyRule.addTriggered ?? []),
         ];
   const entering = copyAbilities === null ? ownEntering : { abilities: copyAbilities };
   // CR 303.4f, 303.4g (Mirrormade): a permanent that enters as a copy of an Aura chooses what it enchants as it enters; with nothing to enchant it does not enter (a spell is put
@@ -1002,7 +1003,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
             manaSpentOf(old, a.fromType, a.snow === true, a.colors === true)
           : a.kind === 'diedThisTurn'
             ? historyCount(nextBefore, a, enterController)
-            : a.kind === 'aggregate'
+            : a.kind === 'aggregate' || a.kind === 'greatestCountOfAnOpponent'
               ? // CR 614.12 (Towering Titan): the total of a stat over the permanents on the battlefield without this one, read as it enters.
                 amountOf(nextBefore, a, { controller: enterController, source: newId }, [])
               : countMatching(nextBefore, a.filter, { controller: enterController, source: newId }),
