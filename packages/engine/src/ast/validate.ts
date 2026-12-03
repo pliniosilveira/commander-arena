@@ -1344,6 +1344,15 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         if (!Number.isSafeInteger(s[key]))
           issue(out, `${path}.${key}`, `${key} must be a whole number`);
       }
+      if (s.baseFromManaValue !== undefined) {
+        if (s.baseFromManaValue !== true || s.power !== 0 || s.toughness !== 0) {
+          issue(
+            out,
+            `${path}.baseFromManaValue`,
+            'baseFromManaValue is true and leaves power and toughness at 0 (the mana value of each permanent is its base power and toughness)',
+          );
+        }
+      }
       if (s.keywords !== undefined) {
         if (!Array.isArray(s.keywords) || s.keywords.length === 0) {
           issue(out, `${path}.keywords`, 'keywords must be a non-empty list when present');

@@ -1506,7 +1506,14 @@ export function staticEffectsOn(
       if (!goadedBy.includes(goader)) goadedBy.push(goader);
     } else if (mod.kind === 'setPt') {
       // CR 613.4b (D-139): "base power and toughness 5/3", layer 7b, with the permanent's timestamp.
-      sets.push({ timestamp: source.object.timestamp, power: mod.power, toughness: mod.toughness });
+      // CR 613.4b, 202.3 (Starfield of Nyx): "base power and base toughness each equal to its mana value": the mana value of the permanent it applies to.
+      const value =
+        mod.animate?.baseFromManaValue === true ? (typeViewOf(state, target).manaValue ?? 0) : null;
+      sets.push({
+        timestamp: source.object.timestamp,
+        power: value ?? mod.power,
+        toughness: value ?? mod.toughness,
+      });
     } else if (mod.kind === 'cantBeBlockedBy') {
       // CR 509.1b (D-139): read where blockers are declared, not in a layer.
       blockLimits.push({

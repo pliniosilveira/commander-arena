@@ -3,10 +3,11 @@
  * what they have.
  */
 import { fail, literal, pattern, satisfy, sequence } from '../../combinators';
-import type { IrNoun, IrStatic, IrStaticEffect } from '../../ir/types';
+import type { IrCondition, IrNoun, IrStatic, IrStaticEffect } from '../../ir/types';
 import { CREATURE_TYPES } from '../noun/creature-types';
 import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { defineRule, family } from '../registry';
+import { STATIC_CONDITION } from './conditional';
 import { endsInQuote, predicate } from './grants';
 
 const HAS = predicate('each');
@@ -110,4 +111,84 @@ export const STATIC_EACH_IS_CREATURE = defineRule<IrStatic>({
   },
 });
 
-export const ANIMATE_STATIC_RULES = [STATIC_EACH_IS_CREATURE];
+/**
+ * `static.conditional-each-is-creature-mana-value`: "As long as you control five or more enchantments, each other non-Aura enchantment you control is a creature in addition to its
+ * other types and has base power and base toughness each equal to its mana value." (Starfield of Nyx; CR 613.1d, 613.4b, 202.3, 205.1b, 611.3a, 613.6): the group has the creature card type as well
+ * as its own, no creature type, and as its base power and toughness the mana value of each. One effect (the engine's `animate`) while the condition holds, which is read as the groups are found
+ * (CR 613.8). Not read: no condition, a condition the static conditions do not read, no "other" (the group is not the permanent itself), a creature type, a number for the size, "has" more
+ * than the base power and toughness, only the power or only the toughness, no "in addition to its other types", the plural, the sentence left without its period.
+ */
+export const STATIC_CONDITIONAL_EACH_IS_CREATURE_MANA_VALUE = defineRule<IrStatic>({
+  id: 'static.conditional-each-is-creature-mana-value',
+  family: 'static',
+  leading: ['as'],
+  cites: [
+    'CR 613.1d (Interaction of Continuous Effects)',
+    'CR 613.4b (Interaction of Continuous Effects)',
+    'CR 613.6 (Interaction of Continuous Effects)',
+    'CR 202.3 (Mana Value)',
+    'CR 205.1b (Card Types)',
+    'CR 611.3a (Continuous Effects)',
+  ],
+  examples: [
+    'As long as you control five or more enchantments, each other non-Aura enchantment you control is a creature in addition to its other types and has base power and base toughness each equal to its mana value.',
+    'As long as you control three or more artifacts, each other non-Equipment artifact you control is a creature in addition to its other types and has base power and base toughness each equal to its mana value.',
+  ],
+  rejects: [
+    'As long as you control five or more enchantments, each other non-Aura enchantment you control is a creature in addition to its other types and has base power and base toughness each equal to its mana value',
+    'Each other non-Aura enchantment you control is a creature in addition to its other types and has base power and base toughness each equal to its mana value.',
+    'As long as you control five or more enchantments, each other non-Aura enchantment you control is a creature and has base power and base toughness each equal to its mana value.',
+    'As long as you control five or more enchantments, each other non-Aura enchantment you control is a creature in addition to its other types.',
+    'As long as you control five or more enchantments, each other non-Aura enchantment you control is a creature in addition to its other types and has base power each equal to its mana value.',
+    'As long as you control five or more enchantments, each other non-Aura enchantment you control is a creature in addition to its other types and has base power and base toughness each equal to its power.',
+    'As long as you control five or more enchantments, each other non-Aura enchantment you control is a 2/2 creature in addition to its other types and has base power and base toughness each equal to its mana value.',
+    'As long as you control five or more enchantments, each other non-Aura enchantment you control is a Spirit creature in addition to its other types and has base power and base toughness each equal to its mana value.',
+    'As long as you control five or more enchantments, each other non-Aura enchantment you control is a creature in addition to its other types and has flying and base power and base toughness each equal to its mana value.',
+    'As long as you control a banana, each other non-Aura enchantment you control is a creature in addition to its other types and has base power and base toughness each equal to its mana value.',
+  ],
+  parse: (ctx, pos) => {
+    const rule = 'static.conditional-each-is-creature-mana-value';
+    const head = sequence(
+      pattern(/as long as (?=[^.]*?, each other )/iu),
+      STATIC_CONDITION,
+      literal(', '),
+    )(ctx, pos);
+    if (!head.ok) return head;
+    const condition: IrCondition = head.value[1];
+    const subject = family<IrNoun>('noun', { only: ['noun.each-permanent'] })(ctx, head.pos);
+    if (!subject.ok) return subject;
+    // The permanent itself is not in the group ("each other"): the effect would otherwise make its own permanent a creature too.
+    if (!subject.value.other) return fail(ctx, head.pos);
+    const is = pattern(
+      / is a creature in addition to its other types and has base power and base toughness each equal to its mana value\./iu,
+    )(ctx, subject.pos);
+    if (!is.ok) return is;
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject: subject.value,
+        effects: [
+          {
+            kind: 'animate',
+            power: 0,
+            toughness: 0,
+            baseFromManaValue: true,
+            cardTypes: ['creature'],
+            subtypes: [],
+            grants: [],
+          },
+        ],
+        condition,
+        span: { start: pos, end: is.pos },
+        rule,
+      },
+      pos: is.pos,
+    };
+  },
+});
+
+export const ANIMATE_STATIC_RULES = [
+  STATIC_EACH_IS_CREATURE,
+  STATIC_CONDITIONAL_EACH_IS_CREATURE_MANA_VALUE,
+];

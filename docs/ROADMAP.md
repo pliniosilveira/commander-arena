@@ -140,6 +140,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
 - Mana Reflection (`manaDouble`): mana a mana ability makes through its effects (`byEffects`) is not doubled, and an "X mana in any combination" ability too large to list offers only its few listed combinations, each doubled.
+- A layer 4 static ability's count by card type (Starfield of Nyx, "five or more enchantments") reads types after layer 1 and resolved effects only, not other permanents' static type effects (no dependency order, CR 613.8).
 - Crafty Cutpurse effects of three or more players: the player a token would be created for should choose which applies next (ruling 2018-01-19); the oldest applies first, with no question.
 - "With no abilities" in a static ability's group does not see abilities that a static ability of another permanent gave (Dancer's Chakrams); only a "+N/+N" and the as-though-unblocked rule may name it.
 - Planar Nexus "is every nonbasic land type" adds its land types to those an older effect gave, where it may replace them (CR 205.1a, unverified here); setting a nonbasic land type keeps the old ones likewise.

@@ -12,6 +12,7 @@ import type {
   ObjectFilter,
   ObjectSelector,
   PtAmount,
+  Supertype,
 } from '@commander-arena/engine';
 import type { IrClause, IrTypeList } from '../ir/types';
 import { grantedKeyword } from '../rules/keyword/vocabulary';
@@ -604,6 +605,7 @@ function becoming(
       ...(types.cardTypes === undefined ? {} : { types: types.cardTypes as CardType[] }),
       ...(types.subtypes.length === 0 ? {} : { subtypes: types.subtypes }),
       ...(types.additive === true ? { additive: true as const } : {}),
+      ...(types.supertypes === undefined ? {} : { supertypes: types.supertypes as Supertype[] }),
       duration,
     });
     // CR 205.3m, 613.1d: "with all creature types" is the layer 4 effect of its own (the engine keeps it apart from the types listed).

@@ -3,7 +3,7 @@
  * it was.
  */
 import { fail, literal, pattern, sequence } from '../../combinators';
-import type { IrBasePt, IrClause, IrDuration, IrNoun, IrTypeList } from '../../ir/types';
+import type { IrAmount, IrBasePt, IrClause, IrDuration, IrNoun, IrTypeList } from '../../ir/types';
 import { KEYWORD_WORDS } from '../keyword/list';
 import { defineRule, family, spanned } from '../registry';
 import { CREATURE_TYPE_LIST } from './becomes';
@@ -100,4 +100,103 @@ export const EFFECT_BECOMES_CREATURE_WITH_KEYWORDS = defineRule<Clauses>({
   },
 });
 
-export const ANIMATE_LAND_EFFECT_RULES = [EFFECT_BECOMES_CREATURE_WITH_KEYWORDS];
+const WHERE_X_ID = 'effect.becomes-creature-with-keywords-where-x';
+
+/**
+ * `effect.becomes-creature-with-keywords-where-x`: "target land you control becomes an X/X Elemental creature with trample and haste until end of turn, where X is the number of
+ * enchantments you control. It's still a land" (Destiny Spinner; CR 107.3c, 608.2h, 613.1d, 613.1f, 613.4b, 205.1b, 611.2a): `effect.becomes-creature-with-keywords` with the base power and
+ * toughness X/X, X being the amount the text defines (`amount.where-x`), worked out as the effect resolves. Not read: another duration, a number for the power and toughness, no "where",
+ * a definition `amount.where-x` does not read, a color, no creature type, no keyword, "It's still a" a type other than the target's, the second sentence left out.
+ */
+export const EFFECT_BECOMES_CREATURE_WITH_KEYWORDS_WHERE_X = defineRule<Clauses>({
+  id: WHERE_X_ID,
+  family: 'effect',
+  leading: ['target'],
+  cites: [
+    'CR 107.3c (Numbers and Symbols)',
+    'CR 608.2h (Resolving Spells and Abilities)',
+    'CR 613.1d (Interaction of Continuous Effects)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 613.4b (Interaction of Continuous Effects)',
+    'CR 205.1b (Type Line)',
+    'CR 611.2a (Continuous Effects)',
+  ],
+  examples: [
+    "target land you control becomes an X/X Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control. It's still a land",
+    "target land you control becomes an X/X Elemental creature with haste until end of turn, where X is the number of Zombies you control. It's still a land",
+  ],
+  rejects: [
+    "target land you control becomes an X/X Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control. It's still a land.",
+    'target land you control becomes an X/X Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control',
+    "target land you control becomes an X/X Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control. It's still an artifact",
+    "target land you control becomes an X/X Elemental creature with trample and haste until your next turn, where X is the number of enchantments you control. It's still a land",
+    "target land you control becomes a 3/3 Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control. It's still a land",
+    "target land you control becomes an X/X Elemental creature with trample and haste until end of turn. It's still a land",
+    "target land you control becomes an X/X Elemental creature with trample and haste until end of turn, where X is your life. It's still a land",
+    "target land you control becomes an X/X green Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control. It's still a land",
+    "target land you control becomes an X/X creature with trample and haste until end of turn, where X is the number of enchantments you control. It's still a land",
+    "target land you control becomes an X/X Elemental creature until end of turn, where X is the number of enchantments you control. It's still a land",
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+      literal(' becomes an X/X '),
+      spanned(CREATURE_TYPE_LIST),
+      literal(' creature with '),
+      spanned(KEYWORD_WORDS),
+      literal(' '),
+      family<IrDuration>('duration'),
+      literal(', '),
+      spanned(family<IrAmount>('amount', { only: ['amount.where-x'] })),
+      pattern(/\. It['’]s still an? (artifact|enchantment|land)(?![\p{L}\p{N}'’])/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [subject, , types, , keywords, , duration, , defined, still] = r.value;
+    // CR 205.1b: "It's still a land" names a card type the target is.
+    const kept = still[1] ?? '';
+    if (subject.filter.types?.length !== 1 || subject.filter.types[0] !== kept)
+      return fail(ctx, pos);
+    const basePt: IrBasePt = {
+      kind: 'basePt',
+      power: 0,
+      toughness: 0,
+      amount: defined.value,
+      span: defined.span,
+      rule: WHERE_X_ID,
+    };
+    const typeList: IrTypeList = {
+      kind: 'typeList',
+      subtypes: types.value,
+      cardTypes: ['creature'],
+      additive: true,
+      span: types.span,
+      rule: WHERE_X_ID,
+    };
+    const clauses: IrClause[] = [
+      {
+        ...makeClause(
+          WHERE_X_ID,
+          'becomes',
+          { objects: subject, types: typeList, basePt },
+          types.span,
+        ),
+        duration,
+        connector: 'and' as const,
+      },
+    ];
+    keywords.value.forEach((name, i, all) => {
+      const keyword = { kind: 'keywordName' as const, name, span: keywords.span, rule: WHERE_X_ID };
+      clauses.push({
+        ...makeClause(WHERE_X_ID, 'grantKeyword', { objects: subject, keyword }, keywords.span),
+        duration,
+        ...(i < all.length - 1 ? { connector: 'and' as const } : {}),
+      });
+    });
+    return { ok: true, value: clauses, pos: r.pos };
+  },
+});
+
+export const ANIMATE_LAND_EFFECT_RULES = [
+  EFFECT_BECOMES_CREATURE_WITH_KEYWORDS,
+  EFFECT_BECOMES_CREATURE_WITH_KEYWORDS_WHERE_X,
+];

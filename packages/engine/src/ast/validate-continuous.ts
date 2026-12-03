@@ -11,6 +11,7 @@ import {
   CARD_TYPES,
   COLORS,
   isNonCreatureSubtype,
+  SUPERTYPES,
 } from '../characteristics';
 
 /** D-474 (CR 305.6): the basic land types, the one kind of land subtype an effect can set. */
@@ -175,6 +176,17 @@ function checkSetTypes(
   }
   if (e.types === undefined && e.subtypes === undefined) {
     issue(out, path, 'setTypes needs types, subtypes or both');
+  }
+  // CR 205.4a, 613.1d (Cacophony Unleashed): supertypes are added to the ones the object has, with the types that are added.
+  if (e.supertypes !== undefined) {
+    if (!Array.isArray(e.supertypes) || e.supertypes.length === 0) {
+      issue(out, `${path}.supertypes`, 'supertypes must be a non-empty list when present');
+    } else {
+      checkEnumList(out, `${path}.supertypes`, e.supertypes, SUPERTYPES, 'supertype');
+    }
+    if (e.additive !== true) {
+      issue(out, `${path}.supertypes`, 'supertypes are added: the effect is additive (CR 205.4a)');
+    }
   }
   // CR 612.8: "a land named Moon": a name that goes with the card types it is given.
   if (e.name !== undefined) {
