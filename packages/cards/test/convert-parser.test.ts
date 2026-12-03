@@ -2006,6 +2006,8 @@ describe('unmatched abilities', () => {
       'static.first-artifact-ability-cost-reduction',
       'static.cost-per-extra-target',
       'static.spells-cost-increase-targeting-self',
+      'static.spells-cost-increase-targeting-kind',
+      'static.abilities-cost-increase-targeting-kind',
       'static.crew-saddle-bonus',
       'static.spells-you-cast-gain-offspring',
       'static.spells-you-cast-have-keyword',

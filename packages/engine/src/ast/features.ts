@@ -1968,6 +1968,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'costPerExtraTarget',
     // D-425: "Equip abilities you activate that target enchanted creature cost {3} less to activate".
     'abilityCostReduction',
+    // Kopala, Warden of Waves: "Abilities your opponents activate that target a Merfolk you control cost {2} more to activate" (CR 601.2f, 602.2b).
+    'abilityCostIncrease',
     'setTypes',
     // D-133: "You may cast this card from your graveyard as long as you control a Zombie."
     'castFromGraveyard',
@@ -3481,6 +3483,8 @@ export const STATIC_KINDS = [
   'costPerExtraTarget',
   /** "Equip abilities you activate that target enchanted creature cost {3} less to activate." (CR 601.2f, 602.2b, 702.6a, D-425): the engine's `abilityCostReduction`. */
   'abilityCostReduction',
+  /** "Abilities your opponents activate that target a Merfolk you control cost {2} more to activate." (CR 601.2f, 602.2b, Kopala, Warden of Waves): the engine's `abilityCostIncrease`. */
+  'abilityCostIncrease',
   /** "~ is the chosen type in addition to its other types." (D-100): the engine's `setTypes` static, layer 4. */
   'setTypes',
   /** "~'s power and toughness are each equal to the number of ..." (CR 604.3, D-115): a characteristic-defining ability, layer 7a. */

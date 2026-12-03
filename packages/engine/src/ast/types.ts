@@ -10392,6 +10392,20 @@ export type StaticEffect =
    */
   | { readonly kind: 'costPerExtraTarget'; readonly cost: readonly Cost[] }
   /**
+   * "Abilities your opponents activate that target a Merfolk you control cost {2} more to activate." (Kopala, Warden of Waves; CR 601.2f, 602.2b, 602.2c, 118.8, 604.2): a static ability of a
+   * permanent on the battlefield that adds `amount` generic mana to the cost of each activated ability (a loyalty ability and an Equip ability included, a mana ability never: it has no target)
+   * that a player who is an opponent of its controller activates (`activators`) when one of the targets the activation chose is an object `targeting` matches (read with the permanent that
+   * has this ability as the source and its controller as "you"). The targets are chosen before the total cost is determined (CR 602.2b), so the increase is worked out after them; it comes
+   * before any reduction (CR 601.2f) and every instance applies. A cost with no mana gets one ({2} is a mana cost of its own). The targets offered are those that leave the cost payable, as for a
+   * spell (`costIncrease`), and an ability whose every target is taxed beyond what the player can pay is not offered. A permanent that lost all its abilities has none (CR 613.1f).
+   */
+  | {
+      readonly kind: 'abilityCostIncrease';
+      readonly activators: 'opponents';
+      readonly targeting: ObjectFilter;
+      readonly amount: number;
+    }
+  /**
    * "Equip abilities you activate that target enchanted creature cost {3} less to activate." (D-425, CR 601.2f, 602.2b, 118.7, 702.6a): a static ability of a permanent on the
    * battlefield that takes `amount` generic mana off the generic part of the mana cost of the Equip abilities (`abilities: 'equip'`) its controller activates, when one of the
    * targets the activation chose is an object `targeting` matches (read with the permanent that has this ability as the source: `hostOfSource` is the permanent it is attached

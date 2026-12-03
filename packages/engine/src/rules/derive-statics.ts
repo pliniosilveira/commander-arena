@@ -179,6 +179,16 @@ export interface AbilityReductionSource {
 }
 
 /**
+ * A static ability of a permanent that makes the abilities its controller's opponents activate cost more when they target a kind of object (`abilityCostIncrease`, Kopala, Warden of
+ * Waves): read by `rules/activate-adjust.ts`, not by `derive`. A permanent that lost all its abilities has none (CR 613.1f).
+ */
+export interface AbilityIncreaseSource {
+  readonly object: GameObject;
+  readonly targeting: ObjectFilter;
+  readonly amount: number;
+}
+
+/**
  * A static ability of a permanent that lets its controller cast the spells `spells` names as though they had flash (`castAsThoughFlash`,
  * D-139): read by `rules/legality.ts`, not by `derive`. A permanent that lost all its abilities has none (CR 613.1f).
  */
@@ -376,6 +386,8 @@ interface BoardIndex {
   readonly hasStaticGrants: boolean;
   /** Permanents with an `abilityCostReduction` static ability, in battlefield order (D-425). */
   readonly abilityReductions: readonly AbilityReductionSource[];
+  /** Permanents with an `abilityCostIncrease` static ability, in battlefield order. */
+  readonly abilityIncreases: readonly AbilityIncreaseSource[];
   /** Permanents with a `castAsThoughFlash` static ability, in battlefield order (D-139). */
   readonly flashes: readonly FlashPermissionSource[];
   /** Permanents with a `castFromTopOfLibrary` static ability, in battlefield order (D-151). */
@@ -796,6 +808,7 @@ function buildIndex(state: GameState): BoardIndex {
   let hasCostIncrease = false;
   let hasStaticGrants = false;
   const abilityReductions: AbilityReductionSource[] = [];
+  const abilityIncreases: AbilityIncreaseSource[] = [];
   const flashes: FlashPermissionSource[] = [];
   const libraryCasts: LibraryCastSource[] = [];
   const hasteActivations: HasteActivationSource[] = [];
@@ -830,6 +843,11 @@ function buildIndex(state: GameState): BoardIndex {
     if (printed.some(givesGroupStatic)) hasStaticGrants = true;
     reductions.push(...costReductionsOf(object, printed));
     abilityReductions.push(...abilityReductionsOf(object, printed));
+    for (const a of printed) {
+      if (a.kind === 'static' && a.static.kind === 'abilityCostIncrease') {
+        abilityIncreases.push({ object, targeting: a.static.targeting, amount: a.static.amount });
+      }
+    }
     flashes.push(...flashesOf(object, printed));
     libraryCasts.push(...libraryCastsOf(object, printed));
     for (const a of printed) {
@@ -964,6 +982,7 @@ function buildIndex(state: GameState): BoardIndex {
     hasCostIncrease,
     hasStaticGrants,
     abilityReductions,
+    abilityIncreases,
     flashes,
     libraryCasts,
     hasteActivations,
@@ -1037,6 +1056,11 @@ export function costReductionSources(state: GameState): readonly CostReductionSo
 /** The cost-reducing static abilities of the permanents on the battlefield that name the Equip abilities a kind of object is the target of (D-425). */
 export function abilityReductionSources(state: GameState): readonly AbilityReductionSource[] {
   return indexOf(state).abilityReductions;
+}
+
+/** The static abilities of the permanents on the battlefield that make the abilities of their controllers' opponents cost more by what they target (Kopala, Warden of Waves). */
+export function abilityIncreaseSources(state: GameState): readonly AbilityIncreaseSource[] {
+  return indexOf(state).abilityIncreases;
 }
 
 /** The permission "You may cast creature spells ... from the top of your library" of the permanents on the battlefield (D-151). */
