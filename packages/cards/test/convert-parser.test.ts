@@ -1966,6 +1966,7 @@ describe('unmatched abilities', () => {
       'static.opponents-cant-cast-spells',
       'static.keeps-damage',
       'static.stun-counters-cant-be-removed',
+      'static.triggers-additional-time-damaged',
       'static.triggers-additional-time-combat-damage',
       'static.triggers-additional-time-attacking',
       'static.triggers-additional-time-entering',

@@ -268,8 +268,14 @@ export const CONDITION_IT_TARGETS = defineRule<IrCondition>({
     // Savage Stomp (CR 601.2c, 109.4): a target the spell's controller controls.
     'it targets a Dinosaur you control',
     'it targets a creature you control',
+    // Wayta (CR 601.2c, 602.2b): at least two of the targets.
+    'it targets two creatures you control',
   ],
   rejects: [
+    'it targets two creatures',
+    'it targets two creatures an opponent controls',
+    'it targets two creature you control',
+    'it targets three creatures you control',
     'it targets a creature an opponent controls',
     'it targets a creature you don’t control',
     'it targets a tapped creature.',
@@ -277,7 +283,6 @@ export const CONDITION_IT_TARGETS = defineRule<IrCondition>({
     'it targets a player',
     "it doesn't target a creature",
     'it targets',
-    'it targets two creatures',
     'it targets commanders',
     'it targets your commander',
     'it targets a commander you control',
@@ -318,6 +323,35 @@ export const CONDITION_IT_TARGETS = defineRule<IrCondition>({
           rule: 'condition.it-targets',
         },
         pos: commander.pos,
+      };
+    }
+    // Wayta (CR 601.2c, 602.2b): "it targets two creatures you control": at least that many of the chosen targets are permanents of this kind, which the ability's controller controls.
+    const two = sequence(
+      pattern(/it targets two /iu),
+      map(spanned(map(permanentPhrase(true, 'all'), withoutZone)), (p) => p),
+    )(ctx, pos);
+    if (two.ok) {
+      const phrase = two.value[1];
+      if (phrase.value.controller !== 'you') return fail(ctx, pos);
+      const noun: IrNoun = {
+        kind: 'noun',
+        det: 'a',
+        filter: phrase.value,
+        upTo: false,
+        plural: true,
+        other: false,
+        span: phrase.span,
+        rule: 'condition.it-targets',
+      };
+      return {
+        ok: true,
+        value: {
+          kind: 'condition',
+          test: { kind: 'spellTargets', noun, count: 2 },
+          span: { start: pos, end: two.pos },
+          rule: 'condition.it-targets',
+        },
+        pos: two.pos,
       };
     }
     const r = sequence(

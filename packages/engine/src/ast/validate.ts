@@ -3204,6 +3204,26 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           issue(out, `${path}.costReducedBy`, 'only a mana cost can be reduced');
         }
       }
+      // Wayta (CR 601.2c, 602.2b): a reduction by the targets, read once they are chosen.
+      if (a.costReducedIfTargets !== undefined) {
+        const reduced = a.costReducedIfTargets;
+        if (!Number.isSafeInteger(reduced.generic) || reduced.generic < 1) {
+          issue(out, `${path}.costReducedIfTargets.generic`, 'the reduction is a positive whole number');
+        }
+        if (
+          reduced.count !== undefined &&
+          (!Number.isSafeInteger(reduced.count) || reduced.count < 1)
+        ) {
+          issue(out, `${path}.costReducedIfTargets.count`, 'the count is a positive whole number');
+        }
+        checkFilter(reduced.filter, `${path}.costReducedIfTargets.filter`, out);
+        if (!Array.isArray(a.cost) || !a.cost.some((c) => c?.kind === 'mana')) {
+          issue(out, `${path}.costReducedIfTargets`, 'only a mana cost can be reduced');
+        }
+        if (!Array.isArray(a.targets) || a.targets.length === 0) {
+          issue(out, `${path}.costReducedIfTargets`, 'a reduction by the targets needs a target');
+        }
+      }
       // CR 601.2d, 602.2b: an activated ability announces its division as it is activated.
       // Issue 345 (Magus of the Candelabra, CR 601.2b, 602.2b): "{X}, {T}: Untap X target lands": a slot of as many targets as the X announced, for an ability whose cost has an X.
       const targets = declareTargets(

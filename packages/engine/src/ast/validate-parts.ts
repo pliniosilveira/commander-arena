@@ -1293,6 +1293,22 @@ export function declareTargets(
         }
         break;
       case 'anyTarget':
+        // Wrathful Raptors (CR 115.1): "any target that isn't a Dinosaur": a filter of permanents with no zone, controller or owner.
+        if (what.excluding !== undefined) {
+          checkFilter(what.excluding, `${p}.what.excluding`, out);
+          if (
+            filterSome(
+              what.excluding,
+              (f) => f.zone !== undefined || f.controller !== undefined || f.owner !== undefined,
+            )
+          ) {
+            issue(
+              out,
+              `${p}.what.excluding`,
+              'the excluded permanents have no zone, controller or owner',
+            );
+          }
+        }
         break;
       case 'playerOrObject':
         // D-200: "target player or planeswalker": a player, or a planeswalker or battle (nothing else).

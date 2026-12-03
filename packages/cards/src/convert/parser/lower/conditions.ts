@@ -984,6 +984,8 @@ export function lowerCondition(
       if (blocked.length > 0) return failure(c, blocked);
       const test = c.test;
       if (test.kind !== 'spellTargets') return failure(c, []);
+      // Wayta (CR 602.2b): "it targets two creatures you control" is read only as the cost reduction of an ability, which `restrictionsOf` lowers on its own.
+      if (test.count !== undefined) return failure(c, []);
       const filter = lowerFilter(test.noun);
       return filter.ok ? ok({ kind: 'spellTargets', filter: filter.value }) : filter;
     }

@@ -496,7 +496,59 @@ export const STATIC_TRIGGERS_ADDITIONAL_TIME_COMBAT_DAMAGE = defineRule<IrStatic
   },
 });
 
+/**
+ * `static.triggers-additional-time-damaged` (Wayta, Trainer Prodigy): "If a creature you control being dealt damage causes a triggered ability of a permanent you control to trigger, that ability
+ * triggers an additional time." (CR 603.2d, 120.3: the cause is a creature of the controller being dealt damage; the abilities that trigger on that damage trigger once more). Not read: another
+ * player's creatures, damage dealt by a creature, another number of times, a second sentence.
+ */
+export const STATIC_TRIGGERS_ADDITIONAL_TIME_DAMAGED = defineRule<IrStatic>({
+  id: 'static.triggers-additional-time-damaged',
+  family: 'static',
+  leading: ['if'],
+  cites: [
+    'CR 603.2d (Handling Triggered Abilities)',
+    'CR 120.3 (Damage)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: [
+    'If a creature you control being dealt damage causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.',
+  ],
+  rejects: [
+    'If a creature you control being dealt damage causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time',
+    'If a creature being dealt damage causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.',
+    'If a creature you control being dealt damage causes a triggered ability of a permanent to trigger, that ability triggers an additional time.',
+    'If a creature you control dealing damage causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.',
+    'If a creature you control being dealt damage causes a triggered ability of a permanent you control to trigger, that ability triggers two additional times.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.triggers-additional-time-damaged';
+    const r = sequence(
+      literal(
+        'if a creature you control being dealt damage causes a triggered ability of a permanent you control to trigger',
+      ),
+      literal(TAIL),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: { controller: 'you', raw: 'permanent' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: r.pos },
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: staticOf(id, subject, [{ kind: 'doubleTriggers', causeDealtDamage: true }], pos, r.pos),
+      pos: r.pos,
+    };
+  },
+});
+
 export const EDHREC_STATIC_RULES = [
+  STATIC_TRIGGERS_ADDITIONAL_TIME_DAMAGED,
   STATIC_TRIGGERS_ADDITIONAL_TIME_COMBAT_DAMAGE,
   STATIC_TRIGGERS_ADDITIONAL_TIME_ATTACKING,
   STATIC_TRIGGERS_ADDITIONAL_TIME_ENTERING,

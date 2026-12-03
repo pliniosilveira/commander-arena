@@ -1249,7 +1249,8 @@ export interface IrCondition extends IrNode {
     // Mind Flayarrrs deck (River of Tears): "you played a land this turn" (CR 305.1).
     | { readonly kind: 'playedLandThisTurn' }
     // Stage P50 (D-207): "it targets a tapped creature" (CR 601.2c, 601.2f)
-    | { readonly kind: 'spellTargets'; readonly noun: IrNoun }
+    // Wayta: `count` is "two creatures you control", at least that many of the targets.
+    | { readonly kind: 'spellTargets'; readonly noun: IrNoun; readonly count?: number }
     | { readonly kind: 'castFromZone'; readonly zone: 'graveyard' | 'hand' | 'exile' }
     // Stage P45 (D-197): "you control your Ring-bearer" (CR 701.54e)
     | { readonly kind: 'controlsRingBearer' }
@@ -2567,6 +2568,8 @@ export type IrStaticEffect =
       readonly causeAttacks?: true;
       /** Felix Five-Boots: "If a creature you control dealing combat damage to a player causes a triggered ability ... to trigger". */
       readonly causeCombatDamage?: true;
+      /** Wayta, Trainer Prodigy: "If a creature you control being dealt damage causes a triggered ability ... to trigger". */
+      readonly causeDealtDamage?: true;
       /** Panoptic Projektor: "If turning a face-down permanent face up causes a triggered ability ... to trigger". */
       readonly causeTurnedFaceUp?: true;
       /** Yarok, the Desecrated: "If a permanent entering causes a triggered ability ... to trigger". */
