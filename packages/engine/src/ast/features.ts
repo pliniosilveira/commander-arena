@@ -415,6 +415,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // D-278: "Exile them, then meld them into X." (CR 701.42a).
     'meld',
     'tap',
+    // Nihiloor (CR 603.12, 608.2d): "For each opponent, tap up to one untapped creature you control. When you do, ..." (`tapForEachOpponent`).
+    'tapForEachOpponent',
     'untap',
     'removeAllCounters',
     // Nexus Mentality: "Move all counters from target nonland permanent you control onto another target nonland permanent you control" (CR 122.1, 122.6).
@@ -4208,6 +4210,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   winGame: true,
   meld: true,
   tap: true,
+  tapForEachOpponent: true,
   untap: true,
   removeAllCounters: true,
   moveAllCounters: true,

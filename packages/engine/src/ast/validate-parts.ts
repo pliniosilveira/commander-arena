@@ -9129,6 +9129,34 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         }
       }
       break;
+    case 'tapForEachOpponent': {
+      // Nihiloor (CR 603.12, 608.2d): the permanents tapped are the controller's own, chosen as the effect resolves; each makes one reflexive ability that carries it.
+      checkFilter(e.filter, `${path}.filter`, out);
+      const r = e.reflexive;
+      if (
+        r?.kind !== 'reflexive' ||
+        r.carriesMoved !== true ||
+        r.ifMoved !== undefined ||
+        r.ifThisWay !== undefined ||
+        r.afterPayment !== undefined ||
+        r.modes !== undefined ||
+        r.interveningIf !== undefined
+      ) {
+        issue(
+          out,
+          `${path}.reflexive`,
+          'the reflexive ability of each permanent tapped carries it (carriesMoved) and has no other option',
+        );
+        break;
+      }
+      checkEffect(
+        r,
+        `${path}.reflexive`,
+        { ...scope, mayAvailable: true, movedAvailable: true },
+        out,
+      );
+      break;
+    }
     case 'tap':
       if (kindOf(e.objects) === 'choose') {
         checkChooseTap(e.objects as ChooseSelector, `${path}.objects`, scope, out);

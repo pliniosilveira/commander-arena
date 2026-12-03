@@ -183,7 +183,8 @@ export const EFFECT_CAST_FROM_AMONG = defineRule<Clauses>({
     // Rod of Absorption (CR 608.2g, 202.3, 107.3a): "any number of spells from among cards exiled with ~ with total mana value X or less": only that count and those cards.
     if (
       total !== '' &&
-      (count.toLowerCase() !== 'any number of spells' || from.toLowerCase() !== 'cards exiled with ~')
+      (count.toLowerCase() !== 'any number of spells' ||
+        from.toLowerCase() !== 'cards exiled with ~')
     ) {
       return fail(ctx, pos);
     }

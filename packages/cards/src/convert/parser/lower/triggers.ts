@@ -1112,9 +1112,11 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
   }
   // Brainstealer Dragon (CR 108.3, 110.2): "a nonland permanent an opponent owns enters under your control, they lose life ...": "they" is the opponent who owns it, since the permanent
   // is under your control.
+  // Nihiloor (CR 108.3, 508.1): "you attack with a creature an opponent owns, ... that player loses 2 life": the opponent who owns the attacking creature.
   if (
-    only.event === 'enters' &&
-    only.rule === 'trigger.enters-under-your-control-opponent-owned' &&
+    ((only.event === 'enters' &&
+      only.rule === 'trigger.enters-under-your-control-opponent-owned') ||
+      (only.event === 'attacks' && only.rule === 'trigger.attack-with-opponent-owned')) &&
     only.actor === undefined
   ) {
     return {

@@ -107,3 +107,100 @@ describe('Rod of Absorption', () => {
     g.expect.invariants();
   });
 });
+
+const NIHILOOR = real('Nihiloor');
+const ANGEL = 'Serra Angel';
+
+describe('Nihiloor', () => {
+  /** Seat 0 casts Nihiloor and controls Grizzly Bears (2/2) and Serra Angel (4/4); seat 1 controls Grizzly Bears, seat 2 Serra Angel. */
+  function board(): ScenarioGame {
+    const b = scenario({ seats: 3 }).define(NIHILOOR);
+    library(b);
+    b.seat(0)
+      .hand(NIHILOOR.name)
+      .battlefield('Plains', { count: 2 })
+      .battlefield('Island', { count: 2 })
+      .battlefield('Swamp')
+      .battlefield(BEARS, { label: 'myBears' })
+      .battlefield(ANGEL, { label: 'myAngel' });
+    b.seat(1).battlefield(BEARS, { label: 'bears1' });
+    b.seat(2).battlefield(ANGEL, { label: 'angel2' });
+    return b.at('precombatMain', { active: 0, turn: 3 }).build();
+  }
+
+  /** Casts Nihiloor and taps `forOne` for seat 1 and `forTwo` for seat 2 (null: none). */
+  function enter(g: ScenarioGame, forOne: string | null, forTwo: string | null): void {
+    g.act(0).cast(NIHILOOR.name, { pay: true });
+    g.passAll();
+    g.passAll();
+    for (const [seat, pick] of [
+      [1, forOne],
+      [2, forTwo],
+    ] as const) {
+      const d = g.state.pending;
+      expect(d?.kind).toBe('choosePermanent');
+      if (d?.kind !== 'choosePermanent') return;
+      expect(d.forPlayer).toBe(seat);
+      if (pick === null) g.act(0).choosePermanents();
+      else g.act(0).choosePermanents(pick);
+    }
+  }
+
+  /** Orders the reflexive triggers and answers each target question: each offers only the creature of its own opponent. */
+  function target(g: ScenarioGame): void {
+    for (let i = 0; i < 4 && g.state.pending?.kind !== 'priority'; i += 1) {
+      const d = g.state.pending;
+      if (d?.kind === 'orderTriggers') g.act(0).orderTriggers(0, 1);
+      else if (d?.kind === 'targets') {
+        const legal = d.specs[0]?.legal ?? [];
+        expect(legal).toHaveLength(1);
+        const [only] = legal;
+        g.act(0).chooseTargets(
+          only?.kind === 'object' && only.id === g.id('bears1') ? 'bears1' : 'angel2',
+        );
+      } else return;
+    }
+  }
+
+  test('one reflexive trigger for each creature tapped, each taking a creature of its own opponent with power no more than the tapped one (CR 603.12, rulings 2021-07-23)', () => {
+    const g = board();
+    enter(g, 'myBears', 'myAngel');
+    g.expect.tapped('myBears');
+    g.expect.tapped('myAngel');
+    target(g);
+    g.passAll();
+    // CR 613.1b: seat 0 now controls both Bears and both Angels.
+    g.expect.zone(BEARS, 'battlefield', { seat: 0, count: 2 });
+    g.expect.zone(ANGEL, 'battlefield', { seat: 0, count: 2 });
+    g.expect.invariants();
+  });
+
+  test('a creature with more power than the tapped one is not a legal target: the ability has none and is removed', () => {
+    const g = board();
+    enter(g, null, 'myBears');
+    g.passAll();
+    g.expect.zone(ANGEL, 'battlefield', { seat: 2, count: 1 });
+    g.expect.tapped('myBears');
+    g.expect.tapped('myAngel', false);
+  });
+
+  test('whenever you attack with a creature an opponent owns, you gain 2 life and its owner loses 2 life, once for each such creature', () => {
+    const g = board();
+    enter(g, 'myBears', 'myAngel');
+    target(g);
+    g.passAll();
+    g.advanceTo('declareAttackers', { turn: 6, attack: false });
+    g.act(0).declareAttackers([
+      { attacker: 'bears1', target: { player: 1 } },
+      { attacker: 'angel2', target: { player: 1 } },
+      { attacker: 'myBears', target: { player: 2 } },
+    ]);
+    // CR 508.2a: one trigger for each attacking creature an opponent owns (the Bears seat 0 owns makes none).
+    expect(g.state.pending?.kind).toBe('orderTriggers');
+    g.act(0).orderTriggers(0, 1);
+    g.passAll();
+    g.expect.life(0, 44);
+    g.expect.life(1, 38);
+    g.expect.life(2, 38);
+  });
+});

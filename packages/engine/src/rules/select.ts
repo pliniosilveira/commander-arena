@@ -440,7 +440,13 @@ export function matchesFilter(
       ? (() => {
           const first = ctx.moved?.[0];
           const army = first === undefined ? undefined : state.objects[first];
-          const power = army === undefined ? null : derive(state, army).power;
+          // CR 608.2h, 113.7a (Nihiloor, ruling 2021-07-23): an object that has left the battlefield is read as it last existed there.
+          const power =
+            army?.zone === 'battlefield'
+              ? derive(state, army).power
+              : first === undefined
+                ? null
+                : (state.lki[first]?.power ?? null);
           return power === null ? {} : { movedPower: power };
         })()
       : {}),

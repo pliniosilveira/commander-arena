@@ -5223,6 +5223,18 @@ export type Effect =
    */
   | { readonly kind: 'tap'; readonly objects: ObjectSelector | ChooseSelector }
   /**
+   * "For each opponent, tap up to one untapped creature you control. When you do, gain control of target creature that player controls with power less than or equal to the tapped
+   * creature's power for as long as you control ~." (Nihiloor; CR 603.12, 608.2d, 701.26a, rulings 2021-07-23): the controller chooses, for each opponent still in the game in turn
+   * order from them, up to one untapped permanent they control that `filter` matches (not one chosen already), then taps all the chosen at the same time. Then one `reflexive` ability
+   * is created for each permanent tapped (none when none was): its "that player" is the opponent it was chosen for (`controller: 'triggerPlayer'` in its targets) and it carries that
+   * permanent (`moved`: `powerAtMostMoved` reads its power, from last-known information once it has left, CR 608.2h). `reflexive` has `carriesMoved` and no other option.
+   */
+  | {
+      readonly kind: 'tapForEachOpponent';
+      readonly filter: ObjectFilter;
+      readonly reflexive: Extract<Effect, { readonly kind: 'reflexive' }>;
+    }
+  /**
    * "You may reselect which player or permanent target attacking creature is attacking" (CR 508.7, D-139): the controller of the effect
    * (not the creature's controller) chooses what each creature `objects` names that is attacking attacks from now on: a player who
    * is an opponent of its controller, a planeswalker such an opponent controls or a battle such an opponent protects (CR 508.7c).

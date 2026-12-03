@@ -243,6 +243,7 @@ import { SPELLS_CANT_BE_COUNTERED_THIS_TURN_LOWERINGS } from './spells-cant-be-c
 import { SQUIRRELED_G4_LOWERINGS } from './squirreled-g4';
 import { STACK_SPELLS_D_LOWERINGS } from './stack-spells-d';
 import { SUSPECT_LOWERINGS } from './suspect';
+import { TAP_FOR_EACH_OPPONENT } from './tap-for-each-opponent';
 import { THE_TOKEN_LOWERINGS } from './the-token';
 import { THEN_MAY_RETURN_LOWERINGS } from './then-may-return';
 import { TOKEN_CONTROL_LOWERINGS } from './token-control';
@@ -3543,6 +3544,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   COPY_SPELL,
   SPELL_GAINS_KEYWORD,
   EXILE_ON_RESOLVE,
+  TAP_FOR_EACH_OPPONENT,
   CHANGE_TARGET,
   libraryVerb('scry'),
   libraryVerb('surveil'),

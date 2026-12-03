@@ -355,6 +355,15 @@ const RETURN_EXILED_SENTENCE =
   /^if you do, return it to your hand at the beginning of the next end step\.$/i;
 const EXILE_ON_RESOLVE =
   /(?:^|, )exile that card instead of putting it into your graveyard as it resolves\.$/i;
+/**
+ * "For each opponent, tap up to one untapped creature you control. When you do, gain control of target creature that player controls with power less than or equal to the tapped
+ * creature's power for as long as you control ~." (Nihiloor, CR 603.12): "that player" and "the tapped creature" of the reflexive ability are those of each choice of the sentence
+ * before it, so the two are read as one (`effect.tap-for-each-opponent`).
+ */
+const STEAL_WHEN_YOU_DO_SENTENCE =
+  /^when you do, gain control of target creature that player controls with power less than or equal to the tapped creature['’]s power for as long as you control ~\.$/i;
+const TAP_FOR_EACH_OPPONENT =
+  /(?:^|, )for each opponent, tap up to one untapped creature you control\.$/i;
 
 /**
  * "Copy that spell if it targets a permanent or player, and you may choose new targets for the copy. If you don't copy a spell this way, draw a card." (Shiko and Narset, Unified, CR 608.2c): the
@@ -408,6 +417,7 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
   if (EXILE_INSTEAD_SENTENCE.test(said)) return MAY_CAST_ANY_TYPE_END.test(beforeText);
   if (COPY_EACH_SENTENCE.test(said)) return COPY_FOR_EACH_OTHER.test(beforeText);
   if (RETURN_EXILED_SENTENCE.test(said)) return EXILE_ON_RESOLVE.test(beforeText);
+  if (STEAL_WHEN_YOU_DO_SENTENCE.test(said)) return TAP_FOR_EACH_OPPONENT.test(beforeText);
   if (NOT_COPIED_SENTENCE.test(said)) return COPY_IF_TARGETS.test(beforeText);
   if (COPY_TARGETS_TOKEN_SENTENCE.test(said)) return COPY_THAT_SPELL_END.test(beforeText);
   if (COPY_GAINS_SENTENCE.test(said)) return COPY_WITH_NEW_TARGETS_END.test(beforeText);

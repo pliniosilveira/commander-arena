@@ -3801,6 +3801,26 @@ function runEffect(
       return done(next, events);
     }
 
+    case 'tapForEachOpponent': {
+      // Nihiloor (CR 603.12, 608.2d, 102.2): one choice for each opponent still in the game, in turn order from the controller.
+      const count = state.seats.length;
+      const remaining = opponentsOf(state, res.controller).sort(
+        (a, b) => ((a - res.controller + count) % count) - ((b - res.controller + count) % count),
+      );
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'chooseTap' as const,
+            filter: effect.filter,
+            count: 1,
+            chosen: null,
+            perOpponent: { remaining, picks: [], reflexive: effect.reflexive },
+          },
+        ],
+      );
+    }
     case 'tap':
     case 'untap': {
       const tapped = effect.kind === 'tap';

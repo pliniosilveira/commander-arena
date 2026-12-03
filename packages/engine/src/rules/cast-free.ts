@@ -128,7 +128,8 @@ export function freeCandidates(
     // Silent-Blade Oni, Extract Brain (CR 402.3): a card looked at in a hand is cast from there while it is still in it.
     if (ins.fromHand === true && card.zone !== 'hand') return false;
     // Rod of Absorption (CR 608.2g, 202.3): only a card whose mana value fits in the total still left.
-    if (ins.manaValueLeft !== undefined && freeManaValue(state, id) > ins.manaValueLeft) return false;
+    if (ins.manaValueLeft !== undefined && freeManaValue(state, id) > ins.manaValueLeft)
+      return false;
     if (isLandCard(state, id)) return ins.play === true && canPlayLandByEffect(state, seat, card);
     // CR 118.9: a card of a graveyard (`perOwner`) is cast from there, whoever's it is.
     return canCastDuringResolution(

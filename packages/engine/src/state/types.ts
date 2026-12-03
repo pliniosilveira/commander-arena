@@ -1788,6 +1788,15 @@ export type Instruction =
        * (`upTo`: the controller chooses none or `count`) are turned face up instead of tapped. See rules/turn-face-up.ts.
        */
       readonly turnUp?: true;
+      /**
+       * `tapForEachOpponent` (Nihiloor, CR 603.12, 608.2d): one question for each opponent in `remaining` (up to one permanent, none chosen before), the answers kept in `picks`; once
+       * none remains every pick is tapped at once and the `reflexive` ability is created for each, about its opponent and carrying its permanent.
+       */
+      readonly perOpponent?: {
+        readonly remaining: readonly SeatId[];
+        readonly picks: readonly { readonly player: SeatId; readonly object: ObjectId }[];
+        readonly reflexive: Extract<Effect, { readonly kind: 'reflexive' }>;
+      };
       readonly upTo?: true;
       readonly chosen: readonly ObjectId[] | null;
     }

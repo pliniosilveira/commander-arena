@@ -1366,7 +1366,13 @@ export function checkDragonsFace(face: CardFace, path: string, out: AstIssue[]):
       }
     }
     // The player of the event is the trigger's: a filter that says `controller: "triggerPlayer"` outside such an ability matches nothing.
-    if (JSON.stringify(a ?? null).includes('"controller":"triggerPlayer"')) {
+    // Nihiloor (CR 603.12): the reflexive ability of `tapForEachOpponent` is about the opponent each permanent was tapped for, its own trigger player.
+    const ownPlayer = JSON.stringify(a ?? null, (_key, v: unknown) =>
+      typeof v === 'object' && v !== null && (v as { kind?: unknown }).kind === 'tapForEachOpponent'
+        ? { ...v, reflexive: undefined }
+        : v,
+    );
+    if (ownPlayer.includes('"controller":"triggerPlayer"')) {
       if (!triggered || !triggerHasPlayer(a.trigger)) {
         issue(
           out,
