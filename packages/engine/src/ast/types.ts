@@ -11097,8 +11097,11 @@ export type StaticEffect =
         | 'dealtToYouAndYourOtherPermanents'
         | 'dealtToYouAndYourPlaneswalkers'
         | 'dealtToYouAndYourPermanents'
-        | 'dealtToYourOther';
+        | 'dealtToYourOther'
+        | 'dealtToYour';
       /**
+       * `dealtToYour` ("Prevent all combat damage that would be dealt to attacking artifact creatures you control", Losheel, Clockwork Scholar, CR 615.1, 120.2, 611.2c): like
+       * `dealtToYourOther`, but this permanent is covered too when `recipients` matches it. The filter is read as each damage event would be dealt, so it may name `attacking`.
        * `dealtToYourOther` ("If a source would deal damage to another Dinosaur you control, prevent all but 1 of that damage", Temple Altisaur, CR 615.1, 120.3, 109.4): the recipient is a
        * permanent on the battlefield that the controller of the permanent with the ability controls (as it is then), other than the permanent with the ability, and that `recipients`
        * matches. Required with `dealtToYourOther` and only there; it names no zone, controller, owner or stackKind (the event says them).
