@@ -110,10 +110,10 @@ import { THEY_ARENT_ATTACKING_YOU_CONDITION_RULES } from './they-arent-attacking
 import { THEY_ATTACKED_YOU_CONDITION_RULES } from './they-attacked-you';
 import { UNBOUND_I_CONDITION_RULES } from './unbound-i';
 import { CONDITION_UNLESS_PAYS } from './unless';
+import { VIRTUE_AURA_CONDITION_RULES } from './virtue-auras';
 import { VOTE_RESULT_CONDITION_RULES } from './vote-results';
 import { VRASKA_CONDITION_RULES } from './vraska';
 import { CONDITION_X_AT_LEAST } from './x-at-least';
-import { VIRTUE_AURA_CONDITION_RULES } from './virtue-auras';
 
 function amountOf(count: { value: number; span: Span }): IrAmount {
   return { kind: 'number', value: count.value, span: count.span };

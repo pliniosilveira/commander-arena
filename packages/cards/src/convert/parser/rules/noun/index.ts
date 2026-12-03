@@ -51,7 +51,6 @@ import { DRAGON_NOUN_RULES } from './dragons';
 import { EACH_PAIR_NOUN_RULES } from './each-pair';
 import { EDHREC_EARLY_NOUN_RULES, EDHREC_NOUN_RULES } from './edhrec';
 import { ENCHANTED_BY_YOU_NOUN_RULES } from './enchanted-by-you';
-import { VIRTUE_AURA_NOUN_RULES } from './virtue-auras';
 import { ESPERS_NOUN_RULES } from './espers';
 import { ETERNAL_MIGHT_NOUN_RULES } from './eternal-might';
 import { FAE_DOMINION_NOUN_RULES } from './fae-dominion';
@@ -105,6 +104,7 @@ import { SQUIRRELED_G4_NOUN_RULES } from './squirreled-g4';
 import { STACK_ABILITY_EARLY_NOUN_RULES, STACK_ABILITY_NOUN_RULES } from './stack-ability';
 import { NOUN_SELF_AND_GROUP, NOUN_SUBTYPE_UNION, SUBJECT_NOUN_RULES } from './subjects';
 import { withSubtypeClause } from './subtype-clause';
+import { VIRTUE_AURA_NOUN_RULES } from './virtue-auras';
 import { VRASKA_EARLY_NOUN_RULES, VRASKA_NOUN_RULES } from './vraska';
 
 type Bare = Omit<IrNoun, 'span' | 'rule'>;

@@ -299,3 +299,198 @@ describe('Indomitable Might: "Enchanted creature\'s controller may have it assig
     g.expect.life(2, 40);
   });
 });
+
+describe('Siona, Captain of the Pyleas: "Whenever an Aura you control becomes attached to a creature you control, create a 1/1 white Human Soldier creature token."', () => {
+  const siona = real('Siona, Captain of the Pyleas');
+  const SIONA = siona.name;
+  const FILL = ['Island', 'Island', 'Island', 'Island', 'Island', 'Island', 'Island'] as const;
+
+  const humans = (g: ReturnType<ReturnType<typeof scenario>['build']>, seat: 0 | 1 | 2 = 0) =>
+    g.find({ name: 'Human Soldier', zone: 'battlefield', seat }).length;
+
+  test('the card is valid', () => {
+    expect(validateCard(siona)).toEqual([]);
+  });
+
+  test('an Aura cast onto a creature you control makes a Human Soldier token (it enters attached)', () => {
+    const g = scenario()
+      .define(siona)
+      .seat(0)
+      .hand(MIGHT)
+      .battlefield(SIONA, BEARS, 'Forest', 'Forest')
+      .library(...FILL)
+      .seat(1)
+      .library(...FILL)
+      .build();
+    g.act(0).cast(MIGHT, { targets: [BEARS], pay: true });
+    g.passAll(); // the Aura resolves and enters attached: the trigger goes on the stack
+    g.passAll();
+    expect(humans(g)).toBe(1);
+    g.expect.attached(MIGHT, BEARS);
+  });
+
+  test('an Aura on the battlefield that moves to another creature you control triggers (CR 701.3)', () => {
+    const WANDERER = 'SYNTHETIC Loyal Wanderer'; // Aura: whenever a creature enters, you may attach this Aura to that creature
+    const g = scenario()
+      .define(siona)
+      .seat(0)
+      .hand('Serra Angel')
+      .battlefield(SIONA, 'Plains', 'Plains', 'Plains', 'Plains', 'Plains')
+      .battlefield(WANDERER, { attachedTo: SIONA })
+      .library(...FILL)
+      .seat(1)
+      .library(...FILL)
+      .build();
+    expect(humans(g)).toBe(0);
+    g.act(0).cast('Serra Angel', { pay: true });
+    g.passAll(); // the Angel resolves; the Wanderer's trigger goes on the stack
+    g.passAll();
+    g.act(0).accept();
+    g.passAll();
+    g.expect.attached(WANDERER, 'Serra Angel');
+    g.passAll();
+    expect(humans(g)).toBe(1);
+  });
+
+  test('an Aura on a creature an opponent controls does not trigger (3 seats)', () => {
+    const g = scenario({ seats: 3 })
+      .define(siona)
+      .seat(0)
+      .hand(MIGHT)
+      .battlefield(SIONA, 'Forest', 'Forest')
+      .library(...FILL)
+      .seat(1)
+      .battlefield('Serra Angel')
+      .library(...FILL)
+      .seat(2)
+      .library(...FILL)
+      .build();
+    g.act(0).cast(MIGHT, { targets: ['Serra Angel'], pay: true });
+    g.passAll();
+    g.expect.attached(MIGHT, 'Serra Angel');
+    expect(humans(g, 0)).toBe(0);
+  });
+
+  test('an Aura an opponent controls that becomes attached to your creature does not trigger (3 seats)', () => {
+    const g = scenario({ seats: 3 })
+      .define(siona)
+      .seat(0)
+      .battlefield(SIONA, BEARS)
+      .library(...FILL)
+      .seat(1)
+      .library(...FILL)
+      .hand(MIGHT)
+      .battlefield('Forest', 'Forest')
+      .at('precombatMain', { active: 1 })
+      .build();
+    g.act(1).cast(MIGHT, { targets: [BEARS], pay: true });
+    g.passAll();
+    g.expect.attached(MIGHT, BEARS);
+    expect(humans(g, 0)).toBe(0);
+  });
+});
+
+describe('Umbra Mystic: "Auras attached to permanents you control have umbra armor."', () => {
+  const mystic = real('Umbra Mystic');
+  const MYSTIC = mystic.name;
+  const MURDER = 'Murder';
+  const FILLER = ['Island', 'Island', 'Island'] as const;
+
+  const board = (options: { readonly mysticSeat: 0 | 1 } = { mysticSeat: 0 }) => {
+    const s = scenario().define(mystic).seat(0);
+    if (options.mysticSeat === 0) s.battlefield(MYSTIC);
+    s.battlefield(BEARS)
+      .battlefield(MIGHT, { attachedTo: BEARS })
+      .library(...FILLER)
+      .seat(1);
+    if (options.mysticSeat === 1) s.battlefield(MYSTIC);
+    return s
+      .battlefield('Swamp', 'Swamp', 'Swamp')
+      .hand(MURDER)
+      .library(...FILLER)
+      .build();
+  };
+
+  test('the card is valid', () => {
+    expect(validateCard(mystic)).toEqual([]);
+  });
+
+  test('destroying the enchanted permanent removes the Aura instead (CR 702.89a)', () => {
+    const g = board();
+    g.act(0).pass();
+    g.act(1).cast(MURDER, { targets: [BEARS], pay: true });
+    g.passAll();
+    g.expect.zone(BEARS, 'battlefield', { seat: 0 });
+    g.expect.zone(MIGHT, 'graveyard', { seat: 0 });
+  });
+
+  test('without the Mystic the same Aura protects nothing: the creature dies', () => {
+    const g = scenario()
+      .define(mystic)
+      .seat(0)
+      .battlefield(BEARS)
+      .battlefield(MIGHT, { attachedTo: BEARS })
+      .library(...FILLER)
+      .seat(1)
+      .battlefield('Swamp', 'Swamp', 'Swamp')
+      .hand(MURDER)
+      .library(...FILLER)
+      .build();
+    g.act(0).pass();
+    g.act(1).cast(MURDER, { targets: [BEARS], pay: true });
+    g.passAll();
+    g.expect.zone(BEARS, 'graveyard', { seat: 0 });
+  });
+
+  test('only Auras on permanents its controller controls: the Mystic of the opponent protects nothing here', () => {
+    const g = board({ mysticSeat: 1 });
+    g.act(0).pass();
+    g.act(1).cast(MURDER, { targets: [BEARS], pay: true });
+    g.passAll();
+    g.expect.zone(BEARS, 'graveyard', { seat: 0 });
+  });
+
+  test('an Aura of an opponent on a permanent you control gets umbra armor too (3 seats: the host decides)', () => {
+    const g = scenario({ seats: 3 })
+      .define(mystic)
+      .seat(0)
+      .battlefield(MYSTIC, BEARS)
+      .library(...FILLER)
+      .seat(1)
+      .battlefield(MIGHT, { attachedTo: BEARS })
+      .library(...FILLER)
+      .seat(2)
+      .battlefield('Swamp', 'Swamp', 'Swamp')
+      .hand(MURDER)
+      .library(...FILLER)
+      .build();
+    g.act(0).pass();
+    g.act(1).pass();
+    g.act(2).cast(MURDER, { targets: [BEARS], pay: true });
+    g.passAll();
+    g.expect.zone(BEARS, 'battlefield', { seat: 0 });
+    g.expect.zone(MIGHT, 'graveyard', { seat: 1 });
+  });
+
+  test('an Aura on a permanent of someone else gets none (3 seats)', () => {
+    const g = scenario({ seats: 3 })
+      .define(mystic)
+      .seat(0)
+      .battlefield(MYSTIC)
+      .battlefield(MIGHT, { attachedTo: 'Serra Angel' })
+      .library(...FILLER)
+      .seat(1)
+      .battlefield('Serra Angel')
+      .library(...FILLER)
+      .seat(2)
+      .battlefield('Swamp', 'Swamp', 'Swamp')
+      .hand(MURDER)
+      .library(...FILLER)
+      .build();
+    g.act(0).pass();
+    g.act(1).pass();
+    g.act(2).cast(MURDER, { targets: ['Serra Angel'], pay: true });
+    g.passAll();
+    g.expect.zone('Serra Angel', 'graveyard', { seat: 1 });
+  });
+});

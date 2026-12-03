@@ -765,6 +765,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 514.3a: the engine's own delayed trigger at the beginning of the next cleanup step (Necromancy).
     'cleanupStep',
     'permanentSacrificed',
+    // Virtue and Valor (Siona): "Whenever an Aura you control becomes attached to a creature you control".
+    'becomesAttached',
     'becomesTapped',
     'becomesUntapped',
     // CR 701.37: "When this creature becomes monstrous".
@@ -4294,6 +4296,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   endStep: true,
   cleanupStep: true,
   permanentSacrificed: true,
+  becomesAttached: true,
   becomesTapped: true,
   becomesUntapped: true,
   becomesMonstrous: true,

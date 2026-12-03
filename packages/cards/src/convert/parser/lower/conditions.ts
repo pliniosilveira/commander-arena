@@ -580,7 +580,10 @@ export function lowerCondition(
       if (!attachment.ok) return attachment;
       return ok({
         kind: 'amountIs',
-        amount: { kind: 'countOf', filter: { ...attachment.value, attachedTo: { kind: 'source' } } },
+        amount: {
+          kind: 'countOf',
+          filter: { ...attachment.value, attachedTo: { kind: 'source' } },
+        },
         compare: test.compare,
       });
     }

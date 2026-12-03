@@ -17,11 +17,7 @@ export const STATIC_ATTACHED_ASSIGN_AS_UNBLOCKED = defineRule<IrStatic>({
   id: 'static.attached-assign-as-unblocked',
   family: 'static',
   leading: ['enchanted', 'equipped'],
-  cites: [
-    'CR 510.1b (Combat Damage Step)',
-    'CR 510.1c (Combat Damage Step)',
-    'CR 303.4b (Auras)',
-  ],
+  cites: ['CR 510.1b (Combat Damage Step)', 'CR 510.1c (Combat Damage Step)', 'CR 303.4b (Auras)'],
   examples: [
     "Enchanted creature's controller may have it assign its combat damage as though it weren't blocked.",
     'Enchanted creature’s controller may have it assign its combat damage as though it weren’t blocked.',
@@ -59,6 +55,6 @@ export const STATIC_ATTACHED_ASSIGN_AS_UNBLOCKED = defineRule<IrStatic>({
   },
 });
 
-export const ATTACHED_ASSIGN_AS_UNBLOCKED_STATIC_RULES = [
-  STATIC_ATTACHED_ASSIGN_AS_UNBLOCKED,
-].map(quietly);
+export const ATTACHED_ASSIGN_AS_UNBLOCKED_STATIC_RULES = [STATIC_ATTACHED_ASSIGN_AS_UNBLOCKED].map(
+  quietly,
+);

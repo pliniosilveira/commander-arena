@@ -752,6 +752,17 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...(t.alsoStep === undefined ? {} : { alsoStep: t.alsoStep satisfies TriggerStep }),
       });
     }
+    case 'becomesAttached': {
+      // "Whenever an Aura you control becomes attached to a creature you control" (Siona, CR 701.3, 303.4f): the Aura and the permanent it became attached to, both read as they are now.
+      if (t.subject === undefined || t.host === undefined) return failure(t);
+      const what = lowerFilter(t.subject);
+      if (!what.ok) return what;
+      const to = lowerFilter(t.host);
+      if (!to.ok) return to;
+      const missing = missingFeatures(['trigger:becomesAttached']);
+      if (missing.length > 0) return failure(t, missing);
+      return ok({ kind: 'becomesAttached', what: what.value, to: to.value });
+    }
     case 'diesBatch': {
       // "Whenever one or more other creatures and/or artifacts you control die" (stage P49, D-206, CR 603.10a, 603.2c).
       if (t.subject === undefined) return failure(t);
@@ -2690,6 +2701,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:combatDamageBatch',
   'trigger:damageBatch',
   'trigger:diesBatch',
+  'trigger:becomesAttached',
   'trigger:discarded',
   'trigger:exerted',
   'trigger:playsCard',

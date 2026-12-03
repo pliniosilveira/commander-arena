@@ -250,6 +250,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.dies-own-graveyard': whenever,
   // D-654: "an enchanted creature dies".
   'trigger.enchanted-creature-dies': whenever,
+  'trigger.aura-becomes-attached': whenever,
   'keyword.replicate': asIs,
   'keyword.replicate-tap': asIs,
   'keyword.ward': asIs,
@@ -1507,6 +1508,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cant-be-sacrificed': asIs,
   'static.for-each-assign-as-unblocked': asIs,
   'static.attached-assign-as-unblocked': asIs,
+  'static.group-have-umbra-armor': asIs,
+  'noun.auras-attached-to-your-permanents': permanent((e) => `${e} have umbra armor.`),
   'static.same-name-goaded': asIs,
   'static.power-less-goaded': asIs,
   'trigger.noncombat-damage': whenever,

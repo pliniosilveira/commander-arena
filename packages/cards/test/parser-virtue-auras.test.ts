@@ -56,7 +56,10 @@ describe('Timber Paladin: "As long as ~ is enchanted by exactly one Aura, it has
   });
   test('a number the grammar does not read is refused, never guessed', () => {
     expect(
-      dropped('As long as ~ is enchanted by exactly three Auras, it has base power and toughness 3/3.', 'creature'),
+      dropped(
+        'As long as ~ is enchanted by exactly three Auras, it has base power and toughness 3/3.',
+        'creature',
+      ),
     ).toBeTruthy();
   });
 });

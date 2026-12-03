@@ -17,6 +17,7 @@ import { ANGEL_PLAY_RULES } from './angels-play';
 import { ANIMATE_STATIC_RULES } from './animate';
 import { ARTIFACT_STATIC_RULES } from './artifacts';
 import { ARWEN_STATIC_RULES } from './arwen';
+import { ATTACHED_ASSIGN_AS_UNBLOCKED_STATIC_RULES } from './attached-assign-as-unblocked';
 import { ATTACHED_CONDITION_STATIC_RULES } from './attached-conditions';
 import { BESTOW_PT_STATIC_RULES } from './bestow-pt';
 import { BLOCK_POWER_STATIC_RULES } from './block-power';
@@ -38,7 +39,6 @@ import { ETERNAL_MIGHT_STATIC_RULES } from './eternal-might';
 import { EXILE_SPELL_GRANT_STATIC_RULES } from './exile-spell-grant';
 import { F144_STATIC_RULES } from './f144';
 import { FACE_DOWN_COUNTER_STATIC_RULES } from './face-down-counters';
-import { ATTACHED_ASSIGN_AS_UNBLOCKED_STATIC_RULES } from './attached-assign-as-unblocked';
 import { FOR_EACH_UNBLOCKED_STATIC_RULES } from './for-each-unblocked';
 import { GALADRIEL_G3_STATIC_RULES } from './galadriel-g3';
 import { GISA_G4_STATIC_RULES } from './gisa-g4';
@@ -77,6 +77,7 @@ import { SPELL_KEYWORD_GRANT_STATIC_RULES } from './spell-keyword-grant';
 import { STUN_LOCK_STATIC_RULES } from './stun-lock';
 import { TREASURE_SPELL_GRANT_STATIC_RULES } from './treasure-spell-grant';
 import { TURN_UP_DOUBLING_STATIC_RULES } from './turn-up-doubling';
+import { UMBRA_ARMOR_GROUP_STATIC_RULES } from './umbra-armor-group';
 import { VRASKA_STATIC_RULES } from './vraska';
 import { WORLD_RULES_STATIC_RULES } from './world-rules';
 
@@ -222,6 +223,8 @@ export const STATIC_RULES = [
   ...FOR_EACH_UNBLOCKED_STATIC_RULES,
   // Issue 139 (Indomitable Might): "Enchanted creature's controller may have it assign its combat damage as though it weren't blocked."
   ...ATTACHED_ASSIGN_AS_UNBLOCKED_STATIC_RULES,
+  // Issue 139 (Umbra Mystic): "Auras attached to permanents you control have umbra armor."
+  ...UMBRA_ARMOR_GROUP_STATIC_RULES,
   // Mocking Doppelganger: "Other creatures with the same name as ~ are goaded."
   ...SAME_NAME_GOADED_STATIC_RULES,
   // Baeloth Barrityl: "Creatures your opponents control with power less than ~'s power are goaded."

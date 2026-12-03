@@ -26,7 +26,10 @@ export const NOUN_CREATURE_WITH_ANOTHER_AURA = defineRule<IrNoun>({
   ],
   parse: (ctx, pos) => {
     const r = pattern(
-      new RegExp(`creature with another Aura attached to it${BOUNDARY}(?! (?:and|or)${BOUNDARY})`, 'u'),
+      new RegExp(
+        `creature with another Aura attached to it${BOUNDARY}(?! (?:and|or)${BOUNDARY})`,
+        'u',
+      ),
     )(ctx, pos);
     if (!r.ok) return r;
     const noun: IrNoun = {
@@ -47,4 +50,53 @@ export const NOUN_CREATURE_WITH_ANOTHER_AURA = defineRule<IrNoun>({
   },
 });
 
-export const VIRTUE_AURA_NOUN_RULES = [NOUN_CREATURE_WITH_ANOTHER_AURA];
+/**
+ * `noun.auras-attached-to-your-permanents`: "Auras attached to permanents you control" (Umbra Mystic, CR 303.4, 109.4: the Auras, whoever controls them, whose host is a permanent
+ * of the controller of the ability). A plural group of Auras; the engine's `subtypes: ['Aura']` with `attachedTo` a permanent that `controller: 'you'`. Not read: "an Aura", "Auras
+ * attached to creatures you control", "Auras you control attached to ...", "Auras attached to permanents your opponents control", "Auras attached to permanents".
+ */
+export const NOUN_AURAS_ATTACHED_TO_YOUR_PERMANENTS = defineRule<IrNoun>({
+  id: 'noun.auras-attached-to-your-permanents',
+  family: 'noun',
+  leading: ['auras'],
+  cites: ['CR 303.4 (Auras)', 'CR 109.4 (Objects and Players)'],
+  examples: ['Auras attached to permanents you control'],
+  rejects: [
+    'Aura attached to a permanent you control',
+    'Auras attached to creatures you control',
+    'Auras you control attached to permanents you control',
+    'Auras attached to permanents your opponents control',
+    'Auras attached to permanents',
+    'Auras attached to permanents you control or',
+    'auras attached to permanents you',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      new RegExp(
+        `Auras attached to permanents you control${BOUNDARY}(?! (?:or|and)${BOUNDARY})`,
+        'iu',
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: {
+        subtypes: ['Aura'],
+        attachedTo: { kind: 'type', types: [], controller: 'you' },
+        raw: ctx.text.slice(pos, r.pos),
+      },
+      upTo: false,
+      plural: true,
+      other: false,
+      span: { start: pos, end: r.pos },
+      rule: 'noun.auras-attached-to-your-permanents',
+    };
+    return { ok: true, value: noun, pos: r.pos };
+  },
+});
+
+export const VIRTUE_AURA_NOUN_RULES = [
+  NOUN_CREATURE_WITH_ANOTHER_AURA,
+  NOUN_AURAS_ATTACHED_TO_YOUR_PERMANENTS,
+];

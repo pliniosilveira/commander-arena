@@ -274,6 +274,11 @@ const SAMPLES: Record<Trigger['kind'], Trigger> = {
   dealtDamage: { kind: 'dealtDamage', what: { kind: 'this' } },
   leavesBattlefield: { kind: 'leavesBattlefield', what: { kind: 'this' } },
   permanentSacrificed: { kind: 'permanentSacrificed', by: 'you' },
+  becomesAttached: {
+    kind: 'becomesAttached',
+    what: { subtypes: ['Aura'], controller: 'you' },
+    to: { types: ['creature'], controller: 'you' },
+  },
   becomesTapped: { kind: 'becomesTapped', what: { kind: 'this' } },
   becomesUntapped: { kind: 'becomesUntapped', what: { kind: 'this' } },
   becomesMonstrous: { kind: 'becomesMonstrous', what: { kind: 'this' } },

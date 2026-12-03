@@ -6,6 +6,7 @@
  * colors and subtypes it reads are the final ones). It must not
  * import `derive`: `derive` depends on it.
  */
+import { readsOnlyController } from '../ast/filter-shape';
 import type { AttachedTo, Keyword, NumberComparison, ObjectFilter } from '../ast/types';
 import type { CardType, Color, Subtype, Supertype } from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
@@ -225,7 +226,17 @@ function attachedToHolds(
     return source !== undefined && source.attachedTo !== null && target === source.attachedTo;
   }
   const host = state.objects[target];
-  if (host === undefined || ctx.describeOther === undefined) return false;
+  if (host === undefined) return false;
+  // CR 303.4, 109.4 (Umbra Mystic): "Auras attached to permanents you control": a host named only by who controls it needs no view of it, so a static ability's group may read it
+  // (`derive` has no `describeOther`).
+  if (attached.kind === 'matching' && readsOnlyController(attached.filter)) {
+    if (host.zone !== 'battlefield') return false;
+    const owner = controllerOf(state, host);
+    return attached.filter.controller === 'you'
+      ? owner === ctx.controller
+      : owner !== ctx.controller;
+  }
+  if (ctx.describeOther === undefined) return false;
   const describeOther = ctx.describeOther;
   return matchesFilterWith(
     state,

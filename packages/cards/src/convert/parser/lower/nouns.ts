@@ -641,7 +641,13 @@ function lowerFilterAt(
     if (to.kind === 'it') return bad([]);
     if (to.kind === 'type') {
       if (!to.types.every((t) => (CARD_TYPES as readonly string[]).includes(t))) return bad([]);
-      attachedTo = { kind: 'matching', filter: { types: to.types as CardType[] } };
+      attachedTo = {
+        kind: 'matching',
+        filter: {
+          ...(to.types.length === 0 ? {} : { types: to.types as CardType[] }),
+          ...(to.controller === undefined ? {} : { controller: to.controller }),
+        },
+      };
     } else {
       attachedTo = { kind: to.kind };
     }
