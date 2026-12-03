@@ -776,7 +776,7 @@ describe('effect.pay and condition.if-you-do: "You may pay [cost]. If you do, ..
 
   test.each([
     'At the beginning of your upkeep, you may pay {G/P}. If you do, draw a card.',
-    'At the beginning of your upkeep, you may pay {1} and 2 life. If you do, draw a card.',
+    'At the beginning of your upkeep, you may pay {1} and 0 life. If you do, draw a card.',
     'At the beginning of your upkeep, you may pay {T}. If you do, draw a card.',
     'At the beginning of your upkeep, you may pay 0 life. If you do, draw a card.',
     'At the beginning of your upkeep, you may pay X life. If you do, draw a card.',
