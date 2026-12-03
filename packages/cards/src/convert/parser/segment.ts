@@ -98,7 +98,7 @@ const REPLACEMENT_ENTERS = /^(?:as )?~ enters\b/i;
 /** "As ~ is turned face up, put five +1/+1 counters on it." (CR 701.40b, 708.8; Hooded Hydra): a replacement effect of the permanent as it is turned face up. */
 const REPLACEMENT_TURNED_UP = /^as ~ is turned face up,/i;
 /** "You may have ~ enter as a copy of any creature on the battlefield, except ..." (issue 104, CR 614.12): the replacement effect of a permanent that enters as a copy, said without "As". */
-const REPLACEMENT_ENTER_AS_COPY = /^you may have ~ enter as a copy of\b/i;
+const REPLACEMENT_ENTER_AS_COPY = /^you may have ~ enter (?:tapped )?as a copy of\b/i;
 /** "~ escapes with two +1/+1 counters on it." (D-482, CR 702.138c): the replacement effect of a permanent that escaped. */
 const REPLACEMENT_ESCAPES = /^~ escapes with\b/i;
 /** "Umbra armor" (CR 702.89a, D-417): the keyword line of an Aura, which is a replacement effect of the permanent it enchants. */

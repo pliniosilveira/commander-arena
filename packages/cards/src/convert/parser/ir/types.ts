@@ -1696,6 +1696,11 @@ export interface IrToken extends IrNode {
   };
   readonly copyStartingLoyalty?: number;
   /**
+   * "..., except they have \"When ~ enters, it fights up to one target creature you don't control.\"" (Aggressive Biomancy, CR 707.9b): with `copyOf`, the abilities in quotes the
+   * copies have besides the ones they copy, part of their copiable values (the engine's `copyOf.abilities`).
+   */
+  readonly copyAbilities?: readonly IrQuotedAbility[];
+  /**
    * "..., except it's an artifact and it loses all other card types" (Espers to Magicite, CR 707.9b): with `copyOf`, the copy has exactly these card types (as written, lowercase),
    * instead of the ones it copies (the engine's `copyOf.setTypes`).
    */

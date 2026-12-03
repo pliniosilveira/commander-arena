@@ -272,6 +272,7 @@ function playLand(
   entersRiot: readonly string[] = [],
   entersRevealed?: ObjectId,
   permanentType?: CardType,
+  entersCopy?: ObjectId | null,
 ): Result {
   const obj = getObject(state, object);
   if (!canPlayLand(state, seat, obj, face)) return fail('That land cannot be played now');
@@ -295,6 +296,8 @@ function playLand(
     face,
     ...(entersRiot.length === 0 ? {} : { entersRiot }),
     ...(entersRevealed === undefined ? {} : { entersRevealed }),
+    // CR 614.12, 707.9 (Vesuva): the answer to "you may have it enter as a copy of any land", once asked.
+    ...(entersCopy === undefined ? {} : { entersCopy }),
   });
   // CR 614.12, 614.12a: a land that asks "pay 2 life?" or "choose a creature type" as it enters waits for
   // the answer in the hand; the answer plays the land again with `entersPaid` or `entersChosen` set
@@ -304,7 +307,8 @@ function playLand(
     const faced =
       (asked.kind === 'confirmOptional' ||
         asked.kind === 'chooseOption' ||
-        asked.kind === 'chooseCards') &&
+        asked.kind === 'chooseCards' ||
+        asked.kind === 'choosePermanent') &&
       face !== 0
         ? { ...asked, face }
         : asked;
@@ -532,7 +536,18 @@ function answerConfirm(
   if (state.resolution !== null) {
     return finishResolutionAnswer(answerResolutionEntersPaid(state, accept));
   }
-  const played = playLand({ ...state, pending: null }, seat, d.source, accept, d.face ?? 0);
+  const played = playLand(
+    { ...state, pending: null },
+    seat,
+    d.source,
+    accept,
+    d.face ?? 0,
+    null,
+    [],
+    d.entersSoFar?.revealed,
+    undefined,
+    d.entersSoFar?.copy,
+  );
   if (!played.ok) return played;
   const answered: GameEvent = {
     kind: 'optionalAnswered',
@@ -701,6 +716,8 @@ function answerChooseOption(
     chosen,
     [],
     d.entersSoFar?.revealed,
+    undefined,
+    d.entersSoFar?.copy,
   );
   if (!played.ok) return played;
   const answered: GameEvent = {
@@ -1179,6 +1196,29 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
       // CR 614.1c / 707.9 (D-151): the creature an artifact enters as a copy of.
       if (d.purpose === 'cipher')
         return finishResolutionAnswer(answerResolutionCipher(state, action.objects));
+      // CR 614.12, 707.9 (Vesuva): a land played from the hand waits in the hand: it is played again with the answer.
+      if (d.purpose === 'entersCopy' && state.resolution === null) {
+        const played = playLand(
+          { ...state, pending: null },
+          seat,
+          d.source,
+          d.entersSoFar?.paid ?? null,
+          d.face ?? 0,
+          null,
+          [],
+          d.entersSoFar?.revealed,
+          undefined,
+          action.objects[0] ?? null,
+        );
+        if (!played.ok) return played;
+        const answered: GameEvent = {
+          kind: 'optionalAnswered',
+          seat,
+          source: d.source,
+          accepted: action.objects.length > 0,
+        };
+        return ok(played.state, [answered, ...played.events]);
+      }
       if (d.purpose === 'entersCopy' || d.purpose === 'entersCopyOther')
         return finishResolutionAnswer(answerResolutionEntersCopy(state, action.objects));
       // CR 303.4f (Mirrormade): the permanent a permanent entering as a copy of an Aura enchants (the question is about the permanent that asks it).
@@ -1239,6 +1279,8 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
           null,
           [],
           card,
+          undefined,
+          d.entersSoFar?.copy,
         );
         return played;
       }

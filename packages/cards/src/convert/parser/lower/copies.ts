@@ -20,6 +20,7 @@ import { lowerAmount } from './amounts';
 import type { Effects } from './clauses';
 import { missingFeatures } from './features';
 import { colorLetter, objectRefOf } from './nouns';
+import { lowerQuotedGrantedAbility } from './quoted-ability';
 import type { LowerContext, LowerResult } from './types';
 
 /** What a copy is made from; the same readings as any pronoun, plus the triggering permanent. */
@@ -165,6 +166,19 @@ export function lowerCopyToken(
     const missing = missingFeatures(['token:copyExceptions']);
     if (missing.length > 0) return { ok: false, needs: missing, ...at };
     exceptions = { ...exceptions, halfPt: true };
+  }
+  // "..., except they have \"When ~ enters, it fights up to one target creature you don't control.\"" (Aggressive Biomancy, CR 707.9b): quoted abilities the copies have besides the copied ones.
+  if (token.copyAbilities !== undefined) {
+    const missing = missingFeatures(['token:copyExceptions']);
+    if (missing.length > 0) return { ok: false, needs: missing, ...at };
+    const granted: Ability[] = [];
+    for (const quoted of token.copyAbilities) {
+      const lowered = lowerQuotedGrantedAbility(quoted, clause, ctx);
+      if (!lowered.ok) return lowered;
+      granted.push(lowered.value);
+    }
+    const kept = Array.isArray(exceptions.abilities) ? (exceptions.abilities as Ability[]) : [];
+    exceptions = { ...exceptions, abilities: [...kept, ...granted] };
   }
   // "Create a tapped token that's a copy of ...": the token enters tapped (CR 110.5b).
   if (token.tapped === true) {

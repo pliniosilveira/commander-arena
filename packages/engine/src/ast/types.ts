@@ -9618,6 +9618,11 @@ export type Replacement =
        */
       readonly keepName?: true;
       /**
+       * "You may have ~ enter tapped as a copy of any land on the battlefield" (Vesuva, CR 614.1c, 614.12): the permanent enters tapped when it enters as the copy; declining the
+       * copy enters it as itself, untapped (the card's rulings). Only `true`.
+       */
+      readonly entersTapped?: true;
+      /**
        * "..., except she's a legendary Trill in addition to her other types" (CR 707.9b, 205.4a): the supertypes the permanent has besides the ones it copies, part of its
        * copiable values (the creature types are `addSubtypes`). Never empty.
        */

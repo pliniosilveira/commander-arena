@@ -28,6 +28,7 @@ import type {
   ChoosePermanentDecision,
   CommanderZoneDecision,
   ConfirmOptionalDecision,
+  EntersSoFar,
 } from '../state/decisions';
 import type { GameEvent } from '../state/events';
 import {
@@ -387,6 +388,21 @@ export function isCommanderCard(state: GameState, obj: GameObject): boolean {
 }
 
 /**
+ * What a land played from the hand has been asked and answered so far (`PendingDecision.entersSoFar`), carried by the next question it asks so that playing it again with the answer does not ask the
+ * first question twice. Absent when nothing was answered.
+ */
+function enteredSoFar(request: MoveRequest): EntersSoFar | undefined {
+  const paid = request.entersPaid ?? null;
+  const copy = request.entersCopy;
+  if (paid === null && copy === undefined) return undefined;
+  return {
+    ...(paid === null ? {} : { paid }),
+    ...(request.entersRevealed === undefined ? {} : { revealed: request.entersRevealed }),
+    ...(copy === undefined ? {} : { copy }),
+  };
+}
+
+/**
  * Moves one object (see the file comment). CR 702.82a (Devour, D-185): the creatures its controller chose to sacrifice as the permanent enters
  * are sacrificed first, before it is on the battlefield; the move itself then counts them. The devour question is the last one a permanent asks,
  * so by the time it is answered nothing else can need a decision and the sacrifices are never done twice.
@@ -600,6 +616,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       : null;
   // CR 707.9, 614.12 (D-151): "As this enters, you may have it become a copy of any creature on the battlefield". Nothing has moved yet. It is asked first: what the permanent
   // is as it enters decides what else it asks (CR 614.12a, 707.9: "as this enters" and "enters with" abilities of what it copies work).
+  const soFar = enteredSoFar(request);
   const copyRule = ownEntering === null ? null : entersCopyOf(ownEntering.abilities);
   if (copyRule !== null && request.entersCopy === undefined) {
     const legal = copyCandidates(before, enterController, copyRule, old.id);
@@ -615,6 +632,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
           min: copyRule.optional === true ? 0 : 1,
           max: 1,
           legal,
+          ...(soFar === undefined ? {} : { entersSoFar: soFar }),
         },
       };
     }
@@ -681,10 +699,13 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       controller: enterController,
       face: faceIndex,
     });
+  // CR 614.12 (Vesuva): "enter tapped as a copy of any land": a land that enters as the copy enters tapped, so what would let it enter untapped is not asked.
+  const tappedByCopy = copiedEntry !== null && copyRule?.entersTapped === true;
   const mayPay =
     payment !== null &&
     entering !== null &&
     !untappedByEffect &&
+    !tappedByCopy &&
     request.tapped !== true &&
     !entersTapped(before, entering.abilities, enterCtx) &&
     (lifeOf(payment) <= 0 ||
@@ -702,6 +723,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     revealRule !== null &&
     entering !== null &&
     !untappedByEffect &&
+    !tappedByCopy &&
     request.tapped !== true &&
     !entersTapped(before, entering.abilities, enterCtx) &&
     canReveal(before, enterController, revealRule, old.id);
@@ -719,6 +741,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
           words: revealRule.words,
           ...(revealRule.fromBattlefield === true ? { behold: true as const } : {}),
         },
+        ...(soFar === undefined ? {} : { entersSoFar: soFar }),
       },
     };
   }
@@ -740,6 +763,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
           max: 1,
           reveal: true,
           prompt: `Reveal ${revealRule.words} from your hand${info === null ? '' : ` for ${info.name}`}.`,
+          ...(soFar === undefined ? {} : { entersSoFar: soFar }),
         },
       };
     }
@@ -755,6 +779,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
         sourceName: info?.name ?? '',
         sourceOracleText: info?.oracleText ?? '',
         cost: payment,
+        ...(soFar === undefined ? {} : { entersSoFar: soFar }),
       },
     };
   }
@@ -781,16 +806,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
         source: old.id,
         sourceName: info?.name ?? '',
         sourceOracleText: info?.oracleText ?? '',
-        ...(request.entersPaid === undefined || request.entersPaid === null
-          ? {}
-          : {
-              entersSoFar: {
-                paid: request.entersPaid,
-                ...(request.entersRevealed === undefined
-                  ? {}
-                  : { revealed: request.entersRevealed }),
-              },
-            }),
+        ...(soFar === undefined ? {} : { entersSoFar: soFar }),
       },
     };
   }
@@ -957,6 +973,8 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     const abilities = copyAbilities ?? face?.abilities ?? [];
     // CR 614.12: its conditions look at the battlefield without it, which is what `next` is.
     if (entersTapped(nextBefore, abilities, enterCtx)) tapped = true;
+    // CR 614.1c, 614.12 (Vesuva): "enter tapped as a copy of any land": tapped only when it did enter as a copy.
+    if (copyAbilities !== null && copyRule?.entersTapped === true) tapped = true;
     // CR 107.3m: "enters with X counters" reads the X of the spell it resolved from, which only a
     // spell on the stack has (D-103); a card put onto the battlefield from another zone has X = 0.
     const castX = old.zone === 'stack' && old.stack?.kind === 'spell' ? (old.stack.x ?? 0) : 0;

@@ -1156,6 +1156,9 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
   if (r.keepName !== undefined && r.keepName !== true) {
     issue(out, `${path}.keepName`, 'keepName is true when present');
   }
+  if (r.entersTapped !== undefined && r.entersTapped !== true) {
+    issue(out, `${path}.entersTapped`, 'entersTapped is true when present');
+  }
   if (r.addSupertypes !== undefined) {
     if (!Array.isArray(r.addSupertypes) || r.addSupertypes.length === 0) {
       issue(out, `${path}.addSupertypes`, 'addSupertypes is a non-empty list when present');
