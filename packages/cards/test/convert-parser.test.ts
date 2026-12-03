@@ -1337,6 +1337,7 @@ describe('unmatched abilities', () => {
       'effect.empower-jace',
       'effect.get-emblem',
       'effect.lead-becomes-creature',
+      'effect.lead-becomes-creature-counters',
       'effect.damage-by-it',
       'effect.damage-it',
       'effect.damage-self-instead',

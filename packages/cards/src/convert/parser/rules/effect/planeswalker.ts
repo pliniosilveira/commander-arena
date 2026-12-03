@@ -23,6 +23,7 @@ import type {
   IrQuotedAbility,
 } from '../../ir/types';
 import { counted } from '../amount/count';
+import { NUMBER_OF_COUNTERS } from '../amount/value';
 import { KEYWORD_WORDS } from '../keyword/list';
 import { defineRule, family, spanned } from '../registry';
 import { readQuotedAbility } from '../static/quoted';
@@ -212,6 +213,93 @@ export const EFFECT_LEAD_BECOMES_CREATURE = defineRule<Clauses>({
         });
       });
     }
+    return { ok: true, value: clauses, pos: r.pos };
+  },
+});
+
+/**
+ * `effect.lead-becomes-creature-counters`: "Until end of turn, ~ becomes a Human Soldier creature with power and toughness each equal to the number of loyalty counters on him and gains
+ * indestructible. He's still a planeswalker." (Gideon, Champion of Justice; CR 611.2a, 613.1d, 613.4b, 205.1b, 608.2h): the planeswalker is also a creature until the end of the turn
+ * with a base power and toughness of the number of counters it has as the ability resolves (no characteristic-defining ability: the number is worked out once). The second sentence
+ * says its types are added to (the engine's additive `setTypes`). Only on ~.
+ */
+export const EFFECT_LEAD_BECOMES_CREATURE_COUNTERS = defineRule<Clauses>({
+  id: 'effect.lead-becomes-creature-counters',
+  family: 'effect',
+  leading: ['until'],
+  cites: [
+    'CR 611.2a (Continuous Effects)',
+    'CR 613.1d (Interaction of Continuous Effects)',
+    'CR 613.4b (Interaction of Continuous Effects)',
+    'CR 205.1b (Type Line)',
+    'CR 608.2h (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    "Until end of turn, ~ becomes a Human Soldier creature with power and toughness each equal to the number of loyalty counters on ~ and gains indestructible. It's still a planeswalker",
+    "Until end of turn, ~ becomes a Human Soldier creature with power and toughness each equal to the number of loyalty counters on him and gains indestructible. He's still a planeswalker",
+  ],
+  rejects: [
+    'Until end of turn, ~ becomes a Human Soldier creature with power and toughness each equal to the number of loyalty counters on ~ and gains indestructible',
+    "Until end of turn, ~ becomes a Human Soldier creature with power and toughness each equal to the number of loyalty counters on ~. It's still a planeswalker",
+    "Until end of turn, ~ becomes a Human Soldier creature with power and toughness each equal to the number of loyalty counters on target creature and gains indestructible. It's still a planeswalker",
+    "Until your next turn, ~ becomes a Human Soldier creature with power and toughness each equal to the number of loyalty counters on ~ and gains indestructible. It's still a planeswalker",
+    "Until end of turn, ~ becomes a Human Soldier creature with power and toughness each equal to the number of charge counters on ~ and gains indestructible. It's still a planeswalker",
+    "Until end of turn, ~ becomes a Human Soldier creature with power and toughness each equal to the number of loyalty counters on ~ and gains indestructible. It's still a land",
+  ],
+  parse: (ctx, pos) => {
+    const rule = 'effect.lead-becomes-creature-counters';
+    const r = sequence(
+      family<IrDuration>('duration'),
+      literal(', '),
+      family<IrNoun>('noun', { only: ['noun.self'] }),
+      literal(' becomes a '),
+      spanned(CREATURE_TYPE_LIST),
+      literal(' creature with power and toughness each equal to '),
+      spanned(NUMBER_OF_COUNTERS(rule)),
+      literal(' and gains '),
+      spanned(KEYWORD_WORDS),
+      pattern(/\. (?:he|she|it)['\u2019]s still a planeswalker(?![\p{L}\p{N}])/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [duration, , subject, , types, , count, , keywords] = r.value;
+    // Only the loyalty counters of the permanent itself: "him" is the permanent with the ability.
+    if (count.value.kind !== 'countersOn' || count.value.counter !== 'loyalty')
+      return fail(ctx, pos);
+    const of: IrNoun = { ...subject, span: count.span };
+    const amount: IrAmount = { ...count.value, of };
+    const basePt: IrBasePt = {
+      kind: 'basePt',
+      power: 0,
+      toughness: 0,
+      amount,
+      span: count.span,
+      rule,
+    };
+    const typeList = {
+      kind: 'typeList' as const,
+      subtypes: types.value,
+      cardTypes: ['creature'],
+      additive: true as const,
+      span: types.span,
+      rule,
+    };
+    const clauses: IrClause[] = [
+      {
+        ...makeClause(rule, 'becomes', { objects: subject, types: typeList, basePt }, types.span),
+        duration,
+        connector: 'and' as const,
+      },
+    ];
+    const words = keywords.value;
+    words.forEach((name, i) => {
+      const keyword = { kind: 'keywordName' as const, name, span: keywords.span, rule };
+      const clause = makeClause(rule, 'grantKeyword', { objects: subject, keyword }, keywords.span);
+      clauses.push({
+        ...clause,
+        duration,
+        ...(i < words.length - 1 ? { connector: 'and' as const } : {}),
+      });
+    });
     return { ok: true, value: clauses, pos: r.pos };
   },
 });
@@ -411,4 +499,5 @@ export const PLANESWALKER_EFFECT_RULES = [
   EFFECT_EMPOWER_JACE,
   EFFECT_GET_EMBLEM,
   EFFECT_LEAD_BECOMES_CREATURE,
+  EFFECT_LEAD_BECOMES_CREATURE_COUNTERS,
 ];

@@ -24,6 +24,7 @@ const CONTRACT = real('Tempting Contract');
 const TEYSA = real('Teysa, Envoy of Ghosts');
 const PLAGIARIST = real('Bold Plagiarist');
 const CHARGER = real('Boreas Charger');
+const GIDEON = real('Gideon, Champion of Justice');
 const VICTIM = 'Grizzly Bears';
 
 const game = (spell: string, victimTapped: boolean) =>
@@ -431,5 +432,51 @@ describe('Boreas Charger: fetch Plains for the land gap', () => {
     g.passAll();
     expect(g.state.pending?.kind).toBe('priority');
     expect(onBattlefield(g)).toHaveLength(0);
+  });
+});
+
+// Gideon, Champion of Justice: "0: Until end of turn, Gideon becomes a Human Soldier creature with power and toughness each equal to the number of loyalty counters on him and gains indestructible.
+// He's still a planeswalker. Prevent all damage that would be dealt to him this turn."
+// Pins: CR 205.1b (types added), CR 613.4b (a set power and toughness), CR 608.2h and 611.2c (the number is worked out as the ability resolves), CR 306.5 (loyalty).
+describe('Gideon, Champion of Justice: the 0 ability and the +1', () => {
+  const board = () =>
+    scenario()
+      .define(GIDEON)
+      .seat(0)
+      .library('Plains', { count: 5 })
+      .battlefield(GIDEON.name)
+      .seat(1)
+      .library('Forest', { count: 5 })
+      .battlefield(VICTIM, 'Serra Angel')
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('0: he is a 4/4 Human Soldier creature that is still a planeswalker, with indestructible', () => {
+    const g = board();
+    g.act(0).activate(GIDEON.name, { ability: 1 });
+    g.passAll();
+    g.expect.pt(GIDEON.name, 4, 4);
+    g.expect.derived(GIDEON.name, {
+      types: ['creature', 'planeswalker'],
+      subtypes: ['Gideon', 'Human', 'Soldier'],
+      keywords: ['indestructible'],
+    });
+    g.expect.invariants();
+  });
+
+  test('the 0 ability also prevents all damage that would be dealt to him this turn (CR 615.1)', () => {
+    const zero = JSON.stringify(GIDEON.faces[0]?.abilities[1]);
+    expect(zero).toContain('"preventDamage"');
+    expect(zero).toContain('"kind":"this"');
+  });
+
+  test('+1: a loyalty counter for each creature the opponent controls', () => {
+    const g = board();
+    g.act(0).activate(GIDEON.name, { ability: 0, targets: [{ player: 1 }] });
+    g.passAll();
+    const loyalty = getView(g.state, 0).battlefield.find((o) => o.name === GIDEON.name)?.counters
+      ?.loyalty;
+    // 4 loyalty, +1 for the cost of the ability, +2 for the two creatures.
+    expect(loyalty).toBe(7);
   });
 });

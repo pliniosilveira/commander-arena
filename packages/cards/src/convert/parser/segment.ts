@@ -1251,6 +1251,13 @@ const MAY_HAVE_TARGET_LAND_BECOME =
 const BECOMES_LAND_CREATURE =
   /(?:^|: )until end of turn, ~ becomes an? (?:\d+|X)\/(?:\d+|X) [^.]*\.$/i;
 const ITS_STILL_A_LAND = /^it['’]s still a land\.$/i;
+/**
+ * "Until end of turn, ~ becomes a Human Soldier creature with power and toughness each equal to the number of loyalty counters on him and gains indestructible. He's still a planeswalker."
+ * (Gideon, Champion of Justice, CR 205.1b): the second sentence says the types are added to, so the two are read as one (`effect.lead-becomes-creature-counters`).
+ */
+const BECOMES_CREATURE_COUNTERS =
+  /(?:^|: )until end of turn, ~ becomes an? [^.]* creature with power and toughness each equal to the number of loyalty counters on (?:~|him|her|it) and gains [^.]*\.$/i;
+const HES_STILL_A_PLANESWALKER = /^(?:he|she|it)['’]s still a planeswalker\.$/i;
 /** "... It's still a land. It can't be blocked this turn." (Creeping Tar Pit, CR 509.1b): a third sentence, the restriction of the same land creature for the turn. */
 const IT_CANT_BE_BLOCKED_THIS_TURN = /^it can['’]t be blocked this turn\.$/i;
 /** "It becomes an 8/8 Elemental creature with trample and haste until end of turn. It's still a land." (Silvanus's Invoker, issue 345): the land the sentence before named keeps its types. */
@@ -2017,6 +2024,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, ALL_LANDS_BECOME) && said(b, THEY_ARE_STILL)) ||
         (said(a, MAY_HAVE_TARGET_LAND_BECOME) && said(b, ITS_STILL_A_LAND)) ||
         (said(a, BECOMES_LAND_CREATURE) && said(b, ITS_STILL_A_LAND)) ||
+        (said(a, BECOMES_CREATURE_COUNTERS) && said(b, HES_STILL_A_PLANESWALKER)) ||
         (said(a, IT_BECOMES_LAND_CREATURE) && said(b, ITS_STILL_A_LAND)) ||
         (said(a, RETURN_IT_FACE_DOWN) && said(b, ITS_A_FOREST_LAND)) ||
         (said(a, BECOMES_LAND_CREATURE_TRAILING) && said(b, ITS_STILL_A_LAND)) ||
