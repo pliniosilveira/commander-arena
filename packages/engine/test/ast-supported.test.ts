@@ -489,6 +489,8 @@ describe('supported feature gate', () => {
       'Incubator',
       'Lander',
       'Wicked Role',
+      'Virtuous Role',
+      'Monster Role',
       'Junk',
       'Blood',
     ]);

@@ -155,6 +155,65 @@ const WICKED_ROLE_TOKEN: TokenDefinition = {
   ],
 };
 
+/**
+ * The Virtuous Role token, as the reminder text of its card gives it (Ellivere of the Wild Court): an Aura Role enchantment token with enchant creature and "Enchanted creature gets +1/+1 for each
+ * enchantment you control." Colorless, as the 2023-09-01 ruling of the Role tokens says; the rule text of CR 303.7 was not available to this build (unverified).
+ */
+const VIRTUOUS_ROLE_TOKEN: TokenDefinition = {
+  name: 'Virtuous Role',
+  manaCost: null,
+  supertypes: [],
+  types: ['enchantment'],
+  subtypes: ['Aura', 'Role'],
+  colors: [],
+  power: null,
+  toughness: null,
+  loyalty: null,
+  defense: null,
+  oracleText: 'Enchant creature\nEnchanted creature gets +1/+1 for each enchantment you control.',
+  abilities: [
+    { kind: 'keyword', keyword: { kind: 'enchant', filter: { types: ['creature'] } } },
+    {
+      kind: 'static',
+      static: {
+        kind: 'modifyPt',
+        subject: { kind: 'attached' },
+        power: { kind: 'countOf', filter: { types: ['enchantment'], controller: 'you' } },
+        toughness: { kind: 'countOf', filter: { types: ['enchantment'], controller: 'you' } },
+      },
+    },
+  ],
+};
+
+/**
+ * The Monster Role token, as the reminder text of its cards gives it (Syr Armont, the Redeemer): an Aura Role enchantment token with enchant creature and "Enchanted creature gets +1/+1 and has
+ * trample." Colorless, as the 2023-09-01 ruling of the Role tokens says (unverified against CR 303.7, which was not available to this build).
+ */
+const MONSTER_ROLE_TOKEN: TokenDefinition = {
+  name: 'Monster Role',
+  manaCost: null,
+  supertypes: [],
+  types: ['enchantment'],
+  subtypes: ['Aura', 'Role'],
+  colors: [],
+  power: null,
+  toughness: null,
+  loyalty: null,
+  defense: null,
+  oracleText: 'Enchant creature\nEnchanted creature gets +1/+1 and has trample.',
+  abilities: [
+    { kind: 'keyword', keyword: { kind: 'enchant', filter: { types: ['creature'] } } },
+    {
+      kind: 'static',
+      static: { kind: 'modifyPt', subject: { kind: 'attached' }, power: 1, toughness: 1 },
+    },
+    {
+      kind: 'static',
+      static: { kind: 'grantKeyword', subject: { kind: 'attached' }, keyword: { kind: 'trample' } },
+    },
+  ],
+};
+
 export const TOKEN_PRESETS: Readonly<Record<TokenPreset, TokenDefinition>> = {
   // Issue 81: the token of Ginger, Queen of Sweets and the cards like it.
   Gingerbrute: GINGERBRUTE_TOKEN,
@@ -162,6 +221,8 @@ export const TOKEN_PRESETS: Readonly<Record<TokenPreset, TokenDefinition>> = {
   Incubator: INCUBATOR_TOKEN,
   // CR 111.10, 303.7: the token of Witch's Mark and the cards like it.
   'Wicked Role': WICKED_ROLE_TOKEN,
+  'Virtuous Role': VIRTUOUS_ROLE_TOKEN,
+  'Monster Role': MONSTER_ROLE_TOKEN,
   // CR 111.10u (Edge of Eternities: Horizon Explorer, Seedship Impact, Larval Scoutlander).
   Lander: LANDER_TOKEN,
   // CR 111.10t (issue 145, Break Down): "{T}, Sacrifice this token: Exile the top card of your library. You may play that card this turn. Activate only as a sorcery."

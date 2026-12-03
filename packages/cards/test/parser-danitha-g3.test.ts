@@ -274,7 +274,7 @@ describe('Winds of Rath: "Destroy all creatures that aren\'t enchanted. They can
     "Destroy each creature that isn't enchanted.",
     "Destroy target creature that isn't enchanted.",
     'Destroy all unenchanted creatures.',
-    'Destroy all enchanted creatures.',
+    'Destroy all enchanted by you creatures.',
     "Destroy all creatures that aren't enchanted by you.",
     "Destroy all creatures that aren't enchanted you control.",
   ])('another wording is dropped, never half read (SYNTHETIC): %s', (line) => {

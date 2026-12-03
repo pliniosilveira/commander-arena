@@ -2699,6 +2699,8 @@ export type TokenPreset =
   | 'Incubator'
   | 'Lander'
   | 'Wicked Role'
+  | 'Virtuous Role'
+  | 'Monster Role'
   | 'Junk'
   | 'Blood';
 
