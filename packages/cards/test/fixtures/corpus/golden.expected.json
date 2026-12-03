@@ -1,5 +1,5 @@
 {
-  "parserVersion": 243,
+  "parserVersion": 244,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -236,6 +236,14 @@
         "Unknown mana symbol \"G/U/P\" (hybrid Phyrexian symbols (CR 107.4f) are not representable in ManaCost yet)"
       ],
       "ast": "46a1105c"
+    },
+    "021d654e-b731-40d0-a18e-eaff43f9fdb9": {
+      "name": "New Blood",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "77d87b9a"
     },
     "0237cccc-3161-4d91-8e69-e3d315dcb246": {
       "name": "Kopala, Warden of Waves",
@@ -580,6 +588,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "34586933"
+    },
+    "068cbbe3-43c3-425e-80ec-d1ce5c02ea9b": {
+      "name": "Radiant Destiny",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "0e6918a7"
     },
     "069c3c87-81a8-4d2a-ad2f-8d3243d0e3db": {
       "name": "Indomitable Might",
@@ -3240,6 +3256,14 @@
       "reasons": [],
       "ast": "8924b54e"
     },
+    "2b62a716-7831-4c76-8f2d-b99b04e33350": {
+      "name": "Clavileño, First of the Blessed",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "5f2c675d"
+    },
     "2b7c4dab-e432-4b34-b058-3cec5c0d72df": {
       "name": "Martial Coup",
       "group": "acceptance",
@@ -4847,6 +4871,14 @@
       "reasons": [],
       "ast": "8b919aa7"
     },
+    "3dcc35f3-74dc-46a8-8aa9-3411189f0547": {
+      "name": "Charismatic Conqueror",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "04836cb7"
+    },
     "3dd196b6-a85a-4e3e-bb57-ec34241f8117": {
       "name": "Terminus",
       "group": "acceptance",
@@ -4894,6 +4926,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "2abeff3d"
+    },
+    "3edd6272-20fa-4c3a-bf34-2f253cc8ac9e": {
+      "name": "Glass-Cast Heart",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8b3bb039"
     },
     "3f21c1c6-7992-4036-ad3e-b599153e54fe": {
       "name": "Dredger's Insight",
@@ -6048,6 +6088,14 @@
       "reasons": [],
       "ast": "fcea107d"
     },
+    "4ef4b4f9-47cd-4862-8cbb-b6e624d6e6fc": {
+      "name": "Promise of Aclazotz // Foul Rebirth",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "0e9280c0"
+    },
     "4ef583ab-e0a0-4e4b-bd65-af766038b1fd": {
       "name": "Ghost Vacuum",
       "group": "acceptance",
@@ -7076,6 +7124,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "39bd92c6"
+    },
+    "5c780dda-ee76-482a-a610-53c321c4fdec": {
+      "name": "Sorin, Lord of Innistrad",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ab5949f9"
     },
     "5cbbb3f3-63a4-4983-81ea-8c405b10e63f": {
       "name": "Voice of Resurgence",
@@ -10149,6 +10205,14 @@
       "reasons": [],
       "ast": "3defdb1d"
     },
+    "82e03151-3990-451c-99cc-c7d386872df2": {
+      "name": "Timothar, Baron of Bats",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "bd51778c"
+    },
     "82f18e7d-5c42-47c4-8e74-3fccc9b7b1f0": {
       "name": "Ancient Stirrings",
       "group": "acceptance",
@@ -10340,6 +10404,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "e9626e3b"
+    },
+    "84c24e62-26bd-4ca4-b6b9-d31e2065f13b": {
+      "name": "Carmen, Cruel Skymarcher",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "db69c738"
     },
     "84dc18f0-8225-4b40-a165-b10321e41769": {
       "name": "Nykthos, Shrine to Nyx",
@@ -10612,6 +10684,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "cde6715d"
+    },
+    "8985e545-07c3-45f9-9058-fe3c1f50de04": {
+      "name": "Blade of the Bloodchief",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "35abead9"
     },
     "89ca686a-7c72-4d8f-9290-e89635624a83": {
       "name": "Cavern of Souls",
@@ -11136,6 +11216,14 @@
       "reasons": [],
       "ast": "a77748aa"
     },
+    "8f933fae-6c0c-42d7-a817-14760d8285cd": {
+      "name": "Exquisite Blood",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "85ee308a"
+    },
     "90194ff1-db61-463f-b5a3-15cd85311d0e": {
       "name": "Beledros Witherbloom",
       "group": "acceptance",
@@ -11183,6 +11271,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "8047fe32"
+    },
+    "90c62b27-027a-44a3-8d21-3c62701b18a8": {
+      "name": "Redemption Choir",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b336eef8"
     },
     "912d6e44-b479-4e07-88a8-9ab5132163f4": {
       "name": "Temporal Tribulation",
@@ -12432,6 +12528,14 @@
       "reasons": [],
       "ast": "4ece150a"
     },
+    "9eb427ab-1483-4c40-8cb2-fd463e1e5fe0": {
+      "name": "March of the Canonized",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "0d78edd9"
+    },
     "9ec5a487-d8ed-459a-8f58-56f6e9a2dfe8": {
       "name": "Labyrinth of Skophos",
       "group": "acceptance",
@@ -13032,6 +13136,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "a8f6d29e"
+    },
+    "a65250f6-55e2-47ed-a355-d690047db6f2": {
+      "name": "Master of Dark Rites",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ef6ddcd4"
     },
     "a6657fcf-f08c-4b03-8ec8-cb0b194eb553": {
       "name": "Adaptive Training Post",
@@ -17583,6 +17695,14 @@
       "reasons": [],
       "ast": "39440145"
     },
+    "e1fb696f-1df8-4571-9710-0d79001326d3": {
+      "name": "Oathsworn Vampire",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f17f2279"
+    },
     "e229d55c-9513-437d-bd67-015ac46aaa18": {
       "name": "The Infamous Cruelclaw",
       "group": "acceptance",
@@ -19339,6 +19459,14 @@
       "reasons": [],
       "ast": "4124b863"
     },
+    "f8b12c43-d83a-4e5b-a525-5ee1ae850817": {
+      "name": "Dusk Legion Sergeant",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ad68b436"
+    },
     "f8bf3d91-cb50-48ce-88c6-cdcb37b64b57": {
       "name": "Kazuul, Tyrant of the Cliffs",
       "group": "acceptance",
@@ -19530,6 +19658,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "60653bd0"
+    },
+    "fb0c0426-f1a6-4e52-9242-627786d3119a": {
+      "name": "Voldaren Estate",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "06533c36"
     },
     "fb2d7c3d-b68f-410e-9a73-cfcbfe702ade": {
       "name": "Ashcloud Phoenix",
@@ -19871,8 +20007,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2188,
-      "total": 2204
+      "supported": 2205,
+      "total": 2221
     }
   }
 }

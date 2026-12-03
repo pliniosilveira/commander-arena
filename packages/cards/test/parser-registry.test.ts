@@ -294,6 +294,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.attached': asIs,
   'static.attached-keywords-if': asIs,
   'static.monarch-controls-attached': asIs,
+  'static.group-then-conditional-also': asIs,
   'static.permanents': asIs,
   'static.self': asIs,
   // Stage P13: what a spell costs. The statements are lines of their own.
@@ -1916,6 +1917,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.create-copy-spirit': permanent(
     (e) => `Whenever another nontoken creature you control dies, exile it. If you do, ${e}`,
   ),
+  // Blood Rites deck (issue 135, Timothar, Baron of Bats): "the exiled card" of an ability a token gains.
+  // The rule is read inside the quotation a token gains, where the pipeline does not report it; as a line of its own it is recognised (then refused: no card exiled before it).
+  'effect.return-exiled-card-tapped': spell((e) => `${cap(e)}.`),
   // Gisa deck, group 3 (D-486, D-488, D-490): the subject "any number of target players each", the cost "Sacrifice X creatures" and "Partner with [name]".
   'noun.any-number-target-players': spell((e) => `${cap(e)} lose 2 life.`),
   'noun.x-permanents': permanent((e) => `{T}, Sacrifice ${e}: Draw X cards.`),
@@ -2179,6 +2183,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
   ),
   'noun.target-permanent-you-own': spell((e) => `Destroy ${e}.`),
+  'noun.target-permanent-that-isnt-subtype': permanent(
+    (e) => `Whenever you attack, ${e} becomes a Demon in addition to its other types.`,
+  ),
   'noun.up-to-targets-controlled-by-different-players': spell((e) => `Exile ${e}.`),
   // Oona, Queen of the Fae (issue 138): after a "Choose a color" and an exile of cards.
   'amount.for-each-chosen-color-exiled': spell(
@@ -2227,6 +2234,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.target-graveyard-card-shared-zone': spell(
     (e) => `Return ${e} and target land card from your graveyard to the battlefield.`,
   ),
+  // New Blood (issue 135): "that creature" is the target of the line before it.
+  'effect.change-text-creature-type': spell((e) => `Gain control of target creature. ${cap(e)}.`),
 };
 
 function embedding(rule: PhraseRule<unknown>): Embed {

@@ -114,11 +114,12 @@ describe('the batch is supported and valid', () => {
     expect(GRANTABLE_KEYWORDS).toContain('wither');
     // CR 702.93a: a granted undying is the triggered ability the keyword stands for (`derive` expands it).
     expect(GRANTABLE_KEYWORDS).toContain('undying');
+    // CR 702.79a: a granted persist is the same (Dusk Legion Sergeant).
+    expect(GRANTABLE_KEYWORDS).toContain('persist');
     for (const kind of [
       'toxic',
       'changeling',
       'devoid',
-      'persist',
       'splitSecond',
       'typecycling',
       'multikicker',

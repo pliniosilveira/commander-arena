@@ -335,6 +335,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // D-511: "You may pay {1}. When you do, choose one —" (a `reflexive` effect with `modes`, and with `afterPayment` inside a `mayPay`, CR 603.12, 700.2b).
     'reflexiveModal',
     'reflexivePaid',
+    // CR 118.3, 608.2c (Timothar, Baron of Bats): "You may pay {1} and exile it. If you do, ..." (`mayPay` with `exiling`).
+    'mayPayExiling',
     // Issue 89: "Create a token. When you do, return ... attached to that token", "Return this card to the battlefield attached to that creature at the beginning of the next end step".
     'reflexiveMoved',
     // Espers to Magicite: "Exile each opponent's graveyard. When you do, ..." (a `reflexive` effect with `ifMoved`).
@@ -460,6 +462,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // artifact creature"); `additive` is an option of the node, not a kind, so it has no `FeatureRef`.
     'setTypes',
     'setColors',
+    // CR 612, 613.1c (New Blood): "Change the text of that creature by replacing all instances of one creature type with Vampire" (`changeText`, layer 3).
+    'changeText',
     'grantKeyword',
     // D-230: Backup's grant of the abilities printed below it, until end of turn. D-275 (CR 611.2a): the static abilities cantLoseGame and
     // opponentsCantWin given for the rest of the game (`duration: 'permanent'`).
@@ -1674,6 +1678,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'ringBearer',
     // CR 113.6, 613.1f (Grothama, All-Devouring): the permanent that grants the ability (`ObjectRef` `granter`).
     'granter',
+    // CR 400.7, 608.2c (Timothar, Baron of Bats): "the exiled card" in an ability an effect gives (`ObjectRef` `exiledThisResolution`).
+    'exiledThisResolution',
     // D-135: "nonbasic land" (`ObjectFilter.notSupertypes`), "any number of other permanents" and "a creature with the
     // greatest power among creatures they control" (`ChooseSelector.anyNumber` and `greatest`), "the chosen player" of a gift.
     'notSupertypes',
@@ -2430,6 +2436,8 @@ export const GRANTABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'landwalk',
   // CR 702.93a (Undying): "it and other creatures you control ... gain undying until end of turn"; `derive` gives the creature the triggered ability the keyword stands for (once, like decayed's).
   'undying',
+  // CR 702.79a (Persist): "Each nontoken Vampire creature you control gains persist until end of turn"; `derive` gives the creature the triggered ability the keyword stands for (once, like undying's).
+  'persist',
   // CR 702.101a, 702.101b (Extort): "Other creatures you control have extort"; each instance granted is a triggered ability of its own, like afflict's.
   'extort',
 ];
@@ -2759,6 +2767,8 @@ export const ABILITY_FEATURES = [
   'reflexiveModal',
   /** "You may pay {1}. When you do, ..." (CR 603.12, 118.1, D-511): a `reflexive` effect with `afterPayment`, the `effect` of a `mayPay`. */
   'reflexivePaid',
+  /** "You may pay {1} and exile it. If you do, ..." (CR 118.3, 608.2c, 400.7, Timothar, Baron of Bats): a `mayPay` with `exiling`, offered only when the card can be exiled. */
+  'mayPayExiling',
   /** "Create a 2/1 token. When you do, ... attached to that token" (CR 603.12, 400.7j, issue 89): a `reflexive` effect with `carriesMoved` after a `createToken`. */
   'reflexiveMoved',
   /** "Exile each opponent's graveyard. When you do, ..." (CR 603.12, 400.7j, Espers to Magicite): a `reflexive` effect with `ifMoved` and `carriesMoved` after an effect that moves objects. */
@@ -3196,6 +3206,8 @@ export const SELECTOR_KINDS = [
   'ringBearer',
   /** "Other creatures have \"... fight [this card].\"" (CR 113.6, 613.1f, Grothama, All-Devouring): the engine's `ObjectRef` `granter`. */
   'granter',
+  /** "...It gains \"When this token deals combat damage to a player, sacrifice it and return the exiled card to the battlefield tapped.\"" (CR 400.7, 608.2c, Timothar, Baron of Bats): the engine's `ObjectRef` `exiledThisResolution`. */
+  'exiledThisResolution',
   /** "Nonbasic land" (CR 205.4, D-135): the engine's `ObjectFilter.notSupertypes`. */
   'notSupertypes',
   /** "Sacrifice any number of other permanents" (D-135): the engine's `ChooseSelector.anyNumber`. */
@@ -4138,6 +4150,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   sacrificeEach: true,
   reflexiveModal: true,
   reflexivePaid: true,
+  mayPayExiling: true,
   reflexiveMoved: true,
   reflexiveIfMoved: true,
   attachedToMoved: true,
@@ -4231,6 +4244,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   loseHexproofShroud: true,
   setTypes: true,
   setColors: true,
+  changeText: true,
   grantKeyword: true,
   grantAbility: true,
   restrict: true,

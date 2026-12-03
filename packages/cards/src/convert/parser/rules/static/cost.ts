@@ -910,6 +910,11 @@ const ADDITIONAL_COST: Parser<IrCost> = choice(
       'cost.blight',
     ],
   }),
+  // CR 118.3, 601.2b (New Blood): "tap an untapped Vampire you control", one permanent chosen as the spell is cast; a spell is not on the battlefield, so no "another" and no count.
+  satisfy(
+    family<IrCost>('cost', { only: ['cost.tap-permanents'] }),
+    (cost) => cost.kind === 'tapPermanents' && cost.count === 1 && !cost.what.other,
+  ),
   map(
     sequence(literal('pay '), family<IrCost>('cost', { only: ['cost.mana'] })),
     ([, cost]) => cost,
@@ -971,6 +976,9 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
     'As an additional cost to cast ~, sacrifice a creature or discard a card.',
     'As an additional cost to cast ~, discard a card or pay 3 life.',
     'As an additional cost to cast ~, behold a Jace or pay {1}.',
+    // CR 118.3, 601.2b (New Blood): one permanent of a kind the caster controls is tapped.
+    'As an additional cost to cast ~, tap an untapped Vampire you control.',
+    'As an additional cost to cast ~, tap an untapped creature you control.',
     // CR 701.20a (Thunderherd Migration): a card of a kind revealed from the hand, or {1}.
     'As an additional cost to cast ~, reveal a Dinosaur card from your hand or pay {1}.',
     // A choice of three ways (CR 118.8, 601.2b).
@@ -1001,7 +1009,9 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
     'As an additional cost to cast ~, discard two land cards.',
     'As an additional cost to cast ~, behold another Jace or pay {1}.',
     'As an additional cost to cast ~, exile three creature cards from an opponent’s graveyard.',
-    'As an additional cost to cast ~, tap an untapped creature you control.',
+    'As an additional cost to cast ~, tap two untapped creatures you control.',
+    'As an additional cost to cast ~, tap another untapped creature you control.',
+    'As an additional cost to cast ~, tap an untapped creature.',
     'As an additional cost to cast spells, sacrifice a creature.',
     'As an additional cost to cast ~.',
     'As ~ enters, sacrifice a creature.',

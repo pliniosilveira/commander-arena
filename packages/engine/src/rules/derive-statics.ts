@@ -51,6 +51,7 @@ import { hasLostAbilities } from './lost-abilities';
 import { isCommanderCardId } from './melded';
 import { staticConditionHolds } from './static-conditions';
 import { subjectAffects, subjectContextOf } from './static-subject';
+import { textValuesOf } from './text-change';
 
 type Modifier = Extract<
   StaticEffect,
@@ -433,7 +434,7 @@ const cache = new WeakMap<object, BoardIndex>();
 /** The abilities an object has before any effect but a copy effect changes them (CR 613.1, 707.2). */
 export function printedAbilities(state: GameState, obj: GameObject): readonly Ability[] {
   if (obj.card === null && obj.token === null && obj.copyOf === undefined) return [];
-  return copiableValues(state, obj).abilities;
+  return textValuesOf(state, obj).abilities;
 }
 
 function isModifier(a: Ability): a is Extract<Ability, { kind: 'static' }> & { static: Modifier } {

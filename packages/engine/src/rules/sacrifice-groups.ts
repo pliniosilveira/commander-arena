@@ -1,34 +1,38 @@
 /**
  * A cost that sacrifices several different permanents, each described by its own filter ("Sacrifice a Swamp and a Forest", CR 701.21a, 118.3, 602.2b). Each part needs a permanent
  * of its own: one that matches several parts pays only one of them (a land that is both a Swamp and a Forest is one land), so the cost can be paid when the parts can be given
- * different permanents, and an answer is legal when the permanents chosen can be matched to the parts that way. The searches are tiny (a cost has two or three parts), so they walk
- * the parts in turn.
+ * different permanents, and an answer is legal when the permanents chosen can be matched to the parts that way. The matching is polynomial and the listing of the sets prunes the parts that cannot be paid.
  */
 import type { ObjectId } from '../ids';
 
 /** The most assignments listed for one decision. */
 const MAX_ASSIGNMENTS = 200;
 
-/** Whether each group can be given a different permanent of its own list. */
+/**
+ * Whether each group can be given a different permanent of its own list: a bipartite matching, found by augmenting paths (so a cost of many parts that name the same
+ * permanents, "Sacrifice ~ and thirteen Blood tokens", is not a search over their orders).
+ */
 export function canAssignDistinct(groups: readonly (readonly ObjectId[])[]): boolean {
-  const used = new Set<ObjectId>();
-  const walk = (i: number): boolean => {
-    const group = groups[i];
-    if (group === undefined) return true;
-    for (const id of group) {
-      if (used.has(id)) continue;
-      used.add(id);
-      const done = walk(i + 1);
-      used.delete(id);
-      if (done) return true;
+  const owner = new Map<ObjectId, number>();
+  const place = (i: number, seen: Set<ObjectId>): boolean => {
+    for (const id of groups[i] ?? []) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const holder = owner.get(id);
+      if (holder === undefined || place(holder, seen)) {
+        owner.set(id, i);
+        return true;
+      }
     }
     return false;
   };
-  return walk(0);
+  return groups.every((_, i) => place(i, new Set()));
 }
 
 /**
- * Every set of permanents that gives each group a different permanent of its own list, each set listed once (in the order of the first group's candidates), up to a limit.
+ * Every set of permanents that gives each group a different permanent of its own list, each set listed once (in the order of the first group's candidates), up to a limit. A part
+ * that has the same list as the part before it takes a permanent that comes later in that list (the parts of "thirteen Blood tokens" are interchangeable, so only the set matters), and
+ * a branch that can no longer give every part a permanent is left at once.
  */
 export function distinctAssignments(
   groups: readonly (readonly ObjectId[])[],
@@ -36,6 +40,8 @@ export function distinctAssignments(
   const seen = new Set<string>();
   const out: ObjectId[][] = [];
   const chosen: ObjectId[] = [];
+  const sameList = (a: readonly ObjectId[], b: readonly ObjectId[]): boolean =>
+    a.length === b.length && a.every((id, k) => id === b[k]);
   const walk = (i: number): void => {
     if (out.length >= MAX_ASSIGNMENTS) return;
     const group = groups[i];
@@ -47,10 +53,17 @@ export function distinctAssignments(
       }
       return;
     }
-    for (const id of group) {
-      if (chosen.includes(id)) continue;
+    const previous = groups[i - 1];
+    const twin = previous !== undefined && sameList(previous, group);
+    const before = chosen[i - 1];
+    const after = twin && before !== undefined ? group.indexOf(before) + 1 : 0;
+    for (let k = after; k < group.length; k += 1) {
+      const id = group[k];
+      if (id === undefined || chosen.includes(id)) continue;
       chosen.push(id);
-      walk(i + 1);
+      if (canAssignDistinct(groups.slice(i + 1).map((g) => g.filter((x) => !chosen.includes(x))))) {
+        walk(i + 1);
+      }
       chosen.pop();
     }
   };
