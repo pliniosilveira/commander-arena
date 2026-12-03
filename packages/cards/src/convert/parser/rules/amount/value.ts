@@ -740,6 +740,7 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     CREATURE_CARDS_EXILED_THIS_WAY,
     COUNTERS_AMONG(rule),
     NUMBER_OF(rule),
+    GREATEST_SHARED_CREATURE_TYPE(rule),
     GREATEST_COUNT_OF_AN_OPPONENT(rule),
     AGGREGATE(rule),
     ATTACKERS_GREATEST_POWER,
@@ -967,6 +968,45 @@ const GREATEST_COUNT_OF_AN_OPPONENT = (rule: string): Parser<IrAmount> => {
   };
 };
 
+/**
+ * "the greatest number of creatures you control that have a creature type in common" (Skemfar Shadowsage, CR 205.3m, 608.2c): the most creatures of a group that share one creature type,
+ * the engine's `greatestSharedCreatureType`. The kind is a plural creature phrase that names its controller. Not read: a singular kind, "a creature type" other than "in common", a group
+ * of cards in a zone outside the battlefield.
+ */
+const GREATEST_SHARED_CREATURE_TYPE = (rule: string): Parser<IrAmount> => {
+  const phrase = sequence(
+    literal('the greatest number of '),
+    permanentPhrase(true, 'all'),
+    literal(' that have a creature type in common'),
+  );
+  return (ctx, pos) => {
+    const r = spanned(phrase)(ctx, pos);
+    if (!r.ok) return r;
+    const filter = r.value.value[1];
+    if (filter.controller === undefined || filter.types?.includes('creature') !== true) {
+      return fail(ctx, pos);
+    }
+    const of: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: {
+        ...filter,
+        raw: ctx.text.slice(pos + 'the greatest number of '.length, r.pos),
+      },
+      upTo: false,
+      plural: true,
+      other: false,
+      span: r.value.span,
+      rule,
+    };
+    return {
+      ok: true,
+      value: { kind: 'greatestSharedCreatureType', of, span: r.value.span },
+      pos: r.pos,
+    };
+  };
+};
+
 /** Any value phrase: arithmetic first, then the atoms (and their sums, less a number). */
 export const VALUE = (rule: string): Parser<IrAmount> =>
   choice(HALF(rule), MULTIPLE(rule), EXTREME(rule), MINUS_OR_SUM(rule));
@@ -1178,6 +1218,8 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the greatest power among creatures they control',
     // Cavern-Hoard Dragon (CR 109.4): the most of a kind of permanent one opponent controls.
     'where X is the greatest number of artifacts an opponent controls',
+    // Skemfar Shadowsage (CR 205.3m): the most creatures that share one creature type.
+    'where X is the greatest number of creatures you control that have a creature type in common',
     // CR 119.9: the life of the gain a "whenever you gain life" trigger is about.
     'where X is the amount of life you gained',
     // Elminster (CR 701.22): the cards looked at by the scry that caused the trigger.
