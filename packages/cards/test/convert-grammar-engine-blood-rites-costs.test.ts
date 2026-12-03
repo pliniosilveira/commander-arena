@@ -123,3 +123,62 @@ describe('Dusk Legion Sergeant', () => {
     g.expect.derived(VAMP, { keywords: [] });
   });
 });
+
+describe('Oathsworn Vampire', () => {
+  const oath = real('Oathsworn Vampire');
+  const NAME = oath.name;
+  const BALM = 'SYNTHETIC Blood Balm';
+  const balm = parsed(BALM, 'Instant', 'You gain 3 life.', { manaCost: '{W}', colors: ['W'] });
+
+  const make = (seats: 2 | 3 | 4) => {
+    const b = scenario({ seats })
+      .define(oath)
+      .define(balm)
+      .at('precombatMain', { active: 0, turn: 5 });
+    b.seat(0)
+      .graveyard(NAME)
+      .hand(BALM)
+      .battlefield('Swamp', 'Swamp', 'Plains')
+      .library(...FILLER);
+    for (let s = 1; s < seats; s += 1) b.seat(s as 1 | 2 | 3).library(...FILLER);
+    return b.build();
+  };
+
+  test('the card is valid', () => {
+    expect(validateCard(oath)).toEqual([]);
+  });
+
+  test('without life gained this turn it cannot be cast from the graveyard', () => {
+    const g = make(2);
+    expect(() => g.act(0).cast(NAME, { pay: true })).toThrow();
+  });
+
+  test('after the controller gained life this turn it can be cast from the graveyard, and it enters tapped', () => {
+    for (const seats of [2, 3, 4] as const) {
+      const g = make(seats);
+      g.act(0).cast(BALM, { pay: true });
+      g.passAll();
+      g.act(0).cast(NAME, { pay: true });
+      g.passAll();
+      g.expect.zone(NAME, 'battlefield', { seat: 0 });
+      g.expect.tapped(NAME);
+      g.expect.invariants();
+    }
+  });
+
+  test('another player gaining life does not count (it is "you gained")', () => {
+    const b = scenario({ seats: 3 })
+      .define(oath)
+      .define(balm)
+      .at('precombatMain', { active: 0, turn: 5 });
+    b.seat(0).graveyard(NAME).battlefield('Swamp', 'Swamp').library(...FILLER);
+    b.seat(1).hand(BALM).battlefield('Plains').library(...FILLER);
+    b.seat(2).library(...FILLER);
+    const g = b.build();
+    g.act(0).pass();
+    g.act(1).cast(BALM, { pay: true });
+    g.passAll();
+    g.expect.life(1, 43);
+    expect(() => g.act(0).cast(NAME, { pay: true })).toThrow();
+  });
+});

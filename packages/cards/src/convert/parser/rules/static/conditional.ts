@@ -70,6 +70,8 @@ const STATIC_CONDITIONS = [
   'condition.this-power-parity',
   // Mogis, God of Slaughter (CR 700.5): "your devotion to black and red is less than seven".
   'condition.devotion',
+  // Oathsworn Vampire (CR 119.3, 611.3a): "You may cast this card from your graveyard if you gained life this turn."
+  'condition.life-gained-this-turn',
 ] as const;
 
 export const STATIC_CONDITION: Parser<IrCondition> = family<IrCondition>('condition', {
@@ -594,6 +596,8 @@ export const STATIC_CONDITIONAL_SUFFIX = defineRule<IrStatic>({
     "~ has hexproof as long as it's untapped.",
     'Zombies you control get +1/+1 as long as you control three or more Zombies.',
     'You may cast this card from your graveyard as long as you control a Zombie.',
+    // Oathsworn Vampire (CR 119.3): "if" in place of "as long as", with a condition read from the turn log.
+    'You may cast this card from your graveyard if you gained life this turn.',
     '~ gets +1/+1 and has hexproof as long as you control your commander.',
     'Other Time Lords you control have flying as long as you control a Time Lord.',
     // Federation Fleet deck, group E: "if" in place of "as long as".
