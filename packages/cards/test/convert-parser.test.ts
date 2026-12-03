@@ -473,6 +473,7 @@ describe('unmatched abilities', () => {
       'trigger.or',
       'trigger.or-subjects',
       'trigger.dies-or-subjects',
+      'trigger.self-dies-or-another',
       'trigger.becomes-target',
       'trigger.cast-while',
       'trigger.cast',
