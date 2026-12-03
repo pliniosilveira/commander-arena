@@ -124,9 +124,8 @@ const LANDER_TOKEN: TokenDefinition = artifactToken(
 );
 
 /**
- * The Wicked Role token (CR 111.10, 303.7; rule letter and text not checked, the rules file was not available to this build): "a black Aura Role enchantment token named Wicked Role with
- * enchant creature and 'Enchanted creature gets +1/+1' and 'When this token is put into a graveyard, each opponent loses 1 life.'" It is created attached to a creature, so it is only made
- * by an effect that names the creature (`createToken.attachTo`).
+ * The Wicked Role token (CR 111.10, 303.7). Source: Scryfall, token set twoe (fetched by the Scryfall lookup workflow): colorless, "Enchant creature / Enchanted creature gets +1/+1. / When this
+ * Aura is put into a graveyard from the battlefield, each opponent loses 1 life." It is created attached to a creature, so it is only made by an effect that names the creature (`createToken.attachTo`).
  */
 const WICKED_ROLE_TOKEN: TokenDefinition = {
   name: 'Wicked Role',
@@ -134,13 +133,13 @@ const WICKED_ROLE_TOKEN: TokenDefinition = {
   supertypes: [],
   types: ['enchantment'],
   subtypes: ['Aura', 'Role'],
-  colors: ['B'],
+  colors: [],
   power: null,
   toughness: null,
   loyalty: null,
   defense: null,
   oracleText:
-    'Enchant creature\nEnchanted creature gets +1/+1.\nWhen this token is put into a graveyard, each opponent loses 1 life.',
+    'Enchant creature\nEnchanted creature gets +1/+1.\nWhen this Aura is put into a graveyard from the battlefield, each opponent loses 1 life.',
   abilities: [
     { kind: 'keyword', keyword: { kind: 'enchant', filter: { types: ['creature'] } } },
     {
@@ -156,8 +155,8 @@ const WICKED_ROLE_TOKEN: TokenDefinition = {
 };
 
 /**
- * The Virtuous Role token, as the reminder text of its card gives it (Ellivere of the Wild Court): an Aura Role enchantment token with enchant creature and "Enchanted creature gets +1/+1 for each
- * enchantment you control." Colorless, as the 2023-09-01 ruling of the Role tokens says; the rule text of CR 303.7 was not available to this build (unverified).
+ * The Virtuous Role token (CR 111.10, 303.7). The text is that of the reminder text of Ellivere of the Wild Court; colorless like the other Roles (Scryfall, token set twoe, fetched by the Scryfall
+ * lookup workflow, for the four Roles of that set).
  */
 const VIRTUOUS_ROLE_TOKEN: TokenDefinition = {
   name: 'Virtuous Role',
@@ -186,8 +185,7 @@ const VIRTUOUS_ROLE_TOKEN: TokenDefinition = {
 };
 
 /**
- * The Monster Role token, as the reminder text of its cards gives it (Syr Armont, the Redeemer): an Aura Role enchantment token with enchant creature and "Enchanted creature gets +1/+1 and has
- * trample." Colorless, as the 2023-09-01 ruling of the Role tokens says (unverified against CR 303.7, which was not available to this build).
+ * The Monster Role token (CR 111.10, 303.7). Source: Scryfall, token set twoe (fetched by the Scryfall lookup workflow): colorless, "Enchant creature / Enchanted creature gets +1/+1 and has trample."
  */
 const MONSTER_ROLE_TOKEN: TokenDefinition = {
   name: 'Monster Role',
@@ -214,6 +212,71 @@ const MONSTER_ROLE_TOKEN: TokenDefinition = {
   ],
 };
 
+/** The Royal Role token (CR 111.10, 303.7). Source: Scryfall, token set twoe (fetched by the Scryfall lookup workflow): colorless, "Enchanted creature gets +1/+1 and has ward {1}." */
+const ROYAL_ROLE_TOKEN: TokenDefinition = {
+  name: 'Royal Role',
+  manaCost: null,
+  supertypes: [],
+  types: ['enchantment'],
+  subtypes: ['Aura', 'Role'],
+  colors: [],
+  power: null,
+  toughness: null,
+  loyalty: null,
+  defense: null,
+  oracleText: 'Enchant creature\nEnchanted creature gets +1/+1 and has ward {1}.',
+  abilities: [
+    { kind: 'keyword', keyword: { kind: 'enchant', filter: { types: ['creature'] } } },
+    {
+      kind: 'static',
+      static: { kind: 'modifyPt', subject: { kind: 'attached' }, power: 1, toughness: 1 },
+    },
+    {
+      kind: 'static',
+      static: {
+        kind: 'grantKeyword',
+        subject: { kind: 'attached' },
+        keyword: { kind: 'ward', cost: [{ kind: 'mana', symbols: ['1'] }] },
+      },
+    },
+  ],
+};
+
+/** The Sorcerer Role token (CR 111.10, 303.7). Source: Scryfall, token set twoe (fetched by the Scryfall lookup workflow): colorless, "Enchanted creature gets +1/+1 and has \"Whenever this creature attacks, scry 1.\"" */
+const SORCERER_ROLE_TOKEN: TokenDefinition = {
+  name: 'Sorcerer Role',
+  manaCost: null,
+  supertypes: [],
+  types: ['enchantment'],
+  subtypes: ['Aura', 'Role'],
+  colors: [],
+  power: null,
+  toughness: null,
+  loyalty: null,
+  defense: null,
+  oracleText:
+    'Enchant creature\nEnchanted creature gets +1/+1 and has "Whenever this creature attacks, scry 1."',
+  abilities: [
+    { kind: 'keyword', keyword: { kind: 'enchant', filter: { types: ['creature'] } } },
+    {
+      kind: 'static',
+      static: { kind: 'modifyPt', subject: { kind: 'attached' }, power: 1, toughness: 1 },
+    },
+    {
+      kind: 'static',
+      static: {
+        kind: 'grantAbility',
+        subject: { kind: 'attached' },
+        ability: {
+          kind: 'triggered',
+          trigger: { kind: 'attacks', what: { kind: 'this' } },
+          effect: { kind: 'scry', count: 1 },
+        },
+      },
+    },
+  ],
+};
+
 export const TOKEN_PRESETS: Readonly<Record<TokenPreset, TokenDefinition>> = {
   // Issue 81: the token of Ginger, Queen of Sweets and the cards like it.
   Gingerbrute: GINGERBRUTE_TOKEN,
@@ -223,6 +286,8 @@ export const TOKEN_PRESETS: Readonly<Record<TokenPreset, TokenDefinition>> = {
   'Wicked Role': WICKED_ROLE_TOKEN,
   'Virtuous Role': VIRTUOUS_ROLE_TOKEN,
   'Monster Role': MONSTER_ROLE_TOKEN,
+  'Royal Role': ROYAL_ROLE_TOKEN,
+  'Sorcerer Role': SORCERER_ROLE_TOKEN,
   // CR 111.10u (Edge of Eternities: Horizon Explorer, Seedship Impact, Larval Scoutlander).
   Lander: LANDER_TOKEN,
   // CR 111.10t (issue 145, Break Down): "{T}, Sacrifice this token: Exile the top card of your library. You may play that card this turn. Activate only as a sorcery."

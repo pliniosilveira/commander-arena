@@ -1,6 +1,6 @@
 // The Virtue and Valor deck (issue 139), group A: the Role tokens. The Virtuous Role and the Monster Role are predefined Aura tokens like the Wicked Role (the texts of the tokens are those of
 // the reminder text of Ellivere of the Wild Court and Syr Armont, the Redeemer); "enchanted creatures you control" is a group of permanents that have an Aura attached (CR 303.4).
-// The Royal Role and the Sorcerer Role (Gylwain, Casting Director) are not read: no real text of either is in the repository.
+// The Royal and Sorcerer Roles (Gylwain, Casting Director) are attached to "that creature", the permanent whose entering triggered the ability.
 import { describe, expect, test } from 'vitest';
 import { dropped, readAll } from './parser-p5-helpers';
 
@@ -40,6 +40,27 @@ describe('the Role tokens of group A are read', () => {
       'enchantment',
       ['Aura'],
     );
+  });
+});
+
+describe('Gylwain, Casting Director is read', () => {
+  test('a modal trigger of itself or another nontoken creature you control entering, with a Role in each mode', () => {
+    const face = readAll(
+      'Whenever ~ or another nontoken creature you control enters, choose one —\n• Create a Royal Role token attached to that creature.\n• Create a Sorcerer Role token attached to that creature.\n• Create a Monster Role token attached to that creature.',
+      'creature',
+    );
+    expect(face.abilities).toHaveLength(2);
+    expect(face.abilities[1]).toMatchObject({
+      trigger: {
+        kind: 'entersBattlefield',
+        what: { types: ['creature'], token: false, other: true, controller: 'you' },
+      },
+      modes: [
+        { effect: { token: { preset: 'Royal Role' }, attachTo: { kind: 'triggerSubject' } } },
+        { effect: { token: { preset: 'Sorcerer Role' }, attachTo: { kind: 'triggerSubject' } } },
+        { effect: { token: { preset: 'Monster Role' }, attachTo: { kind: 'triggerSubject' } } },
+      ],
+    });
   });
 });
 
@@ -94,15 +115,9 @@ describe('the near misses of group A are refused', () => {
     );
   });
 
-  test('a Role whose text is not known is not read', () => {
-    dropped(
-      'When ~ enters, create a Royal Role token attached to another target creature you control.',
-      'creature',
-    );
-    dropped(
-      'When ~ enters, create a Sorcerer Role token attached to another target creature you control.',
-      'creature',
-    );
+  test('a Role is attached only to a target or to the creature that entered, not to anything else', () => {
+    dropped('When ~ enters, create a Royal Role token attached to ~.', 'creature');
+    dropped('When ~ enters, create a Sorcerer Role token attached to each creature.', 'creature');
   });
 
   test('"enchanted" as a word of a spell or a card is not a modifier of one', () => {

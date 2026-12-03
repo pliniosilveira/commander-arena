@@ -2701,6 +2701,8 @@ export type TokenPreset =
   | 'Wicked Role'
   | 'Virtuous Role'
   | 'Monster Role'
+  | 'Royal Role'
+  | 'Sorcerer Role'
   | 'Junk'
   | 'Blood';
 
@@ -6607,7 +6609,10 @@ export type Effect =
        * attached to the object the effect names, which is not a choice of its controller. Only with a custom token that is an Aura (the subtype and an `enchant` ability that is
        * not "enchant player"), whose host is a target of the ability; the token is attached when it is created, so no player can respond between the two.
        */
-      readonly attachTo?: { readonly kind: 'target'; readonly id: string };
+      readonly attachTo?:
+        | { readonly kind: 'target'; readonly id: string }
+        /** "Create a Royal Role token attached to that creature" (Gylwain, CR 303.7, 603.6a): the permanent whose entering triggered the ability (a trigger about a permanent). */
+        | { readonly kind: 'triggerSubject' };
     }
   /**
    * CR 701.3 (Attach): `object` (an Aura or Equipment) becomes attached to `to`. If it cannot be

@@ -1,5 +1,5 @@
 // Virtue and Valor (issue 139), group A: the Virtuous Role and the Monster Role, predefined Aura tokens like the Wicked Role (CR 111.10, 303.7; the rule text was not available to this
-// build, so the texts follow the reminder text of the real cards, Ellivere of the Wild Court and Syr Armont, the Redeemer, and are unverified against the rules file), and the static
+// build; the Role texts are those of Scryfall, token set twoe, fetched by the Scryfall lookup workflow, and of the reminder text of Ellivere of the Wild Court), and the static
 // group "Enchanted creatures you control get +1/+1" (Syr Armont, CR 303.4).
 // Cards: the SYNTHETIC Role Makers, Enchantment Lord and Plain Enchantment of this file, and the real Grizzly Bears.
 import { describe, expect, test } from 'vitest';
