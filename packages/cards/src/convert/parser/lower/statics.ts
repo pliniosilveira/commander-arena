@@ -891,6 +891,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:surveilLookAdditional'];
     case 'playSurveiledFromGraveyard':
       return ['static:playSurveiledFromGraveyard'];
+    case 'playFromGraveyardsPutFromLibraries':
+      return ['static:playFromGraveyardsPutFromLibraries'];
     case 'castFromTop':
       return ['static:castFromTopOfLibrary'];
     case 'graveyardPlay':

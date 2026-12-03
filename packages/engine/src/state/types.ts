@@ -644,7 +644,7 @@ export interface StackData {
     readonly entersTapped?: true;
     readonly gains?: Ability;
     /** The permanent type this use of a `playFromGraveyardEachType` permission was counted as. */
-    readonly slot?: CardType;
+    readonly slot?: CardType | 'spell';
     /** Issue 102 (Kotis): the other cards of the graveyard exiled as an additional cost of this spell. */
     readonly exileOthers?: number;
     /** Exploration Broodship: the permanent sacrificed as an additional cost of this spell (CR 601.2b). */
@@ -3349,7 +3349,11 @@ export interface TurnLog {
   /** The permanents whose `playFromLinkedExile` permission of the player whose turn it is (`turnPlayer`, Share the Spoils) has been used this turn: one land or spell for each (CR 305.1, 601.2a). */
   readonly linkedExileTurnPlays?: readonly ObjectId[];
   /** The permanent types ("land" for the land play) already played or cast this turn through each permanent's `playFromGraveyardEachType` permission. */
-  readonly graveyardSlots?: readonly { readonly source: ObjectId; readonly type: CardType }[];
+  readonly graveyardSlots?: readonly {
+    readonly source: ObjectId;
+    /** A permanent type, or `spell` for the one spell of `playFromGraveyardsPutFromLibraries` (Coram; its land play is `land`). */
+    readonly type: CardType | 'spell';
+  }[];
   /**
    * Each activated ability activated this turn: the object it belongs to and its index among that object's abilities. `loyalty` is set
    * when the ability was a loyalty ability (D-200): CR 606.3 allows one loyalty ability of a permanent a turn, whichever it is.

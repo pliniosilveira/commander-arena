@@ -213,6 +213,54 @@ export const STATIC_PLAY_SURVEILED_GRAVEYARD = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.play-library-graveyards`: "During each of your turns, you may play a land and cast a spell from among cards in graveyards that were put there from libraries this turn."
+ * (Coram, the Undertaker; CR 601.2a, 305.1, 404.1, 400.7, 604.1: one land and one spell in the controller's own turn, from the graveyards of all players, the cards put there from a
+ * library this turn). The sentence as the card prints it. Not read: "once during each of your turns", only lands or only spells, your graveyard alone, a discard instead of a library,
+ * another span than "this turn".
+ */
+export const STATIC_PLAY_LIBRARY_GRAVEYARDS = defineRule<IrStatic>({
+  id: 'static.play-library-graveyards',
+  family: 'static',
+  leading: ['during'],
+  cites: [
+    'CR 601.2a (Casting Spells)',
+    'CR 305.1 (Lands)',
+    'CR 404.1 (Graveyard)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: [
+    'During each of your turns, you may play a land and cast a spell from among cards in graveyards that were put there from libraries this turn.',
+  ],
+  rejects: [
+    'During each of your turns, you may play a land and cast a spell from among cards in graveyards that were put there from libraries this turn',
+    'During each of your turns, you may play a land from among cards in graveyards that were put there from libraries this turn.',
+    'During each of your turns, you may play a land and cast a spell from among cards in your graveyard that were put there from libraries this turn.',
+    'During each of your turns, you may play a land and cast a spell from among cards in graveyards that were put there from your library this turn.',
+    'During each of your turns, you may play a land and cast a spell from among cards in graveyards that were put there from libraries.',
+    'Once during each of your turns, you may play a land and cast a spell from among cards in graveyards that were put there from libraries this turn.',
+    'During each of your turns, you may play a land and cast a spell from among cards in graveyards that were put there from hands this turn.',
+    'During each of your turns, you may play a land and cast a spell from among cards in graveyards that were put there from libraries this turn. Draw a card.',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /during each of your turns, you may play a land and cast a spell from among cards in graveyards that were put there from libraries this turn\./iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject: youNoun('static.play-library-graveyards', pos),
+        effects: [{ kind: 'playFromGraveyardsPutFromLibraries' }],
+        span: { start: pos, end: r.pos },
+        rule: 'static.play-library-graveyards',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 /** The kind of spell a cast-from-the-top permission names: card types, one creature type, or a choice of creature types. */
 interface SpellKind {
   readonly types: string[];
@@ -412,5 +460,6 @@ export const DRAGON_STATIC_RULES = [
   STATIC_UNSPENT_MANA,
   STATIC_SURVEIL_LOOK_ADDITIONAL,
   STATIC_PLAY_SURVEILED_GRAVEYARD,
+  STATIC_PLAY_LIBRARY_GRAVEYARDS,
   STATIC_CAST_FROM_TOP,
 ].map(quietly);
