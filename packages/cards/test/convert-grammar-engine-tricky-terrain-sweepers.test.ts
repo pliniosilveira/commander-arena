@@ -9,6 +9,8 @@ const BLAST_ZONE = real('Blast Zone');
 const STONE = real('Oblivion Stone');
 const FAULT = real('Volatile Fault');
 const DISMISSAL = real('Summary Dismissal');
+const DEPTHS = real('Dark Depths');
+const BOSEIJU = real('Boseiju, Who Endures');
 const BEARS = 'Grizzly Bears'; // mana value 2
 const ELVES = 'Llanowar Elves'; // mana value 1
 
@@ -184,6 +186,95 @@ describe('Summary Dismissal', () => {
     g.expect.tapped(STONE.name, true); // the ability was activated (its cost paid) and then countered
     g.expect.zone(DISMISSAL.name, 'graveyard', { seat: 0 });
     g.expect.stack([]);
+    g.expect.invariants();
+  });
+});
+
+describe('Dark Depths', () => {
+  // Dark Depths' abilities: 0 the ten ice counters it enters with, 1 "{3}: Remove an ice counter", 2 the state trigger.
+  const board = (ice: number) =>
+    scenario({ seats: 3 })
+      .define(DEPTHS)
+      .seat(0)
+      .battlefield(DEPTHS.name, { counters: { ice } })
+      .battlefield('Forest', 'Forest', 'Forest')
+      .seat(1)
+      .battlefield('Forest')
+      .build();
+
+  test('removing the last ice counter triggers the state ability: it sacrifices Dark Depths and creates the legendary 20/20 Marit Lage with flying and indestructible (CR 603.8)', () => {
+    const g = board(1);
+    g.act(0).activate(DEPTHS.name, { ability: 1, pay: true });
+    g.passAll();
+    g.expect.zone(DEPTHS.name, 'graveyard', { seat: 0 });
+    g.expect.zone('Marit Lage', 'battlefield', { seat: 0 });
+    g.expect.pt('Marit Lage', 20, 20);
+    g.expect.invariants();
+  });
+
+  test('it does not trigger while an ice counter remains', () => {
+    const g = board(2);
+    g.act(0).activate(DEPTHS.name, { ability: 1, pay: true });
+    g.passAll();
+    g.expect.zone(DEPTHS.name, 'battlefield', { seat: 0 });
+    g.expect.counters(DEPTHS.name, { ice: 1 });
+    g.expect.noObject('Marit Lage');
+    g.expect.invariants();
+  });
+
+  test('if the trigger is countered while Dark Depths has no ice counters, it triggers again at once (Scryfall ruling, CR 603.8)', () => {
+    const g = scenario({ seats: 3 })
+      .define(DEPTHS)
+      .define(DISMISSAL)
+      .seat(0)
+      .battlefield(DEPTHS.name, { counters: { ice: 1 } })
+      .battlefield('Forest', 'Forest', 'Forest')
+      .seat(1)
+      .hand(DISMISSAL.name)
+      .battlefield('Island', 'Island', 'Island', 'Island')
+      .build();
+    g.act(0).activate(DEPTHS.name, { ability: 1, pay: true });
+    g.act(0).pass();
+    g.act(1).pass();
+    g.act(2).pass();
+    // The counter is gone and the state trigger is on the stack: seat 1 counters it with Summary Dismissal.
+    g.act(0).pass();
+    g.act(1).cast(DISMISSAL.name, { pay: true });
+    g.passAll();
+    g.expect.zone(DISMISSAL.name, 'graveyard', { seat: 1 });
+    g.expect.zone(DEPTHS.name, 'graveyard', { seat: 0 });
+    g.expect.zone('Marit Lage', 'battlefield', { seat: 0 });
+    g.expect.invariants();
+  });
+});
+
+// Boseiju, Who Endures reads "That player may search their library ..." through the same rule as Volatile Fault: the controller of the destroyed permanent searches, no other player.
+describe('Boseiju, Who Endures', () => {
+  test('channel: the controller of the destroyed nonbasic land, and only them, may search for a land card with a basic land type', () => {
+    const g = scenario({ seats: 3 })
+      .define(BOSEIJU)
+      .define(BLAST_ZONE)
+      .seat(0)
+      .hand(BOSEIJU.name)
+      .battlefield('Forest', 'Forest')
+      .seat(1)
+      .battlefield(BLAST_ZONE.name)
+      .library('Mountain', { count: 2 })
+      .seat(2)
+      .library('Island', { count: 2 })
+      .build();
+    g.act(0).activate(BOSEIJU.name, {
+      ability: 1,
+      targets: [{ name: BLAST_ZONE.name, seat: 1 }],
+      pay: true,
+    });
+    g.passAll();
+    g.expect.zone(BLAST_ZONE.name, 'graveyard', { seat: 1 });
+    g.expect.pending('confirmOptional', 1);
+    g.act(1).accept();
+    g.act(1).chooseCards({ name: 'Mountain', seat: 1, zone: 'library', nth: 0 });
+    g.expect.zone('Mountain', 'battlefield', { seat: 1 });
+    g.expect.librarySize(2, 2);
     g.expect.invariants();
   });
 });
