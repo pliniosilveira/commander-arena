@@ -672,6 +672,8 @@ export function checkFilter(
     const ok =
       typeof a === 'number' ||
       (a?.kind === 'powerOf' && a.of?.kind === 'this') ||
+      // CR 208.1, 608.2h (Minn, Wily Illusionist): "with mana value less than or equal to that creature's power": the permanent the trigger is about, as it last was.
+      (a?.kind === 'powerOf' && a.of?.kind === 'triggerSubject') ||
       a?.kind === 'triggerDamage' ||
       // CR 107.3a: "a spell with mana value X or less from your hand" (castFree), the X announced for the spell that is resolving.
       a?.kind === 'x' ||
@@ -688,7 +690,7 @@ export function checkFilter(
       issue(
         out,
         `${path}.${limitKey}`,
-        'the limit is a number, the power of this, the damage that triggered the ability, the X of this spell, the mana value of the spell that triggered it or the counters on the permanent that triggered it',
+        'the limit is a number, the power of this or of the permanent that triggered the ability, the damage that triggered it, the X of this spell, the mana value of the spell that triggered it or the counters on the permanent that triggered it',
       );
     }
     // CR 107.3a: "each nonland permanent with mana value X or less" reads the X announced for the spell or ability that has the selector.
@@ -6170,6 +6172,11 @@ function checkCopySource(ref: ObjectRef, path: string, scope: Scope, out: Out): 
     case 'moved':
       // CR 707.2, 400.7j: "you may exile a creature card from your graveyard. If you do, create a token that's a copy of that card": the card the effect before it moved.
       checkRef(ref, 'object', path, scope, out);
+      break;
+    case 'linkedExile':
+      // CR 707.2, 607.2a (Phantom Steed): "create a token that's a copy of the exiled card": the card the permanent exiled with its linked ability; the face's check that such an
+      // ability exists is the one of every `linkedExile`.
+      if (ref.filter !== undefined) issue(out, path, 'a copy of the exiled card names no filter');
       break;
     default:
       issue(

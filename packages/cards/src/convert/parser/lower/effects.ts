@@ -1256,9 +1256,15 @@ const PUT_FROM_ZONE: Lowering<IrClause, Effects> = {
       if (blocked.length > 0) return failure(clause, blocked);
       const amount = lowerAmount(named.filter.manaValueAtMostAmount, ctx, clause.rule);
       if (!amount.ok) return amount;
+      // Minn, Wily Illusionist (CR 202.3, 208.1, 608.2h): "less than or equal to that creature's power", the power of the permanent the trigger is about, read from its last-known
+      // information when it has left the battlefield ("Whenever an Illusion you control dies").
+      const subjectPower =
+        typeof amount.value === 'object' &&
+        amount.value.kind === 'powerOf' &&
+        amount.value.of.kind === 'triggerSubject';
       if (
         typeof amount.value !== 'object' ||
-        amount.value.kind !== 'triggerDamage' ||
+        (amount.value.kind !== 'triggerDamage' && !subjectPower) ||
         to?.zone !== 'battlefield'
       ) {
         return failure(clause);

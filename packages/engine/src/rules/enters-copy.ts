@@ -132,6 +132,8 @@ export function becomeCopyAsItEnters(
               ...(rule.gains ?? []).map((keyword) => ({ kind: 'keyword' as const, keyword })),
               // CR 707.9b (Mocking Doppelganger): "except it has \"...\"": the abilities of the exception are copiable values too.
               ...(rule.addStatics ?? []),
+              // CR 707.9b (Phantasmal Image): "except ... it has \"When this creature becomes the target ...\"": triggered abilities of the exception, copiable values as well.
+              ...(rule.addTriggered ?? []),
             ],
             ...(values.doors === undefined ? {} : { doors: values.doors }),
           },

@@ -35,6 +35,7 @@ import { type FeatureRef, missingFeatures } from './features';
 import { lowerKickerAndOr } from './kicker-and-or';
 import { lowerModes } from './modal';
 import { colorLetter, lowerFilter } from './nouns';
+import { lowerQuotedGrantedAbilities } from './quoted-ability';
 import { lowerSentences } from './sentences';
 import {
   type LowerContext,
@@ -1173,6 +1174,9 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       ...(event.args.exileTwo === undefined ? [] : (['ability:copyEntersExilesTwo'] as const)),
       ...(event.args.addTypes === undefined ? [] : (['ability:copyEntersAddsTypes'] as const)),
       ...(event.args.addStatic === undefined ? [] : (['ability:copyEntersAddsStatics'] as const)),
+      ...(event.args.addTriggered === undefined
+        ? []
+        : (['ability:copyEntersAddsTriggered'] as const)),
     ]);
     if (blocked !== null) return blocked;
     const filter = lowerFilter(what);
@@ -1230,12 +1234,29 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       if (!lowered.ok) return lowered;
       addStatics.push(...lowered.value);
     }
+    // CR 707.9b (Phantasmal Image): "except ... it has \"<triggered ability>\"": the quoted triggered ability, lowered like a triggered ability the permanent is given.
+    const addTriggered: Ability[] = [];
+    const quotedTriggered = event.args.addTriggered;
+    if (quotedTriggered !== undefined) {
+      if (quotedTriggered.kind !== 'quoted' || quotedTriggered.ability.kind !== 'triggered') {
+        return failure(ability);
+      }
+      const lowered = lowerQuotedGrantedAbilities(
+        quotedTriggered,
+        ability,
+        newContext('ability', [], []),
+      );
+      if (!lowered.ok) return lowered;
+      if (lowered.value.some((a) => a.kind !== 'triggered')) return failure(ability);
+      addTriggered.push(...lowered.value);
+    }
     return built({
       kind: 'entersAsCopy',
       what: kind,
       optional: true,
       duration: until.value ? 'untilEndOfTurn' : 'permanent',
       ...(addStatics.length === 0 ? {} : { addStatics }),
+      ...(addTriggered.length === 0 ? {} : { addTriggered }),
       ...(addedTypes?.kind === 'typeList' && addedTypes.cardTypes !== undefined
         ? { addTypes: addedTypes.cardTypes as CardType[] }
         : {}),

@@ -93,6 +93,8 @@ export function lowerTokenAbility(
   if (only.kind === 'static') {
     return only.static.kind === 'characteristicPt' ||
       only.static.kind === 'crewSaddleBonus' ||
+      // Minn, Wily Illusionist (CR 611.3a, 613.4c): "This token gets +1/+0 for each other Illusion you control.": a change of the token's own power and toughness.
+      (only.static.kind === 'modifyPt' && only.static.subject.kind === 'this') ||
       (only.static.kind === 'restriction' &&
         (only.static.restriction === 'cantBlock' ||
           // CR 508.1d (Goblin Spymaster, Pursued Whale): the token's "Creatures you control attack each combat if able."

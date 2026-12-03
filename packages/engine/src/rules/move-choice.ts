@@ -35,7 +35,8 @@ export function isCardZoneChoice(filter: ObjectFilter): boolean {
 
 /**
  * "A permanent card with equal or lesser mana value" in the ability of a trigger about a permanent (Kodama of the East Tree, CR 202.3, 603.2c): the limit is the mana value of the
- * permanent that entered, worked out as the effect starts, because the cards are asked about after this effect has ended. Any other filter is returned as it is.
+ * permanent that entered, worked out as the effect starts, because the cards are asked about after this effect has ended; and the same for "with mana value less than or equal to that
+ * creature's power" (Minn, Wily Illusionist). Any other filter is returned as it is.
  */
 export function fixedLimit(
   state: GameState,
@@ -44,7 +45,21 @@ export function fixedLimit(
   targets: readonly ChosenTarget[],
 ): ObjectFilter {
   const limit = filter.manaValueAtMost;
-  if (typeof limit !== 'object' || limit.kind !== 'manaValueOf') return filter;
+  if (typeof limit !== 'object') return filter;
+  // CR 208.1, 608.2h (Minn, Wily Illusionist): "with mana value less than or equal to that creature's power": the power of the permanent the trigger is about, as it is on the
+  // battlefield or, once it has left (it died), as it last existed there.
+  if (limit.kind === 'powerOf' && limit.of.kind === 'triggerSubject') {
+    const id = ctx.triggerSubject;
+    const live = id === undefined ? undefined : state.objects[id];
+    const power =
+      id === undefined
+        ? null
+        : live?.zone === 'battlefield'
+          ? derive(state, live).power
+          : (state.lki[id]?.power ?? null);
+    return { ...filter, manaValueAtMost: Math.max(0, power ?? 0) };
+  }
+  if (limit.kind !== 'manaValueOf') return filter;
   if (limit.of.kind !== 'triggerSubject') return filter;
   return { ...filter, manaValueAtMost: Math.max(0, amountOf(state, limit, ctx, targets)) };
 }

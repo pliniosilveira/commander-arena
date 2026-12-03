@@ -9803,6 +9803,12 @@ export type Replacement =
        */
       readonly addStatics?: readonly Ability[];
       /**
+       * "..., except it's an Illusion in addition to its other types and it has \"When this creature becomes the target of a spell or ability, sacrifice it.\"" (Phantasmal Image,
+       * CR 707.9b, 707.9a): triggered abilities the permanent has besides the ones it copies, part of its copiable values (a copy of it has them too). Never empty; each is a
+       * triggered ability, whose `this` is the permanent that entered.
+       */
+      readonly addTriggered?: readonly Ability[];
+      /**
        * "..., except it's a Dragon in addition to its other types and it has flying" (issue 103, CR 707.9b): the creature types the permanent has besides the ones it copies,
        * part of its copiable values. Never empty.
        */
