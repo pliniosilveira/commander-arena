@@ -541,7 +541,13 @@ export const STATIC_TRIGGERS_ADDITIONAL_TIME_DAMAGED = defineRule<IrStatic>({
     };
     return {
       ok: true,
-      value: staticOf(id, subject, [{ kind: 'doubleTriggers', causeDealtDamage: true }], pos, r.pos),
+      value: staticOf(
+        id,
+        subject,
+        [{ kind: 'doubleTriggers', causeDealtDamage: true }],
+        pos,
+        r.pos,
+      ),
       pos: r.pos,
     };
   },

@@ -48,7 +48,9 @@ export const DAMAGE_DEALT_AMOUNT = (
   ctx: Parameters<ReturnType<typeof pattern>>[0],
   pos: number,
 ) => {
-  const r = pattern(/the amount of damage (?:~|those creatures) dealt to that player(?![\p{L}\p{N}])/iu)(ctx, pos);
+  const r = pattern(
+    /the amount of damage (?:~|those creatures) dealt to that player(?![\p{L}\p{N}])/iu,
+  )(ctx, pos);
   if (!r.ok) return r;
   const value: IrAmount = { kind: 'triggerDamage', span: { start: pos, end: r.pos } };
   return { ok: true as const, value, pos: r.pos };

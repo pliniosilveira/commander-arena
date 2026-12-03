@@ -1,7 +1,7 @@
 // Veloci-Ramp-Tor (issue 137), the group of fights, damage triggers and target-based cost reductions: the REAL cards of the golden corpus read through the grammar only,
 // defined in an engine scenario and played through applyAction. No ruling of any card is used.
 import { readFileSync } from 'node:fs';
-import { type CardDefinition } from '@commander-arena/engine';
+import { type CardDefinition, getView } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, type GoldenCard, importCard, parseGolden } from '../src/index';
@@ -235,7 +235,7 @@ describe('Wayta doubles the damage triggers of the Dinosaurs (CR 603.2d)', () =>
     expect(lifeGained(g)).toBe(2);
   });
 
-  test('only damage to a creature I control counts: the watcher triggers twice for my creature, once for another player\'s (three seats)', () => {
+  test("only damage to a creature I control counts: the watcher triggers twice for my creature, once for another player's (three seats)", () => {
     const three = (target: string) => {
       const g = scenario({ seats: 3 })
         .define(WAYTA)
@@ -257,5 +257,98 @@ describe('Wayta doubles the damage triggers of the Dinosaurs (CR 603.2d)', () =>
     expect(three('mybear')).toBe(2);
     expect(three('theirbear')).toBe(1);
     expect(three('otherbear')).toBe(1);
+  });
+});
+
+const CRASHER = real('Quartzwood Crasher');
+
+describe('Quartzwood Crasher (creatures with trample deal combat damage to a player: an X/X Dinosaur Beast with trample, X the damage dealt to that player)', () => {
+  // SYNTHETIC attackers: a 3/3 with trample and a 4/4 without it.
+  const TRAMPLER = parsed('SYNTHETIC Test Trampler', 'Creature — Rhino', 'Trample', {
+    power: '3',
+    toughness: '3',
+    manaCost: '{2}{G}',
+    colors: ['G'],
+  });
+  const BRUTE = parsed('SYNTHETIC Test Brute', 'Creature — Ogre', '', {
+    power: '4',
+    toughness: '4',
+    manaCost: '{3}{G}',
+    colors: ['G'],
+  });
+
+  type Game = ReturnType<ReturnType<typeof scenario>['build']>;
+  const attack = (mine: readonly { name: string; at: 1 | 2 }[], seats: 2 | 3 = 3): Game => {
+    const b = scenario({ seats })
+      .define(CRASHER)
+      .define(TRAMPLER)
+      .define(BRUTE)
+      .seat(0)
+      .battlefield(CRASHER.name, ...mine.filter((m) => m.name !== CRASHER.name).map((m) => m.name))
+      .seat(1)
+      .life(40);
+    const g = (seats === 3 ? b.seat(2).life(40) : b).at('precombatMain', { active: 0 }).build();
+    g.advanceTo('declareAttackers');
+    g.act(0).declareAttackers(
+      mine.map((m) => ({
+        attacker: { name: m.name, seat: 0 as const },
+        target: { player: m.at },
+      })),
+    );
+    g.advanceTo('combatDamage');
+    return g;
+  };
+  const beasts = (g: Game) => {
+    const d = g.state.pending;
+    if (d?.kind === 'orderTriggers') g.act(d.seat).orderTriggers(...d.triggers.map((_, i) => i));
+    g.passAll();
+    g.passAll();
+    return g
+      .find({ name: 'Dinosaur Beast', zone: 'battlefield' })
+      .map((o) => getView(g.state, 0).battlefield.find((v) => v.id === o.id));
+  };
+
+  test('the Crasher itself (6 trample) hits a player: one 6/6 Dinosaur Beast with trample', () => {
+    const g = attack([{ name: CRASHER.name, at: 1 }]);
+    const made = beasts(g);
+    expect(made).toHaveLength(1);
+    expect(made[0]).toMatchObject({ power: 6, toughness: 6, isToken: true });
+    expect(made[0]?.keywords).toContain('trample');
+  });
+
+  test('two creatures with trample hitting the same player: one token, X is all the damage they dealt to that player', () => {
+    const g = attack([
+      { name: CRASHER.name, at: 1 },
+      { name: TRAMPLER.name, at: 1 },
+    ]);
+    const made = beasts(g);
+    expect(made).toHaveLength(1);
+    expect(made[0]).toMatchObject({ power: 9, toughness: 9 });
+  });
+
+  test('a creature without trample is not counted: its damage is not part of X', () => {
+    const g = attack([
+      { name: CRASHER.name, at: 1 },
+      { name: BRUTE.name, at: 1 },
+    ]);
+    const made = beasts(g);
+    expect(made).toHaveLength(1);
+    expect(made[0]).toMatchObject({ power: 6, toughness: 6 });
+  });
+
+  test('a creature without trample alone does not trigger it', () => {
+    const g = attack([{ name: BRUTE.name, at: 1 }]);
+    expect(beasts(g)).toHaveLength(0);
+  });
+
+  test('one trigger for each player damaged (three seats): X is the damage to that player only', () => {
+    const g = attack([
+      { name: CRASHER.name, at: 1 },
+      { name: TRAMPLER.name, at: 2 },
+    ]);
+    const made = beasts(g)
+      .map((o) => o?.power)
+      .sort();
+    expect(made).toEqual([3, 6]);
   });
 });

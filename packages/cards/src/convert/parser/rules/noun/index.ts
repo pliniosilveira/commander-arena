@@ -301,7 +301,6 @@ export const NOUN_ANY_TARGET = defineRule<IrNoun>({
     "any target that isn't a dinosaur",
     "any target that isn't a Dinosaur or an Elf",
     "any target that isn't Dinosaur",
-    "any target that isn't a Dinosaurs",
     'any target that is a Dinosaur',
   ],
   parse: node<[string, string | undefined], IrNoun>(
@@ -310,10 +309,7 @@ export const NOUN_ANY_TARGET = defineRule<IrNoun>({
       sequence(
         literal('any target'),
         optional(
-          map(
-            pattern(/ that isn['’]t an? ([A-Z][a-z]+)(?![\p{L}\p{N}])/u),
-            (m) => m[1],
-          ),
+          map(pattern(/ that isn['’]t an? ([A-Z][a-z]+)(?![\p{L}\p{N}])/u), (m) => m[1]),
           undefined,
         ),
       ),

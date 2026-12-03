@@ -3208,7 +3208,11 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
       if (a.costReducedIfTargets !== undefined) {
         const reduced = a.costReducedIfTargets;
         if (!Number.isSafeInteger(reduced.generic) || reduced.generic < 1) {
-          issue(out, `${path}.costReducedIfTargets.generic`, 'the reduction is a positive whole number');
+          issue(
+            out,
+            `${path}.costReducedIfTargets.generic`,
+            'the reduction is a positive whole number',
+          );
         }
         if (
           reduced.count !== undefined &&

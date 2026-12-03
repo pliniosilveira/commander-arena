@@ -223,12 +223,7 @@ export const EFFECT_DOUBLE_PT = defineRule<Clauses>({
 });
 
 /** One creature: a target or "it" or `~`, never a group or "up to". */
-const ONE_CREATURE = [
-  'noun.target-permanent',
-  'noun.self',
-  'noun.it',
-  'noun.that-object',
-] as const;
+const ONE_CREATURE = ['noun.target-permanent', 'noun.self', 'noun.it', 'noun.that-object'] as const;
 /** The creature fought: a target, or (Grothama, All-Devouring) the permanent that grants the ability the fight is in. */
 const AGAINST = ['noun.target-permanent', 'noun.granter'] as const;
 const isOne = (noun: IrNoun): boolean => !noun.plural && !noun.upTo && noun.count === undefined;
