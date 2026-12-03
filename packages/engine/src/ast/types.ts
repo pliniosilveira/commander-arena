@@ -2932,6 +2932,13 @@ export interface ChooseSelector {
    */
   readonly chosenBy?: 'opponent';
   /**
+   * "Mill three cards, then return a land card or Elf card from your graveyard to your hand. If you can't, draw a card" (Roots of Wisdom, CR 608.2c, 608.2d): the choice is the instruction
+   * "If you can't" reads, so what `didPrevious` counts starts again at 0 as it is made (the cards the mill before it moved are not "done" for it) and only the card returned counts. A
+   * choice that must be made (no `optional`) among the cards the controller owns in their graveyard, put into the hand: with `filter.zone` `graveyard`, and no `optional`, `fromMoved`,
+   * `chosenBy`, `alsoGraveyard`, `anyNumber`, `fromAnyGraveyard` or `players`. Only for `moveToZone` to the hand.
+   */
+  readonly startsDid?: true;
+  /**
    * "Mill four cards. You may put a land card from among them into your hand" (D-411, CR 608.2c, 608.2d, 400.7j): the candidates are only the cards the effect
    * before it moved (`moved`: the new objects of the cards a `mill` put into the graveyard) that are still in the graveyard and that the filter matches, not
    * every card the controller has there. Only for `moveToZone` to the hand, with `filter.zone` `graveyard`, after an effect that moved cards (`validateCard`).
@@ -6259,6 +6266,12 @@ export type Effect =
          * `to: 'battlefield'`, with no `all`, `min`, `totalManaValue`, `hidden` or `elseAnyToHand`.
          */
         readonly any?: true;
+        /**
+         * "You may put up to one land card from among them onto the battlefield tapped and up to one Elf card from among them into your hand" (Bounty of Skemfar, CR 701.20, 608.2d): after the
+         * take above, the player may also put up to one card this filter matches, from the cards revealed and not taken, into their hand (a `chooseCards` decision of its own, asked only when a
+         * card matches). Only with `revealAll` and `to: 'battlefield'`, `max` of 1, and no `all`, `any`, `min`, `kinds`, `hidden`, `totalManaValue`, `manaValueAtMost` or `elseAnyToHand`.
+         */
+        readonly alsoHand?: ObjectFilter;
       };
       /**
        * What happens to the cards looked at and not taken: the bottom of the library in a random order, the graveyard, or (D-151, "look at the top card of
