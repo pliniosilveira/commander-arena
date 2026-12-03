@@ -771,6 +771,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 514.3a: the engine's own delayed trigger at the beginning of the next cleanup step (Necromancy).
     'cleanupStep',
     'permanentSacrificed',
+    // Virtue and Valor (Siona): "Whenever an Aura you control becomes attached to a creature you control".
+    'becomesAttached',
     'becomesTapped',
     'becomesUntapped',
     // CR 701.37: "When this creature becomes monstrous".
@@ -1446,6 +1448,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'equipped',
     // D-647: "each creature that's enchanted by an Aura you control" (`ObjectFilter.enchantedByYou`).
     'enchantedByYou',
+    // Virtue and Valor (Daybreak Coronet): "Enchant creature with another Aura attached to it" (`ObjectFilter.enchantedByOther`).
+    'enchantedByOther',
     // Don Andres: "each creature you control but don't own", "a noncreature spell you don't own" (`ObjectFilter.notOwnedByYou`).
     'notOwnedByYou',
     // Staff of Compleation: "target permanent you own" (`ObjectFilter.ownedByYou`).
@@ -2885,6 +2889,8 @@ export const SELECTOR_KINDS = [
   'equipped',
   /** "Enchanted by an Aura you control" (CR 303.4e, D-647): the engine's `ObjectFilter.enchantedByYou`. */
   'enchantedByYou',
+  /** "With another Aura attached to it" (CR 303.4a, 702.5a, Daybreak Coronet): the engine's `ObjectFilter.enchantedByOther`. */
+  'enchantedByOther',
   /** "You don't own" (`ObjectFilter.notOwnedByYou`): the object's owner is not the controller of the ability reading the filter. */
   'notOwnedByYou',
   /** "You own" (`ObjectFilter.ownedByYou`): the object's owner is the controller of the ability reading the filter. */
@@ -4317,6 +4323,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   endStep: true,
   cleanupStep: true,
   permanentSacrificed: true,
+  becomesAttached: true,
   becomesTapped: true,
   becomesUntapped: true,
   becomesMonstrous: true,

@@ -551,13 +551,20 @@ export interface IrFilter {
     // the two things the lowering of a static ability makes of `it` (the source, or the permanent the source is attached to)
     | { readonly kind: 'source' }
     | { readonly kind: 'host' }
-    | { readonly kind: 'type'; readonly types: readonly string[] };
+    // `controller` ("permanents you control", Umbra Mystic): who controls the permanent it is attached to, with no type
+    | {
+        readonly kind: 'type';
+        readonly types: readonly string[];
+        readonly controller?: 'you' | 'opponent';
+      };
   /** "that aren't enchanted" (`false`), "that are enchanted" (`true`) (D-426, CR 303.4): the permanent has no Aura attached to it (or has one). */
   readonly enchanted?: boolean;
   /** "equipped creature", "equipped attacking creature you control" (Limit Break deck group 1, CR 301.5): the permanent has an Equipment attached to it (the engine's `equipped`). */
   readonly equipped?: true;
   /** "enchanted by an Aura you control" (D-647, CR 303.4e): the engine's `enchantedByYou`. */
   readonly enchantedByYou?: true;
+  /** "with another Aura attached to it" (Daybreak Coronet, CR 303.4a, 702.5a): the engine's `enchantedByOther`. */
+  readonly enchantedByOther?: true;
   /** "but don't own", "you don't own" (CR 108.3): the engine's `notOwnedByYou`. */
   readonly notOwnedByYou?: true;
   /** "you own" (CR 108.3): the engine's `ownedByYou`. */
@@ -1109,6 +1116,12 @@ export interface IrCondition extends IrNode {
         readonly kind: 'otherAttachedToHost';
         readonly attachment: IrFilter;
         readonly via: 'enchanted' | 'equipped';
+      }
+    // "~ is enchanted by exactly one Aura", "~ is enchanted by three or more Auras" (Timber Paladin, CR 303.4): the number of permanents of the kind attached to the source, against a comparison
+    | {
+        readonly kind: 'attachedCount';
+        readonly attachment: IrFilter;
+        readonly compare: IrComparison;
       }
     // "~ entered this turn" (D-427, CR 400.7): the permanent itself entered the battlefield this turn
     | { readonly kind: 'thisEnteredThisTurn' }
@@ -1938,6 +1951,8 @@ export interface IrTrigger extends IrNode {
   readonly subject?: IrNoun;
   /** Who does it ("you sacrifice", "a player sacrifices"). */
   readonly actor?: IrNoun;
+  /** 'becomesAttached' (Siona, CR 701.3): the permanent the subject became attached to. */
+  readonly host?: IrNoun;
   readonly args: Readonly<Record<string, IrArg>>;
   /** "enters or attacks": one ability, two events (CR 603.2c). */
   readonly alternatives?: readonly IrTrigger[];
@@ -2201,6 +2216,8 @@ export type IrStaticEffect =
   | { readonly kind: 'loseKeyword'; readonly keyword: string; readonly cantHave?: true }
   // Puresteel Paladin (CR 702.6a): "have equip {0}": the Equip ability a group of Equipment is given, with a plain mana cost (the engine's `grantKeyword` of `equip`).
   | { readonly kind: 'grantEquip'; readonly cost: IrCost }
+  // Umbra Mystic (CR 702.89a, 613.1f): "Auras attached to permanents you control have umbra armor": the engine's `grantAbility` of the replacement `umbraArmor` to a group of Auras.
+  | { readonly kind: 'grantUmbraArmor' }
   /**
    * `has protection from red and from blue` (stage P70, D-259, CR 702.16): protection from the colors the statement names (`colors`, color words as
    * written, lowercase) or, when `commanderIdentity` is set, "each color that's not in your commander's color identity" (CR 903.4, 903.4f). One of the two.

@@ -5,6 +5,7 @@
  */
 import { CARD_TYPES, type CardType, COLORS, SUPERTYPES, type Subtype } from '../characteristics';
 import { GRANTABLE_KEYWORDS } from './features';
+import { readsOnlyController } from './filter-shape';
 import type {
   Ability,
   AlternativeCost,
@@ -116,9 +117,11 @@ export function checkStaticSubject(
         filterSome(
           s.filter,
           (f) =>
+            f.enchantedByOther !== undefined ||
             f.equipped !== undefined ||
             f.enchantedByYou === true ||
-            f.attachedTo?.kind === 'matching',
+            // Umbra Mystic: a host named only by who controls it needs no view of it (`readsOnlyController`).
+            (f.attachedTo?.kind === 'matching' && !readsOnlyController(f.attachedTo.filter)),
         )
       ) {
         issue(

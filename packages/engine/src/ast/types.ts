@@ -1307,6 +1307,13 @@ export interface ObjectFilter {
    */
   readonly enchantedByYou?: true;
   /**
+   * "Enchant creature with another Aura attached to it" (Daybreak Coronet, CR 303.4a, 702.5a, 303.4d): the permanent has at least one Aura attached to it that is not the source of the
+   * filter (the Aura whose enchant ability reads it, or the Aura spell). An Aura of any controller counts. Read from the attachments (the Aura's subtype through layers 1, 4 and 5)
+   * where the filter is matched against the game, as `enchanted` is, so a static ability's group cannot name it (`validateCard`). Only `true`; with `enchanted: false` it is a
+   * contradiction (`validateCard`).
+   */
+  readonly enchantedByOther?: true;
+  /**
    * "Enchanted creature", "equipped creature" as the object a filter describes (CR 301.5a, 303.4b, D-422): the object is the permanent the source of the ability (an Aura or an
    * Equipment) is attached to. Used where the object is another one's host ("Aura spells you cast that target enchanted creature": `targetsObject` of it). Matches nothing when the
    * source is attached to nothing.
@@ -7288,6 +7295,18 @@ export type Trigger =
       readonly batch?: true;
     }
   /**
+   * "Whenever an Aura you control becomes attached to a creature you control" (Siona, Captain of the Pyleas; CR 701.3, 303.4f, 603.2, 603.10: no leaves-the-battlefield look back): once
+   * each time an Aura or Equipment becomes attached to a permanent (the event `attached`: an Aura that enters attached to a permanent (CR 303.4f) and one that moves from another
+   * permanent, but not an attach to the permanent it is attached to already, which is no event, CR 701.3b). `what` is the attachment and `to` the permanent it became attached to; both are
+   * read as they are when the ability triggers (an Aura that became attached and made its host a non-creature, or an Aura now of another controller, is read as it is now), relative to the
+   * controller of this ability ("you"), on the battlefield. A permanent that lost its abilities with the attach never had this one to trigger. `triggerSubject` is the attachment.
+   */
+  | {
+      readonly kind: 'becomesAttached';
+      readonly what: ObjectFilter;
+      readonly to: ObjectFilter;
+    }
+  /**
    * "Whenever you scry" (CR 701.22, 603.2, D-513): once each time the player `who` names (relative to the controller of this ability) scries (the event `scried`: also a scry
    * of a library with no card, CR 701.22d; never "scry 0", CR 701.22b). `triggerDamage` is the number of cards looked at while scrying (the cards put back on top and on
    * the bottom, so at most the cards the library held), which `TargetSpec.upToTriggerAmount` and "that many" read.
@@ -10566,6 +10585,12 @@ export type StaticEffect =
         // permanent has after layer 6 and applies it in a second pass, so a creature that loses all abilities loses what it gave.
         | (Extract<Ability, { readonly kind: 'static' }> & {
             readonly static: Extract<StaticEffect, { readonly kind: 'modifyPt' | 'grantKeyword' }>;
+          })
+        // Umbra Mystic (CR 702.89a, 613.1f): "Auras attached to permanents you control have umbra armor": the one replacement ability a static ability gives. The engine reads the
+        // Umbra armor of an Aura from the abilities it has after layer 6, so a granted one protects the permanent as a printed one does; the subject is an Aura (the `umbraArmor` of
+        // anything else does nothing).
+        | (Extract<Ability, { readonly kind: 'replacement' }> & {
+            readonly replacement: Extract<Replacement, { readonly kind: 'umbraArmor' }>;
           });
     }
   /**

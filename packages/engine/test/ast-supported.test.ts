@@ -389,6 +389,7 @@ describe('supported feature gate', () => {
         'activatesAbility',
         'attackBatch',
         'attacks',
+        'becomesAttached',
         'becomesBlocked',
         'becomesBlockedBy',
         'becomesMonstrous',

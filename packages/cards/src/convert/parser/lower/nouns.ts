@@ -173,6 +173,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:enchanted',
   'selector:equipped',
   'selector:enchantedByYou',
+  'selector:enchantedByOther',
   'selector:notOwnedByYou',
   'selector:ownedByYou',
   'selector:hostOfSource',
@@ -640,7 +641,13 @@ function lowerFilterAt(
     if (to.kind === 'it') return bad([]);
     if (to.kind === 'type') {
       if (!to.types.every((t) => (CARD_TYPES as readonly string[]).includes(t))) return bad([]);
-      attachedTo = { kind: 'matching', filter: { types: to.types as CardType[] } };
+      attachedTo = {
+        kind: 'matching',
+        filter: {
+          ...(to.types.length === 0 ? {} : { types: to.types as CardType[] }),
+          ...(to.controller === undefined ? {} : { controller: to.controller }),
+        },
+      };
     } else {
       attachedTo = { kind: to.kind };
     }
@@ -662,6 +669,11 @@ function lowerFilterAt(
   if (filter.enchantedByYou === true) {
     if (inner || (filter.zone !== undefined && filter.zone !== 'battlefield')) return bad([]);
     parts.push('selector:enchantedByYou');
+  }
+  // CR 303.4a, 702.5a (Daybreak Coronet): "with another Aura attached to it", a permanent on the battlefield, read where the filter is matched against the game.
+  if (filter.enchantedByOther === true) {
+    if (inner || (filter.zone !== undefined && filter.zone !== 'battlefield')) return bad([]);
+    parts.push('selector:enchantedByOther');
   }
   // D-426 (CR 601.2c, 303.4): "that target enchanted creature", the objects a spell targets are the permanent its source is attached to. Only a spell's filter says it
   // (a cost reduction), as `targets`: not a member of a choice, and not together with it.
@@ -870,6 +882,7 @@ function lowerFilterAt(
     ...(filter.enchanted === undefined ? {} : { enchanted: filter.enchanted }),
     ...(filter.equipped === true ? { equipped: true as const } : {}),
     ...(filter.enchantedByYou === true ? { enchantedByYou: true as const } : {}),
+    ...(filter.enchantedByOther === true ? { enchantedByOther: true as const } : {}),
     ...(filter.notOwnedByYou === true ? { notOwnedByYou: true as const } : {}),
     ...(filter.ownedByYou === true ? { ownedByYou: true as const } : {}),
     ...compared,

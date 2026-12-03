@@ -106,6 +106,7 @@ import { TROYAN2_TRIGGER_RULES } from './troyan2';
 import { TURN_FACE_UP_TRIGGER_RULES } from './turn-face-up';
 import { UNBLOCKED_TRIGGER_RULES } from './unblocked';
 import { UNBOUND_I_TRIGGER_RULES } from './unbound-i';
+import { VIRTUE_AURA_TRIGGER_RULES } from './virtue-auras';
 import { VOTING_TRIGGER_RULES } from './voting';
 import { VRASKA_TRIGGER_RULES } from './vraska';
 
@@ -1824,6 +1825,8 @@ export const TRIGGER_RULES = [
   // Stage P30 (D-135): "enters untapped" and "dies or is put into exile from the battlefield" read the words after the event
   // that `trigger.enters` and `trigger.dies` stop at, so they come before those.
   ...RECURSION_TRIGGER_RULES,
+  // Issue 139 (Siona): "an Aura you control becomes attached to a creature you control".
+  ...VIRTUE_AURA_TRIGGER_RULES,
   // Stage P31 (D-140): a group dealing combat damage, tapping for mana, a state, and "enters during the declare attackers step", which
   // `trigger.enters` would stop at.
   ...ARTIFACT_TRIGGER_RULES,
