@@ -36,7 +36,7 @@ import {
   DASH_RETURN_ABILITY,
   FLASH_SACRIFICE_ABILITY,
 } from './derive-alt';
-import { roomChosen } from './dungeon';
+import { dungeonChosen, roomChosen } from './dungeon';
 import { shuffleLibrary } from './effect-support';
 import { runInstruction } from './effects';
 import { exiledAsItResolves, returnExiledSpell } from './exile-on-resolve';
@@ -223,6 +223,8 @@ export function resolveTop(input: GameState): ResolveOutcome {
       ...(obj.stack?.countersRemovedAsCost === undefined
         ? {}
         : { costCountersRemoved: obj.stack.countersRemovedAsCost }),
+      // CR 706.2, 602.2b (Clay Golem): the die the cost rolled is "the result" the effect reads, as a die rolled by the effect would be.
+      ...(obj.stack?.dieRolledAsCost === undefined ? {} : { dieResult: obj.stack.dieRolledAsCost }),
       ...(obj.stack?.exiledAsCost === undefined ? {} : { costExiled: obj.stack.exiledAsCost }),
       ...(obj.stack?.returnedAttack === undefined
         ? {}
@@ -1665,8 +1667,8 @@ export function answerResolutionChooseOpponent(
 }
 
 /**
- * Records the room a venturing player chose among the arrows leaving the room their venture marker is on (CR 701.49b, 309.5a) on the instruction that asked, and continues. Null when no such
- * question is waiting or the answer is not one of its options.
+ * Records the room a venturing player chose among the arrows leaving the room their venture marker is on (CR 701.49b, 309.5a), or the dungeon a player venturing into the dungeon chose to
+ * enter (CR 701.49a, 701.49c), on the instruction that asked, and continues. Null when no such question is waiting or the answer is not one of its options.
  */
 export function answerResolutionDungeonRoom(
   state: GameState,
@@ -1678,16 +1680,23 @@ export function answerResolutionDungeonRoom(
   if (
     !res ||
     head?.kind !== 'venture' ||
-    head.chosen !== null ||
     d?.kind !== 'chooseOption' ||
-    d.purpose !== 'dungeonRoom' ||
+    (d.purpose !== 'dungeonRoom' && d.purpose !== 'dungeon') ||
     !d.options.includes(option)
   ) {
     return null;
   }
-  const room = roomChosen(option);
-  if (room === null) return null;
-  const updated: Instruction = { ...head, chosen: room };
+  let updated: Instruction;
+  if (d.purpose === 'dungeon') {
+    const dungeon = dungeonChosen(option);
+    if (dungeon === null || head.chosenDungeon !== undefined) return null;
+    updated = { ...head, chosenDungeon: dungeon };
+  } else {
+    const here = state.seats[head.seat]?.dungeon;
+    const room = here === undefined ? null : roomChosen(here.dungeon, option);
+    if (room === null || head.chosen !== null) return null;
+    updated = { ...head, chosen: room };
+  }
   const event: GameEvent = {
     kind: 'optionChosen',
     seat: d.seat,

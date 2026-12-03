@@ -585,6 +585,8 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
     "Slivers can't be blocked except by Slivers.",
     // Silhana Ledgewalker (CR 509.1b, 702.9b): the blockers are the creatures that do not have flying.
     "Slivers can't be blocked except by creatures with flying.",
+    // Midnight Pathlighter (CR 509.1b, 205.4d): the blockers are the creatures that are not legendary.
+    "Creatures you control can't be blocked except by legendary creatures.",
     'Creatures you control are Zombies in addition to their other creature types.',
     "Creatures you control but don't own are Mercenaries in addition to their other types.",
     'Nontoken creatures you control are Forest lands in addition to their other types.',
@@ -617,6 +619,7 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
     'Creatures you control assigns combat damage equal to their toughness rather than their power.',
     'Creatures you control assign combat damage equal to their power rather than their toughness.',
     "Slivers can't be blocked except by Slivers you control.",
+    "Creatures you control can't be blocked except by legendary Slivers.",
     'Zombie tokens you control have flash.',
     'Other nontoken creatures you control have fabricate 0.',
     'Other nontoken creatures you control have fabricate X.',

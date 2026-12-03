@@ -876,6 +876,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:cantGainLife'];
     case 'damageCantBePrevented':
       return ['static:damageCantBePrevented'];
+    case 'roomAbilitiesTriggerAgain':
+      return ['static:roomAbilitiesTriggerAgain'];
     case 'damageAsThoughWither':
       return ['static:damageAsThoughWither'];
     case 'cantActivateChosenName':

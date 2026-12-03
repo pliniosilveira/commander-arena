@@ -30,6 +30,7 @@ import {
   TOKEN_QUOTED_ABILITY_OR_CREW_BONUS,
 } from '../static/quoted';
 import { AURA_TOKEN_RULES } from './aura';
+import { TOKEN_COPY_ADDS_SUBTYPE } from './copy-adds-subtype';
 import {
   TOKEN_COPIES_EXCEPT_ADDITIVE,
   TOKEN_COPIES_HALF_PT,
@@ -1101,6 +1102,8 @@ export const TOKEN_RULES = [
   TOKEN_COPY_EXCEPT_PT,
   // Nightmare Shepherd: "..., except it's 1/1 and it's a Nightmare in addition to its other types", before the plain copies.
   TOKEN_COPY_EXCEPT_PT_SUBTYPE,
+  // Phantom Steed: "..., except it's an Illusion in addition to its other types", before the plain copies.
+  TOKEN_COPY_ADDS_SUBTYPE,
   // Saw in Half: "two tokens that are copies of that creature, except their power is half ...", before the plain copy.
   TOKEN_COPIES_HALF_PT,
   // Galadriel deck, group 3: "..., except it's not legendary and its starting loyalty is 1", for the same reason.

@@ -3,7 +3,7 @@
  * cast a card from the graveyard this turn.
  */
 import type { Effect, TargetSpec, Trigger } from '../ast/types';
-import type { ObjectId } from '../ids';
+import type { ObjectId, SeatId } from '../ids';
 import { allocateTimestamp, setObject } from '../state/ops';
 import type {
   ChosenTarget,
@@ -115,6 +115,35 @@ export function runReflexive(
       : {}),
   };
   return done({ ...state, pendingTriggers: [...state.pendingTriggers, pending] });
+}
+
+/**
+ * Nihiloor (CR 603.12, rulings 2021-07-23): one reflexive ability of `tapForEachOpponent`, created for one permanent tapped: it carries that permanent (`moved`) and is about the
+ * opponent it was tapped for (`player`, the ability's "that player"). Its targets are chosen as it goes on the stack, as any reflexive ability's are.
+ */
+export function createReflexive(
+  state: GameState,
+  res: ResolutionContext,
+  effect: Extract<Effect, { kind: 'reflexive' }>,
+  moved: readonly ObjectId[],
+  player: SeatId,
+): GameState {
+  const ability: TriggeredAbility = {
+    kind: 'triggered',
+    trigger: REFLEXIVE_TRIGGER,
+    ...(effect.targets === undefined ? {} : { targets: effect.targets }),
+    effect: effect.effect,
+  };
+  const pending: PendingTrigger = {
+    source: res.source,
+    controller: res.controller,
+    abilityIndex: -1,
+    ability,
+    subject: null,
+    player,
+    movedBefore: moved,
+  };
+  return { ...state, pendingTriggers: [...state.pendingTriggers, pending] };
 }
 
 /**

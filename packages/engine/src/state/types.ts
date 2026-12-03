@@ -10,6 +10,7 @@ import type {
   Cost,
   DoorValues,
   DungeonId,
+  DungeonRoom,
   Effect,
   EntryCounter,
   InlineChoice,
@@ -18,9 +19,9 @@ import type {
   ObjectFilter,
   PermanentAlternativeKind,
   Restriction,
+  RoomAbilityKey,
   TokenDefinition,
   Trigger,
-  UndercityRoom,
   Zone,
 } from '../ast/types';
 import type { CardDefinition } from '../cards/definition';
@@ -793,6 +794,11 @@ export interface StackData {
    */
   readonly countersRemovedAsCost?: number;
   /**
+   * For an activated ability whose cost rolled a die (`rollDie`, Clay Golem; CR 706.2, 602.2b): its result, which the amount and the condition `dieResult` read when the ability
+   * resolves (CR 608.2h). Absent for every other object.
+   */
+  readonly dieRolledAsCost?: number;
+  /**
    * For an activated ability whose cost exiled cards from the graveyard (`exileFromGraveyard`, D-232): the cards as they are in exile now (new objects, CR 400.7), in the order
    * chosen, which `splitCostExiled` reads. Absent for every other object.
    */
@@ -897,7 +903,7 @@ export interface SeatState {
    * The dungeon this player is in (CR 309.2, 309.4a, 701.49): the dungeon card they own in the command zone and the room their venture marker is on. Absent while they have none
    * (`rules/dungeon.ts`). A dungeon card is removed from the game as it is completed (CR 309.7, 704.5t). Public.
    */
-  readonly dungeon?: { readonly dungeon: DungeonId; readonly room: UndercityRoom };
+  readonly dungeon?: { readonly dungeon: DungeonId; readonly room: DungeonRoom };
   /**
    * The player's speed (CR 702.179b, 702.179c): a number from 1 to 4 once a rule or effect sets it, kept for the rest of the game (`rules/speed.ts`). Absent until then: a player
    * has no speed (CR 702.179b), which reads as 0 for an effect that refers to speed (CR 702.179f). Public.
@@ -1097,11 +1103,11 @@ export type InherentAbility =
   | 'ringBlocked'
   | 'ringDamage'
   | 'speedUp'
-  // CR 726.2: the three inherent abilities of the initiative (the upkeep, the steal, the venture when it is taken), and the room abilities of Undercity (CR 309.4c).
+  // CR 726.2: the three inherent abilities of the initiative (the upkeep, the steal, the venture when it is taken), and the room abilities of the dungeons (CR 309.4c).
   | 'initiativeUpkeep'
   | 'initiativeSteal'
   | 'initiativeTaken'
-  | `undercity:${UndercityRoom}`;
+  | RoomAbilityKey;
 
 export interface PendingTrigger {
   /**
@@ -1436,14 +1442,17 @@ export type Instruction =
       readonly seat?: SeatId;
     }
   /**
-   * "[Player] ventures into [a dungeon]" (CR 701.49, 309.5; `venture`): `seat` moves their venture marker, enters the dungeon or completes it and enters it again. On a room with two arrows
-   * leaving it, `seat` chooses the next room (a `chooseOption` decision of purpose `dungeonRoom`, options the names of the rooms); `chosen` is null until answered. See `rules/dungeon.ts`.
+   * "[Player] ventures into [a dungeon]" (CR 701.49, 309.5; `venture`): `seat` moves their venture marker, enters a dungeon or completes it and enters one again. On a room with two arrows
+   * leaving it, `seat` chooses the next room (a `chooseOption` decision of purpose `dungeonRoom`, options the names of the rooms); `chosen` is null until answered. Entering a dungeon
+   * with `dungeon` `any` ("venture into the dungeon", CR 701.49a, 701.49c), `seat` chooses which (purpose `dungeon`, options the names of the dungeons); `chosenDungeon` is null until
+   * answered. See `rules/dungeon.ts`.
    */
   | {
       readonly kind: 'venture';
       readonly seat: SeatId;
-      readonly dungeon: DungeonId;
-      readonly chosen: UndercityRoom | null;
+      readonly dungeon: 'undercity' | 'any';
+      readonly chosen: DungeonRoom | null;
+      readonly chosenDungeon?: DungeonId;
     }
   /** Run one effect node of the resolving spell or ability. */
   | {
@@ -1706,6 +1715,8 @@ export type Instruction =
       readonly own?: true;
       /** Promise of Loyalty (`sparePermanents.own`): only permanents of `types` are sacrificed; `counter` goes on each kept; `cantAttackYou` bars each kept from attacking the controller. */
       readonly typesOnly?: true;
+      /** Cataclysmic Gearhulk (`sparePermanents.own.nonland`): lands are neither chosen nor sacrificed. */
+      readonly nonland?: true;
       readonly counter?: string;
       readonly cantAttackYou?: true;
       readonly players: readonly SeatId[];
@@ -1782,6 +1793,15 @@ export type Instruction =
        * (`upTo`: the controller chooses none or `count`) are turned face up instead of tapped. See rules/turn-face-up.ts.
        */
       readonly turnUp?: true;
+      /**
+       * `tapForEachOpponent` (Nihiloor, CR 603.12, 608.2d): one question for each opponent in `remaining` (up to one permanent, none chosen before), the answers kept in `picks`; once
+       * none remains every pick is tapped at once and the `reflexive` ability is created for each, about its opponent and carrying its permanent.
+       */
+      readonly perOpponent?: {
+        readonly remaining: readonly SeatId[];
+        readonly picks: readonly { readonly player: SeatId; readonly object: ObjectId }[];
+        readonly reflexive: Extract<Effect, { readonly kind: 'reflexive' }>;
+      };
       readonly upTo?: true;
       readonly chosen: readonly ObjectId[] | null;
     }
@@ -2512,7 +2532,7 @@ export type Instruction =
       readonly commanderChoice: boolean | null;
       /** An earlier card of this instruction was already counted for `thisWay` `playersDrew` (D-131). */
       readonly counted?: true;
-      /** "Draw a card and reveal it" (the effect `draw` with `reveal`, Galadriel group 3): the card drawn is revealed and is what `moved` names after it. Only a count of 1. */
+      /** "Draw a card and reveal it", "Draw three cards and reveal them" (the effect `draw` with `reveal`): each card drawn is revealed and the cards are what `moved` names after it. */
       readonly reveal?: true;
       /**
        * The next `replacedLeft` draws of this instruction are the ones a `drawInstead` replacement made in place of a draw (D-379, CR 614.5, 614.11a): the
@@ -2607,6 +2627,8 @@ export type Instruction =
       readonly filter?: ObjectFilter;
       /** D-660: how many more spells may be cast ("up to two spells": 2, then 1 after one is cast; `'any'` stays); absent for one. */
       readonly remaining?: number | 'any';
+      /** `totalManaValueAtMost` (Rod of Absorption, CR 608.2g, 202.3): the total mana value still left for the spells cast, worked out as the effect began and lowered after each cast. */
+      readonly manaValueLeft?: number;
       /** The cards the question is about, when the effect names them itself: the cards of a library looked at ("cast a spell from among them"). Overrides `objects`. */
       readonly cards?: readonly ObjectId[];
       /** `perOwner` (The Ur-Sphinx): `cards` are in a graveyard, not a library. */
@@ -3411,6 +3433,11 @@ export type EffectEnd =
    * being so (`endLostControlEffects`, with the state-based actions). Whoever controls it does not matter.
    */
   | { readonly kind: 'whileOnBattlefield'; readonly source: ObjectId }
+  /**
+   * "For as long as this artifact remains tapped" (Immovable Rod, CR 611.2b): while the object `source` is on the battlefield and tapped; it ends, for good, as it untaps
+   * (`untapPermanent`) or leaves the battlefield (`endLostControlEffects`, with the state-based actions).
+   */
+  | { readonly kind: 'whileTapped'; readonly source: ObjectId }
   /**
    * "For as long as it has a vow counter on it" (CR 611.2b, 122.1): while the object `object` is on the battlefield with a counter of the kind `counter`; it ends, for good, as that
    * stops being so (`endLostControlEffects`, with the state-based actions).

@@ -215,6 +215,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'moveOwnersArrange',
     // CR 401.7, 706.2: "Put target creature into its owner's library just beneath the top X cards of that library" (`moveToZone.beneathTop`).
     'moveBeneathTop',
+    // CR 122.6, 614.1c (Grave Endeavor): "... to the battlefield with a number of +1/+1 counters on it equal to that result" (`moveToZone.withCountersAmount`).
+    'moveWithCountersAmount',
     // Issue 103: "You may put a commander you own from the command zone onto the battlefield." (`ChooseSelector` of cards in the command zone).
     'chooseFromCommandZone',
     // Ahoy Mateys deck, group 3 (Zara): "You may put a creature card from defending player's hand onto the battlefield" (`ChooseSelector.fromHandOf`).
@@ -245,6 +247,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'castFreeEnergyForMana',
     // Eldrazi Incursion deck (Bismuth Mindrender, CR 118.9, 119.4): "You may cast that card by paying life equal to the spell's mana value rather than paying its mana cost" (`castFree.lifeForMana`).
     'castFreeLifeForMana',
+    // Rod of Absorption (CR 608.2g, 202.3): "any number of spells from among cards exiled with this artifact with total mana value X or less" (`castFree.totalManaValueAtMost`).
+    'castFreeTotalManaValue',
     // Grand Larceny deck, group B (Nashi, Moon Sage's Scion): "you may play one of those cards. If you cast a spell this way, pay life equal to its mana value rather than paying its mana cost" (`mayPlay.oneOf`, `mayPlay.lifeForMana`).
     'mayPlayOneLifeForMana',
     // Grand Larceny deck, group B (Silent-Blade Oni, Extract Brain): "You may cast a spell from among those cards without paying its mana cost" after looking at a hand (`castFree.fromHand`).
@@ -279,6 +283,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyEntersExilesTwo',
     // "..., except it has \"Other creatures with the same name as this creature are goaded.\"" (`entersAsCopy.addStatics`, CR 707.9b).
     'copyEntersAddsStatics',
+    // "..., except it's an Illusion in addition to its other types and it has \"When this creature becomes the target of a spell or ability, sacrifice it.\"" (`entersAsCopy.addTriggered`, CR 707.9b).
+    'copyEntersAddsTriggered',
     // "Reveal the top X cards of your library. Put all land cards from among them onto the battlefield tapped" (`lookAtTop` with `take.all`, CR 701.20).
     'lookTakeAll',
     // "Reveal the top X cards of your library. You may put any number of permanent cards with mana value X or less from among them onto the battlefield" (`lookAtTop` with `take.any`, CR 701.20, 202.3).
@@ -419,6 +425,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // D-278: "Exile them, then meld them into X." (CR 701.42a).
     'meld',
     'tap',
+    // Nihiloor (CR 603.12, 608.2d): "For each opponent, tap up to one untapped creature you control. When you do, ..." (`tapForEachOpponent`).
+    'tapForEachOpponent',
     'untap',
     'removeAllCounters',
     // Nexus Mentality: "Move all counters from target nonland permanent you control onto another target nonland permanent you control" (CR 122.1, 122.6).
@@ -1336,6 +1344,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'removeCounters',
     // Geometric Nexus (CR 118.3, 122.1): "Remove all charge counters from this artifact" as a cost.
     'removeAllCounters',
+    // CR 706.1, 602.2b (Clay Golem): "Roll a d8" as the cost of an activated ability, its result read by the effect as "the result".
+    'rollDie',
     'discardThis',
     // D-462: "Reveal this card from your hand" as the cost of an ability that functions from the hand (CR 701.20a).
     'revealThis',
@@ -1881,6 +1891,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'yourTurn',
     // CR 513.1: "during each opponent's end step" (`opponentsEndStep`), the condition of a permission to cast as though with flash.
     'opponentsEndStep',
+    // CR 503.1 (Eternal Dragon): "Activate only during your upkeep" (`yourUpkeep`).
+    'yourUpkeep',
     'cardLeftYourGraveyard',
     'descendedThisTurn',
     'playedLandThisTurn',
@@ -1975,6 +1987,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'whileHasCounter',
     'forAsLongAsYouControlThis',
     'forAsLongAsThisRemains',
+    // CR 611.2b (Immovable Rod): "for as long as this artifact remains tapped".
+    'forAsLongAsThisRemainsTapped',
     'untilNextUntapStep',
     'thisCombat',
   ],
@@ -2100,6 +2114,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cantHaveCounters',
     // CR 701.21a, 101.2: "This artifact can't be sacrificed."
     'cantBeSacrificed',
+    // CR 603.2d, 309.4c: "Room abilities of dungeons you own trigger an additional time."
+    'roomAbilitiesTriggerAgain',
     // D-220: "If a triggered ability of ... triggers, that ability triggers an additional time" (`doubleTriggers`).
     'doubleTriggers',
     'cantCastThis',
@@ -2657,6 +2673,8 @@ export const ABILITY_FEATURES = [
   'moveOwnersArrange',
   /** "Put target creature into its owner's library just beneath the top X cards of that library" (CR 401.7): the engine's `moveToZone.beneathTop`, an amount of cards above it. */
   'moveBeneathTop',
+  /** "Return a creature card from your graveyard to the battlefield with a number of +1/+1 counters on it equal to that result" (Grave Endeavor, CR 122.6, 614.1c): the engine's `moveToZone.withCountersAmount`. */
+  'moveWithCountersAmount',
   /** "You may put a commander you own from the command zone onto the battlefield" (issue 103, CR 903.3, 608.2d): a `ChooseSelector` of the cards of the command zone of the controller. */
   'chooseFromCommandZone',
   /** "You may put a creature card from defending player's hand onto the battlefield" (Zara, CR 608.2d, 402.3): the engine's `ChooseSelector.fromHandOf` of a `moveToZone` onto the battlefield. */
@@ -2687,6 +2705,8 @@ export const ABILITY_FEATURES = [
   'castFreeEnergyForMana',
   /** "You may cast that card by paying life equal to the spell's mana value rather than paying its mana cost" (Bismuth Mindrender, CR 118.9, 119.4): the engine's `castFree.lifeForMana`. */
   'castFreeLifeForMana',
+  /** "You may cast any number of spells from among cards exiled with this artifact with total mana value X or less ..." (Rod of Absorption, CR 608.2g, 202.3): the engine's `castFree.totalManaValueAtMost`. */
+  'castFreeTotalManaValue',
   /** "Until end of turn, you may play one of those cards. If you cast a spell this way, pay life equal to its mana value rather than paying its mana cost" (Nashi, Moon Sage's Scion, CR 118.9, 601.2): the engine's `mayPlay.oneOf` and `mayPlay.lifeForMana`. */
   'mayPlayOneLifeForMana',
   /** "You may cast a spell from among those cards without paying its mana cost" after "look at that player's hand" (Silent-Blade Oni, Extract Brain, CR 608.2g, 402.3): the engine's `castFree.fromHand`. */
@@ -2721,6 +2741,8 @@ export const ABILITY_FEATURES = [
   'copyEntersExilesTwo',
   /** "..., except it has \"<static ability>\"" (CR 707.9b): the engine's `entersAsCopy.addStatics`. */
   'copyEntersAddsStatics',
+  /** "..., except it has \"<triggered ability>\"" (CR 707.9b): the engine's `entersAsCopy.addTriggered`. */
+  'copyEntersAddsTriggered',
   /** "Put all land cards from among them onto the battlefield tapped" (CR 701.20, 608.2c): the engine's `lookAtTop` with `take.all`, no question. */
   'lookTakeAll',
   /** "You may put any number of permanent cards with mana value X or less from among them onto the battlefield" (CR 701.20, 202.3): the engine's `lookAtTop` with `take.any`. */
@@ -3424,6 +3446,8 @@ export const CONDITION_KINDS = [
   'yourTurn',
   /** "During each opponent's end step" (CR 513.1): the engine's `opponentsEndStep`. */
   'opponentsEndStep',
+  /** "During your upkeep" (CR 503.1, Eternal Dragon): the engine's `yourUpkeep`. */
+  'yourUpkeep',
   /** "If a card left your graveyard this turn" (D-206): the engine's `cardLeftYourGraveyard`. */
   'cardLeftYourGraveyard',
   /** "If you descended this turn": the engine's `descendedThisTurn`. */
@@ -3549,6 +3573,8 @@ export const DURATION_KINDS = [
   'forAsLongAsYouControlThis',
   /** "For as long as this Saga remains on the battlefield" (CR 611.2b, D-207): the duration of a `grantKeyword` and a `preventDamage` in an ability of a permanent. */
   'forAsLongAsThisRemains',
+  /** "For as long as this artifact remains tapped" (CR 611.2b, Immovable Rod): the duration of a `loseAllAbilities` and a `restrict` in an ability of a permanent. */
+  'forAsLongAsThisRemainsTapped',
   /** "Doesn't untap during its controller's next untap step" (CR 502.3, D-517): the duration of a `restrict` of `doesntUntap`. */
   'untilNextUntapStep',
   /** "Attacks this combat if able" (CR 506.1, 508.1d, 611.2a): the duration of a `restrict` of `attacksEachCombat` that ends with the combat. */
@@ -3687,6 +3713,8 @@ export const STATIC_KINDS = [
   'cantHaveCounters',
   /** "This artifact can't be sacrificed" (CR 701.21a, 101.2): the engine's `cantBeSacrificed`. */
   'cantBeSacrificed',
+  /** "Room abilities of dungeons you own trigger an additional time" (CR 603.2d, 309.4c): the engine's `roomAbilitiesTriggerAgain`. */
+  'roomAbilitiesTriggerAgain',
   /** "If a triggered ability of a Wizard you control triggers, that ability triggers an additional time" (CR 603.2d, D-220): `doubleTriggers`. */
   'doubleTriggers',
   /** "You can't cast ~ during your first, second, or third turns of the game" (CR 101.2, D-149): `cantCastThis`. */
@@ -4109,6 +4137,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   lookSplitTop: true,
   moveOwnersArrange: true,
   moveBeneathTop: true,
+  moveWithCountersAmount: true,
   chooseFromCommandZone: true,
   chooseFromDefendersHand: true,
   chooseFromExileOwnedBy: true,
@@ -4124,6 +4153,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   castFreeDiscardInstead: true,
   castFreeEnergyForMana: true,
   castFreeLifeForMana: true,
+  castFreeTotalManaValue: true,
   castFreeFromHand: true,
   lookRevealCastFree: true,
   mayPlayOneLifeForMana: true,
@@ -4141,6 +4171,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   becomeCopyWithThisAbility: true,
   copyEntersExilesTwo: true,
   copyEntersAddsStatics: true,
+  copyEntersAddsTriggered: true,
   lookTakeAll: true,
   lookTakeAny: true,
   movedSharesTypeWithSpell: true,
@@ -4235,6 +4266,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   winGame: true,
   meld: true,
   tap: true,
+  tapForEachOpponent: true,
   untap: true,
   removeAllCounters: true,
   moveAllCounters: true,
@@ -4740,6 +4772,7 @@ const COST_TABLE: KindTable<Cost['kind']> = {
   putOpponentExileInGraveyard: true,
   removeCounters: true,
   removeAllCounters: true,
+  rollDie: true,
   loyalty: true,
   putCounters: true,
   mill: true,

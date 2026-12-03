@@ -12,7 +12,7 @@ import type { ObjectId } from '../ids';
 import type { GameEvent } from '../state/events';
 import type { GameState, Instruction } from '../state/types';
 import { beginCast } from './cast';
-import { type CastFreeInstruction, payInsteadFor } from './cast-free';
+import { type CastFreeInstruction, freeManaValue, payInsteadFor } from './cast-free';
 import { fail, ok, type Result } from './result';
 import { continueResolution, type ResolveOutcome } from './stack';
 
@@ -54,6 +54,7 @@ export function acceptCastFree(state: GameState, card: ObjectId): Result {
   const caster = a.head.seat ?? res.controller;
   // CR 118.9: what is paid rather than the mana cost (Amped Raptor: energy equal to the mana value of this card).
   const payInstead = payInsteadFor(state, a.head, card);
+  const spentManaValue = freeManaValue(state, card);
   // Summon: Esper Valigarmanda (CR 608.2g, 609.4b): `paying` pays the mana cost of the card, `anyManaType` lets any mana pay it.
   const begun = beginCast(
     state,
@@ -83,8 +84,15 @@ export function acceptCastFree(state: GameState, card: ObjectId): Result {
   // D-660 (CR 608.2g): "up to two spells", "any number of spells": once this spell is cast the question comes again, for what is left to cast.
   const left =
     a.head.remaining === undefined ? 0 : a.head.remaining === 'any' ? 'any' : a.head.remaining - 1;
+  // Rod of Absorption (CR 608.2g, 202.3): the spell cast uses up its mana value (as the card was in exile) of the total left.
+  const manaValueLeft =
+    a.head.manaValueLeft === undefined
+      ? {}
+      : { manaValueLeft: a.head.manaValueLeft - spentManaValue };
   const again: readonly Instruction[] =
-    left === 'any' || left > 0 ? [{ ...a.head, remaining: left, chosen: null }] : [];
+    left === 'any' || left > 0
+      ? [{ ...a.head, remaining: left, ...manaValueLeft, chosen: null }]
+      : [];
   // Cmdr. Troi (CR 608.2g, 707.10): "you copy that spell": the spell cast is what `moved` names, with those cast before it by the same effect.
   // A cast with nothing left to choose is already finished (the spell is the top of the stack, the last of the array); otherwise it is still the object being cast.
   const cast = begun.state.casting?.object ?? begun.state.stack[begun.state.stack.length - 1];

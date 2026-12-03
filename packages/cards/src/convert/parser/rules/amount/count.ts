@@ -549,9 +549,25 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
       pattern(new RegExp(`card${plural ? 's' : ''}${BOUNDARY}`, 'iu')),
       zoneOf,
       pattern(new RegExp(BOUNDARY, 'u')),
+      // Revivify (CR 700.4, 404.1): "creature cards in your graveyard that were put there from the battlefield this turn": the cards that went there from the battlefield this turn.
+      optional(
+        quiet(
+          map(
+            pattern(
+              new RegExp(
+                ` that ${plural ? 'were' : 'was'} put there from the battlefield this turn${BOUNDARY}`,
+                'iu',
+              ),
+            ),
+            () => true as const,
+          ),
+        ),
+        false as const,
+      ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [colorWords, supertypeWords, { subtypes, types }, , place] = r.value;
+    const [colorWords, supertypeWords, { subtypes, types }, , place, , putThere] = r.value;
+    if (putThere && place.zone !== 'graveyard') return fail(ctx, pos);
     const raw = ctx.text.slice(pos, r.pos);
     const simpleController =
       typeof place.controller === 'object' || place.controller === 'chosenPlayer'
@@ -577,6 +593,7 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
           ? {}
           : { controller: place.controller }),
         ...(subtypes.length > 0 ? { subtypes } : {}),
+        ...(putThere ? { putFromBattlefieldThisTurn: true as const } : {}),
         card: true,
       },
       pos: r.pos,
@@ -699,6 +716,8 @@ export const AMOUNT_FOR_EACH = defineRule<IrAmount>({
     'for each instant or sorcery card in your graveyard',
     'for each black creature card in your graveyard',
     'for each black card in your graveyard',
+    // Revivify (CR 700.4): a card of your graveyard that went there from the battlefield this turn.
+    'for each creature card in your graveyard that was put there from the battlefield this turn',
   ],
   rejects: [
     'for each',
@@ -772,6 +791,8 @@ export const AMOUNT_NUMBER_OF = defineRule<IrAmount>({
     // Prismari deck, group 2 (D-649, CR 108.3): the cards in the hand of a player the text targets.
     'equal to the number of cards in target opponent’s hand',
     'equal to the number of creature cards in target player’s graveyard',
+    // Revivify (CR 700.4): the cards of your graveyard that went there from the battlefield this turn.
+    'the number of creature cards in your graveyard that were put there from the battlefield this turn',
   ],
   rejects: [
     'equal to the number of',
@@ -783,6 +804,8 @@ export const AMOUNT_NUMBER_OF = defineRule<IrAmount>({
     'equal to the number of cards in target opponents’ hand',
     'equal to its power',
     'the number of',
+    'the number of creature cards in your hand that were put there from the battlefield this turn',
+    'the number of creature cards in your graveyard that was put there from the battlefield this turn',
   ],
   parse: countAmount(
     'amount.number-of',

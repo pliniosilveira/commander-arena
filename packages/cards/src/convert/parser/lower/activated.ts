@@ -1082,6 +1082,9 @@ function prepare(
   ctx.costSacrifice = oneOrMore?.kind === 'sacrifice' ? kindOfNoun(oneOrMore.what) : null;
   const removedAll = ability.costs.find((c) => c.kind === 'removeAllCounters');
   ctx.costRemovedAll = removedAll?.kind === 'removeAllCounters' ? removedAll.counter : null;
+  // Clay Golem (CR 706.2, 602.2b): "where X is the result" reads the die the cost rolled; a roll in the effect as well would leave "the result" naming one of two, and is refused (`lower.roll-die`).
+  const rolled = ability.costs.find((c) => c.kind === 'rollDie');
+  if (rolled?.kind === 'rollDie') ctx.dieSides = rolled.sides;
   return {
     ok: true,
     value: { costs: costs.value, hasX, restrictions: restrictions.value },

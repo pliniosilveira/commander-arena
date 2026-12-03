@@ -50,3 +50,28 @@ describe('entersAsCopy.addStatics (CR 707.9b)', () => {
     }
   });
 });
+
+describe('entersAsCopy.addTriggered (Phantasmal Image, CR 707.9b)', () => {
+  const sacrificeWhenTargeted = {
+    kind: 'triggered',
+    trigger: { kind: 'becomesTarget', what: { kind: 'this' }, by: 'any' },
+    effect: { kind: 'sacrifice', objects: { kind: 'this' } },
+  };
+  test('a triggered ability of the copy is valid, with the creature types of the exception', () => {
+    expect(
+      validateCard(
+        withAbilities([
+          entersAsCopy({ addSubtypes: ['Illusion'], addTriggered: [sacrificeWhenTargeted] }),
+        ]),
+      ),
+    ).toEqual([]);
+  });
+  test('an empty list, a non-list and an ability that is not triggered are refused', () => {
+    for (const bad of [[], sacrificeWhenTargeted, [sameNameGoaded]]) {
+      expect(
+        validateCard(withAbilities([entersAsCopy({ addTriggered: bad })])).length,
+        JSON.stringify(bad),
+      ).toBeGreaterThan(0);
+    }
+  });
+});

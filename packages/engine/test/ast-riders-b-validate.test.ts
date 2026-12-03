@@ -51,7 +51,9 @@ describe('restrict until your next turn', () => {
       restriction: 'attacksEachCombat',
       duration: 'untilYourNextTurn',
     };
-    expect(issues(effect).join('|')).toContain('duration of cantBlock and cantBeBlocked only');
+    expect(issues(effect).join('|')).toContain(
+      'duration of cantBlock, cantBeBlocked and cantAttack only',
+    );
   });
 });
 

@@ -569,6 +569,11 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
       step: 'endStep' as const,
       whose: 'each' as const,
     })),
+    // Vanish into Memory (CR 603.7, 603.7c): the controller's next upkeep.
+    map(literal('at the beginning of your next upkeep, '), () => ({
+      step: 'upkeep' as const,
+      whose: 'you' as const,
+    })),
     // Stage P41 (D-188): the combat phase the sentence before it added (the lowering folds it into that sentence's effect).
     map(literal('at the beginning of that combat, '), () => ({
       step: 'thatCombat' as const,
