@@ -112,6 +112,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'costReducedBy',
     // D-139: "Activate only once each turn."
     'oncePerTurn',
+    // CR 107.3a, 602.2b: "X can't be 0" on an activated ability (`ActivatedAbility.xNotZero`).
+    'activatedXNotZero',
     // Issue 345 (CR 702.177a): "Exhaust — {cost}: ..." (`ActivatedAbility.exhaust`).
     'exhaust',
     // CR 602.2: "Only your opponents may activate this ability" (`ActivatedAbility.activator`).
@@ -2461,6 +2463,8 @@ export const ABILITY_FEATURES = [
   'selfCostReducedIf',
   'costReducedBy',
   'oncePerTurn',
+  /** "{X}{G}: ... X can't be 0." (CR 107.3a, 602.2b): `ActivatedAbility.xNotZero`. */
+  'activatedXNotZero',
   /** "Exhaust — {cost}: ..." (CR 702.177a, issue 345): `ActivatedAbility.exhaust`, activated only once. */
   'exhaust',
   /** "Only your opponents may activate this ability" (CR 602.2): `ActivatedAbility.activator`. */
@@ -3901,6 +3905,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   selfCostReducedIf: true,
   costReducedBy: true,
   oncePerTurn: true,
+  activatedXNotZero: true,
   exhaust: true,
   activatorOpponents: true,
   manaInstead: true,

@@ -798,6 +798,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.control-greatest': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'restriction.once-each-turn': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.once': permanent((e) => `{1}: Draw a card. ${e}`),
+  'restriction.x-not-zero': permanent((e) => `{X}{G}: Draw a card. ${e}`),
   'restriction.cost-reduced-by': permanent((e) => `{4}: Draw a card. ${e}`),
   'noun.attacked-by-it': permanent((e) => `Whenever ~ attacks, ~ deals 1 damage to ${e}.`),
   'noun.all-they-control': spell((e) => `Each player sacrifices ${e}.`),

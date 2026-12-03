@@ -11227,6 +11227,11 @@ export type Ability =
        */
       readonly oncePerTurn?: true;
       /**
+       * "{X}{G}: ... X can't be 0." (Lair of the Hydra, CR 107.3a, 602.2b): the X announced as the ability is activated is at least 1, so the ability can be
+       * activated only when its cost can be paid with X = 1. The cost has an {X}.
+       */
+      readonly xNotZero?: true;
+      /**
        * "Exhaust — {10}{R}{G}: ..." (issue 345, CR 702.177a) and "Activate only once." (Stalking Leonin): "Activate only once", the whole life of the object: once this ability of this object has been activated it cannot be
        * activated again, in any turn. It is the object's own count (`GameObject.exhaustUsed`): a permanent that left and came back is a new object (CR 400.7). Counted when the
        * activation is complete. Only an ordinary activated ability, never a mana ability or a loyalty ability.

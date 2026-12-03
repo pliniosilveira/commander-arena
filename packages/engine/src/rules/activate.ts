@@ -206,7 +206,9 @@ export function toActivationX(state: GameState, events: GameEvent[]): Result {
     countLimit,
     largestPayableX((x) => costRefusal(before, seat, obj, ability.cost, x) === null),
   );
-  if (max === 0) return toActivationTargets(setX(state, 0), events);
+  // CR 107.3a, 602.2b: "X can't be 0" (the legal actions offered the ability only when X = 1 can be paid).
+  const least = ability.xNotZero === true ? 1 : 0;
+  if (max === 0 && least === 0) return toActivationTargets(setX(state, 0), events);
   const info = sourceInfo(before, activation.source);
   return ok(
     setPending(
@@ -218,8 +220,8 @@ export function toActivationX(state: GameState, events: GameEvent[]): Result {
         sourceName: info?.name ?? '',
         sourceOracleText: info?.oracleText ?? '',
         purpose: 'ability',
-        min: 0,
-        max,
+        min: least,
+        max: Math.max(max, least),
         perX,
       },
     ),

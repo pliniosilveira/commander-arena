@@ -2113,6 +2113,8 @@ export interface IrRestriction extends IrNode {
   readonly once?: true;
   /** "Only your opponents may activate this ability." (CR 602.2): who may activate it. */
   readonly activator?: 'opponents';
+  /** "X can't be 0." (Lair of the Hydra, CR 107.3a, 602.2b): the X announced for the activation is at least 1. */
+  readonly xNotZero?: true;
   /** "Activate only if you control a Swamp." (stage P14, CR 602.5b): the test, read like any other. */
   readonly condition?: IrCondition;
   /**
