@@ -240,8 +240,67 @@ export const EFFECT_PER_CHOOSER_DRAW_TREASURE = defineRule<Clauses>({
   },
 });
 
+/** The five colors (CR 105.1), as the words of a choice: what `notColorlessNorOnlyChosenColor` of the engine reads back. */
+const COLOR_WORDS = ['white', 'blue', 'black', 'red', 'green'] as const;
+
+/**
+ * `effect.each-player-chooses-color`: "Each player chooses a color" (Selective Obliteration; CR 105.1, 101.4, 608.2d: each player chooses one of the five colors, the active player
+ * first, each seeing the earlier choices). The engine's `eachPlayerChooses` of every player among the five color words, which a later instruction of the same text reads ("the color its
+ * controller chose"; `validateCard` refuses the choice's reader without it). Not read: "each opponent", "secretly", "a color other than", "a color or a card type", "two colors".
+ */
+export const EFFECT_EACH_PLAYER_CHOOSES_COLOR = defineRule<Clauses>({
+  id: 'effect.each-player-chooses-color',
+  family: 'effect',
+  leading: ['each'],
+  cites: [
+    'CR 105.1 (Colors)',
+    'CR 101.4 (The Magic Golden Rules)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+  ],
+  examples: ['Each player chooses a color', 'each player chooses a color'],
+  rejects: [
+    'each opponent chooses a color',
+    'each player secretly chooses a color',
+    'each player chooses a color other than white',
+    'each player chooses a color or a card type',
+    'each player chooses two colors',
+    'each player chooses a color and',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/each player chooses a color(?![\p{L}\p{N}-]| or | other | and )/iu)(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const rule = 'effect.each-player-chooses-color';
+    const span = { start: pos, end: r.pos };
+    const optionsArg: IrChoiceArg = {
+      kind: 'choiceKind',
+      what: 'option',
+      options: [...COLOR_WORDS],
+      span,
+      rule,
+    };
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'clause',
+          verb: 'eachPlayerChooses',
+          args: { options: optionsArg, who: nameArg('player', span, rule) },
+          optional: false,
+          span,
+          rule,
+        },
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const PLAYER_CHOICES_EFFECT_RULES = [
   EFFECT_EACH_PLAYER_CHOOSES_WORDS,
+  EFFECT_EACH_PLAYER_CHOOSES_COLOR,
   EFFECT_GAIN_CONTROL_PER_CHOOSER,
   EFFECT_UNTAP_CHOSEN_GAIN_HASTE,
   EFFECT_PER_CHOOSER_DRAW_TREASURE,

@@ -225,6 +225,7 @@ export interface CastHandle {
     | 'additionalExile'
     | 'linkedExile'
     | 'harmonize'
+    | 'emerge'
     | 'sacrifice'
     | 'discard'
     | 'exile'

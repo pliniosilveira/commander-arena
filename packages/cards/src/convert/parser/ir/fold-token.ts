@@ -3,7 +3,7 @@
  * says what the token just created has is part of the description of that token. It is folded into the `createToken` clause of the sentence
  * before it, which must be that one instruction and nothing else, a token described by the text and not a copy of a permanent; the sentence is
  * then gone, so everything after the binding pass sees the token with its ability (an "optional" sentence, a count). Where nothing fits, the
- * sentence stays and no lowering reads it.
+ * sentence stays and no lowering reads it. "When that token leaves the battlefield, put the exiled card into your hand." (Ugin, the Ineffable) is folded the same way, as a flag.
  */
 import type { IrClause, IrSentence } from './types';
 
@@ -16,6 +16,37 @@ export function foldTokenAbilities(sentences: readonly IrSentence[]): readonly I
     const ability = clause?.args.ability;
     const keywords = clause?.args.keywords;
     const token = create?.args.token;
+    // Ugin, the Ineffable (CR 603.7, 603.7c): "Create a 2/2 colorless Spirit creature token. When that token leaves the battlefield, put the exiled card into your hand.": the
+    // delayed ability about the token is part of the one instruction that creates it (`exiledToHandWhenLeaves`), the lowering checking that an exile of the top card came first.
+    if (
+      clause?.verb === 'tokenLeavesReturnExiled' &&
+      more.length === 0 &&
+      sentence.condition === undefined &&
+      !clause.optional &&
+      clause.condition === undefined &&
+      create?.verb === 'createToken' &&
+      token?.kind === 'token' &&
+      create.args.alternative === undefined &&
+      create.args.exiledToHandWhenLeaves === undefined &&
+      !create.optional &&
+      others.length === 0 &&
+      before !== undefined
+    ) {
+      const folded: IrClause = {
+        ...create,
+        args: {
+          ...create.args,
+          exiledToHandWhenLeaves: {
+            kind: 'flag',
+            value: true,
+            span: clause.span,
+            rule: clause.rule,
+          },
+        },
+      };
+      out[out.length - 1] = { ...before, clauses: [folded] };
+      continue;
+    }
     if (
       clause?.verb === 'hasAbility' &&
       ability?.kind === 'quoted' &&

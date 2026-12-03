@@ -89,7 +89,7 @@ const GRANT_KEYWORD_YOUR_TURN: Lowering<IrClause, Effects> = {
   },
 };
 
-/** "Switch ~'s power and toughness until end of turn" (CR 613.4d): the engine's `switchPt` of the permanent itself. */
+/** "Switch ~'s power and toughness until end of turn" and "switch the power and toughness of each of any number of target creatures until end of turn" (CR 613.4d). */
 const SWITCH_SELF_PT: Lowering<IrClause, Effects> = {
   head: 'switchPt',
   id: 'lower.switch-self-pt',
@@ -97,7 +97,10 @@ const SWITCH_SELF_PT: Lowering<IrClause, Effects> = {
   takesDuration: true,
   lower(clause, ctx) {
     const subject = operand(clause, 'objects');
-    if (subject?.kind !== 'noun' || subject.det !== 'self') return failure(clause);
+    if (subject?.kind !== 'noun') return failure(clause);
+    // `~` itself, or (Inversion Behemoth, CR 115.1) each of a slot of any number of targets.
+    const anyNumberTargets = subject.det === 'target' && subject.anyNumber === true;
+    if (subject.det !== 'self' && !anyNumberTargets) return failure(clause);
     if (clause.duration?.scope !== 'untilEndOfTurn') return failure(clause);
     const objects = objectSelectorOf(subject, ctx);
     if (!objects.ok) return objects;

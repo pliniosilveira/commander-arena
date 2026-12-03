@@ -191,21 +191,25 @@ export const AMOUNT_FOR_EACH_DIED = defineRule<IrAmount>({
   cites: ['CR 700.4 (General)', 'CR 608.2c (Resolving Spells and Abilities)'],
   examples: [
     'for each creature that died under your control this turn',
+    'for each nontoken creature that died under your control this turn',
     'for each nontoken creature that died this turn',
     'for each creature that died this turn',
   ],
   rejects: [
     'for each token creature that died this turn',
+    'for each token creature that died under your control this turn',
+    'for each nontoken creature that died under your control last turn',
     'for each nontoken creature that died last turn',
     'for each creature that died under your control last turn',
     'for each creature that died under an opponent’s control this turn',
     'for each creature card that died under your control this turn',
   ],
   parse: (ctx, pos) => {
-    const r = pattern(/for each creature that died under your control this turn(?![\p{L}\p{N}])/iu)(
-      ctx,
-      pos,
-    );
+    // Vile Redeemer (issue 115, CR 700.4, 111.7): "for each nontoken creature that died under your control this turn": a token that died is not counted; a creature counts under
+    // the control it had as it died, whoever owned it (the ruling).
+    const r = pattern(
+      /for each (nontoken )?creature that died under your control this turn(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
     if (r.ok) {
       return {
         ok: true,
@@ -213,6 +217,7 @@ export const AMOUNT_FOR_EACH_DIED = defineRule<IrAmount>({
           kind: 'diedThisTurn',
           controller: 'you',
           types: ['creature'],
+          ...(r.value[1] === undefined ? {} : { token: false }),
           span: { start: pos, end: r.pos },
         },
         pos: r.pos,

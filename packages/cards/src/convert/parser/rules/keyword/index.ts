@@ -13,6 +13,7 @@ import { COUNTER_BLITZ_C_KEYWORD_RULES } from './counter-blitz-c';
 import { COUNTER_INTELLIGENCE_G2_KEYWORD_RULES } from './counter-intelligence-g2';
 import { CREATIVE_ENERGY_F_KEYWORD_RULES } from './creative-energy-f';
 import { DECK_LIMIT_KEYWORD_RULES } from './deck-limit';
+import { EMERGE_RULES } from './emerge';
 import { ESCALATE_KEYWORD_RULES } from './escalate';
 import { GALADRIEL_G3_KEYWORD_RULES } from './galadriel-g3';
 import { GIFT_KEYWORD_RULES } from './gift';
@@ -470,6 +471,8 @@ export const KEYWORD_RULES = [
   ...CREATIVE_ENERGY_F_KEYWORD_RULES,
   ...CASTING_KEYWORD_RULES,
   ...ALT_COST_KEYWORD_RULES,
+  // Eldrazi Incursion deck, group F (issue 115): "Emerge {5}{U}{U}".
+  ...EMERGE_RULES,
   ...UPKEEP_KEYWORD_RULES,
   ...LATER_KEYWORD_RULES,
   ...COPY_KEYWORD_RULES,

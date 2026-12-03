@@ -8,6 +8,7 @@ import type {
   IrTypeList,
 } from '../../ir/types';
 import { positiveCount } from '../amount/index';
+import { FOR_EACH_TAIL, scaled } from '../amount/scaled';
 import { defineRule, family, spanned } from '../registry';
 import { type Clauses, makeClause } from './operands';
 
@@ -43,7 +44,9 @@ function keywordArg(name: string, span: { start: number; end: number }): IrKeywo
  * `effect.next-spell-modifier`: "the next instant or sorcery spell you cast this turn costs {2} less to cast", "... costs {X} less to cast, where X is the number of Wizards you control as
  * this ability resolves" (Kaza, Roil Chaser, CR 601.2f, 118.7a), "... has storm" (Crackling Spellslinger, CR 702.40a) and "the next instant spell and the next sorcery spell you cast this
  * turn each have cascade" (Smoldering Stagecoach, CR 702.85a). The engine's `nextSpellModifier`: the next spell of its controller that has one of the card types is changed, once, until end of
- * turn. Not read: another keyword, another card type ("the next creature spell"), "the next spell" with no type, another player's spells, "this turn" left out, a reduction of colored mana.
+ * turn. Mutated Cultist (issue 115): "the next spell you cast this turn costs {1} less to cast for each counter removed this way": "the next spell" with no type is any spell, and a
+ * reduction may be counted with "for each" (CR 608.2c: counted as the effect resolves). Not read: another keyword, another card type ("the next creature spell"), another player's
+ * spells, "this turn" left out, a reduction of colored mana.
  */
 export const EFFECT_NEXT_SPELL_MODIFIER = defineRule<Clauses>({
   id: RULE,
@@ -62,10 +65,14 @@ export const EFFECT_NEXT_SPELL_MODIFIER = defineRule<Clauses>({
     'the next instant or sorcery spell you cast this turn has storm',
     'the next instant spell you cast this turn has cascade',
     'the next instant spell and the next sorcery spell you cast this turn each have cascade',
+    // Issue 115 (Mutated Cultist): any spell, the reduction counted for each counter removed.
+    'the next spell you cast this turn costs {1} less to cast for each counter removed this way',
+    'the next spell you cast this turn costs {2} less to cast',
   ],
   rejects: [
     'the next creature spell you cast this turn costs {2} less to cast',
-    'the next spell you cast this turn costs {2} less to cast',
+    'the next spell you cast costs {2} less to cast',
+    'the next spell you cast this turn costs {X} less to cast for each counter removed this way',
     'the next instant or sorcery spell you cast costs {2} less to cast',
     'the next instant or sorcery spell you cast this turn has flying',
     'the next instant or sorcery spell an opponent casts this turn has storm',
@@ -76,7 +83,7 @@ export const EFFECT_NEXT_SPELL_MODIFIER = defineRule<Clauses>({
   ],
   parse: (ctx, pos) => {
     // Nothing is read, and no position is reached, unless the words are those of this rule.
-    if (!/^the next (?:instant|sorcery)/iu.test(ctx.text.slice(pos, pos + 20)))
+    if (!/^the next (?:instant|sorcery|spell )/iu.test(ctx.text.slice(pos, pos + 20)))
       return fail(ctx, pos);
     const both = spanned(
       sequence(
@@ -99,10 +106,20 @@ export const EFFECT_NEXT_SPELL_MODIFIER = defineRule<Clauses>({
     const one = spanned(
       sequence(
         literal('the next '),
-        SPELL_TYPES,
-        literal(' spell you cast this turn '),
+        optional(
+          map(sequence(SPELL_TYPES, literal(' ')), ([types]) => types),
+          null,
+        ),
+        literal('spell you cast this turn '),
         choice(
           map(sequence(literal('has '), KEYWORD), ([, k]): Change => ({ keyword: k[1] ?? '' })),
+          map(
+            sequence(literal('costs '), GENERIC, literal(' less to cast'), FOR_EACH_TAIL),
+            ([, generic, , each]): Change | null => {
+              const amount = scaled(generic, each);
+              return amount === null ? null : { amount };
+            },
+          ),
           map(
             sequence(literal('costs '), GENERIC, literal(' less to cast')),
             ([, amount]): Change => ({ amount }),
@@ -121,7 +138,9 @@ export const EFFECT_NEXT_SPELL_MODIFIER = defineRule<Clauses>({
     if (!one.ok) return one;
     const { span } = one.value;
     const [, types, , change] = one.value.value;
-    const args: Record<string, IrArg> = { spells: typeList(types, span) };
+    if (change === null) return fail(ctx, pos);
+    // "the next spell": any spell, so no type list (the lowering's empty filter).
+    const args: Record<string, IrArg> = types === null ? {} : { spells: typeList(types, span) };
     if ('keyword' in change) args.keyword = keywordArg(change.keyword, span);
     else args.amount = change.amount;
     return { ok: true, value: [makeClause(RULE, 'nextSpellModifier', args, span)], pos: one.pos };

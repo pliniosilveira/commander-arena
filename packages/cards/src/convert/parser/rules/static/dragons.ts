@@ -218,6 +218,8 @@ interface SpellKind {
   readonly types: string[];
   readonly subtypes: string[];
   readonly anyOfSubtypes?: readonly string[];
+  /** "artifact spells and colorless spells" (Mystic Forge): the card types of a spell that is either of those or colorless. */
+  readonly orColorless?: readonly string[];
 }
 
 /**
@@ -251,8 +253,13 @@ export const STATIC_CAST_FROM_TOP = defineRule<IrStatic>({
     'You may cast creature spells of the chosen type from the top of your library.',
     // Death Toll deck, group D (CR 601.2b, 118.8): an additional cost for each such spell.
     'You may cast spells from the top of your library by sacrificing a nonland permanent in addition to paying their other costs.',
+    // Mystic Forge (CR 105.2c): a spell that is an artifact or colorless.
+    'You may cast artifact spells and colorless spells from the top of your library.',
   ],
   rejects: [
+    'You may cast artifact spells and colorless spells with mana value 3 or less from the top of your library.',
+    'You may cast artifact spells and colorless spells from the top of your library. If you cast a creature spell this way, it gains haste until end of turn.',
+    'You may cast artifact spells and blue spells from the top of your library.',
     'You may cast spells from the top of your library by sacrificing a nonland permanent in addition to paying their other costs',
     'You may cast spells from the top of your library by sacrificing a creature in addition to paying their other costs.',
     'You may cast spells from the top of your library by sacrificing a nonland permanent.',
@@ -286,6 +293,11 @@ export const STATIC_CAST_FROM_TOP = defineRule<IrStatic>({
       literal('you may cast '),
       optional(
         choice(
+          // Mystic Forge (CR 105.2c, 601.3): "artifact spells and colorless spells", a spell that is an artifact or has no color (either one).
+          map(
+            sequence(typeWords(CARD_TYPES, false), literal(' spells and colorless ')),
+            ([types]): SpellKind => ({ types: [], subtypes: [], orColorless: types }),
+          ),
           map(sequence(typeWords(CARD_TYPES, false), literal(' ')), ([types]) => ({
             types,
             subtypes: [] as string[],
@@ -329,13 +341,26 @@ export const STATIC_CAST_FROM_TOP = defineRule<IrStatic>({
     const [, kind, , chosenType, compared, ended] = r.value;
     const { types, subtypes } = kind;
     const anyOfSubtypes = (kind as SpellKind).anyOfSubtypes;
+    const orColorless = (kind as SpellKind).orColorless;
     const sacrifice = /by sacrificing/iu.test(ended[0] ?? '');
+    // "artifact spells and colorless spells" names two kinds of spell; a word after it ("of the chosen type", "with mana value 3 or less") would say of which one.
+    if (orColorless !== undefined && (chosenType || compared !== undefined || sacrifice)) {
+      return fail(ctx, pos);
+    }
     const base: IrFilter = {
       ...(types.length > 0 ? { types } : {}),
       ...(subtypes.length > 0 ? { subtypes } : {}),
       ...(anyOfSubtypes === undefined
         ? {}
         : { anyOf: anyOfSubtypes.map((w): IrFilter => ({ subtypes: [w], raw: w })) }),
+      ...(orColorless === undefined
+        ? {}
+        : {
+            anyOf: [
+              { types: [...orColorless], raw: orColorless.join(' ') },
+              { colorless: true as const, raw: 'colorless' },
+            ],
+          }),
       ...(chosenType ? { chosen: 'type' as const } : {}),
       raw: ctx.text.slice(pos, r.pos),
     };

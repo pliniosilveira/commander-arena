@@ -68,8 +68,14 @@ const KICKER: readonly Line[] = [
   {
     kind: 'sorcery',
     text: 'Kicker {W} and/or {B}\nDraw a card.',
-    expect: no('Kicker {W} and/or {B}', 'keyword.kicker-and-or', NOT_RUNNABLE),
-    note: 'SYNTHETIC; two kicker costs (CR 702.33b)',
+    expect: OK,
+    note: "SYNTHETIC; two kicker costs (CR 702.33b), run since issue 115 (the engine's kickerAndOr)",
+  },
+  {
+    kind: 'sorcery',
+    text: 'Kicker {W} and/or {X}\nDraw a card.',
+    expect: no('{X}', 'keyword.kicker-and-or'),
+    note: 'SYNTHETIC; an {X} in a second kicker cost is not read',
   },
   {
     kind: 'sorcery',

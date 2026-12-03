@@ -35,6 +35,8 @@ export const EFFECT_REMOVE_ALL_COUNTERS = defineRule<Clauses>({
     // Issue 114 (Coalition Relic, CR 122.1): the counters of one kind.
     'remove all charge counters from ~',
     'remove all +1/+1 counters from target creature',
+    // Issue 115 (Mutated Cultist, CR 115.1): a permanent or an opponent, one target.
+    'remove all counters from up to one target permanent or opponent',
   ],
   rejects: [
     'remove all charge counter from ~',
@@ -61,7 +63,13 @@ export const EFFECT_REMOVE_ALL_COUNTERS = defineRule<Clauses>({
       ),
       literal('counters from '),
       operands(
-        ['noun.self', 'noun.it', 'noun.target-permanent', 'noun.attached-permanent'],
+        [
+          'noun.permanent-or-opponent',
+          'noun.self',
+          'noun.it',
+          'noun.target-permanent',
+          'noun.attached-permanent',
+        ],
         'effect.remove-all-counters',
       ),
     ),

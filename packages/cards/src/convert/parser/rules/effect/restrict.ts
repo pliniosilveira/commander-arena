@@ -11,10 +11,10 @@
  * flying") are other lines and stay unread; "with power 3 or less" is read since stage P18 (D-111).
  */
 import { chain, map, pattern, refuseAt, sequence } from '../../combinators';
-import type { IrArg, IrDuration, IrNoun, IrRestrictionKind, Span } from '../../ir/types';
+import type { IrArg, IrClause, IrDuration, IrNoun, IrRestrictionKind, Span } from '../../ir/types';
 import { defineRule, family, spanned } from '../registry';
 import { EXCEPT_BY_KIND } from '../static/restriction-words';
-import { type Clauses, single } from './operands';
+import { type Clauses, makeClause, single } from './operands';
 
 const RULE = 'effect.restrict';
 
@@ -509,9 +509,72 @@ export const EFFECT_RESTRICT_WHILE_CONTROLLING = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.restrict-attack-block`: "target creature can't attack or block this turn" (Endbringer, issue 115; CR 508.1a, 509.1a, 611.2a, 514.2): two restrictions of the same
+ * creatures for the turn, the engine's `restrict` of `cantAttack` and of `cantBlock`. Both clauses share the one noun, so a chosen target is one target (CR 115.1). The creatures
+ * are those of `effect.restrict`. A restriction declared on a creature already attacking or blocking changes nothing of that combat (the ruling: CR 508.1a and 509.1a are read
+ * only as attackers and blockers are declared).
+ */
+export const EFFECT_RESTRICT_ATTACK_BLOCK = defineRule<Clauses>({
+  id: `${RULE}-attack-block`,
+  family: 'effect',
+  leading: ['target', 'up', 'one'],
+  cites: [
+    'CR 508.1a (Declare Attackers Step)',
+    'CR 509.1a (Declare Blockers Step)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 514.2 (Cleanup Step)',
+  ],
+  examples: [
+    "target creature can't attack or block this turn",
+    'target creature can’t attack or block this turn',
+    "target creature an opponent controls can't attack or block this turn",
+    "up to one target creature can't attack or block this turn",
+    "up to two target creatures can't attack or block this turn",
+  ],
+  rejects: [
+    "target creature can't attack or block",
+    "target creature can't attack or block until end of turn",
+    "target creature can't block or attack this turn",
+    "target creature can't attack or block this turn and draw a card",
+    "target creatures can't attack or block this turn",
+    "two target creatures can't attack or block this turn",
+    "target permanent can't attack or block this turn",
+    "~ can't attack or block this turn",
+    "creatures you control can't attack or block this turn",
+  ],
+  parse: (ctx, pos) => {
+    const rule = `${RULE}-attack-block`;
+    const r = chain(targetCreatures, (objects) =>
+      map(
+        spanned(pattern(/ can['’]t attack or block this turn(?![\p{L}\p{N}])/iu)),
+        (tailed) => [objects, tailed] as const,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [objects, { span }] = r.value;
+    const duration: IrDuration = { kind: 'duration', scope: 'thisTurn', span, rule };
+    const clause = (restriction: IrRestrictionKind): IrClause => ({
+      ...makeClause(
+        rule,
+        'restrict',
+        { objects, restriction: { kind: 'restrictionKind', restriction, span, rule } },
+        { start: pos, end: r.pos },
+      ),
+      duration,
+    });
+    return {
+      ok: true,
+      value: [{ ...clause('cantAttack'), connector: 'and' }, clause('cantBlock')],
+      pos: r.pos,
+    };
+  },
+});
+
 export const RESTRICT_RULES = [
   // Before `effect.restrict`, whose words are a prefix of these.
   EFFECT_RESTRICT_EXCEPT,
+  EFFECT_RESTRICT_ATTACK_BLOCK,
   EFFECT_RESTRICT,
   EFFECT_RESTRICT_ALL,
   EFFECT_RESTRICT_SELF,

@@ -29,17 +29,20 @@ export type CastFreeInstruction = Extract<Instruction, { kind: 'castFree' }>;
 
 /**
  * What the caster pays rather than the mana cost of `card` (CR 118.9): the instruction's `payInstead`, or (Amped Raptor, `energyForMana`, CR 107.14, 202.3) energy counters equal to the
- * mana value of the card as it is now, in exile, where an {X} counts as 0 (CR 202.3e; the cost paid has no X, so X is 0 as the spell is cast too, CR 107.3b).
+ * mana value of the card as it is now, in exile, where an {X} counts as 0 (CR 202.3e; the cost paid has no X, so X is 0 as the spell is cast too, CR 107.3b), or (Bismuth Mindrender,
+ * `lifeForMana`, CR 119.4) that much life. The total cost (`rules/cast-cost.ts`) adds the life, and the spell is offered only when the caster can pay it (CR 119.4).
  */
 export function payInsteadFor(
   state: GameState,
-  ins: Pick<CastFreeInstruction, 'payInstead' | 'energyForMana'>,
+  ins: Pick<CastFreeInstruction, 'payInstead' | 'energyForMana' | 'lifeForMana'>,
   card: ObjectId,
 ): readonly Cost[] | undefined {
-  if (ins.energyForMana !== true) return ins.payInstead;
+  if (ins.energyForMana !== true && ins.lifeForMana !== true) return ins.payInstead;
   const obj = state.objects[card];
   const count = obj === undefined ? 0 : manaValueOfCost(derive(state, obj).manaCost, obj);
-  return [{ kind: 'energy', count }];
+  return ins.lifeForMana === true
+    ? [{ kind: 'payLife', amount: count }]
+    : [{ kind: 'energy', count }];
 }
 
 /** Whether the card is a land card by its front face (CR 305.1: a land card is played, never cast). */
@@ -65,6 +68,7 @@ export function freeCandidates(
     | 'anyManaType'
     | 'fromHand'
     | 'energyForMana'
+    | 'lifeForMana'
   >,
 ): ObjectId[] {
   // "... then they may cast that card": the player the effect names casts it, not always its controller.
@@ -211,11 +215,13 @@ export function runCastFree(
                 ? 'by paying its mana cost'
                 : ins.energyForMana === true
                   ? 'by paying energy equal to its mana value rather than paying its mana cost'
-                  : ins.payInstead === undefined
-                    ? 'without paying its mana cost'
-                    : ins.payInstead.some((c) => c.kind === 'discard')
-                      ? 'by discarding a card rather than paying its mana cost'
-                      : 'by paying its alternative cost'
+                  : ins.lifeForMana === true
+                    ? "by paying life equal to the spell's mana value rather than paying its mana cost"
+                    : ins.payInstead === undefined
+                      ? 'without paying its mana cost'
+                      : ins.payInstead.some((c) => c.kind === 'discard')
+                        ? 'by discarding a card rather than paying its mana cost'
+                        : 'by paying its alternative cost'
             }`
           : // D-660: "up to two spells from among them", "any number of spells from among them": one at a time, until the player stops.
             `You may cast ${

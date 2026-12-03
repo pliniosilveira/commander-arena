@@ -73,10 +73,10 @@ export const EFFECT_PLAYER_EXILES_TOP = defineRule<Clauses>({
       ),
     )(ctx, head.pos);
     if (!counted.ok) return counted;
-    const tail = pattern(new RegExp(` of their library( face down)?${BOUNDARY}(?! and\\b)`, 'iu'))(
-      ctx,
-      counted.pos,
-    );
+    // " and you ..." starts a new instruction with its own subject (Sire of Stagnation), which the sequence reads next; " and draws" would have this player's subject.
+    const tail = pattern(
+      new RegExp(` of their library( face down)?${BOUNDARY}(?! and\\b(?! you\\b))`, 'iu'),
+    )(ctx, counted.pos);
     if (!tail.ok) return tail;
     const { value, span } = counted.value;
     const count: IrAmount = value === 'x' ? { kind: 'x', span } : { kind: 'number', value, span };
