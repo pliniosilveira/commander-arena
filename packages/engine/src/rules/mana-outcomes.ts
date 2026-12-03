@@ -114,6 +114,7 @@ export function spentRiderOf(ability: ManaAbility, source: ObjectId): ManaRider 
     return {
       kind: 'copy',
       newTargets: grants.copySpell,
+      ...(rider.orAbility === true ? { orAbility: true as const } : {}),
       source,
       ...riderSpells(rider.spells),
     };

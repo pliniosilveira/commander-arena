@@ -410,7 +410,8 @@ function buildItems(
             ? (source.lifeLoss ?? 0)
             : source.extraEffect === true ||
                 (source.lifeLoss ?? 0) > 0 ||
-                (source.energyCost ?? 0) > 0
+                (source.energyCost ?? 0) > 0 ||
+                (source.exileCost ?? 0) > 0
               ? 1
               : 0;
         return {

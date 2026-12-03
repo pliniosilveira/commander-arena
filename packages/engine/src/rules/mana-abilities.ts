@@ -11,6 +11,7 @@ import type { ManaColor } from '../mana/types';
 import type { GameEvent } from '../state/events';
 import { getSeat, loseLifeBy, patchObject } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
+import { exileChosen, exileCostCandidates } from './activation-exile';
 import { withArtifactActivation } from './artifact-activations';
 import { evaluateCondition } from './conditions';
 import { controlledSince, controllerOf } from './control';
@@ -255,6 +256,48 @@ export function putCounterCostsOf(
   );
 }
 
+/**
+ * The cost "Exile seven cards from your graveyard" of a mana ability (Sunken Palace, CR 118.3, 605.3b, 406.1): the kind of card and how many, or null when the cost has none.
+ * A mana ability has at most one such cost (`validateCard`), always a fixed number of cards.
+ */
+export function exileCostOf(
+  ability: ManaAbility,
+): { readonly filter: ObjectFilter; readonly count: number } | null {
+  for (const c of ability.cost) {
+    if (c.kind === 'exileFromGraveyard') return { filter: c.filter, count: c.count };
+  }
+  return null;
+}
+
+/**
+ * The cards of the graveyard the cost of a mana ability may exile (CR 118.3), oldest first (the order of the graveyard: a card is put on the end of it); empty when the ability
+ * exiles nothing. A payment plan that uses several such sources exiles for each in turn, so the next one reads the graveyard the one before left.
+ */
+export function manaExileCandidates(
+  state: GameState,
+  seat: SeatId,
+  source: ObjectId,
+  ability: ManaAbility,
+): readonly ObjectId[] {
+  const cost = exileCostOf(ability);
+  if (cost === null) return [];
+  return exileCostCandidates(state, seat, source, cost.filter);
+}
+
+/** The cards a mana ability exiles for its cost: the ones the player named, or by default the oldest (CR 118.3). Fewer than the cost needs when the graveyard holds too few. */
+function manaExileChoice(
+  state: GameState,
+  seat: SeatId,
+  source: ObjectId,
+  ability: ManaAbility,
+  named: readonly ObjectId[] | undefined,
+): readonly ObjectId[] {
+  const cost = exileCostOf(ability);
+  if (cost === null) return [];
+  if (named !== undefined && named.length > 0) return named;
+  return manaExileCandidates(state, seat, source, ability).slice(0, cost.count);
+}
+
 export function millCostOf(ability: ManaAbility): number {
   return ability.cost.reduce((n, c) => n + (c.kind === 'mill' ? c.count : 0), 0);
 }
@@ -386,6 +429,11 @@ export function physicalRefusal(
   const mill = millCostOf(ability);
   if (mill > getSeat(state, seat).library.length)
     return `you have fewer than ${mill} cards in your library to mill`;
+  // CR 118.3, 406.1 (Sunken Palace): "Exile seven cards from your graveyard" cannot be paid with fewer cards in the graveyard.
+  const exile = exileCostOf(ability);
+  if (exile !== null && manaExileCandidates(state, seat, obj.id, ability).length < exile.count) {
+    return `you have fewer than ${exile.count} cards in your graveyard to exile`;
+  }
   // CR 118.3, 122.1 (issue 245): "Remove a charge counter from this land" cannot be paid by a permanent with fewer of them.
   for (const { counter, count } of counterCostsOf(ability)) {
     if ((obj.counters[counter] ?? 0) < count)
@@ -432,6 +480,8 @@ export function payManaAbilityCosts(
   reserved?: ReadonlySet<ObjectId>,
   /** The permanents a cost "Tap X untapped tokens you control" taps, as the player named them (the caller has checked that they may be tapped). */
   tappedMany?: readonly ObjectId[],
+  /** The cards a cost "Exile seven cards from your graveyard" exiles, when the player named them (the caller has checked them); the oldest otherwise. */
+  exiled?: readonly ObjectId[],
 ): { state: GameState; events: GameEvent[] } {
   let next = state;
   const events: GameEvent[] = [];
@@ -485,6 +535,15 @@ export function payManaAbilityCosts(
     const from = getSeat(next, seat).life;
     next = loseLifeBy(next, seat, life);
     events.push({ kind: 'lifeChanged', seat, from, to: from - life });
+  }
+  // CR 118.3, 406.1 (Sunken Palace): the cards of the graveyard the cost exiles, chosen by the player or the oldest.
+  const exileChoice = manaExileChoice(next, seat, id, ability, exiled);
+  if (exileChoice.length > 0) {
+    const moved = exileChosen(next, exileChoice);
+    if (moved !== null) {
+      next = moved.state;
+      events.push(...moved.events);
+    }
   }
   const energy = energyCostOf(ability);
   if (energy > 0) {

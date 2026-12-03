@@ -141,6 +141,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 
 - Mage-Ring Network ("Remove any number of storage counters: Add {C} for each removed this way") is unread: a mana ability's cost has no chosen count, in its action or the payment planner.
 - Abstruse Archaic: the engine cannot copy an activated or triggered ability on the stack (`copySpell` copies spells only), so "copy target activated or triggered ability you control from a colorless source" is unread.
+- Exile-from-graveyard mana costs (Sunken Palace): the payment screen exiles the oldest cards (only a click on the source names them); mana carrying a copy rider spent on another mana ability's cost loses it.
 - Mana Reflection (`manaDouble`): mana a mana ability makes through its effects (`byEffects`) is not doubled, and an "X mana in any combination" ability too large to list offers only its few listed combinations, each doubled.
 - `changeText` (CR 612) replaces creature types only, in the type line and the printed abilities; the rules text shown for the card is not rewritten, and other words (colors, land types) are not changed.
 - "Pay {1} and exile it. If you do" (Timothar) checks that the card can be exiled before the offer; a replacement that moves it elsewhere after payment still counts as done.

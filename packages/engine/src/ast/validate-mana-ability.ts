@@ -33,6 +33,19 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
         'a mana ability sacrifices one permanent: no count (D-133)',
       );
     }
+    // CR 118.3, 406.1, 605.3b (Sunken Palace): "Exile seven cards from your graveyard" is a fixed number of cards, chosen as the ability is activated: no X, no mana value of X, one such cost.
+    if (c?.kind === 'exileFromGraveyard') {
+      if (c.countX !== undefined || c.filter?.manaValueX !== undefined) {
+        issue(
+          out,
+          `${path}.cost[${i}]`,
+          'a mana ability exiles a fixed number of cards from the graveyard: no X (an X is announced for a spell or an ability on the stack)',
+        );
+      }
+      if ((a.cost ?? []).filter((o) => o?.kind === 'exileFromGraveyard').length > 1) {
+        issue(out, `${path}.cost[${i}]`, 'a mana ability has one cost that exiles cards');
+      }
+    }
     if (c?.kind === 'sacrifice' && c.anyNumber !== undefined) {
       issue(
         out,
@@ -630,10 +643,34 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
           'a rider is haste, a scry of one or more, a scry or counters of the times the commander was cast, a copy of the spell or the exile of the spell',
         );
       }
+      // Sunken Palace (CR 707.10): "to cast a spell or activate an ability, copy that spell or ability": any spell, and an ability, only for the copy.
+      if (rider.orAbility !== undefined) {
+        const copies =
+          typeof rider.grants === 'object' && rider.grants !== null && 'copySpell' in rider.grants;
+        if (rider.orAbility !== true || !copies) {
+          issue(
+            out,
+            `${path}.spentRider.orAbility`,
+            'orAbility is true, with a rider that copies the spell or ability',
+          );
+        }
+        if (
+          rider.spells !== null &&
+          typeof rider.spells === 'object' &&
+          Object.keys(rider.spells).length > 0
+        ) {
+          issue(
+            out,
+            `${path}.spentRider.spells`,
+            'a rider for a spell or an ability names no kind of spell: any spell',
+          );
+        }
+      }
       if (rider.spells === null || typeof rider.spells !== 'object') {
         issue(out, `${path}.spentRider.spells`, 'spells names the card types and subtypes');
       } else {
         if (
+          rider.orAbility !== true &&
           rider.spells.types === undefined &&
           rider.spells.subtypes === undefined &&
           rider.spells.sharesTypeWithCommander !== true &&
