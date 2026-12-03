@@ -2159,6 +2159,8 @@ export interface IrTrigger extends IrNode {
   readonly batch?: true;
   /** 'putIntoGraveyard' (Death Toll deck group B, CR 603.2): "from your library" (the cards came from the library), not "from anywhere". */
   readonly fromLibrary?: true;
+  /** 'putIntoGraveyard' "from your hand or library" (Desert Warfare, CR 603.2): the card came from the hand (discarded) or the library (milled), and from no other zone. */
+  readonly fromHandOrLibrary?: true;
   /**
    * 'putIntoGraveyard' "a creature card is put into a graveyard from anywhere other than the battlefield" (CR 603.2, 700.4): the graveyard of any player, and any zone but the
    * battlefield.

@@ -1037,7 +1037,11 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     }
     case 'putIntoGraveyard': {
       // "Whenever a land card is put into your graveyard from anywhere" (Death Toll deck, group B, CR 603.2, 603.2c): the kind of card is a filter on the card in the graveyard.
-      const missing = missingFeatures(['trigger:putIntoGraveyard']);
+      const missing = missingFeatures(
+        t.fromHandOrLibrary === true
+          ? ['trigger:putIntoGraveyard', 'trigger:putIntoGraveyardFromHand']
+          : ['trigger:putIntoGraveyard'],
+      );
       if (missing.length > 0) return failure(t, missing);
       // "When ~ is put into a graveyard from anywhere" (Troyan 2 deck, CR 603.6c): the card with the ability, from any zone; no filter, no batch.
       if (t.subject?.det === 'self') {
@@ -1068,7 +1072,9 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
             ? 'notBattlefield'
             : t.fromLibrary === true
               ? 'library'
-              : 'anywhere',
+              : t.fromHandOrLibrary === true
+                ? 'handOrLibrary'
+                : 'anywhere',
         ...(filter === null ? {} : { filter: filter.value }),
         ...(t.batch === true ? { batch: true as const } : {}),
         ...(t.firstEachTurn === true ? { firstTimeEachTurn: true as const } : {}),
@@ -1677,10 +1683,18 @@ function hadCountersThatNumber(ability: Triggered): Triggered {
   return { ...ability, body: { ...ability.body, sentences } };
 }
 
-/** The count a prime-number condition reads, inside the intervening "if" (alone or joined with others by "and"). */
+/**
+ * The count a prime-number condition, or a "you control five or more Deserts" condition (Desert Warfare, CR 603.4, 608.2c: "that many" is the number of those permanents), reads inside
+ * the intervening "if" (alone or joined with others by "and").
+ */
 function primeCountOf(condition: IrCondition | undefined): IrAmount | null {
   const test = condition?.test;
   if (test?.kind === 'amountIsPrime') return test.amount;
+  if (test?.kind === 'control' && test.atLeast !== undefined) {
+    // The permanents "you control" are the controller's (CR 109.4): the condition's filter leaves the controller out, which `controlsAtLeast` reads as "you".
+    const noun = { ...test.noun, filter: { ...test.noun.filter, controller: 'you' as const } };
+    return { kind: 'countOf', of: noun, span: test.noun.span };
+  }
   if (test?.kind === 'and') {
     for (const term of test.terms) {
       const found = primeCountOf(term);
@@ -1704,6 +1718,9 @@ function conditionAmountThatMany(ability: Triggered): Triggered {
     switch (amount.kind) {
       case 'thisWay':
         return amount.thatMany === true && !counting ? count : amount;
+      case 'triggerDamage':
+        // "create that many ..." reads as the amount of an event where the text has no instruction before it that counts.
+        return amount.thatMany === true && !counting && amount.life !== true ? count : amount;
       case 'half':
       case 'multiple':
       case 'minus':
@@ -1901,6 +1918,13 @@ function lowerTriggeredAbility(
   ctx.graveyardCardTrigger =
     triggers.length > 0 &&
     triggers.every((t) => t.kind === 'putIntoGraveyard' && t.batch !== true && t.self !== true);
+  ctx.graveyardCardOfEvent =
+    triggers.length > 0 &&
+    triggers.every(
+      (t) =>
+        t.kind === 'permanentSacrificed' ||
+        (t.kind === 'putIntoGraveyard' && t.batch !== true && t.self !== true),
+    );
   ctx.scryTrigger = triggers.every((t) => t.kind === 'scries');
   ctx.excessDamageTrigger =
     triggers.length > 0 && triggers.every((t) => t.kind === 'dealtDamage' && t.excess === true);

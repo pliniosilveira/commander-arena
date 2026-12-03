@@ -673,7 +673,9 @@ function occurrences(
         (trigger.from === 'anywhere' ||
           (trigger.from === 'library'
             ? event.fromZone === 'library'
-            : event.fromZone !== 'battlefield')) &&
+            : trigger.from === 'handOrLibrary'
+              ? event.fromZone === 'library' || event.fromZone === 'hand'
+              : event.fromZone !== 'battlefield')) &&
         event.card !== null
         ? [{ subject: event.to, seat: state.cards[event.card]?.owner ?? null }]
         : [];

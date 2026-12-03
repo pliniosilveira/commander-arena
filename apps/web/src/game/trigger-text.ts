@@ -636,9 +636,11 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       const place =
         trigger.from === 'library'
           ? 'from your library'
-          : trigger.from === 'notBattlefield'
-            ? 'from anywhere other than the battlefield'
-            : 'from anywhere';
+          : trigger.from === 'handOrLibrary'
+            ? 'from your hand or library'
+            : trigger.from === 'notBattlefield'
+              ? 'from anywhere other than the battlefield'
+              : 'from anywhere';
       const graveyard = trigger.who === 'any' ? 'a graveyard' : 'your graveyard';
       return `Whenever ${cards} ${verb} put into ${graveyard} ${place}${
         trigger.firstTimeEachTurn === true ? ' for the first time each turn' : ''

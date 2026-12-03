@@ -136,6 +136,11 @@ export interface Scope {
   readonly selfCast?: boolean;
   /** True in the effect of a `dies` trigger: the creature that died is what the trigger is about, and `sharesCreatureTypeWith` reads its creature types (D-261). */
   readonly diesTrigger?: boolean;
+  /**
+   * True in the effect of a `permanentSacrificed` trigger or of a `putIntoGraveyard` trigger for one card (Desert Warfare, CR 603.7c, 400.7): the card the permanent became, or the card put
+   * into the graveyard (`triggerCard`), may be put onto the battlefield by a delayed ability, if it is still in the graveyard then.
+   */
+  readonly graveyardCardTrigger?: boolean;
   /** True in the effect of the trigger "when enchanted creature dies" of an Aura: the card of the Aura itself (`thisCard`) may be returned by a delayed ability (D-657). */
   readonly auraDiesTrigger?: boolean;
   /** True in an activated ability that functions from the graveyard, the only place `unearth` may stand (D-124). */
@@ -8533,6 +8538,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         scope.diesTrigger === true,
         scope.auraDiesTrigger === true,
         scope.thisWay?.includes('exiledCreatures') === true,
+        scope.graveyardCardTrigger === true,
       );
       // Depthshaker Titan (CR 603.7c): the delayed sacrifice of the targets of the ability names a target slot the ability declares.
       if (

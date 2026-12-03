@@ -24,6 +24,7 @@ export function checkDelayedTrigger(
   diesTrigger = false,
   auraDiesTrigger = false,
   thisWayAvailable = false,
+  graveyardCardTrigger = false,
 ): void {
   if (!isOneOf(e.at?.step, [...TRIGGER_STEPS, 'nextMain'])) {
     issue(out, `${path}.at.step`, `unknown step ${JSON.stringify(e.at?.step)}`);
@@ -159,10 +160,12 @@ export function checkDelayedTrigger(
     const movedObject = exiledAvailable && kindOf(move.objects) === 'moved';
     // D-657 (Ghoulish Impetus, CR 603.7c, 400.7): "When enchanted creature dies, return this card to the battlefield at the beginning of the next end step": the card the Aura
     // that has the ability became in the graveyard (`thisCard`).
+    // Desert Warfare (CR 603.7c, 400.7): the same card of a sacrifice or of a card put into a graveyard, put onto the battlefield.
     const dyingObject =
-      diesTrigger &&
-      (kindOf(move.objects) === 'triggerCard' ||
-        (auraDiesTrigger && kindOf(move.objects) === 'thisCard'));
+      (diesTrigger &&
+        (kindOf(move.objects) === 'triggerCard' ||
+          (auraDiesTrigger && kindOf(move.objects) === 'thisCard'))) ||
+      (graveyardCardTrigger && kindOf(move.objects) === 'triggerCard' && move.to === 'battlefield');
     if (!movedObject && !dyingObject) {
       issue(
         out,
