@@ -844,6 +844,7 @@ const ADDITIONAL_COST: Parser<IrCost> = choice(
   family<IrCost>('cost', {
     only: [
       'cost.behold',
+      'cost.reveal-hand-card',
       'cost.sacrifice',
       'cost.discard',
       'cost.discard-filtered',
@@ -916,6 +917,8 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
     'As an additional cost to cast ~, sacrifice a creature or discard a card.',
     'As an additional cost to cast ~, discard a card or pay 3 life.',
     'As an additional cost to cast ~, behold a Jace or pay {1}.',
+    // CR 701.20a (Thunderherd Migration): a card of a kind revealed from the hand, or {1}.
+    'As an additional cost to cast ~, reveal a Dinosaur card from your hand or pay {1}.',
     // A choice of three ways (CR 118.8, 601.2b).
     'As an additional cost to cast ~, sacrifice a creature, discard a card, or pay 4 life.',
     'As an additional cost to cast ~, discard a card, pay 3 life, or pay {2}.',

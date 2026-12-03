@@ -2273,7 +2273,14 @@ export type Cost =
    * card from the caster's hand or choose a matching permanent they control. The filter describes
    * the card or permanent, with no zone or controller; not a cost of an activated ability.
    */
-  | { readonly kind: 'behold'; readonly filter: ObjectFilter }
+  | {
+      readonly kind: 'behold';
+      readonly filter: ObjectFilter;
+      /**
+       * "Reveal a Dinosaur card from your hand" (CR 701.4 is Behold; a plain reveal): only a card of the hand can be chosen, never a permanent.
+       */
+      readonly handOnly?: true;
+    }
   /**
    * "Discard this card" (CR 702.29a, Cycling): the source itself goes from the hand to the
    * graveyard, so there is no choice to make. Only valid on an ability that functions in the hand. `cycling` (D-179) marks the cost of a cycling
