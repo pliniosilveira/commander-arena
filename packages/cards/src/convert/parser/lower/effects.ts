@@ -99,6 +99,7 @@ import { DAWNBREAK_LOWERINGS } from './dawnbreak';
 import { DEATH_TOLL_B_LOWERINGS } from './death-toll-b';
 import { DEATH_TOLL_C_LOWERINGS } from './death-toll-c';
 import { DEATH_TOLL_WINTER_LOWERINGS } from './death-toll-winter';
+import { DEFENDING_EXILES_LOWERINGS } from './defending-exiles';
 import { DESTINY_LOWERINGS } from './destiny';
 import { DESTROY_COUNTERED_SOURCE_LOWERINGS } from './destroy-countered-source';
 import { DINOSAUR_LOWERINGS } from './dinosaurs';
@@ -231,6 +232,7 @@ import { REVEAL_CHOSEN_TYPE_LOWERINGS } from './reveal-chosen-type';
 import { REVEAL_TAKE_LOWERINGS } from './reveal-take';
 import { REVEAL_TOP_CARD_LOWERINGS } from './reveal-top-card';
 import { REVEAL_TOP_DUEL_LOWERINGS } from './reveal-top-duel';
+import { REVEAL_TOP_MAY_PUT_LOWERINGS } from './reveal-top-may-put';
 import { REVIVAL_TRANCE_LOWERINGS } from './revival-trance';
 import { RIDERS_B_LOWERINGS } from './riders-b';
 import { SEARCH_PAIR_LOWERINGS } from './search-pair';
@@ -3702,6 +3704,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...RANDOM_OPPONENT_LOWERINGS,
   ...FLORIAN_LOWERINGS,
   ...BECOMES_PERMANENTLY_LOWERINGS,
+  ...REVEAL_TOP_MAY_PUT_LOWERINGS,
+  ...DEFENDING_EXILES_LOWERINGS,
   ...OPPONENT_REVEALS_PUT_LOWERINGS,
   ...EXILE_OWNER_CAST_LOWERINGS,
   ...SHELL_GAME_LOWERINGS,

@@ -104,6 +104,7 @@ import { DAWNBREAK_EFFECT_RULES } from './dawnbreak';
 import { DEATH_TOLL_B_EFFECT_RULES } from './death-toll-b';
 import { DEATH_TOLL_C_EFFECT_RULES } from './death-toll-c';
 import { DEATH_TOLL_WINTER_EFFECT_RULES } from './death-toll-winter';
+import { DEFENDING_EXILES_EFFECT_RULES } from './defending-exiles';
 import { DELAYED_RULES } from './delayed';
 import { DESTROY_COUNTERED_SOURCE_EFFECT_RULES } from './destroy-countered-source';
 import { DINOSAUR_EFFECT_RULES } from './dinosaurs';
@@ -205,6 +206,7 @@ import { LAND_CREATURE_COLORED_KEYWORDS_EFFECT_RULES } from './land-creature-col
 import { LAND_CREATURE_COLORLESS_EFFECT_RULES } from './land-creature-colorless';
 import { LAND_CREATURE_KEYWORDS_EFFECT_RULES } from './land-creature-keywords';
 import { LAND_CREATURE_UNBLOCKABLE_EFFECT_RULES } from './land-creature-unblockable';
+import { LEAD_BASE_PT_GAINS_EFFECT_RULES } from './lead-base-pt-gains';
 import { LEAD_GAIN_NEXT_TURN_EFFECT_RULES } from './lead-gain-next-turn';
 import { LEAD_PUMP_GRANT_ABILITY_RULES } from './lead-pump-grant-ability-all';
 import { LIBRARY_RULES } from './library';
@@ -315,6 +317,7 @@ import { REVEAL_CHOSEN_TYPE_EFFECT_RULES } from './reveal-chosen-type';
 import { REVEAL_TAKE_EFFECT_RULES } from './reveal-take';
 import { REVEAL_THAT_MANY_EFFECT_RULES } from './reveal-that-many';
 import { REVEAL_TOP_DUEL_EFFECT_RULES } from './reveal-top-duel';
+import { REVEAL_TOP_MAY_PUT_EFFECT_RULES } from './reveal-top-may-put';
 import { REVEAL_UNTIL_OTHER_EFFECT_RULES } from './reveal-until-other';
 import { REVEAL_X_CARDS_EFFECT_RULES } from './reveal-x-cards';
 import { REVIVAL_TRANCE_EFFECT_RULES } from './revival-trance';
@@ -1997,6 +2000,9 @@ export const EFFECT_RULES = [
   // Federation Fleet deck, group B: "each player reveals the top card of their library, then draws a card. For each nonland card revealed this way, put a +1/+1 counter on ~."
   ...PARLEY_EFFECT_RULES,
   ...BECOMES_PERMANENTLY_EFFECT_RULES,
+  ...REVEAL_TOP_MAY_PUT_EFFECT_RULES,
+  ...DEFENDING_EXILES_EFFECT_RULES,
+  ...LEAD_BASE_PT_GAINS_EFFECT_RULES,
   ...OPPONENT_REVEALS_PUT_EFFECT_RULES,
   // Issue 144 (Throne of Eldraine): the two sentences that restrict mana to the chosen color.
   ...THRONE_EFFECT_RULES,

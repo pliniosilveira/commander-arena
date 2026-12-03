@@ -4023,6 +4023,12 @@ export type Effect =
        * where the card goes when it does not match `ifMatches`, instead of staying on top. Only with `to`, and only into the hand.
        */
       readonly otherwiseTo?: 'hand';
+      /**
+       * "Reveal the top card of your library. You may put that card onto the battlefield if it's a permanent card with mana value 3 or less. Otherwise, put that card into your hand." (Matter
+       * Reshaper, CR 701.20a, 608.2c, 608.2d): a card that matches is put onto the battlefield only if the player who revealed it says so (a `may`); when they decline, it goes where
+       * `otherwiseTo` says, as a card that does not match does. Only with `to` and `otherwiseTo`.
+       */
+      readonly optional?: true;
     }
   /**
    * "Reveal the top card of your library. If it's a creature card, create a 1/1 green Saproling creature token. If it's a land card, put that card onto the battlefield under
