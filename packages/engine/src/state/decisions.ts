@@ -871,6 +871,8 @@ export interface ConfirmOptionalDecision extends DecisionBase {
     | 'madness'
     | 'miracleReveal'
     | 'dredge'
+    // CR 614.1a, 616.1 (Abundance): "you may instead choose land or nonland and reveal cards ...": asked, as dredge is, of the player about to draw, once for each such permanent they control; `subject` and `source` are the permanent. Accepting asks `drawRevealKind`; declining asks about the next replacement and, with none left, draws. `cancel` is refused.
+    | 'drawReveal'
     | 'miracle'
     | 'gift'
     | 'costChoice'
@@ -1003,7 +1005,9 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'dungeonRoom'
     // CR 701.49a, 701.49c, 309.2a: a player venturing into the dungeon while they own none in the command zone chooses the dungeon card to put there: the options are the names of the
     // dungeons (one already completed included).
-    | 'dungeon';
+    | 'dungeon'
+    // CR 614.1a (Abundance): "choose land or nonland": the options are `land` and `nonland`; `source` is the permanent whose replacement is used, which is on the battlefield. The answer reveals the cards from the top of the library (`rules/draw-reveal.ts`); the question cannot be taken back.
+    | 'drawRevealKind';
   readonly options: readonly string[];
   /**
    * For purpose `'counterPick'` (CR 122.1, 122.5, 608.2d, "Remove any number of counters from among permanents on the battlefield", "Move a counter from target permanent onto a second
@@ -1037,7 +1041,8 @@ export interface ChooseOptionDecision extends DecisionBase {
    * is a `chooseOption` action, which cannot be taken back: damage is not undone. Also (D-221, CR 616.1) two or more replacement effects of the
    * creation of tokens apply to the tokens a player would create and the order can change which tokens are made: `seat` is the player who would
    * create them, `source` the spell or ability that creates them, and `replacement.tokens` is set instead of `replacement.event`. Absent for the other
-   * purposes.
+   * purposes. Also (CR 616.1) two or more replacement effects of a draw that are not optional (`replacement.draw`): `seat` is the player who would draw, `source` the
+   * permanent that applies by default, and the answer chooses the effect applied first.
    */
   readonly replacement?: ReplacementQuestion;
   /**
@@ -1318,7 +1323,50 @@ export interface EnergyReplacementQuestion {
   readonly resume?: DamageResume;
 }
 
+/**
+ * One replacement effect of one draw, a row of the list the player who would draw orders (CR 616.1): a card with dredge (`dredge`, `count` cards milled) or a permanent
+ * that reveals cards (`drawReveal`, Abundance), both optional (`optional`: the row has a switch and is on by default); a `skipDraw` (`drawSkip`); a `drawRedirect`
+ * (`drawRedirect`, Notion Thief: the draw is skipped and the controller of the permanent draws a card); the `drawInstead` effects together (`drawInstead`: "draw two cards
+ * instead", one row because their order among themselves changes nothing).
+ */
+export interface DrawReplacementChoice {
+  readonly kind: 'dredge' | 'drawReveal' | 'drawSkip' | 'drawRedirect' | 'drawInstead';
+  /** The key of the row: what the answer's plan names. */
+  readonly option: string;
+  readonly text: string;
+  /** An optional effect ("you may instead"): the answer may leave it out. A row that is not optional must be in the answer. */
+  readonly optional: boolean;
+  /** The permanent or card whose effect it is. */
+  readonly object?: ObjectId;
+  readonly objectName?: string;
+  /** For `dredge`: the cards milled. */
+  readonly count?: number;
+  /**
+   * What the draw becomes if this is applied: `draws` cards drawn by `by` (the player asked, or the controller of a Notion Thief), and whether the event ends (`ends`: it is
+   * replaced by something that is not a draw of that player, so the rows below cannot apply to it; the draws a `drawInstead` makes are new events that the rows below are
+   * checked against again). The new events are ordered again by their own question when the order can change the result.
+   */
+  readonly outcome: { readonly by: SeatId; readonly draws: number; readonly ends: boolean };
+}
+
+/**
+ * CR 616.1: two or more replacement effects apply to one draw of `seat` and the order or the choice of the optional ones can change the result, so the player who would draw
+ * is asked once for the list (`choices`, in the default order the agents would choose): the answer is a `chooseOption` whose option is `plan:` and the keys of the rows that are
+ * applied, in the order they are applied, separated by commas (every row that is not optional must be in it; an optional one left out is switched off). The first row of the plan is
+ * the one applied first; it replaces the event (CR 614.5: the rows below it that it ends are not reached), and the events it makes are checked again (a new question when needed).
+ * `options` are the plans of the default order and of each row going first. `library` is the number of cards in the library of `seat`.
+ */
+export interface DrawReplacementQuestion {
+  readonly draw: { readonly seat: SeatId; readonly library: number };
+  readonly choices: readonly DrawReplacementChoice[];
+  readonly event?: undefined;
+  readonly tokens?: undefined;
+  readonly destroy?: undefined;
+  readonly resume?: DamageResume;
+}
+
 export type ReplacementQuestion =
+  | DrawReplacementQuestion
   | DamageReplacementQuestion
   | TokenReplacementQuestion
   | DestroyReplacementQuestion

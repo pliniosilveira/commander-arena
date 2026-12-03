@@ -19,6 +19,7 @@ import { DANITHA_G4_REPLACEMENT_RULES } from './danitha-g4';
 import { DIE_REPLACEMENT_RULES } from './die';
 import { DRAGON_REPLACEMENT_RULES } from './dragons';
 import { DRAW_REDIRECT_REPLACEMENT_RULES } from './draw-redirect';
+import { DRAW_REVEAL_REPLACEMENT_RULES } from './draw-reveal';
 import { EDHREC_REPLACEMENT_RULES } from './edhrec';
 import { EMBALM_REPLACEMENT_RULES } from './embalm';
 import { ENERGY_GAIN_REPLACEMENT_RULES } from './energy-gain';
@@ -463,6 +464,8 @@ export const REPLACEMENT_RULES = [
   // Peace Offering deck, group F (Fisher's Talent): "If you would create a Fish token, create a 3/3 blue Shark creature token instead."
   ...TOKEN_SWAP_REPLACEMENT_RULES,
   ...DRAW_REDIRECT_REPLACEMENT_RULES,
+  // Enduring Enchantments deck (Abundance): "If you would draw a card, you may instead choose land or nonland and reveal cards ..."
+  ...DRAW_REVEAL_REPLACEMENT_RULES,
   // Danitha deck, group 4 (D-417): "Umbra armor".
   ...DANITHA_G4_REPLACEMENT_RULES,
   // Gisa deck, group 5 (D-482): "~ escapes with two +1/+1 counters on it."

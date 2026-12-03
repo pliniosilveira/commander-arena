@@ -395,6 +395,7 @@ describe('unmatched abilities', () => {
       'replacement.tokens-copy-chosen',
       'replacement.token-swap',
       'replacement.draw-redirect',
+      'replacement.draw-reveal-until',
       'replacement.umbra-armor',
       'replacement.escapes-with-counters',
       'replacement.keep-one-loyalty',

@@ -68,9 +68,13 @@ import {
 import { bringCompanion } from './rules/companion';
 import { answerCopyTargets } from './rules/copy-spell-answer';
 import { answerDestruction } from './rules/destroy-replacement';
+import { parseDrawPlan } from './rules/draw-order';
 import { answerTurnFaceUpPayment, beginTurnFaceUp } from './rules/face-down-actions';
 import {
   afterResolution,
+  answerDrawRevealArrange,
+  answerDrawRevealKind,
+  answerDrawStepPlan,
   answerDredgeDraw,
   answerMiracleDraw,
   answerUntapChoice,
@@ -123,6 +127,7 @@ import {
   answerResolutionCounterPick,
   answerResolutionCreatureType,
   answerResolutionDevour,
+  answerResolutionDrawOrder,
   answerResolutionDredge,
   answerResolutionDungeonRoom,
   answerResolutionEntersAuraHost,
@@ -139,6 +144,7 @@ import {
   answerResolutionReplacement,
   answerResolutionReselect,
   answerResolutionReveal,
+  answerResolutionRevealKind,
   answerResolutionRiot,
   answerResolutionSearchMay,
   answerResolutionSearchPut,
@@ -389,10 +395,11 @@ function isDrawStepQuestion(
 ): boolean {
   return (
     state.resolution === null &&
-    d.from === 'library' &&
     state.turn.step === 'draw' &&
     state.turn.activeSeat === d.seat &&
-    state.seats[d.seat]?.library[0] === d.object
+    // CR 903.9b: the card the draw would put into the hand, or the card a replacement of it (dredge, Abundance) would.
+    (state.turn.drawStepReplacement !== undefined ||
+      (d.from === 'library' && state.seats[d.seat]?.library[0] === d.object))
   );
 }
 
@@ -497,7 +504,8 @@ function answerConfirm(
     return finishResolutionAnswer(answerResolutionOptional(state, accept));
   }
   // CR 702.52a (Dredge, issue 102): "you may instead mill N cards and return this card": asked in the draw step (no resolution) or by a draw of a resolving spell or ability.
-  if (d.purpose === 'dredge' && d.subject !== undefined) {
+  // CR 614.1a, 616.1 (Abundance): "you may instead choose land or nonland and reveal cards": asked the same way, about a permanent.
+  if ((d.purpose === 'dredge' || d.purpose === 'drawReveal') && d.subject !== undefined) {
     if (state.resolution === null) {
       const r = answerDredgeDraw(state, d.subject, accept);
       return ok(r.state, r.events);
@@ -644,6 +652,15 @@ function answerChooseOption(
     if (!d.options.includes(option)) return fail('That is not one of the options');
     return finishResolutionAnswer(answerResolutionCreatureType(state, option));
   }
+  if (d.purpose === 'drawRevealKind') {
+    // CR 614.1a (Abundance): "choose land or nonland", asked in the draw step (no resolution) or by a draw of a resolving spell or ability.
+    if (option !== 'land' && option !== 'nonland') return fail('That is not one of the options');
+    if (state.resolution === null) {
+      const r = answerDrawRevealKind(state, d.source, option);
+      return ok(r.state, r.events);
+    }
+    return finishResolutionAnswer(answerResolutionRevealKind(state, option));
+  }
   if (d.purpose === 'resolvingColor') {
     // CR 105.1, 608.2d (Oona): the color the controller chose for "Choose a color".
     if (!d.options.includes(option)) return fail('That is not one of the options');
@@ -740,6 +757,8 @@ function answerReplacement(
   d: Extract<PendingDecision, { kind: 'chooseOption' }>,
   option: string,
 ): Result {
+  if (d.replacement !== undefined && 'draw' in d.replacement)
+    return answerDrawList(state, d, option);
   const choice = d.replacement?.choices.find((c) => c.option === option);
   if (d.replacement === undefined || choice === undefined || !d.options.includes(option)) {
     return fail('Choose one of the effects');
@@ -764,6 +783,37 @@ function answerReplacement(
     return resumed.ok ? ok(resumed.state, [...prior, ...resumed.events]) : resumed;
   }
   return finishResolutionAnswer(answerResolutionReplacement(state, option, chosen));
+}
+
+/**
+ * The answer to the list of the replacement effects of a draw (CR 616.1, `rules/draw-order.ts`): the plan names the rows applied, in order, and its first row is applied to the draw; the
+ * draw it was asked for is the instruction `draw` of a resolving spell or ability, or the draw of the draw step (CR 504.1).
+ */
+function answerDrawList(
+  state: GameState,
+  d: Extract<PendingDecision, { kind: 'chooseOption' }>,
+  option: string,
+): Result {
+  const question = d.replacement;
+  if (question === undefined || !('draw' in question)) return fail('Choose one of the effects');
+  const plan = parseDrawPlan(option, question.choices);
+  if (plan === null) return fail('Choose the effects to apply, in order');
+  const first = question.choices.find((c) => c.option === plan[0]);
+  const chosen: GameEvent = {
+    kind: 'replacementChosen',
+    seat: d.seat,
+    source: first?.object ?? d.source,
+    option,
+    text: first === undefined ? 'None of the effects is applied' : first.text,
+  };
+  const optional = first?.optional === true ? (first.object ?? null) : null;
+  if (state.resolution?.queue[0]?.kind === 'draw') {
+    return finishResolutionAnswer(
+      answerResolutionDrawOrder(state, plan[0] ?? '', optional, chosen),
+    );
+  }
+  const r = answerDrawStepPlan(state, optional);
+  return ok(r.state, [chosen, ...r.events]);
 }
 
 /** The answer to the mana payment of a Ward cost, then the rest of the resolution and priority. */
@@ -1298,6 +1348,11 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
       // decision has (a reorder has no second pile).
       if (!isArrangement(d.cards, d.piles, action.top, action.other)) {
         return fail('Place every card exactly once');
+      }
+      // CR 614.1a, 401.4 (Abundance): in the draw step there is no resolution; the cards revealed but not taken go on the bottom in the order given.
+      if (state.resolution === null && d.purpose === 'bottom') {
+        const r = answerDrawRevealArrange(state, action.other);
+        return ok(r.state, r.events);
       }
       return finishResolutionAnswer(answerResolutionArrange(state, action.top, action.other));
     }

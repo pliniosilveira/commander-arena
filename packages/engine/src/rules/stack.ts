@@ -1944,6 +1944,43 @@ export function answerResolutionDredge(
   );
 }
 
+/** Records the choice of the replacement of a draw to apply first (CR 616.1, `rules/draw-order.ts`) on the `draw` instruction that asked, then continues (`rules/draw.ts` applies it). */
+export function answerResolutionDrawOrder(
+  state: GameState,
+  key: string,
+  optional: ObjectId | null,
+  chosen: GameEvent,
+): ResolveOutcome | null {
+  const res = state.resolution;
+  const head = res?.queue[0];
+  if (!res || head?.kind !== 'draw') return null;
+  // An optional replacement applied first is accepted as the plain question would have been; one that is not leaves the others to the plan's first row.
+  const updated: Instruction = {
+    ...head,
+    orderChoice: key,
+    ...(optional === null ? {} : { dredgeAnswer: { card: optional, accepted: true } }),
+  };
+  return continueResolution(
+    { ...state, pending: null, resolution: { ...res, queue: [updated, ...res.queue.slice(1)] } },
+    [chosen],
+  );
+}
+
+/** Records the owner's answer to "land or nonland" (CR 614.1a, Abundance) on the `draw` instruction that asked, then continues (`rules/draw.ts` reveals the cards). */
+export function answerResolutionRevealKind(
+  state: GameState,
+  kind: 'land' | 'nonland',
+): ResolveOutcome | null {
+  const res = state.resolution;
+  const head = res?.queue[0];
+  if (!res || head?.kind !== 'draw') return null;
+  const updated: Instruction = { ...head, revealKind: kind };
+  return continueResolution(
+    { ...state, pending: null, resolution: { ...res, queue: [updated, ...res.queue.slice(1)] } },
+    [],
+  );
+}
+
 /** Records the owner's answer to CR 903.9b on the instruction that asked, then continues. */
 export function answerResolutionCommanderChoice(
   state: GameState,
@@ -1954,10 +1991,15 @@ export function answerResolutionCommanderChoice(
   const head = res?.queue[0];
   if (!res || head === undefined) return null;
   // The question is asked by a move of that object, or by a draw whose top card it is (CR 903.9b).
+  // A draw also asks about the card a replacement of it puts into the hand: the one dredged back from the graveyard, or the one an Abundance found in the library.
   const asked =
     head.kind === 'move'
       ? head.object === object
-      : head.kind === 'draw' && getSeat(state, head.seat).library[0] === object;
+      : head.kind === 'draw' &&
+        (getSeat(state, head.seat).library[0] === object ||
+          (head.dredgeAnswer?.accepted === true &&
+            (head.dredgeAnswer.card === object ||
+              getSeat(state, head.seat).library.includes(object))));
   if (!asked || (head.kind !== 'move' && head.kind !== 'draw')) return null;
   const updated: Instruction = { ...head, commanderChoice: moveToCommandZone };
   return continueResolution(

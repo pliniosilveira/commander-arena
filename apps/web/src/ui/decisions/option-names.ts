@@ -4,11 +4,13 @@
  * a Saga with read ahead (the options are the numbers 1 to the final chapter, "choose a chapter to start with"). The dialog
  * (`OptionNamesDialog.tsx`) draws what these return, so the words are unit tested without a DOM.
  */
+
 import type { ChooseOptionDecision } from '@commander-arena/engine';
 import { colorName, optionText } from '../../game/chosen';
 import { destroyReplacementPrompt, destroyReplacementThen } from '../../game/danitha-g4-text';
 import { RIOT_ROWS, riotPrompt, UNLEASH_ROWS, unleashPrompt } from '../../game/keywords-text';
 import { romanNumeral } from '../../game/saga';
+import { DRAW_ORDER_PROMPT, drawThen } from './draw-order';
 
 type Asked = Pick<ChooseOptionDecision, 'purpose' | 'options'>;
 
@@ -147,6 +149,9 @@ export function namedOptionPrompt(
       ? `Choose a color for ${d.sourceName}.`
       : `Choose one for ${d.sourceName}: ${optionList(d.options)}.`;
   }
+  // CR 614.1a (Abundance): asked as a draw is replaced, so there is no "enters".
+  if (d.purpose === 'drawRevealKind')
+    return `Choose land or nonland for ${d.sourceName}: cards are revealed until one of that kind.`;
   if (isCardTypeChoice(d)) return `As ${d.sourceName} enters, choose a card type.`;
   if (isPlayerChoice(d)) return `As ${d.sourceName} enters, choose a player.`;
   // CR 105.1, 608.2d (Oona): asked as the ability resolves, so there is no "enters".
@@ -196,6 +201,7 @@ export function replacementTitle(d: Pick<ChooseOptionDecision, 'replacement'>): 
   const replacement = d.replacement;
   if (replacement !== undefined && 'lifeGain' in replacement) return 'Life gain replacement';
   if (replacement !== undefined && 'energy' in replacement) return 'Energy replacement';
+  if (replacement !== undefined && 'draw' in replacement) return 'Draw replacement';
   return replacement?.destroy === undefined ? 'Damage replacement' : 'Destruction replacement';
 }
 
@@ -209,6 +215,10 @@ export function replacementPrompt(replacement: ChooseOptionDecision['replacement
   if (replacement.destroy !== undefined) {
     // D-418 (CR 616.1): the permanent that would be destroyed, and the effects that replace it.
     return destroyReplacementPrompt(replacement.destroy.objectName);
+  }
+  if ('draw' in replacement) {
+    // CR 616.1: the replacement effects of a draw that are not optional (a skipped draw, a Notion Thief, "draw two cards instead") and the player's choice of the one that applies first.
+    return DRAW_ORDER_PROMPT;
   }
   if ('energy' in replacement) {
     // CR 616.1 (Aether Refinery's ruling): the energy the player would get, and the effects that change how many.
@@ -318,6 +328,15 @@ export function namedOptionRows(
       const choice = d.replacement?.choices.find((c) => c.option === option);
       const question = d.replacement;
       let detail: string | null = null;
+      if (choice !== undefined && 'draws' in choice.outcome && question !== undefined) {
+        // CR 616.1: "Then: you draw 2 cards", "Then: Player 2 draws 1 card" or "Then: no card is drawn"; the label names the permanent whose effect it is.
+        const seat = 'draw' in question ? question.draw.seat : -1;
+        return {
+          option,
+          label: choice.objectName ? `${choice.objectName}: ${choice.text}` : choice.text,
+          detail: drawThen(choice.outcome, seat),
+        };
+      }
       if (choice !== undefined && 'aura' in choice.outcome) {
         // D-418: the Aura destroyed in place of the permanent, or the regeneration (tapped, removed from combat).
         detail = destroyReplacementThen(choice.outcome);

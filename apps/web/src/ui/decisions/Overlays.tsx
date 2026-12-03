@@ -27,6 +27,8 @@ import { toggleCard } from './cards';
 import { commanderZoneDetail } from './commander-zone';
 import { DamagePanel } from './DamagePanel';
 import { Dialog } from './Dialog';
+import { DrawOrderDialog } from './DrawOrderDialog';
+import { type DrawQuestion, drawQuestionOf } from './draw-order';
 import { IntroScreen } from './IntroScreen';
 import { LifePaidDialog } from './LifePaidDialog';
 import { attackTargetLabel, myHand, nameOf, objectIndex, plural, sameAttackTarget } from './lookup';
@@ -247,6 +249,9 @@ export function ModalOverlay(props: OverlayProps): ReactNode {
       ) : d.purpose === 'cardName' ? (
         // CR 201.2, 614.12a: "choose a nonland card name" is typed, with the names the game shows as suggestions.
         <CardNameDialog key={d.id} d={d} act={act} />
+      ) : drawQuestionOf(d) !== null ? (
+        // CR 616.1: the order of the replacement effects of one draw, one list with a switch for the optional ones (DrawOrderDialog.tsx).
+        <DrawOrderDialog key={d.id} d={d} question={drawQuestionOf(d) as DrawQuestion} act={act} />
       ) : d.purpose === 'pile' ? (
         // D-303 (CR 700.3): the two piles the other player made, with their cards.
         <PilesDialog key={d.id} d={d} view={view} act={act} />
@@ -262,6 +267,7 @@ export function ModalOverlay(props: OverlayProps): ReactNode {
         d.purpose === 'resolvingColor' ||
         d.purpose === 'protectionCardType' ||
         d.purpose === 'counterPick' ||
+        d.purpose === 'drawRevealKind' ||
         d.purpose === 'vote' ? (
         // D-376 (CR 614.12a): "choose a card type" is a short list of buttons. D-151 (CR 614.12a, 702.155b): a name the card gives, or the chapter a Saga with read ahead starts with; D-175 (CR 608.2d): the
         // instruction an effect offers; D-191 (CR 616.1): which of several prevention effects to apply first to a damage event; D-194 (CR 701.38a): a vote.

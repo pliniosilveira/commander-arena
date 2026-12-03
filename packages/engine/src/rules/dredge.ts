@@ -61,15 +61,22 @@ export function dredgeQuestion(state: GameState, seat: SeatId, card: ObjectId): 
   };
 }
 
+/** The result of dredging: done, or a question to the owner (CR 903.9b: the card is a commander) that nothing was changed for. */
+export type DredgeResult =
+  | { readonly kind: 'done'; readonly state: GameState; readonly events: GameEvent[] }
+  | { readonly kind: 'needsDecision'; readonly decision: NewDecision };
+
 /**
  * Dredges `card`: `seat` mills N cards and returns the card to their hand instead of drawing (CR 702.52a). Nothing is done when the card is no longer in their graveyard with dredge
- * or the library is too small by now (the answer came after something changed); null then.
+ * or the library is too small by now (the answer came after something changed); null then. A card that is a commander is put into the command zone instead if its owner says so
+ * (CR 903.9b: it would be put into a hand from a graveyard): the question comes back with nothing changed (`needsDecision`), and the dredge is made again with `commanderChoice`.
  */
 export function performDredge(
   state: GameState,
   seat: SeatId,
   card: ObjectId,
-): { readonly state: GameState; readonly events: GameEvent[] } | null {
+  commanderChoice: boolean | null = null,
+): DredgeResult | null {
   const count = dredgeCountOf(state, card);
   const obj = state.objects[card];
   if (
@@ -81,8 +88,11 @@ export function performDredge(
   ) {
     return null;
   }
+  // The question is asked before the cards are milled: moving the card as it lies now asks it (and does nothing else) when it is a commander and nothing was answered.
+  const probe = moveObject(state, { object: card, to: 'hand', commanderChoice });
+  if (probe.kind === 'needsDecision') return { kind: 'needsDecision', decision: probe.decision };
   const milled = millCards(state, seat, count);
-  const back = moveObject(milled.state, { object: card, to: 'hand', commanderChoice: false });
+  const back = moveObject(milled.state, { object: card, to: 'hand', commanderChoice });
   if (back.kind !== 'done') return null;
-  return { state: back.state, events: [...milled.events, ...back.events] };
+  return { kind: 'done', state: back.state, events: [...milled.events, ...back.events] };
 }

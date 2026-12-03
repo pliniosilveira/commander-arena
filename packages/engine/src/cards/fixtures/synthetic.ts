@@ -75,6 +75,7 @@ import { SYNTHETIC_DIVIDE_ABILITIES_LIST } from './synthetic-divide-abilities';
 import { SYNTHETIC_DOD_STATICS_LIST } from './synthetic-dod-statics';
 import { SYNTHETIC_DOUBLING_LIST } from './synthetic-doubling';
 import { SYNTHETIC_DRAGONS_LIST } from './synthetic-dragons';
+import { SYNTHETIC_DRAW_REVEAL_LIST } from './synthetic-draw-reveal';
 import { SYNTHETIC_EACH_TYPE_LIST } from './synthetic-each-type';
 import { SYNTHETIC_EDHREC_LIST } from './synthetic-edhrec';
 import { SYNTHETIC_ELDRAZI_COUNTERS_LIST } from './synthetic-eldrazi-counters';
@@ -540,6 +541,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_GRAVEYARD_X_COPY_LIST,
   ...SYNTHETIC_HASHATON_G7_LIST,
   ...SYNTHETIC_HASHATON_G3_LIST,
+  ...SYNTHETIC_DRAW_REVEAL_LIST,
   ...SYNTHETIC_PEACE_OFFERING_FISHER_LIST,
   ...SYNTHETIC_SQUIRREL_G1_LIST,
   ...SYNTHETIC_CANT_SACRIFICE_LIST,

@@ -42,3 +42,8 @@ export function drawInsteadWording(
 export function drawRedirectWording(): string {
   return 'If an opponent would draw a card except the first one they draw in each of their draw steps, instead that player skips that draw and you draw a card';
 }
+
+/** "If you would draw a card, you may instead choose land or nonland and reveal cards from the top of your library until you reveal a card of the chosen kind. ..." (CR 614.1a, 616.1, 701.20, 401.4). */
+export function drawRevealWording(): string {
+  return 'If you would draw a card, you may instead choose land or nonland and reveal cards from the top of your library until you reveal a card of the chosen kind. Put that card into your hand and put all other cards revealed this way on the bottom of your library in any order';
+}

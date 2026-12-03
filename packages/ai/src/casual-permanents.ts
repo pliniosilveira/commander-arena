@@ -416,6 +416,9 @@ export function confirmOptional(d: ConfirmOptionalDecision, view: GameView): Act
       ? { kind: 'acceptOptional' }
       : { kind: 'declineOptional' };
   }
+  // CR 614.1a (Abundance): "you may instead choose land or nonland and reveal cards until one is revealed": the agent names the kind it needs (a land while it has fewer than five), so it
+  // takes the card it wants instead of the top card, and with an empty library it does not lose to the draw.
+  if (d.purpose === 'drawReveal') return { kind: 'acceptOptional' };
   // "You may cast that card without paying its mana cost" (Cascade, CR 702.85a): a free spell, always.
   if (d.purpose === 'cascade') return { kind: 'acceptOptional' };
   // "As many times as you choose, you may exile the top card of your library" (D-662): each card exiled is a free spell if the total mana value stays at 13 or less. The agent

@@ -802,6 +802,7 @@ export type GameEvent =
         | 'protector'
         | 'dungeonRoom'
         | 'dungeon'
+        | 'drawRevealKind'
         | 'number';
       readonly option: string;
     }

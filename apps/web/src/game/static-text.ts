@@ -40,7 +40,12 @@ import {
   entersOptionText,
   unspentManaText,
 } from './dragons-text';
-import { drawInsteadWording, drawRedirectWording, skipDrawWording } from './draw-skip-text';
+import {
+  drawInsteadWording,
+  drawRedirectWording,
+  drawRevealWording,
+  skipDrawWording,
+} from './draw-skip-text';
 import { pluralSubtype, thingsPhrase } from './filter-text';
 import { ptChangeText } from './pt-text';
 import { keepsDamageWording, redirectDamageWording } from './redirect-text';
@@ -522,6 +527,8 @@ export function replacementWording(replacement: Replacement, noun = 'permanent')
   // D-379 (CR 614.11, 504.1): "If you would draw a card except the first one you draw in each of your draw steps, draw two cards instead".
   if (replacement.kind === 'drawInstead') return drawInsteadWording(replacement);
   if (replacement.kind === 'drawRedirect') return drawRedirectWording();
+  // CR 614.1a, 616.1 (Abundance): "If you would draw a card, you may instead choose land or nonland and reveal cards ...".
+  if (replacement.kind === 'drawRevealUntil') return drawRevealWording();
   // D-378 (CR 614.1a, 614.5): "If one or more tokens would be created under your control, twice that many of those tokens are created instead".
   if (replacement.kind === 'tokensInstead' && replacement.mode === 'double') {
     return 'If one or more tokens would be created under your control, twice that many of those tokens are created instead';

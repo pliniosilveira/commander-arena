@@ -4,8 +4,7 @@
  * has now (so "loses all abilities" turns it off, CR 613.1f).
  *
  * The effects that apply to one draw each apply once (CR 614.5: an effect does not replace the draws it made), so with k of them that make 2 cards each the
- * draw becomes 2^k draws; every other order gives the same number, so the player is never asked (CR 616.1). A `skipDraw` that applies to the draw as
- * it would happen is applied first (D-332): the draw is skipped and nothing else is looked at, which is the order the engine chooses (CR 616.1), the player is not asked.
+ * draw becomes 2^k draws; every other order of these among themselves gives the same number, so they count as one choice in the order of CR 616.1 (`rules/draw-order.ts`).
  * The draws made in its place are draws like any other (a `cardDrawn` event each, the commander question of CR 903.9b each, the `skipDraw` of a library that
  * has run out for each of them) and are all made before the sequence of draws the replaced draw was part of goes on (CR 614.11a): `rules/draw.ts` puts them
  * at the head of the queue and remembers that they were already replaced.
@@ -15,7 +14,6 @@ import { opponentsOf } from '../state/ops';
 import type { GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
-import { drawSkippedBy } from './draw-skip';
 
 /** CR 504.1, 504.2: whether a draw of `seat` now would be the first one the player draws in the draw step that is going on (a draw step of theirs). */
 export function isFirstDrawOfDrawStep(state: GameState, seat: SeatId): boolean {
@@ -33,12 +31,11 @@ export interface DrawReplaced {
 }
 
 /**
- * The replacement of a draw of `seat` that is about to happen: none (`count` 1, no sources) when nothing applies, a `skipDraw` applies (it goes first,
- * and the draw is skipped by `drawCard`) or the draw is the one the effects except.
+ * The replacement of a draw of `seat` that is about to happen: none (`count` 1, no sources) when nothing applies or the draw is the one the effects except. Whether
+ * it goes before a `skipDraw` or a `drawRedirect` that also apply is the player's choice (`rules/draw-order.ts`).
  */
 export function drawReplacementOf(state: GameState, seat: SeatId): DrawReplaced {
   const none: DrawReplaced = { sources: [], count: 1 };
-  if (drawSkippedBy(state, seat) !== null) return none;
   const sources: ObjectId[] = [];
   let count = 1;
   const first = isFirstDrawOfDrawStep(state, seat);
@@ -63,17 +60,18 @@ export interface DrawRedirected {
 }
 
 /**
- * CR 614.1a, 614.11, 504.1 (Notion Thief): the permanent whose `drawRedirect` replaces a draw of `seat` that is about to happen, or null when none does. It applies to the draws of
- * every opponent of the controller of the permanent but the first one of their own draw step, and to a draw once (CR 614.5: `used` are the permanents whose effect already
- * replaced the draw this one stands for). The oldest permanent goes first when several apply; the player is not asked which (CR 616.1, `docs/ROADMAP.md`). Nothing applies to a
- * player who has lost or to the draw step's own first draw, which the turn-based action of the step makes without asking here.
+ * CR 614.1a, 614.11, 504.1 (Notion Thief): the permanents whose `drawRedirect` replaces a draw of `seat` that is about to happen, oldest first. Each applies to the draws of
+ * every opponent of its controller but the first one of their own draw step, and to a draw once (CR 614.5: `used` are the permanents whose effect already replaced the draw this
+ * one stands for). Which of them applies first is the drawing player's choice when it can change the result (CR 616.1, `rules/draw-order.ts`). Nothing applies to the draw step's
+ * own first draw, which the turn-based action of the step makes without asking here.
  */
-export function drawRedirectOf(
+export function drawRedirectsOf(
   state: GameState,
   seat: SeatId,
   used: readonly ObjectId[],
-): DrawRedirected | null {
+): DrawRedirected[] {
   const first = isFirstDrawOfDrawStep(state, seat);
+  const out: DrawRedirected[] = [];
   for (const id of state.battlefield) {
     const obj = state.objects[id];
     if (obj === undefined || used.includes(id)) continue;
@@ -83,8 +81,9 @@ export function drawRedirectOf(
       if (ability.kind !== 'replacement' || ability.replacement.kind !== 'drawRedirect') continue;
       // CR 504.1: "except the first one they draw in each of their draw steps": that draw is not replaced.
       if (ability.replacement.exceptFirstInDrawStep && first) continue;
-      return { source: id, controller };
+      out.push({ source: id, controller });
+      break;
     }
   }
-  return null;
+  return out;
 }
