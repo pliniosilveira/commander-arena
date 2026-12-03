@@ -550,7 +550,8 @@ export const millAction: Action = (subject, you, rule) =>
  */
 const sacrificeAction: Action = (subject, you, rule) =>
   // D-486: "any number of target players each ... sacrifice a creature of their choice" takes the plural verb; "you", "they" and the others stay as they were.
-  you && !(subject.det === 'target' && subject.anyNumber === true)
+  // Infernal Offering: "you and that player each sacrifice a creature": the plural verb of two players, each choosing among what they control (CR 701.21a, 101.4).
+  you && !(subject.det === 'target' && subject.anyNumber === true) && subject.det !== 'players'
     ? (ctx, pos) => fail(ctx, pos)
     : map(
         spanned(
@@ -705,6 +706,8 @@ export const PLAYER_SUBJECTS = [
   'noun.each-player-discarded',
   // CR 701.21a: "each player who can't discards a card" after a sacrifice.
   'noun.each-player-cant-sacrifice',
+  // Infernal Offering: "each player who sacrificed a creature this way draws two cards".
+  'noun.each-player-sacrificed',
   // D-269: "each player ~ attacked this turn loses the game".
   'noun.each-player-attacked',
   // Gollum, Obsessed Stalker: "each opponent dealt combat damage this game by a creature named ~ loses life equal to ...".
@@ -1071,7 +1074,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
         part('effect.player.experience', experienceAction),
         // Bloodroot Apothecary (CR 122.1): "that player gets two poison counters".
         part('effect.player.poison', poisonAction),
-        alone('effect.player.sacrifice', sacrificeAction),
+        part('effect.player.sacrifice', sacrificeAction),
         alone('effect.player.exile-graveyard', exileGraveyardCardsAction),
         alone('effect.player.put-exiled', putExiledCardsAction),
         alone('effect.player.investigate', investigateAction),

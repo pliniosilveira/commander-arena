@@ -1714,6 +1714,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'discardedThisWay',
     // CR 701.21a (Plaguecrafter): "each player who can't" (`PlayerSelector` `couldntSacrificeThisWay`) and `discard.together`.
     'couldntSacrificeThisWay',
+    // CR 701.21a (Infernal Offering): "each player who sacrificed a creature this way" (`PlayerSelector` `sacrificedThisWay`).
+    'sacrificedThisWay',
     // Kwain, Itinerant Meddler; Tempt with Discovery (CR 121.1, 701.23): "each player who drew a card this way", "who searched a library this way" (`PlayerSelector` `actedThisWay`).
     'actedThisWay',
     // CR 608.2c, 122.6 (Orzhov Advokist): "if a player does" after counters were put on creatures they control (`PlayerSelector` `putCountersThisWay`).
@@ -3246,6 +3248,8 @@ export const SELECTOR_KINDS = [
   'discardedThisWay',
   /** "Each player who can't" after a sacrifice (CR 701.21a, Plaguecrafter): the engine's `PlayerSelector` `couldntSacrificeThisWay`. */
   'couldntSacrificeThisWay',
+  /** "Each player who sacrificed a creature this way" (CR 701.21a, Infernal Offering): the engine's `PlayerSelector` `sacrificedThisWay`. */
+  'sacrificedThisWay',
   /** "Each player who drew a card this way", "each player who searched a library this way" (CR 121.1, 701.23): the engine's `PlayerSelector` `actedThisWay`. */
   'actedThisWay',
   /** "If a player does" after each player may put counters on a creature they control (CR 608.2c, 122.6): the engine's `PlayerSelector` `putCountersThisWay`. */

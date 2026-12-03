@@ -96,6 +96,9 @@ export function playerSubject(
         base: false,
       };
     }
+    case 'sacrificedThisWay':
+      // CR 701.21a: "each player who sacrificed a creature this way draws two cards".
+      return { text: 'each player who sacrificed a creature this way', base: false };
     case 'couldntSacrificeThisWay':
       // CR 701.21a: "each player who can't discards a card" after a sacrifice.
       return { text: "each player who can't", base: false };

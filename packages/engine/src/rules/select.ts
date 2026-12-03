@@ -1477,6 +1477,12 @@ export function resolvePlayers(
         [...seats].filter((seat) => !getSeat(state, seat).hasLost),
       );
     }
+    case 'sacrificedThisWay':
+      // CR 701.21a, 101.4 (Infernal Offering): "each player who sacrificed a creature this way": the players who really sacrificed to the `sacrifice` effects of this resolution, in turn order.
+      return apnapOrder(
+        state,
+        (ctx.thisWay?.sacrificedBy ?? []).filter((seat) => !getSeat(state, seat).hasLost),
+      );
     case 'couldntSacrificeThisWay':
       // CR 701.21a, 101.4 (Plaguecrafter): "each player who can't": the players the `sacrifice` effects of this resolution found nothing to sacrifice for, in the order of CR 101.4.
       return apnapOrder(
@@ -1604,6 +1610,7 @@ export function isPlayerSelector(sel: ObjectSelector | PlayerSelector): sel is P
     sel.kind === 'triggerPlayer' ||
     sel.kind === 'discardedThisWay' ||
     sel.kind === 'couldntSacrificeThisWay' ||
+    sel.kind === 'sacrificedThisWay' ||
     sel.kind === 'actedThisWay' ||
     sel.kind === 'putCountersThisWay' ||
     sel.kind === 'attackedPlayers' ||

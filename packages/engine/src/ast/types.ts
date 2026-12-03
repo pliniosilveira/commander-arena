@@ -1909,6 +1909,11 @@ export type PlayerSelector =
    */
   | { readonly kind: 'couldntSacrificeThisWay' }
   /**
+   * "Each player who sacrificed a creature this way" (Infernal Offering; CR 701.21a, 101.4): the players who really sacrificed a permanent to a `sacrifice` effect of this same resolution
+   * so far, still in the game, in the order of CR 101.4. A player with nothing to sacrifice is not one. Valid after such an effect in the same sequence.
+   */
+  | { readonly kind: 'sacrificedThisWay' }
+  /**
    * "Each player who drew a card this way" (Kwain, Itinerant Meddler; CR 121.1, 101.4) and "each player who searched a library this way" (Tempt with Discovery; CR 701.23, 101.4): the
    * players who drew at least one card to a `draw` effect (`drew`), or who searched a library to a `search` effect (`searched`, a search that found nothing included, CR 701.23c), of this
    * same resolution so far, still in the game, in the order CR 101.4 gives. `of` (`eachPlayer` or `eachOpponent`) narrows them to that group. Valid after such an effect in the same sequence.

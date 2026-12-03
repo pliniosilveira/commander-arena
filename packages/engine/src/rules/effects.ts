@@ -969,10 +969,10 @@ export function runInstruction(
               ...next,
               seat: as,
               // CR 110.2a (Círdan the Shipwright: "each player who received no votes may put a permanent card from their hand onto the battlefield"): a player who puts a card they own
-              // onto the battlefield controls it, not the controller of the ability.
+              // onto the battlefield controls it, not the controller of the ability (Infernal Offering: "that player returns a creature card from their graveyard to the battlefield", the same from a graveyard).
               ...(next.to === 'battlefield' &&
               next.controller === 'you' &&
-              next.filter.zone === 'hand'
+              (next.filter.zone === 'hand' || next.filter.zone === 'graveyard')
                 ? { controller: 'owner' as const }
                 : {}),
             }

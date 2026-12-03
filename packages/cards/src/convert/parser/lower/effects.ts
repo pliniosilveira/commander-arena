@@ -1247,8 +1247,41 @@ const RESELECT_ATTACK: Lowering<IrClause, Effects> = {
 const PUT_FROM_ZONE: Lowering<IrClause, Effects> = {
   head: 'putFromZone',
   id: 'lower.put-from-zone',
-  needs: ['effect:moveToZone', 'selector:choose', 'ability:chooseAlsoGraveyard', 'amount:votesFor'],
+  needs: [
+    'effect:moveToZone',
+    'selector:choose',
+    'ability:chooseAlsoGraveyard',
+    'amount:votesFor',
+    'effect:forEachPlayer',
+    'selector:chosenPlayer',
+  ],
   lower(clause, ctx) {
+    // Infernal Offering (CR 608.2d, 110.2a): "that player returns a creature card from their graveyard to the battlefield": the player chosen before does it as themselves ("you" in it).
+    if (arg(clause, 'thatPlayer') !== undefined) {
+      if (!ctx.choseAPlayer) return failure(clause);
+      const { thatPlayer: _that, ...args } = clause.args;
+      void _that;
+      const inner = putFromZoneLowering({ ...clause, args }, ctx);
+      if (!inner.ok) return inner;
+      return {
+        ok: true,
+        value: inner.value.map(
+          (effect): Effect => ({
+            kind: 'forEachPlayer',
+            players: { kind: 'chosenPlayer' },
+            effect,
+            runsAs: 'each',
+          }),
+        ),
+        rule: clause.rule,
+      };
+    }
+    return putFromZoneLowering(clause, ctx);
+  },
+};
+
+function putFromZoneLowering(clause: IrClause, ctx: LowerContext): LowerResult<Effects> {
+  {
     const named = arg(clause, 'objects');
     const to = zoneOf(clause);
     const may = arg(clause, 'may');
@@ -1432,8 +1465,8 @@ const PUT_FROM_ZONE: Lowering<IrClause, Effects> = {
     // battlefield": the one card put (the engine's `moved`, nothing when the player puts none) is what the next sentences name, so the pronoun is let through (`ctx.searched`).
     if (count === undefined) ctx.searched = named.ref ?? null;
     return { ok: true, value: [move], rule: clause.rule };
-  },
-};
+  }
+}
 
 /**
  * "You may cast target Zombie creature card from your graveyard this turn" (stage P30, D-135, CR 601.2, 611.2a): the engine's

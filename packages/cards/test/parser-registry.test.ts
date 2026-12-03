@@ -1756,6 +1756,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `When ~ enters, each player sacrifices a creature of their choice. ${cap(e)} discards a card.`,
   ),
+  // CR 701.21a (Infernal Offering): the players a sacrifice took a creature from, as the subject of the next sentence.
+  'noun.each-player-sacrificed': permanent(
+    (e) => `When ~ enters, each player sacrifices a creature. ${cap(e)} draws a card.`,
+  ),
   // D-269: the players a permanent attacked this turn, as the subject of "loses the game".
   'noun.each-player-attacked': permanent(
     (e) => `At the beginning of your end step, ${e} loses the game.`,

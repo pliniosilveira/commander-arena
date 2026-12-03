@@ -612,6 +612,8 @@ function recipientText(
     }
     case 'couldntSacrificeThisWay':
       return "each player who can't";
+    case 'sacrificedThisWay':
+      return 'each player who sacrificed a creature this way';
     case 'actedThisWay': {
       const group = to.of?.kind === 'eachOpponent' ? 'opponent' : 'player';
       return to.act === 'drew'
@@ -848,6 +850,7 @@ function payerWords(player: PlayerSelector): { readonly who: string; readonly th
       return { who: 'the chosen player', third: true };
     case 'discardedThisWay':
     case 'couldntSacrificeThisWay':
+    case 'sacrificedThisWay':
     case 'actedThisWay':
     case 'putCountersThisWay':
     case 'eachPlayerWithoutVotes':

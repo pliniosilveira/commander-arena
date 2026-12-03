@@ -543,6 +543,7 @@ describe('supported feature gate', () => {
       'activatesAbilityOfSource',
       // Flourishing Defenses: "Whenever a -1/-1 counter is put on a creature".
       'countersAddedEach',
+      'countersAddedByOpponent',
       // "Whenever one or more opponents lose life".
       'lifeLostBatch',
       'lifeLostDuringTheirTurn',

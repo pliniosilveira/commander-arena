@@ -26,6 +26,7 @@ const PLAGIARIST = real('Bold Plagiarist');
 const CHARGER = real('Boreas Charger');
 const GIDEON = real('Gideon, Champion of Justice');
 const SPONSOR = real('Scholarship Sponsor');
+const OFFERING = real('Infernal Offering');
 const VICTIM = 'Grizzly Bears';
 
 const game = (spell: string, victimTapped: boolean) =>
@@ -528,5 +529,52 @@ describe('Scholarship Sponsor: catch up on lands', () => {
     g.passAll();
     expect(lands(g, 0)).toHaveLength(5);
     expect(lands(g, 2)).toHaveLength(6);
+  });
+});
+
+// Infernal Offering: "Choose an opponent. You and that player each sacrifice a creature. Each player who sacrificed a creature this way draws two cards.
+// Choose an opponent. Return a creature card from your graveyard to the battlefield, then that player returns a creature card from their graveyard to the battlefield."
+// Pins: CR 701.21a (sacrifice), CR 101.4 (the players act in turn order), CR 608.2d (each player chooses from their own graveyard), CR 110.2a (it enters under the control of the player who put it).
+describe('Infernal Offering: both sacrifice, then both return', () => {
+  const board = (theirCreature: boolean) =>
+    scenario()
+      .define(OFFERING)
+      .seat(0)
+      .library('Plains', { count: 6 })
+      .battlefield('Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Grizzly Bears')
+      .hand(OFFERING.name)
+      .seat(1)
+      .library('Forest', { count: 6 })
+      .battlefield(...(theirCreature ? ['Grizzly Bears'] : []))
+      .at('precombatMain', { active: 0 })
+      .build();
+  const bears = (g: ReturnType<typeof board>, seat: number) =>
+    getView(g.state, 0).battlefield.filter(
+      (o) => o.controller === seat && o.name === 'Grizzly Bears',
+    );
+  const handSize = (g: ReturnType<typeof board>, seat: number) =>
+    g.state.seats[seat]?.hand.length ?? -1;
+
+  test('each player who sacrificed a creature draws two, then each returns a creature card from their own graveyard under their own control', () => {
+    const g = board(true);
+    g.act(0).cast(OFFERING.name, { pay: true });
+    g.passAll();
+    expect(handSize(g, 0)).toBe(2);
+    expect(handSize(g, 1)).toBe(2);
+    expect(bears(g, 0)).toHaveLength(1);
+    expect(bears(g, 1)).toHaveLength(1);
+    expect(bears(g, 0)[0]?.owner).toBe(0);
+    expect(bears(g, 1)[0]?.owner).toBe(1);
+    g.expect.invariants();
+  });
+
+  test('a player with no creature to sacrifice draws nothing and has nothing to return (CR 701.21a)', () => {
+    const g = board(false);
+    g.act(0).cast(OFFERING.name, { pay: true });
+    g.passAll();
+    expect(handSize(g, 0)).toBe(2);
+    expect(handSize(g, 1)).toBe(0);
+    expect(bears(g, 0)).toHaveLength(1);
+    expect(bears(g, 1)).toHaveLength(0);
   });
 });

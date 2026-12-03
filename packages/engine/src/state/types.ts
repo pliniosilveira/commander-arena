@@ -2861,6 +2861,8 @@ export interface ThisWayCounts {
   readonly discardedHandBy?: readonly SeatId[];
   /** The players who had nothing to sacrifice to a `sacrifice` effect that names a choice (Plaguecrafter: "each player who can't"), in the order they were asked. */
   readonly couldntSacrifice?: readonly SeatId[];
+  /** The players who sacrificed at least one permanent to a `sacrifice` effect (Infernal Offering: "each player who sacrificed a creature this way"), in the order they did; left out until there is one. */
+  readonly sacrificedBy?: readonly SeatId[];
   /** The players who drew at least one card to a `draw` effect (Kwain, Itinerant Meddler: "each player who drew a card this way"), in the order they did; left out until there is one. */
   readonly drewBy?: readonly SeatId[];
   /** The cards a `revealUntil` of this resolution revealed, the card found included (Audacious Reshapers: "the number of cards revealed this way", CR 701.20a, 608.2c); left out until one is revealed. */

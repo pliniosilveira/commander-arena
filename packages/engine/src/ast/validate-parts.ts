@@ -2172,6 +2172,7 @@ export function selectsSeveralPlayers(sel: PlayerSelector | undefined): boolean 
     case 'combatDamagedThisTurn':
     case 'discardedThisWay':
     case 'actedThisWay':
+    case 'sacrificedThisWay':
     case 'putCountersThisWay':
     case 'opponentsAttackingTriggerPlayer':
     case 'eachPlayerWithoutVotes':
@@ -2453,6 +2454,16 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
       }
       if (sel.counter !== undefined && (typeof sel.counter !== 'string' || sel.counter === '')) {
         issue(out, `${path}.counter`, 'a counter kind is a non-empty name');
+      }
+      break;
+    case 'sacrificedThisWay':
+      // CR 701.21a (Infernal Offering): "each player who sacrificed a creature this way": a sacrifice before it in the same sequence.
+      if (!(scope.thisWay ?? []).includes('sacrificed')) {
+        issue(
+          out,
+          path,
+          "'sacrificedThisWay' needs a sacrifice effect before it in the same sequence",
+        );
       }
       break;
     case 'couldntSacrificeThisWay':

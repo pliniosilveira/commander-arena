@@ -176,6 +176,42 @@ export const NOUN_EACH_PLAYER_CANT_SACRIFICE = defineRule<IrNoun>({
   ),
 });
 
+/**
+ * `noun.each-player-sacrificed`: "each player who sacrificed a creature this way" (CR 701.21a, 101.4, Infernal Offering): the players the sacrifice before it took a creature from, in turn
+ * order. The engine's `PlayerSelector` `sacrificedThisWay`; only after a sacrifice of the same text (the lowering checks it). Not read: "each opponent who", another kind than a creature, no
+ * "this way", a single player.
+ */
+export const NOUN_EACH_PLAYER_SACRIFICED = defineRule<IrNoun>({
+  id: 'noun.each-player-sacrificed',
+  family: 'noun',
+  leading: ['each'],
+  cites: ['CR 701.21 (Sacrifice)', 'CR 101.4 (Handling Simultaneous Decisions)'],
+  examples: [
+    'each player who sacrificed a creature this way',
+    'Each player who sacrificed a creature this way',
+  ],
+  rejects: [
+    'each opponent who sacrificed a creature this way',
+    'each player who sacrificed a creature',
+    'each player who sacrificed a land this way',
+    'each player who sacrifices a creature this way',
+    'each players who sacrificed a creature this way',
+    'a player who sacrificed a creature this way',
+  ],
+  parse: node<string, IrNoun>(
+    'noun.each-player-sacrificed',
+    map(pattern(/each player who sacrificed a creature this way(?![\p{L}\p{N}])/iu), (m) => m[0]),
+    (raw) => ({
+      kind: 'noun',
+      det: 'sacrificedThisWay',
+      filter: { raw },
+      upTo: false,
+      plural: true,
+      other: false,
+    }),
+  ),
+});
+
 export const VRASKA_NOUN_RULES = [NOUN_TARGET_TRIGGERED_ABILITY_OR_SPELL];
 
 /** Before `noun.player`, which would read "each player" and stop there. */
@@ -183,4 +219,5 @@ export const VRASKA_EARLY_NOUN_RULES = [
   NOUN_EACH_PLAYER_DISCARDED,
   NOUN_EACH_PLAYER_DISCARDED_HAND,
   NOUN_EACH_PLAYER_CANT_SACRIFICE,
+  NOUN_EACH_PLAYER_SACRIFICED,
 ];

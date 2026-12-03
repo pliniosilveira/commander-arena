@@ -65,6 +65,8 @@ export const SELECTOR_NEEDS: Readonly<Partial<Record<IrNoun['det'], FeatureRef>>
   discardedThisWay: 'selector:discardedThisWay',
   // CR 701.21a: "each player who can't" after a sacrifice (Plaguecrafter).
   couldntSacrificeThisWay: 'selector:couldntSacrificeThisWay',
+  // CR 701.21a: "each player who sacrificed a creature this way".
+  sacrificedThisWay: 'selector:sacrificedThisWay',
   // D-269: "each player ~ attacked this turn" (CR 508.6).
   attackedPlayers: 'selector:attackedPlayers',
   // CR 603.2c: "each of those opponents" of a damage batch trigger to your opponents (Breeches).
@@ -2016,6 +2018,12 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
           ...(noun.whoGroup === undefined ? {} : { of: { kind: noun.whoGroup } }),
         })
       );
+    }
+    case 'sacrificedThisWay': {
+      // CR 701.21a: only after a sacrifice of the same text, whose players it names.
+      if (ctx.thisWay !== 'sacrificed') return failure(noun, []);
+      const blocked = gate(noun, need === undefined ? [] : [need]);
+      return blocked ?? ok({ kind: 'sacrificedThisWay' });
     }
     case 'couldntSacrificeThisWay': {
       // CR 701.21a: only after a sacrifice of the same text, whose players it names.

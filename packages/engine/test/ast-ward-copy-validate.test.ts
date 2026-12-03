@@ -147,8 +147,8 @@ describe('triggerSubject', () => {
   });
 
   test('the reference is refused anywhere else', () => {
-    const destroy: Effect = { kind: 'destroy', objects: SUBJECT as never };
-    expect(structural(trig(ATTACKS({ types: ['creature'] }), destroy))).toEqual([
+    const tap: Effect = { kind: 'tap', objects: SUBJECT as never };
+    expect(structural(trig(ATTACKS({ types: ['creature'] }), tap))).toEqual([
       expect.stringContaining('only valid as the object of counterUnlessPays'),
     ]);
   });

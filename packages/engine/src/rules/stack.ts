@@ -470,6 +470,10 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                   ]),
                 ],
                 // Left out until there is some, so the state of every game that never reads them is what it was.
+                ...seatsOf(
+                  'sacrificedBy',
+                  mergeSeats(res.thisWay?.sacrificedBy, out.thisWay.sacrificedBy),
+                ),
                 ...seatsOf('drewBy', mergeSeats(res.thisWay?.drewBy, out.thisWay.drewBy)),
                 ...seatsOf(
                   'searchedBy',
@@ -620,9 +624,13 @@ function mergeSeats(
 }
 
 function seatsOf(
-  key: 'drewBy' | 'searchedBy',
+  key: 'drewBy' | 'searchedBy' | 'sacrificedBy',
   seats: readonly SeatId[] | undefined,
-): { readonly drewBy?: readonly SeatId[]; readonly searchedBy?: readonly SeatId[] } {
+): {
+  readonly drewBy?: readonly SeatId[];
+  readonly searchedBy?: readonly SeatId[];
+  readonly sacrificedBy?: readonly SeatId[];
+} {
   return seats === undefined ? {} : { [key]: seats };
 }
 
