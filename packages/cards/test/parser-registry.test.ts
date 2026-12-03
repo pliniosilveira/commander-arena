@@ -641,6 +641,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.designation': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'condition.completed-dungeon': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'condition.amount-count': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
+  // Deathbringer Regent (CR 603.4): the count of every player's permanents on the battlefield.
+  'condition.amount-count-battlefield': permanent(
+    (e) => `When ~ enters, if ${e}, you gain 1 life.`,
+  ),
   'condition.amount-count-are': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   // Into the Story (Scions of Spellcraft deck, group D): an opponent's graveyard in an intervening "if".
   'condition.opponent-cards-in-graveyard': permanent(

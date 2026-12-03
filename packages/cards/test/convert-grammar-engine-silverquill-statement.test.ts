@@ -15,6 +15,7 @@ const WHITE_SPELL = parsed('SYNTHETIC White Spell', 'Sorcery', 'You gain 1 life.
   manaCost: '{W}',
   colors: ['W'],
 });
+const REGENT = real('Deathbringer Regent');
 const VICTIM = 'Grizzly Bears';
 
 const game = (spell: string, victimTapped: boolean) =>
@@ -78,5 +79,41 @@ describe('Deathbringer Liege: destroy target creature if it is tapped', () => {
     g.act(0).decline();
     g.passAll();
     g.expect.zone(VICTIM, 'battlefield', { seat: 1 });
+  });
+});
+
+// Deathbringer Regent: "When this creature enters, if you cast it from your hand and there are five or more other creatures on the battlefield, destroy all other creatures."
+// Pins: CR 603.4 (the intervening "if" is checked as the ability triggers and again as it resolves), CR 608.2c, CR 701.8 (destroy), CR 109.4 (the count is of every player's creatures).
+// Scryfall ruling (2015-02-25): the last ability destroys all creatures except Deathbringer Regent, including the five required.
+describe('Deathbringer Regent: cast from hand with five or more other creatures', () => {
+  const board = (others: { mine: number; theirs: number }) => {
+    const b = scenario().define(REGENT).seat(0).library('Swamp', { count: 4 });
+    b.hand(REGENT.name).battlefield(...Array(7).fill('Swamp'));
+    for (let i = 0; i < others.mine; i += 1) b.battlefield(VICTIM);
+    const s1 = b.seat(1).library('Forest', { count: 4 });
+    for (let i = 0; i < others.theirs; i += 1) s1.battlefield(VICTIM);
+    return s1.at('precombatMain', { active: 0 }).build();
+  };
+
+  test('with three of mine and two of theirs on the battlefield, every other creature dies and the Regent stays (CR 603.4, 701.8)', () => {
+    const g = board({ mine: 3, theirs: 2 });
+    g.act(0).cast(REGENT.name, { pay: true });
+    g.passAll();
+    g.passAll();
+    g.expect.zone(REGENT.name, 'battlefield', { seat: 0 });
+    g.expect.zone(VICTIM, 'graveyard', { seat: 0 });
+    g.expect.zone(VICTIM, 'graveyard', { seat: 1 });
+    g.expect.noObject(VICTIM, { zone: 'battlefield' });
+    g.expect.invariants();
+  });
+
+  test('with only four other creatures nothing is destroyed (the count is five or more)', () => {
+    const g = board({ mine: 2, theirs: 2 });
+    g.act(0).cast(REGENT.name, { pay: true });
+    g.passAll();
+    g.passAll();
+    g.expect.zone(VICTIM, 'battlefield', { seat: 0 });
+    g.expect.zone(VICTIM, 'battlefield', { seat: 1 });
+    g.expect.noObject(VICTIM, { zone: 'graveyard' });
   });
 });

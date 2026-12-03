@@ -654,6 +654,7 @@ describe('unmatched abilities', () => {
       'condition.designation',
       'condition.amount-count',
       'condition.amount-count-are',
+      'condition.amount-count-battlefield',
       'condition.opponent-cards-in-graveyard',
       'condition.total-stat',
       'condition.counters-among',
