@@ -1501,6 +1501,8 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
           'noun.target-spell-activated-or-triggered-ability',
           // Ahoy Mateys deck, group 10 (Siren Stormtamer).
           'noun.target-spell-or-ability-targeting-you',
+          // Eldrazi Unbound deck, group B (Not of This World).
+          'noun.target-spell-or-ability-targeting-your-permanent',
         ],
       }),
     ),

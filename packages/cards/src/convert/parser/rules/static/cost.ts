@@ -199,6 +199,8 @@ const REDUCTION_CONDITIONS = [
   'condition.control-your-commander',
   // Stage P50 (D-207): "~ costs {3} less to cast if it targets a tapped creature".
   'condition.it-targets',
+  // Not of This World (Eldrazi Unbound deck): "~ costs {7} less to cast if it targets a spell or ability that targets a creature you control with power 7 or greater".
+  'condition.it-targets-spell-or-ability-targeting',
   // Octavia, Living Thesis (issue 121): "~ costs {8} less to cast if you have eight or more instant and/or sorcery cards in your graveyard".
   'condition.amount-count',
   // Into the Story (Scions of Spellcraft deck): "~ costs {3} less to cast if an opponent has seven or more cards in their graveyard".

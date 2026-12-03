@@ -1498,6 +1498,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.equip-legendary': asIs,
   // Ahoy Mateys deck, group 10 (Siren Stormtamer): the target of a counter, in the activated ability that sacrifices the creature.
   'noun.target-spell-or-ability-targeting-you': permanent((e) => `{U}, Sacrifice ~: Counter ${e}.`),
+  'noun.target-spell-or-ability-targeting-your-permanent': permanent((e) => `{U}, Sacrifice ~: Counter ${e}.`),
   // Ahoy Mateys deck, group 10 (Arm-Mounted Anchor): the equip line with its cost reduction, and the condition of that reduction.
   'keyword.equip-cost-reduced': asIs,
   'condition.you-have-few-cards-in-hand': permanent(
@@ -1650,6 +1651,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Stage P50 (D-207): the costs, nouns and conditions of the Vraska deck's third group.
   'condition.it-targets': permanent((e) => `~ costs {3} less to cast if ${e}.`),
+  'condition.it-targets-spell-or-ability-targeting': permanent((e) => `~ costs {3} less to cast if ${e}.`),
   'cost.discard-filtered': permanent((e) => `{1}, {T}, ${e}: Draw a card.`),
   'noun.target-triggered-ability-or-spell': spell((e) => `Counter ${e}.`),
   // Issue 26 (the Danitha deck, D-426 to D-428): the conditions about the permanent an Aura enchants, a group of the creatures that are not enchanted, and the Equip reduction.

@@ -106,6 +106,7 @@ import { SQUIRRELED_G4_NOUN_RULES } from './squirreled-g4';
 import { STACK_ABILITY_EARLY_NOUN_RULES, STACK_ABILITY_NOUN_RULES } from './stack-ability';
 import { NOUN_SELF_AND_GROUP, NOUN_SUBTYPE_UNION, SUBJECT_NOUN_RULES } from './subjects';
 import { withSubtypeClause } from './subtype-clause';
+import { UNBOUND_B_NOUN_RULES } from './unbound-b';
 import { VRASKA_EARLY_NOUN_RULES, VRASKA_NOUN_RULES } from './vraska';
 
 type Bare = Omit<IrNoun, 'span' | 'rule'>;
@@ -1287,6 +1288,8 @@ export const NOUN_RULES = [
   NOUN_PLAYER,
   // Ahoy Mateys deck, group 10 (Siren Stormtamer): "target spell or ability that targets you or a creature you control" starts like "target spell", which reads a prefix of it: tried first.
   ...AHOY_G10_NOUN_RULES,
+  // Eldrazi Unbound deck, group B (Not of This World): "target spell or ability that targets a permanent you control", also starting like "target spell".
+  ...UNBOUND_B_NOUN_RULES,
   // Issue 105 (Disallow): "target spell, activated ability, or triggered ability", whose first words are those of `noun.target-spell`.
   ...STACK_ABILITY_EARLY_NOUN_RULES,
   NOUN_TARGET_SPELL,
