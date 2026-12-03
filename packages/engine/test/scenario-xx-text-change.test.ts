@@ -29,10 +29,10 @@ const RATS_YOU_CONTROL = {
   filter: { types: ['creature'], subtypes: ['Rat'], controller: 'you' },
   other: true,
 } as const;
-const LORD_STATIC: Ability = {
+const LORD_STATIC = {
   kind: 'static',
   static: { kind: 'modifyPt', subject: RATS_YOU_CONTROL, power: 1, toughness: 1 },
-};
+} as const satisfies Ability;
 const GRANT_LORD: Ability = {
   kind: 'static',
   static: {
@@ -181,9 +181,14 @@ describe('the card is valid', () => {
       oracleText: '',
       additionalCosts: [{ kind: 'tapPermanents', filter: { subtypes: ['Vampire'] }, count: 1 }],
       alternativeCosts: [
-        { kind: 'tapPermanents', filter: { subtypes: ['Vampire'] }, count: 1, cost: ['B'] },
+        {
+          kind: 'tapPermanents',
+          filter: { subtypes: ['Vampire'] },
+          count: 1,
+          cost: [{ kind: 'mana', symbols: ['B'] }],
+        },
       ],
-      spell: { effect: { kind: 'draw', count: 1 } },
+      spell: { effect: { kind: 'draw', player: { kind: 'you' }, count: 1 } },
     });
     expect(validateCard(both).length).toBeGreaterThan(0);
   });
@@ -230,7 +235,8 @@ describe('the additional cost taps an untapped Vampire (CR 118.3, 601.2b)', () =
     const spent = defineAll(scenario())
       .seat(0)
       .hand(SPELL)
-      .battlefield('Swamp', [BAT, { tapped: true }])
+      .battlefield('Swamp')
+      .battlefield(BAT, { tapped: true })
       .library(...FILLER)
       .seat(1)
       .battlefield(BEAR)
