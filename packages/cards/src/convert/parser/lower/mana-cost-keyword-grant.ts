@@ -63,7 +63,9 @@ export function lowerManaCostKeywordGrantStatic(ability: Static): LowerResult<re
           grant:
             effect.keyword === 'miracle'
               ? { kind: 'miracle', reduce: effect.reduce }
-              : { kind: 'escape', exile: effect.exile },
+              : effect.keyword === 'retrace'
+                ? { kind: 'retrace' }
+                : { kind: 'escape', exile: effect.exile },
         },
       },
     ],

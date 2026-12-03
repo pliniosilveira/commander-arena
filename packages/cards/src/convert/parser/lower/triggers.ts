@@ -378,6 +378,18 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const blocked = missingFeatures(['trigger:losesGame']);
       return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'losesGame', who });
     }
+    case 'explores': {
+      // CR 701.44a: "~ explores", "a creature you control explores a land card" (`revealed`: the card revealed).
+      const blocked = missingFeatures(['trigger:explores']);
+      if (blocked.length > 0) return failure(t, blocked);
+      const what = whatOf(t, ctx);
+      if (!what.ok) return what;
+      return ok({
+        kind: 'explores',
+        what: what.value,
+        ...(t.revealed === undefined ? {} : { revealed: t.revealed }),
+      });
+    }
     case 'turnedFaceUp': {
       // CR 701.40b, 708.8: "~ is turned face up", "a permanent you control is turned face up", "you turn a permanent face up" (`by`: the player who turned it).
       const blocked = missingFeatures(['trigger:turnedFaceUp']);
@@ -2656,6 +2668,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:becomesUntapped',
   'trigger:becomesMonstrous',
   'trigger:turnedFaceUp',
+  'trigger:explores',
   'trigger:blocks',
   'trigger:becomesBlocked',
   'trigger:becomesUnblocked',

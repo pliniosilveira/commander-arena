@@ -85,7 +85,47 @@ export const NOUN_TARGET_SPELL_OR_PERMANENT = defineRule<IrNoun>({
   ),
 });
 
+const NONLAND_ID = 'noun.target-spell-or-nonland-permanent';
+
+/**
+ * `noun.target-spell-or-nonland-permanent`: "target spell or nonland permanent" (Commit, CR 115.1, 601.2c, 405.1: one target, a spell on the stack or a nonland permanent on the battlefield,
+ * chosen as the spell is put on the stack). The engine's `objectOrSpell` slot with a nonland permanent. Not read: another order, "permanent" alone, a land type, a plural, a kind of spell.
+ */
+export const NOUN_TARGET_SPELL_OR_NONLAND_PERMANENT = defineRule<IrNoun>({
+  id: NONLAND_ID,
+  family: 'noun',
+  leading: ['target'],
+  cites: ['CR 115.1 (Targets)', 'CR 405.1 (Stack)', 'CR 601.2c (Casting Spells)'],
+  examples: ['target spell or nonland permanent'],
+  rejects: [
+    'target nonland permanent or spell',
+    'target spells or nonland permanents',
+    'target spell or nonland permanents',
+    'target creature spell or nonland permanent',
+    'target spell or land permanent',
+    'target spell',
+    'spell or nonland permanent',
+  ],
+  parse: node<string, IrNoun>(
+    NONLAND_ID,
+    map(literal('target spell or nonland permanent'), (raw) => raw),
+    (raw): Bare => {
+      const orSpell: IrFilter = { ...toFilter('stack', NO_PARTS, 'spell'), stackKind: 'spell' };
+      return {
+        kind: 'noun',
+        det: 'target',
+        filter: toFilter('battlefield', { ...NO_PARTS, notTypes: ['land'] }, raw),
+        orSpell,
+        upTo: false,
+        plural: false,
+        other: false,
+      };
+    },
+  ),
+});
+
 export const SPELL_OR_CREATURE_NOUN_RULES = [
   NOUN_TARGET_SPELL_OR_CREATURE,
   NOUN_TARGET_SPELL_OR_PERMANENT,
+  NOUN_TARGET_SPELL_OR_NONLAND_PERMANENT,
 ];

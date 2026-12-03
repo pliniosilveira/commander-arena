@@ -105,6 +105,7 @@ const SAYABLE: ReadonlySet<string> = new Set([
   // D-145: "a commander", "a creature with a counter on it".
   'commander',
   'hasCounter',
+  'noCounter',
   // CR 708.2: "a face-down creature you control".
   'facing',
 ]);
@@ -202,7 +203,10 @@ export function withText(filter: ObjectFilter): string {
     filter.powerAboveBase === true ? 'power greater than its base power' : '',
     (filter.keywords ?? []).map(keywordWords).join(' and '),
   ].filter((p) => p !== '');
-  const without = (filter.notKeywords ?? []).map(keywordWords).join(' or ');
+  const without = [
+    ...(filter.noCounter === undefined ? [] : [counterOnIt(filter.noCounter)]),
+    ...(filter.notKeywords ?? []).map(keywordWords),
+  ].join(' or ');
   // CR 510.2 (D-139): the players this creature dealt combat damage to this turn.
   const whose =
     filter.controllerDealtDamageBySource === true
@@ -541,6 +545,18 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       // CR 701.37a, 701.37b: "Whenever this creature becomes monstrous".
       const what = subjectPhrase(trigger.what, ctx);
       return what === null ? null : `Whenever ${what} becomes monstrous`;
+    }
+    case 'explores': {
+      // CR 701.44a: "Whenever a creature you control explores a land card".
+      const what = subjectPhrase(trigger.what, ctx);
+      if (what === null) return null;
+      const card =
+        trigger.revealed === 'land'
+          ? ' a land card'
+          : trigger.revealed === 'nonland'
+            ? ' a nonland card'
+            : '';
+      return `Whenever ${what} explores${card}`;
     }
     case 'turnedFaceUp': {
       // CR 701.40b, 708.8: "Whenever this creature is turned face up", "Whenever you turn a permanent face up".

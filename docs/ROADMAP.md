@@ -139,6 +139,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
+- An opponent's ability cost increase by target (Kopala) is applied after the activation's other reductions, not before them (CR 601.2f): they differ only when a reduction exceeds the generic mana of the cost.
 - Crafty Cutpurse effects of three or more players: the player a token would be created for should choose which applies next (ruling 2018-01-19); the oldest applies first, with no question.
 - "With no abilities" in a static ability's group does not see abilities that a static ability of another permanent gave (Dancer's Chakrams); only a "+N/+N" and the as-though-unblocked rule may name it.
 - Maximum hand size (CR 613.11): a "no maximum hand size" or "maximum hand size is N" static ability granted by another effect is ordered by its permanent's timestamp, not the later timestamp of the granting effect (CR 613.7a).
@@ -187,7 +188,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Panharmonicon-style "artifact or creature entering" doubles only triggers with an entering subject; "one or more creatures enter" batch triggers are not doubled by it.
 - A name set by `setTypes` (CR 612.8) applies in timestamp order with layer 4, not as layer 3, and only "it's a land named X" after a returned card is read.
 - Vanishing with no number (CR 702.63b) is unread, and so is "When the last time counter is removed from ~" written out in a card's own text; only the keyword with a number runs.
-- Explore emits no event and ignores APNAP order.
+- Explore ignores APNAP order and the choice of order of several explorers, and a permanent that left the battlefield first does not explore; two Topography Trackers make four explores (as for Tekuthal, unverified).
 - `delayedDies` only returns the card to its owner's hand; "those counters" and "that number" are read only after an intervening "if it had counters on it"; "support X" only in the enters trigger of its own permanent.
 - Sunburst as the number of another ability (Modular-Sunburst, CR 702.44c) is unread; a spell gains sunburst only through a cast trigger, never a permanent or for a duration.
 - Two effects that proliferate twice multiply (four times), as two damage doublers do (CR 614.5); unverified, no ruling for the pair. "Equip—Pay {3} or remove a counter" is expanded as two equip abilities.

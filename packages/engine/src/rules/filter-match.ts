@@ -338,6 +338,14 @@ export function matchesFilterWith(
         : (obj.counters[filter.hasCounter] ?? 0) > 0;
     if (!has) return false;
   }
+  // CR 122.1: "without a counter on it": no counter of any kind, or none of the named kind.
+  if (filter.noCounter !== undefined) {
+    const has =
+      filter.noCounter === true
+        ? Object.values(obj.counters).some((n) => n > 0)
+        : (obj.counters[filter.noCounter] ?? 0) > 0;
+    if (has) return false;
+  }
   // CR 506.4 (D-120): an attacking creature is one declared as an attacker that is still in combat.
   if (filter.attacking === true && !(ctx.attackers ?? []).includes(obj.id)) return false;
   if (filter.notAttacking === true && (ctx.attackers ?? []).includes(obj.id)) return false;

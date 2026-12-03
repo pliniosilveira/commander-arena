@@ -421,6 +421,13 @@ export function checkFilter(
   ) {
     issue(out, `${path}.hasCounter`, 'hasCounter must be true or the name of a counter');
   }
+  if (
+    f.noCounter !== undefined &&
+    f.noCounter !== true &&
+    (typeof f.noCounter !== 'string' || f.noCounter === '')
+  ) {
+    issue(out, `${path}.noCounter`, 'noCounter must be true or the name of a counter');
+  }
   if (f.otherThanTriggerSubject !== undefined) {
     if (f.otherThanTriggerSubject !== true) {
       issue(

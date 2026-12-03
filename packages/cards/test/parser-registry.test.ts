@@ -152,6 +152,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.energy-gain-bonus': asIs,
   // Counter Intelligence deck, group 2 (Tekuthal).
   'replacement.proliferate-twice': asIs,
+  // Explorers of the Deep deck (Topography Tracker).
+  'replacement.explore-again': asIs,
   'keyword.line': asIs,
   'replacement.enters-tapped': asIs,
   'replacement.enters-with-counters': asIs,
@@ -401,6 +403,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Prismari deck, group 1 (D-638, D-641, D-644): strive is the line of a sorcery, "X tokens that are copies of ..." follows "create", and the triggers are read after "Whenever".
   'static.cost-per-extra-target': spell((e) => e),
   'static.spells-cost-increase-targeting-self': asIs,
+  'static.spells-cost-increase-targeting-kind': asIs,
+  'static.abilities-cost-increase-targeting-kind': asIs,
   'token.copies-x': permanent(
     (e) =>
       `At the beginning of combat on your turn, create ${e}, where X is the number of creatures you control.`,
@@ -835,6 +839,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P33 (D-149, D-150): the Angels slice. The statements and the replacement are lines of their own; the triggers follow "Whenever";
   // the conditions follow "if" (an intervening "if", a trailing "if" or the "Activate only if" of an ability); the nouns are operands.
   'replacement.counters-plus': asIs,
+  'replacement.counters-double': asIs,
   'replacement.life-gain-bonus': asIs,
   'static.player-hexproof': asIs,
   'static.cant-lose-win': asIs,
@@ -1240,6 +1245,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // CR 701.40b: "is turned face up", and "you turn a permanent face up".
   'trigger.turned-face-up': whenever,
   'trigger.you-turn-face-up': whenever,
+  'trigger.explores': whenever,
   'amount.cards-in-hand-of-that-player': permanent(
     (e) => `At the beginning of each end step, ~ deals damage to each opponent ${e}.`,
   ),
@@ -1332,6 +1338,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.group-is-equipment': asIs,
   'static.graveyard-cards-have-flashback': asIs,
   'static.cards-have-keyword-from-mana-cost': asIs,
+  'static.subtype-cards-have-retrace': asIs,
   'condition.resolved-times': permanent(
     (e) => `Whenever a creature you control enters, scry 1. If ${e}, you gain 1 life.`,
   ),
@@ -2047,6 +2054,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.target-spell-or-creature': spell((e) => `Return ${e} to its owner's hand.`),
   'noun.target-spell-or-permanent': permanent((e) => `{1}: ${e} becomes white until end of turn.`),
+  'noun.target-spell-or-nonland-permanent': spell(
+    (e) => `Put ${e} into its owner's library second from the top.`,
+  ),
   // Counter Blitz deck, group C (Endless Detour).
   'noun.target-spell-permanent-or-graveyard-card': spell(
     (e) => `The owner of ${e} puts it on their choice of the top or bottom of their library.`,
@@ -2162,6 +2172,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Crafty Cutpurse (issue 188): a line that says "would be created ... instead" is a replacement effect as a line; it is an effect of the enters trigger.
   'effect.opponent-tokens-created-under-your-control': permanent((e) => `When ~ enters, ${e}.`),
+  // Explorers of the Deep deck, group D (Bygone Marvels, Memory).
+  'effect.copy-this-spell-twice': spell((e) => `When you cast this spell, ${e}.`),
+  'effect.each-player-shuffles-hand-graveyard-draws': spell((e) => `${cap(e)}.`),
   'noun.target-graveyard-card-shared-zone': spell(
     (e) => `Return ${e} and target land card from your graveyard to the battlefield.`,
   ),

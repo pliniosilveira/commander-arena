@@ -456,6 +456,8 @@ export interface IrFilter {
    * of the kind named ("+1/+1", "stun").
    */
   readonly hasCounter?: true | string;
+  /** "without a counter on it", "without a +1/+1 counter on it" (CR 122.1; Wave Goodbye): the engine's `noCounter`, the same values as `hasCounter`. */
+  readonly noCounter?: true | string;
   /**
    * "commander" (stage P32, D-147, CR 903.3): the object is a card a player designated as a commander, wherever it is; stage P33 (D-150):
    * `'yours'` is "your commander", a commander its owner designated and that owner is the player who controls the ability.
@@ -1955,6 +1957,8 @@ export interface IrTrigger extends IrNode {
   readonly fromGraveyard?: true;
   /** 'enters' with `fromGraveyard`: "enters from your graveyard", the graveyard is the controller's (CR 404.1). */
   readonly yourGraveyard?: true;
+  /** 'explores' (CR 701.44a): "explores a land card" / "explores a nonland card", the card the permanent revealed. */
+  readonly revealed?: 'land' | 'nonland';
   /** 'attacks' alone (stage P21, CR 506.5): it triggers only when the creature is the only one declared as an attacker. */
   readonly alone?: true;
   /** 'becomesTarget' (stage P36, D-178, CR 603.2): "becomes the target of a spell", only a spell triggers it, not an ability. */
@@ -2257,6 +2261,8 @@ export type IrStaticEffect =
     }
   /** D-149 (CR 601.2f): "Spells your opponents cast that target ~ cost {2} more to cast.": the engine's `costIncrease`, generic mana only. */
   | { readonly kind: 'costIncrease'; readonly amount: number }
+  /** Kopala, Warden of Waves (CR 601.2f, 602.2b): "Abilities your opponents activate that target a Merfolk you control cost {2} more to activate.": the engine's `abilityCostIncrease`; `targeting` is the permanent the activation targets (the filter of its kind, with `controller: 'you'`). */
+  | { readonly kind: 'abilityCostIncrease'; readonly amount: number; readonly targeting: IrFilter }
   // "Equip abilities you activate that target enchanted creature cost {3} less to activate." (D-428, CR 601.2f, 602.2b, 702.6a): the generic mana taken off
   // Helitrooper: "that target ~" (`targetsSelf`): the creature with the ability, not the permanent an Aura enchants.
   | { readonly kind: 'abilityCostReduction'; readonly amount: number; readonly targetsSelf?: true }
@@ -2530,7 +2536,7 @@ export type IrStaticEffect =
   | {
       readonly kind: 'manaCostKeywordGrant';
       readonly cards: IrNoun;
-      readonly keyword: 'miracle' | 'escape';
+      readonly keyword: 'miracle' | 'escape' | 'retrace';
       readonly reduce: number;
       readonly exile: number;
     }

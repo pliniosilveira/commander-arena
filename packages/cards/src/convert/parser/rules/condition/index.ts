@@ -157,18 +157,28 @@ const LAND_TYPE_PLURAL: Parser<IrFilter> = (ctx, pos) => {
 function counted(
   word: 'more' | 'fewer',
 ): Parser<{ count: { value: number; span: Span }; other: boolean; filter: IrFilter }> {
-  return map(
-    sequence(
-      spanned(satisfy(quantity, (n) => n >= 1)),
-      literal(` or ${word} `),
-      choice(
-        map(literal('other '), () => true),
-        map(literal(''), () => false),
-      ),
-      choice(map(permanentPhrase(true, 'notBasicLand'), withoutZone), LAND_TYPE_PLURAL),
-    ),
+  const phrase = choice(
+    map(literal('other '), () => true),
+    map(literal(''), () => false),
+  );
+  const plural = choice(map(permanentPhrase(true, 'notBasicLand'), withoutZone), LAND_TYPE_PLURAL);
+  const orMore = map(
+    sequence(spanned(satisfy(quantity, (n) => n >= 1)), literal(` or ${word} `), phrase, plural),
     ([count, , other, filter]) => ({ count, other, filter }),
   );
+  if (word === 'fewer') return orMore;
+  // "at least two other Merfolk" says the same as "two or more other Merfolk" (Svyelun of Sea and Sky).
+  const atLeast = map(
+    sequence(
+      literal('at least '),
+      spanned(satisfy(quantity, (n) => n >= 1)),
+      literal(' '),
+      phrase,
+      plural,
+    ),
+    ([, count, , other, filter]) => ({ count, other, filter }),
+  );
+  return choice(orMore, atLeast);
 }
 
 /**
@@ -187,8 +197,10 @@ export const CONDITION_CONTROL_AT_LEAST = defineRule<IrCondition>({
     'you control three or more other Islands',
     'you control two or more Plains',
     'you control two or more Dragons',
+    'you control at least two other Merfolk',
   ],
   rejects: [
+    'you control at least two',
     'you control a land',
     'you control two lands',
     'you control two or fewer other lands',

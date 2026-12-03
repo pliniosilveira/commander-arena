@@ -562,6 +562,18 @@ export function counterSuffix(plural: boolean): Parser<true | string> {
 }
 
 /**
+ * " without a counter on it", " without a +1/+1 counter on it" (CR 122.1; Wave Goodbye) and, in the plural, " without counters on them": the object has no counter, of any kind (`true`)
+ * or of the kind named. The leading words are one pattern, so a "without" of another kind of suffix is not consumed.
+ */
+export function noCounterSuffix(plural: boolean): Parser<true | string> {
+  const kind = '([+-]\\d+\\/[+-]\\d+|[a-z]+)';
+  const re = plural
+    ? new RegExp(` without (?:${kind} )?counters on them${BOUNDARY}`, 'iu')
+    : new RegExp(` without an? (?:${kind} )?counter on it${BOUNDARY}`, 'iu');
+  return map(pattern(re), (m): true | string => (m[1] === undefined ? true : m[1].toLowerCase()));
+}
+
+/**
  * " with no abilities" (Ruxa, Patient Professor, CR 113.12): the object has no rules text at all, printed or given. It is no keyword list: "with no abilities" says every ability is
  * absent, which the engine's `ObjectFilter.noAbilities` reads after layer 6.
  */
@@ -664,6 +676,7 @@ export function permanentPhrase(
     manaValueX: boolean;
     damaged: boolean;
     counter: true | string | undefined;
+    noCounter: true | string | undefined;
     aboveBase: boolean;
     basePower: BasePt | undefined;
     lessThanSelf: boolean;
@@ -705,8 +718,11 @@ export function permanentPhrase(
     // "creatures you control with a counter on it" (stage P32).
     const counter = optional(quiet(counterSuffix(plural)), undefined)(ctx, damaged.pos);
     if (!counter.ok) return counter;
+    // "creatures without a +1/+1 counter on it" (Wave Goodbye, CR 122.1).
+    const noCounter = optional(quiet(noCounterSuffix(plural)), undefined)(ctx, counter.pos);
+    if (!noCounter.ok) return noCounter;
     // "creatures you control with power greater than its base power" (D-431).
-    const aboveBase = optional(quiet(powerAboveBase(plural)), false)(ctx, counter.pos);
+    const aboveBase = optional(quiet(powerAboveBase(plural)), false)(ctx, noCounter.pos);
     if (!aboveBase.ok) return aboveBase;
     let controller = control.value;
     // "creatures you control with base power 0" (Quandrix Unlimited deck, group G).
@@ -724,6 +740,7 @@ export function permanentPhrase(
         keyword.value !== undefined ||
         noAbilities.value ||
         counter.value !== undefined ||
+        noCounter.value !== undefined ||
         aboveBase.value ||
         basePower.value !== undefined ||
         lessThanSelf.value)
@@ -745,6 +762,7 @@ export function permanentPhrase(
         manaValueX: manaValueX.value,
         damaged: damaged.value,
         counter: counter.value,
+        noCounter: noCounter.value,
         aboveBase: aboveBase.value,
         basePower: basePower.value,
         lessThanSelf: lessThanSelf.value,
@@ -790,6 +808,7 @@ export function permanentPhrase(
         manaValueX,
         damaged,
         counter,
+        noCounter,
         aboveBase,
         basePower,
         lessThanSelf,
@@ -820,6 +839,7 @@ export function permanentPhrase(
           ...(manaValueX ? { manaValueX: true as const } : {}),
           ...(damaged ? { controllerDamagedBySource: true as const } : {}),
           ...(counter === undefined ? {} : { hasCounter: counter }),
+          ...(noCounter === undefined ? {} : { noCounter }),
           ...(aboveBase ? { powerAboveBase: true as const } : {}),
           ...(basePower === undefined ? {} : basePower),
           ...(lessThanSelf ? { powerLessThanSource: true as const } : {}),

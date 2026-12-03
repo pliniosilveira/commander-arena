@@ -75,3 +75,51 @@ export function lowerGrantedCostIncrease(
   const lowered = increaseOf(bound.ability);
   return lowered.ok ? lowered : failure(at, lowered.needs);
 }
+
+/** Whether the effect is the tax of the activated abilities that target a kind of permanent. */
+export function isAbilityCostIncrease(
+  effect: IrStaticEffect,
+): effect is Extract<IrStaticEffect, { kind: 'abilityCostIncrease' }> {
+  return effect.kind === 'abilityCostIncrease';
+}
+
+/**
+ * "Abilities your opponents activate that target a Merfolk you control cost {2} more to activate." (Kopala, Warden of Waves; CR 601.2f, 602.2b) as the engine's `abilityCostIncrease`: the
+ * opponents of the controller activate, the permanent they target is the kind the filter names, as the controller of the permanent with the ability has it.
+ */
+export function lowerAbilityCostIncrease(ability: Static): LowerResult<readonly Ability[]> {
+  const { subject, effects } = ability.statement;
+  const [effect, ...more] = effects;
+  if (
+    effect === undefined ||
+    !isAbilityCostIncrease(effect) ||
+    more.length > 0 ||
+    ability.statement.condition !== undefined ||
+    ability.statement.also !== undefined ||
+    ability.statement.functionsIn !== undefined ||
+    subject.det !== 'each' ||
+    subject.filter.controller !== 'opponent'
+  ) {
+    return failure(ability);
+  }
+  const missing = missingFeatures(['ability:static', 'static:abilityCostIncrease']);
+  if (missing.length > 0) return failure(ability, missing);
+  const aimed: IrNoun = { ...subject, det: 'a', plural: false, filter: effect.targeting };
+  const targeting = lowerFilter(aimed);
+  if (!targeting.ok) return targeting;
+  return {
+    ok: true,
+    value: [
+      {
+        kind: 'static',
+        static: {
+          kind: 'abilityCostIncrease',
+          activators: 'opponents',
+          targeting: targeting.value,
+          amount: effect.amount,
+        },
+      },
+    ],
+    rule: ability.rule,
+  };
+}

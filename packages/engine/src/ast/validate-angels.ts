@@ -322,7 +322,15 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
       return true;
     case 'lifeGainDouble':
     case 'proliferateDouble':
+    case 'exploreAgain':
     case 'energyGainDouble':
+      return true;
+    case 'countersDouble':
+      // CR 614.1a, 122.6: the permanents whose counters of one kind are doubled.
+      checkEnteringFilter(r.what, `${path}.what`, out);
+      if (typeof r.counter !== 'string' || r.counter === '') {
+        issue(out, `${path}.counter`, 'counter name must be non-empty');
+      }
       return true;
     case 'countersPlus':
       // CR 614.1a, 122.6: the permanents that get more counters of one kind, and how many more.
