@@ -8,7 +8,7 @@
  * static ability never has: CR 611.2a is for a resolving effect) is not read.
  */
 
-import { BASIC_LAND_TYPES, LAND_TYPES } from '@commander-arena/engine';
+import { BASIC_LAND_TYPES, CREATURE_TYPES, LAND_TYPES } from '@commander-arena/engine';
 import {
   choice,
   fail,
@@ -219,9 +219,20 @@ export function areTypes(plural: boolean): Parser<Effects> {
     ),
     ([, subtypes]): Effects => [{ kind: 'addTypes', subtypes }],
   );
+  // Omo, Queen of Vesuva (CR 205.3m, 702.73a, 613.1d): "is every creature type": every creature type of the rules, in layer 4 (as Changeling does, an addition and a setting give the same
+  // creature types: they are all of them).
+  const everyCreatureType: Parser<Effects> = map(
+    pattern(
+      plural
+        ? /are every creature type(?![\p{L}\p{N}])/iu
+        : /is every creature type(?![\p{L}\p{N}])/iu,
+    ),
+    (): Effects => [{ kind: 'addTypes', subtypes: [...CREATURE_TYPES] }],
+  );
   if (plural) {
     return choice(
       everyLandType,
+      everyCreatureType,
       map(
         sequence(
           literal('are '),
@@ -252,6 +263,7 @@ export function areTypes(plural: boolean): Parser<Effects> {
   }
   return choice(
     everyLandType,
+    everyCreatureType,
     map(
       sequence(
         literal('is '),
@@ -728,8 +740,16 @@ export const STATIC_EACH = defineRule<IrStatic>({
     'Each Fungus and Saproling you control gets +1/+1.',
     // Tricky Terrain deck (Yavimaya, Cradle of Growth, CR 205.3i, 305.6, 613.1d): a land type added to every land.
     'Each land is a Forest in addition to its other land types.',
+    // Omo, Queen of Vesuva (CR 205.3i, 205.3m, 613.1d): every land type, or every creature type, for the permanents that have a counter.
+    'Each land with an everything counter on it is every land type in addition to its other types.',
+    'Each nonland creature with an everything counter on it is every creature type.',
   ],
   rejects: [
+    'Each land with an everything counter on it is every land type.',
+    'Each land with an everything counter on it is every land type in addition to their other types.',
+    'Each nonland creature with an everything counter on it is every creature types.',
+    'Each nonland creature with an everything counter on it is every creature type',
+    'Each creatures you control is every creature type.',
     'Each land is a Forest.',
     'Each land is a Forest in addition to its other land types',
     'Each land is a forest in addition to its other land types.',

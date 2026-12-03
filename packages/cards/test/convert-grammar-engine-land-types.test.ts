@@ -3,7 +3,12 @@
 // applyAction. Pins: CR 205.3i (land types), CR 305.6 and 305.7 (a land with a basic land type has its mana ability; a type added in addition keeps the rest),
 // CR 613.1d (layer 4), CR 205.1b ("in addition to its other types"), CR 613.7a (timestamp of the source). The CR text itself was not available to check.
 import { readFileSync } from 'node:fs';
-import { type CardDefinition, LAND_TYPES, validateCard } from '@commander-arena/engine';
+import {
+  type CardDefinition,
+  CREATURE_TYPES,
+  LAND_TYPES,
+  validateCard,
+} from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
@@ -154,5 +159,75 @@ describe('Planar Nexus: "~ is every nonbasic land type."', () => {
     const g = start();
     g.act(0).tapForMana(nexus.name);
     g.expect.pool(0, 'C');
+  });
+});
+
+describe('Omo, Queen of Vesuva: the everything counter', () => {
+  const omo = real('Omo, Queen of Vesuva');
+  const start = () =>
+    scenario()
+      .define(omo)
+      .seat(0)
+      .battlefield(omo.name)
+      .battlefield('Mountain', { label: 'marked', counters: { everything: 1 } })
+      .battlefield('Swamp', { label: 'plain' })
+      .battlefield('Grizzly Bears', { label: 'bear', counters: { everything: 1 } })
+      .battlefield('Grizzly Bears', { label: 'unmarked' })
+      .library(...FILLER)
+      .seat(1)
+      .battlefield('Plains', { label: 'theirs', counters: { everything: 1 } })
+      .battlefield('Grizzly Bears', { label: 'theirbear', counters: { everything: 1 } })
+      .library(...FILLER)
+      .at('precombatMain')
+      .build();
+
+  test('the card is valid', () => {
+    expect(validateCard(omo)).toEqual([]);
+  });
+
+  test('a land with an everything counter is every land type, whoever controls it, and keeps its own types', () => {
+    const g = start();
+    g.expect.derived('marked', {
+      types: ['land'],
+      subtypes: [...new Set(['Mountain', ...LAND_TYPES])],
+    });
+    g.expect.derived('theirs', { types: ['land'], subtypes: [...LAND_TYPES] });
+    g.expect.derived('plain', { types: ['land'], subtypes: ['Swamp'] });
+  });
+
+  test('that land taps for the color of every basic land type it has (CR 305.6)', () => {
+    // The Mountain's own ability first, then the abilities of the types it gained, in the order of the land type table: Forest, Island, Plains, Swamp.
+    for (const [ability, color] of [
+      [0, 'R'],
+      [1, 'G'],
+      [2, 'U'],
+      [3, 'W'],
+      [4, 'B'],
+    ] as const) {
+      const g = start();
+      g.act(0).tapForMana('marked', { ability });
+      g.expect.pool(0, color);
+    }
+  });
+
+  test('a nonland creature with an everything counter is every creature type, and only it', () => {
+    const g = start();
+    g.expect.derived('bear', { types: ['creature'], subtypes: [...CREATURE_TYPES] });
+    g.expect.derived('unmarked', { types: ['creature'], subtypes: ['Bear'] });
+    g.expect.derived('theirbear', { types: ['creature'], subtypes: [...CREATURE_TYPES] });
+  });
+
+  test('the counter is read as it is: with none, the land is a plain land again', () => {
+    const g = scenario()
+      .define(omo)
+      .seat(0)
+      .battlefield(omo.name)
+      .battlefield('Mountain', { label: 'bare' })
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER)
+      .at('precombatMain')
+      .build();
+    g.expect.derived('bare', { types: ['land'], subtypes: ['Mountain'] });
   });
 });
