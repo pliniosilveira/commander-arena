@@ -28,6 +28,28 @@ export function kindOfCards(
   };
 }
 
+/** The creature (or other) subtype of the cards the instruction picks out ("Elf cards", CR 205.3): a plural noun, no article, no card type. */
+export function subtypeOfCards(
+  rule: string,
+  subtype: string,
+  span: { start: number; end: number },
+): IrNoun {
+  return {
+    kind: 'noun',
+    det: 'a',
+    filter: {
+      ...toFilter('library', NO_PARTS, `${subtype} cards`),
+      subtypes: [subtype],
+      card: true,
+    },
+    upTo: false,
+    plural: true,
+    other: false,
+    span,
+    rule,
+  };
+}
+
 const X_AMOUNT = () =>
   map(spanned(pattern(/X(?![\p{L}\p{N}])/u)), ({ span }): IrAmount => ({ kind: 'x', span }));
 

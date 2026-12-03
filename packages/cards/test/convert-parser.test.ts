@@ -1471,6 +1471,7 @@ describe('unmatched abilities', () => {
       'effect.lead-double-pt',
       'effect.reveal-separate-piles',
       'effect.reveal-take',
+      'effect.reveal-take-two',
       'effect.look-take-else-hand',
       'effect.reveal-put-shuffle',
       'effect.choose-reveal-put-all-hand',

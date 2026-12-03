@@ -155,7 +155,9 @@ export function runChooseMove(
   // at 0 as it is made, as a `may` effect does (D-135); the card moved, if one is, is what it counts.
   // CR 608.2c: an offer ("you may exile a creature card from your graveyard. If you do, ...") starts what "if you do" reads again, as a `may` does.
   const restart =
-    instruction.among === undefined && instruction.optional !== true
+    instruction.among === undefined &&
+    instruction.optional !== true &&
+    instruction.startsDid !== true
       ? {}
       : { resetPerformed: true as const };
   // CR 101.4, 701.13 (`together`): the cards a player chose are held until the last player has chosen; then each player's cards move, in the order they chose.
