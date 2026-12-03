@@ -581,6 +581,8 @@ describe('supported feature gate', () => {
       'putCounters',
       // "{1}{U}, {T}, Exile seven cards from your graveyard: Add {U}." (Sunken Palace, CR 118.3, 406.1, 605.3b).
       'exileFromGraveyard',
+      // "{T}, Remove any number of storage counters from this land: Add {C} for each storage counter removed this way." (Mage-Ring Network, CR 118.3, 122.1, 605.3b).
+      'removeCountersAnyNumber',
     ]);
     expect([...SUPPORTED_FEATURES.keywordKinds].sort()).toEqual([...EXECUTABLE_KEYWORDS].sort());
     for (const kind of NOT_EXECUTABLE_KEYWORDS) {

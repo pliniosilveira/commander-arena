@@ -1251,6 +1251,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'putCounters',
     // "{1}{U}, {T}, Exile seven cards from your graveyard: Add {U}." (Sunken Palace, CR 118.3, 406.1, 605.3b): a fixed number of cards, chosen by the player or the oldest.
     'exileFromGraveyard',
+    // "{T}, Remove any number of storage counters from this land: Add {C} for each storage counter removed this way." (Mage-Ring Network, CR 118.3, 122.1, 605.3b): the number is chosen by the player.
+    'removeCountersAnyNumber',
   ],
   // D-099: `couldProduce` (CR 106.7) and `combination` ("Add {R}{R}, {R}{W}, or {W}{W}").
   manaProductionKinds: [
@@ -1276,6 +1278,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'anyCombinationAmount',
     // CR 106.1b, 107.3 (Hazel of the Rootbloom): "Add X mana in any combination of colors", X the number of permanents tapped for the cost.
     'anyCombinationTapped',
+    // CR 106.1, 122.1 (Mage-Ring Network): the mana once for each counter the cost of the same ability removed (`perCounterRemoved`).
+    'perCounterRemoved',
     // "For each color among permanents you control, add one mana of that color." (`eachColorAmong`)
     'eachColorAmong',
     // "Add one mana of any type that land produced." (`producedType`, a triggered mana ability)
@@ -4810,6 +4814,7 @@ const MANA_PRODUCTION_TABLE: KindTable<ManaProduction['kind']> = {
   anyColorAmong: true,
   anyCombinationAmount: true,
   anyCombinationTapped: true,
+  perCounterRemoved: true,
   eachColorAmong: true,
   producedType: true,
 };
@@ -4832,6 +4837,7 @@ const COST_TABLE: KindTable<Cost['kind']> = {
   tapCreatures: true,
   tapPermanents: true,
   tapPermanentsX: true,
+  removeCountersAnyNumber: true,
   untapPermanents: true,
   blight: true,
   exileFromGraveyard: true,

@@ -258,6 +258,7 @@ export function createDriver(initial: GameState, options: DriverOptions = {}): S
                 ...(s.sacrifice !== undefined ? { sacrifice: s.sacrifice } : {}),
                 ...(s.tapped !== undefined ? { tapped: s.tapped } : {}),
                 ...(s.exiled !== undefined ? { exiled: s.exiled } : {}),
+                ...(s.removed !== undefined ? { removed: s.removed } : {}),
               })
             : tapAction(ctx, seat, s);
           if (a.kind !== 'activateAbility') throw new ScenarioError('not a mana ability');
@@ -269,6 +270,7 @@ export function createDriver(initial: GameState, options: DriverOptions = {}): S
             ...(a.sacrifice === undefined ? {} : { sacrifice: a.sacrifice }),
             ...(a.tapped === undefined ? {} : { tapped: a.tapped }),
             ...(a.exiled === undefined ? {} : { exiled: a.exiled }),
+            ...(a.removed === undefined ? {} : { removed: a.removed }),
           };
         });
         apply(seat, { kind: 'payManual', taps });

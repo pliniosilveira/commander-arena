@@ -70,6 +70,8 @@ export interface AbilityChoice {
   /** The graveyard cards a cost "Exile seven cards from your graveyard" may exile, and how many (CR 118.3): the player names them; the default is the oldest. */
   readonly exileCandidates?: readonly ObjectId[];
   readonly exileCount?: number;
+  /** The counters a cost "Remove any number of storage counters from this land" removes with this choice (Mage-Ring Network, CR 118.3): one choice for each number. */
+  readonly removed?: number;
 }
 
 export type ClickOutcome =
@@ -150,7 +152,7 @@ export function clickOutcome(
       color: o.color,
       ...(o.combination === undefined ? {} : { combination: o.combination }),
       ...(o.extraColors === undefined ? {} : { extraColors: o.extraColors }),
-      label: manaChoiceLabel(o.abilityIndex, o.color, o.combination, o.extraColors),
+      label: manaChoiceLabel(o.abilityIndex, o.color, o.combination, o.extraColors, o.removed),
       life: lifeCostOf(index?.get(id), o.color, o.combination),
       ...(o.sacrifice === undefined
         ? {}
@@ -164,6 +166,7 @@ export function clickOutcome(
             tapped: o.tapped,
             tappedName: index === undefined ? 'it' : nameOf(index, o.tapped),
           }),
+      ...(o.removed === undefined ? {} : { removed: o.removed }),
       ...(o.exileCandidates === undefined || o.exileCount === undefined
         ? {}
         : { exileCandidates: o.exileCandidates, exileCount: o.exileCount }),

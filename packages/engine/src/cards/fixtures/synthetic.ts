@@ -205,6 +205,7 @@ import { SYNTHETIC_QUICK_DRAW_LIST } from './synthetic-quick-draw';
 import { SYNTHETIC_RANDOM_MODE_LIST } from './synthetic-random-mode';
 import { SYNTHETIC_RECURSION_LIST } from './synthetic-recursion';
 import { SYNTHETIC_REFERENCE_LIST } from './synthetic-references';
+import { SYNTHETIC_REMOVE_COUNTERS_MANA_LIST } from './synthetic-remove-counters-mana';
 import { SYNTHETIC_REPEATABLE_LIST } from './synthetic-repeatable';
 import { SYNTHETIC_RESELECT_LIST } from './synthetic-reselect';
 import { SYNTHETIC_RESTRICTION_LIST } from './synthetic-restrictions';
@@ -519,6 +520,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_ENTERS_GROUP_LIST,
   ...SYNTHETIC_COMMANDER_TRIGGER_LIST,
   ...SYNTHETIC_COUNTER_DOUBLING_LIST,
+  ...SYNTHETIC_REMOVE_COUNTERS_MANA_LIST,
   ...SYNTHETIC_MANA_RESTRICTED_LIST,
   ...SYNTHETIC_MANA_NOT_GENERIC_LIST,
   ...SYNTHETIC_MANA_TURN_UP_LIST,

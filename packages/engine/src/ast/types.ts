@@ -2345,6 +2345,13 @@ export type Cost =
    */
   | { readonly kind: 'tapPermanentsX'; readonly filter: ObjectFilter }
   /**
+   * "Remove any number of storage counters from this land" (Mage-Ring Network; CR 118.3, 122.1, 107.1b, 605.3b): the cost of a mana ability, which takes counters of the named kind off
+   * its own permanent, as many as the player chooses: at least one, at most the permanent has. The number is chosen as the ability is activated (`Action.removed`; a mana ability uses no
+   * stack to announce an X), and is what the production `perCounterRemoved` of the same ability counts. A permanent with none cannot pay it. Only in a mana ability that has that production, and
+   * the other way round (`validateCard`), and never with another cost that removes or puts counters.
+   */
+  | { readonly kind: 'removeCountersAnyNumber'; readonly counter: string }
+  /**
    * "Untap two tapped creatures you control" (CR 701.26b, 118.3, 602.2b): the player untaps `count` tapped permanents they control that match `filter`, as part of the cost of an
    * activated ability. Only a tapped permanent can be untapped, so a player with fewer than `count` of them cannot pay (CR 118.3). The costs are paid in the order the player likes
    * (CR 601.2h): this one is paid after the mana, so a creature tapped for the mana of the cost may be one of them, and a creature that came under the player's control this turn
@@ -7130,6 +7137,13 @@ export type ManaProduction =
    * other way round (`validateCard`); never part of the payment planner's sources (the player activates it at priority, or names it in a `payManual`).
    */
   | { readonly kind: 'anyCombinationTapped' }
+  /**
+   * "{T}, Remove any number of storage counters from this land: Add {C} for each storage counter removed this way." (Mage-Ring Network; CR 106.1, 118.3, 122.1, 605.3b): `mana` once for
+   * each `counter` the `removeCountersAnyNumber` cost of the same ability (the same kind of counter) removed, so the activation names the number (`Action.removed`, at least 1 and at most the counters the permanent
+   * has) and no other choice is made. Only a mana ability that has that cost, and the other way round (`validateCard`); the payment planner may use it, and then takes off only as
+   * many counters as the mana it needs from this source.
+   */
+  | { readonly kind: 'perCounterRemoved'; readonly mana: ManaColor; readonly counter: string }
   /**
    * "{T}: For each color among permanents you control, add one mana of that color." (Faeburrow Elder; CR 105.2, 106.1b, 605.3b): one mana of each of the colors the permanents
    * `filter` matches on the battlefield have between them (the `colorsAmong` count, colorless is no color), read as the ability is activated for its controller with its permanent as

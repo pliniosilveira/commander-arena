@@ -1450,6 +1450,8 @@ export type IrCost = IrNode &
     | { readonly kind: 'removeCounters'; readonly counter: string; readonly amount: IrAmount }
     // "Remove all charge counters from ~" (Geometric Nexus, CR 118.3, 122.1): every counter of the kind off the permanent itself
     | { readonly kind: 'removeAllCounters'; readonly counter: string }
+    // "Remove any number of storage counters from ~" (Mage-Ring Network, CR 118.3, 122.1, 605.3b): the number is chosen as the mana ability is activated
+    | { readonly kind: 'removeCountersAnyNumber'; readonly counter: string }
     // "Roll a d8" (Clay Golem, CR 706.1, 602.2b): one die of `sides` sides rolled as the ability is activated, whose result the effect reads
     | { readonly kind: 'rollDie'; readonly sides: number }
     // "Exert ~" (issue 144, CR 701.43a): the permanent itself, as a cost

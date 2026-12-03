@@ -28,6 +28,7 @@ import {
 import type {
   IrAbility,
   IrAmount,
+  IrArg,
   IrClause,
   IrFilter,
   IrModes,
@@ -316,6 +317,16 @@ function lowerCosts(ability: Activated, x = false): LowerResult<Cost[]> {
 }
 
 /**
+ * "for each storage counter removed this way" (Mage-Ring Network): the kind of counter a "for each" of the counters a cost removed names, or null for any other count. The cost is
+ * checked against it by the caller (`lowerManaAbility`).
+ */
+function removedEach(times: IrArg | undefined): string | null {
+  if (times?.kind !== 'thisWay' || times.what !== 'countersRemoved') return null;
+  const [kind, noun] = times.words;
+  return kind !== undefined && noun === 'counter' ? kind : null;
+}
+
+/**
  * The mana ability shape (CR 605.1a): a first sentence that is only "Add ...", costs of one {T}
  * and/or one sacrifice of the permanent itself, with at most one mana cost, and after the mana only
  * damage to you or a change of your life total, which the engine runs in the same activation
@@ -452,10 +463,42 @@ function lowerManaAbility(
     if (plain === null) return failure(ability);
     production = plain;
   }
+  // "Add {C} for each storage counter removed this way." (Mage-Ring Network, CR 106.1, 118.3, 122.1, 605.3b): the mana once for each counter the cost "Remove any number of storage counters
+  // from ~" of the same ability removed, so the number the player chooses as it is activated; only with that one cost, of the kind the text names, and one mana symbol.
+  const removing = costs.value.filter((c) => c.kind === 'removeCountersAnyNumber');
+  const eachRemoved = removedEach(add.args.times);
+  if (removing.length > 0 || eachRemoved !== null) {
+    const [cost] = removing;
+    if (
+      removing.length !== 1 ||
+      cost?.kind !== 'removeCountersAnyNumber' ||
+      eachRemoved !== cost.counter ||
+      production.kind !== 'fixed' ||
+      production.mana.length !== 1 ||
+      production.times !== undefined ||
+      // No other choice to make, and no cost that gives up a permanent or puts or takes other counters (`validateCard` refuses them too).
+      costs.value.some(
+        (c) =>
+          c.kind === 'sacrifice' ||
+          c.kind === 'tapPermanents' ||
+          c.kind === 'tapPermanentsX' ||
+          c.kind === 'removeCounters' ||
+          c.kind === 'putCounters',
+      ) ||
+      production.staysUntilEndOfTurn !== undefined ||
+      production.staysUntilEndOfCombat !== undefined
+    ) {
+      return failure(ability);
+    }
+    const [mana] = production.mana;
+    if (mana === undefined) return failure(ability);
+    production = { kind: 'perCounterRemoved', mana, counter: cost.counter };
+  }
   // "Add {C} for each charge counter on ~." (Quandrix Unlimited group E), "Add {U} for each artifact you control." (Uthros, Titanic Godcore; CR 605.1a, 106.1): the fixed mana as many
   // times as the amount says, read as the ability is activated. An amount that is not a state amount (X, a target) has nothing to read it from, and a cost that gives up a permanent or
   // takes counters off could change the count: neither is read (`validateCard` refuses them too).
-  const countsOwnCounters = add.args.times !== undefined && production.kind === 'fixed';
+  const countsOwnCounters =
+    add.args.times !== undefined && production.kind === 'fixed' && removing.length === 0;
   if (countsOwnCounters && production.kind === 'fixed') {
     const times = amountArg(add, 'times', trial);
     if (!times.ok) return times;
@@ -473,7 +516,8 @@ function lowerManaAbility(
   if (
     add.args.times !== undefined &&
     production.kind !== 'fixed' &&
-    production.kind !== 'anyColorAmount'
+    production.kind !== 'anyColorAmount' &&
+    production.kind !== 'perCounterRemoved'
   ) {
     return failure(ability);
   }
@@ -580,6 +624,7 @@ function lowerManaAbility(
     exiles <= 1 &&
     energies <= 1 &&
     removals <= 1 &&
+    removing.length <= 1 &&
     additions <= 1 &&
     exerts <= 1 &&
     sacrifices.length <= 1 &&
@@ -596,6 +641,7 @@ function lowerManaAbility(
       exiles +
       energies +
       removals +
+      removing.length +
       additions +
       exerts +
       sacrifices.length +

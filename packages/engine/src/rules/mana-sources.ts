@@ -33,6 +33,8 @@ import {
   manaTapChoice,
   outcomeColor,
   payManaAbilityCosts,
+  removableCounters,
+  removeAnyCounterOf,
   tapFilterOf,
   tierOfAbility,
 } from './mana-abilities';
@@ -113,6 +115,8 @@ function paymentSourcesFresh(state: GameState, seat: SeatId): PaymentSource[] {
         restriction: spendRestrictionOf(ability, obj),
         ...(symbols.length > 0 ? { cost: parseManaCost(symbols) } : {}),
         ...((ability.also?.length ?? 0) > 0 ? { extraEffect: true } : {}),
+        // CR 118.3, 122.1 (Mage-Ring Network): the planner weighs each counter this source spends (an outcome of N mana spends N counters).
+        ...(removeAnyCounterOf(ability) !== null ? { spendsCounters: true as const } : {}),
         ...(lifeLoss > 0 ? { lifeLoss } : {}),
         ...(energyCost > 0 ? { energyCost } : {}),
         ...(exileCost > 0 ? { exileCost } : {}),
@@ -357,6 +361,7 @@ export function payableSources(
   tappables?: ObjectId[];
   exileCandidates?: ObjectId[];
   exileCount?: number;
+  removeUpTo?: number;
 }[] {
   // CR 605.1a (Channel): the mana ability a player was given is one source of one use here (a tap of it is one use; the planner's sources of several uses are its own).
   const granted = activatablePlayerMana(state, seat).map((g) => ({
@@ -394,6 +399,10 @@ export function payableSources(
         // CR 118.3, 601.2b (Sunken Palace): the cards a cost "Exile seven cards from your graveyard" may exile, when there is a choice (more cards than it exiles).
         ...(exileCost !== null && exiles.length > exileCost.count
           ? { exileCandidates: [...exiles], exileCount: exileCost.count }
+          : {}),
+        // CR 118.3, 122.1 (Mage-Ring Network): the most counters a cost "Remove any number of storage counters" may remove, which a manual tap names as `removed`.
+        ...(obj !== undefined && removeAnyCounterOf(ability) !== null
+          ? { removeUpTo: removableCounters(obj, ability) }
           : {}),
         ...(extras.length > 1 ? { extraColors: extras } : {}),
       };

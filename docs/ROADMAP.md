@@ -142,7 +142,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Narci, Fable Singer: a final chapter ability that resolves after its Saga left the battlefield does not trigger it (read as no longer a Saga you control; CR 714 unverified here).
 - Mana Reflection (`manaDouble`): mana a mana ability makes through its effects (`byEffects`) is not doubled, and an "X mana in any combination" ability too large to list offers only its few listed combinations, each doubled.
 - A layer 4 static ability's count by card type (Starfield of Nyx, "five or more enchantments") reads types after layer 1 and resolved effects only, not other permanents' static type effects (no dependency order, CR 613.8).
-- Mage-Ring Network ("Remove any number of storage counters: Add {C} for each removed this way") is unread: a mana ability's cost has no chosen count, in its action or the payment planner.
+- The AI's mana estimate (`heuristic-mana.ts`) counts only the plain {T} ability of Mage-Ring Network, not its counters; it still casts what the engine lists as payable.
 - Abstruse Archaic: the engine cannot copy an activated or triggered ability on the stack (`copySpell` copies spells only), so "copy target activated or triggered ability you control from a colorless source" is unread.
 - Exile-from-graveyard mana costs (Sunken Palace): the payment screen exiles the oldest cards (only a click on the source names them); mana carrying a copy rider spent on another mana ability's cost loses it.
 - `changeText` (CR 612) replaces creature types only, in the type line and the printed abilities; the rules text shown for the card is not rewritten, and other words (colors, land types) are not changed.
