@@ -128,6 +128,7 @@ import { EXILE_TOP_INSTEAD_EFFECT_RULES } from './exile-top-instead';
 import { EXILE_TOP_UNTIL_ANOTHER_EFFECT_RULES } from './exile-top-until-another';
 import { EXILE_UNTIL_CAST_EFFECT_RULES } from './exile-until-cast';
 import { EXILE_UNTIL_PUT_REST_BOTTOM_EFFECT_RULES } from './exile-until-put-rest-bottom';
+import { EXILE_UNTIL_TARGET_RULES } from './exile-until-target';
 import { EXILECAST1_EFFECT_RULES } from './exilecast1';
 import { EXILED_WITH_EFFECT_RULES } from './exiled-with';
 import { EXTRA_TURN_EFFECT_RULES } from './extra-turns';
@@ -1952,6 +1953,7 @@ export const EFFECT_RULES = [
   ...SQUIRRELED_G4_EFFECT_RULES,
   // Smirking Spelljacker: "exile target creature spell an opponent controls" starts like `effect.exile`, which would read "exile target creature" and stop, so it is tried first.
   ...EXILE_SPELL_RULES,
+  ...EXILE_UNTIL_TARGET_RULES,
   // Aerial Extortionist (issue 128): before `effect.exile`, which would read only its first sentence.
   ...EXILE_OWNER_CAST_EFFECT_RULES,
   EFFECT_EXILE,

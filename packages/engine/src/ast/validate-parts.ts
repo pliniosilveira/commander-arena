@@ -8915,10 +8915,28 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       // D-149, CR 610.3: "until this enchantment leaves the battlefield": only an ability of a permanent can leave it.
       if (e.until !== undefined) {
-        if (e.until !== 'sourceLeaves' && e.until !== 'opponentBecomesMonarch') {
+        if (
+          e.until !== 'sourceLeaves' &&
+          e.until !== 'opponentBecomesMonarch' &&
+          e.until !== 'targetLeaves'
+        ) {
           issue(out, `${path}.until`, `unknown end ${JSON.stringify(e.until)}`);
         }
-        if (scope.owner !== 'ability') {
+        if (e.until === 'targetLeaves') {
+          // CR 610.3, 115.1: the permanent the exile lasts for is another target of the spell or ability.
+          if (e.untilTarget === undefined || kindOf(e.untilTarget) !== 'target') {
+            issue(
+              out,
+              `${path}.untilTarget`,
+              "'targetLeaves' names a target of the spell or ability",
+            );
+          } else {
+            checkRef(e.untilTarget, 'object', `${path}.untilTarget`, scope, out);
+          }
+        } else if (e.untilTarget !== undefined) {
+          issue(out, `${path}.untilTarget`, "untilTarget is only for until 'targetLeaves'");
+        }
+        if (scope.owner !== 'ability' && e.until !== 'targetLeaves') {
           issue(
             out,
             `${path}.until`,

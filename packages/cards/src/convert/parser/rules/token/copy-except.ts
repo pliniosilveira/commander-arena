@@ -204,6 +204,69 @@ export const TOKEN_COPY_EXCEPT_ADDITIVE = defineRule<IrToken>({
 });
 
 /**
+ * `token.copy-except-additive-colored`: "a token that's a copy of that card, except it's a 3/3 black Zombie creature in addition to its other types" (Anikthea, Hand of Erebos; CR 707.9b: the
+ * final set of values of each characteristic is part of the copiable values of the copy; CR 707.9d: a characteristic-defining ability that defines the power and toughness or the color
+ * the exception gives is not copied). `token.copy-except-additive` with a color: the copy is exactly that color, instead of its other colors, and has the power and toughness, the creature
+ * types and the card type besides the ones it copies. The engine's `createToken` of a `copyOf` with `setPt`, `setColors`, `addSubtypes` and `addTypes`.
+ */
+export const TOKEN_COPY_EXCEPT_ADDITIVE_COLORED = defineRule<IrToken>({
+  id: 'token.copy-except-additive-colored',
+  family: 'token',
+  leading: [],
+  cites: [
+    'CR 707.9b (Copying Objects)',
+    'CR 707.9d (Copying Objects)',
+    'CR 111.4 (Tokens)',
+    'CR 105.1 (Colors)',
+  ],
+  examples: [
+    'a token that’s a copy of that card, except it’s a 3/3 black Zombie creature in addition to its other types',
+    'a token that’s a copy of target permanent, except it’s a 2/2 white and blue Elf Wizard creature in addition to its other types',
+  ],
+  rejects: [
+    'a token that’s a copy of that card, except it’s a 3/3 black Zombie creature',
+    'a token that’s a copy of that card, except it’s a 3/3 black Zombie in addition to its other types',
+    'a token that’s a copy of that card, except it’s a 3/3 Zombie creature in addition to its other types',
+    'a token that’s a copy of that card, except it’s a 3/3 black zombie creature in addition to its other types',
+    'a token that’s a copy of that card, except it’s a 3/3 black Zombie creature in addition to its other types and has haste',
+    'a token that’s a copy of those cards, except it’s a 3/3 black Zombie creature in addition to its other types',
+    'two tokens that are copies of that card, except they’re 3/3 black Zombie creatures in addition to their other types',
+  ],
+  parse: node<Bare, IrToken>(
+    'token.copy-except-additive-colored',
+    map(
+      sequence(
+        map(
+          spanned(pattern(/an? /i)),
+          ({ span }): IrAmount => ({ kind: 'number', value: 1, span }),
+        ),
+        pattern(/token that['’]s a copy of /i),
+        COPY_SOURCE,
+        pattern(/, except it['’]s an? (\d+)\/(\d+) /i),
+        COLORS,
+        literal(' '),
+        SUBTYPES,
+        literal(' creature in addition to its other types'),
+      ),
+      ([count, , copyOf, pt, colors, , subtypes]): Bare => ({
+        kind: 'token',
+        copyOf,
+        count,
+        copyExceptAdditive: {
+          power: Number(pt[1]),
+          toughness: Number(pt[2]),
+          subtypes,
+          cardTypes: ['creature'],
+          keywords: [],
+          colors,
+        },
+      }),
+    ),
+    (b) => b,
+  ),
+});
+
+/**
  * `token.copies-except-additive`: "two tokens that are copies of target noncreature permanent, except they're 3/3 Dragon creatures in addition to their other types, and they have flying"
  * (Astral Dragon; CR 707.9b: the final set of values of each characteristic is part of the copiable values of the copies; CR 111.4: the tokens). The plural of
  * `token.copy-except-additive`: the same engine reading (`createToken` of a `copyOf` with `setPt`, `addSubtypes`, `addTypes` and `abilities`), for two or more tokens, the keywords after

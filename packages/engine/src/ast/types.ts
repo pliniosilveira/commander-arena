@@ -4700,7 +4700,13 @@ export type Effect =
        * second one-shot effect of CR 610.3, when a player other than the controller of the ability becomes the monarch (CR 725.3, 725.4 too); if one did since the ability
        * triggered, as the exile would happen, nothing is exiled (CR 610.3b). Not tied to the permanent: it may leave and the cards stay exiled.
        */
-      readonly until?: 'sourceLeaves' | 'opponentBecomesMonarch';
+      readonly until?: 'sourceLeaves' | 'opponentBecomesMonarch' | 'targetLeaves';
+      /**
+       * `until` `targetLeaves` (Calix, Destiny's Hand: "Exile target creature or enchantment you don't control until target enchantment you control leaves the battlefield", CR 610.3, 115.1):
+       * the permanent the cards come back for is another target of the spell or ability, not its source. If that target has left the battlefield or is no longer legal as the effect
+       * would exile them, nothing is exiled (CR 610.3a, 610.3b, 608.2b). Only with `until` `targetLeaves`, and then required.
+       */
+      readonly untilTarget?: { readonly kind: 'target'; readonly id: string };
     }
   /**
    * CR 701.21: the controller of the effect sacrifices (`player` left out), or, with `player`, the

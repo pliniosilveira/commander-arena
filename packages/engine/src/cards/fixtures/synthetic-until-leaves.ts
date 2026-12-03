@@ -69,6 +69,34 @@ export const SYNTHETIC_UNTIL_LEAVES_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "Exile target creature an opponent controls until target enchantment you control leaves the battlefield." (CR 610.3: the end is another target, not the source)
+  singleFace({
+    name: 'SYNTHETIC Bound by Law',
+    manaCost: ['1', 'W'],
+    types: ['sorcery'],
+    colors: ['W'],
+    colorIdentity: ['W'],
+    oracleText:
+      'Exile target creature an opponent controls until target enchantment you control leaves the battlefield.',
+    spell: {
+      targets: [
+        {
+          id: 't1',
+          what: { kind: 'object', filter: { types: ['creature'], controller: 'opponent' } },
+        },
+        {
+          id: 't2',
+          what: { kind: 'object', filter: { types: ['enchantment'], controller: 'you' } },
+        },
+      ],
+      effect: {
+        kind: 'exile',
+        objects: T1,
+        until: 'targetLeaves',
+        untilTarget: { kind: 'target', id: 't2' },
+      },
+    },
+  }),
   // "Destroy target enchantment." (an instant that takes a Grasp of Law away)
   singleFace({
     name: 'SYNTHETIC Dispel Enchantment',
