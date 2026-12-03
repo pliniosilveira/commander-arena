@@ -558,6 +558,8 @@ export interface IrFilter {
   readonly equipped?: true;
   /** "enchanted by an Aura you control" (D-647, CR 303.4e): the engine's `enchantedByYou`. */
   readonly enchantedByYou?: true;
+  /** "with another Aura attached to it" (Daybreak Coronet, CR 303.4a, 702.5a): the engine's `enchantedByOther`. */
+  readonly enchantedByOther?: true;
   /** "but don't own", "you don't own" (CR 108.3): the engine's `notOwnedByYou`. */
   readonly notOwnedByYou?: true;
   /** "you own" (CR 108.3): the engine's `ownedByYou`. */
@@ -1110,6 +1112,8 @@ export interface IrCondition extends IrNode {
         readonly attachment: IrFilter;
         readonly via: 'enchanted' | 'equipped';
       }
+    // "~ is enchanted by exactly one Aura", "~ is enchanted by three or more Auras" (Timber Paladin, CR 303.4): the number of permanents of the kind attached to the source, against a comparison
+    | { readonly kind: 'attachedCount'; readonly attachment: IrFilter; readonly compare: IrComparison }
     // "~ entered this turn" (D-427, CR 400.7): the permanent itself entered the battlefield this turn
     | { readonly kind: 'thisEnteredThisTurn' }
     // "it's untapped", "~ is untapped": this permanent against a filter (stage P29, D-133)

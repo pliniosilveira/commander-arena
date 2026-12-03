@@ -38,6 +38,7 @@ import { ETERNAL_MIGHT_STATIC_RULES } from './eternal-might';
 import { EXILE_SPELL_GRANT_STATIC_RULES } from './exile-spell-grant';
 import { F144_STATIC_RULES } from './f144';
 import { FACE_DOWN_COUNTER_STATIC_RULES } from './face-down-counters';
+import { ATTACHED_ASSIGN_AS_UNBLOCKED_STATIC_RULES } from './attached-assign-as-unblocked';
 import { FOR_EACH_UNBLOCKED_STATIC_RULES } from './for-each-unblocked';
 import { GALADRIEL_G3_STATIC_RULES } from './galadriel-g3';
 import { GISA_G4_STATIC_RULES } from './gisa-g4';
@@ -219,6 +220,8 @@ export const STATIC_RULES = [
   ...CANT_BE_SACRIFICED_STATIC_RULES,
   // Quantum Quandrix deck (Ruxa, Patient Professor): "For each creature you control with no abilities, you may have that creature assign its combat damage as though it weren't blocked."
   ...FOR_EACH_UNBLOCKED_STATIC_RULES,
+  // Issue 139 (Indomitable Might): "Enchanted creature's controller may have it assign its combat damage as though it weren't blocked."
+  ...ATTACHED_ASSIGN_AS_UNBLOCKED_STATIC_RULES,
   // Mocking Doppelganger: "Other creatures with the same name as ~ are goaded."
   ...SAME_NAME_GOADED_STATIC_RULES,
   // Baeloth Barrityl: "Creatures your opponents control with power less than ~'s power are goaded."

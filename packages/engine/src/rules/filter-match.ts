@@ -246,6 +246,7 @@ function hasAuraAttached(
   ctx: FilterContext,
   by?: SeatId,
   subtype: 'Aura' | 'Equipment' = 'Aura',
+  excluding?: ObjectId | null,
 ): boolean | null {
   const describeOther = ctx.describeOther;
   if (describeOther === undefined) return null;
@@ -254,6 +255,7 @@ function hasAuraAttached(
     return (
       other !== undefined &&
       other.attachedTo === obj.id &&
+      other.id !== excluding &&
       describeOther(other).subtypes.includes(subtype) &&
       (by === undefined || controllerOf(state, other) === by)
     );
@@ -328,6 +330,13 @@ export function matchesFilterWith(
   }
   // CR 303.4e (D-647): "enchanted by an Aura you control".
   if (filter.enchantedByYou === true && hasAuraAttached(state, obj, ctx, ctx.controller) !== true) {
+    return false;
+  }
+  // CR 303.4a, 702.5a (Daybreak Coronet): "with another Aura attached to it": an Aura other than the source of the filter (the Aura whose enchant ability this is).
+  if (
+    filter.enchantedByOther === true &&
+    hasAuraAttached(state, obj, ctx, undefined, 'Aura', ctx.source) !== true
+  ) {
     return false;
   }
   // CR 122.1 (D-145): "with a counter on it": a counter of any kind, or of the named kind.

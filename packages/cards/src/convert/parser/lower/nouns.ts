@@ -173,6 +173,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:enchanted',
   'selector:equipped',
   'selector:enchantedByYou',
+  'selector:enchantedByOther',
   'selector:notOwnedByYou',
   'selector:ownedByYou',
   'selector:hostOfSource',
@@ -663,6 +664,11 @@ function lowerFilterAt(
     if (inner || (filter.zone !== undefined && filter.zone !== 'battlefield')) return bad([]);
     parts.push('selector:enchantedByYou');
   }
+  // CR 303.4a, 702.5a (Daybreak Coronet): "with another Aura attached to it", a permanent on the battlefield, read where the filter is matched against the game.
+  if (filter.enchantedByOther === true) {
+    if (inner || (filter.zone !== undefined && filter.zone !== 'battlefield')) return bad([]);
+    parts.push('selector:enchantedByOther');
+  }
   // D-426 (CR 601.2c, 303.4): "that target enchanted creature", the objects a spell targets are the permanent its source is attached to. Only a spell's filter says it
   // (a cost reduction), as `targets`: not a member of a choice, and not together with it.
   if (filter.targetsHost === true) {
@@ -870,6 +876,7 @@ function lowerFilterAt(
     ...(filter.enchanted === undefined ? {} : { enchanted: filter.enchanted }),
     ...(filter.equipped === true ? { equipped: true as const } : {}),
     ...(filter.enchantedByYou === true ? { enchantedByYou: true as const } : {}),
+    ...(filter.enchantedByOther === true ? { enchantedByOther: true as const } : {}),
     ...(filter.notOwnedByYou === true ? { notOwnedByYou: true as const } : {}),
     ...(filter.ownedByYou === true ? { ownedByYou: true as const } : {}),
     ...compared,

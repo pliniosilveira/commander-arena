@@ -3771,7 +3771,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
                           test === 'searchedThisWay' ||
                           test === 'notDrewThisWay'
                         ? 'thisWayAtLeast'
-                        : test === 'otherAttachedToHost' || test === 'xAtLeast'
+                        : test === 'otherAttachedToHost' || test === 'attachedCount' || test === 'xAtLeast'
                           ? 'amountIs'
                           : test === 'attackersAtYou'
                             ? 'attackersAtYouAtLeast'

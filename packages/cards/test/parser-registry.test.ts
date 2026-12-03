@@ -306,6 +306,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.each-creature-enchanted-by-you': permanent(
     (e) => `${cap(e)} can't attack you or planeswalkers you control.`,
   ),
+  'noun.creature-with-another-aura': permanent((e) => `Enchant ${e}`),
   'static.additional-cost': asIs,
   'static.free-cast': asIs,
   // Stage P20: power and toughness from a count; the statements are lines of their own.
@@ -1505,6 +1506,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cant-have-counters': asIs,
   'static.cant-be-sacrificed': asIs,
   'static.for-each-assign-as-unblocked': asIs,
+  'static.attached-assign-as-unblocked': asIs,
   'static.same-name-goaded': asIs,
   'static.power-less-goaded': asIs,
   'trigger.noncombat-damage': whenever,
@@ -1639,6 +1641,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Issue 26 (the Danitha deck, D-426 to D-428): the conditions about the permanent an Aura enchants, a group of the creatures that are not enchanted, and the Equip reduction.
   'condition.host-is-color': permanent((e) => `As long as ${e}, it gets +1/+1.`),
   'condition.other-attached-to-host': permanent((e) => `As long as ${e}, it has first strike.`),
+  'condition.host-is-creature': permanent((e) => `As long as ${e}, it gets +1/+1.`),
+  'condition.this-enchanted-by-count': permanent((e) => `As long as ${e}, it has flying.`),
   'condition.this-entered-this-turn': permanent(
     (e) => `As long as ${e}, enchanted creature has hexproof.`,
   ),

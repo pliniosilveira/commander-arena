@@ -51,6 +51,7 @@ import { DRAGON_NOUN_RULES } from './dragons';
 import { EACH_PAIR_NOUN_RULES } from './each-pair';
 import { EDHREC_EARLY_NOUN_RULES, EDHREC_NOUN_RULES } from './edhrec';
 import { ENCHANTED_BY_YOU_NOUN_RULES } from './enchanted-by-you';
+import { VIRTUE_AURA_NOUN_RULES } from './virtue-auras';
 import { ESPERS_NOUN_RULES } from './espers';
 import { ETERNAL_MIGHT_NOUN_RULES } from './eternal-might';
 import { FAE_DOMINION_NOUN_RULES } from './fae-dominion';
@@ -1309,6 +1310,8 @@ export const NOUN_RULES = [
   ...DANITHA_G3_NOUN_RULES,
   ...PLANESWALKER_PARTY_NOUN_RULES,
   ...ENCHANTED_BY_YOU_NOUN_RULES,
+  // Issue 139 (Daybreak Coronet): "creature with another Aura attached to it", whose first word is that of `noun.bare-permanent`.
+  ...VIRTUE_AURA_NOUN_RULES,
   // D-517 (Hylda deck, group 2): "all creatures target player controls", whose first words are those of `noun.all-permanents`.
   ...HYLDA_G2_EARLY_NOUN_RULES,
   // Limit Break deck, group 4: "all artifacts that player controls", whose first words are those of `noun.all-permanents`.

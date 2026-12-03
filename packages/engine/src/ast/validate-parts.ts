@@ -594,6 +594,16 @@ export function checkFilter(
       'a permanent enchanted by an Aura you control is enchanted: enchanted is not false',
     );
   }
+  if (f.enchantedByOther !== undefined && f.enchantedByOther !== true) {
+    issue(out, `${path}.enchantedByOther`, 'enchantedByOther must be true');
+  }
+  if (f.enchantedByOther === true && f.enchanted === false) {
+    issue(
+      out,
+      `${path}.enchantedByOther`,
+      'a permanent with another Aura attached is enchanted: enchanted is not false',
+    );
+  }
   if (f.hostOfSource !== undefined && f.hostOfSource !== true) {
     issue(out, `${path}.hostOfSource`, 'hostOfSource must be true');
   }
@@ -602,6 +612,7 @@ export function checkFilter(
       f.enchanted !== undefined ||
       f.equipped !== undefined ||
       f.enchantedByYou === true ||
+      f.enchantedByOther === true ||
       f.hostOfSource === true) &&
     f.zone !== undefined &&
     f.zone !== 'battlefield'

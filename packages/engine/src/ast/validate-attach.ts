@@ -116,6 +116,7 @@ export function checkStaticSubject(
           s.filter,
           (f) =>
             f.enchanted !== undefined ||
+            f.enchantedByOther !== undefined ||
             f.equipped !== undefined ||
             f.attachedTo?.kind === 'matching',
         )

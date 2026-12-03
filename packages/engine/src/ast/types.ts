@@ -1307,6 +1307,13 @@ export interface ObjectFilter {
    */
   readonly enchantedByYou?: true;
   /**
+   * "Enchant creature with another Aura attached to it" (Daybreak Coronet, CR 303.4a, 702.5a, 303.4d): the permanent has at least one Aura attached to it that is not the source of the
+   * filter (the Aura whose enchant ability reads it, or the Aura spell). An Aura of any controller counts. Read from the attachments (the Aura's subtype through layers 1, 4 and 5)
+   * where the filter is matched against the game, as `enchanted` is, so a static ability's group cannot name it (`validateCard`). Only `true`; with `enchanted: false` it is a
+   * contradiction (`validateCard`).
+   */
+  readonly enchantedByOther?: true;
+  /**
    * "Enchanted creature", "equipped creature" as the object a filter describes (CR 301.5a, 303.4b, D-422): the object is the permanent the source of the ability (an Aura or an
    * Equipment) is attached to. Used where the object is another one's host ("Aura spells you cast that target enchanted creature": `targetsObject` of it). Matches nothing when the
    * source is attached to nothing.
