@@ -151,8 +151,8 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:controllerDamagedBySource',
   'selector:attackedBy',
   'selector:hasCounter',
-  'selector:lacksCounter',
   'selector:nonbasicLandType',
+  'selector:noCounter',
   'selector:commander',
   'selector:enteredThisTurn',
   'selector:dealtDamageThisTurn',
@@ -174,6 +174,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:enchanted',
   'selector:equipped',
   'selector:enchantedByYou',
+  'selector:enchantedByOther',
   'selector:notOwnedByYou',
   'selector:ownedByYou',
   'selector:hostOfSource',
@@ -368,8 +369,8 @@ function lowerFilterAt(
   if (filter.controllerDamagedBySource === true) parts.push('selector:controllerDamagedBySource');
   // D-145 (stage P32): "with a counter on it" (CR 122.1) and "commander" (CR 903.3).
   if (filter.hasCounter !== undefined) parts.push('selector:hasCounter');
-  if (filter.lacksCounter !== undefined) parts.push('selector:lacksCounter');
   if (filter.nonbasicLandType === true) parts.push('selector:nonbasicLandType');
+  if (filter.noCounter !== undefined) parts.push('selector:noCounter');
   if (filter.commander !== undefined) parts.push('selector:commander');
   if (filter.notCommander === true) parts.push('selector:notCommander');
   if (filter.isSelf === true) parts.push('selector:isSource');
@@ -658,7 +659,13 @@ function lowerFilterAt(
     if (to.kind === 'it') return bad([]);
     if (to.kind === 'type') {
       if (!to.types.every((t) => (CARD_TYPES as readonly string[]).includes(t))) return bad([]);
-      attachedTo = { kind: 'matching', filter: { types: to.types as CardType[] } };
+      attachedTo = {
+        kind: 'matching',
+        filter: {
+          ...(to.types.length === 0 ? {} : { types: to.types as CardType[] }),
+          ...(to.controller === undefined ? {} : { controller: to.controller }),
+        },
+      };
     } else {
       attachedTo = { kind: to.kind };
     }
@@ -680,6 +687,11 @@ function lowerFilterAt(
   if (filter.enchantedByYou === true) {
     if (inner || (filter.zone !== undefined && filter.zone !== 'battlefield')) return bad([]);
     parts.push('selector:enchantedByYou');
+  }
+  // CR 303.4a, 702.5a (Daybreak Coronet): "with another Aura attached to it", a permanent on the battlefield, read where the filter is matched against the game.
+  if (filter.enchantedByOther === true) {
+    if (inner || (filter.zone !== undefined && filter.zone !== 'battlefield')) return bad([]);
+    parts.push('selector:enchantedByOther');
   }
   // D-426 (CR 601.2c, 303.4): "that target enchanted creature", the objects a spell targets are the permanent its source is attached to. Only a spell's filter says it
   // (a cost reduction), as `targets`: not a member of a choice, and not together with it.
@@ -792,8 +804,8 @@ function lowerFilterAt(
       ? {}
       : { colorCount: { cmp: filter.colorCount.cmp, value: filter.colorCount.value } }),
     ...(filter.hasCounter === undefined ? {} : { hasCounter: filter.hasCounter }),
-    ...(filter.lacksCounter === undefined ? {} : { lacksCounter: filter.lacksCounter }),
     ...(filter.nonbasicLandType === true ? { nonbasicLandType: true as const } : {}),
+    ...(filter.noCounter === undefined ? {} : { noCounter: filter.noCounter }),
     ...(filter.commander === undefined ? {} : { commander: filter.commander }),
     ...(filter.notCommander === true ? { notCommander: true as const } : {}),
     ...(filter.isSelf === true ? { isSource: true as const } : {}),
@@ -899,6 +911,7 @@ function lowerFilterAt(
     ...(filter.enchanted === undefined ? {} : { enchanted: filter.enchanted }),
     ...(filter.equipped === true ? { equipped: true as const } : {}),
     ...(filter.enchantedByYou === true ? { enchantedByYou: true as const } : {}),
+    ...(filter.enchantedByOther === true ? { enchantedByOther: true as const } : {}),
     ...(filter.notOwnedByYou === true ? { notOwnedByYou: true as const } : {}),
     ...(filter.ownedByYou === true ? { ownedByYou: true as const } : {}),
     ...compared,
@@ -953,6 +966,7 @@ export function declareDividedTarget(
   if (ctx.targets.some((t) => t.id === id)) return failure(noun, []);
   // D-657 (CR 115.4, 601.2d): "divided as you choose among any number of targets": any target, none to as many as the total. "one or two targets": one to two of them.
   if (noun.filter.anyTarget === true) {
+    if (noun.filter.notSubtypes !== undefined) return failure(noun, []);
     const blockedAny = missingFeatures(['selector:anyTarget']);
     if (blockedAny.length > 0) return failure(noun, blockedAny);
     if (noun.anyNumber === true) {
@@ -1094,7 +1108,13 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
       }
       spec = {
         id,
-        what: { kind: 'anyTarget' },
+        what: {
+          kind: 'anyTarget',
+          // Wrathful Raptors (CR 115.1): "any target that isn't a Dinosaur".
+          ...(noun.filter.notSubtypes === undefined
+            ? {}
+            : { excluding: { subtypes: noun.filter.notSubtypes } }),
+        },
         ...boundsOf(noun),
         ...(differentFrom === undefined ? {} : { differentFrom }),
       };

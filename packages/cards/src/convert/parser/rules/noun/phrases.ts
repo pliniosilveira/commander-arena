@@ -69,6 +69,8 @@ export interface FilterParts {
   readonly facing: 'down' | 'up' | undefined;
   /** "equipped" (CR 301.5): a permanent with an Equipment attached to it. */
   readonly equipped: boolean;
+  /** "enchanted" before a type (CR 303.4, Syr Armont: "enchanted creatures you control"): a permanent with an Aura attached to it. Only `permanentPhrase` reads it. */
+  readonly enchanted: boolean;
   /** "commander" before a type (D-443, CR 903.3): "commander creatures you control", a card a player designated as a commander. Only `permanentPhrase` reads it. */
   readonly commander: boolean;
   /** "noncommander" before a type (CR 903.3): not a card a player designated as a commander. Only `permanentPhrase` reads it. */
@@ -103,6 +105,7 @@ export const NO_PARTS: FilterParts = {
   goadedOrSuspected: false,
   facing: undefined,
   equipped: false,
+  enchanted: false,
   commander: false,
   notCommander: false,
   colorCount: undefined,
@@ -173,6 +176,13 @@ export const MODIFIER: Parser<Modifier> = choice(
   word('face-up', (p) => ({ ...p, facing: 'up' })),
   // Limit Break deck, group 1 (CR 301.5): "equipped creature", a creature with an Equipment attached to it.
   word('equipped', (p) => ({ ...p, equipped: true })),
+  // CR 303.4 (Syr Armont, Ellivere): "enchanted creatures you control", "an enchanted creature you control", a permanent with an Aura attached to it (the engine's `enchanted`).
+  // Not before the type alone ("enchanted creature gets", "enchanted creature dies"): that is the permanent an Aura is attached to (`noun.attached-permanent`), unless a controller follows.
+  word(
+    'enchanted',
+    (p) => ({ ...p, enchanted: true }),
+    '(?:(?:legendary|basic|snow) )?(?:creature|land|artifact|permanent)(?![A-Za-z0-9])(?! you control)',
+  ),
   word('attacking or blocking', (p) => ({ ...p, attackingOrBlocking: true })),
   word('attacking', (p) => ({ ...p, attacking: true })),
   word('blocking', (p) => ({ ...p, blocking: true })),
@@ -293,6 +303,7 @@ export function toFilter(
     ...(p.goadedOrSuspected ? { goadedOrSuspected: true as const } : {}),
     ...(p.facing !== undefined ? { facing: p.facing } : {}),
     ...(p.equipped ? { equipped: true as const } : {}),
+    ...(p.enchanted ? { enchanted: true } : {}),
     ...(p.commander ? { commander: true as const } : {}),
     ...(p.notCommander ? { notCommander: true as const } : {}),
     ...(p.colorCount !== undefined ? { colorCount: p.colorCount } : {}),
@@ -571,6 +582,18 @@ export function counterSuffix(plural: boolean): Parser<true | string> {
 }
 
 /**
+ * " without a counter on it", " without a +1/+1 counter on it" (CR 122.1; Wave Goodbye) and, in the plural, " without counters on them": the object has no counter, of any kind (`true`)
+ * or of the kind named. The leading words are one pattern, so a "without" of another kind of suffix is not consumed.
+ */
+export function noCounterSuffix(plural: boolean): Parser<true | string> {
+  const kind = '([+-]\\d+\\/[+-]\\d+|[a-z]+)';
+  const re = plural
+    ? new RegExp(` without (?:${kind} )?counters on them${BOUNDARY}`, 'iu')
+    : new RegExp(` without an? (?:${kind} )?counter on it${BOUNDARY}`, 'iu');
+  return map(pattern(re), (m): true | string => (m[1] === undefined ? true : m[1].toLowerCase()));
+}
+
+/**
  * " with no abilities" (Ruxa, Patient Professor, CR 113.12): the object has no rules text at all, printed or given. It is no keyword list: "with no abilities" says every ability is
  * absent, which the engine's `ObjectFilter.noAbilities` reads after layer 6.
  */
@@ -673,6 +696,7 @@ export function permanentPhrase(
     manaValueX: boolean;
     damaged: boolean;
     counter: true | string | undefined;
+    noCounter: true | string | undefined;
     aboveBase: boolean;
     basePower: BasePt | undefined;
     lessThanSelf: boolean;
@@ -714,8 +738,11 @@ export function permanentPhrase(
     // "creatures you control with a counter on it" (stage P32).
     const counter = optional(quiet(counterSuffix(plural)), undefined)(ctx, damaged.pos);
     if (!counter.ok) return counter;
+    // "creatures without a +1/+1 counter on it" (Wave Goodbye, CR 122.1).
+    const noCounter = optional(quiet(noCounterSuffix(plural)), undefined)(ctx, counter.pos);
+    if (!noCounter.ok) return noCounter;
     // "creatures you control with power greater than its base power" (D-431).
-    const aboveBase = optional(quiet(powerAboveBase(plural)), false)(ctx, counter.pos);
+    const aboveBase = optional(quiet(powerAboveBase(plural)), false)(ctx, noCounter.pos);
     if (!aboveBase.ok) return aboveBase;
     let controller = control.value;
     // "creatures you control with base power 0" (Quandrix Unlimited deck, group G).
@@ -733,6 +760,7 @@ export function permanentPhrase(
         keyword.value !== undefined ||
         noAbilities.value ||
         counter.value !== undefined ||
+        noCounter.value !== undefined ||
         aboveBase.value ||
         basePower.value !== undefined ||
         lessThanSelf.value)
@@ -754,6 +782,7 @@ export function permanentPhrase(
         manaValueX: manaValueX.value,
         damaged: damaged.value,
         counter: counter.value,
+        noCounter: noCounter.value,
         aboveBase: aboveBase.value,
         basePower: basePower.value,
         lessThanSelf: lessThanSelf.value,
@@ -799,6 +828,7 @@ export function permanentPhrase(
         manaValueX,
         damaged,
         counter,
+        noCounter,
         aboveBase,
         basePower,
         lessThanSelf,
@@ -829,6 +859,7 @@ export function permanentPhrase(
           ...(manaValueX ? { manaValueX: true as const } : {}),
           ...(damaged ? { controllerDamagedBySource: true as const } : {}),
           ...(counter === undefined ? {} : { hasCounter: counter }),
+          ...(noCounter === undefined ? {} : { noCounter }),
           ...(aboveBase ? { powerAboveBase: true as const } : {}),
           ...(basePower === undefined ? {} : basePower),
           ...(lessThanSelf ? { powerLessThanSource: true as const } : {}),
@@ -1138,6 +1169,7 @@ export function spellPhrase(plural = false): Parser<IrFilter> {
           !parts.attacking &&
           !parts.modified &&
           !parts.equipped &&
+          !parts.enchanted &&
           !parts.goaded &&
           !parts.suspected &&
           !parts.goadedOrSuspected &&
@@ -1188,6 +1220,7 @@ export function spellPhrase(plural = false): Parser<IrFilter> {
           parts.attacking ||
           parts.modified ||
           parts.equipped ||
+          parts.enchanted ||
           parts.goaded ||
           parts.suspected ||
           parts.goadedOrSuspected ||
@@ -1566,6 +1599,7 @@ export function graveyardPhrase(
       !parts.goadedOrSuspected &&
       parts.facing === undefined &&
       !parts.equipped &&
+      !parts.enchanted &&
       parts.outlaw === undefined &&
       parts.colorCount === undefined;
     const left = PERMANENT_CARD_TYPES.filter((t) => !parts.notTypes.includes(t));

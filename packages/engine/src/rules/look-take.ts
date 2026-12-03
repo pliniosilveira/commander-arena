@@ -19,7 +19,7 @@ import type { ChooseCardsDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
 import { getSeat } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
-import { withAuraEntries } from './aura-entry';
+import { auraCanEnter, withAuraEntries } from './aura-entry';
 import { derive } from './derive';
 import { moveInstructions } from './effect-support';
 import { manaValueOfCost } from './mana-value';
@@ -125,7 +125,9 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
       ) &&
       // D-145: "with mana value less than or equal to the number of lands you control".
       (ins.manaValueAtMost === undefined ||
-        manaValueOfCost(derive(state, card).manaCost, card) <= ins.manaValueAtMost)
+        manaValueOfCost(derive(state, card).manaCost, card) <= ins.manaValueAtMost) &&
+      // CR 303.4f, 303.4g: an Aura that could not be attached to anything cannot be chosen to be put onto the battlefield.
+      (ins.to !== 'battlefield' || auraCanEnter(state, id, seat))
     );
   });
   const to = ins.to ?? 'hand';

@@ -153,6 +153,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Counter Intelligence deck, group 2 (Tekuthal).
   'replacement.proliferate-twice': asIs,
   'replacement.mana-double': asIs,
+  // Explorers of the Deep deck (Topography Tracker).
+  'replacement.explore-again': asIs,
   'keyword.line': asIs,
   'replacement.enters-tapped': asIs,
   'replacement.enters-with-counters': asIs,
@@ -251,6 +253,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.dies-own-graveyard': whenever,
   // D-654: "an enchanted creature dies".
   'trigger.enchanted-creature-dies': whenever,
+  'trigger.aura-becomes-attached': whenever,
   'keyword.replicate': asIs,
   'keyword.replicate-tap': asIs,
   'keyword.ward': asIs,
@@ -307,6 +310,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.each-creature-enchanted-by-you': permanent(
     (e) => `${cap(e)} can't attack you or planeswalkers you control.`,
   ),
+  'noun.creature-with-another-aura': permanent((e) => `Enchant ${e}`),
   'static.additional-cost': asIs,
   'static.free-cast': asIs,
   // Stage P20: power and toughness from a count; the statements are lines of their own.
@@ -406,6 +410,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Prismari deck, group 1 (D-638, D-641, D-644): strive is the line of a sorcery, "X tokens that are copies of ..." follows "create", and the triggers are read after "Whenever".
   'static.cost-per-extra-target': spell((e) => e),
   'static.spells-cost-increase-targeting-self': asIs,
+  'static.spells-cost-increase-targeting-kind': asIs,
+  'static.abilities-cost-increase-targeting-kind': asIs,
+  'static.opponents-tax-during-your-turn': asIs,
   'token.copies-x': permanent(
     (e) =>
       `At the beginning of combat on your turn, create ${e}, where X is the number of creatures you control.`,
@@ -848,6 +855,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P33 (D-149, D-150): the Angels slice. The statements and the replacement are lines of their own; the triggers follow "Whenever";
   // the conditions follow "if" (an intervening "if", a trailing "if" or the "Activate only if" of an ability); the nouns are operands.
   'replacement.counters-plus': asIs,
+  'replacement.counters-double': asIs,
   'replacement.life-gain-bonus': asIs,
   'static.player-hexproof': asIs,
   'static.cant-lose-win': asIs,
@@ -857,6 +865,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.draw-limit': asIs,
   'static.combat-creature-limit': asIs,
   'static.prevent-all-but': asIs,
+  'static.prevent-all-but-to-other': asIs,
   'static.prevent-half': asIs,
   'static.prevent-damage-to-self-remove-counter': asIs,
   'static.graveyard-sacrifice-alt-cost': asIs,
@@ -1191,6 +1200,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.exiled-this-way': spell(
     (e) => `Exile target card from a graveyard. If ${e}, draw a card.`,
   ),
+  'condition.dealt-damage-this-way': spell(
+    (e) => `~ deals 1 damage to target creature. If ${e}, draw a card.`,
+  ),
   'noun.player-or-planeswalker': spell((e) => `~ deals 1 damage to ${e}.`),
   // Issue 115 (Mutated Cultist): the target of a removal of every counter.
   'noun.permanent-or-opponent': spell((e) => `Remove all counters from ${e}.`),
@@ -1262,6 +1274,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // CR 701.40b: "is turned face up", and "you turn a permanent face up".
   'trigger.turned-face-up': whenever,
   'trigger.you-turn-face-up': whenever,
+  'trigger.explores': whenever,
   'amount.cards-in-hand-of-that-player': permanent(
     (e) => `At the beginning of each end step, ~ deals damage to each opponent ${e}.`,
   ),
@@ -1359,6 +1372,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.group-is-equipment': asIs,
   'static.graveyard-cards-have-flashback': asIs,
   'static.cards-have-keyword-from-mana-cost': asIs,
+  'static.subtype-cards-have-retrace': asIs,
   'condition.resolved-times': permanent(
     (e) => `Whenever a creature you control enters, scry 1. If ${e}, you gain 1 life.`,
   ),
@@ -1491,6 +1505,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.triggers-additional-time-cause': asIs,
   'static.triggers-additional-time-attacking': asIs,
   // Grand Larceny deck, group D1 (Felix Five-Boots).
+  'static.triggers-additional-time-damaged': asIs,
   'static.triggers-additional-time-combat-damage': asIs,
   'static.triggers-additional-time-entering': asIs,
   'static.pt-unspent-mana': asIs,
@@ -1531,6 +1546,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cant-have-counters': asIs,
   'static.cant-be-sacrificed': asIs,
   'static.for-each-assign-as-unblocked': asIs,
+  'static.attached-assign-as-unblocked': asIs,
+  'static.group-have-umbra-armor': asIs,
+  'noun.auras-attached-to-your-permanents': permanent((e) => `${e} have umbra armor.`),
   'static.same-name-goaded': asIs,
   'static.power-less-goaded': asIs,
   'trigger.noncombat-damage': whenever,
@@ -1672,6 +1690,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Issue 26 (the Danitha deck, D-426 to D-428): the conditions about the permanent an Aura enchants, a group of the creatures that are not enchanted, and the Equip reduction.
   'condition.host-is-color': permanent((e) => `As long as ${e}, it gets +1/+1.`),
   'condition.other-attached-to-host': permanent((e) => `As long as ${e}, it has first strike.`),
+  'condition.host-is-creature': permanent((e) => `As long as ${e}, it gets +1/+1.`),
+  'condition.this-enchanted-by-count': permanent((e) => `As long as ${e}, it has flying.`),
   'condition.this-entered-this-turn': permanent(
     (e) => `As long as ${e}, enchanted creature has hexproof.`,
   ),
@@ -1811,6 +1831,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.put-this-on-library-bottom': permanent((e) => `{1}, {T}, ${e}: Draw a card.`),
   // The card exiles itself from the graveyard as the cost of an ability it has there; Behold is an additional cost of a spell.
   'cost.exile-this-from-graveyard': permanent((e) => `{1}, ${e}: Draw a card.`),
+  'cost.reveal-hand-card': spell((e) => `As an additional cost to cast ~, ${e}. Draw a card.`),
   'cost.behold': spell((e) => `As an additional cost to cast ~, ${e}. Draw a card.`),
   'cost.reveal-from-hand': spell((e) => `As an additional cost to cast ~, ${e}. Draw a card.`),
   // Group 5 (D-233): the exile of cards of the graveyard as a cost.
@@ -2092,6 +2113,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.target-spell-or-creature': spell((e) => `Return ${e} to its owner's hand.`),
   'noun.target-spell-or-permanent': permanent((e) => `{1}: ${e} becomes white until end of turn.`),
+  'noun.target-spell-or-nonland-permanent': spell(
+    (e) => `Put ${e} into its owner's library second from the top.`,
+  ),
   // Counter Blitz deck, group C (Endless Detour).
   'noun.target-spell-permanent-or-graveyard-card': spell(
     (e) => `The owner of ${e} puts it on their choice of the top or bottom of their library.`,
@@ -2213,6 +2237,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Crafty Cutpurse (issue 188): a line that says "would be created ... instead" is a replacement effect as a line; it is an effect of the enters trigger.
   'effect.opponent-tokens-created-under-your-control': permanent((e) => `When ~ enters, ${e}.`),
+  // Explorers of the Deep deck, group D (Bygone Marvels, Memory).
+  'effect.copy-this-spell-twice': spell((e) => `When you cast this spell, ${e}.`),
+  'effect.each-player-shuffles-hand-graveyard-draws': spell((e) => `${cap(e)}.`),
   'noun.target-graveyard-card-shared-zone': spell(
     (e) => `Return ${e} and target land card from your graveyard to the battlefield.`,
   ),

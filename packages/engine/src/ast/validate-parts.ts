@@ -444,15 +444,15 @@ export function checkFilter(
   ) {
     issue(out, `${path}.hasCounter`, 'hasCounter must be true or the name of a counter');
   }
-  // CR 122.1: "without a fate counter on it" names one kind of counter.
-  if (
-    f.lacksCounter !== undefined &&
-    (typeof f.lacksCounter !== 'string' || f.lacksCounter === '')
-  ) {
-    issue(out, `${path}.lacksCounter`, 'lacksCounter must be the name of a counter');
-  }
   if (f.nonbasicLandType !== undefined && f.nonbasicLandType !== true) {
     issue(out, `${path}.nonbasicLandType`, 'nonbasicLandType must be true');
+  }
+  if (
+    f.noCounter !== undefined &&
+    f.noCounter !== true &&
+    (typeof f.noCounter !== 'string' || f.noCounter === '')
+  ) {
+    issue(out, `${path}.noCounter`, 'noCounter must be true or the name of a counter');
   }
   if (f.otherThanTriggerSubject !== undefined) {
     if (f.otherThanTriggerSubject !== true) {
@@ -630,6 +630,16 @@ export function checkFilter(
       'a permanent enchanted by an Aura you control is enchanted: enchanted is not false',
     );
   }
+  if (f.enchantedByOther !== undefined && f.enchantedByOther !== true) {
+    issue(out, `${path}.enchantedByOther`, 'enchantedByOther must be true');
+  }
+  if (f.enchantedByOther === true && f.enchanted === false) {
+    issue(
+      out,
+      `${path}.enchantedByOther`,
+      'a permanent with another Aura attached is enchanted: enchanted is not false',
+    );
+  }
   if (f.hostOfSource !== undefined && f.hostOfSource !== true) {
     issue(out, `${path}.hostOfSource`, 'hostOfSource must be true');
   }
@@ -638,6 +648,7 @@ export function checkFilter(
       f.enchanted !== undefined ||
       f.equipped !== undefined ||
       f.enchantedByYou === true ||
+      f.enchantedByOther === true ||
       f.hostOfSource === true) &&
     f.zone !== undefined &&
     f.zone !== 'battlefield'
@@ -975,11 +986,13 @@ export function checkFilter(
   }
   // D-261: "that shares a creature type with it" names the creature a "dies" trigger is about, which only the filter of a `revealUntil` in its effect reads.
   if (f.sharesCreatureTypeWith !== undefined) {
-    if (!isOneOf(f.sharesCreatureTypeWith, ['triggerSubject', 'source', 'sacrificed'])) {
+    if (
+      !isOneOf(f.sharesCreatureTypeWith, ['triggerSubject', 'source', 'sacrificed', 'controlled'])
+    ) {
       issue(
         out,
         `${path}.sharesCreatureTypeWith`,
-        "sharesCreatureTypeWith is 'triggerSubject', 'source' or 'sacrificed'",
+        "sharesCreatureTypeWith is 'triggerSubject', 'source', 'sacrificed' or 'controlled'",
       );
     } else if (f.sharesCreatureTypeWith === 'sacrificed') {
       if (where.afterSacrifice !== true) {
@@ -1345,6 +1358,22 @@ export function declareTargets(
         }
         break;
       case 'anyTarget':
+        // Wrathful Raptors (CR 115.1): "any target that isn't a Dinosaur": a filter of permanents with no zone, controller or owner.
+        if (what.excluding !== undefined) {
+          checkFilter(what.excluding, `${p}.what.excluding`, out);
+          if (
+            filterSome(
+              what.excluding,
+              (f) => f.zone !== undefined || f.controller !== undefined || f.owner !== undefined,
+            )
+          ) {
+            issue(
+              out,
+              `${p}.what.excluding`,
+              'the excluded permanents have no zone, controller or owner',
+            );
+          }
+        }
         break;
       case 'playerOrObject': {
         // D-200: "target player or planeswalker": a player, or a planeswalker or battle (nothing else). Mutated Cultist (issue 115, CR 115.1): "target permanent or opponent": a player,
@@ -2514,7 +2543,10 @@ export function checkDamageRecipient(
     checkDamageSource((to as AttackedBySelector).of, `${path}.of`, scope, out);
     return;
   }
-  if (PLAYER_ONLY.includes(kindOf(to))) {
+  if (kindOf(to) === 'triggerSubject') {
+    // CR 120.2, 603.2 (Marauding Raptor): "~ deals 2 damage to it": the permanent the trigger is about.
+    checkSubjectRef(to as ObjectRef, 'permanent', path, scope, out);
+  } else if (PLAYER_ONLY.includes(kindOf(to))) {
     checkPlayerSelector(to as PlayerSelector, path, scope, out);
   } else {
     // Damage may go to a creature, planeswalker, battle or player (CR 120.2): any target kind.
@@ -5503,6 +5535,10 @@ const TOKEN_PRESET_NAMES: readonly TokenPreset[] = [
   'Incubator',
   'Lander',
   'Wicked Role',
+  'Virtuous Role',
+  'Monster Role',
+  'Royal Role',
+  'Sorcerer Role',
   'Junk',
   'Blood',
 ];
@@ -6301,8 +6337,14 @@ function checkAuraTokenAttachment(
     }
     return;
   }
-  if (e.attachTo?.kind !== 'target') {
-    issue(out, `${path}.attachTo`, 'the object an Aura token is attached to is a target');
+  if (e.attachTo?.kind === 'triggerSubject') {
+    checkSubjectRef(e.attachTo, 'permanent', `${path}.attachTo`, scope, out);
+  } else if (e.attachTo?.kind !== 'target') {
+    issue(
+      out,
+      `${path}.attachTo`,
+      'the object an Aura token is attached to is a target or the permanent that triggered the ability',
+    );
   } else {
     checkRef(e.attachTo, 'object', `${path}.attachTo`, scope, out);
   }
@@ -8419,6 +8461,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       checkEffect(e.effect, `${path}.effect`, scope, out);
       break;
+    case 'forEachCreatedToken':
+      // CR 608.2c, 400.7j: the objects an effect before it made or moved, one at a time; `moved` inside names that one.
+      checkRef({ kind: 'moved' }, 'object', `${path}`, scope, out);
+      checkEffect(e.effect, `${path}.effect`, scope, out);
+      break;
     case 'repeat':
       // CR 608.2c, 701.38b: the number is read as the effect runs, in the scope of the effects before it (a `votesFor` reads the vote earlier in the sequence).
       checkAmount(e.times, `${path}.times`, scope, out);
@@ -9594,6 +9641,21 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           issue(out, `${path}.faceDownAs`, 'manifest puts a card chosen from the hand');
         }
       }
+      // Retether (CR 303.4f): "Only creatures can be enchanted this way": the types the host of an Aura entering must have, when the Aura chooses its host.
+      if (e.hostTypes !== undefined) {
+        if (
+          e.to !== 'battlefield' ||
+          e.attachTo !== undefined ||
+          !Array.isArray(e.hostTypes) ||
+          e.hostTypes.length === 0
+        ) {
+          issue(
+            out,
+            `${path}.hostTypes`,
+            "hostTypes is a non-empty list of types, with to 'battlefield' and no attachTo",
+          );
+        }
+      }
       // D-207 (CR 303.4g): "attached to target creature ...": an Aura card entering the battlefield, attached to a target of this ability.
       if (e.attachTo !== undefined) {
         if (e.to !== 'battlefield') {
@@ -9603,14 +9665,23 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             'only a card put onto the battlefield is attached as it enters',
           );
         }
-        if (e.attachTo?.kind === 'moved') {
+        if (e.attachTo?.kind === 'attached') {
+          // CR 303.4b: "attached to enchanted creature": the permanent the source is attached to, said by an ability of an Aura or an Equipment.
+          checkRef(e.attachTo as ObjectRef, 'object', `${path}.attachTo`, scope, out);
+        } else if (e.attachTo?.kind === 'moved') {
           // Issue 89 (CR 400.7j): "attached to that token", "attached to that creature": the object an effect before it made or moved, or the one a reflexive ability carries.
           checkRef(e.attachTo as ObjectRef, 'object', `${path}.attachTo`, scope, out);
-          if (kindOf(e.objects) === 'choose') {
+          // Liberated Livestock (CR 303.4f): a card chosen from the hand or the graveyard may be put onto the battlefield attached to the object `moved` names.
+          const chosen = e.objects as ChooseSelector;
+          if (
+            kindOf(e.objects) === 'choose' &&
+            chosen.filter?.zone !== 'hand' &&
+            chosen.filter?.zone !== 'graveyard'
+          ) {
             issue(
               out,
               `${path}.attachTo`,
-              'a card chosen as the effect runs is not attached to the object it names',
+              'a card chosen as the effect runs is attached to the object it names only when it is chosen from the hand or the graveyard',
             );
           }
         } else if (e.attachTo?.kind !== 'target') {
@@ -9918,8 +9989,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         ) {
           // CR 202.3, 603.3d (Sunbird's Invocation): "mana value X or less, where X is that spell's mana value": the spell of a cast trigger, read as the effect runs.
           checkAmount(limit, `${path}.take.manaValueAtMost`, scope, out);
-        } else if (typeof limit === 'object' && limit?.kind === 'x') {
-          // CR 107.3a, 202.3 (Genesis Wave): "mana value X or less", the X announced for the spell.
+        } else if (
+          typeof limit === 'object' &&
+          (limit?.kind === 'x' || limit?.kind === 'enteredX')
+        ) {
+          // CR 107.3a, 107.3m, 202.3 (Genesis Wave, Knickknack Ouphe): "mana value X or less", the X announced for the spell, or the one the permanent's ability reads (`enteredX`).
           checkAmount(limit, `${path}.take.manaValueAtMost`, scope, out);
         } else {
           checkStateAmount(limit, `${path}.take.manaValueAtMost`, out, 'a mana value limit');

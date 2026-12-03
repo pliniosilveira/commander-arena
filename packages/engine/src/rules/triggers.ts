@@ -112,6 +112,8 @@ interface Occurrence {
   readonly nth?: number;
   /** For `drawn`: this was the first card the active player drew in their draw step (CR 504.1). */
   readonly firstInDrawStep?: true;
+  /** For `explores` (CR 701.44a): whether the card revealed as the permanent explored was a land card. */
+  readonly revealed?: 'land' | 'nonland';
   /** For `attacks`: whom the creature was declared as attacking (CR 508.1b). */
   readonly attackTarget?: AttackTarget;
   /** The player the event is about, for `triggerPlayer` (D-133). */
@@ -135,6 +137,8 @@ interface Occurrence {
   readonly counter?: string;
   /** For `countersAdded`: how many counters were put on in this instance of putting (issue 121: `reaches`). */
   readonly countersPut?: number;
+  /** For `becomesAttached` (CR 701.3): the permanent the attachment became attached to. */
+  readonly host?: ObjectId;
   /** For `becomesTapped`: the permanent was tapped as it was declared as an attacker (CR 508.1f, D-510). */
   readonly attacker?: true;
   /** For `doorUnlocked`: which half of the Room was unlocked, 0 the left half and 1 the right half (CR 709.5h). */
@@ -553,6 +557,11 @@ function occurrences(
       return event.kind === 'sacrificed'
         ? [{ subject: event.permanent, seat: event.controller, player: event.controller }]
         : [];
+    case 'becomesAttached':
+      // CR 701.3, 303.4f (Siona): the Aura or Equipment that became attached, and the permanent it became attached to.
+      return event.kind === 'attached'
+        ? [{ subject: event.object, seat: null, host: event.to }]
+        : [];
     case 'becomesTapped':
       // CR 701.26a, 508.1f (D-510): the permanent that went from untapped to tapped, the player who tapped it (none when no player did) and whether it was declared as an attacker.
       return event.kind === 'tapped'
@@ -612,6 +621,11 @@ function occurrences(
     case 'becomesMonstrous':
       // CR 701.37a, 701.37b: the permanent that became monstrous.
       return event.kind === 'becameMonstrous' ? [{ subject: event.object, seat: null }] : [];
+    case 'explores':
+      // CR 701.44a (Explore): the permanent that explored, with the card it revealed as `revealed`.
+      return event.kind === 'explored'
+        ? [{ subject: event.object, seat: null, revealed: event.revealed }]
+        : [];
     case 'turnedFaceUp':
       // CR 701.40b, 708.8: the permanent that was turned face up (the same object, now face up), by the player who took the special action.
       return event.kind === 'turnedFaceUp' ? [{ subject: event.object, seat: event.seat }] : [];
@@ -1194,6 +1208,19 @@ function matches(
     case 'dies':
       if (trigger.graveyardOwner === 'you' && subject?.owner !== candidate.controller) return false;
       return matchesWhat(state, trigger.what, subject, candidate);
+    case 'becomesAttached': {
+      // CR 701.3, 303.4f (Siona): both permanents are read as they are now, on the battlefield, relative to the controller of this ability.
+      const host = occ.host === undefined ? undefined : state.objects[occ.host];
+      return (
+        subject !== null &&
+        subject.zone === 'battlefield' &&
+        host !== undefined &&
+        host.zone === 'battlefield' &&
+        subject.attachedTo === host.id &&
+        matchesFilter(state, subject, { ...trigger.what, zone: 'battlefield' }, ctx) &&
+        matchesFilter(state, host, { ...trigger.to, zone: 'battlefield' }, ctx)
+      );
+    }
     case 'becomesTapped':
       // CR 701.26a, 508.1f (D-510): who tapped it, relative to the controller of this ability, and "if it isn't being declared as an attacker".
       if (trigger.by === 'you' && occ.seat !== candidate.controller) return false;
@@ -1239,6 +1266,10 @@ function matches(
     case 'blocks':
     case 'becomesBlocked':
     case 'becomesUnblocked':
+      return matchesWhat(state, trigger.what, subject, candidate);
+    case 'explores':
+      // CR 701.44a: "explores a land card" / "explores a nonland card": the card revealed as the permanent explored.
+      if (trigger.revealed !== undefined && occ.revealed !== trigger.revealed) return false;
       return matchesWhat(state, trigger.what, subject, candidate);
     case 'turnedFaceUp':
       // CR 116.2b: "Whenever you turn a permanent face up": the player who took the special action is the controller of this ability.
@@ -1675,7 +1706,9 @@ function isRelevant(event: GameEvent): boolean {
     case 'discarded':
     case 'tapped':
     case 'untapped':
+    case 'attached': // CR 701.3 (Siona): "whenever an Aura you control becomes attached to ..."
     case 'becameMonstrous': // CR 701.37: "When this creature becomes monstrous"
+    case 'explored': // CR 701.44a
     case 'tappedForMana':
     case 'becameTarget':
     case 'crimeCommitted':

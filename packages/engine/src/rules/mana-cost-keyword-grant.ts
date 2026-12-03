@@ -61,6 +61,14 @@ function grantsFor<K extends Grant['kind']>(
   return out;
 }
 
+/**
+ * Whether a permanent gives `card`, a card in its owner's graveyard, retrace (CR 702.81a, 613.1f; "Merfolk and Druid cards in your graveyard have retrace"). The card is cast as a card
+ * with printed retrace is: for its mana cost, discarding a land card (`rules/legality.ts`, `canCast` of the alternative `retrace`).
+ */
+export function hasGrantedRetrace(state: GameState, card: GameObject): boolean {
+  return grantsFor(state, card.owner, card, 'retrace', 'graveyard').length > 0;
+}
+
 /** The mana cost of the face, or null when it has none (CR 118.6, 202.1b: a cost based on the mana cost of an object with none cannot be paid). */
 function manaCostOf(face: CardFace | null): readonly string[] | null {
   const symbols = face?.manaCost;

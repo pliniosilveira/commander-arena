@@ -245,6 +245,7 @@ import { SLIVER_D_LOWERINGS } from './sliver-d';
 import { SPELL_GAINS_KEYWORD } from './spell-keyword-grant';
 import { SPELLS_CANT_BE_COUNTERED_THIS_TURN_LOWERINGS } from './spells-cant-be-countered-this-turn';
 import { SQUIRRELED_G4_LOWERINGS } from './squirreled-g4';
+import { STACK_SPELLS_D_LOWERINGS } from './stack-spells-d';
 import { SUSPECT_LOWERINGS } from './suspect';
 import { THE_TOKEN_LOWERINGS } from './the-token';
 import { THEN_MAY_RETURN_LOWERINGS } from './then-may-return';
@@ -254,6 +255,7 @@ import { TRICKY_TERRAIN_MISC_LOWERINGS } from './tricky-terrain-misc';
 import { TROYAN_G4_LOWERINGS } from './troyan-g4';
 import type { LowerContext, LowerFailure, Lowering, LowerResult } from './types';
 import { UNBOUND_I_LOWERINGS } from './unbound-i';
+import { VELOCI_B_LOWERINGS } from './veloci-b';
 import { VOTE_PERMANENTS_LOWERINGS } from './vote-permanents';
 import { VRASKA_LOWERINGS } from './vraska';
 import { VRONOS_LOWERINGS } from './vronos';
@@ -1050,15 +1052,22 @@ const RETURN: Lowering<IrClause, Effects> = {
     }
     // "... to the battlefield attached to that token" (issue 89, Forum Filibuster, CR 303.4f, 400.7j): the token the instruction before made, which names it.
     const hostNoun = operand(clause, 'attachTo');
-    let attachTo: { readonly kind: 'moved' } | undefined;
+    let attachTo: { readonly kind: 'moved' } | { readonly kind: 'attached' } | undefined;
     if (hostNoun !== undefined) {
       if (zone !== 'battlefield' || hostNoun.kind !== 'noun') return failure(clause);
       const host = objectRefOf(hostNoun, ctx, { token: true, moved: true });
       if (!host.ok) return host;
-      if (host.value.kind !== 'moved') return failure(clause);
-      const blockedHost = missingFeatures(['ability:attachedToMoved']);
-      if (blockedHost.length > 0) return failure(clause, blockedHost);
-      attachTo = { kind: 'moved' };
+      // Mantle of the Ancients (CR 303.4b): "attached to enchanted creature", the permanent the Aura with the ability is attached to (the noun is read only on an Aura's own face).
+      if (host.value.kind === 'attached') {
+        const blockedAttached = missingFeatures(['selector:attached']);
+        if (blockedAttached.length > 0) return failure(clause, blockedAttached);
+        attachTo = { kind: 'attached' };
+      } else {
+        if (host.value.kind !== 'moved') return failure(clause);
+        const blockedHost = missingFeatures(['ability:attachedToMoved']);
+        if (blockedHost.length > 0) return failure(clause, blockedHost);
+        attachTo = { kind: 'moved' };
+      }
     }
     // CR 110.2a: what an effect puts onto the battlefield is controlled by the player performing it
     // unless the text says otherwise; the node says so rather than lean on the engine's default.
@@ -3069,16 +3078,25 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
     const blocked = missingFeatures([`token:${name}`]);
     if (blocked.length > 0) return { ok: false, needs: blocked, ...at };
     // CR 111.10, 303.7: a Role token is an Aura token; the engine creates it only attached to the target the text names (`createToken.attachTo`).
-    let attachTo: { kind: 'target'; id: string } | undefined;
+    let attachTo: { kind: 'target'; id: string } | { kind: 'triggerSubject' } | undefined;
     const host = arg(clause, 'attachTo');
-    if (name === 'Wicked Role') {
-      if (host?.kind !== 'noun' || host.det !== 'target' || count.value !== 1) {
+    if (name.endsWith(' Role')) {
+      // "attached to that creature" (Gylwain, CR 303.7, 603.6a): the permanent whose entering triggered the ability, the engine's `triggerSubject`.
+      const toTrigger = host?.kind === 'noun' && host.rule === 'noun.that-object';
+      if (host?.kind !== 'noun' || (host.det !== 'target' && !toTrigger) || count.value !== 1) {
         return { ok: false, needs: [], ...at };
       }
-      const ref = objectRefOf(host, ctx);
+      const ref = objectRefOf(host, ctx, { triggerSubject: true });
       if (!ref.ok) return ref;
-      if (ref.value.kind !== 'target') return failure(clause);
-      attachTo = { kind: 'target', id: ref.value.id };
+      if (ref.value.kind === 'triggerSubject') {
+        const gated = missingFeatures(['selector:triggerSubject']);
+        if (gated.length > 0) return { ok: false, needs: gated, ...at };
+        attachTo = { kind: 'triggerSubject' };
+      } else if (ref.value.kind === 'target') {
+        attachTo = { kind: 'target', id: ref.value.id };
+      } else {
+        return failure(clause);
+      }
     } else if (host !== undefined) {
       return failure(clause);
     }
@@ -3605,6 +3623,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...ELDRAZI_INCURSION_D_LOWERINGS,
   // D-459, D-460: "It gains haste.", "Exile it at the beginning of the next end step.", "If it would leave the battlefield, exile it instead ...", "Put each creature card exiled with ~ onto the battlefield ...".
   ...GISA_G4_LOWERINGS,
+  ...VELOCI_B_LOWERINGS,
   // Ahoy Mateys deck, group 3: "Exile that token at end of combat.", "Look at defending player's hand. You may put a creature card from it onto the battlefield ... tapped and attacking ...", "Return that creature to its owner's hand at the beginning of the next end step.".
   ...AHOY_G3_LOWERINGS,
   // Ahoy Mateys deck, group 7: "That creature doesn't untap during its controller's untap step for as long as you control ~."
@@ -3725,6 +3744,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...OPPONENT_REVEALS_PUT_LOWERINGS,
   ...EXILE_OWNER_CAST_LOWERINGS,
   ...SHELL_GAME_LOWERINGS,
+  ...STACK_SPELLS_D_LOWERINGS,
   // Lorehold Spirit deck, group 2 (issue 86): "Choose target card exiled with ~. You may cast that card this turn without paying its mana cost. ..."
   ...LOREHOLD_G2_LOWERINGS,
   ...FOOD_D_LOWERINGS,
@@ -3823,6 +3843,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
               : test === 'attachedTo' ||
                   test === 'putThisWay' ||
                   test === 'exiledThisWay' ||
+                  test === 'dealtDamageThisWay' ||
                   test === 'triggerSpellManaValue' ||
                   test === 'milledThisWay'
                 ? 'objectMatches'
@@ -3839,7 +3860,9 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
                           test === 'searchedThisWay' ||
                           test === 'notDrewThisWay'
                         ? 'thisWayAtLeast'
-                        : test === 'otherAttachedToHost' || test === 'xAtLeast'
+                        : test === 'otherAttachedToHost' ||
+                            test === 'attachedCount' ||
+                            test === 'xAtLeast'
                           ? 'amountIs'
                           : test === 'attackersAtYou'
                             ? 'attackersAtYouAtLeast'

@@ -1459,6 +1459,8 @@ export type Instruction =
   | {
       readonly kind: 'effect';
       readonly effect: Effect;
+      /** `forEachCreatedToken` (CR 400.7j): what `moved` names while this effect runs, the one token it is done for. */
+      readonly moved?: readonly ObjectId[];
       readonly as?: SeatId;
       /** The player whose `playersMay` answer declined this `otherwise` effect (D-576). */
       readonly declinedBy?: SeatId;
@@ -1833,6 +1835,12 @@ export type Instruction =
       readonly handOf?: SeatId;
       /** "From your hand or graveyard" (`ChooseSelector.alsoGraveyard`, D-544): the cards of the graveyard are candidates besides those of the hand `filter` names. */
       readonly alsoGraveyard?: true;
+      /**
+       * "Put an Aura card from your hand onto the battlefield attached to it" (`moveToZone.attachTo` with a choice of cards, CR 303.4f, 303.4g; Liberated Livestock): the permanent the card enters
+       * attached to, already worked out. Only the cards that can enter attached to it are candidates (an Aura its enchant ability allows it to; any Equipment or other card, with no
+       * attachment where that is not possible); an Aura then enters attached to it, with no question.
+       */
+      readonly attachTo?: ObjectId;
       /** Moving a card chosen from the hand or the graveyard onto the battlefield (D-139): how it enters. */
       readonly tapped?: boolean;
       readonly controller?: 'owner' | 'you';
@@ -2120,6 +2128,8 @@ export type Instruction =
       readonly tapped: boolean;
       readonly controller?: 'owner' | 'you';
       readonly withCounters?: EntryCounter | readonly EntryCounter[];
+      /** Retether: "Only creatures can be enchanted this way": the host must also have one of these types. */
+      readonly hostTypes?: readonly CardType[];
       readonly chosen: readonly ObjectId[] | null;
     }
   /**
@@ -2324,7 +2334,13 @@ export type Instruction =
          * `revealTopCast` (CR 701.20a, 608.2g): the card is the top card of the library, revealed and not exiled, and may be cast, from the library, only when it
          * is not a land and its mana value is less than `below` (read as the effect ran); a card that is not cast goes into the hand.
          */
-        readonly revealTop?: { readonly below: number };
+        readonly revealTop?: {
+          readonly below?: number;
+          /** Descendants' Path: the card may be cast only when this filter describes it (as it was revealed, in the library). */
+          readonly matches?: ObjectFilter;
+          /** The card that is not cast goes on the bottom of the library instead of into the hand. */
+          readonly bottom?: true;
+        };
       };
     }
   /**
@@ -2689,6 +2705,11 @@ export interface ResolutionContext {
    */
   readonly milledCards?: readonly ObjectId[];
   /**
+   * Every token the `createToken` effects of this resolution made so far, in the order made (CR 111.2, 400.7j), which `forEachCreatedToken` goes through ("For each of those tokens, ...";
+   * `lastMoved` holds only the tokens of the latest effect). Absent until a token was made.
+   */
+  readonly createdTokens?: readonly ObjectId[];
+  /**
    * What `triggerSubject` means for a triggered ability that reads it: the object whose event
    * caused the trigger (`StackData.triggerSubject`). Absent for everything else.
    */
@@ -3029,6 +3050,10 @@ export type ContinuousChange =
       readonly spells: ObjectFilter;
       readonly lessGeneric: number;
       readonly grants?: 'storm' | 'cascade';
+      /** "Can be cast as though it had flash" (Progenitor's Icon, CR 601.3b): the spell may be cast at the timing of an instant (`rules/legality.ts`). */
+      readonly flash?: true;
+      /** What the source of the effect had chosen as the effect was made, for `chosenType` in `spells` (CR 607.2d). */
+      readonly sourceChosen?: ChosenValues;
     }
   /**
    * "Until your next turn, instant, sorcery, and planeswalker spells that player casts cost {2} less to cast" (`playerSpellsCostLess`, CR 601.2f, 118.7a): every spell `seat` casts that

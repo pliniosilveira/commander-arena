@@ -306,6 +306,7 @@ describe('the dimensions', () => {
       'costPerExtraTarget',
       // D-425: "Equip abilities you activate that target enchanted creature cost {3} less to activate".
       'abilityCostReduction',
+      'abilityCostIncrease',
       'setTypes',
       'castFromGraveyard',
       // D-139: base power and toughness, "can't be blocked by Walls", "exiled with", "as though they had flash".

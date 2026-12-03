@@ -779,6 +779,7 @@ function triggerSubjectFilter(t: Trigger): ObjectFilter | null {
     case 'becomesTapped':
     case 'becomesUntapped':
     case 'becomesMonstrous':
+    case 'explores':
     case 'turnedFaceUp':
     case 'blocks':
     case 'becomesBlocked':
@@ -999,7 +1000,11 @@ function walkAbility(
         a.trigger.kind === 'tappedForMana' &&
         triggeredMana.kind === 'addMana' &&
         ((triggeredMana.mana.kind === 'anyColor' && (triggeredMana.mana.count ?? 1) === 1) ||
-          triggeredMana.mana.kind === 'producedType')
+          triggeredMana.mana.kind === 'producedType' ||
+          // CR 106.1b, 607.2d (Utopia Sprawl): one mana of the color the permanent chose as it entered, nothing to ask.
+          (triggeredMana.mana.kind === 'chosenColor' &&
+            triggeredMana.mana.count === undefined &&
+            triggeredMana.mana.or === undefined))
       ) {
         return;
       }

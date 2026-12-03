@@ -853,6 +853,85 @@ export const EFFECT_BECOMES_WHILE_COUNTER = defineRule<Clauses>({
 });
 
 /**
+ * `effect.becomes-land-type-while-counter`: "that land is an Island in addition to its other types for as long as it has a flood counter on it" (Xolatoyac, the Smiling Flood; CR
+ * 611.2b, 122.1, 205.1b, 305.6, 613.1d): the land an earlier instruction of the text named has the basic land type besides its types as long as it has a counter of the kind, and not
+ * after it loses the last one (the effect ends for good). The same engine node as `effect.becomes-while-counter`, the additive `setTypes` with `whileHasCounter`. Not read: another
+ * subject than "that land", a type that is not a basic land type, a counter of no kind, "until end of turn", the words without "in addition to its other types".
+ */
+export const EFFECT_BECOMES_LAND_TYPE_WHILE_COUNTER = defineRule<Clauses>({
+  id: 'effect.becomes-land-type-while-counter',
+  family: 'effect',
+  leading: ['that'],
+  cites: [
+    'CR 611.2b (Continuous Effects)',
+    'CR 122.1 (Counters)',
+    'CR 305.6 (Lands)',
+    'CR 205.1b (Type Line)',
+    'CR 613.1d (Interaction of Continuous Effects)',
+  ],
+  examples: [
+    'that land is an Island in addition to its other types for as long as it has a flood counter on it',
+    'that land is a Swamp in addition to its other types for as long as it has a flood counter on it',
+    'that land is a Forest in addition to its other types for as long as it has a bog counter on it',
+  ],
+  rejects: [
+    'that land is an Island in addition to its other types',
+    'that land is an Island for as long as it has a flood counter on it',
+    'that land is an Island in addition to its other types for as long as it has a counter on it',
+    'that land is an Island in addition to its other types until end of turn',
+    'that land is a Wraith in addition to its other types for as long as it has a flood counter on it',
+    'that land is an Islands in addition to its other types for as long as it has a flood counter on it',
+    'target land is an Island in addition to its other types for as long as it has a flood counter on it',
+    'that creature is an Island in addition to its other types for as long as it has a flood counter on it',
+    'that land is a Plains in addition to its other types for as long as that land has a flood counter on it',
+  ],
+  parse: (ctx, pos) => {
+    const rule = 'effect.becomes-land-type-while-counter';
+    const subject = family<IrNoun>('noun', { only: ['noun.that-object'] })(ctx, pos);
+    if (!subject.ok) return subject;
+    const is = literal(' is ')(ctx, subject.pos);
+    if (!is.ok) return is;
+    const land = BASIC_LAND_TYPE_WORD(ctx, is.pos);
+    if (!land.ok) return land;
+    const tail = pattern(IN_ADDITION)(ctx, land.pos);
+    if (!tail.ok) return tail;
+    const counter = pattern(/ for as long as it has an? ([a-z]+) counter on it(?![\p{L}\p{N}])/iu)(
+      ctx,
+      tail.pos,
+    );
+    if (!counter.ok) return counter;
+    // The subject is a land: "that creature is an Island" is not read.
+    if (!/^that land$/iu.test(ctx.text.slice(pos, subject.pos))) return fail(ctx, pos);
+    const span = { start: pos, end: counter.pos };
+    const typeList: IrTypeList = {
+      kind: 'typeList',
+      subtypes: [land.value],
+      additive: true,
+      span: { start: is.pos, end: land.pos },
+      rule,
+    };
+    const named: IrNameArg = {
+      kind: 'name',
+      name: (counter.value[1] ?? '').toLowerCase(),
+      span,
+      rule,
+    };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          rule,
+          'becomesWhileCounter',
+          { objects: subject.value, types: typeList, counter: named },
+          span,
+        ),
+      ],
+      pos: counter.pos,
+    };
+  },
+});
+
+/**
  * `effect.group-become-creatures`: "other Clues you control become 6/6 Plant creatures in addition to their other types until end of turn" (issue 128, Tangletrove Kelp; CR 613.1d,
  * 613.4b, 611.2c, 205.3: the permanents are those the group names as it resolves; they keep their types, gain the creature type and the creature subtype, and have the base power
  * and toughness). The numbers and one creature subtype are required. Not read: the singular, "all", a color, no creature subtype, a missing "in addition to their other types", a
@@ -929,4 +1008,5 @@ export const BECOMES_RULES = [
   EFFECT_LEAD_BECOMES_TARGET,
   EFFECT_HAVE_BASE_PT,
   EFFECT_BECOMES_WHILE_COUNTER,
+  EFFECT_BECOMES_LAND_TYPE_WHILE_COUNTER,
 ];

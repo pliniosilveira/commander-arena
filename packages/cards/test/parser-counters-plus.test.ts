@@ -83,7 +83,7 @@ describe('what is not read', () => {
     'If one or more +1/+1 counters would be put on a creature an opponent controls, that many plus one +1/+1 counters are put on it instead.',
     'If one or more +1/+1 counters would be put on a creature, that many plus one +1/+1 counters are put on it instead.',
     'If one or more +1/+1 counters would be put on creatures you control, that many plus one +1/+1 counters are put on them instead.',
-    'If one or more +1/+1 counters would be put on a creature you control, twice that many +1/+1 counters are put on it instead.',
+    'If one or more +1/+1 counters would be put on a creature you control, three times that many +1/+1 counters are put on it instead.',
     'If one or more +1/+1 counters would be put on a creature you control, that many plus X +1/+1 counters are put on it instead.',
     'If one or more +1/+1 counters would be put on a creature you control, that many plus 0 +1/+1 counters are put on it instead.',
     'If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on target creature instead.',

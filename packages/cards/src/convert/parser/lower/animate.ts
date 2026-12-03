@@ -81,7 +81,11 @@ export function lowerAnimateStatic(
     const made = lowered.value;
     if (made.kind === 'grantKeyword' && Object.keys(made.keyword).length === 1) {
       keywords.push(made.keyword);
-    } else if (made.kind === 'grantAbility' && made.ability.kind !== 'static') {
+    } else if (
+      made.kind === 'grantAbility' &&
+      made.ability.kind !== 'static' &&
+      made.ability.kind !== 'replacement'
+    ) {
       abilities.push(made.ability);
     } else {
       return failure(ability);

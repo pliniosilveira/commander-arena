@@ -11,7 +11,7 @@ import type { GameEvent } from '../state/events';
 import { objectsInZone, seatsInOrder, zoneList } from '../state/ops';
 import type { ChosenTarget, GameState, Instruction, ResolutionContext } from '../state/types';
 import { amountOf } from './amounts';
-import { withAuraEntries } from './aura-entry';
+import { entryAttachment, withAuraEntries, withNamedHost } from './aura-entry';
 import { derive } from './derive';
 import { moveInstructions } from './effect-support';
 import { controlledCandidates } from './sacrifice';
@@ -290,9 +290,14 @@ export function runChooseMove(
         };
       }),
     );
+    // CR 303.4f, 303.4g (Liberated Livestock): "... onto the battlefield attached to it": the host is named, so the Aura does not choose.
+    const namedHost =
+      instruction.attachTo === undefined ? undefined : together.state.objects[instruction.attachTo];
     const entries =
       instruction.to === 'battlefield'
-        ? withAuraEntries(together.state, together.instructions)
+        ? namedHost !== undefined && namedHost.zone === 'battlefield'
+          ? withNamedHost(together.state, together.instructions, namedHost, chooser)
+          : withAuraEntries(together.state, together.instructions)
         : together.instructions;
     return { ...done(together.state, [event], entries), lastMoved: [], ...restart };
   };
@@ -369,7 +374,19 @@ export function runChooseMove(
     extreme === undefined || fromCards || legalAll.length === 0
       ? legalAll
       : greatestAmong(state, legalAll, extreme.stat, extreme.which)
-  ).filter((id) => !chosenBefore.includes(id));
+  )
+    .filter((id) => !chosenBefore.includes(id))
+    .filter((id) => {
+      // CR 303.4f, 303.4g (Liberated Livestock): an Aura that cannot be attached to the permanent the card enters attached to is not offered ("it stays where it is").
+      const host =
+        instruction.attachTo === undefined ? undefined : state.objects[instruction.attachTo];
+      const card = state.objects[id];
+      return (
+        host === undefined ||
+        card === undefined ||
+        entryAttachment(state, card, host, chooser) !== 'stay'
+      );
+    });
   // CR 402.3 (hands): "look at defending player's hand ... you may put a creature card from it": the whole hand is looked at, so with cards in it the controller is
   // shown it even when none can be chosen; an empty hand shows nothing.
   const looked =

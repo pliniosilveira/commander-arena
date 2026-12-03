@@ -138,6 +138,8 @@ export const KEYWORD_LINE = defineRule<readonly IrKeyword[]>({
     'Flying, afflict 2',
     'Mobilize 1',
     'Fabricate 2',
+    'Afterlife 1',
+    'Afterlife 2',
     // CR 702.58a: Graft N.
     'Graft 3',
     'Graft 1',
@@ -301,6 +303,8 @@ export const KEYWORD_LINE = defineRule<readonly IrKeyword[]>({
     'Firebending {R}',
     'Afflict',
     'Afflict 0',
+    'Afterlife 0',
+    'Afterlife',
     'Afflict X',
     'Afflict three',
     'Afflict 3 4',

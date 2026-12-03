@@ -2,7 +2,7 @@
  * Effect rule of the Scions & Spellcraft deck (Hraesvelgr of the First Brood): "target creature gets +1/+0 until end of turn and can't be blocked this turn." One target creature
  * getting a change of power and toughness and an evasion restriction for the turn, in one sentence.
  */
-import { fail, literal, pattern, refuseAt, sequence } from '../../combinators';
+import { choice, fail, literal, pattern, refuseAt, sequence } from '../../combinators';
 import type { IrArg, IrDuration, IrNoun } from '../../ir/types';
 import { defineRule, family, quietly, spanned } from '../registry';
 import { type Clauses, makeClause } from './operands';
@@ -18,7 +18,7 @@ const RULE = 'effect.pump-cant-be-blocked';
 export const EFFECT_PUMP_CANT_BE_BLOCKED = defineRule<Clauses>({
   id: RULE,
   family: 'effect',
-  leading: ['target'],
+  leading: ['target', '~'],
   cites: [
     'CR 611.2a (Continuous Effects)',
     'CR 613.4c (Interaction of Continuous Effects)',
@@ -29,6 +29,7 @@ export const EFFECT_PUMP_CANT_BE_BLOCKED = defineRule<Clauses>({
     "target creature gets +1/+0 until end of turn and can't be blocked this turn",
     'target creature gets +2/+2 until end of turn and can’t be blocked this turn',
     "target creature you control gets +1/+0 until end of turn and can't be blocked this turn",
+    "~ gets +1/+0 until end of turn and can't be blocked this turn",
   ],
   rejects: [
     "target creature gets +1/+0 and can't be blocked this turn",
@@ -37,10 +38,11 @@ export const EFFECT_PUMP_CANT_BE_BLOCKED = defineRule<Clauses>({
     "target creature gets +1/+0 until end of turn and can't block this turn",
     "target creature gets +1/+0 until end of turn and can't be blocked this turn except by Spirits",
     "target creatures get +1/+0 until end of turn and can't be blocked this turn",
+    "~ gets +1/+0 and can't be blocked this turn",
     "target creature gets +1/+0 until end of turn and can't be blocked this turn and draw a card",
   ],
   parse: (ctx, pos) => {
-    const subject = refuseAt(
+    const target = refuseAt(
       family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
       (n) =>
         !n.plural &&
@@ -53,7 +55,8 @@ export const EFFECT_PUMP_CANT_BE_BLOCKED = defineRule<Clauses>({
       (_n, _ctx, start) => start,
     );
     const r = sequence(
-      subject,
+      // Merfolk Cave-Diver (CR 509.1b): the permanent itself, "~ gets +1/+0 until end of turn and can't be blocked this turn".
+      choice(target, family<IrNoun>('noun', { only: ['noun.self'] })),
       literal(' gets '),
       ptChange(RULE),
       literal(' '),
