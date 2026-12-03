@@ -21,6 +21,7 @@ const filler = (n: number) => Array.from({ length: n }, () => 'Island');
 
 const taker = load('Tithe Taker');
 const blessing = load('Warbriar Blessing');
+const spinner = load('Destiny Spinner');
 
 test("Tithe Taker: its real text lowers to the two taxes of its controller's turn and Afterlife 1", () => {
   const abilities = taker.faces[0]?.abilities ?? [];
@@ -139,4 +140,29 @@ test('Warbriar Blessing: with no target chosen (up to one) nothing fights', () =
   expect(g.find({ name: 'Llanowar Elves', zone: 'battlefield' })).toHaveLength(1);
   expect(g.find({ name: 'Grizzly Bears', zone: 'battlefield' })[0]?.damage).toBe(0);
   g.expect.invariants();
+});
+
+test('Destiny Spinner: a target land I control becomes an X/X Elemental creature, X the enchantments I control, with trample and haste, and is still a land', () => {
+  const b = scenario({ seats: 3 }).define(spinner).define(blessing);
+  b.seat(0)
+    .battlefield(spinner.name)
+    .battlefield('Forest', { count: 4 })
+    .battlefield('Forest', { label: 'land' })
+    .battlefield('Grizzly Bears', { label: 'bears' })
+    .battlefield(blessing.name, { attachedTo: 'bears' })
+    .library(...filler(3));
+  b.seat(1).library(...filler(3));
+  b.seat(2).library(...filler(3));
+  const g = b.at('precombatMain', { active: 0 }).build();
+  g.act(0).activate(spinner.name, { targets: ['land'], pay: true });
+  g.passAll();
+  // The Spinner is an enchantment creature and so is the Aura: two enchantments.
+  g.expect.pt('land', 2, 2);
+  g.expect.derived('land', {
+    types: ['land', 'creature'],
+    subtypes: ['Forest', 'Elemental'],
+    keywords: ['trample', 'haste'],
+  });
+  g.advanceTo('precombatMain', { turn: 'next' });
+  g.expect.derived('land', { types: ['land'] });
 });

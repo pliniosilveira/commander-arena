@@ -884,6 +884,7 @@ describe('unmatched abilities', () => {
       'effect.become-copy-keeping-this-ability',
       'effect.exile-copy-cast-paying',
       'effect.becomes-creature-with-keywords',
+      'effect.becomes-creature-with-keywords-where-x',
       'effect.create-tokens-per-opponent-attacking',
       'effect.add-mana-stays',
       'effect.exile-self-time-counters',
