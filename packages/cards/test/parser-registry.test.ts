@@ -2135,6 +2135,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Exile each opponent's graveyard. When you do, choose up to one target creature card exiled this way. Create ${e}.`,
   ),
+  // Feldon of the Third Path: the copy of a creature card in your graveyard, with the artifact type added.
+  'token.copy-except-adds-card-type': spell((e) => `Create ${e}.`),
   'noun.target-card-in-a-graveyard-this-turn': spell(
     (e) => `Choose ${e}. Put that card into its owner's hand.`,
   ),
