@@ -1010,7 +1010,10 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const kind = t.subject?.filter;
       const filter =
         t.subject === undefined ||
-        (kind?.types === undefined && kind?.notTypes === undefined && kind?.subtypes === undefined)
+        (kind?.types === undefined &&
+          kind?.notTypes === undefined &&
+          kind?.subtypes === undefined &&
+          kind?.anyOf === undefined)
           ? null
           : lowerFilter(t.subject);
       if (filter !== null && !filter.ok) return filter;
@@ -1018,7 +1021,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         kind: 'putIntoGraveyard',
         // "from anywhere other than the battlefield" is the card of any player's graveyard (CR 603.2, 404.1, 700.4).
         who:
-          t.fromNotBattlefield === true || t.anyGraveyard === true
+          (t.fromNotBattlefield === true && t.ownGraveyard !== true) || t.anyGraveyard === true
             ? 'any'
             : t.opponentGraveyard === true
               ? 'opponent'

@@ -2091,6 +2091,8 @@ export interface IrTrigger extends IrNode {
    * battlefield.
    */
   readonly fromNotBattlefield?: true;
+  /** 'putIntoGraveyard' with `fromNotBattlefield`, "put into your graveyard from anywhere other than the battlefield" (Disa the Restless, CR 603.2, 404.1): only the graveyard of the controller of the ability. */
+  readonly ownGraveyard?: true;
   /** 'putIntoGraveyard' "a card is put into an opponent's graveyard from anywhere" (CR 603.2, 404.1): the graveyard of a player other than the controller of the ability. */
   readonly opponentGraveyard?: true;
   /** 'putIntoGraveyard' "a land card is put into a graveyard from anywhere" (Centaur Vinecrasher, CR 603.2, 404.1): the graveyard of any player, from any zone (the battlefield too). */
@@ -2723,6 +2725,8 @@ export type IrStaticEffect =
    * The subject is `you`.
    */
   | { readonly kind: 'playSurveiledFromGraveyard' }
+  /** "During each of your turns, you may play a land and cast a spell from among cards in graveyards that were put there from libraries this turn." (Coram, the Undertaker, CR 601.2a, 305.1, 404.1): the engine's `playFromGraveyardsPutFromLibraries`. The subject is `you`. */
+  | { readonly kind: 'playFromGraveyardsPutFromLibraries' }
   /**
    * "~ gets +1/+1 for each unspent mana you have." (issue 81, Omnath, CR 106.4, 613.4c): +1 to each stat whose flag is set, for each mana in the controller's pool (the engine's `unspentMana`).
    */

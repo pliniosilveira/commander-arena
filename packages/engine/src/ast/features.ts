@@ -2043,6 +2043,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'playFromGraveyardOnceEachTurn',
     // Eye of Duskmantle: "You may play lands and cast spells from among cards in your graveyard you've surveilled this turn. ... you pay life equal to its mana value".
     'playSurveiledFromGraveyard',
+    // Coram, the Undertaker: play a land and cast a spell from the graveyards of all players among the cards put there from libraries this turn.
+    'playFromGraveyardsPutFromLibraries',
     // CR 601.2a, 305.1: "During each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard."
     'playFromGraveyardEachType',
     // CR 305.1: "You may play Forests from your graveyard."
@@ -3571,6 +3573,8 @@ export const STATIC_KINDS = [
   'playFromGraveyardOnceEachTurn',
   /** "You may play lands and cast spells from among cards in your graveyard you've surveilled this turn ... you pay life equal to its mana value" (CR 701.25a, 601.2a, 118.9, Eye of Duskmantle): `playSurveiledFromGraveyard`. */
   'playSurveiledFromGraveyard',
+  /** "During each of your turns, you may play a land and cast a spell from among cards in graveyards that were put there from libraries this turn" (CR 601.2a, 305.1, 404.1, Coram, the Undertaker): `playFromGraveyardsPutFromLibraries`. */
+  'playFromGraveyardsPutFromLibraries',
   /** "During each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard" (CR 601.2a, 305.1): `playFromGraveyardEachType`. */
   'playFromGraveyardEachType',
   /** "You may play Forests from your graveyard" (CR 305.1, 604.1): `playLandsFromGraveyard`. */

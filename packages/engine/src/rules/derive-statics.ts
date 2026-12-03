@@ -245,6 +245,8 @@ export interface GraveyardPlaySource {
   readonly sacrifice?: ObjectFilter;
   /** Banon, the Returners' Leader: only a card put into the graveyard this turn from a zone other than the battlefield may be cast with this permission. */
   readonly putElsewhereThisTurn?: true;
+  /** `playFromGraveyardsPutFromLibraries` (Coram): one land and one spell a turn (`TurnLog.graveyardSlots`), from the graveyard of any player, a card put there from a library this turn. */
+  readonly fromLibraries?: true;
   /** `playSurveiledFromGraveyard` (Eye of Duskmantle): not limited to the controller's own turn, and only for a card a surveil of the controller put into the graveyard this turn. */
   readonly surveiled?: true;
   /** `playSurveiledFromGraveyard`: a spell cast with this permission is cast for the alternative cost `lifeForMana`, never for its mana cost (CR 118.9). */
@@ -618,6 +620,17 @@ function graveyardPlaysOf(
         unlimited: true,
         surveiled: true,
         lifeForMana: true,
+      });
+    }
+    // CR 601.2a, 305.1 (Coram): a land and a spell a turn from any graveyard, among the cards put there from a library this turn.
+    if (a.kind === 'static' && a.static.kind === 'playFromGraveyardsPutFromLibraries') {
+      out.push({
+        object,
+        cast: {},
+        land: true,
+        entersTapped: false,
+        gains: undefined,
+        fromLibraries: true,
       });
     }
     // CR 305.1: "You may play Forests from your graveyard.": a permission of lands only, never used up.

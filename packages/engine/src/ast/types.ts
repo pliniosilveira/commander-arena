@@ -10909,6 +10909,13 @@ export type StaticEffect =
    */
   | { readonly kind: 'playSurveiledFromGraveyard' }
   /**
+   * "During each of your turns, you may play a land and cast a spell from among cards in graveyards that were put there from libraries this turn." (Coram, the Undertaker; CR 601.2a,
+   * 305.1, 404.1, 400.7, 604.1): while the permanent has the ability, its controller may, in their own turn, play one land and cast one spell (each a slot of its own, used once a turn
+   * by this permanent) from among the cards of any player's graveyard that were put there from a library this turn (`TurnLog.graveyardedFromLibrary`: a card that has since left the
+   * graveyard is a new object and no longer qualifies; a discarded card is not one). The land play is the turn's land drop; the timing and the cost of the card are its own. No parameters.
+   */
+  | { readonly kind: 'playFromGraveyardsPutFromLibraries' }
+  /**
    * "You may play Forests from your graveyard." and "You may play lands from your graveyard." (CR 305.1, 601.2a, 604.1, 113.6): while the permanent has the ability, its controller may
    * play a land card of their graveyard that `lands` matches (as the card it is: its types and subtypes; `zone`, `owner` and `controller` are not read; none is any land), as a
    * land play. When a land may be played, and how many, are those of the turn (CR 305.2, 505.6b): the permission only adds where the land may come from, and it is not used up

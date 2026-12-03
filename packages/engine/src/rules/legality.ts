@@ -43,7 +43,11 @@ import { flashPermissionSources, libraryCastSources, onceCastSources } from './d
 import { escapeOf, grantedEscapeOf } from './escape-grant';
 import { hasGrantedFlashback } from './flashback-grant';
 import { freeCastCards, freeCastSlots } from './free-cast';
-import { graveyardCastTypes, graveyardPlayPermission } from './graveyard-play';
+import {
+  graveyardCastTypes,
+  graveyardPlayPermission,
+  otherGraveyardCardsFromLibraries,
+} from './graveyard-play';
 import { harmonizeWays } from './harmonize';
 import { hasGrantedJumpStart } from './jump-start-grant';
 import { hasKeyword } from './keywords';
@@ -590,7 +594,12 @@ export function castZone(
       freeCastSlots(state, seat, obj, faceIndex).length > 0);
   // Issue 159: or a card of another player's graveyard that an effect named ("You may cast target creature card in a graveyard this turn").
   const fromTheirGraveyard = obj.zone === 'graveyard' && grantedFromAnyGraveyard(state, seat, obj);
-  if (obj.owner !== seat && !theirs && !fromTheirGraveyard) return null;
+  // CR 404.1 (Coram): or a card put into the graveyard of another player from a library this turn, which a permanent lets its controller cast.
+  const fromLibraryGraveyard =
+    obj.zone === 'graveyard' &&
+    alternative === undefined &&
+    graveyardPlayPermission(state, seat, obj, false) !== null;
+  if (obj.owner !== seat && !theirs && !fromTheirGraveyard && !fromLibraryGraveyard) return null;
   // CR 715.3d (D-187): an Adventure its caster did not own is on an adventure for that caster only, not for its owner.
   if (obj.zone === 'exile' && obj.adventureBy !== undefined && obj.adventureBy !== seat)
     return null;
@@ -1262,6 +1271,8 @@ export function castableObjects(state: GameState, seat: SeatId): FaceOption[] {
     ),
     // Issue 159: the cards of other players' graveyards that an effect lets the seat cast this turn.
     ...anyGraveyardCastable(state, seat),
+    // CR 404.1 (Coram): the cards put into the graveyard of another player from a library this turn.
+    ...otherGraveyardCardsFromLibraries(state, seat),
   ];
   const playable = state.exile.filter(
     (id) => !onAdventure.includes(id) && mayPlayFromExile(state, seat, getObject(state, id)),
@@ -1421,6 +1432,8 @@ export function playableLands(state: GameState, seat: SeatId): FaceOption[] {
       mayPlayFromGraveyard(state, seat, getObject(state, id)) ||
       graveyardPlayPermission(state, seat, getObject(state, id), true) !== null,
   );
+  // CR 404.1 (Coram): a land put into the graveyard of another player from a library this turn.
+  fromGraveyard.push(...otherGraveyardCardsFromLibraries(state, seat));
   // CR 305.1, 401.5: the top card of the library (`playLandsFromTopOfLibrary`).
   const top = getSeat(state, seat).library[0];
   const fromLibrary =

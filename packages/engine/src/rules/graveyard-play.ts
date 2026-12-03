@@ -24,7 +24,10 @@ import { largestSet } from './slot-matching';
 export type GraveyardRider = NonNullable<StackData['graveyardPlay']>;
 
 /** The permission found for a card: with `playFromGraveyardEachType`, `slots` are the permanent types of the card still free to use it as (never empty). */
-export type GraveyardUse = GraveyardPlaySource & { readonly slots?: readonly CardType[] };
+export type GraveyardUse = GraveyardPlaySource & { readonly slots?: readonly GraveyardSlot[] };
+
+/** What a use of a permission with slots counts as: a permanent type, or `spell` (the one spell of `playFromGraveyardsPutFromLibraries`, whose land play is `land`). */
+export type GraveyardSlot = CardType | 'spell';
 
 /** The permanent types a spell can be cast as ("each permanent type": CR 205.2a), the land play having its own slot. */
 const SPELL_SLOTS: readonly CardType[] = [
@@ -66,7 +69,7 @@ export function graveyardPlayPermission(
    */
   lifeForMana = false,
 ): GraveyardUse | null {
-  if (obj.zone !== 'graveyard' || obj.owner !== seat || obj.card === null) return null;
+  if (obj.zone !== 'graveyard' || obj.card === null) return null;
   const ownTurn = state.turn.activeSeat === seat;
   const used = state.turnLog.graveyardPlays ?? [];
   // Read only once a permanent offers a permission at all: most states have none, and deriving every card of a graveyard is the cost.
@@ -76,6 +79,8 @@ export function graveyardPlayPermission(
   let limited: GraveyardUse | null = null;
   for (const source of graveyardPlaySources(state)) {
     if (controllerOf(state, source.object) !== seat) continue;
+    // CR 404.1: the cards of the graveyard of their owner, the player's own unless the permission reads every graveyard (`playFromGraveyardsPutFromLibraries`).
+    if (obj.owner !== seat && source.fromLibraries !== true) continue;
     // "During each of your turns" and "once during each of your turns" permissions work in the controller's own turn only.
     if (!ownTurn && source.surveiled !== true) continue;
     // CR 701.25a, 400.7 (Eye of Duskmantle): the card as it is in the graveyard now, put there by a surveil of this player this turn.
@@ -87,6 +92,25 @@ export function graveyardPlayPermission(
     }
     // CR 118.9: a spell is cast for life by the permissions that say so and for its mana cost by the others; a land is neither.
     if (!asLand && (source.lifeForMana === true) !== lifeForMana) continue;
+    if (source.fromLibraries === true) {
+      // CR 404.1, 400.7 (Coram): "a land and a spell from among cards in graveyards that were put there from libraries this turn": the card as it is in the graveyard now, a land
+      // play and a spell each used once a turn by this permanent.
+      if (type !== undefined || !(state.turnLog.graveyardedFromLibrary ?? []).includes(obj.id)) {
+        continue;
+      }
+      if (asLand !== typesOf().includes('land')) continue;
+      const slot: GraveyardSlot = asLand ? 'land' : 'spell';
+      if (
+        (state.turnLog.graveyardSlots ?? []).some(
+          (u) => u.source === source.object.id && u.type === slot,
+        )
+      ) {
+        continue;
+      }
+      if (asLand) limited ??= { ...source, slots: [slot] };
+      else return { ...source, slots: [slot] };
+      continue;
+    }
     if (source.eachType === true) {
       // "a land and a permanent spell of each permanent type": a card is played as one of its types, whose slot is then used (a land is never cast).
       const slots = freeSlots(state, source, typesOf(), asLand).filter(
@@ -138,6 +162,23 @@ export function graveyardPlayPermission(
   return limited;
 }
 
+/**
+ * The cards of the graveyards of the other players that a permission of `seat` of `playFromGraveyardsPutFromLibraries` (Coram) reads: the cards put there from a library this turn
+ * (CR 404.1, 400.7). The cards of the seat's own graveyard are listed with it; whether a card can be played or cast is `graveyardPlayPermission`'s.
+ */
+export function otherGraveyardCardsFromLibraries(state: GameState, seat: SeatId): ObjectId[] {
+  const ids = state.turnLog.graveyardedFromLibrary ?? [];
+  if (ids.length === 0 || state.turn.activeSeat !== seat) return [];
+  const reads = graveyardPlaySources(state).some(
+    (source) => source.fromLibraries === true && controllerOf(state, source.object) === seat,
+  );
+  if (!reads) return [];
+  return ids.filter((id) => {
+    const o = state.objects[id];
+    return o !== undefined && o.zone === 'graveyard' && o.owner !== seat;
+  });
+}
+
 /** The permanent types `playFromGraveyardEachType` can cast the card `obj` of the graveyard as now, in the order of the types. */
 export function graveyardCastTypes(state: GameState, seat: SeatId, obj: GameObject): CardType[] {
   return SPELL_SLOTS.filter((t) => graveyardPlayPermission(state, seat, obj, false, t) !== null);
@@ -154,12 +195,12 @@ export function slotOf(
   use: GraveyardUse,
   asLand: boolean,
   requested?: CardType,
-): CardType | undefined {
+): GraveyardSlot | undefined {
   const slots = use.slots;
   if (slots === undefined) return undefined;
   if (requested !== undefined && slots.includes(requested)) return requested;
   const [first] = slots;
-  if (first === undefined || slots.length === 1) return first;
+  if (first === undefined || first === 'spell' || slots.length === 1) return first;
   const others = (state.seats[seat]?.graveyard ?? [])
     .filter((id) => id !== obj.id)
     .flatMap((id) => {
@@ -178,7 +219,7 @@ export function slotOf(
       );
   let best = first;
   let bestSize = -1;
-  for (const candidate of slots) {
+  for (const candidate of slots.filter((t): t is CardType => t !== 'spell')) {
     const size = largestSet(
       others,
       left.filter((t) => t !== candidate),
@@ -213,7 +254,7 @@ export function permanentTypeUnavailable(
 export function riderOf(
   source: GraveyardPlaySource,
   asLand: boolean,
-  slot?: CardType,
+  slot?: GraveyardSlot,
 ): GraveyardRider {
   return {
     source: source.object.id,
@@ -227,7 +268,11 @@ export function riderOf(
 }
 
 /** The permission of `source` is used for this turn; of `playFromGraveyardEachType`, the slot of the type `slot` only (it stays used if the spell is countered). */
-export function markGraveyardPlay(state: GameState, source: ObjectId, slot?: CardType): GameState {
+export function markGraveyardPlay(
+  state: GameState,
+  source: ObjectId,
+  slot?: GraveyardSlot,
+): GameState {
   if (slot !== undefined) {
     return {
       ...state,
