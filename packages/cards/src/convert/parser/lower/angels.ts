@@ -10,6 +10,7 @@ import type {
   Condition,
   CountAmount,
   ManaSpentAmount,
+  ObjectFilter,
 } from '@commander-arena/engine';
 import type { IrAbility, IrClause, IrCondition, IrStaticEffect } from '../ir/types';
 import { lowerAmount } from './amounts';
@@ -358,12 +359,32 @@ export function lowerAngelStatic(
         if (subject.det !== 'self') return failure(ability);
         const blocked = missingFeatures(['ability:static', 'static:preventDamageAround']);
         if (blocked.length > 0) return failure(ability, blocked);
+        // CR 109.4 (Temple Altisaur): "another Dinosaur you control": the filter of the other permanent, which the engine reads on the battlefield for the controller.
+        let recipients: ObjectFilter | undefined;
+        if (effect.recipients !== undefined) {
+          const lowered = lowerFilter({
+            kind: 'noun',
+            det: 'a',
+            filter: effect.recipients,
+            upTo: false,
+            plural: false,
+            other: false,
+            span: ability.span,
+            rule: ability.rule,
+          });
+          if (!lowered.ok) return lowered;
+          recipients = lowered.value;
+        }
+        if ((effect.events === 'dealtToYourOther') !== (recipients !== undefined)) {
+          return failure(ability);
+        }
         abilities.push({
           kind: 'static',
           static: {
             kind: 'preventDamageAround',
             scope: effect.scope,
             events: effect.events,
+            ...(recipients === undefined ? {} : { recipients }),
             ...(effect.keep === undefined ? {} : { keep: effect.keep }),
             ...(effect.half === true ? { half: true as const } : {}),
           },

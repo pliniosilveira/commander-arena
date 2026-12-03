@@ -2455,7 +2455,10 @@ export function checkDamageRecipient(
     checkDamageSource((to as AttackedBySelector).of, `${path}.of`, scope, out);
     return;
   }
-  if (PLAYER_ONLY.includes(kindOf(to))) {
+  if (kindOf(to) === 'triggerSubject') {
+    // CR 120.2, 603.2 (Marauding Raptor): "~ deals 2 damage to it": the permanent the trigger is about.
+    checkSubjectRef(to as ObjectRef, 'permanent', path, scope, out);
+  } else if (PLAYER_ONLY.includes(kindOf(to))) {
     checkPlayerSelector(to as PlayerSelector, path, scope, out);
   } else {
     // Damage may go to a creature, planeswalker, battle or player (CR 120.2): any target kind.
