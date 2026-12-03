@@ -14,13 +14,14 @@ const KIND_WORDS = [
   ...['Cave', 'Desert', 'Gate', 'Lair', 'Locus', 'Mine', 'Power-Plant', 'Sphere', 'Tower', 'Town'],
 ];
 
+const KIND_PATTERN = `(${KIND_WORDS.join('|')})(?![\\p{L}\\p{N}-])`;
+
+/** " and " only when a land kind follows, so a failed list never reaches past the word "and" (the parser reports where it stopped). */
+const AND_BEFORE_KIND = pattern(new RegExp(` and (?=an? (?:Urza['’]s )?${KIND_PATTERN})`, 'u'));
+
 const LAND_KIND = map(
   spanned(
-    sequence(
-      pattern(/an? /iu),
-      pattern(/(Urza['’]s )?/u),
-      pattern(new RegExp(`(${KIND_WORDS.join('|')})(?![\\p{L}\\p{N}-])`, 'u')),
-    ),
+    sequence(pattern(/an? /iu), pattern(/(Urza['’]s )?/u), pattern(new RegExp(KIND_PATTERN, 'u'))),
   ),
   ({ value, span }) => {
     const urzas = value[1][0] !== '';
@@ -54,7 +55,7 @@ export const CONDITION_CONTROL_LAND_KINDS = defineRule<IrCondition>({
   parse: (ctx, pos) => {
     const r = sequence(
       pattern(/you control /u),
-      satisfy(separatedBy1(LAND_KIND, pattern(/ and /u)), (kinds) => kinds.length >= 2),
+      satisfy(separatedBy1(LAND_KIND, AND_BEFORE_KIND), (kinds) => kinds.length >= 2),
     )(ctx, pos);
     if (!r.ok) return r;
     const id = 'condition.control-land-kinds';

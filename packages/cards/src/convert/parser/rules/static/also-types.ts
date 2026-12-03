@@ -113,7 +113,8 @@ export const STATIC_SELF_EVERY_LAND_TYPE = defineRule<IrStatic>({
     'Lands you control are every nonbasic land type.',
   ],
   parse: (ctx, pos) => {
-    const head = pattern(/~ is /u)(ctx, pos);
+    // "~ is " only before "every", so a failed read stops at "is" (the parser reports where it stopped).
+    const head = pattern(/~ is (?=every )/u)(ctx, pos);
     if (!head.ok) return head;
     const types = EVERY_LAND_TYPE(ctx, head.pos);
     if (!types.ok) return types;

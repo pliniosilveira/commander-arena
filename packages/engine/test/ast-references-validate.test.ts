@@ -125,6 +125,7 @@ describe('amounts that read an object', () => {
       'countersOnSource',
       // CR 119.1 (Anya): +3/+3 for each opponent whose life total is less than half their starting life total.
       'opponentsBelowHalfStartingLife',
+      'playersLost',
       'affected',
       'half',
       'multiple',
