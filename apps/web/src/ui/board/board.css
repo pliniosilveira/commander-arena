@@ -948,9 +948,23 @@
   font-weight: 400;
 }
 
+/* A power or toughness that is not the one the card prints (`printed-pt.ts`): higher or lower. The tooltip says the printed values. */
+.board-stat-pt [data-pt="up"] {
+  color: var(--stat-up);
+}
+
+.board-stat-pt [data-pt="down"] {
+  color: var(--stat-down);
+}
+
 .board-tile.is-damaged .board-stat-pt {
   color: var(--bad);
   border-color: var(--bad);
+}
+
+/* Damage paints the whole badge red, as it always did: red keeps the one meaning. */
+.board-tile.is-damaged .board-stat-pt [data-pt] {
+  color: inherit;
 }
 
 .board-flag {

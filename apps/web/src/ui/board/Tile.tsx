@@ -24,6 +24,7 @@ import { useHoverPreview } from './hover';
 import { chipsOf, restrictionName } from './keywords';
 import { usePairFocus } from './pair-focus';
 import { markerLabel, pairClass, pairNumbers } from './pairing';
+import { type PtAgainstPrinted, printedWords, ptAgainstPrinted } from './printed-pt';
 import {
   bandBackground,
   type CombatRole,
@@ -33,9 +34,9 @@ import {
   frameImage,
   isCreatureView,
   isCrewedVehicle,
-  PRINTED_TITLE,
   roleText,
 } from './resolve';
+import { StatBadge } from './StatBadge';
 import { STACK_FRONT_TOP, stackShape } from './stack-shape';
 
 export interface TileProps {
@@ -55,10 +56,18 @@ export function tokenLine(o: Pick<ObjectView, 'types' | 'subtypes'>): string {
   return `Token ${types}${o.subtypes.length > 0 ? ` — ${o.subtypes.join(' ')}` : ''}`;
 }
 
-function ariaLabel(o: ObjectView, count: number, role: CombatRole | undefined): string {
+function ariaLabel(
+  o: ObjectView,
+  count: number,
+  role: CombatRole | undefined,
+  against: PtAgainstPrinted | null,
+): string {
   const parts = [count > 1 ? `${count} ${o.name}${o.isToken ? ' tokens' : ''}` : o.name];
-  if (o.power !== null && o.toughness !== null) parts.push(`${o.power}/${o.toughness}`);
-  else if (o.printedPt !== undefined)
+  if (o.power !== null && o.toughness !== null) {
+    parts.push(`${o.power}/${o.toughness}`);
+    // The badge marks a number that is not the printed one by its colour: the label says it in words.
+    if (against !== null) parts.push(printedWords(against.printed));
+  } else if (o.printedPt !== undefined)
     parts.push(`${o.printedPt.power}/${o.printedPt.toughness} if crewed`);
   if (isCrewedVehicle(o)) parts.push('crewed');
   if (isBackFaceUp(o)) parts.push('back face');
@@ -105,6 +114,7 @@ export function Tile({ object: o, w, h, role, count = 1, onActivate }: TileProps
   const badge = ix.badge(o.id);
   const defined = useDefinedPt(o.id);
   const stat = cornerStat(o, defined);
+  const against = ptAgainstPrinted(o);
   const art = artOf(o);
   const counters = counterChips(o);
   const chips = chipsOf(o);
@@ -166,7 +176,7 @@ export function Tile({ object: o, w, h, role, count = 1, onActivate }: TileProps
       style={style}
       data-object-id={o.id}
       data-count={count > 1 ? count : undefined}
-      aria-label={ariaLabel(o, count, role)}
+      aria-label={ariaLabel(o, count, role, against)}
       aria-pressed={selected}
       tabIndex={clickable || onActivate !== undefined ? 0 : -1}
       title={role === undefined ? o.name : `${o.name}. ${roleText(role)}`}
@@ -410,14 +420,7 @@ export function Tile({ object: o, w, h, role, count = 1, onActivate }: TileProps
               </span>
             )}
           </span>
-          {stat !== null && (
-            <span
-              className={`board-stat board-stat-${stat.kind}`}
-              title={stat.title ?? (stat.kind === 'printed' ? PRINTED_TITLE : undefined)}
-            >
-              {stat.text}
-            </span>
-          )}
+          {stat !== null && <StatBadge object={o} stat={stat} against={against} />}
         </span>
       </span>
       {count > 1 && <span className="board-count">×{count}</span>}
