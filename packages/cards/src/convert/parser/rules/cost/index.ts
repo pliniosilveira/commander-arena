@@ -34,6 +34,7 @@ import { HOFRI_COST_RULES } from './hofri';
 import { PAY_ENERGY_COST_RULES } from './pay-energy';
 import { PUT_LINKED_EXILE_COST_RULES } from './put-linked-exile';
 import { REMOVE_ALL_COUNTERS_COST_RULES } from './remove-all-counters';
+import { ROLL_DIE_COST_RULES } from './roll-die';
 import { SECRET_PLAYER_COST_RULES } from './secret-player';
 import { TAP_PERMANENTS_X_COST_RULES } from './tap-permanents-x';
 import { UNTAP_PERMANENTS_COST_RULES } from './untap-permanents';
@@ -1050,4 +1051,5 @@ export const COST_RULES = [
   ...COUNTER_INTELLIGENCE_G2_COST_RULES,
   // Quantum Quandrix deck (Geometric Nexus): "Remove all charge counters from ~".
   ...REMOVE_ALL_COUNTERS_COST_RULES,
+  ...ROLL_DIE_COST_RULES,
 ];

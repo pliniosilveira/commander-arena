@@ -788,6 +788,11 @@ export interface StackData {
    */
   readonly countersRemovedAsCost?: number;
   /**
+   * For an activated ability whose cost rolled a die (`rollDie`, Clay Golem; CR 706.2, 602.2b): its result, which the amount and the condition `dieResult` read when the ability
+   * resolves (CR 608.2h). Absent for every other object.
+   */
+  readonly dieRolledAsCost?: number;
+  /**
    * For an activated ability whose cost exiled cards from the graveyard (`exileFromGraveyard`, D-232): the cards as they are in exile now (new objects, CR 400.7), in the order
    * chosen, which `splitCostExiled` reads. Absent for every other object.
    */

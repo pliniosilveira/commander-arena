@@ -36,6 +36,8 @@ describe('activation cost text', () => {
     expect(activationCostText([{ kind: 'tap' }, { kind: 'energy', count: 1, countX: true }])).toBe(
       '{T}, Pay X {E}',
     );
+    // Clay Golem: a die rolled as a cost.
+    expect(activationCostText([mana('6'), { kind: 'rollDie', sides: 8 }])).toBe('{6}, Roll a d8');
   });
 });
 

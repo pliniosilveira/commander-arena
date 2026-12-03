@@ -683,12 +683,15 @@ export function checkFilter(
       a?.kind === 'enteredX' ||
       // CR 122.1, 603.10a (Puca's Covenant): "with mana value less than or equal to the number of counters on that creature": the permanent the trigger is about, as it last was.
       (a?.kind === 'countersOn' && a.of?.kind === 'triggerSubject') ||
+      // Arcane Endeavor (CR 706.3): "less than or equal to the other result", a result of the dice rolled earlier in the resolution (the castFree check reads the roll before it).
+      (limitKey === 'manaValueAtMost' &&
+        (a?.kind === 'dieResult' || a?.kind === 'otherDieResult')) ||
       countOfTargetControllerGraveyard;
     if (!ok) {
       issue(
         out,
         `${path}.${limitKey}`,
-        'the limit is a number, the power of this, the damage that triggered the ability, the X of this spell, the mana value of the spell that triggered it or the counters on the permanent that triggered it',
+        'the limit is a number, the power of this, the damage that triggered the ability, the X of this spell, the mana value of the spell that triggered it, the counters on the permanent that triggered it or a result of a die',
       );
     }
     // CR 107.3a: "each nonland permanent with mana value X or less" reads the X announced for the spell or ability that has the selector.
@@ -4499,6 +4502,12 @@ export function checkCost(cost: Cost, path: string, out: Out, allowTarget = fals
     case 'removeAllCounters':
       if (typeof cost.counter !== 'string' || cost.counter === '') {
         issue(out, `${path}.counter`, 'counter name must be non-empty');
+      }
+      break;
+    case 'rollDie':
+      // CR 706.1a (Clay Golem): a die has at least two sides, each one draw of the seeded generator (which takes a bound up to 2^32).
+      if (!isCount(cost.sides) || cost.sides < 2 || cost.sides > 4294967296) {
+        issue(out, `${path}.sides`, 'a die has a whole number of sides, from 2 to 2^32');
       }
       break;
     case 'removeCounters':
@@ -9628,6 +9637,23 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         }
         checkAmount(e.beneathTop, `${path}.beneathTop`, scope, out);
       }
+      // CR 122.6, 614.1c (Grave Endeavor): "with a number of +1/+1 counters on it equal to that result": an amount of counters of one kind, onto the battlefield, instead of `withCounters`.
+      if (e.withCountersAmount !== undefined) {
+        if (e.to !== 'battlefield' || e.withCounters !== undefined) {
+          issue(
+            out,
+            `${path}.withCountersAmount`,
+            'withCountersAmount is only valid with to battlefield and no withCounters',
+          );
+        }
+        if (
+          typeof e.withCountersAmount?.counter !== 'string' ||
+          e.withCountersAmount.counter === ''
+        ) {
+          issue(out, `${path}.withCountersAmount.counter`, 'counter name must be non-empty');
+        }
+        checkAmount(e.withCountersAmount?.amount, `${path}.withCountersAmount.amount`, scope, out);
+      }
       if (e.tapped !== undefined && (e.to !== 'battlefield' || typeof e.tapped !== 'boolean')) {
         issue(
           out,
@@ -10094,6 +10120,21 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.byOwner`, 'byOwner is true, only with perOwner');
       }
       const objects = e.objects as ChooseSelector | ObjectRef;
+      // Arcane Endeavor (CR 202.3, 706.3): "with mana value less than or equal to the other result": a result of the dice rolled earlier in the same sequence.
+      const dieLimit =
+        kindOf(objects) === 'choose'
+          ? kindOf((objects as ChooseSelector).filter?.manaValueAtMost)
+          : undefined;
+      if (
+        (dieLimit === 'dieResult' && scope.dieSides === undefined) ||
+        (dieLimit === 'otherDieResult' && scope.otherDie !== true)
+      ) {
+        issue(
+          out,
+          `${path}.objects.filter.manaValueAtMost`,
+          'a limit that is the result of a die needs a rollDie before it in the same sequence (of two dice for the other result)',
+        );
+      }
       // CR 608.2g: "then they may cast that card": another player casts the cards an earlier effect exiled.
       if (e.player !== undefined) {
         checkPlayerSelector(e.player, `${path}.player`, scope, out);

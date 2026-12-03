@@ -269,6 +269,9 @@ export function activationCostPart(cost: Cost, self = 'permanent'): string {
     case 'removeAllCounters':
       // Geometric Nexus (CR 122.1): "Remove all charge counters from this artifact".
       return `Remove all ${cost.counter} counters from this ${self}`;
+    case 'rollDie':
+      // Clay Golem (CR 706.1): "Roll a d8".
+      return `Roll a d${cost.sides}`;
     case 'putCounters':
       // D-139: "Put a page counter on this artifact".
       return `Put ${countText(cost.count, `${cost.counter} counter`, `${cost.counter} counters`)} on this ${self}`;

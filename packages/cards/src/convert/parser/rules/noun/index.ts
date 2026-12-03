@@ -859,6 +859,9 @@ export const NOUN_ALL_GRAVEYARD_CARDS = defineRule<IrNoun>({
     // Issue 114 (Hourglass of the Lost, CR 404.1): "each", one card at a time, from your own graveyard.
     'each land card from your graveyard',
     'each nonland permanent card with mana value X from your graveyard',
+    // Revivify (CR 404.1, 700.4): "in your graveyard", and the cards that went there from the battlefield this turn.
+    'all creature cards in your graveyard',
+    'all creature cards in your graveyard that were put there from the battlefield this turn',
   ],
   rejects: [
     'all lands',
@@ -870,6 +873,8 @@ export const NOUN_ALL_GRAVEYARD_CARDS = defineRule<IrNoun>({
     "all creature cards from target creature's graveyard",
     "all creature cards from target player's library",
     "all creature cards from target player's",
+    'all creature card in your graveyard',
+    'all creature cards in your graveyard that was put there from the battlefield',
   ],
   parse: (ctx, pos) => {
     const own = node<IrFilter, IrNoun>(
@@ -881,6 +886,16 @@ export const NOUN_ALL_GRAVEYARD_CARDS = defineRule<IrNoun>({
       (filter) => bare('each', filter, { plural: true }),
     )(ctx, pos);
     if (own.ok) return own;
+    // Revivify (CR 404.1): "all creature cards in your graveyard that were put there from the battlefield this turn": the same cards, said with "in".
+    const inOwn = node<IrFilter, IrNoun>(
+      ID.allGraveyard,
+      map(
+        sequence(literal('all '), graveyardPhrase(true, 'in', undefined, false, false, true)),
+        ([, filter]) => filter,
+      ),
+      (filter) => bare('each', filter, { plural: true }),
+    )(ctx, pos);
+    if (inOwn.ok) return inOwn;
     // Issue 114 (Hourglass of the Lost): "each nonland permanent card with mana value X from your graveyard": the singular phrase, the controller's own graveyard only.
     const each = node<IrFilter, IrNoun>(
       ID.allGraveyard,

@@ -3319,6 +3319,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
       ) {
         issue(out, `${path}.targets`, 'X targets need an X in the cost of the ability');
       }
+      const costRoll = Array.isArray(a.cost)
+        ? a.cost.find((c) => c?.kind === 'rollDie')
+        : undefined;
       const scopeOf = (declared: Scope['targets']): Scope => ({
         owner: 'ability',
         targets: declared,
@@ -3336,6 +3339,10 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         // CR 602.2b: "the number of charge counters removed this way" is readable where the cost removed all the counters of a kind.
         ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'removeAllCounters')
           ? { removedCost: true }
+          : {}),
+        // CR 706.2, 602.2b (Clay Golem): "where X is the result" reads the die the cost rolled.
+        ...(costRoll?.kind === 'rollDie' && isCount(costRoll.sides)
+          ? { dieSides: costRoll.sides }
           : {}),
         // D-232: "the exiled cards" are readable where the cost exiled cards from the graveyard.
         ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'exileFromGraveyard')
