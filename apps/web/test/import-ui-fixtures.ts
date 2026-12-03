@@ -88,7 +88,7 @@ export const SEER: ImportedCard = importCard(
     manaCost: '{1}{U}',
     typeLine: 'Creature — Wizard',
     oracleText:
-      'Flying (This creature can only be blocked by creatures with flying.)\nWhen SYNTHETIC Seer enters, venture into the dungeon.',
+      'Flying (This creature can only be blocked by creatures with flying.)\nWhen SYNTHETIC Seer enters, frobnicate the glorp.',
     power: '1',
     toughness: '1',
     colors: ['U'],

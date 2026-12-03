@@ -288,7 +288,7 @@ describe('WhyDialog', () => {
 
   test('marks the unparsed line and shows the diagnostic', () => {
     expect(html).toContain('<mark');
-    expect(html).toContain('When SYNTHETIC Seer enters, venture into the dungeon.');
+    expect(html).toContain('When SYNTHETIC Seer enters, frobnicate the glorp.');
     expect(html).toContain('Not understood');
     expect(html).toContain('Closest rule');
     expect(html).toContain('Matching stopped at');
