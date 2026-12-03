@@ -510,12 +510,15 @@ function simple(
         verb === 'exile'
           ? // D-206: "you may exile that card from your graveyard" names the card a discard trigger is about.
             { thisCard: true, triggerSubject: true, moved: true }
-          : verb === 'tap' || verb === 'untap'
-            ? { moved: true }
-            : verb === 'explore'
-              ? // "Whenever a creature you control enters, it explores." (Path of Discovery, CR 701.44a): the creature whose entering caused the trigger.
-                { triggerSubject: true }
-              : {},
+          : verb === 'tap'
+            ? // Charismatic Conqueror: "... enters, they may tap that permanent": the permanent whose entering caused the trigger.
+              { moved: true, triggerSubject: true }
+            : verb === 'untap'
+              ? { moved: true }
+              : verb === 'explore'
+                ? // "Whenever a creature you control enters, it explores." (Path of Discovery, CR 701.44a): the creature whose entering caused the trigger.
+                  { triggerSubject: true }
+                : {},
       ),
   };
 }
