@@ -599,6 +599,7 @@ describe('unmatched abilities', () => {
       'trigger.chapter',
       'condition.or',
       'condition.you-have-exactly-cards-in-hand',
+      'condition.you-have-no-cards-in-hand',
       'condition.that-player-has-cards-in-hand',
       'condition.there-are-counters-on-it',
       'condition.and',

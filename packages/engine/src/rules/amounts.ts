@@ -11,7 +11,7 @@
 import type { Amount, ObjectFilter, PlayerStat, ThisWayKind } from '../ast/types';
 import { CREATURE_TYPES } from '../data/creature-types';
 import type { ObjectId, SeatId } from '../ids';
-import { getSeat, objectsInZone, opponentsOf } from '../state/ops';
+import { getSeat, objectsInZone, opponentsOf, seatsInOrder } from '../state/ops';
 import type { ChosenTarget, GameState, ThisWayCounts } from '../state/types';
 import { commanderIdentity } from './commander-identity';
 import { controllerOf } from './control';
@@ -415,7 +415,12 @@ export function amountOf(
   if (amount.kind === 'greatestCountOfAnOpponent') {
     // CR 109.4: each opponent still in the game in turn is "you" of the filter; the greatest of the counts.
     let greatest = 0;
-    for (const seat of opponentsOf(state, ctx.controller)) {
+    // CR 109.4: "a player controls" (`anyPlayer`) counts every player still in the game, the controller too.
+    const seats =
+      amount.anyPlayer === true
+        ? seatsInOrder(state, ctx.controller)
+        : opponentsOf(state, ctx.controller);
+    for (const seat of seats) {
       const count = countMatching(
         state,
         { ...amount.filter, controller: 'you' },

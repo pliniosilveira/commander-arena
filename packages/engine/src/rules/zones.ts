@@ -1002,7 +1002,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
             manaSpentOf(old, a.fromType, a.snow === true, a.colors === true)
           : a.kind === 'diedThisTurn'
             ? historyCount(nextBefore, a, enterController)
-            : a.kind === 'aggregate'
+            : a.kind === 'aggregate' || a.kind === 'greatestCountOfAnOpponent'
               ? // CR 614.12 (Towering Titan): the total of a stat over the permanents on the battlefield without this one, read as it enters.
                 amountOf(nextBefore, a, { controller: enterController, source: newId }, [])
               : countMatching(nextBefore, a.filter, { controller: enterController, source: newId }),

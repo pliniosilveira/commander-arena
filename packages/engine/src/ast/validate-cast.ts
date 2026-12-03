@@ -118,7 +118,8 @@ function mentionsKickedCondition(node: unknown): boolean {
   if (Array.isArray(node)) return node.some(mentionsKickedCondition);
   if (node === null || typeof node !== 'object') return false;
   const record = node as Record<string, unknown>;
-  if (record.kind === 'kicked') return true;
+  // Myriad Construct (CR 702.33d): "If this permanent was kicked, it enters with ..." needs a kicker as a `kicked` condition does.
+  if (record.kind === 'kicked' || record.onlyIfKicked === true) return true;
   return Object.values(record).some(mentionsKickedCondition);
 }
 

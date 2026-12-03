@@ -34,7 +34,8 @@ export function replacement(rule: string, span: Span, event: IrClause): IrAbilit
 export function countersTail(
   rule: string,
   allowX = false,
-  allowEach = false,
+  /** `true`: every count the permanent finds as it enters; `'forEach'`: only " ... counter on it for each X" (a count of one thing counted, after a condition). */
+  allowEach: boolean | 'forEach' = false,
 ): Parser<{ count: IrAmount; counter: IrCounterSpec }> {
   const count: Parser<IrAmount> = (ctx, pos) => {
     if (allowX) {
@@ -62,7 +63,7 @@ export function countersTail(
   return (ctx, pos) => {
     // Issue 101 (Bone Devourer, CR 614.12): "~ enters with a number of +1/+1 counters on it equal to the number of creatures that died this turn": a count of the game's history, read as it enters.
     // Centaur Vinecrasher: the same words with "equal to the number of land cards in all graveyards", a count of cards.
-    if (allowEach) {
+    if (allowEach === true) {
       const counted = sequence(
         literal(' with a number of '),
         spanned(pattern(/[+-]\d+\/[+-]\d+|[a-z]+/i)),
@@ -88,7 +89,7 @@ export function countersTail(
       }
     }
     // Centaur Vinecrasher (CR 614.12, 122.6): "~ enters with a number of +1/+1 counters on it equal to the number of land cards in all graveyards.": a count of cards or permanents, worked out as the permanent enters.
-    if (allowEach) {
+    if (allowEach === true) {
       const counted = sequence(
         literal(' with a number of '),
         spanned(pattern(/[+-]\d+\/[+-]\d+|[a-z]+/i)),
@@ -109,7 +110,7 @@ export function countersTail(
     }
     // Towering Titan (CR 614.12, 107.3c): "~ enters with X +1/+1 counters on it, where X is the total toughness of other creatures you control.": X is what the clause says it is,
     // worked out as the permanent enters.
-    if (allowEach) {
+    if (allowEach === true) {
       const defined = sequence(
         literal(' with X '),
         spanned(pattern(/[+-]\d+\/[+-]\d+|[a-z]+/i)),
