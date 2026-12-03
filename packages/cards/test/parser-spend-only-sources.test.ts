@@ -52,7 +52,10 @@ describe('spend this mana only ... abilities of sources', () => {
         '{T}: Add one mana of any color. Spend this mana only to cast a Dinosaur spell or activate an ability of a Dinosaur source.',
       ),
     ).toMatchObject([
-      { production: { kind: 'anyColor' }, spendOnly: { subtypes: ['Dinosaur'], alsoAbilities: true } },
+      {
+        production: { kind: 'anyColor' },
+        spendOnly: { subtypes: ['Dinosaur'], alsoAbilities: true },
+      },
     ]);
   });
 

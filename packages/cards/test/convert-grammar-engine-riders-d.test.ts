@@ -30,6 +30,7 @@ const anthem = real("Marshal's Anthem");
 const greyHost = real('Grey Host Reinforcements');
 const squire = real('Selfless Squire');
 const mentor = real('Harsh Mentor');
+const armasaur = real('Runic Armasaur');
 const departed = real('Dearly Departed');
 const visions = real('Visions of Glory');
 
@@ -285,6 +286,58 @@ describe('Harsh Mentor', () => {
     g.act(0).activate('myNeedle', { targets: ['bears'] });
     g.passAll();
     g.expect.life(0, 40);
+  });
+});
+
+describe('Runic Armasaur (an opponent activates an ability of a creature or land, CR 602.2, 603.2)', () => {
+  const NEEDLE = 'SYNTHETIC Needle Rogue'; // {T}: 1 damage to target creature
+  const start = (active: number) =>
+    scenario({ seats: 3 })
+      .define(armasaur)
+      .define(syntheticCard(NEEDLE))
+      .seat(0)
+      .battlefield(armasaur.name)
+      .battlefield(NEEDLE, { label: 'myNeedle' })
+      .battlefield(BEARS, { label: 'bears' })
+      .library(...FILLER)
+      .seat(1)
+      .battlefield(NEEDLE, { label: 'needle1' })
+      .battlefield(ELVES, { label: 'elves1' })
+      .library(...FILLER)
+      .seat(2)
+      .battlefield(NEEDLE, { label: 'needle2' })
+      .library(...FILLER)
+      .at('precombatMain', { active, turn: 3 })
+      .build();
+
+  test('the card is valid', () => {
+    expect(validateCard(armasaur)).toEqual([]);
+  });
+
+  test.each([
+    [1, 'needle1'],
+    [2, 'needle2'],
+  ])('an ability of a creature of opponent %i lets its controller draw', (seat, needle) => {
+    const g = start(seat);
+    g.act(seat).activate(needle, { targets: ['bears'] });
+    g.passAll();
+    g.act(0).accept();
+    g.passAll();
+    g.expect.handSize(0, 1);
+  });
+
+  test('a mana ability does not trigger it (CR 605.1a)', () => {
+    const g = start(1);
+    g.act(1).tapForMana('elves1');
+    g.passAll();
+    g.expect.handSize(0, 0);
+  });
+
+  test('its own controller activating an ability is not an opponent', () => {
+    const g = start(0);
+    g.act(0).activate('myNeedle', { targets: ['bears'] });
+    g.passAll();
+    g.expect.handSize(0, 0);
   });
 });
 
