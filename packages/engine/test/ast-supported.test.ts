@@ -579,6 +579,8 @@ describe('supported feature gate', () => {
       'exert',
       // "Put a -0/-1 counter on this creature: Add {G}" (CR 118.3, 122.1).
       'putCounters',
+      // "{1}{U}, {T}, Exile seven cards from your graveyard: Add {U}." (Sunken Palace, CR 118.3, 406.1, 605.3b).
+      'exileFromGraveyard',
     ]);
     expect([...SUPPORTED_FEATURES.keywordKinds].sort()).toEqual([...EXECUTABLE_KEYWORDS].sort());
     for (const kind of NOT_EXECUTABLE_KEYWORDS) {
