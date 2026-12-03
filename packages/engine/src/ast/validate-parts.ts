@@ -7155,6 +7155,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.planeswalker !== undefined && (e.planeswalker !== true || e.players !== undefined)) {
         issue(out, `${path}.planeswalker`, 'planeswalker is true, and has no players');
       }
+      // CR 205.3i (March from Velis Vel): "Choose a nonbasic land type" has no chooser list and is not a planeswalker type choice.
+      if (
+        e.landType !== undefined &&
+        (e.landType !== 'nonbasic' || e.players !== undefined || e.planeswalker !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.landType`,
+          "landType is 'nonbasic', and has no players or planeswalker",
+        );
+      }
       break;
     case 'addManaCombination':
       // CR 106.1b (Xenagos): two different colors of the five, and an amount read as the effect runs.

@@ -1408,6 +1408,8 @@ export type Instruction =
       readonly chosen: string | null;
       /** `chooseCreatureType.planeswalker`: the options are the planeswalker types. */
       readonly planeswalker?: true;
+      /** `chooseCreatureType.landType`: the options are the nonbasic land types. */
+      readonly landType?: 'nonbasic';
       /** The player who chooses (`chooseCreatureType.players`): the controller when absent. Every chooser's answer is added to `ResolutionContext.chosenCreatureTypes`. */
       readonly seat?: SeatId;
     }

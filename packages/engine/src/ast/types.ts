@@ -3061,6 +3061,11 @@ export type Effect =
       readonly kind: 'chooseCreatureType';
       readonly players?: PlayerSelector;
       /**
+       * "Choose a nonbasic land type" (March from Velis Vel, CR 205.3i, 608.2d): the options are the land types that are not basic (`NONBASIC_LAND_TYPES`), not the creature types. The land type
+       * chosen is what `chosenType` of an object filter reads in the instructions after it, in the same resolution ("each land you control of that type"). Not with `players` or `planeswalker`.
+       */
+      readonly landType?: 'nonbasic';
+      /**
        * "Choose a planeswalker type" (CR 205.3j, 608.2d, Leori, Sparktouched Hunter): the options are the planeswalker types, not the creature types. The type chosen is read by the
        * `delayedCopy` after it (`activation.ofChosenType`). Not with `players`.
        */

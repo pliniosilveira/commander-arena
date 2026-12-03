@@ -291,3 +291,61 @@ describe('Wonderscape Sage: "{T}, Return a land you control to its owner\'s hand
     g.expect.pending('chooseCards', 0);
   });
 });
+
+describe('March from Velis Vel: "Choose a nonbasic land type. Each land you control of that type becomes a copy of target creature you control until end of turn and gains haste until end of turn."', () => {
+  const march = real('March from Velis Vel');
+  const nexus = real('Planar Nexus');
+  const BEAR = 'Grizzly Bears';
+  const start = () =>
+    scenario()
+      .define(march)
+      .define(nexus)
+      .seat(0)
+      .hand(march.name)
+      .battlefield('Island', 'Island', 'Island')
+      .battlefield(BEAR)
+      .battlefield(nexus.name, { label: 'mine' })
+      .battlefield('Forest', { label: 'forest' })
+      .library(...FILLER)
+      .seat(1)
+      .battlefield(nexus.name, { label: 'theirs' })
+      .library(...FILLER)
+      .at('precombatMain')
+      .build();
+  const choose = (g: ReturnType<typeof start>, type: string) => {
+    g.act(0).cast(march.name, { targets: [BEAR], pay: true });
+    g.passAll();
+    g.act(0).chooseOption(type);
+  };
+
+  test('the card is valid', () => {
+    expect(validateCard(march)).toEqual([]);
+  });
+
+  test('the choice lists the land types that are not basic, and only them', () => {
+    const g = start();
+    g.act(0).cast(march.name, { targets: [BEAR], pay: true });
+    g.passAll();
+    const d = g.state.pending;
+    if (d?.kind !== 'chooseOption') throw new Error(`expected chooseOption, got ${d?.kind}`);
+    expect(d.purpose).toBe('creatureType');
+    expect([...d.options].sort()).toEqual([...NONBASIC].sort());
+  });
+
+  test("your land of the type becomes the creature; a land of another type and the opponent's land do not", () => {
+    const g = start();
+    choose(g, 'Cave');
+    g.expect.derived('mine', { types: ['creature'], subtypes: ['Bear'], keywords: ['haste'] });
+    g.expect.pt('mine', 2, 2);
+    g.expect.derived('forest', { types: ['land'], subtypes: ['Forest'] });
+    g.expect.derived('theirs', { types: ['land'] });
+    g.expect.invariants();
+  });
+
+  test('the copy ends with the turn', () => {
+    const g = start();
+    choose(g, 'Cave');
+    g.advanceTo('upkeep', { turn: 'next' });
+    g.expect.derived('mine', { types: ['land'] });
+  });
+});
