@@ -1368,6 +1368,7 @@ describe('unmatched abilities', () => {
       'effect.becomes-subtype-permanently',
       'effect.reveal-top-may-put',
       'effect.defending-player-exiles-permanents',
+      'effect.lead-base-pt-gains',
       'effect.opponent-reveals-put-nonland',
       'effect.spend-only-monocolored-chosen',
       'effect.spend-only-chosen-color-activate',

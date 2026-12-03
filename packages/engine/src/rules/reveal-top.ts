@@ -56,7 +56,9 @@ export function runRevealTop(
           objects: { kind: 'boundObjects', ids: [top], zone: 'library' },
           to: effect.to,
           ...(effect.to === 'battlefield' ? { controller: 'owner' as const } : {}),
-          ...(effect.to === 'battlefield' && effect.tapped === true ? { tapped: true as const } : {}),
+          ...(effect.to === 'battlefield' && effect.tapped === true
+            ? { tapped: true as const }
+            : {}),
         };
         moves.push({ kind: 'effect', as: seat, effect: { kind: 'may', effect: card } });
         if (effect.otherwiseTo !== undefined) {

@@ -19,7 +19,11 @@ const DEFENDING_PLAYER_EXILES: Lowering<IrClause, Effects> = {
       value: [
         {
           kind: 'moveToZone',
-          objects: { kind: 'choose', filter: { zone: 'battlefield', controller: 'you' }, count: count.value },
+          objects: {
+            kind: 'choose',
+            filter: { zone: 'battlefield', controller: 'you' },
+            count: count.value,
+          },
           player: { kind: 'defendingPlayer' },
           to: 'exile',
         },

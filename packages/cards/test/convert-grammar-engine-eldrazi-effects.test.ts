@@ -47,7 +47,11 @@ describe('Tyrite Sanctum', () => {
 
   test('a legendary creature (any player’s) becomes a God and gets a +1/+1 counter, for good', () => {
     const g = game();
-    g.act(0).activate(SANCTUM.name, { ability: 1, targets: ['Isamaru, Hound of Konda'], pay: true });
+    g.act(0).activate(SANCTUM.name, {
+      ability: 1,
+      targets: ['Isamaru, Hound of Konda'],
+      pay: true,
+    });
     g.passAll();
     g.expect.derived('Isamaru, Hound of Konda', { subtypes: ['Dog', 'God'] });
     g.expect.pt('Isamaru, Hound of Konda', 3, 3);
@@ -218,5 +222,56 @@ describe('Bane of Bala Ged', () => {
     g.expect.zone('Grizzly Bears', 'exile', { seat: 1 });
     g.expect.zone('Mountain', 'exile', { seat: 1 });
     g.expect.zone('Giant Spider', 'battlefield', { seat: 2 });
+  });
+});
+
+// Flayer of Loyalties: "When you cast this spell, gain control of target creature until end of turn. Untap that creature. Until end of turn, it has base power and toughness 10/10 and
+// gains trample, annihilator 2, and haste." (CR 603.3, 611.2a, 613.1b, 613.4b, 613.1f). The creature may belong to any opponent.
+const FLAYER = real('Flayer of Loyalties');
+
+describe('Flayer of Loyalties', () => {
+  const table = () =>
+    scenario({ seats: 3 })
+      .define(FLAYER)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(FLAYER.name)
+      .battlefield('Sol Ring', 'Sol Ring', 'Sol Ring', 'Sol Ring', 'Sol Ring')
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield('Grizzly Bears')
+      .seat(2)
+      .library(...LIBRARY)
+      .battlefield('Giant Spider', { tapped: true })
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('the card is valid', () => {
+    expect(validateCard(FLAYER)).toEqual([]);
+  });
+
+  test('casting it steals a creature of the chosen opponent, untapped, as a 10/10 with trample, annihilator 2 and haste, until end of turn', () => {
+    const g = table();
+    g.act(0).cast(FLAYER.name, { pay: true });
+    g.act(0).chooseTargets('Giant Spider');
+    g.passAll();
+    g.expect.zone('Giant Spider', 'battlefield', { seat: 0 });
+    g.expect.tapped('Giant Spider', false);
+    g.expect.pt('Giant Spider', 10, 10);
+    g.expect.derived('Giant Spider', { keywords: ['reach', 'trample', 'annihilator', 'haste'] });
+    g.expect.zone('Grizzly Bears', 'battlefield', { seat: 1 });
+    g.expect.pt('Grizzly Bears', 2, 2);
+    g.expect.invariants();
+  });
+
+  test('at the end of the turn the creature goes back, as it was', () => {
+    const g = table();
+    g.act(0).cast(FLAYER.name, { pay: true });
+    g.act(0).chooseTargets('Giant Spider');
+    g.passAll();
+    g.advanceTo('cleanup');
+    g.expect.zone('Giant Spider', 'battlefield', { seat: 2 });
+    g.expect.pt('Giant Spider', 2, 4);
+    g.expect.derived('Giant Spider', { keywords: ['reach'] });
   });
 });
