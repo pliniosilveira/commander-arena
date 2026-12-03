@@ -1145,7 +1145,13 @@ export function canCastDuringResolution(
     if (obj.zone !== 'graveyard' && !(alternative === 'normal' && obj.zone === 'exile')) {
       return false;
     }
-  } else if (obj.zone !== 'exile' && obj.zone !== 'hand' && obj.zone !== 'library') {
+  } else if (
+    obj.zone !== 'exile' &&
+    obj.zone !== 'hand' &&
+    obj.zone !== 'library' &&
+    // Geode Golem (CR 903.8, 608.2g, 118.9): "cast your commander from the command zone without paying its mana cost": the commander its owner designated, cast as the effect resolves.
+    !(obj.zone === 'command' && alternative === 'free' && isCommanderCardId(state, obj.card))
+  ) {
     // D-145: a card in the hand is cast this way as well ("You may cast a spell with mana value 5 or less from your hand without paying
     // its mana cost"); Cascade, Suspend and Madness cast cards from exile; "reveal the top card of your library. You may cast it" (`revealTopCast`)
     // casts the card from the library.
@@ -1156,7 +1162,7 @@ export function canCastDuringResolution(
   // D-149 (CR 702.75a, 608.2g): a card in exile is cast by the player the effect names, whoever owns it (see `canPlayLandByEffect`); a card in a
   // hand is the player's own.
   // CR 608.2g: a card of a library is cast from among the cards its owner looked at ("look at the top seven cards ... you may cast a spell from among them").
-  if ((obj.zone === 'hand' || obj.zone === 'library') && obj.owner !== seat) {
+  if ((obj.zone === 'hand' || obj.zone === 'library' || obj.zone === 'command') && obj.owner !== seat) {
     if (!(fromAnyHand && obj.zone === 'hand')) return false;
   }
   // CR 702.94a (D-274): a card is cast for its miracle cost from the hand it was revealed in.

@@ -10266,11 +10266,29 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           checkFilter(choose.filter, `${path}.objects.filter`, out);
         }
         // Issue 102 (Diviner of Mist): or from the controller's graveyard, with the rider that exiles the spell.
-        if (choose.filter?.zone !== 'hand' && choose.filter?.zone !== 'graveyard') {
+        if (
+          choose.filter?.zone !== 'hand' &&
+          choose.filter?.zone !== 'graveyard' &&
+          choose.filter?.zone !== 'command'
+        ) {
           issue(
             out,
             `${path}.objects.filter.zone`,
-            'the card is chosen from the hand or the graveyard: the filter says zone "hand" or "graveyard"',
+            'the card is chosen from the hand, the graveyard or the command zone: the filter says zone "hand", "graveyard" or "command"',
+          );
+        }
+        // Geode Golem (CR 903.8, 608.2g): "cast your commander from the command zone": the commander of the controller, nothing else about the card.
+        if (
+          choose.filter?.zone === 'command' &&
+          (e.play !== undefined ||
+            e.max !== undefined ||
+            e.exileInstead !== undefined ||
+            choose.filter.commander !== 'yours')
+        ) {
+          issue(
+            out,
+            `${path}.objects.filter`,
+            'a card chosen from the command zone is the commander of the controller (commander "yours"), cast, with no play, max or exileInstead',
           );
         }
         if (

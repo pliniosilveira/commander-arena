@@ -308,6 +308,22 @@ export const CAST_FREE: Lowering<IrClause, Effects> = {
         rule: clause.rule,
       };
     }
+    // Geode Golem (CR 608.2g, 903.8): "you may cast your commander from the command zone without paying its mana cost": the commander of the controller, cast with its tax.
+    if (arg(clause, 'commandZone')?.kind === 'flag') {
+      if (objects.det !== 'a' || objects.filter.commander !== 'yours' || play.value) {
+        return failure(clause);
+      }
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'castFree',
+            objects: { kind: 'choose', filter: { zone: 'command', commander: 'yours' } },
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     if (objects.det !== 'a' || objects.filter.zone !== 'hand') return failure(clause);
     // "a spell with mana value X or less from your hand" (CR 107.3a, 202.3): the X announced for this spell, so only the text of a spell reads it.
     let subject = objects;

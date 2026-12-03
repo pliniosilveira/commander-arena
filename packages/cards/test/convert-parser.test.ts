@@ -1264,6 +1264,7 @@ describe('unmatched abilities', () => {
       'effect.each-returns',
       'effect.each-player-chooses-exile-until',
       'effect.cast-free-hand-value',
+      'effect.cast-commander-free',
       'effect.blight',
       'effect.each-enters-with-additional-counters',
       'effect.put-that-card-onto-battlefield',

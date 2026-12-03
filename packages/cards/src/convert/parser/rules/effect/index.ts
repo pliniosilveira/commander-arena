@@ -54,6 +54,7 @@ import { BRAINSTEALER_G9_EFFECT_RULES } from './brainstealer-g9';
 import { BRUNA_EFFECT_RULES } from './bruna';
 import { CASE_EFFECT_RULES } from './case-solved';
 import { CAST_AMONG_EXILED_EFFECT_RULES } from './cast-among-exiled';
+import { CAST_COMMANDER_FREE_EFFECT_RULES } from './cast-commander-free';
 import { CAST_FREE_HAND_VALUE_EFFECT_RULES } from './cast-free-hand-value';
 import { CAST_MILLED_EFFECT_RULES } from './cast-milled';
 import { EFFECT_CHANGE_TARGET } from './change-target';
@@ -1922,6 +1923,8 @@ export const EFFECT_RULES = [
   ...EACH_RETURNS_EFFECT_RULES,
   ...EACH_PLAYER_CHOOSES_EXILE_RULES,
   ...CAST_FREE_HAND_VALUE_EFFECT_RULES,
+  // Geode Golem (CR 903.8): "you may cast your commander from the command zone without paying its mana cost".
+  ...CAST_COMMANDER_FREE_EFFECT_RULES,
   // Lorwyn Eclipsed (CR 701.68a): "blight 1" as an instruction.
   ...BLIGHT_EFFECT_RULES,
   // Aberrant Return: "Each of them enters with an additional -1/-1 counter on it." after a put onto the battlefield.
