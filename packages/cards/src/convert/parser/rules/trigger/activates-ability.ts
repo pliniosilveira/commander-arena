@@ -165,6 +165,8 @@ export const TRIGGER_ACTIVATE_ABILITY_OF_KINDS = defineRule<IrTrigger>({
     "an opponent activates an ability of an artifact, creature, or land on the battlefield, if it isn't a mana ability",
     "a player activates an ability of an artifact or creature on the battlefield, if it isn't a mana ability",
     "you activate an ability of an artifact, creature, or land on the battlefield, if it isn't a mana ability",
+    // Runic Armasaur: no "on the battlefield, if it": the engine's event is only ever an ability of a permanent that uses the stack.
+    "an opponent activates an ability of a creature or land that isn't a mana ability",
   ],
   rejects: [
     "an opponent activates an ability of an artifact on the battlefield, if it isn't a mana ability",
@@ -176,11 +178,14 @@ export const TRIGGER_ACTIVATE_ABILITY_OF_KINDS = defineRule<IrTrigger>({
     "an opponent activates an ability of artifacts, creatures, or lands on the battlefield, if it isn't a mana ability",
     'an opponent activates an ability of an artifact, creature, or land on the battlefield, if it is a mana ability',
     "each opponent activates an ability of an artifact, creature, or land on the battlefield, if it isn't a mana ability",
+    "an opponent activates an ability of a creature that isn't a mana ability",
+    'an opponent activates an ability of a creature or land that is a mana ability',
+    "an opponent activates an ability of a creature or land on the battlefield that isn't a mana ability",
   ],
   parse: (ctx, pos) => {
     const r = pattern(
       new RegExp(
-        `(you activate|an opponent activates|a player activates) an ability of an? (${KIND}(?:, ${KIND})*,? or ${KIND}|${KIND} or ${KIND}) on the battlefield, if it (?:isn['’]t|is not) a mana ability${NOT_IN_WORD}(?!\\s+(?:or|and)${NOT_IN_WORD})`,
+        `(you activate|an opponent activates|a player activates) an ability of an? (${KIND}(?:, ${KIND})*,? or ${KIND}|${KIND} or ${KIND})(?: on the battlefield, if it| that) (?:isn['’]t|is not) a mana ability${NOT_IN_WORD}(?!\\s+(?:or|and)${NOT_IN_WORD})`,
         'iu',
       ),
     )(ctx, pos);

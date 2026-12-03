@@ -1362,7 +1362,7 @@ export type IrCost = IrNode &
     // "Exile this card from your graveyard" marks the activated ability as functioning there.
     | { readonly kind: 'exileThisFromGraveyard' }
     // "Behold a Jace" (CR 701.4, D-151): as an additional cost of a spell, reveal a matching hand card or choose a matching permanent.
-    | { readonly kind: 'behold'; readonly what: IrNoun }
+    | { readonly kind: 'behold'; readonly what: IrNoun; readonly handOnly?: true }
     // "Mill a card" (stage P51, D-208, CR 701.17): the cost of a mana ability
     | { readonly kind: 'mill'; readonly amount: IrAmount }
     // "{E}{E}" (stage P51, D-209, CR 107.14): energy counters paid by the player that an "unless you pay" asks
@@ -1978,7 +1978,7 @@ export interface IrTrigger extends IrNode {
   readonly monarchTurn?: true;
   /** 'endStep' "At the beginning of enchanted opponent's end step" (Tenuous Truce, CR 303.4m, 603.2b): the turn of the player the Aura is attached to; `actor` is `eachPlayer`. */
   readonly enchantedPlayerTurn?: true;
-  /** 'combatDamageBatch' "... while you're the monarch" (issue 81, CR 725.2): the controller was the monarch as the damage was dealt. */
+  /** 'combatDamageBatch' and 'tappedForMana' "... while you're the monarch" (issue 81, CR 725.2): the controller was the monarch as the damage was dealt. */
   readonly whileMonarch?: true;
   /** 'discarded': "another card" (D-374), a card other than the one with the ability. */
   readonly another?: true;

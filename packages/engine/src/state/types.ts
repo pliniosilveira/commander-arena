@@ -1292,6 +1292,7 @@ export interface CastingContext {
     readonly discardFilter?: ObjectFilter;
     /** The filter of a Behold additional cost, or null. */
     readonly behold?: ObjectFilter | null;
+    readonly beholdHandOnly?: true;
     /** How many other cards of the caster's graveyard to exile (Escape, CR 702.138a, D-124); 0 for none. */
     readonly exile: number;
     /**

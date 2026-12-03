@@ -397,6 +397,7 @@ describe('unmatched abilities', () => {
       'replacement.as-enters-remove-counters',
       'replacement.as-enters-remove-all-counters',
       'cost.behold',
+      'cost.reveal-hand-card',
       'cost.tap',
       'cost.untap',
       'cost.tap-permanents',

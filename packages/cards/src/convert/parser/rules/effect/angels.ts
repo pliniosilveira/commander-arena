@@ -379,6 +379,8 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
     // Flamebraider, Primal Beyond: the sources of the spells' creature type, in the plural or with an article.
     'spend this mana only to cast Elemental spells or activate abilities of Elemental sources',
     'spend this mana only to cast an Elemental spell or activate an ability of an Elemental',
+    // Ixalli's Lorekeeper: "an ability of a <Type> source", with an article.
+    'spend this mana only to cast a Dinosaur spell or activate an ability of a Dinosaur source',
     // Discreet Retreat (CR 700.12, 106.6): the outlaws, the five creature types.
     'spend this mana only to cast outlaw spells or activate abilities of outlaw sources',
     'spend this mana only to cast an outlaw spell',
@@ -491,7 +493,7 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
       const only = filter.subtypes;
       if (filter.types !== undefined || only === undefined || only.length !== 1) return null;
       const m = pattern(
-        /(?: or activate abilities of ([\p{L}]+) sources| or activate an ability of an? ([\p{L}]+))(?![\p{L}\p{N}])/iu,
+        /(?: or activate abilities of ([\p{L}]+) sources| or activate an ability of an? ([\p{L}]+)(?: source)?)(?![\p{L}\p{N}])/iu,
       )(ctx, phrase.pos);
       if (!m.ok) return null;
       const word = (m.value[1] ?? m.value[2] ?? '').toLowerCase();
