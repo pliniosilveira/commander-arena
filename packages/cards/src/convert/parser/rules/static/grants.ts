@@ -225,7 +225,7 @@ export function areTypes(plural: boolean): Parser<Effects> {
       literal('is '),
       pattern(/an? /iu),
       satisfy(SUBTYPE_WORD_NUMBERED, (w) => w.plural !== true),
-      pattern(/ in addition to its other (?:creature )?types(?![\p{L}\p{N}])/iu),
+      pattern(/ in addition to its other (?:creature |land )?types(?![\p{L}\p{N}])/iu),
     ),
     ([, , word]) => typeEffect(word),
   );
@@ -686,8 +686,14 @@ export const STATIC_EACH = defineRule<IrStatic>({
     // Issue 110 (Brightcap Badger, CR 613.1f, 605.1a): two kinds of permanent under one "each".
     'Each Fungus and Saproling you control has "{T}: Add {G}."',
     'Each Fungus and Saproling you control gets +1/+1.',
+    // Tricky Terrain deck (Yavimaya, Cradle of Growth, CR 205.3i, 305.6, 613.1d): a land type added to every land.
+    'Each land is a Forest in addition to its other land types.',
   ],
   rejects: [
+    'Each land is a Forest.',
+    'Each land is a Forest in addition to its other land types',
+    'Each land is a forest in addition to its other land types.',
+    'Each land is Forests in addition to its other land types.',
     'Each creature you control assign combat damage equal to its toughness rather than its power.',
     'Each creature you control assigns combat damage equal to its toughness rather than its power',
     'Each creature you control assigns combat damage equal to its power rather than its toughness.',

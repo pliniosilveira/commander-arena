@@ -1,0 +1,79 @@
+// The Tricky Terrain deck (issue 117), land types and type-changing effects: the REAL Oracle text of Yavimaya, Cradle of Growth, Dryad of the Ilysian Grove, Planar
+// Nexus and Omo, Queen of Vesuva (the corpus's golden.jsonl) goes through the grammar as a card with no override, is defined in an engine scenario and played through
+// applyAction. Pins: CR 205.3i (land types), CR 305.6 and 305.7 (a land with a basic land type has its mana ability; a type added in addition keeps the rest),
+// CR 613.1d (layer 4), CR 205.1b ("in addition to its other types"), CR 613.7a (timestamp of the source). The CR text itself was not available to check.
+import { readFileSync } from 'node:fs';
+import { type CardDefinition, LAND_TYPES, validateCard } from '@commander-arena/engine';
+import { scenario } from '@commander-arena/engine/testing';
+import { describe, expect, test } from 'vitest';
+import { fromGoldenCard, importCard, parseGolden } from '../src/index';
+import { NO_OVERRIDES } from './convert-grammar-helpers';
+
+const GOLDEN = parseGolden(
+  readFileSync(new URL('./fixtures/corpus/golden.jsonl', import.meta.url), 'utf8'),
+);
+
+/** The real card of the golden corpus, imported through the grammar only; it must read as supported. */
+function real(name: string): CardDefinition {
+  const card = GOLDEN.find((c) => c.name === name);
+  if (card === undefined) throw new Error(`${name} is not in the golden corpus`);
+  const imported = importCard(fromGoldenCard(card), undefined, NO_OVERRIDES);
+  expect(imported.support.unparsed, name).toEqual([]);
+  expect(imported.support.status, name).toBe('supported');
+  return imported.definition;
+}
+
+const BASIC = ['Forest', 'Island', 'Mountain', 'Plains', 'Swamp'];
+const NONBASIC = LAND_TYPES.filter((t) => !BASIC.includes(t));
+const FILLER = Array.from({ length: 12 }, () => 'Island');
+
+describe('Yavimaya, Cradle of Growth: "Each land is a Forest in addition to its other land types."', () => {
+  const yavimaya = real('Yavimaya, Cradle of Growth');
+  const start = () =>
+    scenario()
+      .define(yavimaya)
+      .seat(0)
+      .battlefield(yavimaya.name)
+      .battlefield('Mountain', { label: 'mine' })
+      .library(...FILLER)
+      .seat(1)
+      .battlefield('Plains', { label: 'theirs' })
+      .library(...FILLER)
+      .at('precombatMain')
+      .build();
+
+  test('the card is valid', () => {
+    expect(validateCard(yavimaya)).toEqual([]);
+  });
+
+  test('every land, whoever controls it, is a Forest as well, and keeps its own types', () => {
+    const g = start();
+    g.expect.derived('mine', { types: ['land'], subtypes: ['Mountain', 'Forest'] });
+    g.expect.derived('theirs', { types: ['land'], subtypes: ['Plains', 'Forest'] });
+    g.expect.derived(yavimaya.name, { types: ['land'], subtypes: ['Forest'] });
+  });
+
+  test('a Mountain with the Forest type taps for {R} (its own ability) or for {G} (the Forest one, CR 305.6)', () => {
+    const g = start();
+    g.act(0).tapForMana('mine', { ability: 1 });
+    g.expect.pool(0, 'G');
+    const h = start();
+    h.act(0).tapForMana('mine', { ability: 0 });
+    h.expect.pool(0, 'R');
+    h.expect.invariants();
+  });
+
+  test('the lands are Forests only while the permanent is on the battlefield (CR 611.3a)', () => {
+    const g = scenario()
+      .define(yavimaya)
+      .seat(0)
+      .graveyard(yavimaya.name)
+      .battlefield('Mountain', { label: 'mine' })
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER)
+      .at('precombatMain')
+      .build();
+    g.expect.derived('mine', { types: ['land'], subtypes: ['Mountain'] });
+  });
+});
