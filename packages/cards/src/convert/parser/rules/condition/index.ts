@@ -109,10 +109,10 @@ import { THAT_WAS_EITHER_CONDITION_RULES } from './that-was-either';
 import { THE_PLAYER_CONDITION_RULES } from './the-player';
 import { THEY_ARENT_ATTACKING_YOU_CONDITION_RULES } from './they-arent-attacking-you';
 import { THEY_ATTACKED_YOU_CONDITION_RULES } from './they-attacked-you';
+import { UNBOUND_B_CONDITION_RULES } from './unbound-b';
 import { UNBOUND_I_CONDITION_RULES } from './unbound-i';
 import { CONDITION_UNLESS_PAYS } from './unless';
 import { VOTE_RESULT_CONDITION_RULES } from './vote-results';
-import { UNBOUND_B_CONDITION_RULES } from './unbound-b';
 import { VRASKA_CONDITION_RULES } from './vraska';
 import { CONDITION_X_AT_LEAST } from './x-at-least';
 
