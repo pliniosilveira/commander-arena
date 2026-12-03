@@ -3325,6 +3325,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
       ) {
         issue(out, `${path}.targets`, 'X targets need an X in the cost of the ability');
       }
+      const costRoll = Array.isArray(a.cost)
+        ? a.cost.find((c) => c?.kind === 'rollDie')
+        : undefined;
       const scopeOf = (declared: Scope['targets']): Scope => ({
         owner: 'ability',
         targets: declared,
@@ -3342,6 +3345,10 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         // CR 602.2b: "the number of charge counters removed this way" is readable where the cost removed all the counters of a kind.
         ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'removeAllCounters')
           ? { removedCost: true }
+          : {}),
+        // CR 706.2, 602.2b (Clay Golem): "where X is the result" reads the die the cost rolled.
+        ...(costRoll?.kind === 'rollDie' && isCount(costRoll.sides)
+          ? { dieSides: costRoll.sides }
           : {}),
         // D-232: "the exiled cards" are readable where the cost exiled cards from the graveyard.
         ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'exileFromGraveyard')
@@ -3818,6 +3825,24 @@ function checkFace(face: CardFace, path: string, supported: boolean, out: AstIss
     statics.forEach((inner, j) => {
       if (inner?.kind !== 'static') {
         issue(out, `${at}[${j}]`, 'addStatics holds static abilities only');
+      } else {
+        checkAbility(inner, `${at}[${j}]`, out);
+      }
+    });
+  });
+  // CR 707.9b (Phantasmal Image): "except ... it has \"<triggered ability>\"": a non-empty list of triggered abilities, each checked as an ability of its own.
+  face.abilities.forEach((a, i) => {
+    if (a?.kind !== 'replacement' || a.replacement?.kind !== 'entersAsCopy') return;
+    const triggered = a.replacement.addTriggered;
+    if (triggered === undefined) return;
+    const at = `${path}.abilities[${i}].replacement.addTriggered`;
+    if (!Array.isArray(triggered) || triggered.length === 0) {
+      issue(out, at, 'addTriggered is a non-empty list when present');
+      return;
+    }
+    triggered.forEach((inner, j) => {
+      if (inner?.kind !== 'triggered') {
+        issue(out, `${at}[${j}]`, 'addTriggered holds triggered abilities only');
       } else {
         checkAbility(inner, `${at}[${j}]`, out);
       }

@@ -955,6 +955,8 @@ export interface IrDuration extends IrNode {
     | 'whileYouControlSelf'
     // "for as long as ~ remains on the battlefield" (stage P50, D-207, CR 611.2b): the effect of an ability of a permanent ends as that permanent leaves
     | 'whileSelfRemains'
+    // "for as long as ~ remains tapped" (Immovable Rod, CR 611.2b): the effect of an ability of a permanent ends as that permanent untaps or leaves
+    | 'whileSelfTapped'
     | 'asLongAs'
     | 'thisTurn'
     // "attacks this combat if able" (issue 144, CR 506.1, 508.1d, 611.2a): the requirement ends with the combat phase
@@ -1261,6 +1263,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'yourTurn' }
     // Revenant Recon deck (Final-Word Phantom, CR 513.1): "during each opponent's end step"
     | { readonly kind: 'opponentsEndStep' }
+    // Eternal Dragon (CR 503.1): "during your upkeep"
+    | { readonly kind: 'yourUpkeep' }
     // Evendo Brushrazer (CR 701.21a): "you've sacrificed a nontoken permanent this turn": `types` the card types the permanent had, `token` false for "nontoken"
     | {
         readonly kind: 'sacrificedThisTurn';
@@ -1415,6 +1419,8 @@ export type IrCost = IrNode &
     | { readonly kind: 'removeCounters'; readonly counter: string; readonly amount: IrAmount }
     // "Remove all charge counters from ~" (Geometric Nexus, CR 118.3, 122.1): every counter of the kind off the permanent itself
     | { readonly kind: 'removeAllCounters'; readonly counter: string }
+    // "Roll a d8" (Clay Golem, CR 706.1, 602.2b): one die of `sides` sides rolled as the ability is activated, whose result the effect reads
+    | { readonly kind: 'rollDie'; readonly sides: number }
     // "Exert ~" (issue 144, CR 701.43a): the permanent itself, as a cost
     | { readonly kind: 'exert' }
     // "Put a page counter on ~" (stage P31, CR 118.3, 122.1): counters put on the permanent itself as a cost
@@ -1541,6 +1547,8 @@ export interface IrZoneSpec extends IrNode {
     /** "with a vigilance counter and a lifelink counter on it" (Gilraen, CR 122.6): the further kinds of counter it enters with. */
     readonly also?: readonly { readonly counter: string; readonly count: number }[];
   };
+  /** "with a number of +1/+1 counters on it equal to that result" (Grave Endeavor, CR 122.6, 608.2h): the card enters with as many counters of the kind as the amount, read as it runs. */
+  readonly countersAmount?: { readonly counter: string; readonly amount: IrAmount };
   /**
    * Whose zone, when the text says: "your hand", "its owner's hand". For the battlefield, who
    * controls what enters: "under your control", "under its owner's control" (CR 110.2a); absent when
@@ -1886,6 +1894,8 @@ export interface IrSentence extends IrNode {
      */
     readonly step:
       | 'endStep'
+      // Vanish into Memory (CR 603.7, 603.7c): "At the beginning of your next upkeep, ": the controller's next upkeep.
+      | 'upkeep'
       | 'thatCombat'
       | 'nextCast'
       | 'combatDamageToThatPlayer'
@@ -2672,6 +2682,8 @@ export type IrStaticEffect =
   | { readonly kind: 'cantHaveCounters'; readonly counter: string }
   /** "This artifact can't be sacrificed." (CR 701.21a, 101.2; Hithlain Rope). The subject is `~`. */
   | { readonly kind: 'cantBeSacrificed' }
+  /** "Room abilities of dungeons you own trigger an additional time." (Hama Pashar, Ruin Seeker; CR 603.2d, 309.4c). The subject is "room abilities", read only for its span. */
+  | { readonly kind: 'roomAbilitiesTriggerAgain' }
   /**
    * "Prevent all combat damage that would be dealt to ~." (stage P33, D-150, CR 615.1): the damage of the kind named that would be dealt to
    * the permanent is prevented. The subject is `~`.

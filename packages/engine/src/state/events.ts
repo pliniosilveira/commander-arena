@@ -4,7 +4,7 @@
  * (SPEC 17.1 A1); events describe what actually happened.
  */
 import type { CastAlternativeKind } from '../ast/features';
-import type { DungeonId, UndercityRoom, Zone } from '../ast/types';
+import type { DungeonId, DungeonRoom, Zone } from '../ast/types';
 import type { PartyType } from '../characteristics';
 import type { CardId, ObjectId, SeatId } from '../ids';
 import type { ChosenTarget } from './chosen';
@@ -791,6 +791,7 @@ export type GameEvent =
         | 'chooseOpponent'
         | 'protector'
         | 'dungeonRoom'
+        | 'dungeon'
         | 'number';
       readonly option: string;
     }
@@ -901,8 +902,8 @@ export type GameEvent =
       readonly kind: 'ventured';
       readonly seat: SeatId;
       readonly dungeon: DungeonId;
-      readonly room: UndercityRoom;
-      readonly from: UndercityRoom | null;
+      readonly room: DungeonRoom;
+      readonly from: DungeonRoom | null;
     }
   /** `seat` completed `dungeon` (CR 309.7, 701.49c, 704.5t): the dungeon card was removed from the game. */
   | { readonly kind: 'dungeonCompleted'; readonly seat: SeatId; readonly dungeon: DungeonId }

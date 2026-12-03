@@ -83,7 +83,7 @@ describe('highlightFace', () => {
     expect(out.notLocated).toEqual([]);
     expect(out.lines.map((l) => [l.text, l.understood])).toEqual([
       ['Flying (This creature can only be blocked by creatures with flying.)', true],
-      ['When SYNTHETIC Seer enters, venture into the dungeon.', false],
+      ['When SYNTHETIC Seer enters, frobnicate the glorp.', false],
     ]);
   });
 
@@ -239,7 +239,7 @@ describe('diagnostics v2 in words', () => {
 
   test('features read "<dimension>: <value>" and the secondary detail names slot and rules', () => {
     expect(formatFeature('effect:createToken')).toBe('effect: createToken');
-    // Since parser stage P1 the trigger is read and the effect ("venture into the dungeon") is what stops it.
+    // Since parser stage P1 the trigger is read and the effect ("frobnicate the glorp", SYNTHETIC: no card says it, so it stays unread) is what stops it.
     expect(reasonDetails(first(SEER))).toEqual([
       'Kind of phrase being read: effect.',
       'Rules that matched before it stopped: trigger.enters.',
