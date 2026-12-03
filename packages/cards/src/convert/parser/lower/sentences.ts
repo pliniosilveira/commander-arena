@@ -911,7 +911,9 @@ function lowerPayXReflexive(
   ctx: LowerContext,
 ): LowerResult<Effects> | null {
   const [clause, ...more] = sentence.clauses;
-  if (clause?.verb !== 'payX') return null;
+  if (clause?.verb !== 'payX' && clause?.verb !== 'payXX') return null;
+  // Numa, Joraga Chieftain: "pay {X}{X}" is a payment of {2} made X times, the number being X.
+  const twice = clause.verb === 'payXX';
   const next = sentences[i + 1];
   if (
     more.length > 0 ||
@@ -943,7 +945,7 @@ function lowerPayXReflexive(
   const own = ctx.targets.splice(before);
   const effect: Effect = {
     kind: 'payAnyAmount',
-    symbol: '1',
+    ...(twice ? { cost: ['2'] } : { symbol: '1' as const }),
     reflexive: {
       ...(own.length > 0 ? { targets: own } : {}),
       effect: ownSource(oneEffect(after.value), ctx),
