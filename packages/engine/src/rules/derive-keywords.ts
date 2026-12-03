@@ -1080,6 +1080,9 @@ export function expansionOf(ability: Ability): Ability[] {
       return [fabricateAbility(ability.keyword.count)];
     case 'graft':
       return [GRAFT_ABILITY];
+    // CR 702.54a (issue 115): a static ability applied as the permanent enters (`rules/enters-group.ts`), no ability of its own.
+    case 'bloodthirst':
+      return [];
     case 'partnerWith':
       // CR 702.124j (D-490): the second of the two abilities "Partner with [name]" represents.
       return [partnerWithAbility(ability.keyword.name)];

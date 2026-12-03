@@ -37,6 +37,8 @@ export const EFFECT_REMOVE_ALL_COUNTERS = defineRule<Clauses>({
     'remove all +1/+1 counters from target creature',
     // Oblivion Stone (CR 122.1): the counters of one kind on every permanent.
     'remove all fate counters from all permanents',
+    // Issue 115 (Mutated Cultist, CR 115.1): a permanent or an opponent, one target.
+    'remove all counters from up to one target permanent or opponent',
   ],
   rejects: [
     'remove all charge counter from ~',
@@ -64,6 +66,7 @@ export const EFFECT_REMOVE_ALL_COUNTERS = defineRule<Clauses>({
       literal('counters from '),
       operands(
         [
+          'noun.permanent-or-opponent',
           'noun.self',
           'noun.it',
           'noun.target-permanent',

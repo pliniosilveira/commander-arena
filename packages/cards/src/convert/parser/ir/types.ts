@@ -489,6 +489,11 @@ export interface IrFilter {
    */
   readonly orPlaneswalker?: true;
   /**
+   * "target permanent or opponent" (Mutated Cultist, issue 115, CR 115.1): the words "permanent or" before a player noun, which the engine's target `playerOrObject` reads with an
+   * empty filter: a player, or any permanent (`noun.permanent-or-opponent`).
+   */
+  readonly orPermanent?: true;
+  /**
    * "that was put there from the battlefield this turn" (stage P37, D-180, CR 700.4): a card in a graveyard that went there from the battlefield
    * during this turn (the engine's `putFromBattlefieldThisTurn`).
    */
@@ -578,6 +583,8 @@ export interface IrFilter {
   readonly baseToughnessIs?: number;
   /** "with base power or toughness 1" (CR 208.4b): the engine's `basePowerOrToughnessIs`. */
   readonly basePowerOrToughnessIs?: number;
+  /** "each with base power or toughness 1 or less" (Angelic Aberration, CR 208.4b): the engine's `basePowerOrToughnessAtMost`. */
+  readonly basePowerOrToughnessAtMost?: number;
   /**
    * "any number of target creature cards with total power 10 or less from your graveyard" (Reunion of the House, CR 115.1, 208.1): the powers of the targets of the slot add up to at
    * most this number; the engine's `TargetSpec.totalPowerAtMost`. Read only by the target slot of a noun of any number of targets (`declareTarget`).
@@ -587,6 +594,8 @@ export interface IrFilter {
   readonly powerAtLeastChosenNumber?: true;
   /** "with power greater (less) than the number of cards in your hand" (Nightmare Unmaking, CR 208.1, 402.1, 608.2c): the engine's `powerComparedToHandSize`, read by the group of an effect. */
   readonly powerComparedToHandSize?: 'greater' | 'less';
+  /** "unless it's colorless or it's only the color its controller chose" (Selective Obliteration, CR 105.2, 101.4, 608.2d): the engine's `notColorlessNorOnlyChosenColor`, read by the group of an effect. */
+  readonly notColorlessNorOnlyChosenColor?: true;
   /** "with mana value X" in the reflexive ability of "you may pay {X}" (Halo Forager, CR 107.3f, 603.12): the engine's `manaValueTriggerAmount`. Set by the lowering of the payment, never by a rule. */
   readonly manaValueTriggerAmount?: true;
   /** "with power equal to the amount of {E} paid this way" (Localized Destruction, issue 114; CR 107.3f, 208.1): the engine's `powerX`, read by the group of the follow-up of an energy offer. */
@@ -986,7 +995,12 @@ export interface IrCondition extends IrNode {
     // "two or more players have lost the game" (CR 104.3)
     | { readonly kind: 'playersLostAtLeast'; readonly atLeast: IrAmount }
     // "~ was kicked", "it was kicked" (CR 702.33d); `who` is the word the text used for the object
-    | { readonly kind: 'kicked'; readonly who: 'self' | 'it' }
+    // "it was kicked with its {G} kicker" (CR 702.33f): `withKicker` the mana symbols of the kicker cost named
+    | {
+        readonly kind: 'kicked';
+        readonly who: 'self' | 'it';
+        readonly withKicker?: readonly string[];
+      }
     // "~ was foretold" (CR 702.143a): the spell was cast for its foretell cost
     | { readonly kind: 'foretold' }
     // "the {1}{B} cost was paid" (Baleful Mastery, CR 118.9): the spell was cast for its alternative cost of mana `cost`
@@ -1356,7 +1370,8 @@ export type IrCost = IrNode &
     // "Put a creature card exiled with ~ into its owner's graveyard" (Shelob, Dread Weaver, CR 607.2a, 118.3): one card of the kind `what` names that the permanent exiled with its linked ability
     | { readonly kind: 'putLinkedExile'; readonly what: IrNoun }
     // "Put a card an opponent owns from exile into that player's graveyard" (Void Attendant, CR 108.3, 118.3): one face-up card in exile of the kind `what` names that an opponent owns
-    | { readonly kind: 'putOpponentExile'; readonly what: IrNoun }
+    // Ulamog's Nullifier (CR 608.2d): "two cards your opponents own from exile into their owners' graveyards", the offer of a "you may": `count` cards (left out, one)
+    | { readonly kind: 'putOpponentExile'; readonly what: IrNoun; readonly count?: number }
     | { readonly kind: 'exileFromHand'; readonly what: IrNoun }
     // "Discard this card" (stage P68, D-229, CR 701.9, 113.6b): the card itself, from the hand; "Exile ~" (CR 118.1): the permanent itself
     | { readonly kind: 'discardThis' }
@@ -2266,6 +2281,11 @@ export type IrStaticEffect =
   | {
       readonly kind: 'costReduction';
       readonly amount: IrAmount;
+      /**
+       * "cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay." (Morophon, the Boundless, issue 115, CR 118.7): the colors taken
+       * off, one mana each, colored mana only; `amount` is then 0. The engine's `colorCostReduction`.
+       */
+      readonly colors?: readonly ('W' | 'U' | 'B' | 'R' | 'G')[];
       readonly inCommandZone?: true;
       /** "~ costs {X} less to cast this way" (Visions of Glory, CR 702.34a): the reduction is for the flashback cost only. */
       readonly thisWay?: 'flashback';

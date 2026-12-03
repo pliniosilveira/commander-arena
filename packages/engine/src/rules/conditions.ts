@@ -28,6 +28,7 @@ import {
 import { controlledSince, controllerOf } from './control';
 import { derive } from './derive';
 import { designationHolders, hasMaxSpeed } from './designations';
+import { kickedWith } from './kicks';
 import { manaSpentOf } from './mana-spent';
 import { manaValueOfCost } from './mana-value';
 import { ownsAndControlsNamedHolds } from './meld-condition';
@@ -178,7 +179,11 @@ export function evaluateCondition(
       // entered from a kicked spell keeps it (`GameObject.kicked`). Once either has left, its
       // last-known information says (CR 113.7a), which also covers a replacement as it enters.
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
-      return source !== null && (source.stack?.kicked === true || source.kicked === true);
+      if (source === null || (source.stack?.kicked !== true && source.kicked !== true))
+        return false;
+      if (condition.withKicker === undefined) return true;
+      // CR 702.33f: "kicked with its [A] kicker": the kicker cost of the face's "Kicker [A] and/or [B]" with that mana was one of the ones paid.
+      return kickedWith(state, source, condition.withKicker);
     }
     case 'xAtLeast': {
       // CR 107.3a, 608.2c (issue 233): the X announced for the spell as it resolves, or from its last-known information once it has left.

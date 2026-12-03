@@ -91,6 +91,11 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:kicked']);
       if (blocked.length > 0) return failure(c, blocked);
       if (test.who === 'it' && !itIsSelf) return failure(c, []);
+      // CR 702.33f: "kicked with its {G} kicker" (`validateCard` checks the face's "Kicker [A] and/or [B]" has that cost).
+      if (test.withKicker !== undefined) {
+        const withKicker = test.withKicker as Extract<Condition, { kind: 'kicked' }>['withKicker'];
+        return ok({ kind: 'kicked', ...(withKicker === undefined ? {} : { withKicker }) });
+      }
       return ok({ kind: 'kicked' });
     }
     case 'foretold': {

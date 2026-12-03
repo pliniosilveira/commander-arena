@@ -32,6 +32,7 @@ import { lowerCost } from './costs';
 import { lowerEntersRemoveCounters } from './counter-blitz-g';
 import { lowerClause } from './effects';
 import { type FeatureRef, missingFeatures } from './features';
+import { lowerKickerAndOr } from './kicker-and-or';
 import { lowerModes } from './modal';
 import { colorLetter, lowerFilter } from './nouns';
 import { lowerSentences } from './sentences';
@@ -582,6 +583,7 @@ function lowerNumbered(
     | 'mobilize'
     | 'fabricate'
     | 'graft'
+    | 'bloodthirst'
     | 'bushido'
     | 'hideaway'
     | 'vanishing'
@@ -745,6 +747,8 @@ export function lowerKeyword(
   ) {
     return lowerCostedKeyword(ability, ability.name);
   }
+  // CR 702.33b: "Kicker {G} and/or {1}{U}", two kicker costs.
+  if (ability.name === 'kicker and/or') return lowerKickerAndOr(ability);
   if (ability.name === 'suspend') return lowerSuspend(ability);
   if (ability.name === 'storm' || ability.name === 'gravestorm') return lowerStorm(ability);
   if (ability.name === 'gift') return lowerGift(ability);
@@ -768,6 +772,7 @@ export function lowerKeyword(
     ability.name === 'mobilize' ||
     ability.name === 'fabricate' ||
     ability.name === 'graft' ||
+    ability.name === 'bloodthirst' ||
     ability.name === 'bushido' ||
     ability.name === 'hideaway' ||
     ability.name === 'vanishing' ||
@@ -1639,6 +1644,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:mobilize',
   'keyword:fabricate',
   'keyword:graft',
+  'keyword:bloodthirst',
   'keyword:partnerWith',
   'keyword:deckLimit',
   'keyword:companion',

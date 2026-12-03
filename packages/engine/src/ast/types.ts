@@ -264,6 +264,11 @@ export type Amount =
        */
       readonly stat: 'power' | 'toughness' | 'manaValue' | 'counters';
       readonly filter: ObjectFilter;
+      /**
+       * "The total power of those creatures" (Benthic Anomaly, issue 115; CR 608.2c, 608.2h): the objects are the permanents an earlier `chooseObjects` of this resolution remembered
+       * under this id (each as it is now, or as it last was if it has left the battlefield), not the ones the filter finds; the filter is then empty.
+       */
+      readonly chosen?: string;
     }
   /**
    * "The greatest power among those creatures" (CR 508.1, 603.2; D-149's attack batch): over the creatures the attack event of this `attackBatch` trigger declared as attackers,
@@ -1146,6 +1151,11 @@ export interface ObjectFilter {
    * An object with no power matches neither.
    */
   readonly powerParity?: 'odd' | 'even';
+  /**
+   * "Creatures with mana value of that quality" (Twins of Discord, issue 115, after "choose odd or even"; CR 202.3): the object's mana value now is odd or even (zero is even:
+   * a token that copies nothing, a face-down creature and an {X} on the battlefield count 0, CR 202.3b, 202.3e). An object with no mana value matches neither.
+   */
+  readonly manaValueParity?: 'odd' | 'even';
   /** Only objects that are not this ability's source ("another creature"). */
   readonly other?: boolean;
   /**
@@ -1346,6 +1356,12 @@ export interface ObjectFilter {
    */
   readonly basePowerOrToughnessIs?: number;
   /**
+   * "Creatures each with base power or toughness 1 or less" (Angelic Aberration, CR 208.4b): the object's base power or its base toughness (what layer 7b leaves, before counters and
+   * "+N/+N" effects) is at most this whole number. An object with no power and toughness matches nothing. Read from the object as it is, or as it last was when it has left (CR 113.7a).
+   * Refused wherever `derive` matches filters (a static ability's subject or count), as `powerAboveBase` is.
+   */
+  readonly basePowerOrToughnessAtMost?: number;
+  /**
    * "Destroy all creatures with power greater than target creature's power" (CR 208.1, 608.2c): the object's power as it is now is more than the power of the object
    * this reference names, read as the effect resolves, with every effect and counter. Read only in the filter of an `each` selector of an effect, which knows the targets
    * (as `controlledBy` is). An object with no power, or a reference that names nothing, matches nothing.
@@ -1363,6 +1379,13 @@ export interface ObjectFilter {
    * of an effect. An object with no power matches nothing.
    */
   readonly powerComparedToHandSize?: 'greater' | 'less';
+  /**
+   * "Exile each permanent unless it's colorless or it's only the color its controller chose" (Selective Obliteration, CR 105.1, 105.2a, 105.2c, 101.4, 608.2d): the object has at least
+   * one color and is not exactly the one color its controller chose in the latest `eachPlayerChooses` of this resolution (an option is a color word, "white" to "green"). A
+   * multicolored object always matches, whatever was chosen; a controller who chose nothing (or a word that is no color) keeps none of their colored objects. Read only in the filter
+   * of an `each` selector of an effect after an `eachPlayerChooses` of the same sequence.
+   */
+  readonly notColorlessNorOnlyChosenColor?: true;
   /**
    * "Each creature you control with power equal to the amount of {E} paid this way" (Localized Destruction, issue 114; CR 107.3a, 107.3f, 208.1, 608.2c): the object's power as it
    * is now is the X of the spell or ability that is resolving (the X announced for it, or, in the `ifPaid` of a `payAnyAmount`, the number paid). Read only in the filter of an
@@ -1966,7 +1989,7 @@ export interface TargetSpec {
     /**
      * "Target player or planeswalker", "target opponent or planeswalker" (CR 115.1, 120.2, D-200): a player (`player`: any player, or an
      * opponent) or a permanent the filter matches. The filter names planeswalkers, battles or both and nothing else ("target player
-     * or creature" is not a thing the engine reads). A chosen target is a player or an object, as for `anyTarget`, so `dealDamage` and every
+     * or creature" is not a thing the engine reads), or is empty: any permanent ("target permanent or opponent", Mutated Cultist, issue 115). A chosen target is a player or an object, as for `anyTarget`, so `dealDamage` and every
      * selector that takes a target reads it either way; the controller of the object is named by `controllerOf` of the target.
      */
     | {
@@ -2347,8 +2370,15 @@ export type Cost =
    * owner) and puts it into its owner's graveyard. The player chooses with a `chooseCards` decision of purpose `exile` and `forCost` (the engine takes the card when only one can be
    * chosen), and with no such card the ability cannot be activated (CR 118.3). A card exiled face down cannot be chosen (`docs/ROADMAP.md`). Only the cost of an ordinary activated
    * ability of a permanent.
+   * `count` (Ulamog's Nullifier, CR 608.2d, 118.3): "you may put two cards your opponents own from exile into their owners' graveyards. If you do, ...": that many cards, which may be owned
+   * by different opponents, each put into its owner's graveyard; a player with fewer such cards cannot do it (CR 608.2d: an impossible option cannot be chosen). Only in the cost of a
+   * `mayPay`, paid as `rules/pay-unless.ts` pays it. Left out, one card.
    */
-  | { readonly kind: 'putOpponentExileInGraveyard'; readonly filter: ObjectFilter }
+  | {
+      readonly kind: 'putOpponentExileInGraveyard';
+      readonly filter: ObjectFilter;
+      readonly count?: number;
+    }
   | {
       readonly kind: 'removeCounters';
       /**
@@ -2659,6 +2689,12 @@ export type AlternativeCost =
       /** How many: at least 1. */
       readonly count: number;
       readonly condition?: Condition;
+      /**
+       * Emerge (CR 702.119a, 702.119b): "Emerge [cost]": the total cost is reduced by an amount of generic mana equal to the sacrificed permanent's mana value (never the
+       * colored mana, CR 601.2f). The permanent is chosen as the cost is announced (CR 702.119c, 601.2b, before X and the targets: `StackData.emergeSacrifice`), stays on the
+       * battlefield while the cost is worked out and the mana paid, and is sacrificed as the total cost is paid (CR 601.2h). Only with `count` 1.
+       */
+      readonly reduceByManaValue?: true;
     }
   | {
       readonly kind: 'payLife';
@@ -2763,6 +2799,12 @@ export type TokenSpec =
       readonly halfPt?: true;
       /** "..., except it's 4/4" (D-382, CR 707.9b, 707.9d): the copy has this power and toughness; a characteristic-defining ability that defines either is not copied. */
       readonly setPt?: { readonly power: number; readonly toughness: number };
+      /**
+       * "..., except its power is equal to the total power of those creatures, its toughness is equal to the total toughness of those creatures" (Benthic Anomaly, issue 115; CR 707.9b,
+       * 707.9d, 608.2h): the amounts are read once, as the token is created, and become the copy's power and toughness, part of its copiable values as `setPt`'s are. Not with `setPt`
+       * or `halfPt`.
+       */
+      readonly ptAmounts?: { readonly power: Amount; readonly toughness: Amount };
       /** "..., except it has no mana cost" (D-382, CR 707.9b, 202.1b): the copy's mana cost is nothing, so its mana value is 0. */
       readonly noManaCost?: true;
       /** "..., except it's not legendary" (Galadriel group 3, CR 707.9b, 205.4a): the copy does not have the supertype legendary; its other supertypes stay. Only `true`. */
@@ -3039,6 +3081,19 @@ export type Effect =
        * once). Not with `chooser`, `perVote`, `perChoice`, `anyNumber` or `fromMoved`.
        */
       readonly perPlayer?: true;
+      /**
+       * "For each opponent, choose a creature that player controls" (Benthic Anomaly, issue 115; CR 101.4, 608.2d): one choice of `count` permanents for each opponent of the controller
+       * still in the game, in turn order from the controller, made by the controller (not targeted), among the permanents the filter matches that THAT opponent controls (the filter's own
+       * `controller` is left out). Nothing is asked for an opponent with none. The choices are all remembered under `id`. Not with `chooser`, `perVote`, `perChoice`, `perPlayer`,
+       * `anyNumber`, `fromMoved`, `fromChosen` or `damageSource`.
+       */
+      readonly perOpponent?: true;
+      /**
+       * "Create a token that's a copy of one of those creatures" (Benthic Anomaly, issue 115; CR 608.2d): the candidates are only the permanents an earlier `chooseObjects` of this
+       * resolution remembered under this id that are still on the battlefield, among those the filter matches; the controller chooses. Not with `chooser`, `perVote`, `perChoice`,
+       * `perPlayer`, `perOpponent`, `fromMoved` or `damageSource`.
+       */
+      readonly fromChosen?: string;
       /**
        * "Proliferate, then choose any number of permanents you control that had a counter put on them this way" (Ripples of Potential, CR 608.2d, 701.34a): the controller chooses none, some
        * or all of the candidates, so `count` is not a limit (write 1). Not with `exactly`.
@@ -3698,6 +3753,7 @@ export type Effect =
       /**
        * "Look at the top card of each opponent's library and exile those cards face down" (Lobelia, Defender of Bag End, CR 406.3, 607.2a): with `linked` and `faceDown`, the controller looked at each card
        * as it was exiled and may go on looking at it (only they, even if another player gains control of the permanent), while it stays in exile.
+       * "Exile the top card of your library face down and look at it" (Ugin, the Ineffable, CR 406.3): with `faceDown` and no `linked`, the controller's own library; the controller looks the same way.
        */
       readonly lookAt?: true;
       /**
@@ -4515,6 +4571,18 @@ export type Effect =
    */
   | { readonly kind: 'cumulativeUpkeep'; readonly cost: readonly Cost[] }
   /**
+   * "Copy all spells you control, then copy all other activated and triggered abilities you control. You may choose new targets for the copies." (Ulalek, Fused Atrocity; CR 707.10,
+   * 707.10c, 113.7a, 605.3b): one copy of each object on the stack that the controller of the effect controls as this resolves: `spells` the spells (a copy of a spell is one too), and
+   * `abilities` the activated and triggered abilities other than the one that is resolving (mana abilities never use the stack, CR 605.3b). The copies are made as `copySpell`'s are,
+   * from the bottom of the stack up (the controller does not choose that order), under the control of the effect's controller; with `newTargets` `may` they may choose new targets for
+   * each copy (CR 707.10c). A copy of a spell is not cast and a copy of an ability is not activated (CR 707.10), so neither triggers what watches that.
+   */
+  | {
+      readonly kind: 'copyStackObjects';
+      readonly what: 'spells' | 'abilities';
+      readonly newTargets: 'may' | 'no';
+    }
+  /**
    * "[Do this] at the beginning of the next [step]" (CR 603.7, D-128): the effect creates a delayed triggered
    * ability, a new triggered ability that waits for the beginning of the next `at.step` and then triggers once
    * (CR 603.7b). `at.whose` is the turn it waits for, relative to the controller of the spell or ability that
@@ -5083,6 +5151,10 @@ export type Effect =
        */
       readonly counter?: string;
     }
+  /**
+   * "Remove all counters from target opponent" (CR 122.1): every poison, energy and experience counter of each player the selector names; the number removed is what `thisWay`
+   * `countersRemoved` reads afterwards, added to the counters a `removeAllCounters` of the same resolution took off permanents (Mutated Cultist, issue 115).
+   */
   | { readonly kind: 'removeAllPlayerCounters'; readonly player: PlayerSelector }
   /**
    * "Move all counters from target nonland permanent you control onto another target nonland permanent you control" (CR 122.1, 122.6): every counter of every kind on the
@@ -5702,7 +5774,10 @@ export type Effect =
   | {
       readonly kind: 'restrictGroup';
       readonly creatures: ObjectFilter;
-      readonly restriction: 'canAttackAsThoughNoDefender' | 'assignsDamageByToughness';
+      readonly restriction:
+        | 'canAttackAsThoughNoDefender'
+        | 'assignsDamageByToughness'
+        | 'cantBlock';
       readonly duration: 'untilEndOfTurn';
     }
   /**
@@ -6281,6 +6356,12 @@ export type Effect =
        * `paying`, `fromHand`, `creatureGains` or `payInstead`.
        */
       readonly energyForMana?: true;
+      /**
+       * "You may cast that card by paying life equal to the spell's mana value rather than paying its mana cost" (Bismuth Mindrender, CR 118.9, 119.4, 202.3, 107.3b): as `energyForMana`,
+       * with life instead of energy: the alternative cost is paying that much life, the mana value of the card as it is in exile (an {X} counts as 0). A card is offered only when the
+       * caster can pay that life (CR 119.4: a life total of at least the amount; paying 0 life is always possible). Same restrictions as `energyForMana`, and not with it.
+       */
+      readonly lifeForMana?: true;
     }
   /**
    * "You may cast target instant or sorcery card from a graveyard, and mana of any type can be spent to cast that spell. If that spell would be put into a graveyard, exile it
@@ -6613,6 +6694,14 @@ export type Effect =
        * not "enchant player"), whose host is a target of the ability; the token is attached when it is created, so no player can respond between the two.
        */
       readonly attachTo?: { readonly kind: 'target'; readonly id: string };
+      /**
+       * "Create a 2/2 colorless Spirit creature token. When that token leaves the battlefield, put the exiled card into your hand." (Ugin, the Ineffable; CR 603.7, 603.7c, 603.7e,
+       * 603.6c): for each token created, a delayed triggered ability of the controller of the effect, about that token only, that triggers the first time it leaves the battlefield
+       * (whoever controls it then, whatever became of the source) and puts the cards the effect before this one exiled (`moved`, bound as the ability is created) into their owner's
+       * hand, each only if it is still that card in exile (CR 400.7). Two tokens made at once (a replacement effect) make one ability each about the same cards: the first to resolve
+       * takes them and the other finds nothing. Nothing exiled, no ability. Only after an `exileTop` of the controller's own library in the same sequence (`validateCard`).
+       */
+      readonly exiledToHandWhenLeaves?: true;
     }
   /**
    * CR 701.3 (Attach): `object` (an Aura or Equipment) becomes attached to `to`. If it cannot be
@@ -6679,7 +6768,7 @@ export type ManaProduction =
    * "Add two mana in any combination of colors." (D-151, CR 106.1b, 605.3b): `count` mana, each of a color of the five (colorless is not a color), chosen
    * independently as the ability resolves, so the activation names the combination (the same `combination` answer a filter land gets). At
    * least 2. `distinct: true` (D-319, "Add two mana of different colors."): no color is chosen twice, so the combinations are the sets of `count` different
-   * colors of the five (ten pairs for two mana; colorless is not a color, CR 105.1, 106.1b, so never one of them). At most 4 mana still.
+   * colors of the five (ten pairs for two mana; colorless is not a color, CR 105.1, 106.1b, so never one of them). At most 8 mana (issue 115), the most whose combinations are listed one by one.
    */
   | {
       readonly kind: 'anyCombination';
@@ -7928,6 +8017,13 @@ export type Keyword =
    */
   | { readonly kind: 'kicker'; readonly cost: readonly Cost[]; readonly xNotZero?: true }
   /**
+   * CR 702.33b (Kicker): "Kicker [cost 1] and/or [cost 2]" means "Kicker [cost 1], kicker [cost 2]": two kicker costs, each paid or not. The caster is asked about the first, then
+   * about the second (CR 601.2b, before the targets), and pays each one chosen on top of the other costs (CR 601.2f). The spell is kicked when either was paid (CR 702.33d);
+   * which ones were is kept (`StackData.kickers`) for "if it was kicked with its [A] kicker" (the `kicked` condition's `withKicker`, CR 702.33f). Exactly two costs, each a
+   * mana cost with no X; not on a face that also has Kicker or Multikicker.
+   */
+  | { readonly kind: 'kickerAndOr'; readonly costs: readonly (readonly Cost[])[] }
+  /**
    * CR 702.27a (Buyback): "Buyback [cost]" means "You may pay an additional [cost] as you cast this spell" and "If the buyback cost was paid, put this spell into its owner's hand
    * instead of into that player's graveyard as it resolves." An instant or a sorcery; the caster is asked while casting (CR 601.2b, after the kicker questions and before X and the
    * targets), and a spell that was bought back pays the cost on top of its others (CR 601.2f). One buyback per card, only `mana` costs. A spell that is countered, or that is not
@@ -8168,6 +8264,13 @@ export type Keyword =
    * player controls the creature that enters). Each instance works separately. `count` is N, a positive integer. Printed only.
    */
   | { readonly kind: 'graft'; readonly count: number }
+  /**
+   * CR 702.54a, 702.54c (Bloodthirst, issue 115): "Bloodthirst N" means "If an opponent was dealt damage this turn, this permanent enters with N +1/+1 counters on it." A static ability
+   * applied as the permanent enters (`rules/enters-group.ts`), from its own instances and from the ones a static ability of a permanent on the battlefield gives it as it would be there
+   * (CR 614.12: "Each other colorless creature you control has bloodthirst 2", Twins of Discord); "an opponent" is one of its controller's opponents, the damage any damage dealt this turn
+   * (the turn log). Each instance applies separately. `count` is N, a positive integer.
+   */
+  | { readonly kind: 'bloodthirst'; readonly count: number }
   /**
    * CR 702.165a (Backup, D-230): "Backup N" means "When this creature enters, put N +1/+1 counters on target creature. If that's another creature, it also gains the
    * non-backup abilities of this creature printed below this one until end of turn." A triggered ability the engine writes when it derives the object's abilities
@@ -8579,7 +8682,14 @@ export type Condition =
    * ability of a permanent ("When this enters, if it was kicked"), from the permanent, which keeps
    * the fact from the spell it came from (and from its last-known information once it has left).
    */
-  | { readonly kind: 'kicked' }
+  | {
+      readonly kind: 'kicked';
+      /**
+       * "If it was kicked with its {G} kicker" (CR 702.33f): only the kicker cost of the face's "Kicker [A] and/or [B]" whose mana is these symbols counts. Absent: any kicker
+       * cost (CR 702.33d). Only on a face with `kickerAndOr` and one of its two costs (`validateCard`).
+       */
+      readonly withKicker?: readonly ManaSymbol[];
+    }
   /**
    * "If you cast this spell during your main phase" (CR 505.1, 601.2, issue 244): the spell is on the stack having been cast (not a copy) during a main phase of a turn of its
    * controller. A phase cannot end with a spell on the stack, so the turn's phase and active player as the spell resolves are those it was cast in. Read from the spell.
@@ -10462,6 +10572,19 @@ export type StaticEffect =
    */
   | { readonly kind: 'plotCostReduction'; readonly amount: number }
   /**
+   * "Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay." (Morophon, the Boundless, issue 115;
+   * CR 601.2f, 118.7, 118.7e, 118.7f, 604.2): a static ability of a permanent on the battlefield that takes up to one mana of each color of `colors` off the total cost of each spell
+   * `spells` describes (a spell being cast, as `costReduction`'s filter does), as that cost is determined, with the other reductions. It reduces only colored mana: a color the cost
+   * has no symbol of reduces nothing (the second sentence sets aside CR 118.7b and 118.7c, which would turn it into generic mana). A symbol of the color goes first, then a
+   * Phyrexian symbol of it (CR 118.7f); a hybrid symbol with the color as one half is reduced by choosing that half (CR 118.7e; the rulings: the caster chooses the halves before the
+   * total cost is determined), as many hybrid symbols as the colors left can take. Every instance applies.
+   */
+  | {
+      readonly kind: 'colorCostReduction';
+      readonly spells: ObjectFilter;
+      readonly colors: readonly Color[];
+    }
+  /**
    * "Activated abilities of creature cards in your graveyard cost {1} less to activate." (D-461, CR 601.2f, 602.2b, 118.7, 113.6b): a static ability of a permanent on the
    * battlefield that takes `amount` generic mana off the generic part of the first mana cost of every activated ability (not a mana ability) of an object `objects` describes, whoever
    * activates it. The object is a card in the graveyard (`zone` is `graveyard`, `controller: 'you'` is "your graveyard", relative to the controller of the permanent with this ability)
@@ -11402,9 +11525,20 @@ export interface ManaAbility {
     readonly notOwned?: true;
     /**
      * "Spend this mana only to cast colorless spells." (Shrine of the Forsaken Gods; CR 106.6, 105.2c): the mana can pay for a spell that has no color (the colors it has as it is cast), never
-     * for a colored spell and never for an ability. Alone: no other `spendOnly` field.
+     * for a colored spell and never for an ability. Alone, or (issue 115, Eldrazi Temple: "Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless
+     * Eldrazi.") with `subtypes`, `alsoAbilities` and `abilitiesOfPermanents`: the spell is colorless and of one of the subtypes, and the abilities are of colorless permanents of one of them.
      */
     readonly colorless?: true;
+    /**
+     * "... or activate abilities of colorless Eldrazi" (issue 115, Eldrazi Temple; CR 109.2: a description with a subtype and no word "card", "spell" or "source" means a permanent on the
+     * battlefield): with `alsoAbilities`, the ability is of a permanent on the battlefield, never of a card in another zone (the card's ruling: not an Eldrazi card's ability in a hand).
+     */
+    readonly abilitiesOfPermanents?: true;
+    /**
+     * "Spend this mana only to cast a spell with devoid." (issue 115, Corrupted Crossroads; CR 106.6, 702.114a): the mana can pay for a spell that has devoid as it is cast, never for
+     * another spell (a colorless one included, the card's ruling) and never for an ability. Alone: no other `spendOnly` field.
+     */
+    readonly devoid?: true;
     /**
      * "Spend this mana only to turn permanents face up." (Overgrown Zealot; CR 106.6, 116.2b, 701.40b): the mana can pay only the cost of the special action of turning a face-down
      * permanent face up (a morph cost, the mana cost of a manifested creature card), never a spell and never an ability. Alone: no other `spendOnly` field.

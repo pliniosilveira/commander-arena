@@ -1,9 +1,23 @@
 /**
  * The amount of experience counters (CR 122.1: counters a player has; Meren of Clan Nel Toth): "the number of experience counters you have". The engine's `experienceCounters`.
  */
-import { pattern } from '../../combinators';
+import { type Parser, pattern } from '../../combinators';
 import type { IrAmount } from '../../ir/types';
 import { defineRule } from '../registry';
+
+/**
+ * "the number of experience counters you have": the words, also a value of `amount.where-x` and `amount.equal-to` (Azlask, the Swelling Scourge, issue 115: "+X/+X ..., where
+ * X is the number of experience counters you have").
+ */
+export const EXPERIENCE_YOU_HAVE: Parser<IrAmount> = (ctx, pos) => {
+  const r = pattern(/the number of experience counters you have(?![\p{L}\p{N}'’])/iu)(ctx, pos);
+  if (!r.ok) return r;
+  return {
+    ok: true,
+    value: { kind: 'experienceCounters', span: { start: pos, end: r.pos } },
+    pos: r.pos,
+  };
+};
 
 /**
  * `amount.experience-counters`: "the number of experience counters you have" (CR 122.1: read as the instruction runs). Not read: another player's counters, another kind of
@@ -29,15 +43,7 @@ export const AMOUNT_EXPERIENCE_COUNTERS = defineRule<IrAmount>({
     'the number of experience counters on it',
     'your experience counters',
   ],
-  parse: (ctx, pos) => {
-    const r = pattern(/the number of experience counters you have(?![\p{L}\p{N}'’])/iu)(ctx, pos);
-    if (!r.ok) return r;
-    return {
-      ok: true,
-      value: { kind: 'experienceCounters', span: { start: pos, end: r.pos } },
-      pos: r.pos,
-    };
-  },
+  parse: EXPERIENCE_YOU_HAVE,
 });
 
 export const EXPERIENCE_AMOUNT_RULES = [AMOUNT_EXPERIENCE_COUNTERS];

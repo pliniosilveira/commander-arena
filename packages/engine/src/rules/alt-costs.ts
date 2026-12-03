@@ -30,6 +30,14 @@ export function kickerCostOf(face: CardFace | null): readonly Cost[] | null {
   return keywordCost(face, 'kicker');
 }
 
+/** The two kicker costs of the face's "Kicker [A] and/or [B]" (CR 702.33b), in printed order, or null when it has none. */
+export function kickerAndOrCostsOf(face: CardFace | null): readonly (readonly Cost[])[] | null {
+  for (const a of face?.abilities ?? []) {
+    if (a.kind === 'keyword' && a.keyword.kind === 'kickerAndOr') return a.keyword.costs;
+  }
+  return null;
+}
+
 /** "Kicker {X}. X can't be 0." (CR 702.33a, 107.3a): whether the face's kicker cost has an {X} that must be announced as at least 1. */
 export function kickerXNotZero(face: CardFace | null): boolean {
   return (face?.abilities ?? []).some(

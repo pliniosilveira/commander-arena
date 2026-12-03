@@ -256,9 +256,13 @@ export const NOUN_ANY_NUMBER_PERMANENTS = defineRule<IrNoun>({
     'any number of other nonland permanents',
     'any number of other artifacts',
     'any number of Zombies',
+    // Angelic Aberration (CR 208.4b): the base power or toughness at most the number.
+    'any number of creatures each with base power or toughness 1 or less',
   ],
   rejects: [
     'any number of other permanents an opponent controls',
+    'any number of creatures each with base power or toughness 1 or greater',
+    'any number of creatures each with base power 1 or less',
     'any number of creature',
     'any number of',
     'any number of other',

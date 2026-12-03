@@ -19,7 +19,7 @@ import { chooseLifePaid } from './casual-life-paid';
 import { choosePile } from './casual-piles';
 import { chooseProtectionCardType, chooseProtectionColor } from './casual-protection';
 import { ownCommandZone, ownHand } from './casual-view';
-import { chooseVote } from './casual-vote';
+import { chooseColorWord, chooseVote } from './casual-vote';
 import { chooseWalkerType } from './casual-walker-type';
 
 /** The creature type or color names the object has, as the decision spells them. */
@@ -131,7 +131,7 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   // CR 700.3 (D-303): which of two piles of revealed cards goes to the hand (casual-piles.ts).
   if (d.purpose === 'pile') return choosePile(view, d);
   // CR 701.38a (D-194): a vote, from the words and the votes so far.
-  if (d.purpose === 'vote') return chooseVote(d);
+  if (d.purpose === 'vote') return chooseColorWord(view, d) ?? chooseVote(d);
   // Issue 81 (Dack Fayden): which opponent gains control of a permanent. Nothing in the agent's plans reads it, so the first opponent left, deterministic and always legal.
   if (d.purpose === 'assignOpponent') return chooseFirstReplacement(d);
   // CR 701.30b: "clash with an opponent": which opponent. Nothing in the agent's plans reads it, so the first, deterministic and always legal.

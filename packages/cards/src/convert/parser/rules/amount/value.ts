@@ -41,6 +41,7 @@ import { CARD_TYPES_AMONG_THOSE_VALUE, CARD_TYPES_AMONG_VALUE } from './card-typ
 import { countAmount, counted } from './count';
 import { DESTROYED_VALUE_AMOUNT } from './death-toll-d';
 import { ENERGY_YOU_HAVE } from './energy-paid';
+import { EXPERIENCE_YOU_HAVE } from './experience';
 import { GOADED_POWER_AMOUNT } from './goaded-power';
 import { HISTORY_VALUE } from './history';
 import { DAMAGE_DEALT_AMOUNT } from './hofri';
@@ -752,6 +753,8 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     EXCESS_DAMAGE_OF_TRIGGER,
     // Razorfield Ripper (CR 107.14, 122.1): "the amount of {E} you have".
     ENERGY_YOU_HAVE,
+    // Azlask, the Swelling Scourge (issue 115, CR 122.1): "the number of experience counters you have".
+    EXPERIENCE_YOU_HAVE,
   );
 
 /** "half <atom>, rounded down" (CR 107.1a: the text always says how it rounds). */
@@ -1168,6 +1171,8 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     "where X is the sacrificed enchantment's mana value",
     // Razorfield Ripper (CR 107.14, 122.1): the energy counters the controller has.
     'where X is the amount of {E} you have',
+    // Azlask, the Swelling Scourge (issue 115, CR 122.1): the experience counters the controller has.
+    'where X is the number of experience counters you have',
   ],
   rejects: [
     "where X is the amassed Army's toughness",

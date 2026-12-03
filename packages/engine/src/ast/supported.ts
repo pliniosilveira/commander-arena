@@ -274,11 +274,36 @@ function walkEffect(
         effect.cost,
         `${path}.cost`,
         out,
-        ['mana', 'payLife', 'discard', 'energy', 'energyAmount', 'sacrifice'],
+        [
+          'mana',
+          'payLife',
+          'discard',
+          'energy',
+          'energyAmount',
+          'sacrifice',
+          'putOpponentExileInGraveyard',
+        ],
         false,
         true,
       );
       mayPaySacrificeIssues(effect.cost, `${path}.cost`, out);
+      // Ulamog's Nullifier (CR 608.2d): `rules/pay-unless.ts` puts the cards of exile after the life and the energy and before the mana; not beside a sacrifice or a discard,
+      // which it asks about at another stage.
+      if (
+        effect.cost.some((c) => c.kind === 'putOpponentExileInGraveyard') &&
+        effect.cost.filter(
+          (c) =>
+            c.kind === 'putOpponentExileInGraveyard' ||
+            c.kind === 'sacrifice' ||
+            c.kind === 'discard',
+        ).length > 1
+      ) {
+        out.push({
+          path: `${path}.cost`,
+          message:
+            'cards of exile put into a graveyard for a "you may" are one cost, not combined with another of them, a sacrifice or a discard',
+        });
+      }
       // The cards are discarded as Ward's discard is (rules/pay-unless.ts): any cards of the hand, no filter and no name.
       effect.cost.forEach((c, i) => {
         if (c.kind === 'discard' && (c.filter !== undefined || c.named !== undefined)) {
@@ -550,6 +575,17 @@ function activationCostIssues(
       path,
       message:
         'more than one blight cost, or one with a creature-tapping cost, is not implemented by the engine yet',
+    });
+  }
+  if (
+    allowed?.includes('putOpponentExileInGraveyard') !== true &&
+    costs.some((c) => c.kind === 'putOpponentExileInGraveyard' && (c.count ?? 1) !== 1)
+  ) {
+    // Ulamog's Nullifier (CR 608.2d): `breakDown` (rules/activate-costs.ts) puts one card; two or more are paid only by `rules/pay-unless.ts`, for a "you may".
+    out.push({
+      path,
+      message:
+        'putting more than one card an opponent owns from exile into a graveyard is run only in the cost of a "you may"',
     });
   }
   if (costs.some((c) => c.kind === 'blight' && c.optional === true)) {
@@ -1053,6 +1089,11 @@ function walkAbility(
           a.keyword.kind === 'kicker' ? ['mana', 'payLife', 'sacrifice'] : ['mana', 'payLife'],
           a.keyword.kind === 'kicker' && a.keyword.xNotZero === true,
         );
+      } else if (a.keyword.kind === 'kickerAndOr') {
+        // CR 702.33b: each of the two kicker costs is mana, paid by the cast (rules/cast-cost.ts).
+        a.keyword.costs.forEach((cost, i) => {
+          activationCostIssues(cost, `${path}.keyword.costs[${i}]`, out, ['mana']);
+        });
       } else if (a.keyword.kind === 'typecycling') {
         // CR 702.29e: paid like any activation cost, as for Cycling.
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana', 'payLife']);
@@ -1296,12 +1337,15 @@ export function unsupportedFeatureIssues(def: CardDefinition): AstIssue[] {
         message: 'more than one enchant ability is not implemented by the engine yet',
       });
     }
-    // CR 702.33b: a second kicker cost is not run, and neither is a kicker with a multikicker (D-110: one
-    // question, one cost); a card with two flashback costs would have two alternative costs to choose
+    // CR 702.33b: a second kicker ability is not run, and neither is a kicker with a multikicker (D-110: one
+    // question, one cost); "Kicker [A] and/or [B]" is one `kickerAndOr` and not run beside another; a card with two flashback costs would have two alternative costs to choose
     // from (CR 118.9a).
     const kickers = face.abilities.filter(
       (a) =>
-        a.kind === 'keyword' && (a.keyword.kind === 'kicker' || a.keyword.kind === 'multikicker'),
+        a.kind === 'keyword' &&
+        (a.keyword.kind === 'kicker' ||
+          a.keyword.kind === 'multikicker' ||
+          a.keyword.kind === 'kickerAndOr'),
     );
     if (kickers.length > 1) {
       out.push({

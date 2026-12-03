@@ -34,6 +34,14 @@ const PROTECTION_QUALITY: Parser<NonNullable<IrKeywordArg['protection']>> = choi
     (): NonNullable<IrKeywordArg['protection']> => ({ choice: 'cardType' }),
   ),
   map(PROTECTION_COLORS, (colors): NonNullable<IrKeywordArg['protection']> => ({ colors })),
+  // Eldritch Immunity (issue 115, CR 702.16a, 105.1): "protection from each color" is protection from white, from blue, from black, from red and from green (colorless is not a color),
+  // as `effect.gain-keyword-all` reads it for a group.
+  map(
+    pattern(/protection from each color(?![\p{L}\p{N}'’])/iu),
+    (): NonNullable<IrKeywordArg['protection']> => ({
+      colors: ['white', 'blue', 'black', 'red', 'green'],
+    }),
+  ),
   // Seasoned Dungeoneer (CR 702.16a, 205.2a): "protection from creatures", "protection from artifacts and from enchantments": card types named in the plural.
   map(
     PROTECTION_CARD_TYPES,
@@ -71,6 +79,8 @@ export const EFFECT_GAIN_PROTECTION = defineRule<Clauses>({
     'target creature gains protection from creatures until end of turn',
     'target attacking Cleric, Rogue, Warrior, or Wizard gains protection from creatures until end of turn',
     'target creature gains protection from artifacts and from enchantments until end of turn',
+    // Eldritch Immunity (issue 115): the five colors.
+    'target creature you control gains protection from each color until end of turn',
   ],
   rejects: [
     'target creature you control gains protection from the color of your choice',
@@ -88,6 +98,8 @@ export const EFFECT_GAIN_PROTECTION = defineRule<Clauses>({
     'target creature gains protection from creatures until your next turn',
     'target creature gains protection from the player of your choice until end of turn',
     'target creature gains protection from everything until end of turn',
+    'target creature gains protection from each colors until end of turn',
+    'target creature gains protection from each color until your next turn',
     'target creature gains protection from until end of turn',
     'target creature gains flying and protection from red until end of turn',
     'target creature gain protection from red until end of turn',
