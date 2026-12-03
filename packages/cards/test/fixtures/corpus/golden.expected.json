@@ -1,5 +1,5 @@
 {
-  "parserVersion": 249,
+  "parserVersion": 250,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -15785,19 +15785,10 @@
     "c098c507-5154-423a-a70b-f6dfd4959cf6": {
       "name": "Sunken Palace",
       "group": "acceptance",
-      "status": "unsupported",
-      "unparsed": [
-        {
-          "face": 0,
-          "ability": 2,
-          "text": "{1}{U}, {T}, Exile seven cards from your graveyard: Add {U}. When you spend this mana to cast a spell or activate an ability, copy that spell or ability. You may choose new targets for the copy.",
-          "reason": "unrecognised",
-          "slot": "effect",
-          "closestRule": "ability.activated"
-        }
-      ],
+      "status": "supported",
+      "unparsed": [],
       "reasons": [],
-      "ast": "5a7ff7b1"
+      "ast": "fd3ac5f8"
     },
     "c0a4f47c-c7f9-4b95-aa1b-30580e4cf030": {
       "name": "Umbra Mystic",
@@ -18218,21 +18209,10 @@
     "de301ef8-8ba0-423d-9117-a8492a58d01b": {
       "name": "Desert Warfare",
       "group": "acceptance",
-      "status": "unsupported",
-      "unparsed": [
-        {
-          "face": 0,
-          "ability": 0,
-          "text": "Whenever you sacrifice a Desert and whenever a Desert card is put into your graveyard from your hand or library, put that card onto the battlefield under your control at the beginning of your next end step.",
-          "reason": "unrecognised",
-          "slot": "trigger",
-          "closestRule": "trigger.sacrifice"
-        }
-      ],
-      "reasons": [
-        "faces[0].abilities[0].effect.effects[0].count: 'triggerDamage' needs a triggered ability whose trigger is damage being dealt (dealtDamage, dealsCombatDamage, dealsDamage or noncombatDamageDealt) or life being gained (lifeGained)"
-      ],
-      "ast": "7fad525c"
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "71b1bba7"
     },
     "de41081e-713c-4005-90f7-65d9426208f1": {
       "name": "Everlasting Torment",
@@ -20891,7 +20871,7 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2308,
+      "supported": 2310,
       "total": 2329
     }
   }
