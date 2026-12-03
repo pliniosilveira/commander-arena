@@ -2338,6 +2338,12 @@ function lowerTriggeredAbility(
   const optional = sentences.some((s, i) => ownMay(s, i) && s.clauses.some((c) => c.optional));
   // The engine's `optional` covers the whole effect, so it cannot sit beside a condition.
   const conditional = sentences.some((s) => s.condition !== undefined && !boughtSentence(s));
+  // Deathbringer Liege (CR 603.5, 608.2c): "you may destroy target creature if it's tapped" is one instruction with a test of its target, read as the ability resolves; the ability's
+  // own `optional` asks the one question and the `conditional` inside it does nothing for an untapped creature, so the two sit together when that is the whole body.
+  const optionalTest =
+    sentences.length === 1 &&
+    sentences[0]?.clauses.length === 1 &&
+    sentences[0].condition?.test.kind === 'objectMatches';
   const others = sentences.filter(ownMay).flatMap((s) => s.clauses);
   // Ahoy Mateys deck, Admiral Brass (CR 608.2d, 608.2c): "you may return target ... to the battlefield. It has base power and toughness 4/4. It gains haste until end of turn.": the one
   // "you may" is of the return, and every sentence after it is about the card it returned ("it"), which does nothing when the player does not return it; so the ability's own `optional`
@@ -2430,7 +2436,7 @@ function lowerTriggeredAbility(
     !mayFirst &&
     !mayAnd &&
     !mayWholeSentence &&
-    ((others.length !== 1 && !chain) || conditional)
+    ((others.length !== 1 && !chain) || (conditional && !optionalTest))
   ) {
     return failure(ability);
   }

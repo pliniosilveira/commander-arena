@@ -363,6 +363,8 @@ const TRAILING_CONDITIONS = [
   'condition.it-attacking-opponents',
   // Issue 101 (Zurgo Stormrender): "draw a card if it was attacking" (CR 506.4, 603.10a).
   'condition.it-was-attacking',
+  // Deathbringer Liege: "you may destroy target creature if it's tapped" (CR 608.2c); `trailingTapped` below turns it into a test of the object "it" names.
+  'condition.this-tapped',
   // Selvala, Heart of the Wilds: "its controller may draw a card if its power is greater than each other creature's power" (CR 608.2c).
   'condition.its-stat-greater-than-each-other',
   // Shelinda, Yevon Acolyte: "put a +1/+1 counter on that creature if its power is less than ~'s power" (CR 608.2c).
@@ -387,6 +389,26 @@ const TRAILING_CONDITIONS = [
  */
 const TRAILING_UNLESS_CONDITIONS = ['condition.attacked-with-creatures'] as const;
 
+/**
+ * "... if it's tapped" at the end of a sentence (Deathbringer Liege: "you may destroy target creature if it's tapped", CR 608.2c, 302.6): the "it" is an object the sentence names (its target),
+ * not the permanent with the ability, so the test of `condition.this-tapped` becomes the test of the object "it" names (`objectMatches`), which the binding pass resolves after the clauses.
+ */
+function trailingTapped(condition: IrCondition): IrCondition {
+  const test = condition.test;
+  if (test.kind !== 'thisMatches' || test.who !== 'it') return condition;
+  const it: IrNoun = {
+    kind: 'noun',
+    det: 'anaphor',
+    filter: { raw: 'it' },
+    upTo: false,
+    plural: false,
+    other: false,
+    span: condition.span,
+    rule: condition.rule,
+  };
+  return { ...condition, test: { kind: 'objectMatches', who: it, filter: test.filter } };
+}
+
 const TRAILING_IF: Parser<{ readonly condition: IrCondition; readonly instead: boolean }> = quiet(
   choice(
     map(
@@ -396,7 +418,7 @@ const TRAILING_IF: Parser<{ readonly condition: IrCondition; readonly instead: b
         optional(literal(' instead'), null),
       ),
       ([lead, condition, tail]) => ({
-        condition,
+        condition: trailingTapped(condition),
         instead: lead.startsWith(' instead') || tail !== null,
       }),
     ),

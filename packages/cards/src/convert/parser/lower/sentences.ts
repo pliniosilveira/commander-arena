@@ -4002,8 +4002,11 @@ function lowerStep(
   if (first.verb === 'excessDamage') return stop(refuse(sentence));
   const blocked = missingFeatures(SENTENCE_NEEDS);
   if (blocked.length > 0) return stop({ ...refuse(sentence), needs: blocked });
-  const condition = lowerCondition(sentence.condition, false, ctx);
-  if (!condition.ok) return stop(condition);
+  let condition = lowerCondition(sentence.condition, false, ctx);
+  // Deathbringer Liege (CR 608.2c): "destroy target creature if it's tapped": "it" is the target the clause itself names, which exists only once the clause is lowered.
+  const lateTest =
+    !condition.ok && sentence.condition.test.kind === 'objectMatches' && sentence.instead !== true;
+  if (!condition.ok && !lateTest) return stop(condition);
   const previous = steps[steps.length - 1];
   if (sentence.instead !== true) {
     const targetsBefore = ctx.targets.length;
@@ -4021,6 +4024,8 @@ function lowerStep(
       ctx,
     );
     if (!lowerOnce.ok) return stop(lowerOnce);
+    if (lateTest) condition = lowerCondition(sentence.condition, false, ctx);
+    if (!condition.ok) return stop(condition);
     const [exiled, ...others] = lowerOnce.value;
     if (mayExile && (exiled === undefined || others.length > 0)) return stop(refuse(sentence));
     const lowered = {
@@ -4064,6 +4069,7 @@ function lowerStep(
     return { last: i };
   }
   if (previous === undefined || !previous.replaceable) return stop(refuse(sentence));
+  if (!condition.ok) return stop(condition);
   const slotsFrom = ctx.targets.length;
   const replacement =
     sentence.clauses.length === 1 && isRecipientless(first)

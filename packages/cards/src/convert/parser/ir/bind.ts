@@ -1138,8 +1138,16 @@ class Binder {
         this.sentenceCastsIt = s.clauses.some((c) => c.verb === 'castMovedFree');
         // "If it's a Zombie card, ...": the pronoun of the condition (stage P30) comes before the clauses of its sentence.
         const test = s.condition?.test;
+        // Deathbringer Liege: "destroy target creature if it's tapped": a condition that ends the sentence says "it" of what the clauses before it named (the target), so its pronoun is bound
+        // after them, not before.
+        const trailingTest =
+          s.condition !== undefined &&
+          test?.kind === 'objectMatches' &&
+          s.clauses.length > 0 &&
+          s.clauses.every((c) => c.span.end <= (s.condition?.span.start ?? 0));
         const condition =
           s.condition !== undefined &&
+          !trailingTest &&
           (test?.kind === 'objectMatches' ||
             test?.kind === 'diesThisWay' ||
             test?.kind === 'controlsThat' ||
@@ -1162,6 +1170,10 @@ class Binder {
             ? undefined
             : { ...s.delayed, spell: seeded };
         const clauses = s.clauses.map((c) => withThoseCounters(this.clause(c), condition));
+        const lateCondition =
+          trailingTest && s.condition !== undefined && test?.kind === 'objectMatches'
+            ? { ...s.condition, test: { ...test, who: this.noun(test.who) } }
+            : undefined;
         // "..., where X is that creature's power": the definition follows the clauses in the text.
         return {
           ...s,
@@ -1169,6 +1181,7 @@ class Binder {
           ...(delayed === undefined ? {} : { delayed }),
           ...(mayBy === undefined ? {} : { mayBy }),
           ...(condition === undefined ? {} : { condition }),
+          ...(lateCondition === undefined ? {} : { condition: lateCondition }),
           ...(s.where === undefined ? {} : { where: this.amount(s.where) }),
         };
       }),
