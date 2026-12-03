@@ -1009,15 +1009,22 @@ const RETURN: Lowering<IrClause, Effects> = {
     }
     // "... to the battlefield attached to that token" (issue 89, Forum Filibuster, CR 303.4f, 400.7j): the token the instruction before made, which names it.
     const hostNoun = operand(clause, 'attachTo');
-    let attachTo: { readonly kind: 'moved' } | undefined;
+    let attachTo: { readonly kind: 'moved' } | { readonly kind: 'attached' } | undefined;
     if (hostNoun !== undefined) {
       if (zone !== 'battlefield' || hostNoun.kind !== 'noun') return failure(clause);
       const host = objectRefOf(hostNoun, ctx, { token: true, moved: true });
       if (!host.ok) return host;
-      if (host.value.kind !== 'moved') return failure(clause);
-      const blockedHost = missingFeatures(['ability:attachedToMoved']);
-      if (blockedHost.length > 0) return failure(clause, blockedHost);
-      attachTo = { kind: 'moved' };
+      // Mantle of the Ancients (CR 303.4b): "attached to enchanted creature", the permanent the Aura with the ability is attached to (the noun is read only on an Aura's own face).
+      if (host.value.kind === 'attached') {
+        const blockedAttached = missingFeatures(['selector:attached']);
+        if (blockedAttached.length > 0) return failure(clause, blockedAttached);
+        attachTo = { kind: 'attached' };
+      } else {
+        if (host.value.kind !== 'moved') return failure(clause);
+        const blockedHost = missingFeatures(['ability:attachedToMoved']);
+        if (blockedHost.length > 0) return failure(clause, blockedHost);
+        attachTo = { kind: 'moved' };
+      }
     }
     // CR 110.2a: what an effect puts onto the battlefield is controlled by the player performing it
     // unless the text says otherwise; the node says so rather than lean on the engine's default.

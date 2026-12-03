@@ -108,7 +108,56 @@ export const EFFECT_OPPONENTS_REVEAL_SHARE_TYPE = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.reveal-any-auras-x`: "reveal the top X cards of your library. You may put any number of Aura cards with mana value X or less from among them onto the battlefield. Then put all
+ * cards revealed this way that weren't put onto the battlefield on the bottom of your library in a random order." (Knickknack Ouphe, Virtue and Valor deck, issue 139; CR 701.20a Reveal,
+ * 401.4, 107.3a, 202.3, 303.4f: the top X cards are revealed together, the controller chooses any number of the Aura cards among them whose mana value is at most the same X, each of
+ * which enters attached to what its enchant ability allows, and every revealed card that did not go onto the battlefield goes to the bottom of the library in a random order). Three
+ * sentences that `splitSentences` keeps together. The engine's `lookAtTop` of a reveal with `take.any`, `manaValueAtMost` X and the rest on the bottom, randomly. Not read: another number than
+ * X, another kind of card, "up to", another place for the cards taken or the rest, a sentence missing.
+ */
+export const EFFECT_REVEAL_ANY_AURAS_X = defineRule<Clauses>({
+  id: 'effect.reveal-any-auras-x',
+  family: 'effect',
+  leading: ['reveal'],
+  cites: [
+    'CR 701.20a (Reveal)',
+    'CR 401.4 (Library)',
+    'CR 107.3a (Numbers and Symbols)',
+    'CR 202.3 (Mana Value)',
+    'CR 303.4f (Auras)',
+  ],
+  examples: [
+    "reveal the top X cards of your library. You may put any number of Aura cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that weren't put onto the battlefield on the bottom of your library in a random order",
+  ],
+  rejects: [
+    'reveal the top X cards of your library',
+    'reveal the top X cards of your library. You may put any number of Aura cards with mana value X or less from among them onto the battlefield',
+    "reveal the top X cards of your library. Then put all cards revealed this way that weren't put onto the battlefield on the bottom of your library in a random order",
+    "reveal the top three cards of your library. You may put any number of Aura cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that weren't put onto the battlefield on the bottom of your library in a random order",
+    "reveal the top X cards of your library. You may put any number of Aura cards with mana value 3 or less from among them onto the battlefield. Then put all cards revealed this way that weren't put onto the battlefield on the bottom of your library in a random order",
+    "reveal the top X cards of your library. You may put any number of Equipment cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that weren't put onto the battlefield on the bottom of your library in a random order",
+    "reveal the top X cards of your library. You may put up to two Aura cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that weren't put onto the battlefield on the bottom of your library in a random order",
+    "reveal the top X cards of your library. You may put any number of Aura cards with mana value X or less from among them into your hand. Then put all cards revealed this way that weren't put onto the battlefield on the bottom of your library in a random order",
+    "reveal the top X cards of your library. You may put any number of Aura cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that weren't put onto the battlefield into your graveyard",
+    "reveal the top X cards of your library. You may put any number of Aura cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that weren't put onto the battlefield on the bottom of your library in a random order and draw a card",
+  ],
+  parse: single(
+    'effect.reveal-any-auras-x',
+    map(
+      spanned(
+        pattern(
+          /reveal the top (X) cards of your library\.\s+you may put any number of Aura cards with mana value X or less from among them onto the battlefield\.\s+then put all cards revealed this way that weren['’]t put onto the battlefield on the bottom of your library in a random order(?![\p{L}\p{N}])(?!\s*(?:,|and\b|then\b))/iu,
+        ),
+      ),
+      ({ span }): IrAmount => ({ kind: 'x', span }),
+    ),
+    (count) => ({ verb: 'revealTopAnyAuras', args: { count } }),
+  ),
+});
+
 export const ELVEN_COUNCIL_REVEAL_EFFECT_RULES = [
   EFFECT_OPPONENTS_REVEAL_SHARE_TYPE,
   EFFECT_REVEAL_ANY_PERMANENTS_X,
+  EFFECT_REVEAL_ANY_AURAS_X,
 ];

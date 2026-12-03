@@ -323,6 +323,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'delayedReturnAttached',
     // CR 400.7, 303.4: "Return enchanted creature card to the battlefield ..., attach this Aura to it" (Animate Dead): `moveToZone.putWithSource`, the permanent remembers the Aura.
     'putWithSource',
+    // CR 303.4f (Retether): "Only creatures can be enchanted this way": `moveToZone.hostTypes`.
+    'moveHostTypes',
+    // CR 303.4f, 303.4g (Liberated Livestock): "you may put an Aura card from your hand and/or graveyard onto the battlefield attached to it": a chosen card with `moveToZone.attachTo`.
+    'attachedCardChoice',
     // CR 307.1, 603.7, 514.3a: "If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step" (Necromancy).
     'flashSacrificeRider',
     // Tegwyll's Scouring: "by tapping three untapped creatures you control with flying" (`castAsThoughFlash.instantSpeedTap`).
@@ -606,6 +610,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'forEachPlayer',
     // CR 608.2c, 701.38b: "For each Redhorn Pass vote, search your library ..." (the effect repeated a number of times).
     'repeat',
+    // CR 608.2c, 400.7j: "For each of those tokens, ..." (the effect done for each token the effects before it made).
+    'forEachCreatedToken',
     // D-336: "when you next cast an instant or sorcery spell this turn, copy that spell" (CR 603.7).
     'delayedCast',
     // Jaya's Phoenix, Leori, Repeated Reverberation: "copy the next loyalty ability you activate this turn" (`delayedCopy`, CR 603.7, 707.10).
@@ -2689,6 +2695,10 @@ export const ABILITY_FEATURES = [
   'delayedReturnAttached',
   /** "Return enchanted creature card to the battlefield ... attach this Aura to it" (CR 400.7, 303.4, Animate Dead): `moveToZone` with `putWithSource`. */
   'putWithSource',
+  /** "Return each Aura card from your graveyard to the battlefield. Only creatures can be enchanted this way." (CR 303.4f, Retether): `moveToZone` with `hostTypes`. */
+  'moveHostTypes',
+  /** "You may put an Aura card from your hand and/or graveyard onto the battlefield attached to it" (CR 303.4f, Liberated Livestock): a `moveToZone` choice of cards with `attachTo`. */
+  'attachedCardChoice',
   /** "If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step" (Necromancy): `castAsThoughFlash.sacrificeIfCastAtInstantSpeed`. */
   'flashSacrificeRider',
   /** "You may cast this spell as though it had flash by tapping three untapped creatures you control with flying" (Tegwyll's Scouring): `castAsThoughFlash.instantSpeedTap`. */
@@ -4029,6 +4039,8 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   attachedToMoved: true,
   delayedReturnAttached: true,
   putWithSource: true,
+  moveHostTypes: true,
+  attachedCardChoice: true,
   flashSacrificeRider: true,
   flashTapCost: true,
   activateOnlyIf: true,
@@ -4205,6 +4217,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   delayedDies: true,
   forEachPlayer: true,
   repeat: true,
+  forEachCreatedToken: true,
   delayedCast: true,
   delayedCopy: true,
   delayedAttackerPump: true,

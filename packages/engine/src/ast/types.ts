@@ -3103,6 +3103,12 @@ export type Effect =
    * `vote` earlier in the sequence.
    */
   | { readonly kind: 'repeat'; readonly times: Amount; readonly effect: Effect }
+  /**
+   * "For each of those tokens, you may put an Aura card from your hand and/or graveyard onto the battlefield attached to it." (Liberated Livestock, CR 608.2c, 400.7j, 303.4f): `effect` is
+   * done once for each token the `createToken` effects before it in this resolution made (those still on the battlefield), one after the other, with `moved` naming that one token alone
+   * while it runs (so `attachTo` `moved` is that token). Valid only after a `createToken` in the same sequence.
+   */
+  | { readonly kind: 'forEachCreatedToken'; readonly effect: Effect }
   | { readonly kind: 'prepare'; readonly objects: ObjectSelector }
   /**
    * "Populate." (CR 701.36a, 701.36b, D-639): "choose a creature token you control and create a token that's a copy of that creature token." The controller of the effect
@@ -4849,6 +4855,8 @@ export type Effect =
       readonly attachTo?:
         | { readonly kind: 'target'; readonly id: string }
         | { readonly kind: 'moved' }
+        // Mantle of the Ancients (CR 303.4f, 303.4b): "... to the battlefield attached to enchanted creature": the permanent the source is attached to (`ObjectRef` `attached`), as it is or as it was.
+        | { readonly kind: 'attached' }
         | Extract<ObjectRef, { readonly kind: 'boundObjects' }>;
       /**
        * "Return enchanted creature card to the battlefield under your control" for an Aura that then enchants it (CR 400.7, 303.4; Animate Dead): the permanent the card becomes remembers it
@@ -4856,6 +4864,12 @@ export type Effect =
        * and a source that is a permanent (the ability of an Aura).
        */
       readonly putWithSource?: true;
+      /**
+       * "Return each Aura card from your graveyard to the battlefield. Only creatures can be enchanted this way." (CR 303.4f, 303.4g, Retether): an Aura card put onto the battlefield by this
+       * effect enters only if what it is attached to as it enters has one of these types, on top of what its own enchant ability allows; one with no such object stays where it is. Only with
+       * `to` `battlefield`, and not with `attachTo`.
+       */
+      readonly hostTypes?: readonly CardType[];
       /**
        * "You may exile any number of non-Angel creatures you control until this creature leaves the battlefield" (Glorious Protector, CR 610.3, 608.2d): the permanents chosen as the effect
        * resolves (a `choose` selector with `anyNumber` and `optional`, among the battlefield permanents the controller controls) are exiled and return to the battlefield under their
