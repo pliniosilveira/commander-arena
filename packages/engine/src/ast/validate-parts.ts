@@ -4730,6 +4730,24 @@ export function checkCondition(
         );
       }
       break;
+    case 'spellCouldTarget':
+      // CR 603.4, 707.10e (Exterminator Magmarch): the spell of a castSpell trigger (checked with the trigger, validate.ts) and the permanents it could be aimed at.
+      if (kindOf(c.spell) !== 'triggerSubject') {
+        issue(
+          out,
+          `${path}.spell`,
+          'spellCouldTarget reads the spell the trigger is about (triggerSubject)',
+        );
+      }
+      checkFilter(c.filter, `${path}.filter`, out);
+      if (filterSome(c.filter, (f) => f.zone !== undefined && f.zone !== 'battlefield')) {
+        issue(
+          out,
+          `${path}.filter`,
+          'the objects a copy of a spell is aimed at are permanents on the battlefield',
+        );
+      }
+      break;
     case 'attackedHasMoreLifeThanOtherOpponent':
       // D-648: no parameters; where it may stand (the intervening "if" of a playerAttacksOpponent trigger) is checked with the trigger (validate.ts).
       break;
@@ -8553,6 +8571,35 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // Exterminator Magmarch (CR 707.10e): the controller chooses one permanent the spell of the trigger could target, and one copy is made for it.
+      if (e.chooseOne !== undefined) {
+        checkFilter(e.chooseOne.filter, `${path}.chooseOne.filter`, out);
+        if (
+          filterSome(e.chooseOne.filter, (f) => f.zone !== undefined && f.zone !== 'battlefield')
+        ) {
+          issue(
+            out,
+            `${path}.chooseOne.filter`,
+            'the objects a copy of a spell is aimed at are permanents on the battlefield',
+          );
+        }
+        if (
+          e.newTargets !== 'no' ||
+          e.count !== undefined ||
+          e.forEach !== undefined ||
+          e.copier !== undefined ||
+          e.newTarget !== undefined ||
+          e.permanentGains !== undefined ||
+          e.chooseAndPay !== undefined ||
+          kindOf(e.spell) !== 'triggerSubject'
+        ) {
+          issue(
+            out,
+            `${path}.chooseOne`,
+            'a copy for the one chosen object is made for the spell of the trigger (triggerSubject), newTargets "no", with no count, forEach, copier, newTarget, permanentGains or chooseAndPay',
+          );
+        }
+      }
       // Issue 144 (CR 707.10e): "The copy targets that token.": one copy of the spell of the trigger, aimed at what the effect before it made.
       if (e.newTarget !== undefined) {
         if (kindOf(e.newTarget) !== 'moved') {
@@ -8600,8 +8647,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           });
         }
       }
-      if (e.copier !== undefined && e.copier !== 'triggerPlayer' && e.copier !== 'opponent') {
-        issue(out, `${path}.copier`, 'copier is "triggerPlayer" or "opponent"');
+      if (
+        e.copier !== undefined &&
+        e.copier !== 'triggerPlayer' &&
+        e.copier !== 'opponent' &&
+        e.copier !== 'chooser'
+      ) {
+        issue(out, `${path}.copier`, 'copier is "triggerPlayer", "opponent" or "chooser"');
+      } else if (e.copier === 'chooser') {
+        // CR 101.4, 707.10 (Tempt with Mayhem): the copy of a spell (a target, or the one the trigger is about) belongs to the player a `playersMay` asked; no group of copies.
+        if (e.forEach !== undefined) {
+          issue(out, `${path}.copier`, 'the player asked copies the spell, with no forEach');
+        }
       } else if (e.copier === 'opponent') {
         // D-665 (CR 702.144a): "choose an opponent. That player copies the spell": one copy of the spell of the trigger, with no group of copies.
         if (e.forEach !== undefined || kindOf(e.spell) !== 'triggerSubject') {

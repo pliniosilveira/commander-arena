@@ -1475,6 +1475,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyNewTarget',
     // Feather, Radiant Arbiter: "choose any number of other creatures that spell could target and pay {2} for each ... copy that spell" (`copySpell.chooseAndPay`, CR 707.10e).
     'copyChooseAndPay',
+    // Tempt with Mayhem: "each opponent may copy that spell and may choose new targets for the copy they control" (`copySpell.copier` of 'chooser', CR 707.10).
+    'copyChooser',
+    // Exterminator Magmarch: "choose one of those permanents. Copy that spell. The copy targets the chosen permanent." (`copySpell.chooseOne`) and "if another opponent controls one or more nonland permanents that spell could target" (`spellCouldTarget`).
+    'copyChooseOne',
     // D-489, D-656: "creatures named ~" (`ObjectFilter.named`).
     'named',
     // D-652: "for each opponent, create two 3/3 tokens that attack that opponent this turn if able" (`createToken.forEachOpponent`).
@@ -1791,6 +1795,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 700.4, 608.2h (Saw in Half): "If that creature dies this way".
     'diedThisWay',
     'objectMatches',
+    // CR 603.4, 707.10e (Exterminator Magmarch): "if another opponent controls one or more nonland permanents that spell could target".
+    'spellCouldTarget',
     // CR 602.2b, 701.9a (Moria Scavenger): "If the discarded card was a creature card".
     'discardedAsCostMatches',
     'giftPromised',
@@ -2903,6 +2909,10 @@ export const SELECTOR_KINDS = [
   'copyNewTarget',
   /** "Choose any number of other creatures that spell could target and pay {2} for each of those creatures. If you do, for each of those creatures, copy that spell" (CR 707.10e, Feather, Radiant Arbiter): the engine's `copySpell.chooseAndPay`. */
   'copyChooseAndPay',
+  /** "Each opponent may copy that spell and may choose new targets for the copy they control" (CR 101.4, 707.10, Tempt with Mayhem): the engine's `copySpell.copier` of 'chooser'. */
+  'copyChooser',
+  /** "Choose one of those permanents. Copy that spell. The copy targets the chosen permanent" (CR 707.10e, Exterminator Magmarch): the engine's `copySpell.chooseOne`. */
+  'copyChooseOne',
   /** "Creatures named Leitmotif Composer" (CR 201.2, D-489, D-656): the engine's `ObjectFilter.named`, the name of the objects as they are now. */
   'named',
   /** "For each opponent, create two 3/3 tokens that attack that opponent this turn if able" (CR 111.2, 508.1d, D-652): the engine's `createToken.forEachOpponent`. */
@@ -3256,6 +3266,8 @@ export const CONDITION_KINDS = [
   'thisMatches',
   /** "If it's a Zombie card", "if it's an Angel" (D-135): the engine's `objectMatches`. */
   'objectMatches',
+  /** "If another opponent controls one or more nonland permanents that spell could target" (CR 603.4, 707.10e, Exterminator Magmarch): the engine's `spellCouldTarget`. */
+  'spellCouldTarget',
   /** "If the discarded card was a creature card" (CR 602.2b, 701.9a): the engine's `discardedAsCostMatches`. */
   'discardedAsCostMatches',
   /** "If the gift was promised" (CR 702.174k, D-135): the engine's `giftPromised`. */

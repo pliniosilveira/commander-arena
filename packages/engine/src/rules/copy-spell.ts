@@ -26,7 +26,7 @@
  * Both stages are one instruction (`Instruction` `copySpell`) so that a decision can be asked in the middle of a resolution
  * (CR 903.9b, 608.2d) and the resolution go on with the answer.
  */
-import type { Ability, Cost, ObjectFilter } from '../ast/types';
+import type { Ability, Cost } from '../ast/types';
 import type { ObjectId } from '../ids';
 import type { TargetsDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
@@ -39,13 +39,14 @@ import {
 } from '../state/ops';
 import type { GameObject, GameState, ResolutionContext } from '../state/types';
 import { becameTargetEvents } from './becomes-target';
+import { type CopyCandidateQuery, copyCandidates } from './copy-candidates';
 import { type CopySpellInstruction, copiedSpell } from './copy-source';
-import { faceOf, targetSpecsOf } from './legality';
 import { modalOfAbility, modalOfSpellText, specModes } from './modes';
 import { canPayUnless } from './pay-unless';
-import { legalTargets, matchesFilter, type SelectContext, sameTarget } from './select';
+import { type SelectContext, sameTarget } from './select';
 import { done, type StepOutcome } from './step-outcome';
 import { targetChoiceSpecs } from './target-choice';
+import { faceOf, targetSpecsOf } from './target-specs';
 
 /** Runs one stage of the copy instruction. */
 export function runCopySpell(
@@ -58,48 +59,17 @@ export function runCopySpell(
   return ins.stage === 'make' ? makeCopy(state, res, ins) : askTargets(state, res, ins);
 }
 
-/**
- * CR 707.10e, 115.3: the permanents a copy of the spell could be aimed at, in the order of the battlefield. `forEach` names them (read for the controller of the effect, with the
- * source of the ability as the source), or `among` lists them; each must be a legal target for every instance of the word "target" the spell's targets stand for, read for the
- * player the copies belong to with the spell as the source (hexproof, shroud, protection and the wording of the slot count). One that is not gets no copy (CR 707.10e).
- */
-function copyCandidates(
-  state: GameState,
-  res: ResolutionContext,
-  ins: CopySpellInstruction,
-  original: GameObject,
-): ObjectId[] {
-  const copier = ins.controller ?? res.controller;
-  const chosen = original.stack?.chosenTargets ?? [];
-  const used = new Set(chosen.map((t) => t.specId));
-  const specs = targetSpecsOf(state, original).filter((spec) => used.has(spec.id));
-  const aiming: SelectContext = {
-    controller: copier,
-    source: original.id,
-    stackObject: original.id,
-  };
-  const legal = specs.map((spec) => legalTargets(state, spec, aiming));
-  const finding: SelectContext = {
+/** What names the permanents a copy could be aimed at, read from the resolution and the instruction. */
+function queryOf(res: ResolutionContext, ins: CopySpellInstruction): CopyCandidateQuery {
+  return {
+    copier: ins.controller ?? res.controller,
     controller: res.controller,
     source: res.source,
     ...(res.triggerPlayer === undefined ? {} : { triggerPlayer: res.triggerPlayer }),
+    ...(ins.forEach === undefined ? {} : { forEach: ins.forEach }),
+    ...(ins.among === undefined ? {} : { among: ins.among }),
+    ...(ins.exceptTargetController === true ? { exceptTargetController: true as const } : {}),
   };
-  const isLegalForEach = (id: ObjectId): boolean =>
-    legal.every((list) => list.some((t) => t.kind === 'object' && t.id === id));
-  const forEach = ins.forEach;
-  // CR 707.10e (Frontline Heroism): the copy targets the one object the effect names, the first that is a legal target for each instance of "target"; none, and no copy.
-  return forEach === undefined
-    ? (ins.among ?? [])
-        .filter((id) => state.objects[id]?.zone === 'battlefield' && isLegalForEach(id))
-        .slice(0, 1)
-    : state.battlefield.filter((id) => {
-        const obj = state.objects[id];
-        return (
-          obj !== undefined &&
-          matchesFilter(state, obj, forEach as ObjectFilter, finding) &&
-          isLegalForEach(id)
-        );
-      });
 }
 
 /** The instruction that makes the copy of `spell` that has `target` as the target of every instance of the word "target" (CR 707.10e). */
@@ -130,8 +100,34 @@ function chooseAndPay(
   const original = copiedSpell(state, ins.spell);
   if (original === null || ins.forEach === undefined) return done(state);
   const copier = ins.controller ?? res.controller;
-  const candidates = copyCandidates(state, res, ins, original);
+  const candidates = copyCandidates(state, queryOf(res, ins), original);
   if (candidates.length === 0) return done(state);
+  // Exterminator Magmarch (CR 707.10e): "choose one of those permanents": exactly one, taken at once when it is the only one, and the copy is made for it with no payment.
+  if (ins.pickOne === true) {
+    const [only] = candidates;
+    const picked = candidates.length === 1 && only !== undefined ? [only] : ins.chosen;
+    if (picked === null || picked === undefined) {
+      return {
+        state,
+        events: [],
+        front: [],
+        needs: {
+          kind: 'choosePermanent',
+          seat: copier,
+          source: res.object,
+          purpose: 'effect',
+          min: 1,
+          max: 1,
+          legal: candidates,
+        },
+      };
+    }
+    return done(
+      state,
+      [],
+      picked.filter((id) => candidates.includes(id)).map((id) => copyFor(ins, id)),
+    );
+  }
   if (ins.chosen === null || ins.chosen === undefined) {
     return {
       state,
@@ -185,7 +181,7 @@ function expandEach(
   if (original === null || (ins.forEach === undefined && ins.among === undefined)) {
     return done(state);
   }
-  const candidates = copyCandidates(state, res, ins, original);
+  const candidates = copyCandidates(state, queryOf(res, ins), original);
   return done(
     state,
     [],

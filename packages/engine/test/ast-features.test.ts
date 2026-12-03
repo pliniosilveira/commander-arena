@@ -172,6 +172,7 @@ describe('the dimensions', () => {
       'thisWayAtLeast',
       'diedThisWay',
       'objectMatches',
+      'spellCouldTarget',
       'discardedAsCostMatches',
       'giftPromised',
       // CR 702.175a: "if its offspring cost was paid".
