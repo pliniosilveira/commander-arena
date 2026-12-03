@@ -50,6 +50,51 @@ const BECOME_COPY_KEEPING_ABILITY: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Whenever ~ attacks, you may have it become a copy of another target Dinosaur you control, except its name is ~ and it has this ability" (Sunfrill Imitator; CR 707.2, 707.9a, 707.9b,
+ * 115.1): the engine's `becomeCopy` of this permanent, of the target the ability chose, for good, keeping its name and with the resolving ability among the copiable values. "It" must
+ * be this permanent (an attack trigger of the permanent itself), never another creature the trigger is about.
+ */
+const BECOME_COPY_IT_KEEPING_ABILITY: Lowering<IrClause, Effects> = {
+  head: 'becomeCopyItKeepingAbility',
+  id: 'lower.become-copy-it-keeping-ability',
+  needs: ['effect:becomeCopy', 'effect:may', 'selector:target'],
+  acceptsOptional: true,
+  lower(clause, ctx) {
+    const objects = operand(clause, 'objects');
+    const of = operand(clause, 'of');
+    if (
+      objects?.kind !== 'noun' ||
+      of?.kind !== 'noun' ||
+      clause.args.keepName?.kind !== 'flag' ||
+      clause.args.thisAbility?.kind !== 'flag' ||
+      ctx.owner !== 'ability'
+    ) {
+      return failure(clause);
+    }
+    const self = objectRefOf(objects, ctx);
+    if (!self.ok) return self;
+    if (self.value.kind !== 'this') return failure(clause);
+    const source = objectRefOf(of, ctx);
+    if (!source.ok) return source;
+    if (source.value.kind !== 'target') return failure(clause);
+    const copy: Effect = {
+      kind: 'becomeCopy',
+      objects: { kind: 'this' },
+      of: source.value,
+      duration: 'permanent',
+      keepName: true,
+      withThisAbility: true,
+    };
+    return {
+      ok: true,
+      value: [clause.optional ? { kind: 'may', effect: copy } : copy],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const KIMAHRI_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   BECOME_COPY_KEEPING_ABILITY,
+  BECOME_COPY_IT_KEEPING_ABILITY,
 ];

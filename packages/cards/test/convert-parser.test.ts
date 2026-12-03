@@ -879,6 +879,7 @@ describe('unmatched abilities', () => {
       'effect.each-other-token-becomes-copy',
       'effect.becomes-copy-except-keyword',
       'effect.become-copy-keeping-this-ability',
+      'effect.become-copy-it-keeping-this-ability',
       'effect.exile-copy-cast-paying',
       'effect.becomes-creature-with-keywords',
       'effect.create-tokens-per-opponent-attacking',
