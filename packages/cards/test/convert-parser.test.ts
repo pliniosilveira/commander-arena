@@ -585,6 +585,7 @@ describe('unmatched abilities', () => {
       'trigger.activate-ability-of-kind',
       'trigger.activate-ability-of-kinds',
       'trigger.activate-any-ability',
+      'trigger.activate-ability-of-attached',
       'trigger.targets-activated-batch',
       'trigger.tap-untapped',
       'trigger.scry',
