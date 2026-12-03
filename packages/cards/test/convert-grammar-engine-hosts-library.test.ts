@@ -269,11 +269,21 @@ describe('Notion Thief (CR 614.1a, 614.11, 504.1, 614.5: an opponent draw but th
     g.expect.handSize(1, 0);
   });
 
-  test('the card a thief makes its controller draw can be replaced by the thief of another opponent (the oldest permanent goes first)', () => {
-    // Seat 2 would draw: the thief of seat 0 applies first, so seat 0 would draw, and the thief of seat 1 replaces that draw: seat 1 draws.
+  test('the card a thief makes its controller draw can be replaced by the thief of another opponent (the player who would draw chooses the order, CR 616.1)', () => {
+    // Seat 2 would draw and is asked the order of the two thieves. Seat 0's thief first: seat 0 would draw, and the thief of seat 1 replaces that draw: seat 1 draws.
     const g = board(3, [1, 1, 0], 2);
     g.act(2).cast('Divination', { pay: true });
     g.passAll();
+    // Divination draws two cards, so the order is asked for each draw.
+    for (let draw = 0; draw < 2; draw += 1) {
+      const d = g.state.pending;
+      if (d?.kind !== 'chooseOption' || d.replacement === undefined || !('draw' in d.replacement)) {
+        throw new Error('expected the order of the draw replacements to be asked');
+      }
+      const first = d.replacement.choices.find((r) => r.outcome.by === 0);
+      const rest = d.replacement.choices.filter((r) => r !== first);
+      g.act(2).chooseOption(`plan:${[first, ...rest].map((r) => r?.option).join(',')}`);
+    }
     g.expect.handSize(1, 2);
     g.expect.handSize(0, 0);
     g.expect.handSize(2, 0);
