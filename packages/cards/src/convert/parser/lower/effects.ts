@@ -3014,16 +3014,25 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
     const blocked = missingFeatures([`token:${name}`]);
     if (blocked.length > 0) return { ok: false, needs: blocked, ...at };
     // CR 111.10, 303.7: a Role token is an Aura token; the engine creates it only attached to the target the text names (`createToken.attachTo`).
-    let attachTo: { kind: 'target'; id: string } | undefined;
+    let attachTo: { kind: 'target'; id: string } | { kind: 'triggerSubject' } | undefined;
     const host = arg(clause, 'attachTo');
-    if (name === 'Wicked Role' || name === 'Virtuous Role' || name === 'Monster Role') {
-      if (host?.kind !== 'noun' || host.det !== 'target' || count.value !== 1) {
+    if (name.endsWith(' Role')) {
+      // "attached to that creature" (Gylwain, CR 303.7, 603.6a): the permanent whose entering triggered the ability, the engine's `triggerSubject`.
+      const toTrigger = host?.kind === 'noun' && host.rule === 'noun.that-object';
+      if (host?.kind !== 'noun' || (host.det !== 'target' && !toTrigger) || count.value !== 1) {
         return { ok: false, needs: [], ...at };
       }
-      const ref = objectRefOf(host, ctx);
+      const ref = objectRefOf(host, ctx, { triggerSubject: true });
       if (!ref.ok) return ref;
-      if (ref.value.kind !== 'target') return failure(clause);
-      attachTo = { kind: 'target', id: ref.value.id };
+      if (ref.value.kind === 'triggerSubject') {
+        const gated = missingFeatures(['selector:triggerSubject']);
+        if (gated.length > 0) return { ok: false, needs: gated, ...at };
+        attachTo = { kind: 'triggerSubject' };
+      } else if (ref.value.kind === 'target') {
+        attachTo = { kind: 'target', id: ref.value.id };
+      } else {
+        return failure(clause);
+      }
     } else if (host !== undefined) {
       return failure(clause);
     }

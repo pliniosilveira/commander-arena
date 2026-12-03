@@ -5381,6 +5381,8 @@ const TOKEN_PRESET_NAMES: readonly TokenPreset[] = [
   'Wicked Role',
   'Virtuous Role',
   'Monster Role',
+  'Royal Role',
+  'Sorcerer Role',
   'Junk',
   'Blood',
 ];
@@ -6179,8 +6181,14 @@ function checkAuraTokenAttachment(
     }
     return;
   }
-  if (e.attachTo?.kind !== 'target') {
-    issue(out, `${path}.attachTo`, 'the object an Aura token is attached to is a target');
+  if (e.attachTo?.kind === 'triggerSubject') {
+    checkSubjectRef(e.attachTo, 'permanent', `${path}.attachTo`, scope, out);
+  } else if (e.attachTo?.kind !== 'target') {
+    issue(
+      out,
+      `${path}.attachTo`,
+      'the object an Aura token is attached to is a target or the permanent that triggered the ability',
+    );
   } else {
     checkRef(e.attachTo, 'object', `${path}.attachTo`, scope, out);
   }
