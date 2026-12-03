@@ -7318,7 +7318,7 @@ export type Trigger =
    * D-111). `what` is the source of the damage, the trigger's subject (`triggerSubject`, last-known
    * information is not needed: the source is on the battlefield as the damage is dealt). `to` says what it
    * damaged: a player (`player`, or only a player the controller of this ability does not control,
-   * `opponent`), a creature (`creature`, narrowed by `filter` when present), or anything (`any`: a player, a
+   * `opponent`), the controller of this ability (`you`, Teysa, Envoy of Ghosts: "deals combat damage to you"), a creature (`creature`, narrowed by `filter` when present), or anything (`any`: a player, a
    * creature, a planeswalker or a battle). It triggers once for each object or player a source damages, in
    * the step that damage is dealt: a double striker deals damage in two steps and triggers twice, and
    * damage that is entirely prevented triggers nothing (CR 603.2g). `filter` only goes with `to: 'creature'`. `playerOrPlaneswalker` (D-373,
@@ -7328,7 +7328,7 @@ export type Trigger =
   | {
       readonly kind: 'dealsCombatDamage';
       readonly what: TriggerSubject;
-      readonly to: 'player' | 'opponent' | 'creature' | 'any' | 'playerOrPlaneswalker';
+      readonly to: 'player' | 'opponent' | 'you' | 'creature' | 'any' | 'playerOrPlaneswalker';
       readonly filter?: ObjectFilter;
     }
   /**

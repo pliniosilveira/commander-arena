@@ -15,7 +15,7 @@ import type {
   ObjectFilter,
   TokenPreset,
 } from '@commander-arena/engine';
-import { isNonCreatureSubtype } from '@commander-arena/engine';
+import { CARD_TYPES, isNonCreatureSubtype } from '@commander-arena/engine';
 import type { IrAbility, IrCost, IrKeyword } from '../ir/types';
 import {
   isGrantable,
@@ -670,6 +670,20 @@ function lowerTypecycling(
 
 /** "Protection from black" (CR 702.16, stage P68, D-229): the colors it names; the engine reads damage, enchanting, blocking and targeting. */
 function lowerProtection(ability: IrKeyword): LowerResult<readonly Ability[]> {
+  if (ability.cardTypes !== undefined && ability.colors === undefined) {
+    // CR 702.16a, 205.2a (Teysa, Envoy of Ghosts): protection from sources that are of a card type.
+    const types = ability.cardTypes.filter((t): t is CardType =>
+      (CARD_TYPES as readonly string[]).includes(t),
+    );
+    if (types.length === 0 || types.length !== ability.cardTypes.length) return failure(ability);
+    const blockedTypes = gate(ability, ['ability:keyword', 'keyword:protection']);
+    if (blockedTypes !== null) return blockedTypes;
+    return {
+      ok: true,
+      value: [{ kind: 'keyword', keyword: { kind: 'protection', from: 'cardType', types } }],
+      rule: 'keyword.line',
+    };
+  }
   if (ability.quality === 'multicolored' && ability.colors === undefined) {
     // CR 702.16a, 105.2: protection from sources of two or more colors.
     const blockedQuality = gate(ability, ['ability:keyword', 'keyword:protection']);

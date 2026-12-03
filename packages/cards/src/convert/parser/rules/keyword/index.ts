@@ -240,6 +240,10 @@ export const KEYWORD_LINE = defineRule<readonly IrKeyword[]>({
     'Lifelink, protection from mana value 3 or greater',
     'Protection from mana value 2 or less',
     'Protection from mana value 0',
+    // CR 702.16a, 205.2a (Teysa, Envoy of Ghosts): protection from a card type.
+    'Protection from creatures',
+    'Vigilance, protection from creatures',
+    'Protection from artifacts and from enchantments',
   ],
   rejects: [
     'Ward {2}',
@@ -248,8 +252,9 @@ export const KEYWORD_LINE = defineRule<readonly IrKeyword[]>({
     'Protection from mana value 3 or more',
     'Protection from multicolored and from red',
     'Protection from multicoloredx',
-    'Protection from artifacts',
+    'Protection from artifact',
     'Protection from everything',
+    'Protection from nonblack creatures',
     'Protection from red and blue',
     'Protection from red and from red',
     'Protection from',

@@ -346,6 +346,8 @@ export const TRIGGER_COMBAT_DAMAGE = defineRule<IrTrigger>({
     '~ deals combat damage to a player',
     'a creature you control that was turned face up this turn deals combat damage to a player',
     '~ deals combat damage to an opponent',
+    '~ deals combat damage to you',
+    'a creature deals combat damage to you',
     'a creature deals combat damage to one of your opponents',
     '~ deals combat damage to a creature',
     '~ deals combat damage to a player or planeswalker',
@@ -369,7 +371,8 @@ export const TRIGGER_COMBAT_DAMAGE = defineRule<IrTrigger>({
     '~ deals combat damage to a player or planeswalkers',
     '~ deals combat damage to an opponent or planeswalker',
     '~ deals combat damage to a creature or planeswalker',
-    '~ deals combat damage to you',
+    '~ deals combat damage to you and',
+    '~ deals combat damage to your',
     '~ deals combat damage to a planeswalker',
     '~ deal combat damage to a player',
     'one or more creatures you control deal combat damage to a player',
@@ -404,6 +407,8 @@ export const TRIGGER_COMBAT_DAMAGE = defineRule<IrTrigger>({
         damagedWords('opponent', ' to an opponent'),
         // Issue 101 (Gix, Yawgmoth Praetor): "one of your opponents" is an opponent of the controller.
         damagedWords('opponent', ' to one of your opponents'),
+        // Teysa, Envoy of Ghosts (CR 113.7a): the controller of the ability is the player damaged.
+        damagedWords('you', ' to you'),
         damagedWords('creature', ' to a creature'),
         damagedWords(undefined, ''),
       ),

@@ -8268,7 +8268,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'destroy':
-      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      // CR 603.7c, 608.2c (Teysa, Envoy of Ghosts): "destroy that creature" is the creature whose combat damage caused the trigger.
+      if (kindOf(e.objects) === 'triggerSubject')
+        checkSubjectRef(e.objects as ObjectRef, 'permanent', `${path}.objects`, scope, out);
+      else checkObjectSelector(e.objects, `${path}.objects`, scope, out);
       // D-120: "It can't be regenerated" is a flag (CR 701.19c).
       if (e.cantBeRegenerated !== undefined && e.cantBeRegenerated !== true) {
         issue(out, `${path}.cantBeRegenerated`, 'cantBeRegenerated must be true when present');

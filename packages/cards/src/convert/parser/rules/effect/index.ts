@@ -675,9 +675,13 @@ export const EFFECT_DESTROY = defineRule<Clauses>({
     "destroy target creature with power less than ~'s power",
     // Otherworldly Escort (CR 120.3): a creature that dealt damage to you.
     'destroy target creature that dealt damage to you this turn',
+    // Teysa, Envoy of Ghosts (CR 608.2c): the creature of the trigger, or the object an earlier instruction named.
+    'destroy that creature',
+    'destroy it',
   ],
   rejects: [
-    'destroy it',
+    'destroy them',
+    'destroy that card',
     'destroy up to two target creature',
     'destroy target card from a graveyard',
   ],
@@ -696,6 +700,9 @@ export const EFFECT_DESTROY = defineRule<Clauses>({
           'noun.target-permanent-of-that-players-choice',
           // Otherworldly Escort (CR 120.3): "destroy target creature that dealt damage to you this turn".
           'noun.target-creature-dealt-damage-to-you',
+          // Teysa, Envoy of Ghosts (CR 608.2c): "destroy that creature" / "destroy it", the object the binding pass names (the creature that dealt the damage, a target of the text).
+          'noun.it',
+          'noun.that-object',
         ],
         'effect.destroy',
       ),

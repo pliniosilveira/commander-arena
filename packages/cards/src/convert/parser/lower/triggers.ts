@@ -427,8 +427,8 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     }
     case 'dealsCombatDamage': {
       const what = whatOf(t, ctx);
-      // `you` and `opponents` are recipients of the batch trigger only (`combatDamageBatch`).
-      if (t.damaged === 'you' || t.damaged === 'opponents' || t.damaged === 'spellCaster') {
+      // `opponents` is a recipient of the batch trigger only (`combatDamageBatch`); `you` is read here too (Teysa, Envoy of Ghosts: "deals combat damage to you").
+      if (t.damaged === 'opponents' || t.damaged === 'spellCaster') {
         return failure(t);
       }
       return what.ok

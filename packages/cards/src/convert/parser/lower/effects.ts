@@ -534,10 +534,13 @@ function simple(
             { thisCard: true, triggerSubject: true, moved: true }
           : verb === 'tap' || verb === 'untap'
             ? { moved: true }
-            : verb === 'explore'
-              ? // "Whenever a creature you control enters, it explores." (Path of Discovery, CR 701.44a): the creature whose entering caused the trigger.
+            : verb === 'destroy'
+              ? // Teysa, Envoy of Ghosts (CR 603.7c, 608.2c): "destroy that creature" names the creature whose combat damage caused the trigger.
                 { triggerSubject: true }
-              : {},
+              : verb === 'explore'
+                ? // "Whenever a creature you control enters, it explores." (Path of Discovery, CR 701.44a): the creature whose entering caused the trigger.
+                  { triggerSubject: true }
+                : {},
       ),
   };
 }

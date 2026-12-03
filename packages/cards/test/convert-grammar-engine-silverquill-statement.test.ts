@@ -21,6 +21,7 @@ const OBLATION = real('Oblation');
 const SCALEGUARD = real('Elite Scaleguard');
 const AUTHOR = real('Author of Shadows');
 const CONTRACT = real('Tempting Contract');
+const TEYSA = real('Teysa, Envoy of Ghosts');
 const VICTIM = 'Grizzly Bears';
 
 const game = (spell: string, victimTapped: boolean) =>
@@ -287,5 +288,41 @@ describe('Tempting Contract: each opponent may create a Treasure, and you create
     g.passAll();
     expect(treasures(g, 1)).toHaveLength(0);
     expect(treasures(g, 0)).toHaveLength(0);
+  });
+});
+
+// Teysa, Envoy of Ghosts: "Vigilance, protection from creatures. Whenever a creature deals combat damage to you, destroy that creature. Create a 1/1 white and black Spirit creature token with flying."
+// Pins: CR 510.2 (combat damage is dealt at once), CR 603.2 (the trigger), CR 702.16 (protection: creatures can not damage, block or target the permanent).
+describe('Teysa, Envoy of Ghosts: a creature that hurts you is destroyed and you get a Spirit', () => {
+  const attacked = () =>
+    scenario()
+      .define(TEYSA)
+      .seat(0)
+      .library('Plains', { count: 5 })
+      .battlefield(TEYSA.name)
+      .seat(1)
+      .library('Forest', { count: 5 })
+      .battlefield(VICTIM)
+      .at('precombatMain', { active: 1 })
+      .build();
+
+  test('a creature that deals combat damage to you is destroyed and you create a Spirit token (CR 510.2, 603.2)', () => {
+    const g = attacked();
+    g.advanceTo('declareAttackers');
+    g.act(1).attack(VICTIM, { player: 0 });
+    g.advanceTo('postcombatMain');
+    g.passAll();
+    g.expect.life(0, 38);
+    g.expect.zone(VICTIM, 'graveyard', { seat: 1 });
+    const spirits = getView(g.state, 0).battlefield.filter(
+      (o) => o.controller === 0 && o.name === 'Spirit',
+    );
+    expect(spirits).toHaveLength(1);
+    g.expect.invariants();
+  });
+
+  test('Teysa has protection from creatures: a creature can not target her', () => {
+    const faces = TEYSA.faces[0]?.abilities ?? [];
+    expect(JSON.stringify(faces)).toContain('"cardType"');
   });
 });

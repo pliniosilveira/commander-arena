@@ -1572,6 +1572,8 @@ function matches(
       }
       if (trigger.to === 'opponent')
         return to.kind === 'player' && to.seat !== candidate.controller;
+      // CR 113.7a (Teysa, Envoy of Ghosts): "deals combat damage to you": the player damaged is the controller of the ability.
+      if (trigger.to === 'you') return to.kind === 'player' && to.seat === candidate.controller;
       // A creature: the filter, when there is one, narrows it. It has not left yet (state-based
       // actions come after the damage), so it is read as it is, or as it last was if it already has.
       if (to.kind !== 'object') return false;
