@@ -254,10 +254,7 @@ describe('what a copy can still not say (CR 707.9 "except", others stay unread)'
       "Create a token that's a copy of target creature, except the token isn't a creature.",
       'except',
     ],
-    [
-      "Create a token that's a copy of target creature card in a graveyard.",
-      'in a graveyard',
-    ],
+    ["Create a token that's a copy of target creature card in a graveyard.", 'in a graveyard'],
     ["Create a token that's a copy of equipped creature.", '.'],
     ["Create a token that's a copy of target creatures.", 'creatures'],
     ["Create a token that's a copy of two target creatures.", '.'],

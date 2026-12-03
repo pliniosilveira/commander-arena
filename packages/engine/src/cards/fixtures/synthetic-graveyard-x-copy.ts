@@ -59,7 +59,7 @@ export const SYNTHETIC_GRAVEYARD_X_COPY_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
-  gadget('SYNTHETIC Gadget Zero', []),
+  gadget('SYNTHETIC Gadget Zero', ['0']),
   gadget('SYNTHETIC Gadget Two', ['2']),
   gadget('SYNTHETIC Gadget Three', ['3']),
   gadget('SYNTHETIC Gadget Three Too', ['3']),
