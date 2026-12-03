@@ -22,6 +22,12 @@ import { makeNoun, youNoun } from './subjects';
 
 const NOT_IN_WORD = '(?![\\p{L}\\p{N}])';
 
+/** What "~ has N or more <kind> counters" or "~ has no <kind> counters" reads: the counter kind and the comparison (CR 603.8). */
+type HasCounters = {
+  readonly counter: RegExpExecArray;
+  readonly compare: { readonly cmp: 'atLeast' | 'atMost'; readonly value: number };
+};
+
 /**
  * `trigger.combat-damage-batch`: "one or more artifact creatures you control deal combat damage to a player", "one or more Zombies you
  * control deal combat damage to an opponent", "two or more creatures you control deal combat damage to a player" (CR 603.2c: one
@@ -375,7 +381,10 @@ export const TRIGGER_STATE_HAS = defineRule<IrTrigger>({
               pattern(/[+-]\d+\/[+-]\d+|[a-z]+/i),
               literal(' counters on it'),
             ),
-            ([value, , counter]) => ({ counter, compare: { cmp: 'atLeast' as const, value } }),
+            ([value, , counter]): HasCounters => ({
+              counter,
+              compare: { cmp: 'atLeast', value },
+            }),
           ),
           // "~ has no ice counters on it" (Dark Depths, CR 603.8): at most none of that kind.
           map(
@@ -384,7 +393,7 @@ export const TRIGGER_STATE_HAS = defineRule<IrTrigger>({
               pattern(/[+-]\d+\/[+-]\d+|(?!counters(?![\p{L}\p{N}]))[a-z]+/iu),
               literal(' counters on it'),
             ),
-            ([, counter]) => ({ counter, compare: { cmp: 'atMost' as const, value: 0 } }),
+            ([, counter]): HasCounters => ({ counter, compare: { cmp: 'atMost', value: 0 } }),
           ),
         ),
       ),

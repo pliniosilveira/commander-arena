@@ -1657,6 +1657,8 @@ describe('unmatched abilities', () => {
       'noun.target-spell-or-permanent',
       'noun.target-spell-permanent-or-graveyard-card',
       'noun.up-to-one-target-spell',
+      'noun.all-other-spells',
+      'noun.all-abilities',
       'noun.target-ability-from-source',
       'noun.target-activated-or-triggered-ability',
       'noun.any-number-targets-controllers',
