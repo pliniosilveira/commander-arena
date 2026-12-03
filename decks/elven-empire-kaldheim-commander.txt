@@ -1,0 +1,148 @@
+Commander
+1x Lathril, Blade of the Elves
+
+Mainboard
+13x Swamp
+16x Forest
+1x Abomination of Llanowar
+1x Ambition's Cost
+1x Arcane Signet
+1x Beast Whisperer
+1x Binding the Old Gods
+1x Bounty of Skemfar
+1x Canopy Tactician
+1x Casualties of War
+1x Command Tower
+1x Crown of Skemfar
+1x Cultivator of Blades
+1x Dwynen, Gilt-Leaf Daen
+1x Elderfang Ritualist
+1x Elderfang Venom
+1x Elven Ambush
+1x Elvish Archdruid
+1x Elvish Mystic
+1x Elvish Promenade
+1x Elvish Rejuvenator
+1x End-Raze Forerunners
+1x Eyeblight Cullers
+1x Eyeblight Massacre
+1x Farhaven Elf
+1x Foul Orchard
+1x Golgari Findbroker
+1x Golgari Guildgate
+1x Golgari Rot Farm
+1x Harald, King of Skemfar
+1x Harvest Season
+1x Imperious Perfect
+1x Jagged-Scar Archers
+1x Jaspera Sentinel
+1x Jungle Hollow
+1x Llanowar Tribe
+1x Lys Alana Huntmaster
+1x Lys Alana Scarblade
+1x Marwyn, the Nurturer
+1x Masked Admirers
+1x Miara, Thorn of the Glade
+1x Moldervine Reclamation
+1x Myriad Landscape
+1x Nullmage Shepherd
+1x Numa, Joraga Chieftain
+1x Pact of the Serpent
+1x Path of Ancestry
+1x Poison the Cup
+1x Poison-Tip Archer
+1x Pride of the Perfect
+1x Prowess of the Fair
+1x Putrefy
+1x Reclamation Sage
+1x Return Upon the Tide
+1x Rhys the Exiled
+1x Roots of Wisdom
+1x Ruthless Winnower
+1x Serpent's Soul-Jar
+1x Shaman of the Pack
+1x Skemfar Elderhall
+1x Skemfar Shadowsage
+1x Sol Ring
+1x Springbloom Druid
+1x Sylvan Messenger
+1x Tergrid's Shadow
+1x Timberwatch Elf
+1x Twinblade Assassins
+1x Voice of Many
+1x Voice of the Woods
+1x Wirewood Channeler
+1x Wolverine Riders
+1x Wood Elves
+
+---
+
+Unsupported cards (18): Bounty of Skemfar; Cultivator of Blades; Elvish Rejuvenator; End-Raze Forerunners; Lathril, Blade of the Elves; Lys Alana Scarblade; Marwyn, the Nurturer; Miara, Thorn of the Glade; Numa, Joraga Chieftain; Pact of the Serpent; Poison the Cup; Roots of Wisdom; Serpent's Soul-Jar; Skemfar Elderhall; Skemfar Shadowsage; Sylvan Messenger; Twinblade Assassins; Wirewood Channeler
+
+Unsupported cards, and why each is blocked:
+
+### Bounty of Skemfar
+- Reveal the top N cards of your library. You may put up to N land card from among them onto the battl (no rule reads it; closest rule effect.reveal-take)
+
+### Cultivator of Blades
+- Fabricate N (no rule reads it; closest rule none)
+- Whenever ~ attacks, you may have other attacking creatures get +X/+X until end of turn, where X is ~ (no rule reads it; closest rule effect.become-copy)
+
+### Elvish Rejuvenator
+- When ~ enters, look at the top N cards of your library. You may put a land card from among them onto (no rule reads it; closest rule effect.look-reorder)
+
+### End-Raze Forerunners
+- When ~ enters, other creatures you control get +N/+N and gain vigilance and trample until end of tur (no rule reads it; closest rule ability.triggered)
+
+### Harvest Season
+- Search your library for up to X basic land cards, where X is the number of tapped creatures you cont (no rule reads it; closest rule noun.library-card)
+
+### Jaspera Sentinel
+- {T}, Tap an untapped creature you control: Add N mana of any color. (read, but the lowering refused it without naming a gap)
+
+### Lathril, Blade of the Elves
+- Whenever ~ deals combat damage to a player, create that many N/N green Elf Warrior creature tokens. (no rule reads it; closest rule effect.create-token)
+- {T}, Tap N untapped Elves you control: Each opponent loses N life and you gain N life. (read, but the lowering refused it without naming a gap)
+
+### Lys Alana Scarblade
+- {T}, Discard an Elf card: Target creature gets -X/-X until end of turn, where X is the number of Elv (no rule reads it; closest rule cost.discard)
+
+### Marwyn, the Nurturer
+- {T}: Add an amount of {M} equal to ~'s power. (no rule reads it; closest rule effect.add-mana)
+
+### Miara, Thorn of the Glade
+- Whenever ~ or another Elf you control dies, you may pay {M} and N life. If you do, draw a card. (no rule reads it; closest rule ability.triggered)
+
+### Numa, Joraga Chieftain
+- At the beginning of combat on your turn, you may pay {X}{X}. When you do, distribute X +N/+N counter (no rule reads it; closest rule effect.pay)
+
+### Pact of the Serpent
+- Choose a creature type. Target player draws X cards and loses X life, where X is the number of creat (no rule reads it; closest rule effect.choose-graveyard-cards)
+
+### Poison the Cup
+- Destroy target creature. If ~ was foretold, scry N. (no rule reads it; closest rule spell.effect)
+
+### Roots of Wisdom
+- Mill N cards, then return a land card or Elf card from your graveyard to your hand. If you can't, dr (no rule reads it; closest rule spell.effect)
+
+### Serpent's Soul-Jar
+- {T}, Pay N life: Until end of turn, you may cast a creature spell from among cards exiled with ~. (no rule reads it; closest rule effect.lead-becomes-creature)
+
+### Skemfar Elderhall
+- {M}, {T}, Sacrifice ~: Up to N target creature you don't control gets -N/-N until end of turn. Creat (no rule reads it; closest rule effect.doesnt-untap-next)
+
+### Skemfar Shadowsage
+- When ~ enters, choose N — • Each opponent loses X life, where X is the greatest number of creatures  (no rule reads it; closest rule modal.choose)
+
+### Sylvan Messenger
+- When ~ enters, reveal the top N cards of your library. Put all Elf cards revealed this way into your (no rule reads it; closest rule effect.reveal-separate-piles)
+
+### Twinblade Assassins
+- At the beginning of your end step, if a creature died this turn, draw a card. (no rule reads it; closest rule condition.exiled-this-way)
+
+### Voice of Many
+- When ~ enters, draw a card for each opponent who controls fewer creatures than you. (no rule reads it; closest rule amount.for-each)
+
+### Wirewood Channeler
+- {T}: Add X mana of any N color, where X is the number of Elves on the battlefield. (no rule reads it; closest rule effect.add-mana)
+
