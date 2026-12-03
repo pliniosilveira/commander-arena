@@ -182,3 +182,75 @@ describe('Oathsworn Vampire', () => {
     expect(() => g.act(0).cast(NAME, { pay: true })).toThrow();
   });
 });
+
+describe('Master of Dark Rites', () => {
+  const master = real('Master of Dark Rites');
+  const NAME = master.name;
+  const FODDER = 'SYNTHETIC Blood Fodder'; // Goblin 1/1
+  const CLERIC = 'SYNTHETIC Blood Cleric Spell';
+  const DEMON = 'SYNTHETIC Blood Demon Spell';
+  const VAMPIRE = 'SYNTHETIC Blood Vampire Spell';
+  const BEAR = 'SYNTHETIC Blood Bear Spell';
+  const fodder = parsed(FODDER, 'Creature — Goblin', '', { power: '1', toughness: '1' });
+  const spell = (name: string, type: string) =>
+    parsed(name, `Creature — ${type}`, '', {
+      manaCost: '{B}{B}{B}',
+      colors: ['B'],
+      power: '2',
+      toughness: '2',
+    });
+
+  const make = (seats: 2 | 3 | 4) => {
+    const b = scenario({ seats })
+      .define(master)
+      .define(fodder)
+      .define(spell(CLERIC, 'Cleric'))
+      .define(spell(DEMON, 'Demon'))
+      .define(spell(VAMPIRE, 'Vampire'))
+      .define(spell(BEAR, 'Bear'))
+      .at('precombatMain', { active: 0, turn: 5 });
+    b.seat(0)
+      .battlefield(NAME)
+      .battlefield(FODDER)
+      .hand(CLERIC, DEMON, VAMPIRE, BEAR)
+      .library(...FILLER);
+    for (let s = 1; s < seats; s += 1) b.seat(s as 1 | 2 | 3).library(...FILLER);
+    return b.build();
+  };
+
+  test('the card is valid', () => {
+    expect(validateCard(master)).toEqual([]);
+  });
+
+  test('{T}, sacrifice another creature: {B}{B}{B}, which pays for Vampire, Cleric and Demon spells and no other', () => {
+    for (const seats of [2, 3, 4] as const) {
+      const g = make(seats);
+      g.act(0).tapForMana(NAME);
+      g.expect.zone(FODDER, 'graveyard', { seat: 0 });
+      g.expect.tapped(NAME);
+      g.expect.pool(0, 'BBB');
+      g.expect.legal(0, { cast: VAMPIRE });
+      g.expect.legal(0, { cast: CLERIC });
+      g.expect.legal(0, { cast: DEMON });
+      g.expect.illegal(0, { cast: BEAR });
+    }
+  });
+
+  test('the mana pays a Vampire spell in full', () => {
+    const g = make(2);
+    g.act(0).tapForMana(NAME);
+    g.act(0).cast(VAMPIRE, { pay: true });
+    g.passAll();
+    g.expect.zone(VAMPIRE, 'battlefield', { seat: 0 });
+    g.expect.pool(0, '');
+  });
+
+  test('it cannot sacrifice itself ("another creature") and cannot be used without another creature', () => {
+    const b = scenario({ seats: 2 }).define(master).at('precombatMain', { active: 0, turn: 5 });
+    b.seat(0).battlefield(NAME).library(...FILLER);
+    b.seat(1).library(...FILLER);
+    const g = b.build();
+    expect(() => g.act(0).tapForMana(NAME)).toThrow();
+    expect(() => g.act(0).tapForMana(NAME, { sacrifice: NAME })).toThrow();
+  });
+});

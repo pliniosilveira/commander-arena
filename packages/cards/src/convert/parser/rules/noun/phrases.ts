@@ -1318,6 +1318,41 @@ export function mixedSpellListPhrase(): Parser<IrFilter> {
 }
 
 /**
+ * "Vampire, Cleric, and/or Demon spells" (Master of Dark Rites, CR 106.6, 205.3m): a list of creature types joined by commas and a last ", and/or " (two types: " and/or "), a spell of any one
+ * of them ("and/or" makes the list a choice, as "or" does). The filter is the spells whose `anyOf` holds one member for each type. Not read: one type alone, a card type, a repeated type,
+ * "and" or "or" alone, a missing "and/or" before the last word, the singular "spell".
+ */
+export function subtypeAndOrSpellListPhrase(): Parser<IrFilter> {
+  const item = map(pattern(new RegExp(`(?:${SUBTYPE_WORD})${BOUNDARY}`, 'u')), (m) => m[0]);
+  return (ctx, pos) => {
+    const first = item(ctx, pos);
+    if (!first.ok) return first;
+    // Fail before more is consumed unless the list goes on with a comma or "and/or".
+    const more = many(
+      map(sequence(choice(literal(', and/or '), literal(' and/or '), literal(', ')), item), ([sep, w]) => ({
+        sep,
+        word: w,
+      })),
+    )(ctx, first.pos);
+    if (!more.ok) return more;
+    const items = [{ sep: '', word: first.value }, ...more.value];
+    const end = pattern(new RegExp(` spells${BOUNDARY}`, 'iu'))(ctx, more.pos);
+    if (!end.ok) return end;
+    const words = items.map((i) => i.word);
+    const last = items[items.length - 1];
+    const shaped =
+      items.length >= 2 &&
+      (items.length === 2 ? last?.sep === ' and/or ' : last?.sep === ', and/or ') &&
+      items.slice(1, -1).every((i) => i.sep === ', ') &&
+      new Set(words).size === words.length;
+    if (!shaped) return fail(ctx, pos);
+    const base = toFilter('stack', NO_PARTS, ctx.text.slice(pos, end.pos));
+    const anyOf = words.map((w): IrFilter => ({ subtypes: [w], raw: w }));
+    return { ok: true, value: { ...base, stackKind: 'spell', anyOf }, pos: end.pos };
+  };
+}
+
+/**
  * " that was put there from the battlefield this turn" (stage P37, D-180, CR 700.4): a card in a graveyard that went there from the battlefield
  * during this turn (a creature that died, an artifact that was destroyed).
  */
