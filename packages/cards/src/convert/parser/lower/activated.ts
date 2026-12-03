@@ -1363,6 +1363,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:costReducedIf',
   'ability:costReducedBy',
   'ability:oncePerTurn',
+  'ability:activatedXNotZero',
   'ability:activatorOpponents',
   'ability:manaInstead',
   'manaAlso:dealDamage',

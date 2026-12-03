@@ -814,6 +814,11 @@ export type StaticPtAmount =
    * characteristics are worked out so it follows each change of life. Plain (+N/+N) only, in a `modifyPt`.
    */
   | { readonly kind: 'opponentsBelowHalfStartingLife'; readonly factor?: number }
+  /**
+   * "Rampant Frogantua gets +10/+10 for each player who has lost the game" (CR 104.3, 800.4a, 613.4c, 611.3a): the number of players, the controller included, who have lost the game
+   * (`SeatState.hasLost`), times `factor` (a whole number, not 0; 1 when left out), read each time the characteristics are worked out. Plain (+N/+N) only, in a `modifyPt`.
+   */
+  | { readonly kind: 'playersLost'; readonly factor?: number }
   | CountAmount
   | { readonly kind: 'times'; readonly factor: number; readonly of: CountAmount }
   | { readonly kind: 'sum'; readonly of: readonly (CountAmount | StaticPtSumPart)[] };

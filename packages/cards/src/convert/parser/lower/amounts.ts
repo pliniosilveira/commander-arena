@@ -925,6 +925,9 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'opponentCount' }, rule };
     }
+    case 'playersLost':
+      // Read by a static ability's "+N/+N for each" only (`lowerStaticPtStep`): as an instruction's amount it is not a number the engine reads.
+      return { ok: false, needs: [], at: amount.span, rule };
     case 'playerCount': {
       // CR 102.1, 608.2c: the number of players the noun names ("each player who lost life this turn"), read as the amount is read.
       const blocked = needs('playerCount');
@@ -1242,6 +1245,16 @@ export function lowerStaticPtStep(
       rule,
     };
   }
+  // CR 104.3, 800.4a, 613.4c (Rampant Frogantua): "+10/+10 for each player who has lost the game": the engine's `playersLost`; the step is the factor.
+  if (count.kind === 'playersLost') {
+    const missing = missingFeatures(['amount:playersLost']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    return {
+      ok: true,
+      value: { kind: 'playersLost', ...(step === 1 ? {} : { factor: step }) },
+      rule,
+    };
+  }
   // D-539 (CR 613.4c): "+1/+1 for each land you control and each land card in your graveyard": the sum of counts; a step other than 1 of a sum is not a multiple the engine reads.
   if (count.kind === 'sum') {
     return step === 1
@@ -1473,6 +1486,7 @@ export const AMOUNT_NEEDS = [
   'amount:sum',
   'amount:extreme',
   'amount:opponentCount',
+  'amount:playersLost',
   'amount:playerCount',
   'amount:opponentsWithMore',
   'amount:chosenPlayerLead',

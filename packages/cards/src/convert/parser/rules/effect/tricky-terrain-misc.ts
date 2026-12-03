@@ -1,13 +1,15 @@
 /**
  * Effect rules of the Tricky Terrain deck (issue 117), miscellaneous group: a land that becomes a creature whose size is the X of its own activation (Lair of the Hydra).
  */
-import { fail, literal, pattern, sequence } from '../../combinators';
+import { fail, literal, map, pattern, sequence } from '../../combinators';
 import type {
   IrAmount,
   IrBasePt,
   IrClause,
   IrColorSpec,
   IrDuration,
+  IrFilter,
+  IrFlag,
   IrNoun,
   IrTypeList,
 } from '../../ir/types';
@@ -203,7 +205,75 @@ export const EFFECT_LEAD_BECOMES_TARGET_CREATURE_WHERE_X = defineRule<Clauses>({
   },
 });
 
+const MILLED_ID = 'effect.put-any-number-from-among-milled-tapped';
+
+/**
+ * `effect.put-any-number-from-among-milled-tapped`: "Put any number of land cards from among them onto the battlefield tapped." (Rampant Frogantua, CR 608.2c, 608.2d, 110.2a, 400.7j): none
+ * or as many of the cards the mill before it put into the graveyard as the player chooses, of the card type named, onto the battlefield tapped, under their control. The lowering refuses
+ * it after any instruction but a mill ("them" is the cards that instruction moved). Not read: a number, "up to", "you may", another place, a second card type, no "tapped", "and attacking",
+ * "those cards", a second instruction in the same sentence.
+ */
+export const EFFECT_PUT_ANY_NUMBER_FROM_AMONG_MILLED_TAPPED = defineRule<Clauses>({
+  id: MILLED_ID,
+  family: 'effect',
+  leading: ['put'],
+  cites: [
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 110.2a (Permanents)',
+    'CR 400.7j (Objects)',
+  ],
+  examples: [
+    'put any number of land cards from among them onto the battlefield tapped',
+    'Put any number of creature cards from among them onto the battlefield tapped',
+  ],
+  rejects: [
+    'put any number of land cards from among them onto the battlefield',
+    'put any number of land cards from among them onto the battlefield tapped and attacking',
+    'put any number of land cards from among them into your hand',
+    'put up to two land cards from among them onto the battlefield tapped',
+    'put two land cards from among them onto the battlefield tapped',
+    'put any number of land cards from among those cards onto the battlefield tapped',
+    'put any number of instant cards from among them onto the battlefield tapped',
+    'put any number of land cards from among them onto the battlefield tapped and draw a card',
+    'you may put any number of land cards from among them onto the battlefield tapped',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('put any number of '),
+      map(
+        pattern(/(artifact|creature|enchantment|land|planeswalker) cards(?![\p{L}\p{N}])/iu),
+        (m) => (m[1] ?? '').toLowerCase(),
+      ),
+      literal(' from among them onto the battlefield tapped'),
+      pattern(/(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/u),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const type = r.value[1];
+    const span = { start: pos, end: r.pos };
+    const filter: IrFilter = { types: [type], card: true, raw: type };
+    const objects: IrNoun = {
+      kind: 'noun',
+      det: 'a',
+      filter,
+      upTo: false,
+      plural: true,
+      other: false,
+      anyNumber: true,
+      span,
+      rule: MILLED_ID,
+    };
+    const tapped: IrFlag = { kind: 'flag', value: true, span, rule: MILLED_ID };
+    return {
+      ok: true,
+      value: [makeClause(MILLED_ID, 'putFromAmongMilled', { objects, tapped }, span)],
+      pos: r.pos,
+    };
+  },
+});
+
 export const TRICKY_TERRAIN_MISC_EFFECT_RULES = [
   EFFECT_LEAD_BECOMES_LAND_CREATURE_ABILITY_X,
   EFFECT_LEAD_BECOMES_TARGET_CREATURE_WHERE_X,
+  EFFECT_PUT_ANY_NUMBER_FROM_AMONG_MILLED_TAPPED,
 ];

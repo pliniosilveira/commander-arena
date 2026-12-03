@@ -2115,6 +2115,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.for-each-opponent-below-half-life': permanent(
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
   ),
+  'amount.for-each-player-lost': permanent((e) => `~ gets +10/+10 ${e}.`),
   'keyword.escalate-tap': asIs,
   // Abzan Armor deck.
   'condition.n-cards-exiled-with-self': permanent(

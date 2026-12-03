@@ -769,6 +769,8 @@ export type IrAmount =
   | { readonly kind: 'commanderColors'; readonly span: Span }
   // "the number of opponents you have" (CR 102.2)
   | { readonly kind: 'opponentCount'; readonly span: Span }
+  // "for each player who has lost the game" (CR 104.3, 800.4a): the players, the controller included, who have lost; read by a static ability's +N/+N only
+  | { readonly kind: 'playersLost'; readonly span: Span }
   // "for each player who lost life this turn", "the number of your opponents who were dealt combat damage by ~ this turn" (CR 102.1): the players the noun names
   | { readonly kind: 'playerCount'; readonly of: IrNoun; readonly span: Span }
   // "half the number of Zombies you control, rounded down" (CR 107.1a: the rounding is stated)
@@ -3022,6 +3024,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'devotion',
   'commanderColors',
   'opponentCount',
+  'playersLost',
   'playerCount',
   'commanderManaValue',
   'commanderCasts',
