@@ -77,6 +77,7 @@ import { COMBAT_RULE_EFFECT_RULES } from './combat-rules';
 import { CONTROL_EFFECT_RULES } from './control';
 import { CONTROLLER_DAMAGE_EFFECT_RULES } from './controller-damage';
 import { CONTROLLERS_MAY_EXILE_EFFECT_RULES } from './controllers-may-exile';
+import { COPY_ABILITY_COLORLESS_EFFECT_RULES } from './copy-ability-colorless';
 import { COPY_CAST_PAYING_EFFECT_RULES } from './copy-cast-paying';
 import { COPY_CHOSEN_TOKEN_EFFECT_RULES } from './copy-chosen-token';
 import { COPY_ONE_OF_THEM_EFFECT_RULES } from './copy-one-of-them';
@@ -1754,6 +1755,8 @@ export const EFFECT_RULES = [
   ...FEATHER_G3_EFFECT_RULES,
   // Quandrix Unlimited deck, group I (Unbound Flourishing): "double the value of X" and "copy that spell or ability" start like a plain double and a plain copy, and are tried first.
   ...UNBOUND_I_EFFECT_RULES,
+  // Abstruse Archaic (issue 130): "copy target activated or triggered ability you control from a colorless source" starts like a plain copy, and is tried first.
+  ...COPY_ABILITY_COLORLESS_EFFECT_RULES,
   // Eldrazi Incursion deck, group D (Ulalek, Fused Atrocity): "copy all spells you control, then copy all other activated and triggered abilities you control" starts like a plain copy, and is tried first.
   ...ELDRAZI_INCURSION_D_EFFECT_RULES,
   // Issue 133 (Diffusion Sliver): "counter that spell or ability unless its controller pays {2}" starts like the plain counter rules, and is tried first.
