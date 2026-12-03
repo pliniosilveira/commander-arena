@@ -106,6 +106,7 @@ import { SQUIRRELED_G4_NOUN_RULES } from './squirreled-g4';
 import { STACK_ABILITY_EARLY_NOUN_RULES, STACK_ABILITY_NOUN_RULES } from './stack-ability';
 import { NOUN_SELF_AND_GROUP, NOUN_SUBTYPE_UNION, SUBJECT_NOUN_RULES } from './subjects';
 import { withSubtypeClause } from './subtype-clause';
+import { TARGET_ISNT_SUBTYPE_NOUN_RULES } from './target-isnt-subtype';
 import { VIRTUE_AURA_NOUN_RULES } from './virtue-auras';
 import { VRASKA_EARLY_NOUN_RULES, VRASKA_NOUN_RULES } from './vraska';
 
@@ -498,6 +499,23 @@ export const NOUN_TARGET_SPELL = defineRule<IrNoun>({
  */
 const graveyardLimit: Parser<IrAmount> = choice(
   NUMBER_OF_ANY_COUNTERS(ID.targetGraveyard),
+  // Carmen, Cruel Skymarcher (CR 202.3, 208.1): "with mana value less than or equal to ~'s power", the power of the permanent with the ability.
+  (ctx, pos) => {
+    const r = pattern(/~['’]s power(?![\p{L}\p{N}'’])/iu)(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const of: IrNoun = {
+      kind: 'noun',
+      det: 'self',
+      filter: { raw: '~' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: pos + 1 },
+      rule: ID.targetGraveyard,
+    };
+    return { ok: true, value: { kind: 'powerOf', of, span }, pos: r.pos };
+  },
   (ctx, pos) => {
     const r = HISTORY_VALUE(ctx, pos);
     return r.ok && r.value.kind === 'controllerLifeLostThisTurn' ? r : fail(ctx, pos);
@@ -551,10 +569,16 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
     'target creature card with mana value less than or equal to the amount of life you lost this turn from your graveyard',
     // Mirko, Obsessive Theorist (CR 208.1): less than the power of the permanent with the ability.
     "target creature card with power less than ~'s from your graveyard",
+    // Carmen, Cruel Skymarcher (CR 202.3, 208.1): a limit of the power of the permanent with the ability.
+    "target permanent card with mana value less than or equal to ~'s power from your graveyard",
+    "up to one target permanent card with mana value less than or equal to ~'s power from your graveyard",
   ],
   rejects: [
     "target creature card with power less than ~'s",
     "target creature card with power less than ~'s power from your graveyard",
+    "target permanent card with mana value less than or equal to ~'s power",
+    "target permanent card with mana value less than or equal to ~'s toughness from your graveyard",
+    "target permanent card with mana value less than or equal to ~'s from your graveyard",
     "target creature card with mana value equal to that card's mana value from your graveyard",
     "target creature card with mana value equal to that spell's mana value",
     "target instant or sorcery card from the defending player's graveyard",
@@ -1381,6 +1405,8 @@ export const NOUN_RULES = [
   ...AHOY_G7_NOUN_RULES,
   // Abzan Armor deck: "target permanent you own", which `noun.target-permanent` would stop in the middle of.
   ...ABZAN_ARMOR_NOUN_RULES,
+  // Clavileño, First of the Blessed: "target attacking Vampire that isn't a Demon", which `noun.target-permanent` would stop in the middle of.
+  ...TARGET_ISNT_SUBTYPE_NOUN_RULES,
   // Legions to Ashes: "target nonland permanent an opponent controls and all tokens that player controls with the same name as that permanent", which `noun.target-permanent` would stop in the middle of.
   ...SAME_NAME_TOKENS_NOUN_RULES,
   // Hosts of Mordor deck, control group (Grishnákh): "target creature ... with power less than or equal to the amassed Army's power", which `noun.target-permanent` would stop in the middle of.

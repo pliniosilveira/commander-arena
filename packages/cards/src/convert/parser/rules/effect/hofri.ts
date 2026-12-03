@@ -416,6 +416,49 @@ export const EFFECT_RETURN_DESTROYED_CARDS_UP_TO = defineRule<Clauses>({
 });
 
 /**
+ * `effect.return-each-destroyed-card`: "return each card put into a graveyard this way to the battlefield under your control" (Sorin, Lord of Innistrad; CR 608.2c, 400.7j, 110.2a): every
+ * card the instruction before it (a destroy) put into a graveyard, whoever's it is, goes onto the battlefield under the controller's control. No choice is made; a token is no card and
+ * does not return. The engine's `moveToZone` of a `choose` among the moved cards that is as large as the number destroyed (`fromMoved`, `fromAnyGraveyard`). Not read: a card type, a
+ * number, "up to", another destination, another controller, another zone ("from your graveyard"), "permanent" for "card".
+ */
+export const EFFECT_RETURN_EACH_DESTROYED_CARD = defineRule<Clauses>({
+  id: 'effect.return-each-destroyed-card',
+  family: 'effect',
+  leading: ['return'],
+  cites: [
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 400.7j (General)',
+    'CR 110.2a (Permanents)',
+  ],
+  examples: [
+    'return each card put into a graveyard this way to the battlefield under your control',
+  ],
+  rejects: [
+    'return each card put into a graveyard this way to the battlefield',
+    "return each card put into a graveyard this way to the battlefield under its owner's control",
+    'return each card put into a graveyard this way to your hand',
+    'return each creature card put into a graveyard this way to the battlefield under your control',
+    'return each permanent put into a graveyard this way to the battlefield under your control',
+    'return each card from your graveyard to the battlefield under your control',
+    'return each card put into a graveyard this way to the battlefield under your control and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.return-each-destroyed-card';
+    const r = pattern(
+      /return each card put into a graveyard this way to the battlefield under your control(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const objects = makeNoun(id, span, 'each', { raw: 'each card' });
+    return {
+      ok: true,
+      value: [makeClause(id, 'returnFromDestroyed', { objects }, span)],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `effect.opponents-attacking-do-same`: "each opponent attacking that player does the same" (issue 159, Curse of Disturbance; CR 508.6: a player is "attacking [a player]" if they
  * control a creature attacking that player; CR 111.2: the player who creates a token controls it). The sentence after "create a 2/2 black Zombie creature token": every
  * opponent of the controller who attacks the player the trigger is about makes the same tokens. The lowering checks that the clause before it is that one `createToken`. Not
@@ -1090,4 +1133,5 @@ export const HOFRI_EFFECT_RULES = [
   EFFECT_OPPONENTS_ATTACKING_DO_SAME,
   EFFECT_RETURN_DESTROYED_CARD,
   EFFECT_RETURN_DESTROYED_CARDS_UP_TO,
+  EFFECT_RETURN_EACH_DESTROYED_CARD,
 ];

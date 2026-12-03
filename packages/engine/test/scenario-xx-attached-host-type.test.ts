@@ -199,6 +199,8 @@ describe('GRANTABLE_KEYWORDS is exported for the parser', () => {
         'decayed',
         // CR 702.93: undying, granted to creatures; each instance triggers separately.
         'undying',
+        // Issue 135 (CR 702.79a): persist, given by an effect (Dusk Legion Sergeant), expanded when granted like undying.
+        'persist',
       ].sort(),
     );
     for (const excluded of ['flash', 'protection', 'cycling', 'enchant', 'equip']) {

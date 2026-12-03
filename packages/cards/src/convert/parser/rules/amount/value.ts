@@ -1167,6 +1167,7 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the number of times ~ was kicked',
     'where X is the number of Zombies you control or the number of Zombie cards in your graveyard, whichever is greater',
     'where X is the number of creatures on the battlefield',
+    'where X is the number of creatures they control of the chosen type',
     'where X is the number of creatures in your party',
     'where X is the number of creatures attacking you',
     'where X is the greatest power among creatures you control',
