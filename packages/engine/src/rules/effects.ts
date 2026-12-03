@@ -5332,7 +5332,9 @@ function runEffect(
             exiled: [],
             found: null,
             variant: {
-              ...(effect.foundAtMost === undefined ? {} : { foundAtMost: effect.foundAtMost }),
+              ...(effect.foundAtMost === undefined
+                ? {}
+                : { foundAtMost: amountOf(state, effect.foundAtMost, ctx, targets) }),
               ...(effect.castAtMost === undefined ? {} : { castAtMost: effect.castAtMost }),
               rest: effect.rest,
             },

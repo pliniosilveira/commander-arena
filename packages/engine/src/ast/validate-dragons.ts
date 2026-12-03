@@ -382,11 +382,21 @@ export function checkDragonsEffect(
     }
     case 'exileUntilCast':
       // CR 701.57 (D-151): whole-number limits on the card found and on the card cast, and what happens to the rest.
-      for (const key of ['foundAtMost', 'castAtMost'] as const) {
-        const value = e[key];
-        if (value !== undefined && (!Number.isSafeInteger(value) || value < 0)) {
-          issue(out, `${path}.${key}`, `${key} must be a non-negative whole number`);
+      if (e.foundAtMost !== undefined) {
+        // An amount read as the effect runs ("Discover X, where X is its toughness"); a plain number is a whole number.
+        if (typeof e.foundAtMost === 'number') {
+          if (!Number.isSafeInteger(e.foundAtMost) || e.foundAtMost < 0) {
+            issue(out, `${path}.foundAtMost`, 'foundAtMost must be a non-negative whole number');
+          }
+        } else {
+          checkAmount(e.foundAtMost, `${path}.foundAtMost`, scope, out);
         }
+      }
+      if (
+        e.castAtMost !== undefined &&
+        (!Number.isSafeInteger(e.castAtMost) || e.castAtMost < 0)
+      ) {
+        issue(out, `${path}.castAtMost`, 'castAtMost must be a non-negative whole number');
       }
       if (!isOneOf(e.rest, ['bottomRandom', 'stayExiled'])) {
         issue(out, `${path}.rest`, `unknown place for the rest ${JSON.stringify(e.rest)}`);

@@ -4141,7 +4141,8 @@ export type Effect =
    */
   | {
       readonly kind: 'exileUntilCast';
-      readonly foundAtMost?: number;
+      /** An amount read as the effect runs ("Discover X, where X is its toughness", CR 701.57a, 608.2c; a dead creature is read from last-known information, CR 113.7a). */
+      readonly foundAtMost?: Amount;
       readonly castAtMost?: number;
       readonly rest: 'bottomRandom' | 'stayExiled';
     }
