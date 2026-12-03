@@ -38,6 +38,36 @@ export const GRANT_ABILITY: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "It gains \"When ~ dies, draw a card.\"" with no duration (Clavileño, First of the Blessed; CR 611.2a, 613.1f): the engine's `grantAbility` of a triggered ability for good (`permanent`).
+ * The permanent is the one the sentence before named (a target of the ability, or the permanent that caused its trigger).
+ */
+export const GRANT_ABILITY_PERMANENTLY: Lowering<IrClause, Effects> = {
+  head: 'grantAbilityPermanently',
+  id: 'lower.grant-ability-permanently',
+  needs: ['effect:grantAbility'],
+  lower(clause, ctx) {
+    const quoted = arg(clause, 'ability');
+    if (quoted?.kind !== 'quoted') return failure(clause);
+    const ability = lowerQuotedGrantedAbility(quoted as IrQuotedAbility, clause, ctx, ['creature']);
+    if (!ability.ok) return ability;
+    if (ability.value.kind !== 'triggered') return failure(clause);
+    const made = eachObject(
+      clause,
+      ctx,
+      (objects) => ({
+        kind: 'grantAbility',
+        objects,
+        abilities: [ability.value],
+        duration: 'permanent',
+      }),
+      'objects',
+      { token: true },
+    );
+    return made.ok && made.value.length === 1 ? made : failure(clause);
+  },
+};
+
+/**
  * "Until your next turn, creatures you control gain \"{T}: Add one mana of any color.\"" (issue 145, Song of Freyalise; CR 613.1f, 605.1a, 611.2a, 611.2c, 500.1): the engine's
  * `grantAbility` of a mana ability to the permanents the noun names as the effect resolves, until the next turn of the controller begins.
  */

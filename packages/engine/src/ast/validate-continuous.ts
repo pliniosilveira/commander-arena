@@ -116,11 +116,16 @@ function checkGrantAbility(
       scope.checkAbility(a, `${path}.abilities[${i}]`, out);
       return;
     }
+    // CR 611.2a, 613.1f (Clavileño, First of the Blessed): "It gains \"When ~ dies, ...\"" with no duration: a triggered ability given for good (derive reads it in layer 6, like a printed one).
+    if (a?.kind === 'triggered') {
+      scope.checkAbility(a, `${path}.abilities[${i}]`, out);
+      return;
+    }
     if (a?.kind !== 'static' || !isOneOf(a.static?.kind, GRANTABLE_STATICS)) {
       issue(
         out,
         `${path}.abilities[${i}]`,
-        `an effect gives only a mana ability or the static abilities ${GRANTABLE_STATICS.join(' and ')}`,
+        `an effect gives for good only a mana or triggered ability or the static abilities ${GRANTABLE_STATICS.join(' and ')}`,
       );
       return;
     }

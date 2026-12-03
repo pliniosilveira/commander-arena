@@ -175,3 +175,86 @@ describe('Charismatic Conqueror', () => {
     g.expect.invariants();
   });
 });
+
+describe('Clavileño, First of the Blessed', () => {
+  const clav = real('Clavileño, First of the Blessed');
+  const CLAV = clav.name;
+  const DEMON = parsed('SYNTHETIC Demon Vampire', 'Creature — Vampire Demon', '', {
+    manaCost: '{B}',
+    power: '2',
+    toughness: '2',
+  });
+  const HUMAN = parsed('SYNTHETIC Human', 'Creature — Human', '', {
+    manaCost: '{B}',
+    power: '2',
+    toughness: '2',
+  });
+  const VAMP2 = parsed('SYNTHETIC Vamp Two', 'Creature — Vampire', '', {
+    manaCost: '{B}',
+    power: '2',
+    toughness: '2',
+  });
+  const board = (...others: string[]) =>
+    scenario()
+      .define(clav)
+      .define(KILL)
+      .define(DEMON)
+      .define(HUMAN)
+      .define(VAMP2)
+      .seat(0)
+      .battlefield(CLAV, ...others)
+      .battlefield('Swamp')
+      .hand(KILL.name)
+      .library('Forest', 'Forest')
+      .seat(1)
+      .library('Forest')
+      .at('beginningOfCombat', { active: 0 })
+      .build();
+  test('it is valid', () => {
+    expect(validateCard(clav)).toEqual([]);
+  });
+
+  const attackWith = (g: ReturnType<typeof board>, name: string) => {
+    g.passAll();
+    g.act(0).attack(name);
+    return g;
+  };
+
+  test('an attacking Vampire that is not a Demon becomes a Demon and keeps its types, for good', () => {
+    const g = attackWith(board(VAMP2.name), VAMP2.name);
+    g.passAll();
+    g.expect.derived(VAMP2.name, { types: ['creature'], subtypes: ['Vampire', 'Demon'] });
+    // The change has no end: it is still there after the turn.
+    g.advanceTo('upkeep', { turn: 'next' });
+    g.expect.derived(VAMP2.name, { subtypes: ['Vampire', 'Demon'] });
+  });
+
+  test('the Vampire gains "when this creature dies, draw a card and create a tapped 4/3 Vampire Demon with flying"', () => {
+    const g = attackWith(board(VAMP2.name), VAMP2.name);
+    g.passAll();
+    g.advanceTo('postcombatMain');
+    g.act(0).cast(KILL.name, { targets: [VAMP2.name], pay: true });
+    g.passAll();
+    g.expect.zone(VAMP2.name, 'graveyard');
+    g.expect.handSize(0, 1);
+    const made = g.find({ name: 'Vampire Demon', zone: 'battlefield', seat: 0 });
+    expect(made).toHaveLength(1);
+    g.expect.pt('Vampire Demon', 4, 3);
+    g.expect.tapped('Vampire Demon', true);
+    g.expect.derived('Vampire Demon', {
+      types: ['creature'],
+      subtypes: ['Vampire', 'Demon'],
+      colors: ['W', 'B'],
+      keywords: ['flying'],
+    });
+    g.expect.invariants();
+  });
+
+  test('with only a Demon and a non-Vampire attacking there is no legal target, so the trigger goes nowhere', () => {
+    const g = board(DEMON.name, HUMAN.name);
+    g.passAll();
+    g.act(0).attack([DEMON.name, HUMAN.name]);
+    g.expect.stack([]);
+    g.expect.derived(HUMAN.name, { subtypes: ['Human'] });
+  });
+});
