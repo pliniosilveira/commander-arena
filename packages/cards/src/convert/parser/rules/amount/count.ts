@@ -38,6 +38,7 @@ import {
   CARD_TYPES,
   CONTROL_SUFFIX,
   NO_PARTS,
+  PERMANENT_CARD_TYPES,
   PERMANENT_TYPES,
   permanentPhrase,
   toFilter,
@@ -481,6 +482,10 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
     const r = sequence(
       // Prismari deck, group 2 (D-655): "instant and sorcery card in your graveyard", the card types joined by "and", the singular noun of a "for each".
       choice(
+        // Bygone Marvels (CR 110.1, 205.2a): "permanent cards" are the cards of any permanent type.
+        map(pattern(new RegExp(`permanent(?= cards?${BOUNDARY})`, 'iu')), () => [
+          ...PERMANENT_CARD_TYPES,
+        ]),
         typeChoice(CARD_TYPES, false, 'and/or'),
         typeChoice(CARD_TYPES),
         typeChoice(CARD_TYPES, false, 'and'),

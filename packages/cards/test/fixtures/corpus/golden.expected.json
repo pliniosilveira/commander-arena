@@ -1,5 +1,5 @@
 {
-  "parserVersion": 240,
+  "parserVersion": 241,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -84,19 +84,10 @@
     "00d8efa6-a2d9-4249-8da7-b45173675329": {
       "name": "Utopia Sprawl",
       "group": "training",
-      "status": "unsupported",
-      "unparsed": [
-        {
-          "face": 0,
-          "ability": 2,
-          "text": "Whenever enchanted Forest is tapped for mana, its controller adds an additional one mana of the chosen color.",
-          "reason": "unrecognised",
-          "slot": "effect",
-          "closestRule": "effect.controller-adds-additional-mana"
-        }
-      ],
+      "status": "supported",
+      "unparsed": [],
       "reasons": [],
-      "ast": "01e7a19c"
+      "ast": "b0431ea9"
     },
     "00e0b103-892c-49b3-836d-867fff197bbd": {
       "name": "Puppeteer Clique",
@@ -138,6 +129,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "5f597a3c"
+    },
+    "0171861e-98d5-4e58-834f-899d8ad7acea": {
+      "name": "Topography Tracker",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "fb35d830"
     },
     "01766d9b-b2af-4a27-9e65-08c82e7d7637": {
       "name": "Pyretic Charge",
@@ -237,6 +236,14 @@
         "Unknown mana symbol \"G/U/P\" (hybrid Phyrexian symbols (CR 107.4f) are not representable in ManaCost yet)"
       ],
       "ast": "46a1105c"
+    },
+    "0237cccc-3161-4d91-8e69-e3d315dcb246": {
+      "name": "Kopala, Warden of Waves",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d201376b"
     },
     "025939a0-424a-41bf-8fc9-2ef9ea5485f7": {
       "name": "Fire Covenant",
@@ -341,6 +348,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "6c3533dd"
+    },
+    "04260930-ff38-4b35-9ec4-e89196a4f2c7": {
+      "name": "Zegana, Utopian Speaker",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9d9230ef"
     },
     "046add85-952f-46ac-974a-463d2a7d3fd4": {
       "name": "The Book of Exalted Deeds",
@@ -566,6 +581,14 @@
       "reasons": [],
       "ast": "34586933"
     },
+    "069c3c87-81a8-4d2a-ad2f-8d3243d0e3db": {
+      "name": "Indomitable Might",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "0047b40f"
+    },
     "06bb4272-25d1-46db-8585-15f919267e1e": {
       "name": "One with the Multiverse",
       "group": "acceptance",
@@ -605,6 +628,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "24a8fee4"
+    },
+    "06ef46c6-00ba-40e6-b866-d0095ab83749": {
+      "name": "Wave Goodbye",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "0bf23d39"
     },
     "06f09e5a-5cfb-437f-9dd1-1682d71f4e7f": {
       "name": "Aetherstorm Roc",
@@ -960,6 +991,14 @@
       "reasons": [],
       "ast": "681059ce"
     },
+    "0be44c76-9e3f-45c2-9b2c-6a5f00678780": {
+      "name": "Timber Paladin",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a79b9f71"
+    },
     "0c1e2bb8-0629-466c-b435-c4c71cdc755d": {
       "name": "Sapling of Colfenor",
       "group": "acceptance",
@@ -1031,6 +1070,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "8f6099ed"
+    },
+    "0ca0a186-026d-4cec-9c23-15d94e6acca9": {
+      "name": "Coralhelm Commander",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d14ef415"
     },
     "0ca4e80e-c19c-4b74-b531-c5a4dc5a8ba9": {
       "name": "Restless Spire",
@@ -1223,6 +1270,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "77238bdf"
+    },
+    "0f5ac364-447b-4c43-9aed-6098dc0bab82": {
+      "name": "Daybreak Coronet",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4f5204cb"
     },
     "0f5f6f3e-1b3c-43e2-b11d-bd454366845c": {
       "name": "Bronzebeak Foragers",
@@ -2993,6 +3048,14 @@
       "reasons": [],
       "ast": "adab8df3"
     },
+    "28fe909b-06e0-424c-9f75-c824a25f5865": {
+      "name": "Branching Evolution",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "93ba3586"
+    },
     "290faa28-450e-4797-9a8f-642d8af3f82a": {
       "name": "Run Away Together",
       "group": "acceptance",
@@ -3209,6 +3272,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "c43ffa15"
+    },
+    "2c0fc559-857f-4239-97fa-379ced3dfc1f": {
+      "name": "Xolatoyac, the Smiling Flood",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "83ea803e"
     },
     "2c11c72f-5b04-47d8-bdf8-8d9d197ebc1b": {
       "name": "Gift of Immortality",
@@ -3443,6 +3514,14 @@
       "reasons": [],
       "ast": "05f1e389"
     },
+    "2f1019df-3e76-446c-ba33-f9dfe56b10bf": {
+      "name": "Merfolk Cave-Diver",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2f2420d0"
+    },
     "2f109125-b743-4ecf-84da-690d8e8ddf9c": {
       "name": "Ceaseless Conflict",
       "group": "acceptance",
@@ -3514,6 +3593,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "2cfd46af"
+    },
+    "3001f971-c4db-4176-89b5-e7f4a8890c0f": {
+      "name": "Vorel of the Hull Clade",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "07e535bd"
     },
     "3029df1d-d02a-4fed-8ab4-000a2096f823": {
       "name": "Return to Dust",
@@ -3587,6 +3674,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "028731df"
+    },
+    "311e9368-696a-47e7-aa2f-3ef1b1a92e2b": {
+      "name": "Prime Speaker Zegana",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "3f434bf6"
     },
     "3127ae9b-a7a7-43ec-89d7-688f8445b33d": {
       "name": "Garruk's Uprising",
@@ -5432,6 +5527,14 @@
       "reasons": [],
       "ast": "cec09982"
     },
+    "494dc919-e429-491b-b19b-5037499e2dd6": {
+      "name": "Bygone Marvels",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d3674e25"
+    },
     "495e52e6-4c2b-4574-9474-eadbdcc8b4ac": {
       "name": "Farseek",
       "group": "holdout",
@@ -5536,6 +5639,14 @@
       "reasons": [],
       "ast": "08f5a943"
     },
+    "4a58954a-1d20-48b8-847c-3615de67e122": {
+      "name": "Warbriar Blessing",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "3848be93"
+    },
     "4a59d86e-405d-4c70-b2a5-c64f5cecfd9e": {
       "name": "Electrodominance",
       "group": "acceptance",
@@ -5623,6 +5734,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "cf62c4e5"
+    },
+    "4b8d82fe-571d-4fd6-8d0c-77b7e5ef3e23": {
+      "name": "Deeproot Historian",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8fc5b1c1"
     },
     "4baa6145-216e-476b-b178-aaaa1e633701": {
       "name": "Tempt with Discovery",
@@ -5712,6 +5831,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "5030422d"
+    },
+    "4cb86fb6-3e06-4c67-aee0-d5952178f664": {
+      "name": "Nicanzil, Current Conductor",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8cdc5d9b"
     },
     "4ce156f8-6b0b-41ce-9e8f-b2735c757406": {
       "name": "Flare of Malice",
@@ -5952,6 +6079,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "39cbd7d9"
+    },
+    "4f945baa-40a9-4494-b2f9-f1926f3fec84": {
+      "name": "Ruinous Intrusion",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "bf83a531"
     },
     "4fb00dbe-1f82-4ba6-b18c-97e816d10d3a": {
       "name": "Patchwork Banner",
@@ -6226,6 +6361,14 @@
       "reasons": [],
       "ast": "f6760bac"
     },
+    "53fc09e1-1e5d-4f22-b623-2c5c770183ab": {
+      "name": "Syr Armont, the Redeemer",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "72ab7e34"
+    },
     "5401439c-4068-4490-8d53-8ffd0026dd7d": {
       "name": "Valgavoth, Harrower of Souls",
       "group": "acceptance",
@@ -6338,6 +6481,14 @@
       "reasons": [],
       "ast": "01c5c12c"
     },
+    "55adf2f0-f023-4f41-ae9d-3c002e9e6e8d": {
+      "name": "Knickknack Ouphe",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "46103af0"
+    },
     "55bc7f55-f73b-40b5-8912-9bf76c129ccc": {
       "name": "Azlask, the Swelling Scourge",
       "group": "acceptance",
@@ -6442,6 +6593,14 @@
       "reasons": [],
       "ast": "f4670082"
     },
+    "56fd8895-3be2-4591-86fa-87567d9cdc14": {
+      "name": "Commit // Memory",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8634c97d"
+    },
     "57296ea3-3c0d-49b7-bc08-0d0d8414e9ad": {
       "name": "Nightscape Familiar",
       "group": "acceptance",
@@ -6522,6 +6681,14 @@
       "reasons": [],
       "ast": "81830312"
     },
+    "582c8030-1d41-4c63-8ed6-06aad398a96c": {
+      "name": "Pollenbright Wings",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ea39bc25"
+    },
     "584b15f2-6ae9-413a-8b8d-9244dbea4878": {
       "name": "Unclaimed Territory",
       "group": "acceptance",
@@ -6529,6 +6696,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "396cf337"
+    },
+    "586aebf2-4653-49fa-8425-13bd1f511bf0": {
+      "name": "Aura Gnarlid",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "13c16c4f"
     },
     "5881aac2-4f31-45cb-bdb5-64a29ec23316": {
       "name": "Sower of Temptation",
@@ -7856,6 +8031,14 @@
       "reasons": [],
       "ast": "5eb8360e"
     },
+    "687e772a-cdfe-41fd-a066-6cb3aee04193": {
+      "name": "Hakbal of the Surging Soul",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "da2ca53d"
+    },
     "689cd6a8-8be0-49a6-9758-a81cc9f55cc8": {
       "name": "Haunted One",
       "group": "acceptance",
@@ -7967,6 +8150,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "50047415"
+    },
+    "69e5df2f-be1f-4608-a90f-3e2f51e2fea4": {
+      "name": "Thassa, God of the Sea",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ee684575"
     },
     "69facbc7-3859-4716-b627-5199571fb3cf": {
       "name": "Chasm Skulker",
@@ -8120,6 +8311,14 @@
       "reasons": [],
       "ast": "0dc32b09"
     },
+    "6be21185-f85c-49e8-988a-a76b6613fdaa": {
+      "name": "Giant Inheritance",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "032c8999"
+    },
     "6c044dd1-8938-4d62-a7b2-e2298de08f70": {
       "name": "Zimone, All-Questioning",
       "group": "acceptance",
@@ -8159,6 +8358,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "e07801b0"
+    },
+    "6c901ff4-15c3-468f-9a1b-4c69a7bbc31a": {
+      "name": "Emperor Mihail II",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a546c516"
     },
     "6c948f71-5c86-450c-8828-df4d8deaf1dd": {
       "name": "Intermediate Chirography",
@@ -8719,6 +8926,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "7c9d90a7"
+    },
+    "7424560f-557f-4bc9-a3e7-eb890c73aaa3": {
+      "name": "Mantle of the Ancients",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "29bae271"
     },
     "744b7e93-c893-4770-a3bb-6a45b7f8e4f7": {
       "name": "Expel the Interlopers",
@@ -9533,6 +9748,14 @@
       "reasons": [],
       "ast": "ce234461"
     },
+    "7dd189f8-a23f-4b43-b0ef-fb174a9664ba": {
+      "name": "Destiny Spinner",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "134822b5"
+    },
     "7e00b0cd-d212-4604-ba07-da21f4fe00b0": {
       "name": "Sram, Senior Edificer",
       "group": "acceptance",
@@ -9926,6 +10149,14 @@
       "reasons": [],
       "ast": "7e69df7b"
     },
+    "83959c3d-053c-4d95-a1b0-fe92f2b906db": {
+      "name": "Careful Cultivation",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "1f74b849"
+    },
     "839748e7-ccb4-421e-9626-b6d8be9390ab": {
       "name": "Arcane Heist",
       "group": "acceptance",
@@ -10166,6 +10397,14 @@
       "reasons": [],
       "ast": "b50a16ee"
     },
+    "872bebff-720d-459b-8f86-fb9129a8d1fb": {
+      "name": "Svyelun of Sea and Sky",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e575b6bf"
+    },
     "873fa095-5662-407a-bd24-9a1c4712a428": {
       "name": "Ruric Thar, Biomagus",
       "group": "acceptance",
@@ -10302,6 +10541,14 @@
       ],
       "reasons": [],
       "ast": "f38d586d"
+    },
+    "89e17ccf-cde7-428d-bd64-47e2f79b40d7": {
+      "name": "Siona, Captain of the Pyleas",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "5446f5aa"
     },
     "8a29bd35-33ef-4317-9fe5-8aaff5d7d64d": {
       "name": "Tragic Arrogance",
@@ -11233,6 +11480,14 @@
       "reasons": [],
       "ast": "b4cc00ab"
     },
+    "95f74c0d-3f89-4944-997e-1bdc408bae71": {
+      "name": "Spectral Steel",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "66a7358f"
+    },
     "960cff3b-678c-404e-a643-ac5e91e6b50c": {
       "name": "Charred Graverobber",
       "group": "acceptance",
@@ -11400,6 +11655,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "68892c31"
+    },
+    "97f9b82f-b3cf-44ff-9abc-2d92d7cbaa27": {
+      "name": "Ellivere of the Wild Court",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ea79c856"
     },
     "981298e6-ddee-49c0-9377-f47f019b4138": {
       "name": "Currency Converter",
@@ -13186,6 +13449,14 @@
       "reasons": [],
       "ast": "18035e02"
     },
+    "acfe7ec0-0606-4d5e-b1fa-25f0c7aeec47": {
+      "name": "Sanctum Weaver",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "24478a31"
+    },
     "ad225ec2-ff3a-48f6-81a7-dfdd1b75e1f7": {
       "name": "Legion Leadership // Legion Stronghold",
       "group": "acceptance",
@@ -13870,6 +14141,14 @@
       "reasons": [],
       "ast": "cd2e0d33"
     },
+    "b693c24f-07d9-40fa-aa4a-8f7ba61f3452": {
+      "name": "Retether",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "0ed07664"
+    },
     "b6ec5a5c-144d-4ac3-bd05-2dc360c670fd": {
       "name": "Tempest Caller",
       "group": "acceptance",
@@ -14021,6 +14300,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "2783dba8"
+    },
+    "b9000917-4f09-42f4-ae85-fc1ac7571d93": {
+      "name": "Benthic Biomancer",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2fb68e94"
     },
     "b9019332-2f02-48d9-be0a-a2b41b79e136": {
       "name": "Sever the Bloodline",
@@ -14558,6 +14845,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "0af77747"
+    },
+    "c0a4f47c-c7f9-4b95-aa1b-30580e4cf030": {
+      "name": "Umbra Mystic",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "32ef867b"
     },
     "c0d8fef4-65f4-4769-982d-b397d2b7e977": {
       "name": "Animate Dead",
@@ -15183,6 +15478,14 @@
       "reasons": [],
       "ast": "ef01cb9b"
     },
+    "c916b81f-700e-4a1a-8c8e-c4685ceaecd2": {
+      "name": "Tithe Taker",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e9043f07"
+    },
     "c97361b5-af16-4a7b-af85-a429dbaf4ad2": {
       "name": "Mind Stone",
       "group": "training",
@@ -15751,6 +16054,14 @@
       "reasons": [],
       "ast": "2e07a051"
     },
+    "d080cb03-b3e5-42e8-b289-2ce2151b4cb8": {
+      "name": "Liberated Livestock",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "5f135583"
+    },
     "d0896996-ee31-402e-b642-4e7cca4929fe": {
       "name": "Timestream Navigator",
       "group": "acceptance",
@@ -15926,6 +16237,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "3e81ca6d"
+    },
+    "d2b29bb0-9fb5-46cd-a546-fa6c4ff6113c": {
+      "name": "Celestial Archon",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e0e18384"
     },
     "d30d8968-ec24-4155-97e2-28efd52c8810": {
       "name": "Malevolent Rumble",
@@ -17400,6 +17719,14 @@
       "reasons": [],
       "ast": "85c3cdaf"
     },
+    "e7dfe47f-41fc-4071-9ad3-96cd8d9be52e": {
+      "name": "Gylwain, Casting Director",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "58c9fc4d"
+    },
     "e7e41303-69a8-4617-b418-142cf41edb9b": {
       "name": "Maester Seymour",
       "group": "acceptance",
@@ -18492,6 +18819,14 @@
       "reasons": [],
       "ast": "8fb56bd1"
     },
+    "f53da056-97be-41ad-8cfc-0d92e17dcd7b": {
+      "name": "Sage of Fables",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "0e6b4813"
+    },
     "f558c758-8f12-45f9-8683-eee33ba1fb0d": {
       "name": "G'raha Tia, Scion Reborn",
       "group": "acceptance",
@@ -19288,7 +19623,7 @@
   },
   "summary": {
     "training": {
-      "supported": 160,
+      "supported": 161,
       "total": 174
     },
     "holdout": {
@@ -19296,8 +19631,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2115,
-      "total": 2131
+      "supported": 2158,
+      "total": 2174
     }
   }
 }

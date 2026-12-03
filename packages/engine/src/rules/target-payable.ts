@@ -10,7 +10,7 @@ import type { TargetSpec } from '../ast/types';
 import type { ObjectId } from '../ids';
 import { patchObject } from '../state/ops';
 import type { CastingContext, GameState } from '../state/types';
-import { mayReduceByTargets, reducedForTargets } from './activate-adjust';
+import { mayIncreaseByTargets, mayReduceByTargets, reducedForTargets } from './activate-adjust';
 import { costRefusal } from './activate-costs';
 import {
   alternativeOfStack,
@@ -96,23 +96,32 @@ export function payableEquipTargets(
   ctx: SelectContext,
 ): PayableOnly {
   const activation = casting.activation;
-  if (activation === null || !mayReduceByTargets(before, casting.seat, activation.ability)) {
+  // D-425 (Equip reductions) and Kopala, Warden of Waves (CR 601.2f, 602.2b: an opponent's increase by what the ability targets).
+  const increased = activation !== null && mayIncreaseByTargets(before, casting.seat);
+  if (
+    activation === null ||
+    (!increased && !mayReduceByTargets(before, casting.seat, activation.ability))
+  ) {
     return null;
   }
-  if (abilityReductionSources(before).length === 0) return null;
+  if (!increased && abilityReductionSources(before).length === 0) return null;
   const slot = payableSlotOf(specs);
   const spec = specs[slot];
   const source = before.objects[activation.source];
   if (spec === undefined || source === undefined) return null;
   const ability = activation.ability;
-  if (costRefusal(before, casting.seat, source, ability.cost, activation.x) === null) return null;
+  const payableWithout =
+    costRefusal(before, casting.seat, source, ability.cost, activation.x) === null;
+  if (payableWithout && !increased) return null;
   const ids: ObjectId[] = [];
   for (const target of legalTargets(before, spec, ctx)) {
     if (target.kind !== 'object') continue;
     const reduced = reducedForTargets(before, casting.seat, ability, [target.id]);
-    if (reduced !== ability && costRefusal(before, casting.seat, source, reduced.cost) === null) {
+    // An Equip reduction helps only a target that changes the cost; a target no static ability changes costs what the ability does.
+    if (reduced === ability && !payableWithout) continue;
+    if (costRefusal(before, casting.seat, source, reduced.cost, activation.x) === null) {
       ids.push(target.id);
     }
   }
-  return { objects: ids, players: false };
+  return { objects: ids, players: payableWithout };
 }

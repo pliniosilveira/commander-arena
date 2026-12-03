@@ -16,6 +16,8 @@ export interface CostIncreaseSource {
   readonly object: GameObject;
   readonly spells: ObjectFilter;
   readonly amount: number;
+  /** "During your turn, spells your opponents cast cost {1} more" (Tithe Taker): only while it is the turn of the controller of the permanent. */
+  readonly duringYourTurn?: true;
 }
 
 /** The `costIncrease` abilities of the permanents on the battlefield, one entry for each instance. */
@@ -27,7 +29,12 @@ export function costIncreaseSources(state: GameState): readonly CostIncreaseSour
     if (object === undefined) continue;
     for (const a of derive(state, object).abilities) {
       if (a.kind === 'static' && a.static.kind === 'costIncrease') {
-        out.push({ object, spells: a.static.spells, amount: a.static.amount });
+        out.push({
+          object,
+          spells: a.static.spells,
+          amount: a.static.amount,
+          ...(a.static.duringYourTurn === true ? { duringYourTurn: true as const } : {}),
+        });
       }
     }
   }
@@ -42,6 +49,13 @@ export function costIncreaseFor(
 ): number {
   let total = 0;
   for (const source of costIncreaseSources(state)) {
+    // CR 601.2f, 604.2 (Tithe Taker): "During your turn": the turn of the controller of the permanent with the tax.
+    if (
+      source.duringYourTurn === true &&
+      state.turn.activeSeat !== controllerOf(state, source.object)
+    ) {
+      continue;
+    }
     const ctx: SelectContext = {
       controller: controllerOf(state, source.object),
       source: source.object.id,

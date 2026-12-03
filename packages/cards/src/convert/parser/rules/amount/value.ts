@@ -592,6 +592,29 @@ const MANA_VALUE_OF =
         pos: ofThat.pos,
       };
     }
+    // "the mana value of the permanent exiled this way" (Ruinous Intrusion, CR 202.3, 608.2c, 608.2h): the target an exile instruction before it exiled, as it last was on the
+    // battlefield. The binding pass names it (`Antecedent.exiled`); the words are the anaphor's text.
+    const exiledWay = pattern(
+      /the mana value of (the (?:permanent|card|creature|artifact|enchantment|land|planeswalker) exiled this way)(?![\p{L}\p{N}'’])/iu,
+    )(ctx, pos);
+    if (exiledWay.ok) {
+      const start = pos + 'the mana value of '.length;
+      const of: IrNoun = {
+        kind: 'noun',
+        det: 'anaphor',
+        filter: { raw: (exiledWay.value[1] ?? '').toLowerCase() },
+        upTo: false,
+        plural: false,
+        other: false,
+        span: { start, end: exiledWay.pos },
+        rule,
+      };
+      return {
+        ok: true,
+        value: { kind: 'manaValueOf', of, span: { start: pos, end: exiledWay.pos } },
+        pos: exiledWay.pos,
+      };
+    }
     const m = pattern(MANA_VALUE_OF_HEAD)(ctx, pos);
     if (!m.ok) return m;
     const head = m.value[1] ?? '';

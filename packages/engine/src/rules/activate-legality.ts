@@ -8,6 +8,7 @@ import { definitionOf, getObject, zoneList } from '../state/ops';
 import type { ActivatedAbility, GameObject, GameState } from '../state/types';
 import {
   adjustedAbility,
+  mayIncreaseByTargets,
   mayReduceByTargets,
   reducedCosts,
   reducedForTargets,
@@ -168,11 +169,36 @@ export function activationRefusal(
   // D-135: the cost as it stands now (a life amount worked out, a reduction that applies).
   const adjusted = adjustedAbility(state, seat, obj, ability);
   const stuck = costRefusal(state, seat, obj, adjusted.cost);
-  if (stuck === null) return null;
+  if (stuck === null) {
+    // CR 601.2f, 602.2b (Kopala, Warden of Waves): a static ability of an opponent adds to the cost for some targets, so the ability needs a legal target whose cost can be paid.
+    return !payableForSomeTarget(state, seat, obj, adjusted, ctx)
+      ? 'You cannot pay for that ability with any of its targets'
+      : null;
+  }
   // D-425 (CR 602.2b): an Equip ability whose cost a static ability reduces for some targets may be activated if the cost of one legal target can be paid (the targets
   // are chosen before the total cost is determined).
   if (reducibleForSomeTarget(state, seat, obj, adjusted, ctx)) return null;
   return `You cannot pay for that ability: ${stuck}`;
+}
+
+/**
+ * Whether the ability can be paid for some legal target of its first slot once the cost the targets give it is worked out (`reducedForTargets`): true for an ability no static ability
+ * changes by its targets, and for one with no object to aim at (a player is never taxed).
+ */
+function payableForSomeTarget(
+  state: GameState,
+  seat: SeatId,
+  obj: GameObject,
+  ability: ActivatedAbility,
+  ctx: { readonly controller: SeatId; readonly source: ObjectId },
+): boolean {
+  const spec = ability.targets?.[0];
+  if (spec === undefined || !mayIncreaseByTargets(state, seat)) return true;
+  return legalTargets(state, spec, ctx).some((t) => {
+    if (t.kind !== 'object') return true;
+    const cost = reducedForTargets(state, seat, ability, [t.id]).cost;
+    return costRefusal(state, seat, obj, cost) === null;
+  });
 }
 
 /** D-425: whether some legal target of the first slot of an Equip ability makes its reduced cost payable. */

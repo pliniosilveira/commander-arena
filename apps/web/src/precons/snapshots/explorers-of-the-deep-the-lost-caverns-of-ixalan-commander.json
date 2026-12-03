@@ -1,0 +1,3268 @@
+{
+  "id": "explorers-of-the-deep-the-lost-caverns-of-ixalan-commander",
+  "name": "Explorers of the Deep",
+  "blurb": "A Commander precon led by Hakbal of the Surging Soul.",
+  "source": "oracle_cards-2026-11-24T22-02-02-009-00-00.jsonl.gz",
+  "decklist": "Commander\n1x Hakbal of the Surging Soul (lcc) 3\n\nMainboard\n13x Island (lci) 395\n1x Aetherize (lcc) 142\n1x Alchemist's Refuge (lcc) 318\n1x Arcane Signet (lcc) 299\n1x Beast Within (lcc) 233\n1x Benthic Biomancer (lcc) 145\n1x Branching Evolution (lcc) 234\n1x Bygone Marvels (lcc) 89\n1x Cold-Eyed Selkie (lcc) 266\n1x Command Tower (lcc) 325\n1x Commander's Sphere (lcc) 301\n1x Commit // Memory (lcc) 147\n1x Coralhelm Commander (lcc) 148\n1x Curse of the Swine (lcc) 150\n1x Deeproot Elite (lcc) 237\n1x Deeproot Historian (lcc) 91\n1x Deeproot Waters (lcc) 152\n1x Emperor Mihail II (lcc) 155\n1x Evolution Sage (lcc) 240\n1x Explore (lcc) 241\n1x Growth Spiral (lcc) 270\n1x Hardened Scales (lcc) 243\n1x Herald of Secret Streams (lcc) 158\n1x Hinterland Harbor (lcc) 336\n1x Inspiring Call (lcc) 244\n1x Karn's Bastion (lcc) 339\n1x Kindred Discovery (lcc) 159\n1x Kiora's Follower (lcc) 273\n1x Kodama's Reach (lcc) 245\n1x Kopala, Warden of Waves (lcc) 160\n1x Kumena, Tyrant of Orazca (lcc) 274\n1x Llanowar Reborn (lcc) 341\n1x Master of the Pearl Trident (lcc) 162\n1x Merfolk Cave-Diver (lci) 65\n1x Merfolk Mistbinder (lcc) 276\n1x Merfolk Skydiver (lcc) 277\n1x Merfolk Sovereign (lcc) 164\n1x Merrow Reejerey (lcc) 165\n1x Metallic Mimic (lcc) 308\n1x Mist Dancer (lcc) 76\n1x Mosswort Bridge (lcc) 342\n1x Myriad Landscape (lcc) 343\n1x Nicanzil, Current Conductor (lci) 236\n1x Path of Ancestry (lcc) 346\n1x Prime Speaker Zegana (lcc) 278\n1x Quandrix Command (lcc) 280\n1x Rapid Hybridization (lcc) 166\n1x Ravenform (lcc) 167\n1x Realmwalker (lcc) 250\n1x Reflections of Littjara (lcc) 168\n1x Reliquary Tower (lcc) 348\n1x Ripples of Potential (lcc) 77\n1x Rogue's Passage (lcc) 349\n1x Ruinous Intrusion (lcc) 255\n1x Sage of Fables (lcc) 169\n1x Seafloor Oracle (lcc) 170\n1x Secluded Courtyard (lcc) 350\n1x Simic Ascendancy (lcc) 288\n1x Simic Growth Chamber (lcc) 352\n1x Simic Signet (lcc) 312\n1x Singer of Swift Rivers (lcc) 98\n1x Sol Ring (lcc) 313\n1x Stonybrook Banneret (lcc) 173\n1x Surgespanner (lcc) 174\n1x Svyelun of Sea and Sky (lcc) 175\n1x Swiftfoot Boots (lcc) 314\n1x Tatyova, Benthic Druid (lcc) 290\n1x Temple of Mystery (lcc) 357\n1x Temple of the False God (lcc) 359\n1x Thassa, God of the Sea (lcc) 176\n1x Thieving Skydiver (lcc) 177\n1x Tishana, Voice of Thunder (lcc) 291\n1x Topography Tracker (lcc) 95\n1x Tributary Instructor (lcc) 96\n1x Unclaimed Territory (lcc) 366\n1x Vineglimmer Snarl (lcc) 368\n1x Vorel of the Hull Clade (lcc) 294\n1x Wave Goodbye (lcc) 79\n1x Xolatoyac, the Smiling Flood (lcc) 8\n1x Zegana, Utopian Speaker (lcc) 298\n7x Forest (lci) 401",
+  "set": "The Lost Caverns of Ixalan Commander",
+  "year": 2023,
+  "cards": [
+    {
+      "oracleId": "7c779721-cd1b-4696-9ae9-68ccc284ed2a",
+      "scryfallId": "1e5530fc-0291-4a17-b048-c5d24e6f51d8",
+      "name": "Aetherize",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Aetherize",
+          "manaCost": "{3}{U}",
+          "typeLine": "Instant",
+          "oracleText": "Return all attacking creatures to their owner's hand.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/e/1e5530fc-0291-4a17-b048-c5d24e6f51d8.jpg?1783909087",
+            "large": "https://cards.scryfall.io/large/front/1/e/1e5530fc-0291-4a17-b048-c5d24e6f51d8.jpg?1783909087",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/e/1e5530fc-0291-4a17-b048-c5d24e6f51d8.jpg?1783909087"
+          },
+          "artist": "Alexandre Honoré"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 286,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "357ed28b-899f-404b-94ff-6fb2ef81d87b",
+      "scryfallId": "36a11c11-1ea9-48e2-b1bc-49cba1390620",
+      "name": "Alchemist's Refuge",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Alchemist's Refuge",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add {C}.\n{G}{U}, {T}: You may cast spells this turn as though they had flash.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/6/36a11c11-1ea9-48e2-b1bc-49cba1390620.jpg?1783903737",
+            "large": "https://cards.scryfall.io/large/front/3/6/36a11c11-1ea9-48e2-b1bc-49cba1390620.jpg?1783903737",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/6/36a11c11-1ea9-48e2-b1bc-49cba1390620.jpg?1783903737"
+          },
+          "artist": "Dan Murayama Scott"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "G",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "C"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 1116,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+      "scryfallId": "795df2ee-fbfc-4961-852c-e3ec50cc52da",
+      "name": "Arcane Signet",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Arcane Signet",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add one mana of any color in your commander's color identity.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.jpg?1793021117",
+            "large": "https://cards.scryfall.io/large/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.jpg?1793021117",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.jpg?1793021117"
+          },
+          "artist": "Tomáš Honz"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 3,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "7735eeba-693b-47e2-bd51-414379cf1016",
+      "scryfallId": "1929cf4b-0d18-4f7d-a631-621a378ff015",
+      "name": "Beast Within",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Beast Within",
+          "manaCost": "{2}{G}",
+          "typeLine": "Instant",
+          "oracleText": "Destroy target permanent. Its controller creates a 3/3 green Beast creature token.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/9/1929cf4b-0d18-4f7d-a631-621a378ff015.jpg?1793281367",
+            "large": "https://cards.scryfall.io/large/front/1/9/1929cf4b-0d18-4f7d-a631-621a378ff015.jpg?1793281367",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/9/1929cf4b-0d18-4f7d-a631-621a378ff015.jpg?1793281367"
+          },
+          "artist": "Filipe Pagliuso"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 25,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Beast",
+          "component": "token"
+        },
+        {
+          "name": "Beast Within",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "b9000917-4f09-42f4-ae85-fc1ac7571d93",
+      "scryfallId": "b83dd3a5-d9cc-470d-a9d0-bf9d270e9eb6",
+      "name": "Benthic Biomancer",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Benthic Biomancer",
+          "manaCost": "{U}",
+          "typeLine": "Creature — Merfolk Wizard Mutant",
+          "oracleText": "{1}{U}: Adapt 1. (If this creature has no +1/+1 counters on it, put a +1/+1 counter on it.)\nWhenever one or more +1/+1 counters are put on this creature, draw a card, then discard a card.",
+          "power": "1",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/8/b83dd3a5-d9cc-470d-a9d0-bf9d270e9eb6.jpg?1783913890",
+            "large": "https://cards.scryfall.io/large/front/b/8/b83dd3a5-d9cc-470d-a9d0-bf9d270e9eb6.jpg?1783913890",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/8/b83dd3a5-d9cc-470d-a9d0-bf9d270e9eb6.jpg?1783913890"
+          },
+          "artist": "Daarken"
+        }
+      ],
+      "cmc": 1,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Adapt"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 5351,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "28fe909b-06e0-424c-9f75-c824a25f5865",
+      "scryfallId": "c0f1a736-8b12-4f58-a031-bf1733f65c51",
+      "name": "Branching Evolution",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Branching Evolution",
+          "manaCost": "{2}{G}",
+          "typeLine": "Enchantment",
+          "oracleText": "If one or more +1/+1 counters would be put on a creature you control, twice that many +1/+1 counters are put on that creature instead.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/c/0/c0f1a736-8b12-4f58-a031-bf1733f65c51.jpg?1783911212",
+            "large": "https://cards.scryfall.io/large/front/c/0/c0f1a736-8b12-4f58-a031-bf1733f65c51.jpg?1783911212",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/c/0/c0f1a736-8b12-4f58-a031-bf1733f65c51.jpg?1783911212"
+          },
+          "artist": "Lucas Graciano"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 379,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "494dc919-e429-491b-b19b-5037499e2dd6",
+      "scryfallId": "3cc95fd4-901e-4a96-9c20-9e8ecf5cfb7c",
+      "name": "Bygone Marvels",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Bygone Marvels",
+          "manaCost": "{G}{G}",
+          "typeLine": "Sorcery",
+          "oracleText": "Descend 8 — When you cast this spell, if there are eight or more permanent cards in your graveyard, copy this spell twice. You may choose new targets for the copies.\nReturn target permanent card from your graveyard to your hand. Exile Bygone Marvels.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/c/3cc95fd4-901e-4a96-9c20-9e8ecf5cfb7c.jpg?1783913908",
+            "large": "https://cards.scryfall.io/large/front/3/c/3cc95fd4-901e-4a96-9c20-9e8ecf5cfb7c.jpg?1783913908",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/c/3cc95fd4-901e-4a96-9c20-9e8ecf5cfb7c.jpg?1783913908"
+          },
+          "artist": "Constantin Marin"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [
+        "Descend"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 9780,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "f33cd975-ab70-4209-a6d8-e0d727772bf2",
+      "scryfallId": "8c39dc54-611e-48a8-adba-9cc31afa87d0",
+      "name": "Cold-Eyed Selkie",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Cold-Eyed Selkie",
+          "manaCost": "{1}{G/U}{G/U}",
+          "typeLine": "Creature — Merfolk Rogue",
+          "oracleText": "Islandwalk (This creature can't be blocked as long as defending player controls an Island.)\nWhenever this creature deals combat damage to a player, you may draw that many cards.",
+          "power": "1",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/c/8c39dc54-611e-48a8-adba-9cc31afa87d0.jpg?1783911902",
+            "large": "https://cards.scryfall.io/large/front/8/c/8c39dc54-611e-48a8-adba-9cc31afa87d0.jpg?1783911902",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/c/8c39dc54-611e-48a8-adba-9cc31afa87d0.jpg?1783911902"
+          },
+          "artist": "Jaime Jones"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "G",
+        "U"
+      ],
+      "keywords": [
+        "Landwalk",
+        "Islandwalk"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 2173,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+      "scryfallId": "a73297d2-580c-4174-a427-265f6916d09f",
+      "name": "Command Tower",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Command Tower",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add one mana of any color in your commander's color identity.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/7/a73297d2-580c-4174-a427-265f6916d09f.jpg?1793021256",
+            "large": "https://cards.scryfall.io/large/front/a/7/a73297d2-580c-4174-a427-265f6916d09f.jpg?1793021256",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/7/a73297d2-580c-4174-a427-265f6916d09f.jpg?1793021256"
+          },
+          "artist": "Arthur Yuan"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 2,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Command Tower",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Tower Winder",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "0b67c4e2-f88b-4e01-85a1-9d5f5b8db13b",
+      "scryfallId": "a145fe99-1cca-45c6-aa7e-ec5d8a7bcd13",
+      "name": "Commander's Sphere",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Commander's Sphere",
+          "manaCost": "{3}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add one mana of any color in your commander's color identity.\nSacrifice this artifact: Draw a card.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/1/a145fe99-1cca-45c6-aa7e-ec5d8a7bcd13.jpg?1793021131",
+            "large": "https://cards.scryfall.io/large/front/a/1/a145fe99-1cca-45c6-aa7e-ec5d8a7bcd13.jpg?1793021131",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/1/a145fe99-1cca-45c6-aa7e-ec5d8a7bcd13.jpg?1793021131"
+          },
+          "artist": "Eric Wilkerson"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 57,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "56fd8895-3be2-4591-86fa-87567d9cdc14",
+      "scryfallId": "855af9a8-31fc-4290-8204-04ee026f8853",
+      "name": "Commit // Memory",
+      "layout": "split",
+      "faces": [
+        {
+          "name": "Commit",
+          "manaCost": "{3}{U}",
+          "typeLine": "Instant",
+          "oracleText": "Put target spell or nonland permanent into its owner's library second from the top.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/5/855af9a8-31fc-4290-8204-04ee026f8853.jpg?1783913889",
+            "large": "https://cards.scryfall.io/large/front/8/5/855af9a8-31fc-4290-8204-04ee026f8853.jpg?1783913889",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/5/855af9a8-31fc-4290-8204-04ee026f8853.jpg?1783913889"
+          },
+          "artist": "Ryan Alexander Lee"
+        },
+        {
+          "name": "Memory",
+          "manaCost": "{4}{U}{U}",
+          "typeLine": "Sorcery",
+          "oracleText": "Aftermath (Cast this spell only from your graveyard. Then exile it.)\nEach player shuffles their hand and graveyard into their library, then draws seven cards.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/5/855af9a8-31fc-4290-8204-04ee026f8853.jpg?1783913889",
+            "large": "https://cards.scryfall.io/large/front/8/5/855af9a8-31fc-4290-8204-04ee026f8853.jpg?1783913889",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/5/855af9a8-31fc-4290-8204-04ee026f8853.jpg?1783913889"
+          },
+          "artist": "Ryan Alexander Lee"
+        }
+      ],
+      "cmc": 10,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Aftermath"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 3407,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0ca0a186-026d-4cec-9c23-15d94e6acca9",
+      "scryfallId": "46246d37-dfce-4977-854e-ee79d47cea05",
+      "name": "Coralhelm Commander",
+      "layout": "leveler",
+      "faces": [
+        {
+          "name": "Coralhelm Commander",
+          "manaCost": "{U}{U}",
+          "typeLine": "Creature — Merfolk Soldier",
+          "oracleText": "Level up {1} ({1}: Put a level counter on this. Level up only as a sorcery.)\nLEVEL 2-3\n3/3\nFlying\nLEVEL 4+\n4/4\nFlying\nOther Merfolk creatures you control get +1/+1.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/6/46246d37-dfce-4977-854e-ee79d47cea05.jpg?1783913889",
+            "large": "https://cards.scryfall.io/large/front/4/6/46246d37-dfce-4977-854e-ee79d47cea05.jpg?1783913889",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/6/46246d37-dfce-4977-854e-ee79d47cea05.jpg?1783913889"
+          },
+          "artist": "Jaime Jones"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Flying",
+        "Level Up"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 11331,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "5669ea7c-c4fc-494c-896b-4bce9b494817",
+      "scryfallId": "91eb9067-0bc7-4497-ba9c-c1ea41e5a379",
+      "name": "Curse of the Swine",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Curse of the Swine",
+          "manaCost": "{X}{U}{U}",
+          "typeLine": "Sorcery",
+          "oracleText": "Exile X target creatures. For each creature exiled this way, its controller creates a 2/2 green Boar creature token.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/1/91eb9067-0bc7-4497-ba9c-c1ea41e5a379.jpg?1783903795",
+            "large": "https://cards.scryfall.io/large/front/9/1/91eb9067-0bc7-4497-ba9c-c1ea41e5a379.jpg?1783903795",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/1/91eb9067-0bc7-4497-ba9c-c1ea41e5a379.jpg?1783903795"
+          },
+          "artist": "James Ryman"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 878,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Boar",
+          "component": "token"
+        },
+        {
+          "name": "Curse of the Swine",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "764e8e6e-0ace-4fc8-8ca5-468a10ae3b73",
+      "scryfallId": "991e24e5-8b37-4034-9be7-2fab5983ee7b",
+      "name": "Deeproot Elite",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Deeproot Elite",
+          "manaCost": "{1}{G}",
+          "typeLine": "Creature — Merfolk Warrior",
+          "oracleText": "Whenever another Merfolk you control enters, put a +1/+1 counter on target Merfolk you control.",
+          "power": "1",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/9/991e24e5-8b37-4034-9be7-2fab5983ee7b.jpg?1783913861",
+            "large": "https://cards.scryfall.io/large/front/9/9/991e24e5-8b37-4034-9be7-2fab5983ee7b.jpg?1783913861",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/9/991e24e5-8b37-4034-9be7-2fab5983ee7b.jpg?1783913861"
+          },
+          "artist": "Winona Nelson"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 6036,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "4b8d82fe-571d-4fd6-8d0c-77b7e5ef3e23",
+      "scryfallId": "fffb73ed-5748-4c2a-afe5-e29bf954b578",
+      "name": "Deeproot Historian",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Deeproot Historian",
+          "manaCost": "{3}{G}",
+          "typeLine": "Creature — Merfolk Druid",
+          "oracleText": "Merfolk and Druid cards in your graveyard have retrace. (You may cast cards with retrace from your graveyard by discarding a land card in addition to paying their other costs.)",
+          "power": "3",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/f/fffb73ed-5748-4c2a-afe5-e29bf954b578.jpg?1783913907",
+            "large": "https://cards.scryfall.io/large/front/f/f/fffb73ed-5748-4c2a-afe5-e29bf954b578.jpg?1783913907",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/f/fffb73ed-5748-4c2a-afe5-e29bf954b578.jpg?1783913907"
+          },
+          "artist": "Stella Spente"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 7584,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "8e7b31eb-7a91-4992-b24a-d81173e1dbc8",
+      "scryfallId": "a624ef59-69e6-4a41-b41a-3d19e287fe08",
+      "name": "Deeproot Waters",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Deeproot Waters",
+          "manaCost": "{2}{U}",
+          "typeLine": "Enchantment",
+          "oracleText": "Whenever you cast a Merfolk spell, create a 1/1 blue Merfolk creature token with hexproof. (A creature with hexproof can't be the target of spells or abilities your opponents control.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/6/a624ef59-69e6-4a41-b41a-3d19e287fe08.jpg?1783913888",
+            "large": "https://cards.scryfall.io/large/front/a/6/a624ef59-69e6-4a41-b41a-3d19e287fe08.jpg?1783913888",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/6/a624ef59-69e6-4a41-b41a-3d19e287fe08.jpg?1783913888"
+          },
+          "artist": "Zezhou Chen"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 4446,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Deeproot Waters",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Merfolk",
+          "component": "token"
+        }
+      ]
+    },
+    {
+      "oracleId": "6c901ff4-15c3-468f-9a1b-4c69a7bbc31a",
+      "scryfallId": "444ccd33-e88f-4d37-8a99-e10096eef5d3",
+      "name": "Emperor Mihail II",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Emperor Mihail II",
+          "manaCost": "{1}{U}{U}",
+          "typeLine": "Legendary Creature — Merfolk Noble",
+          "oracleText": "You may look at the top card of your library any time.\nYou may cast Merfolk spells from the top of your library.\nWhenever you cast a Merfolk spell, you may pay {1}. If you do, create a 1/1 blue Merfolk creature token.",
+          "power": "3",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/4/444ccd33-e88f-4d37-8a99-e10096eef5d3.jpg?1783913888",
+            "large": "https://cards.scryfall.io/large/front/4/4/444ccd33-e88f-4d37-8a99-e10096eef5d3.jpg?1783913888",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/4/444ccd33-e88f-4d37-8a99-e10096eef5d3.jpg?1783913888"
+          },
+          "artist": "PINDURSKI"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 4275,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Merfolk",
+          "component": "token"
+        },
+        {
+          "name": "Emperor Mihail II",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "b45fdeab-00cc-4422-af9f-66f30a880a7c",
+      "scryfallId": "1d58d08d-cd62-416d-8d8e-7d9c56d5c4da",
+      "name": "Evolution Sage",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Evolution Sage",
+          "manaCost": "{2}{G}",
+          "typeLine": "Creature — Elf Druid",
+          "oracleText": "Landfall — Whenever a land you control enters, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+          "power": "3",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/d/1d58d08d-cd62-416d-8d8e-7d9c56d5c4da.jpg?1783904546",
+            "large": "https://cards.scryfall.io/large/front/1/d/1d58d08d-cd62-416d-8d8e-7d9c56d5c4da.jpg?1783904546",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/d/1d58d08d-cd62-416d-8d8e-7d9c56d5c4da.jpg?1783904546"
+          },
+          "artist": "Simon Dominic"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [
+        "Proliferate",
+        "Landfall"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 399,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "b8f566ea-8283-4afa-9ac8-737e26419283",
+      "scryfallId": "ab9dbf0b-2c1d-463c-b675-ff711c282e56",
+      "name": "Explore",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Explore",
+          "manaCost": "{1}{G}",
+          "typeLine": "Sorcery",
+          "oracleText": "You may play an additional land this turn.\nDraw a card.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/b/ab9dbf0b-2c1d-463c-b675-ff711c282e56.jpg?1783904770",
+            "large": "https://cards.scryfall.io/large/front/a/b/ab9dbf0b-2c1d-463c-b675-ff711c282e56.jpg?1783904770",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/b/ab9dbf0b-2c1d-463c-b675-ff711c282e56.jpg?1783904770"
+          },
+          "artist": "Maojin Lee"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 238,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6",
+      "scryfallId": "2e781bfd-f8cb-4d20-b977-4359f3a21311",
+      "name": "Forest",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Forest",
+          "manaCost": "",
+          "typeLine": "Basic Land — Forest",
+          "oracleText": "({T}: Add {G}.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/e/2e781bfd-f8cb-4d20-b977-4359f3a21311.jpg?1791578317",
+            "large": "https://cards.scryfall.io/large/front/2/e/2e781bfd-f8cb-4d20-b977-4359f3a21311.jpg?1791578317",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/e/2e781bfd-f8cb-4d20-b977-4359f3a21311.jpg?1791578317"
+          },
+          "artist": "Samuele Bandini"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "G"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": null,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Forest",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Gilt-Leaf Alchemist",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "34bcc217-dd91-45a0-90d7-a94d02f1f317",
+      "scryfallId": "4e518ba7-371d-4996-bebb-9f618e02db63",
+      "name": "Growth Spiral",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Growth Spiral",
+          "manaCost": "{G}{U}",
+          "typeLine": "Instant",
+          "oracleText": "Draw a card. You may put a land card from your hand onto the battlefield.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/e/4e518ba7-371d-4996-bebb-9f618e02db63.jpg?1793281444",
+            "large": "https://cards.scryfall.io/large/front/4/e/4e518ba7-371d-4996-bebb-9f618e02db63.jpg?1793281444",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/e/4e518ba7-371d-4996-bebb-9f618e02db63.jpg?1793281444"
+          },
+          "artist": "David Álvarez"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "G",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 241,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "687e772a-cdfe-41fd-a066-6cb3aee04193",
+      "scryfallId": "e738e675-4fd1-4bc3-97f5-71d0e2fc3f2e",
+      "name": "Hakbal of the Surging Soul",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Hakbal of the Surging Soul",
+          "manaCost": "{2}{G}{U}",
+          "typeLine": "Legendary Creature — Merfolk Scout",
+          "oracleText": "At the beginning of combat on your turn, each Merfolk creature you control explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on the exploring creature, then put the card back or put it into your graveyard.)\nWhenever Hakbal attacks, you may put a land card from your hand onto the battlefield. If you don't, draw a card.",
+          "power": "3",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/e/7/e738e675-4fd1-4bc3-97f5-71d0e2fc3f2e.jpg?1783913937",
+            "large": "https://cards.scryfall.io/large/front/e/7/e738e675-4fd1-4bc3-97f5-71d0e2fc3f2e.jpg?1783913937",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/e/7/e738e675-4fd1-4bc3-97f5-71d0e2fc3f2e.jpg?1783913937"
+          },
+          "artist": "Tyler Walpole"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "G",
+        "U"
+      ],
+      "keywords": [
+        "Explore"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 3973,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "a1f3da21-af6d-450e-bf0b-985d158418e6",
+      "scryfallId": "99cfd1a8-49fd-4cc0-96f2-f9f159ce5d55",
+      "name": "Hardened Scales",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Hardened Scales",
+          "manaCost": "{G}",
+          "typeLine": "Enchantment",
+          "oracleText": "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/9/99cfd1a8-49fd-4cc0-96f2-f9f159ce5d55.jpg?1783903765",
+            "large": "https://cards.scryfall.io/large/front/9/9/99cfd1a8-49fd-4cc0-96f2-f9f159ce5d55.jpg?1783903765",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/9/99cfd1a8-49fd-4cc0-96f2-f9f159ce5d55.jpg?1783903765"
+          },
+          "artist": "Mark Winters"
+        }
+      ],
+      "cmc": 1,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 188,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "366a218e-84d3-4cf9-bbc8-f2f8ecce92a3",
+      "scryfallId": "e6e1f2ab-e437-444e-9edb-73278d9c7616",
+      "name": "Herald of Secret Streams",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Herald of Secret Streams",
+          "manaCost": "{3}{U}",
+          "typeLine": "Creature — Merfolk Warrior",
+          "oracleText": "Creatures you control with +1/+1 counters on them can't be blocked.",
+          "power": "2",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/e/6/e6e1f2ab-e437-444e-9edb-73278d9c7616.jpg?1783913886",
+            "large": "https://cards.scryfall.io/large/front/e/6/e6e1f2ab-e437-444e-9edb-73278d9c7616.jpg?1783913886",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/e/6/e6e1f2ab-e437-444e-9edb-73278d9c7616.jpg?1783913886"
+          },
+          "artist": "Sara Winters"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 1046,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "fb5a3403-7f0b-406c-8c4f-d693be010ca6",
+      "scryfallId": "be99af65-ca51-48f4-a004-baf21e267cc8",
+      "name": "Hinterland Harbor",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Hinterland Harbor",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped unless you control a Forest or an Island.\n{T}: Add {G} or {U}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/e/be99af65-ca51-48f4-a004-baf21e267cc8.jpg?1793281457",
+            "large": "https://cards.scryfall.io/large/front/b/e/be99af65-ca51-48f4-a004-baf21e267cc8.jpg?1793281457",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/e/be99af65-ca51-48f4-a004-baf21e267cc8.jpg?1793281457"
+          },
+          "artist": "Runa I. Rosenberger"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "G",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "G",
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 98,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "9b9a10ff-5a5d-4df8-88aa-18d84ff9117c",
+      "scryfallId": "2555ec7b-5cc2-4ffd-9344-6368019feff9",
+      "name": "Inspiring Call",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Inspiring Call",
+          "manaCost": "{2}{G}",
+          "typeLine": "Instant",
+          "oracleText": "Draw a card for each creature you control with a +1/+1 counter on it. Those creatures gain indestructible until end of turn. (Damage and effects that say \"destroy\" don't destroy them.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/5/2555ec7b-5cc2-4ffd-9344-6368019feff9.jpg?1783904804",
+            "large": "https://cards.scryfall.io/large/front/2/5/2555ec7b-5cc2-4ffd-9344-6368019feff9.jpg?1783904804",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/5/2555ec7b-5cc2-4ffd-9344-6368019feff9.jpg?1783904804"
+          },
+          "artist": "Alexander Forssberg"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 281,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "b2c6aa39-2d2a-459c-a555-fb48ba993373",
+      "scryfallId": "1335d293-3dd2-4f13-bd2c-22181f4528ee",
+      "name": "Island",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Island",
+          "manaCost": "",
+          "typeLine": "Basic Land — Island",
+          "oracleText": "({T}: Add {U}.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/3/1335d293-3dd2-4f13-bd2c-22181f4528ee.jpg?1791578424",
+            "large": "https://cards.scryfall.io/large/front/1/3/1335d293-3dd2-4f13-bd2c-22181f4528ee.jpg?1791578424",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/3/1335d293-3dd2-4f13-bd2c-22181f4528ee.jpg?1791578424"
+          },
+          "artist": "Eren Arik"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": null,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "9fb8cd81-403a-4988-8f1c-b8eccf8abd9c",
+      "scryfallId": "22017ec2-3552-4865-af76-dba042b141f5",
+      "name": "Karn's Bastion",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Karn's Bastion",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add {C}.\n{4}, {T}: Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/2/22017ec2-3552-4865-af76-dba042b141f5.jpg?1783906011",
+            "large": "https://cards.scryfall.io/large/front/2/2/22017ec2-3552-4865-af76-dba042b141f5.jpg?1783906011",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/2/22017ec2-3552-4865-af76-dba042b141f5.jpg?1783906011"
+          },
+          "artist": "Adam Paquette"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [
+        "Proliferate"
+      ],
+      "producedMana": [
+        "C"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 208,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "005ee549-1bf5-478f-bc3f-3e791bd7eecf",
+      "scryfallId": "19bdedb2-768b-4adf-8193-917a10c8f729",
+      "name": "Kindred Discovery",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Kindred Discovery",
+          "manaCost": "{3}{U}{U}",
+          "typeLine": "Enchantment",
+          "oracleText": "As this enchantment enters, choose a creature type.\nWhenever a creature you control of the chosen type enters or attacks, draw a card.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/9/19bdedb2-768b-4adf-8193-917a10c8f729.jpg?1783903239",
+            "large": "https://cards.scryfall.io/large/front/1/9/19bdedb2-768b-4adf-8193-917a10c8f729.jpg?1783903239",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/9/19bdedb2-768b-4adf-8193-917a10c8f729.jpg?1783903239"
+          },
+          "artist": "Stephanie Hans"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 339,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "22c044ad-77d7-4c93-953d-e2daa9686ff7",
+      "scryfallId": "3666d3eb-fc62-4966-9149-aa3435650c29",
+      "name": "Kiora's Follower",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Kiora's Follower",
+          "manaCost": "{G}{U}",
+          "typeLine": "Creature — Merfolk",
+          "oracleText": "{T}: Untap another target permanent.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/6/3666d3eb-fc62-4966-9149-aa3435650c29.jpg?1783913849",
+            "large": "https://cards.scryfall.io/large/front/3/6/3666d3eb-fc62-4966-9149-aa3435650c29.jpg?1783913849",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/6/3666d3eb-fc62-4966-9149-aa3435650c29.jpg?1783913849"
+          },
+          "artist": "Eric Deschamps"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "G",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 1620,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "1593ea18-2f2f-4ab4-83fb-6ccc0bec8a90",
+      "scryfallId": "90c423cc-1264-4067-9c50-e7c88c68ef2d",
+      "name": "Kodama's Reach",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Kodama's Reach",
+          "manaCost": "{2}{G}",
+          "typeLine": "Sorcery — Arcane",
+          "oracleText": "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/0/90c423cc-1264-4067-9c50-e7c88c68ef2d.jpg?1783904544",
+            "large": "https://cards.scryfall.io/large/front/9/0/90c423cc-1264-4067-9c50-e7c88c68ef2d.jpg?1783904544",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/0/90c423cc-1264-4067-9c50-e7c88c68ef2d.jpg?1783904544"
+          },
+          "artist": "John Avon"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 41,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0237cccc-3161-4d91-8e69-e3d315dcb246",
+      "scryfallId": "0b018020-73e0-437c-a130-298b2f738c6f",
+      "name": "Kopala, Warden of Waves",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Kopala, Warden of Waves",
+          "manaCost": "{1}{U}{U}",
+          "typeLine": "Legendary Creature — Merfolk Wizard",
+          "oracleText": "Spells your opponents cast that target a Merfolk you control cost {2} more to cast.\nAbilities your opponents activate that target a Merfolk you control cost {2} more to activate.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/b/0b018020-73e0-437c-a130-298b2f738c6f.jpg?1783913886",
+            "large": "https://cards.scryfall.io/large/front/0/b/0b018020-73e0-437c-a130-298b2f738c6f.jpg?1783913886",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/b/0b018020-73e0-437c-a130-298b2f738c6f.jpg?1783913886"
+          },
+          "artist": "Magali Villeneuve"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 4228,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "e7125493-febc-4e8e-abdc-5fc4f94a281c",
+      "scryfallId": "aebcbb35-2973-41bf-811a-e2413ef45c3e",
+      "name": "Kumena, Tyrant of Orazca",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Kumena, Tyrant of Orazca",
+          "manaCost": "{1}{G}{U}",
+          "typeLine": "Legendary Creature — Merfolk Shaman",
+          "oracleText": "Tap another untapped Merfolk you control: Kumena can't be blocked this turn.\nTap three untapped Merfolk you control: Draw a card.\nTap five untapped Merfolk you control: Put a +1/+1 counter on each Merfolk you control.",
+          "power": "2",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/e/aebcbb35-2973-41bf-811a-e2413ef45c3e.jpg?1783913849",
+            "large": "https://cards.scryfall.io/large/front/a/e/aebcbb35-2973-41bf-811a-e2413ef45c3e.jpg?1783913849",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/e/aebcbb35-2973-41bf-811a-e2413ef45c3e.jpg?1783913849"
+          },
+          "artist": "Tyler Jacobson"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "G",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 5405,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "92acb789-0e42-465c-ac16-40fefec48805",
+      "scryfallId": "284e165e-9ab6-47fc-9685-0fb03de237df",
+      "name": "Llanowar Reborn",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Llanowar Reborn",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\n{T}: Add {G}.\nGraft 1 (This land enters with a +1/+1 counter on it. Whenever a creature enters, you may move a +1/+1 counter from this land onto it.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/8/284e165e-9ab6-47fc-9685-0fb03de237df.jpg?1783913826",
+            "large": "https://cards.scryfall.io/large/front/2/8/284e165e-9ab6-47fc-9685-0fb03de237df.jpg?1783913826",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/8/284e165e-9ab6-47fc-9685-0fb03de237df.jpg?1783913826"
+          },
+          "artist": "Philip Straub"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [
+        "Graft"
+      ],
+      "producedMana": [
+        "G"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 2478,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "9f6ea9fe-eee5-4dca-a34e-c66d3e218716",
+      "scryfallId": "6b48dc56-667c-4fde-8175-952463e233cc",
+      "name": "Master of the Pearl Trident",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Master of the Pearl Trident",
+          "manaCost": "{U}{U}",
+          "typeLine": "Creature — Merfolk",
+          "oracleText": "Other Merfolk creatures you control get +1/+1 and have islandwalk. (They can't be blocked as long as defending player controls an Island.)",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/6/b/6b48dc56-667c-4fde-8175-952463e233cc.jpg?1783913884",
+            "large": "https://cards.scryfall.io/large/front/6/b/6b48dc56-667c-4fde-8175-952463e233cc.jpg?1783913884",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/6/b/6b48dc56-667c-4fde-8175-952463e233cc.jpg?1783913884"
+          },
+          "artist": "Ryan Pancoast"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 3524,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "2f1019df-3e76-446c-ba33-f9dfe56b10bf",
+      "scryfallId": "6e0fe81c-b8ef-49ff-8743-f03d0220cb9e",
+      "name": "Merfolk Cave-Diver",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Merfolk Cave-Diver",
+          "manaCost": "{2}{U}",
+          "typeLine": "Creature — Merfolk Scout",
+          "oracleText": "Whenever a creature you control explores, this creature gets +1/+0 until end of turn and can't be blocked this turn.",
+          "power": "2",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/6/e/6e0fe81c-b8ef-49ff-8743-f03d0220cb9e.jpg?1783913792",
+            "large": "https://cards.scryfall.io/large/front/6/e/6e0fe81c-b8ef-49ff-8743-f03d0220cb9e.jpg?1783913792",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/6/e/6e0fe81c-b8ef-49ff-8743-f03d0220cb9e.jpg?1783913792"
+          },
+          "artist": "Fesbra"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Explore"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 10151,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "be56dfea-1ece-4f06-b1cc-d7425b5018b4",
+      "scryfallId": "f5c2c19b-2cac-4073-8d02-277cf42ae1ce",
+      "name": "Merfolk Mistbinder",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Merfolk Mistbinder",
+          "manaCost": "{G}{U}",
+          "typeLine": "Creature — Merfolk Shaman",
+          "oracleText": "Other Merfolk you control get +1/+1.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/5/f5c2c19b-2cac-4073-8d02-277cf42ae1ce.jpg?1783913846",
+            "large": "https://cards.scryfall.io/large/front/f/5/f5c2c19b-2cac-4073-8d02-277cf42ae1ce.jpg?1783913846",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/5/f5c2c19b-2cac-4073-8d02-277cf42ae1ce.jpg?1783913846"
+          },
+          "artist": "Clint Cearley"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "G",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 6513,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "5d2ccaa4-4815-4987-889f-d08c4d1e7a8e",
+      "scryfallId": "bb8fcaa7-3430-4de1-854a-77b7bef59864",
+      "name": "Merfolk Skydiver",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Merfolk Skydiver",
+          "manaCost": "{G}{U}",
+          "typeLine": "Creature — Merfolk Mutant",
+          "oracleText": "Flying\nWhen this creature enters, put a +1/+1 counter on target creature you control.\n{3}{G}{U}: Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+          "power": "1",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/b/bb8fcaa7-3430-4de1-854a-77b7bef59864.jpg?1783913848",
+            "large": "https://cards.scryfall.io/large/front/b/b/bb8fcaa7-3430-4de1-854a-77b7bef59864.jpg?1783913848",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/b/bb8fcaa7-3430-4de1-854a-77b7bef59864.jpg?1783913848"
+          },
+          "artist": "Sara Winters"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "G",
+        "U"
+      ],
+      "keywords": [
+        "Flying",
+        "Proliferate"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 6836,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "16aba9af-7a12-4c3d-87eb-06278921cb7c",
+      "scryfallId": "ac545978-ad30-4c6b-8add-3edd6c0eb7f3",
+      "name": "Merfolk Sovereign",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Merfolk Sovereign",
+          "manaCost": "{1}{U}{U}",
+          "typeLine": "Creature — Merfolk Noble",
+          "oracleText": "Other Merfolk creatures you control get +1/+1.\n{T}: Target Merfolk creature can't be blocked this turn.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/c/ac545978-ad30-4c6b-8add-3edd6c0eb7f3.jpg?1783913884",
+            "large": "https://cards.scryfall.io/large/front/a/c/ac545978-ad30-4c6b-8add-3edd6c0eb7f3.jpg?1783913884",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/c/ac545978-ad30-4c6b-8add-3edd6c0eb7f3.jpg?1783913884"
+          },
+          "artist": "Marta Nael"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 4190,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "6b7e6ae4-2ee1-44bf-ac93-79fc87494515",
+      "scryfallId": "6ae8ea86-46c3-4855-92e9-7906e554becb",
+      "name": "Merrow Reejerey",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Merrow Reejerey",
+          "manaCost": "{2}{U}",
+          "typeLine": "Creature — Merfolk Soldier",
+          "oracleText": "Other Merfolk creatures you control get +1/+1.\nWhenever you cast a Merfolk spell, you may tap or untap target permanent.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/6/a/6ae8ea86-46c3-4855-92e9-7906e554becb.jpg?1783913884",
+            "large": "https://cards.scryfall.io/large/front/6/a/6ae8ea86-46c3-4855-92e9-7906e554becb.jpg?1783913884",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/6/a/6ae8ea86-46c3-4855-92e9-7906e554becb.jpg?1783913884"
+          },
+          "artist": "Greg Staples"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 4058,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "1f91297a-ec2b-4ea8-9198-aa1daac20ff8",
+      "scryfallId": "2623640e-51bb-4aba-a31f-1b6d170f58f6",
+      "name": "Metallic Mimic",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Metallic Mimic",
+          "manaCost": "{2}",
+          "typeLine": "Artifact Creature — Shapeshifter",
+          "oracleText": "As this creature enters, choose a creature type.\nThis creature is the chosen type in addition to its other types.\nEach other creature you control of the chosen type enters with an additional +1/+1 counter on it.",
+          "power": "2",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/6/2623640e-51bb-4aba-a31f-1b6d170f58f6.jpg?1783903217",
+            "large": "https://cards.scryfall.io/large/front/2/6/2623640e-51bb-4aba-a31f-1b6d170f58f6.jpg?1783903217",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/6/2623640e-51bb-4aba-a31f-1b6d170f58f6.jpg?1783903217"
+          },
+          "artist": "Greg Smallwood"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 933,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "bf76ba01-e06f-4451-a4b4-cf548b43eafc",
+      "scryfallId": "97d8fcf4-4606-4560-87da-a3c1a9d8da7e",
+      "name": "Mist Dancer",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Mist Dancer",
+          "manaCost": "{4}{U}",
+          "typeLine": "Creature — Merfolk Wizard",
+          "oracleText": "Flying\nOther Merfolk you control get +1/+0 and have flying.\nEncore {5}{U}{U} ({5}{U}{U}, Exile this card from your graveyard: For each opponent, create a token copy that attacks that opponent this turn if able. They gain haste. Sacrifice them at the beginning of the next end step. Activate only as a sorcery.)",
+          "power": "3",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/7/97d8fcf4-4606-4560-87da-a3c1a9d8da7e.jpg?1783913912",
+            "large": "https://cards.scryfall.io/large/front/9/7/97d8fcf4-4606-4560-87da-a3c1a9d8da7e.jpg?1783913912",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/7/97d8fcf4-4606-4560-87da-a3c1a9d8da7e.jpg?1783913912"
+          },
+          "artist": "Christina Kraus"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Flying",
+        "Encore"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 5480,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Copy",
+          "component": "token"
+        },
+        {
+          "name": "Mist Dancer",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "7cb9e29f-835f-4155-a2a5-4b778866c773",
+      "scryfallId": "fbf2148a-e8d8-453f-9901-2941bf0d15d4",
+      "name": "Mosswort Bridge",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Mosswort Bridge",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "Hideaway 4 (When this land enters, look at the top four cards of your library, exile one face down, then put the rest on the bottom in a random order.)\nThis land enters tapped.\n{T}: Add {G}.\n{G}, {T}: You may play the exiled card without paying its mana cost if creatures you control have total power 10 or greater.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/b/fbf2148a-e8d8-453f-9901-2941bf0d15d4.jpg?1793281466",
+            "large": "https://cards.scryfall.io/large/front/f/b/fbf2148a-e8d8-453f-9901-2941bf0d15d4.jpg?1793281466",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/b/fbf2148a-e8d8-453f-9901-2941bf0d15d4.jpg?1793281466"
+          },
+          "artist": "Joan Piqué Llorens"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [
+        "Hideaway"
+      ],
+      "producedMana": [
+        "G"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 199,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "2549bc57-9ffb-4053-9f10-f2a5f792b845",
+      "scryfallId": "a0e2098f-1d94-491a-a7e9-a45a9f69e3a8",
+      "name": "Myriad Landscape",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Myriad Landscape",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\n{T}: Add {C}.\n{2}, {T}, Sacrifice this land: Search your library for up to two basic land cards that share a land type, put them onto the battlefield tapped, then shuffle.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/0/a0e2098f-1d94-491a-a7e9-a45a9f69e3a8.jpg?1783906009",
+            "large": "https://cards.scryfall.io/large/front/a/0/a0e2098f-1d94-491a-a7e9-a45a9f69e3a8.jpg?1783906009",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/0/a0e2098f-1d94-491a-a7e9-a45a9f69e3a8.jpg?1783906009"
+          },
+          "artist": "Richard Wright"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "C"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 31,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "4cb86fb6-3e06-4c67-aee0-d5952178f664",
+      "scryfallId": "5e6f4aba-3500-4fb7-ab78-02f63c03778a",
+      "name": "Nicanzil, Current Conductor",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Nicanzil, Current Conductor",
+          "manaCost": "{G}{U}",
+          "typeLine": "Legendary Creature — Merfolk Scout",
+          "oracleText": "Whenever a creature you control explores a land card, you may put a land card from your hand onto the battlefield tapped.\nWhenever a creature you control explores a nonland card, put a +1/+1 counter on Nicanzil.",
+          "power": "2",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/e/5e6f4aba-3500-4fb7-ab78-02f63c03778a.jpg?1783913730",
+            "large": "https://cards.scryfall.io/large/front/5/e/5e6f4aba-3500-4fb7-ab78-02f63c03778a.jpg?1783913730",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/e/5e6f4aba-3500-4fb7-ab78-02f63c03778a.jpg?1783913730"
+          },
+          "artist": "Fariba Khamseh"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "G",
+        "U"
+      ],
+      "keywords": [
+        "Explore"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 5585,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "b473e293-59e3-4e04-acf2-622604aeb25f",
+      "scryfallId": "4ac05a29-0722-4d8b-80e9-a46c38491c14",
+      "name": "Path of Ancestry",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Path of Ancestry",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\n{T}: Add one mana of any color in your commander's color identity. When that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1. (Look at the top card of your library. You may put that card on the bottom.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/a/4ac05a29-0722-4d8b-80e9-a46c38491c14.jpg?1793021342",
+            "large": "https://cards.scryfall.io/large/front/4/a/4ac05a29-0722-4d8b-80e9-a46c38491c14.jpg?1793021342",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/a/4ac05a29-0722-4d8b-80e9-a46c38491c14.jpg?1793021342"
+          },
+          "artist": "Arthur Yuan"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [
+        "Scry"
+      ],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 15,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "311e9368-696a-47e7-aa2f-3ef1b1a92e2b",
+      "scryfallId": "d2f007b0-b578-44f8-be65-cd9e2ac56e09",
+      "name": "Prime Speaker Zegana",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Prime Speaker Zegana",
+          "manaCost": "{2}{G}{G}{U}{U}",
+          "typeLine": "Legendary Creature — Merfolk Wizard",
+          "oracleText": "Prime Speaker Zegana enters with X +1/+1 counters on it, where X is the greatest power among other creatures you control.\nWhen Prime Speaker Zegana enters, draw cards equal to its power.",
+          "power": "1",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/d/2/d2f007b0-b578-44f8-be65-cd9e2ac56e09.jpg?1783908909",
+            "large": "https://cards.scryfall.io/large/front/d/2/d2f007b0-b578-44f8-be65-cd9e2ac56e09.jpg?1783908909",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/d/2/d2f007b0-b578-44f8-be65-cd9e2ac56e09.jpg?1783908909"
+          },
+          "artist": "Willian Murai"
+        }
+      ],
+      "cmc": 6,
+      "colorIdentity": [
+        "G",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 2897,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "9c0f7cdc-9095-40ae-bf83-75a5ffda72b9",
+      "scryfallId": "b673dfb7-e384-4586-8326-ae6f23edfe78",
+      "name": "Quandrix Command",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Quandrix Command",
+          "manaCost": "{1}{G}{U}",
+          "typeLine": "Instant",
+          "oracleText": "Choose two —\n• Return target creature or planeswalker to its owner's hand.\n• Counter target artifact or enchantment spell.\n• Put two +1/+1 counters on target creature.\n• Target player shuffles up to three target cards from their graveyard into their library.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/6/b673dfb7-e384-4586-8326-ae6f23edfe78.jpg?1783903747",
+            "large": "https://cards.scryfall.io/large/front/b/6/b673dfb7-e384-4586-8326-ae6f23edfe78.jpg?1783903747",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/6/b673dfb7-e384-4586-8326-ae6f23edfe78.jpg?1783903747"
+          },
+          "artist": "Viktor Titov"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "G",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 4383,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "06692cd9-ac2f-4a32-8fd1-043ba3c0fe71",
+      "scryfallId": "ccda5bda-5afd-4548-bd48-12c780bfa68b",
+      "name": "Rapid Hybridization",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Rapid Hybridization",
+          "manaCost": "{U}",
+          "typeLine": "Instant",
+          "oracleText": "Destroy target creature. It can't be regenerated. That creature's controller creates a 3/3 green Frog Lizard creature token.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/c/c/ccda5bda-5afd-4548-bd48-12c780bfa68b.jpg?1783903791",
+            "large": "https://cards.scryfall.io/large/front/c/c/ccda5bda-5afd-4548-bd48-12c780bfa68b.jpg?1783903791",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/c/c/ccda5bda-5afd-4548-bd48-12c780bfa68b.jpg?1783903791"
+          },
+          "artist": "Jack Wang"
+        }
+      ],
+      "cmc": 1,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 209,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Rapid Hybridization",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Frog Lizard",
+          "component": "token"
+        }
+      ]
+    },
+    {
+      "oracleId": "d3d61a6a-7870-44df-92e5-513dac2c2c3e",
+      "scryfallId": "f2d5e87b-1ee8-47db-9bc3-f5becfe79b37",
+      "name": "Ravenform",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Ravenform",
+          "manaCost": "{2}{U}",
+          "typeLine": "Sorcery",
+          "oracleText": "Exile target artifact or creature. Its controller creates a 1/1 blue Bird creature token with flying.\nForetell {U} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/2/f2d5e87b-1ee8-47db-9bc3-f5becfe79b37.jpg?1783913883",
+            "large": "https://cards.scryfall.io/large/front/f/2/f2d5e87b-1ee8-47db-9bc3-f5becfe79b37.jpg?1783913883",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/2/f2d5e87b-1ee8-47db-9bc3-f5becfe79b37.jpg?1783913883"
+          },
+          "artist": "Anna Steinbauer"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Foretell"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 2090,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Bird",
+          "component": "token"
+        },
+        {
+          "name": "Ravenform",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Foretell",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "b81eaa2f-0554-41c6-bdf6-d1cb73b8f56f",
+      "scryfallId": "52733829-27b7-40ec-a897-cabab35b3729",
+      "name": "Realmwalker",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Realmwalker",
+          "manaCost": "{2}{G}",
+          "typeLine": "Creature — Shapeshifter",
+          "oracleText": "Changeling (This card is every creature type.)\nAs this creature enters, choose a creature type.\nYou may look at the top card of your library any time.\nYou may cast creature spells of the chosen type from the top of your library.",
+          "power": "2",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/2/52733829-27b7-40ec-a897-cabab35b3729.jpg?1783904541",
+            "large": "https://cards.scryfall.io/large/front/5/2/52733829-27b7-40ec-a897-cabab35b3729.jpg?1783904541",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/2/52733829-27b7-40ec-a897-cabab35b3729.jpg?1783904541"
+          },
+          "artist": "Zack Stella"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [
+        "Changeling"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 614,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "c3fdfb94-2d10-4743-864c-a59fdd57d8b7",
+      "scryfallId": "578a1846-8c1a-4013-b669-1d3f4ddbbaa3",
+      "name": "Reflections of Littjara",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Reflections of Littjara",
+          "manaCost": "{4}{U}",
+          "typeLine": "Enchantment",
+          "oracleText": "As this enchantment enters, choose a creature type.\nWhenever you cast a spell of the chosen type, copy that spell. (A copy of a permanent spell becomes a token.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/7/578a1846-8c1a-4013-b669-1d3f4ddbbaa3.jpg?1783907098",
+            "large": "https://cards.scryfall.io/large/front/5/7/578a1846-8c1a-4013-b669-1d3f4ddbbaa3.jpg?1783907098",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/7/578a1846-8c1a-4013-b669-1d3f4ddbbaa3.jpg?1783907098"
+          },
+          "artist": "Aaron Miller"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 705,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Copy",
+          "component": "token"
+        },
+        {
+          "name": "Reflections of Littjara",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "c23e5b80-08d2-4e24-9908-fe2aa4f30f6f",
+      "scryfallId": "13caa07e-3b72-4ee2-92c6-f119d02341f9",
+      "name": "Reliquary Tower",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Reliquary Tower",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "You have no maximum hand size.\n{T}: Add {C}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/3/13caa07e-3b72-4ee2-92c6-f119d02341f9.jpg?1793112056",
+            "large": "https://cards.scryfall.io/large/front/1/3/13caa07e-3b72-4ee2-92c6-f119d02341f9.jpg?1793112056",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/3/13caa07e-3b72-4ee2-92c6-f119d02341f9.jpg?1793112056"
+          },
+          "artist": "William Phifer"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "C"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 10,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "45bcebd0-5e93-4433-b92f-b4c161d04bd6",
+      "scryfallId": "8e724c6d-3922-406f-b9e6-e478e1039416",
+      "name": "Ripples of Potential",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Ripples of Potential",
+          "manaCost": "{1}{U}",
+          "typeLine": "Instant",
+          "oracleText": "Proliferate, then choose any number of permanents you control that had a counter put on them this way. Those permanents phase out. (To proliferate, choose any number of permanents and/or players, then give each another counter of each kind already there. Treat phased-out permanents and anything attached to them as though they don't exist until their controller's next turn.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/e/8e724c6d-3922-406f-b9e6-e478e1039416.jpg?1783906041",
+            "large": "https://cards.scryfall.io/large/front/8/e/8e724c6d-3922-406f-b9e6-e478e1039416.jpg?1783906041",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/e/8e724c6d-3922-406f-b9e6-e478e1039416.jpg?1783906041"
+          },
+          "artist": "Sam Hogg"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Proliferate"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 840,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "f29dc596-2121-4421-8463-15f6c2e8b9b3",
+      "scryfallId": "c84f49bb-3780-4f92-8db2-b27605ceefed",
+      "name": "Rogue's Passage",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Rogue's Passage",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add {C}.\n{4}, {T}: Target creature can't be blocked this turn.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/c/8/c84f49bb-3780-4f92-8db2-b27605ceefed.jpg?1793021355",
+            "large": "https://cards.scryfall.io/large/front/c/8/c84f49bb-3780-4f92-8db2-b27605ceefed.jpg?1793021355",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/c/8/c84f49bb-3780-4f92-8db2-b27605ceefed.jpg?1793021355"
+          },
+          "artist": "John Thacker"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "C"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 18,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "4f945baa-40a9-4494-b2f9-f1926f3fec84",
+      "scryfallId": "47f8c11f-8171-416a-a4a3-6530ca3ba7a6",
+      "name": "Ruinous Intrusion",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Ruinous Intrusion",
+          "manaCost": "{3}{G}",
+          "typeLine": "Instant",
+          "oracleText": "Exile target artifact or enchantment. Put X +1/+1 counters on target creature you control, where X is the mana value of the permanent exiled this way.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/7/47f8c11f-8171-416a-a4a3-6530ca3ba7a6.jpg?1783913853",
+            "large": "https://cards.scryfall.io/large/front/4/7/47f8c11f-8171-416a-a4a3-6530ca3ba7a6.jpg?1783913853",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/7/47f8c11f-8171-416a-a4a3-6530ca3ba7a6.jpg?1783913853"
+          },
+          "artist": "Johann Bodin"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 5509,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "f53da056-97be-41ad-8cfc-0d92e17dcd7b",
+      "scryfallId": "36d22296-8eb6-4367-bb21-47b20ad700d9",
+      "name": "Sage of Fables",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sage of Fables",
+          "manaCost": "{2}{U}",
+          "typeLine": "Creature — Merfolk Wizard",
+          "oracleText": "Each other Wizard creature you control enters with an additional +1/+1 counter on it.\n{2}, Remove a +1/+1 counter from a creature you control: Draw a card.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/6/36d22296-8eb6-4367-bb21-47b20ad700d9.jpg?1783913883",
+            "large": "https://cards.scryfall.io/large/front/3/6/36d22296-8eb6-4367-bb21-47b20ad700d9.jpg?1783913883",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/6/36d22296-8eb6-4367-bb21-47b20ad700d9.jpg?1783913883"
+          },
+          "artist": "Julia Metzger"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 8390,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "f9f719cb-7778-4109-bbd3-4504ee1b5f49",
+      "scryfallId": "a746c2ff-60f3-41c4-853d-e5159d005bea",
+      "name": "Seafloor Oracle",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Seafloor Oracle",
+          "manaCost": "{2}{U}{U}",
+          "typeLine": "Creature — Merfolk Wizard",
+          "oracleText": "Whenever a Merfolk you control deals combat damage to a player, draw a card.",
+          "power": "2",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/7/a746c2ff-60f3-41c4-853d-e5159d005bea.jpg?1783913883",
+            "large": "https://cards.scryfall.io/large/front/a/7/a746c2ff-60f3-41c4-853d-e5159d005bea.jpg?1783913883",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/7/a746c2ff-60f3-41c4-853d-e5159d005bea.jpg?1783913883"
+          },
+          "artist": "Simon Dominic"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 4590,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "79ba18fd-f184-43c1-86df-56ee18ce806c",
+      "scryfallId": "c0d17d04-cf0b-4918-bfec-b34b0d98a602",
+      "name": "Secluded Courtyard",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Secluded Courtyard",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "As this land enters, choose a creature type.\n{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type or activate an ability of a creature source of the chosen type.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/c/0/c0d17d04-cf0b-4918-bfec-b34b0d98a602.jpg?1783903197",
+            "large": "https://cards.scryfall.io/large/front/c/0/c0d17d04-cf0b-4918-bfec-b34b0d98a602.jpg?1783903197",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/c/0/c0d17d04-cf0b-4918-bfec-b34b0d98a602.jpg?1783903197"
+          },
+          "artist": "Jonas De Ro"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "C",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 223,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "57c1a98e-c4fb-4144-9e3e-d0fe6789ba26",
+      "scryfallId": "fec1ffcd-84d3-44b3-b1d5-b33a4fee348a",
+      "name": "Simic Ascendancy",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Simic Ascendancy",
+          "manaCost": "{G}{U}",
+          "typeLine": "Enchantment",
+          "oracleText": "{1}{G}{U}: Put a +1/+1 counter on target creature you control.\nWhenever one or more +1/+1 counters are put on a creature you control, put that many growth counters on this enchantment.\nAt the beginning of your upkeep, if this enchantment has twenty or more growth counters on it, you win the game.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/e/fec1ffcd-84d3-44b3-b1d5-b33a4fee348a.jpg?1783913844",
+            "large": "https://cards.scryfall.io/large/front/f/e/fec1ffcd-84d3-44b3-b1d5-b33a4fee348a.jpg?1783913844",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/e/fec1ffcd-84d3-44b3-b1d5-b33a4fee348a.jpg?1783913844"
+          },
+          "artist": "Izzy"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "G",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 1332,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "046f5783-cc7b-416a-8cf6-2bcef9c2cc1a",
+      "scryfallId": "212d97c5-c144-483b-b42e-00623477e928",
+      "name": "Simic Growth Chamber",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Simic Growth Chamber",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {G}{U}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/1/212d97c5-c144-483b-b42e-00623477e928.jpg?1783909568",
+            "large": "https://cards.scryfall.io/large/front/2/1/212d97c5-c144-483b-b42e-00623477e928.jpg?1783909568",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/1/212d97c5-c144-483b-b42e-00623477e928.jpg?1783909568"
+          },
+          "artist": "John Avon"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "G",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "G",
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 328,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "44503105-3e13-408d-a44f-37d503c61d72",
+      "scryfallId": "bf222c78-f12e-4857-93da-fade99c740b8",
+      "name": "Simic Signet",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Simic Signet",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "oracleText": "{1}, {T}: Add {G}{U}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/f/bf222c78-f12e-4857-93da-fade99c740b8.jpg?1783909583",
+            "large": "https://cards.scryfall.io/large/front/b/f/bf222c78-f12e-4857-93da-fade99c740b8.jpg?1783909583",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/f/bf222c78-f12e-4857-93da-fade99c740b8.jpg?1783909583"
+          },
+          "artist": "Mike Sass"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "G",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "G",
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 650,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "7df43670-c948-464d-9bb9-db672e755f0c",
+      "scryfallId": "43208437-9341-4bea-a1e0-556d9a5cb25b",
+      "name": "Singer of Swift Rivers",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Singer of Swift Rivers",
+          "manaCost": "{1}{G}{U}",
+          "typeLine": "Creature — Merfolk Shaman",
+          "oracleText": "Flash\nWhen this creature enters, put a shield counter on another target creature you control. (If it would be dealt damage or destroyed, remove a shield counter from it instead.)\nYou may cast Merfolk spells as though they had flash.",
+          "power": "3",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/3/43208437-9341-4bea-a1e0-556d9a5cb25b.jpg?1783913905",
+            "large": "https://cards.scryfall.io/large/front/4/3/43208437-9341-4bea-a1e0-556d9a5cb25b.jpg?1783913905",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/3/43208437-9341-4bea-a1e0-556d9a5cb25b.jpg?1783913905"
+          },
+          "artist": "Gabor Szikszai"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "G",
+        "U"
+      ],
+      "keywords": [
+        "Flash"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 6235,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "6ad8011d-3471-4369-9d68-b264cc027487",
+      "scryfallId": "fc817e07-c1f3-469f-9cf7-0945dea7400f",
+      "name": "Sol Ring",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sol Ring",
+          "manaCost": "{1}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add {C}{C}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.jpg?1793021181",
+            "large": "https://cards.scryfall.io/large/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.jpg?1793021181",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.jpg?1793021181"
+          },
+          "artist": "Hector Ortiz"
+        }
+      ],
+      "cmc": 1,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "C"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 1,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0d6202c7-b19c-429a-85c4-332024381dd7",
+      "scryfallId": "1b3bc8fd-97bd-4383-9ce4-8cfe7a6c1e62",
+      "name": "Stonybrook Banneret",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Stonybrook Banneret",
+          "manaCost": "{1}{U}",
+          "typeLine": "Creature — Merfolk Wizard",
+          "oracleText": "Islandwalk (This creature can't be blocked as long as defending player controls an Island.)\nMerfolk spells and Wizard spells you cast cost {1} less to cast.",
+          "power": "1",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/b/1b3bc8fd-97bd-4383-9ce4-8cfe7a6c1e62.jpg?1783913881",
+            "large": "https://cards.scryfall.io/large/front/1/b/1b3bc8fd-97bd-4383-9ce4-8cfe7a6c1e62.jpg?1783913881",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/b/1b3bc8fd-97bd-4383-9ce4-8cfe7a6c1e62.jpg?1783913881"
+          },
+          "artist": "Ernanda Souza"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Landwalk",
+        "Islandwalk"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 3124,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "3f15349a-6ac6-4091-95a3-ae9f593e4650",
+      "scryfallId": "3303c5cb-0064-47c0-bc91-228acd82348e",
+      "name": "Surgespanner",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Surgespanner",
+          "manaCost": "{2}{U}{U}",
+          "typeLine": "Creature — Merfolk Wizard",
+          "oracleText": "Whenever this creature becomes tapped, you may pay {1}{U}. If you do, return target permanent to its owner's hand.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/3/3303c5cb-0064-47c0-bc91-228acd82348e.jpg?1783913881",
+            "large": "https://cards.scryfall.io/large/front/3/3/3303c5cb-0064-47c0-bc91-228acd82348e.jpg?1783913881",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/3/3303c5cb-0064-47c0-bc91-228acd82348e.jpg?1783913881"
+          },
+          "artist": "Warren Mahy"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 9365,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "872bebff-720d-459b-8f86-fb9129a8d1fb",
+      "scryfallId": "01f5ab00-5305-4ac4-915d-feeb591f9389",
+      "name": "Svyelun of Sea and Sky",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Svyelun of Sea and Sky",
+          "manaCost": "{1}{U}{U}",
+          "typeLine": "Legendary Creature — Merfolk God",
+          "oracleText": "Svyelun has indestructible as long as you control at least two other Merfolk.\nWhenever Svyelun attacks, draw a card.\nOther Merfolk you control have ward {1}. (Whenever another Merfolk you control becomes the target of a spell or ability an opponent controls, counter it unless that player pays {1}.)",
+          "power": "3",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/1/01f5ab00-5305-4ac4-915d-feeb591f9389.jpg?1783913880",
+            "large": "https://cards.scryfall.io/large/front/0/1/01f5ab00-5305-4ac4-915d-feeb591f9389.jpg?1783913880",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/1/01f5ab00-5305-4ac4-915d-feeb591f9389.jpg?1783913880"
+          },
+          "artist": "Seb McKinnon"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 3879,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "c8b143ad-43ec-4e0d-a440-e348daa31391",
+      "scryfallId": "3b69b12e-ef29-455c-8939-eacf44c6c3f6",
+      "name": "Swiftfoot Boots",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Swiftfoot Boots",
+          "manaCost": "{2}",
+          "typeLine": "Artifact — Equipment",
+          "oracleText": "Equipped creature has hexproof and haste. (It can't be the target of spells or abilities your opponents control. It can attack and {T} no matter when it came under your control.)\nEquip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/b/3b69b12e-ef29-455c-8939-eacf44c6c3f6.jpg?1793021194",
+            "large": "https://cards.scryfall.io/large/front/3/b/3b69b12e-ef29-455c-8939-eacf44c6c3f6.jpg?1793021194",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/b/3b69b12e-ef29-455c-8939-eacf44c6c3f6.jpg?1793021194"
+          },
+          "artist": "Arthur Yuan"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [],
+      "keywords": [
+        "Equip"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 12,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0715e860-3b3b-4331-9718-207973e94fee",
+      "scryfallId": "eabc978a-0666-472d-bdc6-d4b29d29eca4",
+      "name": "Tatyova, Benthic Druid",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Tatyova, Benthic Druid",
+          "manaCost": "{3}{G}{U}",
+          "typeLine": "Legendary Creature — Merfolk Druid",
+          "oracleText": "Landfall — Whenever a land you control enters, you gain 1 life and draw a card.",
+          "power": "3",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/e/a/eabc978a-0666-472d-bdc6-d4b29d29eca4.jpg?1783909051",
+            "large": "https://cards.scryfall.io/large/front/e/a/eabc978a-0666-472d-bdc6-d4b29d29eca4.jpg?1783909051",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/e/a/eabc978a-0666-472d-bdc6-d4b29d29eca4.jpg?1783909051"
+          },
+          "artist": "Mathias Kollros"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "G",
+        "U"
+      ],
+      "keywords": [
+        "Landfall"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 485,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "7e26f0b7-20e6-46d5-8130-d98c14d6aa29",
+      "scryfallId": "d6389dee-0095-4e35-98fb-ba36aec8b8c4",
+      "name": "Temple of Mystery",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Temple of Mystery",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\nWhen this land enters, scry 1. (Look at the top card of your library. You may put that card on the bottom.)\n{T}: Add {G} or {U}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/d/6/d6389dee-0095-4e35-98fb-ba36aec8b8c4.jpg?1793281512",
+            "large": "https://cards.scryfall.io/large/front/d/6/d6389dee-0095-4e35-98fb-ba36aec8b8c4.jpg?1793281512",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/d/6/d6389dee-0095-4e35-98fb-ba36aec8b8c4.jpg?1793281512"
+          },
+          "artist": "Rutger van de Steeg"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "G",
+        "U"
+      ],
+      "keywords": [
+        "Scry"
+      ],
+      "producedMana": [
+        "G",
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 344,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "cfdd5dc6-593e-495a-8cfe-3a56b3c4c7df",
+      "scryfallId": "cd5e9799-00e1-41a9-b5b9-5d5164c71561",
+      "name": "Temple of the False God",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Temple of the False God",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add {C}{C}. Activate only if you control five or more lands.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/c/d/cd5e9799-00e1-41a9-b5b9-5d5164c71561.jpg?1793281644",
+            "large": "https://cards.scryfall.io/large/front/c/d/cd5e9799-00e1-41a9-b5b9-5d5164c71561.jpg?1793281644",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/c/d/cd5e9799-00e1-41a9-b5b9-5d5164c71561.jpg?1793281644"
+          },
+          "artist": "Raphael Lacoste"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "C"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 85,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "69e5df2f-be1f-4608-a90f-3e2f51e2fea4",
+      "scryfallId": "9f9db424-e668-48b4-b275-7b35be4e1bf8",
+      "name": "Thassa, God of the Sea",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Thassa, God of the Sea",
+          "manaCost": "{2}{U}",
+          "typeLine": "Legendary Enchantment Creature — God",
+          "oracleText": "Indestructible\nAs long as your devotion to blue is less than five, Thassa isn't a creature. (Each {U} in the mana costs of permanents you control counts toward your devotion to blue.)\nAt the beginning of your upkeep, scry 1.\n{1}{U}: Target creature you control can't be blocked this turn.",
+          "power": "5",
+          "toughness": "5",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/f/9f9db424-e668-48b4-b275-7b35be4e1bf8.jpg?1783913880",
+            "large": "https://cards.scryfall.io/large/front/9/f/9f9db424-e668-48b4-b275-7b35be4e1bf8.jpg?1783913880",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/f/9f9db424-e668-48b4-b275-7b35be4e1bf8.jpg?1783913880"
+          },
+          "artist": "Jason Chan"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Indestructible",
+        "Scry"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 1966,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "f509ac02-f22e-4d1a-9fe1-afa96dd7806d",
+      "scryfallId": "06996ff1-7f57-4e73-940a-a58c4482cadd",
+      "name": "Thieving Skydiver",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Thieving Skydiver",
+          "manaCost": "{1}{U}",
+          "typeLine": "Creature — Merfolk Rogue",
+          "oracleText": "Kicker {X}. X can't be 0. (You may pay an additional {X} as you cast this spell.)\nFlying\nWhen this creature enters, if it was kicked, gain control of target artifact with mana value X or less. If that artifact is an Equipment, attach it to this creature.",
+          "power": "2",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/6/06996ff1-7f57-4e73-940a-a58c4482cadd.jpg?1783911936",
+            "large": "https://cards.scryfall.io/large/front/0/6/06996ff1-7f57-4e73-940a-a58c4482cadd.jpg?1783911936",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/6/06996ff1-7f57-4e73-940a-a58c4482cadd.jpg?1783911936"
+          },
+          "artist": "Kieran Yanner"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Kicker",
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 2449,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "479dd04b-0048-446a-9202-a4dc9472e5c3",
+      "scryfallId": "e522b695-859e-4fba-bf8c-c415fbce13e3",
+      "name": "Tishana, Voice of Thunder",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Tishana, Voice of Thunder",
+          "manaCost": "{5}{G}{U}",
+          "typeLine": "Legendary Creature — Merfolk Shaman",
+          "oracleText": "Tishana's power and toughness are each equal to the number of cards in your hand.\nYou have no maximum hand size.\nWhen Tishana enters, draw a card for each creature you control.",
+          "power": "*",
+          "toughness": "*",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/e/5/e522b695-859e-4fba-bf8c-c415fbce13e3.jpg?1783913842",
+            "large": "https://cards.scryfall.io/large/front/e/5/e522b695-859e-4fba-bf8c-c415fbce13e3.jpg?1783913842",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/e/5/e522b695-859e-4fba-bf8c-c415fbce13e3.jpg?1783913842"
+          },
+          "artist": "Anna Steinbauer"
+        }
+      ],
+      "cmc": 7,
+      "colorIdentity": [
+        "G",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 5627,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0171861e-98d5-4e58-834f-899d8ad7acea",
+      "scryfallId": "0f1686aa-6b34-4eb7-9811-bc1a8d8b46e9",
+      "name": "Topography Tracker",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Topography Tracker",
+          "manaCost": "{2}{G}",
+          "typeLine": "Creature — Merfolk Scout",
+          "oracleText": "When this creature enters, create a Map token. (It's an artifact with \"{1}, {T}, Sacrifice this token: Target creature you control explores. Activate only as a sorcery.\")\nIf a creature you control would explore, instead it explores, then it explores again.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/f/0f1686aa-6b34-4eb7-9811-bc1a8d8b46e9.jpg?1783913907",
+            "large": "https://cards.scryfall.io/large/front/0/f/0f1686aa-6b34-4eb7-9811-bc1a8d8b46e9.jpg?1783913907",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/f/0f1686aa-6b34-4eb7-9811-bc1a8d8b46e9.jpg?1783913907"
+          },
+          "artist": "Lindsey Look"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [
+        "Explore"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 6376,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Topography Tracker",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Map",
+          "component": "token"
+        }
+      ]
+    },
+    {
+      "oracleId": "1c70b9d8-b04e-48f8-a4e0-12ce077d22f2",
+      "scryfallId": "af57728e-6f64-4df1-bdf8-55137b8d129e",
+      "name": "Tributary Instructor",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Tributary Instructor",
+          "manaCost": "{3}{G}",
+          "typeLine": "Creature — Merfolk Shaman",
+          "oracleText": "Mentor (Whenever this creature attacks, put a +1/+1 counter on target attacking creature with lesser power.)\nWhenever a creature you control with a +1/+1 counter on it dies, draw a card.",
+          "power": "4",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/f/af57728e-6f64-4df1-bdf8-55137b8d129e.jpg?1783913907",
+            "large": "https://cards.scryfall.io/large/front/a/f/af57728e-6f64-4df1-bdf8-55137b8d129e.jpg?1783913907",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/f/af57728e-6f64-4df1-bdf8-55137b8d129e.jpg?1783913907"
+          },
+          "artist": "Christina Kraus"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [
+        "Mentor"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 8654,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "584b15f2-6ae9-413a-8b8d-9244dbea4878",
+      "scryfallId": "d3782952-3839-4a94-95bc-716611d3ece6",
+      "name": "Unclaimed Territory",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Unclaimed Territory",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "As this land enters, choose a creature type.\n{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/d/3/d3782952-3839-4a94-95bc-716611d3ece6.jpg?1783903190",
+            "large": "https://cards.scryfall.io/large/front/d/3/d3782952-3839-4a94-95bc-716611d3ece6.jpg?1783903190",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/d/3/d3782952-3839-4a94-95bc-716611d3ece6.jpg?1783903190"
+          },
+          "artist": "Pavel Kolomeyets"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "C",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 251,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "33f52df8-4b44-4422-8b0a-37fead9c894b",
+      "scryfallId": "cc43a85a-9b96-442b-acd1-cbf114a0543c",
+      "name": "Vineglimmer Snarl",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Vineglimmer Snarl",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "As this land enters, you may reveal a Forest or Island card from your hand. If you don't, this land enters tapped.\n{T}: Add {G} or {U}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/c/c/cc43a85a-9b96-442b-acd1-cbf114a0543c.jpg?1793281535",
+            "large": "https://cards.scryfall.io/large/front/c/c/cc43a85a-9b96-442b-acd1-cbf114a0543c.jpg?1793281535",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/c/c/cc43a85a-9b96-442b-acd1-cbf114a0543c.jpg?1793281535"
+          },
+          "artist": "Andrey Kuzinskiy"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "G",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "G",
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 552,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "3001f971-c4db-4176-89b5-e7f4a8890c0f",
+      "scryfallId": "82c8cac8-29ce-43cc-bdb4-428c614d8545",
+      "name": "Vorel of the Hull Clade",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Vorel of the Hull Clade",
+          "manaCost": "{1}{G}{U}",
+          "typeLine": "Legendary Creature — Human Merfolk",
+          "oracleText": "{G}{U}, {T}: Double the number of each kind of counter on target artifact, creature, or land.",
+          "power": "1",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/2/82c8cac8-29ce-43cc-bdb4-428c614d8545.jpg?1783913841",
+            "large": "https://cards.scryfall.io/large/front/8/2/82c8cac8-29ce-43cc-bdb4-428c614d8545.jpg?1783913841",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/2/82c8cac8-29ce-43cc-bdb4-428c614d8545.jpg?1783913841"
+          },
+          "artist": "Mike Bierek"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "G",
+        "U"
+      ],
+      "keywords": [
+        "Double"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 3338,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "06ef46c6-00ba-40e6-b866-d0095ab83749",
+      "scryfallId": "8fb141d9-addd-47ad-bfc1-b5b376d4c950",
+      "name": "Wave Goodbye",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Wave Goodbye",
+          "manaCost": "{2}{U}{U}",
+          "typeLine": "Sorcery",
+          "oracleText": "Return each creature without a +1/+1 counter on it to its owner's hand.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/f/8fb141d9-addd-47ad-bfc1-b5b376d4c950.jpg?1783904160",
+            "large": "https://cards.scryfall.io/large/front/8/f/8fb141d9-addd-47ad-bfc1-b5b376d4c950.jpg?1783904160",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/f/8fb141d9-addd-47ad-bfc1-b5b376d4c950.jpg?1783904160"
+          },
+          "artist": "Hristo D. Chukov"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 1428,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "2c0fc559-857f-4239-97fa-379ced3dfc1f",
+      "scryfallId": "1444a798-4e94-4bcc-b16a-0f20334f2550",
+      "name": "Xolatoyac, the Smiling Flood",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Xolatoyac, the Smiling Flood",
+          "manaCost": "{4}{G}{U}",
+          "typeLine": "Legendary Creature — Salamander Serpent",
+          "oracleText": "Whenever Xolatoyac enters or attacks, put a flood counter on target land. That land is an Island in addition to its other types for as long as it has a flood counter on it.\nAt the beginning of your end step, untap each permanent you control with a counter on it.",
+          "power": "6",
+          "toughness": "6",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/4/1444a798-4e94-4bcc-b16a-0f20334f2550.jpg?1783913936",
+            "large": "https://cards.scryfall.io/large/front/1/4/1444a798-4e94-4bcc-b16a-0f20334f2550.jpg?1783913936",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/4/1444a798-4e94-4bcc-b16a-0f20334f2550.jpg?1783913936"
+          },
+          "artist": "Campbell White"
+        }
+      ],
+      "cmc": 6,
+      "colorIdentity": [
+        "G",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 5242,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "04260930-ff38-4b35-9ec4-e89196a4f2c7",
+      "scryfallId": "93800249-4fcd-47ec-92f9-58f875cb6f00",
+      "name": "Zegana, Utopian Speaker",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Zegana, Utopian Speaker",
+          "manaCost": "{2}{G}{U}",
+          "typeLine": "Legendary Creature — Merfolk Wizard",
+          "oracleText": "When Zegana enters, if you control another creature with a +1/+1 counter on it, draw a card.\n{4}{G}{U}: Adapt 4. (If this creature has no +1/+1 counters on it, put four +1/+1 counters on it.)\nEach creature you control with a +1/+1 counter on it has trample.",
+          "power": "4",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/3/93800249-4fcd-47ec-92f9-58f875cb6f00.jpg?1783913842",
+            "large": "https://cards.scryfall.io/large/front/9/3/93800249-4fcd-47ec-92f9-58f875cb6f00.jpg?1783913842",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/3/93800249-4fcd-47ec-92f9-58f875cb6f00.jpg?1783913842"
+          },
+          "artist": "Slawomir Maniak"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "G",
+        "U"
+      ],
+      "keywords": [
+        "Adapt"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 5582,
+      "gameChanger": false,
+      "relatedParts": []
+    }
+  ]
+}

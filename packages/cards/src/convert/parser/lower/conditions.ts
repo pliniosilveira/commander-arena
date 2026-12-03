@@ -562,6 +562,36 @@ export function lowerCondition(
         compare: { cmp: 'atLeast', value: 1 },
       });
     }
+    case 'attachedCount': {
+      // "As long as ~ is enchanted by exactly one Aura" (issue 139, CR 303.4, 611.3a): the number of Auras attached to the permanent itself, against a comparison. The
+      // permanent is the source, so the ability must be about the source (a static ability of the permanent).
+      const blocked = missingFeatures([
+        'condition:amountIs',
+        'amount:countOf',
+        'selector:attachedTo',
+      ]);
+      if (blocked.length > 0) return failure(c, blocked);
+      const noun: IrNoun = {
+        kind: 'noun',
+        det: 'each',
+        filter: test.attachment,
+        upTo: false,
+        plural: false,
+        other: false,
+        span: c.span,
+        rule: c.rule,
+      };
+      const attachment = lowerFilter(noun);
+      if (!attachment.ok) return attachment;
+      return ok({
+        kind: 'amountIs',
+        amount: {
+          kind: 'countOf',
+          filter: { ...attachment.value, attachedTo: { kind: 'source' } },
+        },
+        compare: test.compare,
+      });
+    }
     case 'thisEnteredThisTurn': {
       // "As long as ~ entered this turn" (D-427, CR 400.7): the permanent itself entered the battlefield during this turn, read from the turn log.
       const blocked = missingFeatures(['condition:thisEnteredThisTurn']);

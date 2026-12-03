@@ -6,8 +6,8 @@
  * Every place that puts counters of a kind on a permanent asks here for the number that is put on: `addCounters` (and so every effect, trigger and keyword that puts
  * counters on something), monstrosity, connive, amass, proliferate, Promise of Loyalty's counter and the counters a permanent or a token enters with (`entryCounters`:
  * CR 614.12, the permanent as it would be on the battlefield, read against the game without it, its own ability applying to itself). The effect adds to the number: it
- * applies once to one putting of counters (CR 614.5) and, as every effect only adds, the order of several of them (CR 616.1) never changes the result, so the player is
- * never asked. A putting of no counters is no event and is not replaced.
+ * applies once to one putting of counters (CR 614.5). Several effects that only add never change the result by their order (CR 616.1); a doubling (`countersDouble`) does, and
+ * the player is never asked: the additions come first, then the doublings, the order that gives the most counters (docs/ROADMAP.md). A putting of no counters is no event and is not replaced.
  *
  * A counter that can't be put on (`cantHaveCounters`, D-380) is not put on, so nothing is replaced then: the callers check that first.
  */
@@ -20,7 +20,7 @@ import { withoutBlockedCounters } from './counter-prevention';
 import { derive } from './derive';
 import { matchesFilter } from './select';
 
-type CountersPlus = Extract<Replacement, { kind: 'countersPlus' }>;
+type CountersPlus = Extract<Replacement, { kind: 'countersPlus' | 'countersDouble' }>;
 
 /** One `countersPlus` ability: whose permanent it is and what it adds. */
 export interface CounterBonus {
@@ -29,8 +29,11 @@ export interface CounterBonus {
   readonly effect: CountersPlus;
 }
 
+const isCountersEffect = (r: Replacement): r is CountersPlus =>
+  r.kind === 'countersPlus' || r.kind === 'countersDouble';
+
 const hasCountersPlus = (abilities: ReturnType<typeof derive>['abilities']): boolean =>
-  abilities.some((a) => a.kind === 'replacement' && a.replacement.kind === 'countersPlus');
+  abilities.some((a) => a.kind === 'replacement' && isCountersEffect(a.replacement));
 
 /** `counterBonuses` of a state, which depend on the state alone (a batch of tokens reads them once, `rules/tokens.ts`). The cache only saves work. */
 const bonusesCache = new WeakMap<GameState, readonly CounterBonus[]>();
@@ -48,7 +51,7 @@ export function counterBonuses(state: GameState): readonly CounterBonus[] {
     if (obj === undefined || !hasCountersPlus(copiableValues(state, obj).abilities)) continue;
     const holder = controllerOf(state, obj);
     for (const ability of derive(state, obj).abilities) {
-      if (ability.kind === 'replacement' && ability.replacement.kind === 'countersPlus') {
+      if (ability.kind === 'replacement' && isCountersEffect(ability.replacement)) {
         found.push({ source: id, holder, effect: ability.replacement });
       }
     }
@@ -67,14 +70,17 @@ export function bonusCounters(
 ): number {
   if (count <= 0) return count;
   let total = count;
+  let doublings = 0;
   for (const b of bonuses) {
     if (b.effect.counter !== counter) continue;
     const ctx = { controller: b.holder, source: b.source };
     if (matchesFilter(state, target, { ...b.effect.what, zone: 'battlefield' }, ctx)) {
-      total += b.effect.extra;
+      if (b.effect.kind === 'countersDouble') doublings += 1;
+      else total += b.effect.extra;
     }
   }
-  return total;
+  // CR 614.5, 616.1: each doubling applies once. Adding before doubling is the order that gives the most counters (docs/ROADMAP.md: the player is not asked).
+  return total * 2 ** doublings;
 }
 
 /** `bonusCounters` for one putting, reading the effects now: the number of `counter` counters put on the permanent `target`, which is on the battlefield, instead of `count`. */
@@ -102,7 +108,7 @@ export function entryCounters(
   const bonuses = [...counterBonuses(state)];
   // CR 614.12: a permanent's replacement effects also apply to itself as it enters.
   for (const ability of copiableValues(state, target).abilities) {
-    if (ability.kind === 'replacement' && ability.replacement.kind === 'countersPlus') {
+    if (ability.kind === 'replacement' && isCountersEffect(ability.replacement)) {
       bonuses.push({
         source: target.id,
         holder: controllerOf(state, target),

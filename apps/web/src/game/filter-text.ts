@@ -78,6 +78,7 @@ const COUNTABLE: ReadonlySet<string> = new Set([
   // D-145: "commanders you control", "creatures you control with a counter on it"; `withText` says the counter.
   'commander',
   'hasCounter',
+  'noCounter',
 ]);
 
 /** Creature types whose plural is the same word ("Merfolk", "Samurai", "Fish": CR 205.3m spells the singular). */

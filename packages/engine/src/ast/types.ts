@@ -1166,6 +1166,11 @@ export interface ObjectFilter {
    */
   readonly hasCounter?: true | string;
   /**
+   * "Without a counter on it", "without a +1/+1 counter on it" (CR 122.1; Wave Goodbye): the object has no counter of any kind (`true`) or none of the named kind. Read like `hasCounter`
+   * (as the object is, or as it last was), and the two may be given together.
+   */
+  readonly noCounter?: true | string;
+  /**
    * "Modified creature", "enchant modified creature", "other modified creatures you control" (CR 700.9, D-416): the permanent has a counter on it, is
    * equipped (an Equipment is attached to it), or is enchanted by an Aura that its controller controls (an Aura an opponent controls is no modification).
    * Read where the filter is matched against the game with the permanent's attachments (`select.ts`: a target slot, an `each` selector, an enchant
@@ -1311,6 +1316,13 @@ export interface ObjectFilter {
    * the attachments (the Aura's subtype through layers 1, 4 and 5). Only `true`; with `enchanted: false` it is a contradiction (`validateCard`).
    */
   readonly enchantedByYou?: true;
+  /**
+   * "Enchant creature with another Aura attached to it" (Daybreak Coronet, CR 303.4a, 702.5a, 303.4d): the permanent has at least one Aura attached to it that is not the source of the
+   * filter (the Aura whose enchant ability reads it, or the Aura spell). An Aura of any controller counts. Read from the attachments (the Aura's subtype through layers 1, 4 and 5)
+   * where the filter is matched against the game, as `enchanted` is, so a static ability's group cannot name it (`validateCard`). Only `true`; with `enchanted: false` it is a
+   * contradiction (`validateCard`).
+   */
+  readonly enchantedByOther?: true;
   /**
    * "Enchanted creature", "equipped creature" as the object a filter describes (CR 301.5a, 303.4b, D-422): the object is the permanent the source of the ability (an Aura or an
    * Equipment) is attached to. Used where the object is another one's host ("Aura spells you cast that target enchanted creature": `targetsObject` of it). Matches nothing when the
@@ -2742,6 +2754,10 @@ export type TokenPreset =
   | 'Incubator'
   | 'Lander'
   | 'Wicked Role'
+  | 'Virtuous Role'
+  | 'Monster Role'
+  | 'Royal Role'
+  | 'Sorcerer Role'
   | 'Junk'
   | 'Blood';
 
@@ -3163,6 +3179,12 @@ export type Effect =
    * `vote` earlier in the sequence.
    */
   | { readonly kind: 'repeat'; readonly times: Amount; readonly effect: Effect }
+  /**
+   * "For each of those tokens, you may put an Aura card from your hand and/or graveyard onto the battlefield attached to it." (Liberated Livestock, CR 608.2c, 400.7j, 303.4f): `effect` is
+   * done once for each token the `createToken` effects before it in this resolution made (those still on the battlefield), one after the other, with `moved` naming that one token alone
+   * while it runs (so `attachTo` `moved` is that token). Valid only after a `createToken` in the same sequence.
+   */
+  | { readonly kind: 'forEachCreatedToken'; readonly effect: Effect }
   | { readonly kind: 'prepare'; readonly objects: ObjectSelector }
   /**
    * "Populate." (CR 701.36a, 701.36b, D-639): "choose a creature token you control and create a token that's a copy of that creature token." The controller of the effect
@@ -4939,6 +4961,8 @@ export type Effect =
       readonly attachTo?:
         | { readonly kind: 'target'; readonly id: string }
         | { readonly kind: 'moved' }
+        // Mantle of the Ancients (CR 303.4f, 303.4b): "... to the battlefield attached to enchanted creature": the permanent the source is attached to (`ObjectRef` `attached`), as it is or as it was.
+        | { readonly kind: 'attached' }
         | Extract<ObjectRef, { readonly kind: 'boundObjects' }>;
       /**
        * "Return enchanted creature card to the battlefield under your control" for an Aura that then enchants it (CR 400.7, 303.4; Animate Dead): the permanent the card becomes remembers it
@@ -4946,6 +4970,12 @@ export type Effect =
        * and a source that is a permanent (the ability of an Aura).
        */
       readonly putWithSource?: true;
+      /**
+       * "Return each Aura card from your graveyard to the battlefield. Only creatures can be enchanted this way." (CR 303.4f, 303.4g, Retether): an Aura card put onto the battlefield by this
+       * effect enters only if what it is attached to as it enters has one of these types, on top of what its own enchant ability allows; one with no such object stays where it is. Only with
+       * `to` `battlefield`, and not with `attachTo`.
+       */
+      readonly hostTypes?: readonly CardType[];
       /**
        * "You may exile any number of non-Angel creatures you control until this creature leaves the battlefield" (Glorious Protector, CR 610.3, 608.2d): the permanents chosen as the effect
        * resolves (a `choose` selector with `anyNumber` and `optional`, among the battlefield permanents the controller controls) are exiled and return to the battlefield under their
@@ -6025,7 +6055,15 @@ export type Effect =
    * top card of their library; a land card goes into their hand, otherwise the permanent gets a +1/+1 counter and the controller may put the revealed card into their graveyard.
    * An empty library reveals nothing, so the permanent gets the counter (CR 701.44a, 701.44b). The permanent explores even when the counter cannot be put on it.
    */
-  | { readonly kind: 'explore'; readonly objects: ObjectSelector }
+  | {
+      readonly kind: 'explore';
+      readonly objects: ObjectSelector;
+      /**
+       * Made by the engine only, for the explores that follow the first one of a list: the `exploreAgain` replacement effects were already applied to the list (CR 614.5), so a
+       * permanent named more than once explores that many times and no replacement is applied again.
+       */
+      readonly repeated?: true;
+    }
   /**
    * "The owner of up to one other target nonland permanent puts it on their choice of the top or bottom of their library" (CR 108.3, 401.4, issue 81, Plan for All Outcomes): each
    * permanent `objects` names that is on the battlefield is put into its owner's library, where the owner (not the controller) chooses between the top and the bottom. The owners are
@@ -6702,7 +6740,10 @@ export type Effect =
        * attached to the object the effect names, which is not a choice of its controller. Only with a custom token that is an Aura (the subtype and an `enchant` ability that is
        * not "enchant player"), whose host is a target of the ability; the token is attached when it is created, so no player can respond between the two.
        */
-      readonly attachTo?: { readonly kind: 'target'; readonly id: string };
+      readonly attachTo?:
+        | { readonly kind: 'target'; readonly id: string }
+        /** "Create a Royal Role token attached to that creature" (Gylwain, CR 303.7, 603.6a): the permanent whose entering triggered the ability (a trigger about a permanent). */
+        | { readonly kind: 'triggerSubject' };
       /**
        * "Create a 2/2 colorless Spirit creature token. When that token leaves the battlefield, put the exiled card into your hand." (Ugin, the Ineffable; CR 603.7, 603.7c, 603.7e,
        * 603.6c): for each token created, a delayed triggered ability of the controller of the effect, about that token only, that triggers the first time it leaves the battlefield
@@ -7372,6 +7413,18 @@ export type Trigger =
       readonly batch?: true;
     }
   /**
+   * "Whenever an Aura you control becomes attached to a creature you control" (Siona, Captain of the Pyleas; CR 701.3, 303.4f, 603.2, 603.10: no leaves-the-battlefield look back): once
+   * each time an Aura or Equipment becomes attached to a permanent (the event `attached`: an Aura that enters attached to a permanent (CR 303.4f) and one that moves from another
+   * permanent, but not an attach to the permanent it is attached to already, which is no event, CR 701.3b). `what` is the attachment and `to` the permanent it became attached to; both are
+   * read as they are when the ability triggers (an Aura that became attached and made its host a non-creature, or an Aura now of another controller, is read as it is now), relative to the
+   * controller of this ability ("you"), on the battlefield. A permanent that lost its abilities with the attach never had this one to trigger. `triggerSubject` is the attachment.
+   */
+  | {
+      readonly kind: 'becomesAttached';
+      readonly what: ObjectFilter;
+      readonly to: ObjectFilter;
+    }
+  /**
    * "Whenever you scry" (CR 701.22, 603.2, D-513): once each time the player `who` names (relative to the controller of this ability) scries (the event `scried`: also a scry
    * of a library with no card, CR 701.22d; never "scry 0", CR 701.22b). `triggerDamage` is the number of cards looked at while scrying (the cards put back on top and on
    * the bottom, so at most the cards the library held), which `TargetSpec.upToTriggerAmount` and "that many" read.
@@ -7441,6 +7494,16 @@ export type Trigger =
    * once each time, and a permanent that is monstrous already does nothing when told to become monstrous, so it triggers nothing.
    */
   | { readonly kind: 'becomesMonstrous'; readonly what: TriggerSubject }
+  /**
+   * "Whenever a creature you control explores", "... explores a land card", "... explores a nonland card" (CR 701.44a, 603.2): a permanent explored (the event `explored`), once for
+   * each time it explores. It triggers also when the permanent has left the battlefield before the effect told it to explore (it is read as it was). `revealed`: only when the card
+   * revealed was a land card (`land`) or a nonland card (`nonland`; no card revealed counts as nonland, since the permanent gets the counter). `triggerSubject` is the exploring permanent.
+   */
+  | {
+      readonly kind: 'explores';
+      readonly what: TriggerSubject;
+      readonly revealed?: 'land' | 'nonland';
+    }
   /**
    * "Whenever a permanent you control is turned face up", "When this creature is turned face up", "Whenever you turn a permanent face up" (CR 701.40b, 708.8, 603.2, 116.2b): a face-down
    * permanent that is turned face up (the special action, the event `turnedFaceUp`). It is the same object afterwards (CR 708.8), so `what` is read as the permanent is now, face up, with
@@ -8266,6 +8329,12 @@ export type Keyword =
    * triggered ability of each token (it is created in combat, so the next end step is this turn's). Grantable.
    */
   | { readonly kind: 'mobilize'; readonly count: number | 'power' }
+  /**
+   * CR 702.135a (Afterlife): "Afterlife N" means "When this permanent is put into a graveyard from the battlefield, create N 1/1 white and black Spirit creature tokens with flying." A
+   * triggered ability the engine writes when it derives the object's abilities (`rules/derive-keywords.ts`); each instance triggers separately (CR 702.135b). `count` is N, a positive
+   * integer. Printed only.
+   */
+  | { readonly kind: 'afterlife'; readonly count: number }
   /**
    * CR 702.123a (Fabricate, issue 101): "Fabricate N" means "When this permanent enters, you may put N +1/+1 counters on it. If you don't, create N 1/1 colorless Servo artifact creature
    * tokens." A triggered ability the engine writes when it derives the object's abilities (`rules/derive-keywords.ts`), asked as `playersMay`; each instance triggers separately
@@ -9807,6 +9876,13 @@ export type Replacement =
    */
   | { readonly kind: 'proliferateDouble' }
   /**
+   * "If a creature you control would explore, instead it explores, then it explores again." (Topography Tracker; CR 701.44a, 614.1a, 614.5): a replacement effect of a permanent on
+   * the battlefield: each time a creature its controller controls would explore, it explores twice, one explore after the other (each reveals its own card and each is an `explored`
+   * event, so "whenever a creature explores" triggers twice). Each such effect applies once to the explore (CR 614.5), so two of them make four, as for `proliferateDouble`. A permanent
+   * that is not a creature, and a creature of another player, is not replaced. It is the ability of the permanent (lost with "loses all abilities").
+   */
+  | { readonly kind: 'exploreAgain' }
+  /**
    * "If you would get one or more {E}, you get twice that many {E} instead." (`energyGainDouble`, Aether Refinery) and "..., you get that many plus one {E} instead."
    * (`energyGainBonus`, Izzet Generatorium) (CR 107.14, 122.1, 614.1a, 614.5, 616.1): a replacement effect of a permanent on the battlefield for every getting of energy counters by
    * its controller: an effect that gives energy, proliferate and the doubling of a player's counters alike. Each applies once to an event (CR 614.5), so two doublers make four times
@@ -9829,6 +9905,17 @@ export type Replacement =
       readonly what: ObjectFilter;
       readonly counter: string;
       readonly extra: number;
+    }
+  /**
+   * "If one or more +1/+1 counters would be put on a creature you control, twice that many +1/+1 counters are put on that creature instead." (Branching Evolution; CR 614.1a, 122.6,
+   * 614.5): as `countersPlus` (the same permanents, the same places that put counters, the ability of the permanent), but the number put on is multiplied by two. Each such effect
+   * applies once to one putting of counters, so two make four times as many. When effects that add and effects that double both name the permanent the order changes the result (CR 616.1:
+   * the player chooses it); the engine always adds first and then doubles, the order that gives the most counters (docs/ROADMAP.md).
+   */
+  | {
+      readonly kind: 'countersDouble';
+      readonly what: ObjectFilter;
+      readonly counter: string;
     }
   /**
    * "Each other Angel you control enters with an additional +1/+1 counter on it for each Angel you already control", "Each other creature
@@ -10121,7 +10208,9 @@ export type StaticEffect =
       readonly what: ObjectFilter;
       readonly grant:
         | { readonly kind: 'miracle'; readonly reduce: number }
-        | { readonly kind: 'escape'; readonly exile: number };
+        | { readonly kind: 'escape'; readonly exile: number }
+        // "Merfolk and Druid cards in your graveyard have retrace." (CR 702.81a): the cards of the graveyard `what` names have retrace; the cost is the card's own mana cost plus discarding a land card.
+        | { readonly kind: 'retrace' };
     }
   /**
    * "Elemental permanent spells you cast from your hand gain evoke {4} as you cast them." (Ashling, the Limitless; CR 702.74a, 118.9, 613.1f, 601.2b): a static ability of a permanent
@@ -10525,6 +10614,11 @@ export type StaticEffect =
       readonly kind: 'costIncrease';
       readonly spells: ObjectFilter;
       readonly amount: number;
+      /**
+       * "During your turn, spells your opponents cast cost {1} more to cast" (Tithe Taker, CR 601.2f, 604.2): the tax applies only while it is the turn of the controller of the
+       * permanent that has it.
+       */
+      readonly duringYourTurn?: true;
     }
   /**
    * "Strive — ~ costs {2}{R} more to cast for each target beyond the first." (Prismari deck, group 1, D-641, CR 601.2f, 601.2c, 118.8; Strive is an ability word, CR 207.2c): a
@@ -10533,6 +10627,26 @@ export type StaticEffect =
    * number chosen; a slot of any number of targets offers no more targets than the caster could pay for. The increase is part of the cost before the reductions (CR 601.2f).
    */
   | { readonly kind: 'costPerExtraTarget'; readonly cost: readonly Cost[] }
+  /**
+   * "Abilities your opponents activate that target a Merfolk you control cost {2} more to activate." (Kopala, Warden of Waves; CR 601.2f, 602.2b, 602.2c, 118.8, 604.2): a static ability of a
+   * permanent on the battlefield that adds `amount` generic mana to the cost of each activated ability (a loyalty ability and an Equip ability included, a mana ability never: it has no target)
+   * that a player who is an opponent of its controller activates (`activators`) when one of the targets the activation chose is an object `targeting` matches (read with the permanent that
+   * has this ability as the source and its controller as "you"). The targets are chosen before the total cost is determined (CR 602.2b), so the increase is worked out after them; it comes
+   * before any reduction (CR 601.2f) and every instance applies. A cost with no mana gets one ({2} is a mana cost of its own). The targets offered are those that leave the cost payable, as for a
+   * spell (`costIncrease`), and an ability whose every target is taxed beyond what the player can pay is not offered. A permanent that lost all its abilities has none (CR 613.1f).
+   */
+  | {
+      readonly kind: 'abilityCostIncrease';
+      readonly activators: 'opponents';
+      /**
+       * The object the activation targets. Absent (Tithe Taker, "abilities your opponents activate cost {1} more to activate unless they're mana abilities", CR 601.2f, 602.2b): every
+       * activated ability that is not a mana ability, whatever it targets, is taxed; it is worked out with the cost as the ability is put on the stack (`adjustedAbility`).
+       */
+      readonly targeting?: ObjectFilter;
+      readonly amount: number;
+      /** "During your turn, abilities your opponents activate cost {1} more" (Tithe Taker): only while it is the turn of the controller of the permanent that has it. */
+      readonly duringYourTurn?: true;
+    }
   /**
    * "Equip abilities you activate that target enchanted creature cost {3} less to activate." (D-425, CR 601.2f, 602.2b, 118.7, 702.6a): a static ability of a permanent on the
    * battlefield that takes `amount` generic mana off the generic part of the mana cost of the Equip abilities (`abilities: 'equip'`) its controller activates, when one of the
@@ -10628,6 +10742,12 @@ export type StaticEffect =
         // permanent has after layer 6 and applies it in a second pass, so a creature that loses all abilities loses what it gave.
         | (Extract<Ability, { readonly kind: 'static' }> & {
             readonly static: Extract<StaticEffect, { readonly kind: 'modifyPt' | 'grantKeyword' }>;
+          })
+        // Umbra Mystic (CR 702.89a, 613.1f): "Auras attached to permanents you control have umbra armor": the one replacement ability a static ability gives. The engine reads the
+        // Umbra armor of an Aura from the abilities it has after layer 6, so a granted one protects the permanent as a printed one does; the subject is an Aura (the `umbraArmor` of
+        // anything else does nothing).
+        | (Extract<Ability, { readonly kind: 'replacement' }> & {
+            readonly replacement: Extract<Replacement, { readonly kind: 'umbraArmor' }>;
           });
     }
   /**

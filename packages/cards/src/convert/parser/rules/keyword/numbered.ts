@@ -27,6 +27,8 @@ export const NUMBERED_KEYWORDS = [
   'devour',
   // Issue 101 (CR 702.181a): "Mobilize 1".
   'mobilize',
+  // CR 702.135a: "Afterlife 1".
+  'afterlife',
   // Issue 101 (CR 702.123a): "Fabricate 2".
   'fabricate',
   // CR 702.58a: "Graft 3".

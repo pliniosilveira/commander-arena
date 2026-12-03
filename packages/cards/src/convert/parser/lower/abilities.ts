@@ -582,6 +582,7 @@ function lowerNumbered(
     | 'dredge'
     | 'mobilize'
     | 'fabricate'
+    | 'afterlife'
     | 'graft'
     | 'bloodthirst'
     | 'bushido'
@@ -771,6 +772,7 @@ export function lowerKeyword(
     ability.name === 'dredge' ||
     ability.name === 'mobilize' ||
     ability.name === 'fabricate' ||
+    ability.name === 'afterlife' ||
     ability.name === 'graft' ||
     ability.name === 'bloodthirst' ||
     ability.name === 'bushido' ||
@@ -983,6 +985,23 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       extra: amount.value,
     });
   }
+  if (event.verb === 'countersDouble') {
+    // "If one or more +1/+1 counters would be put on a creature you control, twice that many +1/+1 counters are put on that creature instead." (Branching Evolution, CR 614.1a,
+    // 122.6): the engine's `countersDouble` of the permanent, the permanents as `countersPlus` reads them.
+    const objects = event.args.what;
+    if (objects?.kind !== 'noun' || event.condition !== undefined) return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:countersDouble']);
+    if (blocked !== null) return blocked;
+    const what = lowerFilter(objects);
+    if (!what.ok) return what;
+    const { zone, ...filter } = what.value;
+    void zone;
+    return built({
+      kind: 'countersDouble',
+      what: objects.other ? { ...filter, other: true } : filter,
+      counter: '+1/+1',
+    });
+  }
   if (event.verb === 'proliferateDouble') {
     // CR 701.34a, 614.1a, 614.5 (Tekuthal, Inquiry Dominus): the controller proliferates twice each time they would.
     if (event.condition !== undefined || Object.keys(event.args).length > 0)
@@ -990,6 +1009,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     const blocked = gate(ability, ['ability:replacement', 'replacement:proliferateDouble']);
     if (blocked !== null) return blocked;
     return built({ kind: 'proliferateDouble' });
+  }
+  if (event.verb === 'exploreAgain') {
+    // CR 701.44a, 614.1a, 614.5 (Topography Tracker): each explore of a creature the controller controls is two.
+    if (event.condition !== undefined || Object.keys(event.args).length > 0)
+      return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:exploreAgain']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'exploreAgain' });
   }
   if (event.verb === 'lifeGainDouble') {
     if (event.condition !== undefined || Object.keys(event.args).length > 0)
@@ -1630,6 +1657,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:dredge',
   'keyword:mobilize',
   'keyword:fabricate',
+  'keyword:afterlife',
   'keyword:graft',
   'keyword:bloodthirst',
   'keyword:partnerWith',
@@ -1683,6 +1711,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:keepOneLoyalty',
   'replacement:tokensInstead',
   'replacement:countersPlus',
+  'replacement:countersDouble',
   'replacement:damageBonus',
   'replacement:damageDouble',
   'replacement:drawInstead',
