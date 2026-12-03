@@ -14,6 +14,13 @@ import type { ManaColor } from '../mana/types';
 import type { ChosenTarget } from './chosen';
 import type { AttackTarget, DamageAssignment, DamageChoice, DamageRecipient } from './combat-types';
 
+/** What a land played from the hand has been asked and answered so far (`ChooseOptionDecision.entersSoFar`). */
+export interface EntersSoFar {
+  readonly paid?: boolean;
+  readonly revealed?: ObjectId;
+  readonly copy?: ObjectId | null;
+}
+
 interface DecisionBase {
   readonly id: DecisionId;
   readonly seat: SeatId;
@@ -594,6 +601,10 @@ export interface ChoosePermanentDecision extends DecisionBase {
    * a listing from the decision alone (`legalActionsForDecision`) can tell which subsets are enough.
    */
   readonly powers?: Readonly<Record<ObjectId, number>>;
+  /** For purpose `'entersCopy'` on a land played from the hand (Vesuva, CR 614.12, 707.9): the face being played, not 0 for the back of a modal double-faced card (CR 712.12). */
+  readonly face?: number;
+  /** For purpose `'entersCopy'` on a land played from the hand: what it was asked before, so playing it again with the answer does not ask it twice. */
+  readonly entersSoFar?: EntersSoFar;
 }
 
 /**
@@ -706,6 +717,8 @@ export interface ChooseCardsDecision extends DecisionBase {
   readonly forCost?: true;
   /** For `'reveal'` when a modal double-faced land is being played from the hand: the face (CR 712.12). Absent for face 0 and every other question. */
   readonly face?: number;
+  /** For `'reveal'`: what the land was asked before (Vesuva copy, CR 614.12, 707.9), so playing it again with the answer does not ask it twice. */
+  readonly entersSoFar?: EntersSoFar;
 }
 
 /**
@@ -915,6 +928,8 @@ export interface ConfirmOptionalDecision extends DecisionBase {
    * other question.
    */
   readonly face?: number;
+  /** For the same land question: what the land was asked before (Vesuva copy, CR 614.12, 707.9), so playing it again with the answer does not ask it twice. */
+  readonly entersSoFar?: EntersSoFar;
 }
 
 /**
@@ -1018,9 +1033,10 @@ export interface ChooseOptionDecision extends DecisionBase {
   /**
    * For the choice a land asks as it enters from the hand after another question (CR 614.12a; "you may reveal a Dragon card from your hand", then "choose a
    * color"): the answers already given, so playing the land again with the choice does not ask the first question twice. `paid` is the answer to the reveal and
-   * `revealed` the card the player chose to reveal among several. Absent when nothing was asked before.
+   * `revealed` the card the player chose to reveal among several, and `copy` (Vesuva, CR 614.12, 707.9: "enter tapped as a copy of any land") the permanent the land enters as a copy of,
+   * or null for none. Absent when nothing was asked before.
    */
-  readonly entersSoFar?: { readonly paid: boolean; readonly revealed?: ObjectId };
+  readonly entersSoFar?: EntersSoFar;
   /**
    * For purpose `'effect'` (D-175, CR 608.2d, "create a Food token or a Treasure token"): `options` are the words of the instructions the
    * effect offers, in the order the text gives them, and `source` is the spell or ability that resolves. Nothing is entering.

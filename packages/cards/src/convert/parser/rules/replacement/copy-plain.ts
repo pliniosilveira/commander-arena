@@ -26,6 +26,7 @@ export const REPLACEMENT_ENTERS_AS_COPY_PLAIN = defineRule<IrAbility>({
     'You may have ~ enter as a copy of any artifact or enchantment on the battlefield.',
     'You may have ~ enter as a copy of any artifact on the battlefield.',
     'You may have ~ enter as a copy of any artifact or creature on the battlefield.',
+    'You may have ~ enter tapped as a copy of any land on the battlefield.',
   ],
   rejects: [
     'You may have ~ enter as a copy of any artifact or enchantment on the battlefield',
@@ -33,12 +34,18 @@ export const REPLACEMENT_ENTERS_AS_COPY_PLAIN = defineRule<IrAbility>({
     'You may have ~ enter as a copy of any artifact or enchantment you control on the battlefield.',
     'You may have ~ enter as a copy of any artifact or enchantment.',
     'You may have ~ enter as a copy of any artifact or enchantment on the battlefield until end of turn.',
+    'You may have ~ enter tapped tapped as a copy of any land on the battlefield.',
     "You may have ~ enter as a copy of any artifact or enchantment on the battlefield, except it's a Dragon in addition to its other types.",
     'You may have ~ enter as a copy of any artifact or enchantment on the battlefield. Draw a card.',
   ],
   parse: (ctx, pos) => {
     const id = 'replacement.enters-as-copy-plain';
-    const head = literal('you may have ~ enter as a copy of any ')(ctx, pos);
+    const lead = literal('you may have ~ enter ')(ctx, pos);
+    if (!lead.ok) return lead;
+    // CR 614.1c, 614.12 (Vesuva): "enter tapped as a copy of any land": it enters tapped when it is a copy; the permanent that it copies may or may not be a land.
+    const tappedWord = literal('tapped ')(ctx, lead.pos);
+    const tapped = tappedWord.ok;
+    const head = literal('as a copy of any ')(ctx, tappedWord.ok ? tappedWord.pos : lead.pos);
     if (!head.ok) return head;
     const kind = spanned(map(permanentPhrase(false, 'all'), withoutZone))(ctx, head.pos);
     if (!kind.ok) return kind;
@@ -60,7 +67,11 @@ export const REPLACEMENT_ENTERS_AS_COPY_PLAIN = defineRule<IrAbility>({
     const event: IrClause = {
       kind: 'clause',
       verb: 'entersAsCopy',
-      args: { what, duration: { kind: 'flag', value: false, span, rule: id } },
+      args: {
+        what,
+        duration: { kind: 'flag', value: false, span, rule: id },
+        ...(tapped ? { tapped: { kind: 'flag' as const, value: true, span, rule: id } } : {}),
+      },
       optional: true,
       span,
       rule: id,

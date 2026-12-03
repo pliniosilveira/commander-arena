@@ -1141,6 +1141,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       ...(event.args.exileTwo === undefined ? [] : (['ability:copyEntersExilesTwo'] as const)),
       ...(event.args.addTypes === undefined ? [] : (['ability:copyEntersAddsTypes'] as const)),
       ...(event.args.addStatic === undefined ? [] : (['ability:copyEntersAddsStatics'] as const)),
+      ...(event.args.tapped === undefined ? [] : (['ability:copyEntersTapped'] as const)),
     ]);
     if (blocked !== null) return blocked;
     const filter = lowerFilter(what);
@@ -1203,6 +1204,10 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       what: kind,
       optional: true,
       duration: until.value ? 'untilEndOfTurn' : 'permanent',
+      // CR 614.1c, 614.12 (Vesuva): "enter tapped as a copy of any land".
+      ...(event.args.tapped?.kind === 'flag' && event.args.tapped.value
+        ? { entersTapped: true as const }
+        : {}),
       ...(addStatics.length === 0 ? {} : { addStatics }),
       ...(addedTypes?.kind === 'typeList' && addedTypes.cardTypes !== undefined
         ? { addTypes: addedTypes.cardTypes as CardType[] }
