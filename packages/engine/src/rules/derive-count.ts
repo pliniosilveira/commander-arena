@@ -373,6 +373,9 @@ export function staticAmountOf(
       ).length * (amount.factor ?? 1)
     );
   }
+  // CR 104.3, 800.4a (Rampant Frogantua): every player who has lost the game, the controller included, as the characteristics are worked out.
+  if (amount.kind === 'playersLost')
+    return state.seats.filter((seat) => seat.hasLost).length * (amount.factor ?? 1);
   if (amount.kind === 'commanderManaValue')
     return commandersManaValue(state, controllerOf(state, source));
   if (amount.kind === 'commanderCasts')

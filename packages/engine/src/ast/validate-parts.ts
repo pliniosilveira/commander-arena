@@ -3854,6 +3854,17 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
+  // CR 104.3, 800.4a (Rampant Frogantua): "for each player who has lost the game": plain (+N/+N) only.
+  if (amount?.kind === 'playersLost') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not players');
+    }
+    const factor = (a as { factor?: unknown }).factor;
+    if (factor !== undefined && (!Number.isSafeInteger(factor) || factor === 0)) {
+      issue(out, `${path}.factor`, 'factor is a whole number other than 0');
+    }
+    return;
+  }
   // Issue 128 (Knowledge Is Power, CR 121.1): "the number of cards you've drawn this turn": plain (+N/+N) only, the controller's own count now.
   if (amount?.kind === 'cardsDrawnThisTurn') {
     if (!plain) {
@@ -9195,12 +9206,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           among.fromMoved === true &&
           e.to !== 'hand' &&
           !(e.to === 'battlefield' && among.fromAnyGraveyard === true) &&
+          // CR 608.2c, 608.2d (Rampant Frogantua): "Mill that many cards. Put any number of land cards from among them onto the battlefield tapped": the controller's own graveyard.
+          !(e.to === 'battlefield' && zone === 'graveyard') &&
           !(e.to === 'battlefield' && zone === 'exile')
         ) {
           issue(
             out,
             `${path}.to`,
-            'a choice among the cards an earlier effect moved is put into the hand (D-411), or onto the battlefield from any graveyard (issue 159)',
+            'a choice among the cards an earlier effect moved is put into the hand (D-411), or onto the battlefield from a graveyard (issue 159) or exile',
           );
         }
       } else {

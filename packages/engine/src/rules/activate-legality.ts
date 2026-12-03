@@ -162,7 +162,8 @@ export function activationRefusal(
   if (!targetable) return 'That ability has no legal targets';
   // D-135: the cost as it stands now (a life amount worked out, a reduction that applies).
   const adjusted = adjustedAbility(state, seat, obj, ability);
-  const stuck = costRefusal(state, seat, obj, adjusted.cost);
+  // CR 107.3a, 602.2b: "X can't be 0": the cost must be payable with X = 1.
+  const stuck = costRefusal(state, seat, obj, adjusted.cost, ability.xNotZero === true ? 1 : 0);
   if (stuck === null) return null;
   // D-425 (CR 602.2b): an Equip ability whose cost a static ability reduces for some targets may be activated if the cost of one legal target can be paid (the targets
   // are chosen before the total cost is determined).

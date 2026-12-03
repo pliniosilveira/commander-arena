@@ -773,6 +773,8 @@ export type IrAmount =
   | { readonly kind: 'commanderColors'; readonly span: Span }
   // "the number of opponents you have" (CR 102.2)
   | { readonly kind: 'opponentCount'; readonly span: Span }
+  // "for each player who has lost the game" (CR 104.3, 800.4a): the players, the controller included, who have lost; read by a static ability's +N/+N only
+  | { readonly kind: 'playersLost'; readonly span: Span }
   // "for each player who lost life this turn", "the number of your opponents who were dealt combat damage by ~ this turn" (CR 102.1): the players the noun names
   | { readonly kind: 'playerCount'; readonly of: IrNoun; readonly span: Span }
   // "half the number of Zombies you control, rounded down" (CR 107.1a: the rounding is stated)
@@ -2124,6 +2126,8 @@ export interface IrRestriction extends IrNode {
   readonly once?: true;
   /** "Only your opponents may activate this ability." (CR 602.2): who may activate it. */
   readonly activator?: 'opponents';
+  /** "X can't be 0." (Lair of the Hydra, CR 107.3a, 602.2b): the X announced for the activation is at least 1. */
+  readonly xNotZero?: true;
   /** "Activate only if you control a Swamp." (stage P14, CR 602.5b): the test, read like any other. */
   readonly condition?: IrCondition;
   /**
@@ -3031,6 +3035,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'devotion',
   'commanderColors',
   'opponentCount',
+  'playersLost',
   'playerCount',
   'commanderManaValue',
   'commanderCasts',

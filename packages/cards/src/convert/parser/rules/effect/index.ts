@@ -337,6 +337,7 @@ import { THRONE_EFFECT_RULES } from './throne';
 import { TOKEN_EFFECT_RULES } from './token';
 import { TOKEN_CONTROL_EFFECT_RULES } from './token-control';
 import { TRANSFORM_RULES } from './transform';
+import { TRICKY_TERRAIN_MISC_EFFECT_RULES } from './tricky-terrain-misc';
 import { TROYAN_G4_EFFECT_RULES } from './troyan-g4';
 import { TYPE_SHARERS_EFFECT_RULES } from './type-sharers';
 import { UNBOUND_I_EFFECT_RULES } from './unbound-i';
@@ -1776,6 +1777,7 @@ export const EFFECT_RULES = [
   ...LAND_CREATURE_KEYWORDS_EFFECT_RULES,
   ...LAND_CREATURE_COLORED_KEYWORDS_EFFECT_RULES,
   ...LAND_CREATURE_COLORLESS_EFFECT_RULES,
+  ...TRICKY_TERRAIN_MISC_EFFECT_RULES,
   ...BECOMES_COPY_GRAVEYARD_EFFECT_RULES,
   ...RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES,
   ...LAND_CREATURE_ABILITY_EFFECT_RULES,

@@ -35,6 +35,7 @@ import { NUMBER_LEADING, NUMBER_WORDS } from './number-words';
 import { OPPONENTS_BELOW_HALF_LIFE_AMOUNT_RULES } from './opponents-below-half-life';
 import { OPPONENTS_WHO_CONTROL_AMOUNT_RULES } from './opponents-who-control';
 import { PARTY_AMOUNT_RULES } from './party';
+import { PLAYERS_LOST_AMOUNT_RULES } from './players-lost';
 import { PLAYERS_WHO_AMOUNT_RULES } from './players-who';
 import { PLAYERS_WITH_COUNT_AMOUNT_RULES } from './players-with-count';
 import { QUANDRIX_G_AMOUNT_RULES } from './quandrix-g';
@@ -532,6 +533,7 @@ export const AMOUNT_RULES = [
   ...PLAYERS_WHO_AMOUNT_RULES,
   ...PLAYERS_WITH_COUNT_AMOUNT_RULES,
   ...OPPONENTS_BELOW_HALF_LIFE_AMOUNT_RULES,
+  ...PLAYERS_LOST_AMOUNT_RULES,
   ...OPPONENTS_WHO_CONTROL_AMOUNT_RULES,
   ...CHOSEN_PLAYER_LEAD_AMOUNT_RULES,
   // Lock and Load (issue 121): "for each other instant and sorcery spell you've cast this turn".

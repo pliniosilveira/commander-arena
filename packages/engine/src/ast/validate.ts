@@ -3198,6 +3198,14 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           issue(out, `${path}.activator`, 'only an ability of the battlefield has an activator');
         }
       }
+      // CR 107.3a, 602.2b: "X can't be 0" needs an X to announce: an {X} in the mana cost.
+      if (a.xNotZero !== undefined) {
+        if (a.xNotZero !== true)
+          issue(out, `${path}.xNotZero`, 'xNotZero must be true when present');
+        if (a.cost?.some((c) => c?.kind === 'mana' && c.symbols?.includes('X') === true) !== true) {
+          issue(out, `${path}.xNotZero`, 'xNotZero needs a mana cost with an {X}');
+        }
+      }
       // D-425: the engine writes it as it expands an Equip keyword; card data says "equip {N}" with the keyword.
       if (a.equip !== undefined) {
         issue(

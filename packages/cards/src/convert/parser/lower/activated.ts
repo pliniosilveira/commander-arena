@@ -812,6 +812,8 @@ interface Restrictions {
   readonly once?: true;
   /** "Only your opponents may activate this ability" (CR 602.2). */
   readonly activator?: 'opponents';
+  /** "X can't be 0." (Lair of the Hydra, CR 107.3a, 602.2b): the X announced is at least 1. */
+  readonly xNotZero?: true;
 }
 
 /**
@@ -832,6 +834,7 @@ function restrictionsOf(
   let oncePerTurn = false;
   let once = false;
   let activator: 'opponents' | undefined;
+  let xNotZero = false;
   // CR 702.142a (Boast): "Boast — [Cost]: [Effect]" means "[Cost]: [Effect]. Activate only if this creature attacked this turn and only once each turn."
   if (ability.boast === true) {
     if (!allowOnce) return failure(ability);
@@ -898,6 +901,14 @@ function restrictionsOf(
       costReducedIf = { generic: amount.value, condition: lowered.value };
       continue;
     }
+    // "X can't be 0." (CR 107.3a, 602.2b): an ordinary activation only; `prepare` checks that its cost has an {X}.
+    if (restriction.xNotZero === true) {
+      if (!allowTiming || xNotZero) return failure(restriction);
+      const blocked = gate(restriction, ['ability:activatedXNotZero']);
+      if (blocked !== null) return blocked;
+      xNotZero = true;
+      continue;
+    }
     // "Only your opponents may activate this ability [and only as a sorcery]." (CR 602.2): who may activate; an ordinary activation only.
     if (restriction.activator !== undefined) {
       if (!allowTiming || activator !== undefined || restriction.condition !== undefined) {
@@ -937,6 +948,7 @@ function restrictionsOf(
     ...(oncePerTurn ? { oncePerTurn: true as const } : {}),
     ...(once ? { once: true as const } : {}),
     ...(activator === undefined ? {} : { activator }),
+    ...(xNotZero ? { xNotZero: true as const } : {}),
   };
   return { ok: true, value, rule: ability.rule };
 }
@@ -1023,6 +1035,13 @@ function prepare(
   if (costs.value.filter((c) => c.kind === 'discard').length > 1) return failure(ability);
   const restrictions = restrictionsOf(ability, true);
   if (!restrictions.ok) return restrictions;
+  // CR 107.3a: "X can't be 0" says something only of an {X} of the mana cost the engine announces.
+  if (
+    restrictions.value.xNotZero === true &&
+    !costs.value.some((c) => c.kind === 'mana' && c.symbols.includes('X'))
+  ) {
+    return failure(ability);
+  }
   // A cost that sacrifices `~` leaves nothing for the effect to act on.
   ctx.selfGone = costs.value.some((c) => c.kind === 'sacrifice' && 'kind' in c.what);
   // D-583 (CR 602.2b, 701.21a): "for each artifact sacrificed this way" counts what a cost of "Sacrifice one or more artifacts" sacrificed.
@@ -1055,6 +1074,7 @@ function restrictionFields(restrictions: Restrictions) {
     ...(restrictions.oncePerTurn === true ? { oncePerTurn: true as const } : {}),
     ...(restrictions.once === true ? { exhaust: true as const } : {}),
     ...(restrictions.activator === undefined ? {} : { activator: restrictions.activator }),
+    ...(restrictions.xNotZero === true ? { xNotZero: true as const } : {}),
   };
 }
 
@@ -1094,6 +1114,8 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
         (c): Cost => (c.kind === 'mana' ? { ...c, onlyChosenColor: true } : c),
       )
     : prepared.value.costs;
+  const previousHandSource = ctx.usedHandSource;
+  ctx.usedHandSource = false;
   const previousGraveyardSource = ctx.usedGraveyardSource;
   if (ability.costs.some((cost) => cost.kind === 'exileThisFromGraveyard')) {
     ctx.usedGraveyardSource = true;
@@ -1112,6 +1134,8 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
   ctx.activatedBody = false;
   ctx.graveyardSource = false;
   const functionsInGraveyard = ctx.usedGraveyardSource;
+  const functionsInHand = ctx.usedHandSource;
+  ctx.usedHandSource = previousHandSource;
   ctx.usedGraveyardSource = previousGraveyardSource;
   if (!sentenced.ok) return sentenced;
   // An ability that works from the graveyard is one sentence and costs only mana or exiles itself: nothing of the
@@ -1129,6 +1153,13 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
           (c.kind === 'sacrifice' && !('kind' in c.what)) ||
           (c.kind === 'returnToHand' && typeof c.what === 'object' && !('kind' in c.what)),
       ))
+  ) {
+    return failure(ability);
+  }
+  // "{4}: Put this card from your hand onto the battlefield." (CR 113.6b, 602.2): works from the hand, one sentence, paid with mana only (nothing of the battlefield can be paid from there).
+  if (
+    functionsInHand &&
+    (ability.body.sentences.length !== 1 || !costs.every((c) => c.kind === 'mana'))
   ) {
     return failure(ability);
   }
@@ -1161,8 +1192,8 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
         { functionsIn: 'exile' as const }
       : functionsInGraveyard
         ? { functionsIn: 'graveyard' as const }
-        : // CR 113.6b (stage P68, D-229): "Discard this card" is paid from the hand, so the ability works from there.
-          costs.some((c) => c.kind === 'discardThis' || c.kind === 'revealThis')
+        : // CR 113.6b (stage P68, D-229): "Discard this card" is paid from the hand, so the ability works from there; so does one that puts the card itself onto the battlefield from there.
+          functionsInHand || costs.some((c) => c.kind === 'discardThis' || c.kind === 'revealThis')
           ? { functionsIn: 'hand' as const }
           : {}),
     ...restrictionFields(restrictions),
@@ -1343,6 +1374,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:costReducedIf',
   'ability:costReducedBy',
   'ability:oncePerTurn',
+  'ability:activatedXNotZero',
   'ability:activatorOpponents',
   'ability:manaInstead',
   'manaAlso:dealDamage',
