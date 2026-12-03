@@ -1468,6 +1468,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.triggers-additional-time-cause': asIs,
   'static.triggers-additional-time-attacking': asIs,
   // Grand Larceny deck, group D1 (Felix Five-Boots).
+  'static.triggers-additional-time-damaged': asIs,
   'static.triggers-additional-time-combat-damage': asIs,
   'static.triggers-additional-time-entering': asIs,
   'static.pt-unspent-mana': asIs,

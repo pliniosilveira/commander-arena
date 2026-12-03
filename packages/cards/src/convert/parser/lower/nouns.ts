@@ -921,6 +921,7 @@ export function declareDividedTarget(
   if (ctx.targets.some((t) => t.id === id)) return failure(noun, []);
   // D-657 (CR 115.4, 601.2d): "divided as you choose among any number of targets": any target, none to as many as the total. "one or two targets": one to two of them.
   if (noun.filter.anyTarget === true) {
+    if (noun.filter.notSubtypes !== undefined) return failure(noun, []);
     const blockedAny = missingFeatures(['selector:anyTarget']);
     if (blockedAny.length > 0) return failure(noun, blockedAny);
     if (noun.anyNumber === true) {
@@ -1062,7 +1063,13 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
       }
       spec = {
         id,
-        what: { kind: 'anyTarget' },
+        what: {
+          kind: 'anyTarget',
+          // Wrathful Raptors (CR 115.1): "any target that isn't a Dinosaur".
+          ...(noun.filter.notSubtypes === undefined
+            ? {}
+            : { excluding: { subtypes: noun.filter.notSubtypes } }),
+        },
         ...boundsOf(noun),
         ...(differentFrom === undefined ? {} : { differentFrom }),
       };

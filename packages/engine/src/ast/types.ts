@@ -1947,7 +1947,11 @@ export interface TargetSpec {
   readonly what:
     | { readonly kind: 'object'; readonly filter: ObjectFilter }
     | { readonly kind: 'player'; readonly filter: PlayerFilter }
-    | { readonly kind: 'anyTarget' }
+    /**
+     * "Any target" (CR 115.4), or "any target that isn't a Dinosaur" (Wrathful Raptors, CR 115.1, 205.3): with `excluding`, a creature, planeswalker or battle that the filter matches
+     * is not a legal target (the filter has no zone, controller or owner; a player is never excluded: no player is a Dinosaur).
+     */
+    | { readonly kind: 'anyTarget'; readonly excluding?: ObjectFilter }
     /**
      * "Target player or planeswalker", "target opponent or planeswalker" (CR 115.1, 120.2, D-200): a player (`player`: any player, or an
      * opponent) or a permanent the filter matches. The filter names planeswalkers, battles or both and nothing else ("target player
@@ -10773,6 +10777,8 @@ export type StaticEffect =
         | { readonly kind: 'creatureDealsCombatDamageToPlayer' }
         // Panoptic Projektor (CR 603.2d, 701.40b, 708.8): "If turning a face-down permanent face up causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a permanent turned face up (`turnedFaceUp`, the permanent's own "When this creature is turned face up" included), whoever turned it, counts. A replacement effect ("As this is turned face up") is not a trigger and is not doubled.
         | { readonly kind: 'permanentTurnedFaceUp' }
+        // Wayta, Trainer Prodigy (CR 603.2d, 120.3): "If a creature you control being dealt damage causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a creature the doubler's controller controls being dealt damage (`dealtDamage`, the creature's own "Whenever this creature is dealt damage" included) counts.
+        | { readonly kind: 'creatureDealtDamage' }
         // Yarok, the Desecrated (CR 603.2d, 603.6a): "If a permanent entering causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a permanent entering the battlefield, under any player's control (`entersBattlefield`, `entersBatch`, `landfall`) counts.
         | {
             readonly kind: 'permanentEnters';
@@ -11239,6 +11245,16 @@ export type Ability =
        * `costReducedIf`. Only `mana` costs.
        */
       readonly costReducedBy?: { readonly amount: Amount };
+      /**
+       * "This ability costs {2} less to activate if it targets two creatures you control" (Wayta, CR 601.2c, 601.2f, 602.2b): the targets are chosen before the total cost is determined, so once
+       * they are, `generic` is taken off the generic part of the mana cost (never below zero, only the generic part) when at least `count` (default 1) of the chosen objects match `filter`, read
+       * for the controller of the ability with the source as "this" (a player target never matches). The question "may this be activated at all?" reads the cost without it. Only `mana` costs.
+       */
+      readonly costReducedIfTargets?: {
+        readonly generic: number;
+        readonly filter: ObjectFilter;
+        readonly count?: number;
+      };
       /**
        * "Activate only once each turn." (CR 602.5b, D-139): once this ability of this object has been activated in a turn, it cannot be
        * activated again until the next turn begins. It is the object's own count: a permanent that left and came back is a new object

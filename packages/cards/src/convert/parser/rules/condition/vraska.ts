@@ -265,15 +265,24 @@ export const CONDITION_IT_TARGETS = defineRule<IrCondition>({
     'it targets a creature commander',
     // Bitter Downfall (CR 120.3): a creature dealt damage this turn.
     'it targets a creature that was dealt damage this turn',
+    // Savage Stomp (CR 601.2c, 109.4): a target the spell's controller controls.
+    'it targets a Dinosaur you control',
+    'it targets a creature you control',
+    // Wayta (CR 601.2c, 602.2b): at least two of the targets.
+    'it targets two creatures you control',
   ],
   rejects: [
+    'it targets two creatures',
+    'it targets two creatures an opponent controls',
+    'it targets two creature you control',
+    'it targets three creatures you control',
+    'it targets a creature an opponent controls',
+    'it targets a creature you don’t control',
     'it targets a tapped creature.',
     'it targets tapped creatures',
     'it targets a player',
     "it doesn't target a creature",
     'it targets',
-    'it targets a creature you control',
-    'it targets two creatures',
     'it targets commanders',
     'it targets your commander',
     'it targets a commander you control',
@@ -316,6 +325,35 @@ export const CONDITION_IT_TARGETS = defineRule<IrCondition>({
         pos: commander.pos,
       };
     }
+    // Wayta (CR 601.2c, 602.2b): "it targets two creatures you control": at least that many of the chosen targets are permanents of this kind, which the ability's controller controls.
+    const two = sequence(
+      pattern(/it targets two /iu),
+      map(spanned(map(permanentPhrase(true, 'all'), withoutZone)), (p) => p),
+    )(ctx, pos);
+    if (two.ok) {
+      const phrase = two.value[1];
+      if (phrase.value.controller !== 'you') return fail(ctx, pos);
+      const noun: IrNoun = {
+        kind: 'noun',
+        det: 'a',
+        filter: phrase.value,
+        upTo: false,
+        plural: true,
+        other: false,
+        span: phrase.span,
+        rule: 'condition.it-targets',
+      };
+      return {
+        ok: true,
+        value: {
+          kind: 'condition',
+          test: { kind: 'spellTargets', noun, count: 2 },
+          span: { start: pos, end: two.pos },
+          rule: 'condition.it-targets',
+        },
+        pos: two.pos,
+      };
+    }
     const r = sequence(
       pattern(/it targets an? /iu),
       map(spanned(map(permanentPhrase(false, 'all'), withoutZone)), (p) => p),
@@ -327,7 +365,10 @@ export const CONDITION_IT_TARGETS = defineRule<IrCondition>({
     )(ctx, pos);
     if (!r.ok) return r;
     const phrase = r.value[1];
-    if (phrase.value.controller !== undefined) return fail(ctx, pos);
+    // Savage Stomp (CR 601.2c, 109.4): "it targets a Dinosaur you control": the target is a permanent of the spell's controller. Another controller is not read.
+    if (phrase.value.controller !== undefined && phrase.value.controller !== 'you') {
+      return fail(ctx, pos);
+    }
     if (r.value[2]) phrase.value = { ...phrase.value, dealtDamageThisTurn: true };
     const noun: IrNoun = {
       kind: 'noun',
