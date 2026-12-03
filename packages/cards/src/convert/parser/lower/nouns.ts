@@ -1301,6 +1301,24 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         if (blockedExcept.length > 0) return failure(noun, blockedExcept);
         subject = { ...subject, other: false };
       }
+      // Scrap Trawler (CR 202.3, 603.10a, 608.2h): "target artifact card in your graveyard with lesser mana value" in the trigger of a death: less than the mana value of the permanent that
+      // died (the trigger's subject, as it last was on the battlefield), read as the targets are chosen and again as the ability resolves (`manaValueBelow` of the `triggerSubject`).
+      let lesserThanSubject = false;
+      if (noun.filter.lesserThanTriggerSubject === true) {
+        const blockedLesser = missingFeatures([
+          'selector:manaValueBelow',
+          'selector:triggerSubject',
+          'amount:manaValueOf',
+        ]);
+        if (blockedLesser.length > 0) return failure(noun, blockedLesser);
+        if (!ctx.diesTrigger || noun.filter.zone !== 'graveyard' || atMost !== undefined) {
+          return failure(noun, []);
+        }
+        const { lesserThanTriggerSubject: _lesser, ...rest } = subject.filter;
+        void _lesser;
+        subject = { ...subject, filter: rest };
+        lesserThanSubject = true;
+      }
       // Reunion of the House (CR 115.1, 208.1): "any number of target creature cards with total power 10 or less": the limit is the slot's, not the filter's.
       let totalPower: number | undefined;
       if (noun.filter.totalPowerAtMost !== undefined) {
@@ -1317,8 +1335,18 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
       const withExcept = exceptDying
         ? { ...lowered, value: { ...lowered.value, notTriggerCard: true as const } }
         : lowered;
-      const filter =
-        atMost === undefined
+      const filter = lesserThanSubject
+        ? {
+            ...withExcept,
+            value: {
+              ...withExcept.value,
+              manaValueBelow: {
+                kind: 'manaValueOf' as const,
+                of: { kind: 'triggerSubject' as const },
+              },
+            },
+          }
+        : atMost === undefined
           ? withExcept
           : {
               ...withExcept,

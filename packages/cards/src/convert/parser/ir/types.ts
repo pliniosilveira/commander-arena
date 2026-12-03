@@ -383,6 +383,11 @@ export interface IrFilter {
    * has a mana value less than its and a card type it has. Read in the filter of a `castFree` from the hand in the effect of such a trigger only.
    */
   readonly lesserSharingTypeWithTriggerSpell?: true;
+  /**
+   * "target artifact card in your graveyard with lesser mana value" (Scrap Trawler, CR 202.3, 603.10a): the permanent the trigger is about is the object compared with: the card's mana
+   * value is less than the one that permanent had on the battlefield (its last-known information, once it has left). Read in the target of the effect of a dies trigger only.
+   */
+  readonly lesserThanTriggerSubject?: true;
   /** A target's mana value is at most an amount read as the spell resolves (Drown in the Loch, CR 202.3). */
   readonly manaValueAtMostAmount?: IrAmount;
   /** "with mana value equal to that spell's mana value" (Krile Baldesion, CR 202.3): with `manaValueAtMostAmount`, the mana value is exactly the amount (the engine's `manaValueExact`). */
