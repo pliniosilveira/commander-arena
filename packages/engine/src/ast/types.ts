@@ -9673,6 +9673,14 @@ export type Replacement =
    */
   | { readonly kind: 'proliferateDouble' }
   /**
+   * "If you tap a permanent for mana, it produces twice as much of that mana instead." (Mana Reflection; CR 106.12, 614.1a, 614.5, 605.3b): a replacement effect of a permanent on the
+   * battlefield for every mana ability with {T} in its cost (tapping a permanent for mana, CR 106.12) of a permanent its controller controls: the mana the ability makes (each of
+   * the mana, whatever the choice of color or combination) is made twice. The mana carries what the ability puts on it (a restriction, a rider). Each such effect applies once (CR 614.5),
+   * so two of them make four times as much. A triggered mana ability ("Whenever you tap a permanent for mana, add ...") is not affected. It is the ability of the permanent (lost with
+   * "loses all abilities") and applies to the permanents of its controller only.
+   */
+  | { readonly kind: 'manaDouble' }
+  /**
    * "If you would get one or more {E}, you get twice that many {E} instead." (`energyGainDouble`, Aether Refinery) and "..., you get that many plus one {E} instead."
    * (`energyGainBonus`, Izzet Generatorium) (CR 107.14, 122.1, 614.1a, 614.5, 616.1): a replacement effect of a permanent on the battlefield for every getting of energy counters by
    * its controller: an effect that gives energy, proliferate and the doubling of a player's counters alike. Each applies once to an event (CR 614.5), so two doublers make four times

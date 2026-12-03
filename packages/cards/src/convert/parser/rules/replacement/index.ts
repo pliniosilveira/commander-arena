@@ -28,6 +28,7 @@ import { GISA_G5_REPLACEMENT_RULES } from './gisa-g5';
 import { HASHATON_G3_REPLACEMENT_RULES } from './hashaton-group-3';
 import { KEEP_ONE_LOYALTY_REPLACEMENT_RULES } from './keep-one-loyalty';
 import { KICKED_REPLACEMENT_RULES } from './kicked';
+import { MANA_DOUBLE_REPLACEMENT_RULES } from './mana-double';
 import { PAY_LIFE_REPLACEMENT_RULES } from './pay-life';
 import { REVEAL_REPLACEMENT_RULES } from './reveal';
 import { countersTail, ENTERS, replacement } from './shared';
@@ -425,6 +426,8 @@ export const REPLACEMENT_RULES = [
   ...ANGEL_REPLACEMENT_RULES,
   ...ENERGY_GAIN_REPLACEMENT_RULES,
   ...COUNTER_INTELLIGENCE_G2_REPLACEMENT_RULES,
+  // Mana Reflection: "If you tap a permanent for mana, it produces twice as much of that mana instead."
+  ...MANA_DOUBLE_REPLACEMENT_RULES,
   // Quandrix Unlimited deck, group A: "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead."
   ...COUNTERS_PLUS_REPLACEMENT_RULES,
   // Stage P34 (D-152): "As ~ enters, you may have it become a copy of any creature on the battlefield ...".

@@ -474,6 +474,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'replacement:energyGainDouble',
   'replacement:energyGainBonus',
   'replacement:proliferateDouble',
+  'replacement:manaDouble',
   'static:blockTax',
   'castAlternative:tapPermanents',
   'manaProduction:chosenColor',

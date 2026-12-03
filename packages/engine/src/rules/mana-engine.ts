@@ -39,6 +39,7 @@ import {
   tapFilterOf,
   tapXFilterOf,
 } from './mana-abilities';
+import { doubledOutcome, manaDoublings } from './mana-double';
 import {
   acceptedCombination,
   canonicalCombination,
@@ -293,7 +294,8 @@ export function activateManaAbility(
   }
   const picked =
     xChosen !== null
-      ? { chosen: xChosen }
+      ? // CR 614.1a (Mana Reflection): the mana the permanents tapped as the cost name is made twice as much too.
+        { chosen: doubledOutcome(xChosen, manaDoublings(state, obj, found.ability)) }
       : pickOutcome(
           name,
           found.ability,

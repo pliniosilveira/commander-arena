@@ -26,6 +26,7 @@ import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { derive } from './derive';
 import { colorSetAmongForSource } from './derive-count';
+import { doubledOutcome, manaDoublings } from './mana-double';
 import { putOwnCounters } from './mana-put-counter';
 import { matchesFilter } from './select';
 
@@ -522,6 +523,13 @@ export function productionOutcomes(
   obj: GameObject,
   ability: ManaAbility,
 ): ManaColor[][] {
+  const outcomes = ownOutcomes(state, obj, ability);
+  // CR 106.12, 614.1a, 614.5 (Mana Reflection): tapping the permanent for mana makes twice as much of that mana, once for each effect.
+  const doublings = manaDoublings(state, obj, ability);
+  return doublings === 0 ? outcomes : outcomes.map((o) => doubledOutcome(o, doublings));
+}
+
+function ownOutcomes(state: GameState, obj: GameObject, ability: ManaAbility): ManaColor[][] {
   const p = effectiveManaAbility(state, obj, ability).production;
   if (p.kind === 'couldProduce') return couldProduceOutcomes(state, obj, p);
   // CR 605.3b (Empowered Autogenerator): the ability puts its counters first, so an amount counts after them.
@@ -544,6 +552,8 @@ export function unlistedCombinationSize(
 ): number | null {
   const p = effectiveManaAbility(state, obj, ability).production;
   if (p.kind !== 'anyCombinationAmount') return null;
+  // CR 614.1a (Mana Reflection): the combination named would be made twice as much, so only the few combinations that are listed (and doubled) are offered.
+  if (manaDoublings(state, obj, ability) > 0) return null;
   let at = state;
   let source = obj;
   // CR 605.3b (Empowered Autogenerator): the ability puts its counters first, so an amount counts after them.

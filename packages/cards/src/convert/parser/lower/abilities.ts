@@ -986,6 +986,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'proliferateDouble' });
   }
+  if (event.verb === 'manaDouble') {
+    // CR 106.12, 614.1a, 614.5 (Mana Reflection): the mana a permanent of the controller makes when it is tapped for mana is made twice.
+    if (event.condition !== undefined || Object.keys(event.args).length > 0)
+      return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:manaDouble']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'manaDouble' });
+  }
   if (event.verb === 'lifeGainDouble') {
     if (event.condition !== undefined || Object.keys(event.args).length > 0)
       return failure(ability);

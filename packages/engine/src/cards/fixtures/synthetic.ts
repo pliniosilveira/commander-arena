@@ -244,6 +244,7 @@ import { SYNTHETIC_UNBOUND_I_LIST } from './synthetic-unbound-i';
 import { SYNTHETIC_UNLEASH_LIST } from './synthetic-unleash';
 import { SYNTHETIC_UNTIL_LEAVES_LIST } from './synthetic-until-leaves';
 import { SYNTHETIC_UPKEEP_LIST } from './synthetic-upkeep';
+import { SYNTHETIC_URZA_LANDS_LIST } from './synthetic-urza-lands';
 import { SYNTHETIC_VEHICLE_LIST } from './synthetic-vehicles';
 import { SYNTHETIC_VOTE_LIST } from './synthetic-vote';
 import { SYNTHETIC_VRASKA_LIST } from './synthetic-vraska';
@@ -661,6 +662,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_DOUBLING_LIST,
   ...SYNTHETIC_POLYMORPH_LIST,
   ...SYNTHETIC_MANA_INSTEAD_LIST,
+  ...SYNTHETIC_URZA_LANDS_LIST,
   ...SYNTHETIC_ATTACK_LIMIT_LIST,
   ...SYNTHETIC_DRAGONS_LIST,
   ...SYNTHETIC_SLIVER_C_LIST,
