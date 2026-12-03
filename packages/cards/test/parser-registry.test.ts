@@ -282,6 +282,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'token.copy-except-additive': permanent(
     (e) => `Whenever you discard a creature card, create ${e}.`,
   ),
+  // Dungeons of Death deck (issue 184, Phantom Steed): a copy with one more creature type.
+  'token.copy-adds-subtype': permanent((e) => `Whenever ~ attacks, create ${e}.`),
   'token.copies-except-additive': permanent(
     (e) => `Whenever you discard a creature card, create ${e}.`,
   ),
@@ -1005,6 +1007,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-as-copy-except': asIs,
   'replacement.enters-as-copy-extra-counters': asIs,
   'replacement.enters-as-copy-except-quoted': asIs,
+  // Dungeons of Death deck (issue 184, Phantasmal Image).
+  'replacement.enters-as-copy-except-type-quoted': asIs,
   'replacement.enters-as-copy-graveyard': asIs,
   'replacement.enters-as-copy-exile-two': asIs,
   // Counter Intelligence deck, group 3 (Phyrexian Metamorph).

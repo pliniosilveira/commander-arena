@@ -117,7 +117,8 @@ export const TOKEN_QUOTED_ABILITY: Parser<IrQuotedAbility> = (ctx, pos) =>
   readQuotedAbility(ctx, pos, { mana: true, replacements: true });
 
 /**
- * The ability of a token in quotes for a token with no name of its own, or a supported static token ability: the crew bonus, "~ can't block", or "Creatures you control attack each combat if able." (CR 508.1d).
+ * The ability of a token in quotes for a token with no name of its own, or a supported static token ability: the crew bonus, "~ can't block", "Creatures you control attack each combat if able." (CR 508.1d),
+ * or a bonus counted for the token itself ("~ gets +1/+0 for each other Illusion you control.", CR 611.3a).
  */
 export const TOKEN_QUOTED_ABILITY_OR_CREW_BONUS: Parser<IrQuotedAbility> = (ctx, pos) => {
   const plain = TOKEN_QUOTED_ABILITY(ctx, pos);
@@ -135,6 +136,8 @@ export const TOKEN_QUOTED_ABILITY_OR_CREW_BONUS: Parser<IrQuotedAbility> = (ctx,
     !ability.statement.effects.every(
       (e) =>
         e.kind === 'crewSaddleBonus' ||
+        // Minn, Wily Illusionist (CR 611.3a, 208.1): "This token gets +1/+0 for each other Illusion you control.", a bonus of the token itself (the lowering checks its subject).
+        e.kind === 'ptCount' ||
         (e.kind === 'restriction' &&
           (e.restriction === 'cantBlock' || e.restriction === 'attacksEachCombat')),
     )

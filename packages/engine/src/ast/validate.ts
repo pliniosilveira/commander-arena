@@ -3805,6 +3805,24 @@ function checkFace(face: CardFace, path: string, supported: boolean, out: AstIss
       }
     });
   });
+  // CR 707.9b (Phantasmal Image): "except ... it has \"<triggered ability>\"": a non-empty list of triggered abilities, each checked as an ability of its own.
+  face.abilities.forEach((a, i) => {
+    if (a?.kind !== 'replacement' || a.replacement?.kind !== 'entersAsCopy') return;
+    const triggered = a.replacement.addTriggered;
+    if (triggered === undefined) return;
+    const at = `${path}.abilities[${i}].replacement.addTriggered`;
+    if (!Array.isArray(triggered) || triggered.length === 0) {
+      issue(out, at, 'addTriggered is a non-empty list when present');
+      return;
+    }
+    triggered.forEach((inner, j) => {
+      if (inner?.kind !== 'triggered') {
+        issue(out, `${at}[${j}]`, 'addTriggered holds triggered abilities only');
+      } else {
+        checkAbility(inner, `${at}[${j}]`, out);
+      }
+    });
+  });
   // CR 107.3m: the X of a copy's "enters with X additional counters" is the spell's X, so the cost needs an {X}.
   face.abilities.forEach((a, i) => {
     if (
