@@ -8,6 +8,7 @@ import { real } from './agatha-helpers';
 const BLAST_ZONE = real('Blast Zone');
 const STONE = real('Oblivion Stone');
 const FAULT = real('Volatile Fault');
+const DISMISSAL = real('Summary Dismissal');
 const BEARS = 'Grizzly Bears'; // mana value 2
 const ELVES = 'Llanowar Elves'; // mana value 1
 
@@ -148,6 +149,41 @@ describe('Volatile Fault', () => {
     g.act(1).decline();
     g.expect.librarySize(1, 3);
     g.expect.zone('Treasure', 'battlefield', { seat: 0 });
+    g.expect.invariants();
+  });
+});
+
+describe('Summary Dismissal', () => {
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(DISMISSAL)
+      .define(STONE)
+      .seat(0)
+      .hand(DISMISSAL.name)
+      .battlefield('Island', 'Island', 'Island', 'Island')
+      .seat(1)
+      .hand(BEARS)
+      .battlefield(STONE.name)
+      .battlefield('Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest')
+      .seat(2)
+      .battlefield('Forest')
+      .at('precombatMain', { active: 1, turn: 1 })
+      .build();
+
+  test('exiles every other spell and counters every ability on the stack, whoever controls them (CR 701.6, CR 406.1)', () => {
+    const g = board();
+    g.act(1).cast(BEARS, { pay: true });
+    g.act(1).activate(STONE.name, { targets: [{ name: 'Forest', seat: 2 }], pay: true });
+    g.act(1).pass();
+    g.act(2).pass();
+    g.act(0).cast(DISMISSAL.name, { pay: true });
+    g.passAll();
+    // Rulings: the spell is exiled, not countered; the ability is countered, so no counter is put on the Forest.
+    g.expect.zone(BEARS, 'exile', { seat: 1 });
+    g.expect.counters({ name: 'Forest', seat: 2 }, {});
+    g.expect.tapped(STONE.name, true); // the ability was activated (its cost paid) and then countered
+    g.expect.zone(DISMISSAL.name, 'graveyard', { seat: 0 });
+    g.expect.stack([]);
     g.expect.invariants();
   });
 });

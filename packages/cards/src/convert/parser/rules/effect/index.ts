@@ -729,6 +729,8 @@ export const EFFECT_EXILE = defineRule<Clauses>({
     'exile target nonland permanent an opponent controls and all tokens that player controls with the same name as that permanent',
     // Sever the Bloodline (CR 201.2, 608.2c): the target and every other creature with its name.
     'exile target creature and all other creatures with the same name as that creature',
+    // Summary Dismissal (CR 406.1, 405.1): every other spell on the stack.
+    'exile all other spells',
   ],
   rejects: [
     'exile target creature until an opponent becomes the monarch or ~ leaves the battlefield',
@@ -785,6 +787,8 @@ export const EFFECT_EXILE = defineRule<Clauses>({
             'noun.attached-permanent',
             // Soul Snare (CR 508.1b, 506.3): "Exile target creature that's attacking you or a planeswalker you control."
             'noun.target-creature-attacking-you',
+            // Summary Dismissal (CR 406.1, 405.1): "exile all other spells", every spell on the stack but this one.
+            'noun.all-other-spells',
           ],
           'effect.exile',
         ),
@@ -1451,8 +1455,11 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
     // Ahoy Mateys deck, group 10 (Siren Stormtamer): a spell or an ability that targets you or a creature you control.
     'counter target spell or ability that targets you or a creature you control',
     'counter target spell, activated ability, or triggered ability',
+    // Summary Dismissal (CR 701.6a): every activated and triggered ability on the stack.
+    'counter all abilities',
   ],
   rejects: [
+    'counter all other abilities',
     'counter target spell unless its controller pays {1}',
     'counter target spell with mana value X or less',
     'counter target creature',
@@ -1469,6 +1476,8 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
           'noun.target-triggered-ability-or-spell',
           'noun.target-ability-from-source',
           'noun.target-activated-or-triggered-ability',
+          // Summary Dismissal (CR 701.6a): "counter all abilities".
+          'noun.all-abilities',
           // Issue 105 (Disallow).
           'noun.target-spell-activated-or-triggered-ability',
           // Ahoy Mateys deck, group 10 (Siren Stormtamer).
