@@ -23,7 +23,13 @@ import {
   playerToRightOf,
   seatsInOrder,
 } from '../state/ops';
-import type { ChosenTarget, GameObject, GameState, ThisWayCounts } from '../state/types';
+import type {
+  ChosenTarget,
+  ChosenValues,
+  GameObject,
+  GameState,
+  ThisWayCounts,
+} from '../state/types';
 import { chosenOf } from './chosen';
 import { lifeBelowHalfStarting } from './condition-reads';
 import { controllerOf } from './control';
@@ -48,6 +54,8 @@ export interface SelectContext {
   readonly controller: SeatId;
   /** The spell or ability being cast or resolving, or the source of a static check. */
   readonly source: ObjectId | null;
+  /** What the resolving spell or ability chose as it resolved (a creature type, a color; see `FilterContext.sourceChosen`), or what the source chose as it entered. */
+  readonly sourceChosen?: ChosenValues;
   /** The objects selected by resolving choices earlier in this spell or ability. */
   readonly chosenObjects?: Readonly<Record<string, readonly ObjectId[]>>;
   /**

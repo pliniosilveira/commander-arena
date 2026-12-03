@@ -352,6 +352,7 @@ function walkEffect(
     case 'loseAllAbilities':
     case 'setTypes':
     case 'setColors':
+    case 'changeText':
     case 'grantKeyword':
     case 'restrict':
       // CR 611.2a: only "until end of turn" has an end the engine runs (CR 514.2); a `restrict` also runs "for as long as you control this" (D-196).
@@ -360,6 +361,8 @@ function walkEffect(
         effect.duration === 'permanent' &&
         (effect.kind === 'setPt' ||
           effect.kind === 'setTypes' ||
+          // CR 611.2a, 612.1 (New Blood): the text change has no end.
+          effect.kind === 'changeText' ||
           effect.kind === 'grantKeyword' ||
           // CR 613.1f, 611.2a: "Target creature becomes a Treasure artifact ... and loses all other card types and abilities" (Vraska, Betrayal's Sting): no end, a layer 6 loss.
           effect.kind === 'loseAllAbilities' ||

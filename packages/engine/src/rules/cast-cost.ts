@@ -568,6 +568,8 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   let exileFromHand: ObjectFilter | null = null;
   let blight = 0;
   let exileGraveyard: GraveyardExile | undefined;
+  // CR 118.3, 118.8 (New Blood): "As an additional cost to cast this spell, tap an untapped Vampire you control": the permanents tapped, chosen once the mana is paid like a tap alternative cost's.
+  let additionalTap: TapRequirement | null = null;
   for (const c of additional) {
     if (c.kind === 'sacrifice' && !('kind' in c.what)) {
       // D-491: "you may sacrifice one or more creatures" is no requirement for casting the spell: it is asked as the cost is paid.
@@ -588,6 +590,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     }
     // CR 118.8, 701.68a: "you may blight 1" is no requirement for casting the spell: it is asked as the cost is paid.
     else if (c.kind === 'blight') blight = c.count;
+    else if (c.kind === 'tapPermanents') additionalTap = { filter: c.filter, count: c.count };
   }
   // CR 702.34a, 118.9: the life of a flashback cost ("Flashback—{1}{U}, Pay 3 life.") is part of the alternative cost.
   const life =
@@ -657,12 +660,14 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   const tap =
     tapAlt !== null
       ? { filter: tapAlt.filter, count: tapAlt.count }
-      : escalateTap?.kind === 'tapPermanents' && escalatedModes > 0
-        ? { filter: escalateTap.filter, count: escalateTap.count * escalatedModes }
-        : replicaTap?.kind === 'tapPermanents'
-          ? { filter: replicaTap.filter, count: replicaTap.count * (request.replicas ?? 0) }
-          : // CR 601.2h, 118.8 (Tegwyll's Scouring): the permanents the spell's own flash permission has the caster tap, recorded on the spell as it was cast.
-            (spell.stack?.instantSpeedTap ?? null);
+      : additionalTap !== null
+        ? additionalTap
+        : escalateTap?.kind === 'tapPermanents' && escalatedModes > 0
+          ? { filter: escalateTap.filter, count: escalateTap.count * escalatedModes }
+          : replicaTap?.kind === 'tapPermanents'
+            ? { filter: replicaTap.filter, count: replicaTap.count * (request.replicas ?? 0) }
+            : // CR 601.2h, 118.8 (Tegwyll's Scouring): the permanents the spell's own flash permission has the caster tap, recorded on the spell as it was cast.
+              (spell.stack?.instantSpeedTap ?? null);
   // Issue 159: a `sacrificeFromGraveyard` alternative cost also sacrifices that many permanents the caster controls (chosen like an additional cost's sacrifice).
   const sacAlt =
     alternative === 'sacrificeFromGraveyard'
