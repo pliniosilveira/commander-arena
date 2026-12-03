@@ -237,6 +237,9 @@ function thisWayPhrase(what: ThisWayKind): string {
     case 'cardsDrawn':
       // Communal Brewing (CR 121.1): "for each card drawn this way".
       return 'the number of cards drawn this way';
+    case 'cardsRevealed':
+      // Audacious Reshapers (CR 701.20a, 608.2c): "the number of cards revealed this way".
+      return 'the number of cards revealed this way';
     case 'tapped':
       // D-139: "the number of Myr tapped this way".
       return 'the number of permanents tapped this way';
