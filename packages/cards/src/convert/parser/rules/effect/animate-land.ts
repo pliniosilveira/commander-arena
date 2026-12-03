@@ -172,7 +172,12 @@ export const EFFECT_BECOMES_CREATURE_WITH_KEYWORDS_WHERE_X = defineRule<Clauses>
       rule: WHERE_X_ID,
     };
     const becomes: IrClause = {
-      ...makeClause(WHERE_X_ID, 'becomes', { objects: subject, types: typeList, basePt }, types.span),
+      ...makeClause(
+        WHERE_X_ID,
+        'becomes',
+        { objects: subject, types: typeList, basePt },
+        types.span,
+      ),
       duration,
       connector: 'and' as const,
     };

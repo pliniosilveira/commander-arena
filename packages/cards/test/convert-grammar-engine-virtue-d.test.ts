@@ -22,6 +22,7 @@ const filler = (n: number) => Array.from({ length: n }, () => 'Island');
 const taker = load('Tithe Taker');
 const blessing = load('Warbriar Blessing');
 const spinner = load('Destiny Spinner');
+const sprawl = load('Utopia Sprawl');
 
 test("Tithe Taker: its real text lowers to the two taxes of its controller's turn and Afterlife 1", () => {
   const abilities = taker.faces[0]?.abilities ?? [];
@@ -165,4 +166,43 @@ test('Destiny Spinner: a target land I control becomes an X/X Elemental creature
   });
   g.advanceTo('precombatMain', { turn: 'next' });
   g.expect.derived('land', { types: ['land'] });
+});
+
+test('Utopia Sprawl: the controller of the enchanted Forest, not the Aura, gets an additional mana of the chosen color', () => {
+  const b = scenario({ seats: 3 }).define(sprawl);
+  b.seat(0).library(...filler(3));
+  b.seat(1)
+    .battlefield('Forest', { label: 'forest' })
+    .library(...filler(3));
+  b.seat(2).library(...filler(3));
+  b.seat(0).battlefield(sprawl.name, { attachedTo: 'forest', chosen: { color: 'R' } });
+  const g = b.at('precombatMain', { active: 1 }).build();
+  g.act(1).tapForMana('forest');
+  g.expect.pool(1, 'GR');
+  g.expect.pool(0, '');
+  g.expect.pool(2, '');
+});
+
+test("Utopia Sprawl: cast on an opponent's Forest it asks its controller for the color as it enters, and that Forest then makes {G} and one mana of that color for its controller", () => {
+  const b = scenario({ seats: 3 }).define(sprawl);
+  b.seat(0)
+    .hand(sprawl.name)
+    .battlefield('Forest')
+    .battlefield('Mountain')
+    .library(...filler(3));
+  b.seat(1)
+    .battlefield('Forest', { label: 'forest' })
+    .library(...filler(3));
+  b.seat(2).library(...filler(3));
+  const g = b.at('precombatMain', { active: 0 }).build();
+  g.act(0).cast(sprawl.name, { targets: ['forest'], pay: true });
+  g.passAll();
+  g.expect.pending('chooseOption', 0);
+  g.act(0).chooseOption('U');
+  g.passAll();
+  g.expect.zone(sprawl.name, 'battlefield');
+  g.pass(0);
+  g.act(1).tapForMana('forest');
+  g.expect.pool(1, 'GU');
+  g.expect.pool(0, '');
 });

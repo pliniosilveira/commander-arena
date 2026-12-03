@@ -407,7 +407,10 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
   if (COPY_TARGETS_TOKEN_SENTENCE.test(said)) return COPY_THAT_SPELL_END.test(beforeText);
   if (COPY_GAINS_SENTENCE.test(said)) return COPY_WITH_NEW_TARGETS_END.test(beforeText);
   if (ROUND_UP_SENTENCE.test(said)) return HALF_COPY_END.test(beforeText);
-  if (STILL_A_TYPE_SENTENCE.test(said)) return BECOMES_CREATURE_WITH_END.test(beforeText) || BECOMES_CREATURE_WHERE_X_END.test(beforeText);
+  if (STILL_A_TYPE_SENTENCE.test(said))
+    return (
+      BECOMES_CREATURE_WITH_END.test(beforeText) || BECOMES_CREATURE_WHERE_X_END.test(beforeText)
+    );
   if (NEW_TARGETS_SENTENCE.test(said)) return true;
   return (
     NEW_TARGETS_COPIES_SENTENCE.test(said) &&

@@ -2902,7 +2902,11 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
             // CR 106.1b, 605.3b: one mana of any color, named as the mana ability is activated.
             (head.mana?.kind === 'anyColor' && (head.mana.count ?? 1) === 1) ||
             // CR 106.12a, 605.4a: one mana of a type the tapped permanent produced.
-            head.mana?.kind === 'producedType') &&
+            head.mana?.kind === 'producedType' ||
+            // CR 106.1b, 607.2d (Utopia Sprawl): one mana of the color the permanent chose as it entered.
+            (head.mana?.kind === 'chosenColor' &&
+              head.mana.count === undefined &&
+              head.mana.or === undefined)) &&
           damageOnly &&
           a.targets === undefined &&
           a.modes === undefined &&
