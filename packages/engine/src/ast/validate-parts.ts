@@ -5926,6 +5926,27 @@ function checkChooseMove(
       );
     }
   }
+  // CR 608.2c (Roots of Wisdom): "return a land card from your graveyard to your hand. If you can't, ...": a choice that must be made among the controller's own graveyard.
+  if (sel.startsDid !== undefined) {
+    if (
+      sel.startsDid !== true ||
+      sel.filter?.zone !== 'graveyard' ||
+      sel.optional !== undefined ||
+      sel.fromMoved !== undefined ||
+      sel.chosenBy !== undefined ||
+      sel.alsoGraveyard !== undefined ||
+      sel.anyNumber !== undefined ||
+      sel.fromAnyGraveyard !== undefined ||
+      sel.fromSacrificed !== undefined ||
+      sel.players !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.startsDid`,
+        "startsDid is true, for a choice that must be made among the cards of the controller's graveyard, with no optional, fromMoved, chosenBy, alsoGraveyard, anyNumber, fromAnyGraveyard, fromSacrificed or players",
+      );
+    }
+  }
   // D-411: "You may put a land card from among them into your hand": only the cards the effect before it moved (`moved`) are the candidates.
   if (sel.fromMoved !== undefined) {
     if (sel.fromMoved !== true)
@@ -10026,6 +10047,30 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           `${path}.take.any`,
           'any is true, and only for a reveal of the top (revealAll) whose cards go onto the battlefield, with max 1 and no all, min, totalManaValue, hidden or elseAnyToHand',
         );
+      }
+      // Bounty of Skemfar (CR 701.20, 608.2d): "up to one land card ... onto the battlefield tapped and up to one Elf card ... into your hand": a second take of the revealed cards.
+      if (e.take?.alsoHand !== undefined) {
+        checkFilter(e.take.alsoHand, `${path}.take.alsoHand`, out);
+        if (
+          e.revealAll !== true ||
+          e.take.to !== 'battlefield' ||
+          e.take.max !== 1 ||
+          e.take.all !== undefined ||
+          e.take.any !== undefined ||
+          e.take.min !== undefined ||
+          e.take.kinds !== undefined ||
+          e.take.hidden !== undefined ||
+          e.take.totalManaValue !== undefined ||
+          e.take.manaValueAtMost !== undefined ||
+          e.take.elseAnyToHand !== undefined ||
+          e.from !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.take.alsoHand`,
+            'alsoHand is a filter, only for a reveal of the top (revealAll) whose card goes onto the battlefield, with max 1 and no all, any, min, kinds, hidden, totalManaValue, manaValueAtMost, elseAnyToHand or from',
+          );
+        }
       }
       // D-396 (CR 701.20a): "Reveal the top five cards": every card is shown, so nothing about the take can be hidden from anyone.
       if (
