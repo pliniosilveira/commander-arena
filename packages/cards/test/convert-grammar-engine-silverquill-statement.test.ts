@@ -16,6 +16,7 @@ const WHITE_SPELL = parsed('SYNTHETIC White Spell', 'Sorcery', 'You gain 1 life.
   colors: ['W'],
 });
 const REGENT = real('Deathbringer Regent');
+const OBLATION = real('Oblation');
 const VICTIM = 'Grizzly Bears';
 
 const game = (spell: string, victimTapped: boolean) =>
@@ -115,5 +116,34 @@ describe('Deathbringer Regent: cast from hand with five or more other creatures'
     g.expect.zone(VICTIM, 'battlefield', { seat: 0 });
     g.expect.zone(VICTIM, 'battlefield', { seat: 1 });
     g.expect.noObject(VICTIM, { zone: 'graveyard' });
+  });
+});
+
+// Oblation: "The owner of target nonland permanent shuffles it into their library, then draws two cards."
+// Pins: CR 108.3 (the owner, not the controller), CR 701.24 (shuffle), CR 121.1 (draw). Scryfall has no rulings for it.
+describe('Oblation: the owner shuffles the permanent into their library, then draws two', () => {
+  const board = () =>
+    scenario()
+      .define(OBLATION)
+      .seat(0)
+      .library('Swamp', { count: 5 })
+      .hand(OBLATION.name)
+      .battlefield('Plains', 'Plains', 'Plains')
+      .seat(1)
+      .library('Forest', { count: 5 })
+      .battlefield(VICTIM)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test("an opponent's permanent goes into their library and they draw two cards, not the caster (CR 108.3, 701.24, 121.1)", () => {
+    const g = board();
+    g.act(0).cast(OBLATION.name, { targets: [VICTIM], pay: true });
+    g.passAll();
+    g.expect.noObject(VICTIM, { zone: 'battlefield' });
+    g.expect.librarySize(1, 4); // 5 cards, plus the permanent, minus the two drawn
+    g.expect.handSize(1, 2);
+    g.expect.handSize(0, 0);
+    g.expect.librarySize(0, 5);
+    g.expect.invariants();
   });
 });
