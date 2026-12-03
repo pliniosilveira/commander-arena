@@ -8,7 +8,7 @@
  * static ability never has: CR 611.2a is for a resolving effect) is not read.
  */
 
-import { BASIC_LAND_TYPES } from '@commander-arena/engine';
+import { BASIC_LAND_TYPES, LAND_TYPES } from '@commander-arena/engine';
 import {
   choice,
   fail,
@@ -182,6 +182,21 @@ const HAS_WHAT: Parser<Effects> = choice(
 );
 
 /**
+ * "every basic land type", "every nonbasic land type", "every land type" (CR 205.3i, 305.6): the land types the engine lists (`LAND_TYPES`), the five basic ones being `BASIC_LAND_TYPES`.
+ * Dryad of the Ilysian Grove, Planar Nexus, Omo, Queen of Vesuva.
+ */
+export const EVERY_LAND_TYPE: Parser<readonly string[]> = map(
+  pattern(/every (basic land|nonbasic land|land) type(?![\p{L}\p{N}])/u),
+  (m): readonly string[] => {
+    const basic = Object.keys(BASIC_LAND_TYPES);
+    if (m[1] === 'basic land') return basic;
+    return m[1] === 'nonbasic land'
+      ? LAND_TYPES.filter((t) => !basic.includes(t))
+      : [...LAND_TYPES];
+  },
+);
+
+/**
  * "are Juggernauts in addition to their other creature types" (stage P31, D-140, CR 205.1b, 613.1d): one creature type of the table, in
  * the plural, that a group has as well as its own. Stage P33 (D-150): "is an Angel in addition to its other types", the singular of the
  * same, said of a permanent an Aura or an Equipment is attached to.
@@ -190,8 +205,23 @@ export function areTypes(plural: boolean): Parser<Effects> {
   const typeEffect = (word: { subtype: string }): Effects => [
     { kind: 'addTypes', subtypes: [word.subtype] },
   ];
+  // Tricky Terrain deck (Dryad of the Ilysian Grove, Omo, CR 205.3i, 305.6, 613.1d): "are every basic land type in addition to their other types", "is every land type in
+  // addition to its other types": the land types the engine lists, added in layer 4.
+  const everyLandType: Parser<Effects> = map(
+    sequence(
+      literal(plural ? 'are ' : 'is '),
+      EVERY_LAND_TYPE,
+      pattern(
+        plural
+          ? / in addition to their other types(?![\p{L}\p{N}])/iu
+          : / in addition to its other types(?![\p{L}\p{N}])/iu,
+      ),
+    ),
+    ([, subtypes]): Effects => [{ kind: 'addTypes', subtypes }],
+  );
   if (plural) {
     return choice(
+      everyLandType,
       map(
         sequence(
           literal('are '),
@@ -220,14 +250,17 @@ export function areTypes(plural: boolean): Parser<Effects> {
       ),
     );
   }
-  return map(
-    sequence(
-      literal('is '),
-      pattern(/an? /iu),
-      satisfy(SUBTYPE_WORD_NUMBERED, (w) => w.plural !== true),
-      pattern(/ in addition to its other (?:creature |land )?types(?![\p{L}\p{N}])/iu),
+  return choice(
+    everyLandType,
+    map(
+      sequence(
+        literal('is '),
+        pattern(/an? /iu),
+        satisfy(SUBTYPE_WORD_NUMBERED, (w) => w.plural !== true),
+        pattern(/ in addition to its other (?:creature |land )?types(?![\p{L}\p{N}])/iu),
+      ),
+      ([, , word]) => typeEffect(word),
     ),
-    ([, , word]) => typeEffect(word),
   );
 }
 
@@ -578,8 +611,15 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
     "Creatures named Lightning Rager can't attack you or planeswalkers you control.",
     // Ruxa, Patient Professor (CR 113.12, 613.8): the creatures with no rules text at all.
     'Creatures you control with no abilities get +1/+1.',
+    // Tricky Terrain deck (Dryad of the Ilysian Grove, CR 205.3i, 305.6, 613.1d): every basic land type added to a group of lands.
+    'Lands you control are every basic land type in addition to their other types.',
   ],
   rejects: [
+    'Lands you control are every basic land type.',
+    'Lands you control are every basic land types in addition to their other types.',
+    'Lands you control are every basic land type in addition to its other types.',
+    'Lands you control are every basic land type in addition to their other types',
+    'Lands you control is every basic land type in addition to their other types.',
     "Creatures you control with power or toughness 1 or less can't be blocked",
     "Creatures you control with power or toughness or less can't be blocked.",
     "Creatures you control can attack as though it didn't have defender.",

@@ -77,3 +77,48 @@ describe('Yavimaya, Cradle of Growth: "Each land is a Forest in addition to its 
     g.expect.derived('mine', { types: ['land'], subtypes: ['Mountain'] });
   });
 });
+
+describe('Dryad of the Ilysian Grove: "Lands you control are every basic land type in addition to their other types."', () => {
+  const dryad = real('Dryad of the Ilysian Grove');
+  const start = () =>
+    scenario()
+      .define(dryad)
+      .seat(0)
+      .battlefield(dryad.name)
+      .battlefield('Mountain', { label: 'mine' })
+      .library(...FILLER)
+      .seat(1)
+      .battlefield('Plains', { label: 'theirs' })
+      .library(...FILLER)
+      .at('precombatMain')
+      .build();
+
+  test('the card is valid', () => {
+    expect(validateCard(dryad)).toEqual([]);
+  });
+
+  test('the lands of the controller have all five basic land types and keep their own; the opponent does not', () => {
+    const g = start();
+    g.expect.derived('mine', { types: ['land'], subtypes: BASIC });
+    g.expect.derived('theirs', { types: ['land'], subtypes: ['Plains'] });
+    // The Dryad itself is an enchantment creature, not a land.
+    g.expect.derived(dryad.name, {
+      types: ['enchantment', 'creature'],
+      subtypes: ['Nymph', 'Dryad'],
+    });
+  });
+
+  test('a land taps for each color of the basic land types it has (CR 305.6)', () => {
+    for (const [ability, color] of [
+      [0, 'R'],
+      [1, 'W'],
+      [2, 'U'],
+      [3, 'B'],
+      [4, 'G'],
+    ] as const) {
+      const g = start();
+      g.act(0).tapForMana('mine', { ability });
+      g.expect.pool(0, color);
+    }
+  });
+});
