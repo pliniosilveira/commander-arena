@@ -7,6 +7,7 @@ import { real } from './agatha-helpers';
 
 const BLAST_ZONE = real('Blast Zone');
 const STONE = real('Oblivion Stone');
+const FAULT = real('Volatile Fault');
 const BEARS = 'Grizzly Bears'; // mana value 2
 const ELVES = 'Llanowar Elves'; // mana value 1
 
@@ -94,6 +95,59 @@ describe('Oblivion Stone', () => {
     g.expect.counters({ name: BEARS, seat: 0 }, {});
     g.expect.counters({ name: 'Island', seat: 1 }, {});
     g.expect.counters({ name: ELVES, seat: 2 }, {});
+    g.expect.invariants();
+  });
+});
+
+describe('Volatile Fault', () => {
+  // The land that is a nonbasic land of an opponent: Blast Zone (not basic). Fault's sacrifice ability is its second ability (index 1).
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(FAULT)
+      .define(BLAST_ZONE)
+      .seat(0)
+      .battlefield(FAULT.name)
+      .battlefield('Forest')
+      .seat(1)
+      .battlefield(BLAST_ZONE.name)
+      .library('Mountain', { count: 3 })
+      .seat(2)
+      .battlefield(BLAST_ZONE.name)
+      .library('Island', { count: 3 })
+      .build();
+
+  test('destroys the target nonbasic land, and the land controller (not the others) may search for a basic land onto the battlefield, then you create a Treasure (CR 701.23, CR 701.8)', () => {
+    const g = board();
+    g.act(0).activate(FAULT.name, {
+      ability: 1,
+      targets: [{ name: BLAST_ZONE.name, seat: 1 }],
+      pay: true,
+    });
+    g.passAll();
+    g.expect.zone(BLAST_ZONE.name, 'graveyard', { seat: 1 });
+    g.expect.zone(BLAST_ZONE.name, 'battlefield', { seat: 2 });
+    g.expect.zone(FAULT.name, 'graveyard', { seat: 0 });
+    g.expect.pending('confirmOptional', 1);
+    g.act(1).accept();
+    g.act(1).chooseCards({ name: 'Mountain', seat: 1, zone: 'library', nth: 0 });
+    g.expect.zone('Mountain', 'battlefield', { seat: 1 });
+    g.expect.librarySize(1, 2);
+    g.expect.librarySize(2, 3);
+    g.expect.zone('Treasure', 'battlefield', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('the controller may decline the search, and the Treasure is still created (CR 608.2d)', () => {
+    const g = board();
+    g.act(0).activate(FAULT.name, {
+      ability: 1,
+      targets: [{ name: BLAST_ZONE.name, seat: 1 }],
+      pay: true,
+    });
+    g.passAll();
+    g.act(1).decline();
+    g.expect.librarySize(1, 3);
+    g.expect.zone('Treasure', 'battlefield', { seat: 0 });
     g.expect.invariants();
   });
 });
