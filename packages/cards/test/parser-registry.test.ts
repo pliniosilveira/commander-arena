@@ -152,6 +152,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.energy-gain-bonus': asIs,
   // Counter Intelligence deck, group 2 (Tekuthal).
   'replacement.proliferate-twice': asIs,
+  'replacement.mana-double': asIs,
   'keyword.line': asIs,
   'replacement.enters-tapped': asIs,
   'replacement.enters-with-counters': asIs,

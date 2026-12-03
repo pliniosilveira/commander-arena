@@ -365,6 +365,7 @@ describe('unmatched abilities', () => {
       'replacement.energy-gain-double',
       'replacement.energy-gain-bonus',
       'replacement.proliferate-twice',
+      'replacement.mana-double',
       'replacement.counters-plus',
       'replacement.enters-as-copy',
       'replacement.enters-as-copy-embalmed',

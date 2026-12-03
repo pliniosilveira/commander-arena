@@ -49,6 +49,14 @@ test("a single Urza's kind alone is left unread, never half read", () => {
   expect(parsed.unparsed).toHaveLength(1);
 });
 
+test('Mana Reflection is the manaDouble replacement effect (CR 106.12, 614.1a)', () => {
+  const { abilities } = readAll(
+    'If you tap a permanent for mana, it produces twice as much of that mana instead.',
+    'enchantment',
+  );
+  expect(abilities).toEqual([{ kind: 'replacement', replacement: { kind: 'manaDouble' } }]);
+});
+
 test("the type line of an Urza's land has the CR's apostrophe", () => {
   expect(parseTypeLine("Land — Urza's Mine").subtypes).toEqual(['Urza’s', 'Mine']);
 });
