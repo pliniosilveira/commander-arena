@@ -344,9 +344,17 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
           ctx,
           after,
         );
+        // Scholarship Sponsor: "less than or equal to the difference", said of each player ahead of by the one who has the most.
+        const upTo = spanned(pattern(/ less than or equal to the difference(?![\p{L}\p{N}])/iu))(
+          ctx,
+          after,
+        );
         if (difference.ok) {
           amount = { kind: 'chosenPlayerLead', span: difference.value.span };
           after = difference.pos;
+        } else if (upTo.ok) {
+          amount = { kind: 'statGapToMost', span: upTo.value.span };
+          after = upTo.pos;
         } else {
           const defined = sequence(
             literal(', '),

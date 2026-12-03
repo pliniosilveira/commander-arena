@@ -2161,6 +2161,7 @@ export function selectsSeveralPlayers(sel: PlayerSelector | undefined): boolean 
     case 'eachPlayerExcept':
     case 'eachPlayerControlling':
     case 'eachPlayerControllingMore':
+    case 'eachPlayerWithFewerThanMost':
     case 'attackedPlayers':
     case 'triggerDamagedPlayers':
     case 'triggerSourceControllers':
@@ -2229,6 +2230,11 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
         sel.opponentsOnly !== true
       ) {
         issue(out, `${path}.opponentsOnly`, 'opponentsOnly is true or absent');
+      }
+      break;
+    case 'eachPlayerWithFewerThanMost':
+      if (!isOneOf(sel.stat, PLAYER_STATS)) {
+        issue(out, `${path}.stat`, `unknown player stat ${JSON.stringify(sel.stat)}`);
       }
       break;
     case 'eachPlayerExcept':
@@ -2509,6 +2515,7 @@ export const PLAYER_ONLY = [
   'eachPlayerExcept',
   'eachPlayerControlling',
   'eachPlayerControllingMore',
+  'eachPlayerWithFewerThanMost',
   'all',
   'controllerOf',
   'ownerOf',
@@ -2793,6 +2800,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'colorsAmong':
     case 'opponentsWithMore':
     case 'chosenPlayerLead':
+    case 'statGapToMost':
     case 'opponentCount':
     case 'opponentsAttackedThisCombat':
     case 'creaturesAttackedThisTurn':
@@ -3468,6 +3476,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'chosenPlayerLead':
+    case 'statGapToMost':
       if (!isOneOf(a.stat, PLAYER_STATS)) {
         issue(out, `${path}.stat`, `unknown player stat ${JSON.stringify(a.stat)}`);
       }

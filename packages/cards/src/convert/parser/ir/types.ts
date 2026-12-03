@@ -159,6 +159,7 @@ export interface IrNoun extends IrNode {
     | 'playersWithTurnCount' // "each opponent who drew two or more cards this turn" (CR 121.1): the players of the group `whoGroup` whose count `turnCount` reaches the number this turn
     | 'combatDamagedThisTurn' // "your opponents who were dealt combat damage by ~ or a Dragon this turn" (CR 120.2a): the players of the group `whoGroup` that source hurt
     | 'eachPlayerControllingMore' // "the number of players who control more lands than you" (CR 102.1): the other players with more battlefield permanents like `of` than the controller
+    | 'eachPlayerWithFewerThanMost' // "each player who controls fewer lands than the player who controls the most lands" (CR 102.1): the players with fewer permanents like `of` than the player with the most
     | 'eachPlayerControlling' // "each player who controls a creature with power 4 or greater" (CR 102.1): the players with a battlefield permanent like `of`
     | 'selfAndEnchanted' // "~ and enchanted creature" (a bestow card, CR 702.103): the permanent and the creature it is attached to
     | 'selfAndGroup' // "~ and land creatures you control" (Sylvan Advocate, CR 611.3a): the permanent itself and the group the filter names
@@ -838,9 +839,13 @@ export type IrAmount =
       readonly stat?: 'life' | 'cardsInHand';
       readonly span: Span;
     }
+  // "searches their library for a number of basic land cards less than or equal to the difference" (Scholarship Sponsor, CR 608.2c): how much more the player with the most has than the searching
+  // player; no stat in the words, the lowering takes the one the subject ("each player who controls fewer lands than ...") compared
+  | { readonly kind: 'statGapToMost'; readonly span: Span }
   // "for each opponent who has more cards in hand than you"
   | {
       readonly kind: 'opponentsWithMore';
+
       readonly stat: 'life' | 'cardsInHand' | 'creatures' | 'lands';
       readonly fewer?: true;
       readonly span: Span;
@@ -3112,6 +3117,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'difference',
   'opponentsWithMore',
   'chosenPlayerLead',
+  'statGapToMost',
   'thisWay',
   'triggerDamage',
   'dieResult',

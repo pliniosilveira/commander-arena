@@ -82,6 +82,8 @@ export const SELECTOR_NEEDS: Readonly<Partial<Record<IrNoun['det'], FeatureRef>>
   eachPlayerControlling: 'selector:eachPlayerControlling',
   // CR 102.1: "the number of players who control more lands than you".
   eachPlayerControllingMore: 'selector:eachPlayerControllingMore',
+  // CR 102.1: "each player who controls fewer lands than the player who controls the most lands".
+  eachPlayerWithFewerThanMost: 'selector:eachPlayerWithFewerThanMost',
 };
 
 /** Features a noun can need beyond its selector kind. */
@@ -2065,6 +2067,24 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       }
       const blocked = gate(noun, need === undefined ? [] : [need]);
       return blocked ?? ok({ kind: 'eachPlayerControllingMore', filter: filter.value });
+    }
+    case 'eachPlayerWithFewerThanMost': {
+      // CR 102.1, 109.4: the players with fewer lands (or creatures) than the player with the most; the kind is the whole of the noun after "fewer" and names no controller.
+      const kind = noun.of === undefined ? undefined : lowerFilter(noun.of);
+      if (kind === undefined || !kind.ok) return kind ?? failure(noun, []);
+      const only = kind.value.types;
+      const stat =
+        only?.length === 1 && Object.keys(kind.value).length === 1
+          ? only[0] === 'land'
+            ? ('lands' as const)
+            : only[0] === 'creature'
+              ? ('creatures' as const)
+              : null
+          : null;
+      if (stat === null) return failure(noun, []);
+      ctx.comparedStat = stat;
+      const blocked = gate(noun, need === undefined ? [] : [need]);
+      return blocked ?? ok({ kind: 'eachPlayerWithFewerThanMost', stat });
     }
     case 'lostLifeThisTurn': {
       // CR 119.3, 102.1, 102.2: the players of the group (every player or every opponent) who lost life this turn.

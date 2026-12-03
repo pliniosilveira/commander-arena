@@ -1159,17 +1159,29 @@ function searchInstructions(
   targets: readonly ChosenTarget[],
 ): Instruction[] {
   const seats = resolvePlayers(state, effect.player, ctx, targets);
+  // CR 608.2c (Scholarship Sponsor): "the difference" is each searching player's own, so each seat's most is worked out with that player as "you".
+  const perSeat = typeof effect.maxAmount === 'object' && effect.maxAmount.kind === 'statGapToMost';
   const search =
     // D-626 (CR 608.2c): "up to X" is read as the search begins.
     effect.maxAmount === undefined
       ? effect
       : { ...effect, max: Math.max(0, amountOf(state, effect.maxAmount, ctx, targets)) };
+  const maxBySeat: Record<number, number> = {};
+  if (perSeat && effect.maxAmount !== undefined) {
+    for (const seat of seats) {
+      maxBySeat[seat] = Math.max(
+        0,
+        amountOf(state, effect.maxAmount, { ...ctx, controller: seat }, targets),
+      );
+    }
+  }
   const one = (seat: SeatId) => ({
     kind: 'search' as const,
     search,
     seat,
     accepted: effect.optional === true ? null : true,
     chosen: null,
+    ...(perSeat ? { maxBySeat } : {}),
   });
   const [first, ...later] = seats;
   if (first === undefined) return [];

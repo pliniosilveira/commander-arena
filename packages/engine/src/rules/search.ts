@@ -143,6 +143,8 @@ export function runSearch(
   const { search } = instruction;
   // The library is `instruction.seat`'s; with `byController` the controller of the effect makes every choice (CR 701.23a, Jace, Architect of Thought).
   const libraryOf = instruction.seat;
+  // CR 608.2c (Scholarship Sponsor): the most this player may find, when each player has a number of their own.
+  const maxFound = instruction.maxBySeat?.[libraryOf] ?? search.max;
   const seat = search.byController === true ? res.controller : instruction.seat;
   const shuffle: Instruction[] = search.shuffle ? [{ kind: 'shuffle', seat: libraryOf }] : [];
   // CR 701.23i, 101.4 (`together`): what this player decided is held until the last player has; then the cards of every player who searched move and their libraries are shuffled, in
@@ -197,7 +199,7 @@ export function runSearch(
   if (instruction.chosen === null) {
     const legal = searchCandidates(state, libraryOf, res.source, search.filter, search.zones);
     // CR 701.23c: with nothing to find the player still searched (and shuffles if told to).
-    if (legal.length === 0 || search.max <= 0) {
+    if (legal.length === 0 || maxFound <= 0) {
       // CR 701.23c: in a group the player who searched and found nothing is held as one who found no card, and shuffles with the others.
       if (group !== undefined) return hold(true, []);
       // Lorehold group 1: the player searched, which "if you search your library this way" reads.
@@ -222,12 +224,12 @@ export function runSearch(
       min:
         hasStatedQuality(search.filter) || total !== undefined || search.anyNumber === true
           ? 0
-          : Math.min(search.max, legal.length),
+          : Math.min(maxFound, legal.length),
       // CR 202.3: "any number of ... with total mana value N or less": as many as the library holds; the answer is checked against the total.
       // CR 701.23: "any number of creature cards": as many as the library holds, none included.
       max:
         total === undefined && search.anyNumber !== true
-          ? Math.min(search.max, legal.length)
+          ? Math.min(maxFound, legal.length)
           : legal.length,
       reveal: search.reveal,
       prompt: describeSearch(search),

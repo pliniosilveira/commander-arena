@@ -25,6 +25,7 @@ const TEYSA = real('Teysa, Envoy of Ghosts');
 const PLAGIARIST = real('Bold Plagiarist');
 const CHARGER = real('Boreas Charger');
 const GIDEON = real('Gideon, Champion of Justice');
+const SPONSOR = real('Scholarship Sponsor');
 const VICTIM = 'Grizzly Bears';
 
 const game = (spell: string, victimTapped: boolean) =>
@@ -478,5 +479,54 @@ describe('Gideon, Champion of Justice: the 0 ability and the +1', () => {
       ?.loyalty;
     // 4 loyalty, +1 for the cost of the ability, +2 for the two creatures.
     expect(loyalty).toBe(7);
+  });
+});
+
+// Scholarship Sponsor: "When this creature enters, each player who controls fewer lands than the player who controls the most lands searches their library for a number of basic land cards less than
+// or equal to the difference, puts those cards onto the battlefield tapped, then shuffles."
+// Pins: CR 102.1 (the players), CR 608.2c (each player's number is the gap to the most lands), CR 701.23 (a search for a number of cards may find fewer), CR 701.23i (the searches are together).
+describe('Scholarship Sponsor: catch up on lands', () => {
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(SPONSOR)
+      .seat(0)
+      .library('Plains', { count: 6 })
+      .battlefield('Plains', 'Plains', 'Plains', 'Plains')
+      .hand(SPONSOR.name)
+      .seat(1)
+      .library('Forest', { count: 6 })
+      .battlefield(...Array.from({ length: 7 }, () => 'Forest'))
+      .seat(2)
+      .library('Island', { count: 6 })
+      .battlefield(...Array.from({ length: 6 }, () => 'Island'))
+      .at('precombatMain', { active: 0 })
+      .build();
+  const lands = (g: ReturnType<typeof board>, seat: number) =>
+    getView(g.state, 0).battlefield.filter(
+      (o) => o.controller === seat && ['Plains', 'Forest', 'Island'].includes(o.name),
+    );
+
+  test('each player behind searches for up to their own gap; the player with the most does not search', () => {
+    const g = board();
+    g.act(0).cast(SPONSOR.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseCards('Plains[1]', 'Plains[2]', 'Plains[3]');
+    g.act(2).chooseCards('Island[1]');
+    g.passAll();
+    expect(lands(g, 0)).toHaveLength(7);
+    expect(lands(g, 1)).toHaveLength(7);
+    expect(lands(g, 2)).toHaveLength(7);
+    g.expect.invariants();
+  });
+
+  test('a player may find fewer cards than the gap (CR 701.23d)', () => {
+    const g = board();
+    g.act(0).cast(SPONSOR.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseCards('Plains[1]');
+    g.act(2).chooseCards();
+    g.passAll();
+    expect(lands(g, 0)).toHaveLength(5);
+    expect(lands(g, 2)).toHaveLength(6);
   });
 });

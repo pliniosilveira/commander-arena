@@ -3,12 +3,19 @@
  * searches their library for a basic land card, puts it onto the battlefield, then shuffles". The whole sentence is one instruction with one noun, as `effect.search` reads it for "you";
  * the words that point back at the card found ("it", "that card") agree with the noun, which is one card. Said of the players the subject names, each of whom searches their own
  * library: the engine's `search` with that player (a "may" is `effect.search-by`'s). Not read: "you" (the imperative `effect.search`), several cards, a reveal, another place than the
- * battlefield, no shuffle, a "may".
+ * battlefield, no shuffle, a "may". With "a number of ... cards less than or equal to the difference" (Scholarship Sponsor) the number is the gap to the player with the most.
  */
 
 import type { Parser } from '../../combinators';
 import { choice, fail, literal, pattern, sequence } from '../../combinators';
-import type { IrClause, IrDestinationList, IrFlag, IrNoun, IrZoneSpec } from '../../ir/types';
+import type {
+  IrAmount,
+  IrClause,
+  IrDestinationList,
+  IrFlag,
+  IrNoun,
+  IrZoneSpec,
+} from '../../ir/types';
 import { family, spanned } from '../registry';
 import { makeClause } from './operands';
 
@@ -26,15 +33,31 @@ export const playerSearchAction: Action = (subject, you, rule) =>
         )(ctx, pos);
         if (!head.ok) return head;
         const cards = head.value[1];
-        if (cards.plural) return fail(ctx, pos);
+        // Scholarship Sponsor (CR 608.2c, 701.23): "a number of basic land cards less than or equal to the difference": the most each player may find, read for that player.
+        let maxAmount: IrAmount | null = null;
+        let after = head.pos;
+        if (cards.plural) {
+          if (cards.count?.kind !== 'x') return fail(ctx, pos);
+          const gap = spanned(pattern(/ less than or equal to the difference(?![\p{L}\p{N}])/iu))(
+            ctx,
+            after,
+          );
+          if (!gap.ok) return gap;
+          maxAmount = { kind: 'statGapToMost', span: gap.value.span };
+          after = gap.pos;
+        }
         const put = spanned(
           sequence(
             literal(', puts '),
-            choice(literal('that card'), literal('it')),
+            choice(
+              ...(maxAmount === null
+                ? [literal('that card'), literal('it')]
+                : [literal('those cards'), literal('them')]),
+            ),
             literal(' '),
             pattern(/onto the battlefield(?: tapped)?(?![\p{L}\p{N}])/iu),
           ),
-        )(ctx, head.pos);
+        )(ctx, after);
         if (!put.ok) return put;
         const tapped = put.value.value[3][0].toLowerCase().endsWith('tapped');
         const shuffled = spanned(literal(', then shuffles'))(ctx, put.pos);
@@ -65,6 +88,7 @@ export const playerSearchAction: Action = (subject, you, rule) =>
           {
             player: subject,
             cards,
+            ...(maxAmount === null ? {} : { maxAmount }),
             destinations,
             reveal: flag(false, { start: head.pos, end: head.pos }),
             shuffle: flag(true, shuffled.value.span),

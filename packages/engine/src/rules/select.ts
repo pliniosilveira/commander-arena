@@ -39,6 +39,7 @@ import { commanderCardOf, successorsOf } from './melded';
 import { isModified } from './modified';
 import { hasNoAbilities } from './no-abilities';
 import { playerCanBeTargetedBy } from './player-protection';
+import { playerStatOf } from './player-stat';
 import { hasProtectionFrom } from './protection';
 import { ringBearerOf } from './ring-bearer';
 import { objectOrLki } from './source-info';
@@ -1314,6 +1315,15 @@ export function resolvePlayers(
         ),
       );
     }
+    case 'eachPlayerWithFewerThanMost': {
+      // CR 102.1, 101.4 (Scholarship Sponsor): the players whose stat is less than the greatest stat among the players still in the game.
+      const order = seatsInOrder(state, ctx.controller);
+      const most = Math.max(...order.map((seat) => playerStatOf(state, seat, selector.stat)));
+      return apnapOrder(
+        state,
+        order.filter((seat) => playerStatOf(state, seat, selector.stat) < most),
+      );
+    }
     case 'all':
       // D-131: "you and target opponent": the players the members name, each once, in APNAP order (CR 101.4).
       return apnapOrder(
@@ -1583,6 +1593,7 @@ export function isPlayerSelector(sel: ObjectSelector | PlayerSelector): sel is P
     sel.kind === 'eachPlayerExcept' ||
     sel.kind === 'eachPlayerControlling' ||
     sel.kind === 'eachPlayerControllingMore' ||
+    sel.kind === 'eachPlayerWithFewerThanMost' ||
     sel.kind === 'all' ||
     sel.kind === 'controllerOf' ||
     sel.kind === 'ownerOf' ||

@@ -120,6 +120,21 @@ export const SEARCH: Lowering<IrClause, Effects> = {
       if (!amount.ok) return amount;
       limit = amount.value;
     }
+    // The player is lowered first: "each player who controls fewer lands than ..." says which stat "the difference" is of (Scholarship Sponsor).
+    // Another player searches their own library, and a "may" is theirs to answer (CR 608.2d).
+    const who = arg(clause, 'player');
+    const may = arg(clause, 'may');
+    // `may` is said only with a player ("its controller may search ..."); a player with no "may" (Field of Ruin: "each player searches ...") searches as an instruction.
+    if (who === undefined && may !== undefined) return failure(clause);
+    let player: PlayerSelector = { kind: 'you' };
+    if (who !== undefined) {
+      if (who.kind !== 'noun' || (may !== undefined && (may.kind !== 'flag' || !may.value))) {
+        return failure(clause);
+      }
+      const selector = playerSelectorOf(who, ctx);
+      if (!selector.ok) return selector;
+      player = selector.value;
+    }
     // D-626: "up to X ..., where X is ...": the amount is the most that may be found, read as the search begins; the cards all go to one place.
     const xCount = cards.count?.kind === 'x';
     const maxAmount = arg(clause, 'maxAmount');
@@ -194,20 +209,6 @@ export const SEARCH: Lowering<IrClause, Effects> = {
     ctx.didSearch = true;
     const total = destinations.reduce((sum, d) => sum + (d.count === 'rest' ? 0 : d.count), 0);
     if (!rest && total !== max) return failure(clause);
-    // Another player searches their own library, and a "may" is theirs to answer (CR 608.2d).
-    const who = arg(clause, 'player');
-    const may = arg(clause, 'may');
-    // `may` is said only with a player ("its controller may search ..."); a player with no "may" (Field of Ruin: "each player searches ...") searches as an instruction.
-    if (who === undefined && may !== undefined) return failure(clause);
-    let player: PlayerSelector = { kind: 'you' };
-    if (who !== undefined) {
-      if (who.kind !== 'noun' || (may !== undefined && (may.kind !== 'flag' || !may.value))) {
-        return failure(clause);
-      }
-      const selector = playerSelectorOf(who, ctx);
-      if (!selector.ok) return selector;
-      player = selector.value;
-    }
     return {
       ok: true,
       value: [

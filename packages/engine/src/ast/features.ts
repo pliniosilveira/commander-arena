@@ -1396,6 +1396,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'eachPlayerControlling',
     // Planeswalker Party deck: "the number of players who control more lands than you".
     'eachPlayerControllingMore',
+    // Scholarship Sponsor: "each player who controls fewer lands than the player who controls the most lands" (`eachPlayerWithFewerThanMost`, CR 102.1).
+    'eachPlayerWithFewerThanMost',
     // D-269: "each player this creature attacked this turn" (`attackedPlayers`, CR 508.6).
     'attackedPlayers',
     // "Each opponent dealt combat damage this game by a creature named X" (`combatDamagedByNamed`, CR 120.2a).
@@ -2267,6 +2269,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'opponentsWithMore',
     // Slithermuse: "draw cards equal to the difference" with the player chosen before it (`chosenPlayerLead`).
     'chosenPlayerLead',
+    // Scholarship Sponsor: "the difference" between the player with the most of a stat and the searching player (`statGapToMost`).
+    'statGapToMost',
     'thisWay',
     // D-133: "that much" for the damage that caused a trigger.
     'triggerDamage',
@@ -2882,6 +2886,8 @@ export const SELECTOR_KINDS = [
   'eachPlayerControlling',
   /** "The number of players who control more lands than you" (CR 102.1, Oreskos Explorer): the engine's `PlayerSelector` `eachPlayerControllingMore`. */
   'eachPlayerControllingMore',
+  /** "Each player who controls fewer lands than the player who controls the most lands" (CR 102.1, Scholarship Sponsor): the engine's `PlayerSelector` `eachPlayerWithFewerThanMost`. */
+  'eachPlayerWithFewerThanMost',
   /** "Each player this creature attacked this turn" (D-269, CR 508.6): the players the permanent of the ability was declared attacking this turn. */
   'attackedPlayers',
   /** "Each opponent dealt combat damage this game by a creature named X" (CR 120.2a, 510.2): the opponents the game history says a creature with the name dealt combat damage to. */
@@ -3879,6 +3885,8 @@ export const AMOUNT_KINDS = [
   'opponentsWithMore',
   /** "If that player has more cards in hand than you, draw cards equal to the difference" (Slithermuse, CR 608.2c): the engine's `chosenPlayerLead`. */
   'chosenPlayerLead',
+  /** "A number of basic land cards less than or equal to the difference" (Scholarship Sponsor, CR 608.2c): the engine's `statGapToMost`. */
+  'statGapToMost',
   /** "That much" for the damage that caused a trigger (D-133): the engine's `triggerDamage`. */
   'triggerDamage',
   /** Number of targets chosen for a spell in a cast trigger (D-574). */

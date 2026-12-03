@@ -36,6 +36,7 @@ export const PLAYER_ONLY_KINDS: readonly string[] = [
   'eachPlayerExcept',
   'eachPlayerControlling',
   'eachPlayerControllingMore',
+  'eachPlayerWithFewerThanMost',
   'all',
   'controllerOf',
   'ownerOf',

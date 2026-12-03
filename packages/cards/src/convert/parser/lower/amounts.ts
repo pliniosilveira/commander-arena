@@ -999,6 +999,13 @@ export function lowerAmount(
       ctx.comparedStat = stat;
       return { ok: true, value: { kind: 'chosenPlayerLead', stat }, rule };
     }
+    case 'statGapToMost': {
+      // CR 608.2c (Scholarship Sponsor): "the difference" of the stat the subject ("each player who controls fewer lands than ...") compared.
+      const blocked = needs('statGapToMost');
+      if (blocked !== null) return blocked;
+      if (ctx.comparedStat === null) return { ok: false, needs: [], at: amount.span, rule };
+      return { ok: true, value: { kind: 'statGapToMost', stat: ctx.comparedStat }, rule };
+    }
     case 'opponentsWithMore': {
       const blocked = needs('opponentsWithMore');
       if (blocked !== null) return blocked;
@@ -1499,6 +1506,7 @@ export const AMOUNT_NEEDS = [
   'amount:playerCount',
   'amount:opponentsWithMore',
   'amount:chosenPlayerLead',
+  'amount:statGapToMost',
   'amount:thisWay',
   'amount:triggerDamage',
   'amount:triggerTargetCount',

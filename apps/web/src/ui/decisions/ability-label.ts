@@ -561,6 +561,8 @@ function recipientText(
       return 'each player who controls one';
     case 'eachPlayerControllingMore':
       return 'each player who controls more of them than you';
+    case 'eachPlayerWithFewerThanMost':
+      return 'each player who controls fewer of them than the most';
     case 'controllerOf':
       return 'its controller';
     case 'ownerOf':
@@ -814,6 +816,7 @@ function payerWords(player: PlayerSelector): { readonly who: string; readonly th
     case 'eachPlayerExcept':
     case 'eachPlayerControlling':
     case 'eachPlayerControllingMore':
+    case 'eachPlayerWithFewerThanMost':
     case 'eachPlayer':
       return { who: 'they', third: false };
     case 'controllerOf':

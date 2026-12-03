@@ -711,6 +711,8 @@ export const PLAYER_SUBJECTS = [
   'noun.each-opponent-dealt-combat-damage-by-named',
   // Shatter the Sky: "each player who controls a creature with power 4 or greater draws a card".
   'noun.each-player-who-controls',
+  // Scholarship Sponsor: "each player who controls fewer lands than the player who controls the most lands searches their library".
+  'noun.each-player-with-fewer-than-most',
   // Papalymo Totolymo: "each opponent who lost life this turn sacrifices a creature with the greatest power among creatures they control".
   'noun.each-player-who-lost-life',
   'noun.each-player-who-dealt-combat-damage',
@@ -913,6 +915,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     // Riders of Rohan deck, group B (Field of Ruin, CR 701.23a, 701.24): each player searches their own library, puts the card onto the battlefield, then shuffles.
     'each player searches their library for a basic land card, puts it onto the battlefield, then shuffles',
     'each opponent searches their library for a basic land card, puts it onto the battlefield tapped, then shuffles',
+    'each player searches their library for a number of basic land cards less than or equal to the difference, puts those cards onto the battlefield tapped, then shuffles',
     'target player searches their library for a Forest card, puts that card onto the battlefield, then shuffles',
   ],
   rejects: [

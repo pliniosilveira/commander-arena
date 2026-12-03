@@ -146,6 +146,7 @@ const PLAYER_DETS: ReadonlySet<IrNoun['det']> = new Set([
   // "each player who controls a creature with power 4 or greater": several players, as above.
   'eachPlayerControlling',
   'eachPlayerControllingMore',
+  'eachPlayerWithFewerThanMost',
 ]);
 
 function isPlayerNoun(noun: IrNoun): boolean {
