@@ -73,6 +73,7 @@ import { JESKAI_CASTFREE_CONDITION_RULES } from './jeskai-castfree';
 import { JUMP_SCARE_C_CONDITION_RULES } from './jump-scare-c';
 import { CONDITION_KICKED } from './kicked';
 import { KORVOLD_CONDITION_RULES } from './korvold';
+import { LAND_KIND_CONDITION_RULES } from './land-kinds';
 import { LIBRARY_CONDITION_RULES } from './library';
 import { LIFE_BELOW_HALF_CONDITION_RULES } from './life-below-half';
 import { LIMIT_BREAK_G4_CONDITION_RULES } from './limit-break-g4';
@@ -593,6 +594,8 @@ export const CONDITION_RULES = [
   ...HAND_SIZE_CONDITION_RULES,
   // Quandrix Unlimited deck, group G: two conditions joined by "and", and "you control a prime number of lands", before the single conditions they start with.
   ...QUANDRIX_G_CONDITION_RULES,
+  // The Urza's lands: "you control an Urza's Power-Plant and an Urza's Tower", before the single conditions it starts with.
+  ...LAND_KIND_CONDITION_RULES,
   // Stage P33 (D-150): "you control three or more lands with the same name" before the plain count, whose phrase is a prefix of it.
   ...ANGEL_CONDITION_RULES,
   // Ever-Watching Threshold: "they attacked you and/or a planeswalker you control", the intervening "if" of "an opponent attacks".

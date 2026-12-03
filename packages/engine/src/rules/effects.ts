@@ -14,7 +14,7 @@ import type {
   Trigger,
   Zone,
 } from '../ast/types';
-import { COLORS, type Color } from '../characteristics';
+import { COLORS, type Color, NONBASIC_LAND_TYPES } from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
 import { PLANESWALKER_TYPES } from '../data/planeswalker-types';
 import type { ObjectId, SeatId } from '../ids';
@@ -344,7 +344,12 @@ export function runInstruction(
         kind: 'chooseOption',
         seat: instruction.seat ?? res.controller,
         purpose: 'creatureType',
-        options: instruction.planeswalker === true ? PLANESWALKER_TYPES : CREATURE_TYPES,
+        options:
+          instruction.landType !== undefined
+            ? NONBASIC_LAND_TYPES
+            : instruction.planeswalker === true
+              ? PLANESWALKER_TYPES
+              : CREATURE_TYPES,
         source: res.object,
         sourceName: info?.name ?? '',
         sourceOracleText: info?.oracleText ?? '',
@@ -1109,6 +1114,7 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
     ...(res.triggerSubject === undefined ? {} : { triggerSubject: res.triggerSubject }),
     ...(res.costSacrificed === undefined ? {} : { costSacrificed: res.costSacrificed }),
     ...(res.costDiscarded === undefined ? {} : { costDiscarded: res.costDiscarded }),
+    ...(res.costReturned === undefined ? {} : { costReturned: res.costReturned }),
     ...(res.costTappedPower === undefined ? {} : { costTappedPower: res.costTappedPower }),
     ...(res.costCountersRemoved === undefined
       ? {}
@@ -1287,6 +1293,14 @@ function runEffect(
     case 'chooseColor':
       return done(state, [], [{ kind: 'chooseColor', chosen: null }]);
     case 'chooseCreatureType':
+      if (effect.landType !== undefined) {
+        // CR 205.3i, 608.2d (March from Velis Vel): "Choose a nonbasic land type".
+        return done(
+          state,
+          [],
+          [{ kind: 'chooseCreatureType', chosen: null, landType: 'nonbasic' }],
+        );
+      }
       if (effect.planeswalker === true) {
         return done(state, [], [{ kind: 'chooseCreatureType', chosen: null, planeswalker: true }]);
       }

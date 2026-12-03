@@ -375,6 +375,7 @@ export const EFFECT_SEARCH_BY = defineRule<Clauses>({
     'its controller may search their library for a basic land card, put it onto the battlefield, then shuffle',
     "that land's controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle",
     'its controller may search their library for a Forest card, put that card onto the battlefield, then shuffle',
+    'that player may search their library for a basic land card, put it onto the battlefield, then shuffle',
   ],
   rejects: [
     'its controller searches their library for a basic land card, put it onto the battlefield, then shuffle',
@@ -392,7 +393,8 @@ export const EFFECT_SEARCH_BY = defineRule<Clauses>({
     'effect.search-by',
     (ctx, pos) => {
       const head = sequence(
-        family<IrNoun>('noun', { only: ['noun.its-controller'] }),
+        // Volatile Fault (CR 701.23a): "That player may search their library ..." after "Destroy target nonbasic land an opponent controls."
+        family<IrNoun>('noun', { only: ['noun.its-controller', 'noun.that-player'] }),
         spanned(literal(' may search their library for ')),
         satisfy(family<IrNoun>('noun', { only: [NOUN] }), (noun) => !noun.plural),
       )(ctx, pos);

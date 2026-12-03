@@ -8,7 +8,14 @@
  */
 import { readsOnlyController } from '../ast/filter-shape';
 import type { AttachedTo, Keyword, NumberComparison, ObjectFilter } from '../ast/types';
-import type { CardType, Color, Subtype, Supertype } from '../characteristics';
+import {
+  BASIC_LAND_TYPES,
+  type CardType,
+  type Color,
+  LAND_TYPES,
+  type Subtype,
+  type Supertype,
+} from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
 import { isOutlaw } from '../data/outlaw';
 import type { ObjectId, SeatId } from '../ids';
@@ -436,6 +443,13 @@ export function matchesFilterWith(
   if (filter.notSupertypes?.some((t) => d.supertypes.includes(t))) return false;
   if (filter.subtypes && !filter.subtypes.every((t) => d.subtypes.includes(t))) return false;
   if (filter.notSubtypes?.some((t) => d.subtypes.includes(t))) return false;
+  // CR 205.3i, 305.6: "a nonbasic land type" is a land type that is not one of the five basic land types.
+  if (
+    filter.nonbasicLandType === true &&
+    !d.subtypes.some((t) => LAND_TYPES.includes(t) && !Object.hasOwn(BASIC_LAND_TYPES, t))
+  ) {
+    return false;
+  }
   // CR 700.12 (outlaw): at least one of the Assassin, Mercenary, Pirate, Rogue and Warlock creature types; `false` is "non-outlaw".
   if (filter.outlaw !== undefined && isOutlaw(d.subtypes) !== filter.outlaw) return false;
   if (filter.colorless === true && d.colors.length > 0) return false;

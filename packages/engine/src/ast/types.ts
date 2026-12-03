@@ -879,6 +879,11 @@ export type StaticPtAmount =
    * characteristics are worked out so it follows each change of life. Plain (+N/+N) only, in a `modifyPt`.
    */
   | { readonly kind: 'opponentsBelowHalfStartingLife'; readonly factor?: number }
+  /**
+   * "Rampant Frogantua gets +10/+10 for each player who has lost the game" (CR 104.3, 800.4a, 613.4c, 611.3a): the number of players, the controller included, who have lost the game
+   * (`SeatState.hasLost`), times `factor` (a whole number, not 0; 1 when left out), read each time the characteristics are worked out. Plain (+N/+N) only, in a `modifyPt`.
+   */
+  | { readonly kind: 'playersLost'; readonly factor?: number }
   | CountAmount
   | { readonly kind: 'times'; readonly factor: number; readonly of: CountAmount }
   | { readonly kind: 'sum'; readonly of: readonly (CountAmount | StaticPtSumPart)[] };
@@ -1225,6 +1230,11 @@ export interface ObjectFilter {
    * when it has left (CR 113.7a). Counters belong to no layer, so a static ability may name them in its subject.
    */
   readonly hasCounter?: true | string;
+  /**
+   * "That land had a nonbasic land type" (Wonderscape Sage, CR 205.3i, 305.6): the object has at least one subtype that is a land type but not a basic land type (Cave, Desert, Urza's,
+   * ...), as the characteristics it has (after layer 4, or as it last was) say. The land types come from `LAND_TYPES` and `BASIC_LAND_TYPES`. Only `true`.
+   */
+  readonly nonbasicLandType?: true;
   /**
    * "Without a counter on it", "without a +1/+1 counter on it" (CR 122.1; Wave Goodbye): the object has no counter of any kind (`true`) or none of the named kind. Read like `hasCounter`
    * (as the object is, or as it last was), and the two may be given together.
@@ -3221,6 +3231,11 @@ export type Effect =
   | {
       readonly kind: 'chooseCreatureType';
       readonly players?: PlayerSelector;
+      /**
+       * "Choose a nonbasic land type" (March from Velis Vel, CR 205.3i, 608.2d): the options are the land types that are not basic (`NONBASIC_LAND_TYPES`), not the creature types. The land type
+       * chosen is what `chosenType` of an object filter reads in the instructions after it, in the same resolution ("each land you control of that type"). Not with `players` or `planeswalker`.
+       */
+      readonly landType?: 'nonbasic';
       /**
        * "Choose a planeswalker type" (CR 205.3j, 608.2d, Leori, Sparktouched Hunter): the options are the planeswalker types, not the creature types. The type chosen is read by the
        * `delayedCopy` after it (`activation.ofChosenType`). Not with `players`.
@@ -9273,6 +9288,13 @@ export type Condition =
    */
   | { readonly kind: 'discardedAsCostMatches'; readonly filter: ObjectFilter }
   /**
+   * "Then discard a card unless that land had a nonbasic land type" (Wonderscape Sage, CR 602.2b, 118.3, 608.2h): the permanent the cost of this activated ability returned to its
+   * owner's hand matches the filter, as it last was on the battlefield (last-known information, CR 113.7a: the subtypes it had there, not the card it became in the hand). With several
+   * returned permanents, any of them. The filter describes the permanent (type, subtype, ...): no zone, controller, owner or stackKind. Only in a `conditional` effect of an activated
+   * ability whose own cost returns a permanent to its owner's hand (`validateCard`).
+   */
+  | { readonly kind: 'returnedAsCostMatches'; readonly filter: ObjectFilter }
+  /**
    * "During your first, second, or third turn of the game" (CR 500.1, D-149): it is the turn of the player the condition is read for and
    * the number of turns they have had, this one included, satisfies the comparison (`atMost` 3 is the first three).
    */
@@ -10027,6 +10049,11 @@ export type Replacement =
        */
       readonly keepName?: true;
       /**
+       * "You may have ~ enter tapped as a copy of any land on the battlefield" (Vesuva, CR 614.1c, 614.12): the permanent enters tapped when it enters as the copy; declining the
+       * copy enters it as itself, untapped (the card's rulings). Only `true`.
+       */
+      readonly entersTapped?: true;
+      /**
        * "..., except she's a legendary Trill in addition to her other types" (CR 707.9b, 205.4a): the supertypes the permanent has besides the ones it copies, part of its
        * copiable values (the creature types are `addSubtypes`). Never empty.
        */
@@ -10071,6 +10098,14 @@ export type Replacement =
    * It is the ability of the permanent (lost with "loses all abilities") and applies to its controller only.
    */
   | { readonly kind: 'proliferateDouble' }
+  /**
+   * "If you tap a permanent for mana, it produces twice as much of that mana instead." (Mana Reflection; CR 106.12, 614.1a, 614.5, 605.3b): a replacement effect of a permanent on the
+   * battlefield for every mana ability with {T} in its cost (tapping a permanent for mana, CR 106.12) of a permanent its controller controls: the mana the ability makes (each of
+   * the mana, whatever the choice of color or combination) is made twice. The mana carries what the ability puts on it (a restriction, a rider). Each such effect applies once (CR 614.5),
+   * so two of them make four times as much. A triggered mana ability ("Whenever you tap a permanent for mana, add ...") is not affected. It is the ability of the permanent (lost with
+   * "loses all abilities") and applies to the permanents of its controller only.
+   */
+  | { readonly kind: 'manaDouble' }
   /**
    * "If a creature you control would explore, instead it explores, then it explores again." (Topography Tracker; CR 701.44a, 614.1a, 614.5): a replacement effect of a permanent on
    * the battlefield: each time a creature its controller controls would explore, it explores twice, one explore after the other (each reveals its own card and each is an `explored`
@@ -11742,6 +11777,11 @@ export type Ability =
        * (CR 400.7) and may activate it again. Counted when the activation is complete (a cancelled one does not count).
        */
       readonly oncePerTurn?: true;
+      /**
+       * "{X}{G}: ... X can't be 0." (Lair of the Hydra, CR 107.3a, 602.2b): the X announced as the ability is activated is at least 1, so the ability can be
+       * activated only when its cost can be paid with X = 1. The cost has an {X}.
+       */
+      readonly xNotZero?: true;
       /**
        * "Exhaust — {10}{R}{G}: ..." (issue 345, CR 702.177a) and "Activate only once." (Stalking Leonin): "Activate only once", the whole life of the object: once this ability of this object has been activated it cannot be
        * activated again, in any turn. It is the object's own count (`GameObject.exhaustUsed`): a permanent that left and came back is a new object (CR 400.7). Counted when the

@@ -58,6 +58,18 @@ const CHOOSE_PLANESWALKER_TYPE: Lowering<IrClause, Effects> = {
   }),
 };
 
+/** "Choose a nonbasic land type": the engine's `chooseCreatureType` over the land types that are not basic (CR 205.3i). */
+const CHOOSE_NONBASIC_LAND_TYPE: Lowering<IrClause, Effects> = {
+  head: 'chooseNonbasicLandType',
+  id: 'lower.choose-nonbasic-land-type',
+  needs: ['effect:chooseCreatureType', 'selector:chooseLandType'],
+  lower: (clause) => ({
+    ok: true,
+    value: [{ kind: 'chooseCreatureType', landType: 'nonbasic' }],
+    rule: clause.rule,
+  }),
+};
+
 /** "Until your next turn, whenever a creature an opponent controls attacks, it gets -N/-M until end of turn": the engine's `delayedAttackerPump` (the numbers are what the creature loses). */
 const DELAYED_ATTACKER_PUMP: Lowering<IrClause, Effects> = {
   head: 'delayedAttackerPump',
@@ -83,4 +95,5 @@ export const COPY_LOYALTY_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   DELAYED_ATTACKER_PUMP,
   DELAYED_COPY,
   CHOOSE_PLANESWALKER_TYPE,
+  CHOOSE_NONBASIC_LAND_TYPE,
 ];

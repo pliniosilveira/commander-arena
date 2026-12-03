@@ -2453,6 +2453,34 @@ function checkDiscardedAsCost(face: CardFace, path: string, out: AstIssue[]): vo
 }
 
 /**
+ * CR 602.2b, 118.3: the condition `returnedAsCostMatches` reads the permanents the cost of an activated ability returned to their owners' hands, so only an activated ability whose own
+ * cost has a `returnToHand` (not the one that puts a permanent on the bottom of its owner's library) reads it.
+ */
+function checkReturnedAsCost(face: CardFace, path: string, out: AstIssue[]): void {
+  face.abilities.forEach((a, i) => {
+    if (!effectHas(a, 'returnedAsCostMatches')) return;
+    const own =
+      a.kind === 'activated' &&
+      Array.isArray(a.cost) &&
+      a.cost.some((c) => c?.kind === 'returnToHand' && c.toLibraryBottom !== true);
+    if (!own) {
+      issue(
+        out,
+        `${path}.abilities[${i}]`,
+        "returnedAsCostMatches is read only by an activated ability whose own cost returns a permanent to its owner's hand (CR 602.2b)",
+      );
+    }
+  });
+  if (effectHas(face.spell, 'returnedAsCostMatches')) {
+    issue(
+      out,
+      `${path}.spell`,
+      'returnedAsCostMatches is read only by an activated ability (CR 602.2b)',
+    );
+  }
+}
+
+/**
  * CR 118.8, 701.68a: the condition `additionalCostPaid` reads whether a spell paid the optional blight of its additional cost, so the face lists one and only the spell's own text reads it.
  */
 function checkAdditionalCostPaid(face: CardFace, path: string, out: AstIssue[]): void {
@@ -3255,6 +3283,14 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           issue(out, `${path}.activator`, 'only an ability of the battlefield has an activator');
         }
       }
+      // CR 107.3a, 602.2b: "X can't be 0" needs an X to announce: an {X} in the mana cost.
+      if (a.xNotZero !== undefined) {
+        if (a.xNotZero !== true)
+          issue(out, `${path}.xNotZero`, 'xNotZero must be true when present');
+        if (a.cost?.some((c) => c?.kind === 'mana' && c.symbols?.includes('X') === true) !== true) {
+          issue(out, `${path}.xNotZero`, 'xNotZero needs a mana cost with an {X}');
+        }
+      }
       // D-425: the engine writes it as it expands an Equip keyword; card data says "equip {N}" with the keyword.
       if (a.equip !== undefined) {
         issue(
@@ -3700,6 +3736,7 @@ function checkFace(face: CardFace, path: string, supported: boolean, out: AstIss
   }
   checkSacrificedAsCost(face, path, out);
   checkDiscardedAsCost(face, path, out);
+  checkReturnedAsCost(face, path, out);
   checkAdditionalCostPaid(face, path, out);
   if (face.additionalCostChoice !== undefined) {
     checkAdditionalCostChoice(

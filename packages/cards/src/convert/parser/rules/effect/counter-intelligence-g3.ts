@@ -22,7 +22,8 @@ const QUOTED: Parser<IrQuotedAbility> = (ctx, pos) => readQuotedAbility(ctx, pos
  * are when the effect resolves; CR 707.3: counters, damage and effects stay; CR 611.2a, 613.2a: a layer 1 effect with no duration lasts until the permanent leaves the battlefield or
  * another effect changes it). The engine's `becomeCopy` of the permanent itself, for good. Aurora Shifter (CR 707.9b): "..., except it has this ability and \"Whenever ~ deals combat
  * damage to a player, you get that many {E}.\"": the resolving ability (in a reflexive "When you do" ability, the ability that created it, CR 603.12) and the quoted ability are
- * abilities of the copy besides the ones it copies (`withThisAbility`, `abilities`). Not read: another subject, a duration, another exception, "up to one", several targets,
+ * abilities of the copy besides the ones it copies (`withThisAbility`, `abilities`). Mirage Mirror: "... until end of turn" (CR 611.2, 514.2) makes the copy last until end of turn instead of for
+ * good; a duration is not read with an exception. Not read: another subject, another duration, another exception, "up to one", several targets,
  * "any" or "each" for the copied, a second instruction joined to it.
  */
 export const EFFECT_BECOMES_COPY_OF_TARGET = defineRule<Clauses>({
@@ -41,12 +42,18 @@ export const EFFECT_BECOMES_COPY_OF_TARGET = defineRule<Clauses>({
     '~ becomes a copy of target nontoken artifact you control with mana value X',
     '~ becomes a copy of target artifact you control',
     '~ becomes a copy of target creature',
+    // Mirage Mirror (CR 611.2): the copy lasts until end of turn.
+    '~ becomes a copy of target artifact, creature, enchantment, or land until end of turn',
+    '~ becomes a copy of target creature until end of turn',
     // Aurora Shifter (CR 707.9b): the resolving ability and a quoted one are the copy's too.
     '~ becomes a copy of another target creature you control, except it has this ability and "Whenever ~ deals combat damage to a player, you get that many {E}."',
     '~ becomes a copy of another target creature you control, except it has this ability',
   ],
   rejects: [
-    '~ becomes a copy of target artifact you control until end of turn',
+    '~ becomes a copy of target artifact you control until your next turn',
+    '~ becomes a copy of target artifact you control until end of turn, except it has haste',
+    '~ becomes a copy of target artifact you control until end of turn, except it has this ability',
+    '~ becomes a copy of target artifact you control until end of turn until end of turn',
     '~ becomes a copy of target artifact you control, except it has haste',
     '~ becomes a copy of target artifact you control, except it has haste and this ability',
     '~ becomes a copy of target artifact you control, except it has this ability and haste',
@@ -66,34 +73,44 @@ export const EFFECT_BECOMES_COPY_OF_TARGET = defineRule<Clauses>({
   parse: single(
     COPY_ID,
     map(
-      sequence(
-        family<IrNoun>('noun', { only: ['noun.self'] }),
-        literal(' becomes a copy of '),
-        satisfy(
-          family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
-          (noun) => noun.det === 'target' && !noun.plural && !noun.upTo && noun.anyNumber !== true,
-        ),
-        // Aurora Shifter (CR 707.9b): ", except it has this ability" and, after it, one quoted ability.
-        optional(
-          sequence(
-            spanned(literal(', except it has this ability')),
-            optional(
-              map(sequence(literal(' and '), QUOTED), ([, quoted]) => quoted),
-              null,
-            ),
+      satisfy(
+        sequence(
+          family<IrNoun>('noun', { only: ['noun.self'] }),
+          literal(' becomes a copy of '),
+          satisfy(
+            family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+            (noun) =>
+              noun.det === 'target' && !noun.plural && !noun.upTo && noun.anyNumber !== true,
           ),
-          null,
+          // Mirage Mirror (CR 611.2): ", until end of turn" is the duration of the copy.
+          optional(spanned(literal(' until end of turn')), null),
+          // Aurora Shifter (CR 707.9b): ", except it has this ability" and, after it, one quoted ability.
+          optional(
+            sequence(
+              spanned(literal(', except it has this ability')),
+              optional(
+                map(sequence(literal(' and '), QUOTED), ([, quoted]) => quoted),
+                null,
+              ),
+            ),
+            null,
+          ),
+          // Nothing joined to the clause: a duration, another exception or a second instruction is another statement.
+          pattern(/(?=\.|$)/u),
         ),
-        // Nothing joined to the clause: a duration, another exception or a second instruction is another statement.
-        pattern(/(?=\.|$)/u),
+        // A duration is not read with an exception.
+        ([, , , until, except]) => until === null || except === null,
       ),
-      ([objects, , of, except]) => ({ objects, of, except }),
+      ([objects, , of, until, except]) => ({ objects, of, until, except }),
     ),
-    ({ objects, of, except }) => ({
+    ({ objects, of, until, except }) => ({
       verb: 'becomeCopyOfTarget',
       args: {
         objects,
         of,
+        ...(until === null
+          ? {}
+          : { duration: { kind: 'flag', value: true, span: until.span, rule: COPY_ID } }),
         ...(except === null
           ? {}
           : { thisAbility: { kind: 'flag', value: true, span: except[0].span, rule: COPY_ID } }),

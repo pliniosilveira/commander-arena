@@ -779,6 +779,11 @@ export interface StackData {
    */
   readonly discardedAsCost?: readonly ObjectId[];
   /**
+   * For an activated ability whose cost returned permanents to their owners' hands (CR 118.3, 602.2b): the ids they had on the battlefield, which the condition `returnedAsCostMatches`
+   * reads from last-known information (CR 113.7a). Absent for every other object.
+   */
+  readonly returnedAsCost?: readonly ObjectId[];
+  /**
    * For a spell cast with Convoke (CR 702.51a): the creatures the caster tapped to help pay for it, in the order chosen, which the `convokers` reference reads ("each creature that
    * convoked this spell"). Absent when no creature was tapped for it, and for every other object.
    */
@@ -1438,6 +1443,8 @@ export type Instruction =
       readonly chosen: string | null;
       /** `chooseCreatureType.planeswalker`: the options are the planeswalker types. */
       readonly planeswalker?: true;
+      /** `chooseCreatureType.landType`: the options are the nonbasic land types. */
+      readonly landType?: 'nonbasic';
       /** The player who chooses (`chooseCreatureType.players`): the controller when absent. Every chooser's answer is added to `ResolutionContext.chosenCreatureTypes`. */
       readonly seat?: SeatId;
     }
@@ -2763,6 +2770,8 @@ export interface ResolutionContext {
   readonly costSacrificed?: readonly ObjectId[];
   /** What `discardedAsCostMatches` reads: `StackData.discardedAsCost`. */
   readonly costDiscarded?: readonly ObjectId[];
+  /** What `returnedAsCostMatches` reads: `StackData.returnedAsCost`. */
+  readonly costReturned?: readonly ObjectId[];
   /** What the attacker returned to pay the cost of the activated ability that is resolving was attacking (`StackData.returnedAttack`), for `enterAttacking.asReturned` (Ninjutsu). Absent for any other spell or ability. */
   readonly costReturnedAttack?: Pick<AttackerState, 'target' | 'defender' | 'targetGone'>;
   /** What `tappedAsCostPower` means (CR 702.184a): `StackData.tappedPowerAsCost`. */

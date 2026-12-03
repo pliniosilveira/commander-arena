@@ -152,6 +152,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.energy-gain-bonus': asIs,
   // Counter Intelligence deck, group 2 (Tekuthal).
   'replacement.proliferate-twice': asIs,
+  'replacement.mana-double': asIs,
   // Explorers of the Deep deck (Topography Tracker).
   'replacement.explore-again': asIs,
   'keyword.line': asIs,
@@ -528,6 +529,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.control-at-most': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.control-a': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.control-exact-pt-creature': permanent((e) => `~ enters tapped unless ${e}.`),
+  'condition.control-land-kinds': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.control-land-type': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.opponents-at-least': permanent((e) => `~ enters tapped unless ${e}.`),
   // An intervening "if" (CR 603.4): the condition follows the trigger, after "if".
@@ -757,6 +759,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Whenever you cast a noncreature spell that targets only ~, ${/^you may/i.test(e) ? e : `you may ${e}`}.`,
   ),
+  'condition.returned-land-had-nonbasic-land-type': permanent(
+    (e) =>
+      `{T}, Return a land you control to its owner's hand: Draw a card. Then discard a card unless ${e}.`,
+  ),
   'condition.discarded-card-matches': permanent(
     (e) => `{T}, Discard a card: Draw a card. If ${e}, you gain 1 life.`,
   ),
@@ -815,6 +821,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.control-greatest': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'restriction.once-each-turn': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.once': permanent((e) => `{1}: Draw a card. ${e}`),
+  'restriction.x-not-zero': permanent((e) => `{X}{G}: Draw a card. ${e}`),
   'restriction.cost-reduced-by': permanent((e) => `{4}: Draw a card. ${e}`),
   'noun.attacked-by-it': permanent((e) => `Whenever ~ attacks, ~ deals 1 damage to ${e}.`),
   'noun.all-they-control': spell((e) => `Each player sacrifices ${e}.`),
@@ -1359,6 +1366,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'token.copy-not-legendary-adds-types': permanent((e) => `When ~ enters, create ${e}.`),
   'noun.target-activated-or-triggered-ability': spell((e) => `Counter ${e}.`),
   'noun.target-ability-from-source': spell((e) => `Counter ${e}.`),
+  'noun.all-abilities': spell((e) => `Counter ${e}.`),
+  'noun.all-other-spells': spell((e) => `Exile ${e}.`),
   'effect.destroy-countered-ability-source': spell(
     () =>
       "Counter target activated or triggered ability from an artifact source. If a permanent's ability is countered this way, destroy that permanent.",
@@ -2197,6 +2206,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.for-each-opponent-below-half-life': permanent(
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
   ),
+  'amount.for-each-player-lost': permanent((e) => `~ gets +10/+10 ${e}.`),
   'keyword.escalate-tap': asIs,
   // Abzan Armor deck.
   'condition.n-cards-exiled-with-self': permanent(
@@ -2241,6 +2251,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of your end step, you gain 1 life ${e}.`,
   ),
   'static.self-also-types': asIs,
+  'static.self-every-land-type': asIs,
   'effect.delayed-mana-any-combination': spell((e) => `Counter target spell. ${cap(e)}.`),
   // Embodiment of Fury (issue 692): the offer ("you may") is read by the sentence of the triggered ability.
   'effect.may-have-target-land-become-creature': permanent(

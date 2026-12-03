@@ -44,6 +44,8 @@ export const FOR_EACH = family<IrAmount>('amount', {
     'amount.for-each-commander-cast',
     // Anya, Merciless Angel (CR 119.1, 903.7): the opponents below half the starting life total.
     'amount.for-each-opponent-below-half-life',
+    // Rampant Frogantua (CR 104.3, 800.4a): the players who have lost the game.
+    'amount.for-each-player-lost',
   ],
 });
 

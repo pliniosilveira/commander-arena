@@ -157,6 +157,7 @@ import { GRAVECAST_LOWERINGS } from './gravecast';
 import { GRAVEYARD_CAST_LOWERINGS } from './graveyard-cast';
 import { GRAVEYARD_CHOICE_LOWERINGS } from './graveyard-choice';
 import { GRAVEYARD_COPY_LOWERINGS } from './graveyard-copy';
+import { GROUP_BECOMES_COPY_LOWERINGS } from './group-becomes-copy';
 import { GUFF_LOWERINGS } from './guff';
 import { GYCAST_LOWERINGS } from './gycast';
 import { HASHATON_G5_LOWERINGS } from './hashaton-g5';
@@ -254,6 +255,7 @@ import { THE_TOKEN_LOWERINGS } from './the-token';
 import { THEN_MAY_RETURN_LOWERINGS } from './then-may-return';
 import { TOKEN_CONTROL_LOWERINGS } from './token-control';
 import { lowerTokenAbility, tokenRulesText } from './tokens';
+import { TRICKY_TERRAIN_MISC_LOWERINGS } from './tricky-terrain-misc';
 import { TROYAN_G4_LOWERINGS } from './troyan-g4';
 import type { LowerContext, LowerFailure, Lowering, LowerResult } from './types';
 import { UNBOUND_I_LOWERINGS } from './unbound-i';
@@ -3714,6 +3716,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...PRISMARI_G3_LOWERINGS,
   ...GUFF_LOWERINGS,
   ...COPY_LOYALTY_LOWERINGS,
+  ...GROUP_BECOMES_COPY_LOWERINGS,
   ...VRONOS_LOWERINGS,
   // D-517, D-519: "Those creatures don't untap during ... next untap step", "Until your next turn, creatures ... enter tapped".
   ...HYLDA_G2_LOWERINGS,
@@ -3816,6 +3819,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...HASHATON_G7_LOWERINGS,
   ...HASHATON_GROUP_4_LOWERINGS,
   ...TROYAN_G4_LOWERINGS,
+  ...TRICKY_TERRAIN_MISC_LOWERINGS,
   ...POPULATE_LOWERINGS,
   ...CLOAK_LOWERINGS,
   ...EACH_RETURNS_LOWERINGS,

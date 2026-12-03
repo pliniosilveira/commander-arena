@@ -1,5 +1,5 @@
 {
-  "parserVersion": 246,
+  "parserVersion": 247,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -236,6 +236,14 @@
         "Unknown mana symbol \"G/U/P\" (hybrid Phyrexian symbols (CR 107.4f) are not representable in ManaCost yet)"
       ],
       "ast": "46a1105c"
+    },
+    "021b91ea-18d8-4b50-97da-dd003380cd68": {
+      "name": "Omo, Queen of Vesuva",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b9e4aa4c"
     },
     "021d654e-b731-40d0-a18e-eaff43f9fdb9": {
       "name": "New Blood",
@@ -1510,6 +1518,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "1694b9a4"
+    },
+    "126e9140-2c05-4c00-8b01-5653456c736a": {
+      "name": "Lair of the Hydra",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f109871a"
     },
     "12b859f8-36f3-43cd-b537-6e07857b247e": {
       "name": "Bismuth Mindrender",
@@ -2960,6 +2976,14 @@
       "reasons": [],
       "ast": "f2f44380"
     },
+    "25ba6f57-3d50-4c3e-ab55-284e91d684a6": {
+      "name": "March from Velis Vel",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c0be2d93"
+    },
     "25c983e0-a8c9-4784-91a4-8fe04c6df882": {
       "name": "Tocasia's Welcome",
       "group": "acceptance",
@@ -2975,6 +2999,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "09ed541b"
+    },
+    "26005003-afcb-4c32-a760-be950246ff0f": {
+      "name": "Planar Nexus",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "51bcc7bc"
     },
     "261f371f-bcda-4761-810f-3216608b31d8": {
       "name": "Venture Forth",
@@ -3706,6 +3738,14 @@
       "reasons": [],
       "ast": "31d3aa50"
     },
+    "2fd61c9f-44d2-48d7-a271-8e4208407cca": {
+      "name": "Oblivion Stone",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f591dc79"
+    },
     "2fdc0d17-b683-4263-949e-4f74ec76badf": {
       "name": "Temur Battle Rage",
       "group": "acceptance",
@@ -3979,6 +4019,14 @@
       "reasons": [],
       "ast": "d40567b2"
     },
+    "32fbb638-ab14-4e8b-a07a-d4c44e3496f2": {
+      "name": "Urza's Tower",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "6ba692c1"
+    },
     "331b6834-6bb4-40fa-b80b-22d67b34734f": {
       "name": "Sidar Kondo of Jamuraa",
       "group": "acceptance",
@@ -4058,6 +4106,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "2e6a31ca"
+    },
+    "33e85a8a-86df-4cdc-a9cc-8cbabe92c3c0": {
+      "name": "Urza's Mine",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "0b087e75"
     },
     "3405c8a9-a8d6-4b45-9b64-94141076603b": {
       "name": "Wavebreak Hippocamp",
@@ -4558,6 +4614,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "41525a3e"
+    },
+    "393a254f-be31-431a-9341-a51286f8cbce": {
+      "name": "Blast Zone",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "99539912"
     },
     "393b9d9e-9d71-43e7-aede-eac7f85d2365": {
       "name": "Demonic Covenant",
@@ -5078,6 +5142,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "11da6dbd"
+    },
+    "4001b868-ada1-43f4-92e2-27ab0e80c913": {
+      "name": "Vesuva",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "61a9c0b1"
     },
     "40362fe0-a1a9-4d76-8c35-eac474b91af5": {
       "name": "Mizzix's Mastery",
@@ -5998,7 +6070,7 @@
         }
       ],
       "reasons": [],
-      "ast": "45eadb9f"
+      "ast": "0a51ec95"
     },
     "4ca66b33-28c2-4d0d-8a44-9d891ab13e18": {
       "name": "Professor Hojo",
@@ -8271,6 +8343,14 @@
       "reasons": [],
       "ast": "64a9cf50"
     },
+    "67f0cef6-8ef4-4c39-b306-2b580036894e": {
+      "name": "Jyoti, Moag Ancient",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "72f4bbe1"
+    },
     "6807167a-e290-4259-940e-3cbbfa75d0a1": {
       "name": "Stolen Strategy",
       "group": "acceptance",
@@ -8502,6 +8582,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "dadd293f"
+    },
+    "6a84eda1-7e72-4b5a-849f-b6e177565aeb": {
+      "name": "Mirage Mirror",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9a8812f6"
     },
     "6a9031b6-3f4d-4a36-90e1-ac77b8518cee": {
       "name": "Magmatic Insight",
@@ -11119,6 +11207,14 @@
       "reasons": [],
       "ast": "2e95d10c"
     },
+    "8c45bf9d-a017-43bf-9e32-67810a8a217b": {
+      "name": "Talon Gates of Madara",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "36852ab2"
+    },
     "8c8f93d7-d89a-401b-8764-76be71ad16e3": {
       "name": "Deification",
       "group": "acceptance",
@@ -11242,19 +11338,10 @@
     "8dd5f5af-d2d8-4356-8617-8381081b930c": {
       "name": "Yavimaya, Cradle of Growth",
       "group": "holdout",
-      "status": "unsupported",
-      "unparsed": [
-        {
-          "face": 0,
-          "ability": 0,
-          "text": "Each land is a Forest in addition to its other land types.",
-          "reason": "unrecognised",
-          "slot": "noun",
-          "closestRule": "static.each"
-        }
-      ],
+      "status": "supported",
+      "unparsed": [],
       "reasons": [],
-      "ast": "2b7c1676"
+      "ast": "c4f369cb"
     },
     "8ddfc283-c9b4-41a5-af88-cf0068e986cc": {
       "name": "Swan Song",
@@ -11471,6 +11558,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "728d3964"
+    },
+    "9080a7bb-2b8b-42af-9f5b-a9f374ecb801": {
+      "name": "Aggressive Biomancy",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d0c41f8f"
     },
     "90b5ed05-7a67-4bd3-a8c4-2a4565d084fc": {
       "name": "Face of Divinity",
@@ -11872,6 +11967,14 @@
       "reasons": [],
       "ast": "5e18fbc6"
     },
+    "95c44f28-f7fa-4785-83b9-0d81be0db0c8": {
+      "name": "Volatile Fault",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "de0677e3"
+    },
     "95ce305f-34bc-4d6d-b7ba-ffd4b2a25336": {
       "name": "Maelstrom Pulse",
       "group": "acceptance",
@@ -12215,6 +12318,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "84caf11d"
+    },
+    "99994c36-21ec-4a28-b850-d3f2ba8b7f19": {
+      "name": "Wonderscape Sage",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d6e41790"
     },
     "99a3cea9-f4ab-4da3-a085-c09dc93fc8cb": {
       "name": "Pollywog Prodigy",
@@ -12928,6 +13039,14 @@
       "reasons": [],
       "ast": "d1d09495"
     },
+    "a08393b5-603b-41c4-aa03-2ae9c74884a7": {
+      "name": "Rampant Frogantua",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "306beb20"
+    },
     "a086f7a5-1319-4c5d-b23f-41bec2f81027": {
       "name": "Archivist of Gondor",
       "group": "acceptance",
@@ -13143,6 +13262,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "8ccb35f1"
+    },
+    "a3a8a044-283d-443e-bc40-c2f826d70c22": {
+      "name": "Mana Reflection",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a9c59d71"
     },
     "a3afd8b9-d499-40f7-be41-f8fee6636a1d": {
       "name": "Twilight Prophet",
@@ -14226,6 +14353,14 @@
       "reasons": [],
       "ast": "c2d93482"
     },
+    "b01e698b-608a-4fc7-8073-b01d044743ec": {
+      "name": "Thespian's Stage",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "7cc6edb8"
+    },
     "b0394cf2-12a0-4d4f-87e0-fe8937e6faff": {
       "name": "Well of Lost Dreams",
       "group": "acceptance",
@@ -14572,6 +14707,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "f4f3543d"
+    },
+    "b5f20a6d-8c3e-452f-9d98-4886f0fa052a": {
+      "name": "Vivien Reid",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "84a3c993"
     },
     "b61a87e3-dc98-4db9-abed-b47b677d81ab": {
       "name": "Cream of the Crop",
@@ -15125,6 +15268,14 @@
       "reasons": [],
       "ast": "5209f0eb"
     },
+    "bdbde5d0-f5e4-44da-b27c-b4ad6f374cc9": {
+      "name": "Dryad of the Ilysian Grove",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "6b7de842"
+    },
     "bddb2064-afdb-4184-ae4a-633745e64a3c": {
       "name": "At Knifepoint",
       "group": "acceptance",
@@ -15216,19 +15367,10 @@
     "bf1341dd-41a3-49f6-87ec-63170dde4324": {
       "name": "Boseiju, Who Endures",
       "group": "training",
-      "status": "unsupported",
-      "unparsed": [
-        {
-          "face": 0,
-          "ability": 1,
-          "text": "{1}{G}, Discard this card: Destroy target artifact, enchantment, or nonbasic land an opponent controls. That player may search their library for a land card with a basic land type, put it onto the battlefield, then shuffle. This ability costs {1} less to activate for each legendary creature you control.",
-          "reason": "unrecognised",
-          "slot": "noun",
-          "closestRule": "effect.player"
-        }
-      ],
+      "status": "supported",
+      "unparsed": [],
       "reasons": [],
-      "ast": "112bcd91"
+      "ast": "2ea77917"
     },
     "bf276236-18a6-4a48-b47d-5227832d26e6": {
       "name": "Never // Return",
@@ -15365,6 +15507,23 @@
       "unparsed": [],
       "reasons": [],
       "ast": "0af77747"
+    },
+    "c098c507-5154-423a-a70b-f6dfd4959cf6": {
+      "name": "Sunken Palace",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [
+        {
+          "face": 0,
+          "ability": 2,
+          "text": "{1}{U}, {T}, Exile seven cards from your graveyard: Add {U}. When you spend this mana to cast a spell or activate an ability, copy that spell or ability. You may choose new targets for the copy.",
+          "reason": "unrecognised",
+          "slot": "effect",
+          "closestRule": "ability.activated"
+        }
+      ],
+      "reasons": [],
+      "ast": "5a7ff7b1"
     },
     "c0a4f47c-c7f9-4b95-aa1b-30580e4cf030": {
       "name": "Umbra Mystic",
@@ -15798,6 +15957,14 @@
       "reasons": [],
       "ast": "cca1751d"
     },
+    "c715e525-fc3a-4cab-94a0-04e0a22a5013": {
+      "name": "Urban Evolution",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4c16e64c"
+    },
     "c736935a-e006-4a67-b942-e8ccf1cd9abb": {
       "name": "Sharae of Numbing Depths",
       "group": "acceptance",
@@ -16038,6 +16205,14 @@
       "reasons": [],
       "ast": "c1b5f96e"
     },
+    "c9b82110-7dfd-4617-9399-9510be449043": {
+      "name": "Dark Depths",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "db3729f8"
+    },
     "ca02cb31-9850-48bf-bc8d-ed86a4d4d4f7": {
       "name": "Giggling Skitterspike",
       "group": "acceptance",
@@ -16085,6 +16260,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "27ce7296"
+    },
+    "caa208bd-92e9-40ec-95c0-86e89d4facbb": {
+      "name": "Copy Land",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "84dc8aab"
     },
     "cad09970-14c8-4d80-82fe-6c855efb0191": {
       "name": "Bloodsoaked Champion",
@@ -16894,6 +17077,14 @@
       "reasons": [],
       "ast": "12224ef0"
     },
+    "d3cec4b5-bc93-44a2-a29d-3478f0a5dac6": {
+      "name": "Drown in Dreams",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "09fc7eff"
+    },
     "d3d8dd6e-a80b-4063-a542-ff67ef8dad4f": {
       "name": "Skullwinder",
       "group": "acceptance",
@@ -17254,6 +17445,14 @@
       "reasons": [],
       "ast": "704353cd"
     },
+    "d82618e7-494a-46d0-a19e-9cc647f96cfe": {
+      "name": "Sage of the Maze",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8ea4b010"
+    },
     "d852099f-46c6-4676-860c-20a582f733d1": {
       "name": "Orcish Siegemaster",
       "group": "acceptance",
@@ -17561,19 +17760,10 @@
     "db6174d7-211d-4817-b8e4-8384594c83f9": {
       "name": "Urborg, Tomb of Yawgmoth",
       "group": "training",
-      "status": "unsupported",
-      "unparsed": [
-        {
-          "face": 0,
-          "ability": 0,
-          "text": "Each land is a Swamp in addition to its other land types.",
-          "reason": "unrecognised",
-          "slot": "noun",
-          "closestRule": "static.each"
-        }
-      ],
+      "status": "supported",
+      "unparsed": [],
       "reasons": [],
-      "ast": "8820c0a1"
+      "ast": "813a8903"
     },
     "dba3dcc1-2177-4a8c-8cf3-7d4fb83c7a16": {
       "name": "Baloth Prime",
@@ -17734,6 +17924,25 @@
       "unparsed": [],
       "reasons": [],
       "ast": "7aaaa9ed"
+    },
+    "de301ef8-8ba0-423d-9117-a8492a58d01b": {
+      "name": "Desert Warfare",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [
+        {
+          "face": 0,
+          "ability": 0,
+          "text": "Whenever you sacrifice a Desert and whenever a Desert card is put into your graveyard from your hand or library, put that card onto the battlefield under your control at the beginning of your next end step.",
+          "reason": "unrecognised",
+          "slot": "trigger",
+          "closestRule": "trigger.sacrifice"
+        }
+      ],
+      "reasons": [
+        "faces[0].abilities[0].effect.effects[0].count: 'triggerDamage' needs a triggered ability whose trigger is damage being dealt (dealtDamage, dealsCombatDamage, dealsDamage or noncombatDamageDealt) or life being gained (lifeGained)"
+      ],
+      "ast": "7fad525c"
     },
     "de41081e-713c-4005-90f7-65d9426208f1": {
       "name": "Everlasting Torment",
@@ -17910,6 +18119,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "6d2a78bd"
+    },
+    "e11966cd-2ee3-4df4-b099-abf42dcdf0db": {
+      "name": "Urza's Power Plant",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "1a264308"
     },
     "e157ad1e-be35-47f3-92db-01799f8fb6a5": {
       "name": "Psychic Frog",
@@ -19619,6 +19836,14 @@
       "reasons": [],
       "ast": "65b04af3"
     },
+    "f69d65e0-4d8a-4e27-b4dd-dd8c50acb8eb": {
+      "name": "Summary Dismissal",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4947206b"
+    },
     "f6de5bd7-7704-4a0c-a27a-9e565e49f5e9": {
       "name": "Dragonstorm Globe",
       "group": "training",
@@ -20319,16 +20544,16 @@
   },
   "summary": {
     "training": {
-      "supported": 161,
+      "supported": 163,
       "total": 174
     },
     "holdout": {
-      "supported": 53,
+      "supported": 54,
       "total": 56
     },
     "acceptance": {
-      "supported": 2245,
-      "total": 2261
+      "supported": 2272,
+      "total": 2290
     }
   }
 }

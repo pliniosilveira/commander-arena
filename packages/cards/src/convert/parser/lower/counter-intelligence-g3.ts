@@ -15,7 +15,7 @@ const PROLIFERATED = 'proliferated';
 
 /**
  * "~ becomes a copy of target nontoken artifact you control with mana value X" (The Mycosynth Gardens, CR 707.2, 611.2a): the engine's `becomeCopy` of the permanent with the
- * ability, of the target, for good (a layer 1 effect with no duration).
+ * ability, of the target, for good (a layer 1 effect with no duration), or, for "... until end of turn" (Mirage Mirror), until end of turn.
  */
 const BECOME_COPY_OF_TARGET: Lowering<IrClause, Effects> = {
   head: 'becomeCopyOfTarget',
@@ -49,7 +49,8 @@ const BECOME_COPY_OF_TARGET: Lowering<IrClause, Effects> = {
           kind: 'becomeCopy',
           objects: { kind: 'this' },
           of: source.value,
-          duration: 'permanent',
+          // Mirage Mirror (CR 611.2, 514.2): "until end of turn", else for good.
+          duration: clause.args.duration?.kind === 'flag' ? 'untilEndOfTurn' : 'permanent',
           ...(abilities === null ? {} : { abilities }),
           ...(keeps ? { withThisAbility: true as const } : {}),
         },

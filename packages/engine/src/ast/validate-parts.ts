@@ -445,6 +445,9 @@ export function checkFilter(
   ) {
     issue(out, `${path}.hasCounter`, 'hasCounter must be true or the name of a counter');
   }
+  if (f.nonbasicLandType !== undefined && f.nonbasicLandType !== true) {
+    issue(out, `${path}.nonbasicLandType`, 'nonbasicLandType must be true');
+  }
   if (
     f.noCounter !== undefined &&
     f.noCounter !== true &&
@@ -686,6 +689,8 @@ export function checkFilter(
       a?.kind === 'enteredX' ||
       // CR 122.1, 603.10a (Puca's Covenant): "with mana value less than or equal to the number of counters on that creature": the permanent the trigger is about, as it last was.
       (a?.kind === 'countersOn' && a.of?.kind === 'triggerSubject') ||
+      // CR 122.1, 113.7a (Blast Zone): "with mana value equal to the number of charge counters on ~", the permanent with the ability as it is or as it last was.
+      (a?.kind === 'countersOn' && a.of?.kind === 'this') ||
       // Arcane Endeavor (CR 706.3): "less than or equal to the other result", a result of the dice rolled earlier in the resolution (the castFree check reads the roll before it).
       (limitKey === 'manaValueAtMost' &&
         (a?.kind === 'dieResult' || a?.kind === 'otherDieResult')) ||
@@ -694,7 +699,7 @@ export function checkFilter(
       issue(
         out,
         `${path}.${limitKey}`,
-        'the limit is a number, the power of this or of the permanent that triggered the ability, the damage that triggered it, the X of this spell, the mana value of the spell that triggered it, the counters on the permanent that triggered it or a result of a die',
+        'the limit is a number, the power of this or of the permanent that triggered the ability, the damage that triggered it, the X of this spell, the mana value of the spell that triggered it, the counters on the permanent that triggered it, the counters on this permanent or a result of a die',
       );
     }
     // CR 107.3a: "each nonland permanent with mana value X or less" reads the X announced for the spell or ability that has the selector.
@@ -3991,6 +3996,17 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
+  // CR 104.3, 800.4a (Rampant Frogantua): "for each player who has lost the game": plain (+N/+N) only.
+  if (amount?.kind === 'playersLost') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not players');
+    }
+    const factor = (a as { factor?: unknown }).factor;
+    if (factor !== undefined && (!Number.isSafeInteger(factor) || factor === 0)) {
+      issue(out, `${path}.factor`, 'factor is a whole number other than 0');
+    }
+    return;
+  }
   // Issue 128 (Knowledge Is Power, CR 121.1): "the number of cards you've drawn this turn": plain (+N/+N) only, the controller's own count now.
   if (amount?.kind === 'cardsDrawnThisTurn') {
     if (!plain) {
@@ -4957,6 +4973,7 @@ export function checkCondition(
     case 'manaValueAtLeastAmount':
     case 'objectMatches':
     case 'discardedAsCostMatches':
+    case 'returnedAsCostMatches':
       // D-135: these read what a resolving effect knows (what it did, the object it names), so only a `conditional` effect has them.
       issue(out, path, `${c.kind} is only valid in a conditional effect (D-135)`);
       break;
@@ -6936,6 +6953,26 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
         );
       }
       break;
+    case 'returnedAsCostMatches':
+      // CR 602.2b, 118.3: the permanent the cost returned; the face is checked as a whole (`checkReturnedAsCost`: only an activated ability whose cost returns a permanent).
+      checkFilter(c.filter, `${path}.filter`, out);
+      if (
+        filterSome(
+          c.filter,
+          (f) =>
+            f.zone !== undefined ||
+            f.stackKind !== undefined ||
+            f.controller !== undefined ||
+            f.owner !== undefined,
+        )
+      ) {
+        issue(
+          out,
+          `${path}.filter`,
+          'returnedAsCostMatches describes the permanent (type, subtype, ...): no zone, controller, owner or stackKind',
+        );
+      }
+      break;
     case 'movedTotalManaValue':
       // D-661 (CR 202.3): the cards an earlier moving effect of the sequence moved, added up, against a whole number.
       checkRef({ kind: 'moved' }, 'object', `${path}`, scope, out);
@@ -7442,6 +7479,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.players !== undefined) checkPlayerSelector(e.players, `${path}.players`, scope, out);
       if (e.planeswalker !== undefined && (e.planeswalker !== true || e.players !== undefined)) {
         issue(out, `${path}.planeswalker`, 'planeswalker is true, and has no players');
+      }
+      // CR 205.3i (March from Velis Vel): "Choose a nonbasic land type" has no chooser list and is not a planeswalker type choice.
+      if (
+        e.landType !== undefined &&
+        (e.landType !== 'nonbasic' || e.players !== undefined || e.planeswalker !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.landType`,
+          "landType is 'nonbasic', and has no players or planeswalker",
+        );
       }
       break;
     case 'addManaCombination':
@@ -9595,12 +9643,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           among.fromMoved === true &&
           e.to !== 'hand' &&
           !(e.to === 'battlefield' && among.fromAnyGraveyard === true) &&
+          // CR 608.2c, 608.2d (Rampant Frogantua): "Mill that many cards. Put any number of land cards from among them onto the battlefield tapped": the controller's own graveyard.
+          !(e.to === 'battlefield' && zone === 'graveyard') &&
           !(e.to === 'battlefield' && zone === 'exile')
         ) {
           issue(
             out,
             `${path}.to`,
-            'a choice among the cards an earlier effect moved is put into the hand (D-411), or onto the battlefield from any graveyard (issue 159)',
+            'a choice among the cards an earlier effect moved is put into the hand (D-411), or onto the battlefield from a graveyard (issue 159) or exile',
           );
         }
       } else {

@@ -81,6 +81,11 @@ export const LAND_TYPES: readonly Subtype[] = [
   ...['Planet', 'Power-Plant', 'Sphere', 'Swamp', 'Tower', 'Town', 'Urza’s'],
 ];
 
+/** The land types that are not basic (CR 205.3i, 305.6): `LAND_TYPES` without the five basic land types. "Choose a nonbasic land type", "is every nonbasic land type". */
+export const NONBASIC_LAND_TYPES: readonly Subtype[] = LAND_TYPES.filter(
+  (t) => !Object.hasOwn(BASIC_LAND_TYPES, t),
+);
+
 /** The artifact types (CR 205.3g). */
 export const ARTIFACT_TYPES: readonly Subtype[] = [
   ...['Attraction', 'Blood', 'Bobblehead', 'Book', 'Clue', 'Contraption', 'Equipment'],

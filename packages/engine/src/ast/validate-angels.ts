@@ -322,6 +322,7 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
       return true;
     case 'lifeGainDouble':
     case 'proliferateDouble':
+    case 'manaDouble':
     case 'exploreAgain':
     case 'energyGainDouble':
       return true;

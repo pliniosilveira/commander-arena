@@ -94,6 +94,14 @@ function partOf(amount: PtAmount | StaticPtAmount, ctx: AmountContext = {}): Par
       each: 'for each opponent whose life total is less than half their starting life total',
     };
   }
+  if (amount.kind === 'playersLost') {
+    // CR 104.3, 800.4a (Rampant Frogantua): "+10/+10 for each player who has lost the game".
+    return {
+      sign: '+',
+      mag: String(amount.factor ?? 1),
+      each: 'for each player who has lost the game',
+    };
+  }
   if (amount.kind === 'timesAttacked') {
     // D-187 (CR 508.1): "+1/+0 for each time it has attacked this turn".
     return { sign: '+', mag: '1', each: 'for each time it has attacked this turn' };

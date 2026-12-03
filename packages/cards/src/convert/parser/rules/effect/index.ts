@@ -181,6 +181,7 @@ import { GRAVEYARD_COPY_EFFECT_RULES } from './graveyard-copy';
 import { GRELL_EFFECT_RULES } from './grell';
 import { GROUP_BASE_PT_RULES } from './group-base-pt';
 import { GROUP_BASE_PT_SOURCE_RULES } from './group-base-pt-source';
+import { GROUP_BECOMES_COPY_EFFECT_RULES } from './group-becomes-copy';
 import { GYCAST_EFFECT_RULES } from './gycast';
 import { HALDIR_EFFECT_RULES } from './haldir';
 import { HASHATON_G5_EFFECT_RULES } from './hashaton-g5';
@@ -350,6 +351,7 @@ import { THRONE_EFFECT_RULES } from './throne';
 import { TOKEN_EFFECT_RULES } from './token';
 import { TOKEN_CONTROL_EFFECT_RULES } from './token-control';
 import { TRANSFORM_RULES } from './transform';
+import { TRICKY_TERRAIN_MISC_EFFECT_RULES } from './tricky-terrain-misc';
 import { TROYAN_G4_EFFECT_RULES } from './troyan-g4';
 import { TYPE_SHARERS_EFFECT_RULES } from './type-sharers';
 import { UNBOUND_I_EFFECT_RULES } from './unbound-i';
@@ -757,6 +759,8 @@ export const EFFECT_EXILE = defineRule<Clauses>({
     'exile target nonland permanent an opponent controls and all tokens that player controls with the same name as that permanent',
     // Sever the Bloodline (CR 201.2, 608.2c): the target and every other creature with its name.
     'exile target creature and all other creatures with the same name as that creature',
+    // Summary Dismissal (CR 406.1, 405.1): every other spell on the stack.
+    'exile all other spells',
   ],
   rejects: [
     'exile target creature until an opponent becomes the monarch or ~ leaves the battlefield',
@@ -813,6 +817,8 @@ export const EFFECT_EXILE = defineRule<Clauses>({
             'noun.attached-permanent',
             // Soul Snare (CR 508.1b, 506.3): "Exile target creature that's attacking you or a planeswalker you control."
             'noun.target-creature-attacking-you',
+            // Summary Dismissal (CR 406.1, 405.1): "exile all other spells", every spell on the stack but this one.
+            'noun.all-other-spells',
           ],
           'effect.exile',
         ),
@@ -1554,8 +1560,11 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
     // Ahoy Mateys deck, group 10 (Siren Stormtamer): a spell or an ability that targets you or a creature you control.
     'counter target spell or ability that targets you or a creature you control',
     'counter target spell, activated ability, or triggered ability',
+    // Summary Dismissal (CR 701.6a): every activated and triggered ability on the stack.
+    'counter all abilities',
   ],
   rejects: [
+    'counter all other abilities',
     'counter target spell unless its controller pays {1}',
     'counter target spell with mana value X or less',
     'counter target creature',
@@ -1572,6 +1581,8 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
           'noun.target-triggered-ability-or-spell',
           'noun.target-ability-from-source',
           'noun.target-activated-or-triggered-ability',
+          // Summary Dismissal (CR 701.6a): "counter all abilities".
+          'noun.all-abilities',
           // Issue 105 (Disallow).
           'noun.target-spell-activated-or-triggered-ability',
           // Ahoy Mateys deck, group 10 (Siren Stormtamer).
@@ -1800,6 +1811,7 @@ export const EFFECT_RULES = [
   ...GALADRIEL_G1_EFFECT_RULES,
   // Issue 692 (Embodiment of Fury, Sylvan Awakening): lands that become creatures for a while.
   ...ANIMATE_LANDS_EFFECT_RULES,
+  ...GROUP_BECOMES_COPY_EFFECT_RULES,
   // Galadriel deck, group 3 (issue 43): "Exchange control of ~ and target nonland permanent", "counter ... unless its controller pays mana equal to ...", "Draw a card and reveal it.
   // Remove ..." and "Its activated abilities can't be activated this turn." start like the plain counter, draw and pronoun rules, and are tried first.
   ...GALADRIEL_G3_EFFECT_RULES,
@@ -1874,6 +1886,7 @@ export const EFFECT_RULES = [
   ...LAND_CREATURE_KEYWORDS_EFFECT_RULES,
   ...LAND_CREATURE_COLORED_KEYWORDS_EFFECT_RULES,
   ...LAND_CREATURE_COLORLESS_EFFECT_RULES,
+  ...TRICKY_TERRAIN_MISC_EFFECT_RULES,
   ...BECOMES_COPY_GRAVEYARD_EFFECT_RULES,
   ...RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES,
   ...LAND_CREATURE_ABILITY_EFFECT_RULES,

@@ -98,7 +98,7 @@ const REPLACEMENT_ENTERS = /^(?:as )?~ enters\b/i;
 /** "As ~ is turned face up, put five +1/+1 counters on it." (CR 701.40b, 708.8; Hooded Hydra): a replacement effect of the permanent as it is turned face up. */
 const REPLACEMENT_TURNED_UP = /^as ~ is turned face up,/i;
 /** "You may have ~ enter as a copy of any creature on the battlefield, except ..." (issue 104, CR 614.12): the replacement effect of a permanent that enters as a copy, said without "As". */
-const REPLACEMENT_ENTER_AS_COPY = /^you may have ~ enter as a copy of\b/i;
+const REPLACEMENT_ENTER_AS_COPY = /^you may have ~ enter (?:tapped )?as a copy of\b/i;
 /** "~ escapes with two +1/+1 counters on it." (D-482, CR 702.138c): the replacement effect of a permanent that escaped. */
 const REPLACEMENT_ESCAPES = /^~ escapes with\b/i;
 /** "Umbra armor" (CR 702.89a, D-417): the keyword line of an Aura, which is a replacement effect of the permanent it enchants. */
@@ -2529,7 +2529,7 @@ function activatedSkeleton(
   const all = splitSentences(text, colon + 1, text.length);
   // "Activate only ..." (CR 602.5) and "This ability costs {4} less to activate if ..." (stage P30, CR 601.2f) follow the effect.
   const firstRestriction = all.findIndex((s) =>
-    /^(?:activate\b|this ability costs\b|only your opponents may activate\b)/i.test(
+    /^(?:activate\b|this ability costs\b|only your opponents may activate\b|x can['’]t be 0\.)/i.test(
       text.slice(s.start),
     ),
   );
@@ -2717,6 +2717,10 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     REPLACEMENT_ESCAPES.test(text) ||
     REPLACEMENT_UMBRA_ARMOR.test(text) ||
     REPLACEMENT_IF_ENTERS.test(text) ||
+    // Mana Reflection (CR 106.12, 614.1a): "If you tap a permanent for mana, it produces twice as much of that mana instead."
+    /^if you tap a permanent for mana, it produces twice as much of that mana instead\.$/iu.test(
+      text,
+    ) ||
     // Issue 81 (Omnath): "If you would lose unspent mana, that mana becomes colorless instead." is a static ability of the permanent about its controller's pool (`static.unspent-mana-colorless`).
     (/ would /.test(text) &&
       / instead\b/.test(text) &&

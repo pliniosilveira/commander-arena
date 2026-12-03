@@ -181,6 +181,8 @@ export interface LowerContext {
   activatedBody: boolean;
   /** Set when a lowering used `graveyardSource`: the ability functions from the graveyard. */
   usedGraveyardSource: boolean;
+  /** Set when a lowering used the card itself in the hand ("Put this card from your hand onto the battlefield", CR 113.6b): the ability functions from the hand. */
+  usedHandSource: boolean;
   /**
    * The number of sides of the die the text rolled before this point (D-271, CR 706.2): the instruction "roll a four-sided die" sets it, and "the result is 1"
    * reads it. Null before any roll; a second roll in one text is refused.
@@ -641,6 +643,7 @@ export function newContext(
     graveyardSource: false,
     activatedBody: false,
     usedGraveyardSource: false,
+    usedHandSource: false,
     dieSides: null,
     twoDice: false,
     dieModified: false,

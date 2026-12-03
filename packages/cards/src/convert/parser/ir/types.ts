@@ -463,6 +463,8 @@ export interface IrFilter {
    * of the kind named ("+1/+1", "stun").
    */
   readonly hasCounter?: true | string;
+  /** "had a nonbasic land type" (Wonderscape Sage, CR 205.3i): the object has a land type that is not a basic land type (the engine's `ObjectFilter.nonbasicLandType`). */
+  readonly nonbasicLandType?: true;
   /** "without a counter on it", "without a +1/+1 counter on it" (CR 122.1; Wave Goodbye): the engine's `noCounter`, the same values as `hasCounter`. */
   readonly noCounter?: true | string;
   /**
@@ -795,6 +797,8 @@ export type IrAmount =
   | { readonly kind: 'commanderColors'; readonly span: Span }
   // "the number of opponents you have" (CR 102.2)
   | { readonly kind: 'opponentCount'; readonly span: Span }
+  // "for each player who has lost the game" (CR 104.3, 800.4a): the players, the controller included, who have lost; read by a static ability's +N/+N only
+  | { readonly kind: 'playersLost'; readonly span: Span }
   // "for each player who lost life this turn", "the number of your opponents who were dealt combat damage by ~ this turn" (CR 102.1): the players the noun names
   | { readonly kind: 'playerCount'; readonly of: IrNoun; readonly span: Span }
   // "half the number of Zombies you control, rounded down" (CR 107.1a: the rounding is stated)
@@ -1158,6 +1162,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'objectMatches'; readonly who: IrNoun; readonly filter: IrFilter }
     // "the discarded card was a creature card" (Moria Scavenger, CR 602.2b, 701.9a): the card the cost of the activated ability discarded, against a filter that says what it is
     | { readonly kind: 'discardedAsCostMatches'; readonly filter: IrFilter }
+    // "that land had a nonbasic land type" (Wonderscape Sage, CR 602.2b, 113.7a): the permanent the cost of the activated ability returned to its owner's hand, as it last was
+    | { readonly kind: 'returnedAsCostMatches'; readonly filter: IrFilter }
     // "that card's mana value is less than or equal to the number of experience counters you have" (Meren of Clan Nel Toth, CR 202.3, 608.2c): the mana value of the object an earlier instruction named, against an amount
     | { readonly kind: 'manaValueAtMostAmount'; readonly who: IrNoun; readonly amount: IrAmount }
     // "the exiled card's mana value is 4 or greater" (Summoner's Sending, CR 202.3, 608.2c): the same object, against an amount it must reach
@@ -1753,6 +1759,11 @@ export interface IrToken extends IrNode {
   };
   readonly copyStartingLoyalty?: number;
   /**
+   * "..., except they have \"When ~ enters, it fights up to one target creature you don't control.\"" (Aggressive Biomancy, CR 707.9b): with `copyOf`, the abilities in quotes the
+   * copies have besides the ones they copy, part of their copiable values (the engine's `copyOf.abilities`).
+   */
+  readonly copyAbilities?: readonly IrQuotedAbility[];
+  /**
    * "..., except it's an artifact and it loses all other card types" (Espers to Magicite, CR 707.9b): with `copyOf`, the copy has exactly these card types (as written, lowercase),
    * instead of the ones it copies (the engine's `copyOf.setTypes`).
    */
@@ -2179,6 +2190,8 @@ export interface IrRestriction extends IrNode {
   readonly once?: true;
   /** "Only your opponents may activate this ability." (CR 602.2): who may activate it. */
   readonly activator?: 'opponents';
+  /** "X can't be 0." (Lair of the Hydra, CR 107.3a, 602.2b): the X announced for the activation is at least 1. */
+  readonly xNotZero?: true;
   /** "Activate only if you control a Swamp." (stage P14, CR 602.5b): the test, read like any other. */
   readonly condition?: IrCondition;
   /**
@@ -3115,6 +3128,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'devotion',
   'commanderColors',
   'opponentCount',
+  'playersLost',
   'playerCount',
   'commanderManaValue',
   'commanderCasts',

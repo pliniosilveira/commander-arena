@@ -1015,6 +1015,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'proliferateDouble' });
   }
+  if (event.verb === 'manaDouble') {
+    // CR 106.12, 614.1a, 614.5 (Mana Reflection): the mana a permanent of the controller makes when it is tapped for mana is made twice.
+    if (event.condition !== undefined || Object.keys(event.args).length > 0)
+      return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:manaDouble']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'manaDouble' });
+  }
   if (event.verb === 'exploreAgain') {
     // CR 701.44a, 614.1a, 614.5 (Topography Tracker): each explore of a creature the controller controls is two.
     if (event.condition !== undefined || Object.keys(event.args).length > 0)
@@ -1178,6 +1186,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       ...(event.args.exileTwo === undefined ? [] : (['ability:copyEntersExilesTwo'] as const)),
       ...(event.args.addTypes === undefined ? [] : (['ability:copyEntersAddsTypes'] as const)),
       ...(event.args.addStatic === undefined ? [] : (['ability:copyEntersAddsStatics'] as const)),
+      ...(event.args.tapped === undefined ? [] : (['ability:copyEntersTapped'] as const)),
       ...(event.args.addTriggered === undefined
         ? []
         : (['ability:copyEntersAddsTriggered'] as const)),
@@ -1259,6 +1268,10 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       what: kind,
       optional: true,
       duration: until.value ? 'untilEndOfTurn' : 'permanent',
+      // CR 614.1c, 614.12 (Vesuva): "enter tapped as a copy of any land".
+      ...(event.args.tapped?.kind === 'flag' && event.args.tapped.value
+        ? { entersTapped: true as const }
+        : {}),
       ...(addStatics.length === 0 ? {} : { addStatics }),
       ...(addTriggered.length === 0 ? {} : { addTriggered }),
       ...(addedTypes?.kind === 'typeList' && addedTypes.cardTypes !== undefined

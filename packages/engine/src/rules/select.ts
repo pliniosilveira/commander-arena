@@ -669,6 +669,12 @@ function manaValueLimitOf(
       ctx.triggerSubject === undefined ? null : objectOrLki(state, ctx.triggerSubject);
     return countersOfKind(subject?.counters, amount.counter);
   }
+  // CR 122.1, 113.7a, 202.3: "mana value equal to the number of charge counters on ~" (Blast Zone): the counters of the permanent with the ability, as it is or as it last was (it was
+  // sacrificed as a cost).
+  if (amount.kind === 'countersOn' && amount.of.kind === 'this') {
+    const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+    return countersOfKind(source?.counters, amount.counter);
+  }
   // CR 208.1, 608.2h (Minn, Wily Illusionist): "less than or equal to that creature's power": the permanent the trigger is about, as it is or as it last was.
   if (amount.kind === 'powerOf' && amount.of.kind === 'triggerSubject') {
     if (ctx.triggerSubject === undefined) return 0;

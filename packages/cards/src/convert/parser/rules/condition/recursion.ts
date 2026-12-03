@@ -743,7 +743,55 @@ export const CONDITION_DISCARDED_CARD_MATCHES = defineRule<IrCondition>({
   },
 });
 
+/**
+ * `condition.returned-land-had-nonbasic-land-type`: "that land had a nonbasic land type" (Wonderscape Sage; CR 602.2b, 118.3, 205.3i, 113.7a, 608.2h): the land the cost of the
+ * activated ability returned to its owner's hand, as it last was on the battlefield. The engine's `returnedAsCostMatches` with a land filter that has `nonbasicLandType`; read as an
+ * "unless" after an instruction (`TRAILING_UNLESS_CONDITIONS`). Not read: "that land was nonbasic", another noun, the plural, a named land type.
+ */
+export const CONDITION_RETURNED_LAND_HAD_NONBASIC_LAND_TYPE = defineRule<IrCondition>({
+  id: 'condition.returned-land-had-nonbasic-land-type',
+  family: 'condition',
+  leading: ['that'],
+  cites: [
+    'CR 602.2b (Activating Activated Abilities)',
+    'CR 205.3i (Subtypes)',
+    'CR 113.7a (Abilities)',
+  ],
+  examples: ['that land had a nonbasic land type'],
+  rejects: [
+    'that land has a nonbasic land type',
+    'that land had a basic land type',
+    'that land was nonbasic',
+    'that lands had a nonbasic land type',
+    'that creature had a nonbasic land type',
+    'that land had nonbasic land type',
+    'that land had a nonbasic land types',
+    'that land had a nonbasic land type and',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(new RegExp(`that land had a nonbasic land type${BOUNDARY}`, 'iu'))(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: {
+          kind: 'returnedAsCostMatches',
+          filter: withoutZone({
+            ...toFilter('battlefield', { ...NO_PARTS, types: ['land'] }, 'a land'),
+            nonbasicLandType: true as const,
+          }),
+        },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.returned-land-had-nonbasic-land-type',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const RECURSION_CONDITION_RULES = [
+  CONDITION_RETURNED_LAND_HAD_NONBASIC_LAND_TYPE,
   CONDITION_DISCARDED_CARD_MATCHES,
   CONDITION_EXILED_THIS_WAY,
   CONDITION_IT_MATCHES,
