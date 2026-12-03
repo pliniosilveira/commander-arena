@@ -62,6 +62,7 @@ import { runChooseNewTargets } from './retarget';
 import { cantBeSacrificed } from './sacrifice-prevention';
 import { stillLegalTargets } from './select';
 import { setPending } from './set-pending';
+import type { StepOutcome } from './step-outcome';
 import { TIME_COUNTER } from './time-counter';
 import { collectTriggers } from './triggers';
 import { tallyCast } from './vote-options';
@@ -301,6 +302,7 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
         ...res,
         queue: [...out.front, ...res.queue.slice(1)],
         ...(out.lastMoved === undefined ? {} : { lastMoved: out.lastMoved }),
+        ...exiledBy(out),
         ...(out.milledCards === undefined ? {} : { milledCards: out.milledCards }),
         ...(out.createdTokens === undefined ? {} : { createdTokens: out.createdTokens }),
         // D-177: the permanents sacrificed, for "that creature's power" in the same resolution and in a reflexive ability.
@@ -672,6 +674,15 @@ function enchantedHost(
     return { seat: t.seat };
   }
   return null;
+}
+
+/**
+ * CR 400.7j, 608.2c (Timothar, Baron of Bats): the cards an instruction just put into exile, when `lastMoved` now holds some, become `exiledThisResolution`, which stays while the
+ * later effects replace `lastMoved` (the Bat token an effect creates next). An instruction that moved nothing into exile leaves what was recorded.
+ */
+function exiledBy(out: StepOutcome): { readonly exiledThisResolution?: readonly ObjectId[] } {
+  const exiled = (out.lastMoved ?? []).filter((id) => out.state.objects[id]?.zone === 'exile');
+  return exiled.length === 0 ? {} : { exiledThisResolution: exiled };
 }
 
 function finish(state: GameState, events: GameEvent[]): ResolveOutcome {

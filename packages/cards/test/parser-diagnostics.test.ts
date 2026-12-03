@@ -314,19 +314,18 @@ describe('reason: unboundReference', () => {
     });
   });
 
-  test('in a trigger body "it" is the trigger subject, which the engine cannot name yet', () => {
+  test('in a trigger body "it" is the trigger subject, and tapping it reads', () => {
     // After a subject that is not `~` ("it" is the other creature). With `~` as the only subject
-    // "it" is `~` itself and lowers to `this` (stage P5: ir/bind.ts, `aboutSelf`).
-    const [u] = parseFaceText(
+    // "it" is `~` itself and lowers to `this` (stage P5: ir/bind.ts, `aboutSelf`). Tapping the
+    // trigger subject is runnable since issue 135 (Charismatic Conqueror).
+    const parsed = parseFaceText(
       'Whenever another creature you control enters, tap it.',
       OPTS,
       0,
       WITH_TEST_RULES,
-    ).unparsed;
-    // Bound (no unboundReference), but no lowering names the object that triggered it for this
-    // verb (the engine's `triggerSubject` is valid only where its validation says, so `needs` is
-    // not asserted: it follows the engine's feature list).
-    expect(u).toMatchObject({ reason: 'notRunnable', closestRule: 'effect.test-tap-it' });
+    );
+    expect(parsed.unparsed).toEqual([]);
+    expect(JSON.stringify(parsed.abilities)).toContain('"triggerSubject"');
   });
 
   test('a failed line does not use up target numbers: the next line starts where the last good one ended', () => {

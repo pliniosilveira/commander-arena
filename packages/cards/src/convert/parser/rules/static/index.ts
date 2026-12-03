@@ -45,6 +45,7 @@ import { GALADRIEL_G3_STATIC_RULES } from './galadriel-g3';
 import { GISA_G4_STATIC_RULES } from './gisa-g4';
 import { GRAND_LARCENY_C_STATIC_RULES } from './grand-larceny-c';
 import { GRANT_STATIC_RULES } from './grants';
+import { GROUP_CONDITIONAL_ALSO_STATIC_RULES } from './group-conditional-also';
 import { GROUP_LOSES_STATIC_RULES } from './group-loses';
 import { HAND_SIZE_STATIC_RULES } from './hand-size';
 import { HASHATON_G2_STATIC_RULES } from './hashaton-group-2';
@@ -148,6 +149,8 @@ export const STATIC_RULES = [
   ...JESKAI_FLASHBACK_STATIC_RULES,
   // Aminatou, Veil Piercer; The Master of Keys: "Each enchantment card in your hand has miracle. ...", "... in your graveyard has escape. ...".
   ...MANA_COST_KEYWORD_GRANT_STATIC_RULES,
+  // Blood Rites deck (issue 135, Radiant Destiny): "Creatures you control of the chosen type get +1/+1. As long as you have the city's blessing, they also have vigilance.", before `static.permanents`, which reads its first sentence.
+  ...GROUP_CONDITIONAL_ALSO_STATIC_RULES,
   ...GRANT_STATIC_RULES,
   // Multiclass Baldric: "Equipped creature has lifelink if you control a Cleric, deathtouch if ...", "As long as you have a full party, prevent all damage that would be dealt to equipped creature."
   ...ATTACHED_CONDITION_STATIC_RULES,

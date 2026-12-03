@@ -459,7 +459,9 @@ class Binder {
                   a.plainToken === true &&
                   /^it$/iu.test(noun.filter.raw.trim())) ||
                 (a.itTokenGains === true &&
-                  this.clauseVerb === 'grantKeyword' &&
+                  // Timothar, Baron of Bats: "Create a 1/1 black Bat creature token with flying. It gains \"When ~ deals combat damage to a player, ...\"": the ability goes to the token.
+                  (this.clauseVerb === 'grantKeyword' ||
+                    this.clauseVerb === 'grantAbilityPermanently') &&
                   /^it$/iu.test(noun.filter.raw.trim()))) &&
             (a.selfIt !== true || /^its?$/iu.test(noun.filter.raw.trim())) &&
             (a.thatCardOnly !== true ||

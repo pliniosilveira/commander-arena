@@ -81,6 +81,7 @@ export interface Scope {
           | 'loseHexproofShroud'
           | 'setTypes'
           | 'setColors'
+          | 'changeText'
           | 'grantKeyword'
           | 'grantAbility'
           | 'restrict'
@@ -2022,6 +2023,12 @@ export function checkRef(
           path,
           "'mostVotedObjects' needs a vote for permanents before it in the same sequence",
         );
+      }
+      break;
+    case 'exiledThisResolution':
+      // CR 400.7, 608.2c: the card the resolution that gave the ability exiled; where it may be written is checked for the whole face (`validate-exiled-ref.ts`).
+      if (expect === 'player') {
+        issue(out, path, "'exiledThisResolution' is a card, not a player");
       }
       break;
     case 'granter':
@@ -8411,6 +8418,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         `${path}.cost`,
         out,
       );
+      // CR 118.3, 608.2c (Timothar, Baron of Bats): "you may pay {1} and exile it": the card a dying permanent became, exiled as part of paying.
+      if (e.exiling !== undefined) {
+        if (e.exiling.kind !== 'triggerSubject') {
+          issue(out, `${path}.exiling`, "mayPay exiles the 'triggerSubject' card only");
+        }
+        checkSubjectRef(e.exiling, 'permanent', `${path}.exiling`, scope, out);
+      }
       // D-511 (CR 603.12): "you may pay {1}. When you do, ...": the effect runs when the payment was made.
       checkEffect(e.effect, `${path}.effect`, { ...scope, paidAvailable: true }, out);
       break;
@@ -9244,7 +9258,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (kindOf(e.objects) === 'choose') {
         checkChooseTap(e.objects as ChooseSelector, `${path}.objects`, scope, out);
       } else {
-        checkObjectSelector(e.objects as ObjectSelector, `${path}.objects`, scope, out);
+        // Charismatic Conqueror: "they may tap that permanent" names the permanent whose entering caused the trigger (CR 603.2).
+        checkAffectedObjects(e.objects as ObjectSelector, `${path}.objects`, scope, out);
       }
       break;
     case 'untap':
@@ -11198,6 +11213,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'loseHexproofShroud':
     case 'setTypes':
     case 'setColors':
+    case 'changeText':
     case 'grantKeyword':
     case 'grantAbility':
     case 'restrict':

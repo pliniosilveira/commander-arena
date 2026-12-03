@@ -461,6 +461,8 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
     case 'granter':
       // CR 113.6 (Grothama, All-Devouring): the permanent that gave this ability.
       return 'the permanent that gave this ability';
+    case 'exiledThisResolution':
+      return 'the exiled card';
   }
 }
 
@@ -667,6 +669,7 @@ function recipientText(
     case 'mostVotedObjects':
     case 'ringBearer':
     case 'granter':
+    case 'exiledThisResolution':
     case 'each':
       return objectText(to, ability, self);
   }

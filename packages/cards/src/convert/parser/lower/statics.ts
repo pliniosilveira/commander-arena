@@ -1451,16 +1451,20 @@ function lowerEffectConditions(
   for (const [i, effect] of statement.effects.entries()) {
     const written = effectConditions[i];
     if (written === undefined) return failure(ability);
-    ctx.staticCondition = true;
-    ctx.staticSubjectIsSelf = false;
-    const lowered = lowerCondition(written, true, ctx);
-    ctx.staticCondition = false;
-    if (!lowered.ok) return lowered;
-    if (conditionNamesLayerValue(lowered.value)) return failure(ability);
+    let condition: Condition | undefined;
+    if (written !== null) {
+      ctx.staticCondition = true;
+      ctx.staticSubjectIsSelf = false;
+      const lowered = lowerCondition(written, true, ctx);
+      ctx.staticCondition = false;
+      if (!lowered.ok) return lowered;
+      if (conditionNamesLayerValue(lowered.value)) return failure(ability);
+      condition = lowered.value;
+    }
     const done = lowerPart(
       { subject: statement.subject, effects: [effect] },
       ability,
-      lowered.value,
+      condition,
       ctx,
     );
     if (!done.ok) return done;

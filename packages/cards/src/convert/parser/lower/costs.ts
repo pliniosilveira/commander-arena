@@ -167,10 +167,15 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
         if (what.det === 'self') {
           const others: ObjectFilter[] = [];
           for (const part of cost.also) {
-            if (part.det !== 'a' || part.count !== undefined) return failure(cost);
-            const filter = lowerFilter(part);
+            // "Sacrifice ~ and thirteen Blood tokens" (CR 701.21a, 118.3): one part for each permanent, all with the same filter.
+            if (part.det !== 'a' || (part.count !== undefined && part.count.kind !== 'number')) {
+              return failure(cost);
+            }
+            const { count: counted, ...described } = part;
+            const filter = lowerFilter(counted === undefined ? part : described);
             if (!filter.ok) return filter;
-            others.push(filter.value);
+            const times = counted?.kind === 'number' ? counted.value : 1;
+            for (let n = 0; n < times; n += 1) others.push(filter.value);
           }
           return ok({ kind: 'sacrifice', what: { kind: 'this' }, alongside: others });
         }
@@ -220,7 +225,12 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
     case 'tapPermanents': {
       // "Tap three untapped Zombies you control" (stage P29, D-133, CR 118.3): the engine's `tapPermanents`, a cost of an
       // ordinary activated ability; D-625: of a mana ability too, one permanent ("{T}, Tap an untapped creature you control: Add one mana of any color").
-      if (options.ordinary !== true && !(options.mana === true && cost.count === 1)) {
+      // CR 118.3, 601.2b (New Blood): and one permanent as an additional cost of a spell.
+      if (
+        options.ordinary !== true &&
+        !(options.mana === true && cost.count === 1) &&
+        !(options.additional === true && cost.count === 1 && !cost.what.other)
+      ) {
         return failure(cost);
       }
       const filter = lowerFilter(cost.what);
