@@ -979,6 +979,31 @@ export function permanentPhrase(
     });
     return { ok: true, value: { ...base, anyOf }, pos: r.pos };
   };
+  // Blood Rites deck (Sorin, Lord of Innistrad; CR 109.1, 205.2a): "up to three target creatures and/or other planeswalkers": "other" is said of the planeswalkers only, so the planeswalker
+  // member leaves the source out and the creature member does not.
+  const creaturesAndOtherPlaneswalkers: Parser<IrFilter> = (ctx, pos) => {
+    const r = sequence(
+      literal('creatures and/or other planeswalkers'),
+      optional(CONTROL_SUFFIX, undefined),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const base = toFilter(
+      'battlefield',
+      { ...NO_PARTS, controller: r.value[1] },
+      ctx.text.slice(pos, r.pos),
+    );
+    return {
+      ok: true,
+      value: {
+        ...base,
+        anyOf: [
+          { types: ['creature'], raw: 'creature' },
+          { types: ['planeswalker'], raw: 'other planeswalker', other: true },
+        ],
+      },
+      pos: r.pos,
+    };
+  };
   // Planeswalker Party deck (Mobilized District; CR 205.4, 205.2a): "legendary creature and planeswalker" is the legendary permanents that are creatures and/or planeswalkers (the ruling:
   // a legendary planeswalker that is also a creature counts once), the supertype of both words.
   const legendaryCreatureAndPlaneswalker: Parser<IrFilter> = (ctx, pos) => {
@@ -1029,7 +1054,7 @@ export function permanentPhrase(
   // A choice of types is read for one object ("target artifact or enchantment"); plurals ("all
   // artifacts and enchantments") join with "and" and are not read.
   const phrase: Parser<IrFilter> = plural
-    ? choice(quiet(pluralAndOr), single)
+    ? choice(quiet(pluralAndOr), quiet(creaturesAndOtherPlaneswalkers), single)
     : choice(
         quiet(legendaryCreatureAndPlaneswalker),
         choose,

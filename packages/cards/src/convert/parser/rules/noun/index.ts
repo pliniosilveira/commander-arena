@@ -468,6 +468,23 @@ export const NOUN_TARGET_SPELL = defineRule<IrNoun>({
  */
 const graveyardLimit: Parser<IrAmount> = choice(
   NUMBER_OF_ANY_COUNTERS(ID.targetGraveyard),
+  // Carmen, Cruel Skymarcher (CR 202.3, 208.1): "with mana value less than or equal to ~'s power", the power of the permanent with the ability.
+  (ctx, pos) => {
+    const r = pattern(/~['’]s power(?![\p{L}\p{N}'’])/iu)(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const of: IrNoun = {
+      kind: 'noun',
+      det: 'self',
+      filter: { raw: '~' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: pos + 1 },
+      rule: ID.targetGraveyard,
+    };
+    return { ok: true, value: { kind: 'powerOf', of, span }, pos: r.pos };
+  },
   (ctx, pos) => {
     const r = HISTORY_VALUE(ctx, pos);
     return r.ok && r.value.kind === 'controllerLifeLostThisTurn' ? r : fail(ctx, pos);
@@ -521,10 +538,16 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
     'target creature card with mana value less than or equal to the amount of life you lost this turn from your graveyard',
     // Mirko, Obsessive Theorist (CR 208.1): less than the power of the permanent with the ability.
     "target creature card with power less than ~'s from your graveyard",
+    // Carmen, Cruel Skymarcher (CR 202.3, 208.1): a limit of the power of the permanent with the ability.
+    "target permanent card with mana value less than or equal to ~'s power from your graveyard",
+    "up to one target permanent card with mana value less than or equal to ~'s power from your graveyard",
   ],
   rejects: [
     "target creature card with power less than ~'s",
     "target creature card with power less than ~'s power from your graveyard",
+    "target permanent card with mana value less than or equal to ~'s power",
+    "target permanent card with mana value less than or equal to ~'s toughness from your graveyard",
+    "target permanent card with mana value less than or equal to ~'s from your graveyard",
     "target creature card with mana value equal to that card's mana value from your graveyard",
     "target creature card with mana value equal to that spell's mana value",
     "target instant or sorcery card from the defending player's graveyard",

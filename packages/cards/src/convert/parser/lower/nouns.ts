@@ -1180,6 +1180,13 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
           const blockedLife = missingFeatures(['amount:controllerLifeLostThisTurn']);
           if (blockedLife.length > 0) return failure(noun, blockedLife);
           atMost = { kind: 'controllerLifeLostThisTurn' };
+        } else if (dynamic.kind === 'powerOf') {
+          // "with mana value less than or equal to ~'s power" (Carmen, Cruel Skymarcher, CR 202.3, 208.1, 113.7a): the power of the permanent with the ability, as it is now or as it last
+          // was, read as the targets are chosen and again as the ability resolves (the engine's `powerOf` of `this`).
+          if (dynamic.of.det !== 'self') return failure(noun, []);
+          const blockedPower = missingFeatures(['amount:powerOf']);
+          if (blockedPower.length > 0) return failure(noun, blockedPower);
+          atMost = { kind: 'powerOf', of: { kind: 'this' } };
         } else if (dynamic.kind === 'countersOn') {
           // "with mana value less than or equal to the number of counters on that creature" (Puca's Covenant, CR 202.3, 122.1, 603.10a): the counters of the permanent the trigger
           // is about, as it last was, read as the targets are chosen and again as the ability resolves (the engine's `countersOn` of the `triggerSubject`).

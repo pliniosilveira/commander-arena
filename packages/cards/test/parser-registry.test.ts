@@ -289,6 +289,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.attached': asIs,
   'static.attached-keywords-if': asIs,
   'static.monarch-controls-attached': asIs,
+  'static.group-then-conditional-also': asIs,
   'static.permanents': asIs,
   'static.self': asIs,
   // Stage P13: what a spell costs. The statements are lines of their own.

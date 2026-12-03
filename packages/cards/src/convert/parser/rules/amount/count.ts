@@ -36,6 +36,7 @@ import { ATTACHMENT_SUFFIX } from '../noun/danitha-g3';
 import {
   BOUNDARY,
   CARD_TYPES,
+  CHOSEN_SUFFIX,
   CONTROL_SUFFIX,
   NO_PARTS,
   PERMANENT_TYPES,
@@ -222,6 +223,12 @@ function battlefield(plural: boolean): Parser<{ filter: IrFilter; other: boolean
         if (!player.ok) return fail(ctx, end);
         filter = { ...filter, controller: { noun: player.value } };
         end = they.pos;
+        // Pact of the Serpent (CR 205.3m, 607.2d, 608.2d): "the number of creatures they control of the chosen type", the type chosen as the spell resolves.
+        const chosen = optional(quiet(CHOSEN_SUFFIX), undefined)(ctx, end);
+        if (chosen.ok && chosen.value !== undefined) {
+          filter = { ...filter, chosen: chosen.value };
+          end = chosen.pos;
+        }
       } else if (thatPlayer?.ok === true) {
         const player = family<IrNoun>('noun', { only: ['noun.that-player'] })(ctx, end + 1);
         if (!player.ok) return fail(ctx, end);
@@ -738,6 +745,7 @@ export const AMOUNT_NUMBER_OF = defineRule<IrAmount>({
     'equal to the number of Treasures you control',
     'equal to the number of creatures you control of the chosen type',
     'equal to the number of creatures you control of that type',
+    'equal to the number of creatures they control of the chosen type',
     'equal to the number of creature cards in your opponents’ graveyards',
     'equal to the number of creatures attacking you',
     // Galadhrim Ambush (CR 508.1k): every attacking creature, whoever controls it.
