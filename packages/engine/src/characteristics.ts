@@ -126,6 +126,15 @@ export function isNonCreatureSubtype(subtype: Subtype): boolean {
 }
 
 /**
+ * The set of subtypes `subtype` belongs to (CR 205.1a: creature types, land types, artifact types, enchantment types, planeswalker types or spell types): `creature`
+ * for a creature type, otherwise the card type that has it (`instant` for a spell type, which an instant and a sorcery share).
+ */
+export function subtypeSet(subtype: Subtype): string {
+  if (!isNonCreatureSubtype(subtype)) return 'creature';
+  return Object.keys(SUBTYPES_BY_TYPE).find((type) => SUBTYPES_BY_TYPE[type]?.has(subtype)) ?? '';
+}
+
+/**
  * Whether an object of these card types may have `subtype` (CR 205.3d, 205.1a): a creature type needs creature or kindred, any other subtype
  * a card type that has it. When a card type is gone, the subtypes of that type go with it unless another type the object has allows them.
  */

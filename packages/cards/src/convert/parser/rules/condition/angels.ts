@@ -270,10 +270,49 @@ export const CONDITION_ATTACKED_HAS_MORE_LIFE = defineRule<IrCondition>({
   },
 });
 
+/**
+ * `condition.other-opponent-controls-targetable`: "another opponent controls one or more nonland permanents that spell could target" (Exterminator Magmarch, CR 603.4, 707.10e, 115.3): the
+ * intervening "if" of a cast trigger about a spell that targets only a permanent an opponent controls; true when an opponent other than the one who controls it controls a nonland permanent the
+ * spell could be aimed at (the engine's `spellCouldTarget` with `exceptTargetController`, which the lowering checks stands in a `castSpell` trigger of the controller).
+ */
+export const CONDITION_OTHER_OPPONENT_CONTROLS_TARGETABLE = defineRule<IrCondition>({
+  id: 'condition.other-opponent-controls-targetable',
+  family: 'condition',
+  leading: ['another'],
+  cites: [
+    'CR 603.4 (Handling Triggered Abilities)',
+    'CR 707.10e (Copying Objects)',
+    'CR 115.3 (Targets)',
+  ],
+  examples: ['another opponent controls one or more nonland permanents that spell could target'],
+  rejects: [
+    'another opponent controls one or more permanents that spell could target',
+    'an opponent controls one or more nonland permanents that spell could target',
+    'another opponent controls two or more nonland permanents that spell could target',
+    'another opponent controls one or more nonland permanents that creature could target',
+    'another opponent controls one or more nonland permanents that spell could target and',
+    'another player controls one or more nonland permanents that spell could target',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /another opponent controls one or more nonland permanents that spell could target(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: conditionOf('condition.other-opponent-controls-targetable', pos, r.pos, {
+        kind: 'spellCouldTargetOtherOpponent',
+      }),
+      pos: r.pos,
+    };
+  },
+});
+
 export const ANGEL_CONDITION_RULES = [
   CONDITION_SAME_NAME,
   CONDITION_HAD_COUNTERS,
   CONDITION_THOSE_ATTACKED_YOU,
   CONDITION_THOSE_ATTACKING_YOU,
   CONDITION_ATTACKED_HAS_MORE_LIFE,
+  CONDITION_OTHER_OPPONENT_CONTROLS_TARGETABLE,
 ].map(quietly);

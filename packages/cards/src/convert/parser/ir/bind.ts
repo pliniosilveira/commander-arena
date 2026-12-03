@@ -383,6 +383,8 @@ class Binder {
 
   /** A sentence of this body asked a player ("target opponent may have you ..."): "that player" then never means "you". */
   private playerAsked = false;
+  /** Nihiloor (CR 108.3): the trigger names the owner of its creature as "that player", who is never the "you" of its sentences. */
+  ownerIsThatPlayer = false;
   /**
    * The sentence being bound offers to cast "it" for free ("If it's a nonland card, you may cast it without paying its mana cost", Mind's Dilation): "it" is then the one card the exile of
    * the top card before it took (`thatCardOnly` otherwise keeps "it" away from that card), which the engine names `moved`.
@@ -420,6 +422,7 @@ class Binder {
             // player, "that player" is that player and never the "you" of the sentence.
             !(
               (this.playerAsked ||
+                this.ownerIsThatPlayer ||
                 // Thieving Amalgam (CR 701.40a): "you manifest the top card of that player's library": the library is another player's, never the subject's.
                 this.clauseVerb === 'manifest' ||
                 (this.inAmount && this.antecedents.some((x) => x.noun.ref === 'trigActor'))) &&
@@ -1320,6 +1323,11 @@ function seedTrigger(binder: Binder, source: IrTrigger): IrTrigger {
   // as the engine's `triggerAttackedPlayer`).
   if (source.event === 'attacks' && source.at === 'opponent' && subject !== undefined) {
     binder.seedControllerOfSubject(subject);
+  }
+  // Nihiloor (CR 108.3): "Whenever you attack with a creature an opponent owns, ... that player loses 2 life": the opponent who owns it (the lowering reads it as its owner).
+  if (source.rule === 'trigger.attack-with-opponent-owned' && subject !== undefined) {
+    binder.seedControllerOfSubject(subject);
+    binder.ownerIsThatPlayer = true;
   }
   return {
     ...source,

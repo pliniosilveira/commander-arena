@@ -108,6 +108,10 @@ export interface ConditionContext {
   readonly votes?: Readonly<Record<string, number>>;
   /** What the earlier instructions of this resolution did, for `thisWayAtLeast` (D-210). */
   readonly thisWay?: ThisWayCounts;
+  /** For `spellCouldTarget` (CR 603.4, 707.10e): reads whether the spell the trigger is about could be aimed at a permanent the condition names. Given by the code that checks an intervening "if" of a trigger about a cast spell. */
+  readonly spellCouldTarget?: (
+    condition: Extract<Condition, { kind: 'spellCouldTarget' }>,
+  ) => boolean;
   /** For `attackersAttackedYou` (D-149): the players the creatures of the trigger's attack event were declared as attacking. */
   readonly triggerAttacked?: readonly SeatId[];
   /** For `attackersAtYouAtLeast` (D-643): who each creature of the trigger's attack event was declared attacking (a player, or the controller of a planeswalker). */
@@ -386,6 +390,10 @@ export function evaluateCondition(
       }
       return false;
     }
+    case 'spellCouldTarget':
+      // CR 603.4, 707.10e (Exterminator Magmarch): the callers that read an intervening "if" of a cast trigger give the check (`spellCouldTargetCheck`, `rules/copy-candidates.ts`): the legality
+      // of a target is read with the code of casting, which reads conditions itself. Anywhere else the condition is not true.
+      return ctx.spellCouldTarget?.(condition) ?? false;
     case 'objectMatches': {
       // D-135, CR 113.7a, 608.2h: the object the reference names, as it is or as it last was (a card an earlier instruction
       // moved is read as it was when it left), against the filter in whatever zone it was in.
@@ -714,6 +722,9 @@ export function evaluateCondition(
     case 'yourTurn':
       // CR 611.3a, 613.8 (D-206): it is a turn of the controller.
       return state.turn.activeSeat === ctx.controller;
+    case 'yourUpkeep':
+      // CR 503.1 (Eternal Dragon): the upkeep step of a turn of the controller.
+      return state.turn.step === 'upkeep' && state.turn.activeSeat === ctx.controller;
     case 'opponentsEndStep':
       // CR 513.1: the end step of a turn of another player (an opponent of the controller, in any seat count).
       return state.turn.step === 'end' && state.turn.activeSeat !== ctx.controller;

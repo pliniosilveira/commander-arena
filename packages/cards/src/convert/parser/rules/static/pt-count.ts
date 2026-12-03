@@ -185,6 +185,11 @@ const DEFINES = pattern(
   /~['’]s (power and toughness are each|power is|toughness is) (?=equal to )/i,
 );
 
+const TOUGHNESS_PLUS = map(
+  pattern(/ ?and its toughness is equal to that number plus ([1-9]\d*)(?=\.)/i),
+  (m) => Number(m[1]),
+);
+
 /**
  * `static.defines-pt`: a characteristic-defining ability that counts (CR 604.3, 208.2a, 613.4a): "~'s
  * power and toughness are each equal to the number of lands you control.", "~'s power is equal to the
@@ -223,6 +228,9 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
     "~'s power is equal to the number of +1/+1 counters on lands you control.",
     // CR 205.2a, 208.2a (Nighthawk Scavenger): the printed `1+*` is stated whole by "1 plus ...".
     "~'s power is equal to 1 plus the number of card types among cards in your opponents' graveyards.",
+    // CR 208.2a (Lhurgoyf, Polygoyf): the printed `1+*` toughness is that number plus 1.
+    "~'s power is equal to the number of creature cards in all graveyards and its toughness is equal to that number plus 1.",
+    "~'s power is equal to the number of card types among cards in all graveyards and its toughness is equal to that number plus 1.",
   ],
   rejects: [
     "~'s power and toughness are each equal to the number of creatures you control plus half the number of lands you control.",
@@ -241,6 +249,9 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
     "~'s power and toughness are each equal to its life total.",
     "~'s power and toughness are each equal to half your life total.",
     "~'s power is equal to the number of +1/+1 counters on lands.",
+    "~'s power is equal to the number of creature cards in all graveyards and its toughness is equal to that number plus 0.",
+    "~'s power is equal to the number of creature cards in all graveyards and its toughness is equal to that number plus 1",
+    "~'s toughness is equal to the number of creature cards in all graveyards and its toughness is equal to that number plus 1.",
   ],
   parse: (ctx, pos) => {
     const head = DEFINES(ctx, pos);
@@ -254,6 +265,9 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
     // graveyards"); "twice", "half", a greatest power and the rest are other statements.
     // Issue 145 (Soul of Eternity, CR 119.1): "equal to your life total", the controller's.
     const lifeTotal = count.value.kind === 'lifeTotalOf' && count.value.of.det === 'you';
+    // CR 208.2a (Lhurgoyf): "... and its toughness is equal to that number plus 1", the same count and a whole number.
+    const which = (head.value[1] ?? '').toLowerCase();
+    const plus = which === 'power is' ? TOUGHNESS_PLUS(ctx, count.pos) : null;
     if (
       count.value.kind !== 'countOf' &&
       count.value.kind !== 'sum' &&
@@ -261,12 +275,13 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
       count.value.kind !== 'partySize' &&
       // Toph, the Blind Bandit (CR 122.1, 604.3): "the number of +1/+1 counters on lands you control".
       count.value.kind !== 'countersOnGroup' &&
+      // CR 205.2a (Polygoyf): the card types among cards in all graveyards, with the toughness stated as that number plus a whole number.
+      !(count.value.kind === 'cardTypesAmong' && plus?.ok) &&
       !lifeTotal
     )
       return fail(ctx, pos);
-    const end = PERIOD(ctx, count.pos);
+    const end = PERIOD(ctx, plus?.ok ? plus.pos : count.pos);
     if (!end.ok) return end;
-    const which = (head.value[1] ?? '').toLowerCase();
     const stats = which.startsWith('power and')
       ? 'both'
       : which.startsWith('power')
@@ -277,7 +292,14 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
       value: {
         kind: 'static',
         subject: selfNoun('static.defines-pt', pos),
-        effects: [{ kind: 'definesPt', stats, count: count.value }],
+        effects: [
+          {
+            kind: 'definesPt',
+            stats,
+            count: count.value,
+            ...(plus?.ok ? { toughnessPlus: plus.value } : {}),
+          },
+        ],
         span: { start: pos, end: end.pos },
         rule: 'static.defines-pt',
       },

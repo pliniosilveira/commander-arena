@@ -21,6 +21,7 @@ import type { Replacement } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { DamageRecipient } from '../state/combat-types';
 import type { GameObject, GameState } from '../state/types';
+import { chosenOf } from './chosen';
 import { controllerOf } from './control';
 import { copiableValues } from './copiable';
 import { derive } from './derive';
@@ -60,6 +61,18 @@ function isOpponentSide(state: GameState, owner: SeatId, to: DamageRecipient): b
   return controllerOf(state, recipient) !== owner;
 }
 
+/** "The chosen player or a permanent they control" (CR 607.2d, 120.1): the player the permanent chose as it entered, or a creature, planeswalker or battle that player controls. */
+function isChosenSide(state: GameState, chosen: SeatId, to: DamageRecipient): boolean {
+  if (to.kind === 'player') return to.seat === chosen;
+  const recipient = state.objects[to.id];
+  if (recipient === undefined || recipient.zone !== 'battlefield') return false;
+  const types = derive(state, recipient).types;
+  if (!types.includes('creature') && !types.includes('planeswalker') && !types.includes('battle')) {
+    return false;
+  }
+  return controllerOf(state, recipient) === chosen;
+}
+
 /** The bonuses that apply to `event` as it is now, oldest permanent first (the file comment). */
 export function bonusesFor(
   state: GameState,
@@ -92,8 +105,14 @@ export function bonusesFor(
       if (effect.kind === 'damageDouble' && effect.recipients === 'opponentPlayers') {
         if (event.to.kind !== 'player' || event.to.seat === controller) return;
       }
+      // CR 607.2d (Sawhorn Nemesis): "the chosen player or a permanent they control": the player this permanent chose as it entered; none chosen, nothing is doubled.
+      if (effect.kind === 'damageDouble' && effect.recipients === 'chosenPlayer') {
+        const chosen = chosenOf(state, id)?.player;
+        if (chosen === undefined || !isChosenSide(state, chosen, event.to)) return;
+      }
       if (
-        (effect.kind === 'damageDouble' && effect.recipients === undefined
+        (effect.kind === 'damageDouble' &&
+        (effect.recipients === undefined || effect.recipients === 'chosenPlayer')
           ? true
           : isOpponentSide(state, controller, event.to)) &&
         damageSourceMatches(state, event.source, effect.sources, controller)

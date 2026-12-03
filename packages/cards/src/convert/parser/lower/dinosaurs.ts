@@ -339,6 +339,19 @@ export const CAST_FREE: Lowering<IrClause, Effects> = {
       void _x;
       subject = { ...objects, filter: rest };
     }
+    // Arcane Endeavor (CR 202.3, 608.2h): "with mana value less than or equal to the other result": an amount read as the effect runs, never an exact value.
+    const limitAmount = subject.filter.manaValueAtMostAmount;
+    if (limitAmount !== undefined) {
+      if (atMost !== undefined || subject.filter.manaValueExact === true) return failure(clause);
+      const missing = missingFeatures(['selector:manaValueAtMost']);
+      if (missing.length > 0) return failure(clause, missing);
+      const amount = lowerAmount(limitAmount, ctx, clause.rule);
+      if (!amount.ok) return amount;
+      atMost = amount.value;
+      const { manaValueAtMostAmount: _limit, ...rest } = subject.filter;
+      void _limit;
+      subject = { ...subject, filter: rest };
+    }
     // "... with lesser mana value that shares a card type with it": "it" is the spell of the cast trigger the effect belongs to (CR 603.3d).
     let relative = false;
     if (subject.filter.lesserSharingTypeWithTriggerSpell === true) {

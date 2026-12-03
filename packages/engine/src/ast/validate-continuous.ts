@@ -348,6 +348,25 @@ export function checkContinuousEffect(
         '"for as long as this remains on the battlefield" is the effect of an ability of a permanent',
       );
     }
+  } else if (
+    (e.kind === 'loseAllAbilities' || e.kind === 'restrict') &&
+    e.duration === 'forAsLongAsThisRemainsTapped'
+  ) {
+    // CR 611.2b (Immovable Rod): "for as long as this artifact remains tapped" is a duration of an ability of a permanent; a restriction of attacking or blocking only.
+    if (scope.owner !== 'ability') {
+      issue(
+        out,
+        `${path}.duration`,
+        '"for as long as this remains tapped" is the effect of an ability of a permanent',
+      );
+    }
+    if (e.kind === 'restrict' && e.restriction !== 'cantAttack' && e.restriction !== 'cantBlock') {
+      issue(
+        out,
+        `${path}.duration`,
+        '"for as long as this remains tapped" is the duration of cantAttack and cantBlock only',
+      );
+    }
   } else if (e.kind === 'restrict' && e.duration === 'untilNextUntapStep') {
     // D-517, CR 502.3: the one duration of "doesn't untap during its controller's next untap step".
     if (e.restriction !== 'doesntUntap') {
@@ -363,12 +382,16 @@ export function checkContinuousEffect(
       issue(out, `${path}.duration`, '"this combat" is the duration of attacksEachCombat only');
     }
   } else if (e.kind === 'restrict' && e.duration === 'untilYourNextTurn') {
-    // CR 611.2a, 500.1 (Taunt from the Rampart, Sly Instigator): "until your next turn" is the duration of cantBlock and cantBeBlocked only here (`runContinuous` ends it as the next turn of the controller begins).
-    if (e.restriction !== 'cantBlock' && e.restriction !== 'cantBeBlocked') {
+    // CR 611.2a, 500.1 (Taunt from the Rampart, Sly Instigator, Twisted Caverns): "until your next turn" is the duration of cantBlock, cantBeBlocked and cantAttack only here (`runContinuous` ends it as the next turn of the controller begins).
+    if (
+      e.restriction !== 'cantBlock' &&
+      e.restriction !== 'cantBeBlocked' &&
+      e.restriction !== 'cantAttack'
+    ) {
       issue(
         out,
         `${path}.duration`,
-        '"until your next turn" is the duration of cantBlock and cantBeBlocked only',
+        '"until your next turn" is the duration of cantBlock, cantBeBlocked and cantAttack only',
       );
     }
   } else if (e.kind === 'grantKeyword' && e.duration === 'untilYourNextTurn') {
@@ -379,7 +402,10 @@ export function checkContinuousEffect(
   } else if (e.kind === 'grantAbility' && e.duration === 'untilYourNextTurn') {
     // Issue 145 (Song of Freyalise, CR 611.2a, 500.1): the duration of a temporary grant of an activated, triggered or mana ability (`checkGrantAbility` checks the abilities).
   } else if (
-    (e.kind === 'setPt' || e.kind === 'loseAllAbilities' || e.kind === 'setTypes') &&
+    (e.kind === 'setPt' ||
+      e.kind === 'modifyPt' ||
+      e.kind === 'loseAllAbilities' ||
+      e.kind === 'setTypes') &&
     e.duration === 'untilYourNextTurn'
   ) {
     // CR 611.2a, 500.1 (Will Kenrith, Sylvan Awakening): "until your next turn" on base power and toughness, on losing all abilities and on a change of types (`runContinuous` ends it as the next turn of the controller begins).

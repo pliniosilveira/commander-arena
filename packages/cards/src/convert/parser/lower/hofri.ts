@@ -462,6 +462,21 @@ const SPARE_PERMANENTS: Lowering<IrClause, Effects> = {
     // Promise of Loyalty (CR 122.1, 508.1a, 611.2b): "Each player puts a vow counter on a creature they control and sacrifices the rest. Each of those creatures can't attack you
     // or planeswalkers you control for as long as it has a vow counter on it": each player keeps one creature with the counter; only creatures are sacrificed.
     const counter = arg(clause, 'counter');
+    // Cataclysmic Gearhulk (CR 701.21a): "each player chooses an artifact, a creature, an enchantment, and a planeswalker from among the nonland permanents they control, then
+    // sacrifices the rest": each player chooses for themselves among their nonland permanents, and the lands stay.
+    if (arg(clause, 'eachPlayer')?.kind === 'flag' && arg(clause, 'nonland')?.kind === 'flag') {
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'sparePermanents',
+            types: types.cardTypes as CardType[],
+            own: { players: { kind: 'eachPlayer' as const }, nonland: true },
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     if (arg(clause, 'eachPlayer')?.kind === 'flag') {
       if (counter === undefined || counter.kind !== 'counterSpec') return failure(clause);
       return {

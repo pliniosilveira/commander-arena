@@ -72,6 +72,7 @@ import { SYNTHETIC_DIES_RETURN_LIST } from './synthetic-dies-return';
 import { SYNTHETIC_DISGUISE_LIST } from './synthetic-disguise';
 import { SYNTHETIC_DIVIDE_LIST } from './synthetic-divide';
 import { SYNTHETIC_DIVIDE_ABILITIES_LIST } from './synthetic-divide-abilities';
+import { SYNTHETIC_DOD_STATICS_LIST } from './synthetic-dod-statics';
 import { SYNTHETIC_DOUBLING_LIST } from './synthetic-doubling';
 import { SYNTHETIC_DRAGONS_LIST } from './synthetic-dragons';
 import { SYNTHETIC_EACH_TYPE_LIST } from './synthetic-each-type';
@@ -570,6 +571,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_FEATHER_G3_LIST,
   ...SYNTHETIC_GISA_G1_LIST,
   ...SYNTHETIC_GISA_G3_LIST,
+  ...SYNTHETIC_DOD_STATICS_LIST,
   ...SYNTHETIC_SACRIFICE_MANA_LIST,
   ...SYNTHETIC_FEATHER_G1_LIST,
   ...SYNTHETIC_GISA_G4_LIST,

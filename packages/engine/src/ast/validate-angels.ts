@@ -674,6 +674,9 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
     case 'cantBeSacrificed':
       // CR 701.21a: said of the permanent itself, with nothing to check.
       return true;
+    case 'roomAbilitiesTriggerAgain':
+      // CR 603.2d, 309.4c: about the dungeon of the controller, with nothing to check.
+      return true;
     case 'cantHaveCounters':
       // D-380 (CR 122.6): the permanents that can't have the counter: this one, the one this is attached to, or a group on the battlefield.
       if (s.subject?.kind === 'filter') {

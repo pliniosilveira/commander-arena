@@ -351,6 +351,9 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
       return options.ordinary === true
         ? ok({ kind: 'removeAllCounters', counter: cost.counter })
         : failure(cost);
+    case 'rollDie':
+      // "Roll a d8" (Clay Golem, CR 706.1, 602.2b): rolled as an ordinary activated ability is activated; the effect reads its result.
+      return options.ordinary === true ? ok({ kind: 'rollDie', sides: cost.sides }) : failure(cost);
     case 'putCounters':
       // "Put a page counter on ~" (stage P31, D-140, CR 118.3): counters on the permanent itself, a cost of an ordinary activated ability.
       // CR 118.3, 122.1: also the cost of a mana ability ("Put a -0/-1 counter on this creature: Add {G}.").
@@ -483,6 +486,7 @@ export const COST_NEEDS: readonly FeatureRef[] = [
   'cost:exileFromHand',
   'cost:removeCounters',
   'cost:removeAllCounters',
+  'cost:rollDie',
   'cost:energy',
   'cost:putCounters',
   'cost:returnToHand',

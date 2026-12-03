@@ -311,6 +311,26 @@ function effectOf(
       if (subject.kind !== 'this') return failure(at);
       const defined = lowerDefinedPt(effect.count, ctx, at.rule);
       if (!defined.ok) return defined;
+      if (effect.toughnessPlus !== undefined) {
+        // CR 208.2a (Lhurgoyf): the toughness is the same count plus a whole number (the printed `1+*`).
+        const counted = defined.value;
+        if (
+          typeof counted !== 'object' ||
+          counted === null ||
+          (counted.kind !== 'countOf' && counted.kind !== 'cardTypesAmong') ||
+          !Number.isSafeInteger(effect.toughnessPlus) ||
+          effect.toughnessPlus < 1
+        ) {
+          return failure(at);
+        }
+        const missing = missingFeatures(['amount:sum']);
+        if (missing.length > 0) return failure(at, missing);
+        return ok({
+          kind: 'characteristicPt',
+          power: counted,
+          toughness: { kind: 'sum', of: [counted, effect.toughnessPlus] },
+        });
+      }
       return ok({
         kind: 'characteristicPt',
         ...(effect.stats === 'toughness' ? {} : { power: defined.value }),
@@ -665,11 +685,14 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'definesPt':
       return [
         'static:characteristicPt',
+        ...(effect.toughnessPlus === undefined ? [] : (['amount:sum'] as FeatureRef[])),
         effect.count.kind === 'lifeTotalOf'
           ? 'amount:lifeTotalOf'
           : effect.count.kind === 'partySize'
             ? 'amount:partySize'
-            : 'amount:countOf',
+            : effect.count.kind === 'cardTypesAmong'
+              ? 'amount:cardTypesAmong'
+              : 'amount:countOf',
       ];
     case 'grantKeyword':
       // D-186: riot is read by the engine from the group's static ability as a permanent enters, and listed as a keyword of its own.
@@ -853,6 +876,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:cantGainLife'];
     case 'damageCantBePrevented':
       return ['static:damageCantBePrevented'];
+    case 'roomAbilitiesTriggerAgain':
+      return ['static:roomAbilitiesTriggerAgain'];
     case 'damageAsThoughWither':
       return ['static:damageAsThoughWither'];
     case 'cantActivateChosenName':
@@ -896,6 +921,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:surveilLookAdditional'];
     case 'playSurveiledFromGraveyard':
       return ['static:playSurveiledFromGraveyard'];
+    case 'playFromGraveyardsPutFromLibraries':
+      return ['static:playFromGraveyardsPutFromLibraries'];
     case 'castFromTop':
       return ['static:castFromTopOfLibrary'];
     case 'graveyardPlay':
