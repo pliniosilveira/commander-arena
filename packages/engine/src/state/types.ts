@@ -24,7 +24,14 @@ import type {
   Zone,
 } from '../ast/types';
 import type { CardDefinition } from '../cards/definition';
-import type { CardType, Characteristics, Color, PartyType, Subtype } from '../characteristics';
+import type {
+  CardType,
+  Characteristics,
+  Color,
+  PartyType,
+  Subtype,
+  Supertype,
+} from '../characteristics';
 import type { CardId, ObjectId, SeatId } from '../ids';
 import type { ManaColor, ManaObject } from '../mana/types';
 import type { RngState } from '../rng/types';
@@ -3209,6 +3216,8 @@ export type ContinuousChange =
       readonly subtypes?: readonly Subtype[];
       /** CR 205.1b: add to the types and subtypes the object has instead of replacing them. */
       readonly additive?: true;
+      /** CR 205.4a, 613.1d: supertypes the object has in addition to its own (Cacophony Unleashed). */
+      readonly supertypes?: readonly Supertype[];
       /** CR 612.8: the object's name becomes this one (it loses any names it had). */
       readonly name?: string;
       /** D-229 (CR 205.1a): card types the object loses ("isn't a creature"); the subtypes only they allowed go with them. */

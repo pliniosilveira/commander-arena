@@ -42,6 +42,7 @@ import {
   applyAbilityLayer,
   applyNameEffects,
   applyPtLayers,
+  applySupertypes,
   basePtOf,
   counterPtBonus,
   effectsOn,
@@ -274,13 +275,16 @@ function finish(
 ): Derived {
   // CR 701.54c (D-196): "Your Ring-bearer is legendary", an ability of the Ring (an emblem): a supertype added in layer 4, which no
   // creature's loss of abilities removes.
-  const input: DerivedBase =
+  const ringed: DerivedBase =
     obj.ringBearer !== undefined &&
     !base.supertypes.includes('legendary') &&
     isRingBearerOf(state, obj, obj.ringBearer)
       ? { ...base, supertypes: [...base.supertypes, 'legendary'] }
       : base;
   const effects = turnLimited(state, obj, effectsOn(state, obj.id));
+  // CR 205.4a, 613.1d (Cacophony Unleashed): "becomes a legendary ... creature": supertypes an effect adds, in layer 4.
+  const supertypes = applySupertypes(ringed.supertypes, effects);
+  const input: DerivedBase = supertypes === ringed.supertypes ? ringed : { ...ringed, supertypes };
   // Layers 4 and 5 (CR 613.1d, 613.1e). They come first because what static abilities affect is
   // matched against their result (a lord of Frogs affects a creature that became a Frog).
   // Changeling and Devoid (CR 702.73a, 702.114a) are characteristic-defining abilities that work in every

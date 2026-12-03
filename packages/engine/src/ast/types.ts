@@ -5309,6 +5309,11 @@ export type Effect =
       readonly subtypes?: readonly Subtype[];
       readonly additive?: true;
       /**
+       * "becomes a legendary 6/6 Nightmare God creature" (Cacophony Unleashed, CR 205.4a, 613.1d): supertypes added to the ones the objects have, in layer 4 with the card types. Needs `additive`
+       * (CR 205.4a: a supertype is not replaced by a type change; no effect here takes one away).
+       */
+      readonly supertypes?: readonly Supertype[];
+      /**
        * "She's a land named Moon" (Princess Yue, CR 612.8, 201.2): the object's name becomes this one and it loses any names it had. Needs `types`. A continuous effect that sets
        * a name is applied with the type-changing ones, in timestamp order (no effect that depends on another is modelled, `docs/ROADMAP.md`).
        */
@@ -10606,6 +10611,11 @@ export type StaticEffect =
       readonly subtypes?: readonly Subtype[];
       readonly power: number;
       readonly toughness: number;
+      /**
+       * "has base power and base toughness each equal to its mana value" (Starfield of Nyx; CR 613.4b, 202.3): the base power and toughness of each permanent the effect applies to
+       * are its own mana value, read as the permanents are looked at; `power` and `toughness` are then 0 and not read.
+       */
+      readonly baseFromManaValue?: true;
       /** Keywords without parameters (`GRANTABLE_KEYWORDS`), each given in layer 6. */
       readonly keywords?: readonly Keyword[];
       /** Activated, triggered and mana abilities given in layer 6, each read as the affected permanent's own. */

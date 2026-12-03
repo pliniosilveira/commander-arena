@@ -1867,6 +1867,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Issue 110 (Brightcap Badger, Bello): "Each Fungus and Saproling you control has ...", the noun in the singular of "each".
   'noun.each-pair': permanent((e) => `${e[0]?.toUpperCase()}${e.slice(1)} gets +1/+1.`),
   'static.each-is-creature': asIs,
+  // Issue 131 (Starfield of Nyx): a group that is a creature with its mana value as its base power and toughness while a condition holds.
+  'static.conditional-each-is-creature-mana-value': asIs,
   // Bruna deck, Ajani (D-268).
   'noun.each-type-union': spell((e) => `Exile ${e}.`),
   // Squirreled Away deck, group 4 (Garruk, Cursed Huntsman).

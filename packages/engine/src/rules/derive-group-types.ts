@@ -19,6 +19,8 @@ import type { ContinuousEffect, GameObject, GameState } from '../state/types';
 import { plainConditionHolds } from './condition-reads';
 import { controllerOf } from './control';
 import { copiableValues } from './copiable';
+import { applyTypeLayer } from './derive-layers';
+import { effectsOn } from './effects-on';
 import { type FilterSubject, matchesFilterWith } from './filter-match';
 import { hasLostAbilities } from './lost-abilities';
 import { landLostRulesText } from './lost-abilities-core';
@@ -378,6 +380,18 @@ function creatureTypesOf(state: GameState, card: GameObject): readonly Subtype[]
 }
 
 /**
+ * The card types of a permanent after layer 1 and the effects of resolved spells and abilities, before any static type effect: the first pass the groups of `groupTypeEffects` are
+ * matched against (CR 613.8), which a condition that counts permanents by card type reads, so it cannot depend on the effect it conditions.
+ */
+function firstPassTypesOf(state: GameState): (obj: GameObject) => readonly CardType[] {
+  return (obj) => {
+    const c = copiableValues(state, obj).characteristics;
+    return applyTypeLayer({ types: c.types, subtypes: c.subtypes }, effectsOn(state, obj.id), false)
+      .types;
+  };
+}
+
+/**
  * The layer 4 effects the static abilities of the battlefield have on `target`, whose characteristics after layer 1 and the effects of
  * resolved spells are `view`: one synthetic continuous effect each, with the timestamp of its permanent (CR 613.7a). Usually none.
  */
@@ -461,7 +475,13 @@ export function groupTypeEffects(
       continue;
     if (
       src.condition !== undefined &&
-      !plainConditionHolds(state, src.condition, controllerOf(state, src.object), src.object)
+      !plainConditionHolds(
+        state,
+        src.condition,
+        controllerOf(state, src.object),
+        src.object,
+        firstPassTypesOf(state),
+      )
     ) {
       continue;
     }

@@ -81,6 +81,13 @@ function onlyOwnershipTest(f: ObjectFilter | undefined): boolean {
   return Object.keys(f).every((k) => k === 'notOwnedByYou' || k === 'ownedByYou' || k === 'raw');
 }
 
+/** Whether a filter tests card types and nothing else (`types`, with the `raw` words the grammar keeps; `controller: 'you'` is the controller of the permanent with the ability). */
+function onlyCardTypesTest(f: ObjectFilter | undefined): boolean {
+  if (f === undefined || f.types === undefined || f.types.length === 0) return false;
+  if (f.controller !== undefined && f.controller !== 'you') return false;
+  return Object.keys(f).every((k) => k === 'types' || k === 'controller' || k === 'raw');
+}
+
 function plainOnly(
   c: Condition,
   path: string,
@@ -96,6 +103,9 @@ function plainOnly(
   // CR 108.3, 613.8 (Arvinox, the Mind Flail): "you control three or more permanents you don't own": a count of the permanents the controller controls that they do not own. Who owns an
   // object is no characteristic and no layer changes it, so layer 4 may read it; the filter names nothing else.
   if (c?.kind === 'controlsAtLeast' && onlyOwnershipTest(c.filter)) return;
+  // CR 613.8, 613.1d (Starfield of Nyx): "you control five or more enchantments": a count of the permanents of the controller of the card types the filter names, read from the card types
+  // after layer 1 and the effects of resolved spells and abilities (the first pass `groupTypeEffects` reads too), so it cannot depend on the effect it conditions.
+  if (c?.kind === 'controlsAtLeast' && onlyCardTypesTest(c.filter)) return;
   if (!PLAIN_CONDITIONS.includes(c?.kind)) {
     issue(
       out,

@@ -80,4 +80,34 @@ describe('animate', () => {
       validateCard(card({ kind: 'static', static: noTypes } as unknown as Ability)).length,
     ).toBeGreaterThan(0);
   });
+
+  // Starfield of Nyx (CR 613.4b, 202.3, 613.8): base power and toughness equal to the mana value, under a count of the permanents of a card type.
+  test('a base power and toughness equal to the mana value leaves the numbers at 0', () => {
+    const ok = { ...animate, subtypes: undefined, power: 0, toughness: 0, baseFromManaValue: true };
+    const count = {
+      kind: 'controlsAtLeast',
+      filter: { types: ['enchantment'], controller: 'you' },
+      count: 5,
+    };
+    expect(
+      validateCard(card({ kind: 'static', static: ok, condition: count } as unknown as Ability)),
+    ).toEqual([]);
+    const sized = { ...ok, power: 3 };
+    expect(
+      validateCard(card({ kind: 'static', static: sized } as unknown as Ability)).length,
+    ).toBeGreaterThan(0);
+  });
+
+  test('a count that reads more than the card types of the permanents is refused in a layer 4 condition', () => {
+    const count = {
+      kind: 'controlsAtLeast',
+      filter: { types: ['enchantment'], controller: 'you', subtypes: ['Shrine'] },
+      count: 5,
+    };
+    expect(
+      validateCard(
+        card({ kind: 'static', static: animate, condition: count } as unknown as Ability),
+      ).length,
+    ).toBeGreaterThan(0);
+  });
 });
