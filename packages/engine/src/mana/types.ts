@@ -97,6 +97,11 @@ export interface ManaRider {
   readonly colors?: readonly string[];
   /** The copy rider (D-328): "you may choose new targets for the copy" (`may`) or "copy that spell" (`no`). */
   readonly newTargets?: 'may' | 'no';
+  /**
+   * The copy rider (Sunken Palace, CR 707.10): "When you spend this mana to cast a spell or activate an ability, copy that spell or ability": it triggers for any spell and also when the
+   * mana pays the cost of an activated ability (never a mana ability, which has no stack object to copy, CR 605.3b), and copies that ability on the stack.
+   */
+  readonly orAbility?: true;
   readonly subtypes?: readonly string[];
   /** "...a creature spell that shares a creature type with your commander": the spell has a creature type one of the caster's commanders has (CR 903.3). */
   readonly sharesTypeWithCommander?: true;

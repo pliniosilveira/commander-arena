@@ -1264,6 +1264,7 @@ describe('unmatched abilities', () => {
       'effect.spend-only-colorless-kind',
       'effect.spend-only-devoid',
       'effect.mana-rider-copy',
+      'effect.mana-rider-copy-ability',
       'effect.copy-spell-for-each',
       'effect.cast-graveyard-card',
       'effect.play-target-graveyard-card-free',

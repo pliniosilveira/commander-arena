@@ -1855,7 +1855,8 @@ function abilitySpend(
 
 /**
  * D-151: mana that carries a haste rider was spent on this spell: if the spell matches what the rider names, the permanent it becomes has haste until
- * end of turn (the spell remembers it). Nothing for an ability.
+ * end of turn (the spell remembers it). For an ability, only the copy rider that also names abilities (Sunken Palace, "When you spend this mana to cast a spell or
+ * activate an ability, copy that spell or ability", CR 707.10) triggers: a triggered ability of the permanent that made the mana, which copies the ability on the stack.
  */
 function withSpentRiders(
   state: GameState,
@@ -1867,7 +1868,7 @@ function withSpentRiders(
   },
   riders: readonly ManaRider[],
 ): GameState {
-  if (casting.activation !== null) return state;
+  if (casting.activation !== null) return withSpentAbilityRiders(state, casting, riders);
   const matches = (r: ManaRider): boolean => {
     if (r.types !== undefined && !spell.types.some((t) => r.types?.includes(t) === true)) {
       return false;
@@ -1996,6 +1997,40 @@ function withSpentRiders(
   return triggers.length === 0
     ? next
     : { ...next, pendingTriggers: [...next.pendingTriggers, ...triggers] };
+}
+
+/**
+ * Sunken Palace (CR 106.6, 603.2, 603.7a, 707.10): "When you spend this mana to cast a spell or activate an ability, copy that spell or ability": for each such mana spent on the cost
+ * of an activated ability, a triggered ability of the permanent that made the mana waits to go on the stack above the ability, and copies it (its subject is the ability on the stack, so
+ * the copy goes on the stack above the original, CR 707.10). The mana abilities that pay for the cost are not on the stack and are never copied (CR 605.3b, 707.10).
+ */
+function withSpentAbilityRiders(
+  state: GameState,
+  casting: NonNullable<GameState['casting']>,
+  riders: readonly ManaRider[],
+): GameState {
+  const copies: PendingTrigger[] = [];
+  for (const r of riders) {
+    if (r.kind !== 'copy' || r.orAbility !== true || r.source === undefined) continue;
+    copies.push({
+      source: r.source,
+      controller: casting.seat,
+      abilityIndex: -1,
+      ability: {
+        kind: 'triggered',
+        trigger: { kind: 'step', step: 'endStep', whose: 'you' },
+        effect: {
+          kind: 'copySpell',
+          spell: { kind: 'triggerSubject' },
+          newTargets: r.newTargets ?? 'may',
+        },
+      },
+      subject: casting.object,
+    });
+  }
+  return copies.length === 0
+    ? state
+    : { ...state, pendingTriggers: [...state.pendingTriggers, ...copies] };
 }
 
 /**

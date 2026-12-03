@@ -951,6 +951,7 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
             action.tapped,
             action.extraColors ?? null,
             action.tappedMany,
+            action.exiled,
           );
           if ('error' in why) return fail(`That is not a legal play now. ${why.error}`);
         }
@@ -1035,6 +1036,7 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
             action.tapped,
             action.extraColors ?? null,
             action.tappedMany,
+            action.exiled,
           );
           if ('error' in r) return fail(r.error);
           const next = {

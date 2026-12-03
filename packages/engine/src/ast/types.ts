@@ -2434,6 +2434,11 @@ export type Cost =
    * combined with a mana or sacrifice cost it is refused (see `docs/ROADMAP.md`).
    */
   | { readonly kind: 'tapCreatures'; readonly totalPower: number }
+  /**
+   * "Exile N cards from your graveyard" (CR 118.3, 406.1). Also the cost of a mana ability (Sunken Palace, "{1}{U}, {T}, Exile seven cards from your graveyard: Add {U}.", CR 605.3b, 601.2b): a fixed
+   * number of cards (no `countX`, no `manaValueX`), paid as the ability is activated. By hand the activation names the cards (`Action.exiled`); when it names none, and when the payment planner
+   * activates it, the oldest cards of the graveyard that the filter matches are exiled (the engine's default choice). It cannot be activated with fewer matching cards than that.
+   */
   | {
       readonly kind: 'exileFromGraveyard';
       readonly filter: ObjectFilter;
@@ -11949,6 +11954,12 @@ export interface ManaAbility {
    * mana goes on the stack above the spell and puts a copy of it on the stack, so the copy resolves first. Each mana spent is its own trigger.
    */
   readonly spentRider?: {
+    /**
+     * "When you spend this mana to cast a spell or activate an ability, copy that spell or ability. You may choose new targets for the copy." (Sunken Palace, CR 106.6, 603.2, 707.10, 707.10c): the
+     * rider also triggers when the mana pays for an activated ability (a mana ability is never a stack object, CR 605.3b), and the ability on the stack is what is copied. Only with `grants` `copySpell`,
+     * and then `spells` is empty: any spell.
+     */
+    readonly orAbility?: true;
     readonly spells: {
       readonly types?: readonly CardType[];
       readonly subtypes?: readonly Subtype[];

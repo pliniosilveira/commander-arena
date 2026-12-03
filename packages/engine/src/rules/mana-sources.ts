@@ -22,10 +22,12 @@ import { derive } from './derive';
 import {
   canPayPhysicalCosts,
   energyCostOf,
+  exileCostOf,
   isColorChoice,
   lifeLossOfActivating,
   manaAbilitiesOf,
   manaCostSymbols,
+  manaExileCandidates,
   manaSacrificeCandidates,
   manaTapCandidates,
   manaTapChoice,
@@ -97,6 +99,7 @@ function paymentSourcesFresh(state: GameState, seat: SeatId): PaymentSource[] {
       const symbols = manaCostSymbols(ability);
       const lifeLoss = lifeLossOfActivating(ability);
       const energyCost = energyCostOf(ability);
+      const exileCost = exileCostOf(ability)?.count ?? 0;
       out.push({
         object: id,
         abilityIndex,
@@ -112,6 +115,7 @@ function paymentSourcesFresh(state: GameState, seat: SeatId): PaymentSource[] {
         ...((ability.also?.length ?? 0) > 0 ? { extraEffect: true } : {}),
         ...(lifeLoss > 0 ? { lifeLoss } : {}),
         ...(energyCost > 0 ? { energyCost } : {}),
+        ...(exileCost > 0 ? { exileCost } : {}),
       });
     }
   }
@@ -199,6 +203,20 @@ function planWithout(
       round + 1,
     );
   }
+  // CR 118.3 (Sunken Palace): the sources of the plan that exile cards from the graveyard need the cards for all of them together.
+  const noExile = exileConflicts(state, seat, plan);
+  if (noExile !== null) {
+    if (round >= MAX_DEVOTION_ROUNDS) return null;
+    return planWithout(
+      state,
+      seat,
+      cost,
+      spell,
+      reserve,
+      sources.filter((s) => !noExile.has(abilityKey(s))),
+      round + 1,
+    );
+  }
   const conflict = devotionConflicts(state, seat, plan);
   if (conflict === null) return plan;
   // D-265: the plan sacrifices a permanent whose symbols its own devotion mana counts. Plan again without the sacrificing abilities, then without the
@@ -240,6 +258,29 @@ function tapConflicts(state: GameState, seat: SeatId, plan: PaymentPlan): Set<st
     else used.add(given);
   }
   return none.size === 0 ? null : none;
+}
+
+/**
+ * CR 118.3, 406.1 (Sunken Palace): the sources of a plan whose cost exiles cards from the graveyard ("Exile seven cards from your graveyard") that the graveyard cannot supply: each source
+ * exiles its cards from what the ones before it left, so the plan can use only as many such sources as the graveyard has cards for. Null when it holds enough for all, else the keys
+ * (`object#abilityIndex`) of the sources the cards run out for (the later ones of the plan).
+ */
+function exileConflicts(state: GameState, seat: SeatId, plan: PaymentPlan): Set<string> | null {
+  let left = -1;
+  const without = new Set<string>();
+  for (const tap of plan.taps) {
+    const obj = state.objects[tap.object];
+    const ability =
+      obj === undefined
+        ? undefined
+        : manaAbilitiesOf(state, obj).find((m) => m.abilityIndex === tap.abilityIndex)?.ability;
+    const cost = ability === undefined ? null : exileCostOf(ability);
+    if (ability === undefined || cost === null) continue;
+    if (left < 0) left = manaExileCandidates(state, seat, tap.object, ability).length;
+    if (left < cost.count) without.add(abilityKey(tap));
+    else left -= cost.count;
+  }
+  return without.size === 0 ? null : without;
 }
 
 /**
@@ -314,6 +355,8 @@ export function payableSources(
   extraColors?: ManaColor[][];
   sacrifices?: ObjectId[];
   tappables?: ObjectId[];
+  exileCandidates?: ObjectId[];
+  exileCount?: number;
 }[] {
   // CR 605.1a (Channel): the mana ability a player was given is one source of one use here (a tap of it is one use; the planner's sources of several uses are its own).
   const granted = activatablePlayerMana(state, seat).map((g) => ({
@@ -332,6 +375,8 @@ export function payableSources(
       const gives = manaSacrificeCandidates(state, seat, s.object, ability);
       // D-625: the permanents a cost "Tap an untapped creature you control" may tap, when there is a choice.
       const taps = manaTapCandidates(state, seat, s.object, ability);
+      const exileCost = exileCostOf(ability);
+      const exiles = manaExileCandidates(state, seat, s.object, ability);
       // What the player picks is what the ability makes itself, not the mana a triggered mana ability adds to it (D-139).
       const own =
         obj === undefined
@@ -346,6 +391,10 @@ export function payableSources(
       const sacrifices = {
         ...(gives.length > 1 ? { sacrifices: [...gives] } : {}),
         ...(taps.length > 1 ? { tappables: [...taps] } : {}),
+        // CR 118.3, 601.2b (Sunken Palace): the cards a cost "Exile seven cards from your graveyard" may exile, when there is a choice (more cards than it exiles).
+        ...(exileCost !== null && exiles.length > exileCost.count
+          ? { exileCandidates: [...exiles], exileCount: exileCost.count }
+          : {}),
         ...(extras.length > 1 ? { extraColors: extras } : {}),
       };
       if (isCombinationProduction(ability.production)) {

@@ -1,6 +1,7 @@
 import type { Action, PendingDecision } from '@commander-arena/engine';
 import { ManaSymbol } from '../mana';
 import { AbilityChooser } from './AbilityChooser';
+import { ExilePopover } from './ExilePopover';
 import { type Index, nameOf } from './lookup';
 import { comboListText, comboText, lifeCostOf, lifeNote } from './mana-choice';
 import { Popover } from './Popover';
@@ -282,6 +283,15 @@ export function ChooserPopover({
     );
   }
   if (outcome.kind !== 'choose') return null;
+  // CR 118.3: the cards a cost "Exile seven cards from your graveyard" exiles are named in a form of their own.
+  const exiling = anchor.exiling
+    ? outcome.choices.find(
+        (c) => c.exileCandidates !== undefined && c.action.abilityIndex === anchor.abilityIndex,
+      )
+    : undefined;
+  if (exiling !== undefined) {
+    return <ExilePopover anchor={anchor} choice={exiling} index={index} act={act} close={close} />;
+  }
   // A filter land asks which combination, in words as well as symbols (D-099). Its plain tap, which
   // the view does not say what it makes, is a button of its own and is left out of the sentence.
   const asksCombination = outcome.choices.some((c) => c.combination !== undefined);
@@ -307,7 +317,14 @@ export function ChooserPopover({
             className="dec-chip dec-chip-mana"
             aria-label={`${c.sacrificeName !== undefined ? `${c.label}, sacrificing ${c.sacrificeName}` : c.tappedName !== undefined ? `${c.label}, tapping ${c.tappedName}` : c.label}${c.life > 0 ? ` (${lifeNote(c.life).toLowerCase()})` : ''}`}
             title={c.life > 0 ? lifeNote(c.life) : undefined}
-            onClick={() => act(c.action)}
+            onClick={() =>
+              c.exileCandidates === undefined
+                ? act(c.action)
+                : update((u) => ({
+                    ...u,
+                    chooser: { ...anchor, abilityIndex: c.action.abilityIndex, exiling: true },
+                  }))
+            }
           >
             {c.sacrificeName !== undefined ? (
               <>
