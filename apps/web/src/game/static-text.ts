@@ -491,6 +491,10 @@ export function replacementWording(replacement: Replacement, noun = 'permanent')
   }
   // D-149 (CR 119.10, 614.1c): "you gain that much life plus 1 instead", "Each other Angel you control enters with an additional counter".
   if (replacement.kind === 'lifeGainBonus') return lifeGainBonusWording(replacement.amount);
+  // CR 701.44a, 614.1a (Topography Tracker): each explore of a creature its controller controls is two.
+  if (replacement.kind === 'exploreAgain') {
+    return 'If a creature you control would explore, instead it explores, then it explores again';
+  }
   // CR 614.1a, 122.1 (Aether Refinery, Izzet Generatorium): the energy its controller gets.
   if (replacement.kind === 'energyGainDouble') {
     return 'If you would get one or more {E}, you get twice that many {E} instead';

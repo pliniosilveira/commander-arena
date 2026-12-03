@@ -6,6 +6,7 @@
  * `auraHost` asks. The Aura then enters attached to it (`MoveRequest` through the `move` instruction's `attachTo`). The enchant ability
  * is read from the card (`auraTargetSpec`): an Aura enchants permanents, and hexproof or shroud do not matter, since nothing targets (CR 303.4c).
  */
+import type { CardType } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { definitionOf, printedCard } from '../state/ops';
@@ -41,7 +42,11 @@ export function isAuraEntering(state: GameState, id: ObjectId): boolean {
 }
 
 /** The instructions `moves` (to the battlefield), with the move of each Aura card replaced by an `auraEntry` that chooses what it enchants (CR 303.4f). */
-export function withAuraEntries(state: GameState, moves: readonly Instruction[]): Instruction[] {
+export function withAuraEntries(
+  state: GameState,
+  moves: readonly Instruction[],
+  hostTypes?: readonly CardType[],
+): Instruction[] {
   return moves.map((m) =>
     m.kind === 'move' && isAuraEntering(state, m.object)
       ? {
@@ -50,6 +55,7 @@ export function withAuraEntries(state: GameState, moves: readonly Instruction[])
           tapped: m.tapped,
           ...(m.controller === undefined ? {} : { controller: m.controller }),
           ...(m.withCounters === undefined ? {} : { withCounters: m.withCounters }),
+          ...(hostTypes === undefined ? {} : { hostTypes }),
           chosen: null,
         }
       : m,
@@ -57,16 +63,34 @@ export function withAuraEntries(state: GameState, moves: readonly Instruction[])
 }
 
 /** The permanents the Aura card could be attached to as it enters under `seat`'s control, oldest first. */
-function hostsFor(state: GameState, obj: GameObject, seat: SeatId): ObjectId[] {
+function hostsFor(
+  state: GameState,
+  obj: GameObject,
+  seat: SeatId,
+  hostTypes?: readonly CardType[],
+): ObjectId[] {
   const found = enchantFilterOfCard(state, obj);
   if (found === null || found.filter.kind !== 'object') return [];
   const filter = { ...found.filter.filter, zone: 'battlefield' as const };
   return state.battlefield.filter((id) => {
     const host = state.objects[id];
     return (
-      host !== undefined && matchesFilter(state, host, filter, { controller: seat, source: obj.id })
+      host !== undefined &&
+      matchesFilter(state, host, filter, { controller: seat, source: obj.id }) &&
+      // Retether (CR 303.4f): "Only creatures can be enchanted this way."
+      (hostTypes === undefined || derive(state, host).types.some((t) => hostTypes.includes(t)))
     );
   });
+}
+
+/**
+ * Whether the Aura card `id` could be put onto the battlefield under `seat`'s control, that is whether some permanent is one its enchant ability allows (CR 303.4f, 303.4g; Knickknack
+ * Ouphe: "If the Aura can't legally be attached to anything, you can't choose to put it onto the battlefield at all"). A card that is no Aura has no such limit.
+ */
+export function auraCanEnter(state: GameState, id: ObjectId, seat: SeatId): boolean {
+  const obj = state.objects[id];
+  if (obj === undefined || !isAuraEntering(state, id)) return true;
+  return hostsFor(state, obj, seat).length > 0;
 }
 
 export function runAuraEntry(
@@ -78,7 +102,7 @@ export function runAuraEntry(
   // An object that already left (an earlier instruction moved it) is skipped (CR 608.2c).
   if (obj === undefined) return done(state);
   const seat = instruction.controller === 'owner' ? obj.owner : res.controller;
-  const hosts = hostsFor(state, obj, seat);
+  const hosts = hostsFor(state, obj, seat, instruction.hostTypes);
   // CR 303.4g: no legal object to enchant: the Aura remains in its current zone.
   if (hosts.length === 0) return done(state);
   const chosen = instruction.chosen?.[0] ?? (hosts.length === 1 ? hosts[0] : undefined);
@@ -126,6 +150,25 @@ export function runAuraEntry(
       ...(instruction.withCounters === undefined ? {} : { withCounters: instruction.withCounters }),
     },
   ]);
+}
+
+/**
+ * The instructions `moves` (to the battlefield) for cards that enter attached to the permanent `host` under `seat`'s control, by `entryAttachment`: a card that can be attached enters
+ * attached to it, one that stays where it is is left out, any other enters as it would anyway (CR 303.4f, 303.4g).
+ */
+export function withNamedHost(
+  state: GameState,
+  moves: readonly Instruction[],
+  host: GameObject,
+  seat: SeatId,
+): Instruction[] {
+  return moves.flatMap((m): Instruction[] => {
+    if (m.kind !== 'move') return [m];
+    const card = state.objects[m.object];
+    if (card === undefined) return [m];
+    const how = entryAttachment(state, card, host, m.controller === 'owner' ? card.owner : seat);
+    return how === 'stay' ? [] : how === 'attach' ? [{ ...m, attachTo: host.id }] : [m];
+  });
 }
 
 /**

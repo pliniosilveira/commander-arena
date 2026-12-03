@@ -4,7 +4,7 @@
  */
 import { fail, literal, pattern, sequence } from '../../combinators';
 import type { IrCost, IrNoun } from '../../ir/types';
-import { PLANESWALKER_TYPES } from '../noun/subtypes';
+import { PLANESWALKER_TYPES, subtypeOf } from '../noun/subtypes';
 import { defineRule, family, spanned } from '../registry';
 
 export const COST_BEHOLD = defineRule<IrCost>({
@@ -53,6 +53,68 @@ export const COST_BEHOLD = defineRule<IrCost>({
         what,
         span: { start: pos, end: r.pos },
         rule: 'cost.behold',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `cost.reveal-hand-card`: "reveal a Dinosaur card from your hand" (CR 701.20a, 118.8), the additional cost of a spell: the player shows one
+ * card of the kind from their hand, never a permanent (the engine's `behold` cost, hand only). Not read: another number, "another", a card
+ * of a zone other than the caster's hand, or a card that is not described by a kind.
+ */
+export const COST_REVEAL_HAND_CARD = defineRule<IrCost>({
+  id: 'cost.reveal-hand-card',
+  family: 'cost',
+  leading: ['reveal'],
+  cites: ['CR 701.20a (Reveal)', 'CR 118.8 (Costs)'],
+  examples: ['reveal a Dinosaur card from your hand', 'reveal a creature card from your hand'],
+  rejects: [
+    'reveal',
+    'reveal a Dinosaur card',
+    'reveal a Dinosaur card from your graveyard',
+    'reveal two Dinosaur cards from your hand',
+    'reveal another Dinosaur card from your hand',
+    'reveal a Dinosaur card from your hand or',
+    'reveal your hand',
+  ],
+  parse: (ctx, pos) => {
+    // One pattern, so that a line that is not this cost records nothing of it.
+    const r = spanned(
+      pattern(
+        /reveal an? (\p{Lu}[\p{L}'’-]*|creature|land|artifact|enchantment|planeswalker|instant|sorcery|battle) card from your hand(?![\p{L}\p{N}'’])/u,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const word = r.value.value[1] ?? '';
+    const lower = word.toLowerCase();
+    const isType = word === lower;
+    const sub = isType ? undefined : subtypeOf(word);
+    if (!isType && (sub === undefined || sub.plural === true || sub.subtype !== word)) {
+      return fail(ctx, pos);
+    }
+    const filter = isType
+      ? { types: [lower], raw: `${word} card` }
+      : { subtypes: [word], raw: `${word} card` };
+    const what: IrNoun = {
+      kind: 'noun',
+      det: 'a',
+      filter,
+      upTo: false,
+      plural: false,
+      other: false,
+      span: r.value.span,
+      rule: 'cost.reveal-hand-card',
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'behold',
+        what,
+        handOnly: true,
+        span: r.value.span,
+        rule: 'cost.reveal-hand-card',
       },
       pos: r.pos,
     };

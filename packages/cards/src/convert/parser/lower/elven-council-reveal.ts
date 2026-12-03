@@ -39,6 +39,36 @@ const REVEAL_TOP_ANY_PERMANENTS: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Reveal the top X cards of your library. You may put any number of Aura cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that
+ * weren't put onto the battlefield on the bottom of your library in a random order." (Knickknack Ouphe, CR 701.20a, 202.3, 303.4f): the same `lookAtTop` with the Aura cards, the rest on
+ * the bottom in a random order. An Aura that could not be attached to anything is not offered (`rules/look-take.ts`).
+ */
+const REVEAL_TOP_ANY_AURAS: Lowering<IrClause, Effects> = {
+  head: 'revealTopAnyAuras',
+  id: 'lower.reveal-top-any-auras',
+  needs: ['effect:lookAtTop', 'ability:lookTakeAny', 'amount:x'],
+  lower(clause, ctx) {
+    const count = amountArg(clause, 'count', ctx);
+    if (!count.ok) return count;
+    const effect: Effect = {
+      kind: 'lookAtTop',
+      count: count.value,
+      revealAll: true,
+      take: {
+        filter: { subtypes: ['Aura'] },
+        max: 1,
+        to: 'battlefield',
+        any: true,
+        // The X of the count and the X of the limit are the same number (an ability of a permanent reads the X it entered with, CR 107.3m).
+        manaValueAtMost: count.value,
+      },
+      rest: 'bottomRandom',
+    };
+    return { ok: true, value: [effect], rule: clause.rule };
+  },
+};
+
+/**
  * "Each opponent reveals the top card of their library. If any of those cards shares a card type with that spell, copy that spell, you may choose new targets for the copy, and each
  * opponent draws a card. Otherwise, you draw a card." (CR 701.20a, 608.2c, 205.2a, 707.10c): `revealTopCard` of each opponent (the cards are what `moved` names), then a `conditional`
  * on any of them sharing a card type with the spell the trigger is about. The spell is `triggerSubject`: the engine's validation refuses the effect anywhere but in a trigger about a
@@ -82,6 +112,7 @@ const OPPONENTS_REVEAL_SHARE_TYPE: Lowering<IrClause, Effects> = {
 
 export const ELVEN_COUNCIL_REVEAL_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_TOP_ANY_PERMANENTS,
+  REVEAL_TOP_ANY_AURAS,
   OPPONENTS_REVEAL_SHARE_TYPE,
 ];
 

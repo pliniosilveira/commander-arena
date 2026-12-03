@@ -37,6 +37,25 @@ function readsSourceName(filter: ObjectFilter): boolean {
   return filter.sameNameAsSource === true || filter.anyOf?.some(readsSourceName) === true;
 }
 
+/** Whether a filter, or a member of its `anyOf`, says "enchanted" (an Aura is attached to the permanent, CR 303.4). */
+function readsEnchanted(filter: ObjectFilter): boolean {
+  return filter.enchanted !== undefined || filter.anyOf?.some(readsEnchanted) === true;
+}
+
+/**
+ * CR 303.4, 613.1d (Syr Armont, the Redeemer: "Enchanted creatures you control get +1/+1."): what an Aura attached to a permanent is, for the subject of a static ability. `derive` matches
+ * that subject before the layers are settled, so the Aura is read from its copiable subtypes (CR 707.2), as `modifiedBeforeLayers` reads one; a layer 4 effect that makes a permanent an
+ * Aura is not seen here (a known limit).
+ */
+function describeAuraBeforeLayers(state: GameState, other: GameObject): FilterSubject {
+  return {
+    types: [],
+    supertypes: [],
+    subtypes: copiableValues(state, other).characteristics.subtypes,
+    colors: [],
+  };
+}
+
 /** Whether a filter, or a member of its `anyOf`, says "modified". */
 function readsModified(filter: ObjectFilter): boolean {
   return filter.modified === true || filter.anyOf?.some(readsModified) === true;
@@ -103,6 +122,9 @@ export function subjectAffects(
     : withModified;
   return matchesFilterWith(state, target, () => seen, filter, {
     ...context,
+    ...(readsEnchanted(filter)
+      ? { describeOther: (o: GameObject) => describeAuraBeforeLayers(state, o) }
+      : {}),
     ...(named ? { sourceName: copiableValues(state, source).characteristics.name } : {}),
     attackers: state.combat?.attackers.map((a) => a.object) ?? [],
   });

@@ -6,8 +6,10 @@
  */
 import {
   choice,
+  fail,
   literal,
   map,
+  optional,
   type Parser,
   pattern,
   quiet,
@@ -222,6 +224,9 @@ export const TRIGGER_TAPPED_FOR_MANA = defineRule<IrTrigger>({
     'you tap a Forest for mana',
     'you tap a creature for mana',
     'you tap an artifact for {C}',
+    // Regal Behemoth (CR 725.2, 605.1b): only while the controller is the monarch.
+    "you tap a land for mana while you're the monarch",
+    'you tap a land for mana while you’re the monarch',
   ],
   rejects: [
     'you tap a permanent',
@@ -231,6 +236,10 @@ export const TRIGGER_TAPPED_FOR_MANA = defineRule<IrTrigger>({
     'you tap two lands for mana',
     'you tap target land for mana',
     'you tap a land an opponent controls for mana',
+    "you tap a land for mana while you're not the monarch",
+    'you tap a land for mana while an opponent is the monarch',
+    "you tap a land for {G} while you're the monarch",
+    "you tap a land for mana while you're the monarch of the realm",
   ],
   parse: (ctx, pos) => {
     const r = sequence(
@@ -249,9 +258,12 @@ export const TRIGGER_TAPPED_FOR_MANA = defineRule<IrTrigger>({
         map(pattern(new RegExp(` for mana${NOT_IN_WORD}`, 'iu')), () => undefined),
         map(pattern(/ for \{([WUBRGC])\}/i), (m) => (m[1] ?? '').toUpperCase()),
       ),
+      // Regal Behemoth: "while you're the monarch", read for "for mana" only.
+      optional(pattern(new RegExp(` while you['’]re the monarch${NOT_IN_WORD}`, 'iu')), undefined),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [actor, , tapped, mana] = r.value;
+    const [actor, , tapped, mana, monarch] = r.value;
+    if (monarch !== undefined && mana !== undefined) return fail(ctx, pos);
     const subject = makeNoun('trigger.tapped-for-mana', tapped.span, 'a', tapped.value[1]);
     return {
       ok: true,
@@ -261,6 +273,7 @@ export const TRIGGER_TAPPED_FOR_MANA = defineRule<IrTrigger>({
         actor,
         subject,
         ...(mana === undefined ? {} : { mana }),
+        ...(monarch === undefined ? {} : { whileMonarch: true as const }),
         args: {},
         span: { start: pos, end: r.pos },
         rule: 'trigger.tapped-for-mana',

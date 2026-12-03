@@ -193,7 +193,12 @@ export function cascadeKind(
   if (effect === undefined) return { kind: 'spell' };
   if (findEffect(effect, 'cascade') !== null) return { kind: 'cascade' };
   const found = findEffect(effect, 'exileUntilCast');
-  if (found?.foundAtMost !== undefined) return { kind: 'discover', limit: found.foundAtMost };
+  // "Discover X, where X is its toughness" has no number in the card: the limit is worked out as the ability resolves.
+  if (found?.foundAtMost !== undefined) {
+    return typeof found.foundAtMost === 'number'
+      ? { kind: 'discover', limit: found.foundAtMost }
+      : { kind: 'discover' };
+  }
   if (found?.castAtMost !== undefined) return { kind: 'cast', limit: found.castAtMost };
   return { kind: 'spell' };
 }
@@ -213,7 +218,7 @@ export function cascadePrompt(
     case 'cascade':
       return `Cascade: cast ${card} without paying its mana cost?`;
     case 'discover':
-      return `Discover ${ask.limit}: cast ${card} without paying its mana cost, or put it into your hand?`;
+      return `Discover${ask.limit === undefined ? '' : ` ${ask.limit}`}: cast ${card} without paying its mana cost, or put it into your hand?`;
     case 'cast':
       return `Cast ${card} without paying its mana cost (its mana value is ${ask.limit} or less), or put it into your hand?`;
     case 'spell':

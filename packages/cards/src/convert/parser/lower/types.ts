@@ -451,6 +451,11 @@ export interface LowerContext {
    */
   exiledRef: string | null;
   /**
+   * The object the last instruction dealt damage to (Marauding Raptor, CR 608.2c): "If a Dinosaur is dealt damage this way" is read only after one `dealDamage` to one object that a target
+   * of the text or the trigger names. Null before such a `dealDamage` and after any other instruction.
+   */
+  damagedRef: Extract<ObjectRef, { readonly kind: 'target' | 'triggerSubject' | 'this' }> | null;
+  /**
    * The kind of the last instruction lowered (Prismari deck group 3, D-664): "the other cards exiled this way" is read only after the opponent's choice among the cards exiled, "them"
    * and "those cards" only after an instruction that exiled cards, and "the rest" only after the spells were cast from among them. Null before the first.
    */
@@ -614,6 +619,7 @@ export function newContext(
     exiledAnyCardTypes: false,
     exiledOwnGraveyards: false,
     exiledRef: null,
+    damagedRef: null,
     lastEffectKind: null,
     lastCastRemembered: false,
     lastCounteredGroup: null,

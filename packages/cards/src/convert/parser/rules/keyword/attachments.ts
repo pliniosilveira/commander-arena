@@ -59,7 +59,12 @@ export const KEYWORD_ENCHANT = defineRule<readonly IrKeyword[]>({
         sequence(
           literal('enchant '),
           family<IrNoun>('noun', {
-            only: ['noun.bare-permanent', 'noun.bare-land-type', 'noun.card-in-a-graveyard'],
+            only: [
+              'noun.creature-with-another-aura',
+              'noun.bare-permanent',
+              'noun.bare-land-type',
+              'noun.card-in-a-graveyard',
+            ],
           }),
         ),
         ([, what]) => what,
