@@ -193,6 +193,19 @@ export function tapAction(
             (c) => resolveObject(ctx, c, { zones: ['graveyard'], seat }).id,
           ),
         };
+  // CR 118.3, 122.1 (Mage-Ring Network): the number of counters a cost "Remove any number of storage counters" removes, which is also the mana.
+  if (options.removed !== undefined) {
+    return {
+      kind: 'activateAbility',
+      source: obj.id,
+      abilityIndex,
+      color: null,
+      removed: options.removed,
+      ...sacrifice,
+      ...tapped,
+      ...exiled,
+    };
+  }
   const extra = options.extraColors === undefined ? {} : { extraColors: options.extraColors };
   if (options.color !== undefined) {
     return {

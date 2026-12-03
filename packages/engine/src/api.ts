@@ -219,7 +219,8 @@ function isOffered(options: readonly PriorityOption[], action: Action): boolean 
         sameChoice(o.extraColors, action.extraColors) &&
         o.sacrifice === action.sacrifice &&
         o.tapped === action.tapped &&
-        sameIds(o.tappedMany, action.tappedMany)
+        sameIds(o.tappedMany, action.tappedMany) &&
+        (o.removed ?? 1) === (action.removed ?? 1)
       );
     }
     // A cast and a flashback cast of the same object are different plays (CR 118.9a), and so are
@@ -1005,6 +1006,7 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
             action.extraColors ?? null,
             action.tappedMany,
             action.exiled,
+            action.removed,
           );
           if ('error' in why) return fail(`That is not a legal play now. ${why.error}`);
         }
@@ -1090,6 +1092,7 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
             action.extraColors ?? null,
             action.tappedMany,
             action.exiled,
+            action.removed,
           );
           if ('error' in r) return fail(r.error);
           const next = {

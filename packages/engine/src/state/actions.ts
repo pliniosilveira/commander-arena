@@ -65,6 +65,11 @@ export type Action =
        * any choice that is valid when it is made is accepted.
        */
       readonly exiled?: readonly ObjectId[];
+      /**
+       * The number of counters a cost "Remove any number of storage counters from this land" removes (Mage-Ring Network, CR 118.3, 122.1, 605.3b): a whole number from 1 up to the counters
+       * the permanent has; it is also the mana the ability makes (one for each). The priority options list each number; a play that leaves it out removes one counter.
+       */
+      readonly removed?: number;
     }
   /**
    * Suspend a card from the hand (CR 702.62a, 116.2f, D-128): pay its suspend cost and exile it with time counters.
@@ -137,6 +142,8 @@ export type Action =
         readonly tappedMany?: readonly ObjectId[];
         /** For a source whose cost exiles cards from the graveyard ("{1}{U}, {T}, Exile seven cards from your graveyard: Add {U}."): the ones exiled; the engine takes the oldest when left out. */
         readonly exiled?: readonly ObjectId[];
+        /** For a source whose cost removes any number of counters ("{T}, Remove any number of storage counters from this land: Add {C} for each storage counter removed this way."): how many; one when left out. */
+        readonly removed?: number;
       }[];
     }
   | { readonly kind: 'cancel' }

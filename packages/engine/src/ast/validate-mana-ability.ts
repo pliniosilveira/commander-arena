@@ -141,6 +141,58 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
       'a mana ability that taps X permanents has no other choice to make: no sacrifice, other tap cost, counters or replacing production',
     );
   }
+  // CR 118.3, 122.1, 605.3b (Mage-Ring Network): the count of "Add {C} for each storage counter removed this way" is what the one cost "Remove any number of storage counters" of
+  // the same ability removes, so each needs the other, and the counters are those of the cost; no other cost or production touches counters or makes another choice.
+  const removesAny = (Array.isArray(a.cost) ? a.cost : []).filter(
+    (c) => c?.kind === 'removeCountersAnyNumber',
+  );
+  if (removesAny.length > 1) {
+    issue(out, `${path}.cost`, 'a mana ability removes any number of counters in one cost only');
+  }
+  if (removesAny.length === 1 && a.production?.kind !== 'perCounterRemoved') {
+    issue(
+      out,
+      `${path}.production`,
+      'a cost that removes any number of counters is paired with the production of mana for each counter removed',
+    );
+  }
+  if (
+    a.production?.kind === 'perCounterRemoved' &&
+    removesAny.length === 1 &&
+    removesAny[0]?.kind === 'removeCountersAnyNumber' &&
+    removesAny[0].counter !== a.production.counter
+  ) {
+    issue(
+      out,
+      `${path}.production.counter`,
+      'the mana is made for each counter of the kind the cost removes',
+    );
+  }
+  if (a.production?.kind === 'perCounterRemoved' && removesAny.length !== 1) {
+    issue(
+      out,
+      `${path}.cost`,
+      'the production of mana for each counter removed needs the cost that removes any number of counters',
+    );
+  }
+  if (
+    removesAny.length > 0 &&
+    ((a.cost ?? []).some(
+      (c) =>
+        c?.kind === 'sacrifice' ||
+        c?.kind === 'tapPermanents' ||
+        c?.kind === 'removeCounters' ||
+        c?.kind === 'putCounters',
+    ) ||
+      a.instead !== undefined ||
+      a.putCounter !== undefined)
+  ) {
+    issue(
+      out,
+      `${path}.cost`,
+      'a mana ability that removes any number of counters has no other choice to make: no sacrifice, other tap cost, counters or replacing production',
+    );
+  }
   if (a.production?.kind === 'producedType') {
     issue(
       out,

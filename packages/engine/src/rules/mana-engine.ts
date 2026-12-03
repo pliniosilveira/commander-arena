@@ -36,6 +36,8 @@ import {
   payManaAbilityCosts,
   physicalRefusal,
   recordManaActivation,
+  removableCounters,
+  removeAnyCounterOf,
   sacrificeFilterOf,
   showCost,
   tapFilterOf,
@@ -238,6 +240,8 @@ export function activateManaAbility(
   tappedMany?: readonly ObjectId[],
   /** The cards a cost "Exile seven cards from your graveyard" exiles (Sunken Palace, CR 118.3, 601.2b): exactly as many as the cost says, named by the player; the oldest are taken when none are named. */
   exiled?: readonly ObjectId[],
+  /** The counters a cost "Remove any number of storage counters from this land" removes (Mage-Ring Network): 1 up to the counters on it; one when left out. */
+  removed?: number,
 ): ActivationResult {
   // CR 605.1a, 605.3a (Channel): the mana ability an effect gave the player belongs to no permanent.
   if (isPlayerManaAbility(abilityIndex)) return activatePlayerMana(state, seat, source);
@@ -287,6 +291,24 @@ export function activateManaAbility(
       return refuse(`${name} cannot exile those cards`);
     }
   }
+  // CR 118.3, 122.1, 601.2b, 605.3b (Mage-Ring Network): "Remove any number of storage counters from this land: Add {C} for each storage counter removed this way": the player chooses how many
+  // counters as the ability is activated, from one up to the counters there are; the mana is that many.
+  const removesAny = removeAnyCounterOf(found.ability) !== null;
+  if (!removesAny && removed !== undefined) {
+    return refuse(`${name} removes no number of counters`);
+  }
+  const removing = removed ?? 1;
+  if (removesAny) {
+    const most = removableCounters(obj, found.ability);
+    if (!Number.isSafeInteger(removing) || removing < 1 || removing > most) {
+      return refuse(
+        `${name} removes from 1 to ${most} ${removeAnyCounterOf(found.ability)} counters, not ${removing}`,
+      );
+    }
+    if (color !== null || combination !== null) {
+      return refuse(`${name} makes one mana for each counter removed: no color to choose`);
+    }
+  }
   // CR 107.3, 601.2b, 605.3b (Hazel of the Rootbloom): "Tap X untapped tokens you control: Add X mana in any combination of colors": the player chooses X as the ability is
   // activated by naming the permanents they tap, and the color of each mana the ability adds; both are checked against the game as it is now.
   const tapX = tapXFilterOf(found.ability) !== null;
@@ -316,14 +338,19 @@ export function activateManaAbility(
     xChosen !== null
       ? // CR 614.1a (Mana Reflection): the mana the permanents tapped as the cost name is made twice as much too.
         { chosen: doubledOutcome(xChosen, manaDoublings(state, obj, found.ability)) }
-      : pickOutcome(
-          name,
-          found.ability,
-          productionOutcomes(state, obj, found.ability),
-          color,
-          combination,
-          combination === null ? null : acceptedCombination(state, obj, found.ability, combination),
-        );
+      : removesAny
+        ? // CR 614.1a (Mana Reflection): the outcome of this many counters, doubled as every mana the permanent makes is.
+          { chosen: [...(productionOutcomes(state, obj, found.ability)[removing - 1] ?? [])] }
+        : pickOutcome(
+            name,
+            found.ability,
+            productionOutcomes(state, obj, found.ability),
+            color,
+            combination,
+            combination === null
+              ? null
+              : acceptedCombination(state, obj, found.ability, combination),
+          );
   if ('error' in picked) return picked;
   const chosen = picked.chosen;
   const snow = derive(state, obj).supertypes.includes('snow');
@@ -352,6 +379,7 @@ export function activateManaAbility(
     undefined,
     tappedMany,
     exiled,
+    removesAny ? removing : undefined,
   );
   // CR 605.4a (D-139): the triggered mana abilities of "whenever you tap a permanent for {C}" resolve at once, into the same pool.
   const alternatives = additionalManaOptions(working, obj, found.ability, chosen);
@@ -481,6 +509,10 @@ export function applyPaymentPlan(
       undefined,
       undefined,
       new Set(plan.taps.map((t) => t.object)),
+      undefined,
+      undefined,
+      // CR 118.3 (Mage-Ring Network): the outcome the plan tapped is the number of counters removed minus one, so the source gives up only the counters of the mana the plan asked of it.
+      removeAnyCounterOf(ability) === null ? undefined : tap.outcome + 1,
     );
     next = recordManaActivation(paid.state, tap.object, tap.abilityIndex, ability, seat);
     events.push(...paid.events);

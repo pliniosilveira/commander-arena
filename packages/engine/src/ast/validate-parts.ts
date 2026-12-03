@@ -4233,6 +4233,12 @@ export function checkCost(
         );
       }
       break;
+    case 'removeCountersAnyNumber':
+      // CR 118.3, 122.1 (Mage-Ring Network): "Remove any number of storage counters from this land": counters of one named kind, the number chosen as the ability is activated.
+      if (typeof cost.counter !== 'string' || cost.counter === '') {
+        issue(out, `${path}.counter`, 'counter name must be non-empty');
+      }
+      break;
     case 'tapPermanentsX':
       // CR 107.3, 118.3 (Hazel of the Rootbloom): "Tap X untapped tokens you control": any number of permanents the player controls, on the battlefield, that are untapped (the
       // engine adds that itself); it has no count, the player's list is X.

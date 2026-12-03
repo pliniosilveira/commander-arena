@@ -112,6 +112,15 @@ export function checkManaProduction(mp: ManaProduction, path: string, out: Out):
     case 'anyColorAmount': // the amount is checked with the mana ability (validate-mana-ability.ts)
     case 'anyCombinationAmount': // so is this one
     case 'anyCombinationTapped': // paired with the cost that taps X permanents (validate-mana-ability.ts)
+      break;
+    case 'perCounterRemoved': // paired with the cost that removes any number of counters (validate-mana-ability.ts)
+      if (!isOneOf(mp.mana, MANA_COLORS)) {
+        issue(out, `${path}.mana`, `unknown mana color ${JSON.stringify(mp.mana)}`);
+      }
+      if (typeof mp.counter !== 'string' || mp.counter === '') {
+        issue(out, `${path}.counter`, 'counter name must be non-empty');
+      }
+      break;
     case 'commanderIdentity':
       break;
     case 'eachColorAmong': // the filter is checked with the mana ability (validate-mana-ability.ts)

@@ -303,6 +303,7 @@ export interface CastHandle {
           readonly sacrifice?: CardRef;
           readonly tapped?: CardRef;
           readonly exiled?: readonly CardRef[];
+          readonly removed?: number;
         }
     )[],
   ): Actor;
@@ -373,6 +374,8 @@ export interface TapOptions {
   readonly tapped?: CardRef;
   /** The cards of the player's graveyard a cost "Exile seven cards from your graveyard" exiles (Sunken Palace, CR 118.3): the oldest are taken when left out. */
   readonly exiled?: readonly CardRef[];
+  /** The number of counters a cost "Remove any number of storage counters from this land" removes (Mage-Ring Network, CR 118.3): 1 up to the counters on it, and the mana it makes. */
+  readonly removed?: number;
 }
 
 export interface PlayLandOptions {

@@ -278,6 +278,12 @@ function plainOutcomes(
       // CR 106.1b, 605.3b (Hazel of the Rootbloom): X is the number of permanents the player taps as the ability is activated, so no outcome can be listed from the game alone: the
       // activation names the combination (`activateManaAbility`), and the priority options list a few (`representativeCombinations`).
       return [];
+    case 'perCounterRemoved': {
+      // CR 106.1, 118.3, 122.1, 605.3b (Mage-Ring Network): "Add {C} for each storage counter removed this way": one outcome for each number of counters the cost may remove, 1 up to the
+      // counters of that kind on the permanent now, with as many mana as counters. Whether the permanent has the kind is the cost's business (`removeCountersAnyNumber`); none, no outcome.
+      const have = Math.max(0, obj.counters[p.counter] ?? 0);
+      return Array.from({ length: have }, (_, i) => Array.from({ length: i + 1 }, () => p.mana));
+    }
     case 'anyColor':
       // D-145: "two mana of any one color": `count` mana of the one color chosen.
       return COLORS.map((c) => Array.from({ length: p.count ?? 1 }, () => c));

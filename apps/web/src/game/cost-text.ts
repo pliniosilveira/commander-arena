@@ -207,6 +207,9 @@ export function activationCostPart(cost: Cost, self = 'permanent'): string {
     case 'tapPermanentsX':
       // CR 107.3 (Hazel of the Rootbloom): "Tap X untapped tokens you control".
       return `Tap X untapped ${tokenKinds(cost.filter)} you control`;
+    case 'removeCountersAnyNumber':
+      // CR 118.3, 122.1 (Mage-Ring Network): "Remove any number of storage counters from this land".
+      return `Remove any number of ${cost.counter} counters from this ${self}`;
     case 'untapPermanents':
       // CR 701.26b: "Untap two tapped creatures you control".
       return `Untap ${untapWhat(cost.filter, cost.count)}`;

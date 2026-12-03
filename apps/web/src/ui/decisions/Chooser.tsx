@@ -9,6 +9,7 @@ import {
   setTapColor,
   setTapCombination,
   setTapExtra,
+  setTapRemoved,
   setTapSacrifice,
   setTapTapped,
 } from './payment';
@@ -130,6 +131,41 @@ export function ChooserPopover({
             ))}
             <li>{closeButton}</li>
           </ul>
+        </Popover>
+      );
+    }
+    // CR 118.3, 122.1 (Mage-Ring Network): "Remove any number of storage counters from this land": the player chooses how many, one to all of them; the mana is that many.
+    const upTo = ability?.removeUpTo ?? 0;
+    if (upTo > 1) {
+      return (
+        <Popover anchor={anchor}>
+          <legend className="dec-popover-title">Remove how many counters?</legend>
+          <div className="dec-popover-row">
+            {Array.from({ length: upTo }, (_, i) => i + 1).map((n) => (
+              <button
+                key={n}
+                type="button"
+                className="dec-chip dec-chip-mana"
+                aria-label={`Remove ${n} ${n === 1 ? 'counter' : 'counters'}`}
+                onClick={() =>
+                  update((u) => ({
+                    ...u,
+                    taps: setTapRemoved(
+                      u.taps,
+                      sources,
+                      anchor.object,
+                      anchor.abilityIndex ?? 0,
+                      n,
+                    ),
+                    chooser: null,
+                  }))
+                }
+              >
+                {n}
+              </button>
+            ))}
+            {closeButton}
+          </div>
         </Popover>
       );
     }
@@ -312,7 +348,7 @@ export function ChooserPopover({
       <div className="dec-popover-row">
         {outcome.choices.map((c) => (
           <button
-            key={`${c.action.abilityIndex}-${c.combination?.join('') ?? c.color ?? 'x'}-${c.extraColors?.join('') ?? ''}-${c.sacrifice ?? ''}-${c.tapped ?? ''}`}
+            key={`${c.action.abilityIndex}-${c.combination?.join('') ?? c.color ?? 'x'}-${c.extraColors?.join('') ?? ''}-${c.sacrifice ?? ''}-${c.tapped ?? ''}-${c.removed ?? ''}`}
             type="button"
             className="dec-chip dec-chip-mana"
             aria-label={`${c.sacrificeName !== undefined ? `${c.label}, sacrificing ${c.sacrificeName}` : c.tappedName !== undefined ? `${c.label}, tapping ${c.tappedName}` : c.label}${c.life > 0 ? ` (${lifeNote(c.life).toLowerCase()})` : ''}`}

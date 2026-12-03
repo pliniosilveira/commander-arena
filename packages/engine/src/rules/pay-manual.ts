@@ -32,6 +32,8 @@ export interface ManualTap {
   readonly tappedMany?: readonly ObjectId[];
   /** "{1}{U}, {T}, Exile seven cards from your graveyard: Add {U}.": the cards exiled; the engine takes the oldest when it is left out. */
   readonly exiled?: readonly ObjectId[];
+  /** "{T}, Remove any number of storage counters from this land: Add {C} for each storage counter removed this way.": how many counters; one when it is left out. */
+  readonly removed?: number;
 }
 
 /** The state after the payment, or why the taps do not pay the cost (nothing changes then). */
@@ -67,6 +69,7 @@ export function payByTapping(
       tap.extraColors ?? null,
       tap.tappedMany,
       tap.exiled,
+      tap.removed,
     );
     if ('error' in r) return { error: r.error };
     working = r.state;

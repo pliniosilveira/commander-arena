@@ -394,6 +394,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'cost.remove-counters': permanent((e) => `${e}: Draw a card.`),
   'cost.remove-all-counters': permanent((e) => `${e}: Draw a card.`),
+  'cost.remove-any-number-counters': permanent((e) => `${e}: Draw a card.`),
   'cost.roll-die': permanent((e) => `${e}: Draw a card.`),
   // Issue 144 (Arena of Glory).
   'cost.exert': permanent((e) => `{R}, ${e}: Draw a card.`),
