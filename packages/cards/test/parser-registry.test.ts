@@ -1210,6 +1210,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.self-enters-with-counters-for-each': permanent(
     (e) => `When you cast this spell, each player sacrifices a creature. ${e}.`,
   ),
+  // Coram, the Undertaker: the whole static line.
+  'static.play-library-graveyards': asIs,
   'amount.for-each-mana-spent': permanent(
     (e) => `Each creature you control enters with an additional +1/+1 counter on it ${e}.`,
   ),
