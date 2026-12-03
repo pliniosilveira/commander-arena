@@ -107,6 +107,7 @@ import { DEATH_TOLL_C_EFFECT_RULES } from './death-toll-c';
 import { DEATH_TOLL_WINTER_EFFECT_RULES } from './death-toll-winter';
 import { DELAYED_RULES } from './delayed';
 import { DESTROY_COUNTERED_SOURCE_EFFECT_RULES } from './destroy-countered-source';
+import { DICE_TABLE_EFFECT_RULES } from './dice-table';
 import { DINOSAUR_EFFECT_RULES } from './dinosaurs';
 import { DOD_STATICS_EFFECT_RULES } from './dod-statics';
 import { DRAGON_EFFECT_RULES } from './dragons';
@@ -2019,6 +2020,8 @@ export const EFFECT_RULES = [
   ...CROSS_ZONE_EFFECT_RULES,
   // Stage P69 (D-271): rolling a die, "roll a four-sided die".
   ...ARDEN_EFFECT_RULES,
+  // Revivify (CR 706.3): "return those cards ..." in a row of a results table.
+  ...DICE_TABLE_EFFECT_RULES,
   ...CLASH_DEFENDING_EFFECT_RULES,
   // Locke, Treasure Hunter (issue 97): "you may cast a spell from among those cards".
   ...LOCKE_EFFECT_RULES,

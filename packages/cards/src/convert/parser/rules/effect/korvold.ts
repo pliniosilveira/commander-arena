@@ -13,8 +13,9 @@ import {
   satisfy,
   sequence,
 } from '../../combinators';
-import type { IrDuration, IrFlag, IrNoun, IrZoneSpec } from '../../ir/types';
+import type { IrAmount, IrDuration, IrFlag, IrNoun, IrZoneSpec } from '../../ir/types';
 import { quantity } from '../amount/index';
+import { VALUE } from '../amount/value';
 import { graveyardPhrase } from '../noun/phrases';
 import { defineRule, family, spanned } from '../registry';
 import { TOKEN_QUOTED_ABILITY } from '../static/quoted';
@@ -144,11 +145,15 @@ export const EFFECT_RETURN_CHOSEN_CARD = defineRule<Clauses>({
     // Charnel Serenade (CR 122.6): the card enters with a counter on it.
     'return a creature card from your graveyard to the battlefield with a finality counter on it',
     'you may return a creature card from your graveyard to the battlefield with a +1/+1 counter on it',
+    // Grave Endeavor (CR 122.6, 608.2h): as many counters as an amount.
+    'return a creature card from your graveyard to the battlefield with a number of +1/+1 counters on it equal to that result',
   ],
   rejects: [
     'return a creature card from your graveyard to the battlefield with two finality counters on it',
     'return a creature card from your graveyard to your hand with a finality counter on it',
     'return a creature card from your graveyard to the battlefield with a finality counter',
+    'return a creature card from your graveyard to the battlefield with a number of +1/+1 counters on it',
+    'return a creature card from your graveyard to your hand with a number of +1/+1 counters on it equal to that result',
     'you may return target creature card from your graveyard to your hand',
     'you may return two creature cards from your graveyard to your hand',
     'you may return a creature card from a graveyard to your hand',
@@ -178,7 +183,17 @@ export const EFFECT_RETURN_CHOSEN_CARD = defineRule<Clauses>({
             ),
           ),
           spanned(
-            choice(
+            choice<string | { counter: string; amount: IrAmount }>(
+              // Grave Endeavor (CR 122.6, 608.2h): "to the battlefield with a number of +1/+1 counters on it equal to that result": as many counters as an amount read as it runs.
+              map(
+                sequence(
+                  literal(' to the battlefield with a number of '),
+                  pattern(/[+-]\d+\/[+-]\d+|[a-z]+/iu),
+                  literal(' counters on it equal to '),
+                  VALUE('effect.return-chosen-card'),
+                ),
+                ([, counter, , amount]) => ({ counter: counter[0].toLowerCase(), amount }),
+              ),
               literal(' to your hand'),
               // Charnel Serenade (CR 122.6): "to the battlefield with a finality counter on it", the counter it enters with.
               map(
@@ -206,6 +221,7 @@ export const EFFECT_RETURN_CHOSEN_CARD = defineRule<Clauses>({
         rule: 'effect.return-chosen-card',
       };
       const placed = ctx.text.slice(hand.span.start, hand.span.end);
+      const counted = typeof hand.value === 'string' ? undefined : hand.value;
       const toBattlefield = placed !== ' to your hand';
       const tapped = placed === ' to the battlefield tapped';
       const counterName = /^ to the battlefield with an? (\S+) counter on it$/iu.exec(placed)?.[1];
@@ -217,6 +233,7 @@ export const EFFECT_RETURN_CHOSEN_CARD = defineRule<Clauses>({
         ...(counterName === undefined
           ? {}
           : { counters: { counter: counterName.toLowerCase(), count: 1 } }),
+        ...(counted === undefined ? {} : { countersAmount: counted }),
         span: hand.span,
         rule: 'effect.return-chosen-card',
       };

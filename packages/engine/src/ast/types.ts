@@ -2450,6 +2450,13 @@ export type Cost =
    */
   | { readonly kind: 'removeAllCounters'; readonly counter: string }
   /**
+   * "{6}, Roll a d8: Monstrosity X, where X is the result" (Clay Golem; CR 706.1, 706.2, 602.2b, 118.3): the controller rolls one die of `sides` sides as the ability is activated,
+   * with the other costs that need no mana; the roll is a draw of the seeded generator and a `dieRolled` event, so "whenever you roll a die" triggers from it. The result is
+   * remembered with the ability on the stack and is what the amount and the condition `dieResult` read as it resolves ("the result"). The cost can always be paid. Only the cost of an
+   * ordinary activated ability (`validateCard` refuses it in a mana ability), once.
+   */
+  | { readonly kind: 'rollDie'; readonly sides: number }
+  /**
    * "{T}, Mill a card: Add {C}" (CR 701.17a, 701.17b, 118.3, D-208): the cost of a mana ability: the top `count` cards of the controller's library go to their
    * graveyard. A player cannot pay it with fewer cards in the library (CR 701.17b). Only in the cost of a mana ability (`validateCard`).
    */
@@ -4954,6 +4961,11 @@ export type Effect =
        * and 614.1c: a replacement effect), so they are there when anything triggers from the entering.
        */
       readonly withCounters?: EntryCounter | readonly EntryCounter[];
+      /**
+       * "Return a creature card from your graveyard to the battlefield with a number of +1/+1 counters on it equal to that result" (Grave Endeavor; CR 122.6, 614.1c, 608.2h): as
+       * `withCounters` with `amount` counters of the kind, the amount read once as the instruction runs; none when it is 0. Only with `to` `battlefield`, and not with `withCounters`.
+       */
+      readonly withCountersAmount?: { readonly counter: string; readonly amount: Amount };
       /**
        * "Return this card from your graveyard to the battlefield attached to target creature you control with power 1 or less" (CR 303.4f, 303.4g,
        * D-207): the Aura card enters the battlefield already attached to the target the effect names, which is not a choice of its controller. Only

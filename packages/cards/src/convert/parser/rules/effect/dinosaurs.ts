@@ -28,6 +28,7 @@ import type {
 } from '../../ir/types';
 import { FOR_EACH_AMOUNTS } from '../amount/kicked';
 import { scaled } from '../amount/scaled';
+import { VALUE } from '../amount/value';
 import { spellPhrase } from '../noun/phrases';
 import { defineRule, family, node, spanned } from '../registry';
 import { type Clauses, makeClause, single } from './operands';
@@ -585,6 +586,8 @@ export const EFFECT_CAST_FREE = defineRule<Clauses>({
     'you may cast a spell from your hand without paying its mana cost',
     'you may cast a spell with mana value X or less from your hand without paying its mana cost',
     'you may cast a spell with lesser mana value that shares a card type with it from your hand without paying its mana cost',
+    // Arcane Endeavor (CR 202.3): at most a result of a die rolled earlier in the text.
+    'you may cast an instant or sorcery spell with mana value less than or equal to the other result from your hand without paying its mana cost',
     'you may play the exiled card without paying its mana cost',
     'you may cast any number of spells from your hand without paying their mana costs',
     'you may cast the exiled card without paying its mana cost',
@@ -596,6 +599,8 @@ export const EFFECT_CAST_FREE = defineRule<Clauses>({
   ],
   rejects: [
     'you may cast a spell with mana value 5 or less from your hand',
+    'you may cast an instant or sorcery spell with mana value less than or equal to the other result from your hand',
+    'you may cast a spell with mana value less than or equal to from your hand without paying its mana cost',
     'you may cast a spell with mana value X or less from your graveyard without paying its mana cost',
     'you may cast a spell with mana value X or less from your hand',
     'you may cast a spell with lesser mana value from your hand without paying its mana cost',
@@ -645,7 +650,21 @@ export const EFFECT_CAST_FREE = defineRule<Clauses>({
           null,
         )(ctx, atMostX.pos);
         if (!lesser.ok) return lesser;
-        const from = literal(' from your hand without paying its mana cost')(ctx, lesser.pos);
+        // Arcane Endeavor (CR 202.3, 608.2h): "an instant or sorcery spell with mana value less than or equal to the other result": at most an amount read as the effect runs.
+        const atMostAmount = optional(
+          quiet(
+            map(
+              sequence(
+                literal(' with mana value less than or equal to '),
+                VALUE('effect.cast-free'),
+              ),
+              ([, amount]) => amount,
+            ),
+          ),
+          null,
+        )(ctx, lesser.pos);
+        if (!atMostAmount.ok) return atMostAmount;
+        const from = literal(' from your hand without paying its mana cost')(ctx, atMostAmount.pos);
         if (!from.ok) return from;
         const { stackKind: _kind, zone: _zone, ...rest } = phrase.value.value;
         void _kind;
@@ -656,6 +675,7 @@ export const EFFECT_CAST_FREE = defineRule<Clauses>({
           zone: 'hand' as const,
           ...(atMostX.value === null ? {} : { manaValueAtMostX: true as const }),
           ...(lesser.value === null ? {} : { lesserSharingTypeWithTriggerSpell: true as const }),
+          ...(atMostAmount.value === null ? {} : { manaValueAtMostAmount: atMostAmount.value }),
           // "a spell" is a card that is not a land: a land is played, never cast (CR 305.1, 601.1).
           ...(plainSpell ? { notTypes: ['land'] } : {}),
         };

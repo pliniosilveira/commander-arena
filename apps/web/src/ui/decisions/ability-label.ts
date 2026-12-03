@@ -1017,13 +1017,17 @@ function moveText(
       return `Return ${what} to the command zone`;
     case 'battlefield': {
       const kept = effect.withCounters;
+      const onWhat = objects.kind === 'each' ? 'them' : 'it';
       const withCounters =
         kept === undefined
-          ? ''
+          ? effect.withCountersAmount === undefined
+            ? ''
+            : // Grave Endeavor (CR 122.6): an amount of counters read as the effect runs.
+              ` with a number of ${effect.withCountersAmount.counter} counters on ${onWhat}`
           : ` with ${[kept]
               .flat()
               .map((c) => quantity(c.count, defs, counters(c.counter)))
-              .join(' and ')} on ${objects.kind === 'each' ? 'them' : 'it'}`;
+              .join(' and ')} on ${onWhat}`;
       // The card itself comes back to its owner's control anyway; a target or a group says it.
       const control =
         effect.controller === 'owner' && (objects.kind === 'target' || objects.kind === 'each')

@@ -62,6 +62,8 @@ describe('the dimensions', () => {
       'sacrifice',
       'removeCounters',
       'removeAllCounters',
+      // CR 602.2b, 706.1: a die rolled as a cost (Clay Golem); the effect reads its result.
+      'rollDie',
       'discardThis',
       'revealThis',
       'revealChosenPlayer',

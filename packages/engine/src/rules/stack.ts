@@ -215,6 +215,8 @@ export function resolveTop(input: GameState): ResolveOutcome {
       ...(obj.stack?.countersRemovedAsCost === undefined
         ? {}
         : { costCountersRemoved: obj.stack.countersRemovedAsCost }),
+      // CR 706.2, 602.2b (Clay Golem): the die the cost rolled is "the result" the effect reads, as a die rolled by the effect would be.
+      ...(obj.stack?.dieRolledAsCost === undefined ? {} : { dieResult: obj.stack.dieRolledAsCost }),
       ...(obj.stack?.exiledAsCost === undefined ? {} : { costExiled: obj.stack.exiledAsCost }),
       ...(obj.stack?.returnedAttack === undefined
         ? {}

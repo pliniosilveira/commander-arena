@@ -4307,6 +4307,15 @@ function lowerDieTable(
     const row = lowerSentences(sentences.slice(i, end).map(withoutRow), ctx);
     ctx.sacrificedEarlier = sacrificedBefore;
     if (!row.ok) return row;
+    // Revivify (CR 706.3, 608.2c): "those cards" of the next row are the cards of a graveyard this row moved all of, selected again, since this row is not the one that runs.
+    const [only] = row.value;
+    ctx.dieRowGroup =
+      row.value.length === 1 &&
+      only?.kind === 'moveToZone' &&
+      only.objects.kind === 'each' &&
+      only.objects.filter.zone === 'graveyard'
+        ? only.objects.filter
+        : null;
     const atLeast: Condition = {
       kind: 'dieResult',
       compare: { cmp: 'atLeast', value: range.from },
@@ -4325,6 +4334,7 @@ function lowerDieTable(
     effects.push({ kind: 'conditional', condition, effect: oneEffect(row.value) });
     i = end;
   }
+  ctx.dieRowGroup = null;
   // A modified roll must end with its open row; a plain one at the sides of the die.
   if (ctx.dieModified ? expected !== Number.POSITIVE_INFINITY : expected !== sides + 1) {
     return refuse(sentences[sentences.length - 1] ?? lead);

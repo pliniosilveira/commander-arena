@@ -109,6 +109,8 @@ const COST_WORDS =
   /^(?:sacrifice|discard|pay|remove|exile|tap|reveal this card from your hand|reveal the player you chose)\b/i;
 /** "Put a -1/-1 counter on ~: Untap ~." (Devoted Druid, CR 118.3, 122.1): counters put on the permanent are a cost with no symbol before it. */
 const COST_PUT_COUNTERS_WORDS = /^put (?:an? |\w+ )[^:,]* counters? on ~$/i;
+/** "Roll a d8: ..." (CR 602.2b, 706.1): a die rolled as the cost of an activated ability, with no symbol before it (`cost.roll-die`). */
+const COST_ROLL_DIE_WORDS = /^roll a d\d+$/i;
 /**
  * The loyalty symbol that starts a loyalty ability (CR 606.2, 606.4, 606.5; stage P47, D-202): "+1", "−2" (U+2212, which Oracle text writes; a hyphen-minus and an
  * en dash too), "0", "−X", each with or without the square brackets of the rules text. The colon follows at once.
@@ -2728,7 +2730,8 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     if (
       costText.includes('{') ||
       COST_WORDS.test(costText) ||
-      COST_PUT_COUNTERS_WORDS.test(costText)
+      COST_PUT_COUNTERS_WORDS.test(costText) ||
+      COST_ROLL_DIE_WORDS.test(costText)
     ) {
       return activatedSkeleton(text, colon, base);
     }

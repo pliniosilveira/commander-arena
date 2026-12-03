@@ -1242,7 +1242,13 @@ const RESELECT_ATTACK: Lowering<IrClause, Effects> = {
 const PUT_FROM_ZONE: Lowering<IrClause, Effects> = {
   head: 'putFromZone',
   id: 'lower.put-from-zone',
-  needs: ['effect:moveToZone', 'selector:choose', 'ability:chooseAlsoGraveyard', 'amount:votesFor'],
+  needs: [
+    'effect:moveToZone',
+    'selector:choose',
+    'ability:chooseAlsoGraveyard',
+    'amount:votesFor',
+    'ability:moveWithCountersAmount',
+  ],
   lower(clause, ctx) {
     const named = arg(clause, 'objects');
     const to = zoneOf(clause);
@@ -1329,6 +1335,16 @@ const PUT_FROM_ZONE: Lowering<IrClause, Effects> = {
       return { ok: true, value: [move], rule: clause.rule };
     }
     if (to?.zone !== 'battlefield') return failure(clause);
+    // Grave Endeavor (CR 122.6, 614.1c, 608.2h): "with a number of +1/+1 counters on it equal to that result": the amount is read as the instruction runs.
+    let countersAmount: { counter: string; amount: Amount } | undefined;
+    if (to.countersAmount !== undefined) {
+      const blocked = missingFeatures(['ability:moveWithCountersAmount']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      if (to.counters !== undefined) return failure(clause);
+      const amount = lowerAmount(to.countersAmount.amount, ctx, clause.rule);
+      if (!amount.ok) return amount;
+      countersAmount = { counter: to.countersAmount.counter, amount: amount.value };
+    }
     const lowered = lowerFilter(objects);
     if (!lowered.ok) return lowered;
     const filter = {
@@ -1345,6 +1361,7 @@ const PUT_FROM_ZONE: Lowering<IrClause, Effects> = {
     const everyGraveyard = arg(clause, 'everyGraveyard');
     if (everyGraveyard !== undefined) {
       if (
+        countersAmount !== undefined ||
         everyGraveyard.kind !== 'flag' ||
         !everyGraveyard.value ||
         limit !== undefined ||
@@ -1417,6 +1434,7 @@ const PUT_FROM_ZONE: Lowering<IrClause, Effects> = {
       ...(ctx.putWithThis ? { putWithSource: true as const } : {}),
       // "... to the battlefield with a finality counter on it" (CR 122.6): the counter it enters with.
       ...(to.counters === undefined ? {} : { withCounters: { ...to.counters } }),
+      ...(countersAmount === undefined ? {} : { withCountersAmount: countersAmount }),
     };
     // "... onto the battlefield tapped and attacking" (stage P34, D-152, CR 508.4): the creature joins the combat, never declared as an
     // attacker, so nothing triggers from the declaration; the engine's `enterAttacking` of what was just put.

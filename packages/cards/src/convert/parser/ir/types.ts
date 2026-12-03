@@ -1410,6 +1410,8 @@ export type IrCost = IrNode &
     | { readonly kind: 'removeCounters'; readonly counter: string; readonly amount: IrAmount }
     // "Remove all charge counters from ~" (Geometric Nexus, CR 118.3, 122.1): every counter of the kind off the permanent itself
     | { readonly kind: 'removeAllCounters'; readonly counter: string }
+    // "Roll a d8" (Clay Golem, CR 706.1, 602.2b): one die of `sides` sides rolled as the ability is activated, whose result the effect reads
+    | { readonly kind: 'rollDie'; readonly sides: number }
     // "Exert ~" (issue 144, CR 701.43a): the permanent itself, as a cost
     | { readonly kind: 'exert' }
     // "Put a page counter on ~" (stage P31, CR 118.3, 122.1): counters put on the permanent itself as a cost
@@ -1536,6 +1538,8 @@ export interface IrZoneSpec extends IrNode {
     /** "with a vigilance counter and a lifelink counter on it" (Gilraen, CR 122.6): the further kinds of counter it enters with. */
     readonly also?: readonly { readonly counter: string; readonly count: number }[];
   };
+  /** "with a number of +1/+1 counters on it equal to that result" (Grave Endeavor, CR 122.6, 608.2h): the card enters with as many counters of the kind as the amount, read as it runs. */
+  readonly countersAmount?: { readonly counter: string; readonly amount: IrAmount };
   /**
    * Whose zone, when the text says: "your hand", "its owner's hand". For the battlefield, who
    * controls what enters: "under your control", "under its owner's control" (CR 110.2a); absent when

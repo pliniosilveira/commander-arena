@@ -2,9 +2,10 @@
  * Effect rules of the dice (D-271, CR 706): the instruction "roll a four-sided die". One die, rolled by the controller; the result is read by the
  * sentences after it ("If the result is 1, ..."), which the lowering joins to the roll.
  */
-import { fail, pattern } from '../../combinators';
+import { fail, pattern, sequence } from '../../combinators';
+import type { IrAmount } from '../../ir/types';
 import { BOUNDARY } from '../noun/phrases';
-import { defineRule, quietly, spanned } from '../registry';
+import { defineRule, family, quietly, spanned } from '../registry';
 import { type Clauses, makeClause } from './operands';
 
 /** The sizes the number word of "a six-sided die" can name; any other size is written "a d7" or with digits. */
@@ -335,10 +336,59 @@ export const EFFECT_ROLL_DIE_ADD_SACRIFICED_TOUGHNESS = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.roll-die-add-number`: "roll a d20 and add the number of creature cards in your graveyard that were put there from the battlefield this turn" (Revivify; CR 706.1, 706.2,
+ * 608.2h): one die, and the result is its natural result plus the count, read as the die is rolled. The sentences after it, the rows of the results table, read the sum. Not read:
+ * another amount than "the number of ...", two dice, a die of fewer than two sides.
+ */
+export const EFFECT_ROLL_DIE_ADD_NUMBER = defineRule<Clauses>({
+  id: 'effect.roll-die-add-number',
+  family: 'effect',
+  leading: ['roll'],
+  cites: ['CR 706.1 (Rolling a Die)', 'CR 706.2 (Rolling a Die)'],
+  examples: [
+    'roll a d20 and add the number of creature cards in your graveyard that were put there from the battlefield this turn',
+    'Roll a d20 and add the number of cards in your hand',
+  ],
+  rejects: [
+    'roll a d20 and add 2',
+    'roll a d20 and add the number of',
+    'roll two d20 and add the number of cards in your hand',
+    'roll a d1 and add the number of cards in your hand',
+    'roll a d20 and add the toughness of the creature you sacrificed this way',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      sequence(
+        pattern(/roll a d(\d+) and add /iu),
+        family<IrAmount>('amount', { only: ['amount.number-of'] }),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [match, plus] = r.value.value;
+    const span = r.value.span;
+    const sides = sidesOf(match[1] ?? '');
+    if (sides === undefined || sides < 2 || sides > MOST_SIDES) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.roll-die-add-number',
+          'roll',
+          { sides: { kind: 'number', value: sides, span }, plus },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const ARDEN_EFFECT_RULES = [
   // Before `effect.roll-die`, whose words are a prefix of these.
   EFFECT_ROLL_TWO_DICE_CHOOSE,
   EFFECT_ROLL_DIE_ADD_SACRIFICED_TOUGHNESS,
+  EFFECT_ROLL_DIE_ADD_NUMBER,
   EFFECT_ROLL_DIE,
   EFFECT_CLASH,
   EFFECT_FLIP_COIN,

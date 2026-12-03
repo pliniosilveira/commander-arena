@@ -1708,6 +1708,19 @@ function runEffect(
     }
 
     case 'moveToZone': {
+      // CR 122.6, 614.1c, 608.2h (Grave Endeavor): "with a number of +1/+1 counters on it equal to that result": the amount is read once, as the instruction runs, and the permanent
+      // enters with that many counters, none for 0.
+      if (effect.withCountersAmount !== undefined) {
+        const { withCountersAmount: entering, ...rest } = effect;
+        const count = amountOf(state, entering.amount, ctx, targets);
+        return runEffect(
+          state,
+          res,
+          count > 0 ? { ...rest, withCounters: { counter: entering.counter, count } } : rest,
+          targets,
+          flow,
+        );
+      }
       // CR 608.2d: "return a land you control to its owner's hand": the controller chooses.
       // D-139: a card chosen from the hand or the graveyard may also be put onto the battlefield.
       if (
@@ -4920,8 +4933,10 @@ function runEffect(
         effect.objects.kind === 'choose' &&
         limit !== undefined &&
         typeof limit === 'object' &&
-        limit.kind === 'manaValueOf' &&
-        limit.of.kind === 'target'
+        ((limit.kind === 'manaValueOf' && limit.of.kind === 'target') ||
+          // Arcane Endeavor (CR 706.3, 608.2h): "less than or equal to the other result": the result of the roll of this resolution, fixed as the effect starts.
+          limit.kind === 'dieResult' ||
+          limit.kind === 'otherDieResult')
           ? {
               ...effect.objects,
               filter: {
