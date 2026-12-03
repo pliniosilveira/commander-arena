@@ -228,6 +228,7 @@ import { RANDOM_OPPONENT_LOWERINGS } from './random-opponent';
 import { RETURN_CONTROL_LOWERINGS } from './return-control';
 import { RETURNED_LAND_LOWERINGS } from './returned-land';
 import { REVEAL_CHOSEN_TYPE_LOWERINGS } from './reveal-chosen-type';
+import { REVEAL_COMPARE_LOWERINGS } from './reveal-compare';
 import { REVEAL_TAKE_LOWERINGS } from './reveal-take';
 import { REVEAL_TOP_CARD_LOWERINGS } from './reveal-top-card';
 import { REVEAL_TOP_DUEL_LOWERINGS } from './reveal-top-duel';
@@ -3678,6 +3679,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...PUT_MILLED_LOWERINGS,
   ...QUICK_DRAW_LOWERINGS,
   ...EARTHBEND_LOWERINGS,
+  ...REVEAL_COMPARE_LOWERINGS,
   ...KEFKA_LOWERINGS,
   ...F144_LOWERINGS,
   ...GYCAST_LOWERINGS,

@@ -798,6 +798,11 @@ export interface StackData {
    */
   readonly exiledAsCost?: readonly ObjectId[];
   /**
+   * For a spell whose additional cost revealed a card of the hand (`Cost` `behold` with `handOnly`, Calamity of the Titans; CR 701.20a, 608.2h): the mana value and power of the card as it
+   * was revealed, which the amount `revealedCard` reads as the spell resolves. Absent for every other object.
+   */
+  readonly revealedCard?: { readonly manaValue: number; readonly power: number };
+  /**
    * For an activated ability whose cost returned an attacking creature to its owner's hand (Ninjutsu, CR 702.49a, UNVERIFIED rule text): what that creature was attacking as it left
    * combat (the attacked player, planeswalker or battle, and the defending player of a permanent), which `enterAttacking.asReturned` reads. Absent for every other object.
    */
@@ -1318,6 +1323,8 @@ export interface CastingContext {
     readonly discardFilter?: ObjectFilter;
     /** The filter of a Behold additional cost, or null. */
     readonly behold?: ObjectFilter | null;
+    /** The Behold cost is a reveal from the hand only, remembered by the spell (`Cost` `behold` with `handOnly`). */
+    readonly beholdHandOnly?: true;
     /** How many other cards of the caster's graveyard to exile (Escape, CR 702.138a, D-124); 0 for none. */
     readonly exile: number;
     /**

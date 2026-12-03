@@ -17,7 +17,8 @@ const gift: CardDefinition = singleFace({
   types: ['sorcery'],
   colors: ['U'],
   colorIdentity: ['U'],
-  oracleText: 'SYNTHETIC: You may cast your commander from the command zone without paying its mana cost.',
+  oracleText:
+    'SYNTHETIC: You may cast your commander from the command zone without paying its mana cost.',
   spell: {
     effect: {
       kind: 'castFree',
@@ -53,7 +54,11 @@ describe('casting your commander from the command zone without paying its mana c
     const g = build(0, 0);
     g.act(0).cast(GIFT, { pay: true });
     g.passAll();
-    expect(g.state.pending).toMatchObject({ kind: 'chooseCards', purpose: 'cast', zone: 'command' });
+    expect(g.state.pending).toMatchObject({
+      kind: 'chooseCards',
+      purpose: 'cast',
+      zone: 'command',
+    });
     // Only the commander of the controller is offered.
     expect(g.state.pending?.kind === 'chooseCards' ? g.state.pending.legal : []).toEqual([
       g.object('cmd').id,

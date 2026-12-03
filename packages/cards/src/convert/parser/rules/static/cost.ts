@@ -898,6 +898,7 @@ const ADDITIONAL_COST: Parser<IrCost> = choice(
   family<IrCost>('cost', {
     only: [
       'cost.behold',
+      'cost.reveal-from-hand',
       'cost.sacrifice',
       'cost.discard',
       'cost.discard-filtered',

@@ -323,6 +323,27 @@ export function evaluateCondition(
       if (condition.compare.cmp === 'atMost') return total <= condition.compare.value;
       return total === condition.compare.value;
     }
+    case 'powerAtMostAmount': {
+      // CR 208.1, 608.2c (Titan's Presence): the power of the object the reference names, as it is now, against a state amount read now (the spell's own, `revealedCard`).
+      const [id] = resolveObjects(
+        state,
+        condition.of,
+        {
+          controller: ctx.controller,
+          source: ctx.source,
+          ...(ctx.moved === undefined ? {} : { moved: ctx.moved }),
+          ...(ctx.triggerSubject === undefined ? {} : { triggerSubject: ctx.triggerSubject }),
+        },
+        ctx.targets ?? [],
+      );
+      if (id === undefined) return false;
+      const power = statOf(state, id, 'power');
+      if (power === null) return false;
+      return (
+        power <=
+        amountOf(state, condition.amount, { controller: ctx.controller, source: ctx.source }, [])
+      );
+    }
     case 'manaValueAtLeastAmount':
     case 'manaValueAtMostAmount': {
       // CR 202.3, 608.2c, 608.2h (Meren of Clan Nel Toth): the mana value of the object the reference names (an {X} is 0 off the stack, CR 202.3e) against a state amount read now.

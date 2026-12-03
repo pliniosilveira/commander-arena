@@ -620,6 +620,8 @@ export interface IrFilter {
   readonly powerLessThanSource?: true;
   /** "with mana value less than ~'s power" (Pollywog Prodigy, CR 202.3, 208.1): the engine's `manaValueBelow` of the power of the permanent with the ability, as it is when the spell is cast. */
   readonly manaValueBelowSourcePower?: true;
+  /** "with mana value less than the revealed card's mana value" (Calamity of the Titans, CR 202.3, 608.2h): the engine's `manaValueBelow` of the amount `revealedCard`. */
+  readonly manaValueBelowRevealedCard?: true;
   /** "that creature has greater power than ~" (Conformer Shuriken, CR 208.1): the engine's `powerGreaterThanSource`. */
   readonly powerGreaterThanSource?: true;
   /** "any target": a creature, player, planeswalker or battle (CR 115.4). */
@@ -1385,7 +1387,8 @@ export type IrCost = IrNode &
     // "Exile this card from your graveyard" marks the activated ability as functioning there.
     | { readonly kind: 'exileThisFromGraveyard' }
     // "Behold a Jace" (CR 701.4, D-151): as an additional cost of a spell, reveal a matching hand card or choose a matching permanent.
-    | { readonly kind: 'behold'; readonly what: IrNoun }
+    // `handOnly` ("reveal a colorless creature card from your hand", Calamity of the Titans, CR 701.20a): a card of the hand only, remembered by the spell.
+    | { readonly kind: 'behold'; readonly what: IrNoun; readonly handOnly?: true }
     // "Mill a card" (stage P51, D-208, CR 701.17): the cost of a mana ability
     | { readonly kind: 'mill'; readonly amount: IrAmount }
     // "{E}{E}" (stage P51, D-209, CR 107.14): energy counters paid by the player that an "unless you pay" asks

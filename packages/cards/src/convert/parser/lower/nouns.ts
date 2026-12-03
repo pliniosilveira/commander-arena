@@ -345,6 +345,8 @@ function lowerFilterAt(
   if (filter.blocking === true) parts.push('selector:blocking');
   if (filter.powerLessThanSource === true) parts.push('selector:powerLessThanSource');
   if (filter.manaValueBelowSourcePower === true) parts.push('selector:manaValueBelow');
+  if (filter.manaValueBelowRevealedCard === true)
+    parts.push('selector:manaValueBelow', 'amount:revealedCard');
   if (filter.powerGreaterThanSource === true) parts.push('selector:powerGreaterThanSource');
   // CR 725.1: "creatures the monarch controls" (the blockers of a `cantBeBlockedBy`).
   if (filter.controller === 'monarch') parts.push('selector:monarchController');
@@ -776,6 +778,9 @@ function lowerFilterAt(
     ...(filter.powerLessThanSource === true ? { powerLessThanSource: true as const } : {}),
     ...(filter.manaValueBelowSourcePower === true
       ? { manaValueBelow: { kind: 'powerOf' as const, of: { kind: 'this' as const } } }
+      : {}),
+    ...(filter.manaValueBelowRevealedCard === true
+      ? { manaValueBelow: { kind: 'revealedCard' as const, stat: 'manaValue' as const } }
       : {}),
     ...(filter.powerGreaterThanSource === true ? { powerGreaterThanSource: true as const } : {}),
     ...(filter.colorCount === undefined

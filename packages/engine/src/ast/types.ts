@@ -626,6 +626,12 @@ export type Amount =
   /** "For each card exiled this way" as an additional spell cost: the chosen cards for the cast, read at CR 601.2f. */
   | { readonly kind: 'exiledAsCost' }
   /**
+   * "Exile each creature and planeswalker with mana value less than the revealed card's mana value" (Calamity of the Titans), "... its power is less than or equal to the revealed card's
+   * power" (Titan's Presence; CR 608.2h, 113.7a): the mana value or power the card revealed for the additional cost of the spell (`Cost` `behold` with `handOnly`) had as it was revealed, read
+   * as the spell resolves, so the card need not still be in the hand. 0 when nothing was revealed (the power of a card with none is 0). Only in the text of a spell whose face lists such a cost.
+   */
+  | { readonly kind: 'revealedCard'; readonly stat: 'manaValue' | 'power' }
+  /**
    * "Put charge counters equal to its power on this permanent" (CR 702.184a, Station): the power the creature tapped to pay the cost of the activated ability had as it was
    * tapped (CR 608.2h, 113.7a: the ability resolves later, and the creature may have changed or be gone), added up when the cost taps more than one. Only in the effect of an
    * activated ability whose cost is `tapPermanents` (`validateCard`); 0 for any other.
@@ -2311,7 +2317,15 @@ export type Cost =
    * card from the caster's hand or choose a matching permanent they control. The filter describes
    * the card or permanent, with no zone or controller; not a cost of an activated ability.
    */
-  | { readonly kind: 'behold'; readonly filter: ObjectFilter }
+  | {
+      readonly kind: 'behold';
+      readonly filter: ObjectFilter;
+      /**
+       * "As an additional cost to cast this spell, reveal a colorless creature card from your hand" (Calamity of the Titans, Titan's Presence; CR 701.20a, 118.8, 601.2b): only a card of the
+       * hand is revealed, never a permanent, and the spell remembers its mana value and power as it was revealed (`StackData.revealedCard`), which the amount `revealedCard` reads.
+       */
+      readonly handOnly?: true;
+    }
   /**
    * "Discard this card" (CR 702.29a, Cycling): the source itself goes from the hand to the
    * graveyard, so there is no choice to make. Only valid on an ability that functions in the hand. `cycling` (D-179) marks the cost of a cycling
@@ -9088,6 +9102,11 @@ export type Condition =
    * `manaValueAtMostAmount` reads it, from last-known information when it has moved) is at least `amount`, a state amount read now. False when `of` names nothing. Only in a `conditional` effect.
    */
   | { readonly kind: 'manaValueAtLeastAmount'; readonly of: ObjectRef; readonly amount: Amount }
+  /**
+   * "Exile target creature if its power is less than or equal to the revealed card's power" (CR 208.1, 608.2c, 608.2h, Titan's Presence): the power of the object `of` names (a target, as it
+   * is now) is at most `amount`, a state amount read now. False when `of` names nothing or the object has no power. Only in a `conditional` effect.
+   */
+  | { readonly kind: 'powerAtMostAmount'; readonly of: ObjectRef; readonly amount: Amount }
   /**
    * "If a creature card was discarded this way" (D-210, CR 608.2c): the `thisWay` count `what` of this same resolution is at least `count`. Only in a
    * `conditional` effect after an effect that makes the count (`discardedCreature` and `discardedNoncreature` after a discard).

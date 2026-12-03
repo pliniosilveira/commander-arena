@@ -815,7 +815,11 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         issue(out, `${path}.oncePerTurn`, 'oncePerTurn must be true when present');
       }
       if (s.anySpell !== undefined && (s.anySpell !== true || s.oncePerTurn !== true)) {
-        issue(out, `${path}.anySpell`, 'anySpell must be true, and only for a grant once each turn');
+        issue(
+          out,
+          `${path}.anySpell`,
+          'anySpell must be true, and only for a grant once each turn',
+        );
       }
       checkFilter(s.what, `${path}.what`, out);
       if (s.what?.controller !== 'you') {
@@ -2363,6 +2367,30 @@ function checkSacrificedAsCost(face: CardFace, path: string, out: AstIssue[]): v
 }
 
 /**
+ * CR 608.2h (Calamity of the Titans): the amount `revealedCard` reads the card a spell revealed for its additional cost, so the face lists a `behold` cost with `handOnly`, and only the
+ * text of the spell reads it (an ability of the card does not: the spell is what remembers the card).
+ */
+function checkRevealedCard(face: CardFace, path: string, out: AstIssue[]): void {
+  const reads = (node: unknown) => effectHas(node, 'revealedCard');
+  const lists = (face.additionalCosts ?? []).some(
+    (c) => c?.kind === 'behold' && c.handOnly === true,
+  );
+  if (!reads(face.spell) && !face.abilities.some(reads)) return;
+  if (!lists) {
+    issue(
+      out,
+      path,
+      'revealedCard reads the card a spell revealed for its additional cost: the face needs a behold cost with handOnly',
+    );
+  }
+  face.abilities.forEach((a, i) => {
+    if (reads(a)) {
+      issue(out, `${path}.abilities[${i}]`, 'revealedCard is read by the text of the spell only');
+    }
+  });
+}
+
+/**
  * CR 602.2b, 701.9a: the condition `discardedAsCostMatches` reads the cards the cost of an activated ability discarded from the hand, so only an activated ability whose own cost
  * discards (a `discard` cost that is not "this card" or an X) reads it.
  */
@@ -3628,6 +3656,7 @@ function checkFace(face: CardFace, path: string, supported: boolean, out: AstIss
     checkAdditionalCosts(face.additionalCosts, `${path}.additionalCosts`, out);
   }
   checkSacrificedAsCost(face, path, out);
+  checkRevealedCard(face, path, out);
   checkDiscardedAsCost(face, path, out);
   checkReturnedAsCost(face, path, out);
   checkAdditionalCostPaid(face, path, out);

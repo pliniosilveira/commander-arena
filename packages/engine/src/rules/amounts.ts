@@ -69,6 +69,7 @@ type StateAmount = Extract<
       | 'tappedAsCostPower'
       | 'countersRemovedAsCost'
       | 'exiledAsCost'
+      | 'revealedCard'
       | 'cardTypesAmong'
       | 'differentManaValuesAmong'
       | 'differentNamesAmong'
@@ -135,6 +136,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'tappedAsCostPower' ||
     amount.kind === 'countersRemovedAsCost' ||
     amount.kind === 'exiledAsCost' ||
+    amount.kind === 'revealedCard' ||
     amount.kind === 'cardTypesAmong' ||
     amount.kind === 'differentManaValuesAmong' ||
     amount.kind === 'differentNamesAmong' ||
@@ -806,6 +808,13 @@ export function stateAmountOf(
     case 'exiledAsCost': {
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
       return source?.stack?.exiledAsCost?.length ?? 0;
+    }
+    case 'revealedCard': {
+      // CR 608.2h: the card revealed for the additional cost, as it was revealed (the spell kept its mana value and power).
+      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      const revealed = source?.stack?.revealedCard;
+      if (revealed === undefined) return 0;
+      return amount.stat === 'manaValue' ? revealed.manaValue : revealed.power;
     }
     default: {
       const unreachable: never = amount;

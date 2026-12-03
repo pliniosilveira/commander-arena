@@ -19,7 +19,7 @@ import type { IrAmount, IrCost, IrNoun } from '../../ir/types';
 import { quantity } from '../amount/index';
 import { permanentPhrase, withoutZone } from '../noun/phrases';
 import { defineRule, family, node, SYMBOL, spanned } from '../registry';
-import { COST_BEHOLD } from './behold';
+import { COST_BEHOLD, COST_REVEAL_FROM_HAND } from './behold';
 import { COUNTER_INTELLIGENCE_G2_COST_RULES } from './counter-intelligence-g2';
 import { DANITHA_G5_COST_RULES } from './danitha-group-5';
 import { EXILE_PERMANENT_COST_RULES } from './exile-permanent';
@@ -998,6 +998,7 @@ export const COST_ENERGY = defineRule<IrCost>({
 
 export const COST_RULES = [
   COST_BEHOLD,
+  COST_REVEAL_FROM_HAND,
   COST_TAP,
   COST_UNTAP,
   COST_TAP_PERMANENTS,
