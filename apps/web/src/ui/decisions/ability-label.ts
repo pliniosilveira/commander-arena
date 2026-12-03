@@ -1623,6 +1623,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'populate':
       // D-627 (CR 701.36): the keyword action.
       return 'Populate';
+    case 'bolster':
+      // CR 701.39a: the keyword action, as the cards write it.
+      return `Bolster ${amountPhrase(effect.count)}`;
     case 'amass':
       // D-367 (CR 701.47a): the keyword action, as the cards write it (older cards: "amass Zombies 1").
       return `Amass ${pluralSubtype(effect.subtype)} ${amountPhrase(effect.count)}`;

@@ -484,6 +484,7 @@ export interface ChoosePermanentDecision extends DecisionBase {
     | 'ringBearer'
     | 'empowerJace'
     | 'amass'
+    | 'bolster'
     | 'populate'
     | 'copyTrigger'
     | 'moveCounters'
@@ -525,6 +526,8 @@ export interface ChoosePermanentDecision extends DecisionBase {
    * For `'amass'` (D-367, CR 701.47a: "Choose an Army creature you control"): `seat`, the player who amasses, chooses which Army creature of `legal` (all they
    * control, as `derive` types them now, a token the effect just made among them) gets the +1/+1 counters; exactly one. Asked only with two or more. `source` is the
    * spell or ability.
+   * For `'bolster'` (CR 701.39a: "Choose a creature you control with the least toughness or tied for least toughness"): `seat`, the player who bolsters, chooses which creature of
+   * `legal` (the creatures they control with the least toughness, as `derive` gives it now) gets the +1/+1 counters; exactly one. Asked only with a tie. `source` is the spell or ability.
    * For `'populate'` (D-639, CR 701.36a: "choose a creature token you control and create a token that's a copy of that creature token"): `seat`, the player who populates, chooses
    * which creature token of `legal` (all they control, as `derive` types them now) is copied; exactly one (`min` = `max` = 1). Asked only with two or more. `source` is the
    * spell or ability.

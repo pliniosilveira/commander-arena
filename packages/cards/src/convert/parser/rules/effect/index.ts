@@ -51,6 +51,7 @@ import { BECOMES_PERMANENTLY_EFFECT_RULES } from './becomes-permanently';
 import { BITE_RULES, DAMAGE_AMOUNT } from './bite';
 import { BLACK_GATE_EFFECT_RULES } from './black-gate';
 import { BLIGHT_EFFECT_RULES } from './blight';
+import { BOLSTER_EFFECT_RULES } from './bolster';
 import { BOTTOM_GRAVEYARD_EFFECT_RULES } from './bottom-graveyard';
 import { BRAINSTEALER_G9_EFFECT_RULES } from './brainstealer-g9';
 import { BRUNA_EFFECT_RULES } from './bruna';
@@ -1985,6 +1986,7 @@ export const EFFECT_RULES = [
   ...HASHATON_G7_EFFECT_RULES,
   // D-367: "amass Zombies 1".
   ...HASHATON_GROUP_4_EFFECT_RULES,
+  ...BOLSTER_EFFECT_RULES,
   // Issue 160 (D-627): "Populate".
   ...POPULATE_EFFECT_RULES,
   ...CLOAK_EFFECT_RULES,

@@ -9020,6 +9020,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'populate':
       // CR 701.36 (D-627): no fields.
       break;
+    case 'bolster':
+      // CR 701.39a: N +1/+1 counters.
+      checkAmount(e.count, `${path}.count`, scope, out);
+      break;
     case 'blight':
       // CR 701.68a: "Blight 1" as an instruction: a positive number of -1/-1 counters.
       if (!isCount(e.count) || e.count < 1) {

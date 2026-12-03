@@ -1270,6 +1270,7 @@ describe('unmatched abilities', () => {
       'effect.cast-opponent-graveyard-card-free',
       'effect.extra-beginning-phase',
       'effect.amass',
+      'effect.bolster',
       'effect.populate',
       'effect.cloak',
       'effect.each-returns',

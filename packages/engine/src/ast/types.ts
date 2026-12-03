@@ -5663,6 +5663,12 @@ export type Effect =
    */
   | { readonly kind: 'populate' }
   /**
+   * "Bolster N." (CR 701.39a): the controller chooses a creature they control with the least toughness, or tied for it, among the creatures they control and puts `count`
+   * +1/+1 counters on it. With a tie the controller is asked which (a `choosePermanent` decision of purpose 'bolster'); with one candidate it is chosen; with no creature
+   * nothing happens. `count` is N, read as the effect runs (CR 608.2h).
+   */
+  | { readonly kind: 'bolster'; readonly count: Amount }
+  /**
    * "Blight 1." as an instruction (CR 701.68a, 701.68b): the controller puts `count` -1/-1 counters on a creature they control (a whole number of at least 1). They choose it with a
    * `choosePermanent` decision of purpose `blight` (not asked with one candidate, and said by `permanentsChosen` with `automatic`); a creature that can't have -1/-1 counters put on it
    * (CR 122.6, `cantHaveCounters`) is not offered, and with no creature that can take them the player can't blight and nothing happens. The counters go on as the effect of a spell or ability,

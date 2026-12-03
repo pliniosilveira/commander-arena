@@ -1631,6 +1631,15 @@ export type Instruction =
       readonly chosen: readonly ObjectId[] | null;
     }
   /**
+   * "Bolster N" (`bolster`, CR 701.39a): the controller chooses a creature they control with the least toughness (a `choosePermanent` decision of purpose 'bolster', asked
+   * only with a tie) and puts `amount` +1/+1 counters on it. `chosen` is the answer, null until then. See rules/bolster.ts.
+   */
+  | {
+      readonly kind: 'bolster';
+      readonly amount: number;
+      readonly chosen: readonly ObjectId[] | null;
+    }
+  /**
    * "Populate" (`populate`, CR 701.36a, D-639): the controller chooses a creature token they control (a `choosePermanent` decision of purpose 'populate', asked only with two or
    * more) and creates a token that is a copy of it. `chosen` is the answer, null until then. See rules/populate.ts.
    */

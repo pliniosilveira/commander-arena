@@ -49,6 +49,7 @@ import { entryAttachment, runAuraEntry, withAuraEntries } from './aura-entry';
 import { runBecomeAura } from './become-aura';
 import { runBehold } from './behold';
 import { runBlight } from './blight-effect';
+import { runBolster } from './bolster';
 import { makeCardCopy } from './card-copy';
 import { changeTargetInstructions } from './change-source';
 import { runOpponentChoosesCard, startOpponentChoosesCard } from './choose-aside';
@@ -469,6 +470,7 @@ export function runInstruction(
   if (instruction.kind === 'empowerJace') return runEmpowerJace(state, res, instruction);
   if (instruction.kind === 'amass') return runAmass(state, res, instruction, flow);
   if (instruction.kind === 'populate') return runPopulate(state, res, instruction, flow);
+  if (instruction.kind === 'bolster') return runBolster(state, res, instruction);
   if (instruction.kind === 'blight') return runBlight(state, res, instruction);
   if (instruction.kind === 'moveCounters') return runMoveCounters(state, res, instruction);
   if (instruction.kind === 'counterPick') return runCounterPick(state, res, instruction);
@@ -3208,6 +3210,20 @@ function runEffect(
     case 'populate':
       // CR 701.36 (D-627): the choice of the creature token and its copy come up as the instruction runs (rules/populate.ts).
       return done(state, [], [{ kind: 'populate', chosen: null }]);
+
+    case 'bolster':
+      // CR 701.39a: N is read now (CR 608.2h); the choice among the weakest creatures and the counters come up as the instruction runs (rules/bolster.ts).
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'bolster',
+            amount: Math.max(0, amountOf(state, effect.count, ctx, targets)),
+            chosen: null,
+          },
+        ],
+      );
 
     case 'amass':
       // CR 701.47a (D-367): N is read now (CR 608.2h); the token, the choice of the Army and the counters come up as the instruction runs (rules/amass.ts).

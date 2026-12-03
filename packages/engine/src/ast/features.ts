@@ -687,6 +687,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'amass',
     // D-627: "Populate" (CR 701.36).
     'populate',
+    // CR 701.39a: "bolster 2".
+    'bolster',
     // "Blight 1" as an instruction (CR 701.68a).
     'blight',
     // Issue 208: "You may play an additional land this turn." (CR 305.2).
@@ -4368,6 +4370,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   empowerJace: true,
   amass: true,
   populate: true,
+  bolster: true,
   blight: true,
   additionalLandDropThisTurn: true,
   damageCantBePreventedThisTurn: true,

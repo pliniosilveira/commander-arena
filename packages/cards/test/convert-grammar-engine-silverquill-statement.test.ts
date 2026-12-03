@@ -1,6 +1,7 @@
 // Silverquill Statement deck (issue 189), group A: Deathbringer Liege, "Whenever you cast a black spell, you may destroy target creature if it's tapped."
 // Pins: CR 603.5 (the "may" is asked as the ability resolves), CR 608.2c (the test of the target is read as the instruction comes up), CR 302.6 (tapped and untapped), CR 701.8 (destroy).
 // Scryfall ruling (2010-06-15): the ability can target any creature; when it resolves, a tapped creature may be destroyed and an untapped one is left alone.
+import { getView } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { real } from './agatha-helpers';
@@ -17,6 +18,7 @@ const WHITE_SPELL = parsed('SYNTHETIC White Spell', 'Sorcery', 'You gain 1 life.
 });
 const REGENT = real('Deathbringer Regent');
 const OBLATION = real('Oblation');
+const SCALEGUARD = real('Elite Scaleguard');
 const VICTIM = 'Grizzly Bears';
 
 const game = (spell: string, victimTapped: boolean) =>
@@ -145,5 +147,51 @@ describe('Oblation: the owner shuffles the permanent into their library, then dr
     g.expect.handSize(0, 0);
     g.expect.librarySize(0, 5);
     g.expect.invariants();
+  });
+});
+
+// Elite Scaleguard: "When this creature enters, bolster 2." and "Whenever a creature you control with a +1/+1 counter on it attacks, tap target creature defending player controls."
+// Pins: CR 701.39a (the weakest creature gets the counters), CR 508.1m and 603.2 (the attack trigger), CR 122.1 (a +1/+1 counter). Scryfall has no rulings read for it.
+describe('Elite Scaleguard: bolster 2 and the tapping attack trigger', () => {
+  const counters = (g: ReturnType<typeof board>, name: string) =>
+    getView(g.state, 0).battlefield.find((o) => o.name === name)?.counters['+1/+1'] ?? 0;
+  const OTHER = 'Grizzly Bears'; // 2/2: less toughness than the 2/3 Scaleguard
+  const board = (extra: readonly string[] = []) =>
+    scenario()
+      .define(SCALEGUARD)
+      .seat(0)
+      .library('Plains', { count: 5 })
+      .hand(SCALEGUARD.name)
+      .battlefield('Plains', 'Plains', 'Plains', 'Plains', 'Plains', ...extra)
+      .seat(1)
+      .library('Forest', { count: 5 })
+      .battlefield('Llanowar Elves')
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('entering, it puts two +1/+1 counters on the creature with the least toughness (CR 701.39a)', () => {
+    const g = board([OTHER]);
+    g.act(0).cast(SCALEGUARD.name, { pay: true });
+    g.passAll();
+    expect(counters(g, OTHER)).toBe(2);
+    expect(counters(g, SCALEGUARD.name)).toBe(0);
+    g.expect.invariants();
+  });
+
+  test('alone, it bolsters itself', () => {
+    const g = board();
+    g.act(0).cast(SCALEGUARD.name, { pay: true });
+    g.passAll();
+    expect(counters(g, SCALEGUARD.name)).toBe(2);
+  });
+
+  test('a creature with a +1/+1 counter attacking taps a creature the defender controls', () => {
+    const g = board([OTHER]);
+    g.act(0).cast(SCALEGUARD.name, { pay: true });
+    g.passAll();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(OTHER);
+    g.passAll(); // the only creature the defender controls is the target, chosen without a question
+    g.expect.tapped('Llanowar Elves', true);
   });
 });
