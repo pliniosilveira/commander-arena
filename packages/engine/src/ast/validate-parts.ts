@@ -632,12 +632,14 @@ export function checkFilter(
       a?.kind === 'enteredX' ||
       // CR 122.1, 603.10a (Puca's Covenant): "with mana value less than or equal to the number of counters on that creature": the permanent the trigger is about, as it last was.
       (a?.kind === 'countersOn' && a.of?.kind === 'triggerSubject') ||
+      // CR 122.1, 113.7a (Blast Zone): "with mana value equal to the number of charge counters on ~", the permanent with the ability as it is or as it last was.
+      (a?.kind === 'countersOn' && a.of?.kind === 'this') ||
       countOfTargetControllerGraveyard;
     if (!ok) {
       issue(
         out,
         `${path}.${limitKey}`,
-        'the limit is a number, the power of this, the damage that triggered the ability, the X of this spell, the mana value of the spell that triggered it or the counters on the permanent that triggered it',
+        'the limit is a number, the power of this, the damage that triggered the ability, the X of this spell, the mana value of the spell that triggered it, the counters on the permanent that triggered it or the counters on this permanent',
       );
     }
     // CR 107.3a: "each nonland permanent with mana value X or less" reads the X announced for the spell or ability that has the selector.

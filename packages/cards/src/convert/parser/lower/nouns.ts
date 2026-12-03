@@ -1824,12 +1824,46 @@ function selectorOf(
       void _x;
       eachNoun = { ...noun, filter: rest };
     }
+    // "Destroy each nonland permanent with mana value equal to the number of charge counters on ~" (Blast Zone, CR 202.3, 122.1, 113.7a): the exact mana value is the counters of that
+    // kind on the permanent with the ability, as it is or as it last was (it is sacrificed as a cost); no other amount is the limit of a group.
+    let eachExact = false;
+    const eachAmount = noun.filter.manaValueAtMostAmount;
+    if (eachAmount !== undefined) {
+      const refused = gate(noun, [
+        'selector:manaValueAtMost',
+        'selector:manaValueExact',
+        'amount:countersOn',
+      ]);
+      if (refused !== null) return refused;
+      if (
+        eachAmount.kind !== 'countersOn' ||
+        eachAmount.of.det !== 'self' ||
+        eachAmount.counter === undefined ||
+        noun.filter.manaValueExact !== true ||
+        eachLimit !== undefined
+      ) {
+        return failure(noun, []);
+      }
+      eachLimit = { kind: 'countersOn', of: { kind: 'this' }, counter: eachAmount.counter };
+      eachExact = true;
+      const { manaValueAtMostAmount: _amount, manaValueExact: _exact, ...rest } = eachNoun.filter;
+      void _amount;
+      void _exact;
+      eachNoun = { ...eachNoun, filter: rest };
+    }
     const lowered = lowerFilter(eachNoun);
     if (!lowered.ok) return lowered;
     const filter =
       eachLimit === undefined
         ? lowered
-        : { ...lowered, value: { ...lowered.value, manaValueAtMost: eachLimit } };
+        : {
+            ...lowered,
+            value: {
+              ...lowered.value,
+              manaValueAtMost: eachLimit,
+              ...(eachExact ? { manaValueExact: true as const } : {}),
+            },
+          };
     // "Target player's graveyard": the cards in it, selected by their owner (CR 108.3, 404.1).
     if (noun.of !== undefined) {
       const owned = gate(noun, ['selector:ownerRef']);

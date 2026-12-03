@@ -17,7 +17,7 @@ import {
 import type { IrAmount, IrFilter, IrNoun } from '../../ir/types';
 import { HISTORY_VALUE } from '../amount/history';
 import { quantity } from '../amount/index';
-import { NUMBER_OF_ANY_COUNTERS } from '../amount/value';
+import { NUMBER_OF_ANY_COUNTERS, NUMBER_OF_COUNTERS } from '../amount/value';
 import { defineRule, family, node, spanned } from '../registry';
 import { ABZAN_ARMOR_NOUN_RULES } from './abzan-armor';
 import { ABZAN_SPELLS_NOUN_RULES } from './abzan-spells';
@@ -1104,8 +1104,12 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
     // Massacre Girl (CR 109.1): every one but the source of the ability, said after the phrase.
     'each creature other than ~',
     'each creature you control other than ~',
+    // Blast Zone (CR 202.3, 122.1): the exact mana value is the number of counters of one kind on this permanent.
+    'each nonland permanent with mana value equal to the number of charge counters on ~',
   ],
   rejects: [
+    'each nonland permanent with mana value equal to the number of counters on target creature',
+    'each nonland permanent with mana value equal to',
     "each creature that isn't an Insect, Rat, Spider, or Rat",
     "each creature that's a Rat or Squirrel",
     "each creature that isn't an Insects",
@@ -1142,11 +1146,24 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
             map(literal(' other than ~'), () => true),
             false,
           ),
+          // "each nonland permanent with mana value equal to the number of charge counters on ~" (Blast Zone, CR 202.3, 122.1): the exact mana value is the counters of this permanent.
+          optional(
+            map(
+              sequence(literal(' with mana value equal to '), NUMBER_OF_COUNTERS(ID.eachPermanent)),
+              ([, amount]) => amount,
+            ),
+            null,
+          ),
         ),
         ([, other, , , otherThanSelf]) => !(other && otherThanSelf),
       ),
-      ([, other, filter, entered, otherThanSelf]) => ({
-        filter: entered ? { ...filter, enteredThisTurn: true as const } : filter,
+      ([, other, filter, entered, otherThanSelf, limit]) => ({
+        filter: {
+          ...(entered ? { ...filter, enteredThisTurn: true as const } : filter),
+          ...(limit === null
+            ? {}
+            : { manaValueAtMostAmount: limit, manaValueExact: true as const }),
+        },
         other: other || otherThanSelf,
       }),
     ),
