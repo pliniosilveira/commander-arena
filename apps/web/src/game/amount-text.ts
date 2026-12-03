@@ -400,6 +400,13 @@ export function amountPhrase(amount: Amount, ctx: AmountContext = {}): string {
       const things = thingsPhrase(amount.filter, true);
       return things === null ? UNKNOWN_AMOUNT : `the number of colors among ${things}`;
     }
+    case 'greatestSharedCreatureType': {
+      // CR 205.3m (Skemfar Shadowsage).
+      const things = thingsPhrase(amount.filter, true);
+      return things === null
+        ? UNKNOWN_AMOUNT
+        : `the greatest number of ${things} that have a creature type in common`;
+    }
     case 'differentPowersAmong':
       // CR 208.1 (Augur of Autumn).
       return 'the number of different powers among permanents';

@@ -311,6 +311,13 @@ export type Amount =
    */
   | { readonly kind: 'creatureTypesAmong'; readonly filter: ObjectFilter }
   /**
+   * "where X is the greatest number of creatures you control that have a creature type in common" (Skemfar Shadowsage, CR 205.3m, 608.2c): over the battlefield permanents `filter`
+   * matches, the most of them that share one creature type, as they have them now (layers 1 and 4: a creature with every creature type, CR 702.73a, shares each). A group of
+   * creatures with a creature type in common is the creatures with that type, so this is the largest such group; no creature with a creature type is 0. The filter names the
+   * battlefield (or leaves it out) and reads no power, toughness, combat or source power.
+   */
+  | { readonly kind: 'greatestSharedCreatureType'; readonly filter: ObjectFilter }
+  /**
    * "Create a number of 5/5 Elemental tokens equal to the number of colors among permanents you control", "each opponent loses X life, where X is the number of colors among
    * permanents you control" (CR 105.2, 608.2c; Vivid): how many of the five colors the permanents `filter` matches on the battlefield have between them, each counted once
    * however many have it, colorless being no color (CR 105.2c). Read as the instruction runs, through the layers like a count. The filter names the battlefield (or leaves it out) and
@@ -2933,6 +2940,13 @@ export interface ChooseSelector {
    * not with `optional`, `fromMoved`, `alsoGraveyard` or `anyNumber`.
    */
   readonly chosenBy?: 'opponent';
+  /**
+   * "Mill three cards, then return a land card or Elf card from your graveyard to your hand. If you can't, draw a card" (Roots of Wisdom, CR 608.2c, 608.2d): the choice is the instruction
+   * "If you can't" reads, so what `didPrevious` counts starts again at 0 as it is made (the cards the mill before it moved are not "done" for it) and only the card returned counts. A
+   * choice that must be made (no `optional`) among the cards the controller owns in their graveyard, put into the hand: with `filter.zone` `graveyard`, and no `optional`, `fromMoved`,
+   * `chosenBy`, `alsoGraveyard`, `anyNumber`, `fromAnyGraveyard` or `players`. Only for `moveToZone` to the hand.
+   */
+  readonly startsDid?: true;
   /**
    * "Mill four cards. You may put a land card from among them into your hand" (D-411, CR 608.2c, 608.2d, 400.7j): the candidates are only the cards the effect
    * before it moved (`moved`: the new objects of the cards a `mill` put into the graveyard) that are still in the graveyard and that the filter matches, not
@@ -6261,6 +6275,12 @@ export type Effect =
          * `to: 'battlefield'`, with no `all`, `min`, `totalManaValue`, `hidden` or `elseAnyToHand`.
          */
         readonly any?: true;
+        /**
+         * "You may put up to one land card from among them onto the battlefield tapped and up to one Elf card from among them into your hand" (Bounty of Skemfar, CR 701.20, 608.2d): after the
+         * take above, the player may also put up to one card this filter matches, from the cards revealed and not taken, into their hand (a `chooseCards` decision of its own, asked only when a
+         * card matches). Only with `revealAll` and `to: 'battlefield'`, `max` of 1, and no `all`, `any`, `min`, `kinds`, `hidden`, `totalManaValue`, `manaValueAtMost` or `elseAnyToHand`.
+         */
+        readonly alsoHand?: ObjectFilter;
       };
       /**
        * What happens to the cards looked at and not taken: the bottom of the library in a random order, the graveyard, or (D-151, "look at the top card of

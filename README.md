@@ -120,6 +120,7 @@ The ready-made decks work without any setup:
 | Eldrazi Incursion | A Commander precon led by Ulalek, Fused Atrocity. |
 | Explorers of the Deep | A Commander precon led by Hakbal of the Surging Soul. |
 | Virtue and Valor | A Commander precon led by Ellivere of the Wild Court. |
+| Elven Empire | A Commander precon led by Lathril, Blade of the Elves. |
 
 ## Playing with your own deck
 

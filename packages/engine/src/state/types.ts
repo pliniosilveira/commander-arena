@@ -1842,6 +1842,8 @@ export type Instruction =
        * before it moved (`ResolutionContext.lastMoved`), when the choice was made; the instruction also starts `performed` again, as a "you may" does (D-135).
        */
       readonly among?: readonly ObjectId[];
+      /** "Mill three cards, then return a land card from your graveyard to your hand. If you can't, ..." (`ChooseSelector.startsDid`, CR 608.2c): the choice starts `performed` again, as an offer does. */
+      readonly startsDid?: true;
       /** `ChooseSelector.fromAnyGraveyard` (issue 159): the cards may be in the graveyard of any player (with `among` the moved ones only, without it every graveyard's). */
       readonly anyOwner?: true;
       /** "Any number of cards ... with four or more card types among them" (`ChooseSelector.anyNumber` with `minCardTypes`): none, or any number of cards with at least this many card types together. */
@@ -2038,6 +2040,10 @@ export type Instruction =
       readonly revealAll?: true;
       /** With `revealAll`: the cards have been revealed (the event came out), so the instruction asks the question now (D-396). */
       readonly revealed?: true;
+      /** "... and up to one Elf card from among them into your hand" (`take.alsoHand`, Bounty of Skemfar): after the take, one more card this filter matches may go into the hand. */
+      readonly alsoHand?: ObjectFilter;
+      /** The cards looked at, kept for the second take (`alsoHand`): the first take has moved its cards out of the library already. */
+      readonly lookedIds?: readonly ObjectId[];
       /** One card for each of these filters, asked in turn (`take.kinds`, Harper Recruiter): `kindAt` is the filter being asked, `picked` the cards chosen so far. */
       readonly kinds?: readonly ObjectFilter[];
       readonly kindAt?: number;

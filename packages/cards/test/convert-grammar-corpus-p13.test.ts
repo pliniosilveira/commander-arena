@@ -72,8 +72,8 @@ const ADDITIONAL: readonly Line[] = [
   {
     kind: 'sorcery',
     text: 'As an additional cost to cast ~, discard a Goblin card.\nDraw two cards.',
-    expect: no('Goblin card.', 'cost.discard'),
-    note: 'SYNTHETIC; the engine discards cards of a card type or supertype, not of a subtype',
+    expect: OK,
+    note: 'SYNTHETIC; the engine discards cards of a card type, supertype or subtype (a subtype scenario: convert-grammar-engine-g4.test.ts)',
   },
   {
     kind: 'sorcery',

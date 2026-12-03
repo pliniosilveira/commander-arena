@@ -26,6 +26,7 @@ import { ABOLETH_EFFECT_RULES } from './aboleth';
 import { ABZAN_SPELLS_EFFECT_RULES } from './abzan-spells';
 import { ADAPT_EFFECT_RULES } from './adapt';
 import { ADD_MANA_COMBINATION_EFFECT_RULES } from './add-mana-combination';
+import { ADD_MANA_POWER_EFFECT_RULES } from './add-mana-power';
 import { ADDITIONAL_LAND_EFFECT_RULES } from './additional-land';
 import { ADVOKIST_EFFECT_RULES } from './advokist';
 import { AHOY_G1B_EFFECT_RULES } from './ahoy-g1b';
@@ -185,6 +186,7 @@ import { HASHATON_G9_EFFECT_RULES } from './hashaton-g9';
 import { HASHATON_GROUP_4_EFFECT_RULES } from './hashaton-group-4';
 import { HAVE_DAMAGE_EFFECT_RULES } from './have-damage';
 import { HAVE_GROUP_BECOMES_RULES } from './have-group-becomes';
+import { HAVE_PUMP_OTHERS_EFFECT_RULES } from './have-pump-others';
 import { HELD_BY_COUNTER_EFFECT_RULES } from './held-by-counter';
 import { HEXPROOF_LOSS_EFFECT_RULES } from './hexproof-loss';
 import { HOFRI_EFFECT_RULES } from './hofri';
@@ -2119,6 +2121,7 @@ export const EFFECT_RULES = [
   // Galadriel deck, group 2 (D-542): "put up to two land cards from among them into your hand".
   ...GALADRIEL_G2_EFFECT_RULES,
   ...DANITHA_G4_EFFECT_RULES,
+  ...HAVE_PUMP_OTHERS_EFFECT_RULES,
   // Elven Council deck (issue 98): "Until end of turn, other Elves you control gain vigilance and get +1/+1 for each +1/+1 counter on ~."
   ...HALDIR_EFFECT_RULES,
   // Ashling, the Limitless: "The token gains haste until end of turn."
@@ -2152,6 +2155,7 @@ export const EFFECT_RULES = [
   EFFECT_CONTROLLER_ADDS_ADDITIONAL_MANA,
   // Mirari's Wake, Vorinclex: "add one mana of any type that land produced", before `effect.add-mana`.
   ...PRODUCED_TYPE_MANA_EFFECT_RULES,
+  ...ADD_MANA_POWER_EFFECT_RULES,
   EFFECT_ADD_MANA,
   // The sentence before "Add an amount of mana of that color equal to your devotion to that color" (Nykthos, Shrine to Nyx).
   EFFECT_CHOOSE_COLOR,

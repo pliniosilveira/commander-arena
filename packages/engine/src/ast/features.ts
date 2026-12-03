@@ -261,6 +261,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'mayCastChosenFromGraveyard',
     // Issue 102 (Tasigur): "return a nonland card of an opponent's choice from your graveyard to your hand" (`ChooseSelector.chosenBy`).
     'chosenByOpponent',
+    // Roots of Wisdom (CR 608.2c): "return a land card from your graveyard to your hand. If you can't, ..." (`ChooseSelector.startsDid`).
+    'chooseStartsDid',
+    // Bounty of Skemfar (CR 701.20, 608.2c): "You may put up to one land card from among them onto the battlefield tapped and up to one Elf card from among them into your hand" (`lookAtTop` with `take.alsoHand`).
+    'lookTakeAlsoHand',
     // "X can't be greater than the number of players in the game." (`SpellText.xAtMost`, CR 107.3a, 601.2b).
     'spellXAtMost',
     // "You may have ~ enter as a copy of any creature on the battlefield, except it enters with X additional +1/+1 counters on it" (`entersAsCopy.withX`, CR 707.9b, 107.3m).
@@ -2230,6 +2234,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'differentPowersAmong',
     // CR 205.3m: "for each creature type among creatures you control" (Valiant Changeling).
     'creatureTypesAmong',
+    // CR 205.3m (Skemfar Shadowsage): "the greatest number of creatures you control that have a creature type in common".
+    'greatestSharedCreatureType',
     // D-187: "for each time it has attacked this turn" (a static ability's +N/+N).
     'timesAttacked',
     // Issue 81 (Omnath): "for each unspent mana you have" (a static ability's +N/+N).
@@ -2679,6 +2685,10 @@ export const ABILITY_FEATURES = [
   'mayCastChosenFromGraveyard',
   /** "A card of an opponent's choice from your graveyard" (issue 102, CR 608.2d): the engine's `ChooseSelector.chosenBy`. */
   'chosenByOpponent',
+  /** "If you can't" after a return from the graveyard that must be made (Roots of Wisdom, CR 608.2c): the engine's `ChooseSelector.startsDid`. */
+  'chooseStartsDid',
+  /** "... and up to one Elf card from among them into your hand" (Bounty of Skemfar, CR 701.20): the engine's `lookAtTop` with `take.alsoHand`. */
+  'lookTakeAlsoHand',
   /** "X can't be greater than the number of players in the game." (CR 107.3a, 601.2b): the engine's `SpellText.xAtMost`, a limit on the X announced for the spell. */
   'spellXAtMost',
   /** "..., except it enters with X additional +1/+1 counters on it" (CR 707.9b, 107.3m): the engine's `entersAsCopy.withX`. */
@@ -3823,6 +3833,8 @@ export const AMOUNT_KINDS = [
   'differentPowersAmong',
   /** "For each creature type among creatures you control" (CR 205.3m): the engine's `creatureTypesAmong`. */
   'creatureTypesAmong',
+  /** "The greatest number of creatures you control that have a creature type in common" (CR 205.3m, Skemfar Shadowsage): the engine's `greatestSharedCreatureType`. */
+  'greatestSharedCreatureType',
   /** "For each time it has attacked this turn" (CR 508.1, D-187): the engine's `timesAttacked`, a static ability's +N/+N. */
   'timesAttacked',
   /** "For each unspent mana you have" (CR 106.4, issue 81): the engine's `unspentMana`, a static ability's +N/+N. */
@@ -4089,6 +4101,8 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   castFreeManaValueOfTarget: true,
   mayCastChosenFromGraveyard: true,
   chosenByOpponent: true,
+  chooseStartsDid: true,
+  lookTakeAlsoHand: true,
   spellXAtMost: true,
   copyEntersWithX: true,
   copyEntersAddsTypes: true,
