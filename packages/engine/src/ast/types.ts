@@ -1156,6 +1156,11 @@ export interface ObjectFilter {
    */
   readonly hasCounter?: true | string;
   /**
+   * "Without a fate counter on it" (Oblivion Stone, CR 122.1): the object has no counter of the kind named (a counter named as the engine writes it: "fate", "+1/+1"), as it is now or
+   * as it last was when it has left. Counters belong to no layer, so a static ability may name them in its subject.
+   */
+  readonly lacksCounter?: string;
+  /**
    * "Modified creature", "enchant modified creature", "other modified creatures you control" (CR 700.9, D-416): the permanent has a counter on it, is
    * equipped (an Equipment is attached to it), or is enchanted by an Aura that its controller controls (an Aura an opponent controls is no modification).
    * Read where the filter is matched against the game with the permanent's attachments (`select.ts`: a target slot, an `each` selector, an enchant

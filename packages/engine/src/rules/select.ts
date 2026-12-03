@@ -632,6 +632,12 @@ function manaValueLimitOf(
       ctx.triggerSubject === undefined ? null : objectOrLki(state, ctx.triggerSubject);
     return countersOfKind(subject?.counters, amount.counter);
   }
+  // CR 122.1, 113.7a, 202.3: "mana value equal to the number of charge counters on ~" (Blast Zone): the counters of the permanent with the ability, as it is or as it last was (it was
+  // sacrificed as a cost).
+  if (amount.kind === 'countersOn' && amount.of.kind === 'this') {
+    const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+    return countersOfKind(source?.counters, amount.counter);
+  }
   if (amount.kind === 'powerOf' && ctx.source !== null) {
     return Math.max(0, powerOfObject(state, ctx.source) ?? 0);
   }

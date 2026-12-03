@@ -338,6 +338,9 @@ export function matchesFilterWith(
         : (obj.counters[filter.hasCounter] ?? 0) > 0;
     if (!has) return false;
   }
+  // CR 122.1: "without a fate counter on it": no counter of the kind named.
+  if (filter.lacksCounter !== undefined && (obj.counters[filter.lacksCounter] ?? 0) > 0)
+    return false;
   // CR 506.4 (D-120): an attacking creature is one declared as an attacker that is still in combat.
   if (filter.attacking === true && !(ctx.attackers ?? []).includes(obj.id)) return false;
   if (filter.notAttacking === true && (ctx.attackers ?? []).includes(obj.id)) return false;
