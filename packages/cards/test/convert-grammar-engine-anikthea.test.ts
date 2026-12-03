@@ -92,13 +92,16 @@ describe('played through the engine', () => {
     expect(g.find({ name: BOON, zone: 'battlefield' })).toHaveLength(1);
   });
 
-  test.each([3, 4] as const)('in a %i-seat game the card of the controller graveyard is the one used', (seats) => {
-    const g = game(seats);
-    g.act(0).cast(ANIKTHEA, { pay: true });
-    g.passAll();
-    g.act(0).chooseTargets(BOON);
-    g.passAll();
-    g.expect.zone(BOON, 'exile', { seat: 0 });
-    expect(g.find({ name: BOON, zone: 'battlefield' })).toHaveLength(1);
-  });
+  test.each([3, 4] as const)(
+    'in a %i-seat game the card of the controller graveyard is the one used',
+    (seats) => {
+      const g = game(seats);
+      g.act(0).cast(ANIKTHEA, { pay: true });
+      g.passAll();
+      g.act(0).chooseTargets(BOON);
+      g.passAll();
+      g.expect.zone(BOON, 'exile', { seat: 0 });
+      expect(g.find({ name: BOON, zone: 'battlefield' })).toHaveLength(1);
+    },
+  );
 });

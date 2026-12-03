@@ -8925,7 +8925,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         if (e.until === 'targetLeaves') {
           // CR 610.3, 115.1: the permanent the exile lasts for is another target of the spell or ability.
           if (e.untilTarget === undefined || kindOf(e.untilTarget) !== 'target') {
-            issue(out, `${path}.untilTarget`, "'targetLeaves' names a target of the spell or ability");
+            issue(
+              out,
+              `${path}.untilTarget`,
+              "'targetLeaves' names a target of the spell or ability",
+            );
           } else {
             checkRef(e.untilTarget, 'object', `${path}.untilTarget`, scope, out);
           }

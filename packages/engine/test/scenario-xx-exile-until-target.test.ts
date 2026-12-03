@@ -4,8 +4,9 @@
 // The card is SYNTHETIC (src/cards/fixtures/synthetic-until-leaves.ts). The opponent text is "an opponent controls": it goes through the same
 // filter for any number of seats, and this test would hold with more.
 import { describe, expect, test } from 'vitest';
-import { syntheticCard, validateCard } from '../src/index';
+import { type Effect, syntheticCard, validateCard } from '../src/index';
 import { scenario } from '../src/testing/index';
+import { singleFaceCard } from './dsl-helpers';
 
 const BOUND = 'SYNTHETIC Bound by Law';
 const GRASP = 'SYNTHETIC Grasp of Law';
@@ -64,5 +65,47 @@ describe('"until target enchantment you control leaves the battlefield"', () => 
     g.passAll();
     g.expect.zone(GRASP, 'graveyard', { seat: 0 });
     g.expect.zone(BEARS, 'battlefield', { seat: 1 });
+  });
+});
+
+describe('validateCard on "until" targetLeaves', () => {
+  const T1 = { kind: 'target', id: 't1' } as const;
+  const withEffect = (effect: Effect) =>
+    singleFaceCard({
+      name: 'SYNTHETIC Bound Check',
+      manaCost: ['1', 'W'],
+      types: ['sorcery'],
+      colors: ['W'],
+      colorIdentity: ['W'],
+      oracleText: 'SYNTHETIC',
+      spell: {
+        targets: [
+          { id: 't1', what: { kind: 'object', filter: { types: ['creature'] } } },
+          { id: 't2', what: { kind: 'object', filter: { types: ['enchantment'] } } },
+        ],
+        effect,
+      },
+    });
+  const exile = {
+    kind: 'exile',
+    objects: T1,
+    until: 'targetLeaves',
+    untilTarget: { kind: 'target', id: 't2' },
+  } as const;
+
+  test('a target of the spell is the permanent it waits for', () => {
+    expect(validateCard(withEffect(exile))).toEqual([]);
+  });
+
+  test('it needs one, and it must be a target the spell has', () => {
+    const { untilTarget: _gone, ...without } = exile;
+    expect(validateCard(withEffect(without)).length).toBeGreaterThan(0);
+    expect(
+      validateCard(withEffect({ ...exile, untilTarget: { kind: 'target', id: 't9' } })).length,
+    ).toBeGreaterThan(0);
+  });
+
+  test('untilTarget belongs only to targetLeaves', () => {
+    expect(validateCard(withEffect({ ...exile, until: 'sourceLeaves' })).length).toBeGreaterThan(0);
   });
 });

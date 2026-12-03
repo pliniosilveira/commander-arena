@@ -101,9 +101,12 @@ describe('played through the engine', () => {
     g.expect.zone('Plains', 'hand', { seat: 0 });
   });
 
-  test.each([3, 4] as const)('in a %i-seat game only the enchantments of the controller count', (seats) => {
-    const g = game(1, ['Grizzly Bears'], seats);
-    enter(g);
-    g.expect.zone('Grizzly Bears', 'hand', { seat: 0 });
-  });
+  test.each([3, 4] as const)(
+    'in a %i-seat game only the enchantments of the controller count',
+    (seats) => {
+      const g = game(1, ['Grizzly Bears'], seats);
+      enter(g);
+      g.expect.zone('Grizzly Bears', 'hand', { seat: 0 });
+    },
+  );
 });

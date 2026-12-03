@@ -4,10 +4,16 @@
  * `until` `targetLeaves`. A rule of its own, and quiet, so the words of the other exile rules keep stopping where they always did. Not read: a count or "up to" on either target, another end
  * ("until end of turn", "until ~ leaves"), a second target that is not a permanent.
  */
-import { literal, sequence } from '../../combinators';
+import { literal, satisfy, sequence } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
 import { defineRule, family, quietly } from '../registry';
 import { type Clauses, single } from './operands';
+
+/** One target permanent: no "up to", no count, not plural. */
+const ONE_TARGET = satisfy(
+  family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+  (noun) => !noun.upTo && !noun.plural && noun.count === undefined,
+);
 
 export const EFFECT_EXILE_UNTIL_TARGET_LEAVES = defineRule<Clauses>({
   id: 'effect.exile-until-target-leaves',
@@ -37,9 +43,9 @@ export const EFFECT_EXILE_UNTIL_TARGET_LEAVES = defineRule<Clauses>({
     'effect.exile-until-target-leaves',
     sequence(
       literal('exile '),
-      family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+      ONE_TARGET,
       literal(' until '),
-      family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+      ONE_TARGET,
       literal(' leaves the battlefield'),
     ),
     ([, objects, , untilTarget]) => ({ verb: 'exile', args: { objects, untilTarget } }),

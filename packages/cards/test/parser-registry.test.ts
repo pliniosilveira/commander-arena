@@ -275,6 +275,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'token.copy-except-pt-subtype': permanent(
     (e) => `Whenever another creature enters, create ${e}.`,
   ),
+  // Anikthea, Hand of Erebos: the same, with the color the copy has instead of its own.
+  'token.copy-except-additive-colored': permanent(
+    (e) => `Whenever you discard a creature card, create ${e}.`,
+  ),
   'token.copy-except-additive': permanent(
     (e) => `Whenever you discard a creature card, create ${e}.`,
   ),
