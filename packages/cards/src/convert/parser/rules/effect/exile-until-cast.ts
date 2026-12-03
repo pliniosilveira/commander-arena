@@ -4,7 +4,7 @@
  */
 import { literal, optional, pattern, satisfy, sequence } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
-import { defineRule, family } from '../registry';
+import { defineRule, family, spanned } from '../registry';
 import { readQuotedAbility } from '../static/quoted';
 import { type Clauses, single } from './operands';
 
@@ -219,7 +219,65 @@ export const EFFECT_TARGET_PLAYER_EXILES_UNTIL_CAST_BOTTOM = defineRule<Clauses>
   ),
 });
 
+/**
+ * `effect.that-player-exiles-until-cast-by-paying-life`: "that player exiles cards from the top of their library until they exile a nonland card. You may cast that card by paying life equal
+ * to the spell's mana value rather than paying its mana cost." (Bismuth Mindrender; CR 701.13, 608.2g, 118.9, 119.4, 202.3): the two sentences are one instruction that `splitSentences`
+ * keeps together. The engine's `exileUntilFound` of the library of the player the trigger is about, then the `castFree` of the card found, asked of the controller of the ability, with
+ * life equal to its mana value paid instead of its mana cost (`lifeForMana`). The cards exiled stay in exile. Not read: another player, another amount, "without paying", a rider.
+ */
+export const EFFECT_THAT_PLAYER_EXILES_UNTIL_CAST_FOR_LIFE = defineRule<Clauses>({
+  id: 'effect.that-player-exiles-until-cast-by-paying-life',
+  family: 'effect',
+  leading: ['that'],
+  cites: [
+    'CR 701.13 (Exile)',
+    'CR 608.2g (Resolving Spells and Abilities)',
+    'CR 118.9 (Alternative Costs)',
+    'CR 119.4 (Life)',
+    'CR 202.3 (Mana Value)',
+  ],
+  examples: [
+    "that player exiles cards from the top of their library until they exile a nonland card. You may cast that card by paying life equal to the spell's mana value rather than paying its mana cost",
+    'that player exiles cards from the top of their library until they exile a nonland card. You may cast that card by paying life equal to the spell’s mana value rather than paying its mana cost',
+  ],
+  rejects: [
+    'that player exiles cards from the top of their library until they exile a nonland card',
+    "that player exiles cards from the top of their library until they exile a nonland card. You may cast that card by paying life equal to the spell's power rather than paying its mana cost",
+    "that player exiles cards from the top of their library until they exile a nonland card. You may cast that card by paying life equal to twice the spell's mana value rather than paying its mana cost",
+    "that player exiles cards from the top of their library until they exile a nonland card. You may cast it by paying life equal to the spell's mana value rather than paying its mana cost",
+    "that player exiles cards from their graveyard until they exile a nonland card. You may cast that card by paying life equal to the spell's mana value rather than paying its mana cost",
+    "that player exiles cards from the top of their library until they exile a nonland card. You may cast that card by paying life equal to the spell's mana value rather than paying its mana cost and draw a card",
+  ],
+  parse: single(
+    'effect.that-player-exiles-until-cast-by-paying-life',
+    sequence(
+      family<IrNoun>('noun', { only: ['noun.that-player'] }),
+      literal(' exiles cards from the top of their library until they exile '),
+      family<IrNoun>('noun', { only: ['noun.library-card'] }),
+      spanned(
+        pattern(
+          /\. you may cast that card by paying life equal to the spell['’]s mana value rather than paying its mana cost(?![\p{L}\p{N}])(?!,| and\b| then\b)/iu,
+        ),
+      ),
+    ),
+    ([player, , card, tail]) => ({
+      verb: 'exileUntilCastFree',
+      args: {
+        player,
+        card: { ...card, upTo: false, plural: false },
+        lifeInstead: {
+          kind: 'flag',
+          value: true,
+          span: tail.span,
+          rule: 'effect.that-player-exiles-until-cast-by-paying-life',
+        },
+      },
+    }),
+  ),
+});
+
 export const EXILE_UNTIL_CAST_EFFECT_RULES = [
+  EFFECT_THAT_PLAYER_EXILES_UNTIL_CAST_FOR_LIFE,
   EFFECT_TARGET_PLAYER_EXILES_UNTIL_CAST_BOTTOM,
   EFFECT_PLAYER_EXILES_UNTIL_CAST,
   EFFECT_EXILE_UNTIL_CAST_FREE,

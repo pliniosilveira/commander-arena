@@ -160,6 +160,43 @@ export const EFFECT_CHOOSE_PARITY_RETURN = defineRule<Clauses>({
 });
 
 /**
+ * `effect.choose-parity-cant-block`: "choose odd or even. Creatures with mana value of that quality can't block this turn." (Twins of Discord, issue 115; CR 608.2d: the choice is made
+ * as the ability resolves; CR 202.3: a mana value is odd or even, zero being even; CR 509.1a, 611.2c: a rule change, not a change of characteristics, so a creature that has a mana
+ * value of that quality at any time this turn can't block, whoever controls it, even one that arrives later). Two sentences that `splitSentences` keeps together. The engine's
+ * `chooseOne` of two `restrictGroup` of `cantBlock`. Not read: power or toughness, "target creature", another restriction, another duration.
+ */
+export const EFFECT_CHOOSE_PARITY_CANT_BLOCK = defineRule<Clauses>({
+  id: 'effect.choose-parity-cant-block',
+  family: 'effect',
+  leading: ['choose'],
+  cites: [
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 202.3 (Mana Cost and Color)',
+    'CR 509.1a (Declare Blockers Step)',
+    'CR 611.2c (Continuous Effects)',
+  ],
+  examples: [
+    "choose odd or even. Creatures with mana value of that quality can't block this turn",
+    'choose odd or even. Creatures with mana value of that quality can’t block this turn',
+  ],
+  rejects: [
+    'choose odd or even',
+    "choose odd or even. Creatures with power of that quality can't block this turn",
+    "choose odd or even. Creatures with mana value of that quality can't attack this turn",
+    "choose odd or even. Creatures with mana value of that quality can't block",
+    "choose odd or even. Target creature with mana value of that quality can't block this turn",
+    "choose a number. Creatures with mana value of that quality can't block this turn",
+  ],
+  parse: single(
+    'effect.choose-parity-cant-block',
+    pattern(
+      /choose odd or even\. creatures with mana value of that quality can['’]t block this turn(?![\p{L}\p{N}])/iu,
+    ),
+    () => ({ verb: 'chooseParityCantBlock', args: {} }),
+  ),
+});
+
+/**
  * `effect.remove-those-counters`: "remove those counters" (Prize Pig, CR 122.1, 122.2, 608.2c): every counter of the kind the sentence's own condition counted ("Then if there are three or more
  * ribbon counters on ~, remove those counters") comes off the permanent with the ability. The binding pass gives the clause the kind from that condition, so a sentence with no such
  * condition leaves it unbound and the lowering refuses it. The engine's `removeCounters`. Not read: "all counters", a kind named, a target, "remove those counters from" another permanent.
@@ -194,4 +231,5 @@ export const QUANDRIX_G_EFFECT_RULES = [
   EFFECT_REMOVE_COUNTERS_SELF,
   EFFECT_REMOVE_THOSE_COUNTERS,
   EFFECT_CHOOSE_PARITY_RETURN,
+  EFFECT_CHOOSE_PARITY_CANT_BLOCK,
 ];

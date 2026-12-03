@@ -95,6 +95,12 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
         }
       }
       return true;
+    case 'bloodthirst':
+      // CR 702.54a: "Bloodthirst N": N is a number, at least 1.
+      if (!isCount(k.count) || k.count < 1) {
+        issue(out, `${path}.count`, 'bloodthirst needs a positive integer');
+      }
+      return true;
     case 'graft':
       // CR 702.58a: "Graft N": N is a number, at least 1.
       if (!isCount(k.count) || k.count < 1) {
@@ -177,6 +183,19 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
     case 'multikicker':
       // CR 702.33c: a kicker cost paid any number of times: mana or life, no X.
       checkKickerCost(k.cost, `${path}.cost`, out);
+      return true;
+    case 'kickerAndOr':
+      // CR 702.33b: "Kicker [cost 1] and/or [cost 2]": two kicker costs, each one mana cost with no X.
+      if (!Array.isArray(k.costs) || k.costs.length !== 2) {
+        issue(out, `${path}.costs`, 'kicker and/or names exactly two kicker costs');
+        return true;
+      }
+      k.costs.forEach((cost, i) => {
+        checkKickerCost(cost, `${path}.costs[${i}]`, out);
+        if (!Array.isArray(cost) || cost.length !== 1 || cost[0]?.kind !== 'mana') {
+          issue(out, `${path}.costs[${i}]`, 'each kicker cost of kicker and/or is one mana cost');
+        }
+      });
       return true;
     case 'replicate':
       // CR 702.56a (D-129): the replicate cost is paid any number of times as the spell is cast: mana (no X), or on its own the tapping of untapped permanents ("Replicate—Tap an untapped

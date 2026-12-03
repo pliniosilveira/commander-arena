@@ -17,7 +17,8 @@
  *    with exactly as many cards in hand as asked they all go, with more the instruction goes to stage
  *    'discard' and the payer gets a `chooseCards` decision (no `cancel`: they accepted); if the cost
  *    has a sacrifice (Ward—Sacrifice a legendary artifact or legendary creature, CR 701.21a) the payer sacrifices permanents they control that match: with exactly as many as asked they all go,
- *    with more the instruction goes to stage 'sacrifice' and the payer gets a `choosePermanent` decision (no `cancel`); if the cost
+ *    with more the instruction goes to stage 'sacrifice' and the payer gets a `choosePermanent` decision (no `cancel`); cards their opponents own in exile (Ulamog's Nullifier, CR 608.2d)
+ *    go the same way, at stage 'putExile' with a `chooseCards` decision; if the cost
  *    has mana the instruction goes to stage 'pay' and the payer gets a `payMana` decision (the same
  *    purpose) for the mana, the same decision and the same payment code as a spell's cost, with the
  *    sources they may tap now (CR 605.3a). `cancel` there means "do not pay": it is countered.
@@ -32,6 +33,7 @@ import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { getSeat, loseLifeBy } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
+import { linkedExileToGraveyard, opponentExileCandidates } from './activation-exile';
 import { manaSymbolsOf } from './alt-costs';
 import { blightCandidates } from './blight-candidates';
 import { blightChosenEvent, putBlightCounters } from './blight-effect';
@@ -90,6 +92,24 @@ function effectOf(head: Extract<UnlessInstruction, { kind: 'unlessPays' }>): Ins
   return head.optional
     ? { kind: 'mayEffect', effect: head.effect, answer: null }
     : { kind: 'effect', effect: head.effect };
+}
+
+/**
+ * The cards of exile the cost puts into their owners' graveyards ("you may put two cards your opponents own from exile into their owners' graveyards", Ulamog's Nullifier, CR 608.2d,
+ * 108.3): the cards the payer may choose and how many, or null when the cost has none. One such cost at most (`supported.ts`).
+ */
+function opponentExileOf(
+  state: GameState,
+  payer: SeatId,
+  source: ObjectId,
+  cost: readonly Cost[],
+): { readonly legal: readonly ObjectId[]; readonly count: number } | null {
+  const c = cost.find((x) => x.kind === 'putOpponentExileInGraveyard');
+  if (c?.kind !== 'putOpponentExileInGraveyard') return null;
+  return {
+    legal: opponentExileCandidates(state, payer, source, c.filter),
+    count: c.count ?? 1,
+  };
 }
 
 /** The number of cards the cost discards (CR 701.9): the sum of its `discard` costs. */
@@ -175,10 +195,16 @@ export function canPayUnless(
         c.kind !== 'discard' &&
         c.kind !== 'energy' &&
         c.kind !== 'blight' &&
-        c.kind !== 'sacrifice',
+        c.kind !== 'sacrifice' &&
+        c.kind !== 'putOpponentExileInGraveyard',
     )
   ) {
     return false;
+  }
+  // CR 608.2d, 118.3 (Ulamog's Nullifier): the payer needs that many face-up cards their opponents own in exile.
+  if (cost.some((c) => c.kind === 'putOpponentExileInGraveyard')) {
+    const exiled = source === null ? null : opponentExileOf(state, payer, source, cost);
+    if (exiled === null || exiled.legal.length < exiled.count) return false;
   }
   // CR 701.68b: a player with no creature that can take the counters can't choose to blight, so can't pay (CR 118.3).
   if (blightOf(cost) > 0 && blightCandidates(state, payer).length === 0) return false;
@@ -300,6 +326,31 @@ export function runCounterUnlessPays(
         min: cost?.count ?? 0,
         max: cost?.count ?? 0,
         legal,
+      },
+    };
+  }
+  if (instruction.stage === 'putExile') {
+    // CR 608.2d, 108.3 (Ulamog's Nullifier): the cards of exile their opponents own that go to their owners' graveyards; they accepted, so no `cancel`.
+    const exiled = opponentExileOf(state, payer, res.source, instruction.cost);
+    const count = exiled?.count ?? 0;
+    return {
+      state,
+      events: [],
+      front: [],
+      needs: {
+        kind: 'chooseCards',
+        seat: payer,
+        source: res.object,
+        purpose: 'exile',
+        zone: 'exile',
+        legal: exiled?.legal ?? [],
+        min: count,
+        max: count,
+        reveal: true,
+        prompt:
+          count === 1
+            ? 'Put a card an opponent owns from exile into its owner’s graveyard.'
+            : `Put ${count} cards your opponents own from exile into their owners’ graveyards.`,
       },
     };
   }
@@ -431,6 +482,18 @@ export function acceptUnless(
     next = gone.state;
     events.push(...gone.events);
   }
+  // CR 608.2d (Ulamog's Nullifier): with exactly as many cards of exile as are asked for they all go to their owners' graveyards, with more the payer chooses (stage 'putExile').
+  const exiled = opponentExileOf(next, payer, res.source, head.cost);
+  if (exiled !== null) {
+    if (exiled.legal.length > exiled.count) {
+      return { state: next, events, queue: [{ ...head, stage: 'putExile' }, ...rest] };
+    }
+    const moved = linkedExileToGraveyard(next, exiled.legal);
+    if (moved !== null) {
+      next = moved.state;
+      events.push(...moved.events);
+    }
+  }
   const discard = discardOf(head.cost);
   const hand = getSeat(next, payer).hand;
   if (discard > 0 && hand.length > discard) {
@@ -498,6 +561,29 @@ export function discardUnless(
   chosen: readonly ObjectId[],
 ): UnlessAnswer | null {
   const moved = discardObjects(state, payer, chosen);
+  if (moved === null) return null;
+  return {
+    state: moved.state,
+    events: moved.events,
+    queue: afterDiscard(head, res.queue.slice(1)),
+  };
+}
+
+/**
+ * The payer chose the cards of exile that go to their owners' graveyards (stage 'putExile', CR 608.2d, Ulamog's Nullifier): they go, then the mana. Null when the answer is not as
+ * many of the cards that may be chosen as the cost asks (the caller checked the answer against the decision).
+ */
+export function putExileUnless(
+  state: GameState,
+  res: ResolutionContext,
+  head: UnlessInstruction,
+  payer: SeatId,
+  chosen: readonly ObjectId[],
+): UnlessAnswer | null {
+  const exiled = opponentExileOf(state, payer, res.source, head.cost);
+  if (exiled === null || chosen.length !== exiled.count) return null;
+  if (!chosen.every((id) => exiled.legal.includes(id))) return null;
+  const moved = linkedExileToGraveyard(state, chosen);
   if (moved === null) return null;
   return {
     state: moved.state,

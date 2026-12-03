@@ -111,11 +111,19 @@ describe('keyword.kicker: "Kicker {M}" and "Kicker—Pay N life" (CR 702.33a)', 
     ]);
   });
 
-  test('"Kicker {A} and/or {B}" (CR 702.33b: two kicker costs) is read and refused', () => {
-    expect(dropped('Kicker {W} and/or {B}')).toMatchObject({
-      reason: 'notRunnable',
+  test('"Kicker {A} and/or {B}" (CR 702.33b: two kicker costs) is read since issue 115; with an {X} in a cost it is not', () => {
+    expect(readAll('Kicker {1}{G} and/or {2}{U}').abilities).toEqual([
+      {
+        kind: 'keyword',
+        keyword: {
+          kind: 'kickerAndOr',
+          costs: [[{ kind: 'mana', symbols: ['1', 'G'] }], [{ kind: 'mana', symbols: ['2', 'U'] }]],
+        },
+      },
+    ]);
+    expect(dropped('Kicker {W} and/or {X}')).toMatchObject({
+      reason: 'unrecognised',
       closestRule: 'keyword.kicker-and-or',
-      stoppedAt: 'Kicker {W} and/or {B}',
     });
   });
 

@@ -34,6 +34,7 @@ export const EFFECT_SACRIFICE = defineRule<Clauses>({
     'sacrifice two tokens',
     'sacrifice any number of other permanents',
     'sacrifice any number of creatures',
+    'sacrifice any number of creatures each with base power or toughness 1 or less',
     'sacrifice one or more Treasures',
     'sacrifice one or more other creatures',
     'sacrifice a permanent of their choice that shares a card type with it',

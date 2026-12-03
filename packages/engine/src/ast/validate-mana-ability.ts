@@ -459,7 +459,8 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
       ) {
         issue(out, `${path}.spendOnly`, 'spendOnly fromGraveyard names nothing else');
       }
-      // CR 105.2c, 106.6 (Shrine of the Forsaken Gods): "colorless spells" stands alone.
+      // CR 105.2c, 106.6 (Shrine of the Forsaken Gods): "colorless spells" stands alone, or (issue 115, Eldrazi Temple) goes with the subtypes of "colorless Eldrazi spells" and
+      // the abilities of the permanents of "or activate abilities of colorless Eldrazi".
       if (only.colorless !== undefined && only.colorless !== true) {
         issue(out, `${path}.spendOnly.colorless`, 'colorless must be true when present');
       }
@@ -467,9 +468,9 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
         only.colorless === true &&
         (only.types !== undefined ||
           only.notTypes !== undefined ||
-          only.subtypes !== undefined ||
+          (only.subtypes === undefined && only.alsoAbilities !== undefined) ||
           only.chosenType !== undefined ||
-          only.alsoAbilities !== undefined ||
+          only.typesOrSubtypes !== undefined ||
           only.qualities !== undefined ||
           only.xCost !== undefined ||
           only.abilitiesOnly !== undefined ||
@@ -479,7 +480,19 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
           only.notOwned !== undefined ||
           only.turnFaceUp !== undefined)
       ) {
-        issue(out, `${path}.spendOnly`, 'spendOnly colorless names nothing else');
+        issue(
+          out,
+          `${path}.spendOnly`,
+          'spendOnly colorless names nothing else but subtypes and their abilities',
+        );
+      }
+      // Issue 115 (Corrupted Crossroads, CR 702.114a): "a spell with devoid" stands alone.
+      if (only.devoid !== undefined) {
+        if (only.devoid !== true) {
+          issue(out, `${path}.spendOnly.devoid`, 'devoid must be true when present');
+        } else if (Object.keys(only).some((k) => k !== 'devoid')) {
+          issue(out, `${path}.spendOnly`, 'spendOnly devoid names nothing else');
+        }
       }
       // CR 106.6, 108.3 (Thieving Varmint): "spells you don't own" stands alone.
       if (only.notOwned !== undefined && only.notOwned !== true) {
@@ -528,6 +541,7 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
         only.fromGraveyard !== true &&
         only.notOwned !== true &&
         only.colorless !== true &&
+        only.devoid !== true &&
         only.chosenType !== true &&
         only.qualities === undefined &&
         only.xCost !== true &&
@@ -547,6 +561,22 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
       // D-151: "... or activate abilities of Dragons".
       if (only.alsoAbilities !== undefined && only.alsoAbilities !== true) {
         issue(out, `${path}.spendOnly.alsoAbilities`, 'alsoAbilities must be true when present');
+      }
+      // Issue 115 (CR 109.2): "abilities of colorless Eldrazi" are the abilities of permanents, said only with `alsoAbilities`.
+      if (only.abilitiesOfPermanents !== undefined) {
+        if (only.abilitiesOfPermanents !== true) {
+          issue(
+            out,
+            `${path}.spendOnly.abilitiesOfPermanents`,
+            'abilitiesOfPermanents must be true when present',
+          );
+        } else if (only.alsoAbilities !== true) {
+          issue(
+            out,
+            `${path}.spendOnly.abilitiesOfPermanents`,
+            'abilitiesOfPermanents needs alsoAbilities',
+          );
+        }
       }
       checkEnumList(out, `${path}.spendOnly.types`, only.types, CARD_TYPES, 'card type');
       if (only.subtypes !== undefined) {

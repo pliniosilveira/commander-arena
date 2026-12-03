@@ -172,7 +172,12 @@ function paySacrifice(state: GameState, events: GameEvent[], finish: Finish): Re
   const filter = casting.extra?.sacrifice ?? null;
   if (filter === null) return payOptionalSacrifice(state, events, finish);
   const seat = casting.seat;
-  const legal = sacrificeCandidates(state, seat, casting.object, filter);
+  // CR 702.119c, 601.2h (Emerge): the permanent sacrificed is the one chosen as the cost was announced; if it is gone, the cost cannot be paid.
+  const emerge =
+    casting.activation === null ? state.objects[casting.object]?.stack?.emergeSacrifice : undefined;
+  const legal = sacrificeCandidates(state, seat, casting.object, filter).filter(
+    (id) => emerge === undefined || id === emerge,
+  );
   const count = casting.extra?.sacrificeCount ?? 1;
   if (legal.length < count) return fail('You have too few permanents to sacrifice');
   if (legal.length === count) return sacrificeChosen(state, events, legal, true, finish);

@@ -81,8 +81,18 @@ export function checkDragonsEffect(
       }
       if (e.lookAt !== undefined) {
         if (e.lookAt !== true) issue(out, `${path}.lookAt`, 'lookAt must be true when present');
-        if (e.linked !== true || e.faceDown !== true) {
-          issue(out, `${path}.lookAt`, 'looking at the cards exiled needs linked and faceDown');
+        // Ugin, the Ineffable (CR 406.3): "exile the top card of your library face down and look at it": face down, from the controller's own library, with no link.
+        const ownLooked =
+          e.linked === undefined &&
+          e.faceDown === true &&
+          e.from === undefined &&
+          e.randomOpponent === undefined;
+        if (!ownLooked && (e.linked !== true || e.faceDown !== true)) {
+          issue(
+            out,
+            `${path}.lookAt`,
+            'looking at the cards exiled needs faceDown, and linked unless they are the controller’s own',
+          );
         }
       }
       // CR 607.2a: the cards exiled with the permanent: its own, face up, from the controller's library, so an ability's.
