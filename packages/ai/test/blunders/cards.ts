@@ -412,3 +412,17 @@ export const GROWTH_ALTAR = permanent(
     ),
   ],
 );
+
+/** SYNTHETIC: an artifact with "Sacrifice this artifact: Add one mana of any color." (a Gold token's mana ability, CR 111.10c, with no {T}). */
+export const GOLD_INGOT = permanent(
+  'SYNTHETIC Gold Ingot',
+  ['artifact'],
+  'Sacrifice this artifact: Add one mana of any color.',
+  [
+    {
+      kind: 'mana',
+      cost: [{ kind: 'sacrifice', what: { kind: 'this' } }],
+      production: { kind: 'anyColor' },
+    },
+  ],
+);

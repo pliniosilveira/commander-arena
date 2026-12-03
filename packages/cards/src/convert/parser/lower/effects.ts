@@ -249,6 +249,7 @@ import { lowerTokenAbility, tokenRulesText } from './tokens';
 import { TROYAN_G4_LOWERINGS } from './troyan-g4';
 import type { LowerContext, LowerFailure, Lowering, LowerResult } from './types';
 import { UNBOUND_I_LOWERINGS } from './unbound-i';
+import { VELOCI_B_LOWERINGS } from './veloci-b';
 import { VOTE_PERMANENTS_LOWERINGS } from './vote-permanents';
 import { VRASKA_LOWERINGS } from './vraska';
 import { VRONOS_LOWERINGS } from './vronos';
@@ -3586,6 +3587,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...ELDRAZI_INCURSION_D_LOWERINGS,
   // D-459, D-460: "It gains haste.", "Exile it at the beginning of the next end step.", "If it would leave the battlefield, exile it instead ...", "Put each creature card exiled with ~ onto the battlefield ...".
   ...GISA_G4_LOWERINGS,
+  ...VELOCI_B_LOWERINGS,
   // Ahoy Mateys deck, group 3: "Exile that token at end of combat.", "Look at defending player's hand. You may put a creature card from it onto the battlefield ... tapped and attacking ...", "Return that creature to its owner's hand at the beginning of the next end step.".
   ...AHOY_G3_LOWERINGS,
   // Ahoy Mateys deck, group 7: "That creature doesn't untap during its controller's untap step for as long as you control ~."
@@ -3799,6 +3801,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
               : test === 'attachedTo' ||
                   test === 'putThisWay' ||
                   test === 'exiledThisWay' ||
+                  test === 'dealtDamageThisWay' ||
                   test === 'triggerSpellManaValue' ||
                   test === 'milledThisWay'
                 ? 'objectMatches'

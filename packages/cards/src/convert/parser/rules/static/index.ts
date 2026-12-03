@@ -76,6 +76,7 @@ import { SPELL_KEYWORD_GRANT_STATIC_RULES } from './spell-keyword-grant';
 import { STUN_LOCK_STATIC_RULES } from './stun-lock';
 import { TREASURE_SPELL_GRANT_STATIC_RULES } from './treasure-spell-grant';
 import { TURN_UP_DOUBLING_STATIC_RULES } from './turn-up-doubling';
+import { VELOCI_B_STATIC_RULES } from './veloci-b';
 import { VRASKA_STATIC_RULES } from './vraska';
 import { WORLD_RULES_STATIC_RULES } from './world-rules';
 
@@ -232,6 +233,8 @@ export const STATIC_RULES = [
   ...GRAND_LARCENY_C_STATIC_RULES,
   // Issue 41 (the Gisa deck, D-461): "Activated abilities of creature cards in your graveyard cost {1} less to activate."
   ...GISA_G4_STATIC_RULES,
+  // Veloci-Ramp-Tor deck, group B (issue 137): "If a source would deal damage to another Dinosaur you control, prevent all but 1 of that damage."
+  ...VELOCI_B_STATIC_RULES,
   // Food and Fellowship deck, group B (Sam): "Activated abilities of Foods you control cost {1} less to activate."
   ...PERMANENT_ABILITY_COST_STATIC_RULES,
   // Prismari deck, group 1 (D-641): "~ costs {2}{R} more to cast for each target beyond the first.".

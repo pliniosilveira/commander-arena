@@ -322,8 +322,11 @@ export function targetText(spec: TargetSpec | undefined): string {
           : 'any number of target players';
       }
       return spec.what.filter === 'opponent' ? 'target opponent' : 'target player';
-    case 'anyTarget':
-      return 'any target';
+    case 'anyTarget': {
+      // Wrathful Raptors (CR 115.1): "any target that isn't a Dinosaur".
+      const kind = spec.what.excluding?.subtypes?.[0];
+      return kind === undefined ? 'any target' : `any target that isn't a ${kind}`;
+    }
     case 'playerOrObject':
       // D-200: "target player or planeswalker", "target opponent or planeswalker" (or battle).
       return `target ${spec.what.player === 'opponent' ? 'opponent' : 'player'} or ${nounOf(spec.what.filter)}`;
@@ -2080,7 +2083,17 @@ function selfNoun(card: Partial<Pick<ObjectView, 'types'>> | undefined): string 
  * the printed cost, and this says when it is lower. '' for an ability with no such reduction, or one whose condition the
  * words do not cover (never guessed).
  */
-export function costReductionNote(ability: Pick<ActivatedAbility, 'costReducedIf'>): string {
+export function costReductionNote(
+  ability: Pick<ActivatedAbility, 'costReducedIf' | 'costReducedIfTargets'>,
+): string {
+  // Wayta (CR 601.2c, 602.2b): " (costs {2} less to activate if it targets two creatures you control)", said of the targets once they are chosen.
+  const byTargets = ability.costReducedIfTargets;
+  if (byTargets !== undefined) {
+    const count = byTargets.count ?? 1;
+    const things = thingsPhrase(byTargets.filter, count > 1);
+    if (things === null || count > 2) return '';
+    return ` (costs {${byTargets.generic}} less to activate if it targets ${count === 1 ? 'a ' : 'two '}${things})`;
+  }
   const reduction = ability.costReducedIf;
   if (reduction === undefined) return '';
   const when = gameConditionWords(reduction.condition);

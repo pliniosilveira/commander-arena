@@ -290,12 +290,39 @@ export const NOUN_ANY_TARGET = defineRule<IrNoun>({
   family: 'noun',
   leading: ['any'],
   cites: ['CR 115.4 (Targets)'],
-  examples: ['any target'],
-  rejects: ['any creature', 'target'],
-  parse: node<string, IrNoun>(
+  examples: [
+    'any target',
+    // Wrathful Raptors (CR 115.1, 205.3): a creature, planeswalker or battle of that subtype is not a legal target.
+    "any target that isn't a Dinosaur",
+    'any target that isn’t an Elf',
+  ],
+  rejects: [
+    'any creature',
+    'target',
+    "any target that isn't a",
+    "any target that isn't a dinosaur",
+    "any target that isn't a Dinosaur or an Elf",
+    "any target that isn't Dinosaur",
+    'any target that is a Dinosaur',
+  ],
+  parse: node<[string, string | undefined], IrNoun>(
     ID.anyTarget,
-    map(literal('any target'), (raw) => raw),
-    (raw) => bare('target', { anyTarget: true, raw }),
+    map(
+      sequence(
+        literal('any target'),
+        optional(
+          map(pattern(/ that isn['’]t an? ([A-Z][a-z]+)(?![\p{L}\p{N}])/u), (m) => m[1]),
+          undefined,
+        ),
+      ),
+      ([raw, subtype]): [string, string | undefined] => [raw, subtype],
+    ),
+    ([raw, subtype]) =>
+      bare('target', {
+        anyTarget: true,
+        ...(subtype === undefined ? {} : { notSubtypes: [subtype] }),
+        raw: subtype === undefined ? raw : `${raw} that isn't a ${subtype}`,
+      }),
   ),
 });
 

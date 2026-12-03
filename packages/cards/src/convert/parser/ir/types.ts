@@ -1141,6 +1141,8 @@ export interface IrCondition extends IrNode {
     // `zone` 'hand' (Danitha deck group 2, D-412): "you put a Town card into your hand this way" says where the card went; absent for the battlefield.
     | { readonly kind: 'putThisWay'; readonly filter: IrFilter; readonly zone?: 'hand' }
     | { readonly kind: 'exiledThisWay'; readonly filter: IrFilter }
+    // "a Dinosaur is dealt damage this way" (Marauding Raptor, CR 608.2c, 120.3): the object the instruction before it dealt damage to, against a filter that says what it is
+    | { readonly kind: 'dealtDamageThisWay'; readonly filter: IrFilter }
     // "at least one Zombie card is milled this way" (issue 159, CR 608.2c, 701.17a): any card the mill before it put into the graveyard is described by the filter.
     | { readonly kind: 'milledThisWay'; readonly filter: IrFilter }
     // "If you don't, put a +1/+1 counter on ~" (Danitha deck group 2, D-411, CR 608.2c): the player did not put a card from among the cards the sentence before it milled into their hand
@@ -1263,7 +1265,8 @@ export interface IrCondition extends IrNode {
     // Mind Flayarrrs deck (River of Tears): "you played a land this turn" (CR 305.1).
     | { readonly kind: 'playedLandThisTurn' }
     // Stage P50 (D-207): "it targets a tapped creature" (CR 601.2c, 601.2f)
-    | { readonly kind: 'spellTargets'; readonly noun: IrNoun }
+    // Wayta: `count` is "two creatures you control", at least that many of the targets.
+    | { readonly kind: 'spellTargets'; readonly noun: IrNoun; readonly count?: number }
     | { readonly kind: 'castFromZone'; readonly zone: 'graveyard' | 'hand' | 'exile' }
     // Stage P45 (D-197): "you control your Ring-bearer" (CR 701.54e)
     | { readonly kind: 'controlsRingBearer' }
@@ -1377,7 +1380,7 @@ export type IrCost = IrNode &
     // "Exile this card from your graveyard" marks the activated ability as functioning there.
     | { readonly kind: 'exileThisFromGraveyard' }
     // "Behold a Jace" (CR 701.4, D-151): as an additional cost of a spell, reveal a matching hand card or choose a matching permanent.
-    | { readonly kind: 'behold'; readonly what: IrNoun }
+    | { readonly kind: 'behold'; readonly what: IrNoun; readonly handOnly?: true }
     // "Mill a card" (stage P51, D-208, CR 701.17): the cost of a mana ability
     | { readonly kind: 'mill'; readonly amount: IrAmount }
     // "{E}{E}" (stage P51, D-209, CR 107.14): energy counters paid by the player that an "unless you pay" asks
@@ -1993,7 +1996,7 @@ export interface IrTrigger extends IrNode {
   readonly monarchTurn?: true;
   /** 'endStep' "At the beginning of enchanted opponent's end step" (Tenuous Truce, CR 303.4m, 603.2b): the turn of the player the Aura is attached to; `actor` is `eachPlayer`. */
   readonly enchantedPlayerTurn?: true;
-  /** 'combatDamageBatch' "... while you're the monarch" (issue 81, CR 725.2): the controller was the monarch as the damage was dealt. */
+  /** 'combatDamageBatch' and 'tappedForMana' "... while you're the monarch" (issue 81, CR 725.2): the controller was the monarch as the damage was dealt. */
   readonly whileMonarch?: true;
   /** 'discarded': "another card" (D-374), a card other than the one with the ability. */
   readonly another?: true;
@@ -2587,6 +2590,8 @@ export type IrStaticEffect =
       readonly causeAttacks?: true;
       /** Felix Five-Boots: "If a creature you control dealing combat damage to a player causes a triggered ability ... to trigger". */
       readonly causeCombatDamage?: true;
+      /** Wayta, Trainer Prodigy: "If a creature you control being dealt damage causes a triggered ability ... to trigger". */
+      readonly causeDealtDamage?: true;
       /** Panoptic Projektor: "If turning a face-down permanent face up causes a triggered ability ... to trigger". */
       readonly causeTurnedFaceUp?: true;
       /** Yarok, the Desecrated: "If a permanent entering causes a triggered ability ... to trigger". */
@@ -2645,7 +2650,10 @@ export type IrStaticEffect =
         | 'dealtByThis'
         | 'dealtToYouAndYourOtherPermanents'
         | 'dealtToYouAndYourPlaneswalkers'
-        | 'dealtToYouAndYourPermanents';
+        | 'dealtToYouAndYourPermanents'
+        | 'dealtToYourOther';
+      /** `dealtToYourOther` (Temple Altisaur, "another Dinosaur you control"): what the other permanent is, with no zone, controller or owner. */
+      readonly recipients?: IrFilter;
       /** "Prevent all but 1 of that damage" (Ajani Steadfast's emblem): the damage left. */
       readonly keep?: number;
       /** "Prevent half that damage, rounded up" (Gisela, Blade of Goldnight). */

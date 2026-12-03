@@ -111,6 +111,19 @@ function causedBy(
     // CR 603.2d, 701.40b (Panoptic Projektor): the event is a face-down permanent turned face up, by any player.
     return trigger.ability.kind === 'triggered' && trigger.ability.trigger.kind === 'turnedFaceUp';
   }
+  if (cause.kind === 'creatureDealtDamage') {
+    // CR 603.2d, 120.3 (Wayta, Trainer Prodigy): the event is a creature the doubler's controller controls being dealt damage, by any source. The creature is the one the trigger is about.
+    if (trigger.ability.kind !== 'triggered' || trigger.ability.trigger.kind !== 'dealtDamage') {
+      return false;
+    }
+    if (trigger.subject === null) return false;
+    const damaged = objectOrLki(state, trigger.subject);
+    return (
+      damaged !== null &&
+      derive(state, damaged).types.includes('creature') &&
+      controllerOf(state, damaged) === doubler.controller
+    );
+  }
   if (cause.kind === 'creatureDealsCombatDamageToPlayer') {
     // CR 603.2d, 510.2 (Felix Five-Boots): the event is combat damage a creature the doubler's controller controls deals to a player.
     if (trigger.ability.kind !== 'triggered') return false;

@@ -110,7 +110,8 @@ function payBehold(state: GameState, events: GameEvent[], finish: Finish): Resul
   if (!casting) return fail('No cast in progress');
   const filter = casting.extra?.behold ?? null;
   if (filter === null) return paySacrifice(state, events, finish);
-  const legal = beholdCandidates(state, casting.seat, casting.object, filter);
+  const handOnly = casting.extra?.beholdHandOnly === true;
+  const legal = beholdCandidates(state, casting.seat, casting.object, filter, handOnly);
   if (legal.length === 0) return fail('You cannot behold a matching card or permanent');
   return pause({ ...state, casting: { ...casting, stage: 'behold' } }, events, {
     kind: 'chooseCards',
@@ -122,7 +123,9 @@ function payBehold(state: GameState, events: GameEvent[], finish: Finish): Resul
     min: 1,
     max: 1,
     reveal: true,
-    prompt: 'Behold: reveal a card from your hand or choose a permanent you control',
+    prompt: handOnly
+      ? 'Reveal a card from your hand'
+      : 'Behold: reveal a card from your hand or choose a permanent you control',
     forCost: true,
   });
 }

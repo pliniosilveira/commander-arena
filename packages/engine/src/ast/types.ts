@@ -1404,9 +1404,10 @@ export interface ObjectFilter {
    * `source` (Titan of Littjara: "each other creature you control that shares a creature type with it", CR 205.3m, 702.73a): the creature types of the source of the ability, as it is or as it
    * last was (CR 113.7a); read anywhere a filter is matched against the game. `sacrificed` (Descendants' Fury: "a creature card that shares a creature type with the sacrificed creature",
    * CR 701.21a, 113.7a): the creature types the first permanent an earlier `sacrifice` of this resolution sacrificed last had on the battlefield, in the filter of a `revealUntil` that
-   * follows that sacrifice (or the `may` of one) in the same sequence.
+   * follows that sacrifice (or the `may` of one) in the same sequence. `controlled` (Descendants' Path: "a creature card that shares a creature type with a creature you control", CR 205.3m,
+   * 702.73a): a creature type that at least one creature the controller of the ability controls has, read as the filter is matched.
    */
-  readonly sharesCreatureTypeWith?: 'triggerSubject' | 'source' | 'sacrificed';
+  readonly sharesCreatureTypeWith?: 'triggerSubject' | 'source' | 'sacrificed' | 'controlled';
   /**
    * "Each other attacking creature that shares a creature type with it" (CR 508.1, 205.3m, Shared Animosity): the permanent the trigger is about (`triggerSubject`, a creature that
    * attacks) is not matched, whoever controls it: "other" is besides that creature, not besides the permanent with the ability. Only in a count read by a trigger about a permanent
@@ -1970,7 +1971,11 @@ export interface TargetSpec {
   readonly what:
     | { readonly kind: 'object'; readonly filter: ObjectFilter }
     | { readonly kind: 'player'; readonly filter: PlayerFilter }
-    | { readonly kind: 'anyTarget' }
+    /**
+     * "Any target" (CR 115.4), or "any target that isn't a Dinosaur" (Wrathful Raptors, CR 115.1, 205.3): with `excluding`, a creature, planeswalker or battle that the filter matches
+     * is not a legal target (the filter has no zone, controller or owner; a player is never excluded: no player is a Dinosaur).
+     */
+    | { readonly kind: 'anyTarget'; readonly excluding?: ObjectFilter }
     /**
      * "Target player or planeswalker", "target opponent or planeswalker" (CR 115.1, 120.2, D-200): a player (`player`: any player, or an
      * opponent) or a permanent the filter matches. The filter names planeswalkers, battles or both and nothing else ("target player
@@ -2296,7 +2301,14 @@ export type Cost =
    * card from the caster's hand or choose a matching permanent they control. The filter describes
    * the card or permanent, with no zone or controller; not a cost of an activated ability.
    */
-  | { readonly kind: 'behold'; readonly filter: ObjectFilter }
+  | {
+      readonly kind: 'behold';
+      readonly filter: ObjectFilter;
+      /**
+       * "Reveal a Dinosaur card from your hand" (CR 701.4 is Behold; a plain reveal): only a card of the hand can be chosen, never a permanent.
+       */
+      readonly handOnly?: true;
+    }
   /**
    * "Discard this card" (CR 702.29a, Cycling): the source itself goes from the hand to the
    * graveyard, so there is no choice to make. Only valid on an ability that functions in the hand. `cycling` (D-179) marks the cost of a cycling
@@ -4197,7 +4209,8 @@ export type Effect =
    */
   | {
       readonly kind: 'exileUntilCast';
-      readonly foundAtMost?: number;
+      /** An amount read as the effect runs ("Discover X, where X is its toughness", CR 701.57a, 608.2c; a dead creature is read from last-known information, CR 113.7a). */
+      readonly foundAtMost?: Amount;
       readonly castAtMost?: number;
       readonly rest: 'bottomRandom' | 'stayExiled';
     }
@@ -4227,6 +4240,11 @@ export type Effect =
       readonly spells: ObjectFilter;
       readonly lessGeneric?: Amount;
       readonly grants?: 'storm' | 'cascade';
+      /**
+       * "The next spell of the chosen type you cast this turn can be cast as though it had flash" (Progenitor's Icon, CR 601.3b, 702.8a): the spell `spells` describes may be cast at
+       * the timing of an instant (it gets no flash keyword). `chosenType` in `spells` reads the choice of the source as this resolves (CR 607.2d); the cast that matches uses it up.
+       */
+      readonly flash?: true;
     }
   /**
    * "Until your next turn, instant, sorcery, and planeswalker spells that player casts cost {2} less to cast." (CR 601.2f, 118.7a, 611.2a, 500.1; Will Kenrith): each player `player` names
@@ -4255,7 +4273,18 @@ export type Effect =
    * card too). `manaValueBelow` is read as the effect runs; "lesser mana value" than the spell that caused a cast trigger is `manaValueOf` the `triggerSubject`, which keeps the
    * spell as it last was on the stack once it has left (CR 113.7a, 608.2h: the spell may have been countered in response to the trigger).
    */
-  | { readonly kind: 'revealTopCast'; readonly manaValueBelow: Amount }
+  | {
+      readonly kind: 'revealTopCast';
+      /** The card must have a mana value below this (an amount read as the effect runs). One of `manaValueBelow` and `ifMatches` is written. */
+      readonly manaValueBelow?: Amount;
+      /**
+       * "If it's a creature card that shares a creature type with a creature you control, you may cast it without paying its mana cost" (Descendants' Path, CR 701.20a, 608.2g): the card
+       * may be cast only when this filter describes it as it was revealed (in a library); a land card is never cast.
+       */
+      readonly ifMatches?: ObjectFilter;
+      /** "If you don't cast it, put it on the bottom of your library": where the card goes when it is not cast, instead of into the hand. */
+      readonly otherwiseTo?: 'bottom';
+    }
 
   /**
    * "Each player exiles cards from the top of their library until they exile a nonland card." (CR 701.13, 101.4, D-660, Plargg and Nassari): each player `players` names, the
@@ -7577,6 +7606,11 @@ export type Trigger =
        */
       readonly by: 'you' | 'tapper';
       readonly mana?: ManaColor;
+      /**
+       * "Whenever you tap a land for mana while you're the monarch, add an additional one mana of any color" (CR 725.2, 605.1b): only while the controller of this ability is the monarch, read as the
+       * mana ability is activated. Only with `by: 'you'`.
+       */
+      readonly whileMonarch?: true;
     }
   /**
    * "Whenever an opponent taps an artifact for mana" (CR 106.12, 603.2, D-189): once each time a player `who` names (relative to the controller of this
@@ -10884,6 +10918,8 @@ export type StaticEffect =
         | { readonly kind: 'creatureDealsCombatDamageToPlayer' }
         // Panoptic Projektor (CR 603.2d, 701.40b, 708.8): "If turning a face-down permanent face up causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a permanent turned face up (`turnedFaceUp`, the permanent's own "When this creature is turned face up" included), whoever turned it, counts. A replacement effect ("As this is turned face up") is not a trigger and is not doubled.
         | { readonly kind: 'permanentTurnedFaceUp' }
+        // Wayta, Trainer Prodigy (CR 603.2d, 120.3): "If a creature you control being dealt damage causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a creature the doubler's controller controls being dealt damage (`dealtDamage`, the creature's own "Whenever this creature is dealt damage" included) counts.
+        | { readonly kind: 'creatureDealtDamage' }
         // Yarok, the Desecrated (CR 603.2d, 603.6a): "If a permanent entering causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a permanent entering the battlefield, under any player's control (`entersBattlefield`, `entersBatch`, `landfall`) counts.
         | {
             readonly kind: 'permanentEnters';
@@ -10940,7 +10976,14 @@ export type StaticEffect =
         | 'dealtByThis'
         | 'dealtToYouAndYourOtherPermanents'
         | 'dealtToYouAndYourPlaneswalkers'
-        | 'dealtToYouAndYourPermanents';
+        | 'dealtToYouAndYourPermanents'
+        | 'dealtToYourOther';
+      /**
+       * `dealtToYourOther` ("If a source would deal damage to another Dinosaur you control, prevent all but 1 of that damage", Temple Altisaur, CR 615.1, 120.3, 109.4): the recipient is a
+       * permanent on the battlefield that the controller of the permanent with the ability controls (as it is then), other than the permanent with the ability, and that `recipients`
+       * matches. Required with `dealtToYourOther` and only there; it names no zone, controller, owner or stackKind (the event says them).
+       */
+      readonly recipients?: ObjectFilter;
       /**
        * "Prevent all but 1 of that damage" (CR 615.1): the damage of an event that is more than `keep` is prevented but for `keep` of it; the damage of 0 or of `keep` or less is not
        * touched. Left out, all of it is prevented. A whole number of 1 or more.
@@ -11343,6 +11386,16 @@ export type Ability =
        * `costReducedIf`. Only `mana` costs.
        */
       readonly costReducedBy?: { readonly amount: Amount };
+      /**
+       * "This ability costs {2} less to activate if it targets two creatures you control" (Wayta, CR 601.2c, 601.2f, 602.2b): the targets are chosen before the total cost is determined, so once
+       * they are, `generic` is taken off the generic part of the mana cost (never below zero, only the generic part) when at least `count` (default 1) of the chosen objects match `filter`, read
+       * for the controller of the ability with the source as "this" (a player target never matches). The question "may this be activated at all?" reads the cost without it. Only `mana` costs.
+       */
+      readonly costReducedIfTargets?: {
+        readonly generic: number;
+        readonly filter: ObjectFilter;
+        readonly count?: number;
+      };
       /**
        * "Activate only once each turn." (CR 602.5b, D-139): once this ability of this object has been activated in a turn, it cannot be
        * activated again until the next turn begins. It is the object's own count: a permanent that left and came back is a new object

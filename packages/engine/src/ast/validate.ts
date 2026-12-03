@@ -1784,6 +1784,13 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'tappedForMana':
       // CR 605.1b (D-139): "whenever you tap a permanent for {C}, add an additional {C}": the permanents, whose mana it is, which type.
       checkFilter(t.what, `${path}.what`, out);
+      if (t.whileMonarch !== undefined && (t.whileMonarch !== true || t.by !== 'you')) {
+        issue(
+          out,
+          `${path}.whileMonarch`,
+          'whileMonarch is true when present, and only for by: you',
+        );
+      }
       if (
         filterSome(
           t.what,
@@ -3209,6 +3216,30 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         );
         if (!Array.isArray(a.cost) || !a.cost.some((c) => c?.kind === 'mana')) {
           issue(out, `${path}.costReducedBy`, 'only a mana cost can be reduced');
+        }
+      }
+      // Wayta (CR 601.2c, 602.2b): a reduction by the targets, read once they are chosen.
+      if (a.costReducedIfTargets !== undefined) {
+        const reduced = a.costReducedIfTargets;
+        if (!Number.isSafeInteger(reduced.generic) || reduced.generic < 1) {
+          issue(
+            out,
+            `${path}.costReducedIfTargets.generic`,
+            'the reduction is a positive whole number',
+          );
+        }
+        if (
+          reduced.count !== undefined &&
+          (!Number.isSafeInteger(reduced.count) || reduced.count < 1)
+        ) {
+          issue(out, `${path}.costReducedIfTargets.count`, 'the count is a positive whole number');
+        }
+        checkFilter(reduced.filter, `${path}.costReducedIfTargets.filter`, out);
+        if (!Array.isArray(a.cost) || !a.cost.some((c) => c?.kind === 'mana')) {
+          issue(out, `${path}.costReducedIfTargets`, 'only a mana cost can be reduced');
+        }
+        if (!Array.isArray(a.targets) || a.targets.length === 0) {
+          issue(out, `${path}.costReducedIfTargets`, 'a reduction by the targets needs a target');
         }
       }
       // CR 601.2d, 602.2b: an activated ability announces its division as it is activated.

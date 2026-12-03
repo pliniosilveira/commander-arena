@@ -296,22 +296,22 @@ export const EFFECT_DISCOVER = defineRule<Clauses>({
   family: 'effect',
   leading: ['discover'],
   cites: ['CR 701.57 (Discover)', 'CR 701.57a (Discover)'],
-  examples: ['discover 10', 'discover 5', 'discover three', 'Discover 4'],
-  rejects: ['discover', 'discover X', 'discover 0', 'discover 10 and draw a card', 'discovers 3'],
+  examples: ['discover 10', 'discover 5', 'discover three', 'Discover 4', 'discover X'],
+  rejects: ['discover', 'discover 0', 'discover 10 and draw a card', 'discovers 3', 'discover Y'],
   parse: (ctx, pos) => {
-    const r = sequence(literal('discover '), spanned(satisfy(quantity, (n) => n >= 1)))(ctx, pos);
+    const r = sequence(
+      literal('discover '),
+      choice(
+        map(spanned(satisfy(quantity, (n) => n >= 1)), (n) => number(n.value, n.span)),
+        // "Discover X, where X is its toughness" (CR 701.57a, 107.3c): the sentence's "where" says what X is.
+        map(spanned(pattern(/X(?![\p{L}\p{N}])/u)), (x): IrAmount => ({ kind: 'x', span: x.span })),
+      ),
+    )(ctx, pos);
     if (!r.ok) return r;
-    const [, n] = r.value;
+    const [, count] = r.value;
     return {
       ok: true,
-      value: [
-        makeClause(
-          'effect.discover',
-          'discover',
-          { count: number(n.value, n.span) },
-          { start: pos, end: r.pos },
-        ),
-      ],
+      value: [makeClause('effect.discover', 'discover', { count }, { start: pos, end: r.pos })],
       pos: r.pos,
     };
   },

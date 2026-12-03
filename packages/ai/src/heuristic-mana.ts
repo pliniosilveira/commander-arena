@@ -5,9 +5,12 @@
  * mana needs an estimate of the mana as a whole.
  *
  * A mana source is an untapped permanent of the agent with a "{T}: Add ..." ability in its text (a
- * creature must not be summoning sick, CR 302.6); its colours come from the text (a basic land type
+ * creature must not be summoning sick, CR 302.6), or with a "Sacrifice this artifact: Add ..." one that
+ * needs no {T} (a Gold token, CR 111.10c); its colours come from the text (a basic land type
  * is read as its mana ability, CR 305.6) and "any color" is read as all five. A source that makes
- * several mana ("{C}{C}") counts as that many units of its colours. The estimate does not know
+ * several mana ("{C}{C}") counts as that many units of its colours. A mana ability that may be activated only if
+ * its controller controls N or more lands ("Activate only if you control five or more lands.", CR 602.5b) makes
+ * nothing while the count is below N; the callers that know the count pass it. The estimate does not know
  * abilities with other costs, filter lands, or mana already in the pool; a spell the estimate wrongly
  * allows is simply not offered by the engine at the next priority decision, and the plan is made again.
  *
@@ -32,14 +35,37 @@ const BASIC: Readonly<Record<string, Colour>> = {
 /** One unit of mana: the colours it can be. */
 export type Unit = readonly Colour[];
 
-const ADD = /\{T\}(?:, [^:]*)?: Add ([^.]*)\./i;
+// "{T}: Add", "{T}, Sacrifice this token: Add" (a Treasure), or a cost of the sacrifice alone (a Gold token, CR 111.10c).
+const ADD = /(?:\{T\}(?:, [^:]*)?|Sacrifice this (?:artifact|token)): Add ([^.]*)\./i;
 const SYMBOL = /\{([WUBRGC])\}/g;
+/** CR 602.5b: the restriction right after the "Add" sentence of the ability, on the same line. */
+const LANDS_GATE = /^ Activate only if you control (\w+) or more lands\./i;
+const COUNT_WORDS: Readonly<Record<string, number>> = {
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+};
+
+/** How many lands a "{T}: Add" ability needs its controller to control (CR 602.5b); 0 when it needs none. */
+function landsNeeded(after: string): number {
+  const word = LANDS_GATE.exec(after)?.[1]?.toLowerCase();
+  if (word === undefined) return 0;
+  return /^\d+$/.test(word) ? Number(word) : (COUNT_WORDS[word] ?? 0);
+}
 
 /**
  * The units of mana an untapped permanent makes with a "{T}: Add" ability; none when it makes none. A line "Max speed — {T}: Add ..." counts only with `maxSpeed`
- * (the player's speed is 4, CR 702.178a), which the callers that know the viewer's speed pass.
+ * (the player's speed is 4, CR 702.178a), which the callers that know the viewer's speed pass. `lands` is the number of lands its controller controls
+ * (counting the permanent itself when it is a land about to be played): an ability that may be activated only with more lands makes none (CR 602.5b).
+ * Without it the restriction is not read.
  */
-export function unitsOf(o: ObjectView, maxSpeed = false): Unit[] {
+export function unitsOf(o: ObjectView, maxSpeed = false, lands?: number): Unit[] {
   if (o.tapped || (o.summoningSick && o.types.includes('creature'))) return [];
   const text0 = maxSpeed
     ? o.oracleText
@@ -49,6 +75,9 @@ export function unitsOf(o: ObjectView, maxSpeed = false): Unit[] {
         .join('\n');
   const match = ADD.exec(text0);
   if (match !== null) {
+    if (lands !== undefined && lands < landsNeeded(text0.slice(match.index + match[0].length))) {
+      return [];
+    }
     const text = match[1] ?? '';
     if (/any color|any type/i.test(text)) return [ALL];
     const symbols = [...text.matchAll(SYMBOL)].map((m) => m[1] as Colour);
@@ -62,12 +91,18 @@ export function unitsOf(o: ObjectView, maxSpeed = false): Unit[] {
   return [];
 }
 
+/** How many lands `seat` controls (CR 602.5b reads it for "Activate only if you control N or more lands"). */
+export function landCount(view: GameView, seat = view.viewer): number {
+  return view.battlefield.filter((o) => o.controller === seat && isLand(o)).length;
+}
+
 /** The units the agent can make now, from its untapped permanents. */
 export function ownUnits(view: GameView): Unit[] {
   const maxSpeed = view.seats[view.viewer]?.speed === 4;
+  const lands = landCount(view);
   return view.battlefield
     .filter((o) => o.controller === view.viewer)
-    .flatMap((o) => unitsOf(o, maxSpeed));
+    .flatMap((o) => unitsOf(o, maxSpeed, lands));
 }
 
 interface Need {

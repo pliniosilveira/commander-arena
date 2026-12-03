@@ -65,6 +65,7 @@ export const STATIC_CANT_ATTACK_BLOCK_UNLESS = defineRule<IrStatic>({
     "~ can't block unless you control a Dragon.",
     "~ can't attack or block unless you control a commander.",
     "~ can't attack unless you have 30 or more life.",
+    "~ can't attack or block unless you have the city's blessing.",
   ],
   rejects: [
     "~ can't attack or block unless you control another creature with power 4 or greater",

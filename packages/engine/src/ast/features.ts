@@ -110,6 +110,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'selfCostReducedIf',
     // D-139: "this ability costs {1} less to activate for each other artifact you control".
     'costReducedBy',
+    // Wayta (CR 601.2c, 602.2b): "This ability costs {2} less to activate if it targets two creatures you control".
+    'costReducedIfTargets',
     // D-139: "Activate only once each turn."
     'oncePerTurn',
     // Issue 345 (CR 702.177a): "Exhaust — {cost}: ..." (`ActivatedAbility.exhaust`).
@@ -1456,6 +1458,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 205.3m (Titan of Littjara, Descendants' Fury): `sharesCreatureTypeWith` of the source of the ability, or of the creature an earlier sacrifice sacrificed.
     'sharesCreatureTypeWithSource',
     'sharesCreatureTypeWithSacrificed',
+    // CR 205.3m (Descendants' Path): `sharesCreatureTypeWith` of a creature the controller of the ability controls.
+    'sharesCreatureTypeWithControlled',
     // CR 205.3m (Shared Animosity): "each other attacking creature" besides the creature the trigger is about (`ObjectFilter.otherThanTriggerSubject`).
     'otherThanTriggerSubject',
     // CR 603.2c (Descendants' Fury): `ChooseSelector.fromTriggerSources`, "sacrifice one of them".
@@ -2490,6 +2494,8 @@ export const ABILITY_FEATURES = [
   /** D-181: "This spell costs {3} less to cast if you control a creature with power 4 or greater": a `costReduction` of `this` with a condition (CR 601.2f). */
   'selfCostReducedIf',
   'costReducedBy',
+  /** Wayta (CR 601.2c, 602.2b): `ActivatedAbility.costReducedIfTargets`, a reduction read once the targets are chosen. */
+  'costReducedIfTargets',
   'oncePerTurn',
   /** "Exhaust — {cost}: ..." (CR 702.177a, issue 345): `ActivatedAbility.exhaust`, activated only once. */
   'exhaust',
@@ -2909,6 +2915,8 @@ export const SELECTOR_KINDS = [
   'sharesCreatureTypeWithSource',
   /** "A creature card that shares a creature type with the sacrificed creature" (CR 205.3m, 701.21a, Descendants' Fury): `ObjectFilter.sharesCreatureTypeWith: 'sacrificed'`. */
   'sharesCreatureTypeWithSacrificed',
+  /** "A creature card that shares a creature type with a creature you control" (CR 205.3m, Descendants' Path): `ObjectFilter.sharesCreatureTypeWith: 'controlled'`. */
+  'sharesCreatureTypeWithControlled',
   /** "Each other attacking creature that shares a creature type with it" (CR 205.3m, 508.1, Shared Animosity): the engine's `ObjectFilter.otherThanTriggerSubject`. */
   'otherThanTriggerSubject',
   /** "You may sacrifice one of them" after a batch of combat damage (CR 603.2c, 701.21a, Descendants' Fury): the engine's `ChooseSelector.fromTriggerSources`. */
@@ -3952,6 +3960,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   additionalCostChoice: true,
   selfCostReducedIf: true,
   costReducedBy: true,
+  costReducedIfTargets: true,
   oncePerTurn: true,
   exhaust: true,
   activatorOpponents: true,
