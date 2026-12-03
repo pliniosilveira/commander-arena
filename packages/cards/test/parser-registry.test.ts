@@ -975,6 +975,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.attacked-has-more-life': permanent(
     (e) => `Whenever a player attacks one of your opponents, if ${e}, draw a card.`,
   ),
+  // Exterminator Magmarch (CR 603.4): the intervening "if" of a cast trigger about a spell that targets only a permanent an opponent controls.
+  'condition.other-opponent-controls-targetable': permanent(
+    (e) =>
+      `Whenever you cast an instant or sorcery spell that targets only a single nonland permanent an opponent controls, if ${e}, draw a card.`,
+  ),
   'condition.same-name': permanent((e) => `{2}, {T}: Draw a card. Activate only if ${e}.`),
   'noun.that-card': spell(
     (e) =>

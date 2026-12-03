@@ -2156,6 +2156,30 @@ function runEffect(
           performed: spells.length,
         };
       }
+      // Exterminator Magmarch (CR 707.10e): the controller chooses one permanent the spell could target and a copy is made that targets it (`rules/copy-spell.ts`).
+      if (effect.chooseOne !== undefined) {
+        return {
+          ...done(
+            state,
+            [],
+            spells.map((id) => ({
+              kind: 'copySpell' as const,
+              spell: id,
+              count: 0,
+              newTargets: 'no' as const,
+              stage: 'choose' as const,
+              copy: null,
+              forEach: effect.chooseOne?.filter as ObjectFilter,
+              pickOne: true as const,
+              ...(effect.chooseOne?.exceptTargetController === true
+                ? { exceptTargetController: true as const }
+                : {}),
+              chosen: null,
+            })),
+          ),
+          performed: spells.length,
+        };
+      }
       if (effect.forEach !== undefined) {
         const copier = effect.copier === 'triggerPlayer' ? ctx.triggerPlayer : undefined;
         if (effect.copier === 'triggerPlayer' && copier === undefined) return done(state);
@@ -2178,7 +2202,13 @@ function runEffect(
         };
       }
       // D-665 (CR 702.144a): "choose an opponent. That player copies the spell and may choose new targets": the opponent the controller chose, or the only one left; the copy is theirs.
-      const opponent = effect.copier === 'opponent' ? opponentOf(state, res) : undefined;
+      // Tempt with Mayhem (CR 101.4, 707.10): inside a `playersMay` that runs as the player asked, that player ("you" in the effect) has the copy put onto the stack under their control.
+      const opponent =
+        effect.copier === 'opponent'
+          ? opponentOf(state, res)
+          : effect.copier === 'chooser'
+            ? res.controller
+            : undefined;
       if (effect.copier === 'opponent' && opponent === undefined) return done(state);
       return {
         ...done(

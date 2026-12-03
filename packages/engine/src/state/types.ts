@@ -2316,6 +2316,12 @@ export type Instruction =
       readonly payEach?: readonly string[];
       readonly chosen?: readonly ObjectId[] | null;
       /**
+       * Exterminator Magmarch (CR 707.10e): the stage `choose` asks for exactly one permanent (taken at once when only one is left) and makes the copy for it with no payment; with
+       * `exceptTargetController` the permanents controlled by the controller of an object the spell targets are not among them ("another opponent").
+       */
+      readonly pickOne?: true;
+      readonly exceptTargetController?: true;
+      /**
        * D-438 (CR 707.10e): "for each other creature you control that the spell could target": the stage `each` finds the permanents this filter names that are a legal target
        * for the spell's targets, and makes a copy for each (`retarget`: the one permanent that copy targets in every instance of the word "target"). `controller` is the player
        * the copies belong to when it is not the controller of the resolving ability ("that player copies that spell").

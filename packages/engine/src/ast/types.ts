@@ -4371,8 +4371,11 @@ export type Effect =
        * `opponent` (D-665, CR 702.144a, Demonstrate): "choose an opponent. That player copies the spell and may choose new targets for that copy": the first opponent in turn
        * order who is still in the game (with more than two players the controller does not choose which, as for `revealAndSeparate`), who has the copy put onto the stack under
        * their control and, with `newTargets` `may`, is the one who chooses its new targets.
+       * `chooser` (Tempt with Mayhem, CR 101.4, 707.10, 707.10c): "each opponent may copy that spell and may choose new targets for the copy they control": inside a `playersMay` with `runsAs`
+       * `chooser`, the copy belongs to the player asked (who is "you" in the effect it runs), not to the controller of the ability. The spell is a target (or the `triggerSubject`), one copy
+       * (or `count` copies), with no `forEach`.
        */
-      readonly copier?: 'triggerPlayer' | 'opponent';
+      readonly copier?: 'triggerPlayer' | 'opponent' | 'chooser';
       /**
        * "The copy targets that token." (CR 707.10e, 115.3, Frontline Heroism): the object the one copy has as the target of every instance of the word "target" (the `moved` of the
        * `createToken` before it). Nobody chooses (`newTargets` is `no`, no `count`, no `forEach`). If the object is not a legal target for each instance of the word "target", the copy is
@@ -4398,6 +4401,18 @@ export type Effect =
       readonly chooseAndPay?: {
         readonly filter: ObjectFilter;
         readonly cost: readonly ManaSymbol[];
+      };
+      /**
+       * "..., choose one of those permanents. Copy that spell. The copy targets the chosen permanent." (Exterminator Magmarch; CR 707.10, 707.10e, 115.3): the controller of the ability chooses
+       * one of the permanents `filter` names (read for them, with the source of the ability as the source) that are a legal target for each instance of the word "target" the spell's
+       * targets stand for (the permanents CR 707.10e would give a copy), with no payment, and a copy of the spell is put onto the stack that has it as the target of every instance (nobody
+       * chooses new targets). The choice is taken at once when there is only one; when there is none, nothing happens. With `exceptTargetController` the permanents controlled by a player who
+       * controls an object the spell targets are not among them ("another opponent controls"). Only one copy-making form of the effect: the spell is the `triggerSubject`, `newTargets`
+       * is `no`, and there is no `count`, `forEach`, `copier`, `newTarget`, `permanentGains` or `chooseAndPay`.
+       */
+      readonly chooseOne?: {
+        readonly filter: ObjectFilter;
+        readonly exceptTargetController?: true;
       };
     }
   /**
@@ -8867,6 +8882,18 @@ export type Condition =
        * spell ("if any of those cards shares a card type with that spell", CR 205.2a, 608.2c).
        */
       readonly any?: true;
+    }
+  /**
+   * "If another opponent controls one or more nonland permanents that spell could target" (Exterminator Magmarch, CR 603.4, 707.10e, 115.3): the spell the reference names (the `triggerSubject` of
+   * a `castSpell` trigger, as it is on the stack) could be aimed, in every instance of the word "target" its chosen targets stand for, at a permanent `filter` names (read for the controller of
+   * the ability, with the source of the ability as the source) that is a legal target for the controller of the ability (hexproof, shroud, protection and the wording of the slot count). With
+   * `exceptTargetController` the permanents controlled by a player who controls an object the spell targets are left out ("another opponent"). False when the spell has left the stack.
+   */
+  | {
+      readonly kind: 'spellCouldTarget';
+      readonly spell: ObjectRef;
+      readonly filter: ObjectFilter;
+      readonly exceptTargetController?: true;
     }
   /**
    * "If the discarded card was a creature card" (Moria Scavenger, CR 602.2b, 701.9a, 608.2h): the card the cost of this activated ability discarded matches the filter, as it is in

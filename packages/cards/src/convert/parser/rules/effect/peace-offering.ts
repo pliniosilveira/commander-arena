@@ -4,10 +4,10 @@
  * the sentences of one instruction are kept together by the segmenter
  * (`segment-peace-offering.ts`).
  */
-import { fail, literal, pattern, sequence } from '../../combinators';
-import type { IrAmount, IrFlag, IrManaSpec, IrToken } from '../../ir/types';
-import { BOUNDARY } from '../noun/phrases';
-import { defineRule, family } from '../registry';
+import { fail, literal, map, pattern, sequence } from '../../combinators';
+import type { IrAmount, IrFilter, IrFlag, IrManaSpec, IrNoun, IrToken } from '../../ir/types';
+import { BOUNDARY, spellPhrase } from '../noun/phrases';
+import { defineRule, family, node } from '../registry';
 import { type Clauses, makeClause } from './operands';
 
 /** Only the end of the sentence may follow: nothing that adds an instruction the rule would not run. */
@@ -285,7 +285,123 @@ export const EFFECT_REMOVE_ATTACKERS_ATTACK_AGAIN = defineRule<Clauses>({
   },
 });
 
+const MAYHEM_ID = 'effect.tempting-offer-copy-spell';
+
+/** "target instant or sorcery spell": the spell the offer is about, a target of the spells on the stack. */
+const MAYHEM_SPELL = node<IrFilter, IrNoun>(
+  MAYHEM_ID,
+  map(sequence(literal('target '), spellPhrase()), ([, filter]) => filter),
+  (filter) => ({
+    kind: 'noun',
+    det: 'target',
+    filter,
+    upTo: false,
+    plural: false,
+    other: false,
+  }),
+);
+
+/**
+ * `effect.tempting-offer-copy-spell`: "choose target instant or sorcery spell. Each opponent may copy that spell and may choose new targets for the copy they control. You copy that spell once plus an
+ * additional time for each opponent who copied the spell this way. You may choose new targets for the copies you control" (Tempt with Mayhem; CR 101.4, 608.2d, 707.10, 707.10c): each opponent, in turn
+ * order, decides whether to copy the spell (the copy is theirs and they choose its new targets), then the controller copies it once and once more for each opponent who did, choosing new targets for
+ * each. The engine's `playersMay` of `eachOpponent` run as the player asked, whose effect is a `copySpell` with `copier` `chooser`, and a `copySpell` with a `count` of one plus `thisWay`
+ * `playersAccepted`. The four sentences are kept together by the segmenter. Not read: "each player", another number of copies, a different spell than a target instant or sorcery spell, more after
+ * the last sentence.
+ */
+export const EFFECT_TEMPTING_OFFER_COPY_SPELL = defineRule<Clauses>({
+  id: MAYHEM_ID,
+  family: 'effect',
+  leading: ['choose'],
+  cites: [
+    'CR 101.4 (Golden Rules)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 707.10 (Copying Objects)',
+    'CR 707.10c (Copying Objects)',
+  ],
+  examples: [
+    'choose target instant or sorcery spell. Each opponent may copy that spell and may choose new targets for the copy they control. You copy that spell once plus an additional time for each opponent who copied the spell this way. You may choose new targets for the copies you control',
+  ],
+  rejects: [
+    'choose target instant or sorcery spell',
+    'choose target instant or sorcery spell. Each player may copy that spell and may choose new targets for the copy they control. You copy that spell once plus an additional time for each player who copied the spell this way. You may choose new targets for the copies you control',
+    'choose target instant or sorcery spell. Each opponent may copy that spell and may choose new targets for the copy they control. You copy that spell once plus an additional time for each opponent who copied the spell this way',
+    'choose target instant or sorcery spell. Each opponent may copy that spell and may choose new targets for the copy they control. You copy that spell twice plus an additional time for each opponent who copied the spell this way. You may choose new targets for the copies you control',
+    'choose target creature. Each opponent may copy that spell and may choose new targets for the copy they control. You copy that spell once plus an additional time for each opponent who copied the spell this way. You may choose new targets for the copies you control',
+    'choose target instant or sorcery spell. Each opponent may copy that spell and may choose new targets for the copy they control. You copy that spell once plus an additional time for each opponent who copied the spell this way. You may choose new targets for the copies you control, then draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('choose '),
+      MAYHEM_SPELL,
+      pattern(
+        new RegExp(
+          `\\. each opponent may copy that spell and may choose new targets for the copy they control\\. you copy that spell once plus an additional time for each opponent who copied the spell this way\\. you may choose new targets for the copies you control${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    if (MORE_AFTER.test(ctx.text.slice(r.pos))) return fail(ctx, pos);
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: [makeClause(MAYHEM_ID, 'temptingOfferCopySpell', { spell: r.value[1] }, span)],
+      pos: r.pos,
+    };
+  },
+});
+
+const MAGMARCH_ID = 'effect.choose-one-copy-spell-targets-chosen';
+
+/**
+ * `effect.choose-one-copy-spell-targets-chosen`: "choose one of those permanents. Copy that spell. The copy targets the chosen permanent" (Exterminator Magmarch, after "if another opponent controls
+ * one or more nonland permanents that spell could target"; CR 707.10, 707.10e, 115.3): the controller of the ability chooses one of the permanents the spell of the cast trigger could target, and a copy
+ * of the spell is put onto the stack that has it as the target of every instance of the word "target". The engine's `copySpell` with `chooseOne`. The three sentences are kept together by the
+ * segmenter. Not read: another number of permanents, a copy that may choose new targets, more after the third sentence.
+ */
+export const EFFECT_CHOOSE_ONE_COPY_SPELL_TARGETS_CHOSEN = defineRule<Clauses>({
+  id: MAGMARCH_ID,
+  family: 'effect',
+  leading: ['choose'],
+  cites: [
+    'CR 707.10 (Copying Objects)',
+    'CR 707.10e (Copying Objects)',
+    'CR 115.3 (Targets)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    'choose one of those permanents. Copy that spell. The copy targets the chosen permanent',
+  ],
+  rejects: [
+    'choose one of those permanents',
+    'choose one of those permanents. Copy that spell',
+    'choose two of those permanents. Copy that spell. The copy targets the chosen permanent',
+    'choose one of those permanents. Copy that spell. You may choose new targets for the copy',
+    'choose one of those permanents. Copy that spell. The copy targets the chosen permanent, then draw a card',
+    'choose one of those creatures. Copy that spell. The copy targets the chosen creature',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      new RegExp(
+        `choose one of those permanents\\. copy that spell\\. the copy targets the chosen permanent${BOUNDARY}`,
+        'iu',
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    if (MORE_AFTER.test(ctx.text.slice(r.pos))) return fail(ctx, pos);
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: [makeClause(MAGMARCH_ID, 'copyChooseOne', {}, span)],
+      pos: r.pos,
+    };
+  },
+});
+
 export const PEACE_OFFERING_EFFECT_RULES = [
+  EFFECT_CHOOSE_ONE_COPY_SPELL_TARGETS_CHOSEN,
+  EFFECT_TEMPTING_OFFER_COPY_SPELL,
   EFFECT_EACH_PLAYER_MAY_DRAW_THEN_DREW_GAIN,
   EFFECT_OPPONENTS_MAY_FOR_EACH_WHO_DOES,
   EFFECT_OPPONENTS_MAY_SEARCH_FOR_EACH_WHO_SEARCHES,

@@ -28,6 +28,7 @@ import { asksWhichOpponent } from './choose-opponent';
 import { cipherCandidates, ciphers, encodeOn } from './cipher';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
+import { spellCouldTargetCheck } from './copy-candidates';
 import { runCopySpell } from './copy-spell';
 import { derive } from './derive';
 import {
@@ -88,6 +89,12 @@ export function resolveTop(input: GameState): ResolveOutcome {
     !evaluateCondition(input, ability0.interveningIf, {
       controller: controllerOf(input, obj),
       source: obj.stack?.source ?? id,
+      spellCouldTarget: spellCouldTargetCheck(
+        input,
+        controllerOf(input, obj),
+        obj.stack?.source ?? id,
+        obj.stack?.triggerSubject,
+      ),
       ...(obj.stack?.triggerSubject === undefined
         ? {}
         : { triggerSubject: obj.stack.triggerSubject }),

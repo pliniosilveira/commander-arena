@@ -3775,13 +3775,15 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
                             ? 'attackersAtYouAtLeast'
                             : test === 'attackedHasMoreLife'
                               ? 'attackedHasMoreLifeThanOtherOpponent'
-                              : test === 'controlsThat'
-                                ? 'subjectControlledByYou'
-                                : test === 'thatPlayersTurn'
-                                  ? 'triggerPlayerTurn'
-                                  : test === 'altCostPaid'
-                                    ? 'castForAlternative'
-                                    : test;
+                              : test === 'spellCouldTargetOtherOpponent'
+                                ? 'spellCouldTarget'
+                                : test === 'controlsThat'
+                                  ? 'subjectControlledByYou'
+                                  : test === 'thatPlayersTurn'
+                                    ? 'triggerPlayerTurn'
+                                    : test === 'altCostPaid'
+                                      ? 'castForAlternative'
+                                      : test;
     return failure(
       clause,
       kind === 'raw' ||

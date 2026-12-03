@@ -2480,6 +2480,19 @@ function lowerTriggeredAbility(
   ) {
     return failure(ability);
   }
+  // Exterminator Magmarch (CR 603.4, 707.10e): "another opponent" is another than the one who controls what the spell targets, so the spell is one the controller cast that targets only a
+  // permanent an opponent controls.
+  if (
+    JSON.stringify([effect, interveningIf ?? null]).includes('"exceptTargetController"') &&
+    !triggers.every(
+      (t) =>
+        t.kind === 'castSpell' &&
+        t.by === 'you' &&
+        t.filter?.targetsOnly?.controller === 'opponent',
+    )
+  ) {
+    return failure(ability);
+  }
   const targets = ctx.targets.length > 0 ? { targets: [...ctx.targets] } : {};
   return {
     ok: true,

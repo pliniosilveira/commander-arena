@@ -2968,6 +2968,14 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
             'attackedHasMoreLifeThanOtherOpponent reads the player a playerAttacksOpponent trigger is about: it is only valid in the intervening "if" of one',
           );
         }
+        // CR 603.4, 707.10e (Exterminator Magmarch): `spellCouldTarget` reads the spell a castSpell trigger is about, as it is on the stack.
+        if (conditionHas(a.interveningIf, 'spellCouldTarget') && a.trigger?.kind !== 'castSpell') {
+          issue(
+            out,
+            `${path}.interveningIf`,
+            'spellCouldTarget reads the spell a castSpell trigger is about: it is only valid in the intervening "if" of one',
+          );
+        }
         // D-643: the attack declaration is what `attackersAtYouAtLeast` reads, so only the intervening "if" of an attackBatch trigger has it.
         if (
           conditionHas(a.interveningIf, 'attackersAtYouAtLeast') &&
