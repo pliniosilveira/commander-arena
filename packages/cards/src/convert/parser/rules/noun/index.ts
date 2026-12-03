@@ -1258,12 +1258,21 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
             ),
             null,
           ),
+          // "each nonland permanent without a fate counter on it" (Oblivion Stone, CR 122.1): no counter of the kind named.
+          optional(
+            map(
+              pattern(/ without an? ([+-]\d+\/[+-]\d+|[a-z]+) counter on it(?![\p{L}\p{N}'’])/iu),
+              (m) => (m[1] ?? '').toLowerCase(),
+            ),
+            null,
+          ),
         ),
         ([, other, , , otherThanSelf]) => !(other && otherThanSelf),
       ),
-      ([, other, filter, entered, otherThanSelf, limit]) => ({
+      ([, other, filter, entered, otherThanSelf, limit, lacks]) => ({
         filter: {
           ...(entered ? { ...filter, enteredThisTurn: true as const } : filter),
+          ...(lacks === null ? {} : { noCounter: lacks }),
           ...(limit === null
             ? {}
             : { manaValueAtMostAmount: limit, manaValueExact: true as const }),

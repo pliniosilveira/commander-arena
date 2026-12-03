@@ -1,0 +1,87 @@
+Commander
+1x Anikthea, Hand of Erebos
+
+Mainboard
+1x Abundance
+1x Arasta of the Endless Web
+1x Arcane Signet
+1x Archon of Sun's Grace
+1x Ash Barrens
+1x Battle at the Helvault
+1x Battle for Bretagard
+1x Binding the Old Gods
+1x Boon of the Spirit Realm
+1x Cacophony Unleashed
+1x Calix, Destiny's Hand
+1x Canopy Vista
+1x Cast Out
+1x Command Tower
+1x Composer of Spring
+1x Courser of Kruphix
+1x Culling Ritual
+1x Cunning Rhetoric
+1x Demon of Fate's Design
+1x Destiny Spinner
+1x Doomwake Giant
+1x Dreadhorde Invasion
+1x Dryad of the Ilysian Grove
+1x Eidolon of Blossoms
+1x Enchantress's Presence
+1x Erebos, Bleak-Hearted
+1x Exotic Orchard
+1x Extinguish All Hope
+1x Farseek
+1x Felidar Retreat
+1x Font of Fertility
+1x Fortified Village
+1x Ghoulish Impetus
+1x Golgari Rot Farm
+1x Grasp of Fate
+1x Greater Tanuki
+1x Heliod, God of the Sun
+1x Herald of the Pantheon
+1x Jukai Naturalist
+1x Khalni Heart Expedition
+1x Kodama's Reach
+1x Krosan Verge
+1x Love Song of Night and Day
+1x Mesa Enchantress
+1x Mindwrack Harpy
+1x Mirari's Wake
+1x Narci, Fable Singer
+1x Necroblossom Snarl
+1x Nessian Wanderer
+1x Nyx Weaver
+1x Nyxborn Behemoth
+1x Omen of the Hunt
+1x Omen of the Sun
+1x Ondu Spiritdancer
+1x Orzhov Basilica
+1x Path to Exile
+1x Rampant Growth
+1x Sanctum Weaver
+1x Sandsteppe Citadel
+1x Sandwurm Convergence
+1x Satyr Enchanter
+1x Selesnya Sanctuary
+1x Setessan Champion
+1x Shineshadow Snarl
+1x Sigil of the Empty Throne
+1x Sol Ring
+1x Spirited Companion
+1x Starfield Mystic
+1x Starfield of Nyx
+1x Sungrass Prairie
+1x Sythis, Harvest's Hand
+1x Tainted Field
+1x Tainted Wood
+1x Temple of Malady
+1x Temple of Plenty
+1x Temple of Silence
+1x The Binding of the Titans
+1x The Eldest Reborn
+1x The Mending of Dominaria
+1x Verduran Enchantress
+5x Swamp
+6x Plains
+8x Forest

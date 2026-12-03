@@ -5,6 +5,7 @@
  * cannot disagree. It imports no `derive`.
  */
 import type { Condition } from '../ast/types';
+import type { CardType } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
 import { getObject, getSeat, objectsInZone, opponentsOf } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
@@ -284,6 +285,8 @@ export function plainConditionHolds(
   condition: Condition,
   controller: SeatId,
   source?: GameObject,
+  /** The card types of a permanent as the caller reads them in layer 4, before any static type effect (`controlsAtLeast` with card types); without it such a count fails closed. */
+  typesOf?: (obj: GameObject) => readonly CardType[],
 ): boolean {
   switch (condition.kind) {
     case 'thisMatches': {
@@ -297,12 +300,26 @@ export function plainConditionHolds(
           ? Object.values(source.counters).some((n) => n > 0)
           : (source.counters[counter] ?? 0) > 0;
     }
-    case 'controlsAtLeast':
-      // Only a filter that tests ownership and nothing else reaches here (`validateCard`); any other never holds.
+    case 'controlsAtLeast': {
+      // Only a filter that tests ownership, or card types, and nothing else reaches here (`validateCard`); any other never holds.
+      const wanted = condition.filter.types;
+      if (wanted !== undefined && wanted.length > 0) {
+        // CR 613.8, 613.1d (Starfield of Nyx): the permanents of the controller that have every card type named, as `typesOf` reads them.
+        if (typesOf === undefined) return false;
+        let n = 0;
+        for (const id of objectsInZone(state, 'battlefield')) {
+          const obj = getObject(state, id);
+          if (controllerOf(state, obj) !== controller) continue;
+          const have = typesOf(obj);
+          if (wanted.every((t) => have.includes(t))) n += 1;
+        }
+        return n >= condition.count;
+      }
       return (
         (condition.filter.notOwnedByYou === true || condition.filter.ownedByYou === true) &&
         controlsOwnershipCountHolds(state, controller, condition)
       );
+    }
     case 'lifeTotal':
       return lifeTotalHolds(state, controller, condition);
     case 'lifeBelowHalfStarting':
@@ -340,11 +357,15 @@ export function plainConditionHolds(
         return false;
       return numberMeets(devotionOf(state, controller, condition.amount.colors), condition.compare);
     case 'and':
-      return condition.terms.every((t) => plainConditionHolds(state, t, controller, source));
+      return condition.terms.every((t) =>
+        plainConditionHolds(state, t, controller, source, typesOf),
+      );
     case 'or':
-      return condition.terms.some((t) => plainConditionHolds(state, t, controller, source));
+      return condition.terms.some((t) =>
+        plainConditionHolds(state, t, controller, source, typesOf),
+      );
     case 'not':
-      return !plainConditionHolds(state, condition.term, controller, source);
+      return !plainConditionHolds(state, condition.term, controller, source, typesOf);
     default:
       return false;
   }

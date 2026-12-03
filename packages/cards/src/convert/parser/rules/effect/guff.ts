@@ -6,6 +6,7 @@ import { fail, literal, map, pattern, sequence } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
 import { BOUNDARY, permanentPhrase, withoutZone } from '../noun/phrases';
 import { defineRule, spanned } from '../registry';
+import { UNTIL_SOURCE_LEAVES } from './angels';
 import { type Clauses, makeClause } from './operands';
 
 const THEM: Omit<IrNoun, 'span' | 'rule'> = {
@@ -295,7 +296,8 @@ const EXILE_EACH_ID = 'effect.exile-per-player';
  * `effect.exile-per-player`: "For each player, exile up to one target nonland permanent that player controls." (Unexplained Absence; CR 115.1, 601.2c, 603.3d): one slot that takes at
  * most one target controlled by each player, the controller of the spell included, and nobody has to be chosen. It is the engine's slot of any number of targets with different
  * controllers (`differentControllers`, any number of players at the table), read for the exile. Not read: "for each opponent" (its own rule), "up to two", no "up to" (a target for
- * every player, `everyController`), a controller stated otherwise, a rider ("until ...").
+ * every player, `everyController`), a controller stated otherwise, a rider other than "until ~ leaves the battlefield" (Battle at the Helvault; CR 610.3: the cards return when the source leaves,
+ * the engine's `exile` `until`).
  */
 export const EFFECT_EXILE_PER_PLAYER = defineRule<Clauses>({
   id: EXILE_EACH_ID,
@@ -310,6 +312,7 @@ export const EFFECT_EXILE_PER_PLAYER = defineRule<Clauses>({
   examples: [
     'for each player, exile up to one target nonland permanent that player controls',
     'for each player, exile up to one target creature that player controls',
+    'for each player, exile up to one target non-Saga, nonland permanent that player controls until ~ leaves the battlefield',
   ],
   rejects: [
     'for each opponent, exile up to one target creature that player controls',
@@ -317,7 +320,8 @@ export const EFFECT_EXILE_PER_PLAYER = defineRule<Clauses>({
     'for each player, exile up to two target creatures that player controls',
     'for each player, exile up to one target creature',
     'for each player, exile up to one target creature you control',
-    'for each player, exile up to one target creature that player controls until ~ leaves the battlefield',
+    'for each player, exile up to one target creature that player controls until end of turn',
+    'for each player, exile up to one target creature that player controls until ~ leaves the battlefield and draw a card',
     'for each player, exile up to one target creature that player controls and draw a card',
     'for each player, destroy up to one target creature that player controls',
     'exile up to one target creature that player controls',
@@ -333,6 +337,8 @@ export const EFFECT_EXILE_PER_PLAYER = defineRule<Clauses>({
     if (what.value.controller !== undefined || what.value.anyOf !== undefined) {
       return fail(ctx, pos);
     }
+    const until = UNTIL_SOURCE_LEAVES(ctx, r.pos);
+    const end = until.ok ? until.pos : r.pos;
     const noun: IrNoun = {
       kind: 'noun',
       det: 'target',
@@ -347,8 +353,27 @@ export const EFFECT_EXILE_PER_PLAYER = defineRule<Clauses>({
     };
     return {
       ok: true,
-      value: [makeClause(EXILE_EACH_ID, 'exile', { objects: noun }, { start: pos, end: r.pos })],
-      pos: r.pos,
+      value: [
+        makeClause(
+          EXILE_EACH_ID,
+          'exile',
+          {
+            objects: noun,
+            ...(until.ok
+              ? {
+                  until: {
+                    kind: 'flag',
+                    value: true,
+                    span: { start: pos, end },
+                    rule: EXILE_EACH_ID,
+                  },
+                }
+              : {}),
+          },
+          { start: pos, end },
+        ),
+      ],
+      pos: end,
     };
   },
 });

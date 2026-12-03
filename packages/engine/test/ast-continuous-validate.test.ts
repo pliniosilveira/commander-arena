@@ -77,6 +77,19 @@ describe('the continuous-effect nodes that are valid and supported', () => {
         duration: END,
       },
     ],
+    // CR 205.4a, 613.1d (Cacophony Unleashed): a supertype added with the types that are added.
+    [
+      'setTypes additive supertypes',
+      {
+        kind: 'setTypes',
+        objects: T1,
+        types: ['creature'],
+        subtypes: ['God'],
+        additive: true,
+        supertypes: ['legendary'],
+        duration: END,
+      },
+    ],
     ['setColors', { kind: 'setColors', objects: T1, colors: ['U'], duration: END }],
     ['setColors colorless', { kind: 'setColors', objects: T1, colors: [], duration: END }],
     [
@@ -175,6 +188,34 @@ describe('the continuous-effect nodes that are refused', () => {
         }),
       ),
       'creature subtypes need the creature or kindred card type',
+    );
+  });
+
+  test('a supertype is added, never replaced, and must be a real one (CR 205.4a)', () => {
+    expectIssue(
+      structure(
+        on({
+          kind: 'setTypes',
+          objects: T1,
+          types: ['creature'],
+          supertypes: ['legendary'],
+          duration: END,
+        }),
+      ),
+      'the effect is additive',
+    );
+    expectIssue(
+      structure(
+        on({
+          kind: 'setTypes',
+          objects: T1,
+          types: ['creature'],
+          additive: true,
+          supertypes: ['mythic' as never],
+          duration: END,
+        }),
+      ),
+      'unknown supertype',
     );
   });
 

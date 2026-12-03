@@ -407,7 +407,7 @@ const MAY_CAST_ANY_TYPE_END =
  */
 const STILL_A_TYPE_SENTENCE = /^it['’]s still an? (?:artifact|enchantment|land)\.$/i;
 const BECOMES_CREATURE_WITH_END =
-  /\bbecomes an? \d+\/\d+ [^.]* creature with [^.]* until end of turn\.$/i;
+  /\bbecomes an? (?:\d+|X)\/(?:\d+|X) [^.]* creature with [^.]* until end of turn(?:, where X is [^.]*)?\.$/i;
 /** "... becomes an X/X Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control." (Destiny Spinner): the same, with X defined after the duration. */
 const BECOMES_CREATURE_WHERE_X_END =
   /\bbecomes an X\/X [^.]* creature with [^.]* until end of turn, where X is [^.]*\.$/i;
@@ -1262,6 +1262,10 @@ const MAY_HAVE_TARGET_LAND_BECOME =
 const BECOMES_LAND_CREATURE =
   /(?:^|: )until end of turn, ~ becomes an? (?:\d+|X)\/(?:\d+|X) [^.]*\.$/i;
 const ITS_STILL_A_LAND = /^it['’]s still a land\.$/i;
+/** "Whenever ~ or another enchantment you control enters, until end of turn, ~ becomes a legendary 6/6 Nightmare God creature with menace and deathtouch. It's still an enchantment." (Cacophony Unleashed, issue 131, CR 205.1b): the second sentence keeps the type. */
+const BECOMES_LEGENDARY_CREATURE =
+  /(?:^|, )until end of turn, ~ becomes a legendary \d+\/\d+ [^.]* creature with [^.]*\.$/i;
+const ITS_STILL_AN_ARTIFACT_OR_ENCHANTMENT = /^it['’]s still an? (?:artifact|enchantment)\.$/i;
 /** "... It's still a land. It can't be blocked this turn." (Creeping Tar Pit, CR 509.1b): a third sentence, the restriction of the same land creature for the turn. */
 const IT_CANT_BE_BLOCKED_THIS_TURN = /^it can['’]t be blocked this turn\.$/i;
 /** "It becomes an 8/8 Elemental creature with trample and haste until end of turn. It's still a land." (Silvanus's Invoker, issue 345): the land the sentence before named keeps its types. */
@@ -2037,6 +2041,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, ALL_LANDS_BECOME) && said(b, THEY_ARE_STILL)) ||
         (said(a, MAY_HAVE_TARGET_LAND_BECOME) && said(b, ITS_STILL_A_LAND)) ||
         (said(a, BECOMES_LAND_CREATURE) && said(b, ITS_STILL_A_LAND)) ||
+        (said(a, BECOMES_LEGENDARY_CREATURE) && said(b, ITS_STILL_AN_ARTIFACT_OR_ENCHANTMENT)) ||
         (said(a, IT_BECOMES_LAND_CREATURE) && said(b, ITS_STILL_A_LAND)) ||
         (said(a, RETURN_IT_FACE_DOWN) && said(b, ITS_A_FOREST_LAND)) ||
         (said(a, BECOMES_LAND_CREATURE_TRAILING) && said(b, ITS_STILL_A_LAND)) ||

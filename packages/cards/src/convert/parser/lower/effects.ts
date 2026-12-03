@@ -117,6 +117,7 @@ import { ELVEN_COUNCIL_LOWERINGS } from './elven-council';
 import { ELVEN_COUNCIL_REVEAL_LOWERINGS } from './elven-council-reveal';
 import { ENCHANTED_PLAYER_LOWERINGS } from './enchanted-player';
 import { ENDURING_LOWERINGS } from './enduring';
+import { ENDURING_SAGAS_LOWERINGS } from './enduring-sagas';
 import { EXILE_COUNTERS_LOWERINGS } from './exile-counters';
 import { EXILE_OWN_GRAVEYARD_LOWERINGS } from './exile-own-graveyards';
 import { EXILE_OWNER_CAST_LOWERINGS } from './exile-owner-cast';
@@ -494,6 +495,23 @@ const REMOVE_FROM_COMBAT: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Exile target X until target Y leaves the battlefield" (CR 610.3, 115.1): `exile` with `until` `targetLeaves`, the permanent Y being another target of the ability. */
+function untilTargetExile(clause: IrClause, ctx: LowerContext): LowerResult<Effects> {
+  const named = operand(clause, 'untilTarget');
+  if (named === undefined || itemsOf(named).length !== 1) return failure(clause);
+  const [until] = itemsOf(named);
+  if (until === undefined || until.det !== 'target') return failure(clause);
+  const ref = objectRefOf(until, ctx);
+  if (!ref.ok) return ref;
+  if (ref.value.kind !== 'target') return failure(clause);
+  const untilTarget = { kind: 'target' as const, id: ref.value.id };
+  return eachObject(
+    clause,
+    ctx,
+    (objects): Effect => ({ kind: 'exile', objects, until: 'targetLeaves', untilTarget }),
+  );
+}
+
 /**
  * "Whenever you cast an Eldrazi creature spell with mana value 7 or greater, you may exile this card from your graveyard." (Kozilek's Return, CR 113.6b, 400.7): in a trigger that
  * is not about the card's own permanent leaving the battlefield (there "this card" is the card that permanent became, `thisCard`), the text says the ability works while its card is in
@@ -531,6 +549,10 @@ function simple(
       (clause.args.until !== undefined || clause.args.untilMonarch !== undefined) &&
       ctx.owner === 'spell'
         ? failure(clause)
+        : null) ??
+      // "Exile target creature ... until target enchantment you control leaves the battlefield" (Calix, CR 610.3): the permanent the exile lasts for is another target.
+      (verb === 'exile' && clause.args.untilTarget !== undefined
+        ? untilTargetExile(clause, ctx)
         : null) ??
       (verb === 'exile' ? exileSelfFromGraveyard(clause, ctx) : null) ??
       // "You may exile it" in a trigger of ~ dying: the card the permanent became (stage P30, D-135).
@@ -3724,6 +3746,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...KIMAHRI_LOWERINGS,
   ...RIDERS_B_LOWERINGS,
   ...COPY_CHOSEN_TOKEN_LOWERINGS,
+  ...ENDURING_SAGAS_LOWERINGS,
   ...FLEET_E_LOWERINGS,
   ...FAMILY_MATTERS_C_LOWERINGS,
   // Federation Fleet deck, group F: creatures can't attack you until your next turn, a commander into the hand, Tuvok's reselection, Troi's free cast.

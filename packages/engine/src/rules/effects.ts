@@ -410,6 +410,14 @@ export function runInstruction(
         min: instruction.exactly === true ? max : 0,
         max,
         legal: candidates,
+        // CR 201.2 (Battle for Bretagard): "with different names": the names the answer may not repeat.
+        ...(instruction.differentNames === true
+          ? {
+              distinctNames: Object.fromEntries(
+                candidates.map((id) => [id, derive(state, getObject(state, id)).name]),
+              ),
+            }
+          : {}),
       },
     };
   }
@@ -1282,6 +1290,7 @@ function runEffect(
             ...(effect.exactly === true ? { exactly: true as const } : {}),
             ...(chooser === undefined ? {} : { seat: chooser }),
             ...(effect.anyNumber === true ? { anyNumber: true as const } : {}),
+            ...(effect.differentNames === true ? { differentNames: true as const } : {}),
             ...(effect.fromMoved === true ? { fromMoved: true as const } : {}),
             ...(effect.damageSource === true ? { damageSource: true as const } : {}),
             ...(effect.fromChosen === undefined ? {} : { fromChosen: effect.fromChosen }),
@@ -1676,6 +1685,17 @@ function runEffect(
       ) {
         return done(state);
       }
+      // CR 610.3a, 610.3b, 608.2b: "until target enchantment you control leaves the battlefield": the permanent is another target; if it has left or is no longer a legal target, nothing is exiled.
+      const untilTarget =
+        effect.until === 'targetLeaves' && effect.untilTarget !== undefined
+          ? resolveObjects(state, effect.untilTarget, ctx, targets)[0]
+          : undefined;
+      if (
+        effect.until === 'targetLeaves' &&
+        (untilTarget === undefined || state.objects[untilTarget]?.zone !== 'battlefield')
+      ) {
+        return done(state);
+      }
       // CR 610.3b (D-231): "until an opponent becomes the monarch": if an opponent did after the ability triggered (it went on the stack then), nothing is exiled.
       if (effect.until === 'opponentBecomesMonarch') {
         const since = state.objects[res.object]?.timestamp ?? 0;
@@ -1689,6 +1709,7 @@ function runEffect(
         ...(effect.linked === true ? { linkTo: res.source } : {}),
         // CR 610.3 (D-149): the card is returned when the permanent leaves the battlefield.
         ...(effect.until === 'sourceLeaves' ? { untilLeaves: res.source } : {}),
+        ...(untilTarget === undefined ? {} : { untilLeaves: untilTarget }),
         ...(effect.until === 'opponentBecomesMonarch' && res.source !== null
           ? { untilMonarch: res.source }
           : {}),

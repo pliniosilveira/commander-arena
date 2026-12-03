@@ -3233,6 +3233,11 @@ export type Effect =
        */
       readonly anyNumber?: true;
       /**
+       * "Choose any number of artifact tokens and/or creature tokens you control with different names" (Battle for Bretagard, CR 608.2d, 201.2): no two of the permanents chosen have the same
+       * name (read as each is now, tokens too). Only with `anyNumber`, and not with `chooser`, `perVote`, `perChoice`, `perPlayer` or `damageSource`.
+       */
+      readonly differentNames?: true;
+      /**
        * "... that had a counter put on them this way" (CR 608.2c): the candidates are only the permanents the effect before it produced (`moved`: the permanents a `proliferate` put a
        * counter on), among those the filter matches. After an effect that produces `moved` (`validateCard`).
        */
@@ -4962,7 +4967,13 @@ export type Effect =
        * second one-shot effect of CR 610.3, when a player other than the controller of the ability becomes the monarch (CR 725.3, 725.4 too); if one did since the ability
        * triggered, as the exile would happen, nothing is exiled (CR 610.3b). Not tied to the permanent: it may leave and the cards stay exiled.
        */
-      readonly until?: 'sourceLeaves' | 'opponentBecomesMonarch';
+      readonly until?: 'sourceLeaves' | 'opponentBecomesMonarch' | 'targetLeaves';
+      /**
+       * `until` `targetLeaves` (Calix, Destiny's Hand: "Exile target creature or enchantment you don't control until target enchantment you control leaves the battlefield", CR 610.3, 115.1):
+       * the permanent the cards come back for is another target of the spell or ability, not its source. If that target has left the battlefield or is no longer legal as the effect
+       * would exile them, nothing is exiled (CR 610.3a, 610.3b, 608.2b). Only with `until` `targetLeaves`, and then required.
+       */
+      readonly untilTarget?: { readonly kind: 'target'; readonly id: string };
     }
   /**
    * CR 701.21: the controller of the effect sacrifices (`player` left out), or, with `player`, the
@@ -5601,6 +5612,11 @@ export type Effect =
       readonly types?: readonly CardType[];
       readonly subtypes?: readonly Subtype[];
       readonly additive?: true;
+      /**
+       * "becomes a legendary 6/6 Nightmare God creature" (Cacophony Unleashed, CR 205.4a, 613.1d): supertypes added to the ones the objects have, in layer 4 with the card types. Needs `additive`
+       * (CR 205.4a: a supertype is not replaced by a type change; no effect here takes one away).
+       */
+      readonly supertypes?: readonly Supertype[];
       /**
        * "She's a land named Moon" (Princess Yue, CR 612.8, 201.2): the object's name becomes this one and it loses any names it had. Needs `types`. A continuous effect that sets
        * a name is applied with the type-changing ones, in timestamp order (no effect that depends on another is modelled, `docs/ROADMAP.md`).
@@ -7715,6 +7731,12 @@ export type Trigger =
    * once each time, and a permanent that is monstrous already does nothing when told to become monstrous, so it triggers nothing.
    */
   | { readonly kind: 'becomesMonstrous'; readonly what: TriggerSubject }
+  /**
+   * "Whenever the final chapter ability of a Saga you control resolves" (Narci, Fable Singer; CR 714.2, 714.2d, 603.2): a chapter ability that is the one with the greatest chapter number its
+   * Saga has (CR 714.2d) finished resolving (the event `chapterAbilityResolved`; one that was countered or had all its targets illegal did not resolve). `what` is
+   * the Saga, read as it is on the battlefield then, and is what `triggerSubject` names ("that Saga's mana value"); a Saga that has left the battlefield triggers nothing.
+   */
+  | { readonly kind: 'finalChapterResolves'; readonly what: TriggerSubject }
   /**
    * "Whenever a creature you control explores", "... explores a land card", "... explores a nonland card" (CR 701.44a, 603.2): a permanent explored (the event `explored`), once for
    * each time it explores. It triggers also when the permanent has left the battlefield before the effect told it to explore (it is read as it was). `revealed`: only when the card
@@ -11130,6 +11152,11 @@ export type StaticEffect =
       readonly subtypes?: readonly Subtype[];
       readonly power: number;
       readonly toughness: number;
+      /**
+       * "has base power and base toughness each equal to its mana value" (Starfield of Nyx; CR 613.4b, 202.3): the base power and toughness of each permanent the effect applies to
+       * are its own mana value, read as the permanents are looked at; `power` and `toughness` are then 0 and not read.
+       */
+      readonly baseFromManaValue?: true;
       /** Keywords without parameters (`GRANTABLE_KEYWORDS`), each given in layer 6. */
       readonly keywords?: readonly Keyword[];
       /** Activated, triggered and mana abilities given in layer 6, each read as the affected permanent's own. */

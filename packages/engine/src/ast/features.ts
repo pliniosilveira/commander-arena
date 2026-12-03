@@ -821,6 +821,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'becomesUntapped',
     // CR 701.37: "When this creature becomes monstrous".
     'becomesMonstrous',
+    // CR 714.2d (Narci, Fable Singer): "Whenever the final chapter ability of a Saga you control resolves".
+    'finalChapterResolves',
     // CR 701.44a: "Whenever a creature you control explores".
     'explores',
     // CR 701.40b, 708.8: "Whenever a permanent you control is turned face up".
@@ -1596,6 +1598,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseLandType',
     // CR 608.2d (Mirkwood Trapper): `chooseObjects.chooser`, "that player chooses an attacking creature".
     'chooseObjectsChooser',
+    // CR 201.2, 608.2d (Battle for Bretagard): `chooseObjects.differentNames`, "any number of ... with different names".
+    'chooseObjectsDifferentNames',
     // D-110: "defending player" (CR 508.5) and "it" for the card the source became (CR 400.7, Persist).
     'defendingPlayer',
     // "The player to your right" (Hithlain Rope): `PlayerSelector` `playerToYourRight`.
@@ -3154,6 +3158,8 @@ export const SELECTOR_KINDS = [
   'chooseLandType',
   /** "That player chooses an attacking creature" (CR 608.2d, Mirkwood Trapper): the engine's `chooseObjects.chooser`. */
   'chooseObjectsChooser',
+  /** "Choose any number of artifact tokens and/or creature tokens you control with different names" (CR 201.2, 608.2d, Battle for Bretagard): the engine's `chooseObjects.differentNames`. */
+  'chooseObjectsDifferentNames',
   /** "Defending player" (CR 508.5, Annihilator): the engine's `PlayerSelector` `defendingPlayer`. */
   'defendingPlayer',
   /** "The player to your right" (Hithlain Rope): the engine's `PlayerSelector` `playerToYourRight`. */
@@ -4539,6 +4545,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   becomesTapped: true,
   becomesUntapped: true,
   becomesMonstrous: true,
+  finalChapterResolves: true,
   explores: true,
   turnedFaceUp: true,
   discarded: true,

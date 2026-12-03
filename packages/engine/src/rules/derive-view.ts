@@ -27,7 +27,7 @@ import {
 } from './derive-alt';
 import { groupTypeEffects } from './derive-group-types';
 import { hasPrintedKeyword } from './derive-keywords';
-import { applyColorLayer, applyTypeLayer, effectsOn } from './derive-layers';
+import { applyColorLayer, applySupertypes, applyTypeLayer, effectsOn } from './derive-layers';
 import type { FilterSubject } from './filter-match';
 import { backFaceManaCost } from './layouts';
 import { manaValueOfCost } from './mana-value';
@@ -210,7 +210,7 @@ function typeViewFresh(state: GameState, obj: GameObject): FilterSubject {
   );
   return {
     types: layers.types,
-    supertypes: c.supertypes,
+    supertypes: applySupertypes(c.supertypes, effectsOn(state, obj.id)),
     subtypes: layers.subtypes,
     colors: layers.colors,
     // Read only by a filter that compares mana value.

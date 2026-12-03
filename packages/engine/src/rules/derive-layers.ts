@@ -26,6 +26,7 @@ import {
   type Color,
   LAND_TYPES,
   type Subtype,
+  type Supertype,
   subtypeFitsTypes,
   subtypeSet,
 } from '../characteristics';
@@ -110,6 +111,24 @@ export function applyTypeLayer(
     subtypes = subtypes.filter((s) => subtypeFitsTypes(s, types));
   }
   return types === base.types && subtypes === base.subtypes ? base : { types, subtypes };
+}
+
+/**
+ * CR 205.4a, 613.1d (Cacophony Unleashed): the supertypes an object has once the effects that add them have applied (they are added to its own, in layer 4, and never replaced by a
+ * type change). The list is returned as it is when no effect adds one.
+ */
+export function applySupertypes(
+  base: readonly Supertype[],
+  effects: readonly ContinuousEffect[],
+): readonly Supertype[] {
+  let out = base;
+  for (const e of ofKind(effects, 'setTypes')) {
+    const added = e.change.supertypes;
+    if (added === undefined) continue;
+    const fresh = added.filter((s) => !out.includes(s));
+    if (fresh.length > 0) out = [...out, ...fresh];
+  }
+  return out;
 }
 
 /** CR 205.1a: `next` replaces the subtypes of `subtypes` that are of the same sets (creature types, artifact types, ...) as one of `next`; the others stay. */

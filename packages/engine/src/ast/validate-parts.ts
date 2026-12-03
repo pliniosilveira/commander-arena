@@ -7344,6 +7344,24 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.anyNumber !== undefined && (e.anyNumber !== true || e.exactly === true)) {
         issue(out, `${path}.anyNumber`, 'anyNumber must be true, and is not with exactly');
       }
+      // CR 201.2, 608.2d (Battle for Bretagard): "any number of ... with different names".
+      if (e.differentNames !== undefined) {
+        if (
+          e.differentNames !== true ||
+          e.anyNumber !== true ||
+          e.chooser !== undefined ||
+          e.perVote !== undefined ||
+          e.perChoice !== undefined ||
+          e.perPlayer !== undefined ||
+          e.damageSource !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.differentNames`,
+            'differentNames is true, with anyNumber and no chooser, perVote, perChoice, perPlayer or damageSource',
+          );
+        }
+      }
       if (e.fromMoved !== undefined) {
         if (e.fromMoved !== true)
           issue(out, `${path}.fromMoved`, 'fromMoved must be true when present');
@@ -7898,11 +7916,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'createCopies': {
       // D-213: a group of permanents named by an `each` selector, and the abilities the copies have besides their own.
       // D-639 (CR 601.2c, 608.2c): "Choose any number of target creatures you control. For each of them, create a token that's a copy of that creature": the permanents a target slot named.
-      if (kindOf(e.objects) !== 'each' && kindOf(e.objects) !== 'target') {
+      // CR 608.2d (Battle for Bretagard): "Choose any number of artifact tokens ... you control with different names. For each of them, create a token that's a copy of it": the permanents an
+      // earlier `chooseObjects` of the sequence chose.
+      if (
+        kindOf(e.objects) !== 'each' &&
+        kindOf(e.objects) !== 'target' &&
+        kindOf(e.objects) !== 'chosen'
+      ) {
         issue(
           out,
           `${path}.objects`,
-          'createCopies copies each permanent a group or a target names',
+          'createCopies copies each permanent a group, a target or an earlier choice names',
         );
       } else {
         checkObjectSelector(e.objects, `${path}.objects`, scope, out);
@@ -9366,10 +9390,28 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       // D-149, CR 610.3: "until this enchantment leaves the battlefield": only an ability of a permanent can leave it.
       if (e.until !== undefined) {
-        if (e.until !== 'sourceLeaves' && e.until !== 'opponentBecomesMonarch') {
+        if (
+          e.until !== 'sourceLeaves' &&
+          e.until !== 'opponentBecomesMonarch' &&
+          e.until !== 'targetLeaves'
+        ) {
           issue(out, `${path}.until`, `unknown end ${JSON.stringify(e.until)}`);
         }
-        if (scope.owner !== 'ability') {
+        if (e.until === 'targetLeaves') {
+          // CR 610.3, 115.1: the permanent the exile lasts for is another target of the spell or ability.
+          if (e.untilTarget === undefined || kindOf(e.untilTarget) !== 'target') {
+            issue(
+              out,
+              `${path}.untilTarget`,
+              "'targetLeaves' names a target of the spell or ability",
+            );
+          } else {
+            checkRef(e.untilTarget, 'object', `${path}.untilTarget`, scope, out);
+          }
+        } else if (e.untilTarget !== undefined) {
+          issue(out, `${path}.untilTarget`, "untilTarget is only for until 'targetLeaves'");
+        }
+        if (scope.owner !== 'ability' && e.until !== 'targetLeaves') {
           issue(
             out,
             `${path}.until`,

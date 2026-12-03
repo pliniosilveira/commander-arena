@@ -509,6 +509,16 @@ export type GameEvent =
   /** CR 701.37a (D-445): the permanent became monstrous (the monstrosity action; the `counterAdded` event of its counters comes first). */
   | { readonly kind: 'becameMonstrous'; readonly object: ObjectId }
   /**
+   * CR 714.2, 714.2d (Narci, Fable Singer): a chapter ability of the Saga `object` finished resolving (it was not countered, nor removed by an intervening "if"); `final` is whether it is the
+   * Saga's ability with the greatest chapter number among those the Saga has then. Emitted only while the Saga is on the battlefield.
+   */
+  | {
+      readonly kind: 'chapterAbilityResolved';
+      readonly object: ObjectId;
+      readonly chapter: number;
+      readonly final: boolean;
+    }
+  /**
    * CR 701.44a (Explore): the permanent `object` explored, and `revealed` says what the top card of its controller's library `seat` was: a land card, or a nonland card (also when no
    * card was revealed, CR 701.44a: the permanent gets the counter). It comes out as the card is revealed, so a trigger reads the card as it was then (a ruling of Nicanzil).
    */
