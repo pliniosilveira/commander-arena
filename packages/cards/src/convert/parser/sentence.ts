@@ -629,13 +629,15 @@ const PLAYER_MAY: Parser<NonNullable<IrSentence['mayBy']>> = quiet((ctx, pos) =>
   // Phantom, CR 701.23a), which reads the search of that controller's own library; "Its controller may pay 1 life. If they do, they draw a card." is one instruction of its own (Gix,
   // Yawgmoth Praetor, `effect.its-controller-may-pay-draw`).
   const ahead = pattern(
-    /(?=(?:each (?:other )?(?:player|opponent)|target (?:player|opponent)) may |(?:its|that (?:creature|permanent|land|artifact|enchantment|planeswalker)['’]s) controller may (?!search |pay [^.]*\. if they do, they draw ))/iu,
+    /(?=(?:each (?:other )?(?:player|opponent)|target (?:player|opponent)) may |(?:its|that (?:creature|permanent|land|artifact|enchantment|planeswalker)['’]s) controller may (?!search |pay [^.]*\. if they do, they draw )|(?:they|that player) may tap )/iu,
   )(ctx, pos);
   if (!ahead.ok) return ahead;
   return map(
     sequence(
       // "Its controller may draw a card" (Synapse Sliver, CR 109.4, 608.2d): the controller of an object the text named is the player asked.
-      family<IrNoun>('noun', { only: ['noun.player', 'noun.its-controller'] }),
+      family<IrNoun>('noun', {
+        only: ['noun.player', 'noun.its-controller', 'noun.they', 'noun.that-player'],
+      }),
       literal(' may '),
       optional(literal('have you '), null),
     ),

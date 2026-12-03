@@ -73,6 +73,8 @@ function lowerChoice(
   if (costs.some((c) => c.kind === 'payXLife' || c.kind === 'discardX')) return failure(ability);
   // CR 118.8: the engine pays an exile of graveyard cards only as a cost of its own, not as one way of a choice.
   if (costs.some((c) => c.kind === 'exileFromGraveyard')) return failure(ability);
+  // CR 118.3: the engine taps for a fixed additional cost only, not as one way of a choice.
+  if (costs.some((c) => c.kind === 'tapPermanents')) return failure(ability);
   const missing = missingFeatures([
     ...costs.filter((c) => c.kind !== 'behold').map((c): FeatureRef => `cost:${c.kind}`),
     'ability:additionalCostChoice',
@@ -135,6 +137,8 @@ function lowerAdditional(
   if (missing.length > 0) return failure(ability, missing);
   // The engine allows one "pay X life" (`checkAdditionalCosts`).
   if (lowered.filter((c) => c.kind === 'payXLife').length > 1) return failure(ability);
+  // The engine taps one permanent for the cast (`validateCard`).
+  if (lowered.filter((c) => c.kind === 'tapPermanents').length > 1) return failure(ability);
   for (const kind of ['sacrifice', 'discard'] as const) {
     // The engine pays one sacrifice and one discard as additional costs (`checkAdditionalCosts`).
     if (lowered.filter((c) => c.kind === kind).length > 1) return failure(ability);

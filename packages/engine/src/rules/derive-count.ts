@@ -23,7 +23,6 @@ import type { GameObject, GameState } from '../state/types';
 import { chosenOf } from './chosen';
 import { lifeBelowHalfStarting } from './condition-reads';
 import { controllerOf } from './control';
-import { copiableValues } from './copiable';
 import { countersOfKind } from './counters-of-kind';
 import { basePtOf } from './derive-layers';
 import { typeViewOf } from './derive-view';
@@ -33,6 +32,7 @@ import { type FilterSubject, matchesFilterWith } from './filter-match';
 import { hasLostAbilities } from './lost-abilities';
 import { cardsOf } from './melded';
 import { partySizeOf } from './party';
+import { textValuesOf } from './text-change';
 
 /**
  * How many objects in the filter's zone match it, for an ability whose source is `source`: "you" is
@@ -103,7 +103,7 @@ function basePtForCount(
   if (obj.zone === 'battlefield' && !view.types.includes('creature')) {
     return { power: null, toughness: null };
   }
-  const values = copiableValues(state, obj);
+  const values = textValuesOf(state, obj);
   const defined = characteristicPtOf(state, obj, values.abilities);
   const printed = values.characteristics;
   const num = (v: number | '*' | null, own: number | null | undefined): number | null =>
@@ -291,7 +291,7 @@ function greatestPrintedPowerFor(
     if (obj === undefined) continue;
     const view = typeViewOf(state, obj);
     if (!matchesFilterWith(state, obj, () => view, filter, ctx)) continue;
-    const values = copiableValues(state, obj);
+    const values = textValuesOf(state, obj);
     const printed = values.characteristics.power;
     const power =
       printed === '*'
