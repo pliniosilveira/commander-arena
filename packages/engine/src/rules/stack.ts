@@ -59,6 +59,7 @@ import { cardTypeOfAnswer, colorOfAnswer } from './protection-choice';
 import { rebounds, reboundTrigger } from './rebound';
 import { runChooseNewTargets } from './retarget';
 import { cantBeSacrificed } from './sacrifice-prevention';
+import { finalChapterOf } from './saga';
 import { stillLegalTargets } from './select';
 import { setPending } from './set-pending';
 import { TIME_COUNTER } from './time-counter';
@@ -882,6 +883,19 @@ function finish(state: GameState, events: GameEvent[]): ResolveOutcome {
         }
       }
       events.push({ kind: 'resolved', object: res.object });
+      // CR 714.2d (Narci, Fable Singer): a chapter ability that finished resolving, and whether it is the final one of the Saga it belongs to (a Saga that has left the
+      // battlefield is no Saga a player controls, so nothing is said of it).
+      const chapter = obj.stack?.kind === 'ability' ? obj.stack.chapter : undefined;
+      const source = obj.stack?.source;
+      const saga = source == null ? undefined : next.objects[source];
+      if (chapter !== undefined && saga?.zone === 'battlefield') {
+        events.push({
+          kind: 'chapterAbilityResolved',
+          object: saga.id,
+          chapter,
+          final: finalChapterOf(derive(next, saga).abilities) === chapter,
+        });
+      }
     } else if (
       moved.decision.kind === 'confirmOptional' ||
       moved.decision.kind === 'chooseOption' ||

@@ -508,6 +508,16 @@ export type GameEvent =
     }
   /** CR 701.37a (D-445): the permanent became monstrous (the monstrosity action; the `counterAdded` event of its counters comes first). */
   | { readonly kind: 'becameMonstrous'; readonly object: ObjectId }
+  /**
+   * CR 714.2, 714.2d (Narci, Fable Singer): a chapter ability of the Saga `object` finished resolving (it was not countered, nor removed by an intervening "if"); `final` is whether it is the
+   * Saga's ability with the greatest chapter number among those the Saga has then. Emitted only while the Saga is on the battlefield.
+   */
+  | {
+      readonly kind: 'chapterAbilityResolved';
+      readonly object: ObjectId;
+      readonly chapter: number;
+      readonly final: boolean;
+    }
   /** CR 701.60a: the creature became suspected (the designation was set; a creature that was suspected already does not become suspected again, CR 701.60d). */
   | { readonly kind: 'becameSuspected'; readonly object: ObjectId }
   /** CR 719.3a, 719.3b: a Case became solved (the designation was set). */

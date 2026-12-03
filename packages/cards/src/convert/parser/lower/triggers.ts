@@ -378,6 +378,14 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const blocked = missingFeatures(['trigger:losesGame']);
       return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'losesGame', who });
     }
+    case 'finalChapterResolves': {
+      // CR 714.2d (Narci, Fable Singer): "the final chapter ability of a Saga you control resolves": the Saga is what the effect's "that Saga" names.
+      const blocked = missingFeatures(['trigger:finalChapterResolves']);
+      if (blocked.length > 0) return failure(t, blocked);
+      const what = whatOf(t, ctx);
+      if (!what.ok) return what;
+      return ok({ kind: 'finalChapterResolves', what: what.value });
+    }
     case 'turnedFaceUp': {
       // CR 701.40b, 708.8: "~ is turned face up", "a permanent you control is turned face up", "you turn a permanent face up" (`by`: the player who turned it).
       const blocked = missingFeatures(['trigger:turnedFaceUp']);
@@ -2656,6 +2664,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:becomesUntapped',
   'trigger:becomesMonstrous',
   'trigger:turnedFaceUp',
+  'trigger:finalChapterResolves',
   'trigger:blocks',
   'trigger:becomesBlocked',
   'trigger:becomesUnblocked',

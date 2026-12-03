@@ -547,7 +547,7 @@ const STAT_OF =
   };
 
 const MANA_VALUE_OF_HEAD =
-  /(its|that (?:creature|permanent|card|spell|enchantment|artifact|land|planeswalker)['’]s|the sacrificed (?:creature|permanent|artifact|enchantment)['’]s) mana value(?![\p{L}\p{N}])/iu;
+  /(its|that (?:creature|permanent|card|spell|enchantment|saga|artifact|land|planeswalker)['’]s|the sacrificed (?:creature|permanent|artifact|enchantment)['’]s) mana value(?![\p{L}\p{N}])/iu;
 
 /** "its mana value", "that card's mana value" (CR 202.3). */
 const MANA_VALUE_OF =
@@ -1333,6 +1333,7 @@ export const AMOUNT_FOR_EACH_THIS_WAY = defineRule<IrAmount>({
     'for each creature sacrificed this way',
     'for each permanent sacrificed this way',
     'for each card exiled this way',
+    'for each creature card exiled this way',
     'for each card discarded this way',
     'for each counter removed this way',
     'for each creature destroyed this way',
@@ -1373,6 +1374,23 @@ export const AMOUNT_FOR_EACH_THIS_WAY = defineRule<IrAmount>({
         ok: true,
         value: { kind: 'exiledAsCost', span: { start: pos, end: exiled.pos } },
         pos: exiled.pos,
+      };
+    }
+    // The Binding of the Titans (CR 608.2c, 404.1): "for each creature card exiled this way": the creature cards (never tokens) the `exile` before it exiled.
+    const exiledCreatureCards = pattern(/for each creature card exiled this way(?![\p{L}\p{N}])/iu)(
+      ctx,
+      pos,
+    );
+    if (exiledCreatureCards.ok) {
+      return {
+        ok: true,
+        value: {
+          kind: 'thisWay',
+          what: 'exiledCreatureCards',
+          words: ['creature'],
+          span: { start: pos, end: exiledCreatureCards.pos },
+        },
+        pos: exiledCreatureCards.pos,
       };
     }
     // Communal Brewing (CR 121.1, 608.2c): "for each card drawn this way": the cards the draws before it drew, whoever drew them.

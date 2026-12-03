@@ -857,6 +857,9 @@ function validPermanentChoice(
     chosen.every((id) => d.legal.includes(id)) &&
     // CR 701.21a: a cost that sacrifices a permanent for each of several parts takes one different permanent for each.
     (d.groups === undefined || matchesGroups(chosen, d.groups)) &&
+    // CR 201.2 (Battle for Bretagard): "with different names": no two permanents chosen share a name.
+    (d.distinctNames === undefined ||
+      new Set(chosen.map((id) => d.distinctNames?.[id])).size === chosen.length) &&
     // CR 208.1, 608.2d (Slaughter the Strong): the permanents kept have total power of at most the limit (a negative power subtracts).
     (d.maxTotalPower === undefined ||
       chosen.reduce((sum, id) => sum + (d.powers?.[id] ?? 0), 0) <= d.maxTotalPower)

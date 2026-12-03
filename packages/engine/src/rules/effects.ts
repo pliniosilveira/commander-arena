@@ -407,6 +407,14 @@ export function runInstruction(
         min: instruction.exactly === true ? max : 0,
         max,
         legal: candidates,
+        // CR 201.2 (Battle for Bretagard): "with different names": the names the answer may not repeat.
+        ...(instruction.differentNames === true
+          ? {
+              distinctNames: Object.fromEntries(
+                candidates.map((id) => [id, derive(state, getObject(state, id)).name]),
+              ),
+            }
+          : {}),
       },
     };
   }
@@ -1249,6 +1257,7 @@ function runEffect(
             ...(effect.exactly === true ? { exactly: true as const } : {}),
             ...(chooser === undefined ? {} : { seat: chooser }),
             ...(effect.anyNumber === true ? { anyNumber: true as const } : {}),
+            ...(effect.differentNames === true ? { differentNames: true as const } : {}),
             ...(effect.fromMoved === true ? { fromMoved: true as const } : {}),
             ...(effect.damageSource === true ? { damageSource: true as const } : {}),
             chosen: null,

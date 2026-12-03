@@ -10,7 +10,7 @@ import type { ObjectId } from './ids';
 import { arrangementActions, orderedChoices } from './rules/arrange-choices';
 import { cardTypeCovers } from './rules/card-types-choice';
 import { defaultDivision } from './rules/combat-flow';
-import { crewChoices, keepChoices } from './rules/crew-choices';
+import { crewChoices, distinctNameChoices, keepChoices } from './rules/crew-choices';
 import { enumerateParties } from './rules/party';
 import { distinctAssignments } from './rules/sacrifice-groups';
 import { sharesLandType } from './rules/share-type';
@@ -313,14 +313,16 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
               kind: 'choosePermanents' as const,
               objects: [...objects],
             }))
-          : d.maxTotalPower !== undefined
-            ? keepChoices(d)
-            : d.minTotalPower === undefined
-              ? range(d.min, d.max)
-                  .flatMap((n) => firstCombinations(d.legal, n, MAX_LISTED_CHOICES))
-                  .slice(0, MAX_LISTED_CHOICES)
-                  .map((objects) => ({ kind: 'choosePermanents' as const, objects }))
-              : crewChoices(d)),
+          : d.distinctNames !== undefined
+            ? distinctNameChoices(d)
+            : d.maxTotalPower !== undefined
+              ? keepChoices(d)
+              : d.minTotalPower === undefined
+                ? range(d.min, d.max)
+                    .flatMap((n) => firstCombinations(d.legal, n, MAX_LISTED_CHOICES))
+                    .slice(0, MAX_LISTED_CHOICES)
+                    .map((objects) => ({ kind: 'choosePermanents' as const, objects }))
+                : crewChoices(d)),
         // A sacrifice paid as a cost can be taken back (CR 733): the activation is rewound.
         ...(d.forCost ? [{ kind: 'cancel' as const }] : []),
         { kind: 'concede' },
