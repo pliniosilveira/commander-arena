@@ -442,6 +442,48 @@ export const EFFECT_SWITCH_SELF_PT = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.switch-pt-each-target`: "switch the power and toughness of each of any number of target creatures until end of turn" (Inversion Behemoth; CR 613.4d, 115.1, 611.2a, 514.2):
+ * the power and toughness of each of the targets are switched until the turn ends, the engine's `switchPt` of the target slot (any number of targets, none at all included). Only that
+ * noun, only "until end of turn". Not read: one target ("target creature's"), another duration, a noun that is not a slot of any number of targets.
+ */
+export const EFFECT_SWITCH_PT_EACH_TARGET = defineRule<Clauses>({
+  id: 'effect.switch-pt-each-target',
+  family: 'effect',
+  leading: ['switch'],
+  cites: [
+    'CR 613.4d (Interaction of Continuous Effects)',
+    'CR 115.1 (Targets)',
+    'CR 611.2a (Continuous Effects)',
+  ],
+  examples: [
+    'switch the power and toughness of each of any number of target creatures until end of turn',
+    'Switch the power and toughness of each of any number of target creatures you control until end of turn',
+  ],
+  rejects: [
+    'switch the power and toughness of each of any number of target creatures',
+    'switch the power and toughness of target creature until end of turn',
+    'switch the power and toughness of each creature until end of turn',
+    'switch the power and toughness of each of any number of target creatures until your next turn',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      pattern(/switch the power and toughness of /iu),
+      family<IrNoun>('noun', { only: ['noun.each-of-any-number-targets'] }),
+      literal(' '),
+      family<IrDuration>('duration', { only: ['duration.until-end-of-turn'] }),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, subject, , duration] = r.value;
+    const span = { start: pos, end: r.pos };
+    const clause: IrClause = {
+      ...makeClause('effect.switch-pt-each-target', 'switchPt', { objects: subject }, span),
+      duration,
+    };
+    return { ok: true, value: [clause], pos: r.pos };
+  },
+});
+
 export const PRISMARI_G2_EFFECT_RULES = [
   EFFECT_CREATE_TOKENS_PER_OPPONENT_ATTACKING,
   EFFECT_ADD_MANA_STAYS,
@@ -449,4 +491,5 @@ export const PRISMARI_G2_EFFECT_RULES = [
   EFFECT_EXILE_COPY_CAST,
   EFFECT_LEAD_BECOMES_LAND_CREATURE,
   EFFECT_SWITCH_SELF_PT,
+  EFFECT_SWITCH_PT_EACH_TARGET,
 ];

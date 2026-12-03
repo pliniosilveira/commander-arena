@@ -192,7 +192,9 @@ export const RESTRICT: Lowering<IrClause, Effects> = {
     const { restriction } = given;
     if (
       restriction !== 'cantBlock' &&
-      (restriction !== 'cantAttack' || !whileRemains) &&
+      // "can't attack or block this turn" (Endbringer, issue 115, CR 508.1a): `cantAttack` for the turn too.
+      (restriction !== 'cantAttack' ||
+        (!whileRemains && scope !== 'thisTurn' && scope !== 'untilEndOfTurn')) &&
       restriction !== 'cantBeBlocked' &&
       restriction !== 'attacksEachCombat' &&
       restriction !== 'mustBeBlocked' &&

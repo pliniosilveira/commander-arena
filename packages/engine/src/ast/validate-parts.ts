@@ -109,6 +109,11 @@ export interface Scope {
    */
   readonly movedAvailable?: boolean;
   /**
+   * True right after an `exileTop` of the controller's own library in the same sequence, until another effect moves objects: what `moved` names is the cards it exiled
+   * (`createToken.exiledToHandWhenLeaves`, Ugin, the Ineffable).
+   */
+  readonly ownTopExiled?: boolean;
+  /**
    * True after an effect that makes players lose life (`loseLife`) in the same sequence: the amount
    * `lifeLostThisWay` has something to read (CR 702.101a, D-120).
    */
@@ -164,6 +169,8 @@ export interface Scope {
   readonly sacrificedEarlier?: boolean;
   /** True after a `chooseNumber` effect in the same sequence: `powerAtLeastChosenNumber` has a number to read (Expel the Interlopers). */
   readonly chosenNumber?: boolean;
+  /** True after an `eachPlayerChooses` effect in the same sequence: `notColorlessNorOnlyChosenColor` has the choices to read (Selective Obliteration). */
+  readonly playersChose?: boolean;
   /** True in the effect of the triggered ability "When this permanent enters": `enteredX` reads the X of the spell it came from (CR 107.3m, Hylda group 3). */
   readonly entersX?: boolean;
   /** True in the effect (and the target counts) of the triggered ability "When this permanent becomes monstrous": `monstrousX` reads the X of its monstrosity (CR 701.37c). */
@@ -312,6 +319,22 @@ export function checkFilter(
         out,
         `${path}.powerComparedToHandSize`,
         "powerComparedToHandSize is only read in the 'each' selector of an effect (not in a target slot, trigger, condition, static ability, search or cost)",
+      );
+    }
+  }
+  // CR 105.2, 101.4, 608.2d (Selective Obliteration): "unless it's colorless or it's only the color its controller chose" reads the choices of an earlier `eachPlayerChooses`.
+  if (f.notColorlessNorOnlyChosenColor !== undefined) {
+    if (f.notColorlessNorOnlyChosenColor !== true) {
+      issue(
+        out,
+        `${path}.notColorlessNorOnlyChosenColor`,
+        'notColorlessNorOnlyChosenColor must be true when present',
+      );
+    } else if (ownerScope === undefined || ownerScope.playersChose !== true) {
+      issue(
+        out,
+        `${path}.notColorlessNorOnlyChosenColor`,
+        "notColorlessNorOnlyChosenColor is only read in the 'each' selector of an effect after an eachPlayerChooses effect of the same sequence",
       );
     }
   }
@@ -548,6 +571,16 @@ export function checkFilter(
   // CR 208.4b: "with base power or toughness 1" is a whole number.
   if (f.basePowerOrToughnessIs !== undefined && !Number.isInteger(f.basePowerOrToughnessIs)) {
     issue(out, `${path}.basePowerOrToughnessIs`, 'basePowerOrToughnessIs must be a whole number');
+  }
+  if (
+    f.basePowerOrToughnessAtMost !== undefined &&
+    !Number.isInteger(f.basePowerOrToughnessAtMost)
+  ) {
+    issue(
+      out,
+      `${path}.basePowerOrToughnessAtMost`,
+      'basePowerOrToughnessAtMost must be a whole number',
+    );
   }
   // D-131, CR 508.1b: "attacking you" is a flag; 'orPlaneswalkers' is "attacking you or a planeswalker you control".
   if (
@@ -935,6 +968,9 @@ export function checkFilter(
   if (f.powerParity !== undefined && !isOneOf(f.powerParity, ['odd', 'even'])) {
     issue(out, `${path}.powerParity`, "powerParity must be 'odd' or 'even'");
   }
+  if (f.manaValueParity !== undefined && !isOneOf(f.manaValueParity, ['odd', 'even'])) {
+    issue(out, `${path}.manaValueParity`, "manaValueParity must be 'odd' or 'even'");
+  }
   // D-111: power, toughness and mana value comparisons.
   for (const key of ['power', 'toughness', 'manaValue', 'colorCount'] as const) {
     const c = f[key];
@@ -1166,6 +1202,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.basePowerIs !== undefined ||
   f.baseToughnessIs !== undefined ||
   f.basePowerOrToughnessIs !== undefined ||
+  f.basePowerOrToughnessAtMost !== undefined ||
   f.powerGreaterThan !== undefined ||
   f.powerComparedToHandSize !== undefined ||
   f.sameNameAs !== undefined ||
@@ -1342,25 +1379,32 @@ export function declareTargets(
           }
         }
         break;
-      case 'playerOrObject':
-        // D-200: "target player or planeswalker": a player, or a planeswalker or battle (nothing else).
+      case 'playerOrObject': {
+        // D-200: "target player or planeswalker": a player, or a planeswalker or battle (nothing else). Mutated Cultist (issue 115, CR 115.1): "target permanent or opponent": a player,
+        // or any permanent, an empty filter.
         if (!isOneOf(what.player, ['any', 'opponent'])) {
           issue(out, `${p}.what.player`, `unknown player filter ${JSON.stringify(what.player)}`);
         }
         checkFilter(what.filter, `${p}.what.filter`, out);
+        const anyPermanent =
+          typeof what.filter === 'object' &&
+          what.filter !== null &&
+          Object.keys(what.filter).length === 0;
         if (
-          !Array.isArray(what.filter?.types) ||
-          what.filter.types.length === 0 ||
-          what.filter.types.some((t) => t !== 'planeswalker' && t !== 'battle') ||
-          what.filter.anyOf !== undefined
+          !anyPermanent &&
+          (!Array.isArray(what.filter?.types) ||
+            what.filter.types.length === 0 ||
+            what.filter.types.some((t) => t !== 'planeswalker' && t !== 'battle') ||
+            what.filter.anyOf !== undefined)
         ) {
           issue(
             out,
             `${p}.what.filter.types`,
-            'a target "player or ..." names planeswalkers, battles or both, and nothing else',
+            'a target "player or ..." names planeswalkers, battles or both, or any permanent (an empty filter), and nothing else',
           );
         }
         break;
+      }
       case 'objectOrGraveyardCard': {
         // D-270 (CR 115.1, 115.2): "target creatures from the battlefield and/or creature cards from graveyards": a permanent or a card of any graveyard.
         if (!crossZoneAllowed) {
@@ -2979,6 +3023,19 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       } else {
         checkFilter(a.filter, `${path}.filter`, out);
       }
+      // Benthic Anomaly (CR 608.2c): "the total power of those creatures": the permanents an earlier `chooseObjects` remembered; the filter is then empty.
+      if (a.chosen !== undefined) {
+        if (typeof a.chosen !== 'string' || !scope.chosenObjects?.has(a.chosen)) {
+          issue(out, `${path}.chosen`, "'chosen' needs an earlier chooseObjects instruction");
+        }
+        if (
+          a.filter !== undefined &&
+          a.filter !== null &&
+          Object.keys(a.filter as object).length > 0
+        ) {
+          issue(out, `${path}.filter`, 'an aggregate of the chosen objects has an empty filter');
+        }
+      }
       break;
     case 'cardTypesAmong':
       // D-518: the distinct card types among the cards a filter matches in a zone outside the battlefield and the stack.
@@ -4451,6 +4508,10 @@ export function checkCost(cost: Cost, path: string, out: Out, allowTarget = fals
           'the card is one an opponent owns in exile: no zone, controller or owner',
         );
       }
+      // Ulamog's Nullifier (CR 608.2d): "two cards your opponents own".
+      if (cost.count !== undefined && (!Number.isSafeInteger(cost.count) || cost.count < 1)) {
+        issue(out, `${path}.count`, 'the number of cards is a positive whole number');
+      }
       break;
     case 'loyalty':
       // CR 606.4, 606.5 (D-200): [+N], [-N], [0] or [-X].
@@ -5251,6 +5312,16 @@ export function checkCondition(
       }
       break;
     case 'kicked':
+      // CR 702.33f: "kicked with its [A] kicker" names the mana of one kicker cost (`checkCastFace` matches it with the face's "Kicker [A] and/or [B]").
+      if (
+        c.withKicker !== undefined &&
+        (!Array.isArray(c.withKicker) ||
+          c.withKicker.length === 0 ||
+          !c.withKicker.every((s) => typeof s === 'string'))
+      ) {
+        issue(out, `${path}.withKicker`, 'withKicker names the mana symbols of a kicker cost');
+      }
+      break;
     case 'castInOwnMainPhase': // issue 244: no parameters; it reads the spell it is asked of
     case 'sacrificedAsCost': // D-491: the face must list a cost that sacrifices any number of permanents (`checkSacrificedAsCost`)
     case 'additionalCostPaid': // CR 118.8, 701.68a: the face must list an optional blight additional cost (`checkAdditionalCostPaid`)
@@ -6292,6 +6363,22 @@ function checkTokenSpec(
         issue(out, `${path}.addSubtypes`, 'addSubtypes is a non-empty list of creature types');
       }
       checkCopyExceptions(spec, path, out);
+      // Benthic Anomaly (CR 707.9b, 608.2h): power and toughness that are amounts read as the token is created.
+      if (spec.ptAmounts !== undefined) {
+        if (spec.ptAmounts === null || typeof spec.ptAmounts !== 'object') {
+          issue(out, `${path}.ptAmounts`, 'ptAmounts is a power and a toughness');
+        } else {
+          checkAmount(spec.ptAmounts.power, `${path}.ptAmounts.power`, scope, out);
+          checkAmount(spec.ptAmounts.toughness, `${path}.ptAmounts.toughness`, scope, out);
+        }
+        if (spec.setPt !== undefined || spec.halfPt !== undefined) {
+          issue(
+            out,
+            `${path}.ptAmounts`,
+            'ptAmounts, setPt and halfPt all give the power and toughness: only one',
+          );
+        }
+      }
       if (spec.abilities !== undefined) {
         if (!Array.isArray(spec.abilities))
           issue(out, `${path}.abilities`, 'abilities must be a list');
@@ -7156,6 +7243,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.chooser === undefined &&
         e.perChoice === undefined &&
         e.perPlayer === undefined &&
+        e.perOpponent === undefined &&
+        e.fromChosen === undefined &&
         e.damageSource !== true &&
         e.filter.controller !== 'you' &&
         !(e.filter.controller === undefined && e.exactly !== true) &&
@@ -7183,6 +7272,54 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             out,
             `${path}.perPlayer`,
             'perPlayer goes with no chooser, perVote, perChoice, anyNumber or fromMoved',
+          );
+        }
+      }
+      // CR 101.4, 608.2d (Benthic Anomaly): "for each opponent, choose a creature that player controls": the controller chooses among the permanents of each opponent.
+      if (e.perOpponent !== undefined) {
+        if (e.perOpponent !== true)
+          issue(out, `${path}.perOpponent`, 'perOpponent must be true when present');
+        if (
+          e.chooser !== undefined ||
+          e.perVote !== undefined ||
+          e.perChoice !== undefined ||
+          e.perPlayer !== undefined ||
+          e.anyNumber !== undefined ||
+          e.fromMoved !== undefined ||
+          e.fromChosen !== undefined ||
+          e.damageSource !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.perOpponent`,
+            'perOpponent goes with no chooser, perVote, perChoice, perPlayer, anyNumber, fromMoved, fromChosen or damageSource',
+          );
+        }
+        if (e.filter.controller !== undefined) {
+          issue(
+            out,
+            `${path}.filter.controller`,
+            'perOpponent reads the permanents of each opponent: the filter names no controller',
+          );
+        }
+      }
+      // Benthic Anomaly (CR 608.2d): "one of those creatures": among the permanents an earlier choice of the resolution remembered.
+      if (e.fromChosen !== undefined) {
+        if (typeof e.fromChosen !== 'string' || !scope.chosenObjects?.has(e.fromChosen)) {
+          issue(out, `${path}.fromChosen`, 'fromChosen needs an earlier chooseObjects instruction');
+        }
+        if (
+          e.chooser !== undefined ||
+          e.perVote !== undefined ||
+          e.perChoice !== undefined ||
+          e.perPlayer !== undefined ||
+          e.fromMoved !== undefined ||
+          e.damageSource !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.fromChosen`,
+            'fromChosen goes with no chooser, perVote, perChoice, perPlayer, fromMoved or damageSource',
           );
         }
       }
@@ -7288,6 +7425,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           if (movesObjects(child) && after.movedAvailable !== true) {
             after = { ...after, movedAvailable: true };
           }
+          // Ugin, the Ineffable: the cards of the controller's own library an `exileTop` exiled are `moved` until another effect moves something.
+          if (
+            child?.kind === 'exileTop' &&
+            child.from === undefined &&
+            child.randomOpponent === undefined &&
+            child.bottom === undefined
+          ) {
+            after = { ...after, ownTopExiled: true };
+          } else if (movesObjects(child) && after.ownTopExiled === true) {
+            after = { ...after, ownTopExiled: false };
+          }
           if (child?.kind === 'chooseObjects') {
             after = {
               ...after,
@@ -7296,6 +7444,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           }
           if (child?.kind === 'chooseNumber' && after.chosenNumber !== true) {
             after = { ...after, chosenNumber: true };
+          }
+          if (child?.kind === 'eachPlayerChooses' && after.playersChose !== true) {
+            after = { ...after, playersChose: true };
           }
           // D-120: after a `loseLife`, "the total life lost this way" can be read.
           if (child?.kind === 'loseLife' && after.lossAvailable !== true) {
@@ -7665,6 +7816,27 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       // CR 303.4f, 303.4g, 701.3 (issue 89): an Aura token is created attached to a target of the ability (its host is named by the effect, never chosen), and only an Aura token is.
       checkAuraTokenAttachment(e, path, scope, out);
+      // Ugin, the Ineffable (CR 603.7, 603.7c): "When that token leaves the battlefield, put the exiled card into your hand": the cards an earlier effect of the sequence exiled
+      // (`moved`, the scope's `ownTopExiled`), the tokens the controller's own.
+      if (e.exiledToHandWhenLeaves !== undefined) {
+        if (e.exiledToHandWhenLeaves !== true) {
+          issue(out, `${path}.exiledToHandWhenLeaves`, 'exiledToHandWhenLeaves must be true');
+        }
+        if (scope.ownTopExiled !== true) {
+          issue(
+            out,
+            `${path}.exiledToHandWhenLeaves`,
+            'the exiled card is put into the hand only right after an exileTop of the controller’s own library in the same sequence',
+          );
+        }
+        if (e.controller !== undefined || e.forEachOpponent !== undefined) {
+          issue(
+            out,
+            `${path}.exiledToHandWhenLeaves`,
+            'the tokens whose leaving returns the exiled card are the controller’s own',
+          );
+        }
+      }
       // D-652 (CR 508.1d, 101.4): "for each opponent, create ... tokens that attack that opponent this turn if able": the controller of the effect makes them for each opponent;
       // the tokens are plain (keywords only), so nothing is asked as they enter and each opponent's tokens are known.
       if (e.forEachOpponent !== undefined) {
@@ -8787,6 +8959,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       if (!Number.isSafeInteger(e.count) || e.count < 1) {
         issue(out, `${path}.count`, 'the number of time counters is a positive whole number');
+      }
+      break;
+    case 'copyStackObjects':
+      // Ulalek, Fused Atrocity (CR 707.10, 707.10c): the spells, or the other abilities, of the controller on the stack.
+      if (!isOneOf(e.what, ['spells', 'abilities'])) {
+        issue(out, `${path}.what`, 'what is "spells" or "abilities"');
+      }
+      if (!isOneOf(e.newTargets, ['may', 'no'])) {
+        issue(out, `${path}.newTargets`, 'newTargets is "may" or "no"');
       }
       break;
     case 'unearth':
@@ -10148,6 +10329,29 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // Bismuth Mindrender (CR 118.9, 119.4): "by paying life equal to the spell's mana value rather than paying its mana cost", for the card an effect before moved.
+      if (e.lifeForMana !== undefined) {
+        if (
+          e.lifeForMana !== true ||
+          kindOf(objects) !== 'moved' ||
+          e.energyForMana !== undefined ||
+          e.payInstead !== undefined ||
+          e.play !== undefined ||
+          e.max !== undefined ||
+          e.perOwner !== undefined ||
+          e.player !== undefined ||
+          e.remember !== undefined ||
+          e.paying !== undefined ||
+          e.fromHand !== undefined ||
+          e.creatureGains !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.lifeForMana`,
+            "lifeForMana is true, on the cards an effect before moved ('moved'), with no energyForMana, payInstead, play, max, perOwner, player, remember, paying, fromHand or creatureGains",
+          );
+        }
+      }
       // D-655: "an Aura spell from among them": a filter for the cards a reference names; a choice from the hand has its own.
       if (e.filter !== undefined) {
         if (kindOf(objects) === 'choose') {
@@ -11087,11 +11291,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'a group rule change names creatures by type, color, keyword, controller and the like (the battlefield, as they are when the rule acts): no zone, owner, stackKind, combat or trigger player',
         );
       }
-      if (!isOneOf(e.restriction, ['canAttackAsThoughNoDefender', 'assignsDamageByToughness'])) {
+      if (
+        !isOneOf(e.restriction, [
+          'canAttackAsThoughNoDefender',
+          'assignsDamageByToughness',
+          // Twins of Discord (issue 115, CR 509.1a, 611.2c): "Creatures with mana value of that quality can't block this turn."
+          'cantBlock',
+        ])
+      ) {
         issue(
           out,
           `${path}.restriction`,
-          `a group rule change gives canAttackAsThoughNoDefender or assignsDamageByToughness, not ${JSON.stringify(e.restriction)}`,
+          `a group rule change gives canAttackAsThoughNoDefender, assignsDamageByToughness or cantBlock, not ${JSON.stringify(e.restriction)}`,
         );
       }
       if (e.duration !== 'untilEndOfTurn') {

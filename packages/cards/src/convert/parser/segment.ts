@@ -334,6 +334,9 @@ const COPY_TWICE = /(?:^|, )(?:copy target [^.]* an opponent controls|copy ~) tw
 /** Jaya's Phoenix's sibling cards (issue 132): "... copy that ability." and "... copy that spell or ability twice." take the sentence about the new targets of the copies. */
 const COPY_ABILITY_COPIES =
   /(?:^|, )(?:until end of turn, whenever you activate an ability of a planeswalker of that type, copy that ability|when you next cast an instant spell, cast a sorcery spell, or activate a loyalty ability this turn, copy that spell or ability twice)\.$/i;
+/** Ulalek, Fused Atrocity (CR 707.10c): "copy all spells you control, then copy all other activated and triggered abilities you control." takes the sentence about the copies' new targets. */
+const COPY_ALL_ON_STACK =
+  /(?:^|, )copy all spells you control, then copy all other activated and triggered abilities you control\.$/i;
 
 /**
  * "Copy that spell for each other creature you control that the spell could target. Each copy targets a different one of those creatures." (Feather group 3, D-438, CR 707.10e): the
@@ -416,7 +419,8 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
     NEW_TARGETS_COPIES_SENTENCE.test(said) &&
     (COPY_FOR_EACH.test(text.slice(before.start, before.end)) ||
       COPY_TWICE.test(text.slice(before.start, before.end)) ||
-      COPY_ABILITY_COPIES.test(text.slice(before.start, before.end)))
+      COPY_ABILITY_COPIES.test(text.slice(before.start, before.end)) ||
+      COPY_ALL_ON_STACK.test(text.slice(before.start, before.end)))
   );
 }
 
@@ -429,6 +433,8 @@ const LOOK_AT_TOP = /^look at the top [^.]* cards of your library\.$/i;
 const TAKE_FROM_AMONG =
   /^you may reveal [^.]* from among them and put (?:it|that card|them|those cards) (?:into your hand|onto the battlefield(?: tapped)?)\.$/i;
 const PUT_THE_REST = /^put the rest [^.]*\.$/i;
+/** "Then put the rest on the bottom of your library in any order." (Ancient Stirrings): the third sentence of `effect.look-take`, with a leading "Then". */
+const THEN_PUT_THE_REST = /^then put the rest [^.]*\.$/i;
 /**
  * "Each player chooses a number of lands they control equal to the number of lands controlled by the player who controls the fewest, then sacrifices the rest. Players discard cards and
  * sacrifice creatures the same way." (Magus of the Balance, CR 101.4, 608.2d, 701.9, 701.21a): two sentences that are one instruction (`effect.balance`).
@@ -629,6 +635,10 @@ const IF_YOU_DO_ADD_SENTENCE = /^if you do, add [^.]*\.$/i;
 const CHOOSE_ODD_OR_EVEN = /^(?:then )?choose odd or even\.$/i;
 const RETURN_CHOSEN_PARITY =
   /^return each creature with power of the chosen quality to its owner['’]s hand\.$/i;
+/** "Whenever you attack, choose odd or even. Creatures with mana value of that quality can't block this turn." (Twins of Discord, issue 115): kept together for `effect.choose-parity-cant-block`. */
+const TRIGGER_CHOOSE_ODD_OR_EVEN = /^whenever [^,.]*, choose odd or even\.$/i;
+const CHOSEN_PARITY_CANT_BLOCK =
+  /^creatures with mana value of that quality can['’]t block this turn\.$/i;
 
 /**
  * "Prevent all combat damage that would be dealt to you this turn. For each 1 damage prevented this way, create a 2/1 white and black Inkling creature token with flying." (CR 615.5):
@@ -1286,6 +1296,18 @@ const DELAYED_TOKENS_FOR_EACH_GRAVEYARD =
   /^at the beginning of the next end step, [^.]*create [^.]* tokens? for each card put into your graveyard this way\.$/i;
 const THOSE_TOKENS_HAVE_QUOTED_ABILITY = /^those tokens have ["“].*["”]\.?$/i;
 /**
+ * "If you do, create a 1/1 colorless Eldrazi Scion creature token for each nontoken creature that died under your control this turn. Those tokens have \"Sacrifice this token: Add {C}.\""
+ * (Vile Redeemer, issue 115, CR 608.2c, 111.4): the second sentence says what the tokens counted by "for each" have, so the two are read as one (`effect.create-token`).
+ */
+const CREATE_TOKEN_FOR_EACH = /(?:^|, )create [^.]* tokens? for each [^.]*\.$/i;
+/**
+ * "For each opponent, choose a creature that player controls. Create a token that's a copy of one of those creatures, except ..." (Benthic Anomaly, issue 115, CR 608.2d, 707.9b): the
+ * second sentence copies one of the creatures the first chose, so the two are read as one (`effect.choose-per-opponent-copy-total`).
+ */
+const CHOOSE_PER_OPPONENT = /(?:^|, )for each opponent, choose a creature that player controls\.$/i;
+const COPY_ONE_OF_THOSE =
+  /^create a token that['’]s a copy of one of those creatures, except [^.]*\.$/i;
+/**
  * "Create a white Aura enchantment token named Contract attached to target creature an opponent controls. The token has enchant creature and \"...\"" (issue 89, CR 303.4f, 702.5a): an
  * Aura token is created attached to a target and the sentence after it says what it enchants and has, so the two are read as one (`effect.create-token`).
  */
@@ -1327,6 +1349,13 @@ const EXILE_UNTIL_YOU_EXILE =
   /(?:^|, )exile cards from the top of your library until you exile [^.]*\.$/i;
 const MAY_CAST_THAT_CARD_ENERGY =
   /^you may cast that card by paying an amount of \{E\} equal to its mana value rather than paying its mana cost\.$/i;
+/**
+ * "Whenever ~ deals combat damage to a player, that player exiles cards from the top of their library until they exile a nonland card. You may cast that card by paying life equal to the
+ * spell's mana value rather than paying its mana cost." (Bismuth Mindrender, CR 701.13, 608.2g, 118.9): "that card" is the card the first sentence exiles, so the two are one instruction
+ * (`effect.that-player-exiles-until-cast-by-paying-life`); the first may follow the comma of a trigger.
+ */
+const MAY_CAST_THAT_CARD_LIFE =
+  /^you may cast that card by paying life equal to the spell['’]s mana value rather than paying its mana cost\.$/i;
 /**
  * "Target opponent reveals their hand. You choose a nonland card from it. Exile that card." (Cruelclaw's Heist, issue 685, CR 701.20a, 402.3, 608.2d): "it" is the hand the first sentence
  * reveals and "that card" the one the second chooses, so the three sentences are one instruction (`effect.reveal-hand-choose-exile`).
@@ -1623,8 +1652,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     if (
       a !== undefined &&
       b !== undefined &&
-      said(a, EXILE_UNTIL_YOU_EXILE) &&
-      said(b, MAY_CAST_THAT_CARD_ENERGY)
+      ((said(a, EXILE_UNTIL_YOU_EXILE) && said(b, MAY_CAST_THAT_CARD_ENERGY)) ||
+        (said(a, THAT_PLAYER_EXILES_UNTIL) && said(b, MAY_CAST_THAT_CARD_LIFE)))
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;
@@ -1972,6 +2001,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, CREATE_COPY_TOKEN) && said(b, TOKEN_ENTERS_TAPPED_ATTACKING_THAT_PLAYER)) ||
         (said(a, LOOK_AT_DEFENDERS_HAND) && said(b, PUT_CREATURE_FROM_IT_ATTACKING)) ||
         (said(a, DELAYED_TOKENS_FOR_EACH_GRAVEYARD) && said(b, THOSE_TOKENS_HAVE_QUOTED_ABILITY)) ||
+        (said(a, CREATE_TOKEN_FOR_EACH) && said(b, THOSE_TOKENS_HAVE_QUOTED_ABILITY)) ||
+        (said(a, CHOOSE_PER_OPPONENT) && said(b, COPY_ONE_OF_THOSE)) ||
         (said(a, CREATE_AURA_TOKEN) && said(b, TOKEN_HAS_ENCHANT)) ||
         (said(a, LOOK_AT_TOP_CARD) && said(b, IF_ITS_CARD_MAY_TAKE)) ||
         (said(a, LOOK_AT_TOP_CARD) && said(b, YOU_MAY_EXILE_IT_FACE_DOWN)) ||
@@ -2024,6 +2055,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, CAST_SPELL_FROM_YOUR_GRAVEYARD_FREE) && said(b, EXILE_THAT_SPELL_INSTEAD_YOUR)) ||
         (said(a, ADD_MANA_SENTENCE) && said(b, MANA_STAYS_SENTENCE)) ||
         (said(a, CHOOSE_ODD_OR_EVEN) && said(b, RETURN_CHOSEN_PARITY)) ||
+        ((said(a, CHOOSE_ODD_OR_EVEN) || said(a, TRIGGER_CHOOSE_ODD_OR_EVEN)) &&
+          said(b, CHOSEN_PARITY_CANT_BLOCK)) ||
         (said(a, CHOOSE_ANY_OPPONENT_AT_RANDOM) && said(b, ATTACKS_THAT_PLAYER_THIS_COMBAT)) ||
         (said(a, EACH_PLAYER_ROLLS_D) && said(b, IF_OPPONENTS_HIGHEST_CANT_ATTACK)) ||
         (said(a, PLAYER_MANA_ABILITY_SENTENCE) && said(b, IF_YOU_DO_ADD_SENTENCE)) ||
@@ -2062,7 +2095,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           said(b, CAST_FROM_AMONG_FREE))) ||
         (said(a, REVEAL_THE_TOP) && said(b, PUT_FROM_AMONG_REVEALED)) ||
         (said(a, REVEAL_TOP_X_WHERE) && said(b, CAST_FROM_AMONG_REVEALED))) &&
-      said(c, PUT_THE_REST)
+      (said(c, PUT_THE_REST) ||
+        (said(a, LOOK_AT_TOP) && said(b, TAKE_FROM_AMONG) && said(c, THEN_PUT_THE_REST)))
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;

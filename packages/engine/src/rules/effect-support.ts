@@ -269,8 +269,22 @@ export function tokenDefinitionOf(
           return { setPt: { power: Math.ceil(power / 2), toughness: Math.ceil(toughness / 2) } };
         })()
       : {};
+  // CR 707.9b, 608.2h (Benthic Anomaly): "except its power is equal to the total power of those creatures, its toughness is equal to ...": the amounts, read now, are the copy's numbers.
+  const counted =
+    token.ptAmounts === undefined
+      ? {}
+      : {
+          setPt: {
+            power: amountOf(state, token.ptAmounts.power, ctx, targets),
+            toughness: amountOf(state, token.ptAmounts.toughness, ctx, targets),
+          },
+        };
   // CR 707.9b, 707.9d (D-230, D-382): the exceptions ("a Spirit in addition to its other types", "a 4/4 black Zombie with no mana cost", "it has ...") are part of the copiable values.
-  const values = withCopyExceptions(valuesToCopy(state, original), { ...token, ...halved });
+  const values = withCopyExceptions(valuesToCopy(state, original), {
+    ...token,
+    ...halved,
+    ...counted,
+  });
   // CR 722.2b (D-225): the prepare spell of a preparation card is part of its copiable values.
   const prepareOf = prepareCardOf(state, original);
   return {

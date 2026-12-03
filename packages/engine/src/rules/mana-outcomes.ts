@@ -69,8 +69,8 @@ export function spendRestrictionOf(
   if (only.fromGraveyard === true) return { kind: 'spellMatch', fromGraveyard: true };
   // CR 106.6, 108.3 (Thieving Varmint): "Spend this mana only to cast spells you don't own".
   if (only.notOwned === true) return { kind: 'spellMatch', notOwned: true };
-  // CR 105.2c, 106.6 (Shrine of the Forsaken Gods): "Spend this mana only to cast colorless spells".
-  if (only.colorless === true) return { kind: 'spellMatch', colorless: true };
+  // Issue 115 (Corrupted Crossroads, CR 106.6, 702.114a): "Spend this mana only to cast a spell with devoid".
+  if (only.devoid === true) return { kind: 'spellMatch', devoid: true };
   // CR 106.6, 107.3 (Elementalist's Palette): "Spend this mana only on costs that contain {X}".
   if (only.xCost === true) return { kind: 'xCost' };
   // CR 106.6, 701.40b (Overgrown Zealot): "Spend this mana only to turn permanents face up".
@@ -97,6 +97,10 @@ export function spendRestrictionOf(
     ...(only.typesOrSubtypes === true ? { typesOrSubtypes: true as const } : {}),
     ...(only.alsoAbilities === true ? { alsoAbilities: true as const } : {}),
     ...(only.qualities === undefined ? {} : { qualities: only.qualities.map((q) => ({ ...q })) }),
+    // CR 105.2c, 106.6 (Shrine of the Forsaken Gods): "Spend this mana only to cast colorless spells"; issue 115 (Eldrazi Temple): "colorless Eldrazi spells or ... abilities of
+    // colorless Eldrazi", whose abilities are of permanents (CR 109.2).
+    ...(only.colorless === true ? { colorless: true as const } : {}),
+    ...(only.abilitiesOfPermanents === true ? { abilitiesOfPermanents: true as const } : {}),
   };
 }
 

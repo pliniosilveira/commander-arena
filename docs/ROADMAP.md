@@ -168,7 +168,8 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Outlaw (CR 700.12): the singular noun alone ("an outlaw you control", "target outlaw") is not read, only "outlaw" before a type or card word and the plural "outlaws"; "Outlaw" is no subtype.
 - Bladegriff Prototype: if the damaged player has left the game, the first opponent in turn order chooses the target; the controller does not choose which opponent does.
 - Felix Five-Boots: a combat damage batch trigger is doubled only when its filter names creatures you control; other batches are not.
-- Void Attendant: a card exiled face down cannot be chosen for the cost "Put a card an opponent owns from exile into that player's graveyard" (the rules pick a pile, then a card at random).
+- Void Attendant, Ulamog's Nullifier: a card exiled face down cannot be chosen for putting cards an opponent owns from exile into their graveyards (the rules pick a pile, then a card at random).
+- Ulalek, Fused Atrocity: the copies of the spells and abilities go on the stack in the order of the originals, bottom first; the controller does not choose another order.
 - "Three or more lands with the same name" (`sameNameAtLeast`) counts face-down permanents, which have no name (CR 201.2a), as sharing the empty name; `sameNameAs` and `sameNameAsSource` already treat them as nameless.
 - Silent-Blade Oni and Extract Brain: looking at a hand shows the cards only in the question of which spell to cast, so a hand with no spell to cast shows nothing.
 - Vronos, Masked Inquisitor: "can't be blocked" given for good is a rules-modifying effect, not a granted ability, so "loses all abilities" does not remove it.
@@ -663,3 +664,4 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - AI play-out pool: tried in Chromium only; memory per worker is not measured, and the player has no setting to turn the pool off.
 - AI searches act on no board past 200 permanents (`MAX_BOARD`): making many permanents at once takes engine time growing with the board (token creation, entering attacking), so a real board that large gets no search.
 - Selvala, Explorer Returned: a commander drawn by its mana ability goes to the hand without the owner's choice of the command zone (CR 903.9a); the ability cannot wait for an answer.
+- Morophon, the Boundless (`colorCostReduction`): hybrid halves are chosen to remove the most symbols; when two such choices leave different hybrid symbols, the engine picks one and does not ask the caster (CR 118.7e).

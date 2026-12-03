@@ -137,6 +137,32 @@ export const CHOOSE_PARITY_RETURN: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Choose odd or even. Creatures with mana value of that quality can't block this turn." (Twins of Discord, issue 115; CR 608.2d, 202.3, 509.1a, 611.2c): the engine's `chooseOne` of
+ * two `restrictGroup` of `cantBlock` for the turn, each the creatures whose mana value is odd (or even) when blockers are declared, whoever controls them.
+ */
+export const CHOOSE_PARITY_CANT_BLOCK: Lowering<IrClause, Effects> = {
+  head: 'chooseParityCantBlock',
+  id: 'lower.choose-parity-cant-block',
+  needs: ['effect:chooseOne', 'effect:restrictGroup', 'selector:manaValueParity'],
+  lower(clause) {
+    const give = (manaValueParity: 'odd' | 'even') => ({
+      label: manaValueParity,
+      effect: {
+        kind: 'restrictGroup' as const,
+        creatures: { types: ['creature' as const], manaValueParity },
+        restriction: 'cantBlock' as const,
+        duration: 'untilEndOfTurn' as const,
+      },
+    });
+    return {
+      ok: true,
+      value: [{ kind: 'chooseOne', options: [give('odd'), give('even')] }],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Remove those counters" (Prize Pig, CR 122.1, 122.2, 608.2c): the engine's `removeCounters` of every counter of the kind the sentence's condition counted (the binding pass named it),
  * as many as the permanent has as the effect runs.
  */
@@ -168,4 +194,5 @@ export const QUANDRIX_G_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REMOVE_COUNTERS_SELF,
   REMOVE_THOSE_COUNTERS,
   CHOOSE_PARITY_RETURN,
+  CHOOSE_PARITY_CANT_BLOCK,
 ];

@@ -345,6 +345,33 @@ function lowerSacrificeAlternative(
 }
 
 /**
+ * "Emerge {5}{U}{U}" (CR 702.119a, 702.119c): the engine's alternative cost `sacrificePermanents` of one creature, the emerge cost as its mana, with `reduceByManaValue` (the
+ * sacrificed creature's mana value comes off the total cost in generic mana). A plain mana cost only.
+ */
+function lowerEmerge(ability: IrKeyword): SpellCostLowering {
+  const [only, ...more] = ability.cost ?? [];
+  if (only?.kind !== 'mana' || more.length > 0 || ability.params.length > 0) {
+    return failure(ability);
+  }
+  const cost = lowerCost(only);
+  if (!cost.ok) return cost;
+  const blocked = missingFeatures([
+    'castAlternative:sacrificePermanents',
+    'ability:emerge',
+    `cost:${cost.value.kind}`,
+  ]);
+  if (blocked.length > 0) return failure(ability, blocked);
+  const entry: AlternativeCost = {
+    kind: 'sacrificePermanents',
+    cost: [cost.value],
+    filter: { types: ['creature'] },
+    count: 1,
+    reduceByManaValue: true,
+  };
+  return { ok: true, value: { ...NONE, alternativeCosts: [entry] }, rule: 'keyword.emerge' };
+}
+
+/**
  * "Evoke—Exile a red card from your hand." (CR 702.74a, 118.9): the engine's evoke alternative cost with no mana ({0}) and the filter of the card of the hand that is exiled
  * as the spell is cast (`AlternativeCost.exileFromHand`); the sacrifice when it enters is the engine's.
  */
@@ -433,6 +460,8 @@ const isNamedAlternative = (name: string): name is NamedAlternative =>
  * as an ability).
  */
 export function lowerAlternativeKeyword(ability: IrKeyword): SpellCostLowering | null {
+  // CR 702.119a (Emerge): the sacrifice of one creature with its mana value off the cost.
+  if (ability.name === 'emerge') return lowerEmerge(ability);
   // CR 702.37b: Megamorph is a variant of morph, lowered to the morph alternative cost with the engine's `megamorph` flag.
   const megamorph = ability.name === 'megamorph';
   const name = megamorph ? 'morph' : ability.name;

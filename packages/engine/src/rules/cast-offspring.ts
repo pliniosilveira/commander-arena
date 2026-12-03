@@ -46,6 +46,7 @@ export function toOffspring(state: GameState, events: GameEvent[], after: AfterO
     modes: stack.chosenModes.length,
     modeSet: stack.chosenModes,
     ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
+    ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
     offspring: true,
   } as const;
   if (!canPayRequest(before, casting.seat, request.spell, request)) return after(state, events);

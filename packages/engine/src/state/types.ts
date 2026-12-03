@@ -141,6 +141,11 @@ export interface GameObject {
    */
   readonly kicked?: true;
   /**
+   * The kicker costs of a "Kicker [A] and/or [B]" (CR 702.33b, 702.33f) the spell this permanent came from was kicked with: 0 for the first, 1 for the second, in that order.
+   * Present only with `kicked`, on a permanent whose face has `kickerAndOr`.
+   */
+  readonly kickers?: readonly number[];
+  /**
    * The Ring-bearer designation (CR 701.54a, 701.54b, D-196): present on a creature that is the Ring-bearer of the player it names. It is a
    * designation, not a copiable value (a copy effect does not touch it) and a new object after any zone change (CR 400.7) has none. It
    * ends when another creature becomes that player's Ring-bearer, or when another player gains control of the creature (`rules/ring.ts`,
@@ -511,6 +516,11 @@ export interface StackData {
    */
   readonly kicks?: number;
   /**
+   * Which kicker costs of a "Kicker [A] and/or [B]" were paid (CR 702.33b, 702.33f): 0 for the first, 1 for the second, in that order, at least one when present (`kicked` is
+   * true then). Absent for a spell whose face has no `kickerAndOr`, and for one whose caster paid neither.
+   */
+  readonly kickers?: readonly number[];
+  /**
    * How many times the replicate cost was paid (CR 702.56a, D-129), at least 1 when present. Absent for a spell that has
    * no replicate and for one whose caster paid it no times. A copy of the spell has it too (CR 707.10: the choices
    * made for the spell are copied), which makes no difference to it: only casting triggers Replicate.
@@ -556,6 +566,11 @@ export interface StackData {
    * total cost. Absent until the choice is made, and for a spell not cast for its harmonize cost.
    */
   readonly harmonizeTap?: ObjectId | null;
+  /**
+   * The permanent chosen to be sacrificed for an emerge cost (CR 702.119a, 702.119c), chosen as the cost is announced: its mana value in generic mana is taken off the total
+   * cost, and it is the permanent sacrificed as the cost is paid (CR 601.2h). Absent until the choice is made, and for a spell not cast for an emerge cost.
+   */
+  readonly emergeSacrifice?: ObjectId;
   /**
    * True when cast from the graveyard by paying its flashback cost (CR 702.34a): the spell is
    * exiled instead of going anywhere else when it leaves the stack. Always false for an ability.
@@ -1258,6 +1273,7 @@ export interface CastingContext {
     | 'additionalExile'
     | 'linkedExile'
     | 'harmonize'
+    | 'emerge'
     | 'sacrifice'
     | 'discard'
     | 'exile'
@@ -1278,6 +1294,11 @@ export interface CastingContext {
    * other cast.
    */
   readonly kickerFirst?: 'pending' | 'answered';
+  /**
+   * A spell with "Kicker [A] and/or [B]" (CR 702.33b): true while the question about the second kicker cost is pending (the answer about the first is on the spell's `kickers`).
+   * Absent otherwise.
+   */
+  readonly kickerSecond?: true;
   /** Mana symbols of the total cost, locked in at CR 601.2f. Empty until the payment stage. */
   readonly totalCost: readonly string[];
   readonly commanderTax: number;
@@ -1377,6 +1398,8 @@ export type Instruction =
       readonly joined?: { readonly first: boolean };
       /** `chooseObjects.perChoice` (CR 101.4): the candidates are the permanents of `seat` the filter matches, `seat` is not the chooser, and the choice joins what `id` already names (`first` starts it afresh). */
       readonly ofPlayer?: { readonly seat: SeatId; readonly first: boolean };
+      /** `chooseObjects.fromChosen` (Benthic Anomaly): the candidates are only the objects remembered under this id. */
+      readonly fromChosen?: string;
       /** The effect runs as the player asked by a `playersMay` (`runsAs: 'chooser'`, CR 608.2d): the filter is read for `seat` as "you". */
       readonly asChooser?: true;
       readonly anyNumber?: true;
@@ -2254,7 +2277,7 @@ export type Instruction =
       readonly kind: 'counterUnlessPays';
       readonly object: ObjectId;
       readonly cost: readonly Cost[];
-      readonly stage: 'ask' | 'discard' | 'blight' | 'sacrifice' | 'pay';
+      readonly stage: 'ask' | 'discard' | 'blight' | 'sacrifice' | 'putExile' | 'pay';
       readonly purpose: 'ward' | 'counterUnlessPays';
     }
   /**
@@ -2268,7 +2291,7 @@ export type Instruction =
       readonly kind: 'unlessPays';
       readonly seat: SeatId;
       readonly cost: readonly Cost[];
-      readonly stage: 'ask' | 'discard' | 'blight' | 'sacrifice' | 'pay';
+      readonly stage: 'ask' | 'discard' | 'blight' | 'sacrifice' | 'putExile' | 'pay';
       readonly effect: Effect;
       /**
        * Feather, Radiant Arbiter (`copySpell.chooseAndPay`): what runs when the payment is made, in place of `effect` (a computed list of instructions no effect of a card can write).
@@ -2554,7 +2577,8 @@ export type Instruction =
       readonly faceDown?: true;
       /**
        * With `faceDown` and `linkTo`: the player who looked at the card as it was exiled (Lobelia, Defender of Bag End, CR 406.3) and may go on looking at it; the card is `exiledFaceDown` with
-       * this player in its `lookers`, not Hideaway's (whose looker is whoever controls the permanent).
+       * this player in its `lookers`, not Hideaway's (whose looker is whoever controls the permanent). Also with `faceDown` alone (Ugin, the Ineffable: "exile the top card of your library face
+       * down and look at it").
        */
       readonly lookBy?: SeatId;
       /** The land is played (CR 305.1, 305.2a: it counts as the player's land play), as an effect allows (`castFree` with `play`, D-145). */
@@ -2601,6 +2625,8 @@ export type Instruction =
       readonly fromHand?: true;
       /** `castFree.energyForMana` (Amped Raptor, CR 118.9): each card is cast paying energy equal to its mana value rather than its mana cost (`payInsteadFor`, `rules/cast-free.ts`). */
       readonly energyForMana?: true;
+      /** `castFree.lifeForMana` (Bismuth Mindrender, CR 118.9, 119.4): each card is cast paying life equal to its mana value rather than its mana cost (`payInsteadFor`). */
+      readonly lifeForMana?: true;
       readonly chosen: readonly ObjectId[] | null;
     };
 
@@ -3163,7 +3189,10 @@ export type ContinuousChange =
       readonly kind: 'groupRestriction';
       readonly filter: ObjectFilter;
       readonly controller: SeatId;
-      readonly restriction: 'canAttackAsThoughNoDefender' | 'assignsDamageByToughness';
+      readonly restriction:
+        | 'canAttackAsThoughNoDefender'
+        | 'assignsDamageByToughness'
+        | 'cantBlock';
     }
   /**
    * "During target opponent's next turn, creatures that player controls attack this planeswalker if able" (`requireAttackSource`, CR 508.1d, 611.2c): no layer and no

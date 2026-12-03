@@ -102,6 +102,40 @@ export const NOUN_PLAYER_OR_PLANESWALKER = defineRule<IrNoun>({
 });
 
 /**
+ * `noun.permanent-or-opponent`: "target permanent or opponent", "up to one target permanent or opponent" (Mutated Cultist, issue 115; CR 115.1, 115.4: a target may be a permanent
+ * or a player): read as a target opponent with the words "permanent or" kept in the filter (`orPermanent`), which the engine's target `playerOrObject` reads with an empty object
+ * filter (any permanent). Not read: "player" for "opponent", a kind of permanent ("target creature or opponent"), a plural, more than one.
+ */
+export const NOUN_PERMANENT_OR_OPPONENT = defineRule<IrNoun>({
+  id: 'noun.permanent-or-opponent',
+  family: 'noun',
+  leading: ['target', 'up'],
+  cites: ['CR 115.1 (Targets)', 'CR 115.4 (Targets)'],
+  examples: ['target permanent or opponent', 'up to one target permanent or opponent'],
+  rejects: [
+    'target permanent',
+    'target permanent or player',
+    'target creature or opponent',
+    'target permanents or opponents',
+    'up to two target permanents or opponents',
+    'target permanent or opponent or',
+    'target permanent and opponent',
+  ],
+  parse: node<RegExpExecArray, IrNoun>(
+    'noun.permanent-or-opponent',
+    pattern(new RegExp(`(up to one )?target permanent or opponent(?! or)${BOUNDARY}`, 'iu')),
+    (m): Bare => ({
+      kind: 'noun',
+      det: 'target',
+      filter: { player: 'opponent', orPermanent: true, raw: m[0] },
+      upTo: m[1] !== undefined,
+      plural: false,
+      other: false,
+    }),
+  ),
+});
+
+/**
  * `noun.each-permanent-of-player`: "each creature that player controls", "each creature that player or that planeswalker's controller controls"
  * (CR 109.4, 110.1, 608.2c): every permanent of the kind that a player the text named controls, the player being "that player" (the binding pass
  * makes it the target an earlier noun of the text named: the engine's `controlledBy`). "Or that planeswalker's controller" says the same of the
@@ -193,5 +227,6 @@ export const KORVOLD_NOUN_RULES = [NOUN_THAT_OBJECT];
 /** Before `noun.player` and `noun.each-permanent`, whose phrases are the first words of these. */
 export const KORVOLD_EARLY_NOUN_RULES = [
   NOUN_PLAYER_OR_PLANESWALKER,
+  NOUN_PERMANENT_OR_OPPONENT,
   NOUN_EACH_PERMANENT_OF_PLAYER,
 ];

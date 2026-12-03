@@ -7,11 +7,13 @@
  * "other" leaves that permanent out), against the characteristics the entering permanent has as it would be on the battlefield; a count is
  * made without the entering permanent, which is not there yet ("for each Angel you already control").
  */
-import type { Replacement } from '../ast/types';
+import type { ObjectFilter, Replacement } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import { allocateTimestamp } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { amountOf, historyCount, stateAmountOf } from './amounts';
+import { playerDealtDamageHolds } from './condition-reads';
+import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { copiableValues } from './copiable';
 import { derive } from './derive';
@@ -39,11 +41,20 @@ interface EntrySource {
   readonly ctx: { readonly controller: SeatId; readonly source: ObjectId };
 }
 
+/** "Each other colorless creature you control has bloodthirst 2" (Twins of Discord): a static ability of a permanent that gives bloodthirst N to a group. */
+interface BloodthirstGrant {
+  readonly count: number;
+  readonly filter: ObjectFilter;
+  readonly ctx: { readonly controller: SeatId; readonly source: ObjectId };
+}
+
 /** The permanents of the battlefield in timestamp order, each with its `othersEnterWithCounters` effects, and those of the cards in the graveyards that work from there. */
 interface EntrySources {
   readonly battlefield: readonly {
     readonly id: ObjectId;
     readonly effects: readonly EntrySource[];
+    /** The bloodthirst its static abilities give a group (issue 115, CR 702.54a, 614.12): N, and the permanents it is given to, read for its controller. */
+    readonly thirst: readonly BloodthirstGrant[];
   }[];
   readonly graveyard: readonly EntrySource[];
 }
@@ -60,12 +71,35 @@ function entrySources(state: GameState): EntrySources {
   const sorted = [...state.battlefield].sort(
     (a, b) => (state.objects[a]?.timestamp ?? 0) - (state.objects[b]?.timestamp ?? 0),
   );
-  const battlefield: { readonly id: ObjectId; readonly effects: readonly EntrySource[] }[] = [];
+  const battlefield: {
+    readonly id: ObjectId;
+    readonly effects: readonly EntrySource[];
+    readonly thirst: readonly BloodthirstGrant[];
+  }[] = [];
   for (const id of sorted) {
     const permanent = state.objects[id];
     if (permanent === undefined) continue;
     const effects: EntrySource[] = [];
+    const thirst: BloodthirstGrant[] = [];
     for (const ability of derive(state, permanent).abilities) {
+      // CR 702.54a, 614.12 (issue 115): a static ability that gives bloodthirst to a group gives it to the entering permanent as it would be on the battlefield.
+      if (
+        ability.kind === 'static' &&
+        ability.static.kind === 'grantKeyword' &&
+        ability.static.keyword.kind === 'bloodthirst' &&
+        ability.static.subject.kind === 'filter' &&
+        (ability.functionsIn ?? 'battlefield') === 'battlefield'
+      ) {
+        const ctx = { controller: controllerOf(state, permanent), source: id };
+        if (ability.condition === undefined || evaluateCondition(state, ability.condition, ctx)) {
+          thirst.push({
+            count: ability.static.keyword.count,
+            filter: ability.static.subject.filter,
+            ctx,
+          });
+        }
+        continue;
+      }
       if (
         ability.kind !== 'replacement' ||
         ability.replacement.kind !== 'othersEnterWithCounters' ||
@@ -79,7 +113,7 @@ function entrySources(state: GameState): EntrySources {
         ctx: { controller: controllerOf(state, permanent), source: id },
       });
     }
-    battlefield.push({ id, effects });
+    battlefield.push({ id, effects, thirst });
   }
   // CR 113.6b, 614.12 (Dearly Departed): the abilities of the cards in the graveyards that work from there, for their owner, one effect for each card (the effects add up).
   const graveyard: EntrySource[] = [];
@@ -163,7 +197,38 @@ function groupEntryEffects(
   }
   own();
   for (const effect of sources.graveyard) apply(effect.replacement, effect.ctx);
+  const thirst = bloodthirstOf(state, entering, sources);
+  if (thirst > 0) added['+1/+1'] = (added['+1/+1'] ?? 0) + thirst;
   return { counters: added, subtypes: types };
+}
+
+/**
+ * CR 702.54a, 702.54c (Bloodthirst, issue 115): the +1/+1 counters the instances of bloodthirst of `entering` put on it, its own and those the static abilities of the battlefield give
+ * it as it would be there (CR 614.12), when an opponent of its controller was dealt damage this turn (CR 120.3: the turn log). Each instance applies separately.
+ */
+function bloodthirstOf(state: GameState, entering: GameObject, sources: EntrySources): number {
+  const controller = controllerOf(state, entering);
+  const damaged = playerDealtDamageHolds(state, controller, {
+    kind: 'playerDealtDamage',
+    player: 'opponent',
+    atLeast: 1,
+  });
+  if (!damaged) return 0;
+  let total = 0;
+  for (const ability of copiableValues(state, entering).abilities) {
+    if (ability.kind === 'keyword' && ability.keyword.kind === 'bloodthirst') {
+      total += ability.keyword.count;
+    }
+  }
+  for (const permanent of sources.battlefield) {
+    if (permanent.id === entering.id) continue;
+    for (const grant of permanent.thirst) {
+      if (matchesFilter(state, entering, { ...grant.filter, zone: 'battlefield' }, grant.ctx)) {
+        total += grant.count;
+      }
+    }
+  }
+  return total;
 }
 
 /**

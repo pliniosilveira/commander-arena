@@ -29,6 +29,8 @@ export type SpendTarget =
       readonly castFrom?: string;
       /** Whether the spell's owner is not the player who casts it (CR 108.3); read by a `notOwned` restriction (Thieving Varmint, CR 106.6). */
       readonly notOwnedByCaster?: boolean;
+      /** Whether the spell has devoid as it is cast (CR 702.114a); read by a `devoid` restriction (issue 115, Corrupted Crossroads). */
+      readonly devoid?: boolean;
     }
   /** An activated ability; with `source` (D-151) the card types and subtypes of the permanent it belongs to. */
   | {
@@ -50,7 +52,14 @@ export type SpendTarget =
        * cost (not generic-only mana, and no other color or colorless mana). Read by the payment planner.
        */
       readonly blueAsAnyColor?: true;
-      readonly source?: { readonly types: readonly string[]; readonly subtypes: readonly string[] };
+      readonly source?: {
+        readonly types: readonly string[];
+        readonly subtypes: readonly string[];
+        /** Its colors (CR 105.2), read by a `colorless` restriction with `alsoAbilities` (issue 115); left out, not known to be colorless. */
+        readonly colors?: readonly string[];
+        /** Whether it is a permanent on the battlefield (CR 109.2), read by `abilitiesOfPermanents` (issue 115); left out, not. */
+        readonly onBattlefield?: boolean;
+      };
     };
 
 export function emptyPool(): ManaObject[] {
@@ -87,6 +96,9 @@ export function restrictionAllows(
     if (restriction.kind !== 'spellMatch' || restriction.alsoAbilities !== true) return false;
     if (restriction.qualities !== undefined) return false;
     const source = 'source' in target ? target.source : undefined;
+    // Issue 115 (Eldrazi Temple, CR 105.2c, 109.2): "abilities of colorless Eldrazi": a colorless permanent on the battlefield.
+    if (restriction.colorless === true && source?.colors?.length !== 0) return false;
+    if (restriction.abilitiesOfPermanents === true && source?.onBattlefield !== true) return false;
     return (
       source !== undefined &&
       (restriction.types === undefined ||
@@ -123,6 +135,9 @@ export function restrictionAllows(
     ) {
       return false;
     }
+    // Issue 115 (Corrupted Crossroads, CR 106.6, 702.114a): "a spell with devoid": the spell has the keyword; a colorless spell without it does not do (the card's ruling).
+    if (restriction.devoid === true && !('devoid' in target && target.devoid === true))
+      return false;
     // CR 105.2c, 106.6: "colorless spells": the spell has no color (a spell that does not say its colors is not known to be colorless).
     if (restriction.colorless === true && !('colors' in target && target.colors?.length === 0)) {
       return false;

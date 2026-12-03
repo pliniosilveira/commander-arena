@@ -186,6 +186,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:basePowerIs',
   'selector:baseToughnessIs',
   'selector:basePowerOrToughnessIs',
+  'selector:basePowerOrToughnessAtMost',
   'selector:named',
   'selector:sharesCreatureTypeWith',
   'selector:sharesCreatureTypeWithSource',
@@ -530,10 +531,18 @@ function lowerFilterAt(
   if (filter.basePowerIs !== undefined) parts.push('selector:basePowerIs');
   if (filter.baseToughnessIs !== undefined) parts.push('selector:baseToughnessIs');
   if (filter.basePowerOrToughnessIs !== undefined) parts.push('selector:basePowerOrToughnessIs');
+  if (filter.basePowerOrToughnessAtMost !== undefined) {
+    parts.push('selector:basePowerOrToughnessAtMost');
+  }
   // Expel the Interlopers (CR 208.1, 608.2c): "with power greater than or equal to the chosen number", read where an effect's `each` selector is read (the engine checks the choice).
   if (filter.powerAtLeastChosenNumber === true) {
     if (inner) return bad([]);
     parts.push('selector:powerAtLeastChosenNumber');
+  }
+  // Selective Obliteration (CR 105.2, 101.4, 608.2d): "unless it's colorless or it's only the color its controller chose", read where an effect's `each` selector is read (the engine checks the choice).
+  if (filter.notColorlessNorOnlyChosenColor === true) {
+    if (inner) return bad([]);
+    parts.push('selector:notColorlessNorOnlyChosenColor');
   }
   // Nightmare Unmaking (CR 208.1, 402.1, 608.2c): "with power greater than the number of cards in your hand", read where an effect's `each` selector is read.
   if (filter.powerComparedToHandSize !== undefined) {
@@ -856,12 +865,18 @@ function lowerFilterAt(
     ...(filter.basePowerOrToughnessIs === undefined
       ? {}
       : { basePowerOrToughnessIs: filter.basePowerOrToughnessIs }),
+    ...(filter.basePowerOrToughnessAtMost === undefined
+      ? {}
+      : { basePowerOrToughnessAtMost: filter.basePowerOrToughnessAtMost }),
     ...(filter.powerAtLeastChosenNumber === true
       ? { powerAtLeastChosenNumber: true as const }
       : {}),
     ...(filter.powerComparedToHandSize === undefined
       ? {}
       : { powerComparedToHandSize: filter.powerComparedToHandSize }),
+    ...(filter.notColorlessNorOnlyChosenColor === true
+      ? { notColorlessNorOnlyChosenColor: true as const }
+      : {}),
     ...(filter.powerX === true ? { powerX: true as const } : {}),
     ...(filter.named === undefined ? {} : { named: filter.named }),
     ...(filter.singleTarget === true ? { singleTarget: true as const } : {}),
@@ -1094,6 +1109,15 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         },
         ...boundsOf(noun),
         ...(differentFrom === undefined ? {} : { differentFrom }),
+      };
+    } else if (noun.filter.player !== undefined && noun.filter.orPermanent === true) {
+      // "target permanent or opponent" (Mutated Cultist, issue 115, CR 115.1): the engine's `playerOrObject` with an empty filter, any permanent.
+      const blocked = missingFeatures(['selector:playerOrObject']);
+      if (blocked.length > 0) return failure(noun, blocked);
+      spec = {
+        id,
+        what: { kind: 'playerOrObject', player: noun.filter.player, filter: {} },
+        ...boundsOf(noun),
       };
     } else if (noun.filter.player !== undefined && noun.filter.orPlaneswalker === true) {
       // "target player or planeswalker" (stage P47, D-200, CR 115.1): the engine's `playerOrObject`.
