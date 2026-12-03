@@ -27,6 +27,7 @@ const CHARGER = real('Boreas Charger');
 const GIDEON = real('Gideon, Champion of Justice');
 const SPONSOR = real('Scholarship Sponsor');
 const OFFERING = real('Infernal Offering');
+const MAGISTER = real('Magister of Worth');
 const VICTIM = 'Grizzly Bears';
 
 const game = (spell: string, victimTapped: boolean) =>
@@ -576,5 +577,60 @@ describe('Infernal Offering: both sacrifice, then both return', () => {
     expect(handSize(g, 1)).toBe(0);
     expect(bears(g, 0)).toHaveLength(1);
     expect(bears(g, 1)).toHaveLength(0);
+  });
+});
+
+// Magister of Worth: "Will of the council - When this creature enters, starting with you, each player votes for grace or condemnation. If grace gets more votes, each player returns each creature
+// card from their graveyard to the battlefield. If condemnation gets more votes or the vote is tied, destroy all creatures other than this creature."
+// Pins: CR 701.38a (each player votes, starting with the controller), CR 101.4 (each player returns in turn order), CR 110.2a (under the control of the player who returns it), CR 701.8 (destroy).
+describe('Magister of Worth: the council of grace or condemnation', () => {
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(MAGISTER)
+      .seat(0)
+      .library('Plains', { count: 4 })
+      .battlefield('Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Swamp', 'Grizzly Bears')
+      .graveyard('Grizzly Bears')
+      .hand(MAGISTER.name)
+      .seat(1)
+      .library('Forest', { count: 4 })
+      .battlefield('Grizzly Bears')
+      .graveyard('Grizzly Bears')
+      .seat(2)
+      .library('Island', { count: 4 })
+      .graveyard('Grizzly Bears')
+      .at('precombatMain', { active: 0 })
+      .build();
+  const bears = (g: ReturnType<typeof board>, seat: number) =>
+    getView(g.state, 0).battlefield.filter(
+      (o) => o.controller === seat && o.name === 'Grizzly Bears',
+    );
+
+  test('grace wins: each player returns every creature card from their own graveyard, under their own control (CR 110.2a)', () => {
+    const g = board();
+    g.act(0).cast(MAGISTER.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseOption('grace');
+    g.act(1).chooseOption('grace');
+    g.act(2).chooseOption('condemnation');
+    g.passAll();
+    expect(bears(g, 0)).toHaveLength(2);
+    expect(bears(g, 1)).toHaveLength(2);
+    expect(bears(g, 2)).toHaveLength(1);
+    expect(bears(g, 1).every((o) => o.owner === 1)).toBe(true);
+    g.expect.invariants();
+  });
+
+  test('condemnation wins: every creature but Magister of Worth is destroyed', () => {
+    const g = board();
+    g.act(0).cast(MAGISTER.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseOption('condemnation');
+    g.act(1).chooseOption('grace');
+    g.act(2).chooseOption('condemnation');
+    g.passAll();
+    expect(bears(g, 0)).toHaveLength(0);
+    expect(bears(g, 1)).toHaveLength(0);
+    g.expect.zone(MAGISTER.name, 'battlefield', { seat: 0 });
   });
 });

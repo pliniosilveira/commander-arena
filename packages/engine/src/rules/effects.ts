@@ -963,35 +963,43 @@ export function runInstruction(
     return {
       ...out,
       front: out.front.map((next) =>
-        // CR 608.2d: the cards a player chooses to move as "you" are chosen from their own zone and by them (`seat` names the chooser, `res.controller` is the controller of the ability).
-        as !== undefined && next.kind === 'chooseMove' && next.seat === undefined
-          ? {
-              ...next,
-              seat: as,
-              // CR 110.2a (Círdan the Shipwright: "each player who received no votes may put a permanent card from their hand onto the battlefield"): a player who puts a card they own
-              // onto the battlefield controls it, not the controller of the ability (Infernal Offering: "that player returns a creature card from their graveyard to the battlefield", the same from a graveyard).
-              ...(next.to === 'battlefield' &&
-              next.controller === 'you' &&
-              (next.filter.zone === 'hand' || next.filter.zone === 'graveyard')
-                ? { controller: 'owner' as const }
-                : {}),
-            }
-          : next.kind === 'effect'
+        // CR 110.2a (Magister of Worth: "each player returns each creature card from their graveyard to the battlefield"): a card the player asked puts onto the battlefield, one of their own,
+        // enters under their control, not the controller of the ability's.
+        as !== undefined &&
+        next.kind === 'move' &&
+        next.to === 'battlefield' &&
+        next.controller === 'you' &&
+        state.objects[next.object]?.owner === as
+          ? { ...next, controller: 'owner' as const }
+          : // CR 608.2d: the cards a player chooses to move as "you" are chosen from their own zone and by them (`seat` names the chooser, `res.controller` is the controller of the ability).
+            as !== undefined && next.kind === 'chooseMove' && next.seat === undefined
             ? {
                 ...next,
-                ...(as === undefined || next.as !== undefined ? {} : { as }),
-                ...(instruction.declinedBy === undefined || next.declinedBy !== undefined
-                  ? {}
-                  : { declinedBy: instruction.declinedBy }),
+                seat: as,
+                // CR 110.2a (Círdan the Shipwright: "each player who received no votes may put a permanent card from their hand onto the battlefield"): a player who puts a card they own
+                // onto the battlefield controls it, not the controller of the ability (Infernal Offering: "that player returns a creature card from their graveyard to the battlefield", the same from a graveyard).
+                ...(next.to === 'battlefield' &&
+                next.controller === 'you' &&
+                (next.filter.zone === 'hand' || next.filter.zone === 'graveyard')
+                  ? { controller: 'owner' as const }
+                  : {}),
               }
-            : as !== undefined &&
-                next.kind === 'chooseObjects' &&
-                next.seat === undefined &&
-                next.asVoter === undefined
-              ? // CR 608.2d, 101.4 (Agitator Ant: "each player may put two +1/+1 counters on a creature they control"): the objects a player asked chooses are chosen by them,
-                // among the permanents the filter calls theirs ("you" is the player asked).
-                { ...next, seat: as, asChooser: true as const }
-              : next,
+            : next.kind === 'effect'
+              ? {
+                  ...next,
+                  ...(as === undefined || next.as !== undefined ? {} : { as }),
+                  ...(instruction.declinedBy === undefined || next.declinedBy !== undefined
+                    ? {}
+                    : { declinedBy: instruction.declinedBy }),
+                }
+              : as !== undefined &&
+                  next.kind === 'chooseObjects' &&
+                  next.seat === undefined &&
+                  next.asVoter === undefined
+                ? // CR 608.2d, 101.4 (Agitator Ant: "each player may put two +1/+1 counters on a creature they control"): the objects a player asked chooses are chosen by them,
+                  // among the permanents the filter calls theirs ("you" is the player asked).
+                  { ...next, seat: as, asChooser: true as const }
+                : next,
       ),
     };
   }

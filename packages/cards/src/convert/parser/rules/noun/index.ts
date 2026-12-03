@@ -1147,8 +1147,11 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
     'all artifacts, creatures, and enchantments',
     'all artifacts and enchantments',
     'all creatures and planeswalkers you control',
+    'all creatures other than ~',
   ],
   rejects: [
+    'all other creatures other than ~',
+    'all creatures other than',
     'all artifacts, creatures and enchantments',
     'all artifacts and artifacts',
     'all artifact and enchantments',
@@ -1162,16 +1165,24 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
   parse: node<{ filter: IrFilter; other: boolean }, IrNoun>(
     ID.allPermanents,
     map(
-      sequence(
-        literal('all '),
-        optional(
-          map(literal('other '), () => true),
-          false,
+      satisfy(
+        sequence(
+          literal('all '),
+          optional(
+            map(literal('other '), () => true),
+            false,
+          ),
+          // Stage P31 (D-140): "all artifacts, creatures, and enchantments", a union of plural card types.
+          choice(PLURAL_TYPE_UNION, permanentPhrase(true, 'all')),
+          // Magister of Worth (CR 109.1): "all creatures other than ~", every one but the source of the ability.
+          optional(
+            map(literal(' other than ~'), () => true),
+            false,
+          ),
         ),
-        // Stage P31 (D-140): "all artifacts, creatures, and enchantments", a union of plural card types.
-        choice(PLURAL_TYPE_UNION, permanentPhrase(true, 'all')),
+        ([, other, , otherThanSelf]) => !(other && otherThanSelf),
       ),
-      ([, other, filter]) => ({ filter, other }),
+      ([, other, filter, otherThanSelf]) => ({ filter, other: other || otherThanSelf }),
     ),
     ({ filter, other }) => bare('each', filter, { plural: true, other }),
   ),

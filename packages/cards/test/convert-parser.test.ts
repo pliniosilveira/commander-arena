@@ -1311,6 +1311,7 @@ describe('unmatched abilities', () => {
       'effect.add-counters-ring-bearer',
       'effect.for-each-vote',
       'effect.each-player-returns',
+      'effect.each-player-returns-all',
       'effect.you-exile',
       'effect.secret-vote',
       'effect.each-player-draws-per-vote',
