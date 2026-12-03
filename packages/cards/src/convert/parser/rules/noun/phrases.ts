@@ -1329,10 +1329,13 @@ export function subtypeAndOrSpellListPhrase(): Parser<IrFilter> {
     if (!first.ok) return first;
     // Fail before more is consumed unless the list goes on with a comma or "and/or".
     const more = many(
-      map(sequence(choice(literal(', and/or '), literal(' and/or '), literal(', ')), item), ([sep, w]) => ({
-        sep,
-        word: w,
-      })),
+      map(
+        sequence(choice(literal(', and/or '), literal(' and/or '), literal(', ')), item),
+        ([sep, w]) => ({
+          sep,
+          word: w,
+        }),
+      ),
     )(ctx, first.pos);
     if (!more.ok) return more;
     const items = [{ sep: '', word: first.value }, ...more.value];

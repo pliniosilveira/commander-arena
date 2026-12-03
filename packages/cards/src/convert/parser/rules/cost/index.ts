@@ -237,6 +237,9 @@ export const COST_SACRIFICE = defineRule<IrCost>({
     // CR 701.21a: a different permanent for each part.
     'Sacrifice a Swamp and a Forest',
     'Sacrifice a creature and a land',
+    // Glass-Cast Heart (CR 111.1, 701.21a): the permanent itself and a count of tokens of a subtype.
+    'Sacrifice ~ and thirteen Blood tokens',
+    'Sacrifice a Blood token',
   ],
   rejects: [
     'Sacrifice a Swamp and',
@@ -284,7 +287,11 @@ export const COST_SACRIFICE = defineRule<IrCost>({
           // CR 701.21a, 118.3: "Sacrifice a Swamp and a Forest": a different permanent for each part.
           many(
             map(
-              sequence(literal(' and '), family<IrNoun>('noun', { only: ['noun.a-permanent'] })),
+              sequence(
+                literal(' and '),
+                // Glass-Cast Heart: "Sacrifice ~ and thirteen Blood tokens".
+                family<IrNoun>('noun', { only: ['noun.a-permanent', 'noun.a-token'] }),
+              ),
               ([, part]) => part,
             ),
           ),

@@ -38,13 +38,24 @@ describe('Dusk Legion Sergeant', () => {
   const vamp2 = parsed(VAMP2, 'Creature — Vampire', '', { power: '3', toughness: '3' });
   const human = parsed(HUMAN, 'Creature — Human', '', { power: '2', toughness: '2' });
   const foe = parsed(FOE, 'Creature — Vampire', '', { power: '2', toughness: '2' });
-  const maker = parsed(MAKER, 'Creature — Vampire', '{B}: Create a 1/1 black Vampire creature token.', {
-    power: '1',
-    toughness: '1',
-  });
+  const maker = parsed(
+    MAKER,
+    'Creature — Vampire',
+    '{B}: Create a 1/1 black Vampire creature token.',
+    {
+      power: '1',
+      toughness: '1',
+    },
+  );
 
   const table = (seats: 2 | 3 | 4) =>
-    scenario({ seats }).define(sergeant).define(vamp).define(vamp2).define(human).define(foe).define(maker);
+    scenario({ seats })
+      .define(sergeant)
+      .define(vamp)
+      .define(vamp2)
+      .define(human)
+      .define(foe)
+      .define(maker);
 
   const base = (seats: 2 | 3 | 4) => {
     const b = table(seats).at('precombatMain', { active: 0, turn: 5 });
@@ -171,8 +182,14 @@ describe('Oathsworn Vampire', () => {
       .define(oath)
       .define(balm)
       .at('precombatMain', { active: 0, turn: 5 });
-    b.seat(0).graveyard(NAME).battlefield('Swamp', 'Swamp').library(...FILLER);
-    b.seat(1).hand(BALM).battlefield('Plains').library(...FILLER);
+    b.seat(0)
+      .graveyard(NAME)
+      .battlefield('Swamp', 'Swamp')
+      .library(...FILLER);
+    b.seat(1)
+      .hand(BALM)
+      .battlefield('Plains')
+      .library(...FILLER);
     b.seat(2).library(...FILLER);
     const g = b.build();
     g.act(0).pass();
@@ -247,10 +264,95 @@ describe('Master of Dark Rites', () => {
 
   test('it cannot sacrifice itself ("another creature") and cannot be used without another creature', () => {
     const b = scenario({ seats: 2 }).define(master).at('precombatMain', { active: 0, turn: 5 });
-    b.seat(0).battlefield(NAME).library(...FILLER);
+    b.seat(0)
+      .battlefield(NAME)
+      .library(...FILLER);
     b.seat(1).library(...FILLER);
     const g = b.build();
     expect(() => g.act(0).tapForMana(NAME)).toThrow();
     expect(() => g.act(0).tapForMana(NAME, { sacrifice: NAME })).toThrow();
+  });
+});
+
+describe('Glass-Cast Heart', () => {
+  const heart = real('Glass-Cast Heart');
+  const NAME = heart.name;
+  const MAKE = 'SYNTHETIC Blood Bank'; // Create N Blood tokens.
+  const makeTokens = (word: string, label: string) =>
+    parsed(label, 'Sorcery', `Create ${word} Blood tokens.`, { manaCost: '{0}' });
+  const BANK13 = `${MAKE} 13`;
+  const BANK12 = `${MAKE} 12`;
+  const BANK14 = `${MAKE} 14`;
+  const bank13 = makeTokens('thirteen', BANK13);
+  const bank12 = makeTokens('twelve', BANK12);
+  const bank14 = makeTokens('fourteen', BANK14);
+  const VAMP = 'SYNTHETIC Blood Heart Vampire';
+  const vamp = parsed(VAMP, 'Creature — Vampire', '', { power: '2', toughness: '2' });
+
+  const make = (seats: 2 | 3 | 4, bank: string) => {
+    const b = scenario({ seats })
+      .define(heart)
+      .define(bank13)
+      .define(bank12)
+      .define(bank14)
+      .define(vamp)
+      .at('precombatMain', { active: 0, turn: 5 });
+    b.seat(0)
+      .battlefield(NAME)
+      .battlefield(VAMP)
+      .hand(bank)
+      .battlefield('Swamp', 'Swamp', 'Swamp')
+      .library(...FILLER);
+    for (let s = 1; s < seats; s += 1) b.seat(s as 1 | 2 | 3).library(...FILLER);
+    const g = b.build();
+    g.act(0).cast(bank, { pay: true });
+    g.passAll();
+    return g;
+  };
+  const blood = (g: ReturnType<typeof make>) =>
+    g.state.battlefield
+      .map((id) => g.state.objects[id])
+      .filter((o) => (o?.token ?? null)?.characteristics.name === 'Blood');
+
+  test('the card is valid', () => {
+    expect(validateCard(heart)).toEqual([]);
+  });
+
+  test('{B}{B}, {T}, sacrifice it and thirteen Blood tokens: each opponent loses 13 life and you gain 13 life, at 2, 3 and 4 seats', () => {
+    for (const seats of [2, 3, 4] as const) {
+      const g = make(seats, BANK13);
+      expect(blood(g)).toHaveLength(13);
+      g.act(0).activate(NAME, { ability: 2, pay: true });
+      g.passAll();
+      g.expect.zone(NAME, 'graveyard', { seat: 0 });
+      expect(blood(g)).toHaveLength(0);
+      g.expect.life(0, 53);
+      for (let s = 1; s < seats; s += 1) g.expect.life(s as 1 | 2 | 3, 27);
+      g.expect.invariants();
+    }
+  });
+
+  test('with fourteen Blood tokens the player chooses thirteen of them; the other one stays', () => {
+    const g = make(2, BANK14);
+    expect(blood(g)).toHaveLength(14);
+    g.act(0).activate(NAME, { ability: 2, pay: true });
+    g.expect.pending('choosePermanent', 0);
+    const picked = blood(g)
+      .slice(0, 13)
+      .map((o) => o?.id ?? '');
+    g.act(0).choosePermanents(...picked);
+    g.passAll();
+    g.expect.zone(NAME, 'graveyard', { seat: 0 });
+    expect(blood(g)).toHaveLength(1);
+    g.expect.life(0, 53);
+    g.expect.life(1, 27);
+  });
+
+  test('twelve Blood tokens are not enough', () => {
+    const g = make(2, BANK12);
+    expect(blood(g)).toHaveLength(12);
+    expect(() => g.act(0).activate(NAME, { ability: 2, pay: true })).toThrow();
+    g.expect.zone(NAME, 'battlefield', { seat: 0 });
+    expect(blood(g)).toHaveLength(12);
   });
 });

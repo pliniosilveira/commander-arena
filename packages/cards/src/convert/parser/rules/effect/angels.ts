@@ -388,7 +388,6 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
     'spend this mana only to cast Vampire and/or Demon spells',
   ],
   rejects: [
-    'spend this mana only to cast Vampire, Cleric, or Demon spells',
     'spend this mana only to cast Vampire, Cleric and/or Demon spells',
     'spend this mana only to cast Vampire and/or Vampire spells',
     'spend this mana only to cast Vampire, Cleric, and/or Demon spell',
