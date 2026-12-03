@@ -46,6 +46,19 @@ describe('spend this mana only ... abilities of sources', () => {
     ).toMatchObject([{ spendOnly: { subtypes: ['Dragon'], alsoAbilities: true } }]);
   });
 
+  test("Ixalli's Lorekeeper: a Dinosaur spell or an ability of a Dinosaur source", () => {
+    expect(
+      abilities(
+        '{T}: Add one mana of any color. Spend this mana only to cast a Dinosaur spell or activate an ability of a Dinosaur source.',
+      ),
+    ).toMatchObject([
+      {
+        production: { kind: 'anyColor' },
+        spendOnly: { subtypes: ['Dinosaur'], alsoAbilities: true },
+      },
+    ]);
+  });
+
   test.each([
     // the abilities name another kind than the spells
     'Spend this mana only to cast Elemental spells or activate abilities of Dragon sources.',

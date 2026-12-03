@@ -967,7 +967,7 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
           : null;
       const what = landType ?? filterPhrase(trigger.what);
       if (what === null) return null;
-      return `Whenever you tap ${what} for ${trigger.mana === undefined ? 'mana' : `{${trigger.mana}}`}`;
+      return `Whenever you tap ${what} for ${trigger.mana === undefined ? 'mana' : `{${trigger.mana}}`}${trigger.whileMonarch === true ? " while you're the monarch" : ''}`;
     }
     case 'tapsForMana': {
       // D-189 (CR 106.12, 603.2): "Whenever an opponent taps an artifact for mana".

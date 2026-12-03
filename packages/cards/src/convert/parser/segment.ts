@@ -1193,6 +1193,10 @@ const OTHERWISE_PUT_INTO_HAND = /^otherwise, put that card into your hand\.$/i;
 const MAY_CAST_IF_LESSER =
   /^you may cast it without paying its mana cost if it['’]s a spell with lesser mana value\.$/i;
 const ELSE_CAST_INTO_HAND = /^if you don['’]t cast it, put it into your hand\.$/i;
+/** Descendants' Path (CR 701.20a, 205.3m, 608.2g): the same three sentences with a creature card that shares a creature type with a creature you control, and the bottom of the library. */
+const MAY_CAST_IF_SHARES =
+  /^if it['’]s a creature card that shares a creature type with a creature you control, you may cast it without paying its mana cost\.$/i;
+const ELSE_CAST_ONTO_BOTTOM = /^if you don['’]t cast it, put it on the bottom of your library\.$/i;
 /**
  * "Surveil 2, then you may reveal the top card of your library. Draw a card if it's an artifact card. If you don't draw a card this way, put two +1/+1 counters on ~." (Federation Fleet deck,
  * group D, B'Elanna Torres, Scrapper; CR 701.20a, 608.2c): three sentences that are one instruction (what is revealed, what is drawn when the card is of a kind, and what happens when nothing
@@ -1905,6 +1909,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, REVEAL_TOP_CARD) &&
       said(b, MAY_CAST_IF_LESSER) &&
       said(c, ELSE_CAST_INTO_HAND)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, REVEAL_TOP_CARD) &&
+      said(b, MAY_CAST_IF_SHARES) &&
+      said(c, ELSE_CAST_ONTO_BOTTOM)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;

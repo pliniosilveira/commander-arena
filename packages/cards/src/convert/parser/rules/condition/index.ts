@@ -110,6 +110,7 @@ import { THEY_ARENT_ATTACKING_YOU_CONDITION_RULES } from './they-arent-attacking
 import { THEY_ATTACKED_YOU_CONDITION_RULES } from './they-attacked-you';
 import { UNBOUND_I_CONDITION_RULES } from './unbound-i';
 import { CONDITION_UNLESS_PAYS } from './unless';
+import { VELOCI_B_CONDITION_RULES } from './veloci-b';
 import { VIRTUE_AURA_CONDITION_RULES } from './virtue-auras';
 import { VOTE_RESULT_CONDITION_RULES } from './vote-results';
 import { VRASKA_CONDITION_RULES } from './vraska';
@@ -642,6 +643,8 @@ export const CONDITION_RULES = [
   // Sauron deck (Uglúk of the White Hand): "that creature was a Goblin or Orc", before `condition.it-matches`, which would stop after "a Goblin".
   ...THAT_WAS_EITHER_CONDITION_RULES,
   ...RECURSION_CONDITION_RULES,
+  // Veloci-Ramp-Tor deck, group B (issue 137): "a Dinosaur is dealt damage this way" starts like the plain conditions on what an object is.
+  ...VELOCI_B_CONDITION_RULES,
   // Revolt (CR 207.2c): "a permanent left the battlefield under your control this turn".
   ...REVOLT_CONDITION_RULES,
   // Frodo, Adventurous Hobbit: "~ is your Ring-bearer", "the Ring has tempted you two or more times this game".

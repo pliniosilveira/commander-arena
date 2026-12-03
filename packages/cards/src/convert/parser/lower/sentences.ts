@@ -228,6 +228,15 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
     if (!lowered.ok) return lowered;
     effects.push(...lowered.value);
     ctx.lowered += 1;
+    // CR 608.2c (Marauding Raptor): the one object a `dealDamage` of this clause dealt damage to, which "is dealt damage this way" of a later sentence asks about.
+    const damaged = lowered.value.length === 1 ? lowered.value[0] : undefined;
+    ctx.damagedRef =
+      damaged?.kind === 'dealDamage' &&
+      (damaged.to.kind === 'target' ||
+        damaged.to.kind === 'triggerSubject' ||
+        damaged.to.kind === 'this')
+        ? damaged.to
+        : null;
     ctx.lastEffectKind = lowered.value[lowered.value.length - 1]?.kind ?? ctx.lastEffectKind;
     // CR 701.21a, 608.2c (Danse Macabre): "the creature you sacrificed this way" names what the last clause that sacrificed sacrificed, until another clause destroys, exiles or moves something.
     if (lowered.value.some((e) => e.kind === 'sacrifice')) ctx.sacrificedEarlier = true;
@@ -1645,8 +1654,10 @@ function lowerMay(
   // Death Toll deck, group D (CR 608.2c, 701.8): "you may destroy another target creature. If a creature is destroyed this way, ...": the sentence after the offer runs when
   // the destroy really destroyed a permanent.
   const destroyed = next?.condition?.test.kind === 'destroyedThisWay';
+  // CR 608.2c, 400.7j (Deathgorge Scavenger): "you may exile target card from a graveyard. If a creature card is exiled this way, ...": the sentence after the offer tests the card the exile moved.
+  const exiled = next?.condition?.test.kind === 'exiledThisWay';
   const follows =
-    next?.condition?.test.kind === 'didPrevious' || next?.reflexive === true || destroyed;
+    next?.condition?.test.kind === 'didPrevious' || next?.reflexive === true || destroyed || exiled;
   // The sentence after the offer may ask the players itself ("If you do, each opponent may ..."): `lowerPlayersMay` reads it.
   if (next === undefined || !follows) return null;
   if (
@@ -1654,6 +1665,11 @@ function lowerMay(
     sentence.clauses.some((c) => c.verb === 'pay')
   ) {
     return null;
+  }
+  if (exiled) {
+    // The condition reads the one object the exile moved: the offer must be one exile of a target (anything else is refused, never guessed).
+    const [only] = sentence.clauses;
+    if (sentence.clauses.length !== 1 || only?.verb !== 'exile') return refuse(sentence);
   }
   if (destroyed) {
     // The condition says "a creature": the engine counts every permanent the destroy destroyed, so the offer must name creatures only (anything else is refused, never guessed).
@@ -1763,10 +1779,11 @@ function lowerMay(
     if (!after.ok) return after;
     // "If a creature is destroyed this way": what the destroy counted, not whether the offer was accepted (an indestructible target is accepted and not destroyed).
     const test = next.condition === undefined ? null : lowerCondition(next.condition, false, ctx);
-    if (destroyed && (test === null || !test.ok)) return test ?? refuse(next);
+    const readsTest = destroyed || exiled;
+    if (readsTest && (test === null || !test.ok)) return test ?? refuse(next);
     const conditional: Effect = {
       kind: 'conditional',
-      condition: destroyed && test?.ok === true ? test.value : { kind: 'didPrevious' },
+      condition: readsTest && test?.ok === true ? test.value : { kind: 'didPrevious' },
       effect: oneEffect(after.value),
     };
     return {

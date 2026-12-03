@@ -544,6 +544,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         what: filter.value,
         by: 'you',
         ...(mana === undefined ? {} : { mana }),
+        ...(t.whileMonarch === true ? { whileMonarch: true as const } : {}),
       });
     }
     case 'tapsForMana': {
@@ -2252,7 +2253,9 @@ function lowerTriggeredAbility(
     s.clauses.some((c) => c.verb === 'pay' || c.verb === 'payXAtMost');
   // Death Toll deck, group D: "you may destroy another target creature. If a creature is destroyed this way, ..." is the same offer, and its sentence reads what the destroy did.
   const boughtSentence = (s: Sentence) =>
-    s.condition?.test.kind === 'didPrevious' || s.condition?.test.kind === 'destroyedThisWay';
+    s.condition?.test.kind === 'didPrevious' ||
+    s.condition?.test.kind === 'destroyedThisWay' ||
+    s.condition?.test.kind === 'exiledThisWay';
   // "You may discard a card. If you do, draw a card." and "You may exile it. When you do, ..." (stage P30, D-135): the offer is the
   // engine's `may` effect and what follows it is a `conditional` or a `reflexive`; neither sentence is the ability's "you may".
   const mayOffer = (s: Sentence, i: number) => {
@@ -2563,7 +2566,7 @@ function lowerTappedForMana(
   // CR 605.1b, 106.12: "its controller adds" is for the controller of the land tapped (`by: 'tapper'`), and "add" for the controller of the ability (`by: 'you'`).
   if ((clause.args.controller !== undefined) !== (trigger.by === 'tapper')) return failure(ability);
   // CR 106.1b, 605.3b: one mana of any color is chosen as the mana ability that triggered this one is activated.
-  if (spec.what.kind === 'anyColor' && (spec.what.count !== undefined || trigger.by !== 'tapper')) {
+  if (spec.what.kind === 'anyColor' && spec.what.count !== undefined) {
     return failure(ability);
   }
   // CR 106.1b, 607.2d (Utopia Sprawl): one mana of the chosen color, for the controller of the land tapped; no count, no second color.

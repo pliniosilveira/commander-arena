@@ -157,4 +157,6 @@ export const UNLESS_CONDITIONS = [
   'condition.total-stat',
   // Kefnet the Mindful: "~ can't attack or block unless you have seven or more cards in hand."
   'condition.you-have-many-cards-in-hand',
+  // Wayward Swordtooth: "~ can't attack or block unless you have the city's blessing." (CR 702.131c).
+  'condition.designation',
 ] as const;

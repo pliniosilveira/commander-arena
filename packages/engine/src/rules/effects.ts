@@ -5368,7 +5368,9 @@ function runEffect(
             exiled: [],
             found: null,
             variant: {
-              ...(effect.foundAtMost === undefined ? {} : { foundAtMost: effect.foundAtMost }),
+              ...(effect.foundAtMost === undefined
+                ? {}
+                : { foundAtMost: amountOf(state, effect.foundAtMost, ctx, targets) }),
               ...(effect.castAtMost === undefined ? {} : { castAtMost: effect.castAtMost }),
               rest: effect.rest,
             },
@@ -5389,7 +5391,13 @@ function runEffect(
             found: null,
             variant: {
               rest: 'stayExiled',
-              revealTop: { below: amountOf(state, effect.manaValueBelow, ctx, targets) },
+              revealTop: {
+                ...(effect.manaValueBelow === undefined
+                  ? {}
+                  : { below: amountOf(state, effect.manaValueBelow, ctx, targets) }),
+                ...(effect.ifMatches === undefined ? {} : { matches: effect.ifMatches }),
+                ...(effect.otherwiseTo === 'bottom' ? { bottom: true as const } : {}),
+              },
             },
           },
         ],

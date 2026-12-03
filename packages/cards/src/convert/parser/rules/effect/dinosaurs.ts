@@ -227,6 +227,7 @@ const ONE_CREATURE = [
   'noun.target-permanent',
   'noun.self',
   'noun.it',
+  'noun.that-object',
   // Warbriar Blessing: the creature the Aura enchants.
   'noun.attached-permanent',
 ] as const;
@@ -247,7 +248,7 @@ const isOneOrUpToOne = (noun: IrNoun): boolean =>
 export const EFFECT_FIGHT = defineRule<Clauses>({
   id: 'effect.fight',
   family: 'effect',
-  leading: ['target', 'another', '~', 'it', 'have', 'up', 'enchanted'],
+  leading: ['target', 'another', '~', 'it', 'have', 'up', 'that', 'enchanted'],
   cites: ['CR 701.14 (Fight)', 'CR 701.14b (Fight)', 'CR 120.3 (Damage)', 'CR 115.1 (Targets)'],
   examples: [
     "target creature you control fights target creature you don't control",
@@ -266,11 +267,15 @@ export const EFFECT_FIGHT = defineRule<Clauses>({
     // Warbriar Blessing: the creature an Aura enchants fights.
     "enchanted creature fights up to one target creature you don't control",
     'enchanted creature fights target creature an opponent controls',
+    // Savage Stomp: "that creature" is the one an earlier sentence named (CR 608.2c).
+    "that creature fights target creature you don't control",
   ],
   rejects: [
     'enchanted creature fights',
     'enchanted creatures fight target creature',
     'enchanted creature fights each creature',
+    'that creature fights',
+    "that creatures fights target creature you don't control",
     "have it fights target creature you don't control",
     "it fight target creature you don't control",
     'have it fight',

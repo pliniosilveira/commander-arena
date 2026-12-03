@@ -18,7 +18,7 @@ import { abilityIncreaseSources, abilityReductionSources } from './derive-static
 import { matchesFilter } from './select';
 
 /** CR 601.2f: the generic mana of the first mana cost goes down by `by` (never below zero); later mana costs are untouched. */
-function reducedCosts(costs: readonly Cost[], by: number): readonly Cost[] {
+export function reducedCosts(costs: readonly Cost[], by: number): readonly Cost[] {
   const at = costs.findIndex((c) => c.kind === 'mana');
   return costs.map((c, i) =>
     i === at && c.kind === 'mana' ? { ...c, symbols: reduceGeneric(c.symbols, by) } : c,
@@ -255,18 +255,44 @@ export function mayReduceByTargets(
 }
 
 /**
+ * "This ability costs {2} less to activate if it targets two creatures you control" (Wayta, CR 601.2c, 601.2f, 602.2b): how much the ability's own `costReducedIfTargets` takes off
+ * for these chosen targets: its `generic` when at least `count` (default 1) of them are objects the filter matches for `seat`, with the source as "this". 0 for an ability without one.
+ */
+function ownReductionFor(
+  state: GameState,
+  seat: SeatId,
+  source: ObjectId,
+  ability: ActivatedAbility,
+  targets: readonly ObjectId[],
+): number {
+  const own = ability.costReducedIfTargets;
+  if (own === undefined) return 0;
+  const ctx = { controller: seat, source };
+  const matching = new Set(
+    targets.filter((id) => {
+      const target = state.objects[id];
+      return target !== undefined && matchesFilter(state, target, own.filter, ctx);
+    }),
+  );
+  return matching.size >= (own.count ?? 1) ? own.generic : 0;
+}
+
+/**
  * The ability with the cost it has for these targets: the generic mana the opponents' static abilities add (`increaseFor`, CR 601.2f: increases first), then the reduction
- * (`equipReductionFor`); the same object when nothing applies.
+ * (`equipReductionFor`, and the ability's own `costReducedIfTargets`, which it then no longer has); the same object when nothing applies.
  */
 export function reducedForTargets(
   state: GameState,
   seat: SeatId,
   ability: ActivatedAbility,
   targets: readonly ObjectId[],
+  source: ObjectId | null = null,
 ): ActivatedAbility {
   const more = increaseFor(state, seat, targets);
-  const by = equipReductionFor(state, seat, ability, targets);
+  const own = source === null ? 0 : ownReductionFor(state, seat, source, ability, targets);
+  const by = equipReductionFor(state, seat, ability, targets) + own;
   if (more === 0 && by === 0) return ability;
+  const { costReducedIfTargets: _applied, ...rest } = ability;
   const raised = more > 0 ? increasedCosts(ability.cost, more) : ability.cost;
-  return { ...ability, cost: by > 0 ? reducedCosts(raised, by) : raised };
+  return { ...rest, cost: by > 0 ? reducedCosts(raised, by) : raised };
 }

@@ -942,11 +942,13 @@ export function checkFilter(
   }
   // D-261: "that shares a creature type with it" names the creature a "dies" trigger is about, which only the filter of a `revealUntil` in its effect reads.
   if (f.sharesCreatureTypeWith !== undefined) {
-    if (!isOneOf(f.sharesCreatureTypeWith, ['triggerSubject', 'source', 'sacrificed'])) {
+    if (
+      !isOneOf(f.sharesCreatureTypeWith, ['triggerSubject', 'source', 'sacrificed', 'controlled'])
+    ) {
       issue(
         out,
         `${path}.sharesCreatureTypeWith`,
-        "sharesCreatureTypeWith is 'triggerSubject', 'source' or 'sacrificed'",
+        "sharesCreatureTypeWith is 'triggerSubject', 'source', 'sacrificed' or 'controlled'",
       );
     } else if (f.sharesCreatureTypeWith === 'sacrificed') {
       if (where.afterSacrifice !== true) {
@@ -1311,6 +1313,22 @@ export function declareTargets(
         }
         break;
       case 'anyTarget':
+        // Wrathful Raptors (CR 115.1): "any target that isn't a Dinosaur": a filter of permanents with no zone, controller or owner.
+        if (what.excluding !== undefined) {
+          checkFilter(what.excluding, `${p}.what.excluding`, out);
+          if (
+            filterSome(
+              what.excluding,
+              (f) => f.zone !== undefined || f.controller !== undefined || f.owner !== undefined,
+            )
+          ) {
+            issue(
+              out,
+              `${p}.what.excluding`,
+              'the excluded permanents have no zone, controller or owner',
+            );
+          }
+        }
         break;
       case 'playerOrObject':
         // D-200: "target player or planeswalker": a player, or a planeswalker or battle (nothing else).
@@ -2473,7 +2491,10 @@ export function checkDamageRecipient(
     checkDamageSource((to as AttackedBySelector).of, `${path}.of`, scope, out);
     return;
   }
-  if (PLAYER_ONLY.includes(kindOf(to))) {
+  if (kindOf(to) === 'triggerSubject') {
+    // CR 120.2, 603.2 (Marauding Raptor): "~ deals 2 damage to it": the permanent the trigger is about.
+    checkSubjectRef(to as ObjectRef, 'permanent', path, scope, out);
+  } else if (PLAYER_ONLY.includes(kindOf(to))) {
     checkPlayerSelector(to as PlayerSelector, path, scope, out);
   } else {
     // Damage may go to a creature, planeswalker, battle or player (CR 120.2): any target kind.
