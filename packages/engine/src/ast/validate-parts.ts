@@ -1267,7 +1267,8 @@ export function declareTargets(
   path: string,
   out: Out,
   /** D-145: only the targets of a spell's own text, an activated ability or a triggered ability, a reflexive one included (not a mode), can divide something among them (CR 601.2d). */
-  divideAllowed = false,
+  /** `'paid'` (Numa, Joraga Chieftain): the reflexive ability of a `payAnyAmount`, whose division may also be of the number paid (`triggerDamage`, "distribute X +1/+1 counters ..." after "pay {X}{X}"). */
+  divideAllowed: boolean | 'paid' = false,
   /** D-187: only the targets of a reflexive ability after a sacrifice can be "up to that many" (CR 603.12); `'discarded'`: after a discard, in a reflexive ability that counts the cards discarded (`ifThisWay`). */
   thatManyAllowed: boolean | 'discarded' = false,
   /** D-270: only the slot of a triggered ability can name objects of two zones (the one place the engine reads it). */
@@ -1839,6 +1840,15 @@ export function declareTargets(
             out,
             `${p}.divide.total`,
             "only a slot of a spell's own text (not an ability or a mode) divides the X announced for the spell",
+          );
+        }
+      } else if (kindOf(spec.divide.total) === 'triggerDamage') {
+        // CR 603.12, 603.3d: the number paid for a `payAnyAmount` is what its reflexive ability divides.
+        if (divideAllowed !== 'paid') {
+          issue(
+            out,
+            `${p}.divide.total`,
+            'only the reflexive ability of a payAnyAmount divides the number paid',
           );
         }
       } else {
