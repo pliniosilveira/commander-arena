@@ -122,3 +122,37 @@ describe('Dryad of the Ilysian Grove: "Lands you control are every basic land ty
     }
   });
 });
+
+describe('Planar Nexus: "~ is every nonbasic land type."', () => {
+  const nexus = real('Planar Nexus');
+  const start = () =>
+    scenario()
+      .define(nexus)
+      .seat(0)
+      .battlefield(nexus.name)
+      .battlefield('Mountain', { label: 'mine' })
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER)
+      .at('precombatMain')
+      .build();
+
+  test('the card is valid', () => {
+    expect(validateCard(nexus)).toEqual([]);
+  });
+
+  test('it has every land type of the rules that is not basic, and no basic land type', () => {
+    const g = start();
+    expect(NONBASIC).toEqual(expect.arrayContaining(['Cave', 'Desert', 'Gate', 'Urza’s']));
+    expect(NONBASIC.some((t) => BASIC.includes(t))).toBe(false);
+    g.expect.derived(nexus.name, { types: ['land'], subtypes: NONBASIC });
+    // Only itself.
+    g.expect.derived('mine', { types: ['land'], subtypes: ['Mountain'] });
+  });
+
+  test('it still has its own mana abilities, and a nonbasic land type adds none', () => {
+    const g = start();
+    g.act(0).tapForMana(nexus.name);
+    g.expect.pool(0, 'C');
+  });
+});

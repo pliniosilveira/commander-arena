@@ -6,6 +6,7 @@ import { fail, pattern } from '../../combinators';
 import type { IrNoun, IrStatic } from '../../ir/types';
 import { readCreatureType } from '../noun/creature-types';
 import { defineRule } from '../registry';
+import { EVERY_LAND_TYPE } from './grants';
 
 /** Creature types in the singular, written as a list: "A", "A and B", "A, B, and C". */
 const LIST =
@@ -84,4 +85,63 @@ export const STATIC_SELF_ALSO_TYPES = defineRule<IrStatic>({
   },
 });
 
-export const ALSO_TYPES_STATIC_RULES = [STATIC_SELF_ALSO_TYPES];
+/**
+ * `static.self-every-land-type`: "~ is every nonbasic land type." (Planar Nexus; CR 205.3i, 305.6, 613.1d): the land types of the rules the permanent has, in layer 4. It is lowered as
+ * an addition (`addTypes`), which is the same for a land that prints no land type; an effect that sets the land types later in timestamp order still replaces them. Not read: a
+ * subtype that is not "every ... land type", the plural, another subject, "in addition to" (said of a group, `static.permanents`), no final period.
+ */
+export const STATIC_SELF_EVERY_LAND_TYPE = defineRule<IrStatic>({
+  id: 'static.self-every-land-type',
+  family: 'static',
+  leading: ['~'],
+  cites: [
+    'CR 205.3i (Subtypes)',
+    'CR 305.6 (Basic Land Types)',
+    'CR 613.1d (Interaction of Continuous Effects)',
+  ],
+  examples: [
+    '~ is every nonbasic land type.',
+    '~ is every land type.',
+    '~ is every basic land type.',
+  ],
+  rejects: [
+    '~ is every nonbasic land type',
+    '~ is every nonbasic land types.',
+    '~ is every nonbasic type.',
+    '~ is a nonbasic land type.',
+    '~ is every nonbasic land type in addition to its other types.',
+    'Lands you control are every nonbasic land type.',
+  ],
+  parse: (ctx, pos) => {
+    const head = pattern(/~ is /u)(ctx, pos);
+    if (!head.ok) return head;
+    const types = EVERY_LAND_TYPE(ctx, head.pos);
+    if (!types.ok) return types;
+    const end = pattern(/\./u)(ctx, types.pos);
+    if (!end.ok) return end;
+    const span = { start: pos, end: end.pos };
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'self',
+      filter: { raw: '~' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span,
+      rule: 'static.self-every-land-type',
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [{ kind: 'addTypes', subtypes: [...types.value] }],
+        span,
+        rule: 'static.self-every-land-type',
+      },
+      pos: end.pos,
+    };
+  },
+});
+
+export const ALSO_TYPES_STATIC_RULES = [STATIC_SELF_ALSO_TYPES, STATIC_SELF_EVERY_LAND_TYPE];
