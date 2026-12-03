@@ -1741,6 +1741,9 @@ export function describeEvent(
     case 'tappedForMana':
       // CR 106.12 (D-189): the `tapped` event that comes with it is the line; this one is for the triggers.
       return null;
+    case 'chapterAbilityResolved':
+      // CR 714.2d (Narci, Fable Singer): the chapter ability's own resolution is the line; this one is for the triggers.
+      return null;
     case 'controlChanged':
       // CR 613.1b (D-189): a control-changing effect began or ended and the controller of the permanent is not who it was.
       return line(
