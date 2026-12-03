@@ -8,7 +8,8 @@
  * them first, so the player chooses the order (CR 616.1). When none is accepted the mandatory replacements (`drawInstead`, `drawRedirect`) apply and then the card is drawn. The
  * questions are asked in the draw step (`rules/flow.ts`) and by the instruction `draw` of a resolving spell or ability (`rules/draw.ts`), which asks them again for each card of a draw of
  * several (CR 121.2) and for each draw a `drawInstead` made. A replaced draw is not a draw (CR 121.1): no `cardDrawn` event follows, the cards drawn this turn do not change, and an empty
- * library loses nothing (nothing was to be drawn). The card put into the hand is not asked about CR 903.9b, as for dredge (`docs/ROADMAP.md`).
+ * library loses nothing (nothing was to be drawn). The card put into the hand is asked about CR 903.9b when it is a commander, as for dredge: its owner may put it into the
+ * command zone instead.
  */
 import type { ObjectId, SeatId } from '../ids';
 import type { NewDecision } from '../state/decisions';
@@ -55,7 +56,17 @@ export function optionalDrawCandidate(
   seat: SeatId,
   after?: ObjectId,
 ): OptionalDrawReplacement | null {
-  if (getSeat(state, seat).hasLost || drawSkippedBy(state, seat) !== null) return null;
+  const all = optionalDrawReplacements(state, seat);
+  const start = after === undefined ? 0 : all.findIndex((c) => c.card === after) + 1;
+  return all[start] ?? null;
+}
+
+/** Every replacement `seat` may use for the draw about to be made, in the order the engine lists them: the dredge cards of their graveyard, then the permanents that reveal (CR 616.1: the player orders them in `rules/draw-order.ts`). */
+export function optionalDrawReplacements(
+  state: GameState,
+  seat: SeatId,
+): OptionalDrawReplacement[] {
+  if (getSeat(state, seat).hasLost || drawSkippedBy(state, seat) !== null) return [];
   const all: OptionalDrawReplacement[] = [];
   let cursor: ObjectId | undefined;
   for (;;) {
@@ -67,8 +78,7 @@ export function optionalDrawCandidate(
   if (!drawLimitReached(state, seat)) {
     for (const card of revealSources(state, seat)) all.push({ kind: 'reveal', card });
   }
-  const start = after === undefined ? 0 : all.findIndex((c) => c.card === after) + 1;
-  return all[start] ?? null;
+  return all;
 }
 
 /** The question about a candidate: "dredge N?" for a card with dredge, "reveal cards instead of drawing?" for a permanent. */
@@ -121,22 +131,30 @@ export function isRevealSource(state: GameState, seat: SeatId, card: ObjectId): 
 
 /** The result of revealing: the state with the card in the hand, the events, and the cards revealed but not taken, still in the library above the rest, top first. */
 export interface DrawRevealed {
+  readonly kind: 'done';
   readonly state: GameState;
   readonly events: GameEvent[];
   readonly others: readonly ObjectId[];
 }
 
+/** A reveal that is done, or the question of CR 903.9b about the commander it found, with nothing changed. */
+export type DrawRevealResult =
+  | DrawRevealed
+  | { readonly kind: 'needsDecision'; readonly decision: NewDecision };
+
 /**
  * Reveals the cards from the top of the library of `seat` until one of the kind chosen is revealed (the whole library when none is, CR 701.20), puts that card into their hand (not drawn:
  * CR 121.1) and leaves the other revealed cards at the top of the library, for the owner to put on the bottom in the order they choose (`bottomRevealed`, CR 401.4). Null when the
- * permanent no longer has the replacement or is no longer theirs (the answer came after something changed): the draw is then made as usual.
+ * permanent no longer has the replacement or is no longer theirs (the answer came after something changed): the draw is then made as usual. When the card found is a commander
+ * the question of CR 903.9b comes back (`needsDecision`) with nothing changed, and the reveal is made again with `commanderChoice`.
  */
 export function performDrawReveal(
   state: GameState,
   seat: SeatId,
   source: ObjectId,
   kind: 'land' | 'nonland',
-): DrawRevealed | null {
+  commanderChoice: boolean | null = null,
+): DrawRevealResult | null {
   if (!isRevealSource(state, seat, source)) return null;
   const library = getSeat(state, seat).library;
   const revealed: ObjectId[] = [];
@@ -168,10 +186,11 @@ export function performDrawReveal(
           },
         ];
   const others = revealed.filter((id) => id !== match);
-  if (match === null) return { state, events, others };
-  const moved = moveObject(state, { object: match, to: 'hand', commanderChoice: false });
-  if (moved.kind !== 'done') return null;
-  return { state: moved.state, events: [...events, ...moved.events], others };
+  if (match === null) return { kind: 'done', state, events, others };
+  // CR 903.9b: a commander found is put into the command zone instead of the hand if its owner chooses to.
+  const moved = moveObject(state, { object: match, to: 'hand', commanderChoice });
+  if (moved.kind === 'needsDecision') return { kind: 'needsDecision', decision: moved.decision };
+  return { kind: 'done', state: moved.state, events: [...events, ...moved.events], others };
 }
 
 /** Puts the cards of `order` on the bottom of the library of `seat`, the last becoming the bottom card (CR 401.4); they are still in the library, which is how `performDrawReveal` leaves them. */

@@ -21,6 +21,7 @@ import { chooseProtectionCardType, chooseProtectionColor } from './casual-protec
 import { isLand, ownCommandZone, ownHand } from './casual-view';
 import { chooseColorWord, chooseVote } from './casual-vote';
 import { chooseWalkerType } from './casual-walker-type';
+import { chooseDrawOrder } from './draw-order';
 
 /** The creature type or color names the object has, as the decision spells them. */
 function namesOf(
@@ -118,6 +119,9 @@ function chooseOfferedInstruction(d: ChooseOptionDecision): Action {
  * Always legal and deterministic. The HeuristicAgent reads what each choice leads to instead (`heuristic-replacement.ts`).
  */
 function chooseFirstReplacement(d: ChooseOptionDecision): Action {
+  // CR 616.1: the order of the replacement effects of a draw is read from what the draw becomes (the choice that does not lose the game and draws the most cards).
+  const drawOrder = chooseDrawOrder(d);
+  if (drawOrder !== null) return drawOrder;
   const first = d.options[0];
   if (first === undefined) throw new Error('a choice with no options');
   return { kind: 'chooseOption', option: first };

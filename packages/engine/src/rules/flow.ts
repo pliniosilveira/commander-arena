@@ -35,6 +35,7 @@ import {
 import { controllerOf } from './control';
 import { settleDayNight, untapStepDayNight } from './day-night';
 import { derive } from './derive';
+import { drawQuestion, drawRows } from './draw-order';
 import {
   bottomRevealed,
   drawRevealKindQuestion,
@@ -283,15 +284,9 @@ export function beginStep(input: GameState, step: StepId): Outcome {
       if (!skip) {
         // CR 702.52a, 614.1a, 616.1 (Dredge, Abundance): a card with dredge in the graveyard or a permanent that reveals instead may replace the draw; the step waits for the answer
         // (`answerDredgeDraw`), asked about each in turn so that the player chooses which applies.
-        const optional = optionalDrawCandidate(state, active);
-        if (optional !== null) {
-          return {
-            state: setPending(
-              collectTriggers(state, events),
-              optionalDrawQuestion(state, active, optional),
-            ),
-            events,
-          };
+        const asked = drawQuestion(state, active, drawRows(state, active, [], false));
+        if (asked !== null) {
+          return { state: setPending(collectTriggers(state, events), asked), events };
         }
         const r = drawCard(state, active);
         // CR 903.9b: a commander on top of the library asks its owner first. The turn-based action
@@ -360,6 +355,16 @@ export function beginStep(input: GameState, step: StepId): Outcome {
 export function resumeDrawStep(input: GameState, toCommandZone: boolean | null): Outcome {
   const state: GameState = { ...input, pending: null };
   const active = state.turn.activeSeat;
+  // CR 903.9b: the question was about the card a replacement of the draw (dredge, Abundance) puts into the hand: that replacement goes on with the answer.
+  const replacement = state.turn.drawStepReplacement;
+  if (replacement !== undefined) {
+    const { drawStepReplacement: _replacement, ...turn } = state.turn;
+    const cleared: GameState = { ...state, turn };
+    return replacement.revealKind === undefined
+      ? (drawStepDredge(cleared, replacement.source, toCommandZone) ??
+          resumeDrawStep(cleared, null))
+      : drawStepReveal(cleared, replacement.source, replacement.revealKind, toCommandZone);
+  }
   const r = drawCard(state, active, toCommandZone);
   // With the answer given the draw cannot ask again; if it ever did, it would be asked, not lost.
   if (r.kind === 'needsDecision') return { state: setPending(state, r.decision), events: [] };
@@ -377,6 +382,13 @@ export function resumeDrawStep(input: GameState, toCommandZone: boolean | null):
   return join({ state: r.state, events: r.events }, grantPriority(r.state, active, r.events));
 }
 
+/** The draw of the draw step waited for the answer to the list of its replacements (`rules/draw-order.ts`, CR 616.1): its first row was applied. Then the step goes on. */
+export function answerDrawStepPlan(input: GameState, optional: ObjectId | null): Outcome {
+  // The first row of the plan was applied (CR 616.1): an optional replacement as the plain question accepted it, anything else leaves the draw to `drawCard`, which skips it when a
+  // `skipDraw` applies; when the plan names none the card is drawn.
+  return optional === null ? resumeDrawStep(input, null) : answerDredgeDraw(input, optional, true);
+}
+
 /**
  * The draw of the draw step (CR 504.1) was waiting for its owner's answer to the question about a replacement (dredge, CR 702.52a, issue 102; a permanent that reveals cards,
  * CR 614.1a) of `card`: accepting a card with dredge mills the cards and returns it instead of drawing, accepting a permanent asks "land or nonland" (`answerDrawRevealKind`), declining
@@ -389,19 +401,36 @@ export function answerDredgeDraw(input: GameState, card: ObjectId, accept: boole
     if (isRevealSource(state, active, card)) {
       return { state: setPending(state, drawRevealKindQuestion(state, active, card)), events: [] };
     }
-    const dredged = performDredge(state, active, card);
-    if (dredged !== null) {
-      return join(
-        { state: dredged.state, events: dredged.events },
-        grantPriority(dredged.state, active, dredged.events),
-      );
-    }
+    const dredged = drawStepDredge(state, card, null);
+    if (dredged !== null) return dredged;
   }
   const next = optionalDrawCandidate(state, active, card);
   if (next !== null) {
     return { state: setPending(state, optionalDrawQuestion(state, active, next)), events: [] };
   }
   return resumeDrawStep(state, null);
+}
+
+/**
+ * Dredges `card` for the draw of the draw step (CR 702.52a): the cards are milled and it returns instead of the draw, or, when it is a commander, its owner is asked first (CR 903.9b,
+ * `resumeDrawStep` goes on with the answer). Null when the dredge cannot be made any more (something changed): the draw goes on.
+ */
+function drawStepDredge(
+  state: GameState,
+  card: ObjectId,
+  commanderChoice: boolean | null,
+): Outcome | null {
+  const active = state.turn.activeSeat;
+  const dredged = performDredge(state, active, card, commanderChoice);
+  if (dredged === null) return null;
+  if (dredged.kind === 'needsDecision') {
+    const turn = { ...state.turn, drawStepReplacement: { source: card } };
+    return { state: setPending({ ...state, turn }, dredged.decision), events: [] };
+  }
+  return join(
+    { state: dredged.state, events: dredged.events },
+    grantPriority(dredged.state, active, dredged.events),
+  );
 }
 
 /**
@@ -413,10 +442,23 @@ export function answerDrawRevealKind(
   source: ObjectId,
   kind: 'land' | 'nonland',
 ): Outcome {
-  const state: GameState = { ...input, pending: null };
+  return drawStepReveal({ ...input, pending: null }, source, kind, null);
+}
+
+/** The reveal of `source` for the draw of the draw step, with the answer to CR 903.9b about the card it found once given (`commanderChoice`; the question is asked first when it is a commander). */
+function drawStepReveal(
+  state: GameState,
+  source: ObjectId,
+  kind: 'land' | 'nonland',
+  commanderChoice: boolean | null,
+): Outcome {
   const active = state.turn.activeSeat;
-  const revealed = performDrawReveal(state, active, source, kind);
+  const revealed = performDrawReveal(state, active, source, kind, commanderChoice);
   if (revealed === null) return resumeDrawStep(state, null);
+  if (revealed.kind === 'needsDecision') {
+    const turn = { ...state.turn, drawStepReplacement: { source, revealKind: kind } };
+    return { state: setPending({ ...state, turn }, revealed.decision), events: [] };
+  }
   if (revealed.others.length >= 2) {
     return {
       state: setPending(collectTriggers(revealed.state, revealed.events), {

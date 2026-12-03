@@ -1000,6 +1000,15 @@ export interface TurnState {
    * the first one you draw in each of your draw steps" reads it. Every step that begins clears it; a draw that was skipped or replaced is not a draw.
    */
   readonly drewInDrawStep?: true;
+  /**
+   * Present while the draw step (CR 504.1) waits for the answer to CR 903.9b about the card its draw was replaced by putting into the hand (dredge, `rules/dredge.ts`, or a permanent
+   * that reveals cards, `rules/draw-reveal.ts`): the replacement that was accepted, so the answer resumes it. Cleared by the answer.
+   */
+  readonly drawStepReplacement?: {
+    readonly source: ObjectId;
+    /** The kind chosen for a permanent that reveals; absent for dredge. */
+    readonly revealKind?: 'land' | 'nonland';
+  };
   /** Present, and `true`, while the turn is an extra turn an effect created (CR 500.7). */
   readonly extra?: true;
   /**
@@ -2579,6 +2588,11 @@ export type Instruction =
        * their controller makes in its place, so those effects do not replace it again. Absent for a draw nothing replaced.
        */
       readonly redirectedBy?: readonly ObjectId[];
+      /**
+       * CR 616.1 (`rules/draw-order.ts`): the key of the replacement that is not optional (a `skipDraw`, a Notion Thief's redirection, "draw N instead") its player chose to apply
+       * first to the draw being made, recorded when the question was answered. Absent until asked, and for a draw where the order changes nothing.
+       */
+      readonly orderChoice?: string;
     }
   /** Move one object. `commanderChoice` records the owner's answer to CR 903.9b when asked. */
   | {

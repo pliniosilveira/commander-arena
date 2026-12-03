@@ -35,6 +35,17 @@ const pendingKind = (g: ScenarioGame): string | undefined => g.state.pending?.ki
 const pendingPurpose = (g: ScenarioGame): unknown =>
   g.state.pending !== null && 'purpose' in g.state.pending ? g.state.pending.purpose : undefined;
 
+/** The rows of the list of the replacements of a draw that is being asked (CR 616.1), in the order the engine lists them. */
+const rowsOf = (g: ScenarioGame) => {
+  const d = g.state.pending;
+  return d?.kind === 'chooseOption' && d.replacement !== undefined && 'draw' in d.replacement
+    ? d.replacement.choices
+    : [];
+};
+/** The answer that applies the rows of these kinds, in this order (`plan:` and their keys). */
+const plan = (g: ScenarioGame, ...kinds: string[]): string =>
+  `plan:${kinds.map((k) => rowsOf(g).find((c) => c.kind === k)?.option ?? k).join(',')}`;
+
 /** Seat 0 in the precombat main phase of turn 3 with `mine` on the battlefield, the instants in hand and `library` on top of its library (top first). */
 function main(
   hand: readonly string[],
@@ -240,16 +251,18 @@ describe('the draw step (CR 504.1)', () => {
   });
 });
 
-describe('several replacements of one draw: the player chooses (CR 616.1)', () => {
-  test('dredge and the revealing replacement: either can be the one applied', () => {
+describe('several replacements of one draw: the player orders them in one list (CR 616.1)', () => {
+  test('dredge and the revealing replacement: either can be the one applied first', () => {
     const viaOpen = main([STUDY], [OPEN], [CAREFUL, 'Forest', ...FILLER], (b) =>
       b.seat(0).graveyard(DEEP),
     );
     drawByEffect(viaOpen);
-    expect(pendingPurpose(viaOpen)).toBe('dredge');
-    viaOpen.act(0).decline();
-    expect(pendingPurpose(viaOpen)).toBe('drawReveal');
-    viaOpen.act(0).accept();
+    expect(pendingPurpose(viaOpen)).toBe('replacement');
+    expect(rowsOf(viaOpen).map((r) => [r.kind, r.optional])).toEqual([
+      ['dredge', true],
+      ['drawReveal', true],
+    ]);
+    viaOpen.act(0).chooseOption(plan(viaOpen, 'drawReveal', 'dredge'));
     viaOpen.act(0).chooseOption('land');
     expect(handNames(viaOpen)).toEqual(['Forest']);
     // The dredge card is still in the graveyard: nothing was milled.
@@ -259,67 +272,81 @@ describe('several replacements of one draw: the player chooses (CR 616.1)', () =
       b.seat(0).graveyard(DEEP),
     );
     drawByEffect(viaDredge);
-    viaDredge.act(0).accept();
-    // Dredge replaced the draw: the revealing replacement is not asked about.
+    viaDredge.act(0).chooseOption(plan(viaDredge, 'dredge', 'drawReveal'));
+    // Dredge replaced the draw: the revealing replacement is not reached.
     expect(pendingKind(viaDredge)).toBe('priority');
     expect(handNames(viaDredge)).toEqual([DEEP]);
     expect(viaDredge.events.some((e) => e.kind === 'cardsRevealed')).toBe(false);
   });
 
-  test('two of them: accepting the first ends the draw, declining it asks about the second', () => {
-    const first = main([STUDY], [OPEN, OPEN], [CAREFUL, 'Forest', ...FILLER]);
+  test('two of them: the first of the plan applies, one left out is switched off, and a plan with none draws the card', () => {
+    const build = () => main([STUDY], [OPEN, OPEN], [CAREFUL, 'Forest', ...FILLER]);
+    const first = build();
     drawByEffect(first);
-    first.act(0).accept();
+    expect(rowsOf(first)).toHaveLength(2);
+    first.act(0).chooseOption(
+      `plan:${rowsOf(first)
+        .map((r) => r.option)
+        .join(',')}`,
+    );
     first.act(0).chooseOption('land');
     expect(pendingKind(first)).toBe('priority');
     expect(handNames(first)).toEqual(['Forest']);
 
-    const second = main([STUDY], [OPEN, OPEN], [CAREFUL, 'Forest', ...FILLER]);
+    const second = build();
     drawByEffect(second);
-    second.act(0).decline();
-    expect(pendingPurpose(second)).toBe('drawReveal');
-    second.act(0).accept();
+    const [one, two] = rowsOf(second);
+    // The second is the only one on: the first is switched off.
+    second.act(0).chooseOption(`plan:${two?.option}`);
+    expect(one?.option).not.toBe(two?.option);
     second.act(0).chooseOption('nonland');
     expect(handNames(second)).toEqual([CAREFUL]);
+
+    const none = build();
+    drawByEffect(none);
+    none.act(0).chooseOption('plan:');
+    expect(handNames(none)).toEqual([CAREFUL]);
+    expect(drawn(none)).toBe(1);
   });
 
-  test("the effect of Notion Thief's kind: used first, the draw is replaced and the opponent's replacement never applies; declined, it applies and the thief's controller draws", () => {
+  test("Notion Thief's kind next to the revealing replacement: used first, the draw is replaced and the thief never applies; switched off, the thief's controller draws", () => {
     const configure = (b: Builder): Builder => b.seat(1).battlefield(THIEF);
     const used = main([STUDY], [OPEN], [CAREFUL, ...FILLER], configure);
     drawByEffect(used);
-    used.act(0).accept();
+    expect(rowsOf(used).map((r) => r.kind)).toEqual(['drawReveal', 'drawRedirect']);
+    used.act(0).chooseOption(plan(used, 'drawReveal', 'drawRedirect'));
     used.act(0).chooseOption('nonland');
     expect(handNames(used)).toEqual([CAREFUL]);
     expect(handNames(used, 1)).toEqual([]);
     expect(used.events.some((e) => e.kind === 'drawSkipped')).toBe(false);
 
-    const declined = main([STUDY], [OPEN], [CAREFUL, ...FILLER], configure);
-    drawByEffect(declined);
-    declined.act(0).decline();
-    expect(handNames(declined)).toEqual([]);
-    expect(handNames(declined, 1)).toEqual(['Plains']);
-    expect(declined.events.some((e) => e.kind === 'drawSkipped')).toBe(true);
+    const off = main([STUDY], [OPEN], [CAREFUL, ...FILLER], configure);
+    drawByEffect(off);
+    off.act(0).chooseOption(plan(off, 'drawRedirect'));
+    expect(handNames(off)).toEqual([]);
+    expect(handNames(off, 1)).toEqual(['Plains']);
+    expect(off.events.some((e) => e.kind === 'drawSkipped')).toBe(true);
   });
 
-  test('"draw two cards instead": used on the draw it replaces it, declined it makes two draws and each of them is asked about', () => {
+  test('"draw two cards instead" next to the revealing replacement: the reveal first replaces the draw; "draw two" first makes two draws, each asked about again', () => {
     const used = main([STUDY], [OPEN, DRAW_REIGN], [CAREFUL, 'Forest', ...FILLER]);
     drawByEffect(used);
-    used.act(0).accept();
+    used.act(0).chooseOption(plan(used, 'drawReveal', 'drawInstead'));
     used.act(0).chooseOption('nonland');
     expect(handNames(used)).toEqual([CAREFUL]);
     used.expect.noEvent({ kind: 'drawReplaced' });
 
-    const declined = main([STUDY], [OPEN, DRAW_REIGN], [CAREFUL, 'Forest', ...FILLER]);
-    drawByEffect(declined);
-    declined.act(0).decline();
-    // The draw became two draws: the first is asked about again (the second was never asked: its question comes when it is made).
-    expect(pendingPurpose(declined)).toBe('drawReveal');
-    declined.act(0).accept();
-    declined.act(0).chooseOption('land');
-    expect(pendingPurpose(declined)).toBe('drawReveal');
-    declined.act(0).decline();
-    expect(drawn(declined)).toBe(1);
-    expect(handNames(declined).sort()).toEqual(['Forest', 'Plains'].sort());
+    const instead = main([STUDY], [OPEN, DRAW_REIGN], [CAREFUL, 'Forest', ...FILLER]);
+    drawByEffect(instead);
+    instead.act(0).chooseOption(plan(instead, 'drawInstead'));
+    // The draw became two draws: the first is asked about again (the second was never asked: its question comes when it is made); one optional replacement is the plain question.
+    expect(pendingPurpose(instead)).toBe('drawReveal');
+    instead.act(0).accept();
+    instead.act(0).chooseOption('land');
+    expect(pendingPurpose(instead)).toBe('drawReveal');
+    instead.act(0).decline();
+    expect(drawn(instead)).toBe(1);
+    expect(handNames(instead).sort()).toEqual(['Forest', 'Plains'].sort());
   });
 });
 
@@ -371,7 +398,7 @@ describe('with three and four players', () => {
     expect(g.state.seats[1]?.library.length).toBe(FILLER.length);
   });
 
-  test("four players: a thief's replacement of another opponent applies to the draw only when the replacement is declined", () => {
+  test("four players: a thief's replacement of another opponent applies to the draw only when the replacement is switched off", () => {
     const build = (): ScenarioGame =>
       scenario({ seats: 4 })
         .seat(0)
@@ -390,14 +417,15 @@ describe('with three and four players', () => {
     const used = build();
     used.act(3).cast(STUDY, { pay: true });
     used.passAll();
-    used.act(3).accept();
+    expect(used.deciding).toBe(3);
+    used.act(3).chooseOption(plan(used, 'drawReveal', 'drawRedirect'));
     used.act(3).chooseOption('nonland');
     expect(handNames(used, 3)).toEqual([CAREFUL]);
     expect(handNames(used, 1)).toEqual([]);
     const declined = build();
     declined.act(3).cast(STUDY, { pay: true });
     declined.passAll();
-    declined.act(3).decline();
+    declined.act(3).chooseOption(plan(declined, 'drawRedirect'));
     expect(handNames(declined, 3)).toEqual([]);
     expect(handNames(declined, 1)).toEqual(['Plains']);
     expect(handNames(declined, 0)).toEqual([]);

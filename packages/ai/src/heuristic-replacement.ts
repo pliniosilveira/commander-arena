@@ -9,18 +9,23 @@
  * the order of a regeneration shield and Umbra armor on a permanent that would be destroyed (D-418) it picks the shield, which costs no Aura, else the first option.
  */
 import type { Action, ChooseOptionDecision } from '@commander-arena/engine';
+import { chooseDrawOrder } from './draw-order';
 
 /** What damage costs the agent where the outcome ends: a point on a player is life, a point on a permanent is worth half. */
 const costOf = (outcome: { readonly to: { readonly kind: string }; readonly amount: number }) =>
   outcome.to.kind === 'player' ? outcome.amount : outcome.amount / 2;
 
 export function chooseReplacementByOutcome(d: ChooseOptionDecision): Action {
+  // CR 616.1: the order of the replacement effects of a draw: the draw that keeps the agent in the game and gives it the most cards.
+  const drawOrder = chooseDrawOrder(d);
+  if (drawOrder !== null) return drawOrder;
   const first = d.options[0];
   if (first === undefined) throw new Error('a choice with no options');
   let best = first;
   let bestCost = Number.POSITIVE_INFINITY;
   let bestPrevented = -1;
   for (const choice of d.replacement?.choices ?? []) {
+    if ('draws' in choice.outcome) continue;
     if (choice.kind === 'tokens') {
       // CR 616.1 (D-221): the order of the replacement effects of the creation of tokens: the order that makes the most tokens, the first on a tie (the engine
       // lists the order that makes the most tokens first).

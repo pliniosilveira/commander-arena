@@ -13,15 +13,8 @@ import type { ObjectId } from '../ids';
 import type { GameEvent } from '../state/events';
 import type { GameState, Instruction } from '../state/types';
 import { derive } from './derive';
-import { drawRedirectOf, drawReplacementOf } from './draw-replace';
-import {
-  drawRevealKindQuestion,
-  isRevealSource,
-  optionalDrawCandidate,
-  optionalDrawQuestion,
-  performDrawReveal,
-} from './draw-reveal';
-import { drawSkippedBy } from './draw-skip';
+import { drawQuestion, drawRows } from './draw-order';
+import { drawRevealKindQuestion, isRevealSource, performDrawReveal } from './draw-reveal';
 import { performDredge } from './dredge';
 import { drawCard } from './effect-support';
 import { miracleOffer } from './miracle';
@@ -36,6 +29,7 @@ function restOf(input: DrawInstruction): Instruction[] {
     dredgeAnswer: _answer,
     dredgeAfter: _after,
     revealKind: _kind,
+    orderChoice: _order,
     replacedLeft: _left,
     ...plain
   } = input;
@@ -58,19 +52,22 @@ export function runDraw(
   input: DrawInstruction,
   lastMoved: readonly ObjectId[] = [],
 ): StepOutcome {
-  // CR 702.52a, 614.1a, 616.1 (Dredge, Abundance): "If you would draw a card, you may instead ...": the owner is asked about each card with dredge in their graveyard and each permanent that
-  // reveals, one at a time and before the replacements that are not optional (so any one of them can be the one applied first, CR 616.1); the answer is recorded on the instruction, which
-  // runs again. The first accepted replaces the draw, and the others and the mandatory ones no longer apply to it (CR 614.5).
+  // CR 616.1, 614.1a, 702.52a (Dredge, Abundance, Notion Thief, "draw two instead"): the replacements of this draw are listed for the player who would draw (`rules/draw-order.ts`): the
+  // answer is the plan, whose first row is applied (the others, an optional one switched off or one a replaced draw no longer reaches, do not apply to this event, CR 614.5). A lone
+  // optional replacement is the plain question "use it?". The answer is recorded on the instruction, which runs again.
   const answer = input.dredgeAnswer;
+  const insteadDone = (input.replacedLeft ?? 0) > 0;
   if (answer === undefined) {
-    const candidate = optionalDrawCandidate(state, input.seat, input.dredgeAfter);
-    if (candidate !== null) {
-      return {
+    if (input.orderChoice === undefined) {
+      const rows = drawRows(
         state,
-        events: [],
-        front: [],
-        needs: optionalDrawQuestion(state, input.seat, candidate),
-      };
+        input.seat,
+        input.redirectedBy ?? [],
+        insteadDone,
+        input.dredgeAfter,
+      );
+      const needs = drawQuestion(state, input.seat, rows);
+      if (needs !== null) return { state, events: [], front: [], needs };
     }
   } else if (!answer.accepted) {
     // Declined: the next candidate is asked about, and when there is none the draw goes on.
@@ -86,7 +83,17 @@ export function runDraw(
         needs: drawRevealKindQuestion(state, input.seat, answer.card),
       };
     }
-    const revealed = performDrawReveal(state, input.seat, answer.card, input.revealKind);
+    const revealed = performDrawReveal(
+      state,
+      input.seat,
+      answer.card,
+      input.revealKind,
+      input.commanderChoice,
+    );
+    // CR 903.9b: the card found is a commander: its owner is asked (nothing was changed) and the reveal is made again with the answer.
+    if (revealed?.kind === 'needsDecision') {
+      return { state, events: [], front: [], needs: revealed.decision };
+    }
     if (revealed !== null) {
       // The draw was replaced: no card was drawn (CR 121.1), the cards revealed but not taken go on the bottom in the order the owner chooses (an `arrange` of purpose `bottom`, CR 401.4),
       // and the draws that are left go on (CR 121.6b).
@@ -109,54 +116,57 @@ export function runDraw(
       };
     }
   } else {
-    const dredged = performDredge(state, input.seat, answer.card);
+    const dredged = performDredge(state, input.seat, answer.card, input.commanderChoice);
+    // CR 903.9b: the card returned is a commander: its owner is asked (nothing was changed) and the dredge is made again with the answer.
+    if (dredged?.kind === 'needsDecision') {
+      return { state, events: [], front: [], needs: dredged.decision };
+    }
     if (dredged !== null) {
       // The draw was replaced: no card was drawn (CR 121.1), and the draws that are left go on (CR 121.6b).
       return { ...done(dredged.state, dredged.events, restOf(input)), performed: 0 };
     }
   }
-  // CR 614.1a, 614.11 (Notion Thief): "If an opponent would draw a card except the first one ..., instead that player skips that draw and you draw a card": the draw does not happen and
-  // its controller draws a card of their own, which the effects that did not replace this draw can replace again (CR 614.5). A `skipDraw` of the player is applied first (D-332) and
-  // `drawCard` skips the draw. The draws this instruction still has to make follow the replacement draw.
-  const redirect =
-    drawSkippedBy(state, input.seat) === null
-      ? drawRedirectOf(state, input.seat, input.redirectedBy ?? [])
-      : null;
-  if (redirect !== null) {
+  // The replacements that are not optional: the one the plan named, or the only or default one when nothing was asked (the rows that lead to the same draw are one).
+  const mandatory = drawRows(state, input.seat, input.redirectedBy ?? [], insteadDone).filter(
+    (r) => !r.optional,
+  );
+  const chosen = mandatory.find((r) => r.key === input.orderChoice) ?? mandatory[0] ?? null;
+  // CR 614.1a, 614.11, 614.5 (Notion Thief): "If an opponent would draw a card except the first one ..., instead that player skips that draw and you draw a card": the draw does not
+  // happen and its controller draws a card of their own, which the effects that did not replace this draw can replace again (CR 614.5). The draws this instruction still has to make
+  // follow the replacement draw.
+  const thief = chosen?.kind === 'drawRedirect' ? chosen.sources[0] : undefined;
+  if (chosen !== null && thief !== undefined) {
     const instead: Instruction = {
       kind: 'draw',
-      seat: redirect.controller,
+      seat: chosen.by,
       count: 1,
       commanderChoice: null,
-      redirectedBy: [...(input.redirectedBy ?? []), redirect.source],
+      redirectedBy: [...(input.redirectedBy ?? []), ...chosen.sources],
     };
     return {
       ...done(
         state,
-        [{ kind: 'drawSkipped', seat: input.seat, source: redirect.source }],
+        [{ kind: 'drawSkipped', seat: input.seat, source: thief }],
         [instead, ...restOf(input)],
       ),
       performed: 0,
     };
   }
-  // CR 614.1a, 614.11a (D-379): a draw that a `drawInstead` replaces becomes the draws it says, which are made first (before the draws this instruction
-  // still has to make) and are not replaced again by it (CR 614.5). They are draws of their own, so the optional replacements are asked about again for each of them: the instruction
-  // runs again from the start with them counted. The state is not changed until the first of them is drawn, so a question (CR 903.9b) that comes up asks again from the same state.
-  const replacedLeft = input.replacedLeft ?? 0;
-  const replaced = replacedLeft > 0 ? null : drawReplacementOf(state, input.seat);
-  if (replaced !== null && replaced.count !== 1) {
-    const { dredgeAnswer: _a, dredgeAfter: _after, revealKind: _kind, ...plain } = input;
+  // CR 614.1a, 614.11a (D-379): a draw that a `drawInstead` replaces becomes the draws it says, which are made first (before the draws this instruction still has to make) and are not
+  // replaced again by it (CR 614.5). They are draws of their own, so the optional replacements are asked about again for each of them: the instruction runs again from the start with them
+  // counted. The state is not changed until the first of them is drawn, so a question (CR 903.9b) that comes up asks again from the same state.
+  if (chosen?.kind === 'drawInstead' && chosen.count !== undefined) {
+    const {
+      dredgeAnswer: _a,
+      dredgeAfter: _after,
+      revealKind: _kind,
+      orderChoice: _order,
+      ...plain
+    } = input;
     return done(
       state,
-      [
-        {
-          kind: 'drawReplaced',
-          seat: input.seat,
-          sources: replaced.sources,
-          count: replaced.count,
-        },
-      ],
-      [{ ...plain, count: input.count - 1 + replaced.count, replacedLeft: replaced.count }],
+      [{ kind: 'drawReplaced', seat: input.seat, sources: chosen.sources, count: chosen.count }],
+      [{ ...plain, count: input.count - 1 + chosen.count, replacedLeft: chosen.count }],
     );
   }
   const instruction = input;

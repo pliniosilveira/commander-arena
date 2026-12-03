@@ -38,7 +38,10 @@ export const SYNTHETIC_DRAW_REVEAL_LIST: readonly CardDefinition[] = [
   singleFace({
     name: 'SYNTHETIC Deep Memory',
     manaCost: ['1', 'G'],
-    types: ['sorcery'],
+    types: ['creature'],
+    subtypes: ['Spirit'],
+    power: 1,
+    toughness: 1,
     colors: ['G'],
     colorIdentity: ['G'],
     oracleText: 'Dredge 2',

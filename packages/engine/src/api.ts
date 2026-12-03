@@ -68,11 +68,13 @@ import {
 import { bringCompanion } from './rules/companion';
 import { answerCopyTargets } from './rules/copy-spell-answer';
 import { answerDestruction } from './rules/destroy-replacement';
+import { parseDrawPlan } from './rules/draw-order';
 import { answerTurnFaceUpPayment, beginTurnFaceUp } from './rules/face-down-actions';
 import {
   afterResolution,
   answerDrawRevealArrange,
   answerDrawRevealKind,
+  answerDrawStepPlan,
   answerDredgeDraw,
   answerMiracleDraw,
   answerUntapChoice,
@@ -125,6 +127,7 @@ import {
   answerResolutionCounterPick,
   answerResolutionCreatureType,
   answerResolutionDevour,
+  answerResolutionDrawOrder,
   answerResolutionDredge,
   answerResolutionDungeonRoom,
   answerResolutionEntersAuraHost,
@@ -392,10 +395,11 @@ function isDrawStepQuestion(
 ): boolean {
   return (
     state.resolution === null &&
-    d.from === 'library' &&
     state.turn.step === 'draw' &&
     state.turn.activeSeat === d.seat &&
-    state.seats[d.seat]?.library[0] === d.object
+    // CR 903.9b: the card the draw would put into the hand, or the card a replacement of it (dredge, Abundance) would.
+    (state.turn.drawStepReplacement !== undefined ||
+      (d.from === 'library' && state.seats[d.seat]?.library[0] === d.object))
   );
 }
 
@@ -753,6 +757,8 @@ function answerReplacement(
   d: Extract<PendingDecision, { kind: 'chooseOption' }>,
   option: string,
 ): Result {
+  if (d.replacement !== undefined && 'draw' in d.replacement)
+    return answerDrawList(state, d, option);
   const choice = d.replacement?.choices.find((c) => c.option === option);
   if (d.replacement === undefined || choice === undefined || !d.options.includes(option)) {
     return fail('Choose one of the effects');
@@ -777,6 +783,37 @@ function answerReplacement(
     return resumed.ok ? ok(resumed.state, [...prior, ...resumed.events]) : resumed;
   }
   return finishResolutionAnswer(answerResolutionReplacement(state, option, chosen));
+}
+
+/**
+ * The answer to the list of the replacement effects of a draw (CR 616.1, `rules/draw-order.ts`): the plan names the rows applied, in order, and its first row is applied to the draw; the
+ * draw it was asked for is the instruction `draw` of a resolving spell or ability, or the draw of the draw step (CR 504.1).
+ */
+function answerDrawList(
+  state: GameState,
+  d: Extract<PendingDecision, { kind: 'chooseOption' }>,
+  option: string,
+): Result {
+  const question = d.replacement;
+  if (question === undefined || !('draw' in question)) return fail('Choose one of the effects');
+  const plan = parseDrawPlan(option, question.choices);
+  if (plan === null) return fail('Choose the effects to apply, in order');
+  const first = question.choices.find((c) => c.option === plan[0]);
+  const chosen: GameEvent = {
+    kind: 'replacementChosen',
+    seat: d.seat,
+    source: first?.object ?? d.source,
+    option,
+    text: first === undefined ? 'None of the effects is applied' : first.text,
+  };
+  const optional = first?.optional === true ? (first.object ?? null) : null;
+  if (state.resolution?.queue[0]?.kind === 'draw') {
+    return finishResolutionAnswer(
+      answerResolutionDrawOrder(state, plan[0] ?? '', optional, chosen),
+    );
+  }
+  const r = answerDrawStepPlan(state, optional);
+  return ok(r.state, [chosen, ...r.events]);
 }
 
 /** The answer to the mana payment of a Ward cost, then the rest of the resolution and priority. */
