@@ -448,6 +448,11 @@ function lowerFilterAt(
     if (inner) return bad([]);
     parts.push('selector:firstOfTypeThisTurn');
   }
+  // Desecrate Reality (CR 202.3): "with an even mana value", a characteristic of the object that no member of a choice carries.
+  if (filter.manaValueParity !== undefined) {
+    if (inner) return bad([]);
+    parts.push('selector:manaValueParity');
+  }
   // Group 4 of the Vraska deck: "that entered this turn" (CR 400.7), read where the filter is matched against the game (a target slot, an `each` selector).
   if (filter.enteredThisTurn === true) {
     if (inner) return bad([]);
@@ -822,6 +827,7 @@ function lowerFilterAt(
     ...(filter.firstOfTypeThisTurn === true ? { firstOfTypeThisTurn: true as const } : {}),
     ...(filter.enteredThisTurn === true ? { enteredThisTurn: true as const } : {}),
     ...(filter.dealtDamageThisTurn === true ? { dealtDamageThisTurn: true as const } : {}),
+    ...(filter.manaValueParity === undefined ? {} : { manaValueParity: filter.manaValueParity }),
     ...(filter.turnedFaceUpThisTurn === true ? { turnedFaceUpThisTurn: true as const } : {}),
     ...(filter.dealtDamageToYouThisTurn === true
       ? { dealtDamageToYouThisTurn: true as const }

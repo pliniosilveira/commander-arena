@@ -36,6 +36,7 @@ import { PUT_LINKED_EXILE_COST_RULES } from './put-linked-exile';
 import { REMOVE_ALL_COUNTERS_COST_RULES } from './remove-all-counters';
 import { SECRET_PLAYER_COST_RULES } from './secret-player';
 import { TAP_PERMANENTS_X_COST_RULES } from './tap-permanents-x';
+import { UNBOUND_B_COST_RULES } from './unbound-b';
 import { UNTAP_PERMANENTS_COST_RULES } from './untap-permanents';
 
 /** `cost.tap`: "{T}" (CR 107.5 the tap symbol, 602.5a: tapping as a cost). */
@@ -1008,6 +1009,8 @@ export const COST_RULES = [
   ...HASHATON_G9_COST_RULES,
   COST_MANA,
   COST_SACRIFICE,
+  // Kozilek, the Great Distortion (Eldrazi Unbound deck, group B): "Discard a card with mana value X" starts like `cost.discard`, which would stop after "a card": tried first.
+  ...UNBOUND_B_COST_RULES,
   COST_DISCARD,
   COST_DISCARD_HAND,
   COST_DISCARD_FILTERED,

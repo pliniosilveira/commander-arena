@@ -3261,6 +3261,26 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         false,
         Array.isArray(a.cost) && hasXCost(a.cost),
       );
+      // Kozilek, the Great Distortion (CR 202.3, 602.2b): "Discard a card with mana value X" reads the mana value of the spell the first target slot chooses.
+      if (
+        Array.isArray(a.cost) &&
+        a.cost.some((c) => c?.kind === 'discard' && c.manaValueOfTarget === true)
+      ) {
+        const first = a.targets?.[0];
+        if (
+          first === undefined ||
+          first.what?.kind !== 'object' ||
+          first.what.filter.zone !== 'stack' ||
+          first.countX === true ||
+          first.min === 0
+        ) {
+          issue(
+            out,
+            `${path}.cost`,
+            'a discard by the mana value of the target needs a first target slot that is a spell on the stack, with a target to choose',
+          );
+        }
+      }
       if (
         (a.targets ?? []).some((t) => t.countX === true) &&
         !(Array.isArray(a.cost) && hasXCost(a.cost))

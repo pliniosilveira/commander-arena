@@ -344,6 +344,7 @@ import { TRANSFORM_RULES } from './transform';
 import { TRICKY_TERRAIN_MISC_EFFECT_RULES } from './tricky-terrain-misc';
 import { TROYAN_G4_EFFECT_RULES } from './troyan-g4';
 import { TYPE_SHARERS_EFFECT_RULES } from './type-sharers';
+import { UNBOUND_B_EFFECT_RULES } from './unbound-b';
 import { UNBOUND_I_EFFECT_RULES } from './unbound-i';
 import { UP_TO_THAT_MANY_EFFECT_RULES } from './up-to-that-many';
 import { VALIGARMANDA_EFFECT_RULES } from './valigarmanda';
@@ -1503,6 +1504,8 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
           'noun.target-spell-or-ability-targeting-you',
           // Eldrazi Unbound deck, group B (Not of This World).
           'noun.target-spell-or-ability-targeting-your-permanent',
+          // Kozilek, the Great Distortion: "Counter target spell with mana value X", read only in an ability whose cost discards a card with mana value X.
+          'noun.target-spell-mana-value-of-discarded',
         ],
       }),
     ),
@@ -1984,6 +1987,8 @@ export const EFFECT_RULES = [
   EFFECT_EXILE,
   // Witherbloom Witchcraft, group C (issue 190): "return it to the battlefield face down under its owner's control. It's a Forest land".
   ...WITHERBLOOM_C_EARLY_EFFECT_RULES,
+  // Desecrate Reality (Eldrazi Unbound deck, group B): "return a permanent card with an odd mana value from your graveyard to the battlefield", a rule of its own that `effect.return` reads no part of.
+  ...UNBOUND_B_EFFECT_RULES,
   EFFECT_RETURN,
   // Before the plain counter: its phrase is a prefix of this one.
   EFFECT_COUNTER_UNLESS,

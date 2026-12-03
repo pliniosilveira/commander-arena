@@ -450,6 +450,8 @@ export interface ManaSpent {
   readonly snow?: number;
   /** Issue 310 (Converge, CR 105.1): the colors of the mana spent, of the five (colorless mana is no color), in the order W, U, B, R, G. */
   readonly colors?: readonly Color[];
+  /** Desecrate Reality (CR 106.1, 601.2h): how many of the mana spent was colorless (generic mana paid with {C}); left out when none was. */
+  readonly colorless?: number;
 }
 
 export interface StackData {

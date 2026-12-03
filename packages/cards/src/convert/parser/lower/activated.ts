@@ -33,7 +33,7 @@ import type {
   IrQuotedAbility,
 } from '../ir/types';
 import { lowerAmount } from './amounts';
-import { amountArg } from './clauses';
+import { amountArg, operand } from './clauses';
 import { lowerCondition } from './conditions';
 import { lowerCost } from './costs';
 import { lowerClause, lowerMana } from './effects';
@@ -1024,6 +1024,10 @@ function prepare(
     ...(costs.value.some((c) => c.kind === 'discard' && c.countX === true)
       ? (['ability:discardCostX'] as const)
       : []),
+    // Kozilek, the Great Distortion: "Discard a card with mana value X".
+    ...(costs.value.some((c) => c.kind === 'discard' && c.manaValueOfTarget === true)
+      ? (['ability:discardManaValueOfTarget'] as const)
+      : []),
     // Moxite Refinery: "Remove X counters from an artifact or creature you control".
     ...(costs.value.some((c) => c.kind === 'removeCounters' && c.countX === true)
       ? (['ability:removeCountersX'] as const)
@@ -1070,6 +1074,22 @@ function prepare(
   ctx.costSacrifice = oneOrMore?.kind === 'sacrifice' ? kindOfNoun(oneOrMore.what) : null;
   const removedAll = ability.costs.find((c) => c.kind === 'removeAllCounters');
   ctx.costRemovedAll = removedAll?.kind === 'removeAllCounters' ? removedAll.counter : null;
+  ctx.costDiscardsByTargetManaValue = costs.value.some(
+    (c) => c.kind === 'discard' && c.manaValueOfTarget === true,
+  );
+  // Kozilek, the Great Distortion (CR 202.3, 602.2b): "Discard a card with mana value X" means something only with the effect "Counter target spell with mana value X", the one clause.
+  if (ctx.costDiscardsByTargetManaValue) {
+    const effect = ability.body.sentences.flatMap((s) => s.clauses);
+    const only = effect.length === 1 ? effect[0] : undefined;
+    const spell = only === undefined ? undefined : operand(only, 'objects');
+    if (
+      only?.verb !== 'counter' ||
+      spell?.kind !== 'noun' ||
+      spell.filter.manaValueOfDiscarded !== true
+    ) {
+      return failure(ability);
+    }
+  }
   return {
     ok: true,
     value: { costs: costs.value, hasX, restrictions: restrictions.value },
@@ -1406,6 +1426,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:xCost',
   'ability:sacrificeX',
   'ability:discardCostX',
+  'ability:discardManaValueOfTarget',
   'ability:exileFromGraveyardX',
   'ability:energyCostX',
   'ability:sacrificeOneOrMore',
