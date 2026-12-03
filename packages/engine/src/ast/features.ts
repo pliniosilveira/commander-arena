@@ -110,6 +110,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'selfCostReducedIf',
     // D-139: "this ability costs {1} less to activate for each other artifact you control".
     'costReducedBy',
+    // Wayta (CR 601.2c, 602.2b): "This ability costs {2} less to activate if it targets two creatures you control".
+    'costReducedIfTargets',
     // D-139: "Activate only once each turn."
     'oncePerTurn',
     // Issue 345 (CR 702.177a): "Exhaust — {cost}: ..." (`ActivatedAbility.exhaust`).
@@ -323,6 +325,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'delayedReturnAttached',
     // CR 400.7, 303.4: "Return enchanted creature card to the battlefield ..., attach this Aura to it" (Animate Dead): `moveToZone.putWithSource`, the permanent remembers the Aura.
     'putWithSource',
+    // CR 303.4f (Retether): "Only creatures can be enchanted this way": `moveToZone.hostTypes`.
+    'moveHostTypes',
+    // CR 303.4f, 303.4g (Liberated Livestock): "you may put an Aura card from your hand and/or graveyard onto the battlefield attached to it": a chosen card with `moveToZone.attachTo`.
+    'attachedCardChoice',
     // CR 307.1, 603.7, 514.3a: "If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step" (Necromancy).
     'flashSacrificeRider',
     // Tegwyll's Scouring: "by tapping three untapped creatures you control with flying" (`castAsThoughFlash.instantSpeedTap`).
@@ -606,6 +612,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'forEachPlayer',
     // CR 608.2c, 701.38b: "For each Redhorn Pass vote, search your library ..." (the effect repeated a number of times).
     'repeat',
+    // CR 608.2c, 400.7j: "For each of those tokens, ..." (the effect done for each token the effects before it made).
+    'forEachCreatedToken',
     // D-336: "when you next cast an instant or sorcery spell this turn, copy that spell" (CR 603.7).
     'delayedCast',
     // Jaya's Phoenix, Leori, Repeated Reverberation: "copy the next loyalty ability you activate this turn" (`delayedCopy`, CR 603.7, 707.10).
@@ -765,10 +773,14 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 514.3a: the engine's own delayed trigger at the beginning of the next cleanup step (Necromancy).
     'cleanupStep',
     'permanentSacrificed',
+    // Virtue and Valor (Siona): "Whenever an Aura you control becomes attached to a creature you control".
+    'becomesAttached',
     'becomesTapped',
     'becomesUntapped',
     // CR 701.37: "When this creature becomes monstrous".
     'becomesMonstrous',
+    // CR 701.44a: "Whenever a creature you control explores".
+    'explores',
     // CR 701.40b, 708.8: "Whenever a permanent you control is turned face up".
     'turnedFaceUp',
     'discarded',
@@ -1010,6 +1022,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'mobilize',
     // Issue 101: Fabricate N (CR 702.123).
     'fabricate',
+    // CR 702.135: Afterlife N.
+    'afterlife',
     // CR 702.58 (Graft).
     'graft',
     // D-230: Backup N (CR 702.165).
@@ -1128,8 +1142,12 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'energyGainBonus',
     // "If you would proliferate, proliferate twice instead" (Tekuthal, CR 614.1a).
     'proliferateDouble',
+    // "If a creature you control would explore, instead it explores, then it explores again" (Topography Tracker, CR 701.44a, 614.1a).
+    'exploreAgain',
     // "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead".
     'countersPlus',
+    // "..., twice that many +1/+1 counters are put on that creature instead" (Branching Evolution).
+    'countersDouble',
     'othersEnterWithCounters',
     // D-219: "If one or more artifact tokens would be created under your control, ... are created instead".
     'tokensInstead',
@@ -1226,6 +1244,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'Incubator',
     'Lander',
     'Wicked Role',
+    'Virtuous Role',
+    'Monster Role',
+    'Royal Role',
+    'Sorcerer Role',
     'Junk',
     // CR 111.10g (Kamber, the Plunderer): "{1}, {T}, Discard a card, Sacrifice this token: Draw a card."
     'Blood',
@@ -1428,6 +1450,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'equipped',
     // D-647: "each creature that's enchanted by an Aura you control" (`ObjectFilter.enchantedByYou`).
     'enchantedByYou',
+    // Virtue and Valor (Daybreak Coronet): "Enchant creature with another Aura attached to it" (`ObjectFilter.enchantedByOther`).
+    'enchantedByOther',
     // Don Andres: "each creature you control but don't own", "a noncreature spell you don't own" (`ObjectFilter.notOwnedByYou`).
     'notOwnedByYou',
     // Staff of Compleation: "target permanent you own" (`ObjectFilter.ownedByYou`).
@@ -1438,6 +1462,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 205.3m (Titan of Littjara, Descendants' Fury): `sharesCreatureTypeWith` of the source of the ability, or of the creature an earlier sacrifice sacrificed.
     'sharesCreatureTypeWithSource',
     'sharesCreatureTypeWithSacrificed',
+    // CR 205.3m (Descendants' Path): `sharesCreatureTypeWith` of a creature the controller of the ability controls.
+    'sharesCreatureTypeWithControlled',
     // CR 205.3m (Shared Animosity): "each other attacking creature" besides the creature the trigger is about (`ObjectFilter.otherThanTriggerSubject`).
     'otherThanTriggerSubject',
     // CR 603.2c (Descendants' Fury): `ChooseSelector.fromTriggerSources`, "sacrifice one of them".
@@ -1674,6 +1700,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackedBy',
     // D-145: "with a counter on it" (`ObjectFilter.hasCounter`), "target commander" (`ObjectFilter.commander`).
     'hasCounter',
+    // CR 122.1 (Wave Goodbye): "without a counter on it" (`ObjectFilter.noCounter`).
+    'noCounter',
     // Puca's Covenant: "another target permanent card ... from your graveyard" of a trigger about a creature that died (`ObjectFilter.notTriggerCard`).
     'notTriggerCard',
     'commander',
@@ -1968,6 +1996,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'costPerExtraTarget',
     // D-425: "Equip abilities you activate that target enchanted creature cost {3} less to activate".
     'abilityCostReduction',
+    // Kopala, Warden of Waves: "Abilities your opponents activate that target a Merfolk you control cost {2} more to activate" (CR 601.2f, 602.2b).
+    'abilityCostIncrease',
     'setTypes',
     // D-133: "You may cast this card from your graveyard as long as you control a Zombie."
     'castFromGraveyard',
@@ -2087,6 +2117,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'Incubator',
     'Lander',
     'Wicked Role',
+    'Virtuous Role',
+    'Monster Role',
+    'Royal Role',
+    'Sorcerer Role',
     'Junk',
     'Blood',
     'custom',
@@ -2462,6 +2496,8 @@ export const ABILITY_FEATURES = [
   /** D-181: "This spell costs {3} less to cast if you control a creature with power 4 or greater": a `costReduction` of `this` with a condition (CR 601.2f). */
   'selfCostReducedIf',
   'costReducedBy',
+  /** Wayta (CR 601.2c, 602.2b): `ActivatedAbility.costReducedIfTargets`, a reduction read once the targets are chosen. */
+  'costReducedIfTargets',
   'oncePerTurn',
   /** "Exhaust — {cost}: ..." (CR 702.177a, issue 345): `ActivatedAbility.exhaust`, activated only once. */
   'exhaust',
@@ -2677,6 +2713,10 @@ export const ABILITY_FEATURES = [
   'delayedReturnAttached',
   /** "Return enchanted creature card to the battlefield ... attach this Aura to it" (CR 400.7, 303.4, Animate Dead): `moveToZone` with `putWithSource`. */
   'putWithSource',
+  /** "Return each Aura card from your graveyard to the battlefield. Only creatures can be enchanted this way." (CR 303.4f, Retether): `moveToZone` with `hostTypes`. */
+  'moveHostTypes',
+  /** "You may put an Aura card from your hand and/or graveyard onto the battlefield attached to it" (CR 303.4f, Liberated Livestock): a `moveToZone` choice of cards with `attachTo`. */
+  'attachedCardChoice',
   /** "If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step" (Necromancy): `castAsThoughFlash.sacrificeIfCastAtInstantSpeed`. */
   'flashSacrificeRider',
   /** "You may cast this spell as though it had flash by tapping three untapped creatures you control with flying" (Tegwyll's Scouring): `castAsThoughFlash.instantSpeedTap`. */
@@ -2857,6 +2897,8 @@ export const SELECTOR_KINDS = [
   'equipped',
   /** "Enchanted by an Aura you control" (CR 303.4e, D-647): the engine's `ObjectFilter.enchantedByYou`. */
   'enchantedByYou',
+  /** "With another Aura attached to it" (CR 303.4a, 702.5a, Daybreak Coronet): the engine's `ObjectFilter.enchantedByOther`. */
+  'enchantedByOther',
   /** "You don't own" (`ObjectFilter.notOwnedByYou`): the object's owner is not the controller of the ability reading the filter. */
   'notOwnedByYou',
   /** "You own" (`ObjectFilter.ownedByYou`): the object's owner is the controller of the ability reading the filter. */
@@ -2869,6 +2911,8 @@ export const SELECTOR_KINDS = [
   'sharesCreatureTypeWithSource',
   /** "A creature card that shares a creature type with the sacrificed creature" (CR 205.3m, 701.21a, Descendants' Fury): `ObjectFilter.sharesCreatureTypeWith: 'sacrificed'`. */
   'sharesCreatureTypeWithSacrificed',
+  /** "A creature card that shares a creature type with a creature you control" (CR 205.3m, Descendants' Path): `ObjectFilter.sharesCreatureTypeWith: 'controlled'`. */
+  'sharesCreatureTypeWithControlled',
   /** "Each other attacking creature that shares a creature type with it" (CR 205.3m, 508.1, Shared Animosity): the engine's `ObjectFilter.otherThanTriggerSubject`. */
   'otherThanTriggerSubject',
   /** "You may sacrifice one of them" after a batch of combat damage (CR 603.2c, 701.21a, Descendants' Fury): the engine's `ChooseSelector.fromTriggerSources`. */
@@ -3152,6 +3196,8 @@ export const SELECTOR_KINDS = [
   'attackedBy',
   /** "A creature with a counter on it" (CR 122.1, D-145): the engine's `ObjectFilter.hasCounter`. */
   'hasCounter',
+  /** "A creature without a counter on it" (CR 122.1): the engine's `ObjectFilter.noCounter`. */
+  'noCounter',
   /** "Another target permanent card" besides the card the creature that died became (CR 400.7, 603.10a, 109.1): the engine's `ObjectFilter.notTriggerCard`. */
   'notTriggerCard',
   /** "Target commander" (CR 903.3, D-145): the engine's `ObjectFilter.commander`. */
@@ -3483,6 +3529,8 @@ export const STATIC_KINDS = [
   'costPerExtraTarget',
   /** "Equip abilities you activate that target enchanted creature cost {3} less to activate." (CR 601.2f, 602.2b, 702.6a, D-425): the engine's `abilityCostReduction`. */
   'abilityCostReduction',
+  /** "Abilities your opponents activate that target a Merfolk you control cost {2} more to activate." (CR 601.2f, 602.2b, Kopala, Warden of Waves): the engine's `abilityCostIncrease`. */
+  'abilityCostIncrease',
   /** "~ is the chosen type in addition to its other types." (D-100): the engine's `setTypes` static, layer 4. */
   'setTypes',
   /** "~'s power and toughness are each equal to the number of ..." (CR 604.3, D-115): a characteristic-defining ability, layer 7a. */
@@ -3619,6 +3667,10 @@ export const TOKEN_KINDS = [
   'Incubator',
   'Lander',
   'Wicked Role',
+  'Virtuous Role',
+  'Monster Role',
+  'Royal Role',
+  'Sorcerer Role',
   'Junk',
   'Blood',
   'custom',
@@ -3902,6 +3954,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   additionalCostChoice: true,
   selfCostReducedIf: true,
   costReducedBy: true,
+  costReducedIfTargets: true,
   oncePerTurn: true,
   exhaust: true,
   activatorOpponents: true,
@@ -4011,6 +4064,8 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   attachedToMoved: true,
   delayedReturnAttached: true,
   putWithSource: true,
+  moveHostTypes: true,
+  attachedCardChoice: true,
   flashSacrificeRider: true,
   flashTapCost: true,
   activateOnlyIf: true,
@@ -4187,6 +4242,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   delayedDies: true,
   forEachPlayer: true,
   repeat: true,
+  forEachCreatedToken: true,
   delayedCast: true,
   delayedCopy: true,
   delayedAttackerPump: true,
@@ -4278,9 +4334,11 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   endStep: true,
   cleanupStep: true,
   permanentSacrificed: true,
+  becomesAttached: true,
   becomesTapped: true,
   becomesUntapped: true,
   becomesMonstrous: true,
+  explores: true,
   turnedFaceUp: true,
   discarded: true,
   diesBatch: true,
@@ -4429,6 +4487,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   dredge: true,
   mobilize: true,
   fabricate: true,
+  afterlife: true,
   graft: true,
   backup: true,
   persist: true,
@@ -4504,7 +4563,9 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   energyGainDouble: true,
   energyGainBonus: true,
   proliferateDouble: true,
+  exploreAgain: true,
   countersPlus: true,
+  countersDouble: true,
   othersEnterWithCounters: true,
   tokensInstead: true,
   groupEntersUntapped: true,

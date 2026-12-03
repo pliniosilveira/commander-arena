@@ -1,0 +1,128 @@
+/**
+ * Conditions of the Virtue and Valor deck (issue 139): what the permanent an Aura enchants is ("enchanted permanent is a creature", Careful Cultivation) and how many Auras are
+ * attached to the permanent itself ("~ is enchanted by exactly one Aura", Timber Paladin). Read after "as long as" of a static ability (CR 611.3a), where the engine reads the host
+ * through layers 1, 4 and 5 and the attachments themselves (CR 613.8).
+ */
+import { choice, fail, map, pattern } from '../../combinators';
+import type { IrCondition } from '../../ir/types';
+import { BOUNDARY } from '../noun/phrases';
+import { defineRule, spanned } from '../registry';
+
+/**
+ * `condition.host-is-creature`: "enchanted permanent is a creature" (CR 303.4b, 205.2: the permanent an Aura is attached to is a creature now, through layers 1 and 4 (an animated
+ * land counts)). The engine's `objectMatches` of the permanent the source is attached to, with the type. Only "enchanted" and only "creature". Not read: "equipped permanent is a
+ * creature", "enchanted permanent is an artifact", "enchanted permanent isn't a creature", "enchanted creature is a creature", "enchanted permanent is a creature or".
+ */
+export const CONDITION_HOST_IS_CREATURE = defineRule<IrCondition>({
+  id: 'condition.host-is-creature',
+  family: 'condition',
+  leading: ['enchanted'],
+  cites: ['CR 303.4b (Auras)', 'CR 205.2 (Card Types)', 'CR 611.3a (Continuous Effects)'],
+  examples: ['enchanted permanent is a creature', 'Enchanted permanent is a creature'],
+  rejects: [
+    'enchanted permanent is a creature.',
+    'equipped permanent is a creature',
+    'enchanted permanent is an artifact',
+    "enchanted permanent isn't a creature",
+    'enchanted creature is a creature',
+    'enchanted permanent is a creature or',
+    'enchanted permanent is a creature and',
+    'enchanted permanent is',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(`enchanted permanent is a creature${BOUNDARY}(?! (?:or|and)${BOUNDARY})`, 'iu'),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: {
+          kind: 'attachedTo',
+          filter: { types: ['creature'], raw: 'enchanted permanent is a creature' },
+          via: 'enchanted',
+        },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.host-is-creature',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+const COUNTS = new Map<string, number>([
+  ['one', 1],
+  ['two', 2],
+]);
+
+/**
+ * `condition.this-enchanted-by-count`: "~ is enchanted by exactly one Aura", "~ is enchanted by exactly two Auras", "~ is enchanted by three or more Auras" (CR 303.4, 611.3a: the
+ * Auras attached to the permanent, of any controller, counted as the board changes). The engine's `amountIs` of a `countOf` of the Auras attached to the source. "One" and "two" are
+ * read with "exactly" and the singular or the plural that goes with them, "three or more" with the plural. Not read: "exactly three Auras", "at least two Auras", "exactly one Aura you
+ * control", "an Aura", "exactly one Equipment", "exactly one Auras", "exactly two Aura", "enchanted by one Aura".
+ */
+export const CONDITION_THIS_ENCHANTED_BY_COUNT = defineRule<IrCondition>({
+  id: 'condition.this-enchanted-by-count',
+  family: 'condition',
+  leading: ['~'],
+  cites: ['CR 303.4 (Auras)', 'CR 611.3a (Continuous Effects)'],
+  examples: [
+    '~ is enchanted by exactly one Aura',
+    '~ is enchanted by exactly two Auras',
+    '~ is enchanted by three or more Auras',
+  ],
+  rejects: [
+    '~ is enchanted by exactly one Aura.',
+    '~ is enchanted by exactly three Auras',
+    '~ is enchanted by at least two Auras',
+    '~ is enchanted by exactly one Aura you control',
+    '~ is enchanted by an Aura',
+    '~ is enchanted by exactly one Equipment',
+    '~ is enchanted by exactly one Auras',
+    '~ is enchanted by exactly two Aura',
+    '~ is enchanted by one Aura',
+    '~ is enchanted by three or more Aura',
+    '~ is enchanted',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      choice(
+        map(
+          pattern(new RegExp(`~ is enchanted by exactly (one|two) (Auras?)${BOUNDARY}`, 'u')),
+          (m) => ({ exactly: m[1] ?? '', noun: m[2] ?? '' }),
+        ),
+        map(
+          pattern(new RegExp(`~ is enchanted by three or more (Auras?)${BOUNDARY}`, 'u')),
+          (m) => ({ exactly: '', noun: m[1] ?? '' }),
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const { exactly, noun } = r.value.value;
+    const value = exactly === '' ? 3 : COUNTS.get(exactly);
+    // "one Aura", "two Auras", "three or more Auras": the noun's number agrees with the count.
+    if (value === undefined || (noun === 'Aura') !== (value === 1)) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: {
+          kind: 'attachedCount',
+          attachment: { subtypes: ['Aura'], raw: noun },
+          compare: exactly === '' ? { cmp: 'atLeast', value } : { cmp: 'equal', value },
+        },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.this-enchanted-by-count',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const VIRTUE_AURA_CONDITION_RULES = [
+  CONDITION_HOST_IS_CREATURE,
+  CONDITION_THIS_ENCHANTED_BY_COUNT,
+];

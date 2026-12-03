@@ -87,6 +87,17 @@ function scan(state: GameState): Index {
         sources.push({ ...base, extra: { kind: 'fixed', mana: shape.mana.mana } });
       } else if (shape.mana.kind === 'anyColor' && (shape.mana.count ?? 1) === 1) {
         sources.push({ ...base, extra: { kind: 'anyColor' } });
+      } else if (
+        shape.mana.kind === 'chosenColor' &&
+        shape.mana.count === undefined &&
+        shape.mana.or === undefined
+      ) {
+        // CR 106.1b, 607.2d (Utopia Sprawl): the color the permanent with the ability chose as it entered; none chosen, no mana.
+        const color = object.chosen?.color;
+        sources.push({
+          ...base,
+          extra: { kind: 'fixed', mana: color === undefined ? [] : [color as ManaColor] },
+        });
       } else if (shape.mana.kind === 'producedType') {
         sources.push({ ...base, extra: { kind: 'produced' } });
       }
@@ -127,6 +138,10 @@ function triggerApplies(
     return false;
   }
   if (src.trigger.mana !== undefined && !produced.includes(src.trigger.mana)) return false;
+  // CR 725.2: "while you're the monarch": the controller of the ability is the monarch as the mana ability is activated.
+  if (src.trigger.whileMonarch === true && state.monarch !== controllerOf(state, src.object)) {
+    return false;
+  }
   const filter = { ...src.trigger.what, zone: 'battlefield' as const };
   if (
     !matchesFilter(state, tapped, filter, {

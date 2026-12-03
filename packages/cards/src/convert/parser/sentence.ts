@@ -80,6 +80,8 @@ const CLAUSES_WITH_OFFER: Parser<{ items: (readonly IrClause[])[]; joins: string
  */
 const RECURSION_LEAD_CONDITIONS = [
   'condition.exiled-this-way',
+  // Veloci-Ramp-Tor deck, group B (issue 137): "If a Dinosaur is dealt damage this way, ~ gets +2/+0 until end of turn."
+  'condition.dealt-damage-this-way',
   'condition.it-matches',
   // Issue 128 (Tezzeret, Betrayer of Flesh): "If it isn't a Vehicle, ...".
   'condition.it-isnt-a',

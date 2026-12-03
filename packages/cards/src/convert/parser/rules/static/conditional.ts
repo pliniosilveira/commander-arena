@@ -52,6 +52,9 @@ const STATIC_CONDITIONS = [
   // D-427 (Danitha group 3): "enchanted creature is green", "another Aura is attached to enchanted creature", "~ entered this turn".
   'condition.host-is-color',
   'condition.other-attached-to-host',
+  // Issue 139 (Virtue and Valor): "enchanted permanent is a creature", "~ is enchanted by exactly one Aura".
+  'condition.host-is-creature',
+  'condition.this-enchanted-by-count',
   'condition.this-entered-this-turn',
   // Lyse Hext (CR 601.2i, 611.3a): "you've cast two or more noncreature spells this turn", a read of the turn log.
   'condition.spells-cast-this-turn',
@@ -546,8 +549,10 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
     // D-427: after a condition about the host of an attachment, "it" is that permanent.
     const via = hostWordOf(condition);
     // Issue 145: after a condition about the counters on ~, "it" is ~.
+    // Issue 139 (Timber Paladin): after a condition about the Auras attached to ~, "it" is ~ too.
     const aboutSelfCounters =
       condition?.rule === 'condition.this-counter-count' ||
+      condition?.rule === 'condition.this-enchanted-by-count' ||
       (condition?.rule === 'condition.this-has-counter' &&
         condition.test.kind === 'thisMatches' &&
         condition.test.who === 'self');

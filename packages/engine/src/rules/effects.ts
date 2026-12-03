@@ -979,6 +979,15 @@ export function runInstruction(
       ),
     };
   }
+  if (instruction.kind === 'effect' && instruction.moved !== undefined) {
+    return runEffect(
+      state,
+      { ...res, lastMoved: instruction.moved },
+      instruction.effect,
+      targets,
+      flow,
+    );
+  }
   return runEffect(state, res, instruction.effect, targets, flow);
 }
 
@@ -1686,6 +1695,15 @@ function runEffect(
           return { ...done(state), lastMoved: [] };
         }
         const sel = effect.objects;
+        // CR 303.4f, 303.4g (Liberated Livestock): "... onto the battlefield attached to it": the object it names, which must still be on the battlefield; the cards that cannot enter attached to it
+        // are not offered (`runChooseMove`).
+        let attachedTo: ObjectId | undefined;
+        if (effect.attachTo !== undefined && effect.to === 'battlefield') {
+          [attachedTo] = resolveObjects(state, effect.attachTo, ctx, targets).filter(
+            (id) => state.objects[id]?.zone === 'battlefield',
+          );
+          if (attachedTo === undefined) return { ...done(state), lastMoved: [] };
+        }
         // CR 608.2d, 101.4 (Dispersal): "each opponent returns a nonland permanent they control ... to its owner's hand": each player the selector names chooses among their own
         // permanents, in APNAP order, and the permanents chosen move together once the last has chosen.
         if (sel.players !== undefined) {
@@ -1803,6 +1821,7 @@ function runEffect(
               ...(effect.faceDownAs === 'manifest' ? { entersFaceDown: 'manifest' as const } : {}),
               ...(sel.optional === true ? { optional: true as const } : {}),
               ...(sel.alsoGraveyard === true ? { alsoGraveyard: true as const } : {}),
+              ...(attachedTo === undefined ? {} : { attachTo: attachedTo }),
               // "Put a creature card from defending player's hand": the hand of the one player the selector names (nothing to choose when it names none).
               ...(sel.fromHandOf === undefined
                 ? {}
@@ -1938,7 +1957,9 @@ function runEffect(
           }),
         );
       }
-      if (effect.to === 'battlefield') return moving(state, withAuraEntries(state, moves));
+      if (effect.to === 'battlefield') {
+        return moving(state, withAuraEntries(state, moves, effect.hostTypes));
+      }
       // D-283 (CR 603.10a): "return all creatures to their owners' hands" and the like: what each was is recorded before the first moves.
       const together = recordTogether(shuffledState, moves);
       // CR 401.4 ("on the bottom of their owners' libraries"): once the cards are there, each owner of two or more of them arranges theirs (rules/arrange.ts).
@@ -2296,6 +2317,16 @@ function runEffect(
           // CR 101.4, 608.2d ("Each player returns ..."): each player does it as themselves, in APNAP order: they are "you" in it.
           ...(effect.runsAs === 'each' ? { as: seat } : {}),
         })),
+      );
+    case 'forEachCreatedToken':
+      // CR 608.2c, 400.7j (Liberated Livestock): "For each of those tokens, ...": the effect is done once for each object the effect before it made or moved, one after the other,
+      // with `moved` naming only that object while it runs.
+      return done(
+        state,
+        [],
+        (res.createdTokens ?? [])
+          .filter((id) => state.objects[id]?.zone === 'battlefield')
+          .map((id) => ({ kind: 'effect' as const, effect: effect.effect, moved: [id] })),
       );
     case 'repeat': {
       // CR 608.2c, 701.38b ("For each Redhorn Pass vote, search ..."): the number is read as this instruction comes up, then the effect is done that many times, one after the other.
@@ -4098,7 +4129,12 @@ function runEffect(
       // D-139: "create a token, then attach this to it": the tokens just created are what `moved` ("it") names (CR 400.7j
       // reads it for a new object; here the object is new from the start).
       // Issue 89 (CR 603.12): the tokens made are something done, for "create a token. When you do, ...".
-      return { ...done(next, events, front), lastMoved: created, performed: created.length };
+      return {
+        ...done(next, events, front),
+        lastMoved: created,
+        createdTokens: [...(res.createdTokens ?? []), ...created],
+        performed: created.length,
+      };
     }
 
     case 'shuffle': {
@@ -5332,7 +5368,9 @@ function runEffect(
             exiled: [],
             found: null,
             variant: {
-              ...(effect.foundAtMost === undefined ? {} : { foundAtMost: effect.foundAtMost }),
+              ...(effect.foundAtMost === undefined
+                ? {}
+                : { foundAtMost: amountOf(state, effect.foundAtMost, ctx, targets) }),
               ...(effect.castAtMost === undefined ? {} : { castAtMost: effect.castAtMost }),
               rest: effect.rest,
             },
@@ -5353,7 +5391,13 @@ function runEffect(
             found: null,
             variant: {
               rest: 'stayExiled',
-              revealTop: { below: amountOf(state, effect.manaValueBelow, ctx, targets) },
+              revealTop: {
+                ...(effect.manaValueBelow === undefined
+                  ? {}
+                  : { below: amountOf(state, effect.manaValueBelow, ctx, targets) }),
+                ...(effect.ifMatches === undefined ? {} : { matches: effect.ifMatches }),
+                ...(effect.otherwiseTo === 'bottom' ? { bottom: true as const } : {}),
+              },
             },
           },
         ],

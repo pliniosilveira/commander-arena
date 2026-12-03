@@ -50,9 +50,10 @@ import { hasKeyword } from './keywords';
 import { asFace, castableFaces, choosesFace, isOmenFace } from './layouts';
 import { libraryLandPermission } from './library-play';
 import { linkedExilePlayPermitted } from './linked-exile-play';
-import { staticEscapeOf } from './mana-cost-keyword-grant';
+import { hasGrantedRetrace, staticEscapeOf } from './mana-cost-keyword-grant';
 import { isCommanderCardId, isCommanderObject } from './melded';
 import { chosenModeSpecs, legalModeSets, modalOfAbility, modalOfSpellText } from './modes';
+import { nextSpellFlash } from './next-spell';
 import { mayPayLifeForMana } from './next-spell-life';
 import { hasGrantedFlashCasting } from './player-flash';
 import { preparedPermanentOf } from './prepare';
@@ -115,6 +116,8 @@ export function castTiming(
   if (flashPermitted(state, seat, obj)) return free;
   // CR 601.3b (Alchemist's Refuge): "You may cast spells this turn as though they had flash": an effect of this turn gives the permission.
   if (hasGrantedFlashCasting(state, seat)) return free;
+  // CR 601.3b (Progenitor's Icon): "The next spell of the chosen type you cast this turn can be cast as though it had flash."
+  if (nextSpellFlash(state, seat, obj)) return free;
   if (hasSorceryTiming(state, seat)) return free;
   return ownFlashPermission(state, seat, obj) ?? { allowed: false, onlyTargets: null };
 }
@@ -607,7 +610,7 @@ export function castZone(
     const retrace = faceOf(state, obj)?.abilities.some(
       (a) => a.kind === 'keyword' && a.keyword.kind === 'retrace',
     );
-    return retrace === true ? 'graveyard' : null;
+    return retrace === true || hasGrantedRetrace(state, obj) ? 'graveyard' : null;
   }
   // CR 702.133a (Jump-start): a card with jump-start in its owner's graveyard is cast from there, paying its mana cost and discarding a card.
   if (alternative === 'jumpStart') {

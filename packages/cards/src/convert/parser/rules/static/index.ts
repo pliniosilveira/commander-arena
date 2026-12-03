@@ -17,6 +17,7 @@ import { ANGEL_PLAY_RULES } from './angels-play';
 import { ANIMATE_STATIC_RULES } from './animate';
 import { ARTIFACT_STATIC_RULES } from './artifacts';
 import { ARWEN_STATIC_RULES } from './arwen';
+import { ATTACHED_ASSIGN_AS_UNBLOCKED_STATIC_RULES } from './attached-assign-as-unblocked';
 import { ATTACHED_CONDITION_STATIC_RULES } from './attached-conditions';
 import { BESTOW_PT_STATIC_RULES } from './bestow-pt';
 import { BLOCK_POWER_STATIC_RULES } from './block-power';
@@ -51,6 +52,7 @@ import { HASHATON_G3_STATIC_RULES } from './hashaton-group-3';
 import { HASHATON_G6_STATIC_RULES } from './hashaton-group-6';
 import { HOFRI_STATIC_RULES } from './hofri';
 import { JESKAI_FLASHBACK_STATIC_RULES } from './jeskai-flashback';
+import { KOPALA_STATIC_RULES } from './kopala';
 import { KORVOLD_STATIC_RULES } from './korvold';
 import { LIMIT_BREAK_G4_STATIC_RULES } from './limit-break-g4';
 import { LINKED_EXILE_PLAY_STATIC_RULES } from './linked-exile-play';
@@ -76,6 +78,8 @@ import { SPELL_KEYWORD_GRANT_STATIC_RULES } from './spell-keyword-grant';
 import { STUN_LOCK_STATIC_RULES } from './stun-lock';
 import { TREASURE_SPELL_GRANT_STATIC_RULES } from './treasure-spell-grant';
 import { TURN_UP_DOUBLING_STATIC_RULES } from './turn-up-doubling';
+import { UMBRA_ARMOR_GROUP_STATIC_RULES } from './umbra-armor-group';
+import { VELOCI_B_STATIC_RULES } from './veloci-b';
 import { VRASKA_STATIC_RULES } from './vraska';
 import { WORLD_RULES_STATIC_RULES } from './world-rules';
 
@@ -221,6 +225,10 @@ export const STATIC_RULES = [
   ...CANT_BE_SACRIFICED_STATIC_RULES,
   // Quantum Quandrix deck (Ruxa, Patient Professor): "For each creature you control with no abilities, you may have that creature assign its combat damage as though it weren't blocked."
   ...FOR_EACH_UNBLOCKED_STATIC_RULES,
+  // Issue 139 (Indomitable Might): "Enchanted creature's controller may have it assign its combat damage as though it weren't blocked."
+  ...ATTACHED_ASSIGN_AS_UNBLOCKED_STATIC_RULES,
+  // Issue 139 (Umbra Mystic): "Auras attached to permanents you control have umbra armor."
+  ...UMBRA_ARMOR_GROUP_STATIC_RULES,
   // Mocking Doppelganger: "Other creatures with the same name as ~ are goaded."
   ...SAME_NAME_GOADED_STATIC_RULES,
   // Baeloth Barrityl: "Creatures your opponents control with power less than ~'s power are goaded."
@@ -232,12 +240,16 @@ export const STATIC_RULES = [
   ...GRAND_LARCENY_C_STATIC_RULES,
   // Issue 41 (the Gisa deck, D-461): "Activated abilities of creature cards in your graveyard cost {1} less to activate."
   ...GISA_G4_STATIC_RULES,
+  // Veloci-Ramp-Tor deck, group B (issue 137): "If a source would deal damage to another Dinosaur you control, prevent all but 1 of that damage."
+  ...VELOCI_B_STATIC_RULES,
   // Food and Fellowship deck, group B (Sam): "Activated abilities of Foods you control cost {1} less to activate."
   ...PERMANENT_ABILITY_COST_STATIC_RULES,
   // Prismari deck, group 1 (D-641): "~ costs {2}{R} more to cast for each target beyond the first.".
   ...PRISMARI_G1_STATIC_RULES,
   // First Flight deck (D-149): "Spells your opponents cast that target ~ cost {2} more to cast."
   ...SKYBONDER_STATIC_RULES,
+  // Explorers of the Deep deck (Kopala, Warden of Waves): the same tax for a kind of permanent, on spells and on activated abilities.
+  ...KOPALA_STATIC_RULES,
   // Galadriel deck, group 3 (issue 43): "~ saddles Mounts and crews Vehicles as though its power were 2 greater."
   ...GALADRIEL_G3_STATIC_RULES,
   // Issue 145 (Hatsune Miku deck): "Creature spells you cast have demonstrate."

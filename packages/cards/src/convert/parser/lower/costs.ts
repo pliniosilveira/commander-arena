@@ -277,7 +277,13 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
     case 'behold': {
       if (options.additional !== true) return failure(cost);
       const filter = lowerFilter(cost.what);
-      return filter.ok ? ok({ kind: 'behold', filter: filter.value }) : filter;
+      return filter.ok
+        ? ok({
+            kind: 'behold',
+            filter: filter.value,
+            ...(cost.handOnly === true ? { handOnly: true as const } : {}),
+          })
+        : filter;
     }
     case 'exileThis':
       // CR 118.1, 406.1 (stage P68, D-229): the permanent with the ability exiles itself, a cost of an ordinary activated ability.

@@ -32,6 +32,8 @@ export function runNextSpellModifier(
       ? 0
       : Math.max(0, amountOf(state, effect.lessGeneric, ctx, []));
   const [timestamp, stamped] = allocateTimestamp(state);
+  // CR 607.2d: what the source chose as it entered (the creature type of "the chosen type"), read now and kept.
+  const chosen = (state.objects[res.source] ?? state.lki[res.source]?.object)?.chosen;
   const created: ContinuousEffect = {
     id: `ce${timestamp}`,
     timestamp,
@@ -43,6 +45,8 @@ export function runNextSpellModifier(
       spells: effect.spells,
       lessGeneric: less,
       ...(effect.grants === undefined ? {} : { grants: effect.grants }),
+      ...(effect.flash === true ? { flash: true as const } : {}),
+      ...(chosen === undefined ? {} : { sourceChosen: chosen }),
     },
   };
   return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, created] });
@@ -50,14 +54,25 @@ export function runNextSpellModifier(
 
 /** The `nextSpell` effects of `seat` that apply to `spell` (a spell being cast: it is matched as on the stack, CR 601.2a). */
 function appliesTo(state: GameState, seat: SeatId, spell: GameObject): NextSpellEffect[] {
-  const ctx: SelectContext = { controller: seat, source: spell.id };
-  return state.continuousEffects
-    .filter(isNextSpell)
-    .filter(
-      (e) =>
-        e.change.seat === seat &&
-        matchesFilter(state, spell, { ...e.change.spells, zone: 'stack' }, ctx),
-    );
+  return state.continuousEffects.filter(isNextSpell).filter(
+    (e) =>
+      e.change.seat === seat &&
+      matchesFilter(
+        state,
+        spell,
+        { ...e.change.spells, zone: 'stack' },
+        {
+          controller: seat,
+          source: spell.id,
+          ...(e.change.sourceChosen === undefined ? {} : { sourceChosen: e.change.sourceChosen }),
+        },
+      ),
+  );
+}
+
+/** CR 601.3b: whether `seat` may cast the spell `spell` at the timing of an instant because of a "next spell ... can be cast as though it had flash" effect of this turn. */
+export function nextSpellFlash(state: GameState, seat: SeatId, spell: GameObject): boolean {
+  return appliesTo(state, seat, spell).some((e) => e.change.flash === true);
 }
 
 /** CR 601.2f, 118.7a: how much generic mana the spell's cost goes down by, from the effects of `seat` that name it. */

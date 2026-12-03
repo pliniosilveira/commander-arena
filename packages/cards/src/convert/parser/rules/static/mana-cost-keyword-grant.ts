@@ -5,7 +5,9 @@
  */
 import { fail, literal, type Parser, pattern, sequence } from '../../combinators';
 import type { IrFilter, IrNoun, IrStatic } from '../../ir/types';
+import { CREATURE_TYPES } from '../noun/creature-types';
 import { BOUNDARY, CARD_TYPES, typeChoice } from '../noun/phrases';
+import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { defineRule } from '../registry';
 
 const RULE = 'static.cards-have-keyword-from-mana-cost';
@@ -180,4 +182,91 @@ export const STATIC_CARDS_HAVE_KEYWORD_FROM_MANA_COST = defineRule<IrStatic>({
   },
 });
 
-export const MANA_COST_KEYWORD_GRANT_STATIC_RULES = [STATIC_CARDS_HAVE_KEYWORD_FROM_MANA_COST];
+/**
+ * `static.subtype-cards-have-retrace`: "Merfolk and Druid cards in your graveyard have retrace." The cards of the controller's graveyard of one creature type or of two joined by "and"
+ * (the cards that are either, CR 205.3m) have retrace (CR 702.81a), for as long as the permanent is on the battlefield (CR 604.3, 613.1f): cast for the card's mana cost and a discarded
+ * land card. The engine's `grantKeywordFromManaCost` of `retrace`. Not read: another zone, another keyword, a word that is no creature type, the same type
+ * twice, three types, "each", cards of another player, "until end of turn".
+ */
+export const STATIC_SUBTYPE_CARDS_HAVE_RETRACE = defineRule<IrStatic>({
+  id: 'static.subtype-cards-have-retrace',
+  family: 'static',
+  leading: [],
+  cites: [
+    'CR 702.81a (Retrace)',
+    'CR 205.3m (Subtypes)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 604.3 (Handling Static Abilities)',
+  ],
+  examples: [
+    'Merfolk and Druid cards in your graveyard have retrace.',
+    'Elves and Wolves cards in your graveyard have retrace.',
+  ],
+  rejects: [
+    'Merfolk and Druid cards in your graveyard have flashback.',
+    'Merfolk and Druid cards in your graveyard have retrace',
+    'Merfolk and Druid cards in your hand have retrace.',
+    'Merfolk and Druid cards in a graveyard have retrace.',
+    'Merfolk and Merfolk cards in your graveyard have retrace.',
+    'Merfolk and Bananas cards in your graveyard have retrace.',
+    'Merfolk, Druid, and Elves cards in your graveyard have retrace.',
+    'Each Merfolk and Druid card in your graveyard has retrace.',
+    'Merfolk and Druid cards in your graveyard have retrace until end of turn.',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      SUBTYPE_WORD_NUMBERED,
+      literal(' and '),
+      SUBTYPE_WORD_NUMBERED,
+      pattern(/ cards in your graveyard have retrace\.(?![\p{L}\p{N}])/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [first, , second] = r.value;
+    const kinds = [first, second];
+    // The types name the cards as adjectives ("Merfolk and Druid cards"), in either number.
+    if (first.subtype === second.subtype || kinds.some((w) => !CREATURE_TYPES.has(w.subtype))) {
+      return fail(ctx, pos);
+    }
+    const raw = ctx.text.slice(pos, r.pos);
+    const filter: IrFilter = {
+      anyOf: kinds.map((w): IrFilter => ({ subtypes: [w.subtype], raw: w.subtype })),
+      card: true,
+      raw,
+    };
+    const cards: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter,
+      upTo: false,
+      plural: true,
+      other: false,
+      span: { start: pos, end: r.pos },
+      rule: 'static.subtype-cards-have-retrace',
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject: {
+          kind: 'noun',
+          det: 'you',
+          filter: { raw: 'You' },
+          upTo: false,
+          plural: false,
+          other: false,
+          span: { start: pos, end: pos + 4 },
+          rule: 'static.subtype-cards-have-retrace',
+        },
+        effects: [{ kind: 'manaCostKeywordGrant', cards, keyword: 'retrace', reduce: 0, exile: 0 }],
+        span: { start: pos, end: r.pos },
+        rule: 'static.subtype-cards-have-retrace',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const MANA_COST_KEYWORD_GRANT_STATIC_RULES = [
+  STATIC_CARDS_HAVE_KEYWORD_FROM_MANA_COST,
+  STATIC_SUBTYPE_CARDS_HAVE_RETRACE,
+];

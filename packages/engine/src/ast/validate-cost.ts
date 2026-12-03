@@ -492,6 +492,38 @@ export function checkCostIncrease(
 }
 
 /**
+ * CR 601.2f, 602.2b (Kopala, Warden of Waves): "Abilities your opponents activate that target a Merfolk you control cost {2} more to activate." `activators` is `opponents`; `targeting`
+ * describes the object the activation targets (a permanent on the battlefield, no zone of its own, read with the permanent that has this ability as the source); `amount` is a positive
+ * number of generic mana.
+ */
+export function checkAbilityCostIncrease(
+  s: Extract<StaticEffect, { kind: 'abilityCostIncrease' }>,
+  path: string,
+  out: Out,
+): void {
+  if (s.activators !== 'opponents') {
+    issue(out, `${path}.activators`, 'a cost increase of abilities is for the opponents');
+  }
+  if (s.targeting !== undefined) {
+    checkFilter(s.targeting, `${path}.targeting`, out, undefined, undefined, { inTargets: true });
+  }
+  if (
+    s.targeting !== undefined &&
+    (filterSome(s.targeting, (f) => f.zone !== undefined && f.zone !== 'battlefield') ||
+      filterSome(s.targeting, (f) => f.targetsObject !== undefined))
+  ) {
+    issue(
+      out,
+      `${path}.targeting`,
+      'the object an ability targets is a permanent on the battlefield, described without a zone of its own',
+    );
+  }
+  if (!isCount(s.amount) || s.amount < 1) {
+    issue(out, `${path}.amount`, 'a cost increase must be a positive integer');
+  }
+}
+
+/**
  * D-641, CR 601.2f: "~ costs {2}{R} more to cast for each target beyond the first": the cost is mana only, with no X (it is paid once for each such target, as the spell is cast).
  */
 export function checkCostPerExtraTarget(
