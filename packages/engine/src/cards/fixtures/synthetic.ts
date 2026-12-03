@@ -111,6 +111,7 @@ import { SYNTHETIC_GRAFT_LIST } from './synthetic-graft';
 import { SYNTHETIC_GRANTED_STATICS_LIST } from './synthetic-granted-statics';
 import { SYNTHETIC_GRAVEYARD_LIST } from './synthetic-graveyard';
 import { SYNTHETIC_GRAVEYARD_COPY_LIST } from './synthetic-graveyard-copy';
+import { SYNTHETIC_GRAVEYARD_X_COPY_LIST } from './synthetic-graveyard-x-copy';
 import { SYNTHETIC_GREATEST_LIST } from './synthetic-greatest';
 import { SYNTHETIC_HASHATON_G1_LIST } from './synthetic-hashaton-g1';
 import { SYNTHETIC_HASHATON_G2_LIST } from './synthetic-hashaton-g2';
@@ -531,6 +532,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_HASHATON_G5_LIST,
   ...SYNTHETIC_EMBALM_LIST,
   ...SYNTHETIC_GRAVEYARD_COPY_LIST,
+  ...SYNTHETIC_GRAVEYARD_X_COPY_LIST,
   ...SYNTHETIC_HASHATON_G7_LIST,
   ...SYNTHETIC_HASHATON_G3_LIST,
   ...SYNTHETIC_PEACE_OFFERING_FISHER_LIST,

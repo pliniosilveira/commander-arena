@@ -1703,6 +1703,12 @@ export function objectRefOf(
       }
     );
   }
+  // Osgir, the Reconstructor (CR 400.7, 602.2b): "the exiled card" of an ability whose cost exiled a card from the graveyard, the engine's `moved` (`validateCard` refuses it elsewhere).
+  if (noun.det === 'exiledAsCost') {
+    return (
+      gate(noun, ['selector:moved']) ?? { ok: true, value: { kind: 'moved' }, rule: noun.rule }
+    );
+  }
   // "Return this card to its owner's hand" (stage P33, D-150, CR 400.7): the card of the source of the ability, wherever it is.
   if (noun.det === 'thisCard') {
     return (

@@ -3213,7 +3213,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
       break;
     }
     case 'activated': {
-      checkCosts(a.cost, `${path}.cost`, out);
+      checkCosts(a.cost, `${path}.cost`, out, false, Array.isArray(a.cost) && hasXCost(a.cost));
       if (a.timing !== undefined && !isOneOf(a.timing, ['instant', 'sorcery'])) {
         issue(out, `${path}.timing`, `unknown timing ${String(a.timing)}`);
       }
@@ -3342,8 +3342,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'exileFromGraveyard')
           ? { exiledCost: true }
           : {}),
-        // Primordial Mist: "that card" is the card the cost exiled from the battlefield, which `moved` names.
-        ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'exilePermanent')
+        // Primordial Mist: "that card" is the card the cost exiled from the battlefield, which `moved` names; Osgir: so is the card it exiled from the graveyard.
+        ...(Array.isArray(a.cost) &&
+        a.cost.some((c) => c?.kind === 'exilePermanent' || c?.kind === 'exileFromGraveyard')
           ? { movedAvailable: true }
           : {}),
         ...HOOKS,
