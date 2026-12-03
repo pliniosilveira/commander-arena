@@ -3009,7 +3009,7 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
     // CR 111.10, 303.7: a Role token is an Aura token; the engine creates it only attached to the target the text names (`createToken.attachTo`).
     let attachTo: { kind: 'target'; id: string } | undefined;
     const host = arg(clause, 'attachTo');
-    if (name === 'Wicked Role') {
+    if (name === 'Wicked Role' || name === 'Virtuous Role' || name === 'Monster Role') {
       if (host?.kind !== 'noun' || host.det !== 'target' || count.value !== 1) {
         return { ok: false, needs: [], ...at };
       }

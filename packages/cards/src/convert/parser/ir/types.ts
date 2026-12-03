@@ -1618,6 +1618,8 @@ export interface IrToken extends IrNode {
     | 'Gingerbrute'
     | 'Lander'
     | 'Wicked Role'
+    | 'Virtuous Role'
+    | 'Monster Role'
     | 'Junk'
     | 'Blood';
   /** The Clue is made by the keyword action "investigate" (CR 701.16a, issue 128), not by "create a Clue token": the engine's `createToken` `investigate`. */

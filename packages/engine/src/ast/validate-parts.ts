@@ -5379,6 +5379,8 @@ const TOKEN_PRESET_NAMES: readonly TokenPreset[] = [
   'Incubator',
   'Lander',
   'Wicked Role',
+  'Virtuous Role',
+  'Monster Role',
   'Junk',
   'Blood',
 ];
