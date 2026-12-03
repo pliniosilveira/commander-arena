@@ -2513,6 +2513,8 @@ export type IrStaticEffect =
   | {
       readonly kind: 'spellKeyword';
       readonly keyword: 'demonstrate' | 'convoke' | 'improvise' | 'cascade' | 'replicateAtManaCost';
+      /** "Cascade, cascade." (Zhulodok, CR 702.85a): the keyword is given this many times (2), each an instance that triggers by itself; left out, once. */
+      readonly times?: number;
     }
   /**
    * "Elemental permanent spells you cast from your hand gain evoke {4} as you cast them." (CR 702.74a, 118.9, 601.2b): the permanent spells the subject names (a noun with the controller
@@ -2578,6 +2580,8 @@ export type IrStaticEffect =
       readonly oncePerTurn?: true;
       /** The card types of the spells the grant is for ("a creature spell"); left out for permanent spells. */
       readonly types?: readonly string[];
+      /** Darksteel Monolith (CR 118.9, 601.2b): "... for a colorless spell you cast from your hand": the spells are colorless ones of any kind, not only permanent spells. */
+      readonly colorless?: true;
     }
   /**
    * "Once during each of your turns, you may cast an enchantment spell by paying life equal to its mana value rather than paying its mana cost." (issue 109, CR 118.9, 601.2b): one

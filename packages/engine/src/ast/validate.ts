@@ -814,6 +814,9 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       if (s.oncePerTurn !== undefined && s.oncePerTurn !== true) {
         issue(out, `${path}.oncePerTurn`, 'oncePerTurn must be true when present');
       }
+      if (s.anySpell !== undefined && (s.anySpell !== true || s.oncePerTurn !== true)) {
+        issue(out, `${path}.anySpell`, 'anySpell must be true, and only for a grant once each turn');
+      }
       checkFilter(s.what, `${path}.what`, out);
       if (s.what?.controller !== 'you') {
         issue(out, `${path}.what`, "the spells are the ones you cast: controller is 'you'");

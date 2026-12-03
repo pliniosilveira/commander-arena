@@ -10163,6 +10163,11 @@ export type StaticEffect =
        * be 0: paying {0} is paying nothing, rather than the mana cost.
        */
       readonly oncePerTurn?: true;
+      /**
+       * "Once each turn, you may pay {0} rather than pay the mana cost for a colorless spell you cast from your hand." (Darksteel Monolith, CR 118.9, 601.2b): the grant is for spells of any
+       * kind `what` matches, not only permanent spells (the default, as Nissa's "permanent spells"). Only with `oncePerTurn`, and `what` then names a kind of spell (a type or `colorless`).
+       */
+      readonly anySpell?: true;
     }
   /**
    * "Once during each of your turns, you may cast an enchantment spell by paying life equal to its mana value rather than paying its mana cost." (Demon of Fate's Design), "... you may
