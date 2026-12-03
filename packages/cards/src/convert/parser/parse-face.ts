@@ -643,6 +643,9 @@ function movesLinkedExile(effect: Effect, castReads = true): boolean {
     // The cast reads the cards the permanent exiled; `castReads` false leaves it out, to tell a face whose cast is the only reader (the link is made elsewhere: Hideaway, Forger's Foundry).
     case 'castFree':
       return castReads && effect.objects.kind === 'linkedExile';
+    // Serpent's Soul-Jar (CR 607.2a): "Until end of turn, you may cast a creature spell from among cards exiled with ~" reads the cards the permanent exiled; a cast like `castFree`.
+    case 'mayPlay':
+      return castReads && effect.objects.kind === 'linkedExile';
     case 'may':
       return movesLinkedExile(effect.effect, castReads);
     case 'sequence':

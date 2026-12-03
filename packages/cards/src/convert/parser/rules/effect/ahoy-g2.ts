@@ -214,9 +214,61 @@ export const EFFECT_MAY_CAST_EXILED_WITH_SELF_ANY_COLOR = defineRule<Clauses>({
   },
 });
 
+const CREATURE_WITH_ID = 'effect.may-cast-creature-exiled-with-self';
+
+/**
+ * `effect.may-cast-creature-exiled-with-self`: "until end of turn, you may cast a creature spell from among cards exiled with ~" (Serpent's Soul-Jar; CR 601.2, 607.2a, 611.2a): until the end of the
+ * turn the controller may cast any creature card the permanent the ability belongs to exiled with its linked ability and that is still in exile, at the usual timing and paying its mana cost. The engine's
+ * `mayPlay` of the `linkedExile` cards with `castOnly` and `creatureSpellsOnly`. Not read: another length, "play", another kind of spell, another noun for the cards, "mana of any color", a trailing word.
+ */
+export const EFFECT_MAY_CAST_CREATURE_EXILED_WITH_SELF = defineRule<Clauses>({
+  id: CREATURE_WITH_ID,
+  family: 'effect',
+  leading: ['until'],
+  cites: [
+    'CR 601.2 (Casting Spells)',
+    'CR 607.2a (Linked Abilities)',
+    'CR 611.2a (Continuous Effects)',
+  ],
+  examples: ['until end of turn, you may cast a creature spell from among cards exiled with ~'],
+  rejects: [
+    'until the end of your next turn, you may cast a creature spell from among cards exiled with ~',
+    'until end of turn, you may play a creature card from among cards exiled with ~',
+    'until end of turn, you may cast an artifact spell from among cards exiled with ~',
+    'until end of turn, you may cast a creature spell from among cards exiled with target creature',
+    'until end of turn, you may cast a creature spell from among cards exiled with ~, and you may spend mana as though it were mana of any color to cast that spell',
+    'until end of turn, you may cast a creature spell from among cards exiled with ~ and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `until end of turn, you may cast a creature spell from among cards exiled with ~${BOUNDARY}(?!,| and\\b| then\\b)`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const { span } = r.value;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          CREATURE_WITH_ID,
+          'mayCastExiledWith',
+          { creatureOnly: flag(CREATURE_WITH_ID, true, span) },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 /** Tried first: "you may cast that card ..." and "you may exile ..." are the first words of the plain rules. */
 export const AHOY_G2_EFFECT_RULES = [
   EFFECT_MAY_CAST_ANY_TYPE,
   EFFECT_MAY_EXILE_CARD_FROM_EACH_GRAVEYARD,
   EFFECT_MAY_CAST_EXILED_WITH_SELF_ANY_COLOR,
+  EFFECT_MAY_CAST_CREATURE_EXILED_WITH_SELF,
 ].map(quietly);

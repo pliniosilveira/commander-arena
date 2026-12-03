@@ -1267,7 +1267,8 @@ export function declareTargets(
   path: string,
   out: Out,
   /** D-145: only the targets of a spell's own text, an activated ability or a triggered ability, a reflexive one included (not a mode), can divide something among them (CR 601.2d). */
-  divideAllowed = false,
+  /** `'paid'` (Numa, Joraga Chieftain): the reflexive ability of a `payAnyAmount`, whose division may also be of the number paid (`triggerDamage`, "distribute X +1/+1 counters ..." after "pay {X}{X}"). */
+  divideAllowed: boolean | 'paid' = false,
   /** D-187: only the targets of a reflexive ability after a sacrifice can be "up to that many" (CR 603.12); `'discarded'`: after a discard, in a reflexive ability that counts the cards discarded (`ifThisWay`). */
   thatManyAllowed: boolean | 'discarded' = false,
   /** D-270: only the slot of a triggered ability can name objects of two zones (the one place the engine reads it). */
@@ -1839,6 +1840,15 @@ export function declareTargets(
             out,
             `${p}.divide.total`,
             "only a slot of a spell's own text (not an ability or a mode) divides the X announced for the spell",
+          );
+        }
+      } else if (kindOf(spec.divide.total) === 'triggerDamage') {
+        // CR 603.12, 603.3d: the number paid for a `payAnyAmount` is what its reflexive ability divides.
+        if (divideAllowed !== 'paid') {
+          issue(
+            out,
+            `${p}.divide.total`,
+            'only the reflexive ability of a payAnyAmount divides the number paid',
           );
         }
       } else {
@@ -2776,6 +2786,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'differentNamesAmong':
     case 'differentPowersAmong':
     case 'creatureTypesAmong':
+    case 'greatestSharedCreatureType':
     case 'colorsAmong':
     case 'opponentsWithMore':
     case 'chosenPlayerLead':
@@ -3080,6 +3091,33 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
             out,
             `${path}.filter`,
             'creatureTypesAmong cannot read the combat, the source power, power or toughness',
+          );
+        }
+      }
+      break;
+    case 'greatestSharedCreatureType':
+      // CR 205.3m (Skemfar Shadowsage): the most creatures sharing a creature type among the battlefield permanents a filter matches; no combat, source power, power or toughness is read.
+      if (a.filter === undefined || a.filter === null) {
+        issue(out, `${path}.filter`, 'greatestSharedCreatureType needs a filter');
+      } else {
+        checkFilter(a.filter, `${path}.filter`, out);
+        if (filterSome(a.filter, (f) => f.zone !== undefined && f.zone !== 'battlefield')) {
+          issue(
+            out,
+            `${path}.filter.zone`,
+            'greatestSharedCreatureType counts the creatures on the battlefield',
+          );
+        }
+        if (
+          filterSome(
+            a.filter,
+            (f) => readsCombatOrSource(f) || f.power !== undefined || f.toughness !== undefined,
+          )
+        ) {
+          issue(
+            out,
+            `${path}.filter`,
+            'greatestSharedCreatureType cannot read the combat, the source power, power or toughness',
           );
         }
       }
@@ -5885,6 +5923,27 @@ function checkChooseMove(
         out,
         `${path}.exceptSacrificed`,
         'excluding sacrificed cards needs a prior sacrifice and a graveyard choice',
+      );
+    }
+  }
+  // CR 608.2c (Roots of Wisdom): "return a land card from your graveyard to your hand. If you can't, ...": a choice that must be made among the controller's own graveyard.
+  if (sel.startsDid !== undefined) {
+    if (
+      sel.startsDid !== true ||
+      sel.filter?.zone !== 'graveyard' ||
+      sel.optional !== undefined ||
+      sel.fromMoved !== undefined ||
+      sel.chosenBy !== undefined ||
+      sel.alsoGraveyard !== undefined ||
+      sel.anyNumber !== undefined ||
+      sel.fromAnyGraveyard !== undefined ||
+      sel.fromSacrificed !== undefined ||
+      sel.players !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.startsDid`,
+        "startsDid is true, for a choice that must be made among the cards of the controller's graveyard, with no optional, fromMoved, chosenBy, alsoGraveyard, anyNumber, fromAnyGraveyard, fromSacrificed or players",
       );
     }
   }
@@ -9988,6 +10047,30 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           `${path}.take.any`,
           'any is true, and only for a reveal of the top (revealAll) whose cards go onto the battlefield, with max 1 and no all, min, totalManaValue, hidden or elseAnyToHand',
         );
+      }
+      // Bounty of Skemfar (CR 701.20, 608.2d): "up to one land card ... onto the battlefield tapped and up to one Elf card ... into your hand": a second take of the revealed cards.
+      if (e.take?.alsoHand !== undefined) {
+        checkFilter(e.take.alsoHand, `${path}.take.alsoHand`, out);
+        if (
+          e.revealAll !== true ||
+          e.take.to !== 'battlefield' ||
+          e.take.max !== 1 ||
+          e.take.all !== undefined ||
+          e.take.any !== undefined ||
+          e.take.min !== undefined ||
+          e.take.kinds !== undefined ||
+          e.take.hidden !== undefined ||
+          e.take.totalManaValue !== undefined ||
+          e.take.manaValueAtMost !== undefined ||
+          e.take.elseAnyToHand !== undefined ||
+          e.from !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.take.alsoHand`,
+            'alsoHand is a filter, only for a reveal of the top (revealAll) whose card goes onto the battlefield, with max 1 and no all, any, min, kinds, hidden, totalManaValue, manaValueAtMost, elseAnyToHand or from',
+          );
+        }
       }
       // D-396 (CR 701.20a): "Reveal the top five cards": every card is shown, so nothing about the take can be hidden from anyone.
       if (

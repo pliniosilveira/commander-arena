@@ -88,6 +88,7 @@ const EXILE_FROM_EACH_GRAVEYARD: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Until end of turn, you may cast a creature spell from among cards exiled with ~" (Serpent's Soul-Jar) is the same `mayPlay`, for creature cards, paying their costs.
  * "Until end of turn, you may cast spells from among cards exiled with ~, and you may spend mana as though it were mana of any color to cast those spells" (CR 607.2a, 609.4b, 611.2a): the engine's
  * `mayPlay` of the cards the permanent exiled with its linked ability, to cast only, until end of turn. Only in an ability of a permanent: a spell exiles nothing it can remember.
  */
@@ -105,7 +106,11 @@ const MAY_CAST_EXILED_WITH: Lowering<IrClause, Effects> = {
           objects: { kind: 'linkedExile' },
           lasts: 'endOfTurn',
           castOnly: true,
-          anyManaColor: true,
+          // King Narfi's Betrayal spends mana as of any color; Serpent's Soul-Jar casts creature spells only, at their ordinary cost.
+          ...(arg(clause, 'anyManaColor') === undefined ? {} : { anyManaColor: true as const }),
+          ...(arg(clause, 'creatureOnly') === undefined
+            ? {}
+            : { creatureSpellsOnly: true as const }),
         },
       ],
       rule: clause.rule,

@@ -74,6 +74,7 @@ type StateAmount = Extract<
       | 'differentNamesAmong'
       | 'differentPowersAmong'
       | 'creatureTypesAmong'
+      | 'greatestSharedCreatureType'
       | 'colorsAmong';
   }
 >;
@@ -140,6 +141,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'differentNamesAmong' ||
     amount.kind === 'differentPowersAmong' ||
     amount.kind === 'creatureTypesAmong' ||
+    amount.kind === 'greatestSharedCreatureType' ||
     amount.kind === 'colorsAmong'
   );
 }
@@ -289,6 +291,31 @@ function creatureTypesAmongOf(state: GameState, filter: ObjectFilter, ctx: Selec
     }
   }
   return seen.size;
+}
+
+/**
+ * CR 205.3m, 702.73a (Skemfar Shadowsage): "the greatest number of creatures you control that have a creature type in common": for each creature type, how many of the battlefield
+ * permanents the filter matches have it (as they have it now, through `derive`: a permanent with every creature type has each); the greatest of those counts. 0 when none has a type.
+ */
+function greatestSharedCreatureTypeOf(
+  state: GameState,
+  filter: ObjectFilter,
+  ctx: SelectContext,
+): number {
+  const perType = new Map<string, number>();
+  let greatest = 0;
+  for (const id of objectsInZone(state, filter.zone ?? 'battlefield')) {
+    if (id === ctx.excluded) continue;
+    const obj = state.objects[id];
+    if (obj === undefined || !matchesFilter(state, obj, filter, ctx)) continue;
+    for (const subtype of derive(state, obj).subtypes) {
+      if (!CREATURE_TYPE_SET.has(subtype)) continue;
+      const n = (perType.get(subtype) ?? 0) + 1;
+      perType.set(subtype, n);
+      if (n > greatest) greatest = n;
+    }
+  }
+  return greatest;
 }
 
 /**
@@ -600,8 +627,9 @@ export function amountOf(
   if (id === undefined) return 0;
   const live = state.objects[id];
   if (amount.kind === 'powerOf') {
-    if (live) return derive(state, live).power ?? 0;
-    return state.lki[id]?.power ?? 0;
+    // CR 107.1b (Cultivator of Blades ruling): a negative power counts as 0 where a number of something is wanted; an object that left reads its last known power (CR 608.2h).
+    if (live) return Math.max(0, derive(state, live).power ?? 0);
+    return Math.max(0, state.lki[id]?.power ?? 0);
   }
   // CR 105.2 (issue 145): the colors the object has now, or last had.
   if (amount.kind === 'colorsOf') {
@@ -671,6 +699,8 @@ export function stateAmountOf(
       return differentPowersAmongOf(state, amount.filter, ctx);
     case 'creatureTypesAmong':
       return creatureTypesAmongOf(state, amount.filter, ctx);
+    case 'greatestSharedCreatureType':
+      return greatestSharedCreatureTypeOf(state, amount.filter, ctx);
     case 'colorsAmong':
       return colorsAmongOf(state, amount.filter, ctx);
     case 'devotion':
