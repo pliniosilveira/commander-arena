@@ -104,6 +104,7 @@ import { SQUIRRELED_G4_NOUN_RULES } from './squirreled-g4';
 import { STACK_ABILITY_EARLY_NOUN_RULES, STACK_ABILITY_NOUN_RULES } from './stack-ability';
 import { NOUN_SELF_AND_GROUP, NOUN_SUBTYPE_UNION, SUBJECT_NOUN_RULES } from './subjects';
 import { withSubtypeClause } from './subtype-clause';
+import { VIRTUE_AURA_NOUN_RULES } from './virtue-auras';
 import { VRASKA_EARLY_NOUN_RULES, VRASKA_NOUN_RULES } from './vraska';
 
 type Bare = Omit<IrNoun, 'span' | 'rule'>;
@@ -288,12 +289,39 @@ export const NOUN_ANY_TARGET = defineRule<IrNoun>({
   family: 'noun',
   leading: ['any'],
   cites: ['CR 115.4 (Targets)'],
-  examples: ['any target'],
-  rejects: ['any creature', 'target'],
-  parse: node<string, IrNoun>(
+  examples: [
+    'any target',
+    // Wrathful Raptors (CR 115.1, 205.3): a creature, planeswalker or battle of that subtype is not a legal target.
+    "any target that isn't a Dinosaur",
+    'any target that isn’t an Elf',
+  ],
+  rejects: [
+    'any creature',
+    'target',
+    "any target that isn't a",
+    "any target that isn't a dinosaur",
+    "any target that isn't a Dinosaur or an Elf",
+    "any target that isn't Dinosaur",
+    'any target that is a Dinosaur',
+  ],
+  parse: node<[string, string | undefined], IrNoun>(
     ID.anyTarget,
-    map(literal('any target'), (raw) => raw),
-    (raw) => bare('target', { anyTarget: true, raw }),
+    map(
+      sequence(
+        literal('any target'),
+        optional(
+          map(pattern(/ that isn['’]t an? ([A-Z][a-z]+)(?![\p{L}\p{N}])/u), (m) => m[1]),
+          undefined,
+        ),
+      ),
+      ([raw, subtype]): [string, string | undefined] => [raw, subtype],
+    ),
+    ([raw, subtype]) =>
+      bare('target', {
+        anyTarget: true,
+        ...(subtype === undefined ? {} : { notSubtypes: [subtype] }),
+        raw: subtype === undefined ? raw : `${raw} that isn't a ${subtype}`,
+      }),
   ),
 });
 
@@ -1309,6 +1337,8 @@ export const NOUN_RULES = [
   ...DANITHA_G3_NOUN_RULES,
   ...PLANESWALKER_PARTY_NOUN_RULES,
   ...ENCHANTED_BY_YOU_NOUN_RULES,
+  // Issue 139 (Daybreak Coronet): "creature with another Aura attached to it", whose first word is that of `noun.bare-permanent`.
+  ...VIRTUE_AURA_NOUN_RULES,
   // D-517 (Hylda deck, group 2): "all creatures target player controls", whose first words are those of `noun.all-permanents`.
   ...HYLDA_G2_EARLY_NOUN_RULES,
   // Limit Break deck, group 4: "all artifacts that player controls", whose first words are those of `noun.all-permanents`.

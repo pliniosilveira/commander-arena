@@ -378,6 +378,18 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const blocked = missingFeatures(['trigger:losesGame']);
       return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'losesGame', who });
     }
+    case 'explores': {
+      // CR 701.44a: "~ explores", "a creature you control explores a land card" (`revealed`: the card revealed).
+      const blocked = missingFeatures(['trigger:explores']);
+      if (blocked.length > 0) return failure(t, blocked);
+      const what = whatOf(t, ctx);
+      if (!what.ok) return what;
+      return ok({
+        kind: 'explores',
+        what: what.value,
+        ...(t.revealed === undefined ? {} : { revealed: t.revealed }),
+      });
+    }
     case 'turnedFaceUp': {
       // CR 701.40b, 708.8: "~ is turned face up", "a permanent you control is turned face up", "you turn a permanent face up" (`by`: the player who turned it).
       const blocked = missingFeatures(['trigger:turnedFaceUp']);
@@ -532,6 +544,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         what: filter.value,
         by: 'you',
         ...(mana === undefined ? {} : { mana }),
+        ...(t.whileMonarch === true ? { whileMonarch: true as const } : {}),
       });
     }
     case 'tapsForMana': {
@@ -739,6 +752,17 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         whose,
         ...(t.alsoStep === undefined ? {} : { alsoStep: t.alsoStep satisfies TriggerStep }),
       });
+    }
+    case 'becomesAttached': {
+      // "Whenever an Aura you control becomes attached to a creature you control" (Siona, CR 701.3, 303.4f): the Aura and the permanent it became attached to, both read as they are now.
+      if (t.subject === undefined || t.host === undefined) return failure(t);
+      const what = lowerFilter(t.subject);
+      if (!what.ok) return what;
+      const to = lowerFilter(t.host);
+      if (!to.ok) return to;
+      const missing = missingFeatures(['trigger:becomesAttached']);
+      if (missing.length > 0) return failure(t, missing);
+      return ok({ kind: 'becomesAttached', what: what.value, to: to.value });
     }
     case 'diesBatch': {
       // "Whenever one or more other creatures and/or artifacts you control die" (stage P49, D-206, CR 603.10a, 603.2c).
@@ -2232,7 +2256,9 @@ function lowerTriggeredAbility(
     s.clauses.some((c) => c.verb === 'pay' || c.verb === 'payXAtMost');
   // Death Toll deck, group D: "you may destroy another target creature. If a creature is destroyed this way, ..." is the same offer, and its sentence reads what the destroy did.
   const boughtSentence = (s: Sentence) =>
-    s.condition?.test.kind === 'didPrevious' || s.condition?.test.kind === 'destroyedThisWay';
+    s.condition?.test.kind === 'didPrevious' ||
+    s.condition?.test.kind === 'destroyedThisWay' ||
+    s.condition?.test.kind === 'exiledThisWay';
   // "You may discard a card. If you do, draw a card." and "You may exile it. When you do, ..." (stage P30, D-135): the offer is the
   // engine's `may` effect and what follows it is a `conditional` or a `reflexive`; neither sentence is the ability's "you may".
   const mayOffer = (s: Sentence, i: number) => {
@@ -2546,6 +2572,7 @@ function lowerTappedForMana(
     spec?.kind !== 'manaSpec' ||
     (spec.what.kind !== 'symbols' &&
       spec.what.kind !== 'anyColor' &&
+      spec.what.kind !== 'chosenColor' &&
       spec.what.kind !== 'producedType')
   ) {
     return failure(ability);
@@ -2555,7 +2582,14 @@ function lowerTappedForMana(
   // CR 605.1b, 106.12: "its controller adds" is for the controller of the land tapped (`by: 'tapper'`), and "add" for the controller of the ability (`by: 'you'`).
   if ((clause.args.controller !== undefined) !== (trigger.by === 'tapper')) return failure(ability);
   // CR 106.1b, 605.3b: one mana of any color is chosen as the mana ability that triggered this one is activated.
-  if (spec.what.kind === 'anyColor' && (spec.what.count !== undefined || trigger.by !== 'tapper')) {
+  if (spec.what.kind === 'anyColor' && spec.what.count !== undefined) {
+    return failure(ability);
+  }
+  // CR 106.1b, 607.2d (Utopia Sprawl): one mana of the chosen color, for the controller of the land tapped; no count, no second color.
+  if (
+    spec.what.kind === 'chosenColor' &&
+    (spec.what.count !== undefined || spec.what.or !== undefined || trigger.by !== 'tapper')
+  ) {
     return failure(ability);
   }
   // CR 106.12a, 605.4a: "one mana of any type that land produced" is for the controller of the ability, and the permanent it names is the kind the trigger names.
@@ -2575,6 +2609,7 @@ function lowerTappedForMana(
     'trigger:tappedForMana',
     'effect:addMana',
     ...(spec.what.kind === 'producedType' ? (['manaProduction:producedType'] as const) : []),
+    ...(spec.what.kind === 'chosenColor' ? (['manaProduction:chosenColor'] as const) : []),
   ]);
   if (blocked.length > 0) return failure(ability, blocked);
   const mana: ManaProduction =
@@ -2582,7 +2617,9 @@ function lowerTappedForMana(
       ? { kind: 'anyColor' }
       : spec.what.kind === 'producedType'
         ? { kind: 'producedType' }
-        : { kind: 'fixed', mana: spec.what.symbols as ('W' | 'U' | 'B' | 'R' | 'G' | 'C')[] };
+        : spec.what.kind === 'chosenColor'
+          ? { kind: 'chosenColor' }
+          : { kind: 'fixed', mana: spec.what.symbols as ('W' | 'U' | 'B' | 'R' | 'G' | 'C')[] };
   return {
     ok: true,
     value: [{ kind: 'triggered', trigger, effect: { kind: 'addMana', mana } }],
@@ -2672,6 +2709,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:becomesUntapped',
   'trigger:becomesMonstrous',
   'trigger:turnedFaceUp',
+  'trigger:explores',
   'trigger:blocks',
   'trigger:becomesBlocked',
   'trigger:becomesUnblocked',
@@ -2693,6 +2731,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:combatDamageBatch',
   'trigger:damageBatch',
   'trigger:diesBatch',
+  'trigger:becomesAttached',
   'trigger:discarded',
   'trigger:exerted',
   'trigger:playsCard',

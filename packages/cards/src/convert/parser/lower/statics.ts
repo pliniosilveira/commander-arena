@@ -54,7 +54,14 @@ import { colorLetter, lowerFilter } from './nouns';
 import { lowerPermanentAbilityCostReduction } from './permanent-ability-cost';
 import { isPlayRule, lowerPlayRule, PLAY_RULE_NEEDS, playRuleNeeds } from './play-rules';
 import { lowerQuotedGrantedAbilities } from './quoted-ability';
-import { isCostIncrease, lowerCostIncrease, lowerGrantedCostIncrease } from './skybonder';
+import {
+  isAbilityCostIncrease,
+  isCostIncrease,
+  lowerAbilityCostIncrease,
+  lowerCostIncrease,
+  lowerDuringYourTurnTax,
+  lowerGrantedCostIncrease,
+} from './skybonder';
 import {
   isSliverLordStatic,
   lowerSliverLordStatic,
@@ -340,6 +347,14 @@ function effectOf(
       const cost = lowerCost(effect.cost);
       if (!cost.ok) return cost;
       return ok({ kind: 'grantKeyword', subject, keyword: { kind: 'equip', cost: [cost.value] } });
+    }
+    case 'grantUmbraArmor': {
+      // CR 702.89a, 613.1f (Umbra Mystic): the engine's `grantAbility` of a replacement `umbraArmor` to a group of Auras; `validateCard` holds the subject to Auras.
+      return ok({
+        kind: 'grantAbility',
+        subject,
+        ability: { kind: 'replacement', replacement: { kind: 'umbraArmor' } },
+      });
     }
     case 'loseKeyword': {
       // CR 613.1f (Colossus Hammer): a keyword without parameters; the engine takes it away in layer 6.
@@ -705,6 +720,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:loseKeyword'];
     case 'grantEquip':
       return ['static:grantKeyword', 'keyword:equip'];
+    case 'grantUmbraArmor':
+      return ['static:grantAbility', 'replacement:umbraArmor'];
     case 'grantProtection':
       return ['static:grantKeyword', 'keyword:protection'];
     case 'grantQuoted':
@@ -755,6 +772,10 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:costReduction'];
     case 'costIncrease':
       return ['static:costIncrease'];
+    case 'abilityCostIncrease':
+      return ['static:abilityCostIncrease'];
+    case 'duringYourTurnTax':
+      return ['static:costIncrease', 'static:abilityCostIncrease'];
     case 'abilityCostReduction':
     case 'firstTargetingAbilityCostReduction':
     case 'graveyardAbilityCostReduction':
@@ -1036,6 +1057,7 @@ function takesCondition(effect: IrStaticEffect): boolean {
     case 'ptCountersOnSource':
     case 'grantKeyword':
     case 'grantEquip':
+    case 'grantUmbraArmor':
     case 'loseKeyword':
     case 'grantProtection':
     case 'grantAbility':
@@ -1740,6 +1762,23 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
         rule: ability.rule,
       };
     }
+    if (first.causeDealtDamage === true) {
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'static',
+            static: {
+              kind: 'doubleTriggers',
+              subject: subject.value,
+              cause: { kind: 'creatureDealtDamage' },
+            },
+            ...linked,
+          },
+        ],
+        rule: ability.rule,
+      };
+    }
     if (first.causeTurnedFaceUp === true) {
       return {
         ok: true,
@@ -1958,6 +1997,12 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   }
   // "Spells your opponents cast that target ~ cost {2} more to cast." (First Flight deck, D-149, CR 601.2f).
   if (isCostIncrease(first)) return more.length > 0 ? failure(ability) : lowerCostIncrease(ability);
+  // "Abilities your opponents activate that target a Merfolk you control cost {2} more to activate." (Kopala, Warden of Waves, CR 601.2f, 602.2b).
+  if (isAbilityCostIncrease(first)) {
+    return more.length > 0 ? failure(ability) : lowerAbilityCostIncrease(ability);
+  }
+  // "During your turn, spells your opponents cast cost {1} more to cast and abilities your opponents activate cost {1} more to activate unless they're mana abilities." (Tithe Taker).
+  if (first.kind === 'duringYourTurnTax') return lowerDuringYourTurnTax(ability, first.amount);
   if (first.kind === 'costReduction') {
     if (more.length > 0) return failure(ability);
     return lowerCostReduction(ability, first.amount, ctx, first.inCommandZone, first.thisWay);
@@ -2367,6 +2412,7 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:restriction',
   'static:costReduction',
   'static:costIncrease',
+  'static:abilityCostIncrease',
   'static:plotCostReduction',
   // D-428 (Danitha group 3): "Equip abilities you activate that target enchanted creature cost {3} less to activate."
   'static:abilityCostReduction',

@@ -341,11 +341,16 @@ describe('"it" after a target or ~ in a spell or an activated ability', () => {
     ).toMatchObject({ reason: 'notRunnable', needs: ['selector:bound'] });
   });
 
-  test('"it" is not a damage recipient or a destroy operand (no rule reads it there)', () => {
+  test('"it" is not a destroy operand (no rule reads it there)', () => {
     expect(dropped('Destroy target creature. Destroy it.').reason).toBe('unrecognised');
-    expect(dropped('~ deals 2 damage to target creature. ~ deals 1 damage to it.').reason).toBe(
-      'unrecognised',
-    );
+  });
+
+  test('"it" is a damage recipient after one target (Marauding Raptor, issue 137), and not after a group', () => {
+    // `effect.damage-to-it` reads "~ deals 1 damage to it" where "it" is the one target of the text; after "each creature" it names one of them, which the engine cannot name back.
+    readAll('~ deals 2 damage to target creature. ~ deals 1 damage to it.', 'sorcery');
+    expect(
+      dropped('~ deals 2 damage to each creature. ~ deals 1 damage to it.', 'sorcery'),
+    ).toMatchObject({ reason: 'notRunnable', needs: ['selector:bound'] });
   });
 
   test('"it deals 4 damage" keeps its own rule (effect.damage-it)', () => {

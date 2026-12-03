@@ -52,6 +52,12 @@ export const SYNTHETIC_ATTACK_LIMIT_LIST: readonly CardDefinition[] = [
     "This creature can't block unless you control two or more lands.",
   ),
   unlessCreature(
+    'SYNTHETIC Blessed Brute',
+    ['cantAttack', 'cantBlock'],
+    { kind: 'playerHasDesignation', player: { kind: 'you' }, designation: 'citysBlessing' },
+    "This creature can't attack or block unless you have the city's blessing.",
+  ),
+  unlessCreature(
     'SYNTHETIC Healthy Charger',
     ['cantAttack'],
     { kind: 'lifeTotal', compare: { cmp: 'atLeast', value: 30 } },

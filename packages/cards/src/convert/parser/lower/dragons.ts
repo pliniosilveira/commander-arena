@@ -250,7 +250,6 @@ export const DISCOVER: Lowering<IrClause, Effects> = {
   lower(clause, ctx) {
     const count = amountArg(clause, 'count', ctx);
     if (!count.ok) return count;
-    if (typeof count.value !== 'number') return failure(clause);
     ctx.exiled = 'cast';
     return {
       ok: true,

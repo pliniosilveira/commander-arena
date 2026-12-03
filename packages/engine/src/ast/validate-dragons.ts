@@ -366,8 +366,8 @@ export function checkDragonsEffect(
           );
         }
       }
-      if (e.lessGeneric === undefined && e.grants === undefined) {
-        issue(out, path, 'nextSpellModifier needs a reduction or a keyword to grant');
+      if (e.lessGeneric === undefined && e.grants === undefined && e.flash !== true) {
+        issue(out, path, 'nextSpellModifier needs a reduction, a keyword or flash to grant');
       }
       if (e.lessGeneric !== undefined)
         checkAmount(e.lessGeneric, `${path}.lessGeneric`, scope, out);
@@ -382,11 +382,18 @@ export function checkDragonsEffect(
     }
     case 'exileUntilCast':
       // CR 701.57 (D-151): whole-number limits on the card found and on the card cast, and what happens to the rest.
-      for (const key of ['foundAtMost', 'castAtMost'] as const) {
-        const value = e[key];
-        if (value !== undefined && (!Number.isSafeInteger(value) || value < 0)) {
-          issue(out, `${path}.${key}`, `${key} must be a non-negative whole number`);
+      if (e.foundAtMost !== undefined) {
+        // An amount read as the effect runs ("Discover X, where X is its toughness"); a plain number is a whole number.
+        if (typeof e.foundAtMost === 'number') {
+          if (!Number.isSafeInteger(e.foundAtMost) || e.foundAtMost < 0) {
+            issue(out, `${path}.foundAtMost`, 'foundAtMost must be a non-negative whole number');
+          }
+        } else {
+          checkAmount(e.foundAtMost, `${path}.foundAtMost`, scope, out);
         }
+      }
+      if (e.castAtMost !== undefined && (!Number.isSafeInteger(e.castAtMost) || e.castAtMost < 0)) {
+        issue(out, `${path}.castAtMost`, 'castAtMost must be a non-negative whole number');
       }
       if (!isOneOf(e.rest, ['bottomRandom', 'stayExiled'])) {
         issue(out, `${path}.rest`, `unknown place for the rest ${JSON.stringify(e.rest)}`);
@@ -394,7 +401,24 @@ export function checkDragonsEffect(
       return true;
     case 'revealTopCast':
       // CR 701.20a, 608.2g: the limit on the mana value of the card revealed, an amount read as the effect runs.
-      checkAmount(e.manaValueBelow, `${path}.manaValueBelow`, scope, out);
+      if (e.manaValueBelow === undefined && e.ifMatches === undefined) {
+        issue(
+          out,
+          path,
+          'a revealTopCast needs manaValueBelow or ifMatches to say which card may be cast',
+        );
+      }
+      if (e.manaValueBelow !== undefined) {
+        checkAmount(e.manaValueBelow, `${path}.manaValueBelow`, scope, out);
+      }
+      if (e.ifMatches !== undefined) checkFilter(e.ifMatches, `${path}.ifMatches`, out);
+      if (e.otherwiseTo !== undefined && e.otherwiseTo !== 'bottom') {
+        issue(
+          out,
+          `${path}.otherwiseTo`,
+          'a card that is not cast goes on the bottom of the library or, by default, into the hand',
+        );
+      }
       return true;
     case 'replaceEnchant':
       // CR 702.5a, 613.1f (Animate Dead): the Aura with the ability swaps one enchant ability of permanents for another.

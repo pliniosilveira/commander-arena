@@ -322,7 +322,15 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
       return true;
     case 'lifeGainDouble':
     case 'proliferateDouble':
+    case 'exploreAgain':
     case 'energyGainDouble':
+      return true;
+    case 'countersDouble':
+      // CR 614.1a, 122.6: the permanents whose counters of one kind are doubled.
+      checkEnteringFilter(r.what, `${path}.what`, out);
+      if (typeof r.counter !== 'string' || r.counter === '') {
+        issue(out, `${path}.counter`, 'counter name must be non-empty');
+      }
       return true;
     case 'countersPlus':
       // CR 614.1a, 122.6: the permanents that get more counters of one kind, and how many more.
@@ -562,9 +570,35 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
           'dealtToYouAndYourOtherPermanents',
           'dealtToYouAndYourPlaneswalkers',
           'dealtToYouAndYourPermanents',
+          'dealtToYourOther',
         ])
       ) {
         issue(out, `${path}.events`, `unknown events ${JSON.stringify(s.events)}`);
+      }
+      if (s.events === 'dealtToYourOther') {
+        if (s.recipients === undefined) {
+          issue(
+            out,
+            `${path}.recipients`,
+            'dealtToYourOther needs the filter its recipient matches',
+          );
+        } else {
+          checkFilter(s.recipients, `${path}.recipients`, out);
+          if (
+            s.recipients.zone !== undefined ||
+            s.recipients.controller !== undefined ||
+            s.recipients.ownedByYou !== undefined ||
+            s.recipients.stackKind !== undefined
+          ) {
+            issue(
+              out,
+              `${path}.recipients`,
+              'the recipients of dealtToYourOther name no zone, controller, owner or stackKind',
+            );
+          }
+        }
+      } else if (s.recipients !== undefined) {
+        issue(out, `${path}.recipients`, 'recipients goes only with dealtToYourOther');
       }
       if (s.keep !== undefined && (!isCount(s.keep) || s.keep < 1)) {
         issue(out, `${path}.keep`, 'the damage left is a whole number of at least 1');
@@ -666,6 +700,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
           kindOf(s.cause) === 'creatureAttacks' ||
           kindOf(s.cause) === 'creatureDealsCombatDamageToPlayer' ||
           kindOf(s.cause) === 'permanentTurnedFaceUp' ||
+          kindOf(s.cause) === 'creatureDealtDamage' ||
           kindOf(s.cause) === 'permanentEnters'
         ) {
           // Issue 81 (CR 603.2d): a creature attacking, no parameter. Issue 105: the entering permanent may be limited to card types.
@@ -683,7 +718,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
           issue(
             out,
             `${path}.cause`,
-            'the cause of an additional trigger is castOrCopySpell, creatureAttacks, creatureDealsCombatDamageToPlayer, permanentTurnedFaceUp or permanentEnters',
+            'the cause of an additional trigger is castOrCopySpell, creatureAttacks, creatureDealsCombatDamageToPlayer, creatureDealtDamage, permanentTurnedFaceUp or permanentEnters',
           );
         } else {
           const spell = (s.cause as Extract<typeof s.cause, { kind: 'castOrCopySpell' }>).spell;

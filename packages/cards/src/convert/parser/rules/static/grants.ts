@@ -24,7 +24,7 @@ import {
   sequence,
 } from '../../combinators';
 import type { IrClause, IrCost, IrNoun, IrStatic, IrStaticEffect } from '../../ir/types';
-import { KEYWORD_WORDS } from '../keyword/list';
+import { KEYWORD_WORD, KEYWORD_WORDS, keywordWordsOf } from '../keyword/list';
 import {
   PROTECTION_CARD_TYPES,
   PROTECTION_COLORS,
@@ -120,6 +120,35 @@ const BASE_PT: Parser<Effects> = map(
 );
 
 /**
+ * "base power and toughness 5/5 and vigilance", "base power and toughness 10/10, vigilance, and trample" (Timber Paladin, CR 613.4b, 613.1f): the numbers and then the keywords
+ * the same statement gives, the list's own "A and B" or "A, B, and C" shape with the numbers as its first member. Fails when no keyword follows, so the plain `BASE_PT` reads it.
+ */
+const BASE_PT_AND_KEYWORDS: Parser<Effects> = (ctx, pos) => {
+  // The numbers are the first member of the list, so the separators are checked the way the list checks them (CR 613.1f; Oracle shape "A and B", "A, B, and C").
+  const pt = pattern(/base power and toughness (\d+)\/(\d+)(?![\p{L}\p{N}/])(?= and |, )/iu);
+  const words = keywordWordsOf(
+    choice(
+      map(pt, (m) => `pt ${m[1]}/${m[2]}`),
+      KEYWORD_WORD,
+    ),
+  )(ctx, pos);
+  if (!words.ok) return words;
+  const [first, ...rest] = words.value;
+  const numbers = /^pt (\d+)\/(\d+)$/u.exec(first ?? '');
+  if (numbers === null || rest.length === 0 || rest.some((w) => w.startsWith('pt '))) {
+    return fail(ctx, pos);
+  }
+  return {
+    ok: true,
+    value: [
+      { kind: 'basePt', power: Number(numbers[1]), toughness: Number(numbers[2]) },
+      ...rest.map((keyword): IrStaticEffect => ({ kind: 'grantKeyword', keyword })),
+    ],
+    pos: words.pos,
+  };
+};
+
+/**
  * "protection from red and from blue", "protection from each color that's not in your commander's color identity" (stage P70, D-259, CR 702.16, 903.4):
  * one protection a static ability gives, with the colors it names or the colors outside the commander's color identity.
  */
@@ -176,6 +205,7 @@ const HAS_WHAT: Parser<Effects> = choice(
   QUOTED_COST_INCREASE,
   QUOTED_GROUP_STATIC,
   QUOTED,
+  BASE_PT_AND_KEYWORDS,
   BASE_PT,
   PROTECTION,
   KEYWORD_LIST,

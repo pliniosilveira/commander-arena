@@ -392,6 +392,11 @@ const ADDITIONAL_WHAT: Parser<{ spec: IrManaSpec['what']; span: Span }> = choice
     spec: { kind: 'anyColor' } as IrManaSpec['what'],
     span: s.span,
   })),
+  // Utopia Sprawl (CR 106.1b, 607.2d): the color the Aura chose as it entered.
+  map(spanned(pattern(/one mana of the chosen color(?![\p{L}\p{N}])/iu)), (s) => ({
+    spec: { kind: 'chosenColor' } as IrManaSpec['what'],
+    span: s.span,
+  })),
 );
 
 function additionalClause(
@@ -413,25 +418,31 @@ function additionalClause(
 
 /**
  * `effect.add-additional-mana`: "add an additional {C}", "add an additional {G}" (stage P31, D-140, CR 106.12, 605.1b): the mana a
- * triggered mana ability adds when a permanent is tapped for mana, on top of what that permanent made. One mana symbol; the lowering
- * reads it only as the effect of such a trigger.
+ * triggered mana ability adds when a permanent is tapped for mana, on top of what that permanent made. One mana symbol or one mana of any color; the lowering
+ * reads it only as the effect of such a trigger. Also "one mana of any color".
  */
 export const EFFECT_ADD_ADDITIONAL_MANA = defineRule<Clauses>({
   id: 'effect.add-additional-mana',
   family: 'effect',
   leading: ['add'],
   cites: ['CR 106.12 (Mana)', 'CR 605.1b (Mana Abilities)'],
-  examples: ['add an additional {C}', 'add an additional {G}'],
-  rejects: ['add an additional {X}', 'add an additional one mana of any color', 'add {C}'],
+  examples: [
+    'add an additional {C}',
+    'add an additional {G}',
+    // Regal Behemoth (CR 106.1b, 605.3b): the color is named as the mana ability that triggered this one is activated.
+    'add an additional one mana of any color',
+  ],
+  rejects: [
+    'add an additional {X}',
+    'add an additional two mana of any color',
+    'add an additional one mana of any type',
+    'add an additional one mana of any color that land could produce',
+    'add {C}',
+  ],
   parse: single(
     'effect.add-additional-mana',
-    sequence(literal('add an additional '), spanned(ONE_SYMBOL)),
-    ([, symbol]) =>
-      additionalClause(
-        'effect.add-additional-mana',
-        { spec: { kind: 'symbols', symbols: [symbol.value] }, span: symbol.span },
-        false,
-      ),
+    sequence(literal('add an additional '), ADDITIONAL_WHAT),
+    ([, what]) => additionalClause('effect.add-additional-mana', what, false),
   ),
 });
 
@@ -449,8 +460,12 @@ export const EFFECT_CONTROLLER_ADDS_ADDITIONAL_MANA = defineRule<Clauses>({
   examples: [
     'its controller adds an additional one mana of any color',
     'its controller adds an additional {G}',
+    // Utopia Sprawl: the color the Aura chose as it entered.
+    'its controller adds an additional one mana of the chosen color',
   ],
   rejects: [
+    'its controller adds an additional one mana of the chosen colors',
+    'its controller adds an additional two mana of the chosen color',
     'its controller adds one mana of any color',
     'its controller adds an additional two mana of any color',
     'its controller adds an additional one mana of any type',

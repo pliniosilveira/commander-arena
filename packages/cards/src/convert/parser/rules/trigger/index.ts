@@ -57,6 +57,7 @@ import { EXERT_TRIGGER_RULES } from './exert';
 import { EXILE_CAST_TRIGGER_RULES } from './exile-cast';
 import { EXILE_COUNTER_TRIGGER_RULES } from './exile-counter';
 import { EXPEND_TRIGGER_RULES } from './expend';
+import { EXPLORES_TRIGGER_RULES } from './explores';
 import { FLINT_TRIGGER_RULES } from './flint';
 import { GALADRIEL_G1_TRIGGER_RULES } from './galadriel-g1';
 import { GALADRIEL_G3_TRIGGER_RULES } from './galadriel-g3';
@@ -105,6 +106,7 @@ import { TROYAN2_TRIGGER_RULES } from './troyan2';
 import { TURN_FACE_UP_TRIGGER_RULES } from './turn-face-up';
 import { UNBLOCKED_TRIGGER_RULES } from './unblocked';
 import { UNBOUND_I_TRIGGER_RULES } from './unbound-i';
+import { VIRTUE_AURA_TRIGGER_RULES } from './virtue-auras';
 import { VOTING_TRIGGER_RULES } from './voting';
 import { VRASKA_TRIGGER_RULES } from './vraska';
 
@@ -1808,6 +1810,8 @@ export const TRIGGER_RULES = [
   ...SUSPECT_TRIGGER_RULES,
   ...UNBLOCKED_TRIGGER_RULES,
   ...TURN_FACE_UP_TRIGGER_RULES,
+  // CR 701.44a: "a creature you control explores", with the card revealed.
+  ...EXPLORES_TRIGGER_RULES,
   ...ENCHANTED_MANA_TRIGGER_RULES,
   // Ever-Watching Threshold: "an opponent attacks" with no creatures named.
   ...OPPONENT_ATTACKS_TRIGGER_RULES,
@@ -1840,6 +1844,8 @@ export const TRIGGER_RULES = [
   // Stage P30 (D-135): "enters untapped" and "dies or is put into exile from the battlefield" read the words after the event
   // that `trigger.enters` and `trigger.dies` stop at, so they come before those.
   ...RECURSION_TRIGGER_RULES,
+  // Issue 139 (Siona): "an Aura you control becomes attached to a creature you control".
+  ...VIRTUE_AURA_TRIGGER_RULES,
   // Stage P31 (D-140): a group dealing combat damage, tapping for mana, a state, and "enters during the declare attackers step", which
   // `trigger.enters` would stop at.
   ...ARTIFACT_TRIGGER_RULES,

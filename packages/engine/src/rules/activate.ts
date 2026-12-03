@@ -292,7 +292,13 @@ export function reduceForChosenTargets(state: GameState): GameState {
   const stack = object?.stack ?? null;
   if (!casting || !activation || stack === null) return state;
   const targets = stack.chosenTargets.flatMap((t) => (t.kind === 'object' ? [t.id] : []));
-  const reduced = reducedForTargets(state, casting.seat, activation.ability, targets);
+  const reduced = reducedForTargets(
+    state,
+    casting.seat,
+    activation.ability,
+    targets,
+    activation.source,
+  );
   if (reduced === activation.ability) return state;
   const withStack = patchObject(state, casting.object, {
     stack: { ...stack, ability: reduced },

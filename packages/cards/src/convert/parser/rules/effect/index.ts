@@ -43,6 +43,7 @@ import { ARTIFACT_EFFECT_RULES } from './artifacts';
 import { ARVINOX_EFFECT_RULES } from './arvinox';
 import { ATTACH_RULES } from './attach';
 import { AURA_GRAVEYARD_EFFECT_RULES } from './aura-graveyard';
+import { AURA_PER_TOKEN_EFFECT_RULES } from './aura-per-token';
 import { BECOMES_RULES } from './becomes';
 import { BECOMES_COPY_GRAVEYARD_EFFECT_RULES } from './becomes-copy-graveyard';
 import { BECOMES_PERMANENTLY_EFFECT_RULES } from './becomes-permanently';
@@ -117,6 +118,7 @@ import { EACH_RETURNS_EFFECT_RULES } from './each-returns';
 import { EARTHBEND_RULES } from './earthbend';
 import { ELVEN_COUNCIL_EFFECT_RULES } from './elven-council';
 import { ELVEN_COUNCIL_REVEAL_EFFECT_RULES } from './elven-council-reveal';
+import { ENCHANT_ONLY_RIDER_EFFECT_RULES } from './enchant-only-rider';
 import { ENCHANTED_PLAYER_EFFECT_RULES } from './enchanted-player';
 import { ENDURING_EFFECT_RULES } from './enduring';
 import { ENTERS_WITH_ADDITIONAL_EFFECT_RULES } from './enters-with-additional';
@@ -329,6 +331,7 @@ import { SPELL_GAINS_EFFECT_RULES } from './spell-gains';
 import { SPELLS_CANT_BE_COUNTERED_THIS_TURN_EFFECT_RULES } from './spells-cant-be-countered-this-turn';
 import { SPEND_QUALITIES_EFFECT_RULES } from './spend-qualities';
 import { SQUIRRELED_G4_EFFECT_RULES } from './squirreled-g4';
+import { STACK_SPELLS_D_EFFECT_RULES } from './stack-spells-d';
 import { SUSPECT_EFFECT_RULES } from './suspect';
 import { THE_TOKEN_EFFECT_RULES } from './the-token';
 import { THEN_MAY_RETURN_EFFECT_RULES } from './then-may-return';
@@ -341,6 +344,7 @@ import { TYPE_SHARERS_EFFECT_RULES } from './type-sharers';
 import { UNBOUND_I_EFFECT_RULES } from './unbound-i';
 import { UP_TO_THAT_MANY_EFFECT_RULES } from './up-to-that-many';
 import { VALIGARMANDA_EFFECT_RULES } from './valigarmanda';
+import { VELOCI_B_EFFECT_RULES } from './veloci-b';
 import { VOTE_EFFECT_RULES } from './vote';
 import { VOTE_PERMANENTS_EFFECT_RULES } from './vote-permanents';
 import { VRASKA_EFFECT_RULES } from './vraska';
@@ -1152,7 +1156,9 @@ const TO_BATTLEFIELD_AHEAD = /^return [^.]*? to the battlefield/i;
 const ATTACHED_TO_THAT_TOKEN: Parser<IrNoun> = map(
   sequence(
     literal(' attached to '),
-    family<IrNoun>('noun', { only: ['noun.that-token', 'noun.that-object'] }),
+    family<IrNoun>('noun', {
+      only: ['noun.that-token', 'noun.that-object', 'noun.attached-permanent'],
+    }),
   ),
   ([, host]) => host,
 );
@@ -1171,6 +1177,8 @@ const RETURN_FROM_GRAVEYARD: Parser<{
         ...GRAVEYARD_OPERANDS,
         'noun.x-target-graveyard-cards',
         'noun.up-to-x-target-graveyard-cards',
+        // Mantle of the Ancients (CR 115.1, 303.4f): "any number of target Aura and/or Equipment cards from your graveyard to the battlefield attached to enchanted creature".
+        'noun.any-number-target-graveyard-cards',
       ],
       'effect.return',
       toBattlefield ? undefined : YOUR_GRAVEYARD_ONLY,
@@ -1342,6 +1350,8 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     // Limit Break deck, group 1 (Unfinished Business): the creature the instruction before returned.
     'return target Aura card from your graveyard to the battlefield attached to that creature',
     'return up to two target Aura and/or Equipment cards from your graveyard to the battlefield attached to that creature',
+    // Mantle of the Ancients (CR 303.4b, 303.4f): the permanent the Aura with the ability is attached to.
+    'return any number of target Aura and/or Equipment cards from your graveyard to the battlefield attached to enchanted creature',
   ],
   rejects: [
     "return that card to its owner's hand",
@@ -1630,6 +1640,8 @@ export const EFFECT_RULES = [
   // Gisa deck, group 4 (issue 41, D-459, D-460): "Exile it at the beginning of the next end step." and "Put each creature card exiled with ~ onto the battlefield ..." start like a plain
   // exile and a plain put, and "It gains haste." like a gain: tried first.
   ...GISA_G4_EFFECT_RULES,
+  // Veloci-Ramp-Tor deck, group B (issue 137): "Put target card ... exiled with ~ into its owner's graveyard." starts like the plain put rules and is tried first.
+  ...VELOCI_B_EFFECT_RULES,
   // Ahoy Mateys deck, group 3: "Exile that token at end of combat.", "Look at defending player's hand. You may put ... tapped and attacking ..." and "Return that creature to its owner's hand at the beginning of the next end step." start like the plain exile, look and return rules, and are tried first.
   ...AHOY_G3_EFFECT_RULES,
   // Ahoy Mateys deck, group 7: "Until end of turn, it gains haste and becomes a Pirate in addition to its other types." and "That creature doesn't untap during its controller's untap step for as long as you control ~." start like the plain lead-gain and doesn't-untap rules, and are tried first.
@@ -2109,4 +2121,10 @@ export const EFFECT_RULES = [
   ...FLORIAN_EFFECT_RULES,
   // Sadistic Shell Game: each player chooses a creature the controller doesn't control, then those creatures are destroyed.
   ...SHELL_GAME_EFFECT_RULES,
+  // Explorers of the Deep deck, group D (Bygone Marvels, Memory): "copy ~ twice" of the spell's own cast trigger, "each player shuffles their hand and graveyard into their library, then draws".
+  ...STACK_SPELLS_D_EFFECT_RULES,
+  // Virtue and Valor deck, group B (Retether): "Only creatures can be enchanted this way.", the rider of a return of Aura cards.
+  ...ENCHANT_ONLY_RIDER_EFFECT_RULES,
+  // Virtue and Valor deck, group B (Liberated Livestock): "For each of those tokens, you may put an Aura card from your hand and/or graveyard onto the battlefield attached to it."
+  ...AURA_PER_TOKEN_EFFECT_RULES,
 ];

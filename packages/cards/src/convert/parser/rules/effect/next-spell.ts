@@ -379,8 +379,65 @@ export const EFFECT_SELF_ENTERS_WITH_COUNTERS_FOR_EACH = defineRule<Clauses>({
   },
 });
 
+const FLASH_RULE = 'effect.next-chosen-type-spell-flash';
+
+/**
+ * `effect.next-chosen-type-spell-flash`: "The next spell of the chosen type you cast this turn can be cast as though it had flash." (Progenitor's Icon, CR 601.3b, 702.8a, 607.2d, 611.2a).
+ * The engine's `nextSpellModifier` with `flash`: until end of turn, the next spell of its controller of the creature type the source chose may be cast at the timing of an instant, once.
+ * Not read: another card type or "the next spell" alone, another player's spells, "this turn" left out, a keyword or reduction instead, "the next creature spell of the chosen type".
+ */
+export const EFFECT_NEXT_CHOSEN_TYPE_SPELL_FLASH = defineRule<Clauses>({
+  id: FLASH_RULE,
+  family: 'effect',
+  leading: ['the'],
+  cites: [
+    'CR 601.3b (Casting Spells)',
+    'CR 702.8a (Flash)',
+    'CR 607.2d (Linked Abilities)',
+    'CR 611.2a (Continuous Effects)',
+  ],
+  examples: [
+    'the next spell of the chosen type you cast this turn can be cast as though it had flash',
+  ],
+  rejects: [
+    'the next spell you cast this turn can be cast as though it had flash',
+    'the next creature spell of the chosen type you cast this turn can be cast as though it had flash',
+    'the next spell of the chosen type you cast can be cast as though it had flash',
+    'the next spell of the chosen type an opponent casts this turn can be cast as though it had flash',
+    'the next spell of the chosen type you cast this turn has flash',
+    'the next spell of the chosen type you cast this turn can be cast as though it had haste',
+    'the next spell of the chosen type you cast this turn can be cast as though it had flash and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    // Nothing is read, and no position is reached, unless the words are those of this rule.
+    if (!/^the next spell of the chosen type/iu.test(ctx.text.slice(pos, pos + 35)))
+      return fail(ctx, pos);
+    const r = spanned(
+      literal(
+        'the next spell of the chosen type you cast this turn can be cast as though it had flash',
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const { span } = r.value;
+    const flag = (value: boolean): IrFlag => ({ kind: 'flag', value, span, rule: FLASH_RULE });
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          FLASH_RULE,
+          'nextSpellModifier',
+          { chosenType: flag(true), flash: flag(true) },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const NEXT_SPELL_EFFECT_RULES = [
   EFFECT_NEXT_SPELL_MODIFIER,
+  EFFECT_NEXT_CHOSEN_TYPE_SPELL_FLASH,
   EFFECT_NEXT_FACE_DOWN_SPELL_MODIFIER,
   EFFECT_NEXT_SPELL_PAY_LIFE,
   EFFECT_SPELL_ENTERS_WITH_COUNTERS,

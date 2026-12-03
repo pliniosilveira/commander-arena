@@ -6,6 +6,7 @@
  * colors and subtypes it reads are the final ones). It must not
  * import `derive`: `derive` depends on it.
  */
+import { readsOnlyController } from '../ast/filter-shape';
 import type { AttachedTo, Keyword, NumberComparison, ObjectFilter } from '../ast/types';
 import type { CardType, Color, Subtype, Supertype } from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
@@ -225,7 +226,17 @@ function attachedToHolds(
     return source !== undefined && source.attachedTo !== null && target === source.attachedTo;
   }
   const host = state.objects[target];
-  if (host === undefined || ctx.describeOther === undefined) return false;
+  if (host === undefined) return false;
+  // CR 303.4, 109.4 (Umbra Mystic): "Auras attached to permanents you control": a host named only by who controls it needs no view of it, so a static ability's group may read it
+  // (`derive` has no `describeOther`).
+  if (attached.kind === 'matching' && readsOnlyController(attached.filter)) {
+    if (host.zone !== 'battlefield') return false;
+    const owner = controllerOf(state, host);
+    return attached.filter.controller === 'you'
+      ? owner === ctx.controller
+      : owner !== ctx.controller;
+  }
+  if (ctx.describeOther === undefined) return false;
   const describeOther = ctx.describeOther;
   return matchesFilterWith(
     state,
@@ -246,6 +257,7 @@ function hasAuraAttached(
   ctx: FilterContext,
   by?: SeatId,
   subtype: 'Aura' | 'Equipment' = 'Aura',
+  excluding?: ObjectId | null,
 ): boolean | null {
   const describeOther = ctx.describeOther;
   if (describeOther === undefined) return null;
@@ -254,6 +266,7 @@ function hasAuraAttached(
     return (
       other !== undefined &&
       other.attachedTo === obj.id &&
+      other.id !== excluding &&
       describeOther(other).subtypes.includes(subtype) &&
       (by === undefined || controllerOf(state, other) === by)
     );
@@ -330,6 +343,13 @@ export function matchesFilterWith(
   if (filter.enchantedByYou === true && hasAuraAttached(state, obj, ctx, ctx.controller) !== true) {
     return false;
   }
+  // CR 303.4a, 702.5a (Daybreak Coronet): "with another Aura attached to it": an Aura other than the source of the filter (the Aura whose enchant ability this is).
+  if (
+    filter.enchantedByOther === true &&
+    hasAuraAttached(state, obj, ctx, undefined, 'Aura', ctx.source) !== true
+  ) {
+    return false;
+  }
   // CR 122.1 (D-145): "with a counter on it": a counter of any kind, or of the named kind.
   if (filter.hasCounter !== undefined) {
     const has =
@@ -337,6 +357,14 @@ export function matchesFilterWith(
         ? Object.values(obj.counters).some((n) => n > 0)
         : (obj.counters[filter.hasCounter] ?? 0) > 0;
     if (!has) return false;
+  }
+  // CR 122.1: "without a counter on it": no counter of any kind, or none of the named kind.
+  if (filter.noCounter !== undefined) {
+    const has =
+      filter.noCounter === true
+        ? Object.values(obj.counters).some((n) => n > 0)
+        : (obj.counters[filter.noCounter] ?? 0) > 0;
+    if (has) return false;
   }
   // CR 506.4 (D-120): an attacking creature is one declared as an attacker that is still in combat.
   if (filter.attacking === true && !(ctx.attackers ?? []).includes(obj.id)) return false;
