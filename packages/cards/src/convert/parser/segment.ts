@@ -391,6 +391,9 @@ const MAY_CAST_ANY_TYPE_END =
 const STILL_A_TYPE_SENTENCE = /^it['’]s still an? (?:artifact|enchantment|land)\.$/i;
 const BECOMES_CREATURE_WITH_END =
   /\bbecomes an? \d+\/\d+ [^.]* creature with [^.]* until end of turn\.$/i;
+/** "... becomes an X/X Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control." (Destiny Spinner): the same, with X defined after the duration. */
+const BECOMES_CREATURE_WHERE_X_END =
+  /\bbecomes an X\/X [^.]* creature with [^.]* until end of turn, where X is [^.]*\.$/i;
 
 /** Whether `text` at `span` is a sentence about the new targets that goes with the sentence `before` it (stage P27, D-337). */
 function newTargetsOf(text: string, before: Span | undefined, span: Span): boolean {
@@ -404,7 +407,10 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
   if (COPY_TARGETS_TOKEN_SENTENCE.test(said)) return COPY_THAT_SPELL_END.test(beforeText);
   if (COPY_GAINS_SENTENCE.test(said)) return COPY_WITH_NEW_TARGETS_END.test(beforeText);
   if (ROUND_UP_SENTENCE.test(said)) return HALF_COPY_END.test(beforeText);
-  if (STILL_A_TYPE_SENTENCE.test(said)) return BECOMES_CREATURE_WITH_END.test(beforeText);
+  if (STILL_A_TYPE_SENTENCE.test(said))
+    return (
+      BECOMES_CREATURE_WITH_END.test(beforeText) || BECOMES_CREATURE_WHERE_X_END.test(beforeText)
+    );
   if (NEW_TARGETS_SENTENCE.test(said)) return true;
   return (
     NEW_TARGETS_COPIES_SENTENCE.test(said) &&
@@ -1086,6 +1092,15 @@ const MAY_PUT_ANY_PERMANENTS_X =
 const THEN_PUT_REST_GRAVEYARD =
   /^then put all cards revealed this way that weren['’]t put onto the battlefield into your graveyard\.$/i;
 /**
+ * "Reveal the top X cards of your library. You may put any number of Aura cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that
+ * weren't put onto the battlefield on the bottom of your library in a random order." (Knickknack Ouphe, CR 701.20a): three sentences that are one instruction, kept together for
+ * `effect.reveal-any-auras-x`. Only all three in a row.
+ */
+const MAY_PUT_ANY_AURAS_X =
+  /^you may put any number of Aura cards with mana value X or less from among them onto the battlefield\.$/i;
+const THEN_PUT_REST_BOTTOM_RANDOM =
+  /^then put all cards revealed this way that weren['’]t put onto the battlefield on the bottom of your library in a random order\.$/i;
+/**
  * "Each opponent reveals the top card of their library. If any of those cards shares a card type with that spell, copy that spell, you may choose new targets for the copy, and each
  * opponent draws a card. Otherwise, you draw a card." (Gandalf, Westward Voyager, CR 701.20a, 608.2c): three sentences that are one instruction (the first may follow the comma of a
  * trigger), kept together for `effect.opponents-reveal-share-type`. Only all three in a row.
@@ -1502,6 +1517,18 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, REVEAL_THE_TOP) &&
       said(b, MAY_PUT_ANY_PERMANENTS_X) &&
       said(c, THEN_PUT_REST_GRAVEYARD)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+      continue;
+    }
+    // Knickknack Ouphe: the reveal, the take of any number of Auras and the rest on the bottom in a random order (`effect.reveal-any-auras-x`).
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, REVEAL_THE_TOP) &&
+      said(b, MAY_PUT_ANY_AURAS_X) &&
+      said(c, THEN_PUT_REST_BOTTOM_RANDOM)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;

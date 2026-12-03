@@ -69,6 +69,8 @@ export interface FilterParts {
   readonly facing: 'down' | 'up' | undefined;
   /** "equipped" (CR 301.5): a permanent with an Equipment attached to it. */
   readonly equipped: boolean;
+  /** "enchanted" before a type (CR 303.4, Syr Armont: "enchanted creatures you control"): a permanent with an Aura attached to it. Only `permanentPhrase` reads it. */
+  readonly enchanted: boolean;
   /** "commander" before a type (D-443, CR 903.3): "commander creatures you control", a card a player designated as a commander. Only `permanentPhrase` reads it. */
   readonly commander: boolean;
   /** "noncommander" before a type (CR 903.3): not a card a player designated as a commander. Only `permanentPhrase` reads it. */
@@ -103,6 +105,7 @@ export const NO_PARTS: FilterParts = {
   goadedOrSuspected: false,
   facing: undefined,
   equipped: false,
+  enchanted: false,
   commander: false,
   notCommander: false,
   colorCount: undefined,
@@ -173,6 +176,13 @@ export const MODIFIER: Parser<Modifier> = choice(
   word('face-up', (p) => ({ ...p, facing: 'up' })),
   // Limit Break deck, group 1 (CR 301.5): "equipped creature", a creature with an Equipment attached to it.
   word('equipped', (p) => ({ ...p, equipped: true })),
+  // CR 303.4 (Syr Armont, Ellivere): "enchanted creatures you control", "an enchanted creature you control", a permanent with an Aura attached to it (the engine's `enchanted`).
+  // Not before the type alone ("enchanted creature gets", "enchanted creature dies"): that is the permanent an Aura is attached to (`noun.attached-permanent`), unless a controller follows.
+  word(
+    'enchanted',
+    (p) => ({ ...p, enchanted: true }),
+    '(?:(?:legendary|basic|snow) )?(?:creature|land|artifact|permanent)(?![A-Za-z0-9])(?! you control)',
+  ),
   word('attacking or blocking', (p) => ({ ...p, attackingOrBlocking: true })),
   word('attacking', (p) => ({ ...p, attacking: true })),
   word('blocking', (p) => ({ ...p, blocking: true })),
@@ -293,6 +303,7 @@ export function toFilter(
     ...(p.goadedOrSuspected ? { goadedOrSuspected: true as const } : {}),
     ...(p.facing !== undefined ? { facing: p.facing } : {}),
     ...(p.equipped ? { equipped: true as const } : {}),
+    ...(p.enchanted ? { enchanted: true } : {}),
     ...(p.commander ? { commander: true as const } : {}),
     ...(p.notCommander ? { notCommander: true as const } : {}),
     ...(p.colorCount !== undefined ? { colorCount: p.colorCount } : {}),
@@ -1149,6 +1160,7 @@ export function spellPhrase(plural = false): Parser<IrFilter> {
           !parts.attacking &&
           !parts.modified &&
           !parts.equipped &&
+          !parts.enchanted &&
           !parts.goaded &&
           !parts.suspected &&
           !parts.goadedOrSuspected &&
@@ -1199,6 +1211,7 @@ export function spellPhrase(plural = false): Parser<IrFilter> {
           parts.attacking ||
           parts.modified ||
           parts.equipped ||
+          parts.enchanted ||
           parts.goaded ||
           parts.suspected ||
           parts.goadedOrSuspected ||
@@ -1577,6 +1590,7 @@ export function graveyardPhrase(
       !parts.goadedOrSuspected &&
       parts.facing === undefined &&
       !parts.equipped &&
+      !parts.enchanted &&
       parts.outlaw === undefined &&
       parts.colorCount === undefined;
     const left = PERMANENT_CARD_TYPES.filter((t) => !parts.notTypes.includes(t));

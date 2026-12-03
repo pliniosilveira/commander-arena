@@ -114,6 +114,7 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
       }
       return true;
     case 'afflict':
+    case 'afterlife':
     case 'dredge':
     case 'annihilator':
     case 'firebending':

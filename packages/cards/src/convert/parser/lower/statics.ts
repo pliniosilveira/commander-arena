@@ -59,6 +59,7 @@ import {
   isCostIncrease,
   lowerAbilityCostIncrease,
   lowerCostIncrease,
+  lowerDuringYourTurnTax,
   lowerGrantedCostIncrease,
 } from './skybonder';
 import {
@@ -326,6 +327,14 @@ function effectOf(
       const cost = lowerCost(effect.cost);
       if (!cost.ok) return cost;
       return ok({ kind: 'grantKeyword', subject, keyword: { kind: 'equip', cost: [cost.value] } });
+    }
+    case 'grantUmbraArmor': {
+      // CR 702.89a, 613.1f (Umbra Mystic): the engine's `grantAbility` of a replacement `umbraArmor` to a group of Auras; `validateCard` holds the subject to Auras.
+      return ok({
+        kind: 'grantAbility',
+        subject,
+        ability: { kind: 'replacement', replacement: { kind: 'umbraArmor' } },
+      });
     }
     case 'loseKeyword': {
       // CR 613.1f (Colossus Hammer): a keyword without parameters; the engine takes it away in layer 6.
@@ -688,6 +697,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:loseKeyword'];
     case 'grantEquip':
       return ['static:grantKeyword', 'keyword:equip'];
+    case 'grantUmbraArmor':
+      return ['static:grantAbility', 'replacement:umbraArmor'];
     case 'grantProtection':
       return ['static:grantKeyword', 'keyword:protection'];
     case 'grantQuoted':
@@ -740,6 +751,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:costIncrease'];
     case 'abilityCostIncrease':
       return ['static:abilityCostIncrease'];
+    case 'duringYourTurnTax':
+      return ['static:costIncrease', 'static:abilityCostIncrease'];
     case 'abilityCostReduction':
     case 'firstTargetingAbilityCostReduction':
     case 'graveyardAbilityCostReduction':
@@ -1019,6 +1032,7 @@ function takesCondition(effect: IrStaticEffect): boolean {
     case 'ptCountersOnSource':
     case 'grantKeyword':
     case 'grantEquip':
+    case 'grantUmbraArmor':
     case 'loseKeyword':
     case 'grantProtection':
     case 'grantAbility':
@@ -1945,6 +1959,8 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   if (isAbilityCostIncrease(first)) {
     return more.length > 0 ? failure(ability) : lowerAbilityCostIncrease(ability);
   }
+  // "During your turn, spells your opponents cast cost {1} more to cast and abilities your opponents activate cost {1} more to activate unless they're mana abilities." (Tithe Taker).
+  if (first.kind === 'duringYourTurnTax') return lowerDuringYourTurnTax(ability, first.amount);
   if (first.kind === 'costReduction') {
     if (more.length > 0) return failure(ability);
     return lowerCostReduction(ability, first.amount, ctx, first.inCommandZone, first.thisWay);

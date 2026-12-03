@@ -223,7 +223,13 @@ export const EFFECT_DOUBLE_PT = defineRule<Clauses>({
 });
 
 /** One creature: a target or "it" or `~`, never a group or "up to". */
-const ONE_CREATURE = ['noun.target-permanent', 'noun.self', 'noun.it'] as const;
+const ONE_CREATURE = [
+  'noun.target-permanent',
+  'noun.self',
+  'noun.it',
+  // Warbriar Blessing: the creature the Aura enchants.
+  'noun.attached-permanent',
+] as const;
 /** The creature fought: a target, or (Grothama, All-Devouring) the permanent that grants the ability the fight is in. */
 const AGAINST = ['noun.target-permanent', 'noun.granter'] as const;
 const isOne = (noun: IrNoun): boolean => !noun.plural && !noun.upTo && noun.count === undefined;
@@ -241,7 +247,7 @@ const isOneOrUpToOne = (noun: IrNoun): boolean =>
 export const EFFECT_FIGHT = defineRule<Clauses>({
   id: 'effect.fight',
   family: 'effect',
-  leading: ['target', 'another', '~', 'it', 'have', 'up'],
+  leading: ['target', 'another', '~', 'it', 'have', 'up', 'enchanted'],
   cites: ['CR 701.14 (Fight)', 'CR 701.14b (Fight)', 'CR 120.3 (Damage)', 'CR 115.1 (Targets)'],
   examples: [
     "target creature you control fights target creature you don't control",
@@ -257,8 +263,14 @@ export const EFFECT_FIGHT = defineRule<Clauses>({
     "target creature you control fights up to one target creature you don't control",
     // Earth Rumble: the creature that fights is an "up to one" target too (CR 701.14b: nothing fights unless both are chosen).
     'up to one target creature you control fights target creature an opponent controls',
+    // Warbriar Blessing: the creature an Aura enchants fights.
+    "enchanted creature fights up to one target creature you don't control",
+    'enchanted creature fights target creature an opponent controls',
   ],
   rejects: [
+    'enchanted creature fights',
+    'enchanted creatures fight target creature',
+    'enchanted creature fights each creature',
     "have it fights target creature you don't control",
     "it fight target creature you don't control",
     'have it fight',

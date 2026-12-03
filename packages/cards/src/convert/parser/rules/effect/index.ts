@@ -43,6 +43,7 @@ import { ARTIFACT_EFFECT_RULES } from './artifacts';
 import { ARVINOX_EFFECT_RULES } from './arvinox';
 import { ATTACH_RULES } from './attach';
 import { AURA_GRAVEYARD_EFFECT_RULES } from './aura-graveyard';
+import { AURA_PER_TOKEN_EFFECT_RULES } from './aura-per-token';
 import { BECOMES_RULES } from './becomes';
 import { BECOMES_COPY_GRAVEYARD_EFFECT_RULES } from './becomes-copy-graveyard';
 import { BECOMES_PERMANENTLY_EFFECT_RULES } from './becomes-permanently';
@@ -117,6 +118,7 @@ import { EACH_RETURNS_EFFECT_RULES } from './each-returns';
 import { EARTHBEND_RULES } from './earthbend';
 import { ELVEN_COUNCIL_EFFECT_RULES } from './elven-council';
 import { ELVEN_COUNCIL_REVEAL_EFFECT_RULES } from './elven-council-reveal';
+import { ENCHANT_ONLY_RIDER_EFFECT_RULES } from './enchant-only-rider';
 import { ENCHANTED_PLAYER_EFFECT_RULES } from './enchanted-player';
 import { ENDURING_EFFECT_RULES } from './enduring';
 import { ENTERS_WITH_ADDITIONAL_EFFECT_RULES } from './enters-with-additional';
@@ -1153,7 +1155,9 @@ const TO_BATTLEFIELD_AHEAD = /^return [^.]*? to the battlefield/i;
 const ATTACHED_TO_THAT_TOKEN: Parser<IrNoun> = map(
   sequence(
     literal(' attached to '),
-    family<IrNoun>('noun', { only: ['noun.that-token', 'noun.that-object'] }),
+    family<IrNoun>('noun', {
+      only: ['noun.that-token', 'noun.that-object', 'noun.attached-permanent'],
+    }),
   ),
   ([, host]) => host,
 );
@@ -1172,6 +1176,8 @@ const RETURN_FROM_GRAVEYARD: Parser<{
         ...GRAVEYARD_OPERANDS,
         'noun.x-target-graveyard-cards',
         'noun.up-to-x-target-graveyard-cards',
+        // Mantle of the Ancients (CR 115.1, 303.4f): "any number of target Aura and/or Equipment cards from your graveyard to the battlefield attached to enchanted creature".
+        'noun.any-number-target-graveyard-cards',
       ],
       'effect.return',
       toBattlefield ? undefined : YOUR_GRAVEYARD_ONLY,
@@ -1343,6 +1349,8 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     // Limit Break deck, group 1 (Unfinished Business): the creature the instruction before returned.
     'return target Aura card from your graveyard to the battlefield attached to that creature',
     'return up to two target Aura and/or Equipment cards from your graveyard to the battlefield attached to that creature',
+    // Mantle of the Ancients (CR 303.4b, 303.4f): the permanent the Aura with the ability is attached to.
+    'return any number of target Aura and/or Equipment cards from your graveyard to the battlefield attached to enchanted creature',
   ],
   rejects: [
     "return that card to its owner's hand",
@@ -2112,4 +2120,8 @@ export const EFFECT_RULES = [
   ...SHELL_GAME_EFFECT_RULES,
   // Explorers of the Deep deck, group D (Bygone Marvels, Memory): "copy ~ twice" of the spell's own cast trigger, "each player shuffles their hand and graveyard into their library, then draws".
   ...STACK_SPELLS_D_EFFECT_RULES,
+  // Virtue and Valor deck, group B (Retether): "Only creatures can be enchanted this way.", the rider of a return of Aura cards.
+  ...ENCHANT_ONLY_RIDER_EFFECT_RULES,
+  // Virtue and Valor deck, group B (Liberated Livestock): "For each of those tokens, you may put an Aura card from your hand and/or graveyard onto the battlefield attached to it."
+  ...AURA_PER_TOKEN_EFFECT_RULES,
 ];

@@ -19,11 +19,13 @@ import {
 } from '../ir/types';
 import { CREATURE_TYPES } from '../rules/noun/creature-types';
 import { isCostSacrificeCount, lowerAmount, lowerPtTerm } from './amounts';
+import { lowerAuraPerToken } from './aura-per-token';
 import { lowerChooseColorMana } from './chosen-color-mana';
 import { amountArg, arg, type Effects } from './clauses';
 import { lowerCondition } from './conditions';
 import { lowerCost } from './costs';
 import { lowerClause } from './effects';
+import { lowerEnchantOnlyRider } from './enchant-only-rider';
 import { noteExiledOwnGraveyards } from './exile-own-graveyards';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerMayPlayRider } from './flint-riders';
@@ -3710,6 +3712,19 @@ function lowerStep(
     if (!mayPlayRider.ok) return stop(mayPlayRider);
     steps.pop();
     steps.push({ effects: mayPlayRider.value, replaceable: false });
+    return { last: i };
+  }
+  const auraPerToken = lowerAuraPerToken(sentence, steps[steps.length - 1], refuse);
+  if (auraPerToken !== null) {
+    if (!auraPerToken.ok) return stop(auraPerToken);
+    steps.push({ effects: auraPerToken.value, replaceable: false });
+    return { last: i };
+  }
+  const enchantOnly = lowerEnchantOnlyRider(sentence, steps[steps.length - 1], refuse);
+  if (enchantOnly !== null) {
+    if (!enchantOnly.ok) return stop(enchantOnly);
+    steps.pop();
+    steps.push({ effects: enchantOnly.value, replaceable: false });
     return { last: i };
   }
   const regenerated = lowerCantBeRegenerated(sentence, sentences[i - 1], steps[steps.length - 1]);

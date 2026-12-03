@@ -87,6 +87,17 @@ function scan(state: GameState): Index {
         sources.push({ ...base, extra: { kind: 'fixed', mana: shape.mana.mana } });
       } else if (shape.mana.kind === 'anyColor' && (shape.mana.count ?? 1) === 1) {
         sources.push({ ...base, extra: { kind: 'anyColor' } });
+      } else if (
+        shape.mana.kind === 'chosenColor' &&
+        shape.mana.count === undefined &&
+        shape.mana.or === undefined
+      ) {
+        // CR 106.1b, 607.2d (Utopia Sprawl): the color the permanent with the ability chose as it entered; none chosen, no mana.
+        const color = object.chosen?.color;
+        sources.push({
+          ...base,
+          extra: { kind: 'fixed', mana: color === undefined ? [] : [color as ManaColor] },
+        });
       } else if (shape.mana.kind === 'producedType') {
         sources.push({ ...base, extra: { kind: 'produced' } });
       }

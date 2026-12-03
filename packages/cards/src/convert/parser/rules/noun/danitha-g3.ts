@@ -36,8 +36,7 @@ const ENCHANTED_SUFFIX: Parser<boolean> = map(
 /**
  * `noun.all-enchanted`: "all creatures that aren't enchanted", "all creatures you control that aren't enchanted", "all creatures that are enchanted" (CR 303.4: a permanent
  * is enchanted while an Aura is attached to it, whoever controls the Aura or the permanent). The permanents that match at the moment the effect resolves (CR 611.2c, 608.2c);
- * an Equipment attached is no Aura. The engine's `ObjectFilter.enchanted`. Not read: the singular ("each creature that isn't enchanted"), "enchanted creatures" (a group the
- * words do not say), "that aren't equipped", "that aren't enchanted or tapped", and a controller after the suffix.
+ * an Equipment attached is no Aura. The engine's `ObjectFilter.enchanted`. Not read: the singular ("each creature that isn't enchanted"), "enchanted creatures" (read by the modifier of `permanentPhrase`, Syr Armont), "that aren't equipped", "that aren't enchanted or tapped", and a controller after the suffix.
  */
 export const NOUN_ALL_ENCHANTED = defineRule<IrNoun>({
   id: 'noun.all-enchanted',

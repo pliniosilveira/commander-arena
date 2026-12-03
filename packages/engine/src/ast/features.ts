@@ -323,6 +323,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'delayedReturnAttached',
     // CR 400.7, 303.4: "Return enchanted creature card to the battlefield ..., attach this Aura to it" (Animate Dead): `moveToZone.putWithSource`, the permanent remembers the Aura.
     'putWithSource',
+    // CR 303.4f (Retether): "Only creatures can be enchanted this way": `moveToZone.hostTypes`.
+    'moveHostTypes',
+    // CR 303.4f, 303.4g (Liberated Livestock): "you may put an Aura card from your hand and/or graveyard onto the battlefield attached to it": a chosen card with `moveToZone.attachTo`.
+    'attachedCardChoice',
     // CR 307.1, 603.7, 514.3a: "If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step" (Necromancy).
     'flashSacrificeRider',
     // Tegwyll's Scouring: "by tapping three untapped creatures you control with flying" (`castAsThoughFlash.instantSpeedTap`).
@@ -606,6 +610,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'forEachPlayer',
     // CR 608.2c, 701.38b: "For each Redhorn Pass vote, search your library ..." (the effect repeated a number of times).
     'repeat',
+    // CR 608.2c, 400.7j: "For each of those tokens, ..." (the effect done for each token the effects before it made).
+    'forEachCreatedToken',
     // D-336: "when you next cast an instant or sorcery spell this turn, copy that spell" (CR 603.7).
     'delayedCast',
     // Jaya's Phoenix, Leori, Repeated Reverberation: "copy the next loyalty ability you activate this turn" (`delayedCopy`, CR 603.7, 707.10).
@@ -765,6 +771,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 514.3a: the engine's own delayed trigger at the beginning of the next cleanup step (Necromancy).
     'cleanupStep',
     'permanentSacrificed',
+    // Virtue and Valor (Siona): "Whenever an Aura you control becomes attached to a creature you control".
+    'becomesAttached',
     'becomesTapped',
     'becomesUntapped',
     // CR 701.37: "When this creature becomes monstrous".
@@ -1012,6 +1020,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'mobilize',
     // Issue 101: Fabricate N (CR 702.123).
     'fabricate',
+    // CR 702.135: Afterlife N.
+    'afterlife',
     // CR 702.58 (Graft).
     'graft',
     // D-230: Backup N (CR 702.165).
@@ -1232,6 +1242,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'Incubator',
     'Lander',
     'Wicked Role',
+    'Virtuous Role',
+    'Monster Role',
+    'Royal Role',
+    'Sorcerer Role',
     'Junk',
     // CR 111.10g (Kamber, the Plunderer): "{1}, {T}, Discard a card, Sacrifice this token: Draw a card."
     'Blood',
@@ -1434,6 +1448,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'equipped',
     // D-647: "each creature that's enchanted by an Aura you control" (`ObjectFilter.enchantedByYou`).
     'enchantedByYou',
+    // Virtue and Valor (Daybreak Coronet): "Enchant creature with another Aura attached to it" (`ObjectFilter.enchantedByOther`).
+    'enchantedByOther',
     // Don Andres: "each creature you control but don't own", "a noncreature spell you don't own" (`ObjectFilter.notOwnedByYou`).
     'notOwnedByYou',
     // Staff of Compleation: "target permanent you own" (`ObjectFilter.ownedByYou`).
@@ -2097,6 +2113,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'Incubator',
     'Lander',
     'Wicked Role',
+    'Virtuous Role',
+    'Monster Role',
+    'Royal Role',
+    'Sorcerer Role',
     'Junk',
     'Blood',
     'custom',
@@ -2685,6 +2705,10 @@ export const ABILITY_FEATURES = [
   'delayedReturnAttached',
   /** "Return enchanted creature card to the battlefield ... attach this Aura to it" (CR 400.7, 303.4, Animate Dead): `moveToZone` with `putWithSource`. */
   'putWithSource',
+  /** "Return each Aura card from your graveyard to the battlefield. Only creatures can be enchanted this way." (CR 303.4f, Retether): `moveToZone` with `hostTypes`. */
+  'moveHostTypes',
+  /** "You may put an Aura card from your hand and/or graveyard onto the battlefield attached to it" (CR 303.4f, Liberated Livestock): a `moveToZone` choice of cards with `attachTo`. */
+  'attachedCardChoice',
   /** "If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step" (Necromancy): `castAsThoughFlash.sacrificeIfCastAtInstantSpeed`. */
   'flashSacrificeRider',
   /** "You may cast this spell as though it had flash by tapping three untapped creatures you control with flying" (Tegwyll's Scouring): `castAsThoughFlash.instantSpeedTap`. */
@@ -2865,6 +2889,8 @@ export const SELECTOR_KINDS = [
   'equipped',
   /** "Enchanted by an Aura you control" (CR 303.4e, D-647): the engine's `ObjectFilter.enchantedByYou`. */
   'enchantedByYou',
+  /** "With another Aura attached to it" (CR 303.4a, 702.5a, Daybreak Coronet): the engine's `ObjectFilter.enchantedByOther`. */
+  'enchantedByOther',
   /** "You don't own" (`ObjectFilter.notOwnedByYou`): the object's owner is not the controller of the ability reading the filter. */
   'notOwnedByYou',
   /** "You own" (`ObjectFilter.ownedByYou`): the object's owner is the controller of the ability reading the filter. */
@@ -3631,6 +3657,10 @@ export const TOKEN_KINDS = [
   'Incubator',
   'Lander',
   'Wicked Role',
+  'Virtuous Role',
+  'Monster Role',
+  'Royal Role',
+  'Sorcerer Role',
   'Junk',
   'Blood',
   'custom',
@@ -4023,6 +4053,8 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   attachedToMoved: true,
   delayedReturnAttached: true,
   putWithSource: true,
+  moveHostTypes: true,
+  attachedCardChoice: true,
   flashSacrificeRider: true,
   flashTapCost: true,
   activateOnlyIf: true,
@@ -4199,6 +4231,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   delayedDies: true,
   forEachPlayer: true,
   repeat: true,
+  forEachCreatedToken: true,
   delayedCast: true,
   delayedCopy: true,
   delayedAttackerPump: true,
@@ -4290,6 +4323,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   endStep: true,
   cleanupStep: true,
   permanentSacrificed: true,
+  becomesAttached: true,
   becomesTapped: true,
   becomesUntapped: true,
   becomesMonstrous: true,
@@ -4442,6 +4476,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   dredge: true,
   mobilize: true,
   fabricate: true,
+  afterlife: true,
   graft: true,
   backup: true,
   persist: true,

@@ -139,6 +139,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
+- Auras returned together (Retether) enter one after another, so a later Aura's legal hosts see the earlier ones; the ruling checks every host before any returns.
 - An opponent's ability cost increase by target (Kopala) is applied after the activation's other reductions, not before them (CR 601.2f): they differ only when a reduction exceeds the generic mana of the cost.
 - Crafty Cutpurse effects of three or more players: the player a token would be created for should choose which applies next (ruling 2018-01-19); the oldest applies first, with no question.
 - "With no abilities" in a static ability's group does not see abilities that a static ability of another permanent gave (Dancer's Chakrams); only a "+N/+N" and the as-though-unblocked rule may name it.
@@ -617,7 +618,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - An Omen (Tarkir: Dragonstorm) follows its reminder text, shuffled into its owner's library as it resolves; the Comprehensive Rules text for Omen could not be checked, and a copy of an Omen spell is not looked at.
 - Selvala's Stampede: with no wild vote nothing is revealed but the library is still shuffled; the rulings of that case could not be checked.
 - The colors of the mana spent to cast a spell (Converge) are read only for the spell itself, not for "that spell" in a cast trigger.
-- A triggered mana ability adds mana of fixed types or one mana of any color; "of the chosen color" (Utopia Sprawl) and "of any type that land could produce" are not read.
+- A triggered mana ability adds mana of fixed types, one mana of any color or of the chosen color; "of any type that land could produce" is not read.
 - A mana ability's count of mana of one color (Kami of Whispered Hopes, Astral Cornucopia) is read before its costs are paid, so one that also sacrifices the permanent or removes counters from it is not read.
 - "You may cast spells this turn as though they had flash" is read only for every spell and only for you; a kind of spell, another player or a longer duration is not.
 - "Spend this mana only to cast spells with mana value N or greater (or with {X} in their mana costs)" is read with a digit and "or greater" only; "or less", and a type or color beside it, are not.

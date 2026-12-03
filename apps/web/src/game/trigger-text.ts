@@ -515,6 +515,12 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
         ? `Whenever ${what} becomes tapped, if it isn't being declared as an attacker`
         : `Whenever ${what} becomes tapped`;
     }
+    case 'becomesAttached': {
+      // CR 701.3 (Siona): "Whenever an Aura you control becomes attached to a creature you control".
+      const what = filterPhrase(trigger.what);
+      const to = filterPhrase(trigger.to);
+      return what === null || to === null ? null : `Whenever ${what} becomes attached to ${to}`;
+    }
     case 'scries':
       // D-513 (CR 701.22): once each time the player scries.
       return `Whenever ${trigger.who === 'you' ? 'you scry' : `${BY_WORDS[trigger.who]} scries`}`;
