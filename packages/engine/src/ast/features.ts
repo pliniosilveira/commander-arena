@@ -769,6 +769,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'becomesUntapped',
     // CR 701.37: "When this creature becomes monstrous".
     'becomesMonstrous',
+    // CR 701.44a: "Whenever a creature you control explores".
+    'explores',
     // CR 701.40b, 708.8: "Whenever a permanent you control is turned face up".
     'turnedFaceUp',
     'discarded',
@@ -1128,6 +1130,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'energyGainBonus',
     // "If you would proliferate, proliferate twice instead" (Tekuthal, CR 614.1a).
     'proliferateDouble',
+    // "If a creature you control would explore, instead it explores, then it explores again" (Topography Tracker, CR 701.44a, 614.1a).
+    'exploreAgain',
     // "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead".
     'countersPlus',
     // "..., twice that many +1/+1 counters are put on that creature instead" (Branching Evolution).
@@ -4285,6 +4289,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   becomesTapped: true,
   becomesUntapped: true,
   becomesMonstrous: true,
+  explores: true,
   turnedFaceUp: true,
   discarded: true,
   diesBatch: true,
@@ -4508,6 +4513,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   energyGainDouble: true,
   energyGainBonus: true,
   proliferateDouble: true,
+  exploreAgain: true,
   countersPlus: true,
   countersDouble: true,
   othersEnterWithCounters: true,

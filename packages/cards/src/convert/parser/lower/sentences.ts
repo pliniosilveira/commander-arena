@@ -1984,7 +1984,10 @@ function lowerYouDont(
     previous?.effects.length === 1 &&
     last?.kind === 'moveToZone' &&
     last.objects.kind === 'choose' &&
-    last.objects.fromMoved === true &&
+    // Hakbal of the Surging Soul (CR 608.2c, 608.2d): "you may put a land card from your hand onto the battlefield. If you don't, draw a card.": the choice among the cards of the hand is
+    // the offer too; the engine restarts what "if you don't" reads as the offer is made (`rules/move-choice.ts`) and counts the card put onto the battlefield.
+    (last.objects.fromMoved === true ||
+      (last.objects.filter.zone === 'hand' && last.to === 'battlefield')) &&
     (last.objects.optional === true) === (test === 'youDont');
   // "If you can't" after anything but a mandatory choice from among the cards a mill moved (a sacrifice, Eldrazi Monument) is `lowerYouCant`'s.
   if (test === 'youCant' && !afterChoice) return null;

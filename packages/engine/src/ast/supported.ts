@@ -743,6 +743,7 @@ function triggerSubjectFilter(t: Trigger): ObjectFilter | null {
     case 'becomesTapped':
     case 'becomesUntapped':
     case 'becomesMonstrous':
+    case 'explores':
     case 'turnedFaceUp':
     case 'blocks':
     case 'becomesBlocked':

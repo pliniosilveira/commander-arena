@@ -546,6 +546,18 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       const what = subjectPhrase(trigger.what, ctx);
       return what === null ? null : `Whenever ${what} becomes monstrous`;
     }
+    case 'explores': {
+      // CR 701.44a: "Whenever a creature you control explores a land card".
+      const what = subjectPhrase(trigger.what, ctx);
+      if (what === null) return null;
+      const card =
+        trigger.revealed === 'land'
+          ? ' a land card'
+          : trigger.revealed === 'nonland'
+            ? ' a nonland card'
+            : '';
+      return `Whenever ${what} explores${card}`;
+    }
     case 'turnedFaceUp': {
       // CR 701.40b, 708.8: "Whenever this creature is turned face up", "Whenever you turn a permanent face up".
       const what = subjectPhrase(trigger.what, ctx);

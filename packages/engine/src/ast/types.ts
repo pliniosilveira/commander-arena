@@ -5926,7 +5926,15 @@ export type Effect =
    * top card of their library; a land card goes into their hand, otherwise the permanent gets a +1/+1 counter and the controller may put the revealed card into their graveyard.
    * An empty library reveals nothing, so the permanent gets the counter (CR 701.44a, 701.44b). The permanent explores even when the counter cannot be put on it.
    */
-  | { readonly kind: 'explore'; readonly objects: ObjectSelector }
+  | {
+      readonly kind: 'explore';
+      readonly objects: ObjectSelector;
+      /**
+       * Made by the engine only, for the explores that follow the first one of a list: the `exploreAgain` replacement effects were already applied to the list (CR 614.5), so a
+       * permanent named more than once explores that many times and no replacement is applied again.
+       */
+      readonly repeated?: true;
+    }
   /**
    * "The owner of up to one other target nonland permanent puts it on their choice of the top or bottom of their library" (CR 108.3, 401.4, issue 81, Plan for All Outcomes): each
    * permanent `objects` names that is on the battlefield is put into its owner's library, where the owner (not the controller) chooses between the top and the bottom. The owners are
@@ -7328,6 +7336,16 @@ export type Trigger =
    * once each time, and a permanent that is monstrous already does nothing when told to become monstrous, so it triggers nothing.
    */
   | { readonly kind: 'becomesMonstrous'; readonly what: TriggerSubject }
+  /**
+   * "Whenever a creature you control explores", "... explores a land card", "... explores a nonland card" (CR 701.44a, 603.2): a permanent explored (the event `explored`), once for
+   * each time it explores. It triggers also when the permanent has left the battlefield before the effect told it to explore (it is read as it was). `revealed`: only when the card
+   * revealed was a land card (`land`) or a nonland card (`nonland`; no card revealed counts as nonland, since the permanent gets the counter). `triggerSubject` is the exploring permanent.
+   */
+  | {
+      readonly kind: 'explores';
+      readonly what: TriggerSubject;
+      readonly revealed?: 'land' | 'nonland';
+    }
   /**
    * "Whenever a permanent you control is turned face up", "When this creature is turned face up", "Whenever you turn a permanent face up" (CR 701.40b, 708.8, 603.2, 116.2b): a face-down
    * permanent that is turned face up (the special action, the event `turnedFaceUp`). It is the same object afterwards (CR 708.8), so `what` is read as the permanent is now, face up, with
@@ -9667,6 +9685,13 @@ export type Replacement =
    * It is the ability of the permanent (lost with "loses all abilities") and applies to its controller only.
    */
   | { readonly kind: 'proliferateDouble' }
+  /**
+   * "If a creature you control would explore, instead it explores, then it explores again." (Topography Tracker; CR 701.44a, 614.1a, 614.5): a replacement effect of a permanent on
+   * the battlefield: each time a creature its controller controls would explore, it explores twice, one explore after the other (each reveals its own card and each is an `explored`
+   * event, so "whenever a creature explores" triggers twice). Each such effect applies once to the explore (CR 614.5), so two of them make four, as for `proliferateDouble`. A permanent
+   * that is not a creature, and a creature of another player, is not replaced. It is the ability of the permanent (lost with "loses all abilities").
+   */
+  | { readonly kind: 'exploreAgain' }
   /**
    * "If you would get one or more {E}, you get twice that many {E} instead." (`energyGainDouble`, Aether Refinery) and "..., you get that many plus one {E} instead."
    * (`energyGainBonus`, Izzet Generatorium) (CR 107.14, 122.1, 614.1a, 614.5, 616.1): a replacement effect of a permanent on the battlefield for every getting of energy counters by
