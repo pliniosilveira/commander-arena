@@ -504,10 +504,13 @@ export function checkAbilityCostIncrease(
   if (s.activators !== 'opponents') {
     issue(out, `${path}.activators`, 'a cost increase of abilities is for the opponents');
   }
-  checkFilter(s.targeting, `${path}.targeting`, out, undefined, undefined, { inTargets: true });
+  if (s.targeting !== undefined) {
+    checkFilter(s.targeting, `${path}.targeting`, out, undefined, undefined, { inTargets: true });
+  }
   if (
-    filterSome(s.targeting, (f) => f.zone !== undefined && f.zone !== 'battlefield') ||
-    filterSome(s.targeting, (f) => f.targetsObject !== undefined)
+    s.targeting !== undefined &&
+    (filterSome(s.targeting, (f) => f.zone !== undefined && f.zone !== 'battlefield') ||
+      filterSome(s.targeting, (f) => f.targetsObject !== undefined))
   ) {
     issue(
       out,

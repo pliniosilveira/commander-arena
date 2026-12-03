@@ -59,6 +59,7 @@ import {
   isCostIncrease,
   lowerAbilityCostIncrease,
   lowerCostIncrease,
+  lowerDuringYourTurnTax,
   lowerGrantedCostIncrease,
 } from './skybonder';
 import {
@@ -740,6 +741,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:costIncrease'];
     case 'abilityCostIncrease':
       return ['static:abilityCostIncrease'];
+    case 'duringYourTurnTax':
+      return ['static:costIncrease', 'static:abilityCostIncrease'];
     case 'abilityCostReduction':
     case 'firstTargetingAbilityCostReduction':
     case 'graveyardAbilityCostReduction':
@@ -1945,6 +1948,8 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   if (isAbilityCostIncrease(first)) {
     return more.length > 0 ? failure(ability) : lowerAbilityCostIncrease(ability);
   }
+  // "During your turn, spells your opponents cast cost {1} more to cast and abilities your opponents activate cost {1} more to activate unless they're mana abilities." (Tithe Taker).
+  if (first.kind === 'duringYourTurnTax') return lowerDuringYourTurnTax(ability, first.amount);
   if (first.kind === 'costReduction') {
     if (more.length > 0) return failure(ability);
     return lowerCostReduction(ability, first.amount, ctx, first.inCommandZone, first.thisWay);

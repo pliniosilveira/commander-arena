@@ -405,6 +405,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.spells-cost-increase-targeting-self': asIs,
   'static.spells-cost-increase-targeting-kind': asIs,
   'static.abilities-cost-increase-targeting-kind': asIs,
+  'static.opponents-tax-during-your-turn': asIs,
   'token.copies-x': permanent(
     (e) =>
       `At the beginning of combat on your turn, create ${e}, where X is the number of creatures you control.`,

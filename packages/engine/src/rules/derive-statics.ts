@@ -184,8 +184,11 @@ export interface AbilityReductionSource {
  */
 export interface AbilityIncreaseSource {
   readonly object: GameObject;
-  readonly targeting: ObjectFilter;
+  /** Absent: every activated ability that is not a mana ability is taxed, whatever it targets (Tithe Taker). */
+  readonly targeting?: ObjectFilter;
   readonly amount: number;
+  /** Only while it is the turn of the controller of the permanent (Tithe Taker). */
+  readonly duringYourTurn?: true;
 }
 
 /**
@@ -845,7 +848,12 @@ function buildIndex(state: GameState): BoardIndex {
     abilityReductions.push(...abilityReductionsOf(object, printed));
     for (const a of printed) {
       if (a.kind === 'static' && a.static.kind === 'abilityCostIncrease') {
-        abilityIncreases.push({ object, targeting: a.static.targeting, amount: a.static.amount });
+        abilityIncreases.push({
+          object,
+          ...(a.static.targeting === undefined ? {} : { targeting: a.static.targeting }),
+          amount: a.static.amount,
+          ...(a.static.duringYourTurn === true ? { duringYourTurn: true as const } : {}),
+        });
       }
     }
     flashes.push(...flashesOf(object, printed));

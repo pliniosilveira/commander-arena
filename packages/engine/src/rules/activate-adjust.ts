@@ -51,6 +51,8 @@ export function adjustedAbility(
   ability: ActivatedAbility,
 ): ActivatedAbility {
   const worked = ability.cost.some((c) => c.kind === 'payLife' && typeof c.amount !== 'number');
+  // CR 601.2f, 602.2b (Tithe Taker): a tax on every activated ability that is not a mana ability needs no target to be known.
+  const taxed = untargetedIncreaseFor(state, seat);
   // D-461: the reduction of a permanent's static ability for the activated abilities of cards in a graveyard.
   const { by: staticsBy, floor } = objectsReductionFor(state, seat, source);
   let byStatics = staticsBy;
@@ -58,7 +60,8 @@ export function adjustedAbility(
     !worked &&
     ability.costReducedIf === undefined &&
     ability.costReducedBy === undefined &&
-    byStatics === 0
+    byStatics === 0 &&
+    taxed === 0
   ) {
     return ability;
   }
@@ -68,6 +71,8 @@ export function adjustedAbility(
       ? { ...c, amount: Math.max(0, amountOf(state, c.amount, ctx, [])) }
       : c,
   );
+  // CR 601.2f: the increases come before the reductions.
+  if (taxed > 0) cost = increasedCosts(cost, taxed);
   const { costReducedIf, costReducedBy, ...rest } = ability;
   if (costReducedIf !== undefined && evaluateCondition(state, costReducedIf.condition, ctx)) {
     cost = reducedCosts(cost, costReducedIf.generic);
@@ -189,6 +194,7 @@ export function increaseFor(state: GameState, seat: SeatId, targets: readonly Ob
   if (targets.length === 0) return 0;
   let total = 0;
   for (const source of abilityIncreaseSources(state)) {
+    if (source.targeting === undefined) continue;
     const owner = controllerOf(state, source.object);
     if (!opponentsOf(state, owner).includes(seat)) continue;
     const ctx = { controller: owner, source: source.object.id };
@@ -204,10 +210,28 @@ export function increaseFor(state: GameState, seat: SeatId, targets: readonly Ob
   return total;
 }
 
+/**
+ * "During your turn, abilities your opponents activate cost {1} more to activate unless they're mana abilities" (Tithe Taker; CR 601.2f, 602.2b): how much generic mana is added to
+ * every activated ability `seat` activates, from the permanents of an opponent of `seat` with an `abilityCostIncrease` that names no target (while it is that opponent's turn when
+ * it says "during your turn"). Mana abilities are a kind of ability of their own and never come here. The taxes of several permanents add up.
+ */
+export function untargetedIncreaseFor(state: GameState, seat: SeatId): number {
+  let total = 0;
+  for (const source of abilityIncreaseSources(state)) {
+    if (source.targeting !== undefined) continue;
+    const owner = controllerOf(state, source.object);
+    if (!opponentsOf(state, owner).includes(seat)) continue;
+    if (source.duringYourTurn === true && state.turn.activeSeat !== owner) continue;
+    total += source.amount;
+  }
+  return total;
+}
+
 /** Whether a static ability could add to the cost of an ability `seat` activates, for some choice of targets (`increaseFor`): the question "may this be activated at all?" and the offer of targets read it. */
 export function mayIncreaseByTargets(state: GameState, seat: SeatId): boolean {
-  return abilityIncreaseSources(state).some((s) =>
-    opponentsOf(state, controllerOf(state, s.object)).includes(seat),
+  return abilityIncreaseSources(state).some(
+    (s) =>
+      s.targeting !== undefined && opponentsOf(state, controllerOf(state, s.object)).includes(seat),
   );
 }
 

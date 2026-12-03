@@ -2542,6 +2542,7 @@ function lowerTappedForMana(
     spec?.kind !== 'manaSpec' ||
     (spec.what.kind !== 'symbols' &&
       spec.what.kind !== 'anyColor' &&
+      spec.what.kind !== 'chosenColor' &&
       spec.what.kind !== 'producedType')
   ) {
     return failure(ability);
@@ -2552,6 +2553,13 @@ function lowerTappedForMana(
   if ((clause.args.controller !== undefined) !== (trigger.by === 'tapper')) return failure(ability);
   // CR 106.1b, 605.3b: one mana of any color is chosen as the mana ability that triggered this one is activated.
   if (spec.what.kind === 'anyColor' && (spec.what.count !== undefined || trigger.by !== 'tapper')) {
+    return failure(ability);
+  }
+  // CR 106.1b, 607.2d (Utopia Sprawl): one mana of the chosen color, for the controller of the land tapped; no count, no second color.
+  if (
+    spec.what.kind === 'chosenColor' &&
+    (spec.what.count !== undefined || spec.what.or !== undefined || trigger.by !== 'tapper')
+  ) {
     return failure(ability);
   }
   // CR 106.12a, 605.4a: "one mana of any type that land produced" is for the controller of the ability, and the permanent it names is the kind the trigger names.
@@ -2571,6 +2579,7 @@ function lowerTappedForMana(
     'trigger:tappedForMana',
     'effect:addMana',
     ...(spec.what.kind === 'producedType' ? (['manaProduction:producedType'] as const) : []),
+    ...(spec.what.kind === 'chosenColor' ? (['manaProduction:chosenColor'] as const) : []),
   ]);
   if (blocked.length > 0) return failure(ability, blocked);
   const mana: ManaProduction =
@@ -2578,7 +2587,9 @@ function lowerTappedForMana(
       ? { kind: 'anyColor' }
       : spec.what.kind === 'producedType'
         ? { kind: 'producedType' }
-        : { kind: 'fixed', mana: spec.what.symbols as ('W' | 'U' | 'B' | 'R' | 'G' | 'C')[] };
+        : spec.what.kind === 'chosenColor'
+          ? { kind: 'chosenColor' }
+          : { kind: 'fixed', mana: spec.what.symbols as ('W' | 'U' | 'B' | 'R' | 'G' | 'C')[] };
   return {
     ok: true,
     value: [{ kind: 'triggered', trigger, effect: { kind: 'addMana', mana } }],

@@ -76,6 +76,58 @@ export function lowerGrantedCostIncrease(
   return lowered.ok ? lowered : failure(at, lowered.needs);
 }
 
+/**
+ * "During your turn, spells your opponents cast cost {1} more to cast and abilities your opponents activate cost {1} more to activate unless they're mana abilities." (Tithe Taker; CR 601.2f,
+ * 602.2b, 605.1a): the engine's `costIncrease` of the spells the opponents of the controller cast and `abilityCostIncrease` of every activated ability (a mana ability is no activated
+ * ability of the engine's), each only during the turn of the controller.
+ */
+export function lowerDuringYourTurnTax(
+  ability: Static,
+  amount: number,
+): LowerResult<readonly Ability[]> {
+  const { subject, effects } = ability.statement;
+  if (
+    effects.length !== 1 ||
+    ability.statement.condition !== undefined ||
+    ability.statement.also !== undefined ||
+    ability.statement.functionsIn !== undefined ||
+    subject.det !== 'each' ||
+    subject.filter.controller !== 'opponent'
+  ) {
+    return failure(ability);
+  }
+  const missing = missingFeatures([
+    'ability:static',
+    'static:costIncrease',
+    'static:abilityCostIncrease',
+  ]);
+  if (missing.length > 0) return failure(ability, missing);
+  return {
+    ok: true,
+    value: [
+      {
+        kind: 'static',
+        static: {
+          kind: 'costIncrease',
+          spells: { controller: 'opponent' },
+          amount,
+          duringYourTurn: true,
+        },
+      },
+      {
+        kind: 'static',
+        static: {
+          kind: 'abilityCostIncrease',
+          activators: 'opponents',
+          amount,
+          duringYourTurn: true,
+        },
+      },
+    ],
+    rule: ability.rule,
+  };
+}
+
 /** Whether the effect is the tax of the activated abilities that target a kind of permanent. */
 export function isAbilityCostIncrease(
   effect: IrStaticEffect,
