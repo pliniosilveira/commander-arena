@@ -849,6 +849,67 @@ export const TRIGGER_OR_SUBJECTS = defineRule<IrTrigger>({
 });
 
 /**
+ * `trigger.self-dies-or-another`: "~ dies or another artifact you control is put into a graveyard from the battlefield" (Scrap Trawler; CR 700.4: "dies" means "is put into a graveyard from the
+ * battlefield", CR 603.2c). One ability that triggers for the permanent itself dying and for any other permanent of a kind dying (either wording of the death), so each is an engine ability of
+ * its own with the same body, as for `trigger.or-subjects`: "another" excludes this permanent, so one death never triggers both. The first subject is "~"; the second says "another". Not read:
+ * a second subject without "another" (it could be this permanent), another first subject, another event, a third clause, "or" after the event.
+ */
+export const TRIGGER_SELF_DIES_OR_ANOTHER = defineRule<IrTrigger>({
+  id: 'trigger.self-dies-or-another',
+  family: 'trigger',
+  leading: ['~'],
+  cites: [
+    'CR 603.2c (Handling Triggered Abilities)',
+    'CR 700.4 (General)',
+    'CR 603.10a (Handling Triggered Abilities)',
+  ],
+  examples: [
+    '~ dies or another artifact you control is put into a graveyard from the battlefield',
+    '~ is put into a graveyard from the battlefield or another artifact is put into a graveyard from the battlefield',
+    '~ dies or another creature you control is put into a graveyard from the battlefield',
+  ],
+  rejects: [
+    '~ dies or an artifact you control is put into a graveyard from the battlefield',
+    '~ dies or another artifact you control is put into a graveyard',
+    '~ dies or another artifact you control attacks',
+    '~ dies or another artifact you control is put into a graveyard from the battlefield or attacks',
+    '~ dies or another artifact you control is put into a graveyard from the battlefield or another creature is put into a graveyard from the battlefield',
+    '~ dies or ~ is put into a graveyard from the battlefield',
+    'another artifact you control dies or ~ is put into a graveyard from the battlefield',
+    'a creature you control dies or another artifact you control is put into a graveyard from the battlefield',
+    '~ dies or another artifact you control are put into a graveyard from the battlefield',
+    '~ dies or another artifact you control is put into a graveyard from the battlefield and',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      spanned(literal('~')),
+      EVENT_WORDS.dies,
+      literal(' or '),
+      satisfy(objectSubject('trigger.self-dies-or-another'), (n) => n.other),
+      // The second death is said as "is put into a graveyard from the battlefield": "another creature dies" in a list is read by `trigger.graveyard-events`.
+      map(
+        pattern(/ is put into a graveyard from the battlefield(?![\p{L}\p{N}])/iu),
+        (): EventName => 'dies',
+      ),
+      pattern(/(?!\s*(?:or|and)\b)/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [self, , , other] = r.value;
+    const span = { start: pos, end: r.pos };
+    const subject = makeNoun('trigger.self-dies-or-another', self.span, 'self', { raw: '~' });
+    const alternative = trigger('trigger.self-dies-or-another', span, 'dies', { subject: other });
+    return {
+      ok: true,
+      value: trigger('trigger.self-dies-or-another', span, 'dies', {
+        subject,
+        alternatives: [alternative],
+      }),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `trigger.dies-or-subjects`: two kinds of creature joined by "or" with one death event: "an attacking creature you control or a blocking creature an opponent controls dies"
  * (Death Tyrant; CR 603.2c, 700.4, 603.10a). One ability that triggers for either, so each subject is an engine ability of its own with the same body, as for `trigger.or-subjects`.
  * The two subjects are different objects of a kind (neither is "~" or "another"), and the event is "dies" alone: a creature may match both kinds, and the batch of a simultaneous
@@ -1787,6 +1848,7 @@ export const TRIGGER_RULES = [
   TRIGGER_OR,
   TRIGGER_OR_SUBJECTS,
   TRIGGER_DIES_OR_SUBJECTS,
+  TRIGGER_SELF_DIES_OR_ANOTHER,
   TRIGGER_BECOMES_TARGET,
   // Azula deck (issue 597): "you cast a spell while ~ is attacking", of which "you cast a spell" is a prefix.
   ...CAST_WHILE_TRIGGER_RULES,

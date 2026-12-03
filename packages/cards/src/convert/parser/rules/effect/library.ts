@@ -350,51 +350,59 @@ export const PERMANENT_TAKEN_CARD: Parser<IrNoun> = (ctx, pos) => {
   });
 };
 
-/** One list of card types or subtypes: "an artifact card", "a creature or land card", "a Dragon card", "a Goblin creature card". */
-export const PLAIN_TAKEN_CARD: Parser<IrNoun> = (ctx, pos) => {
-  const r = sequence(
-    pattern(/an? /i),
-    many(
-      map(
-        sequence(
-          satisfy(SUBTYPE_WORD_NUMBERED, (w) => w.plural !== true),
-          literal(' '),
+/** One list of card types or subtypes: "an artifact card", "a creature or land card", "a Dragon card", "a Goblin creature card", after the words `head` reads. */
+export function plainTakenCard(head: Parser<unknown>): Parser<IrNoun> {
+  return (ctx, pos) => {
+    const r = sequence(
+      head,
+      many(
+        map(
+          sequence(
+            satisfy(SUBTYPE_WORD_NUMBERED, (w) => w.plural !== true),
+            literal(' '),
+          ),
+          ([w]) => w.subtype,
         ),
-        ([w]) => w.subtype,
       ),
-    ),
-    optional(
-      map(sequence(typeChoice(CARD_TYPES), literal(' ')), ([types]) => types),
-      null,
-    ),
-    optional(
-      map(sequence(typeWords(CARD_TYPES, false), literal(' ')), ([types]) => types),
-      [] as string[],
-    ),
-    pattern(/card(?![\p{L}\p{N}])/iu),
-  )(ctx, pos);
-  if (!r.ok) return r;
-  const [, subtypes, either, types] = r.value;
-  if (either !== null && types.length > 0) return fail(ctx, pos);
-  const filter: IrFilter = {
-    ...(types.length > 0 ? { types } : {}),
-    ...(subtypes.length > 0 ? { subtypes } : {}),
-    ...(either === null ? {} : { anyOf: either.map((t): IrFilter => ({ types: [t], raw: t })) }),
-    card: true,
-    raw: ctx.text.slice(pos, r.pos),
+      optional(
+        map(sequence(typeChoice(CARD_TYPES), literal(' ')), ([types]) => types),
+        null,
+      ),
+      optional(
+        map(sequence(typeWords(CARD_TYPES, false), literal(' ')), ([types]) => types),
+        [] as string[],
+      ),
+      pattern(/card(?![\p{L}\p{N}])/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, subtypes, either, types] = r.value;
+    if (either !== null && types.length > 0) return fail(ctx, pos);
+    const filter: IrFilter = {
+      ...(types.length > 0 ? { types } : {}),
+      ...(subtypes.length > 0 ? { subtypes } : {}),
+      ...(either === null ? {} : { anyOf: either.map((t): IrFilter => ({ types: [t], raw: t })) }),
+      card: true,
+      raw: ctx.text.slice(pos, r.pos),
+    };
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'a',
+      filter,
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: r.pos },
+      rule: 'effect.look-take',
+    };
+    return { ok: true, value: noun, pos: r.pos };
   };
-  const noun: IrNoun = {
-    kind: 'noun',
-    det: 'a',
-    filter,
-    upTo: false,
-    plural: false,
-    other: false,
-    span: { start: pos, end: r.pos },
-    rule: 'effect.look-take',
-  };
-  return { ok: true, value: noun, pos: r.pos };
-};
+}
+
+/** One list of card types or subtypes, with "a" or "an" before it. */
+export const PLAIN_TAKEN_CARD: Parser<IrNoun> = plainTakenCard(pattern(/an? /i));
+
+/** "up to one land card", "up to one Elf card" (Bounty of Skemfar, CR 701.20): the same phrase after "up to one". */
+export const UP_TO_ONE_TAKEN_CARD: Parser<IrNoun> = plainTakenCard(pattern(/up to one /i));
 
 /**
  * The card a look at the top cards lets the player take: one list of card types or subtypes ("an artifact card", "a creature or land card", "a Dragon

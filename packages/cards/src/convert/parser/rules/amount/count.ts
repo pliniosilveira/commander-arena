@@ -36,6 +36,7 @@ import { ATTACHMENT_SUFFIX } from '../noun/danitha-g3';
 import {
   BOUNDARY,
   CARD_TYPES,
+  CHOSEN_SUFFIX,
   CONTROL_SUFFIX,
   NO_PARTS,
   PERMANENT_CARD_TYPES,
@@ -247,6 +248,14 @@ function battlefield(plural: boolean): Parser<{ filter: IrFilter; other: boolean
         const suffix = ON_THE_BATTLEFIELD(ctx, end);
         if (!suffix.ok) return suffix;
         end = suffix.pos;
+      }
+    }
+    // Pact of the Serpent (CR 205.3m, 608.2d): "creatures they control of the chosen type": the suffix after a controller the phrase names in words.
+    if (plural && filter.chosen === undefined && typeof filter.controller === 'object') {
+      const chosenLate = quiet(CHOSEN_SUFFIX)(ctx, end);
+      if (chosenLate.ok) {
+        filter = { ...filter, chosen: chosenLate.value };
+        end = chosenLate.pos;
       }
     }
     // Titan of Littjara (CR 205.3m): "each other creature you control that shares a creature type with it", counted for a creature phrase that names its controller.
@@ -762,6 +771,8 @@ export const AMOUNT_NUMBER_OF = defineRule<IrAmount>({
     'equal to the number of Treasures you control',
     'equal to the number of creatures you control of the chosen type',
     'equal to the number of creatures you control of that type',
+    // Pact of the Serpent (CR 109.4, 205.3m): the controller named by "they", the player a target before names.
+    'the number of creatures they control of the chosen type',
     'equal to the number of creature cards in your opponents’ graveyards',
     'equal to the number of creatures attacking you',
     // Galadhrim Ambush (CR 508.1k): every attacking creature, whoever controls it.

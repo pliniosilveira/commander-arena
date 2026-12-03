@@ -23,6 +23,12 @@ const ADDED_TYPES = choice(
   map(literal('enchantment creature'), () => ['enchantment', 'creature']),
 );
 
+/** A creature card (any card) of your graveyard, which the copy rules above do not name (Feldon of the Third Path). */
+const GRAVEYARD_COPY_SOURCE = satisfy(
+  family<IrNoun>('noun', { only: ['noun.target-cards-in-your-graveyard'] }),
+  (noun) => !noun.plural,
+);
+
 export const TOKEN_COPY_EXCEPT_ADDITIVE_TYPES = defineRule<IrToken>({
   id: 'token.copy-except-additive-types',
   family: 'token',
@@ -120,6 +126,62 @@ export const TOKEN_COPY_EXCEPT_SET_TYPES = defineRule<IrToken>({
         copyOf,
         count,
         copySetTypes: [(type[1] ?? '').toLowerCase()],
+      }),
+    ),
+    (b) => b,
+  ),
+});
+
+/**
+ * `token.copy-except-adds-card-type`: "a token that's a copy of target creature card in your graveyard, except it's an artifact in addition to its other types" (Feldon of the Third Path; CR 707.9b:
+ * an exception is part of the copiable values of the copy; CR 707.2: the copiable values of a card in a graveyard are the ones it has as printed; CR 205.1b: a card type added to the others).
+ * The engine's `createToken` of a `copyOf` with `addTypes`: no power and toughness, creature type, keyword or other rider of its own. The source is a permanent or a card of the controller's graveyard.
+ */
+export const TOKEN_COPY_EXCEPT_ADDS_CARD_TYPE = defineRule<IrToken>({
+  id: 'token.copy-except-adds-card-type',
+  family: 'token',
+  leading: [],
+  cites: [
+    'CR 707.9b (Copying Objects)',
+    'CR 707.2 (Copying Objects)',
+    'CR 205.1b (Card Types)',
+    'CR 111.4 (Tokens)',
+  ],
+  examples: [
+    'a token that’s a copy of target creature card in your graveyard, except it’s an artifact in addition to its other types',
+    "a token that's a copy of target creature card in your graveyard, except it's an artifact in addition to its other types",
+    'a token that’s a copy of target creature you control, except it’s an enchantment in addition to its other types',
+  ],
+  rejects: [
+    'a token that’s a copy of target creature card in your graveyard, except it’s an artifact',
+    'a token that’s a copy of target creature card in your graveyard, except it’s an artifact in addition to its other types and has haste',
+    'a token that’s a copy of target creature card in your graveyard, except it’s an artifact creature in addition to its other types',
+    'a token that’s a copy of target creature card in your graveyard, except it’s a Golem artifact in addition to its other types',
+    'a token that’s a copy of target creature card in your graveyard, except it’s a land in addition to its other types',
+    'a token that’s a copy of target creature card in your graveyard, except it’s an artifact in addition to its other types.',
+    'a token that’s a copy of target creature card in a graveyard, except it’s an artifact in addition to its other types',
+    'two tokens that are copies of target creature card in your graveyard, except they’re artifacts in addition to their other types',
+    'a token that’s a copy of two target creature cards in your graveyard, except it’s an artifact in addition to its other types',
+  ],
+  parse: node<Bare, IrToken>(
+    'token.copy-except-adds-card-type',
+    map(
+      sequence(
+        map(
+          spanned(pattern(/an? /i)),
+          ({ span }): IrAmount => ({ kind: 'number', value: 1, span }),
+        ),
+        pattern(/token that['’]s a copy of /i),
+        choice(GRAVEYARD_COPY_SOURCE, COPY_SOURCE),
+        pattern(
+          /, except it['’]s an? (artifact|enchantment) in addition to its other types(?![\p{L}\p{N}])(?!\s+and(?![\p{L}\p{N}]))/iu,
+        ),
+      ),
+      ([count, , copyOf, type]): Bare => ({
+        kind: 'token',
+        copyOf,
+        count,
+        copyAddsTypes: { subtypes: [], cardTypes: [(type[1] ?? '').toLowerCase()], keywords: [] },
       }),
     ),
     (b) => b,

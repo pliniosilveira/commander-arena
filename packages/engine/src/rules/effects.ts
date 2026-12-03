@@ -1857,6 +1857,8 @@ function runEffect(
               position: effect.position ?? 'top',
               ...(effect.faceDownAs === 'manifest' ? { entersFaceDown: 'manifest' as const } : {}),
               ...(sel.optional === true ? { optional: true as const } : {}),
+              // CR 608.2c (Roots of Wisdom): "If you can't" reads this choice alone, not the mill before it.
+              ...(sel.startsDid === true ? { startsDid: true as const } : {}),
               ...(sel.alsoGraveyard === true ? { alsoGraveyard: true as const } : {}),
               ...(attachedTo === undefined ? {} : { attachTo: attachedTo }),
               // "Put a creature card from defending player's hand": the hand of the one player the selector names (nothing to choose when it names none).
@@ -4892,6 +4894,8 @@ function runEffect(
             ...(effect.take.elseAnyToHand === true ? { elseAnyToHand: true as const } : {}),
             // CR 701.20, 608.2c: "Put all land cards from among them onto the battlefield tapped": no choice.
             ...(effect.take.all === true ? { all: true as const } : {}),
+            // Bounty of Skemfar (CR 701.20, 608.2d): "... and up to one Elf card from among them into your hand".
+            ...(effect.take.alsoHand === undefined ? {} : { alsoHand: effect.take.alsoHand }),
             // Harper Recruiter: one card for each of several kinds.
             ...(effect.take.kinds === undefined
               ? {}

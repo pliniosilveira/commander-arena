@@ -18,6 +18,7 @@ import {
 import type { IrAmount, IrCost, IrNoun } from '../../ir/types';
 import { quantity } from '../amount/index';
 import { permanentPhrase, withoutZone } from '../noun/phrases';
+import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { defineRule, family, node, SYMBOL, spanned } from '../registry';
 import { COST_BEHOLD, COST_REVEAL_HAND_CARD } from './behold';
 import { COUNTER_INTELLIGENCE_G2_COST_RULES } from './counter-intelligence-g2';
@@ -880,9 +881,9 @@ export const COST_LOYALTY = defineRule<IrCost>({
 
 /**
  * `cost.discard-filtered`: "Discard a legendary card", "Discard a creature card", "Discard another card named ~" (stage P50, D-207, CR 701.9, 118.3, 201.2):
- * one card of the hand the player chooses among those the words describe: a supertype or a card type, or the cards that have the name of the permanent
- * with the ability (not that permanent). The cost of an ordinary activated ability: the engine's `discard` with a `filter` or `named`. Not read: more
- * than one card, a color or a subtype, "a card of the chosen type", another name, "this card".
+ * one card of the hand the player chooses among those the words describe: a supertype, a card type or a subtype ("Discard an Elf card", Lys Alana Scarblade,
+ * CR 205.3m), or the cards that have the name of the permanent with the ability (not that permanent). The cost of an ordinary activated ability: the engine's
+ * `discard` with a `filter` or `named`. Not read: more than one card, a color, a plural or lower-case subtype, "a card of the chosen type", another name, "this card".
  */
 export const COST_DISCARD_FILTERED = defineRule<IrCost>({
   id: 'cost.discard-filtered',
@@ -895,9 +896,16 @@ export const COST_DISCARD_FILTERED = defineRule<IrCost>({
     'Discard a land card',
     'Discard another card named ~',
     'discard an artifact card',
+    'Discard an Elf card',
+    'Discard a Goblin card',
   ],
   rejects: [
     'Discard a card',
+    'Discard two Elf cards',
+    'Discard an Elves card',
+    'Discard an elf card',
+    'Discard an Elf',
+    'Discard an Elf creature card',
     'Discard two legendary cards',
     'Discard a red card',
     'Discard a legendary',
@@ -907,7 +915,6 @@ export const COST_DISCARD_FILTERED = defineRule<IrCost>({
     'Discard a card named ~',
     'Discard this card',
     'Discard a legendary creature card',
-    'Discard a Goblin card',
   ],
   parse: (ctx, pos) => {
     const named = pattern(/discard another card named ~(?![\p{L}\p{N}])/iu)(ctx, pos);
@@ -925,7 +932,24 @@ export const COST_DISCARD_FILTERED = defineRule<IrCost>({
     const r = pattern(
       /discard an? (legendary|basic|snow|creature|land|artifact|enchantment|instant|sorcery|planeswalker) card(?![\p{L}\p{N}])/iu,
     )(ctx, pos);
-    if (!r.ok) return r;
+    if (!r.ok) {
+      // CR 205.3m (Lys Alana Scarblade): "Discard an Elf card", a creature type written singular and capitalized.
+      const head = pattern(/[Dd]iscard an? (?=[A-Z])/u)(ctx, pos);
+      if (!head.ok) return r;
+      const sub = SUBTYPE_WORD_NUMBERED(ctx, head.pos);
+      if (!sub.ok || sub.value.plural !== false) return r;
+      const tail = pattern(/ card(?![\p{L}\p{N}])/iu)(ctx, sub.pos);
+      if (!tail.ok) return r;
+      const span = { start: pos, end: tail.pos };
+      const cost: IrCost = {
+        kind: 'discard',
+        amount: { kind: 'number', value: 1, span },
+        filter: { subtypes: [sub.value.subtype], raw: sub.value.subtype },
+        span,
+        rule: 'cost.discard-filtered',
+      };
+      return { ok: true, value: cost, pos: tail.pos };
+    }
     const word = (r.value[1] ?? '').toLowerCase();
     const span = { start: pos, end: r.pos };
     const supertype = ['legendary', 'basic', 'snow'].includes(word);

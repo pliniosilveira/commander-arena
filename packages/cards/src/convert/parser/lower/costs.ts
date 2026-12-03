@@ -382,7 +382,14 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
       const countX = cost.what.count?.kind === 'x';
       const many = cost.what.count?.kind === 'number' ? cost.what.count.value : 1;
       const { count: _counted, ...described } = cost.what;
-      const filter = lowerFilter(described);
+      // CR 107.3a, 202.3, 602.2b (Osgir, "an artifact card with mana value X"): the mana value is the X announced for the ability, which the engine's cost reads itself.
+      const { manaValueX: valueIsX, ...describedFilter } = described.filter;
+      const filter = lowerFilter(
+        valueIsX === true ? { ...described, filter: describedFilter } : described,
+      );
+      if (valueIsX === true) {
+        if (options.ordinary !== true || countX) return failure(cost);
+      }
       // The engine's flashback cost exiles cards of any kind: a kind of card ("X creature cards") is not read there.
       if (
         options.ordinary !== true &&
@@ -394,7 +401,8 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
       return filter.ok
         ? ok({
             kind: 'exileFromGraveyard',
-            filter: filter.value,
+            filter:
+              valueIsX === true ? { ...filter.value, manaValueX: true as const } : filter.value,
             count: many,
             ...(countX ? { countX: true as const } : {}),
           })

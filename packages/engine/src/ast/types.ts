@@ -311,6 +311,13 @@ export type Amount =
    */
   | { readonly kind: 'creatureTypesAmong'; readonly filter: ObjectFilter }
   /**
+   * "where X is the greatest number of creatures you control that have a creature type in common" (Skemfar Shadowsage, CR 205.3m, 608.2c): over the battlefield permanents `filter`
+   * matches, the most of them that share one creature type, as they have them now (layers 1 and 4: a creature with every creature type, CR 702.73a, shares each). A group of
+   * creatures with a creature type in common is the creatures with that type, so this is the largest such group; no creature with a creature type is 0. The filter names the
+   * battlefield (or leaves it out) and reads no power, toughness, combat or source power.
+   */
+  | { readonly kind: 'greatestSharedCreatureType'; readonly filter: ObjectFilter }
+  /**
    * "Create a number of 5/5 Elemental tokens equal to the number of colors among permanents you control", "each opponent loses X life, where X is the number of colors among
    * permanents you control" (CR 105.2, 608.2c; Vivid): how many of the five colors the permanents `filter` matches on the battlefield have between them, each counted once
    * however many have it, colorless being no color (CR 105.2c). Read as the instruction runs, through the layers like a count. The filter names the battlefield (or leaves it out) and
@@ -660,6 +667,8 @@ export type ThisWayKind =
   | 'playersDrew'
   // Communal Brewing (CR 121.1, 608.2c): "for each card drawn this way": the cards the `draw` effects of this resolution really drew, whoever drew them (a card a replacement drew instead of is not counted).
   | 'cardsDrawn'
+  // Audacious Reshapers (CR 701.20a, 608.2c): "damage equal to the number of cards revealed this way": the cards the `revealUntil` effects of this resolution revealed, the card found included.
+  | 'cardsRevealed'
   | 'tapped'
   | 'discarded'
   // D-210: "the total mana value of those cards" milled this way, and "if a creature card (a noncreature card) was discarded this way".
@@ -2989,6 +2998,13 @@ export interface ChooseSelector {
    * not with `optional`, `fromMoved`, `alsoGraveyard` or `anyNumber`.
    */
   readonly chosenBy?: 'opponent';
+  /**
+   * "Mill three cards, then return a land card or Elf card from your graveyard to your hand. If you can't, draw a card" (Roots of Wisdom, CR 608.2c, 608.2d): the choice is the instruction
+   * "If you can't" reads, so what `didPrevious` counts starts again at 0 as it is made (the cards the mill before it moved are not "done" for it) and only the card returned counts. A
+   * choice that must be made (no `optional`) among the cards the controller owns in their graveyard, put into the hand: with `filter.zone` `graveyard`, and no `optional`, `fromMoved`,
+   * `chosenBy`, `alsoGraveyard`, `anyNumber`, `fromAnyGraveyard` or `players`. Only for `moveToZone` to the hand.
+   */
+  readonly startsDid?: true;
   /**
    * "Mill four cards. You may put a land card from among them into your hand" (D-411, CR 608.2c, 608.2d, 400.7j): the candidates are only the cards the effect
    * before it moved (`moved`: the new objects of the cards a `mill` put into the graveyard) that are still in the graveyard and that the filter matches, not
@@ -6355,6 +6371,12 @@ export type Effect =
          * `to: 'battlefield'`, with no `all`, `min`, `totalManaValue`, `hidden` or `elseAnyToHand`.
          */
         readonly any?: true;
+        /**
+         * "You may put up to one land card from among them onto the battlefield tapped and up to one Elf card from among them into your hand" (Bounty of Skemfar, CR 701.20, 608.2d): after the
+         * take above, the player may also put up to one card this filter matches, from the cards revealed and not taken, into their hand (a `chooseCards` decision of its own, asked only when a
+         * card matches). Only with `revealAll` and `to: 'battlefield'`, `max` of 1, and no `all`, `any`, `min`, `kinds`, `hidden`, `totalManaValue`, `manaValueAtMost` or `elseAnyToHand`.
+         */
+        readonly alsoHand?: ObjectFilter;
       };
       /**
        * What happens to the cards looked at and not taken: the bottom of the library in a random order, the graveyard, or (D-151, "look at the top card of
@@ -7324,6 +7346,12 @@ export type Trigger =
        * `triggerPlayer` is the player who activated the ability ("they control"), `you` the controller of this ability. It names no zone.
        */
       readonly ofSource?: ObjectFilter;
+      /**
+       * "Whenever an ability of equipped creature is activated" (Battlemage's Bracers, CR 602.2, 603.2, 301.5a): only an ability whose source is the permanent the permanent with this
+       * ability is attached to, as it was as the ability was activated (the attachment is read from last-known information if the source has left, CR 113.7a). Whoever activated it
+       * (`who` names the player). Not together with `ofSource`; a permanent attached to nothing never matches.
+       */
+      readonly ofAttached?: true;
       /**
        * "Copy the next loyalty ability you activate this turn" (CR 606.2, 602.2, Jaya's Phoenix): only a loyalty ability, an activated ability with a loyalty symbol in its cost.
        */
@@ -11216,8 +11244,11 @@ export type StaticEffect =
         | 'dealtToYouAndYourOtherPermanents'
         | 'dealtToYouAndYourPlaneswalkers'
         | 'dealtToYouAndYourPermanents'
-        | 'dealtToYourOther';
+        | 'dealtToYourOther'
+        | 'dealtToYour';
       /**
+       * `dealtToYour` ("Prevent all combat damage that would be dealt to attacking artifact creatures you control", Losheel, Clockwork Scholar, CR 615.1, 120.2, 611.2c): like
+       * `dealtToYourOther`, but this permanent is covered too when `recipients` matches it. The filter is read as each damage event would be dealt, so it may name `attacking`.
        * `dealtToYourOther` ("If a source would deal damage to another Dinosaur you control, prevent all but 1 of that damage", Temple Altisaur, CR 615.1, 120.3, 109.4): the recipient is a
        * permanent on the battlefield that the controller of the permanent with the ability controls (as it is then), other than the permanent with the ability, and that `recipients`
        * matches. Required with `dealtToYourOther` and only there; it names no zone, controller, owner or stackKind (the event says them).
@@ -11382,6 +11413,12 @@ export type StaticEffect =
        * stack nothing is tapped, as a sorcery is cast; the spell can be cast at another time only when that many matching untapped permanents can be tapped. Only with `spells: this`.
        */
       readonly instantSpeedTap?: { readonly filter: ObjectFilter; readonly count: number };
+      /**
+       * "You may cast this spell as though it had flash if you pay {2} more to cast it." (Rout, CR 601.3b, 601.2f, 118.8): the spell's own permission costs this mana in addition to
+       * the other costs (a `mana` cost, plain symbols), added to the total cost exactly when the permission is what lets the spell be cast now: in a main phase of its caster with an
+       * empty stack nothing more is paid. Only with `spells: this`.
+       */
+      readonly instantSpeedMana?: readonly Cost[];
     }
   /**
    * "Your opponents can't cast spells during your turn." (CR 101.2, 601.2, 604.1, D-179): while the permanent has the ability (and its `condition`

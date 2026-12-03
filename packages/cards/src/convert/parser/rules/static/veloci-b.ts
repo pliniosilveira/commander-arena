@@ -1,10 +1,12 @@
 /**
  * Static rules of group B of the Veloci-Ramp-Tor deck (issue 137): damage prevented before it is dealt to the other permanents of a kind that the controller controls.
  */
-import { literal, pattern, sequence } from '../../combinators';
-import type { IrStatic } from '../../ir/types';
+import { fail, literal, map, optional, pattern, sequence } from '../../combinators';
+import type { IrFilter, IrStatic } from '../../ir/types';
 import { WHAT_IT_IS } from '../condition/recursion';
+import { permanentPhrase, withoutZone } from '../noun/phrases';
 import { defineRule, quietly, spanned } from '../registry';
+import { SCOPE_WORDS, scopeOf } from './angels';
 import { staticOf, subjectNoun } from './angels-words';
 
 /**
@@ -73,4 +75,80 @@ export const STATIC_PREVENT_ALL_BUT_TO_OTHER = defineRule<IrStatic>({
   },
 });
 
-export const VELOCI_B_STATIC_RULES = [quietly(STATIC_PREVENT_ALL_BUT_TO_OTHER)];
+const PERIOD = literal('.');
+
+/**
+ * `static.prevent-damage-to-your-group`: "Prevent all combat damage that would be dealt to attacking artifact creatures you control." (Losheel, Clockwork Scholar; CR 615.1, 120.2, 611.2c,
+ * 604.1): all the damage of the kind named whose recipient is a permanent the controller controls (this one too) that the words describe as the damage would be dealt, so "attacking" is read
+ * then. The engine's `preventDamageAround` with `dealtToYour`. Not read: another controller, "you control" left out, a player, a number, a source, "this turn", a trailing word.
+ */
+export const STATIC_PREVENT_DAMAGE_TO_YOUR_GROUP = defineRule<IrStatic>({
+  id: 'static.prevent-damage-to-your-group',
+  family: 'static',
+  leading: ['prevent'],
+  cites: [
+    'CR 615.1 (Prevention Effects)',
+    'CR 120.2 (Damage)',
+    'CR 611.2c (Continuous Effects)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: [
+    'Prevent all combat damage that would be dealt to attacking artifact creatures you control.',
+    'Prevent all combat damage that would be dealt to attacking creatures you control.',
+    'Prevent all damage that would be dealt to artifact creatures you control.',
+    'Prevent all noncombat damage that would be dealt to Dinosaurs you control.',
+  ],
+  rejects: [
+    'Prevent all combat damage that would be dealt to attacking artifact creatures you control',
+    'Prevent all combat damage that would be dealt to attacking artifact creatures.',
+    'Prevent all combat damage that would be dealt to attacking artifact creatures your opponents control.',
+    'Prevent all combat damage that would be dealt to attacking artifact creatures you control this turn.',
+    'Prevent all combat damage that would be dealt to attacking artifact creatures you control and draw a card.',
+    'Prevent the next 3 damage that would be dealt to attacking creatures you control.',
+    'Prevent all combat damage that would be dealt to you.',
+    'Prevent all combat damage that would be dealt to creatures you control or lands you control.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.prevent-damage-to-your-group';
+    const r = sequence(
+      pattern(new RegExp(`prevent ${SCOPE_WORDS} that would be dealt to `, 'iu')),
+      spanned(
+        sequence(
+          optional(literal('attacking '), null),
+          map(permanentPhrase(true, 'all'), withoutZone),
+        ),
+      ),
+      PERIOD,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [head, phrase] = r.value;
+    const [attacking, base] = phrase.value;
+    if (base.controller !== 'you' || base.anyOf !== undefined) return fail(ctx, pos);
+    // The controller is the event's to say (the permanent's controller, as the damage would be dealt), so the filter does not carry it.
+    const { controller: _you, ...rest } = base;
+    const recipients: IrFilter = { ...rest, ...(attacking === null ? {} : { attacking: true }) };
+    return {
+      ok: true,
+      value: staticOf(
+        id,
+        subjectNoun('self', '~', phrase.span, id),
+        [
+          {
+            kind: 'preventDamageAround',
+            scope: scopeOf(head[1]),
+            events: 'dealtToYour',
+            recipients,
+          },
+        ],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
+export const VELOCI_B_STATIC_RULES = [
+  quietly(STATIC_PREVENT_ALL_BUT_TO_OTHER),
+  quietly(STATIC_PREVENT_DAMAGE_TO_YOUR_GROUP),
+];

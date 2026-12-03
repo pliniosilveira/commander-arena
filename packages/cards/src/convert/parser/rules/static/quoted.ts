@@ -136,8 +136,8 @@ export const TOKEN_QUOTED_ABILITY_OR_CREW_BONUS: Parser<IrQuotedAbility> = (ctx,
     !ability.statement.effects.every(
       (e) =>
         e.kind === 'crewSaddleBonus' ||
-        // Minn, Wily Illusionist (CR 611.3a, 208.1): "This token gets +1/+0 for each other Illusion you control.", a bonus of the token itself (the lowering checks its subject).
-        e.kind === 'ptCount' ||
+        // CR 611.3a, 613.4c (Digsite Engineer, Minn, Wily Illusionist): "~ gets +1/+1 for each artifact you control.": a bonus of the token to itself that follows the board.
+        (e.kind === 'ptCount' && withStatics.ok && ability.statement.subject.det === 'self') ||
         (e.kind === 'restriction' &&
           (e.restriction === 'cantBlock' || e.restriction === 'attacksEachCombat')),
     )

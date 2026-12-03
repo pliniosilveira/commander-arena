@@ -8,12 +8,14 @@
  * cards discarded, which the engine pays as Ward's discard is paid, any cards of the hand: the mana first, then " and ", then the discard. No X (CR 107.3j), no other "and" between two
  * costs and no other cost ("sacrifice").
  */
-import { choice, literal, map, optional, sequence } from '../../combinators';
+import { choice, literal, map, optional, satisfy, sequence } from '../../combinators';
 import type { IrAmount, IrCost } from '../../ir/types';
 import { defineRule, family, spanned } from '../registry';
 import { type Clauses, makeClause } from './operands';
 
 const RULE = 'effect.pay';
+
+const atLeastOne = (amount: IrAmount) => amount.kind === 'number' && amount.value >= 1;
 
 /** `effect.pay`: "pay {4}", "pay {W/B}", "pay 2 life": the cost an offer asks for. */
 export const EFFECT_PAY = defineRule<Clauses>({
@@ -40,6 +42,9 @@ export const EFFECT_PAY = defineRule<Clauses>({
     'pay {2}{R} and discard two cards',
     'pay {2} and sacrifice a token',
     'pay {1} and sacrifice a creature',
+    // Miara, Thorn of the Glade (CR 118.3, 119.4): mana and life together, one cost.
+    'pay {1} and 1 life',
+    'pay {2}{G} and 2 life',
   ],
   rejects: [
     'pay {1} and discard',
@@ -57,7 +62,10 @@ export const EFFECT_PAY = defineRule<Clauses>({
     'pay {1} and discard your hand',
     'pay',
     'pay {X}',
-    'pay {1} and 2 life',
+    'pay {1} and 0 life',
+    'pay {1} and X life',
+    'pay {1} and life',
+    'pay {1} and 1 life and discard a card',
     'pay {G/P}',
     'pay 0 life',
     'pay X life',
@@ -74,6 +82,20 @@ export const EFFECT_PAY = defineRule<Clauses>({
   parse: map(
     spanned(
       choice<readonly IrCost[]>(
+        // Miara, Thorn of the Glade (CR 118.3, 119.4): "pay {1} and 1 life", the mana and a payment of life.
+        map(
+          sequence(
+            literal('pay '),
+            family<IrCost>('cost', { only: ['cost.mana', 'cost.mana-hybrid'] }),
+            literal(' and '),
+            satisfy(family<IrAmount>('amount', { only: ['amount.number'] }), atLeastOne),
+            literal(' life'),
+          ),
+          ([, mana, , amount]): readonly IrCost[] => [
+            mana,
+            { kind: 'payLife', amount, span: amount.span, rule: RULE },
+          ],
+        ),
         map(
           sequence(
             literal('pay '),

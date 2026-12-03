@@ -93,7 +93,7 @@ export function lowerTokenAbility(
   if (only.kind === 'static') {
     return only.static.kind === 'characteristicPt' ||
       only.static.kind === 'crewSaddleBonus' ||
-      // Minn, Wily Illusionist (CR 611.3a, 613.4c): "This token gets +1/+0 for each other Illusion you control.": a change of the token's own power and toughness.
+      // CR 611.3a, 613.4c (Digsite Engineer, Minn, Wily Illusionist): "This token gets +1/+1 for each artifact you control.", a bonus of the token to itself.
       (only.static.kind === 'modifyPt' && only.static.subject.kind === 'this') ||
       (only.static.kind === 'restriction' &&
         (only.static.restriction === 'cantBlock' ||

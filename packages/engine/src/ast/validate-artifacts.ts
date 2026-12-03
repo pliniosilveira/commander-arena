@@ -365,6 +365,27 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
           checkDescribing(tap.filter as ObjectFilter, `${path}.instantSpeedTap.filter`, out);
         }
       }
+      // Rout (CR 601.2f, 118.8): the mana paid as a cost of the spell's own permission.
+      if (s.instantSpeedMana !== undefined) {
+        const mana = s.instantSpeedMana as unknown;
+        if ((s.spells as { kind?: unknown } | null)?.kind !== 'this') {
+          issue(
+            out,
+            `${path}.instantSpeedMana`,
+            "the mana cost works with the spell's own permission (`this`)",
+          );
+        } else if (
+          !Array.isArray(mana) ||
+          mana.length === 0 ||
+          !mana.every((c) => (c as { kind?: unknown } | null)?.kind === 'mana')
+        ) {
+          issue(
+            out,
+            `${path}.instantSpeedMana`,
+            'instantSpeedMana is a non-empty list of mana costs',
+          );
+        }
+      }
       return true;
     case 'setTypes':
       // The "in addition to its other types" form with named types; the chosen-type form is checked in validate.ts.

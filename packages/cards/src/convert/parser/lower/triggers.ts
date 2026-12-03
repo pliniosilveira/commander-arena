@@ -631,10 +631,22 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       // Avalanche of Sector 7 (CR 602.2): "an ability of an artifact they control": the permanent whose ability it is, as a filter.
       const sourceNoun = t.event === 'activatesAbility' ? t.args.ofSource : undefined;
       if (sourceNoun !== undefined && sourceNoun.kind !== 'noun') return failure(t);
+      // Battlemage's Bracers (CR 301.5a, 303.4b): "an ability of equipped creature": the permanent this Equipment (or, for "enchanted", Aura) is attached to.
+      const ofEquipped = t.event === 'activatesAbility' && flagged('ofEquipped');
+      const ofEnchanted = t.event === 'activatesAbility' && flagged('ofEnchanted');
+      if (
+        (ofEquipped && !ctx.faceSubtypes.includes('Equipment')) ||
+        (ofEnchanted && !ctx.faceSubtypes.includes('Aura'))
+      ) {
+        return failure(t);
+      }
+      const ofAttached = ofEquipped || ofEnchanted;
       const blocked = missingFeatures([
         `trigger:${t.event}`,
         ...(xCost || anySource ? (['trigger:activatesAbilityX'] as const) : []),
-        ...(sourceNoun === undefined ? [] : (['trigger:activatesAbilityOfSource'] as const)),
+        ...(sourceNoun === undefined && !ofAttached
+          ? []
+          : (['trigger:activatesAbilityOfSource'] as const)),
       ]);
       if (blocked.length > 0) return failure(t, blocked);
       const ofSource = sourceNoun === undefined ? undefined : lowerFilter(sourceNoun);
@@ -644,6 +656,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         who,
         ...(xCost ? { xCost: true as const } : {}),
         ...(anySource ? { anySource: true as const } : {}),
+        ...(ofAttached ? { ofAttached: true as const } : {}),
         ...(ofSource === undefined ? {} : { ofSource: ofSource.value }),
       });
     }

@@ -154,10 +154,10 @@ export const STATIC_CANT_LOSE_WIN = defineRule<IrStatic>({
   },
 });
 
-const SCOPE_WORDS = '(all|all combat|all noncombat) damage';
+export const SCOPE_WORDS = '(all|all combat|all noncombat) damage';
 
 /** The scope a `SCOPE_WORDS` match says. */
-function scopeOf(word: string | undefined): 'all' | 'combat' | 'noncombat' {
+export function scopeOf(word: string | undefined): 'all' | 'combat' | 'noncombat' {
   const w = (word ?? '').toLowerCase();
   return w === 'all combat' ? 'combat' : w === 'all noncombat' ? 'noncombat' : 'all';
 }
