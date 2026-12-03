@@ -982,6 +982,25 @@ const TO_YOUR_HAND: Parser<IrZoneSpec> = map(spanned(literal(' to your hand')), 
 );
 
 /**
+ * "return to your hand target artifact card in your graveyard with lesser mana value" (Scrap Trawler, CR 400.3, 404.1, 115.1): the destination said first, then one target card of your
+ * own graveyard said with "in". One card only: the plural and "up to" are other statements.
+ */
+const RETURN_TO_YOUR_HAND_TARGET: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec }> = quiet(
+  map(
+    sequence(
+      literal('return'),
+      TO_YOUR_HAND,
+      literal(' '),
+      operands(['noun.target-cards-in-your-graveyard'], 'effect.return', {
+        accept: (noun) => !noun.plural && noun.count === undefined && noun.upTo !== true,
+        locate: (noun) => noun.span.start,
+      }),
+    ),
+    ([, to, , objects]) => ({ objects, to }),
+  ),
+);
+
+/**
  * " with a +1/+1 counter on it", " with a finality counter on it" after the control (stage P68, D-230, CR 122.6, 122.1h): the card enters the battlefield with
  * the counter on it (a replacement effect, CR 614.1c), so it is there when anything triggers from the entering.
  */
@@ -1392,6 +1411,9 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     // Thwart the Grave (CR 404.1, 115.1): two targets of your graveyard, the zone said once.
     'return target creature card and up to one target Cleric, Rogue, Warrior, or Wizard creature card from your graveyard to the battlefield',
     'return target creature card and target land card from your graveyard to the battlefield',
+    // Scrap Trawler (CR 115.1, 400.3): the destination first, one target card of your graveyard said with "in".
+    'return to your hand target artifact card in your graveyard with lesser mana value',
+    'return to your hand target creature card in your graveyard',
     // Reconstruct History (CR 601.2c): five independent "up to one" targets of your graveyard, to your hand.
     'return up to one target artifact card, up to one target enchantment card, up to one target instant card, up to one target sorcery card, and up to one target planeswalker card from your graveyard to your hand',
     'return target creature card and up to one target land card from your graveyard to your hand',
@@ -1403,6 +1425,10 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     'return any number of target Aura and/or Equipment cards from your graveyard to the battlefield attached to enchanted creature',
   ],
   rejects: [
+    'return to your hand target creature card from your graveyard',
+    'return to your hand two target creature cards in your graveyard',
+    'return to your hand up to one target creature card in your graveyard',
+    'return to your hand target creature card in a graveyard',
     "return that card to its owner's hand",
     'return that card to the battlefield tapped under your command',
     "return this card to its owner's library",
@@ -1472,6 +1498,7 @@ export const EFFECT_RETURN = defineRule<Clauses>({
       RETURN_SAME_NAME,
       RETURN_LIST_FROM_YOUR_GRAVEYARD,
       RETURN_FROM_GRAVEYARD,
+      RETURN_TO_YOUR_HAND_TARGET,
       RETURN_FROM_ANY_GRAVEYARD_TO_OWNERS_HAND,
       RETURN_THAT_CARD,
       RETURN_THE_CHOSEN_CARDS,
