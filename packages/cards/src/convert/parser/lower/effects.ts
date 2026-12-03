@@ -479,6 +479,23 @@ const REMOVE_FROM_COMBAT: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Exile target X until target Y leaves the battlefield" (CR 610.3, 115.1): `exile` with `until` `targetLeaves`, the permanent Y being another target of the ability. */
+function untilTargetExile(clause: IrClause, ctx: LowerContext): LowerResult<Effects> {
+  const named = operand(clause, 'untilTarget');
+  if (named === undefined || itemsOf(named).length !== 1) return failure(clause);
+  const [until] = itemsOf(named);
+  if (until === undefined || until.det !== 'target') return failure(clause);
+  const ref = objectRefOf(until, ctx);
+  if (!ref.ok) return ref;
+  if (ref.value.kind !== 'target') return failure(clause);
+  const untilTarget = { kind: 'target' as const, id: ref.value.id };
+  return eachObject(
+    clause,
+    ctx,
+    (objects): Effect => ({ kind: 'exile', objects, until: 'targetLeaves', untilTarget }),
+  );
+}
+
 function simple(
   verb: 'destroy' | 'exile' | 'counter' | 'tap' | 'untap' | 'transform' | 'explore',
 ): Lowering<IrClause, Effects> {
@@ -494,6 +511,10 @@ function simple(
       (clause.args.until !== undefined || clause.args.untilMonarch !== undefined) &&
       ctx.owner === 'spell'
         ? failure(clause)
+        : null) ??
+      // "Exile target creature ... until target enchantment you control leaves the battlefield" (Calix, CR 610.3): the permanent the exile lasts for is another target.
+      (verb === 'exile' && clause.args.untilTarget !== undefined
+        ? untilTargetExile(clause, ctx)
         : null) ??
       // "You may exile it" in a trigger of ~ dying: the card the permanent became (stage P30, D-135).
       eachObject(

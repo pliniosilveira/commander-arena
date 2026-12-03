@@ -1326,6 +1326,7 @@ describe('unmatched abilities', () => {
       'effect.exile-chosen-graveyard-card',
       'effect.exile-chosen-graveyard-cards',
       'effect.exile-spell',
+      'effect.exile-until-target-leaves',
       'effect.exile-owner-may-cast',
       'effect.exile',
       'effect.return-it-face-down-forest-land',
