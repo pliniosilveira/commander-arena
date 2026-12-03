@@ -6,7 +6,7 @@
 import { choice, literal, map, satisfy, sequence } from '../../combinators';
 import type { IrArg } from '../../ir/types';
 import { defineRule, family } from '../registry';
-import { TAKEN_CARD } from './library';
+import { TAKEN_CARD, UP_TO_ONE_TAKEN_CARD } from './library';
 import { type Clauses, single } from './operands';
 
 /** A number of cards: digits or a word from one to ten (X is not read). */
@@ -87,4 +87,57 @@ export const EFFECT_REVEAL_TAKE = defineRule<Clauses>({
   ),
 });
 
-export const REVEAL_TAKE_EFFECT_RULES = [EFFECT_REVEAL_TAKE];
+/**
+ * `effect.reveal-take-two`: "reveal the top six cards of your library. You may put up to one land card from among them onto the battlefield tapped and up to one Elf card from among them into
+ * your hand. Put the rest on the bottom of your library in a random order" (Bounty of Skemfar; CR 701.20a Reveal, 608.2d, 401.4, 110.2a). The three sentences are one instruction that
+ * `splitSentences` keeps together. The engine's `lookAtTop` with `revealAll`: up to one card of the first kind onto the battlefield tapped and, from the cards still there, up to one card of
+ * the second kind into the hand (`take.alsoHand`). Not read: a count of fewer than two cards or X, another library, "up to one" left out, the cards taken the other way round or put
+ * elsewhere, another place for the rest.
+ */
+export const EFFECT_REVEAL_TAKE_TWO = defineRule<Clauses>({
+  id: 'effect.reveal-take-two',
+  family: 'effect',
+  leading: ['reveal'],
+  cites: [
+    'CR 701.20a (Reveal)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 401.4 (Library)',
+    'CR 110.2a (Permanents)',
+  ],
+  examples: [
+    'Reveal the top six cards of your library. You may put up to one land card from among them onto the battlefield tapped and up to one Elf card from among them into your hand. Put the rest on the bottom of your library in a random order',
+    'reveal the top four cards of your library. you may put up to one land card from among them onto the battlefield tapped and up to one creature card from among them into your hand. put the rest on the bottom of your library in a random order',
+  ],
+  rejects: [
+    'reveal the top six cards of your library. you may put up to one land card from among them onto the battlefield tapped and up to one Elf card from among them into your hand',
+    'reveal the top six cards of your library. you may put up to one land card from among them onto the battlefield tapped and up to one Elf card from among them into your hand. put the rest into your graveyard',
+    'reveal the top six cards of your library. you may put up to one land card from among them onto the battlefield and up to one Elf card from among them into your hand. put the rest on the bottom of your library in a random order',
+    'reveal the top six cards of your library. you may put up to one land card from among them into your hand and up to one Elf card from among them onto the battlefield tapped. put the rest on the bottom of your library in a random order',
+    'reveal the top six cards of your library. you may put a land card from among them onto the battlefield tapped and up to one Elf card from among them into your hand. put the rest on the bottom of your library in a random order',
+    'reveal the top six cards of your library. you may put up to one land card from among them onto the battlefield tapped and an Elf card from among them into your hand. put the rest on the bottom of your library in a random order',
+    'reveal the top six cards of your library. you may put up to one land card from among them onto the battlefield tapped and up to one Elf card from among them into your hand. put the rest on the bottom of your library in any order',
+    'reveal the top one card of your library. you may put up to one land card from among them onto the battlefield tapped and up to one Elf card from among them into your hand. put the rest on the bottom of your library in a random order',
+    'reveal the top x cards of your library. you may put up to one land card from among them onto the battlefield tapped and up to one Elf card from among them into your hand. put the rest on the bottom of your library in a random order',
+    'reveal the top six cards of target player’s library. you may put up to one land card from among them onto the battlefield tapped and up to one Elf card from among them into your hand. put the rest on the bottom of your library in a random order',
+  ],
+  parse: single(
+    'effect.reveal-take-two',
+    sequence(
+      literal('reveal the top '),
+      satisfy(NUMBER, (a) => a.kind === 'number' && a.value >= 2),
+      literal(' cards of your library. you may put '),
+      UP_TO_ONE_TAKEN_CARD,
+      literal(' from among them onto the battlefield tapped and '),
+      UP_TO_ONE_TAKEN_CARD,
+      literal(
+        ' from among them into your hand. put the rest on the bottom of your library in a random order',
+      ),
+    ),
+    ([, count, , land, , hand]) => ({
+      verb: 'revealTakeTwo',
+      args: { count, take: land, alsoHand: hand },
+    }),
+  ),
+});
+
+export const REVEAL_TAKE_EFFECT_RULES = [EFFECT_REVEAL_TAKE, EFFECT_REVEAL_TAKE_TWO];

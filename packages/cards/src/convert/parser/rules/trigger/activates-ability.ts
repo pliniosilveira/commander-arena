@@ -3,7 +3,7 @@
  * once each time the player activates an activated ability (a loyalty ability included) of a permanent that uses the stack.
  */
 import { fail, pattern } from '../../combinators';
-import type { IrFilter, IrNoun, IrTrigger, Span } from '../../ir/types';
+import type { IrArg, IrFilter, IrNoun, IrTrigger, Span } from '../../ir/types';
 import { defineRule, quietly } from '../registry';
 import { makeNoun } from './subjects';
 
@@ -271,9 +271,72 @@ export const TRIGGER_ACTIVATE_ANY_ABILITY = defineRule<IrTrigger>({
   },
 });
 
+/**
+ * `trigger.activate-ability-of-attached`: "an ability of equipped creature is activated, if it isn't a mana ability", "an ability of enchanted creature is activated, ..." (CR 602.2, 603.2,
+ * 603.4, 605.1a, 301.5a; Battlemage's Bracers): the engine's `activatesAbility` of any player with `ofAttached`, an ability whose source is the permanent this Equipment or Aura is attached
+ * to (the lowering checks the face is an Equipment for "equipped" and an Aura for "enchanted"). The intervening "if it isn't a mana ability" is the whole reading of the engine's trigger,
+ * which only ever sees an ability that uses the stack, so it is part of this rule. The ability activated is the subject, which "it" and "that ability" of the body name (CR 707.10, 113.7a).
+ * Not read: another permanent ("an ability of a creature"), a controller, the past tense, a mana ability, no "if it isn't a mana ability", a plural.
+ */
+export const TRIGGER_ACTIVATE_ABILITY_OF_ATTACHED = defineRule<IrTrigger>({
+  id: 'trigger.activate-ability-of-attached',
+  family: 'trigger',
+  leading: ['an'],
+  cites: [
+    'CR 602.2 (Activating Activated Abilities)',
+    'CR 603.4 (Handling Triggered Abilities)',
+    'CR 605.1a (Activated Mana Abilities)',
+    'CR 301.5a (Artifacts)',
+  ],
+  examples: [
+    "an ability of equipped creature is activated, if it isn't a mana ability",
+    "an ability of enchanted creature is activated, if it isn't a mana ability",
+    'an ability of equipped creature is activated, if it is not a mana ability',
+  ],
+  rejects: [
+    "an ability of a creature is activated, if it isn't a mana ability",
+    "an ability of equipped creature you control is activated, if it isn't a mana ability",
+    'an ability of equipped creature is activated',
+    "an ability of equipped creature was activated, if it isn't a mana ability",
+    'an ability of equipped creature is activated, if it is a mana ability',
+    "abilities of equipped creature are activated, if they aren't mana abilities",
+    "an ability of equipped creature is activated, if it isn't a mana ability or",
+    "an ability of equipped land is activated, if it isn't a mana ability",
+    "a mana ability of equipped creature is activated, if it isn't a mana ability",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      new RegExp(
+        `an ability of (equipped|enchanted) creature is activated, if it (?:isn['’]t|is not) a mana ability${NOT_IN_WORD}(?!\\s+(?:or|and)${NOT_IN_WORD})`,
+        'iu',
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const id = 'trigger.activate-ability-of-attached';
+    const span: Span = { start: pos, end: r.pos };
+    const flag = (value: boolean): IrArg => ({ kind: 'flag', value, span, rule: id });
+    const equipped = (r.value[1] ?? '').toLowerCase() === 'equipped';
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'activatesAbility',
+        // Whoever controls the creature: the engine's `any`.
+        actor: makeNoun(id, span, 'eachPlayer', { raw: 'a player' }),
+        subject: makeNoun(id, span, 'a', { raw: 'ability' }),
+        args: { ofEquipped: flag(equipped), ofEnchanted: flag(!equipped) },
+        span,
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const ACTIVATES_ABILITY_TRIGGER_RULES = [
   TRIGGER_ACTIVATE_ABILITY,
   TRIGGER_ACTIVATE_ABILITY_OF_KIND,
   TRIGGER_ACTIVATE_ABILITY_OF_KINDS,
   TRIGGER_ACTIVATE_ANY_ABILITY,
+  TRIGGER_ACTIVATE_ABILITY_OF_ATTACHED,
 ].map(quietly);

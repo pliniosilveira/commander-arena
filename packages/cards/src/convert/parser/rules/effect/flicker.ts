@@ -382,7 +382,7 @@ export const EFFECT_RETURN_TO_HAND_DELAYED = quietly(
 /**
  * `effect.return-to-battlefield-delayed` (issue 81, Avacyn, Angel of Horror): "return that card to the battlefield under your control at the beginning of the next end step" in the effect
  * of a "dies" trigger (CR 603.7, 603.7c, 603.10a, 400.7): the card that died, put onto the battlefield under the control of the controller of the ability at the next end step. "It" is
- * the card the dying permanent became (`it` is `effect.return-delayed`); the lowering refuses it outside a dies trigger. Not read: another time, another control, "tapped", a group of cards.
+ * the card the dying permanent became (`it` is `effect.return-delayed`); the lowering refuses it outside a dies trigger. "Under your control" may be left out (Daretti, Scrap Savant's emblem). Not read: another time, another control, "tapped", a group of cards.
  */
 export const EFFECT_RETURN_TO_BATTLEFIELD_DELAYED = quietly(
   defineRule<Clauses>({
@@ -396,9 +396,13 @@ export const EFFECT_RETURN_TO_BATTLEFIELD_DELAYED = quietly(
     ],
     examples: [
       'return that card to the battlefield under your control at the beginning of the next end step',
+      // Daretti, Scrap Savant's emblem: without control words the card enters under the control of the player who controls the ability (CR 110.2a), the same player here.
+      'return that card to the battlefield at the beginning of the next end step',
     ],
     rejects: [
       'return it to the battlefield under your control at the beginning of the next end step',
+      'return that card to the battlefield at the beginning of your next end step',
+      'return that card to the battlefield tapped at the beginning of the next end step',
       'return that card to the battlefield under your control',
       "return that card to the battlefield under its owner's control at the beginning of the next end step",
       'return that card to the battlefield under your control at the beginning of your next end step',
@@ -412,7 +416,7 @@ export const EFFECT_RETURN_TO_BATTLEFIELD_DELAYED = quietly(
         literal('return '),
         family<IrNoun>('noun', { only: ['noun.that-card'] }),
         pattern(
-          / to the battlefield under your control at the beginning of the next end step(?![\p{L}\p{N}])/iu,
+          / to the battlefield(?: under your control)? at the beginning of the next end step(?![\p{L}\p{N}])/iu,
         ),
       )(ctx, pos);
       if (!r.ok) return r;

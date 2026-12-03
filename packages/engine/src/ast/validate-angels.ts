@@ -572,17 +572,14 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
           'dealtToYouAndYourPlaneswalkers',
           'dealtToYouAndYourPermanents',
           'dealtToYourOther',
+          'dealtToYour',
         ])
       ) {
         issue(out, `${path}.events`, `unknown events ${JSON.stringify(s.events)}`);
       }
-      if (s.events === 'dealtToYourOther') {
+      if (s.events === 'dealtToYourOther' || s.events === 'dealtToYour') {
         if (s.recipients === undefined) {
-          issue(
-            out,
-            `${path}.recipients`,
-            'dealtToYourOther needs the filter its recipient matches',
-          );
+          issue(out, `${path}.recipients`, `${s.events} needs the filter its recipient matches`);
         } else {
           checkFilter(s.recipients, `${path}.recipients`, out);
           if (
@@ -594,12 +591,16 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
             issue(
               out,
               `${path}.recipients`,
-              'the recipients of dealtToYourOther name no zone, controller, owner or stackKind',
+              `the recipients of ${s.events} name no zone, controller, owner or stackKind`,
             );
           }
         }
       } else if (s.recipients !== undefined) {
-        issue(out, `${path}.recipients`, 'recipients goes only with dealtToYourOther');
+        issue(
+          out,
+          `${path}.recipients`,
+          'recipients goes only with dealtToYourOther and dealtToYour',
+        );
       }
       if (s.keep !== undefined && (!isCount(s.keep) || s.keep < 1)) {
         issue(out, `${path}.keep`, 'the damage left is a whole number of at least 1');

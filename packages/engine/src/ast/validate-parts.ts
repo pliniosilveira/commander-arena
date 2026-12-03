@@ -1272,7 +1272,8 @@ export function declareTargets(
   path: string,
   out: Out,
   /** D-145: only the targets of a spell's own text, an activated ability or a triggered ability, a reflexive one included (not a mode), can divide something among them (CR 601.2d). */
-  divideAllowed = false,
+  /** `'paid'` (Numa, Joraga Chieftain): the reflexive ability of a `payAnyAmount`, whose division may also be of the number paid (`triggerDamage`, "distribute X +1/+1 counters ..." after "pay {X}{X}"). */
+  divideAllowed: boolean | 'paid' = false,
   /** D-187: only the targets of a reflexive ability after a sacrifice can be "up to that many" (CR 603.12); `'discarded'`: after a discard, in a reflexive ability that counts the cards discarded (`ifThisWay`). */
   thatManyAllowed: boolean | 'discarded' = false,
   /** D-270: only the slot of a triggered ability can name objects of two zones (the one place the engine reads it). */
@@ -1844,6 +1845,15 @@ export function declareTargets(
             out,
             `${p}.divide.total`,
             "only a slot of a spell's own text (not an ability or a mode) divides the X announced for the spell",
+          );
+        }
+      } else if (kindOf(spec.divide.total) === 'triggerDamage') {
+        // CR 603.12, 603.3d: the number paid for a `payAnyAmount` is what its reflexive ability divides.
+        if (divideAllowed !== 'paid') {
+          issue(
+            out,
+            `${p}.divide.total`,
+            'only the reflexive ability of a payAnyAmount divides the number paid',
           );
         }
       } else {
@@ -2588,6 +2598,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   returned: 'a moveToZone effect that chooses cards of a graveyard',
   playersDrew: 'a draw effect',
   cardsDrawn: 'a draw effect',
+  cardsRevealed: 'a revealUntil effect',
   tapped: 'a tap effect',
   discarded: 'a discard effect',
   milledValue: 'a mill effect',
@@ -2642,6 +2653,8 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
   }
   if (e?.kind === 'draw') return ['playersDrew', 'cardsDrawn'];
   if (e?.kind === 'tap') return ['tapped'];
+  // Audacious Reshapers (CR 701.20a): the cards a `revealUntil` revealed.
+  if (e?.kind === 'revealUntil') return ['cardsRevealed'];
   if (e?.kind === 'discard')
     return [
       'discarded',
@@ -2781,6 +2794,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'differentNamesAmong':
     case 'differentPowersAmong':
     case 'creatureTypesAmong':
+    case 'greatestSharedCreatureType':
     case 'colorsAmong':
     case 'opponentsWithMore':
     case 'chosenPlayerLead':
@@ -3085,6 +3099,33 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
             out,
             `${path}.filter`,
             'creatureTypesAmong cannot read the combat, the source power, power or toughness',
+          );
+        }
+      }
+      break;
+    case 'greatestSharedCreatureType':
+      // CR 205.3m (Skemfar Shadowsage): the most creatures sharing a creature type among the battlefield permanents a filter matches; no combat, source power, power or toughness is read.
+      if (a.filter === undefined || a.filter === null) {
+        issue(out, `${path}.filter`, 'greatestSharedCreatureType needs a filter');
+      } else {
+        checkFilter(a.filter, `${path}.filter`, out);
+        if (filterSome(a.filter, (f) => f.zone !== undefined && f.zone !== 'battlefield')) {
+          issue(
+            out,
+            `${path}.filter.zone`,
+            'greatestSharedCreatureType counts the creatures on the battlefield',
+          );
+        }
+        if (
+          filterSome(
+            a.filter,
+            (f) => readsCombatOrSource(f) || f.power !== undefined || f.toughness !== undefined,
+          )
+        ) {
+          issue(
+            out,
+            `${path}.filter`,
+            'greatestSharedCreatureType cannot read the combat, the source power, power or toughness',
           );
         }
       }
@@ -4087,7 +4128,14 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
 
 // ---- Costs (CR 118)
 
-export function checkCost(cost: Cost, path: string, out: Out, allowTarget = false): void {
+export function checkCost(
+  cost: Cost,
+  path: string,
+  out: Out,
+  allowTarget = false,
+  /** The ability has an {X} to announce (an X in its mana cost, or another cost of X): "with mana value X" of a card exiled from the graveyard reads it. */
+  costHasX = false,
+): void {
   switch (cost?.kind) {
     case 'mana':
       checkManaSymbols(cost.symbols, `${path}.symbols`, out);
@@ -4464,8 +4512,20 @@ export function checkCost(cost: Cost, path: string, out: Out, allowTarget = fals
         issue(out, `${path}.named`, 'named must be true when present');
       }
       break;
-    case 'exileFromGraveyard':
-      checkFilter(cost.filter, `${path}.filter`, out);
+    case 'exileFromGraveyard': {
+      // CR 107.3a, 202.3, 602.2b (Osgir, the Reconstructor): "Exile an artifact card with mana value X from your graveyard" reads the X announced for the ability, which it needs.
+      const { manaValueX: costX, ...rest } = cost.filter ?? {};
+      if (costX !== undefined) {
+        if (costX !== true) issue(out, `${path}.filter.manaValueX`, 'manaValueX must be true');
+        else if (!costHasX || cost.countX === true) {
+          issue(
+            out,
+            `${path}.filter.manaValueX`,
+            'mana value X of the card exiled needs an {X} in the cost of the ability, which does not also set the number of cards',
+          );
+        }
+      }
+      checkFilter(cost.filter === undefined ? cost.filter : rest, `${path}.filter`, out);
       if (!isCount(cost.count) || cost.count < 1) {
         issue(out, `${path}.count`, 'count must be a positive integer');
       }
@@ -4474,6 +4534,7 @@ export function checkCost(cost: Cost, path: string, out: Out, allowTarget = fals
         issue(out, `${path}.countX`, 'countX must be true, with a count of 1');
       }
       break;
+    }
     case 'putLinkedExileInGraveyard':
       // CR 607.2a (Shelob, Dread Weaver): a card the permanent exiled with its linked ability, so the filter describes a card in exile.
       checkFilter(cost.filter, `${path}.filter`, out);
@@ -4642,13 +4703,14 @@ export function checkCosts(
   path: string,
   out: Out,
   allowTarget = false,
+  costHasX = false,
 ): void {
   if (!Array.isArray(costs) || costs.length === 0) {
     issue(out, path, 'cost list is empty (an ability with no cost must say {0}, CR 602.1)');
     return;
   }
   costs.forEach((c, i) => {
-    checkCost(c, `${path}[${i}]`, out, allowTarget);
+    checkCost(c, `${path}[${i}]`, out, allowTarget, costHasX);
   });
 }
 
@@ -5902,6 +5964,27 @@ function checkChooseMove(
         out,
         `${path}.exceptSacrificed`,
         'excluding sacrificed cards needs a prior sacrifice and a graveyard choice',
+      );
+    }
+  }
+  // CR 608.2c (Roots of Wisdom): "return a land card from your graveyard to your hand. If you can't, ...": a choice that must be made among the controller's own graveyard.
+  if (sel.startsDid !== undefined) {
+    if (
+      sel.startsDid !== true ||
+      sel.filter?.zone !== 'graveyard' ||
+      sel.optional !== undefined ||
+      sel.fromMoved !== undefined ||
+      sel.chosenBy !== undefined ||
+      sel.alsoGraveyard !== undefined ||
+      sel.anyNumber !== undefined ||
+      sel.fromAnyGraveyard !== undefined ||
+      sel.fromSacrificed !== undefined ||
+      sel.players !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.startsDid`,
+        "startsDid is true, for a choice that must be made among the cards of the controller's graveyard, with no optional, fromMoved, chosenBy, alsoGraveyard, anyNumber, fromAnyGraveyard, fromSacrificed or players",
       );
     }
   }
@@ -10038,6 +10121,30 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           `${path}.take.any`,
           'any is true, and only for a reveal of the top (revealAll) whose cards go onto the battlefield, with max 1 and no all, min, totalManaValue, hidden or elseAnyToHand',
         );
+      }
+      // Bounty of Skemfar (CR 701.20, 608.2d): "up to one land card ... onto the battlefield tapped and up to one Elf card ... into your hand": a second take of the revealed cards.
+      if (e.take?.alsoHand !== undefined) {
+        checkFilter(e.take.alsoHand, `${path}.take.alsoHand`, out);
+        if (
+          e.revealAll !== true ||
+          e.take.to !== 'battlefield' ||
+          e.take.max !== 1 ||
+          e.take.all !== undefined ||
+          e.take.any !== undefined ||
+          e.take.min !== undefined ||
+          e.take.kinds !== undefined ||
+          e.take.hidden !== undefined ||
+          e.take.totalManaValue !== undefined ||
+          e.take.manaValueAtMost !== undefined ||
+          e.take.elseAnyToHand !== undefined ||
+          e.from !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.take.alsoHand`,
+            'alsoHand is a filter, only for a reveal of the top (revealAll) whose card goes onto the battlefield, with max 1 and no all, any, min, kinds, hidden, totalManaValue, manaValueAtMost, elseAnyToHand or from',
+          );
+        }
       }
       // D-396 (CR 701.20a): "Reveal the top five cards": every card is shown, so nothing about the take can be hidden from anyone.
       if (

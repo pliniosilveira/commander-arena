@@ -131,7 +131,8 @@ export function lowerCopyToken(
     if (types.length !== extra.cardTypes.length) return { ok: false, needs: [], ...at };
     exceptions = {
       ...exceptions,
-      addSubtypes: [...extra.subtypes],
+      // Feldon of the Third Path: "an artifact in addition to its other types" names no creature type.
+      ...(extra.subtypes.length === 0 ? {} : { addSubtypes: [...extra.subtypes] }),
       addTypes: types,
       ...(abilities.length === 0 ? {} : { abilities }),
     };

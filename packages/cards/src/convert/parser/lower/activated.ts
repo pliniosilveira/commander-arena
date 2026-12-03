@@ -1059,6 +1059,10 @@ function prepare(
     ...(costs.value.some((c) => c.kind === 'exileFromGraveyard' && c.countX === true)
       ? (['ability:exileFromGraveyardX'] as const)
       : []),
+    // CR 107.3a, 202.3 (Osgir, the Reconstructor): "Exile an artifact card with mana value X from your graveyard".
+    ...(costs.value.some((c) => c.kind === 'exileFromGraveyard' && c.filter.manaValueX === true)
+      ? (['ability:exileFromGraveyardManaValueX'] as const)
+      : []),
     // Issue 114 (Sphinx of the Revelation): "Pay X {E}".
     ...(costs.value.some((c) => c.kind === 'energy' && c.countX === true)
       ? (['ability:energyCostX'] as const)
@@ -1438,6 +1442,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:sacrificeX',
   'ability:discardCostX',
   'ability:exileFromGraveyardX',
+  'ability:exileFromGraveyardManaValueX',
   'ability:energyCostX',
   'ability:sacrificeOneOrMore',
   'ability:sacrificeEach',
