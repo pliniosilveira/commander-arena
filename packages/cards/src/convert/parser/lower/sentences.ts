@@ -2988,6 +2988,9 @@ function countsWhatHappened(
     case 'milledValue':
       // Stage P52 (D-210): "equal to the total mana value of those cards": the cards a mill before it milled.
       return earlier.verb === 'mill';
+    case 'cardsRevealed':
+      // Audacious Reshapers (CR 701.20a, 608.2c): "the number of cards revealed this way": a `revealUntil` before it in the same text.
+      return earlier.verb === 'revealUntil';
     case 'cardsDrawn':
       // Communal Brewing (CR 121.1): "for each card drawn this way": a `draw` before it in the same text, whoever draws.
       return earlier.verb === 'draw';

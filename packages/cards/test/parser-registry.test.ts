@@ -1765,6 +1765,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.milled-value-this-way': permanent(
     (e) => `When ~ enters, you mill three cards, then ~ deals damage to target opponent ${e}.`,
   ),
+  // Audacious Reshapers (CR 701.20a): the cards a reveal-until before it revealed.
+  'amount.cards-revealed-this-way': permanent(
+    (e) =>
+      `When ~ enters, reveal cards from the top of your library until you reveal an artifact card. Put that card onto the battlefield and the rest on the bottom of your library in a random order. ~ deals damage to you ${e}.`,
+  ),
   // Stage P68 (D-229): the Hofri Ghostforge deck. The triggers follow "Whenever"; the conditions follow a trigger or "As long as"; the costs are costs of an
   // activated ability; the rider follows the "Add" sentence; the amount follows a pump; the static is a line of its own.
   'trigger.cards-leave-graveyard': whenever,

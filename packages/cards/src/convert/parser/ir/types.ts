@@ -858,6 +858,7 @@ export type IrAmount =
         | 'goadedPower'
         | 'playersDrew'
         | 'cardsDrawn'
+        | 'cardsRevealed'
         | 'tapped'
         | 'discarded'
         | 'milledValue'

@@ -2583,6 +2583,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   returned: 'a moveToZone effect that chooses cards of a graveyard',
   playersDrew: 'a draw effect',
   cardsDrawn: 'a draw effect',
+  cardsRevealed: 'a revealUntil effect',
   tapped: 'a tap effect',
   discarded: 'a discard effect',
   milledValue: 'a mill effect',
@@ -2637,6 +2638,8 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
   }
   if (e?.kind === 'draw') return ['playersDrew', 'cardsDrawn'];
   if (e?.kind === 'tap') return ['tapped'];
+  // Audacious Reshapers (CR 701.20a): the cards a `revealUntil` revealed.
+  if (e?.kind === 'revealUntil') return ['cardsRevealed'];
   if (e?.kind === 'discard')
     return [
       'discarded',

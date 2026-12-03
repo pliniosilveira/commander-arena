@@ -475,6 +475,13 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                   'searchedBy',
                   mergeSeats(res.thisWay?.searchedBy, out.thisWay.searchedBy),
                 ),
+                ...(res.thisWay?.cardsRevealed === undefined &&
+                out.thisWay.cardsRevealed === undefined
+                  ? {}
+                  : {
+                      cardsRevealed:
+                        (res.thisWay?.cardsRevealed ?? 0) + (out.thisWay.cardsRevealed ?? 0),
+                    }),
                 ...(res.thisWay?.cardsDrawn === undefined && out.thisWay.cardsDrawn === undefined
                   ? {}
                   : { cardsDrawn: (res.thisWay?.cardsDrawn ?? 0) + (out.thisWay.cardsDrawn ?? 0) }),
