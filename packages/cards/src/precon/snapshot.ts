@@ -6,6 +6,11 @@
  * `fetchedAt` is not stored; it is 0 when read back).
  */
 import { z } from 'zod';
+import {
+  type PrintingArtMap,
+  printingArtMapSchema,
+  sortedPrintingArt,
+} from '../scryfall/printing-art';
 import type { StoredCard, StoredFace, StoredImageUris } from '../types';
 
 /** A stored card without its fetch time: a snapshot holds no timestamps. */
@@ -28,6 +33,11 @@ export interface PreconSnapshot {
   readonly year?: number | undefined;
   /** Sorted by name, then oracle id. */
   readonly cards: readonly SnapshotCard[];
+  /**
+   * The pictures of the printings the decklist names, by `printingKey` (`set/number`), filled by the workflow "Precon printings":
+   * the cards' own `imageUris` are of Scryfall's default printing. Absent until it ran; the board then asks Scryfall for them.
+   */
+  readonly printingArt?: PrintingArtMap | undefined;
 }
 
 export const PRECON_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -80,6 +90,7 @@ const snapshot = z.strictObject({
   set: z.string().min(1).optional(),
   year: z.number().int().min(1993).optional(),
   cards: z.array(snapshotCardSchema),
+  printingArt: printingArtMapSchema.optional(),
 });
 
 export type SnapshotParse =
@@ -158,6 +169,9 @@ export function serializePreconSnapshot(input: PreconSnapshot): string {
     source: input.source,
     decklist: input.decklist,
     cards,
+    ...(input.printingArt === undefined
+      ? {}
+      : { printingArt: sortedPrintingArt(input.printingArt) }),
   };
   return `${JSON.stringify(ordered, null, 2)}\n`;
 }

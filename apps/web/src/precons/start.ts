@@ -9,6 +9,7 @@ import type { ReplayDeck } from '@commander-arena/cards';
 import type { AiKind, NewGameOptions, OpponentOptions } from '../game/protocol';
 import { setGameImages } from '../ui/board/deck-images';
 import { setGamePrintings } from '../ui/board/deck-printings';
+import { setGamePrintingArt } from '../ui/board/printing-art';
 import type { PreconDeck, Precons } from './build';
 import { type ChallengeLevel, emblemsFor } from './challenges/levels';
 
@@ -53,6 +54,10 @@ const listOf = (deck: PreconDeck | { readonly ok: true; readonly hidden: true })
 const imagesOf = (deck: PreconDeck | { readonly ok: true; readonly hidden: true }) =>
   'images' in deck ? deck.images : [];
 
+/** The picture links of the printings a prepared deck's list names; a hidden test deck has none. */
+const printingArtOf = (deck: PreconDeck | { readonly ok: true; readonly hidden: true }) =>
+  'printingArt' in deck ? deck.printingArt : {};
+
 /** How a resolved deck was built, for the replay of an AI report (issue 627); a hidden test deck is rebuilt from its id. */
 const replayOf = (
   deck: PreconDeck | { readonly ok: true; readonly hidden: true },
@@ -70,6 +75,7 @@ export async function startOptionsFor(
   // The board draws each seat in the printings its own deck lists: the human is seat 0, the opponent seat 1.
   setGamePrintings([listOf(human), listOf(ai)]);
   setGameImages([imagesOf(human), imagesOf(ai)]);
+  setGamePrintingArt([printingArtOf(human), printingArtOf(ai)]);
   const aiPreconName = precons.list.find((info) => info.id === request.aiDeck)?.name;
   const humanPreconName = precons.list.find((info) => info.id === request.humanDeck)?.name;
   const options: NewGameOptions = {
@@ -111,12 +117,14 @@ export async function startTableOptionsFor(
   const opponents: OpponentOptions[] = [];
   const lists: string[] = [];
   const pictures = [imagesOf(human)];
+  const art = [printingArtOf(human)];
   const replays: ReplayDeck[] = [replayOf(human, request.humanDeck)];
   for (const [index, id] of request.opponentDecks.entries()) {
     const resolved = await resolveId(precons, id, request.allowHidden);
     if (!resolved.ok) return { ok: false, reason: `Opponent ${index + 1}: ${resolved.reason}` };
     lists.push(listOf(resolved));
     pictures.push(imagesOf(resolved));
+    art.push(printingArtOf(resolved));
     replays.push(replayOf(resolved, id));
     const preconName = precons.list.find((info) => info.id === id)?.name;
     opponents.push({
@@ -127,6 +135,7 @@ export async function startTableOptionsFor(
   }
   setGamePrintings([listOf(human), ...lists]);
   setGameImages(pictures);
+  setGamePrintingArt(art);
   const humanPreconName = precons.list.find((info) => info.id === request.humanDeck)?.name;
   const options: NewGameOptions = {
     seed: request.seed,
@@ -176,6 +185,7 @@ export async function startChallengeOptions(
   }
   setGamePrintings([human.info.decklist, ai.info.decklist]);
   setGameImages([imagesOf(human), imagesOf(ai)]);
+  setGamePrintingArt([human.printingArt, ai.printingArt]);
   const humanPreconName = precons.list.find((info) => info.id === request.humanDeck)?.name;
   return {
     ok: true,
