@@ -8,7 +8,13 @@
  * The three abilities of the Ring (CR 701.54c, D-196) are inherent in the same way and are worded here too, from the kind of trigger (the monarch's
  * `dealsCombatDamage` is about any creature, the Ring's about the Ring-bearer, `this`): the view calls them "The Ring".
  */
-import type { ObjectView, StackAbility, Trigger } from '@commander-arena/engine';
+import {
+  DUNGEONS,
+  type DungeonId,
+  type ObjectView,
+  type StackAbility,
+  type Trigger,
+} from '@commander-arena/engine';
 
 /** The name the engine gives the abilities of the monarch (`ObjectView.name`). */
 export const MONARCH_NAME = 'The monarch';
@@ -30,19 +36,28 @@ export const inherentNameOf = (inherent: string): string =>
       ? SPEED_NAME
       : inherent.startsWith('initiative')
         ? INITIATIVE_NAME
-        : inherent.startsWith('undercity:')
-          ? UNDERCITY_NAME
-          : MONARCH_NAME;
+        : (dungeonNameOfRoom(inherent) ?? MONARCH_NAME);
 
 /** The name the engine gives a room ability of Undercity (`ObjectView.name`, CR 309.4c). */
 export const UNDERCITY_NAME = 'Undercity';
+
+/** The names of the dungeon cards: the name the engine gives a room ability of each (`ObjectView.name`, CR 309.4c). */
+const DUNGEON_NAMES: readonly string[] = Object.values(DUNGEONS).map((d) => d.name);
+
+/** The name of the dungeon whose room ability the inherent key `dungeon:room` is, or null. */
+function dungeonNameOfRoom(inherent: string): string | null {
+  const at = inherent.indexOf(':');
+  if (at < 0) return null;
+  const id = inherent.slice(0, at);
+  return id in DUNGEONS ? DUNGEONS[id as DungeonId].name : null;
+}
 
 /**
  * Whether an inherent ability shows the rule's own text instead of words made from its trigger (`ObjectView.oracleText`): the initiative's three (CR 726.2) and the room abilities
  * of a dungeon (CR 309.4c), whose triggers stand for rules the AST has no trigger for.
  */
 export const showsRuleText = (name: string): boolean =>
-  name === INITIATIVE_NAME || name === UNDERCITY_NAME;
+  name === INITIATIVE_NAME || DUNGEON_NAMES.includes(name);
 
 /** True for an ability on the stack that has no source: the monarch's (CR 725.2). */
 export function isInherentAbility(o: Pick<ObjectView, 'ability' | 'abilitySource'>): boolean {

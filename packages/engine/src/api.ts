@@ -591,8 +591,8 @@ function answerChooseOption(
     if (!d.options.includes(option)) return fail('That is not one of the options');
     return finishResolutionAnswer(answerResolutionChooseOpponent(state, option));
   }
-  if (d.purpose === 'dungeonRoom') {
-    // CR 701.49b, 309.5a: the room a player venturing chose among the arrows leaving their room.
+  if (d.purpose === 'dungeonRoom' || d.purpose === 'dungeon') {
+    // CR 701.49b, 309.5a: the room a player venturing chose among the arrows leaving their room; CR 701.49a, 701.49c: the dungeon a player venturing into the dungeon chose to enter.
     if (!d.options.includes(option)) return fail('That is not one of the options');
     return finishResolutionAnswer(answerResolutionDungeonRoom(state, option));
   }

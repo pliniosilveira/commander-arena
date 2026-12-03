@@ -202,7 +202,10 @@ export function runCastFree(
                 : ins.cardsZone === 'graveyard'
                   ? 'a card that player milled'
                   : ins.fromHand === true
-                    ? 'a card from among the cards you looked at in their hand'
+                    ? // Mad Wizard's Lair (CR 701.20a): the cards are the caster's own, drawn and revealed.
+                      legal.every((id) => state.objects[id]?.owner === (ins.seat ?? res.controller))
+                      ? 'one of those cards from your hand'
+                      : 'a card from among the cards you looked at in their hand'
                     : ins.cards !== undefined
                       ? 'a card from among those you looked at'
                       : ins.objects.kind === 'choose'

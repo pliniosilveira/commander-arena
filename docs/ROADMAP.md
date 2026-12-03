@@ -139,6 +139,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
+- Oubliette (Tomb of Annihilation) sacrifices the creature, the artifact and the land one after the other, not at once, so each leaves the battlefield separately and abilities that look back see them apart.
 - Auras returned together (Retether) enter one after another, so a later Aura's legal hosts see the earlier ones; the ruling checks every host before any returns.
 - An opponent's ability cost increase by target (Kopala) is applied after the activation's other reductions, not before them (CR 601.2f): they differ only when a reduction exceeds the generic mana of the cost.
 - Crafty Cutpurse effects of three or more players: the player a token would be created for should choose which applies next (ruling 2018-01-19); the oldest applies first, with no question.

@@ -329,12 +329,16 @@ export function checkContinuousEffect(
       issue(out, `${path}.duration`, '"this combat" is the duration of attacksEachCombat only');
     }
   } else if (e.kind === 'restrict' && e.duration === 'untilYourNextTurn') {
-    // CR 611.2a, 500.1 (Taunt from the Rampart, Sly Instigator): "until your next turn" is the duration of cantBlock and cantBeBlocked only here (`runContinuous` ends it as the next turn of the controller begins).
-    if (e.restriction !== 'cantBlock' && e.restriction !== 'cantBeBlocked') {
+    // CR 611.2a, 500.1 (Taunt from the Rampart, Sly Instigator, Twisted Caverns): "until your next turn" is the duration of cantBlock, cantBeBlocked and cantAttack only here (`runContinuous` ends it as the next turn of the controller begins).
+    if (
+      e.restriction !== 'cantBlock' &&
+      e.restriction !== 'cantBeBlocked' &&
+      e.restriction !== 'cantAttack'
+    ) {
       issue(
         out,
         `${path}.duration`,
-        '"until your next turn" is the duration of cantBlock and cantBeBlocked only',
+        '"until your next turn" is the duration of cantBlock, cantBeBlocked and cantAttack only',
       );
     }
   } else if (e.kind === 'grantKeyword' && e.duration === 'untilYourNextTurn') {
@@ -345,7 +349,10 @@ export function checkContinuousEffect(
   } else if (e.kind === 'grantAbility' && e.duration === 'untilYourNextTurn') {
     // Issue 145 (Song of Freyalise, CR 611.2a, 500.1): the duration of a temporary grant of an activated, triggered or mana ability (`checkGrantAbility` checks the abilities).
   } else if (
-    (e.kind === 'setPt' || e.kind === 'loseAllAbilities' || e.kind === 'setTypes') &&
+    (e.kind === 'setPt' ||
+      e.kind === 'modifyPt' ||
+      e.kind === 'loseAllAbilities' ||
+      e.kind === 'setTypes') &&
     e.duration === 'untilYourNextTurn'
   ) {
     // CR 611.2a, 500.1 (Will Kenrith, Sylvan Awakening): "until your next turn" on base power and toughness, on losing all abilities and on a change of types (`runContinuous` ends it as the next turn of the controller begins).

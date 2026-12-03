@@ -720,7 +720,7 @@ export function runInstruction(
     };
   }
   if (instruction.kind === 'enterToken') return runEnterToken(state, res, instruction, flow);
-  if (instruction.kind === 'draw') return runDraw(state, instruction);
+  if (instruction.kind === 'draw') return runDraw(state, instruction, res.lastMoved);
   if (instruction.kind === 'miracleReveal') return runMiracleReveal(state, res, instruction);
   if (instruction.kind === 'move') {
     // An object that already left (an earlier instruction moved it) is skipped: the spell does as

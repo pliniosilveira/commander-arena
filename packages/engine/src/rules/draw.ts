@@ -9,6 +9,7 @@
  * step (CR 504.1) has no resolution and keeps its own pending decision (flow.ts). A card drawn as the first of its owner's turn that has
  * miracle is followed by the instruction `miracleReveal` (CR 702.94a, D-274, `rules/miracle.ts`).
  */
+import type { ObjectId } from '../ids';
 import type { GameEvent } from '../state/events';
 import type { GameState, Instruction } from '../state/types';
 import { derive } from './derive';
@@ -21,7 +22,11 @@ import { done, type StepOutcome } from './step-outcome';
 
 type DrawInstruction = Extract<Instruction, { kind: 'draw' }>;
 
-export function runDraw(state: GameState, input: DrawInstruction): StepOutcome {
+export function runDraw(
+  state: GameState,
+  input: DrawInstruction,
+  lastMoved: readonly ObjectId[] = [],
+): StepOutcome {
   // CR 614.1a, 614.11 (Notion Thief): "If an opponent would draw a card except the first one ..., instead that player skips that draw and you draw a card": the draw does not happen and
   // its controller draws a card of their own, which the effects that did not replace this draw can replace again (CR 614.5). A `skipDraw` of the player is applied first (D-332) and
   // `drawCard` skips the draw. The draws this instruction still has to make follow the replacement draw.
@@ -150,7 +155,8 @@ export function runDraw(state: GameState, input: DrawInstruction): StepOutcome {
       ? rest
       : [{ kind: 'miracleReveal', seat: instruction.seat, card: offer, answer: null }, ...rest];
   // CR 701.20a, 400.7j (Galadriel group 3): "Draw a card and reveal it": the card drawn is shown to every player and is what `moved` names for the rest of the resolution (a draw
-  // that drew no card reveals nothing and leaves `moved` empty).
+  // that drew no card reveals nothing and leaves `moved` empty). Mad Wizard's Lair: "Draw three cards and reveal them": each card is revealed as it is drawn, and `moved` names all
+  // of them (the earlier cards of the instruction, `counted`, are kept).
   const drawn = r.events.find((e) => e.kind === 'cardDrawn');
   const revealed: GameEvent[] = [];
   if (instruction.reveal === true && drawn?.kind === 'cardDrawn') {
@@ -171,7 +177,12 @@ export function runDraw(state: GameState, input: DrawInstruction): StepOutcome {
     ...base,
     performed: drew ? 1 : 0,
     ...(instruction.reveal === true
-      ? { lastMoved: drawn?.kind === 'cardDrawn' ? [drawn.object] : [] }
+      ? {
+          lastMoved: [
+            ...(instruction.counted === true ? lastMoved : []),
+            ...(drawn?.kind === 'cardDrawn' ? [drawn.object] : []),
+          ],
+        }
       : {}),
   };
   // Kwain, Itinerant Meddler (CR 121.1): "each player who drew a card this way" names this player.

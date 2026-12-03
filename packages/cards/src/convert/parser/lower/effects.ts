@@ -2156,6 +2156,26 @@ const TAKE_INITIATIVE: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Venture into the dungeon" (CR 701.49a-c): the engine's `venture` into the dungeon the player chooses (`any`), for the one player the grammar read ("you").
+ */
+const VENTURE: Lowering<IrClause, Effects> = {
+  head: 'venture',
+  id: 'lower.venture',
+  needs: ['effect:venture'],
+  lower(clause, ctx) {
+    const who = arg(clause, 'player');
+    if (who?.kind !== 'noun') return failure(clause);
+    const player = playerSelectorOf(who, ctx);
+    if (!player.ok) return player;
+    return {
+      ok: true,
+      value: [{ kind: 'venture', player: player.value, dungeon: 'any' }],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Scry 2", "Surveil 1", "look at the top three cards of your library, then put them back in any
  * order" and "put two cards from your hand on top of your library" (CR 701.22a, 701.25a, 401.2,
  * 401.4): the engine's own nodes, always about the controller's library, so no player is named.
@@ -3493,6 +3513,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   playerVerb('shuffle'),
   BECOME_MONARCH,
   TAKE_INITIATIVE,
+  VENTURE,
   EXTRA_TURN,
   DELAYED_DRAW,
   COPY_SPELL,

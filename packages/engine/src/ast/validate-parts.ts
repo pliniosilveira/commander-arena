@@ -8636,9 +8636,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'venture':
-      // CR 701.49: any number of players may venture (in APNAP order); Undercity is the one dungeon there is.
+      // CR 701.49: any number of players may venture (in APNAP order), into Undercity (CR 701.49d) or into the dungeon they choose (CR 701.49a).
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
-      if (e.dungeon !== 'undercity') issue(out, `${path}.dungeon`, 'the dungeon is undercity');
+      if (e.dungeon !== 'undercity' && e.dungeon !== 'any') {
+        issue(out, `${path}.dungeon`, 'the dungeon is undercity or any');
+      }
       break;
     case 'cascade':
       // CR 702.85a: no operand; it is the effect of "When you cast this spell" and stands nowhere else.
@@ -10693,10 +10695,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'discard':
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       checkAmount(e.count, `${path}.count`, scope, out);
-      // Galadriel group 3: "Draw a card and reveal it": one card, drawn (not "up to"); `moved` names it afterwards.
+      // Galadriel group 3: "Draw a card and reveal it"; Mad Wizard's Lair: "Draw three cards and reveal them": a number of cards, drawn (not "up to"); `moved` names them afterwards.
       if (e.kind === 'draw' && e.reveal !== undefined) {
-        if (e.reveal !== true || e.count !== 1 || e.upTo !== undefined) {
-          issue(out, `${path}.reveal`, 'reveal is true, with a count of exactly 1 and no "up to"');
+        if (
+          e.reveal !== true ||
+          typeof e.count !== 'number' ||
+          e.count < 1 ||
+          e.upTo !== undefined
+        ) {
+          issue(out, `${path}.reveal`, 'reveal is true, with a number of cards and no "up to"');
         }
       }
       // D-151: "Discard any number of cards": the player chooses how many, so `count` is 0 and nothing else narrows the choice.

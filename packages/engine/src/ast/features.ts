@@ -2079,6 +2079,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cantHaveCounters',
     // CR 701.21a, 101.2: "This artifact can't be sacrificed."
     'cantBeSacrificed',
+    // CR 603.2d, 309.4c: "Room abilities of dungeons you own trigger an additional time."
+    'roomAbilitiesTriggerAgain',
     // D-220: "If a triggered ability of ... triggers, that ability triggers an additional time" (`doubleTriggers`).
     'doubleTriggers',
     'cantCastThis',
@@ -3641,6 +3643,8 @@ export const STATIC_KINDS = [
   'cantHaveCounters',
   /** "This artifact can't be sacrificed" (CR 701.21a, 101.2): the engine's `cantBeSacrificed`. */
   'cantBeSacrificed',
+  /** "Room abilities of dungeons you own trigger an additional time" (CR 603.2d, 309.4c): the engine's `roomAbilitiesTriggerAgain`. */
+  'roomAbilitiesTriggerAgain',
   /** "If a triggered ability of a Wizard you control triggers, that ability triggers an additional time" (CR 603.2d, D-220): `doubleTriggers`. */
   'doubleTriggers',
   /** "You can't cast ~ during your first, second, or third turns of the game" (CR 101.2, D-149): `cantCastThis`. */

@@ -963,7 +963,10 @@ export interface ChooseOptionDecision extends DecisionBase {
     // CR 310.9a, 310.12a: as a battle enters, its controller chooses its protector from among their living opponents: the options are `seat:<n>`, and `source` is the battle.
     | 'protector'
     // CR 309.5a, 701.49b: a player venturing from a room with two arrows leaving it chooses the room to move their venture marker into: the options are the names of the rooms.
-    | 'dungeonRoom';
+    | 'dungeonRoom'
+    // CR 701.49a, 701.49c, 309.2a: a player venturing into the dungeon while they own none in the command zone chooses the dungeon card to put there: the options are the names of the
+    // dungeons (one already completed included).
+    | 'dungeon';
   readonly options: readonly string[];
   /**
    * For purpose `'counterPick'` (CR 122.1, 122.5, 608.2d, "Remove any number of counters from among permanents on the battlefield", "Move a counter from target permanent onto a second

@@ -1234,8 +1234,8 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       // CR 726.1: "you take the initiative", "target player takes the initiative".
       return `${playerVerb(effect.player, ability, 'take')} the initiative`;
     case 'venture':
-      // CR 701.49d: "you venture into Undercity".
-      return `${playerVerb(effect.player, ability, 'venture')} into Undercity`;
+      // CR 701.49d: "you venture into Undercity"; CR 701.49a: "venture into the dungeon".
+      return `${playerVerb(effect.player, ability, 'venture')} into ${effect.dungeon === 'undercity' ? 'Undercity' : 'the dungeon'}`;
     case 'gainLevel':
       // CR 716.2a (D-235): the effect of a class level bar, "Level 2".
       return `Level ${effect.level}`;
