@@ -55,6 +55,9 @@ describe('Xolatoyac, the Smiling Flood', () => {
     g.passAll();
     g.expect.counters('Forest', { flood: 1 });
     g.expect.derived('Forest', { subtypes: ['Forest', 'Island'] });
+    // CR 305.6: an Island has the intrinsic "{T}: Add {U}" as well as its Forest ability.
+    g.act(0).tapForMana('Forest', { ability: 1 });
+    g.expect.pool(0, { U: 1 });
     g.expect.invariants();
   });
 
