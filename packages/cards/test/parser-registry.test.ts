@@ -211,6 +211,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.evoke-exile': asIs,
   'keyword.dash': asIs,
   'keyword.bestow': asIs,
+  // Eldrazi Incursion deck, group F (Elder Deep-Fiend).
+  'keyword.emerge': asIs,
   // Stage P23: Spectacle, Unearth and Escape are lines of their own.
   'keyword.spectacle': asIs,
   'keyword.freerunning': asIs,
@@ -817,6 +819,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cant-attack-block-unless': asIs,
   'static.creatures-with-less-power-cant-block': asIs,
   'static.attached-becomes': asIs,
+  'static.attached-becomes-with-ability': asIs,
   'static.pt-amount': asIs,
   'trigger.attacks-while': whenever,
   'trigger.cast-while': whenever,
@@ -1081,6 +1084,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'amount.for-each-still-exiled': spell((e) => `~ deals 2 damage to each opponent ${e}.`),
   // Stage P35 (D-176): the Korvold deck's text and token slice. The effect is a sentence of its own; the noun follows a sentence about a target.
+  // Ugin, the Ineffable: the sentence about the token the instruction before it created, after an exile of the top card.
+  'effect.token-leaves-return-exiled': permanent(
+    (e) =>
+      `+1: Exile the top card of your library face down and look at it. Create a 2/2 colorless Spirit creature token. ${cap(e)}.`,
+  ),
   'effect.it-has-ability': permanent(
     (e) =>
       `At the beginning of your upkeep, create a 0/1 colorless Eldrazi Spawn creature token. ${cap(e)}`,
@@ -1191,6 +1199,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `~ deals 1 damage to target creature. If ${e}, draw a card.`,
   ),
   'noun.player-or-planeswalker': spell((e) => `~ deals 1 damage to ${e}.`),
+  // Issue 115 (Mutated Cultist): the target of a removal of every counter.
+  'noun.permanent-or-opponent': spell((e) => `Remove all counters from ${e}.`),
   'noun.each-permanent-of-player': spell((e) => `~ deals 1 damage to target player and ${e}.`),
   'amount.for-each-card-type': spell((e) => `Target creature gets +1/+1 until end of turn ${e}.`),
   // Eris (issue 121): the count of distinct mana values among the cards of a zone.
@@ -1252,6 +1262,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.enters-and-cast': permanent((e) => `When ${e}, you gain 1 life.`),
   // Sauron deck (March from the Black Gate): one ability that two events cause.
   'trigger.enters-and-attacks': permanent((e) => `When ${e}, you gain 1 life.`),
+  // Issue 115 (Titans' Vanguard): a cast trigger and an attack trigger in one ability.
+  'trigger.cast-self-and-attacks': permanent((e) => `When ${e}, you gain 1 life.`),
   'trigger.enters-causes-trigger': permanent((e) => `Whenever ${e}, you gain 1 life.`),
   'noun.each-of-them': spell((e) => `Tap up to two target creatures. Put a stun counter on ${e}.`),
   // Stage P49 (D-206): the Vraska deck's triggers, conditions and statics. A trigger follows "Whenever"; a condition follows the trigger it conditions or
@@ -1313,6 +1325,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.gain-control-per-chooser': spell((e) => `${cap(e)}.`),
   'effect.untap-chosen-gain-haste': spell((e) => `${cap(e)}.`),
   'effect.per-chooser-draw-treasure': spell((e) => `${cap(e)}.`),
+  // Issue 115 (Benthic Anomaly): two sentences read as one instruction.
+  'effect.choose-per-opponent-copy-total': permanent((e) => `When ~ enters, ${e}.`),
   'effect.voter-chooses-per-vote': spell((e) => `${cap(e)}.`),
   'effect.gain-control-chosen-cant-attack-owner': spell((e) => `${cap(e)}.`),
   'effect.then-for-each-vote-counters': spell((e) => `${cap(e)}.`),
@@ -1921,6 +1935,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Abzan Armor, group C (Expel the Interlopers, Reunion of the House, Will of the Abzan).
   'noun.all-with-power-at-least-chosen-number': spell(
     (e) => `Choose a number between 0 and 10. Destroy ${e}.`,
+  ),
+  // Selective Obliteration (issue 115).
+  'noun.each-permanent-unless-colorless-or-chosen-color': spell(
+    (e) => `Each player chooses a color. Then exile ${e}.`,
   ),
   // Nightmare Unmaking (issue 138).
   'noun.each-with-power-versus-hand-size': spell((e) => `Exile ${e}.`),

@@ -193,6 +193,10 @@ export function checkGrantedParameter(k: Keyword, path: string, out: AstIssue[])
     // CR 702.189a: "firebending 4", a positive whole number.
     issue(out, `${path}.count`, 'firebending needs a positive integer');
   }
+  if (k?.kind === 'bloodthirst' && (!isCount(k.count) || k.count < 1)) {
+    // Issue 115 (CR 702.54a): "bloodthirst 2", a positive whole number.
+    issue(out, `${path}.count`, 'bloodthirst needs a positive integer');
+  }
   if (k?.kind === 'fabricate' && (!isCount(k.count) || k.count < 1)) {
     // CR 702.123a: "fabricate 1", a positive whole number (issue 114).
     issue(out, `${path}.count`, 'fabricate needs a positive integer');

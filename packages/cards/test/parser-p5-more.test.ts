@@ -87,6 +87,7 @@ describe('the vocabulary and the engine agree on what can be granted', () => {
       'firebending',
       'mobilize',
       'fabricate',
+      'bloodthirst',
     ];
     expect(GRANTABLE_KEYWORDS.map(([, kind]) => kind).sort()).toEqual(
       [...ENGINE_GRANTABLE].filter((kind) => !withParameter.includes(kind)).sort(),

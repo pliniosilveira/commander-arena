@@ -20,6 +20,7 @@ import type { IrAbility, IrNoun, IrStaticEffect, IrStaticPart } from '../ir/type
 import {
   AFFLICT_WORD,
   ANNIHILATOR_WORD,
+  BLOODTHIRST_WORD,
   FABRICATE_WORD,
   FIREBENDING_WORD,
   grantedKeyword,
@@ -707,6 +708,10 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       if (ANNIHILATOR_WORD.test(effect.keyword)) {
         return ['static:grantKeyword', 'keyword:annihilator'];
       }
+      // Issue 115 (CR 702.54a): the keyword node of a granted bloodthirst.
+      if (BLOODTHIRST_WORD.test(effect.keyword)) {
+        return ['static:grantKeyword', 'keyword:bloodthirst'];
+      }
       // CR 702.189a: the keyword node of a granted firebending.
       if (FIREBENDING_WORD.test(effect.keyword)) {
         return ['static:grantKeyword', 'keyword:firebending'];
@@ -769,7 +774,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'grantActivatedAbilitiesOfLinkedExile':
       return ['static:grantActivatedAbilitiesOfLinkedExile'];
     case 'costReduction':
-      return ['static:costReduction'];
+      return effect.colors === undefined ? ['static:costReduction'] : ['static:colorCostReduction'];
     case 'costIncrease':
       return ['static:costIncrease'];
     case 'abilityCostIncrease':
@@ -1040,6 +1045,31 @@ function lowerCostReduction(
           ...(thisWay === undefined ? {} : { forAlternative: thisWay }),
         },
       },
+    ],
+    rule: ability.rule,
+  };
+}
+
+/**
+ * "Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay." (Morophon, the Boundless, issue 115,
+ * CR 601.2f, 118.7, 604.2): the engine's `colorCostReduction` of the spells described, a static ability of the permanent it is on. Only a group of spells, with no condition.
+ */
+function lowerColorCostReduction(
+  ability: Static,
+  colors: readonly ('W' | 'U' | 'B' | 'R' | 'G')[],
+): LowerResult<readonly Ability[]> {
+  const { subject, condition, also } = ability.statement;
+  if (subject.det !== 'each' || condition !== undefined || also !== undefined) {
+    return failure(subject);
+  }
+  const missing = missingFeatures(['ability:static', 'static:colorCostReduction']);
+  if (missing.length > 0) return failure(ability, missing);
+  const filter = lowerFilter(subject);
+  if (!filter.ok) return filter;
+  return {
+    ok: true,
+    value: [
+      { kind: 'static', static: { kind: 'colorCostReduction', spells: filter.value, colors } },
     ],
     rule: ability.rule,
   };
@@ -2005,6 +2035,7 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   if (first.kind === 'duringYourTurnTax') return lowerDuringYourTurnTax(ability, first.amount);
   if (first.kind === 'costReduction') {
     if (more.length > 0) return failure(ability);
+    if (first.colors !== undefined) return lowerColorCostReduction(ability, first.colors);
     return lowerCostReduction(ability, first.amount, ctx, first.inCommandZone, first.thisWay);
   }
   // "Equip abilities you activate that target enchanted creature cost {3} less to activate." (Danitha group 3, D-428, CR 601.2f, 602.2b, 702.6a).
@@ -2414,6 +2445,8 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:costIncrease',
   'static:abilityCostIncrease',
   'static:plotCostReduction',
+  // Issue 115 (Morophon, the Boundless): "cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay."
+  'static:colorCostReduction',
   // D-428 (Danitha group 3): "Equip abilities you activate that target enchanted creature cost {3} less to activate."
   'static:abilityCostReduction',
   'static:setTypes',

@@ -44,6 +44,7 @@ import { CHOOSE_COPY_PAY_LOWERINGS } from './choose-copy-pay';
 import { CHOOSE_NEW_TARGETS_LOWERINGS } from './choose-new-targets';
 import { CHOOSE_ONE_OF_THEM_LOWERINGS } from './choose-one-of-them';
 import { CHOOSE_PER_OPPONENT_LOWERINGS } from './choose-per-opponent';
+import { CHOOSE_PER_OPPONENT_COPY_LOWERINGS } from './choose-per-opponent-copy';
 import { CHOSEN_COLOR_MANA_LOWERINGS } from './chosen-color-mana';
 import { CLASH_DEFENDING_LOWERINGS } from './clash-defending';
 import { amountArg, arg, type Effects, eachObject, failure, operand } from './clauses';
@@ -108,6 +109,7 @@ import { EACH_RETURNS_LOWERINGS } from './each-returns';
 import { EARTHBEND_LOWERINGS } from './earthbend';
 import { EDHREC_LOWERINGS } from './edhrec';
 import { PUMP, SEARCH } from './effects-more';
+import { ELDRAZI_INCURSION_D_LOWERINGS } from './eldrazi-incursion-d';
 import { ELVEN_COUNCIL_LOWERINGS } from './elven-council';
 import { ELVEN_COUNCIL_REVEAL_LOWERINGS } from './elven-council-reveal';
 import { ENCHANTED_PLAYER_LOWERINGS } from './enchanted-player';
@@ -479,6 +481,22 @@ const REMOVE_FROM_COMBAT: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Whenever you cast an Eldrazi creature spell with mana value 7 or greater, you may exile this card from your graveyard." (Kozilek's Return, CR 113.6b, 400.7): in a trigger that
+ * is not about the card's own permanent leaving the battlefield (there "this card" is the card that permanent became, `thisCard`), the text says the ability works while its card is in
+ * the graveyard, as "return this card from your graveyard" does (`lowerReturnSelf`): the card is `this`, and the ability gets `functionsIn: 'graveyard'`. Null when the clause is not that.
+ */
+function exileSelfFromGraveyard(clause: IrClause, ctx: LowerContext): LowerResult<Effects> | null {
+  const what = operand(clause, 'objects');
+  if (what?.kind !== 'noun' || what.det !== 'thisCard') return null;
+  if (arg(clause, 'fromYourGraveyard') === undefined) return null;
+  if (ctx.itIsCard || ctx.auraDies || !ctx.graveyardSource) return null;
+  const blocked = missingFeatures(['selector:this']);
+  if (blocked.length > 0) return failure(clause, blocked);
+  ctx.usedGraveyardSource = true;
+  return { ok: true, value: [{ kind: 'exile', objects: { kind: 'this' } }], rule: clause.rule };
+}
+
 function simple(
   verb: 'destroy' | 'exile' | 'counter' | 'tap' | 'untap' | 'transform' | 'explore',
 ): Lowering<IrClause, Effects> {
@@ -495,6 +513,7 @@ function simple(
       ctx.owner === 'spell'
         ? failure(clause)
         : null) ??
+      (verb === 'exile' ? exileSelfFromGraveyard(clause, ctx) : null) ??
       // "You may exile it" in a trigger of ~ dying: the card the permanent became (stage P30, D-135).
       eachObject(
         clause,
@@ -604,7 +623,11 @@ const DAMAGE: Lowering<IrClause, Effects> = {
     let from: ObjectRef | undefined;
     if (source !== undefined) {
       if (source.kind !== 'noun') return failure(clause);
-      if (source.ref !== 'self') {
+      if (source.det === 'thisCard') {
+        // Kozilek's Return (CR 113.6b, 113.7a): "If you do, this card deals 5 damage to each creature" after the ability exiled its own card from the graveyard it works from: the
+        // ability's source deals the damage, as it last existed (the exiled card is a new object, CR 400.7). Only once an earlier instruction made the ability one of the graveyard.
+        if (!ctx.usedGraveyardSource) return failure(clause);
+      } else if (source.ref !== 'self') {
         const blocked = missingFeatures(['selector:damageSource']);
         if (blocked.length > 0) return failure(clause, blocked);
         const ref = objectRefOf(source, ctx, { triggerSubject: true });
@@ -2835,6 +2858,27 @@ function ownTokenName(named: string, ctx: LowerContext): string | null {
  * "Investigate" (CR 701.16a, issue 128): the `createToken` of the Clue marks that the keyword action was done, for "whenever you investigate" (the engine's `investigate`).
  */
 function lowerCreateToken(clause: IrClause, ctx: LowerContext): LowerResult<Effects> {
+  // Ugin, the Ineffable (CR 603.7, 603.7c): "When that token leaves the battlefield, put the exiled card into your hand" (folded in by `ir/fold-token.ts`): only right after an exile of
+  // the top card, which the card is; the one `createToken` of the controller's own tokens carries the delayed ability.
+  const leaves = arg(clause, 'exiledToHandWhenLeaves');
+  if (leaves !== undefined) {
+    if (leaves.kind !== 'flag' || ctx.exiled !== 'top') return failure(clause);
+    const blocked = missingFeatures(['token:leavesReturnsExiled']);
+    if (blocked.length > 0) return failure(clause, blocked);
+    const { exiledToHandWhenLeaves: _flag, ...args } = clause.args;
+    const inner = lowerCreateToken({ ...clause, args }, ctx);
+    if (!inner.ok) return inner;
+    const [made, ...rest] = inner.value;
+    if (
+      made?.kind !== 'createToken' ||
+      rest.length > 0 ||
+      made.controller !== undefined ||
+      made.forEachOpponent !== undefined
+    ) {
+      return failure(clause);
+    }
+    return { ...inner, value: [{ ...made, exiledToHandWhenLeaves: true }] };
+  }
   const lowered = lowerCreateTokenBase(clause, ctx);
   if (!lowered.ok) return lowered;
   const token = arg(clause, 'token');
@@ -3560,6 +3604,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...FEATHER_G2_LOWERINGS,
   // Quandrix Unlimited deck, group I: "double the value of X".
   ...UNBOUND_I_LOWERINGS,
+  ...ELDRAZI_INCURSION_D_LOWERINGS,
   // D-459, D-460: "It gains haste.", "Exile it at the beginning of the next end step.", "If it would leave the battlefield, exile it instead ...", "Put each creature card exiled with ~ onto the battlefield ...".
   ...GISA_G4_LOWERINGS,
   ...VELOCI_B_LOWERINGS,
@@ -3618,6 +3663,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...SECRET_PLAYER_LOWERINGS,
   ...VOTE_PERMANENTS_LOWERINGS,
   ...PLAYER_CHOICES_LOWERINGS,
+  ...CHOOSE_PER_OPPONENT_COPY_LOWERINGS,
   // Valakut Exploration: "put them into their owner's graveyard, then ~ deals that much damage to each opponent" after "if there are cards exiled with ~".
   ...EXILED_WITH_LOWERINGS,
   ...FINALE_LOWERINGS,

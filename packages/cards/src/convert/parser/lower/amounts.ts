@@ -315,6 +315,13 @@ export function lowerAmount(
         if (moved !== null) return moved;
         return { ok: true, value: { kind: 'movedCount' }, rule };
       }
+      // CR 608.2c, 701.21a (Angelic Aberration): "sacrifice any number of creatures ... Create that many ... tokens": right after an instruction that sacrificed, "that many" is
+      // how many permanents it sacrificed (the engine's `thisWay`), not the amount of an event.
+      if (amount.thatMany === true && ctx.lastEffectKind === 'sacrifice') {
+        const sacrificed = needs('thisWay');
+        if (sacrificed !== null) return sacrificed;
+        return { ok: true, value: { kind: 'thisWay', what: 'sacrificed' }, rule };
+      }
       // "You gain that much life" (stage P29, D-133): the damage of the event that caused the trigger; `validateCard`
       // checks the trigger is one that has it.
       const blocked = needs('triggerDamage');

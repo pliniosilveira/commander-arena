@@ -772,7 +772,7 @@ function lowerMayPay(
     const lowered = lowerCost(item, {
       hybrid: true,
       eventLife: ctx.lifeGainTrigger === true,
-      ...(item.kind === 'energy' ? { unless: true } : {}),
+      ...(item.kind === 'energy' || item.kind === 'putOpponentExile' ? { unless: true } : {}),
     });
     if (!lowered.ok) return lowered;
     cost.push(lowered.value);

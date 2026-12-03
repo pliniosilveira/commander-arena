@@ -253,6 +253,7 @@ function copyObject(
       castFromCommandZone: false,
       kicked: stack.kicked,
       ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
+      ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
       // CR 707.10: the additional costs paid are copied too (the number of times a replicate cost was paid); only casting
       // triggers Replicate, so a copy never copies again.
       ...(stack.replicated === undefined ? {} : { replicated: stack.replicated }),

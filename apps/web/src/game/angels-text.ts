@@ -26,6 +26,7 @@ import { asCreatures } from './artifacts-text';
 import { activationCostText } from './cost-text';
 import { productionWords } from './dinosaurs-text';
 import { spendOnDragonWords, spentRiderText } from './dragons-text';
+import { spendOnEldraziWords } from './eldrazi-mana-text';
 import { thingsPhrase } from './filter-text';
 import { manaSpentWords } from './mana-spent-text';
 import { COLOR_NAMES } from './words';
@@ -311,10 +312,12 @@ export function manaRestrictionWording(
   } else if (ability.spendOnly?.turnFaceUp === true) {
     text = `${text}. Spend this mana only to turn permanents face up`;
   } else if (ability.spendOnly !== undefined) {
+    // Issue 115: "colorless Eldrazi spells or activate abilities of colorless Eldrazi", "a spell with devoid".
     const spells =
-      ability.spendOnly.alsoAbilities === true
+      spendOnEldraziWords(ability.spendOnly) ??
+      (ability.spendOnly.alsoAbilities === true
         ? spendOnDragonWords(ability.spendOnly)
-        : spendOnWords(ability.spendOnly);
+        : spendOnWords(ability.spendOnly));
     if (spells === null) return null;
     text = `${text}. Spend this mana only to cast ${spells}`;
   }
@@ -359,10 +362,12 @@ export function restrictionWords(restriction: PoolRestriction): string {
       return `Spend only to cast ${restriction.types.join(' or ')} spells`;
     case 'spellMatch': {
       // D-151: "Spend only to cast Dragon spells or activate abilities of Dragons".
+      // Issue 115: "colorless Eldrazi spells or activate abilities of colorless Eldrazi", "a spell with devoid".
       const spells =
-        restriction.alsoAbilities === true
+        spendOnEldraziWords(restriction) ??
+        (restriction.alsoAbilities === true
           ? spendOnDragonWords(restriction)
-          : spendOnWords(restriction);
+          : spendOnWords(restriction));
       return spells === null ? 'Spend only on certain spells' : `Spend only to cast ${spells}`;
     }
   }
