@@ -128,6 +128,8 @@ const CONTROL_CONDITIONS = [
   'condition.dont-control-a',
   'condition.control-at-least',
   'condition.control-none',
+  // The Urza's lands: "{T}: Add {C}. If you control an Urza's Power-Plant and an Urza's Tower, add {C}{C} instead." (CR 205.3i, 605.3b).
+  'condition.control-land-kinds',
   // Issue 128 (Mechanized Production): "Then if you control eight or more artifacts with the same name as one another, you win the game."
   'condition.same-name',
   'condition.control-commander',
