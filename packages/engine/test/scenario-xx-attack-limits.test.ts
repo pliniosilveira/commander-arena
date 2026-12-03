@@ -10,6 +10,7 @@ import { attackedGame, type Builder, canBlock } from './restriction-helpers';
 
 const SHY = 'SYNTHETIC Shy Colossus'; // can't attack or block unless you control another creature with power 4 or greater
 const GUARD = 'SYNTHETIC Landbound Guard'; // can't block unless you control two or more lands
+const BRUTE = 'SYNTHETIC Blessed Brute'; // can't attack or block unless you have the city's blessing
 const CHARGER = 'SYNTHETIC Healthy Charger'; // can't attack unless you have 30 or more life
 const AURA = 'SYNTHETIC Grounding Aura';
 const CALM = 'SYNTHETIC Calm Down';
@@ -18,7 +19,7 @@ const SMALL = 'SYNTHETIC Goblin 1/1';
 const BEARS = 'Grizzly Bears';
 
 describe('the cards are valid', () => {
-  test.each([SHY, GUARD, CHARGER, AURA, CALM])('%s', (name) => {
+  test.each([SHY, GUARD, BRUTE, CHARGER, AURA, CALM])('%s', (name) => {
     expect(validateCard(syntheticCard(name))).toEqual([]);
   });
 });
@@ -222,5 +223,26 @@ describe('validation', () => {
     ['no condition', { ...ok, unless: undefined }],
   ])('%s is refused', (_name, s) => {
     expect(validateCard(withStatic(s)).length).toBeGreaterThan(0);
+  });
+});
+
+describe('"unless you have the city\'s blessing" (CR 702.131c, 508.1a)', () => {
+  test('without the blessing it can not attack; with it, it can', () => {
+    const no = atAttackers((b) => b.battlefield(BRUTE));
+    no.expect.canAttack(BRUTE, false);
+    const yes = atAttackers((b) => b.citysBlessing().battlefield(BRUTE));
+    yes.expect.canAttack(BRUTE, true);
+  });
+
+  test("only the controller's own blessing counts, not an opponent's", () => {
+    const b = scenario().seat(0).library('Island', { count: 4 }).battlefield(BRUTE);
+    const g = b
+      .seat(1)
+      .library('Island', { count: 4 })
+      .citysBlessing()
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.expect.canAttack(BRUTE, false);
   });
 });

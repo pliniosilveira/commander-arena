@@ -186,7 +186,10 @@ export interface StaticPrevention {
     | 'dealtByThis'
     | 'dealtToYouAndYourOtherPermanents'
     | 'dealtToYouAndYourPlaneswalkers'
-    | 'dealtToYouAndYourPermanents';
+    | 'dealtToYouAndYourPermanents'
+    | 'dealtToYourOther';
+  /** The `recipients` filter of a `dealtToYourOther` prevention, for its text. */
+  readonly recipients?: ObjectFilter;
   /** "Prevent half that damage, rounded up" (Gisela, Blade of Goldnight): half of the damage of an event, rounded up, is prevented. */
   readonly half?: true;
   /** "Prevent all but N of that damage": the damage this prevention leaves (Ajani Steadfast's emblem). */
@@ -292,16 +295,27 @@ function aroundPreventions(
             : recipient !== undefined &&
               recipient.zone === 'battlefield' &&
               controllerOf(state, recipient) === controller &&
-              (a.static.events === 'dealtToYouAndYourOtherPermanents'
-                ? recipient.id !== obj.id
-                : a.static.events === 'dealtToYouAndYourPermanents' ||
-                  derive(state, recipient).types.includes('planeswalker'));
+              (a.static.events === 'dealtToYourOther'
+                ? // CR 109.4, 120.3 (Temple Altisaur): "another Dinosaur you control": not this permanent, one the controller controls that the filter matches, as it is now.
+                  recipient.id !== obj.id &&
+                  a.static.recipients !== undefined &&
+                  matchesFilter(
+                    state,
+                    recipient,
+                    { ...a.static.recipients, zone: 'battlefield' },
+                    { controller, source: obj.id },
+                  )
+                : a.static.events === 'dealtToYouAndYourOtherPermanents'
+                  ? recipient.id !== obj.id
+                  : a.static.events === 'dealtToYouAndYourPermanents' ||
+                    derive(state, recipient).types.includes('planeswalker'));
       if (covers) {
         found.push({
           object: obj.id,
           index,
           scope: a.static.scope,
           around: a.static.events,
+          ...(a.static.recipients === undefined ? {} : { recipients: a.static.recipients }),
           ...(a.static.keep === undefined ? {} : { keep: a.static.keep }),
           ...(a.static.half === true ? { half: true as const } : {}),
         });

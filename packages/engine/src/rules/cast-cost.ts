@@ -112,6 +112,8 @@ export interface SpellCost {
   readonly discardFilter?: ObjectFilter;
   /** The filter of the single Behold cost, or null. */
   readonly behold: ObjectFilter | null;
+  /** The Behold cost is a plain reveal of a card from the hand (no permanent can be chosen). */
+  readonly beholdHandOnly?: true;
   /** How many other cards of the caster's graveyard are exiled (Escape, CR 702.138a, D-124). */
   readonly exile: number;
   /** CR 118.8, 601.2b ("As an additional cost to cast this spell, exile three creature cards from your graveyard"): the cards of the caster's graveyard the cost exiles, of the kind the filter names; absent for none. */
@@ -562,6 +564,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   // CR 118.8, 701.9: "discard a land card" as an additional cost: the cards that may be discarded are those the filter matches.
   let additionalDiscardFilter: ObjectFilter | undefined;
   let behold: ObjectFilter | null = null;
+  let beholdHandOnly = false;
   let exileFromHand: ObjectFilter | null = null;
   let blight = 0;
   let exileGraveyard: GraveyardExile | undefined;
@@ -576,8 +579,10 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     } else if (c.kind === 'discard') {
       discard += c.count;
       if (c.filter !== undefined) additionalDiscardFilter = c.filter;
-    } else if (c.kind === 'behold') behold = c.filter;
-    else if (c.kind === 'exileFromHand') exileFromHand = c.filter;
+    } else if (c.kind === 'behold') {
+      behold = c.filter;
+      beholdHandOnly = c.handOnly === true;
+    } else if (c.kind === 'exileFromHand') exileFromHand = c.filter;
     else if (c.kind === 'exileFromGraveyard') {
       exileGraveyard = { filter: c.filter, count: c.count };
     }
@@ -720,6 +725,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
         ? {}
         : { discardFilter: additionalDiscardFilter }),
     behold,
+    ...(beholdHandOnly ? { beholdHandOnly: true as const } : {}),
     exile,
     ...(exileGraveyard === undefined ? {} : { exileGraveyard }),
     exileFromHand,
@@ -962,7 +968,10 @@ export function canPaySpellCost(
   ) {
     return false;
   }
-  if (cost.behold !== null && beholdCandidates(state, seat, spell.id, cost.behold).length === 0) {
+  if (
+    cost.behold !== null &&
+    beholdCandidates(state, seat, spell.id, cost.behold, cost.beholdHandOnly === true).length === 0
+  ) {
     return false;
   }
   if (

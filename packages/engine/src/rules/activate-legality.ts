@@ -6,7 +6,12 @@
 import type { ObjectId, SeatId } from '../ids';
 import { definitionOf, getObject, zoneList } from '../state/ops';
 import type { ActivatedAbility, GameObject, GameState } from '../state/types';
-import { adjustedAbility, mayReduceByTargets, reducedForTargets } from './activate-adjust';
+import {
+  adjustedAbility,
+  mayReduceByTargets,
+  reducedCosts,
+  reducedForTargets,
+} from './activate-adjust';
 import { costRefusal } from './activate-costs';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
@@ -178,6 +183,15 @@ function reducibleForSomeTarget(
   ability: ActivatedAbility,
   ctx: { readonly controller: SeatId; readonly source: ObjectId },
 ): boolean {
+  // Wayta (CR 601.2c, 602.2b): the ability's own reduction by its targets. The question "may this be activated at all?" assumes the most favourable targets, as `spellTargets` does for a spell
+  // (D-207): the targets are chosen before the cost is paid, so a player who can pay only the reduced cost may begin the activation (and cannot finish it with other targets).
+  const own = ability.costReducedIfTargets;
+  if (
+    own !== undefined &&
+    costRefusal(state, seat, obj, reducedCosts(ability.cost, own.generic)) === null
+  ) {
+    return true;
+  }
   const spec = ability.targets?.[0];
   if (spec === undefined || !mayReduceByTargets(state, seat, ability)) return false;
   return legalTargets(state, spec, ctx).some((t) => {

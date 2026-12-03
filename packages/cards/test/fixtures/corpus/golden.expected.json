@@ -1,5 +1,5 @@
 {
-  "parserVersion": 237,
+  "parserVersion": 239,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -24,6 +24,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "cab001dc"
+    },
+    "006bbd8b-2007-419d-8b84-9ff73f2f95b7": {
+      "name": "Thunderherd Migration",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f37b5096"
     },
     "008011e2-7b82-4962-af6e-be627112f37f": {
       "name": "Theft of Dreams",
@@ -1216,6 +1224,14 @@
       "reasons": [],
       "ast": "77238bdf"
     },
+    "0f5f6f3e-1b3c-43e2-b11d-bd454366845c": {
+      "name": "Bronzebeak Foragers",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4545775e"
+    },
     "0f93d88c-9d2e-416d-a10b-99483360b1fb": {
       "name": "Zurgo Stormrender",
       "group": "acceptance",
@@ -1705,6 +1721,14 @@
       "reasons": [],
       "ast": "63bacb23"
     },
+    "178a79e2-64fd-4777-95fe-98b7834a642a": {
+      "name": "Quartzwood Crasher",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a2c4aac2"
+    },
     "17975a20-2c13-4325-be1e-0bcda5063a2d": {
       "name": "Terastodon",
       "group": "acceptance",
@@ -1736,6 +1760,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "bb55ad41"
+    },
+    "17da3654-7517-473b-89e7-0303f6f030cb": {
+      "name": "Deathgorge Scavenger",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9504618f"
     },
     "17e905ca-c0bd-473d-95a7-e180ba5fea43": {
       "name": "Mirror Entity",
@@ -2009,6 +2041,14 @@
       "reasons": [],
       "ast": "f5077df0"
     },
+    "1ba92b64-d821-4c24-aed6-fc90d0c63c10": {
+      "name": "Wrathful Raptors",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b782adb7"
+    },
     "1bb7a942-c4b9-47a2-9782-3ec3efcdaff5": {
       "name": "Steward of the Harvest",
       "group": "acceptance",
@@ -2273,6 +2313,14 @@
       "reasons": [],
       "ast": "da837c11"
     },
+    "1f499d39-b963-45c0-9604-d3cab98c9e05": {
+      "name": "Temple Altisaur",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c2126586"
+    },
     "1f91297a-ec2b-4ea8-9198-aa1daac20ff8": {
       "name": "Metallic Mimic",
       "group": "training",
@@ -2528,6 +2576,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "e3157156"
+    },
+    "23270e4a-a222-4ffb-a946-d0e20d665187": {
+      "name": "Zacama, Primal Calamity",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "bc311ee3"
     },
     "23467047-6dba-4498-b783-1ebc4f74b8c2": {
       "name": "Ancient Tomb",
@@ -3323,6 +3379,14 @@
       "reasons": [],
       "ast": "c2f743ca"
     },
+    "2ecda58d-9aa9-4857-bdc5-b6b7b70a79c0": {
+      "name": "Savage Stomp",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4b74ba5c"
+    },
     "2ef0961a-0543-4371-8c2a-333881b735e5": {
       "name": "Tomik, Wielder of Law",
       "group": "acceptance",
@@ -3362,6 +3426,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "5f4d22c9"
+    },
+    "2f618a4a-8b76-4c87-baa7-fb6a17f6f51c": {
+      "name": "Sunfrill Imitator",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "eef50e32"
     },
     "2f6e9ab8-6951-4c5f-bcde-0e96e0fe87f2": {
       "name": "Exalted Angel",
@@ -4142,6 +4214,14 @@
       "reasons": [],
       "ast": "4e6ece74"
     },
+    "3875aef0-3102-4fbf-be90-e4139f7a2348": {
+      "name": "Wayward Swordtooth",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "5fedcbec"
+    },
     "3891a3b6-d8ac-4cd3-b2f6-d6d786e89a67": {
       "name": "Fiend of the Shadows",
       "group": "acceptance",
@@ -4463,6 +4543,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "29685c40"
+    },
+    "3c2aec69-ffd9-4a34-888c-58adbbb99bb5": {
+      "name": "Wakening Sun's Avatar",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2d1a5912"
     },
     "3c49e98d-d33b-47fa-8b07-b38b367de2c7": {
       "name": "Angel of Sanctions",
@@ -5271,6 +5359,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "2ac2b45b"
+    },
+    "48e8ae59-a234-498e-9dae-bac8d1424ea5": {
+      "name": "Runic Armasaur",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9a0df7e4"
     },
     "490df3b5-ece2-45bb-af38-fcd7f83e37b0": {
       "name": "Mistmeadow Skulk",
@@ -7976,6 +8072,14 @@
       "reasons": [],
       "ast": "b5105de1"
     },
+    "6cac6f76-f3c6-4b00-a468-166b07853401": {
+      "name": "Shifting Ceratops",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "5472286a"
+    },
     "6cb8b8c4-0674-4f14-9d89-010969fbb80e": {
       "name": "Grave Researcher // Reanimate",
       "group": "holdout",
@@ -8528,6 +8632,14 @@
       "reasons": [],
       "ast": "23d93cd0"
     },
+    "747f6d0f-3c10-4fef-b7ae-f578c8964ab5": {
+      "name": "Progenitor's Icon",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "255c70af"
+    },
     "74a62c7b-4753-4af2-b7a1-9a4ae8988801": {
       "name": "Puresteel Paladin",
       "group": "acceptance",
@@ -8641,6 +8753,14 @@
       "reasons": [],
       "ast": "f5d747b7"
     },
+    "75fddffb-68f4-4b65-bf3b-4e2ada62a522": {
+      "name": "Scion of Calamity",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8a22ac9e"
+    },
     "761021ce-4559-464e-aa03-85c2fe78e267": {
       "name": "Rishkar, Peema Renegade",
       "group": "training",
@@ -8688,6 +8808,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "5637da21"
+    },
+    "76d07c99-8c6b-4c2c-a0f6-47541999015b": {
+      "name": "From the Rubble",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4d6189fa"
     },
     "76dc9452-4e81-4152-bb4d-cdec6db767ed": {
       "name": "Cataclysmic Prospecting",
@@ -8888,6 +9016,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "e1a66262"
+    },
+    "797c2b1c-c373-4735-b397-f561559c7c61": {
+      "name": "Regal Behemoth",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2cc83b30"
     },
     "79824266-bffa-476c-bdd3-976e9d789a42": {
       "name": "Goblin Negotiation",
@@ -12137,6 +12273,14 @@
       "reasons": [],
       "ast": "e12945a9"
     },
+    "a3ce0fa9-8742-4e2c-a8a0-00fc009f998a": {
+      "name": "Ixalli's Lorekeeper",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b5c69fde"
+    },
     "a3f10772-d055-419d-a535-4f094eaf437c": {
       "name": "Borrowing 100,000 Arrows",
       "group": "acceptance",
@@ -12729,6 +12873,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "8ea57511"
+    },
+    "ac4d5a97-6177-4eac-b0f2-cf10531ad879": {
+      "name": "Dinosaur Egg",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "85687ea3"
     },
     "ac675899-25bb-4f06-9c8c-bf188024495f": {
       "name": "Firemane Commando",
@@ -13382,6 +13534,14 @@
       "reasons": [],
       "ast": "9387e928"
     },
+    "b3fe2f61-c58e-4ebc-a5e3-99d6b6f62caf": {
+      "name": "Marauding Raptor",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "0b4c96c6"
+    },
     "b401a490-d25f-4029-bb91-8999e140c6a1": {
       "name": "Armed with Proof",
       "group": "acceptance",
@@ -13574,6 +13734,14 @@
       "reasons": [],
       "ast": "52d892db"
     },
+    "b828ba28-e98d-498b-9ab4-d4aa7143e407": {
+      "name": "Pantlaza, Sun-Favored",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4311b762"
+    },
     "b83080af-9616-4dc3-bc47-6ef84b9ccc1b": {
       "name": "Dire Fleet Ravager",
       "group": "acceptance",
@@ -13678,6 +13846,14 @@
       "reasons": [],
       "ast": "5cb0396e"
     },
+    "b9243163-b726-432e-830f-86132aa7f34a": {
+      "name": "Kinjalli's Sunwing",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "6d92c856"
+    },
     "b93915ac-744b-4b59-8f16-ae68d6d898c6": {
       "name": "Guinan, Ancient Advisor",
       "group": "acceptance",
@@ -13773,6 +13949,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "0d33da74"
+    },
+    "ba13cbdb-8043-4c1b-8a85-084c86886ac8": {
+      "name": "Descendants' Path",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "dae4024d"
     },
     "ba72d4a9-6f36-4796-bd71-2342fa9b4a30": {
       "name": "Yuna, Grand Summoner",
@@ -14894,6 +15078,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "9d576d62"
+    },
+    "cb15a8dd-57fe-466f-847e-66476b690a1f": {
+      "name": "Xenagos, God of Revels",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "514b8023"
     },
     "cb1afab6-b9c8-4b9c-840b-24106523a783": {
       "name": "Kodama of the East Tree",
@@ -16832,6 +17024,14 @@
       "reasons": [],
       "ast": "fe9ecaed"
     },
+    "e507df33-d150-4b21-8ddb-90799f412dd8": {
+      "name": "Wayta, Trainer Prodigy",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f1fd7506"
+    },
     "e5912d21-e188-4b9e-8e92-a6e8196353c6": {
       "name": "Mogis, God of Slaughter",
       "group": "acceptance",
@@ -18612,6 +18812,14 @@
       "reasons": [],
       "ast": "5388b483"
     },
+    "fc467fe5-85ab-4c95-8d21-49096778b107": {
+      "name": "Apex Altisaur",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "be35b5c2"
+    },
     "fc7b46af-6c07-455a-99c7-f1bccaa2a5f4": {
       "name": "Kederekt Parasite",
       "group": "acceptance",
@@ -18832,8 +19040,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2057,
-      "total": 2073
+      "supported": 2083,
+      "total": 2099
     }
   }
 }
