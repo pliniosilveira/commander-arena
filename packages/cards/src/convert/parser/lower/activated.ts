@@ -234,6 +234,18 @@ function spentRiderOf(clause: IrClause): ManaAbility['spentRider'] | null {
     if (!plainClause(clause)) return null;
     return { spells: { commander: true }, grants: { countersCommanderCasts: true } };
   }
+  // "When you spend this mana to cast a spell or activate an ability, copy that spell or ability. You may choose new targets for the copy." (Sunken Palace, CR 106.6, 603.2, 707.10,
+  // 707.10c): any spell, and an activated ability too; the copy may have new targets.
+  const orAbility = clause.args.copyAbility;
+  if (orAbility?.kind === 'flag' && orAbility.value) {
+    if (!plainClause(clause)) return null;
+    const newTargets = clause.args.newTargets;
+    return {
+      orAbility: true,
+      spells: {},
+      grants: { copySpell: newTargets?.kind === 'flag' && newTargets.value ? 'may' : 'no' },
+    };
+  }
   const spells = clause.args.spells;
   if (spells?.kind !== 'noun' || !plainClause(clause)) return null;
   // "When that mana is spent to cast a red instant or sorcery spell, copy that spell and you may choose new targets for the copy." (D-328, CR 707.10, 707.10c):
@@ -517,6 +529,8 @@ function lowerManaAbility(
     'exileLinked' in spentRider.grants
       ? (['ability:manaSpentRiderExile'] as const)
       : []),
+    // Sunken Palace: the rider also names the abilities the mana is spent on, and copies them.
+    ...(spentRider?.orAbility === true ? (['ability:manaSpentRiderCopyAbility'] as const) : []),
     ...(production.kind === 'anyCombination' && production.distinct === true
       ? (['ability:manaDistinctColors'] as const)
       : []),
@@ -530,6 +544,8 @@ function lowerManaAbility(
   const manas = costs.value.filter((c) => c.kind === 'mana').length;
   const lives = costs.value.filter((c) => c.kind === 'payLife').length;
   const mills = costs.value.filter((c) => c.kind === 'mill').length;
+  // CR 118.3, 406.1 (Sunken Palace): "Exile seven cards from your graveyard", one such cost, a fixed number of cards.
+  const exiles = costs.value.filter((c) => c.kind === 'exileFromGraveyard').length;
   // Issue 105 (Aether Hub, CR 107.14): "Pay {E}", one such cost.
   const energies = costs.value.filter((c) => c.kind === 'energy').length;
   // Issue 245 (Vivid Grove): "Remove a charge counter from ~", one such cost of the permanent itself.
@@ -561,6 +577,7 @@ function lowerManaAbility(
     manas <= 1 &&
     lives <= 1 &&
     mills <= 1 &&
+    exiles <= 1 &&
     energies <= 1 &&
     removals <= 1 &&
     additions <= 1 &&
@@ -576,6 +593,7 @@ function lowerManaAbility(
       manas +
       lives +
       mills +
+      exiles +
       energies +
       removals +
       additions +

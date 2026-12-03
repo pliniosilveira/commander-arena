@@ -1289,6 +1289,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.enters-and-attacks': permanent((e) => `When ${e}, you gain 1 life.`),
   // Issue 115 (Titans' Vanguard): a cast trigger and an attack trigger in one ability.
   'trigger.cast-self-and-attacks': permanent((e) => `When ${e}, you gain 1 life.`),
+  // Desert Warfare: a sacrifice and a card put into a graveyard in one ability.
+  'trigger.sacrifice-and-graveyard': whenever,
   'trigger.enters-causes-trigger': permanent((e) => `Whenever ${e}, you gain 1 life.`),
   'noun.each-of-them': spell((e) => `Tap up to two target creatures. Put a stun counter on ${e}.`),
   // Stage P49 (D-206): the Vraska deck's triggers, conditions and statics. A trigger follows "Whenever"; a condition follows the trigger it conditions or
@@ -1919,6 +1921,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Group 2b-b (D-328): the rider that copies the spell the mana is spent on follows the "Add" sentence of its mana ability.
   'effect.mana-rider-copy': permanent((e) => `{T}: Add {R}. ${cap(e)}.`),
+  // Sunken Palace (issue 117): the two sentences of the rider that copies a spell or an ability follow the "Add" sentence.
+  'effect.mana-rider-copy-ability': permanent((e) => `{T}: Add {U}. ${cap(e)}.`),
   // Forger's Foundry (issue 121): the rider of the mana the ability before it adds.
   'effect.mana-rider-exile': permanent((e) => `{T}: Add {U}. ${cap(e)}.`),
   // Bloodthirsty Adversary (issue 121): the payment and the ability it buys.

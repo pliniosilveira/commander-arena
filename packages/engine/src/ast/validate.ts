@@ -1982,12 +1982,15 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           "an opponent's graveyard goes with a trigger for each card, not a batch, first-time or self trigger",
         );
       }
-      if (!isOneOf(t.from, ['anywhere', 'library', 'notBattlefield'])) {
+      if (!isOneOf(t.from, ['anywhere', 'library', 'notBattlefield', 'handOrLibrary'])) {
         issue(
           out,
           `${path}.from`,
-          `from must be "anywhere", "library" or "notBattlefield", not ${String(t.from)}`,
+          `from must be "anywhere", "library", "notBattlefield" or "handOrLibrary", not ${String(t.from)}`,
         );
+      }
+      if (t.from === 'handOrLibrary' && (t.who !== 'you' || t.self !== undefined)) {
+        issue(out, `${path}.from`, '"handOrLibrary" is the graveyard of "you", not a self trigger');
       }
       if (t.who === 'any' && t.firstTimeEachTurn !== undefined) {
         issue(
@@ -2950,6 +2953,11 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           : {}),
         ...(selfCast ? { selfCast: true } : {}),
         ...(a.trigger?.kind === 'dies' ? { diesTrigger: true } : {}),
+        // Desert Warfare: a sacrificed permanent, or one card put into a graveyard, is the card a delayed ability puts onto the battlefield.
+        ...(a.trigger?.kind === 'permanentSacrificed' ||
+        (a.trigger?.kind === 'putIntoGraveyard' && a.trigger.batch !== true)
+          ? { graveyardCardTrigger: true }
+          : {}),
         // D-657: the Aura's own trigger "when enchanted creature dies".
         ...(a.trigger?.kind === 'dies' && kindOf(a.trigger.what) === 'attached'
           ? { auraDiesTrigger: true }

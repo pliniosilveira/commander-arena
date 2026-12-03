@@ -34,5 +34,9 @@ describe('the triggers of a graveyard', () => {
     expect(say({ kind: 'putIntoGraveyard', who: 'you', from: 'library', filter: creature })).toBe(
       'Whenever a creature card is put into your graveyard from your library',
     );
+    // Desert Warfare (CR 603.2, 404.1): from the hand or the library.
+    expect(
+      say({ kind: 'putIntoGraveyard', who: 'you', from: 'handOrLibrary', filter: creature }),
+    ).toBe('Whenever a creature card is put into your graveyard from your hand or library');
   });
 });

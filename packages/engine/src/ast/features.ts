@@ -174,6 +174,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaSpentRiderCounters',
     // Issue 121: "When you spend this mana to cast an instant or sorcery spell with mana value 3 or less, you may exile that spell instead" (`spentRider.grants.exileLinked`).
     'manaSpentRiderExile',
+    // Sunken Palace: "When you spend this mana to cast a spell or activate an ability, copy that spell or ability" (`spentRider.orAbility`, CR 707.10).
+    'manaSpentRiderCopyAbility',
     // D-327: "Mill a card. You may play that card this turn." (`mayPlay` of the cards a `mill` put into the graveyard).
     'mayPlayFromGraveyard',
     // D-411: "Mill four cards. You may put a land card from among them into your hand." (`ChooseSelector.fromMoved`: the choice among the cards `moved` names).
@@ -960,6 +962,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'leftGraveyardDuringYourTurn',
     // CR 603.2 (Szarel, Genesis Shepherd): "Whenever you sacrifice another nontoken permanent during your turn" (`permanentSacrificed` with `duringTurn`).
     'sacrificedDuringYourTurn',
+    // Desert Warfare: "a Desert card is put into your graveyard from your hand or library" (`putIntoGraveyard` with `from` `handOrLibrary`).
+    'putIntoGraveyardFromHand',
     // D-510: "Whenever you tap an untapped creature an opponent controls" (`becomesTapped` with `by`), "if it isn't being declared as an attacker"
     // (`notAsAttacker`) and "Whenever you tap one or more untapped creatures" (`batch`).
     'tappedBy',
@@ -1245,6 +1249,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exert',
     // "Put a -0/-1 counter on this creature: Add {G}." (CR 118.3, 122.1: Wall of Roots).
     'putCounters',
+    // "{1}{U}, {T}, Exile seven cards from your graveyard: Add {U}." (Sunken Palace, CR 118.3, 406.1, 605.3b): a fixed number of cards, chosen by the player or the oldest.
+    'exileFromGraveyard',
   ],
   // D-099: `couldProduce` (CR 106.7) and `combination` ("Add {R}{R}, {R}{W}, or {W}{W}").
   manaProductionKinds: [
@@ -2658,6 +2664,8 @@ export const ABILITY_FEATURES = [
   'manaSpentRiderCounters',
   /** Issue 121: `spentRider.grants.exileLinked`: a spell cast with the mana may be exiled as it resolves and is remembered by the permanent (Forger's Foundry). */
   'manaSpentRiderExile',
+  /** Sunken Palace (CR 707.10): `spentRider.orAbility`: the rider also triggers when the mana pays for an activated ability, and copies that ability. */
+  'manaSpentRiderCopyAbility',
   /** "Mill a card. You may play that card this turn" (D-327, CR 601.2, 305.1): the engine's `mayPlay` of a card a `mill` put into its owner's graveyard. */
   'mayPlayFromGraveyard',
   /** "Mill four cards. You may put a land card from among them into your hand" (D-411, CR 608.2c, 608.2d): the engine's `ChooseSelector.fromMoved` of a `moveToZone`. */
@@ -2882,6 +2890,8 @@ export const TRIGGER_FEATURES = [
   'leftGraveyardDuringYourTurn',
   /** "Whenever you sacrifice another nontoken permanent during your turn" (CR 603.2, Szarel): `permanentSacrificed` with `duringTurn`. */
   'sacrificedDuringYourTurn',
+  /** "Whenever a Desert card is put into your graveyard from your hand or library" (CR 603.2, Desert Warfare): `putIntoGraveyard` with `from` `handOrLibrary`. */
+  'putIntoGraveyardFromHand',
   /** "Whenever this creature or another permanent enters from a graveyard" (issue 102, CR 603.6a): `entersBattlefield` with `fromGraveyard`. */
   'entersBattlefieldFromGraveyard',
   /** "Whenever this creature or another creature enters from your graveyard" (CR 603.6a, 404.1): `entersBattlefield` with `fromGraveyard` and `graveyardOwner: 'you'`. */
@@ -4163,6 +4173,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   manaDistinctColors: true,
   manaColorSubset: true,
   manaSpentRiderCopy: true,
+  manaSpentRiderCopyAbility: true,
   manaSpentRiderCounters: true,
   manaSpentRiderExile: true,
   mayPlayFromGraveyard: true,
@@ -4610,6 +4621,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   castDuringYourTurn: true,
   leftGraveyardDuringYourTurn: true,
   sacrificedDuringYourTurn: true,
+  putIntoGraveyardFromHand: true,
   entersBattlefieldFromGraveyard: true,
   entersBattlefieldFromYourGraveyard: true,
   entersBattlefieldFromExile: true,

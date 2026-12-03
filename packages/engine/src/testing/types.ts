@@ -302,6 +302,7 @@ export interface CastHandle {
           /** The permanent a cost "Sacrifice a Spirit" gives up (D-222): needed when the player has more than one. */
           readonly sacrifice?: CardRef;
           readonly tapped?: CardRef;
+          readonly exiled?: readonly CardRef[];
         }
     )[],
   ): Actor;
@@ -370,6 +371,8 @@ export interface TapOptions {
   readonly sacrifice?: CardRef;
   /** The permanent a cost "Tap an untapped creature you control" taps (D-625): needed when the player has more than one. */
   readonly tapped?: CardRef;
+  /** The cards of the player's graveyard a cost "Exile seven cards from your graveyard" exiles (Sunken Palace, CR 118.3): the oldest are taken when left out. */
+  readonly exiled?: readonly CardRef[];
 }
 
 export interface PlayLandOptions {

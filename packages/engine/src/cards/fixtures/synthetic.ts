@@ -88,6 +88,7 @@ import { SYNTHETIC_ETERNAL_MIGHT_LIST } from './synthetic-eternal-might';
 import { SYNTHETIC_EVASION_LIMITS_LIST } from './synthetic-evasion-limits';
 import { SYNTHETIC_EVOKE_GRANT_LIST } from './synthetic-evoke-grant';
 import { SYNTHETIC_EXERT_LIST } from './synthetic-exert';
+import { SYNTHETIC_EXILE_MANA_LIST } from './synthetic-exile-mana';
 import { SYNTHETIC_EXPEND_LIST } from './synthetic-expend';
 import { SYNTHETIC_EXPERIENCE_LIST } from './synthetic-experience';
 import { SYNTHETIC_EXTRA_TURNS_LIST } from './synthetic-extra-turns';
@@ -522,6 +523,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_MANA_NOT_GENERIC_LIST,
   ...SYNTHETIC_MANA_TURN_UP_LIST,
   ...SYNTHETIC_NIV_GROUP_2B_B_LIST,
+  ...SYNTHETIC_EXILE_MANA_LIST,
   ...SYNTHETIC_HASHATON_G1_LIST,
   ...SYNTHETIC_NIV_GROUP_3_A_LIST,
   ...SYNTHETIC_NIV_GROUP_3_B_LIST,

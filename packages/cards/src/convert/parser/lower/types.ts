@@ -354,6 +354,11 @@ export interface LowerContext {
   lifeGainTrigger: boolean;
   /** True in the body of a triggered ability whose every event is one card put into a graveyard (Lorcan, CR 603.2, 404.1): "it" is that card, the engine's `triggerCard`, and its mana value the engine's `triggerSubject`. */
   graveyardCardTrigger: boolean;
+  /**
+   * True in the body of a triggered ability whose every event is a permanent sacrificed or one card put into a graveyard (Desert Warfare, CR 603.2, 701.21, 404.1): "that card" is the card
+   * of the event, the engine's `triggerCard` (the card the sacrificed permanent became, or the card put into the graveyard).
+   */
+  graveyardCardOfEvent: boolean;
   /** True while the ability a resolving spell gives ("gain \"When this permanent ...\"") is lowered: only there "the player who cast ¤" has a player to point at (Hellish Rebuke). */
   spellGrant: boolean;
   /** True in the body of a triggered ability whose every event is a player scrying (D-513, CR 701.22): the cards looked at are the number its event carries. */
@@ -601,6 +606,7 @@ export function newContext(
     discardedCardValue: false,
     lifeGainTrigger: false,
     graveyardCardTrigger: false,
+    graveyardCardOfEvent: false,
     spellGrant: false,
     scryTrigger: false,
     excessDamageTrigger: false,
