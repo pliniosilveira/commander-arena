@@ -200,17 +200,21 @@ test('the preview of a modal double-faced card in the hand turns to its back fac
   const preview = page.locator('.board-preview');
   const cardName = preview.locator('.board-preview-card .board-card-name');
   const flip = preview.locator('[data-preview-flip]');
-  await handCard(page, 'Ridge Drake').first().hover();
-  await expect(cardName).toHaveText('Ridge Drake');
+  // A hand card that moves under the pointer as the hand settles (a card drawn, the layout shifting) can miss the first hover: it is
+  // made again, from outside the card, until the panel shows.
+  const hoverCard = async () => {
+    await page.mouse.move(0, 0);
+    await handCard(page, 'Ridge Drake').first().hover();
+  };
+  await expect(async () => {
+    await hoverCard();
+    await expect(cardName).toHaveText('Ridge Drake', { timeout: 1500 });
+  }).toPass();
   await expect(flip).toHaveText('Show back face (T)');
   await expect(flip).toHaveAttribute('data-preview-flip', 'front');
 
   // The pointer stays on the card: the key turns the preview, and again turns it back. A hand card that lifts from under the pointer
   // hides the panel for a moment, and a key pressed then reaches nothing: the key is pressed again until the panel shows the face.
-  const hoverCard = async () => {
-    await page.mouse.move(0, 0);
-    await handCard(page, 'Ridge Drake').first().hover();
-  };
   const turnTo = async (name: string) => {
     await expect(async () => {
       if ((await cardName.count()) === 0) {
