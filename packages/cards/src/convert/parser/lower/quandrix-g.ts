@@ -26,7 +26,9 @@ export const DISTRIBUTE_COUNTERS: Lowering<IrClause, Effects> = {
     if (count === undefined || (count.kind !== 'number' && count.kind !== 'x')) {
       return failure(clause);
     }
-    if (ctx.owner !== 'spell') return failure(clause);
+    // Numa, Joraga Chieftain (CR 603.12, 603.3d): in the reflexive ability of "you may pay {X}{X}" the X is the number paid, and the ability divides it as it goes on the stack.
+    const reflexivePaid = ctx.owner === 'ability' && ctx.payXReflexive && count.kind === 'x';
+    if (ctx.owner !== 'spell' && !reflexivePaid) return failure(clause);
     const amount = lowerAmount(count, ctx, clause.rule);
     if (!amount.ok) return amount;
     const total: Amount = amount.value;

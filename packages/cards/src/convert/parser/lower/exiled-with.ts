@@ -108,7 +108,9 @@ const MAY_CAST_EXILED_WITH: Lowering<IrClause, Effects> = {
           castOnly: true,
           // King Narfi's Betrayal spends mana as of any color; Serpent's Soul-Jar casts creature spells only, at their ordinary cost.
           ...(arg(clause, 'anyManaColor') === undefined ? {} : { anyManaColor: true as const }),
-          ...(arg(clause, 'creatureOnly') === undefined ? {} : { creatureSpellsOnly: true as const }),
+          ...(arg(clause, 'creatureOnly') === undefined
+            ? {}
+            : { creatureSpellsOnly: true as const }),
         },
       ],
       rule: clause.rule,

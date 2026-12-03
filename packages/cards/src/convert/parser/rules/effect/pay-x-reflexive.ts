@@ -43,4 +43,42 @@ export const EFFECT_PAY_X = defineRule<Clauses>({
   },
 });
 
-export const PAY_X_REFLEXIVE_EFFECT_RULES = [EFFECT_PAY_X].map(quietly);
+/**
+ * `effect.pay-x-x`: "pay {X}{X}" (Numa, Joraga Chieftain; CR 107.3f, 118.1, 603.12): an offer of a payment of twice a number of generic mana, the number being X. Read as `pay {X}` is: the lowering
+ * of the sentences reads the offer and the reflexive ability after it as one engine `payAnyAmount` (a payment of {2} made X times), and anywhere else it is read and not run.
+ */
+export const EFFECT_PAY_X_X = defineRule<Clauses>({
+  id: 'effect.pay-x-x',
+  family: 'effect',
+  leading: ['pay'],
+  cites: [
+    'CR 107.3f (Numbers and Symbols)',
+    'CR 118.1 (Costs)',
+    'CR 603.12 (Handling Triggered Abilities)',
+  ],
+  examples: ['pay {X}{X}', 'Pay {X}{X}'],
+  rejects: [
+    'pay {X}',
+    'pay {X}{X}{X}',
+    'pay {X}{X}.',
+    'pay {X}{X} and draw a card',
+    'pay {X}{X}, where X is the number of Elves you control',
+    'pay {X}{1}',
+    'pay {X} {X}',
+    'pay X',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(pattern(new RegExp(`pay \\{X\\}\\{X\\}${BOUNDARY}(?!\\{|,| and\\b)`, 'iu')))(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [makeClause('effect.pay-x-x', 'payXX', {}, r.value.span)],
+      pos: r.pos,
+    };
+  },
+});
+
+export const PAY_X_REFLEXIVE_EFFECT_RULES = [EFFECT_PAY_X, EFFECT_PAY_X_X].map(quietly);
