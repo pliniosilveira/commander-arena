@@ -816,7 +816,15 @@ export function lowerAmount(
       }
       const filter = countFilter(amount.of);
       if (!filter.ok) return filter;
-      return { ok: true, value: { kind: 'greatestCountOfAnOpponent', filter: filter.value }, rule };
+      return {
+        ok: true,
+        value: {
+          kind: 'greatestCountOfAnOpponent',
+          filter: filter.value,
+          ...(amount.anyPlayer === true ? { anyPlayer: true as const } : {}),
+        },
+        rule,
+      };
     }
     case 'damageDealtToThisTurn': {
       const blocked = needs('damageDealtToThisTurn');

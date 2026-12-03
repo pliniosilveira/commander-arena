@@ -774,7 +774,13 @@ export type IrAmount =
   // "the amount of damage dealt to ~ this turn by sources they controlled" (Grothama, All-Devouring, CR 120.3): what sources of each player dealt to the permanent of the ability
   | { readonly kind: 'damageToThisThisTurn'; readonly span: Span }
   // "the greatest number of artifacts an opponent controls" (CR 109.4): the most of those objects any one opponent controls
-  | { readonly kind: 'greatestCountOfAnOpponent'; readonly of: IrNoun; readonly span: Span }
+  | {
+      readonly kind: 'greatestCountOfAnOpponent';
+      readonly of: IrNoun;
+      readonly span: Span;
+      /** "the greatest number of creatures a player controls" (Investigator's Journal, CR 109.4): every player, the controller too. */
+      readonly anyPlayer?: true;
+    }
   // "the number of profit votes" (stage P44, D-195, CR 701.38a): the votes for one option of a vote earlier in the text, the option as the card writes it
   | { readonly kind: 'votesFor'; readonly option: string; readonly span: Span }
   // "your devotion to black" (CR 700.5), "the number of colors in your commanders' color identity" (CR 903.4)

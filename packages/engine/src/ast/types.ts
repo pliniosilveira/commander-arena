@@ -369,7 +369,15 @@ export type Amount =
    * the number of objects `filter` matches that player controls, and the greatest of those numbers (0 with no opponent). `filter` names no controller, owner or `controlledBy`: the
    * controller is each opponent in turn. Read as the amount is read (for a cost reduction, as the total cost is determined).
    */
-  | { readonly kind: 'greatestCountOfAnOpponent'; readonly filter: ObjectFilter }
+  | {
+      readonly kind: 'greatestCountOfAnOpponent';
+      readonly filter: ObjectFilter;
+      /**
+       * "... the greatest number of creatures a player controls" (Investigator's Journal; CR 109.4, 614.12): every player still in the game counts, the controller too, not only the
+       * opponents.
+       */
+      readonly anyPlayer?: true;
+    }
   /**
    * "For each player who lost life this turn", "the number of your opponents who were dealt combat damage by this creature or a Dragon this turn" (CR 102.1, 608.2c): how many players
    * `of` names, as the amount is read (the player selectors that read the game: `lostLifeThisTurn`, `combatDamagedThisTurn`, `eachPlayer`, `eachOpponent`, ...). Not a static
@@ -9533,6 +9541,8 @@ export type Replacement =
         | Extract<Amount, { readonly kind: 'diedThisTurn' }>
         /** "... where X is the total toughness of other creatures you control" (Towering Titan, CR 614.12, 208.1): the greatest or the total of a stat over a group, read as the permanent enters, without it. */
         | Extract<Amount, { readonly kind: 'aggregate' }>
+        /** "... equal to the greatest number of creatures a player controls" (Investigator's Journal, CR 614.12, 109.4): the most of those one player controls, read as the permanent enters, without it. */
+        | Extract<Amount, { readonly kind: 'greatestCountOfAnOpponent' }>
         /**
          * "... for each other Zombie you control and each Zombie card in your graveyard" (issue 159): the counts, each counted as it enters, added. A part may be a whole number of 1 or
          * more ("... equal to one plus the number of other creatures you control", Boss's Chauffeur).
@@ -9548,6 +9558,11 @@ export type Replacement =
        * escaped, i.e. its spell was cast from a graveyard for its escape cost. Only on a face with an escape cost.
        */
       readonly ifEscaped?: true;
+      /**
+       * "If this permanent was kicked, it enters with ..." (Myriad Construct, CR 702.33d, 614.1c): the counters are put on it only if its spell was kicked. Only on a face with a kicker
+       * (`validateCard`).
+       */
+      readonly onlyIfKicked?: true;
     }
   /**
    * "As this enters, choose a creature type" / "choose a color" (CR 614.1c, 614.12, 614.12a; D-100). The

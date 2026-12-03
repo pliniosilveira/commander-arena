@@ -629,14 +629,22 @@ describe('the intervening "if" of a triggered ability (CR 603.4)', () => {
 });
 
 describe('"If ~ was kicked, it enters with ... counters" (a replacement, CR 614.1c)', () => {
-  test('is read and refused: the engine has no conditional replacement', () => {
+  test("is read as the engine's `entersWithCounters` that applies only if the spell was kicked", () => {
     expect(
-      dropped('Kicker {2}\nIf ~ was kicked, it enters with two +1/+1 counters on it.', 'creature'),
-    ).toMatchObject({
-      reason: 'notRunnable',
-      closestRule: 'replacement.enters-with-counters-kicked',
-      recognised: expect.arrayContaining(['condition.kicked']),
-    });
+      readAll('Kicker {2}\nIf ~ was kicked, it enters with two +1/+1 counters on it.', 'creature')
+        .abilities,
+    ).toEqual([
+      { kind: 'keyword', keyword: { kind: 'kicker', cost: [{ kind: 'mana', symbols: ['2'] }] } },
+      {
+        kind: 'replacement',
+        replacement: {
+          kind: 'entersWithCounters',
+          counter: '+1/+1',
+          count: 2,
+          onlyIfKicked: true,
+        },
+      },
+    ]);
   });
 
   test('the segmenter calls it a replacement', () => {

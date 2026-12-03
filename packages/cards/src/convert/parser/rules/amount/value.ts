@@ -919,12 +919,16 @@ const GREATEST_COUNT_OF_AN_OPPONENT = (rule: string): Parser<IrAmount> => {
     if (!r.ok) return r;
     const [, filter] = r.value.value;
     // The phrase reads " an opponent controls" as the controller `opponent`; "your opponents control" is the same controller, so the words are checked.
-    if (
-      filter.controller !== 'opponent' ||
-      !/ an opponent controls$/iu.test(ctx.text.slice(pos, r.pos))
-    ) {
+    // Investigator's Journal (CR 109.4): "the greatest number of creatures a player controls" has no controller in the phrase; the words " a player controls" follow it.
+    const anyPlayer = filter.controller === undefined;
+    const tail = anyPlayer ? literal(' a player controls')(ctx, r.pos) : null;
+    if (anyPlayer ? tail === null || !tail.ok : filter.controller !== 'opponent') {
       return fail(ctx, pos);
     }
+    if (!anyPlayer && !/ an opponent controls$/iu.test(ctx.text.slice(pos, r.pos))) {
+      return fail(ctx, pos);
+    }
+    const end = tail?.ok === true ? tail.pos : r.pos;
     const { controller: _opponent, ...kind } = filter;
     const of: IrNoun = {
       kind: 'noun',
@@ -938,8 +942,13 @@ const GREATEST_COUNT_OF_AN_OPPONENT = (rule: string): Parser<IrAmount> => {
     };
     return {
       ok: true,
-      value: { kind: 'greatestCountOfAnOpponent', of, span: r.value.span },
-      pos: r.pos,
+      value: {
+        kind: 'greatestCountOfAnOpponent',
+        of,
+        span: { start: r.value.span.start, end },
+        ...(anyPlayer ? { anyPlayer: true as const } : {}),
+      },
+      pos: end,
     };
   };
 };

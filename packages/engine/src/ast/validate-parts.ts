@@ -3229,6 +3229,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         }
         checkFilter(a.filter, `${path}.filter`, out);
       }
+      if (a.anyPlayer !== undefined && a.anyPlayer !== true) {
+        issue(out, `${path}.anyPlayer`, 'anyPlayer is true or absent');
+      }
       break;
     case 'damageDealtToThisTurn':
       checkPlayerSelector(a.player, `${path}.player`, scope, out);

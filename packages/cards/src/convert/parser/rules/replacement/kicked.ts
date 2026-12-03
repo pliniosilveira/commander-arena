@@ -1,9 +1,8 @@
 /**
  * The replacement of a kicked permanent (CR 702.33d, 614.1c): "If ~ was kicked, it enters with two
  * +1/+1 counters on it." It is a replacement effect of the permanent itself, so the segmenter hands
- * the whole statement over, period included. The engine's `entersWithCounters` has no condition,
- * so the statement is read and refused by the lowering (the counters would have to be there as
- * the permanent enters, which a triggered ability cannot do).
+ * the whole statement over, period included. The lowering makes it the engine's `entersWithCounters` with `onlyIfKicked`
+ * (the counters are there as the permanent enters, which a triggered ability could not do).
  */
 import { choice, literal, sequence } from '../../combinators';
 import type { IrAbility, IrClause, IrCondition } from '../../ir/types';
@@ -26,6 +25,7 @@ export const REPLACEMENT_ENTERS_WITH_COUNTERS_KICKED = defineRule<IrAbility>({
     'If ~ was kicked, it enters with two +1/+1 counters on it.',
     'If ~ was kicked, ~ enters with a +1/+1 counter on it.',
     'If ~ was kicked, it enters the battlefield with three charge counters on it.',
+    'If ~ was kicked, it enters with a +1/+1 counter on it for each nonbasic land your opponents control.',
   ],
   rejects: [
     '~ enters with two +1/+1 counters on it.',
@@ -42,7 +42,8 @@ export const REPLACEMENT_ENTERS_WITH_COUNTERS_KICKED = defineRule<IrAbility>({
       spanned(family<IrCondition>('condition', { only: ['condition.kicked'] })),
       literal(', '),
       IT_ENTERS,
-      countersTail(id),
+      // Myriad Construct (CR 614.12): the count may be counted as it enters, "a +1/+1 counter on it for each nonbasic land your opponents control".
+      countersTail(id, false, 'forEach'),
     )(ctx, pos);
     if (!r.ok) return r;
     const [, condition, , , { count, counter }] = r.value;

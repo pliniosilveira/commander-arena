@@ -416,6 +416,9 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       } else if (kindOf(r.count) === 'aggregate') {
         // Towering Titan: the total of a stat over a group, read as the permanent enters.
         checkStateAmount(r.count as Amount, `${path}.count`, out, 'an enters-with count');
+      } else if (kindOf(r.count) === 'greatestCountOfAnOpponent') {
+        // Investigator's Journal: the most of a kind of permanent one player controls, read as the permanent enters.
+        checkStateAmount(r.count as Amount, `${path}.count`, out, 'an enters-with count');
       } else if (kindOf(r.count) === 'diedThisTurn') {
         // Issue 101: the creatures that died this turn, read from the history as the permanent enters; no state of the game is read, so nothing more to check.
         checkStateAmount(r.count as Amount, `${path}.count`, out, 'an enters-with count');
@@ -480,6 +483,9 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
         );
       }
       // CR 702.138c (D-124): "escapes with" is the only conditional form; it needs an escape cost (`checkCastFace`).
+      if (r.onlyIfKicked !== undefined && r.onlyIfKicked !== true) {
+        issue(out, `${path}.onlyIfKicked`, 'onlyIfKicked is true or absent');
+      }
       if (r.ifEscaped !== undefined && r.ifEscaped !== true) {
         issue(out, `${path}.ifEscaped`, 'ifEscaped is true or absent');
       }

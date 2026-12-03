@@ -2167,6 +2167,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.you-have-exactly-cards-in-hand': permanent(
     (e) => `At the beginning of your upkeep, if ${e}, you win the game.`,
   ),
+  // Eldrazi Unbound deck (Sea Gate Wreckage): the restriction of an activated ability.
+  'condition.you-have-no-cards-in-hand': permanent(
+    (e) => `{T}: You gain 1 life. Activate only if ${e}.`,
+  ),
   'condition.that-player-has-cards-in-hand': permanent(
     (e) => `At the beginning of each player's upkeep, if ${e}, that player draws three cards.`,
   ),
