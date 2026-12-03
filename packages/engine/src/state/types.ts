@@ -504,6 +504,11 @@ export interface StackData {
    */
   readonly instantSpeedTap?: { readonly filter: ObjectFilter; readonly count: number };
   /**
+   * Present on a spell cast at a time a sorcery could not have been cast whose own flash permission costs more mana (`castAsThoughFlash.instantSpeedMana`, Rout): paid with the
+   * other costs of the cast (CR 601.2f). Absent otherwise.
+   */
+  readonly instantSpeedMana?: readonly Cost[];
+  /**
    * The number an `asCast` amount of the spell's text worked out as the spell was cast (CR 601.2i: "the greatest power among creatures you controlled as you cast this spell"),
    * written when the spell becomes cast (`rules/cast-amount.ts`). Absent for a spell with no such amount, for an ability and for a spell put on the stack without being cast.
    */
@@ -1853,6 +1858,8 @@ export type Instruction =
        * before it moved (`ResolutionContext.lastMoved`), when the choice was made; the instruction also starts `performed` again, as a "you may" does (D-135).
        */
       readonly among?: readonly ObjectId[];
+      /** "Mill three cards, then return a land card from your graveyard to your hand. If you can't, ..." (`ChooseSelector.startsDid`, CR 608.2c): the choice starts `performed` again, as an offer does. */
+      readonly startsDid?: true;
       /** `ChooseSelector.fromAnyGraveyard` (issue 159): the cards may be in the graveyard of any player (with `among` the moved ones only, without it every graveyard's). */
       readonly anyOwner?: true;
       /** "Any number of cards ... with four or more card types among them" (`ChooseSelector.anyNumber` with `minCardTypes`): none, or any number of cards with at least this many card types together. */
@@ -2049,6 +2056,10 @@ export type Instruction =
       readonly revealAll?: true;
       /** With `revealAll`: the cards have been revealed (the event came out), so the instruction asks the question now (D-396). */
       readonly revealed?: true;
+      /** "... and up to one Elf card from among them into your hand" (`take.alsoHand`, Bounty of Skemfar): after the take, one more card this filter matches may go into the hand. */
+      readonly alsoHand?: ObjectFilter;
+      /** The cards looked at, kept for the second take (`alsoHand`): the first take has moved its cards out of the library already. */
+      readonly lookedIds?: readonly ObjectId[];
       /** One card for each of these filters, asked in turn (`take.kinds`, Harper Recruiter): `kindAt` is the filter being asked, `picked` the cards chosen so far. */
       readonly kinds?: readonly ObjectFilter[];
       readonly kindAt?: number;
@@ -2856,6 +2867,8 @@ export interface ThisWayCounts {
   readonly couldntSacrifice?: readonly SeatId[];
   /** The players who drew at least one card to a `draw` effect (Kwain, Itinerant Meddler: "each player who drew a card this way"), in the order they did; left out until there is one. */
   readonly drewBy?: readonly SeatId[];
+  /** The cards a `revealUntil` of this resolution revealed, the card found included (Audacious Reshapers: "the number of cards revealed this way", CR 701.20a, 608.2c); left out until one is revealed. */
+  readonly cardsRevealed?: number;
   /** The cards `draw` effects really drew, every player's added (Communal Brewing: "for each card drawn this way", CR 121.1); left out until one is drawn. */
   readonly cardsDrawn?: number;
   /** The players who searched a library to a `search` effect (Tempt with Discovery: "each player who searched a library this way"), in the order they did; left out until there is one. */

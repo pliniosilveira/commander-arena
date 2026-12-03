@@ -187,6 +187,11 @@ function splitReflexive(
     reflexive.push(record);
     return { own, reflexive };
   }
+  // Numa, Joraga Chieftain (CR 603.12, 603.3d): the reflexive ability of a `payAnyAmount` announces its own division as well.
+  if (record.kind === 'payAnyAmount' && typeof record.reflexive === 'object') {
+    reflexive.push(record.reflexive as Record<string, unknown>);
+    return { own, reflexive };
+  }
   if ((DIVIDING as readonly unknown[]).includes(record.kind)) own.push(record);
   for (const v of Object.values(record)) splitReflexive(v, own, reflexive);
   return { own, reflexive };

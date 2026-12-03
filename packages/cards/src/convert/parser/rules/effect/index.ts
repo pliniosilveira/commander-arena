@@ -26,6 +26,7 @@ import { ABOLETH_EFFECT_RULES } from './aboleth';
 import { ABZAN_SPELLS_EFFECT_RULES } from './abzan-spells';
 import { ADAPT_EFFECT_RULES } from './adapt';
 import { ADD_MANA_COMBINATION_EFFECT_RULES } from './add-mana-combination';
+import { ADD_MANA_POWER_EFFECT_RULES } from './add-mana-power';
 import { ADDITIONAL_LAND_EFFECT_RULES } from './additional-land';
 import { ADVOKIST_EFFECT_RULES } from './advokist';
 import { AHOY_G1B_EFFECT_RULES } from './ahoy-g1b';
@@ -189,6 +190,7 @@ import { HASHATON_G9_EFFECT_RULES } from './hashaton-g9';
 import { HASHATON_GROUP_4_EFFECT_RULES } from './hashaton-group-4';
 import { HAVE_DAMAGE_EFFECT_RULES } from './have-damage';
 import { HAVE_GROUP_BECOMES_RULES } from './have-group-becomes';
+import { HAVE_PUMP_OTHERS_EFFECT_RULES } from './have-pump-others';
 import { HELD_BY_COUNTER_EFFECT_RULES } from './held-by-counter';
 import { HEXPROOF_LOSS_EFFECT_RULES } from './hexproof-loss';
 import { HOFRI_EFFECT_RULES } from './hofri';
@@ -508,6 +510,8 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
     // Lorehold Spirit deck, group 2 (issue 86, Fateful Tempest): every opponent, for the total mana value of the cards a mill before it milled (one number, counted once).
     '~ deals damage to each opponent equal to the total mana value of cards milled this way',
     '~ deals damage to each opponent equal to the total mana value of those cards',
+    // Audacious Reshapers (CR 701.20a): the cards a reveal-until before it revealed.
+    '~ deals damage to you equal to the number of cards revealed this way',
   ],
   rejects: [
     '~ deals damage to that creature equal to the total mana value of those cards',
@@ -516,6 +520,7 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
     '~ deals damage to each creature equal to the number of lands you control',
     '~ deals damage to each opponent equal to the number of lands you control',
     '~ deals damage to each player equal to the total mana value of those cards',
+    '~ deals damage to each opponent equal to the number of cards revealed this way',
     '~ deals damage to each creature equal to the total mana value of those cards',
     '~ deals damage to two target creatures equal to the number of lands you control',
     '~ deals damage to target creature equal to its power',
@@ -541,7 +546,14 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
             noun.count === undefined,
         ),
         literal(' '),
-        family<IrArg>('amount', { only: ['amount.number-of', 'amount.milled-value-this-way'] }),
+        family<IrArg>('amount', {
+          only: [
+            'amount.number-of',
+            'amount.milled-value-this-way',
+            // Audacious Reshapers (CR 701.20a): the cards a reveal-until before it revealed.
+            'amount.cards-revealed-this-way',
+          ],
+        }),
       ),
       ([, to, , amount]) =>
         to.det !== 'eachOpponent' || (amount.kind === 'thisWay' && amount.what === 'milledValue'),
@@ -991,6 +1003,25 @@ const TO_YOUR_HAND: Parser<IrZoneSpec> = map(spanned(literal(' to your hand')), 
 );
 
 /**
+ * "return to your hand target artifact card in your graveyard with lesser mana value" (Scrap Trawler, CR 400.3, 404.1, 115.1): the destination said first, then one target card of your
+ * own graveyard said with "in". One card only: the plural and "up to" are other statements.
+ */
+const RETURN_TO_YOUR_HAND_TARGET: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec }> = quiet(
+  map(
+    sequence(
+      literal('return'),
+      TO_YOUR_HAND,
+      literal(' '),
+      operands(['noun.target-cards-in-your-graveyard'], 'effect.return', {
+        accept: (noun) => !noun.plural && noun.count === undefined && noun.upTo !== true,
+        locate: (noun) => noun.span.start,
+      }),
+    ),
+    ([, to, , objects]) => ({ objects, to }),
+  ),
+);
+
+/**
  * " with a +1/+1 counter on it", " with a finality counter on it" after the control (stage P68, D-230, CR 122.6, 122.1h): the card enters the battlefield with
  * the counter on it (a replacement effect, CR 614.1c), so it is there when anything triggers from the entering.
  */
@@ -1236,37 +1267,66 @@ const RETURN_FROM_GRAVEYARD: Parser<{
 };
 
 /**
- * "return target creature card and up to one target Cleric creature card from your graveyard to the battlefield" (Thwart the Grave, CR 404.1, 115.1, 110.2a): two targets of your own
- * graveyard, the first said without the zone the last one names. Each is its own target and its own return, as a list of operands is. Only to the battlefield, only your own graveyard
- * (a card of another graveyard has another owner, which "under your control" would say).
+ * "return target creature card and up to one target Cleric creature card from your graveyard to the battlefield" (Thwart the Grave, CR 404.1, 115.1, 110.2a) and "return up to one
+ * target artifact card, up to one target enchantment card, ... and up to one target planeswalker card from your graveyard to your hand" (Reconstruct History, CR 601.2c): targets of
+ * your own graveyard, all but the last said without the zone the last one names. Each is its own target and its own return, as a list of operands is. Your own graveyard only (a card
+ * of another graveyard has another owner, which "under your control" would say, and "your hand" could not).
  */
-const RETURN_PAIR_FROM_YOUR_GRAVEYARD: Parser<{
+const RETURN_LIST_FROM_YOUR_GRAVEYARD: Parser<{
   objects: IrNoun | IrNounList;
   to: IrZoneSpec;
 }> = (ctx, pos) => {
-  const r = sequence(
-    literal('return '),
-    family<IrNoun>('noun', { only: ['noun.target-graveyard-card-shared-zone'] }),
-    literal(' and '),
-    family<IrNoun>('noun', { only: ['noun.target-graveyard-card'] }),
-    TO_THE_BATTLEFIELD,
-  )(ctx, pos);
-  if (!r.ok) return r;
-  const [, first, , last, to] = r.value;
-  if (last.filter.controller !== 'you' || last.plural || first.plural) return fail(ctx, pos);
-  const joined: IrNoun = { ...first, filter: { ...first.filter, controller: 'you' } };
+  const lead = literal('return ')(ctx, pos);
+  if (!lead.ok) return lead;
+  const shared = family<IrNoun>('noun', { only: ['noun.target-graveyard-card-shared-zone'] });
+  const full = family<IrNoun>('noun', { only: ['noun.target-graveyard-card'] });
+  const separator = choice(literal(', and '), literal(' and '), literal(', '));
+  const firsts: IrNoun[] = [];
+  let at = lead.pos;
+  let last: IrNoun | undefined;
+  for (;;) {
+    // The last card says the zone for all of them; the ones before it say none.
+    const end = full(ctx, at);
+    if (end.ok) {
+      last = end.value;
+      at = end.pos;
+      break;
+    }
+    const item = shared(ctx, at);
+    if (!item.ok) return fail(ctx, pos);
+    firsts.push(item.value);
+    const sep = separator(ctx, item.pos);
+    if (!sep.ok) return fail(ctx, pos);
+    at = sep.pos;
+  }
+  const dest = choice(TO_THE_BATTLEFIELD, TO_YOUR_HAND)(ctx, at);
+  if (!dest.ok) return fail(ctx, pos);
+  const to = dest.value;
+  if (
+    firsts.length === 0 ||
+    last.filter.controller !== 'you' ||
+    last.plural ||
+    firsts.some((n) => n.plural)
+  ) {
+    return fail(ctx, pos);
+  }
+  const joined = firsts.map(
+    (first): IrNoun => ({ ...first, filter: { ...first.filter, controller: 'you' } }),
+  );
+  const [head] = joined;
+  if (head === undefined) return fail(ctx, pos);
   return {
     ok: true,
     value: {
       objects: {
         kind: 'nounList',
-        items: [joined, last],
-        span: { start: joined.span.start, end: last.span.end },
+        items: [...joined, last],
+        span: { start: head.span.start, end: last.span.end },
         rule: 'effect.return',
       },
       to,
     },
-    pos: r.pos,
+    pos: dest.pos,
   };
 };
 
@@ -1372,6 +1432,12 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     // Thwart the Grave (CR 404.1, 115.1): two targets of your graveyard, the zone said once.
     'return target creature card and up to one target Cleric, Rogue, Warrior, or Wizard creature card from your graveyard to the battlefield',
     'return target creature card and target land card from your graveyard to the battlefield',
+    // Scrap Trawler (CR 115.1, 400.3): the destination first, one target card of your graveyard said with "in".
+    'return to your hand target artifact card in your graveyard with lesser mana value',
+    'return to your hand target creature card in your graveyard',
+    // Reconstruct History (CR 601.2c): five independent "up to one" targets of your graveyard, to your hand.
+    'return up to one target artifact card, up to one target enchantment card, up to one target instant card, up to one target sorcery card, and up to one target planeswalker card from your graveyard to your hand',
+    'return target creature card and up to one target land card from your graveyard to your hand',
     'return target Aura card from your graveyard to the battlefield attached to that token',
     // Limit Break deck, group 1 (Unfinished Business): the creature the instruction before returned.
     'return target Aura card from your graveyard to the battlefield attached to that creature',
@@ -1380,6 +1446,10 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     'return any number of target Aura and/or Equipment cards from your graveyard to the battlefield attached to enchanted creature',
   ],
   rejects: [
+    'return to your hand target creature card from your graveyard',
+    'return to your hand two target creature cards in your graveyard',
+    'return to your hand up to one target creature card in your graveyard',
+    'return to your hand target creature card in a graveyard',
     "return that card to its owner's hand",
     'return that card to the battlefield tapped under your command',
     "return this card to its owner's library",
@@ -1428,7 +1498,6 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     'return target creature card from your graveyard to the battlefield attached to it',
     'return target creature card from your graveyard to the battlefield attached to those tokens',
     'return target creature card from your graveyard to the battlefield attached to',
-    'return target creature card and up to one target land card from your graveyard to your hand',
     "return target creature card and target land card from an opponent's graveyard to the battlefield",
     'return target creature card and target land card to the battlefield',
     'return it to the battlefield face down tapped',
@@ -1448,8 +1517,9 @@ export const EFFECT_RETURN = defineRule<Clauses>({
       RETURN_CHOSEN,
       RETURN_CHOSEN_OWNED,
       RETURN_SAME_NAME,
-      RETURN_PAIR_FROM_YOUR_GRAVEYARD,
+      RETURN_LIST_FROM_YOUR_GRAVEYARD,
       RETURN_FROM_GRAVEYARD,
+      RETURN_TO_YOUR_HAND_TARGET,
       RETURN_FROM_ANY_GRAVEYARD_TO_OWNERS_HAND,
       RETURN_THAT_CARD,
       RETURN_THE_CHOSEN_CARDS,
@@ -2071,6 +2141,7 @@ export const EFFECT_RULES = [
   // Galadriel deck, group 2 (D-542): "put up to two land cards from among them into your hand".
   ...GALADRIEL_G2_EFFECT_RULES,
   ...DANITHA_G4_EFFECT_RULES,
+  ...HAVE_PUMP_OTHERS_EFFECT_RULES,
   // Elven Council deck (issue 98): "Until end of turn, other Elves you control gain vigilance and get +1/+1 for each +1/+1 counter on ~."
   ...HALDIR_EFFECT_RULES,
   // Ashling, the Limitless: "The token gains haste until end of turn."
@@ -2104,6 +2175,7 @@ export const EFFECT_RULES = [
   EFFECT_CONTROLLER_ADDS_ADDITIONAL_MANA,
   // Mirari's Wake, Vorinclex: "add one mana of any type that land produced", before `effect.add-mana`.
   ...PRODUCED_TYPE_MANA_EFFECT_RULES,
+  ...ADD_MANA_POWER_EFFECT_RULES,
   EFFECT_ADD_MANA,
   // The sentence before "Add an amount of mana of that color equal to your devotion to that color" (Nykthos, Shrine to Nyx).
   EFFECT_CHOOSE_COLOR,

@@ -121,5 +121,7 @@ export function runRevealUntil(
     ...done(bottom.state, [...events, ...bottom.events], [...put, ...bottom.front]),
     // D-659: with `put: 'none'` the card found is what the effects after this one move ("You may put that card onto the battlefield").
     lastMoved: effect.put === 'none' ? found : [],
+    // CR 701.20a, 608.2c (Audacious Reshapers): "the number of cards revealed this way" counts every card revealed, the card found too.
+    thisWay: { cardsRevealed: revealed.length },
   };
 }

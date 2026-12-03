@@ -139,12 +139,19 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
   // ability is activated and is what the game says then (a count, the counters on this permanent, ...): no target, no X and no earlier instruction to read. A cost that gives a permanent
   // up or takes counters off could change what it counts, so the two are not combined.
   if (a.production?.kind === 'fixed' && a.production.times !== undefined) {
-    checkStateAmount(
-      a.production.times,
-      `${path}.production.times`,
-      out,
-      'the mana a mana ability makes',
-    );
+    // "Add an amount of {G} equal to this creature's power" (CR 605.1a): the power of this permanent, read as the ability is activated.
+    const times = a.production.times;
+    if (typeof times === 'object' && times !== null && times.kind === 'powerOf') {
+      if (kindOf(times.of) !== 'this') {
+        issue(
+          out,
+          `${path}.production.times.of`,
+          'a mana ability reads the power of this permanent only',
+        );
+      }
+    } else {
+      checkStateAmount(times, `${path}.production.times`, out, 'the mana a mana ability makes');
+    }
     if (
       (a.cost ?? []).some(
         (c) => c?.kind === 'sacrifice' || c?.kind === 'removeCounters' || c?.kind === 'putCounters',

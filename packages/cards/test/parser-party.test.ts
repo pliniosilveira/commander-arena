@@ -144,11 +144,10 @@ describe('two targets of one graveyard (Thwart the Grave)', () => {
     ]);
   });
 
-  test('is not read from an opponent graveyard, to the hand, or with no zone at all', () => {
+  test('is not read from an opponent graveyard or with no zone at all', () => {
     for (const text of [
       "Return target creature card and target land card from an opponent's graveyard to the battlefield.",
       'Return target creature card and target land card to the battlefield.',
-      'Return target creature card and up to one target land card from your graveyard to your hand.',
     ]) {
       expect(dropped(text, 'sorcery').reason, text).toBeDefined();
     }
