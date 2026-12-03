@@ -4,9 +4,9 @@
  * became (`triggerCard`) to the battlefield.
  */
 import { literal, map, optional, pattern, sequence } from '../../combinators';
-import type { IrZoneSpec } from '../../ir/types';
-import { defineRule, quietly, spanned } from '../registry';
-import { type Clauses, operands, single, UNDER_CONTROL } from './operands';
+import type { IrNoun, IrZoneSpec } from '../../ir/types';
+import { defineRule, family, quietly, spanned } from '../registry';
+import { type Clauses, makeClause, operands, single, UNDER_CONTROL } from './operands';
 
 const ID = 'effect.put-that-card-onto-battlefield';
 
@@ -66,4 +66,65 @@ export const EFFECT_PUT_THAT_CARD_ONTO_BATTLEFIELD = defineRule<Clauses>({
   ),
 });
 
-export const PUT_THAT_CARD_EFFECT_RULES = [EFFECT_PUT_THAT_CARD_ONTO_BATTLEFIELD].map(quietly);
+/**
+ * `effect.put-that-card-at-end-step` (Desert Warfare): "put that card onto the battlefield under your control at the beginning of your next end step" (CR 603.7, 603.7c, 400.7, 110.2a):
+ * the card a sacrifice or a card put into a graveyard is about, brought back by a delayed triggered ability the instruction creates, if it is still in the graveyard then. The control is
+ * "under your control" and the time the controller's next end step: no other control, no "the next end step" (whoever's), no "tapped", no other card.
+ */
+export const EFFECT_PUT_THAT_CARD_AT_END_STEP = quietly(
+  defineRule<Clauses>({
+    id: 'effect.put-that-card-at-end-step',
+    family: 'effect',
+    leading: ['put'],
+    cites: [
+      'CR 603.7 (Handling Triggered Abilities)',
+      'CR 603.7c (Handling Triggered Abilities)',
+      'CR 400.7 (General)',
+      'CR 110.2a (Permanents)',
+    ],
+    examples: [
+      'put that card onto the battlefield under your control at the beginning of your next end step',
+    ],
+    rejects: [
+      'put that card onto the battlefield under your control',
+      'put that card onto the battlefield under your control at the beginning of the next end step',
+      'put that card onto the battlefield under your control at the beginning of your end step',
+      'put that card onto the battlefield under your control at the beginning of your next upkeep',
+      "put that card onto the battlefield under its owner's control at the beginning of your next end step",
+      'put that card onto the battlefield at the beginning of your next end step',
+      'put that card onto the battlefield tapped under your control at the beginning of your next end step',
+      'put those cards onto the battlefield under your control at the beginning of your next end step',
+      'put it onto the battlefield under your control at the beginning of your next end step',
+      'put that card into your hand at the beginning of your next end step',
+    ],
+    parse: (ctx, pos) => {
+      const r = sequence(
+        literal('put '),
+        family<IrNoun>('noun', { only: ['noun.that-card'] }),
+        literal(' onto the battlefield under your control'),
+        pattern(/ at the beginning of your next end step(?![\p{L}\p{N}])/iu),
+      )(ctx, pos);
+      if (!r.ok) return r;
+      const [, objects] = r.value;
+      const to: IrZoneSpec = {
+        kind: 'zoneSpec',
+        zone: 'battlefield',
+        whose: 'you',
+        span: { start: objects.span.end, end: r.pos },
+        rule: 'effect.put-that-card-at-end-step',
+      };
+      const clause = makeClause(
+        'effect.put-that-card-at-end-step',
+        'delayedPutThatCard',
+        { objects, to },
+        { start: pos, end: r.pos },
+      );
+      return { ok: true, value: [clause], pos: r.pos };
+    },
+  }),
+);
+
+export const PUT_THAT_CARD_EFFECT_RULES = [
+  EFFECT_PUT_THAT_CARD_AT_END_STEP,
+  EFFECT_PUT_THAT_CARD_ONTO_BATTLEFIELD,
+].map(quietly);

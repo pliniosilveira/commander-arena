@@ -184,6 +184,15 @@ export function tapAction(
     options.tapped === undefined
       ? {}
       : { tapped: resolveObject(ctx, options.tapped, { zones: ['battlefield'], seat }).id };
+  // CR 118.3 (Sunken Palace): the cards of the graveyard a cost "Exile seven cards from your graveyard" exiles.
+  const exiled =
+    options.exiled === undefined
+      ? {}
+      : {
+          exiled: options.exiled.map(
+            (c) => resolveObject(ctx, c, { zones: ['graveyard'], seat }).id,
+          ),
+        };
   const extra = options.extraColors === undefined ? {} : { extraColors: options.extraColors };
   if (options.color !== undefined) {
     return {
@@ -194,6 +203,7 @@ export function tapAction(
       ...extra,
       ...sacrifice,
       ...tapped,
+      ...exiled,
     };
   }
   if (options.combination !== undefined) {
@@ -206,6 +216,7 @@ export function tapAction(
       ...extra,
       ...sacrifice,
       ...tapped,
+      ...exiled,
     };
   }
   // No color given: a source with exactly one listed option uses it (including the color a
@@ -237,6 +248,7 @@ export function tapAction(
       color: null,
       ...sacrifice,
       ...tapped,
+      ...exiled,
     };
   }
   const wanted = options.extraColors?.join('');
@@ -282,6 +294,7 @@ export function tapAction(
       : {}),
     ...sacrifice,
     ...tapped,
+    ...exiled,
   };
 }
 

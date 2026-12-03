@@ -97,6 +97,12 @@ export type PriorityOption =
        * `Action.tappedMany` names. Absent for any other mana ability.
        */
       readonly tappedMany?: readonly ObjectId[];
+      /**
+       * For a mana ability whose cost exiles cards from the player's graveyard (Sunken Palace, CR 118.3, 605.3b): the cards the cost may exile and how many it exiles. `Action.exiled`
+       * names which; the option is on offer once for the default choice, and any valid choice is accepted. Absent for any other mana ability.
+       */
+      readonly exileCandidates?: readonly ObjectId[];
+      readonly exileCount?: number;
     }
   /** Suspend a card from the hand (CR 702.62a, D-128): a special action, see the `suspend` action. */
   | { readonly kind: 'suspend'; readonly object: ObjectId }
@@ -273,6 +279,12 @@ export interface PayManaDecision extends DecisionBase {
      * choose. A manual tap of the source must name one of them as `tapped`; `payAuto` taps the one the planner prefers.
      */
     readonly tappables?: readonly ObjectId[];
+    /**
+     * Set when the ability's cost exiles cards from the graveyard (Sunken Palace, CR 118.3, 605.3b): the cards it may exile and how many. A manual tap of the source may name the cards as
+     * `exiled`; `payAuto` and a tap that names none exile the oldest ones.
+     */
+    readonly exileCandidates?: readonly ObjectId[];
+    readonly exileCount?: number;
   }[];
   /**
    * `'ward'`, `'counterUnlessPays'`: the cost is not a spell's or an ability's but the one a

@@ -25,9 +25,11 @@ import { derive } from './derive';
 import { runImmediateEffects } from './effects';
 import {
   canPayPhysicalCosts,
+  exileCostOf,
   isColorChoice,
   manaAbilitiesOf,
   manaCostSymbols,
+  manaExileCandidates,
   manaSacrificeCandidates,
   manaTapCandidates,
   outcomeColor,
@@ -234,6 +236,8 @@ export function activateManaAbility(
   extraColors: readonly ManaColor[] | null = null,
   /** The permanents a cost "Tap X untapped tokens you control" taps (Hazel of the Rootbloom): X of them, named by the player; the combination names X colors. */
   tappedMany?: readonly ObjectId[],
+  /** The cards a cost "Exile seven cards from your graveyard" exiles (Sunken Palace, CR 118.3, 601.2b): exactly as many as the cost says, named by the player; the oldest are taken when none are named. */
+  exiled?: readonly ObjectId[],
 ): ActivationResult {
   // CR 605.1a, 605.3a (Channel): the mana ability an effect gave the player belongs to no permanent.
   if (isPlayerManaAbility(abilityIndex)) return activatePlayerMana(state, seat, source);
@@ -265,6 +269,22 @@ export function activateManaAbility(
     }
     if (tapped === undefined && legal.length > 1) {
       return refuse(`Choose which permanent to tap for ${name}`);
+    }
+  }
+  // CR 118.3, 601.2b, 605.3b (Sunken Palace): the player chooses the cards a cost "Exile seven cards from your graveyard" exiles: exactly that many, distinct, of the cards the cost may exile.
+  const exileCost = exileCostOf(found.ability);
+  if (exileCost === null && exiled !== undefined && exiled.length > 0) {
+    return refuse(`${name} exiles no cards from a graveyard`);
+  }
+  if (exileCost !== null && exiled !== undefined && exiled.length > 0) {
+    const legal = manaExileCandidates(state, seat, source, found.ability);
+    if (exiled.length !== exileCost.count || new Set(exiled).size !== exiled.length) {
+      return refuse(
+        `${name} exiles exactly ${exileCost.count} different cards from your graveyard`,
+      );
+    }
+    if (!exiled.every((id) => legal.includes(id))) {
+      return refuse(`${name} cannot exile those cards`);
     }
   }
   // CR 107.3, 601.2b, 605.3b (Hazel of the Rootbloom): "Tap X untapped tokens you control: Add X mana in any combination of colors": the player chooses X as the ability is
@@ -331,6 +351,7 @@ export function activateManaAbility(
     tapped,
     undefined,
     tappedMany,
+    exiled,
   );
   // CR 605.4a (D-139): the triggered mana abilities of "whenever you tap a permanent for {C}" resolve at once, into the same pool.
   const alternatives = additionalManaOptions(working, obj, found.ability, chosen);

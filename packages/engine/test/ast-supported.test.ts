@@ -535,6 +535,8 @@ describe('supported feature gate', () => {
       'leftGraveyardDuringYourTurn',
       // Szarel, Genesis Shepherd: "Whenever you sacrifice another nontoken permanent during your turn".
       'sacrificedDuringYourTurn',
+      // Desert Warfare: "a Desert card is put into your graveyard from your hand or library".
+      'putIntoGraveyardFromHand',
       // D-510: "Whenever you tap an untapped creature an opponent controls", "if it isn't being declared as an attacker", "one or more".
       'tappedBy',
       'notAsAttacker',
@@ -577,6 +579,8 @@ describe('supported feature gate', () => {
       'exert',
       // "Put a -0/-1 counter on this creature: Add {G}" (CR 118.3, 122.1).
       'putCounters',
+      // "{1}{U}, {T}, Exile seven cards from your graveyard: Add {U}." (Sunken Palace, CR 118.3, 406.1, 605.3b).
+      'exileFromGraveyard',
     ]);
     expect([...SUPPORTED_FEATURES.keywordKinds].sort()).toEqual([...EXECUTABLE_KEYWORDS].sort());
     for (const kind of NOT_EXECUTABLE_KEYWORDS) {

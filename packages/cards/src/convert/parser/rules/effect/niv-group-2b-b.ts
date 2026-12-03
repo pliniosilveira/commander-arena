@@ -4,7 +4,7 @@
 import { fail, literal, optional, pattern, sequence } from '../../combinators';
 import type { IrFilter, IrNoun } from '../../ir/types';
 import { BOUNDARY, CARD_TYPES, typeChoice } from '../noun/phrases';
-import { defineRule, quietly } from '../registry';
+import { defineRule, quietly, spanned } from '../registry';
 import { flag } from './dragons';
 import { type Clauses, makeClause } from './operands';
 
@@ -113,4 +113,62 @@ export const EFFECT_MANA_RIDER_COPY = defineRule<Clauses>({
   },
 });
 
-export const NIV_GROUP_2B_B_EFFECT_RULES = [EFFECT_MANA_RIDER_COPY].map(quietly);
+/**
+ * `effect.mana-rider-copy-ability`: "When you spend this mana to cast a spell or activate an ability, copy that spell or ability. You may choose new targets for the copy." (Sunken Palace,
+ * CR 106.6, 603.2, 707.10, 707.10c): a rider of the mana the mana ability before it adds, as `effect.mana-rider-copy`, for any spell and for an activated ability too; the permanent puts a copy
+ * of the spell or of the ability on the stack, and its controller may choose new targets for it. The two sentences are one rider: the second, with "the copy" in it, has nothing to
+ * say without the first. Not read: the rider of one kind alone ("to cast a spell", "to activate an ability"), "that mana", another wording of the copy.
+ */
+export const EFFECT_MANA_RIDER_COPY_ABILITY = defineRule<Clauses>({
+  id: 'effect.mana-rider-copy-ability',
+  family: 'effect',
+  leading: ['when'],
+  cites: [
+    'CR 106.6 (Mana)',
+    'CR 603.2 (Triggered Abilities)',
+    'CR 707.10 (Copying Objects)',
+    'CR 707.10c (Copying Objects)',
+  ],
+  examples: [
+    'when you spend this mana to cast a spell or activate an ability, copy that spell or ability. you may choose new targets for the copy',
+  ],
+  rejects: [
+    'when you spend this mana to cast a spell or activate an ability, copy that spell or ability',
+    'when you spend this mana to cast a spell, copy that spell. you may choose new targets for the copy',
+    'when you spend this mana to activate an ability, copy that ability. you may choose new targets for the copy',
+    'when that mana is spent to cast a spell or activate an ability, copy that spell or ability. you may choose new targets for the copy',
+    'when you spend this mana to cast a spell or activate an ability, copy that spell or ability. you choose new targets for the copy',
+    'when you spend this mana to cast a spell or activate an ability, copy that spell or ability. you may choose new targets for the copy and draw a card',
+    'when you spend this mana to cast a spell or activate an ability, copy it. you may choose new targets for the copy',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.mana-rider-copy-ability';
+    const r = spanned(
+      sequence(
+        literal(
+          'when you spend this mana to cast a spell or activate an ability, copy that spell or ability',
+        ),
+        pattern(/\. you may choose new targets for the copy(?![\p{L}\p{N}])(?!,| and\b| then\b)/iu),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const { span } = r.value;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          id,
+          'spentRider',
+          { copyAbility: flag(id, true, span), newTargets: flag(id, true, span) },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+export const NIV_GROUP_2B_B_EFFECT_RULES = [
+  EFFECT_MANA_RIDER_COPY,
+  EFFECT_MANA_RIDER_COPY_ABILITY,
+].map(quietly);
