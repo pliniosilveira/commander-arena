@@ -139,6 +139,8 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
+- Auras returned together (Retether) enter one after another, so a later Aura's legal hosts see the earlier ones; the ruling checks every host before any returns.
+- An opponent's ability cost increase by target (Kopala) is applied after the activation's other reductions, not before them (CR 601.2f): they differ only when a reduction exceeds the generic mana of the cost.
 - Crafty Cutpurse effects of three or more players: the player a token would be created for should choose which applies next (ruling 2018-01-19); the oldest applies first, with no question.
 - A cost reduced by the ability's own targets (Wayta) is assumed met when asking whether it may be activated, and the targets offered are not narrowed to ones that pay: other targets can leave an unpayable cost.
 - "With no abilities" in a static ability's group does not see abilities that a static ability of another permanent gave (Dancer's Chakrams); only a "+N/+N" and the as-though-unblocked rule may name it.
@@ -188,7 +190,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Panharmonicon-style "artifact or creature entering" doubles only triggers with an entering subject; "one or more creatures enter" batch triggers are not doubled by it.
 - A name set by `setTypes` (CR 612.8) applies in timestamp order with layer 4, not as layer 3, and only "it's a land named X" after a returned card is read.
 - Vanishing with no number (CR 702.63b) is unread, and so is "When the last time counter is removed from ~" written out in a card's own text; only the keyword with a number runs.
-- Explore emits no event and ignores APNAP order.
+- Explore ignores APNAP order and the choice of order of several explorers, and a permanent that left the battlefield first does not explore; two Topography Trackers make four explores (as for Tekuthal, unverified).
 - `delayedDies` only returns the card to its owner's hand; "those counters" and "that number" are read only after an intervening "if it had counters on it"; "support X" only in the enters trigger of its own permanent.
 - Sunburst as the number of another ability (Modular-Sunburst, CR 702.44c) is unread; a spell gains sunburst only through a cast trigger, never a permanent or for a duration.
 - Two effects that proliferate twice multiply (four times), as two damage doublers do (CR 614.5); unverified, no ruling for the pair. "Equip—Pay {3} or remove a counter" is expanded as two equip abilities.
@@ -617,7 +619,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - An Omen (Tarkir: Dragonstorm) follows its reminder text, shuffled into its owner's library as it resolves; the Comprehensive Rules text for Omen could not be checked, and a copy of an Omen spell is not looked at.
 - Selvala's Stampede: with no wild vote nothing is revealed but the library is still shuffled; the rulings of that case could not be checked.
 - The colors of the mana spent to cast a spell (Converge) are read only for the spell itself, not for "that spell" in a cast trigger.
-- A triggered mana ability adds mana of fixed types or one mana of any color; "of the chosen color" (Utopia Sprawl) and "of any type that land could produce" are not read.
+- A triggered mana ability adds mana of fixed types, one mana of any color or of the chosen color; "of any type that land could produce" is not read.
 - A mana ability's count of mana of one color (Kami of Whispered Hopes, Astral Cornucopia) is read before its costs are paid, so one that also sacrifices the permanent or removes counters from it is not read.
 - "You may cast spells this turn as though they had flash" is read only for every spell and only for you; a kind of spell, another player or a longer duration is not.
 - "Spend this mana only to cast spells with mana value N or greater (or with {X} in their mana costs)" is read with a digit and "or greater" only; "or less", and a type or color beside it, are not.

@@ -45,6 +45,7 @@ import {
 import { chosenIssues } from './validate-chosen';
 import { checkContinuousEffect } from './validate-continuous';
 import {
+  checkAbilityCostIncrease,
   checkAbilityCostReduction,
   checkAdditionalCostChoice,
   checkAdditionalCosts,
@@ -707,6 +708,8 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         if (!Number.isSafeInteger(s.grant.reduce) || s.grant.reduce < 0) {
           issue(out, `${path}.grant.reduce`, 'the reduction is a whole number of generic mana');
         }
+      } else if (s.grant.kind === 'retrace') {
+        // CR 702.81a: retrace has no number to check; the cards are those of the graveyard.
       } else if (!Number.isSafeInteger(s.grant.exile) || s.grant.exile < 0) {
         issue(out, `${path}.grant.exile`, 'the number of other cards exiled is a whole number');
       }
@@ -1122,6 +1125,9 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'abilityCostReduction':
       checkAbilityCostReduction(s, path, out);
       break;
+    case 'abilityCostIncrease':
+      checkAbilityCostIncrease(s, path, out);
+      break;
     case 'plotCostReduction':
       // CR 702.170a (Doc Aurlock, Grizzled Genius): the generic mana taken off a plot cost, a positive whole number.
       if (!isCount(s.amount) || s.amount < 1) {
@@ -1191,6 +1197,28 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         }
         if (s.ability.kind === 'triggered' && s.ability.functionsIn !== undefined) {
           issue(out, `${path}.ability.functionsIn`, 'a granted ability works on the battlefield');
+        }
+      } else if (s.ability?.kind === 'replacement') {
+        // Umbra Mystic (CR 702.89a, 613.1f): the one replacement ability a static ability gives, and only to a group of Auras (the Umbra armor of anything else does nothing).
+        if (s.ability.replacement?.kind !== 'umbraArmor') {
+          issue(
+            out,
+            `${path}.ability.replacement`,
+            'the only replacement ability a static ability gives is umbra armor',
+          );
+        }
+        if (s.ability.functionsIn !== undefined) {
+          issue(out, `${path}.ability.functionsIn`, 'a granted ability works on the battlefield');
+        }
+        if (
+          s.subject?.kind !== 'filter' ||
+          !filterSome(s.subject.filter, (f) => f.subtypes?.includes('Aura') === true)
+        ) {
+          issue(
+            out,
+            `${path}.subject`,
+            'umbra armor is given to a group of Auras (a filter subject that names the subtype Aura)',
+          );
         }
       } else if (s.ability?.kind === 'static' && s.ability.static?.kind === 'costIncrease') {
         // D-149 (CR 604.1, 613.1f): the one static ability a static ability gives; it has no condition and works on the battlefield.
@@ -1432,6 +1460,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'becomesTapped':
     case 'becomesUntapped':
     case 'becomesMonstrous':
+    case 'explores':
     case 'turnedFaceUp':
     case 'blocks':
     case 'becomesBlocked':
@@ -2005,6 +2034,28 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         );
       }
       break;
+    case 'becomesAttached':
+      // CR 701.3 (Siona): the attachment and the permanent it became attached to are both permanents on the battlefield, read as they are now.
+      for (const key of ['what', 'to'] as const) {
+        checkFilter(t[key], `${path}.${key}`, out);
+        if (
+          filterSome(
+            t[key],
+            (f) =>
+              f.zone !== undefined ||
+              f.owner !== undefined ||
+              f.stackKind !== undefined ||
+              readsCombatOrSource(f),
+          )
+        ) {
+          issue(
+            out,
+            `${path}.${key}`,
+            'the permanents are on the battlefield: no zone, owner, stackKind or combat',
+          );
+        }
+      }
+      break;
     case 'permanentSacrificed':
       if (!isOneOf(t.by, ['you', 'opponent', 'any'])) {
         issue(out, `${path}.by`, `unknown sacrificing player ${String(t.by)}`);
@@ -2250,6 +2301,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'becomesTapped':
     case 'becomesUntapped':
     case 'becomesMonstrous':
+    case 'explores':
     case 'turnedFaceUp':
     case 'blocks':
     case 'becomesBlocked':
@@ -2258,6 +2310,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'landfall':
     case 'diesBatch':
     case 'entersBatch':
+    case 'becomesAttached':
     case 'discarded':
     case 'permanentSacrificed':
     case 'dealsCombatDamage':
@@ -2901,7 +2954,11 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
             // CR 106.1b, 605.3b: one mana of any color, named as the mana ability is activated.
             (head.mana?.kind === 'anyColor' && (head.mana.count ?? 1) === 1) ||
             // CR 106.12a, 605.4a: one mana of a type the tapped permanent produced.
-            head.mana?.kind === 'producedType') &&
+            head.mana?.kind === 'producedType' ||
+            // CR 106.1b, 607.2d (Utopia Sprawl): one mana of the color the permanent chose as it entered.
+            (head.mana?.kind === 'chosenColor' &&
+              head.mana.count === undefined &&
+              head.mana.or === undefined)) &&
           damageOnly &&
           a.targets === undefined &&
           a.modes === undefined &&

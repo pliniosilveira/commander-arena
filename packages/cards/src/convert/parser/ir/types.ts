@@ -456,6 +456,8 @@ export interface IrFilter {
    * of the kind named ("+1/+1", "stun").
    */
   readonly hasCounter?: true | string;
+  /** "without a counter on it", "without a +1/+1 counter on it" (CR 122.1; Wave Goodbye): the engine's `noCounter`, the same values as `hasCounter`. */
+  readonly noCounter?: true | string;
   /**
    * "commander" (stage P32, D-147, CR 903.3): the object is a card a player designated as a commander, wherever it is; stage P33 (D-150):
    * `'yours'` is "your commander", a commander its owner designated and that owner is the player who controls the ability.
@@ -549,13 +551,20 @@ export interface IrFilter {
     // the two things the lowering of a static ability makes of `it` (the source, or the permanent the source is attached to)
     | { readonly kind: 'source' }
     | { readonly kind: 'host' }
-    | { readonly kind: 'type'; readonly types: readonly string[] };
+    // `controller` ("permanents you control", Umbra Mystic): who controls the permanent it is attached to, with no type
+    | {
+        readonly kind: 'type';
+        readonly types: readonly string[];
+        readonly controller?: 'you' | 'opponent';
+      };
   /** "that aren't enchanted" (`false`), "that are enchanted" (`true`) (D-426, CR 303.4): the permanent has no Aura attached to it (or has one). */
   readonly enchanted?: boolean;
   /** "equipped creature", "equipped attacking creature you control" (Limit Break deck group 1, CR 301.5): the permanent has an Equipment attached to it (the engine's `equipped`). */
   readonly equipped?: true;
   /** "enchanted by an Aura you control" (D-647, CR 303.4e): the engine's `enchantedByYou`. */
   readonly enchantedByYou?: true;
+  /** "with another Aura attached to it" (Daybreak Coronet, CR 303.4a, 702.5a): the engine's `enchantedByOther`. */
+  readonly enchantedByOther?: true;
   /** "but don't own", "you don't own" (CR 108.3): the engine's `notOwnedByYou`. */
   readonly notOwnedByYou?: true;
   /** "you own" (CR 108.3): the engine's `ownedByYou`. */
@@ -1108,6 +1117,12 @@ export interface IrCondition extends IrNode {
         readonly attachment: IrFilter;
         readonly via: 'enchanted' | 'equipped';
       }
+    // "~ is enchanted by exactly one Aura", "~ is enchanted by three or more Auras" (Timber Paladin, CR 303.4): the number of permanents of the kind attached to the source, against a comparison
+    | {
+        readonly kind: 'attachedCount';
+        readonly attachment: IrFilter;
+        readonly compare: IrComparison;
+      }
     // "~ entered this turn" (D-427, CR 400.7): the permanent itself entered the battlefield this turn
     | { readonly kind: 'thisEnteredThisTurn' }
     // "it's untapped", "~ is untapped": this permanent against a filter (stage P29, D-133)
@@ -1619,6 +1634,10 @@ export interface IrToken extends IrNode {
     | 'Gingerbrute'
     | 'Lander'
     | 'Wicked Role'
+    | 'Virtuous Role'
+    | 'Monster Role'
+    | 'Royal Role'
+    | 'Sorcerer Role'
     | 'Junk'
     | 'Blood';
   /** The Clue is made by the keyword action "investigate" (CR 701.16a, issue 128), not by "create a Clue token": the engine's `createToken` `investigate`. */
@@ -1935,6 +1954,8 @@ export interface IrTrigger extends IrNode {
   readonly subject?: IrNoun;
   /** Who does it ("you sacrifice", "a player sacrifices"). */
   readonly actor?: IrNoun;
+  /** 'becomesAttached' (Siona, CR 701.3): the permanent the subject became attached to. */
+  readonly host?: IrNoun;
   readonly args: Readonly<Record<string, IrArg>>;
   /** "enters or attacks": one ability, two events (CR 603.2c). */
   readonly alternatives?: readonly IrTrigger[];
@@ -1958,6 +1979,8 @@ export interface IrTrigger extends IrNode {
   readonly fromGraveyard?: true;
   /** 'enters' with `fromGraveyard`: "enters from your graveyard", the graveyard is the controller's (CR 404.1). */
   readonly yourGraveyard?: true;
+  /** 'explores' (CR 701.44a): "explores a land card" / "explores a nonland card", the card the permanent revealed. */
+  readonly revealed?: 'land' | 'nonland';
   /** 'attacks' alone (stage P21, CR 506.5): it triggers only when the creature is the only one declared as an attacker. */
   readonly alone?: true;
   /** 'becomesTarget' (stage P36, D-178, CR 603.2): "becomes the target of a spell", only a spell triggers it, not an ability. */
@@ -2196,6 +2219,8 @@ export type IrStaticEffect =
   | { readonly kind: 'loseKeyword'; readonly keyword: string; readonly cantHave?: true }
   // Puresteel Paladin (CR 702.6a): "have equip {0}": the Equip ability a group of Equipment is given, with a plain mana cost (the engine's `grantKeyword` of `equip`).
   | { readonly kind: 'grantEquip'; readonly cost: IrCost }
+  // Umbra Mystic (CR 702.89a, 613.1f): "Auras attached to permanents you control have umbra armor": the engine's `grantAbility` of the replacement `umbraArmor` to a group of Auras.
+  | { readonly kind: 'grantUmbraArmor' }
   /**
    * `has protection from red and from blue` (stage P70, D-259, CR 702.16): protection from the colors the statement names (`colors`, color words as
    * written, lowercase) or, when `commanderIdentity` is set, "each color that's not in your commander's color identity" (CR 903.4, 903.4f). One of the two.
@@ -2260,6 +2285,10 @@ export type IrStaticEffect =
     }
   /** D-149 (CR 601.2f): "Spells your opponents cast that target ~ cost {2} more to cast.": the engine's `costIncrease`, generic mana only. */
   | { readonly kind: 'costIncrease'; readonly amount: number }
+  /** Kopala, Warden of Waves (CR 601.2f, 602.2b): "Abilities your opponents activate that target a Merfolk you control cost {2} more to activate.": the engine's `abilityCostIncrease`; `targeting` is the permanent the activation targets (the filter of its kind, with `controller: 'you'`). */
+  | { readonly kind: 'abilityCostIncrease'; readonly amount: number; readonly targeting: IrFilter }
+  /** Tithe Taker (CR 601.2f, 602.2b): "During your turn, spells your opponents cast cost {1} more to cast and abilities your opponents activate cost {1} more to activate unless they're mana abilities.": the engine's `costIncrease` and `abilityCostIncrease` of every activated ability, both only during the turn of the controller. */
+  | { readonly kind: 'duringYourTurnTax'; readonly amount: number }
   // "Equip abilities you activate that target enchanted creature cost {3} less to activate." (D-428, CR 601.2f, 602.2b, 702.6a): the generic mana taken off
   // Helitrooper: "that target ~" (`targetsSelf`): the creature with the ability, not the permanent an Aura enchants.
   | { readonly kind: 'abilityCostReduction'; readonly amount: number; readonly targetsSelf?: true }
@@ -2533,7 +2562,7 @@ export type IrStaticEffect =
   | {
       readonly kind: 'manaCostKeywordGrant';
       readonly cards: IrNoun;
-      readonly keyword: 'miracle' | 'escape';
+      readonly keyword: 'miracle' | 'escape' | 'retrace';
       readonly reduce: number;
       readonly exile: number;
     }

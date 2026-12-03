@@ -392,6 +392,11 @@ const ADDITIONAL_WHAT: Parser<{ spec: IrManaSpec['what']; span: Span }> = choice
     spec: { kind: 'anyColor' } as IrManaSpec['what'],
     span: s.span,
   })),
+  // Utopia Sprawl (CR 106.1b, 607.2d): the color the Aura chose as it entered.
+  map(spanned(pattern(/one mana of the chosen color(?![\p{L}\p{N}])/iu)), (s) => ({
+    spec: { kind: 'chosenColor' } as IrManaSpec['what'],
+    span: s.span,
+  })),
 );
 
 function additionalClause(
@@ -455,8 +460,12 @@ export const EFFECT_CONTROLLER_ADDS_ADDITIONAL_MANA = defineRule<Clauses>({
   examples: [
     'its controller adds an additional one mana of any color',
     'its controller adds an additional {G}',
+    // Utopia Sprawl: the color the Aura chose as it entered.
+    'its controller adds an additional one mana of the chosen color',
   ],
   rejects: [
+    'its controller adds an additional one mana of the chosen colors',
+    'its controller adds an additional two mana of the chosen color',
     'its controller adds one mana of any color',
     'its controller adds an additional two mana of any color',
     'its controller adds an additional one mana of any type',

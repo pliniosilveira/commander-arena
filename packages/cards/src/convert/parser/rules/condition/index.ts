@@ -111,6 +111,7 @@ import { THEY_ATTACKED_YOU_CONDITION_RULES } from './they-attacked-you';
 import { UNBOUND_I_CONDITION_RULES } from './unbound-i';
 import { CONDITION_UNLESS_PAYS } from './unless';
 import { VELOCI_B_CONDITION_RULES } from './veloci-b';
+import { VIRTUE_AURA_CONDITION_RULES } from './virtue-auras';
 import { VOTE_RESULT_CONDITION_RULES } from './vote-results';
 import { VRASKA_CONDITION_RULES } from './vraska';
 import { CONDITION_X_AT_LEAST } from './x-at-least';
@@ -158,18 +159,28 @@ const LAND_TYPE_PLURAL: Parser<IrFilter> = (ctx, pos) => {
 function counted(
   word: 'more' | 'fewer',
 ): Parser<{ count: { value: number; span: Span }; other: boolean; filter: IrFilter }> {
-  return map(
-    sequence(
-      spanned(satisfy(quantity, (n) => n >= 1)),
-      literal(` or ${word} `),
-      choice(
-        map(literal('other '), () => true),
-        map(literal(''), () => false),
-      ),
-      choice(map(permanentPhrase(true, 'notBasicLand'), withoutZone), LAND_TYPE_PLURAL),
-    ),
+  const phrase = choice(
+    map(literal('other '), () => true),
+    map(literal(''), () => false),
+  );
+  const plural = choice(map(permanentPhrase(true, 'notBasicLand'), withoutZone), LAND_TYPE_PLURAL);
+  const orMore = map(
+    sequence(spanned(satisfy(quantity, (n) => n >= 1)), literal(` or ${word} `), phrase, plural),
     ([count, , other, filter]) => ({ count, other, filter }),
   );
+  if (word === 'fewer') return orMore;
+  // "at least two other Merfolk" says the same as "two or more other Merfolk" (Svyelun of Sea and Sky).
+  const atLeast = map(
+    sequence(
+      literal('at least '),
+      spanned(satisfy(quantity, (n) => n >= 1)),
+      literal(' '),
+      phrase,
+      plural,
+    ),
+    ([, count, , other, filter]) => ({ count, other, filter }),
+  );
+  return choice(orMore, atLeast);
 }
 
 /**
@@ -188,8 +199,10 @@ export const CONDITION_CONTROL_AT_LEAST = defineRule<IrCondition>({
     'you control three or more other Islands',
     'you control two or more Plains',
     'you control two or more Dragons',
+    'you control at least two other Merfolk',
   ],
   rejects: [
+    'you control at least two',
     'you control a land',
     'you control two lands',
     'you control two or fewer other lands',
@@ -682,6 +695,8 @@ export const CONDITION_RULES = [
   ...IF_YOU_CANT_CONDITION_RULES,
   // Issue 26 (the Danitha deck, D-427): "enchanted creature is green", "another Aura is attached to enchanted creature", "~ entered this turn".
   ...DANITHA_G3_CONDITION_RULES,
+  // Issue 139 (Virtue and Valor): "enchanted permanent is a creature", "~ is enchanted by exactly one Aura".
+  ...VIRTUE_AURA_CONDITION_RULES,
   // Issue 89: "it's attacking one of your opponents".
   ...ATTACKING_OPPONENTS_CONDITION_RULES,
   // Lorwyn Eclipsed (Blight Curse deck): "you control that creature", "its toughness was less than 1", "you put a counter on a creature this turn".

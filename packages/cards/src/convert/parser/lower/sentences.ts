@@ -19,11 +19,13 @@ import {
 } from '../ir/types';
 import { CREATURE_TYPES } from '../rules/noun/creature-types';
 import { isCostSacrificeCount, lowerAmount, lowerPtTerm } from './amounts';
+import { lowerAuraPerToken } from './aura-per-token';
 import { lowerChooseColorMana } from './chosen-color-mana';
 import { amountArg, arg, type Effects } from './clauses';
 import { lowerCondition } from './conditions';
 import { lowerCost } from './costs';
 import { lowerClause } from './effects';
+import { lowerEnchantOnlyRider } from './enchant-only-rider';
 import { noteExiledOwnGraveyards } from './exile-own-graveyards';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerMayPlayRider } from './flint-riders';
@@ -2001,7 +2003,10 @@ function lowerYouDont(
     previous?.effects.length === 1 &&
     last?.kind === 'moveToZone' &&
     last.objects.kind === 'choose' &&
-    last.objects.fromMoved === true &&
+    // Hakbal of the Surging Soul (CR 608.2c, 608.2d): "you may put a land card from your hand onto the battlefield. If you don't, draw a card.": the choice among the cards of the hand is
+    // the offer too; the engine restarts what "if you don't" reads as the offer is made (`rules/move-choice.ts`) and counts the card put onto the battlefield.
+    (last.objects.fromMoved === true ||
+      (last.objects.filter.zone === 'hand' && last.to === 'battlefield')) &&
     (last.objects.optional === true) === (test === 'youDont');
   // "If you can't" after anything but a mandatory choice from among the cards a mill moved (a sacrifice, Eldrazi Monument) is `lowerYouCant`'s.
   if (test === 'youCant' && !afterChoice) return null;
@@ -3724,6 +3729,19 @@ function lowerStep(
     if (!mayPlayRider.ok) return stop(mayPlayRider);
     steps.pop();
     steps.push({ effects: mayPlayRider.value, replaceable: false });
+    return { last: i };
+  }
+  const auraPerToken = lowerAuraPerToken(sentence, steps[steps.length - 1], refuse);
+  if (auraPerToken !== null) {
+    if (!auraPerToken.ok) return stop(auraPerToken);
+    steps.push({ effects: auraPerToken.value, replaceable: false });
+    return { last: i };
+  }
+  const enchantOnly = lowerEnchantOnlyRider(sentence, steps[steps.length - 1], refuse);
+  if (enchantOnly !== null) {
+    if (!enchantOnly.ok) return stop(enchantOnly);
+    steps.pop();
+    steps.push({ effects: enchantOnly.value, replaceable: false });
     return { last: i };
   }
   const regenerated = lowerCantBeRegenerated(sentence, sentences[i - 1], steps[steps.length - 1]);

@@ -16,6 +16,8 @@ export interface StepOutcome {
    * a move effect starting sets it empty, and each move adds the object it produced.
    */
   readonly lastMoved?: readonly ObjectId[];
+  /** The tokens made so far by this resolution, which become `ResolutionContext.createdTokens` (CR 111.2, 400.7j). */
+  readonly createdTokens?: readonly ObjectId[];
   /** The cards a `mill` instruction milled, which become `ResolutionContext.milledCards` (CR 701.17a). */
   readonly milledCards?: readonly ObjectId[];
   /** How much life players lost in this instruction, added to `ResolutionContext.lifeLost` (D-120). */
