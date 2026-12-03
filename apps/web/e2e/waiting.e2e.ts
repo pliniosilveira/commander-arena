@@ -30,12 +30,9 @@ test('after a pass the button locks and the bar says which opponent Claude is pl
   for (let guard = 0; guard < 40 && !sawPlanning; guard += 1) {
     await settled(page, 90_000);
     if ((await primary(page).count()) === 0 || (await primary(page).isDisabled())) break;
+    // A pass no opponent has to think about is answered at once, often before a check could run, so the
+    // lock is checked only on a pass Claude is planning an answer to.
     await primary(page).click();
-    // The click registered at once: the button is locked until the game answers.
-    await expect(primary(page)).toBeDisabled();
-    await expect(page.locator('.dec-bar')).toHaveAttribute('aria-busy', 'true');
-    // A second click on the locked button sends nothing (force: Playwright would wait for it to be enabled).
-    await primary(page).click({ force: true });
     sawPlanning = await expect(status(page))
       .toHaveAttribute('data-planning', 'true', { timeout: 3_000 })
       .then(
@@ -45,7 +42,11 @@ test('after a pass the button locks and the bar says which opponent Claude is pl
   }
   expect(sawPlanning).toBe(true);
   await expect(status(page)).toHaveText(/^Opponent [12]: Claude is planning\.\.\.$/);
+  // The game has not answered the pass yet: the bar is busy and its button locked.
+  await expect(page.locator('.dec-bar')).toHaveAttribute('aria-busy', 'true');
   await expect(primary(page)).toBeDisabled();
+  // A second click on the locked button sends nothing (force: Playwright would wait for it to be enabled).
+  await primary(page).click({ force: true });
 
   // The answer arrives: the bar is free again and the line goes.
   await settled(page, 90_000);
