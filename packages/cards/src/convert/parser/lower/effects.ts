@@ -892,6 +892,26 @@ const RETURN: Lowering<IrClause, Effects> = {
         'objects',
       );
     }
+    // "Return the exiled card to the battlefield tapped" in an ability a token gains (Timothar, Baron of Bats, CR 400.7, 110.2a, 608.2c): the card the resolution that gave the ability
+    // exiled, if it is still in exile, enters under the control of the player performing the effect.
+    if (
+      to?.zone === 'battlefield' &&
+      linked?.kind === 'noun' &&
+      linked.det === 'resolutionExiled'
+    ) {
+      return eachObject(
+        clause,
+        ctx,
+        (objects) => ({
+          kind: 'moveToZone',
+          objects,
+          to: 'battlefield',
+          controller: 'you',
+          ...(to.tapped === true ? { tapped: true } : {}),
+        }),
+        'objects',
+      );
+    }
     if (to === undefined || (to.zone !== 'hand' && to.zone !== 'battlefield')) {
       return failure(clause);
     }

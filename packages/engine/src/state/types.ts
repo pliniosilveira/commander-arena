@@ -2658,6 +2658,11 @@ export interface ResolutionContext {
    */
   readonly lastMoved?: readonly ObjectId[];
   /**
+   * The cards the latest instruction of this resolution that exiled something put into exile (CR 400.7j, 608.2c), by their ids there: what `exiledThisResolution` names when an effect
+   * gives an ability that returns "the exiled card" (Timothar, Baron of Bats). `lastMoved` is replaced by the tokens the next effect creates; this one is kept. Absent until a card was exiled.
+   */
+  readonly exiledThisResolution?: readonly ObjectId[];
+  /**
    * The cards the latest `mill` instruction of this resolution milled, from every library it took from (CR 701.17a, 400.7j): what "those cards" names in a sentence after other
    * instructions have moved things (Locke, Treasure Hunter: "each player mills a card. If a land card was milled this way, create a Treasure token. ... you may cast a spell from
    * among those cards"), read by `mayCastOneMilled`. Absent until a mill ran.

@@ -1359,6 +1359,7 @@ describe('unmatched abilities', () => {
       'effect.becomes-artifact-creature-permanently',
       'effect.becomes-creature-type-permanently',
       'effect.gains-triggered-ability-permanently',
+      'effect.return-exiled-card-tapped',
       'effect.opponent-reveals-put-nonland',
       'effect.spend-only-monocolored-chosen',
       'effect.spend-only-chosen-color-activate',

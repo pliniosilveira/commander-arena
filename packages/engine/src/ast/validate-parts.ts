@@ -1965,6 +1965,12 @@ export function checkRef(
         );
       }
       break;
+    case 'exiledThisResolution':
+      // CR 400.7, 608.2c: the card the resolution that gave the ability exiled; where it may be written is checked for the whole face (`validate-exiled-ref.ts`).
+      if (expect === 'player') {
+        issue(out, path, "'exiledThisResolution' is a card, not a player");
+      }
+      break;
     case 'granter':
       // CR 113.6, 613.1f: the permanent that grants the ability; where it may be written is checked for the whole face (`validate-granter.ts`).
       if (expect === 'player') issue(out, path, "'granter' is a permanent, not a player");
@@ -8139,6 +8145,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         `${path}.cost`,
         out,
       );
+      // CR 118.3, 608.2c (Timothar, Baron of Bats): "you may pay {1} and exile it": the card a dying permanent became, exiled as part of paying.
+      if (e.exiling !== undefined) {
+        if (e.exiling.kind !== 'triggerSubject') {
+          issue(out, `${path}.exiling`, "mayPay exiles the 'triggerSubject' card only");
+        }
+        checkSubjectRef(e.exiling, 'permanent', `${path}.exiling`, scope, out);
+      }
       // D-511 (CR 603.12): "you may pay {1}. When you do, ...": the effect runs when the payment was made.
       checkEffect(e.effect, `${path}.effect`, { ...scope, paidAvailable: true }, out);
       break;
