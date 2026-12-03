@@ -924,3 +924,25 @@ export const CANT_BE_BLOCKED_BY_CHOSEN_PLAYER: Lowering<IrClause, Effects> = {
     };
   },
 };
+
+/**
+ * "Change the text of that creature by replacing all instances of one creature type with Vampire" (New Blood, CR 612.1, 612.2, 613.1c): the engine's `chooseCreatureType`, the
+ * controller choosing the type to replace as the effect resolves, then the layer 3 `changeText` on the permanent the clause names, with no end (CR 611.2a).
+ */
+export const CHANGE_TEXT: Lowering<IrClause, Effects> = {
+  head: 'changeText',
+  id: 'lower.change-text',
+  needs: ['effect:changeText', 'effect:chooseCreatureType'],
+  lower(clause, ctx) {
+    const to = clause.args.to;
+    if (to?.kind !== 'name') return failure(clause);
+    const lowered = eachObject(
+      clause,
+      ctx,
+      (objects) => ({ kind: 'changeText', objects, to: to.name, duration: 'permanent' }),
+      'objects',
+    );
+    if (!lowered.ok) return lowered;
+    return { ...lowered, value: [{ kind: 'chooseCreatureType' }, ...lowered.value] };
+  },
+};

@@ -1026,6 +1026,31 @@ export function permanentPhrase(
     });
     return { ok: true, value: { ...base, anyOf }, pos: r.pos };
   };
+  // Blood Rites deck (Sorin, Lord of Innistrad; CR 109.1, 205.2a): "up to three target creatures and/or other planeswalkers": "other" is said of the planeswalkers only, so the planeswalker
+  // member leaves the source out and the creature member does not.
+  const creaturesAndOtherPlaneswalkers: Parser<IrFilter> = (ctx, pos) => {
+    const r = sequence(
+      literal('creatures and/or other planeswalkers'),
+      optional(CONTROL_SUFFIX, undefined),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const base = toFilter(
+      'battlefield',
+      { ...NO_PARTS, controller: r.value[1] },
+      ctx.text.slice(pos, r.pos),
+    );
+    return {
+      ok: true,
+      value: {
+        ...base,
+        anyOf: [
+          { types: ['creature'], raw: 'creature' },
+          { types: ['planeswalker'], raw: 'other planeswalker', other: true },
+        ],
+      },
+      pos: r.pos,
+    };
+  };
   // Planeswalker Party deck (Mobilized District; CR 205.4, 205.2a): "legendary creature and planeswalker" is the legendary permanents that are creatures and/or planeswalkers (the ruling:
   // a legendary planeswalker that is also a creature counts once), the supertype of both words.
   const legendaryCreatureAndPlaneswalker: Parser<IrFilter> = (ctx, pos) => {
@@ -1076,7 +1101,7 @@ export function permanentPhrase(
   // A choice of types is read for one object ("target artifact or enchantment"); plurals ("all
   // artifacts and enchantments") join with "and" and are not read.
   const phrase: Parser<IrFilter> = plural
-    ? choice(quiet(pluralAndOr), single)
+    ? choice(quiet(pluralAndOr), quiet(creaturesAndOtherPlaneswalkers), single)
     : choice(
         quiet(legendaryCreatureAndPlaneswalker),
         choose,
@@ -1362,6 +1387,44 @@ export function mixedSpellListPhrase(): Parser<IrFilter> {
       (i): IrFilter =>
         i.subtype ? { subtypes: [i.word], raw: i.word } : { types: [i.word], raw: i.word },
     );
+    return { ok: true, value: { ...base, stackKind: 'spell', anyOf }, pos: end.pos };
+  };
+}
+
+/**
+ * "Vampire, Cleric, and/or Demon spells" (Master of Dark Rites, CR 106.6, 205.3m): a list of creature types joined by commas and a last ", and/or " (two types: " and/or "), a spell of any one
+ * of them ("and/or" makes the list a choice, as "or" does). The filter is the spells whose `anyOf` holds one member for each type. Not read: one type alone, a card type, a repeated type,
+ * "and" or "or" alone, a missing "and/or" before the last word, the singular "spell".
+ */
+export function subtypeAndOrSpellListPhrase(): Parser<IrFilter> {
+  const item = map(pattern(new RegExp(`(?:${SUBTYPE_WORD})${BOUNDARY}`, 'u')), (m) => m[0]);
+  return (ctx, pos) => {
+    const first = item(ctx, pos);
+    if (!first.ok) return first;
+    // Fail before more is consumed unless the list goes on with a comma or "and/or".
+    const more = many(
+      map(
+        sequence(choice(literal(', and/or '), literal(' and/or '), literal(', ')), item),
+        ([sep, w]) => ({
+          sep,
+          word: w,
+        }),
+      ),
+    )(ctx, first.pos);
+    if (!more.ok) return more;
+    const items = [{ sep: '', word: first.value }, ...more.value];
+    const end = pattern(new RegExp(` spells${BOUNDARY}`, 'iu'))(ctx, more.pos);
+    if (!end.ok) return end;
+    const words = items.map((i) => i.word);
+    const last = items[items.length - 1];
+    const shaped =
+      items.length >= 2 &&
+      (items.length === 2 ? last?.sep === ' and/or ' : last?.sep === ', and/or ') &&
+      items.slice(1, -1).every((i) => i.sep === ', ') &&
+      new Set(words).size === words.length;
+    if (!shaped) return fail(ctx, pos);
+    const base = toFilter('stack', NO_PARTS, ctx.text.slice(pos, end.pos));
+    const anyOf = words.map((w): IrFilter => ({ subtypes: [w], raw: w }));
     return { ok: true, value: { ...base, stackKind: 'spell', anyOf }, pos: end.pos };
   };
 }

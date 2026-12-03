@@ -60,6 +60,7 @@ import { CAST_AMONG_EXILED_EFFECT_RULES } from './cast-among-exiled';
 import { CAST_FREE_HAND_VALUE_EFFECT_RULES } from './cast-free-hand-value';
 import { CAST_MILLED_EFFECT_RULES } from './cast-milled';
 import { EFFECT_CHANGE_TARGET } from './change-target';
+import { CHANGE_TEXT_EFFECT_RULES } from './change-text';
 import { CHOOSE_COPY_PAY_EFFECT_RULES } from './choose-copy-pay';
 import { CHOOSE_NEW_TARGETS_EFFECT_RULES } from './choose-new-targets';
 import { CHOOSE_ONE_OF_THEM_EFFECT_RULES } from './choose-one-of-them';
@@ -172,6 +173,7 @@ import { GOAD_EFFECT_RULES } from './goad';
 import { GOAD_DRACONIC_EFFECT_RULES, GOAD_FIRST_EFFECT_RULES } from './goad-draconic';
 import { GRAND_LARCENY_B_EFFECT_RULES } from './grand-larceny-b';
 import { GRAND_LARCENY_C_EFFECT_RULES } from './grand-larceny-c';
+import { GRANT_PERMANENTLY_EFFECT_RULES } from './grant-permanently';
 import { GRANTED_STATIC_EFFECT_RULES } from './granted-static';
 import { GRAVECAST_EFFECT_RULES } from './gravecast';
 import { GRAVEYARD_CAST_EFFECT_RULES } from './graveyard-cast';
@@ -1949,6 +1951,7 @@ export const EFFECT_RULES = [
   // Elven Council deck: 'each opponent reveals the top card of their library. If any of those cards shares a card type ...' starts like the plain player rules, so it is tried first.
   ...ELVEN_COUNCIL_REVEAL_EFFECT_RULES,
   ...HEXPROOF_LOSS_EFFECT_RULES,
+  ...CHANGE_TEXT_EFFECT_RULES,
   ...GOAD_EFFECT_RULES,
   // Blame Game deck: suspect, goad for as long as the permanent remains, goad for each opponent, the draw of Nelly Borca.
   ...SUSPECT_EFFECT_RULES,
@@ -2086,6 +2089,7 @@ export const EFFECT_RULES = [
   // Federation Fleet deck, group B: "each player reveals the top card of their library, then draws a card. For each nonland card revealed this way, put a +1/+1 counter on ~."
   ...PARLEY_EFFECT_RULES,
   ...BECOMES_PERMANENTLY_EFFECT_RULES,
+  ...GRANT_PERMANENTLY_EFFECT_RULES,
   ...OPPONENT_REVEALS_PUT_EFFECT_RULES,
   // Issue 144 (Throne of Eldraine): the two sentences that restrict mana to the chosen color.
   ...THRONE_EFFECT_RULES,

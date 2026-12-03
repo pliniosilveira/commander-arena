@@ -66,6 +66,7 @@ import {
   checkDragonsStatic,
   checkGraveyardAbility,
 } from './validate-dragons';
+import { checkExiledRefs } from './validate-exiled-ref';
 import { checkGranterRefs } from './validate-granter';
 import { checkBatchKeyword } from './validate-keywords';
 import { layoutStructureIssues } from './validate-layouts';
@@ -3750,6 +3751,17 @@ function checkFace(face: CardFace, path: string, supported: boolean, out: AstIss
   }
   if (face.alternativeCosts !== undefined) {
     checkAlternativeCosts(face.alternativeCosts, `${path}.alternativeCosts`, out);
+    // CR 118.8, 118.9: a tap alternative cost and a tap additional cost both fill the one list of permanents the cast taps (`CastCost.tap`).
+    if (
+      face.additionalCosts?.some((c) => c?.kind === 'tapPermanents') === true &&
+      face.alternativeCosts.some((a) => a?.kind === 'tapPermanents')
+    ) {
+      issue(
+        out,
+        `${path}.alternativeCosts`,
+        'a tap alternative cost and a tap additional cost cannot be combined',
+      );
+    }
   }
 
   if (face.spell !== null) {
@@ -4037,6 +4049,7 @@ export function validateCardStructure(def: CardDefinition): AstIssue[] {
   def.faces.forEach((face, i) => {
     checkFace(face, `faces[${i}]`, def.support === 'supported', out);
     checkGranterRefs(face, `faces[${i}]`, out);
+    checkExiledRefs(face, `faces[${i}]`, out);
     // CR 702.94a (D-274): the reveal is read from the card's front face only (`rules/miracle.ts`, `miracleCostOf`), so a miracle
     // cost on any other face would never be offered: refused here instead of accepted and dropped without a word.
     if (i > 0 && face.alternativeCosts?.some((a) => a?.kind === 'harmonize')) {

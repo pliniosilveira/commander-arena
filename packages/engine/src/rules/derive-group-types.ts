@@ -26,6 +26,7 @@ import { hasLostAbilities } from './lost-abilities';
 import { landLostRulesText } from './lost-abilities-core';
 import { manaValueOfCost } from './mana-value';
 import { subjectAffects } from './static-subject';
+import { textValuesOf } from './text-change';
 
 interface NamedTypes {
   readonly kind: 'named';
@@ -149,7 +150,7 @@ function scan(state: GameState): Index {
     const object = state.objects[id];
     if (object === undefined) continue;
     const lost = hasLostAbilities(state, id);
-    for (const a of copiableValues(state, object).abilities) {
+    for (const a of textValuesOf(state, object).abilities) {
       if (a.kind !== 'static') continue;
       const s = a.static;
       const condition = a.condition === undefined ? {} : { condition: a.condition };

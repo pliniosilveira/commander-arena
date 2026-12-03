@@ -21,6 +21,7 @@ import {
   permanentPhrase,
   spellPhrase,
   spellTypesAndPhrase,
+  subtypeAndOrSpellListPhrase,
   withoutZone,
 } from '../noun/phrases';
 import { defineRule, family, quietly, spanned } from '../registry';
@@ -384,8 +385,14 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
     // Discreet Retreat (CR 700.12, 106.6): the outlaws, the five creature types.
     'spend this mana only to cast outlaw spells or activate abilities of outlaw sources',
     'spend this mana only to cast an outlaw spell',
+    // Master of Dark Rites: creature types joined by "and/or".
+    'spend this mana only to cast Vampire, Cleric, and/or Demon spells',
+    'spend this mana only to cast Vampire and/or Demon spells',
   ],
   rejects: [
+    'spend this mana only to cast Vampire, Cleric and/or Demon spells',
+    'spend this mana only to cast Vampire and/or Vampire spells',
+    'spend this mana only to cast Vampire, Cleric, and/or Demon spell',
     'spend this mana only to cast instant and sorcery spell',
     'spend this mana only to cast instant and sorcery',
     'spend this mana only to cast instant and spells',
@@ -428,12 +435,16 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
     const andList = article.ok ? null : spanned(spellTypesAndPhrase())(ctx, head.pos);
     // Séance Board: "instant, sorcery, Demon, and Spirit spells", card types and creature types in one list.
     const mixedList = article.ok ? null : spanned(mixedSpellListPhrase())(ctx, head.pos);
+    // Master of Dark Rites: "Vampire, Cleric, and/or Demon spells", creature types joined by "and/or".
+    const andOrList = article.ok ? null : spanned(subtypeAndOrSpellListPhrase())(ctx, head.pos);
     const phrase =
       andList?.ok === true
         ? andList
         : mixedList?.ok === true
           ? mixedList
-          : spanned(spellPhrase(!article.ok))(ctx, article.ok ? article.pos : head.pos);
+          : andOrList?.ok === true
+            ? andOrList
+            : spanned(spellPhrase(!article.ok))(ctx, article.ok ? article.pos : head.pos);
     if (!phrase.ok) return phrase;
     // A spell is named by its card types or its creature types: a color, a quality or a count says more than the engine's restriction.
     const filter: IrFilter = phrase.value.value;

@@ -16,7 +16,7 @@ import type { Ability, StaticEffect } from '../ast/types';
 import type { CardType, Color, Subtype, Supertype } from '../characteristics';
 import { definitionOf } from '../state/ops';
 import type { ContinuousEffect, GameObject, GameState } from '../state/types';
-import { copiableValues, isCopying } from './copiable';
+import { isCopying } from './copiable';
 import {
   bestowTypeEffects,
   impendingTypeEffects,
@@ -31,6 +31,7 @@ import { applyColorLayer, applySupertypes, applyTypeLayer, effectsOn } from './d
 import type { FilterSubject } from './filter-match';
 import { backFaceManaCost } from './layouts';
 import { manaValueOfCost } from './mana-value';
+import { textValuesOf } from './text-change';
 
 /** The `creatureOffBattlefield` static ability among the printed abilities of an object, if it has one. */
 export function offBattlefieldCreature(
@@ -200,7 +201,7 @@ function typeViewFresh(state: GameState, obj: GameObject): FilterSubject {
   if (obj.card === null && obj.token === null && obj.copyOf === undefined) {
     return { types: [], supertypes: [], subtypes: [], colors: [] };
   }
-  const { characteristics: c, abilities } = copiableValues(state, obj);
+  const { characteristics: c, abilities } = textValuesOf(state, obj);
   const layers = typeLayersOf(
     state,
     obj,
