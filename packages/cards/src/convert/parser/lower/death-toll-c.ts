@@ -23,6 +23,8 @@ const REVEAL_PUT_ALL_HAND: Lowering<IrClause, Effects> = {
     if (!filter.ok) return filter;
     const count = amountArg(clause, 'count', ctx);
     if (!count.ok) return count;
+    // Sylvan Messenger (CR 401.4): "the rest on the bottom of your library in any order": the controller chooses the order.
+    const bottom = arg(clause, 'bottomAnyOrder');
     return {
       ok: true,
       value: [
@@ -31,7 +33,7 @@ const REVEAL_PUT_ALL_HAND: Lowering<IrClause, Effects> = {
           count: count.value,
           revealAll: true,
           take: { filter: filter.value, max: 1, to: 'hand', all: true },
-          rest: 'graveyard',
+          rest: bottom?.kind === 'flag' && bottom.value ? 'bottomChosen' : 'graveyard',
         },
       ],
       rule: clause.rule,
