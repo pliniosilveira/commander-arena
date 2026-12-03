@@ -37,7 +37,11 @@ import {
   TOKEN_COPY_EXCEPT_ADDITIVE,
 } from './copy-except';
 import { TOKEN_COPY_EXCEPT_PT, TOKEN_COPY_EXCEPT_PT_SUBTYPE } from './copy-except-pt';
-import { TOKEN_COPY_EXCEPT_ADDITIVE_TYPES, TOKEN_COPY_EXCEPT_SET_TYPES } from './copy-except-types';
+import {
+  TOKEN_COPY_EXCEPT_ADDITIVE_TYPES,
+  TOKEN_COPY_EXCEPT_ADDS_CARD_TYPE,
+  TOKEN_COPY_EXCEPT_SET_TYPES,
+} from './copy-except-types';
 import { FAMILY_MATTERS_C_TOKEN_RULES } from './family-matters-c';
 import { GALADRIEL_G3_TOKEN_RULES } from './galadriel-g3';
 import { TOKEN_COPIES_X } from './prismari-g1';
@@ -1088,6 +1092,8 @@ export const TOKEN_RULES = [
   TOKEN_COPY_EXCEPT_ADDITIVE_TYPES,
   // Espers to Magicite: "..., except it's an artifact and it loses all other card types".
   TOKEN_COPY_EXCEPT_SET_TYPES,
+  // Feldon of the Third Path: "..., except it's an artifact in addition to its other types", of a creature card in your graveyard too.
+  TOKEN_COPY_EXCEPT_ADDS_CARD_TYPE,
   TOKEN_COPY_EXCEPT_PT,
   // Nightmare Shepherd: "..., except it's 1/1 and it's a Nightmare in addition to its other types", before the plain copies.
   TOKEN_COPY_EXCEPT_PT_SUBTYPE,

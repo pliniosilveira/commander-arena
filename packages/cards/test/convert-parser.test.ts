@@ -1644,6 +1644,7 @@ describe('unmatched abilities', () => {
       'token.copies-except-additive',
       'token.copy-except-additive-types',
       'token.copy-except-set-types',
+      'token.copy-except-adds-card-type',
       'token.copy-except-pt',
       'token.copy-except-pt-subtype',
       'token.copies-half-pt',
