@@ -174,7 +174,68 @@ export const STATIC_ABILITIES_COST_INCREASE_TARGETING_KIND = defineRule<IrStatic
   },
 });
 
+const TAX_ID = 'static.opponents-tax-during-your-turn';
+
+/**
+ * `static.opponents-tax-during-your-turn`: "During your turn, spells your opponents cast cost {1} more to cast and abilities your opponents activate cost {1} more to activate unless
+ * they're mana abilities." A static ability of a permanent: while it is its controller's turn, each spell an opponent casts costs generic mana more (`costIncrease`) and each activated
+ * ability an opponent activates that is not a mana ability does too (`abilityCostIncrease` with no target named), CR 601.2f, 602.2b, 605.1a. Both amounts are the same number. Not read:
+ * another turn, "you cast", amounts that differ, "less", a cost that is not generic mana, no exception for the mana abilities and a missing period.
+ */
+export const STATIC_OPPONENTS_TAX_DURING_YOUR_TURN = defineRule<IrStatic>({
+  id: TAX_ID,
+  family: 'static',
+  leading: ['during'],
+  cites: [
+    'CR 601.2f (Casting Spells)',
+    'CR 602.2b (Activating Activated Abilities)',
+    'CR 605.1a (Activated Mana Abilities)',
+    'CR 604.2 (Handling Static Abilities)',
+  ],
+  examples: [
+    "During your turn, spells your opponents cast cost {1} more to cast and abilities your opponents activate cost {1} more to activate unless they're mana abilities.",
+    "During your turn, spells your opponents cast cost {2} more to cast and abilities your opponents activate cost {2} more to activate unless they're mana abilities.",
+  ],
+  rejects: [
+    "During your turn, spells your opponents cast cost {1} more to cast and abilities your opponents activate cost {1} more to activate unless they're mana abilities",
+    "During an opponent's turn, spells your opponents cast cost {1} more to cast and abilities your opponents activate cost {1} more to activate unless they're mana abilities.",
+    "During your turn, spells you cast cost {1} more to cast and abilities your opponents activate cost {1} more to activate unless they're mana abilities.",
+    "During your turn, spells your opponents cast cost {1} more to cast and abilities your opponents activate cost {2} more to activate unless they're mana abilities.",
+    "During your turn, spells your opponents cast cost {1} less to cast and abilities your opponents activate cost {1} less to activate unless they're mana abilities.",
+    "During your turn, spells your opponents cast cost {W} more to cast and abilities your opponents activate cost {W} more to activate unless they're mana abilities.",
+    'During your turn, spells your opponents cast cost {1} more to cast and abilities your opponents activate cost {1} more to activate.',
+  ],
+  parse: (ctx, pos) => {
+    const head = literal('During your turn, spells your opponents cast')(ctx, pos);
+    if (!head.ok) return head;
+    const first = COST(ctx, head.pos);
+    if (!first.ok) return first;
+    const mid = literal('cast and abilities your opponents activate')(ctx, first.pos);
+    if (!mid.ok) return mid;
+    const second = COST(ctx, mid.pos);
+    if (!second.ok) return second;
+    if (second.value[1] !== first.value[1]) return fail(ctx, pos);
+    const tail = literal("activate unless they're mana abilities.")(ctx, second.pos);
+    if (!tail.ok) return tail;
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: { controller: 'opponent', raw: 'spells' },
+      upTo: false,
+      plural: true,
+      other: false,
+      span: { start: pos, end: tail.pos },
+      rule: TAX_ID,
+    };
+    return statement(TAX_ID, pos, tail.pos, subject, {
+      kind: 'duringYourTurnTax',
+      amount: Number(first.value[1]),
+    });
+  },
+});
+
 export const KOPALA_STATIC_RULES = [
   STATIC_SPELLS_COST_INCREASE_TARGETING_KIND,
   STATIC_ABILITIES_COST_INCREASE_TARGETING_KIND,
+  STATIC_OPPONENTS_TAX_DURING_YOUR_TURN,
 ];

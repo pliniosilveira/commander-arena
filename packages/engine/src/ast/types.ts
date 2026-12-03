@@ -8160,6 +8160,12 @@ export type Keyword =
    */
   | { readonly kind: 'mobilize'; readonly count: number | 'power' }
   /**
+   * CR 702.135a (Afterlife): "Afterlife N" means "When this permanent is put into a graveyard from the battlefield, create N 1/1 white and black Spirit creature tokens with flying." A
+   * triggered ability the engine writes when it derives the object's abilities (`rules/derive-keywords.ts`); each instance triggers separately (CR 702.135b). `count` is N, a positive
+   * integer. Printed only.
+   */
+  | { readonly kind: 'afterlife'; readonly count: number }
+  /**
    * CR 702.123a (Fabricate, issue 101): "Fabricate N" means "When this permanent enters, you may put N +1/+1 counters on it. If you don't, create N 1/1 colorless Servo artifact creature
    * tokens." A triggered ability the engine writes when it derives the object's abilities (`rules/derive-keywords.ts`), asked as `playersMay`; each instance triggers separately
    * (CR 702.123b). `count` is N, a positive integer. Printed only.
@@ -10424,6 +10430,11 @@ export type StaticEffect =
       readonly kind: 'costIncrease';
       readonly spells: ObjectFilter;
       readonly amount: number;
+      /**
+       * "During your turn, spells your opponents cast cost {1} more to cast" (Tithe Taker, CR 601.2f, 604.2): the tax applies only while it is the turn of the controller of the
+       * permanent that has it.
+       */
+      readonly duringYourTurn?: true;
     }
   /**
    * "Strive — ~ costs {2}{R} more to cast for each target beyond the first." (Prismari deck, group 1, D-641, CR 601.2f, 601.2c, 118.8; Strive is an ability word, CR 207.2c): a
@@ -10443,8 +10454,14 @@ export type StaticEffect =
   | {
       readonly kind: 'abilityCostIncrease';
       readonly activators: 'opponents';
-      readonly targeting: ObjectFilter;
+      /**
+       * The object the activation targets. Absent (Tithe Taker, "abilities your opponents activate cost {1} more to activate unless they're mana abilities", CR 601.2f, 602.2b): every
+       * activated ability that is not a mana ability, whatever it targets, is taxed; it is worked out with the cost as the ability is put on the stack (`adjustedAbility`).
+       */
+      readonly targeting?: ObjectFilter;
       readonly amount: number;
+      /** "During your turn, abilities your opponents activate cost {1} more" (Tithe Taker): only while it is the turn of the controller of the permanent that has it. */
+      readonly duringYourTurn?: true;
     }
   /**
    * "Equip abilities you activate that target enchanted creature cost {3} less to activate." (D-425, CR 601.2f, 602.2b, 118.7, 702.6a): a static ability of a permanent on the

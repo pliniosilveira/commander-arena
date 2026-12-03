@@ -2014,6 +2014,7 @@ describe('unmatched abilities', () => {
       'static.spells-cost-increase-targeting-self',
       'static.spells-cost-increase-targeting-kind',
       'static.abilities-cost-increase-targeting-kind',
+      'static.opponents-tax-during-your-turn',
       'static.crew-saddle-bonus',
       'static.spells-you-cast-gain-offspring',
       'static.spells-you-cast-have-keyword',

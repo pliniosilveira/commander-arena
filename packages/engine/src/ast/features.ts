@@ -1012,6 +1012,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'mobilize',
     // Issue 101: Fabricate N (CR 702.123).
     'fabricate',
+    // CR 702.135: Afterlife N.
+    'afterlife',
     // CR 702.58 (Graft).
     'graft',
     // D-230: Backup N (CR 702.165).
@@ -4442,6 +4444,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   dredge: true,
   mobilize: true,
   fabricate: true,
+  afterlife: true,
   graft: true,
   backup: true,
   persist: true,
