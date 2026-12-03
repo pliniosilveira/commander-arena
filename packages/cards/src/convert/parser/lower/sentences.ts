@@ -21,7 +21,7 @@ import { CREATURE_TYPES } from '../rules/noun/creature-types';
 import { isCostSacrificeCount, lowerAmount, lowerPtTerm } from './amounts';
 import { lowerAuraPerToken } from './aura-per-token';
 import { lowerChooseColorMana } from './chosen-color-mana';
-import { amountArg, arg, type Effects } from './clauses';
+import { amountArg, arg, type Effects, failure } from './clauses';
 import { lowerCondition } from './conditions';
 import { lowerCost } from './costs';
 import { lowerClause } from './effects';
@@ -717,8 +717,11 @@ function lowerMayPay(
   const [clause, ...more] = sentence.clauses;
   if (clause?.verb !== 'pay') return null;
   const offer = clause.args.cost;
+  // Timothar, Baron of Bats (CR 118.3, 608.2c, 400.7): "you may pay {1} and exile it. If you do, ...": the card a dying permanent became is exiled as part of paying (`mayPay.exiling`).
+  const exiled = more.length === 1 ? lowerPaidExile(more[0], ctx) : null;
+  if (exiled !== null && !exiled.ok) return exiled;
   if (
-    more.length > 0 ||
+    (more.length > 0 && exiled === null) ||
     !clause.optional ||
     clause.condition !== undefined ||
     clause.duration !== undefined ||
@@ -780,6 +783,7 @@ function lowerMayPay(
   const needs: FeatureRef[] = [
     'effect:mayPay',
     ...cost.map((c): FeatureRef => `cost:${c.kind}`),
+    ...(exiled === null ? [] : (['ability:mayPayExiling'] as const)),
     ...(paidReflexive ? (['effect:reflexive', 'ability:reflexivePaid'] as const) : []),
   ];
   const blocked = missingFeatures(needs);
@@ -809,9 +813,42 @@ function lowerMayPay(
   if (!lossReadsAreOrdered(inner.value)) return refuse(next);
   return {
     ok: true,
-    value: [{ kind: 'mayPay', cost, effect: oneEffect(inner.value) }],
+    value: [
+      {
+        kind: 'mayPay',
+        cost,
+        ...(exiled === null ? {} : { exiling: exiled.value }),
+        effect: oneEffect(inner.value),
+      },
+    ],
     rule: clause.rule,
   };
+}
+
+/**
+ * "...and exile it" after a payment (Timothar, Baron of Bats): the engine's `exile` of the card the dying permanent became (`triggerSubject`), which `mayPay` exiles as part of paying.
+ * Null when the clause is no exile of "it"; one that is not read the way a dies trigger reads "it" is refused.
+ */
+function lowerPaidExile(
+  clause: IrClause | undefined,
+  ctx: LowerContext,
+): LowerResult<Extract<Effect, { kind: 'mayPay' }>['exiling'] & object> | null {
+  if (clause?.verb !== 'exile') return null;
+  if (clause.condition !== undefined || clause.duration !== undefined) return failure(clause);
+  // "you may pay {1} and exile it": the "may" is the payment's, so the exile itself is read as a plain instruction.
+  const lowered = lowerClauses([{ ...clause, optional: false }], ctx);
+  if (!lowered.ok) return lowered;
+  const [only, ...rest] = lowered.value;
+  if (
+    only?.kind !== 'exile' ||
+    rest.length > 0 ||
+    only.objects.kind !== 'triggerSubject' ||
+    only.until !== undefined ||
+    only.linked !== undefined
+  ) {
+    return failure(clause);
+  }
+  return { ok: true, value: only.objects, rule: clause.rule };
 }
 
 /**
@@ -3825,7 +3862,9 @@ function lowerStep(
     afterReflexive.length === 0 &&
     sentences[i + 1]?.reflexive !== true &&
     inAddition?.clauses.length === 1 &&
-    inAddition.clauses[0]?.verb === 'becomesInAddition' &&
+    (inAddition.clauses[0]?.verb === 'becomesInAddition' ||
+      // Timothar, Baron of Bats: "It gains \"When ~ deals combat damage to a player, ...\"" is about the token the payment bought.
+      inAddition.clauses[0]?.verb === 'grantAbilityPermanently') &&
     inAddition.condition === undefined
       ? inAddition
       : undefined;

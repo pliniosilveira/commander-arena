@@ -1668,6 +1668,16 @@ export function objectRefOf(
       }
     );
   }
+  // CR 400.7, 608.2c (Timothar, Baron of Bats): "return the exiled card" in an ability the effect gives: the card that resolution exiled (`validateCard` refuses it anywhere else).
+  if (noun.det === 'resolutionExiled') {
+    return (
+      gate(noun, ['selector:exiledThisResolution']) ?? {
+        ok: true,
+        value: { kind: 'exiledThisResolution' },
+        rule: noun.rule,
+      }
+    );
+  }
   if (noun.det === 'granter') {
     // CR 113.6: only inside the ability a static ability gives (`validateCard` refuses it anywhere else).
     return (

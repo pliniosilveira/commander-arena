@@ -32,6 +32,7 @@ import { dropEffects, endOf } from './control-effects';
 import { copiableValues, valuesToCopy } from './copiable';
 import { derive } from './derive';
 import { ptAmountOf } from './effect-support';
+import { boundToExiled } from './granted-exiled';
 import { resolveObjects, resolvePlayers, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
 
@@ -197,7 +198,11 @@ export function runContinuous(
         timestamp,
         objects: affected,
         until,
-        change: { kind: 'grantAbility', ability: withSpellCaster(state, ability, ctx) },
+        change: {
+          kind: 'grantAbility',
+          // CR 400.7, 608.2c (Timothar): "the exiled card" in the ability is the card this resolution exiled.
+          ability: boundToExiled(withSpellCaster(state, ability, ctx), ctx.exiled ?? []),
+        },
       });
     }
     return done({ ...next, continuousEffects: [...next.continuousEffects, ...made] });

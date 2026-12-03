@@ -1,11 +1,11 @@
 /**
  * Effect rule of the Blood Rites deck (Clavileño, First of the Blessed): "It gains \"When ~ dies, ...\"" with no duration, a triggered ability given to the object for the rest of the game.
  */
-import { fail, literal, type Parser, sequence } from '../../combinators';
-import type { IrNoun, IrQuotedAbility } from '../../ir/types';
-import { defineRule, family } from '../registry';
+import { fail, literal, type Parser, pattern, sequence } from '../../combinators';
+import type { IrArg, IrNoun, IrQuotedAbility } from '../../ir/types';
+import { defineRule, family, spanned } from '../registry';
 import { readQuotedAbility } from '../static/quoted';
-import { type Clauses, single } from './operands';
+import { type Clauses, makeClause, single } from './operands';
 
 const ID = 'effect.gains-triggered-ability-permanently';
 
@@ -54,4 +54,57 @@ export const EFFECT_GAINS_TRIGGERED_ABILITY_PERMANENTLY = defineRule<Clauses>({
   ),
 });
 
-export const GRANT_PERMANENTLY_EFFECT_RULES = [EFFECT_GAINS_TRIGGERED_ABILITY_PERMANENTLY];
+/**
+ * `effect.return-exiled-card-tapped`: "return the exiled card to the battlefield tapped" (Timothar, Baron of Bats; CR 400.7, 110.2a, 608.2c, 603.7c): in the ability an effect gives a
+ * token, "the exiled card" is the card the resolution that gave the ability exiled; if it is still in exile it enters tapped under the control of the player performing the effect. The
+ * engine's `moveToZone` of `exiledThisResolution`. Not read: more than one card, another zone, "untapped" or no state, a control ("under its owner's control", "under your control"), a
+ * card exiled with a permanent (`effect.return-exiled-card` reads that one), an effect that goes on after the word "tapped".
+ */
+export const EFFECT_RETURN_EXILED_CARD_TAPPED = defineRule<Clauses>({
+  id: 'effect.return-exiled-card-tapped',
+  family: 'effect',
+  leading: ['return'],
+  cites: [
+    'CR 400.7 (General)',
+    'CR 110.2a (Permanents)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 603.7c (Delayed Triggered Abilities)',
+  ],
+  examples: ['return the exiled card to the battlefield tapped'],
+  rejects: [
+    'return the exiled cards to the battlefield tapped',
+    "return the exiled card to its owner's hand",
+    'return the exiled card to the battlefield',
+    'return the exiled card to the battlefield untapped',
+    "return the exiled card to the battlefield tapped under its owner's control",
+    'return the exiled card to the battlefield tapped and draw a card',
+    'return a card exiled with ~ to the battlefield tapped',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        /return the exiled card to the battlefield tapped(?![\p{L}\p{N}])(?!\s+(?:and|under))/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const id = 'effect.return-exiled-card-tapped';
+    const span = r.value.span;
+    const objects: IrNoun = {
+      kind: 'noun',
+      det: 'resolutionExiled',
+      filter: { raw: 'the exiled card' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span,
+      rule: id,
+    };
+    const to: IrArg = { kind: 'zoneSpec', zone: 'battlefield', tapped: true, span, rule: id };
+    return { ok: true, value: [makeClause(id, 'return', { objects, to }, span)], pos: r.pos };
+  },
+});
+
+export const GRANT_PERMANENTLY_EFFECT_RULES = [
+  EFFECT_GAINS_TRIGGERED_ABILITY_PERMANENTLY,
+  EFFECT_RETURN_EXILED_CARD_TAPPED,
+];

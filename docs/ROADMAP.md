@@ -140,7 +140,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
 - `changeText` (CR 612) replaces creature types only, in the type line and the printed abilities; the rules text shown for the card is not rewritten, and other words (colors, land types) are not changed.
-- Timothar, Baron of Bats: a granted ability cannot name the card an earlier instruction of the same resolution exiled ("return the exiled card"), and "pay {1} and exile it" is unread.
+- "Pay {1} and exile it. If you do" (Timothar) checks that the card can be exiled before the offer; a replacement that moves it elsewhere after payment still counts as done.
 - Auras returned together (Retether) enter one after another, so a later Aura's legal hosts see the earlier ones; the ruling checks every host before any returns.
 - An opponent's ability cost increase by target (Kopala) is applied after the activation's other reductions, not before them (CR 601.2f): they differ only when a reduction exceeds the generic mana of the cost.
 - Crafty Cutpurse effects of three or more players: the player a token would be created for should choose which applies next (ruling 2018-01-19); the oldest applies first, with no question.

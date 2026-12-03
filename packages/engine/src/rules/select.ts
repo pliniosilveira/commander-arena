@@ -68,6 +68,8 @@ export interface SelectContext {
   readonly xUnannounced?: true;
   /** What the previous move effect of this resolution produced: the `moved` reference (CR 400.7j). */
   readonly moved?: readonly ObjectId[];
+  /** What `exiledThisResolution` means where an effect gives an ability that has no card bound yet: the cards the latest exile of this resolution put into exile. */
+  readonly exiled?: readonly ObjectId[];
   /** What the `triggerSubject` reference means: the object whose event caused this trigger. */
   readonly triggerSubject?: ObjectId;
   /** What `eachObject` means: the object an `addCounters` with `perObject` is working out its count for. */
@@ -1100,6 +1102,10 @@ export function resolveObjects(
       const host = source?.attachedTo ?? null;
       return host !== null && state.objects[host] !== undefined ? [host] : [];
     }
+    case 'exiledThisResolution':
+      // CR 400.7 (Timothar, Baron of Bats): the card an earlier exile of the resolution that gave the ability put into exile, while it is still that object in exile (a card that left is a
+      // new object with a new id). An instance that is not bound yet reads the exile of the resolution that is running.
+      return (selector.ids ?? ctx.exiled ?? []).filter((id) => state.objects[id]?.zone === 'exile');
     case 'granter': {
       // CR 113.6, 400.7: the permanent that gave this ability, while it is on the battlefield as the object it was then (`derive` wrote its id in as it gave the ability).
       const granter = selector.object === undefined ? undefined : state.objects[selector.object];
