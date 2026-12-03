@@ -1714,6 +1714,10 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         }
         // Avalanche of Sector 7: the permanent whose ability was activated (`ofSource`), read against the player who activated it.
         if (t.ofSource !== undefined) checkFilter(t.ofSource, `${path}.ofSource`, out);
+        // Battlemage's Bracers: the permanent this one is attached to, so not together with a filter of the source.
+        if (t.ofAttached !== undefined && (t.ofAttached !== true || t.ofSource !== undefined)) {
+          issue(out, `${path}.ofAttached`, 'must be true, and not together with ofSource');
+        }
       }
       break;
     case 'cycled':
@@ -2802,11 +2806,12 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
       if (targetsText.includes('"triggerSubject"')) {
         // CR 122.1, 603.10a (Puca's Covenant): "mana value less than or equal to the number of counters on that creature" reads the counters of the permanent the trigger is about.
         const readsSpell = targetsText.includes('"manaValueOf"');
-        if (readsSpell && subject !== 'stack') {
+        // CR 202.3, 603.10a (Scrap Trawler): the mana value of the permanent the trigger is about is read as it last was (last-known information), so a trigger about a permanent reads it too.
+        if (readsSpell && subject !== 'stack' && subject !== 'permanent') {
           issue(
             out,
             `${path}.targets`,
-            'a target filter that reads the triggering spell needs a cast trigger',
+            'a target filter that reads the mana value of the triggering object needs a cast trigger or a trigger about a permanent',
           );
         } else if (!readsSpell && subject !== 'permanent') {
           issue(
@@ -3220,7 +3225,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
       break;
     }
     case 'activated': {
-      checkCosts(a.cost, `${path}.cost`, out);
+      checkCosts(a.cost, `${path}.cost`, out, false, Array.isArray(a.cost) && hasXCost(a.cost));
       if (a.timing !== undefined && !isOneOf(a.timing, ['instant', 'sorcery'])) {
         issue(out, `${path}.timing`, `unknown timing ${String(a.timing)}`);
       }
@@ -3349,8 +3354,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'exileFromGraveyard')
           ? { exiledCost: true }
           : {}),
-        // Primordial Mist: "that card" is the card the cost exiled from the battlefield, which `moved` names.
-        ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'exilePermanent')
+        // Primordial Mist: "that card" is the card the cost exiled from the battlefield, which `moved` names; Osgir: so is the card it exiled from the graveyard.
+        ...(Array.isArray(a.cost) &&
+        a.cost.some((c) => c?.kind === 'exilePermanent' || c?.kind === 'exileFromGraveyard')
           ? { movedAvailable: true }
           : {}),
         ...HOOKS,

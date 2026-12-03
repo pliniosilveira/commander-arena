@@ -375,7 +375,10 @@ export function lowerAngelStatic(
           if (!lowered.ok) return lowered;
           recipients = lowered.value;
         }
-        if ((effect.events === 'dealtToYourOther') !== (recipients !== undefined)) {
+        if (
+          (effect.events === 'dealtToYourOther' || effect.events === 'dealtToYour') !==
+          (recipients !== undefined)
+        ) {
           return failure(ability);
         }
         abilities.push({

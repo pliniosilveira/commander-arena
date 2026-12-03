@@ -38,6 +38,23 @@ const GRANT_FOR_GOOD: Lowering<IrClause, Effects> = {
     if (word?.kind !== 'keywordName' || word.protection !== undefined) return failure(clause);
     const kind = keywordKind(word.name);
     if (kind === undefined || !isGrantable(kind)) return failure(clause);
+    // CR 611.2a, 608.2c (Feldon of the Third Path): "Create a token that's a copy of target creature card in your graveyard, ... It gains haste.": "it" of the sentence after a token
+    // was made is that token (the engine's `moved`), not the target it copies. If an instruction also put an object onto the battlefield, which of the two "it" is would be a guess.
+    if (ctx.tokensMade) {
+      if (ctx.movedOnto !== null) return failure(clause);
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'grantKeyword',
+            objects: { kind: 'moved' },
+            keyword: plainKeyword(kind),
+            duration: 'permanent',
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     const lowered = eachObject(
       clause,
       ctx,

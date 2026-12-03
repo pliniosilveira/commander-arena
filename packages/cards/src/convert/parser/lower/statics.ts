@@ -765,6 +765,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:castAsThoughFlash', 'ability:flashSacrificeRider'];
     case 'selfFlashByTapping':
       return ['static:castAsThoughFlash', 'ability:flashTapCost'];
+    case 'selfFlashIfPayMore':
+      return ['static:castAsThoughFlash', 'ability:flashManaCost'];
     case 'opponentsCantCastSpells':
       return ['static:opponentsCantCastSpells'];
     case 'takeFromLinkedExile':
@@ -1934,6 +1936,32 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
             kind: 'castAsThoughFlash',
             spells: { kind: 'this' },
             instantSpeedTap: { filter: cost.value.filter, count: cost.value.count },
+          },
+        },
+      ],
+      rule: ability.rule,
+    };
+  }
+  // "You may cast ~ as though it had flash if you pay {2} more to cast it." (Rout, CR 601.3b, 601.2f): the spell's own permission and the mana it costs; no condition, nothing after it.
+  if (first.kind === 'selfFlashIfPayMore' && statement.subject.det === 'self') {
+    if (more.length > 0 || statement.condition !== undefined || statement.also !== undefined) {
+      return failure(ability);
+    }
+    const missing = missingFeatures([
+      'ability:static',
+      'static:castAsThoughFlash',
+      'ability:flashManaCost',
+    ]);
+    if (missing.length > 0) return failure(ability, missing);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'static',
+          static: {
+            kind: 'castAsThoughFlash',
+            spells: { kind: 'this' },
+            instantSpeedMana: [{ kind: 'mana', symbols: first.cost }],
           },
         },
       ],

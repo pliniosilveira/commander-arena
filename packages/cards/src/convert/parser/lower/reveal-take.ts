@@ -42,4 +42,48 @@ const REVEAL_TAKE: Lowering<IrClause, Effects> = {
   },
 };
 
-export const REVEAL_TAKE_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [REVEAL_TAKE];
+/**
+ * "Reveal the top six cards of your library. You may put up to one land card from among them onto the battlefield tapped and up to one Elf card from among them into your hand. Put the rest on
+ * the bottom of your library in a random order." (Bounty of Skemfar, CR 701.20a, 608.2d): the engine's `lookAtTop` with `revealAll`: up to one card of the first kind onto the battlefield tapped, and
+ * up to one card of the second kind from those left into the hand (`take.alsoHand`), the rest on the bottom in a random order.
+ */
+const REVEAL_TAKE_TWO: Lowering<IrClause, Effects> = {
+  head: 'revealTakeTwo',
+  id: 'lower.reveal-take-two',
+  needs: ['effect:lookAtTop', 'ability:lookTakeAlsoHand'],
+  lower(clause, ctx) {
+    const count = amountArg(clause, 'count', ctx);
+    if (!count.ok) return count;
+    const take = arg(clause, 'take');
+    const also = arg(clause, 'alsoHand');
+    if (take?.kind !== 'noun' || also?.kind !== 'noun') return failure(clause);
+    const filter = lowerFilter(take);
+    if (!filter.ok) return filter;
+    const alsoFilter = lowerFilter(also);
+    if (!alsoFilter.ok) return alsoFilter;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'lookAtTop',
+          count: count.value,
+          revealAll: true,
+          take: {
+            filter: filter.value,
+            max: 1,
+            to: 'battlefield',
+            tapped: true,
+            alsoHand: alsoFilter.value,
+          },
+          rest: 'bottomRandom',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+export const REVEAL_TAKE_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  REVEAL_TAKE,
+  REVEAL_TAKE_TWO,
+];

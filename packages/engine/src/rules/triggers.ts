@@ -1328,6 +1328,11 @@ function matches(
       // CR 700.13, 111.2, 602.2 (D-464, D-465): the player who committed the crime or created the token, relative to the controller of this ability.
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
+      // CR 602.2, 301.5a (Battlemage's Bracers): "an ability of equipped creature": the source of the ability activated is the permanent this one is attached to.
+      if (trigger.kind === 'activatesAbility' && trigger.ofAttached === true) {
+        const sourceId = subject?.stack?.source ?? null;
+        if (sourceId === null || candidate.attachedTo !== sourceId) return false;
+      }
       // CR 602.2, 113.7a: "an ability of an artifact they control": the source of the ability activated, as it was as the ability was activated.
       if (trigger.kind === 'activatesAbility' && trigger.ofSource !== undefined) {
         const sourceId = subject?.stack?.source ?? null;

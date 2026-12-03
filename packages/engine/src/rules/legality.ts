@@ -37,7 +37,7 @@ import {
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { derive } from './derive';
-import { flashPermissionSources, libraryCastSources, onceCastSources } from './derive-statics';
+import { libraryCastSources, onceCastSources } from './derive-statics';
 import { emergeCandidates, emergeOf } from './emerge';
 import { escapeOf, grantedEscapeOf } from './escape-grant';
 import { hasGrantedFlashback } from './flashback-grant';
@@ -58,6 +58,12 @@ import { isCommanderCardId, isCommanderObject } from './melded';
 import { legalModeSets, modalOfSpellText } from './modes';
 import { nextSpellFlash } from './next-spell';
 import { mayPayLifeForMana } from './next-spell-life';
+import {
+  flashPermitted,
+  hasSorceryTiming,
+  instantSpeedManaOf,
+  instantSpeedTapOf,
+} from './own-flash';
 import { hasGrantedFlashCasting } from './player-flash';
 import { preparedPermanentOf } from './prepare';
 import { tapCandidates } from './sacrifice';
@@ -71,22 +77,13 @@ import {
   slotLegalTargets,
 } from './target-choice';
 import { differentTargetsFillable } from './target-distinct';
+import { faceOf, targetSpecsOf } from './target-specs';
 import { hasX } from './x-value';
 
 export { faceOf, targetSpecsOf } from './target-specs';
 export type { CastAlternative, CastFrom };
 
-import { faceOf, targetSpecsOf } from './target-specs';
-
-/** CR 117.1a / 307.1: sorcery timing is the active player's main phase with an empty stack. */
-export function hasSorceryTiming(state: GameState, seat: SeatId): boolean {
-  const { turn } = state;
-  return (
-    turn.activeSeat === seat &&
-    (turn.step === 'precombatMain' || turn.step === 'postcombatMain') &&
-    state.stack.length === 0
-  );
-}
+export { hasSorceryTiming };
 
 /**
  * Instants may be cast any time the seat has priority (CR 304.5); everything else needs sorcery
@@ -121,31 +118,7 @@ export function castTiming(
   return ownFlashPermission(state, seat, obj) ?? { allowed: false, onlyTargets: null };
 }
 
-/**
- * CR 601.3b, 601.2h, 118.8 (Tegwyll's Scouring): the permanents the spell's own flash permission has the caster tap as a cost of the cast (`castAsThoughFlash.instantSpeedTap`), or null.
- * It is a cost exactly when the permission is what lets the spell be cast now (the other ways to cast it at this time are tried first, as `castTiming` does): at a time a sorcery could
- * be cast, or with flash from another source, nothing is tapped.
- */
-export function instantSpeedTapOf(
-  state: GameState,
-  seat: SeatId,
-  obj: GameObject,
-): { readonly filter: ObjectFilter; readonly count: number } | null {
-  const own = (faceOf(state, obj)?.abilities ?? []).flatMap((a) =>
-    a.kind === 'static' &&
-    a.static.kind === 'castAsThoughFlash' &&
-    'kind' in a.static.spells &&
-    a.static.instantSpeedTap !== undefined
-      ? [a.static.instantSpeedTap]
-      : [],
-  );
-  const tap = own[0];
-  if (tap === undefined) return null;
-  if (derive(state, obj).types.includes('instant') || hasKeyword(state, obj, 'flash')) return null;
-  if (flashPermitted(state, seat, obj) || hasGrantedFlashCasting(state, seat)) return null;
-  if (hasSorceryTiming(state, seat)) return null;
-  return tap;
-}
+export { instantSpeedManaOf, instantSpeedTapOf };
 
 /**
  * CR 307.1, 601.3b, 603.7 (Necromancy): whether casting the spell with the face `face` now makes the permanent it becomes get the delayed sacrifice of the rider "If you cast it any
@@ -208,30 +181,6 @@ function ownFlashPermission(
     }
   }
   return restricted === null ? null : { allowed: true, onlyTargets: restricted };
-}
-
-/**
- * CR 601.3b, 702.8a (D-139): whether a static ability of a permanent `seat` controls lets them cast the spell `obj` at the timing of
- * an instant: the filter of a `castAsThoughFlash` ability describes the spell as it is cast (on the stack, CR 601.2a), whose controller
- * is the caster. The permission is the controller's alone (every player's with `anyPlayer`); it does not give the spell the flash keyword.
- */
-function flashPermitted(state: GameState, seat: SeatId, spell: GameObject): boolean {
-  return flashPermissionSources(state).some(
-    (source) =>
-      (source.anyPlayer || controllerOf(state, source.object) === seat) &&
-      // Kianne, Corrupted Memory: the permission of a permanent applies "as long as" its condition holds, for the controller of the permanent.
-      (source.condition === undefined ||
-        evaluateCondition(state, source.condition, {
-          controller: controllerOf(state, source.object),
-          source: source.object.id,
-        })) &&
-      matchesFilter(
-        state,
-        spell,
-        { ...source.spells, zone: 'stack' },
-        { controller: seat, source: source.object.id },
-      ),
-  );
 }
 
 /**
