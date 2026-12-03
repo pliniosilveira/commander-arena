@@ -50,6 +50,7 @@ import { HASHATON_G3_STATIC_RULES } from './hashaton-group-3';
 import { HASHATON_G6_STATIC_RULES } from './hashaton-group-6';
 import { HOFRI_STATIC_RULES } from './hofri';
 import { JESKAI_FLASHBACK_STATIC_RULES } from './jeskai-flashback';
+import { KOPALA_STATIC_RULES } from './kopala';
 import { KORVOLD_STATIC_RULES } from './korvold';
 import { LIMIT_BREAK_G4_STATIC_RULES } from './limit-break-g4';
 import { LINKED_EXILE_PLAY_STATIC_RULES } from './linked-exile-play';
@@ -235,6 +236,8 @@ export const STATIC_RULES = [
   ...PRISMARI_G1_STATIC_RULES,
   // First Flight deck (D-149): "Spells your opponents cast that target ~ cost {2} more to cast."
   ...SKYBONDER_STATIC_RULES,
+  // Explorers of the Deep deck (Kopala, Warden of Waves): the same tax for a kind of permanent, on spells and on activated abilities.
+  ...KOPALA_STATIC_RULES,
   // Galadriel deck, group 3 (issue 43): "~ saddles Mounts and crews Vehicles as though its power were 2 greater."
   ...GALADRIEL_G3_STATIC_RULES,
   // Issue 145 (Hatsune Miku deck): "Creature spells you cast have demonstrate."

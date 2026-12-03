@@ -8,12 +8,13 @@
  */
 import type { Cost } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
+import { opponentsOf } from '../state/ops';
 import type { ActivatedAbility, GameObject, GameState } from '../state/types';
 import { amountOf } from './amounts';
 import { reduceGeneric } from './cast-cost';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
-import { abilityReductionSources } from './derive-statics';
+import { abilityIncreaseSources, abilityReductionSources } from './derive-statics';
 import { matchesFilter } from './select';
 
 /** CR 601.2f: the generic mana of the first mana cost goes down by `by` (never below zero); later mana costs are untouched. */
@@ -22,6 +23,21 @@ function reducedCosts(costs: readonly Cost[], by: number): readonly Cost[] {
   return costs.map((c, i) =>
     i === at && c.kind === 'mana' ? { ...c, symbols: reduceGeneric(c.symbols, by) } : c,
   );
+}
+
+/** CR 601.2f: generic mana is added to the first mana cost (merged into its generic number), or becomes a mana cost of its own when the ability has none. */
+function increasedCosts(costs: readonly Cost[], by: number): readonly Cost[] {
+  const at = costs.findIndex((c) => c.kind === 'mana');
+  if (at < 0) return [...costs, { kind: 'mana', symbols: [String(by)] }];
+  return costs.map((c, i) => {
+    if (i !== at || c.kind !== 'mana') return c;
+    const generic = c.symbols.findIndex((s) => /^\d+$/u.test(s));
+    if (generic < 0) return { ...c, symbols: [String(by), ...c.symbols] };
+    return {
+      ...c,
+      symbols: c.symbols.map((s, k) => (k === generic ? String(Number(s) + by) : s)),
+    };
+  });
 }
 
 /**
@@ -165,6 +181,37 @@ export function equipReductionFor(
 }
 
 /**
+ * "Abilities your opponents activate that target a Merfolk you control cost {2} more to activate" (Kopala, Warden of Waves; CR 601.2f, 602.2b): how much generic mana is added to the cost
+ * of this ability for `seat` activating it with these targets, from the permanents of an opponent of `seat` with an `abilityCostIncrease` whose `targeting` filter matches one of the
+ * targets (with that permanent as the source and its controller as "you"). Each permanent adds its amount once, however many targets match; the increases of several permanents add up.
+ */
+export function increaseFor(state: GameState, seat: SeatId, targets: readonly ObjectId[]): number {
+  if (targets.length === 0) return 0;
+  let total = 0;
+  for (const source of abilityIncreaseSources(state)) {
+    const owner = controllerOf(state, source.object);
+    if (!opponentsOf(state, owner).includes(seat)) continue;
+    const ctx = { controller: owner, source: source.object.id };
+    const aimed = targets.some((id) => {
+      const target = state.objects[id];
+      return (
+        target !== undefined &&
+        matchesFilter(state, target, { ...source.targeting, zone: 'battlefield' }, ctx)
+      );
+    });
+    if (aimed) total += source.amount;
+  }
+  return total;
+}
+
+/** Whether a static ability could add to the cost of an ability `seat` activates, for some choice of targets (`increaseFor`): the question "may this be activated at all?" and the offer of targets read it. */
+export function mayIncreaseByTargets(state: GameState, seat: SeatId): boolean {
+  return abilityIncreaseSources(state).some((s) =>
+    opponentsOf(state, controllerOf(state, s.object)).includes(seat),
+  );
+}
+
+/**
  * Whether a static ability could reduce the cost of this ability for some choice of targets (`equipReductionFor`): the Equip reduction of an Equip ability, the "first ability that targets a
  * creature you control" reduction of any ability of `seat` on their own turn. The question "may this be activated at all?" and the offer of targets read it (D-425).
  */
@@ -183,13 +230,19 @@ export function mayReduceByTargets(
   );
 }
 
-/** The ability with the generic mana of its cost reduced for these targets (`equipReductionFor`); the same object when nothing applies. */
+/**
+ * The ability with the cost it has for these targets: the generic mana the opponents' static abilities add (`increaseFor`, CR 601.2f: increases first), then the reduction
+ * (`equipReductionFor`); the same object when nothing applies.
+ */
 export function reducedForTargets(
   state: GameState,
   seat: SeatId,
   ability: ActivatedAbility,
   targets: readonly ObjectId[],
 ): ActivatedAbility {
+  const more = increaseFor(state, seat, targets);
   const by = equipReductionFor(state, seat, ability, targets);
-  return by > 0 ? { ...ability, cost: reducedCosts(ability.cost, by) } : ability;
+  if (more === 0 && by === 0) return ability;
+  const raised = more > 0 ? increasedCosts(ability.cost, more) : ability.cost;
+  return { ...ability, cost: by > 0 ? reducedCosts(raised, by) : raised };
 }

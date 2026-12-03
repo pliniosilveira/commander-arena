@@ -50,7 +50,7 @@ import { hasKeyword } from './keywords';
 import { asFace, castableFaces, choosesFace, isOmenFace } from './layouts';
 import { libraryLandPermission } from './library-play';
 import { linkedExilePlayPermitted } from './linked-exile-play';
-import { staticEscapeOf } from './mana-cost-keyword-grant';
+import { hasGrantedRetrace, staticEscapeOf } from './mana-cost-keyword-grant';
 import { isCommanderCardId, isCommanderObject } from './melded';
 import { chosenModeSpecs, legalModeSets, modalOfAbility, modalOfSpellText } from './modes';
 import { mayPayLifeForMana } from './next-spell-life';
@@ -607,7 +607,7 @@ export function castZone(
     const retrace = faceOf(state, obj)?.abilities.some(
       (a) => a.kind === 'keyword' && a.keyword.kind === 'retrace',
     );
-    return retrace === true ? 'graveyard' : null;
+    return retrace === true || hasGrantedRetrace(state, obj) ? 'graveyard' : null;
   }
   // CR 702.133a (Jump-start): a card with jump-start in its owner's graveyard is cast from there, paying its mana cost and discarding a card.
   if (alternative === 'jumpStart') {

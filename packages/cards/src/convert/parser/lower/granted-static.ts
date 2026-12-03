@@ -7,7 +7,7 @@
  * or this clause's own, still on the battlefield as far as the text says: "it" with nothing before it, the source ("~ gains"), the object of a
  * trigger, a token the text made (also after a target: "it" is then the token, CR 111.1) and a target the text destroyed, exiled, sacrificed or returned before are not read.
  */
-import type { Ability } from '@commander-arena/engine';
+import { type Ability, BASIC_LAND_TYPES } from '@commander-arena/engine';
 import { bind } from '../ir/bind';
 import type { IrClause } from '../ir/types';
 import { CREATURE_TYPES } from '../rules/noun/creature-types';
@@ -95,7 +95,11 @@ export const BECOMES_FOR_GOOD: Lowering<IrClause, Effects> = {
       return failure(clause);
     }
     if (types.additive !== true || types.cardTypes?.join() !== 'creature') return failure(clause);
-    if (!types.subtypes.every((t) => CREATURE_TYPES.has(t))) return failure(clause);
+    // Creature types (Minas Morgul) or basic land types (Xolatoyac, the Smiling Flood; CR 305.6), not a mix.
+    const kindOk =
+      types.subtypes.every((t) => CREATURE_TYPES.has(t)) ||
+      types.subtypes.every((t) => t in BASIC_LAND_TYPES);
+    if (!kindOk) return failure(clause);
     return {
       ok: true,
       value: [
@@ -233,7 +237,11 @@ export const BECOMES_WHILE_COUNTER: Lowering<IrClause, Effects> = {
       return failure(clause);
     }
     if (types.additive !== true || types.cardTypes !== undefined) return failure(clause);
-    if (!types.subtypes.every((t) => CREATURE_TYPES.has(t))) return failure(clause);
+    // Creature types (Minas Morgul) or basic land types (Xolatoyac, the Smiling Flood; CR 305.6), not a mix.
+    const kindOk =
+      types.subtypes.every((t) => CREATURE_TYPES.has(t)) ||
+      types.subtypes.every((t) => t in BASIC_LAND_TYPES);
+    if (!kindOk) return failure(clause);
     const objects = objectSelectorOf(subject, ctx);
     if (!objects.ok) return objects;
     if (objects.value.kind !== 'target') return failure(clause);

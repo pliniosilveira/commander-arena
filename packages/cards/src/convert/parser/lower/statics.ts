@@ -54,7 +54,13 @@ import { colorLetter, lowerFilter } from './nouns';
 import { lowerPermanentAbilityCostReduction } from './permanent-ability-cost';
 import { isPlayRule, lowerPlayRule, PLAY_RULE_NEEDS, playRuleNeeds } from './play-rules';
 import { lowerQuotedGrantedAbilities } from './quoted-ability';
-import { isCostIncrease, lowerCostIncrease, lowerGrantedCostIncrease } from './skybonder';
+import {
+  isAbilityCostIncrease,
+  isCostIncrease,
+  lowerAbilityCostIncrease,
+  lowerCostIncrease,
+  lowerGrantedCostIncrease,
+} from './skybonder';
 import {
   isSliverLordStatic,
   lowerSliverLordStatic,
@@ -732,6 +738,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:costReduction'];
     case 'costIncrease':
       return ['static:costIncrease'];
+    case 'abilityCostIncrease':
+      return ['static:abilityCostIncrease'];
     case 'abilityCostReduction':
     case 'firstTargetingAbilityCostReduction':
     case 'graveyardAbilityCostReduction':
@@ -1933,6 +1941,10 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   }
   // "Spells your opponents cast that target ~ cost {2} more to cast." (First Flight deck, D-149, CR 601.2f).
   if (isCostIncrease(first)) return more.length > 0 ? failure(ability) : lowerCostIncrease(ability);
+  // "Abilities your opponents activate that target a Merfolk you control cost {2} more to activate." (Kopala, Warden of Waves, CR 601.2f, 602.2b).
+  if (isAbilityCostIncrease(first)) {
+    return more.length > 0 ? failure(ability) : lowerAbilityCostIncrease(ability);
+  }
   if (first.kind === 'costReduction') {
     if (more.length > 0) return failure(ability);
     return lowerCostReduction(ability, first.amount, ctx, first.inCommandZone, first.thisWay);
@@ -2342,6 +2354,7 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:restriction',
   'static:costReduction',
   'static:costIncrease',
+  'static:abilityCostIncrease',
   'static:plotCostReduction',
   // D-428 (Danitha group 3): "Equip abilities you activate that target enchanted creature cost {3} less to activate."
   'static:abilityCostReduction',

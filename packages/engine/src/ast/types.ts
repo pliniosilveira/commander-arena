@@ -10018,7 +10018,9 @@ export type StaticEffect =
       readonly what: ObjectFilter;
       readonly grant:
         | { readonly kind: 'miracle'; readonly reduce: number }
-        | { readonly kind: 'escape'; readonly exile: number };
+        | { readonly kind: 'escape'; readonly exile: number }
+        // "Merfolk and Druid cards in your graveyard have retrace." (CR 702.81a): the cards of the graveyard `what` names have retrace; the cost is the card's own mana cost plus discarding a land card.
+        | { readonly kind: 'retrace' };
     }
   /**
    * "Elemental permanent spells you cast from your hand gain evoke {4} as you cast them." (Ashling, the Limitless; CR 702.74a, 118.9, 613.1f, 601.2b): a static ability of a permanent
@@ -10430,6 +10432,20 @@ export type StaticEffect =
    * number chosen; a slot of any number of targets offers no more targets than the caster could pay for. The increase is part of the cost before the reductions (CR 601.2f).
    */
   | { readonly kind: 'costPerExtraTarget'; readonly cost: readonly Cost[] }
+  /**
+   * "Abilities your opponents activate that target a Merfolk you control cost {2} more to activate." (Kopala, Warden of Waves; CR 601.2f, 602.2b, 602.2c, 118.8, 604.2): a static ability of a
+   * permanent on the battlefield that adds `amount` generic mana to the cost of each activated ability (a loyalty ability and an Equip ability included, a mana ability never: it has no target)
+   * that a player who is an opponent of its controller activates (`activators`) when one of the targets the activation chose is an object `targeting` matches (read with the permanent that
+   * has this ability as the source and its controller as "you"). The targets are chosen before the total cost is determined (CR 602.2b), so the increase is worked out after them; it comes
+   * before any reduction (CR 601.2f) and every instance applies. A cost with no mana gets one ({2} is a mana cost of its own). The targets offered are those that leave the cost payable, as for a
+   * spell (`costIncrease`), and an ability whose every target is taxed beyond what the player can pay is not offered. A permanent that lost all its abilities has none (CR 613.1f).
+   */
+  | {
+      readonly kind: 'abilityCostIncrease';
+      readonly activators: 'opponents';
+      readonly targeting: ObjectFilter;
+      readonly amount: number;
+    }
   /**
    * "Equip abilities you activate that target enchanted creature cost {3} less to activate." (D-425, CR 601.2f, 602.2b, 118.7, 702.6a): a static ability of a permanent on the
    * battlefield that takes `amount` generic mana off the generic part of the mana cost of the Equip abilities (`abilities: 'equip'`) its controller activates, when one of the
