@@ -668,13 +668,16 @@ const MAY_CAST_THE_COPIES = /^you may cast the copies without paying their mana 
  * (`effect.opponents-may-create-tokens`).
  */
 const EACH_OPPONENT_MAY_CREATE = /^each opponent may create [^.]*\.$/i;
+/** "At the beginning of your upkeep, each opponent may create a Treasure token. For each opponent who does, you create a Treasure token." (Tempting Contract): the same offer in a triggered ability. */
+const TRIGGER_EACH_OPPONENT_MAY_CREATE =
+  /^(?:at|when|whenever) [^,.]*, each opponent may create [^.]*\.$/i;
 /**
  * "Its controller may pay 1 life. If they do, they draw a card." (Gix, Yawgmoth Praetor, issue 101, CR 118.3, 608.2c): the offer to another player than the controller of the ability and what
  * the payment buys, one instruction (`effect.its-controller-may-pay-draw`).
  */
 const ITS_CONTROLLER_MAY_PAY = /^its controller may pay [^.]*\.$/i;
 const IF_THEY_DO_THEY_DRAW = /^if they do, they draw [^.]*\.$/i;
-const FOR_EACH_OPPONENT_WHO_DOES_CREATE = /^for each opponent who does, create [^.]*\.$/i;
+const FOR_EACH_OPPONENT_WHO_DOES_CREATE = /^for each opponent who does, (?:you )?create [^.]*\.$/i;
 const MAY_CAST_THE_COPY = /^you may cast the copy without paying its mana cost\.$/i;
 /**
  * "Exile up to one target instant or sorcery card from defending player's graveyard. If you do, copy it. You may cast the copy by paying {3} rather than paying its mana cost." (Blue Mage's
@@ -2061,7 +2064,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, PREVENT_ALL_SENTENCE) && said(b, FOR_EACH_PREVENTED_SENTENCE)) ||
         (said(a, EXILE_AND_COPY_IT) && said(b, MAY_CAST_THE_COPY)) ||
         (said(a, ITS_CONTROLLER_MAY_PAY) && said(b, IF_THEY_DO_THEY_DRAW)) ||
-        (said(a, EACH_OPPONENT_MAY_CREATE) && said(b, FOR_EACH_OPPONENT_WHO_DOES_CREATE)) ||
+        ((said(a, EACH_OPPONENT_MAY_CREATE) || said(a, TRIGGER_EACH_OPPONENT_MAY_CREATE)) &&
+          said(b, FOR_EACH_OPPONENT_WHO_DOES_CREATE)) ||
         (said(a, EXILE_CARD_SENTENCE) && said(b, FOR_EACH_EXILED_COPY_IT)) ||
         (said(a, COPY_EACH_EXILED_WITH) && said(b, MAY_CAST_ANY_COPIES)) ||
         (said(a, PAY_REFLEXIVE_AND_COPY_THEM) && said(b, MAY_CAST_ANY_COPIES)) ||

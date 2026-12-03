@@ -20,6 +20,7 @@ const REGENT = real('Deathbringer Regent');
 const OBLATION = real('Oblation');
 const SCALEGUARD = real('Elite Scaleguard');
 const AUTHOR = real('Author of Shadows');
+const CONTRACT = real('Tempting Contract');
 const VICTIM = 'Grizzly Bears';
 
 const game = (spell: string, victimTapped: boolean) =>
@@ -245,5 +246,46 @@ describe('Author of Shadows: exile the opponents graveyards, cast one nonland ca
     g.act(0).cast(AUTHOR.name, { pay: true });
     g.passAll();
     expect(g.act(0).try.cast({ name: 'Mountain', zone: 'exile', seat: 1 }).ok).toBe(false);
+  });
+});
+
+// Tempting Contract: "At the beginning of your upkeep, each opponent may create a Treasure token. For each opponent who does, you create a Treasure token."
+// Pins: CR 101.4 (each opponent decides, in turn order), CR 608.2d (the "may" is asked as the ability resolves), CR 111.2 (the creator controls the token).
+// Scryfall ruling (2021-04-16): each opponent decides in turn order knowing the earlier decisions.
+describe('Tempting Contract: each opponent may create a Treasure, and you create one for each who does', () => {
+  const treasures = (g: ReturnType<typeof upkeep>, seat: 0 | 1) =>
+    getView(g.state, seat).battlefield.filter(
+      (o) => o.controller === seat && o.name === 'Treasure',
+    );
+  const upkeep = () =>
+    scenario()
+      .define(CONTRACT)
+      .seat(0)
+      .library('Plains', { count: 5 })
+      .battlefield(CONTRACT.name)
+      .seat(1)
+      .library('Forest', { count: 5 })
+      .at('end', { active: 1 })
+      .build();
+
+  test('an opponent who accepts gets a Treasure and so does the controller of the Contract', () => {
+    const g = upkeep();
+    g.advanceTo('upkeep', { turn: 'next' });
+    g.passAll();
+    g.act(1).accept();
+    g.passAll();
+    expect(treasures(g, 1)).toHaveLength(1);
+    expect(treasures(g, 0)).toHaveLength(1);
+    g.expect.invariants();
+  });
+
+  test('an opponent who declines gets nothing and neither does the controller', () => {
+    const g = upkeep();
+    g.advanceTo('upkeep', { turn: 'next' });
+    g.passAll();
+    g.act(1).decline();
+    g.passAll();
+    expect(treasures(g, 1)).toHaveLength(0);
+    expect(treasures(g, 0)).toHaveLength(0);
   });
 });
