@@ -1616,6 +1616,7 @@ describe('unmatched abilities', () => {
       'token.defined-pt',
       'token.noncreature-named',
       'token.number-of',
+      'token.copy-except-additive-colored',
       'token.copy-except',
       'token.copy-except-additive',
       'token.copies-except-additive',

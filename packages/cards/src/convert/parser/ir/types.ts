@@ -1686,6 +1686,8 @@ export interface IrToken extends IrNode {
     readonly subtypes: readonly string[];
     readonly cardTypes: readonly string[];
     readonly keywords: readonly string[];
+    /** "..., except it's a 3/3 black Zombie creature in addition to its other types" (Anikthea, CR 707.9b): the copy is exactly these colors, instead of the ones it copies. */
+    readonly colors?: readonly string[];
   };
   /**
    * "..., except it's not legendary and its starting loyalty is 1" (Galadriel deck group 3, CR 707.9b, 205.4a, 306.5b): with `copyOf`, the copy has no legendary supertype

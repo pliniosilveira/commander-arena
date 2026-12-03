@@ -33,6 +33,7 @@ import { AURA_TOKEN_RULES } from './aura';
 import {
   TOKEN_COPIES_EXCEPT_ADDITIVE,
   TOKEN_COPIES_HALF_PT,
+  TOKEN_COPY_EXCEPT_ADDITIVE_COLORED,
   TOKEN_COPY_EXCEPT,
   TOKEN_COPY_EXCEPT_ADDITIVE,
 } from './copy-except';
@@ -1068,6 +1069,7 @@ export const TOKEN_RULES = [
   TOKEN_NONCREATURE_NAMED,
   TOKEN_NUMBER_OF,
   // Before `token.copy`: a family takes the first rule that reads, and the plain copy would stop short of ", except it's ...".
+  TOKEN_COPY_EXCEPT_ADDITIVE_COLORED,
   TOKEN_COPY_EXCEPT,
   TOKEN_COPY_EXCEPT_ADDITIVE,
   TOKEN_COPIES_EXCEPT_ADDITIVE,
