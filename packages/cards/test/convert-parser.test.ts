@@ -1694,6 +1694,7 @@ describe('unmatched abilities', () => {
       'noun.each-player-attacked',
       'noun.each-opponent-dealt-combat-damage-by-named',
       'noun.each-player-who-controls',
+      'noun.each-player-with-fewer-than-most',
       'noun.each-player-who-lost-life',
       'noun.each-player-who-dealt-combat-damage',
       'noun.paired-creatures',

@@ -1768,6 +1768,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.each-player-who-controls': permanent(
     (e) => `At the beginning of your end step, ${e} draws a card.`,
   ),
+  // Scholarship Sponsor (CR 102.1): the players with fewer lands than the one with the most, as the subject of "draws a card".
+  'noun.each-player-with-fewer-than-most': permanent(
+    (e) => `At the beginning of your end step, ${e} draws a card.`,
+  ),
   'amount.milled-value-this-way': permanent(
     (e) => `When ~ enters, you mill three cards, then ~ deals damage to target opponent ${e}.`,
   ),
