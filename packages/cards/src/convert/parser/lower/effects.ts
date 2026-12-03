@@ -54,6 +54,7 @@ import {
   BECOMES,
   BECOMES_CREATURE_GROUP,
   CANT_BE_BLOCKED_BY_CHOSEN_PLAYER,
+  CHANGE_TEXT,
   CHOOSE_OPPONENT,
   CHOOSE_PLAYER,
   DELAYED_RETURN,
@@ -140,7 +141,12 @@ import { GIDEON_LOWERINGS } from './gideon';
 import { GISA_G4_LOWERINGS } from './gisa-g4';
 import { GRAND_LARCENY_B_LOWERINGS } from './grand-larceny-b';
 import { GRAND_LARCENY_C_LOWERINGS } from './grand-larceny-c';
-import { GAIN_ACTIVATED_ABILITIES, GRANT_ABILITY, GRANT_MANA_ABILITY } from './granted-ability';
+import {
+  GAIN_ACTIVATED_ABILITIES,
+  GRANT_ABILITY,
+  GRANT_ABILITY_PERMANENTLY,
+  GRANT_MANA_ABILITY,
+} from './granted-ability';
 import {
   BECOMES_FOR_GOOD,
   BECOMES_LOSES_ALL,
@@ -542,12 +548,15 @@ function simple(
         verb === 'exile'
           ? // D-206: "you may exile that card from your graveyard" names the card a discard trigger is about.
             { thisCard: true, triggerSubject: true, moved: true }
-          : verb === 'tap' || verb === 'untap'
-            ? { moved: true }
-            : verb === 'explore'
-              ? // "Whenever a creature you control enters, it explores." (Path of Discovery, CR 701.44a): the creature whose entering caused the trigger.
-                { triggerSubject: true }
-              : {},
+          : verb === 'tap'
+            ? // Charismatic Conqueror: "... enters, they may tap that permanent": the permanent whose entering caused the trigger.
+              { moved: true, triggerSubject: true }
+            : verb === 'untap'
+              ? { moved: true }
+              : verb === 'explore'
+                ? // "Whenever a creature you control enters, it explores." (Path of Discovery, CR 701.44a): the creature whose entering caused the trigger.
+                  { triggerSubject: true }
+                : {},
       ),
   };
 }
@@ -923,6 +932,26 @@ const RETURN: Lowering<IrClause, Effects> = {
         clause,
         ctx,
         (objects) => ({ kind: 'moveToZone', objects, to: 'graveyard' }),
+        'objects',
+      );
+    }
+    // "Return the exiled card to the battlefield tapped" in an ability a token gains (Timothar, Baron of Bats, CR 400.7, 110.2a, 608.2c): the card the resolution that gave the ability
+    // exiled, if it is still in exile, enters under the control of the player performing the effect.
+    if (
+      to?.zone === 'battlefield' &&
+      linked?.kind === 'noun' &&
+      linked.det === 'resolutionExiled'
+    ) {
+      return eachObject(
+        clause,
+        ctx,
+        (objects) => ({
+          kind: 'moveToZone',
+          objects,
+          to: 'battlefield',
+          controller: 'you',
+          ...(to.tapped === true ? { tapped: true } : {}),
+        }),
         'objects',
       );
     }
@@ -3541,6 +3570,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   GRANT_KEYWORD,
   GRANT_ABILITY,
   GRANT_MANA_ABILITY,
+  GRANT_ABILITY_PERMANENTLY,
   GAIN_ACTIVATED_ABILITIES,
   RESTRICT,
   CHOOSE_PLAYER,
@@ -3548,6 +3578,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   CANT_BE_BLOCKED_BY_CHOSEN_PLAYER,
   LOSE_ALL_ABILITIES,
   LOSE_HEXPROOF_SHROUD,
+  CHANGE_TEXT,
   BECOMES,
   MAY_BECOME_CREATURE,
   BECOMES_CREATURE_GROUP,

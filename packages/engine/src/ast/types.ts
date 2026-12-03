@@ -1738,6 +1738,14 @@ export type ObjectRef =
    */
   | { readonly kind: 'granter'; readonly object?: ObjectId }
   /**
+   * "The exiled card" in an ability that an effect gives to an object (Timothar, Baron of Bats: "create a 1/1 Bat token. It gains \"When this token deals combat damage to a player,
+   * sacrifice it and return the exiled card to the battlefield tapped.\"", CR 400.7, 603.7c, 608.2c): the card an earlier instruction of the resolution that gave the ability exiled.
+   * A card writes it without `ids` and only inside the `abilities` of a `grantAbility` effect; the engine fills in `ids` as the effect gives the ability (`rules/granted-exiled.ts`),
+   * so the instance each object gets names the card of the resolution that gave it (a second resolution gives its own). It is that card while it is still in exile as the same
+   * object: nothing once it has left (a new object, CR 400.7), so the instruction that returns it does nothing.
+   */
+  | { readonly kind: 'exiledThisResolution'; readonly ids?: readonly ObjectId[] }
+  /**
    * "The exiled card" of a linked ability (D-145, CR 607.2a, 702.75a Hideaway): the cards the permanent the ability belongs to exiled with its
    * linked ability (`exile.linked`, or the exile of Hideaway) that are still in exile, in the order they were exiled. Nothing when the
    * permanent has left the battlefield (the link is the permanent's own, CR 400.7) or exiled nothing. Valid only on a face that has such a
@@ -3518,6 +3526,12 @@ export type Effect =
   | {
       readonly kind: 'mayPay';
       readonly cost: readonly Cost[];
+      /**
+       * "You may pay {1} and exile it. If you do, ..." (Timothar, Baron of Bats; CR 118.3, 608.2c, 608.2d, 400.7): the object this reference names (`triggerSubject`, the card a
+       * dying permanent became) is exiled as part of paying, before `effect` runs. The offer is made only when the card can be exiled: one that has left its zone since (it is a new
+       * object, CR 400.7) cannot be, so nothing is paid and `effect` does not run. The card exiled is what `exiledThisResolution` names in the abilities `effect` gives.
+       */
+      readonly exiling?: Extract<ObjectRef, { readonly kind: 'triggerSubject' }>;
       readonly effect: Effect;
       /**
        * "Its controller may pay 1 life. If they do, they draw a card." (issue 101, Gix, Yawgmoth Praetor; CR 118.3, 608.2d): the player asked, and who pays, is the one this selector names
@@ -5509,6 +5523,19 @@ export type Effect =
       readonly duration: Duration;
       /** "... is a black Zombie in addition to its other colors and types" (issue 159, CR 105.3, 613.1e): the colors are added to the ones the object has instead of replacing them. */
       readonly additive?: true;
+    }
+  /**
+   * "Change the text of that creature by replacing all instances of one creature type with Vampire." (New Blood, CR 612.1, 612.2, 613.1c, 611.2a): layer 3, for the rest of the game
+   * (`duration: 'permanent'`, CR 611.2a). Each permanent the selector names as the effect resolves (CR 611.2c) has every instance of the creature type `chooseCreatureType` chose earlier in
+   * the same resolution replaced by `to`, in the creature types of its type line and in the creature type words of the abilities printed on it (a filter's subtypes, a created token's
+   * types, a group a static ability names); never its name (CR 612.2, 201.2) and never an ability an effect gave it (CR 612.3). Needs a `chooseCreatureType` before it in the same
+   * spell or ability (`validateCard`): with no type chosen it changes nothing. The chosen type need not appear in the text, and `to` is a creature type.
+   */
+  | {
+      readonly kind: 'changeText';
+      readonly objects: ObjectSelector;
+      readonly to: Subtype;
+      readonly duration: 'permanent';
     }
   /**
    * "It also gains the non-backup abilities of this creature printed below this one until end of turn" (Backup, CR 702.165a, 613.1f, D-230), and a resolving spell that grants an activated,

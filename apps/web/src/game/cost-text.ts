@@ -124,10 +124,30 @@ export function sacrificeWhat(
   return /^[aeiou]/i.test(words) ? `an ${words}` : `a ${words}`;
 }
 
+/** The words a token filter names before "token": "Blood", "creature", none for a token of any kind. */
+function tokenWords(filter: Extract<Cost, { kind: 'tapPermanentsX' }>['filter']): string {
+  const { token: _token, ...rest } = filter;
+  const words = nounsOf(rest);
+  return words === 'permanent' ? '' : words;
+}
+
 /** "a Swamp and a Forest": the parts of a sacrifice of several different permanents (CR 701.21a), in the order of the text. */
 export function sacrificeParts(cost: Extract<Cost, { kind: 'sacrifice' }>): string {
   const parts = [cost.what, ...(cost.alongside ?? [])];
-  return parts.map((part) => sacrificeWhat(part)).join(' and ');
+  // "Sacrifice ~ and thirteen Blood tokens": parts with the same filter in a row are said once with their number.
+  const runs: { part: (typeof parts)[number]; count: number }[] = [];
+  for (const part of parts) {
+    const last = runs[runs.length - 1];
+    if (last !== undefined && JSON.stringify(last.part) === JSON.stringify(part)) last.count += 1;
+    else runs.push({ part, count: 1 });
+  }
+  return runs
+    .map(({ part, count }) =>
+      count > 1 && !('kind' in part) && part.token === true
+        ? `${NUMBER_WORDS[count] ?? count} ${plural(`${tokenWords(part)} token`.trim())}`
+        : sacrificeWhat(part, count),
+    )
+    .join(' and ');
 }
 
 /** "tokens", "creature tokens", "Elves": the plural of what a filter names, the word "token" included when it says so. */

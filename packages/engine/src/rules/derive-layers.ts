@@ -14,7 +14,7 @@
  * the effects were created (CR 613.7b) and a permanent's own static abilities carry the timestamp
  * of their permanent (CR 613.7a), so layer 6 merges the two by number. Dependencies (CR 613.8) are
  * not modelled: no supported effect depends on another, and `docs/ROADMAP.md` lists the gap. Layers
- * 1 (copy effects), 2 (control) and 3 (text) have no effect to apply here (layer 1 is `copiable.ts`, layer 2 `control.ts`, 7a
+ * 1 (copy effects), 2 (control) and 3 (text) have no effect to apply here (layer 1 is `copiable.ts`, layer 2 `control.ts`, layer 3 `text-change.ts`, 7a
  * is `derive-count.ts`), and neither has layer 7d (switching).
  *
  * `derive` recomputes every object from its base characteristics each time (CR 613.1, 613.5), so an
@@ -231,6 +231,8 @@ const EXPANDED_WHEN_GRANTED: readonly (string | null)[] = [
   'unleash',
   // CR 702.93a (Undying): a granted undying is the triggered ability the keyword stands for.
   'undying',
+  // CR 702.79a (Persist): a granted persist is the triggered ability the keyword stands for.
+  'persist',
   'cycling',
   'replicate',
   'encore',

@@ -2,12 +2,12 @@
  * Effect rule of issue 128 (Tezzeret, Betrayer of Flesh): "Target artifact becomes an artifact creature." with no duration. The engine's `setTypes` with the duration `permanent`; only the
  * words are new.
  */
-import { fail, literal, pattern, sequence } from '../../combinators';
+import { pattern, sequence } from '../../combinators';
 import type { IrNoun, IrTypeList } from '../../ir/types';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule, family, spanned } from '../registry';
 import { CREATURE_TYPE_LIST } from './becomes';
-import { type Clauses, makeClause, single } from './operands';
+import { type Clauses, single } from './operands';
 
 const ID = 'effect.becomes-artifact-creature-permanently';
 
@@ -49,80 +49,75 @@ export const EFFECT_BECOMES_ARTIFACT_CREATURE_PERMANENTLY = defineRule<Clauses>(
   ),
 });
 
-const SUBTYPE_ID = 'effect.becomes-subtype-permanently';
-const IN_ADDITION = new RegExp(
-  ` in addition to (?:its|his|her|their) other types${BOUNDARY}(?! (?:until|for|and|with))`,
-  'iu',
-);
+const TYPES_ID = 'effect.becomes-creature-type-permanently';
 
 /**
- * `effect.becomes-subtype-permanently`: "target legendary creature becomes a God in addition to its other types" (Tyrite Sanctum; CR 205.3m, 205.1b, 611.2a, 613.1d: one target
- * permanent gets a creature type added to the types it has, with no duration, so for the rest of the game, in layer 4). The engine's additive `setTypes` of the subtype with the
- * duration `permanent`. Not read: a duration, a type that replaces ("becomes a God" alone), several types, a card type, a color, a keyword, a plural target, a trailing clause.
+ * `effect.becomes-creature-type-permanently`: "target attacking Vampire becomes a Demon in addition to its other types" (Clavileño, First of the Blessed; CR 205.3d, 205.1b, 611.2a,
+ * 613.1d: it keeps every type it had and has the creature type too; an effect of a resolving ability with no duration lasts for the rest of the game, in layer 4; CR 611.2c: the permanent
+ * is the one named as the effect resolves). One target permanent, "a" or "an" and creature types, and "in addition to its other types" said, which is what makes the types added. The
+ * engine's `setTypes` of subtypes, additive, with the duration `permanent`. Not read: a duration (`effect.becomes`), no "in addition to", a card type, a color, numbers, several
+ * permanents, a trailing clause.
  */
-export const EFFECT_BECOMES_SUBTYPE_PERMANENTLY = defineRule<Clauses>({
-  id: SUBTYPE_ID,
+export const EFFECT_BECOMES_CREATURE_TYPE_PERMANENTLY = defineRule<Clauses>({
+  id: TYPES_ID,
   family: 'effect',
   leading: ['target'],
   cites: [
-    'CR 205.3m (Subtypes)',
+    'CR 205.3d (Subtypes)',
     'CR 205.1b (Type Line)',
     'CR 611.2a (Continuous Effects)',
     'CR 613.1d (Interaction of Continuous Effects)',
+    'CR 611.2c (Continuous Effects)',
   ],
   examples: [
-    'target legendary creature becomes a God in addition to its other types',
-    'target creature becomes an Elf in addition to its other types',
+    'target creature becomes a Demon in addition to its other types',
+    'target attacking Vampire becomes a Demon in addition to its other types',
+    "target attacking Vampire that isn't a Demon becomes a Demon in addition to its other types",
+    'target creature becomes an Elf Warrior in addition to its other types',
   ],
   rejects: [
-    'target legendary creature becomes a God',
-    'target legendary creature becomes a God in addition to its other types until end of turn',
-    'target legendary creature becomes a God in addition to its other types and gains flying',
-    'target legendary creature becomes a Banana in addition to its other types',
-    'target legendary creature becomes a god in addition to its other types',
-    'target legendary creatures become Gods in addition to their other types',
-    'target legendary creature becomes a blue God in addition to its other types',
-    'target legendary creature becomes an artifact creature in addition to its other types',
+    'target creature becomes a Demon in addition to its other types until end of turn',
+    'target creature becomes a Demon',
+    'target creature becomes a Demon in addition to its other types and gains flying',
+    'target creature becomes a Demons in addition to its other types',
+    'target creature becomes an artifact creature in addition to its other types',
+    'target creature becomes a Banana in addition to its other types',
+    'target creature becomes a red Demon in addition to its other types',
+    'target creature become a Demon in addition to its other types',
+    'target creatures become Demons in addition to their other types',
+    'target creature becomes Demon in addition to its other types',
   ],
-  parse: (ctx, pos) => {
-    // A lookahead, so a line that does not say "in addition to its other types" fails here and leaves its report to `effect.becomes`.
-    const ahead = pattern(
-      /(?=target [^.]*? becomes an? [^.]*? in addition to (?:its|his|her|their) other types)/iu,
-    )(ctx, pos);
-    if (!ahead.ok) return ahead;
-    const head = sequence(
-      family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
-      literal(' becomes '),
-      pattern(/an? /iu),
+  parse: single(
+    TYPES_ID,
+    sequence(
+      // Looked at first, so that a "becomes" without the words stops where it always did (the diagnostics of `effect.becomes`).
+      pattern(/(?=[^.]*? becomes an? [^.]*? in addition to (?:its|his|her|their) other types)/iu),
+      family<IrNoun>('noun', {
+        only: ['noun.target-permanent-that-isnt-subtype', 'noun.target-permanent'],
+      }),
+      pattern(/ becomes an? /iu),
       spanned(CREATURE_TYPE_LIST),
-      spanned(pattern(IN_ADDITION)),
-    )(ctx, pos);
-    if (!head.ok) return head;
-    const [objects, , , types, additive] = head.value;
-    if (objects.plural) return fail(ctx, pos);
-    const typeList: IrTypeList = {
-      kind: 'typeList',
-      subtypes: types.value,
-      additive: true,
-      span: types.span,
-      rule: SUBTYPE_ID,
-    };
-    return {
-      ok: true,
-      value: [
-        makeClause(
-          SUBTYPE_ID,
-          'becomesSubtypePermanently',
-          { objects, types: typeList },
-          { start: pos, end: additive.span.end },
+      pattern(
+        new RegExp(
+          ` in addition to (?:its|his|her|their) other types${BOUNDARY}(?! (?:until|and|for))`,
+          'iu',
         ),
-      ],
-      pos: head.pos,
-    };
-  },
+      ),
+    ),
+    ([, objects, , named]) => {
+      const types: IrTypeList = {
+        kind: 'typeList',
+        subtypes: named.value,
+        additive: true,
+        span: named.span,
+        rule: TYPES_ID,
+      };
+      return { verb: 'becomesCreatureTypePermanently', args: { objects, types } };
+    },
+  ),
 });
 
 export const BECOMES_PERMANENTLY_EFFECT_RULES = [
   EFFECT_BECOMES_ARTIFACT_CREATURE_PERMANENTLY,
-  EFFECT_BECOMES_SUBTYPE_PERMANENTLY,
+  EFFECT_BECOMES_CREATURE_TYPE_PERMANENTLY,
 ];

@@ -1110,6 +1110,7 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
     // CR 107.3a, 601.2b: an ability that has no X of its own ("When you cast this spell, you gain half X life") reads the X of the spell it belongs to, as it is on the stack or as it last was.
     x: abilityXOf(state, res),
     ...(res.lastMoved === undefined ? {} : { moved: res.lastMoved }),
+    ...(res.exiledThisResolution === undefined ? {} : { exiled: res.exiledThisResolution }),
     ...(res.triggerSubject === undefined ? {} : { triggerSubject: res.triggerSubject }),
     ...(res.costSacrificed === undefined ? {} : { costSacrificed: res.costSacrificed }),
     ...(res.costDiscarded === undefined ? {} : { costDiscarded: res.costDiscarded }),
@@ -3566,6 +3567,17 @@ function runEffect(
           ? res.controller
           : resolvePlayers(state, effect.by, ctx, targets)[0];
       if (payer === undefined) return done(state);
+      // CR 118.3, 608.2c, 400.7 (Timothar, Baron of Bats): "you may pay {1} and exile it. If you do, ...": a card that cannot be exiled (it left its zone, so it is a new object) makes
+      // the payment impossible: nothing is asked and nothing is paid. Paying exiles the card first; the effect then runs with it as the card `exiledThisResolution` names.
+      const exiling =
+        effect.exiling === undefined
+          ? []
+          : resolveObjects(state, effect.exiling, ctx, targets)
+              .flatMap((id) =>
+                state.objects[id] === undefined ? graveyardSuccessors(state, id) : [id],
+              )
+              .filter((id) => state.objects[id] !== undefined);
+      if (effect.exiling !== undefined && exiling.length === 0) return done(state);
       return done(
         state,
         [],
@@ -3576,6 +3588,17 @@ function runEffect(
             cost,
             stage: 'ask' as const,
             effect: effect.effect,
+            ...(effect.exiling === undefined
+              ? {}
+              : {
+                  whenPaid: [
+                    {
+                      kind: 'effect' as const,
+                      effect: { kind: 'exile' as const, objects: effect.exiling },
+                    },
+                    { kind: 'effect' as const, effect: effect.effect },
+                  ],
+                }),
             optional: false,
             ifPaid: true as const,
           },
@@ -5764,6 +5787,7 @@ function runEffect(
     case 'loseHexproofShroud':
     case 'setTypes':
     case 'setColors':
+    case 'changeText':
     case 'grantAbility':
     case 'grantKeyword':
     case 'restrict':
