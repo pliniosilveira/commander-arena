@@ -345,6 +345,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'flashSacrificeRider',
     // Tegwyll's Scouring: "by tapping three untapped creatures you control with flying" (`castAsThoughFlash.instantSpeedTap`).
     'flashTapCost',
+    // Rout: "You may cast this spell as though it had flash if you pay {2} more to cast it" (`castAsThoughFlash.instantSpeedMana`).
+    'flashManaCost',
   ],
   effectKinds: [
     'sequence',
@@ -2761,6 +2763,8 @@ export const ABILITY_FEATURES = [
   'flashSacrificeRider',
   /** "You may cast this spell as though it had flash by tapping three untapped creatures you control with flying" (Tegwyll's Scouring): `castAsThoughFlash.instantSpeedTap`. */
   'flashTapCost',
+  /** "You may cast this spell as though it had flash if you pay {2} more to cast it" (Rout): `castAsThoughFlash.instantSpeedMana`. */
+  'flashManaCost',
 ] as const;
 export type AbilityFeatureKind = (typeof ABILITY_FEATURES)[number];
 
@@ -4124,6 +4128,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   attachedCardChoice: true,
   flashSacrificeRider: true,
   flashTapCost: true,
+  flashManaCost: true,
   activateOnlyIf: true,
   xCost: true,
   modal: true,
