@@ -2356,6 +2356,8 @@ export const GRANTABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'landwalk',
   // CR 702.93a (Undying): "it and other creatures you control ... gain undying until end of turn"; `derive` gives the creature the triggered ability the keyword stands for (once, like decayed's).
   'undying',
+  // CR 702.79a (Persist): "Each nontoken Vampire creature you control gains persist until end of turn"; `derive` gives the creature the triggered ability the keyword stands for (once, like undying's).
+  'persist',
   // CR 702.101a, 702.101b (Extort): "Other creatures you control have extort"; each instance granted is a triggered ability of its own, like afflict's.
   'extort',
 ];

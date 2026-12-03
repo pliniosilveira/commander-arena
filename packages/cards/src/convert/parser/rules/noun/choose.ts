@@ -23,6 +23,7 @@ import {
   graveyardPhrase,
   PLURAL_TYPE_UNION,
   permanentPhrase,
+  SUBTYPE_WORD,
   withoutZone,
 } from './phrases';
 
@@ -634,8 +635,24 @@ export const NOUN_A_TOKEN = defineRule<IrNoun>({
   family: 'noun',
   leading: [],
   cites: ['CR 111.1 (Tokens)', 'CR 701.21a (Sacrifice)'],
-  examples: ['a token', 'another token', 'two tokens', 'an artifact token', 'a creature token'],
+  examples: [
+    'a token',
+    'another token',
+    'two tokens',
+    'an artifact token',
+    'a creature token',
+    // Glass-Cast Heart (CR 111.1, 205.3m): a token of a subtype, one or a count of two or more.
+    'a Blood token',
+    'thirteen Blood tokens',
+    'two Vampire tokens',
+  ],
   rejects: [
+    'a Blood tokens',
+    'one Blood token',
+    'two Blood token',
+    'a Bloodtoken',
+    'a Blood Treasure token',
+    'target Blood token',
     'target token',
     'a token an opponent controls',
     'tokens',
@@ -672,6 +689,25 @@ export const NOUN_A_TOKEN = defineRule<IrNoun>({
       ),
       map(pattern(new RegExp(`an? token${BOUNDARY}`, 'iu')), () =>
         bare('a', { token: true, raw: 'token' }),
+      ),
+      // Glass-Cast Heart (CR 111.1, 205.3m): "a Blood token", "thirteen Blood tokens": a token with that subtype (a capitalized word, as CR 205.3 writes subtypes).
+      map(
+        sequence(
+          spanned(satisfy(quantity, (n) => n >= 2)),
+          pattern(new RegExp(` (${SUBTYPE_WORD}) tokens${BOUNDARY}`, 'u')),
+        ),
+        ([count, m]) =>
+          bare(
+            'a',
+            { token: true, subtypes: [m[1] ?? ''], raw: 'tokens' },
+            {
+              count: { kind: 'number', value: count.value, span: count.span },
+              plural: true,
+            },
+          ),
+      ),
+      map(pattern(new RegExp(`an? (${SUBTYPE_WORD}) token${BOUNDARY}`, 'u')), (m) =>
+        bare('a', { token: true, subtypes: [m[1] ?? ''], raw: 'token' }),
       ),
     ),
     (b) => b,
