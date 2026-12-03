@@ -104,6 +104,7 @@ import { SQUIRRELED_G4_NOUN_RULES } from './squirreled-g4';
 import { STACK_ABILITY_EARLY_NOUN_RULES, STACK_ABILITY_NOUN_RULES } from './stack-ability';
 import { NOUN_SELF_AND_GROUP, NOUN_SUBTYPE_UNION, SUBJECT_NOUN_RULES } from './subjects';
 import { withSubtypeClause } from './subtype-clause';
+import { TARGET_ISNT_SUBTYPE_NOUN_RULES } from './target-isnt-subtype';
 import { VRASKA_EARLY_NOUN_RULES, VRASKA_NOUN_RULES } from './vraska';
 
 type Bare = Omit<IrNoun, 'span' | 'rule'>;
@@ -1323,6 +1324,8 @@ export const NOUN_RULES = [
   ...AHOY_G7_NOUN_RULES,
   // Abzan Armor deck: "target permanent you own", which `noun.target-permanent` would stop in the middle of.
   ...ABZAN_ARMOR_NOUN_RULES,
+  // Clavileño, First of the Blessed: "target attacking Vampire that isn't a Demon", which `noun.target-permanent` would stop in the middle of.
+  ...TARGET_ISNT_SUBTYPE_NOUN_RULES,
   // Legions to Ashes: "target nonland permanent an opponent controls and all tokens that player controls with the same name as that permanent", which `noun.target-permanent` would stop in the middle of.
   ...SAME_NAME_TOKENS_NOUN_RULES,
   // Hosts of Mordor deck, control group (Grishnákh): "target creature ... with power less than or equal to the amassed Army's power", which `noun.target-permanent` would stop in the middle of.

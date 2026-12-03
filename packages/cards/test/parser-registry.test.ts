@@ -2121,6 +2121,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
   ),
   'noun.target-permanent-you-own': spell((e) => `Destroy ${e}.`),
+  'noun.target-permanent-that-isnt-subtype': permanent(
+    (e) => `Whenever you attack, ${e} becomes a Demon in addition to its other types.`,
+  ),
   'noun.up-to-targets-controlled-by-different-players': spell((e) => `Exile ${e}.`),
   // Oona, Queen of the Fae (issue 138): after a "Choose a color" and an exile of cards.
   'amount.for-each-chosen-color-exiled': spell(

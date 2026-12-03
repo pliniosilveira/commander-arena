@@ -8879,7 +8879,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (kindOf(e.objects) === 'choose') {
         checkChooseTap(e.objects as ChooseSelector, `${path}.objects`, scope, out);
       } else {
-        checkObjectSelector(e.objects as ObjectSelector, `${path}.objects`, scope, out);
+        // Charismatic Conqueror: "they may tap that permanent" names the permanent whose entering caused the trigger (CR 603.2).
+        checkAffectedObjects(e.objects as ObjectSelector, `${path}.objects`, scope, out);
       }
       break;
     case 'untap':
