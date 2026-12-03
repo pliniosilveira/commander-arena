@@ -1,6 +1,6 @@
 // The statics and equipment group of the Dungeons of Death deck (issue 184): the real Oracle text of the golden corpus lowers, through the grammar, to the nodes the engine's
-// SYNTHETIC cards of the group (`packages/engine/src/cards/fixtures/synthetic-dod-statics.ts`) are tested with. Two cards also venture into the dungeon, which this group does
-// not build: their other ability must be the only one left unread.
+// SYNTHETIC cards of the group (`packages/engine/src/cards/fixtures/synthetic-dod-statics.ts`) are tested with. Immovable Rod and Midnight Pathlighter also venture into the
+// dungeon (`parser-venture.test.ts`); with both groups in, every ability of the two cards is read.
 import { readFileSync } from 'node:fs';
 import { type Ability, syntheticCard, validateCard } from '@commander-arena/engine';
 import { describe, expect, test } from 'vitest';
@@ -24,16 +24,20 @@ const syntheticAbilities = (name: string): readonly Ability[] =>
   syntheticCard(name).faces[0]?.abilities ?? [];
 
 describe('supported through the grammar, without fixture overrides', () => {
-  test.each(['Cataclysmic Gearhulk', 'Eternal Dragon', 'Minimus Containment', 'Wand of Orcus'])(
-    '%s',
-    (name) => {
-      const card = imported(name);
-      expect(card.support.unparsed, name).toEqual([]);
-      expect(card.support.reasons, name).toEqual([]);
-      expect(card.support.status, name).toBe('supported');
-      expect(validateCard(card.definition), name).toEqual([]);
-    },
-  );
+  test.each([
+    'Cataclysmic Gearhulk',
+    'Eternal Dragon',
+    'Minimus Containment',
+    'Wand of Orcus',
+    'Immovable Rod',
+    'Midnight Pathlighter',
+  ])('%s', (name) => {
+    const card = imported(name);
+    expect(card.support.unparsed, name).toEqual([]);
+    expect(card.support.reasons, name).toEqual([]);
+    expect(card.support.status, name).toBe('supported');
+    expect(validateCard(card.definition), name).toEqual([]);
+  });
 });
 
 describe('the abilities lower to the nodes the engine tests', () => {
@@ -86,23 +90,17 @@ describe('the abilities lower to the nodes the engine tests', () => {
     }
   });
 
-  test('Immovable Rod: the hold for as long as it remains tapped; only the venture is left unread', () => {
+  test('Immovable Rod: the hold for as long as it remains tapped', () => {
     const rod = imported('Immovable Rod');
     for (const ability of syntheticAbilities('SYNTHETIC Holding Rod')) {
       expect(rod.definition.faces[0]?.abilities).toContainEqual(ability);
     }
-    expect(rod.support.unparsed.map((u) => u.text)).toEqual([
-      'Whenever ~ becomes untapped, venture into the dungeon.',
-    ]);
   });
 
-  test('Midnight Pathlighter: the blocking restriction; only the venture is left unread', () => {
+  test('Midnight Pathlighter: the blocking restriction', () => {
     const pathlighter = imported('Midnight Pathlighter');
     expect(pathlighter.definition.faces[0]?.abilities).toContainEqual(
       syntheticAbilities('SYNTHETIC Pathlighter')[0],
     );
-    expect(pathlighter.support.unparsed.map((u) => u.text)).toEqual([
-      'Whenever one or more creatures you control deal combat damage to a player, venture into the dungeon.',
-    ]);
   });
 });
