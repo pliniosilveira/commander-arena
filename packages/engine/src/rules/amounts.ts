@@ -627,8 +627,9 @@ export function amountOf(
   if (id === undefined) return 0;
   const live = state.objects[id];
   if (amount.kind === 'powerOf') {
-    if (live) return derive(state, live).power ?? 0;
-    return state.lki[id]?.power ?? 0;
+    // CR 107.1b (Cultivator of Blades ruling): a negative power counts as 0 where a number of something is wanted; an object that left reads its last known power (CR 608.2h).
+    if (live) return Math.max(0, derive(state, live).power ?? 0);
+    return Math.max(0, state.lki[id]?.power ?? 0);
   }
   // CR 105.2 (issue 145): the colors the object has now, or last had.
   if (amount.kind === 'colorsOf') {
