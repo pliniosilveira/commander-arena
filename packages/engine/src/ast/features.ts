@@ -1130,6 +1130,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'proliferateDouble',
     // "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead".
     'countersPlus',
+    // "..., twice that many +1/+1 counters are put on that creature instead" (Branching Evolution).
+    'countersDouble',
     'othersEnterWithCounters',
     // D-219: "If one or more artifact tokens would be created under your control, ... are created instead".
     'tokensInstead',
@@ -1674,6 +1676,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackedBy',
     // D-145: "with a counter on it" (`ObjectFilter.hasCounter`), "target commander" (`ObjectFilter.commander`).
     'hasCounter',
+    // CR 122.1 (Wave Goodbye): "without a counter on it" (`ObjectFilter.noCounter`).
+    'noCounter',
     // Puca's Covenant: "another target permanent card ... from your graveyard" of a trigger about a creature that died (`ObjectFilter.notTriggerCard`).
     'notTriggerCard',
     'commander',
@@ -3150,6 +3154,8 @@ export const SELECTOR_KINDS = [
   'attackedBy',
   /** "A creature with a counter on it" (CR 122.1, D-145): the engine's `ObjectFilter.hasCounter`. */
   'hasCounter',
+  /** "A creature without a counter on it" (CR 122.1): the engine's `ObjectFilter.noCounter`. */
+  'noCounter',
   /** "Another target permanent card" besides the card the creature that died became (CR 400.7, 603.10a, 109.1): the engine's `ObjectFilter.notTriggerCard`. */
   'notTriggerCard',
   /** "Target commander" (CR 903.3, D-145): the engine's `ObjectFilter.commander`. */
@@ -4503,6 +4509,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   energyGainBonus: true,
   proliferateDouble: true,
   countersPlus: true,
+  countersDouble: true,
   othersEnterWithCounters: true,
   tokensInstead: true,
   groupEntersUntapped: true,

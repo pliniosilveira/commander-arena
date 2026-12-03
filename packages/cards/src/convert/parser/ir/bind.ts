@@ -111,6 +111,8 @@ interface Antecedent {
    * that put a card somewhere would read as the card moved).
    */
   readonly thatCardOnly?: true;
+  /** A target of an `exile` instruction (Ruinous Intrusion, CR 608.2c): only "the permanent exiled this way" may mean it. */
+  readonly exiled?: true;
 }
 
 const key = (span: Span) => `${span.start}:${span.end}`;
@@ -158,6 +160,8 @@ type Pronoun =
       readonly kind: 'single';
       readonly type: string | null;
       readonly youControl?: true;
+      /** "The permanent exiled this way" (CR 608.2c): the target of an exile instruction of the text. */
+      readonly exiled?: true;
       /** "The chosen card": only a target the text named before is meant, never an object a later instruction chose (Spirit-Sister's Call). */
       readonly chosen?: true;
     };
@@ -186,6 +190,15 @@ function classify(raw: string): Pronoun | null {
   if (/^that (?:[\p{L}-]+ )+card$/u.test(word)) return { kind: 'single', type: null };
   if (word === 'it' || word === 'her' || word === 'him' || word === 'she' || word === 'he')
     return { kind: 'single', type: null };
+  // "the permanent exiled this way" (Ruinous Intrusion, CR 608.2c): the target an exile instruction of the same text named.
+  const exiled = /^the (\w+) exiled this way$/.exec(word);
+  if (exiled?.[1] !== undefined) {
+    return {
+      kind: 'single',
+      type: ['permanent', 'card', 'object'].includes(exiled[1]) ? null : exiled[1],
+      exiled: true,
+    };
+  }
   // "the creature you control" (stage P32, D-147): the most recent object of the text that says it is "you control".
   const controlled = /^the (\w+) you control$/.exec(word);
   if (controlled?.[1] !== undefined) {
@@ -450,6 +463,7 @@ class Binder {
             a.groupLine !== true &&
             !a.noun.plural &&
             (pronoun.chosen !== true || a.noun.det === 'target') &&
+            (pronoun.exiled !== true || a.exiled === true) &&
             compatible(a.noun.filter, pronoun.type) &&
             (pronoun.youControl !== true || a.noun.filter.controller === 'you'),
         );
@@ -649,7 +663,11 @@ class Binder {
       out = { ...out, ref };
       if (ownTargetRef === undefined) {
         this.targets.push(out);
-        this.antecedents.push({ noun: out, kind: isPlayerNoun(out) ? 'player' : 'object' });
+        this.antecedents.push({
+          noun: out,
+          kind: isPlayerNoun(out) ? 'player' : 'object',
+          ...(this.clauseVerb === 'exile' ? { exiled: true as const } : {}),
+        });
       }
     } else if (noun.det === 'self') {
       out = { ...out, ref: 'self' };
