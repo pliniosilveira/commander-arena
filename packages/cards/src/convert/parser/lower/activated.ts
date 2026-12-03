@@ -1114,6 +1114,8 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
         (c): Cost => (c.kind === 'mana' ? { ...c, onlyChosenColor: true } : c),
       )
     : prepared.value.costs;
+  const previousHandSource = ctx.usedHandSource;
+  ctx.usedHandSource = false;
   const previousGraveyardSource = ctx.usedGraveyardSource;
   if (ability.costs.some((cost) => cost.kind === 'exileThisFromGraveyard')) {
     ctx.usedGraveyardSource = true;
@@ -1132,6 +1134,8 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
   ctx.activatedBody = false;
   ctx.graveyardSource = false;
   const functionsInGraveyard = ctx.usedGraveyardSource;
+  const functionsInHand = ctx.usedHandSource;
+  ctx.usedHandSource = previousHandSource;
   ctx.usedGraveyardSource = previousGraveyardSource;
   if (!sentenced.ok) return sentenced;
   // An ability that works from the graveyard is one sentence and costs only mana or exiles itself: nothing of the
@@ -1149,6 +1153,13 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
           (c.kind === 'sacrifice' && !('kind' in c.what)) ||
           (c.kind === 'returnToHand' && typeof c.what === 'object' && !('kind' in c.what)),
       ))
+  ) {
+    return failure(ability);
+  }
+  // "{4}: Put this card from your hand onto the battlefield." (CR 113.6b, 602.2): works from the hand, one sentence, paid with mana only (nothing of the battlefield can be paid from there).
+  if (
+    functionsInHand &&
+    (ability.body.sentences.length !== 1 || !costs.every((c) => c.kind === 'mana'))
   ) {
     return failure(ability);
   }
@@ -1181,8 +1192,8 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
         { functionsIn: 'exile' as const }
       : functionsInGraveyard
         ? { functionsIn: 'graveyard' as const }
-        : // CR 113.6b (stage P68, D-229): "Discard this card" is paid from the hand, so the ability works from there.
-          costs.some((c) => c.kind === 'discardThis' || c.kind === 'revealThis')
+        : // CR 113.6b (stage P68, D-229): "Discard this card" is paid from the hand, so the ability works from there; so does one that puts the card itself onto the battlefield from there.
+          functionsInHand || costs.some((c) => c.kind === 'discardThis' || c.kind === 'revealThis')
           ? { functionsIn: 'hand' as const }
           : {}),
     ...restrictionFields(restrictions),

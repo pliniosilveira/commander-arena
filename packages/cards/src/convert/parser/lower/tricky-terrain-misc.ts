@@ -53,6 +53,26 @@ const PUT_FROM_AMONG_MILLED: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Put this card from your hand onto the battlefield" (Talon Gates of Madara, CR 113.6b, 602.2, 110.2a): an ability of the card itself that works from the hand, which only an ordinary
+ * activated ability can be (`ctx.activatedBody`). The engine's `moveToZone` of `this` onto the battlefield; the player who activates it controls it.
+ */
+const PUT_THIS_FROM_HAND: Lowering<IrClause, Effects> = {
+  head: 'putThisFromHand',
+  id: 'lower.put-this-from-hand',
+  needs: ['effect:moveToZone', 'selector:this'],
+  lower(clause, ctx) {
+    if (!ctx.activatedBody) return failure(clause);
+    ctx.usedHandSource = true;
+    return {
+      ok: true,
+      value: [{ kind: 'moveToZone', objects: { kind: 'this' }, to: 'battlefield' }],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const TRICKY_TERRAIN_MISC_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   PUT_FROM_AMONG_MILLED,
+  PUT_THIS_FROM_HAND,
 ];

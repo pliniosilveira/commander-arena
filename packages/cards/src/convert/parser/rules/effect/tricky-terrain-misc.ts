@@ -272,8 +272,53 @@ export const EFFECT_PUT_ANY_NUMBER_FROM_AMONG_MILLED_TAPPED = defineRule<Clauses
   },
 });
 
+const THIS_FROM_HAND_ID = 'effect.put-this-card-from-hand-onto-battlefield';
+
+/**
+ * `effect.put-this-card-from-hand-onto-battlefield`: "Put this card from your hand onto the battlefield." (Talon Gates of Madara, CR 113.6b, 602.2, 110.2a): the card itself, from the hand
+ * of its owner, onto the battlefield under the control of the player who activates the ability. The lowering reads it only as the whole effect of an ordinary activated ability, which then
+ * works from the hand. Not read: "tapped", "attacking", another place or zone, "target", "a card", "from your graveyard", a second instruction in the same sentence.
+ */
+export const EFFECT_PUT_THIS_CARD_FROM_HAND_ONTO_BATTLEFIELD = defineRule<Clauses>({
+  id: THIS_FROM_HAND_ID,
+  family: 'effect',
+  leading: ['put'],
+  cites: [
+    'CR 113.6b (Abilities)',
+    'CR 602.2 (Activating Activated Abilities)',
+    'CR 110.2a (Permanents)',
+  ],
+  examples: [
+    'put this card from your hand onto the battlefield',
+    'Put this card from your hand onto the battlefield',
+  ],
+  rejects: [
+    'put this card from your hand onto the battlefield tapped',
+    'put this card from your graveyard onto the battlefield',
+    'put this card from your hand into your graveyard',
+    'put a card from your hand onto the battlefield',
+    'put target card from your hand onto the battlefield',
+    'put this card from your hand onto the battlefield and draw a card',
+    'put this card from your hand onto the battlefield under your control',
+    'put this card from a hand onto the battlefield',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /put this card from your hand onto the battlefield(?![\p{L}\p{N}])(?!\s+(?:tapped|and|then|under)(?![\p{L}\p{N}]))/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: [makeClause(THIS_FROM_HAND_ID, 'putThisFromHand', {}, span)],
+      pos: r.pos,
+    };
+  },
+});
+
 export const TRICKY_TERRAIN_MISC_EFFECT_RULES = [
   EFFECT_LEAD_BECOMES_LAND_CREATURE_ABILITY_X,
   EFFECT_LEAD_BECOMES_TARGET_CREATURE_WHERE_X,
   EFFECT_PUT_ANY_NUMBER_FROM_AMONG_MILLED_TAPPED,
+  EFFECT_PUT_THIS_CARD_FROM_HAND_ONTO_BATTLEFIELD,
 ];

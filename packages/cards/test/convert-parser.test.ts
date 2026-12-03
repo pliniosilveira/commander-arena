@@ -1039,6 +1039,7 @@ describe('unmatched abilities', () => {
       'effect.lead-becomes-land-creature-ability-x',
       'effect.lead-becomes-target-creature-where-x',
       'effect.put-any-number-from-among-milled-tapped',
+      'effect.put-this-card-from-hand-onto-battlefield',
       'effect.becomes-copy-of-graveyard-card',
       'effect.return-it-self-graveyard',
       'effect.lead-becomes-land-creature-ability',
