@@ -80,7 +80,10 @@ export interface CostBreakdown {
   /** "Discard your hand" (D-626, CR 701.9): every card of the hand goes, none chosen; `discard` is 0 then. */
   readonly discardHand: boolean;
   /** "Discard a legendary card" / "another card named ~" (D-207): what narrows the cards that may be discarded, or null for any. */
-  readonly discardOf: Pick<Extract<Cost, { kind: 'discard' }>, 'filter' | 'named'> | null;
+  readonly discardOf: Pick<
+    Extract<Cost, { kind: 'discard' }>,
+    'filter' | 'named' | 'manaValueOfTarget'
+  > | null;
   /** The mana symbols of every `mana` cost, in order. */
   readonly mana: readonly string[];
   /** The cost has an {X} (CR 107.3, 602.2b): `mana` has it paid already as generic mana. */
@@ -259,10 +262,15 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
         discards += 1;
         discard += cost.countX === true ? x : cost.count;
         if (cost.hand === true) discardHand = true;
-        if (cost.filter !== undefined || cost.named !== undefined) {
+        if (
+          cost.filter !== undefined ||
+          cost.named !== undefined ||
+          cost.manaValueOfTarget !== undefined
+        ) {
           discardOf = {
             ...(cost.filter === undefined ? {} : { filter: cost.filter }),
             ...(cost.named === undefined ? {} : { named: true as const }),
+            ...(cost.manaValueOfTarget === undefined ? {} : { manaValueOfTarget: true as const }),
           };
         }
         break;

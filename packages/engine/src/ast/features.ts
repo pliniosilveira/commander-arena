@@ -320,6 +320,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'energyCostX',
     // Issue 101: "{4}{B}{B}{B}, Discard X cards: ..." (`Cost` `discard` with `countX`, CR 107.3a, 602.2b).
     'discardCostX',
+    // Kozilek, the Great Distortion: "Discard a card with mana value X: Counter target spell with mana value X" (`Cost` `discard` with `manaValueOfTarget`, CR 202.3, 602.2b).
+    'discardManaValueOfTarget',
     // D-491: "As an additional cost to cast this spell, you may sacrifice one or more creatures" (`Cost` `sacrifice` with `anyNumber`, CR 118.8, 601.2b).
     'optionalSacrifice',
     // "As an additional cost to cast this spell, you may blight 1" (`Cost` `blight` with `optional`, CR 118.8, 701.68a), and "Ward—Blight 2" (CR 702.21a).
@@ -1854,6 +1856,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaSpentAtLeast',
     'manaSpentLessThanManaValue',
     'manaSpentFromSubtype',
+    'colorlessManaSpentAtLeast',
     'castFromZone',
     // CR 603.4: "When this creature enters, if you cast it".
     'wasCast',
@@ -2719,6 +2722,8 @@ export const ABILITY_FEATURES = [
   'energyCostX',
   /** "Discard X cards" in the cost of an activated ability (issue 101, CR 107.3a, 602.2b): a `discard` cost with `countX`. */
   'discardCostX',
+  /** "Discard a card with mana value X" (Kozilek, the Great Distortion, CR 202.3, 602.2b): a `discard` cost with `manaValueOfTarget`, the mana value of the spell the first target slot chose. */
+  'discardManaValueOfTarget',
   /** "As an additional cost to cast this spell, you may sacrifice one or more creatures" (D-491, CR 118.8, 601.2b, 601.2h): a `sacrifice` cost with `anyNumber` in a face's `additionalCosts`, chosen as the cost is paid. */
   'optionalSacrifice',
   /** "As an additional cost to cast this spell, you may blight 1" (CR 118.8, 701.68a): a `blight` cost with `optional` in a face's `additionalCosts`, chosen as the cost is paid; `additionalCostPaid` reads it. */
@@ -3378,6 +3383,8 @@ export const CONDITION_KINDS = [
   'manaSpentLessThanManaValue',
   /** "If mana from a Treasure was spent to cast it" (Smaug, Wicked Worm, CR 601.2h): the engine's `manaSpentFromSubtype`. */
   'manaSpentFromSubtype',
+  /** "If at least three colorless mana was spent to cast this spell" (Desecrate Reality, CR 601.2h): the engine's `colorlessManaSpentAtLeast`. */
+  'colorlessManaSpentAtLeast',
   /** "If this spell was cast from a graveyard" (D-206): the engine's `castFromZone`. */
   'castFromZone',
   /** "When this creature enters, if you cast it" (CR 603.4): the engine's `wasCast`. */
@@ -4096,6 +4103,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   exileFromGraveyardX: true,
   energyCostX: true,
   discardCostX: true,
+  discardManaValueOfTarget: true,
   optionalSacrifice: true,
   optionalBlight: true,
   sacrificeOneOrMore: true,

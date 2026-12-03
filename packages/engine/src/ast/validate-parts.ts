@@ -4446,6 +4446,20 @@ export function checkCost(cost: Cost, path: string, out: Out, allowTarget = fals
       if (cost.named !== undefined && cost.named !== true) {
         issue(out, `${path}.named`, 'named must be true when present');
       }
+      // Kozilek, the Great Distortion (CR 202.3, 602.2b): the card has the mana value of the spell the first target slot chose; one card, nothing else narrows it.
+      if (
+        cost.manaValueOfTarget !== undefined &&
+        (cost.manaValueOfTarget !== true ||
+          cost.count !== 1 ||
+          cost.filter !== undefined ||
+          cost.named !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.manaValueOfTarget`,
+          'manaValueOfTarget is true, with a count of 1 and no filter or name',
+        );
+      }
       break;
     case 'exileFromGraveyard':
       checkFilter(cost.filter, `${path}.filter`, out);
@@ -4913,6 +4927,12 @@ export function checkCondition(
       // D-206: the mana spent on the spell that caused a cast trigger.
       if (!isCount(c.count) || c.count < 1) {
         issue(out, `${path}.count`, 'the mana spent is a whole number of 1 or more');
+      }
+      break;
+    case 'colorlessManaSpentAtLeast':
+      // CR 601.2h (Desecrate Reality): the colorless mana spent on the source spell.
+      if (!isCount(c.count) || c.count < 1) {
+        issue(out, `${path}.count`, 'the colorless mana spent is a whole number of 1 or more');
       }
       break;
     case 'manaSpentLessThanManaValue':

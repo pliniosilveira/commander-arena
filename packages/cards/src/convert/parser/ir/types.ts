@@ -530,6 +530,10 @@ export interface IrFilter {
   readonly nthSpellThisTurn?: number;
   /** "the first artifact spell you cast each turn" (Artifact Class, CR 601.2i): the spell is the first of its caster's this turn that has one of `types` (the engine's `firstOfTypeThisTurn`). */
   readonly firstOfTypeThisTurn?: true;
+  /** "target spell with mana value X" (Kozilek, the Great Distortion): X is the mana value of the card the cost of the same ability discards; the lowering of the counter reads it only with that cost. */
+  readonly manaValueOfDiscarded?: true;
+  /** "with an even mana value" (Desecrate Reality, CR 202.3): the mana value is odd or even (the engine's `manaValueParity`; zero is even). */
+  readonly manaValueParity?: 'odd' | 'even';
   /** "that entered this turn" (group 4 of the Vraska deck, CR 400.7): a permanent that entered the battlefield during this turn (the engine's `enteredThisTurn`). */
   readonly enteredThisTurn?: true;
   /** "that was dealt damage this turn" (Bitter Downfall, CR 120.3): the permanent has been dealt damage this turn (the engine's `dealtDamageThisTurn`). */
@@ -1176,7 +1180,13 @@ export interface IrCondition extends IrNode {
     // Stage P28 (D-131): "if creatures you control have total power 8 or greater", "if you have seven or more
     // creature cards in your graveyard", "if an opponent controls more creatures than you": any amount of the
     // game compared with a number
-    | { readonly kind: 'amountIs'; readonly amount: IrAmount; readonly compare: IrComparison }
+    | {
+        readonly kind: 'amountIs';
+        readonly amount: IrAmount;
+        readonly compare: IrComparison;
+        /** "you have fewer than seven cards in hand" (Kozilek, the Great Distortion): the number the hand is below, which "equal to the difference" after it is of. */
+        readonly fewerThan?: number;
+      }
     /** "you control a prime number of lands" (Zimone, All-Questioning): the engine's `amountIsPrime`. */
     | { readonly kind: 'amountIsPrime'; readonly amount: IrAmount }
     // "if you're the monarch", "if an opponent is the monarch" (CR 725.1: a designation); `not` for the negative
@@ -1266,6 +1276,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'triggerSpellManaValue'; readonly atLeast: number }
     // Flint deck (issue 685, CR 601.2h): "mana from a Treasure was spent to cast it": the spell of a cast trigger was paid in part with mana a source of this subtype made.
     | { readonly kind: 'manaSpentFromSubtype'; readonly subtype: string }
+    // Eldrazi Unbound deck, group B (Desecrate Reality, CR 106.1, 601.2h): "at least three colorless mana was spent to cast ~": the spell the text belongs to; lowered in the effect of a spell only.
+    | { readonly kind: 'colorlessManaSpentAtLeast'; readonly count: number }
     // Flint deck (issue 685, Anje Falkenrath, CR 603.4, 702.35): "if it has madness": the card a discard trigger is about has the keyword; a part of the filter of that trigger.
     | { readonly kind: 'discardedCardHasKeyword'; readonly keyword: string }
     // Prismari deck, group 3 (D-661, CR 202.3, 608.2c): "the total mana value of the cards exiled this way is 13 or less": the cards the instructions before it exiled, added up; lowered
@@ -1373,6 +1385,8 @@ export type IrCost = IrNode &
         readonly amount: IrAmount;
         readonly filter?: IrFilter;
         readonly named?: true;
+        // Kozilek, the Great Distortion (CR 202.3, 602.2b): "Discard a card with mana value X": the mana value of the spell the first target of the ability chose (the engine's `manaValueOfTarget`).
+        readonly manaValueOfTarget?: true;
       }
     | { readonly kind: 'exile'; readonly what: IrNoun }
     // "Put a creature card exiled with ~ into its owner's graveyard" (Shelob, Dread Weaver, CR 607.2a, 118.3): one card of the kind `what` names that the permanent exiled with its linked ability

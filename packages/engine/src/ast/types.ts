@@ -2309,6 +2309,13 @@ export type Cost =
        */
       readonly named?: true;
       /**
+       * "Discard a card with mana value X: Counter target spell with mana value X" (Kozilek, the Great Distortion; CR 202.3, 602.2b, 701.9, 118.8): the card discarded has the mana value of the
+       * spell the first target slot of the ability chose (the targets are chosen before the costs are paid), so the target determines X. Only in a cost of an activated ability whose first
+       * target slot is a spell on the stack, with a count of 1 and no filter, name, `hand` or `countX`. The question "may this be activated at all?" and the targets offered ask that some
+       * card of the hand has the mana value of the spell (a card in the hand counts an {X} in its mana cost as 0, a spell counts the X it was cast with, CR 202.3e).
+       */
+      readonly manaValueOfTarget?: true;
+      /**
        * "Discard your hand" (D-626, CR 701.9, issue 160): every card of the hand, none chosen; `count` is 0 and unread, and a player with an empty hand pays it with
        * nothing to discard. Only in a cost of an activated ability.
        */
@@ -9242,6 +9249,12 @@ export type Condition =
    * (CR 707.10). Only in the intervening "if" of a `castSpell` trigger, or "if" of its effect, like `manaSpentAtLeast`.
    */
   | { readonly kind: 'manaSpentFromSubtype'; readonly subtype: string }
+  /**
+   * "If at least three colorless mana was spent to cast this spell" (Desecrate Reality, CR 106.1, 601.2h, 608.2c): the source, a spell on the stack (or what it was as it left it), was
+   * cast with at least `count` colorless mana among the mana spent on its cost (`StackData.manaSpent.colorless`: mana that was paid as {C}, a colorless mana of a land or any other source;
+   * the mana of Convoke, Improvise and Delve and life paid for Phyrexian mana are not counted). A copy was not cast and has none (CR 707.10). Read in the effect of the spell itself.
+   */
+  | { readonly kind: 'colorlessManaSpentAtLeast'; readonly count: number }
   /**
    * "If this spell was cast from a graveyard" (CR 601.2, 603.4, D-206): the source, a spell on the stack (or what it was as it left it), was cast from
    * `zone`: a card cast with Flashback or any other permission from its owner's graveyard is cast from the graveyard.

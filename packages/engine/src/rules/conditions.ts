@@ -692,6 +692,11 @@ export function evaluateCondition(
         );
       });
     }
+    case 'colorlessManaSpentAtLeast': {
+      // CR 106.1, 601.2h (Desecrate Reality): the colorless mana spent on the source spell, as it is on the stack or as it last was; a copy was not cast and has none (CR 707.10).
+      const spell = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      return (spell?.stack?.manaSpent?.colorless ?? 0) >= condition.count;
+    }
     case 'castFromZone': {
       // CR 601.2a (D-206): the zone the source spell was cast from, read from its last-known information when it has left the stack.
       const spell = ctx.source === null ? null : objectOrLki(state, ctx.source);

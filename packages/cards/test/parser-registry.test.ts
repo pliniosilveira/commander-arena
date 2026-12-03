@@ -314,6 +314,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.defines-pt': asIs,
   'static.self-and-enchanted-pt-count': asIs,
   'static.self-and-enchanted-pt-amount': asIs,
+  'cost.discard-mana-value-x': permanent((e) => `${e}: Counter target spell with mana value X.`),
   'cost.discard': permanent((e) => `${e}: Draw a card.`),
   'cost.discard-hand': permanent((e) => `${e}: Draw a card.`),
   'cost.mill': permanent((e) => `{T}, ${e}: Add {C}.`),
@@ -552,6 +553,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'effect.may-cast': spell((e) => `${cap(e).replace('. if that', '. If that')}.`),
   'effect.may-cast-spells': spell((e) => `${cap(e)}.`),
+  'effect.return-parity-graveyard-card': spell((e) => `${cap(e)}.`),
   'effect.may-cast-any-graveyard': spell((e) => `${cap(e).replace('. when', '. When')}.`),
   'noun.target-card-in-a-graveyard': spell((e) => `You may cast ${e} this turn.`),
   'noun.player-graveyard': spell((e) => `Exile ${e}.`),
@@ -1500,6 +1502,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.equip-legendary': asIs,
   // Ahoy Mateys deck, group 10 (Siren Stormtamer): the target of a counter, in the activated ability that sacrifices the creature.
   'noun.target-spell-or-ability-targeting-you': permanent((e) => `{U}, Sacrifice ~: Counter ${e}.`),
+  'noun.target-spell-or-ability-targeting-your-permanent': permanent(
+    (e) => `{U}, Sacrifice ~: Counter ${e}.`,
+  ),
+  'noun.target-spell-mana-value-of-discarded': permanent(
+    (e) => `Discard a card with mana value X: Counter ${e}.`,
+  ),
   // Ahoy Mateys deck, group 10 (Arm-Mounted Anchor): the equip line with its cost reduction, and the condition of that reduction.
   'keyword.equip-cost-reduced': asIs,
   'condition.you-have-few-cards-in-hand': permanent(
@@ -1652,6 +1660,13 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Stage P50 (D-207): the costs, nouns and conditions of the Vraska deck's third group.
   'condition.it-targets': permanent((e) => `~ costs {3} less to cast if ${e}.`),
+  'condition.colorless-mana-spent-at-least': spell((e) => `Draw a card. If ${e}, you gain 3 life.`),
+  'condition.you-have-fewer-than-cards-in-hand': permanent(
+    (e) => `When you cast this spell, if ${e}, draw a card.`,
+  ),
+  'condition.it-targets-spell-or-ability-targeting': permanent(
+    (e) => `~ costs {3} less to cast if ${e}.`,
+  ),
   'cost.discard-filtered': permanent((e) => `{1}, {T}, ${e}: Draw a card.`),
   'noun.target-triggered-ability-or-spell': spell((e) => `Counter ${e}.`),
   // Issue 26 (the Danitha deck, D-426 to D-428): the conditions about the permanent an Aura enchants, a group of the creatures that are not enchanted, and the Equip reduction.

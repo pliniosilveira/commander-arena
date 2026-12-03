@@ -54,6 +54,8 @@ export interface LowerContext {
    * none. "The number of charge counters removed this way" in its text counts them (the engine's `countersRemovedAsCost`).
    */
   costRemovedAll: string | null;
+  /** Kozilek, the Great Distortion (CR 202.3, 602.2b): the cost of this activated ability is "Discard a card with mana value X", the mana value of the spell its effect targets. */
+  costDiscardsByTargetManaValue: boolean;
   /**
    * True when "it" in the text of this ability is the object the ability belongs to: a triggered
    * ability whose every event is about `~` itself (stage P17: "for each time it was kicked" reads the
@@ -504,6 +506,11 @@ export interface LowerContext {
    */
   comparedSpellMana: boolean;
   /**
+   * Kozilek, the Great Distortion (CR 402.1): the intervening "if" "you have fewer than seven cards in hand" compared the cards in the controller's hand with this number, which "equal to
+   * the difference" after it is of. Null before one.
+   */
+  comparedHandLimit: number | null;
+  /**
    * What "that creature" means after a sacrifice (stage P36, D-178, CR 603.12, 608.2h): the reference of the noun the last sacrifice of one chosen
    * permanent named, which the engine's `sacrificed` names. Null before a sacrifice of one.
    */
@@ -550,6 +557,7 @@ export function newContext(
     selfGone: false,
     costSacrifice: null,
     costRemovedAll: null,
+    costDiscardsByTargetManaValue: false,
     staticSubjectIsSelf: false,
     itIsSelf: false,
     selfCast: false,
@@ -625,6 +633,7 @@ export function newContext(
     comparedStat: null,
     comparedPowerOf: null,
     comparedSpellMana: false,
+    comparedHandLimit: null,
     namedInQuotes: false,
     readAsCast: false,
     createdPer: null,

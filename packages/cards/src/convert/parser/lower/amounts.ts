@@ -986,6 +986,23 @@ export function lowerAmount(
           rule,
         };
       }
+      // CR 402.1, 107.1b, 608.2c (Kozilek, the Great Distortion): "if you have fewer than seven cards in hand, draw cards equal to the difference": the number less the cards in the controller's hand
+      // now (the condition says the hand is smaller, so the gap is never negative).
+      if (!ctx.choseAPlayer && ctx.comparedHandLimit !== null) {
+        const gap = needs('subtract') ?? needs('countOf');
+        if (gap !== null) return gap;
+        return {
+          ok: true,
+          value: {
+            kind: 'subtract',
+            of: [
+              ctx.comparedHandLimit,
+              { kind: 'countOf', filter: { zone: 'hand', controller: 'you' } },
+            ],
+          },
+          rule,
+        };
+      }
       // CR 608.2c (Slithermuse): only after a sentence that chose a player; "the difference" is of the stat the condition before it compared.
       const blocked = needs('chosenPlayerLead');
       if (blocked !== null) return blocked;

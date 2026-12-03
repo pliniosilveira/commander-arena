@@ -305,6 +305,13 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
       // CR 701.9, 118.3: N cards of the hand, the paying player's choice. The count is a whole
       // number of one or more; the engine pays no other discard cost (D-095).
       if (cost.amount.kind !== 'number' || cost.amount.value < 1) return failure(cost);
+      // Kozilek, the Great Distortion (CR 202.3, 602.2b): "Discard a card with mana value X", the cost of an ordinary activated ability whose first target is a spell (the lowering of
+      // the ability checks it, the engine's validation refuses any other).
+      if (cost.manaValueOfTarget === true) {
+        return options.ordinary === true && cost.amount.value === 1
+          ? ok({ kind: 'discard', count: 1, manaValueOfTarget: true })
+          : failure(cost);
+      }
       if (cost.filter === undefined && cost.named === undefined) {
         return ok({ kind: 'discard', count: cost.amount.value });
       }
