@@ -2047,6 +2047,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.target-spell-or-creature': spell((e) => `Return ${e} to its owner's hand.`),
   'noun.target-spell-or-permanent': permanent((e) => `{1}: ${e} becomes white until end of turn.`),
+  'noun.target-spell-or-nonland-permanent': spell(
+    (e) => `Put ${e} into its owner's library second from the top.`,
+  ),
   // Counter Blitz deck, group C (Endless Detour).
   'noun.target-spell-permanent-or-graveyard-card': spell(
     (e) => `The owner of ${e} puts it on their choice of the top or bottom of their library.`,
@@ -2162,6 +2165,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Crafty Cutpurse (issue 188): a line that says "would be created ... instead" is a replacement effect as a line; it is an effect of the enters trigger.
   'effect.opponent-tokens-created-under-your-control': permanent((e) => `When ~ enters, ${e}.`),
+  // Explorers of the Deep deck, group D (Bygone Marvels, Memory).
+  'effect.copy-this-spell-twice': spell((e) => `When you cast this spell, ${e}.`),
+  'effect.each-player-shuffles-hand-graveyard-draws': spell((e) => `${cap(e)}.`),
   'noun.target-graveyard-card-shared-zone': spell(
     (e) => `Return ${e} and target land card from your graveyard to the battlefield.`,
   ),

@@ -55,6 +55,7 @@ export const EFFECT_PUT_LIBRARY_NTH = defineRule<Clauses>({
     "put her into her owner's library third from the top",
     "put him into his owner's library fourth from the top",
     "put target creature into its owner's library third from the top",
+    "put target spell or nonland permanent into its owner's library second from the top",
     "put ~ into their owner's library fifth from the top",
   ],
   rejects: [
@@ -67,12 +68,22 @@ export const EFFECT_PUT_LIBRARY_NTH = defineRule<Clauses>({
     "put ~ into its owner's library third from the top and draw a card",
     "put target creature card from your graveyard into its owner's library third from the top",
     "put ~ into its owner's graveyard third from the top",
+    "put target spell or land permanent into its owner's library second from the top",
   ],
   parse: single(
     PUT_NTH_RULE,
     sequence(
       literal('put '),
-      operands(['noun.self', 'noun.it', ...PERMANENT_OPERANDS], PUT_NTH_RULE),
+      operands(
+        [
+          'noun.self',
+          'noun.it',
+          ...PERMANENT_OPERANDS,
+          // Commit (issue 136): "target spell or nonland permanent", a spell on the stack goes to its owner's library as well (CR 400.3).
+          'noun.target-spell-or-nonland-permanent',
+        ],
+        PUT_NTH_RULE,
+      ),
       spanned(
         pattern(
           new RegExp(

@@ -330,7 +330,7 @@ const NEW_TARGETS_SENTENCE = /^you may choose new targets for the copy\.$/i;
 const NEW_TARGETS_COPIES_SENTENCE = /^you may choose new targets for the copies\.$/i;
 const COPY_FOR_EACH = /(?:^|, )copy (?:it|that spell) for each time [^.]*\.$/i;
 /** "Copy target instant or sorcery spell an opponent controls twice." (issue 81, Venser, Fervent Forger): its permission to choose new targets for the copies is the next sentence. */
-const COPY_TWICE = /(?:^|, )copy target [^.]* an opponent controls twice\.$/i;
+const COPY_TWICE = /(?:^|, )(?:copy target [^.]* an opponent controls|copy ~) twice\.$/i;
 /** Jaya's Phoenix's sibling cards (issue 132): "... copy that ability." and "... copy that spell or ability twice." take the sentence about the new targets of the copies. */
 const COPY_ABILITY_COPIES =
   /(?:^|, )(?:until end of turn, whenever you activate an ability of a planeswalker of that type, copy that ability|when you next cast an instant spell, cast a sorcery spell, or activate a loyalty ability this turn, copy that spell or ability twice)\.$/i;
