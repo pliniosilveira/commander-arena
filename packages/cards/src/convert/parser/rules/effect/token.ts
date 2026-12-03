@@ -99,10 +99,14 @@ const AURA_TOKEN_TAIL: Parser<{
 const ROLE_TOKEN_TAIL: Parser<IrNoun> = map(
   sequence(
     literal(' attached to '),
-    refuseAt(
-      family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
-      (n) => !n.plural && n.anyNumber !== true,
-      (_n, _ctx, start) => start,
+    choice(
+      refuseAt(
+        family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+        (n) => !n.plural && n.anyNumber !== true,
+        (_n, _ctx, start) => start,
+      ),
+      // CR 303.7, 603.6a (Gylwain, Casting Director): "attached to that creature", the permanent whose entering triggered the ability.
+      family<IrNoun>('noun', { only: ['noun.that-object'] }),
     ),
   ),
   ([, noun]) => noun,
@@ -137,7 +141,7 @@ const createdTokens: Parser<{
     };
   }
   // CR 111.10, 303.7 (Witch's Mark): a Role token is an Aura token, created attached to the permanent the text names ("attached to up to one target creature you control").
-  if (token.predefined === 'Wicked Role') {
+  if (token.predefined?.endsWith(' Role') === true) {
     const host = ROLE_TOKEN_TAIL(ctx, head.pos);
     if (!host.ok) return host;
     return {
@@ -246,6 +250,11 @@ export const EFFECT_CREATE_TOKEN = defineRule<Clauses>({
     // CR 111.10, 303.7 (Witch's Mark): a Role token is created attached to a target.
     'create a Wicked Role token attached to up to one target creature you control',
     'create a Wicked Role token attached to target creature you control',
+    // Virtue and Valor (Ellivere of the Wild Court, Syr Armont, the Redeemer): the other Roles with a text on a real card.
+    'create a Virtuous Role token attached to another target creature you control',
+    'create a Monster Role token attached to another target creature you control',
+    'create a Royal Role token attached to that creature',
+    'create a Sorcerer Role token attached to that creature',
     // Issue 89 (CR 303.4f): an Aura token is created attached to a target.
     'create a white Aura enchantment token named Contract attached to target creature an opponent controls. The token has enchant creature and "Whenever enchanted creature attacks, you gain 1 life."',
     'create a white Aura enchantment token named Contract attached to target creature. The token has enchant creature',
@@ -286,6 +295,8 @@ export const EFFECT_CREATE_TOKEN = defineRule<Clauses>({
     'create a Food token or Treasure token',
     'create a Food token for each land or a Treasure token',
     'create a Wicked Role token',
+    'create a Virtuous Role token',
+    'create a Monster Role token attached to target creatures you control',
     'create a Wicked Role token attached to target creatures you control',
     'create a white Aura enchantment token named Contract',
     'create a white Aura enchantment token named Contract attached to target creature',

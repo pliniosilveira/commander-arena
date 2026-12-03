@@ -58,6 +58,7 @@ const EXECUTABLE_KEYWORDS = [
   'afflict', // scenario-xx-gisa-g1-afflict (D-472)
   'dredge', // convert-grammar-engine-sultai-arisen (issue 102, Dredge 3)
   'mobilize', // convert-grammar-engine-mardu-surge (issue 101, on the real cards)
+  'afterlife', // scenario-xx-afterlife (CR 702.135)
   'fabricate', // convert-grammar-engine-mardu-surge (issue 101, on the real card)
   'graft', // scenario-xx-graft (CR 702.58)
   'backup', // convert-grammar-engine-p69 (Guardian Scalelord, on the real card)
@@ -199,6 +200,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   afflict: { kind: 'afflict', count: 3 },
   dredge: { kind: 'dredge', count: 3 },
   mobilize: { kind: 'mobilize', count: 1 },
+  afterlife: { kind: 'afterlife', count: 1 },
   fabricate: { kind: 'fabricate', count: 2 },
   graft: { kind: 'graft', count: 3 },
   backup: { kind: 'backup', count: 1 },
@@ -387,6 +389,7 @@ describe('supported feature gate', () => {
         'activatesAbility',
         'attackBatch',
         'attacks',
+        'becomesAttached',
         'becomesBlocked',
         'becomesBlockedBy',
         'becomesMonstrous',
@@ -427,6 +430,7 @@ describe('supported feature gate', () => {
         'exploits',
         // CR 714.2d (Narci, Fable Singer): "the final chapter ability of a Saga you control resolves".
         'finalChapterResolves',
+        'explores',
         'givesGift',
         'landfall',
         'lastCounterRemoved',
@@ -490,6 +494,10 @@ describe('supported feature gate', () => {
       'Incubator',
       'Lander',
       'Wicked Role',
+      'Virtuous Role',
+      'Monster Role',
+      'Royal Role',
+      'Sorcerer Role',
       'Junk',
       'Blood',
     ]);

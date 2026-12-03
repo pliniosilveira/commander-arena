@@ -382,6 +382,34 @@ function fabricateAbility(count: number): Ability {
   };
 }
 
+/** CR 702.135a: the token of Afterlife, "a 1/1 white and black Spirit creature token with flying". */
+const SPIRIT_TOKEN: TokenDefinition = {
+  name: 'Spirit',
+  manaCost: null,
+  supertypes: [],
+  types: ['creature'],
+  subtypes: ['Spirit'],
+  colors: ['W', 'B'],
+  power: 1,
+  toughness: 1,
+  loyalty: null,
+  defense: null,
+  oracleText: '',
+  abilities: [{ kind: 'keyword', keyword: { kind: 'flying' } }],
+};
+
+/**
+ * CR 702.135a (Afterlife): "When this permanent is put into a graveyard from the battlefield, create N 1/1 white and black Spirit creature tokens with flying." Each instance triggers
+ * separately (CR 702.135b).
+ */
+function afterlifeAbility(count: number): Ability {
+  return {
+    kind: 'triggered',
+    trigger: { kind: 'dies', what: { kind: 'this' } },
+    effect: { kind: 'createToken', token: { kind: 'custom', definition: SPIRIT_TOKEN }, count },
+  };
+}
+
 /**
  * CR 702.58a (Graft): "Whenever another creature enters, if this permanent has a +1/+1 counter on it, you may move a +1/+1 counter from this permanent onto that creature." The creature
  * may be anyone's. The "if" is an intervening "if" (CR 603.4): it holds as the creature enters and again as the ability resolves. The static half, "enters with N +1/+1 counters", is
@@ -1078,6 +1106,8 @@ export function expansionOf(ability: Ability): Ability[] {
       return [mobilizeAbility(ability.keyword.count)];
     case 'fabricate':
       return [fabricateAbility(ability.keyword.count)];
+    case 'afterlife':
+      return [afterlifeAbility(ability.keyword.count)];
     case 'graft':
       return [GRAFT_ABILITY];
     case 'partnerWith':

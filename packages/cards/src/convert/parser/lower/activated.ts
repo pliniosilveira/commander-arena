@@ -22,6 +22,7 @@ import {
   type Effect,
   type ManaAbility,
   type ManaProduction,
+  type ObjectFilter,
   OUTLAW_CREATURE_TYPES,
 } from '@commander-arena/engine';
 import type {
@@ -804,6 +805,12 @@ interface Restrictions {
   readonly activateOnlyIf?: Condition;
   /** "This ability costs {4} less to activate if ..." (stage P30, D-135, CR 601.2f). */
   readonly costReducedIf?: { readonly generic: number; readonly condition: Condition };
+  /** "This ability costs {2} less to activate if it targets two creatures you control." (Wayta, CR 601.2f, 602.2b): read once the targets are chosen. */
+  readonly costReducedIfTargets?: {
+    readonly generic: number;
+    readonly filter: ObjectFilter;
+    readonly count?: number;
+  };
   /** "This ability costs {1} less to activate for each other artifact you control." (stage P31, D-140, CR 601.2f). */
   readonly costReducedBy?: { readonly amount: Amount };
   /** "Activate only once each turn." (stage P31, D-140, CR 602.5b). */
@@ -831,6 +838,7 @@ function restrictionsOf(
   let activateOnlyIf: Condition | undefined;
   let costReducedIf: Restrictions['costReducedIf'];
   let costReducedBy: Restrictions['costReducedBy'];
+  let costReducedIfTargets: Restrictions['costReducedIfTargets'];
   let oncePerTurn = false;
   let once = false;
   let activator: 'opponents' | undefined;
@@ -891,8 +899,26 @@ function restrictionsOf(
     // engine takes the generic mana off the cost of an ordinary activation when the condition holds as it is activated.
     if (restriction.costReduction !== undefined) {
       const { amount, condition } = restriction.costReduction;
-      if (!allowTiming || costReducedIf !== undefined || amount.kind !== 'number') {
+      if (
+        !allowTiming ||
+        costReducedIf !== undefined ||
+        costReducedIfTargets !== undefined ||
+        amount.kind !== 'number'
+      ) {
         return failure(restriction);
+      }
+      // Wayta (CR 601.2c, 601.2f, 602.2b): a reduction by what the ability targets is worked out once the targets are chosen, not as it is activated.
+      if (condition.test.kind === 'spellTargets') {
+        const blocked = gate(restriction, ['ability:costReducedIfTargets']);
+        if (blocked !== null) return blocked;
+        const filter = lowerFilter(condition.test.noun);
+        if (!filter.ok) return filter;
+        costReducedIfTargets = {
+          generic: amount.value,
+          filter: filter.value,
+          ...(condition.test.count === undefined ? {} : { count: condition.test.count }),
+        };
+        continue;
       }
       const blocked = gate(restriction, ['ability:costReducedIf']);
       if (blocked !== null) return blocked;
@@ -945,6 +971,7 @@ function restrictionsOf(
     ...(activateOnlyIf === undefined ? {} : { activateOnlyIf }),
     ...(costReducedIf === undefined ? {} : { costReducedIf }),
     ...(costReducedBy === undefined ? {} : { costReducedBy }),
+    ...(costReducedIfTargets === undefined ? {} : { costReducedIfTargets }),
     ...(oncePerTurn ? { oncePerTurn: true as const } : {}),
     ...(once ? { once: true as const } : {}),
     ...(activator === undefined ? {} : { activator }),
@@ -1071,6 +1098,9 @@ function restrictionFields(restrictions: Restrictions) {
     ...(restrictions.costReducedBy === undefined
       ? {}
       : { costReducedBy: restrictions.costReducedBy }),
+    ...(restrictions.costReducedIfTargets === undefined
+      ? {}
+      : { costReducedIfTargets: restrictions.costReducedIfTargets }),
     ...(restrictions.oncePerTurn === true ? { oncePerTurn: true as const } : {}),
     ...(restrictions.once === true ? { exhaust: true as const } : {}),
     ...(restrictions.activator === undefined ? {} : { activator: restrictions.activator }),
@@ -1373,6 +1403,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:activateOnlyIf',
   'ability:costReducedIf',
   'ability:costReducedBy',
+  'ability:costReducedIfTargets',
   'ability:oncePerTurn',
   'ability:activatedXNotZero',
   'ability:activatorOpponents',

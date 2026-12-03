@@ -34,6 +34,7 @@ import { derive } from './derive';
 import { amountOf, moveInstructions } from './effect-support';
 import { canCastDuringResolution } from './legality';
 import { manaValueOfCost } from './mana-value';
+import { matchesFilter } from './select';
 import { sourceInfo } from './source-info';
 import { done, type StepOutcome } from './step-outcome';
 import { isCommanderCard, moveObject } from './zones';
@@ -149,7 +150,7 @@ function revealTopCard(
   state: GameState,
   res: ResolutionContext,
   ins: CascadeInstruction,
-  limit: { readonly below: number },
+  limit: NonNullable<NonNullable<CascadeInstruction['variant']>['revealTop']>,
 ): StepOutcome {
   const seat = res.controller;
   const top = getSeat(state, seat).library[0];
@@ -163,7 +164,14 @@ function revealTopCard(
   ];
   const castable =
     !d.types.includes('land') &&
-    manaValueOfCost(d.manaCost, card) < limit.below &&
+    (limit.below === undefined || manaValueOfCost(d.manaCost, card) < limit.below) &&
+    (limit.matches === undefined ||
+      matchesFilter(
+        state,
+        card,
+        { ...limit.matches, zone: 'library' },
+        { controller: seat, source: res.source },
+      )) &&
     canCastDuringResolution(state, seat, card);
   return {
     ...done(state, events, [
@@ -184,12 +192,17 @@ function bottomExiled(
   const variant = ins.variant;
   // D-151: a card found that was not cast goes into the hand (the others, per `rest`, stay in exile or go to the bottom).
   // `revealTopCast`: the card was revealed on top of the library and stays there until it is cast or put into the hand.
-  const toHand =
+  const notCast =
     variant !== undefined &&
     ins.found !== null &&
     state.objects[ins.found]?.zone === (variant.revealTop === undefined ? 'exile' : 'library')
-      ? moveInstructions([ins.found], 'hand')
+      ? [ins.found]
       : [];
+  // Descendants' Path: "If you don't cast it, put it on the bottom of your library."
+  const toHand =
+    variant?.revealTop?.bottom === true
+      ? moveInstructions(notCast, 'library', 'bottom')
+      : moveInstructions(notCast, 'hand');
   if (variant?.rest === 'stayExiled') return done(state, [], toHand);
   const left = ins.exiled.filter((id) => state.objects[id]?.zone === 'exile' && id !== ins.found);
   const commanders = left.filter((id) => {

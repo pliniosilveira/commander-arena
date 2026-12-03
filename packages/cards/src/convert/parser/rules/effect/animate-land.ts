@@ -104,9 +104,9 @@ const WHERE_X_ID = 'effect.becomes-creature-with-keywords-where-x';
 
 /**
  * `effect.becomes-creature-with-keywords-where-x`: "target land you control becomes an X/X Elemental creature with trample and haste until end of turn, where X is the number of
- * enchantments you control. It's still a land" (Destiny Spinner; CR 107.3c, 608.2h, 613.1d, 613.1f, 613.4b, 205.1b, 611.2a): `effect.becomes-creature-with-keywords` with the base power and
- * toughness X/X, X being the amount the text defines (`amount.where-x`), worked out as the effect resolves. Not read: another duration, a number for the power and toughness, no "where",
- * a definition `amount.where-x` does not read, a color, no creature type, no keyword, "It's still a" a type other than the target's, the second sentence left out.
+ * enchantments you control. It's still a land" (Destiny Spinner; CR 107.3c, 613.1d, 613.1f, 613.4b, 205.1b, 611.2a, 608.2h): `effect.becomes-creature-with-keywords` with base power and
+ * toughness X/X, X being the amount the text defines after the duration, worked out as the effect resolves. Not read: a number in place of X, another duration, no "where", a definition
+ * `amount.where-x` does not read, no "It's still a ...", a type other than the target's, no creature type, no keyword, a color.
  */
 export const EFFECT_BECOMES_CREATURE_WITH_KEYWORDS_WHERE_X = defineRule<Clauses>({
   id: WHERE_X_ID,
@@ -114,7 +114,6 @@ export const EFFECT_BECOMES_CREATURE_WITH_KEYWORDS_WHERE_X = defineRule<Clauses>
   leading: ['target'],
   cites: [
     'CR 107.3c (Numbers and Symbols)',
-    'CR 608.2h (Resolving Spells and Abilities)',
     'CR 613.1d (Interaction of Continuous Effects)',
     'CR 613.1f (Interaction of Continuous Effects)',
     'CR 613.4b (Interaction of Continuous Effects)',
@@ -123,16 +122,16 @@ export const EFFECT_BECOMES_CREATURE_WITH_KEYWORDS_WHERE_X = defineRule<Clauses>
   ],
   examples: [
     "target land you control becomes an X/X Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control. It's still a land",
-    "target land you control becomes an X/X Elemental creature with haste until end of turn, where X is the number of Zombies you control. It's still a land",
+    "target land you control becomes an X/X Elemental creature with haste until end of turn, where X is the number of creatures you control. It's still a land",
   ],
   rejects: [
     "target land you control becomes an X/X Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control. It's still a land.",
     'target land you control becomes an X/X Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control',
-    "target land you control becomes an X/X Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control. It's still an artifact",
-    "target land you control becomes an X/X Elemental creature with trample and haste until your next turn, where X is the number of enchantments you control. It's still a land",
     "target land you control becomes a 3/3 Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control. It's still a land",
+    "target land you control becomes an X/X Elemental creature with trample and haste until your next turn, where X is the number of enchantments you control. It's still a land",
     "target land you control becomes an X/X Elemental creature with trample and haste until end of turn. It's still a land",
     "target land you control becomes an X/X Elemental creature with trample and haste until end of turn, where X is your life. It's still a land",
+    "target land you control becomes an X/X Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control. It's still an artifact",
     "target land you control becomes an X/X green Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control. It's still a land",
     "target land you control becomes an X/X creature with trample and haste until end of turn, where X is the number of enchantments you control. It's still a land",
     "target land you control becomes an X/X Elemental creature until end of turn, where X is the number of enchantments you control. It's still a land",
@@ -152,7 +151,7 @@ export const EFFECT_BECOMES_CREATURE_WITH_KEYWORDS_WHERE_X = defineRule<Clauses>
     )(ctx, pos);
     if (!r.ok) return r;
     const [subject, , types, , keywords, , duration, , defined, still] = r.value;
-    // CR 205.1b: "It's still a land" names a card type the target is.
+    // CR 205.1b: "It's still a land" names the card type the target is.
     const kept = still[1] ?? '';
     if (subject.filter.types?.length !== 1 || subject.filter.types[0] !== kept)
       return fail(ctx, pos);
@@ -172,22 +171,29 @@ export const EFFECT_BECOMES_CREATURE_WITH_KEYWORDS_WHERE_X = defineRule<Clauses>
       span: types.span,
       rule: WHERE_X_ID,
     };
-    const clauses: IrClause[] = [
-      {
-        ...makeClause(
-          WHERE_X_ID,
-          'becomes',
-          { objects: subject, types: typeList, basePt },
-          types.span,
-        ),
-        duration,
-        connector: 'and' as const,
-      },
-    ];
+    const becomes: IrClause = {
+      ...makeClause(
+        WHERE_X_ID,
+        'becomes',
+        { objects: subject, types: typeList, basePt },
+        types.span,
+      ),
+      duration,
+      connector: 'and' as const,
+    };
+    const clauses: IrClause[] = [becomes];
     keywords.value.forEach((name, i, all) => {
-      const keyword = { kind: 'keywordName' as const, name, span: keywords.span, rule: WHERE_X_ID };
+      const grant = makeClause(
+        WHERE_X_ID,
+        'grantKeyword',
+        {
+          objects: subject,
+          keyword: { kind: 'keywordName', name, span: keywords.span, rule: WHERE_X_ID },
+        },
+        keywords.span,
+      );
       clauses.push({
-        ...makeClause(WHERE_X_ID, 'grantKeyword', { objects: subject, keyword }, keywords.span),
+        ...grant,
         duration,
         ...(i < all.length - 1 ? { connector: 'and' as const } : {}),
       });

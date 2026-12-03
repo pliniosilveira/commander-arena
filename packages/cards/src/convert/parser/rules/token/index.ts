@@ -94,6 +94,10 @@ const PREDEFINED = [
   'Gingerbrute',
   'Lander',
   'Wicked Role',
+  'Virtuous Role',
+  'Monster Role',
+  'Royal Role',
+  'Sorcerer Role',
   'Junk',
   'Blood',
 ] as const;
@@ -160,6 +164,10 @@ export const TOKEN_PREDEFINED = defineRule<IrToken>({
     'a Lander token',
     // CR 111.10, 303.7 (Witch's Mark): a Role token.
     'a Wicked Role token',
+    'a Virtuous Role token',
+    'a Monster Role token',
+    'a Royal Role token',
+    'a Sorcerer Role token',
     // CR 111.10t (Break Down).
     'a Junk token',
     // CR 111.10 (Moonstone Eulogist): a Blood token.

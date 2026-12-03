@@ -234,15 +234,15 @@ export const EFFECT_TOKENS_GOADED = defineRule<Clauses>({
 
 /**
  * `effect.explore` (Francisco, Fowl Marauder): "~ explores", "it explores" (CR 701.44a: the permanent's controller reveals the top card of their library; a land goes to their hand,
- * otherwise the permanent gets a +1/+1 counter and the card may go to the graveyard). One permanent, the card itself or the one an earlier sentence chose. Not read: "target creature
- * explores" (a target is no subject of this rule yet), several permanents, "explore" without a subject, "explores twice".
+ * otherwise the permanent gets a +1/+1 counter and the card may go to the graveyard). One permanent, the card itself or the one an earlier sentence chose, or each permanent of a group (Hakbal of the Surging Soul: "each Merfolk creature you control explores"; CR 701.44d: one after the other). Not read: "target creature
+ * explores" (a target is no subject of this rule yet), "explore" without a subject, "explores twice".
  */
 export const EFFECT_EXPLORE = defineRule<Clauses>({
   id: 'effect.explore',
   family: 'effect',
-  leading: ['~', 'it'],
+  leading: ['~', 'it', 'each'],
   cites: ['CR 701.44a (Explore)'],
-  examples: ['~ explores', 'it explores'],
+  examples: ['~ explores', 'it explores', 'each Merfolk creature you control explores'],
   rejects: [
     'target creature explores',
     '~ explore',
@@ -253,7 +253,10 @@ export const EFFECT_EXPLORE = defineRule<Clauses>({
   ],
   parse: single(
     'effect.explore',
-    sequence(operands(['noun.self', 'noun.it'], 'effect.explore'), literal(' explores')),
+    sequence(
+      operands(['noun.self', 'noun.it', 'noun.each-permanent'], 'effect.explore'),
+      literal(' explores'),
+    ),
     ([objects]) => ({ verb: 'explore', args: { objects } }),
   ),
 });

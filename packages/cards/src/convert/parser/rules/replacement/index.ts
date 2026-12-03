@@ -24,6 +24,7 @@ import { EMBALM_REPLACEMENT_RULES } from './embalm';
 import { ENERGY_GAIN_REPLACEMENT_RULES } from './energy-gain';
 import { ENTERS_AS_COPY_COUNTERS_RULES } from './enters-as-copy-counters';
 import { EXILE_PAIR_COPY_REPLACEMENT_RULES } from './exile-pair-copy';
+import { EXPLORE_AGAIN_REPLACEMENT_RULES } from './explore-again';
 import { GISA_G5_REPLACEMENT_RULES } from './gisa-g5';
 import { HASHATON_G3_REPLACEMENT_RULES } from './hashaton-group-3';
 import { KEEP_ONE_LOYALTY_REPLACEMENT_RULES } from './keep-one-loyalty';
@@ -428,6 +429,7 @@ export const REPLACEMENT_RULES = [
   ...COUNTER_INTELLIGENCE_G2_REPLACEMENT_RULES,
   // Mana Reflection: "If you tap a permanent for mana, it produces twice as much of that mana instead."
   ...MANA_DOUBLE_REPLACEMENT_RULES,
+  ...EXPLORE_AGAIN_REPLACEMENT_RULES,
   // Quandrix Unlimited deck, group A: "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead."
   ...COUNTERS_PLUS_REPLACEMENT_RULES,
   // Stage P34 (D-152): "As ~ enters, you may have it become a copy of any creature on the battlefield ...".

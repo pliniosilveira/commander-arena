@@ -734,6 +734,15 @@ export function describeEvent(
         [event.object],
         'CR 701.37',
       );
+    case 'explored':
+      // CR 701.44a: the reveal has its own line; this one says which permanent explored and what it found.
+      return line(
+        'detail',
+        `${label(event.object)} explored (${event.revealed === 'land' ? 'a land card' : 'a nonland card'}).`,
+        event.seat,
+        [event.object],
+        'CR 701.44a',
+      );
     case 'energyChanged': {
       // CR 107.14, 122.1 (D-209): "You get {E}{E}", and paying {E}: "You have 2 energy counters."
       const change = event.to - event.from;
