@@ -355,6 +355,7 @@ export const DRAGON_NEEDS: readonly FeatureRef[] = [
   'static:unspentManaBecomesColorless',
   'static:surveilLookAdditional',
   'static:playSurveiledFromGraveyard',
+  'static:playFromGraveyardsPutFromLibraries',
   'static:castFromTopOfLibrary',
 ];
 
@@ -367,6 +368,7 @@ type DragonStaticEffect = Extract<
       | 'unspentManaBecomesColorless'
       | 'surveilLookAdditional'
       | 'playSurveiledFromGraveyard'
+      | 'playFromGraveyardsPutFromLibraries'
       | 'castFromTop';
   }
 >;
@@ -377,6 +379,7 @@ export function isDragonStatic(effect: IrStaticEffect): effect is DragonStaticEf
     effect.kind === 'unspentManaBecomesColorless' ||
     effect.kind === 'surveilLookAdditional' ||
     effect.kind === 'playSurveiledFromGraveyard' ||
+    effect.kind === 'playFromGraveyardsPutFromLibraries' ||
     effect.kind === 'castFromTop'
   );
 }
@@ -444,6 +447,18 @@ export function lowerDragonStatic(ability: Static): LowerResult<readonly Ability
     return {
       ok: true,
       value: [{ kind: 'static', static: { kind: 'playSurveiledFromGraveyard' } }],
+      rule: ability.rule,
+    };
+  }
+  if (effect.kind === 'playFromGraveyardsPutFromLibraries') {
+    const blockedLibraries = missingFeatures([
+      'ability:static',
+      'static:playFromGraveyardsPutFromLibraries',
+    ]);
+    if (blockedLibraries.length > 0) return staticFailure(ability, blockedLibraries);
+    return {
+      ok: true,
+      value: [{ kind: 'static', static: { kind: 'playFromGraveyardsPutFromLibraries' } }],
       rule: ability.rule,
     };
   }

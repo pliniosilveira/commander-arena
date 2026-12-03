@@ -4,9 +4,7 @@
  * cost (`cast-cost.ts`) reads it and `legality.ts` reads the total cost.
  */
 import type { Cost, ObjectFilter, StaticEffect } from '../ast/types';
-import type { CardFace } from '../cards/definition';
 import type { SeatId } from '../ids';
-import { definitionOf, printedCard } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
@@ -16,13 +14,7 @@ import { hasKeyword } from './keywords';
 import { nextSpellFlash } from './next-spell';
 import { hasGrantedFlashCasting } from './player-flash';
 import { matchesFilter } from './select';
-
-export function faceOf(state: GameState, obj: GameObject): CardFace | null {
-  // A copy of a spell has the face it copies (CR 707.10, D-129).
-  const card = printedCard(obj);
-  if (card === null) return null;
-  return definitionOf(state, card).faces[obj.face] ?? null;
-}
+import { faceOf } from './target-specs';
 
 /** CR 117.1a / 307.1: sorcery timing is the active player's main phase with an empty stack. */
 export function hasSorceryTiming(state: GameState, seat: SeatId): boolean {

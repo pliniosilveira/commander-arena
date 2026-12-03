@@ -5,7 +5,8 @@
  * engine can run is the lowering's business (`lower/triggers.ts`).
  */
 import { choice, fail, literal, many, type Parser, pattern, sequence } from '../../combinators';
-import type { IrTrigger } from '../../ir/types';
+import type { IrFilter, IrTrigger } from '../../ir/types';
+import { subtypeOf } from '../noun/subtypes';
 import { defineRule, quietly } from '../registry';
 import { CARD_KINDS, cardFilter } from './death-toll-b';
 import { makeNoun, permanentOrAttachedSubject } from './subjects';
@@ -70,6 +71,58 @@ const putIntoAnyGraveyard: Parser<IrTrigger> = (ctx, pos) => {
   };
 };
 
+/** The permanent card types (CR 110.1, 205.2a): what "permanent card" names in a graveyard. */
+const PERMANENT_TYPES = ['artifact', 'creature', 'enchantment', 'land', 'planeswalker', 'battle'];
+
+/**
+ * "a Lhurgoyf permanent card is put into your graveyard from anywhere other than the battlefield" (Disa the Restless; CR 603.2, 404.1, 700.4): only the controller's graveyard (a
+ * card goes to its owner's graveyard), a subtype and/or "permanent" (a card of any permanent type) or a card kind before "card".
+ */
+const putIntoYourGraveyard: Parser<IrTrigger> = (ctx, pos) => {
+  const r = pattern(
+    new RegExp(
+      `(an?) (?:([A-Z][a-z]+) )?(?:(permanent) |(?:(non)?(${CARD_KINDS}) ))?card is put into your graveyard from anywhere other than the battlefield${NOT_IN_WORD}`,
+      'u',
+    ),
+  )(ctx, pos);
+  if (!r.ok) return r;
+  const [, article, word, permanent, non, kind] = r.value;
+  const sub = word === undefined ? undefined : subtypeOf(word);
+  if (word !== undefined && (sub === undefined || sub.plural === true)) return fail(ctx, pos);
+  const first = word ?? permanent ?? non ?? kind ?? 'card';
+  if (article === undefined || (article === 'an') !== /^[AEIOUaeiou]/u.test(first)) {
+    return fail(ctx, pos);
+  }
+  const raw = ctx.text.slice(pos, r.pos).replace(/ is put .*$/u, '');
+  let filter: IrFilter;
+  if (permanent !== undefined) {
+    filter = {
+      ...(sub === undefined ? {} : { subtypes: [sub.subtype] }),
+      anyOf: PERMANENT_TYPES.map((t): IrFilter => ({ types: [t], raw: t })),
+      raw,
+    };
+  } else {
+    const plain = cardFilter(undefined, non, kind);
+    if (plain === null) return fail(ctx, pos);
+    filter = { ...plain, ...(sub === undefined ? {} : { subtypes: [sub.subtype] }), raw };
+  }
+  const span = { start: pos, end: r.pos };
+  return {
+    ok: true,
+    value: {
+      kind: 'trigger',
+      event: 'putIntoGraveyard',
+      subject: makeNoun(ID, span, 'a', filter),
+      fromNotBattlefield: true,
+      ownGraveyard: true,
+      args: {},
+      span,
+      rule: ID,
+    },
+    pos: r.pos,
+  };
+};
+
 /** "another creature dies" (CR 700.4). */
 const subjectDies: Parser<IrTrigger> = (ctx, pos) => {
   const r = sequence(
@@ -91,7 +144,12 @@ const subjectDies: Parser<IrTrigger> = (ctx, pos) => {
   };
 };
 
-const CLAUSE: Parser<IrTrigger> = choice(subjectDies, putIntoAnyGraveyard, leavesYourGraveyard);
+const CLAUSE: Parser<IrTrigger> = choice(
+  subjectDies,
+  putIntoYourGraveyard,
+  putIntoAnyGraveyard,
+  leavesYourGraveyard,
+);
 
 /** The kind of a clause, to refuse the same event twice. */
 function clauseKey(t: IrTrigger): string {
@@ -124,6 +182,10 @@ export const TRIGGER_GRAVEYARD_EVENTS = defineRule<IrTrigger>({
     // Issue 102 (Kishla Skimmer): only while it is the controller's turn.
     'a card leaves your graveyard during your turn',
     'a creature card is put into a graveyard from anywhere other than the battlefield',
+    // Disa the Restless: only the controller's graveyard, a subtype and "permanent card".
+    'a Lhurgoyf permanent card is put into your graveyard from anywhere other than the battlefield',
+    'a creature card is put into your graveyard from anywhere other than the battlefield',
+    'a permanent card is put into your graveyard from anywhere other than the battlefield',
   ],
   rejects: [
     'another creature dies',
@@ -131,6 +193,11 @@ export const TRIGGER_GRAVEYARD_EVENTS = defineRule<IrTrigger>({
     'a creature card leaves your graveyard and',
     'a creature card is put into a graveyard from anywhere',
     'a creature card is put into a graveyard from anywhere other than the library',
+    'a creature card is put into your graveyard from anywhere',
+    'a Banana permanent card is put into your graveyard from anywhere other than the battlefield',
+    'an Lhurgoyf permanent card is put into your graveyard from anywhere other than the battlefield',
+    'a Lhurgoyf permanent card is put into an opponent’s graveyard from anywhere other than the battlefield',
+    'a Lhurgoyf permanent card is put into your graveyard from anywhere other than the battlefield and',
     'an creature card leaves your graveyard',
     'another creature dies, or another creature dies',
     "another creature dies, or a creature card leaves an opponent's graveyard",

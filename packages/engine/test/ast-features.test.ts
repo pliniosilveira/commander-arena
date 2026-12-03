@@ -176,6 +176,7 @@ describe('the dimensions', () => {
       'thisWayAtLeast',
       'diedThisWay',
       'objectMatches',
+      'spellCouldTarget',
       'discardedAsCostMatches',
       'giftPromised',
       // CR 702.175a: "if its offspring cost was paid".
@@ -365,6 +366,7 @@ describe('the dimensions', () => {
       'playFromGraveyardOnceEachTurn',
       // Eye of Duskmantle: play lands and cast spells from among the cards you surveilled this turn, for life.
       'playSurveiledFromGraveyard',
+      'playFromGraveyardsPutFromLibraries',
       'playFromGraveyardEachType',
       // CR 305.1: "You may play Forests from your graveyard."
       'playLandsFromGraveyard',

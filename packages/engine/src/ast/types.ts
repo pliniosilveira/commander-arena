@@ -2826,6 +2826,7 @@ export type TokenPreset =
   | 'Gold'
   | 'Map'
   | 'Gingerbrute'
+  | 'Tarmogoyf'
   | 'Incubator'
   | 'Lander'
   | 'Wicked Role'
@@ -4571,8 +4572,11 @@ export type Effect =
        * `opponent` (D-665, CR 702.144a, Demonstrate): "choose an opponent. That player copies the spell and may choose new targets for that copy": the first opponent in turn
        * order who is still in the game (with more than two players the controller does not choose which, as for `revealAndSeparate`), who has the copy put onto the stack under
        * their control and, with `newTargets` `may`, is the one who chooses its new targets.
+       * `chooser` (Tempt with Mayhem, CR 101.4, 707.10, 707.10c): "each opponent may copy that spell and may choose new targets for the copy they control": inside a `playersMay` with `runsAs`
+       * `chooser`, the copy belongs to the player asked (who is "you" in the effect it runs), not to the controller of the ability. The spell is a target (or the `triggerSubject`), one copy
+       * (or `count` copies), with no `forEach`.
        */
-      readonly copier?: 'triggerPlayer' | 'opponent';
+      readonly copier?: 'triggerPlayer' | 'opponent' | 'chooser';
       /**
        * "The copy targets that token." (CR 707.10e, 115.3, Frontline Heroism): the object the one copy has as the target of every instance of the word "target" (the `moved` of the
        * `createToken` before it). Nobody chooses (`newTargets` is `no`, no `count`, no `forEach`). If the object is not a legal target for each instance of the word "target", the copy is
@@ -4598,6 +4602,18 @@ export type Effect =
       readonly chooseAndPay?: {
         readonly filter: ObjectFilter;
         readonly cost: readonly ManaSymbol[];
+      };
+      /**
+       * "..., choose one of those permanents. Copy that spell. The copy targets the chosen permanent." (Exterminator Magmarch; CR 707.10, 707.10e, 115.3): the controller of the ability chooses
+       * one of the permanents `filter` names (read for them, with the source of the ability as the source) that are a legal target for each instance of the word "target" the spell's
+       * targets stand for (the permanents CR 707.10e would give a copy), with no payment, and a copy of the spell is put onto the stack that has it as the target of every instance (nobody
+       * chooses new targets). The choice is taken at once when there is only one; when there is none, nothing happens. With `exceptTargetController` the permanents controlled by a player who
+       * controls an object the spell targets are not among them ("another opponent controls"). Only one copy-making form of the effect: the spell is the `triggerSubject`, `newTargets`
+       * is `no`, and there is no `count`, `forEach`, `copier`, `newTarget`, `permanentGains` or `chooseAndPay`.
+       */
+      readonly chooseOne?: {
+        readonly filter: ObjectFilter;
+        readonly exceptTargetController?: true;
       };
     }
   /**
@@ -9239,6 +9255,18 @@ export type Condition =
       readonly any?: true;
     }
   /**
+   * "If another opponent controls one or more nonland permanents that spell could target" (Exterminator Magmarch, CR 603.4, 707.10e, 115.3): the spell the reference names (the `triggerSubject` of
+   * a `castSpell` trigger, as it is on the stack) could be aimed, in every instance of the word "target" its chosen targets stand for, at a permanent `filter` names (read for the controller of
+   * the ability, with the source of the ability as the source) that is a legal target for the controller of the ability (hexproof, shroud, protection and the wording of the slot count). With
+   * `exceptTargetController` the permanents controlled by a player who controls an object the spell targets are left out ("another opponent"). False when the spell has left the stack.
+   */
+  | {
+      readonly kind: 'spellCouldTarget';
+      readonly spell: ObjectRef;
+      readonly filter: ObjectFilter;
+      readonly exceptTargetController?: true;
+    }
+  /**
    * "If the discarded card was a creature card" (Moria Scavenger, CR 602.2b, 701.9a, 608.2h): the card the cost of this activated ability discarded matches the filter, as it is in
    * the graveyard or as it last was once it has left (a card discarded for madness is in exile). With several discarded cards, any of them. The filter describes the card (type,
    * subtype, color, ...): no zone, controller, owner or stackKind. Only in a `conditional` effect of an activated ability whose cost discards cards from the hand (`validateCard`).
@@ -10197,11 +10225,13 @@ export type Replacement =
    * With `recipients`, only damage dealt to the opponents of the controller (every opponent, at any number of seats, CR 102.2): `opponentPlayers` "to an opponent" (Fiendish Duo:
    * players only), `opponents` "to an opponent or a permanent an opponent controls" (Gisela, Blade of Goldnight: also a creature, planeswalker or battle such an opponent
    * controls). Then `sources` names no controller: the source is any source, whoever controls it, and the doubled damage is still dealt by it (CR 120.3).
+   * `chosenPlayer` (Sawhorn Nemesis, CR 607.2d, 614.1a): "to the chosen player or a permanent they control": only the player the permanent with the ability chose as it entered
+   * (`asEntersChoose` of `player`) and the creatures, planeswalkers and battles that player controls; nothing applies when no player was chosen.
    */
   | {
       readonly kind: 'damageDouble';
       readonly sources: ObjectFilter;
-      readonly recipients?: 'opponents' | 'opponentPlayers';
+      readonly recipients?: 'opponents' | 'opponentPlayers' | 'chosenPlayer';
     }
   /**
    * "If you would draw a card, skip that draw instead." (D-332, CR 614.1a, 614.11, 121.6): a replacement effect of a permanent on the battlefield
@@ -11368,6 +11398,13 @@ export type StaticEffect =
    * value, with the X announced counted, CR 202.3e), never for its mana cost; a card with its own way to be cast from the graveyard keeps it.
    */
   | { readonly kind: 'playSurveiledFromGraveyard' }
+  /**
+   * "During each of your turns, you may play a land and cast a spell from among cards in graveyards that were put there from libraries this turn." (Coram, the Undertaker; CR 601.2a,
+   * 305.1, 404.1, 400.7, 604.1): while the permanent has the ability, its controller may, in their own turn, play one land and cast one spell (each a slot of its own, used once a turn
+   * by this permanent) from among the cards of any player's graveyard that were put there from a library this turn (`TurnLog.graveyardedFromLibrary`: a card that has since left the
+   * graveyard is a new object and no longer qualifies; a discarded card is not one). The land play is the turn's land drop; the timing and the cost of the card are its own. No parameters.
+   */
+  | { readonly kind: 'playFromGraveyardsPutFromLibraries' }
   /**
    * "You may play Forests from your graveyard." and "You may play lands from your graveyard." (CR 305.1, 601.2a, 604.1, 113.6): while the permanent has the ability, its controller may
    * play a land card of their graveyard that `lands` matches (as the card it is: its types and subtypes; `zone`, `owner` and `controller` are not read; none is any land), as a

@@ -2709,7 +2709,8 @@ const ADD_COUNTERS: Lowering<IrClause, Effects> = {
       !(
         objectsArg?.kind === 'noun' &&
         objectsArg.det === 'a' &&
-        objectsArg.filter.controller === undefined &&
+        // Find // Finality (CR 608.2d): "You may put two +1/+1 counters on a creature you control" is the same choice of none or one, among the controller's creatures.
+        (objectsArg.filter.controller === undefined || objectsArg.filter.controller === 'you') &&
         !objectsArg.plural &&
         objectsArg.count === undefined &&
         objectsArg.ref !== undefined &&
@@ -2749,7 +2750,7 @@ const ADD_COUNTERS: Lowering<IrClause, Effects> = {
           objectsArg.count === undefined) ||
         // "You may put a +1/+1 counter on a creature" (Zimone's Hypothesis, Quandrix Unlimited deck, group G): a creature of any player, none chosen is not doing it.
         (clause.optional &&
-          objectsArg.filter.controller === undefined &&
+          (objectsArg.filter.controller === undefined || objectsArg.filter.controller === 'you') &&
           !objectsArg.plural &&
           objectsArg.count === undefined))
     ) {
@@ -2775,7 +2776,9 @@ const ADD_COUNTERS: Lowering<IrClause, Effects> = {
               objectsArg.upTo === true && objectsArg.count?.kind === 'number'
                 ? objectsArg.count.value
                 : 1,
-            ...(objectsArg.upTo === true || anyPlayer ? {} : { exactly: true as const }),
+            ...(objectsArg.upTo === true || anyPlayer || clause.optional
+              ? {}
+              : { exactly: true as const }),
           },
           {
             kind: 'addCounters',
@@ -3922,13 +3925,15 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
                             ? 'attackersAtYouAtLeast'
                             : test === 'attackedHasMoreLife'
                               ? 'attackedHasMoreLifeThanOtherOpponent'
-                              : test === 'controlsThat'
-                                ? 'subjectControlledByYou'
-                                : test === 'thatPlayersTurn'
-                                  ? 'triggerPlayerTurn'
-                                  : test === 'altCostPaid'
-                                    ? 'castForAlternative'
-                                    : test;
+                              : test === 'spellCouldTargetOtherOpponent'
+                                ? 'spellCouldTarget'
+                                : test === 'controlsThat'
+                                  ? 'subjectControlledByYou'
+                                  : test === 'thatPlayersTurn'
+                                    ? 'triggerPlayerTurn'
+                                    : test === 'altCostPaid'
+                                      ? 'castForAlternative'
+                                      : test;
     return failure(
       clause,
       kind === 'raw' ||

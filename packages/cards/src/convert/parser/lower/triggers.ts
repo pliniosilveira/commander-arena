@@ -1047,7 +1047,10 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const kind = t.subject?.filter;
       const filter =
         t.subject === undefined ||
-        (kind?.types === undefined && kind?.notTypes === undefined && kind?.subtypes === undefined)
+        (kind?.types === undefined &&
+          kind?.notTypes === undefined &&
+          kind?.subtypes === undefined &&
+          kind?.anyOf === undefined)
           ? null
           : lowerFilter(t.subject);
       if (filter !== null && !filter.ok) return filter;
@@ -1055,7 +1058,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         kind: 'putIntoGraveyard',
         // "from anywhere other than the battlefield" is the card of any player's graveyard (CR 603.2, 404.1, 700.4).
         who:
-          t.fromNotBattlefield === true || t.anyGraveyard === true
+          (t.fromNotBattlefield === true && t.ownGraveyard !== true) || t.anyGraveyard === true
             ? 'any'
             : t.opponentGraveyard === true
               ? 'opponent'
@@ -2518,6 +2521,19 @@ function lowerTriggeredAbility(
   if (
     JSON.stringify(interveningIf ?? null).includes('"attackedHasMoreLifeThanOtherOpponent"') &&
     !triggers.every((t) => t.kind === 'playerAttacksOpponent')
+  ) {
+    return failure(ability);
+  }
+  // Exterminator Magmarch (CR 603.4, 707.10e): "another opponent" is another than the one who controls what the spell targets, so the spell is one the controller cast that targets only a
+  // permanent an opponent controls.
+  if (
+    JSON.stringify([effect, interveningIf ?? null]).includes('"exceptTargetController"') &&
+    !triggers.every(
+      (t) =>
+        t.kind === 'castSpell' &&
+        t.by === 'you' &&
+        t.filter?.targetsOnly?.controller === 'opponent',
+    )
   ) {
     return failure(ability);
   }

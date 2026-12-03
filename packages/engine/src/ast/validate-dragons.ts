@@ -1049,6 +1049,7 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
       return true;
     case 'playFromGraveyardEachType':
       return true;
+    case 'playFromGraveyardsPutFromLibraries':
     case 'playSurveiledFromGraveyard':
       // CR 701.25a (Eye of Duskmantle): no parameters; the permanent's own ability.
       return true;

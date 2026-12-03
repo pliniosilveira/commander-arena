@@ -665,7 +665,7 @@ export interface StackData {
     readonly entersTapped?: true;
     readonly gains?: Ability;
     /** The permanent type this use of a `playFromGraveyardEachType` permission was counted as. */
-    readonly slot?: CardType;
+    readonly slot?: CardType | 'spell';
     /** Issue 102 (Kotis): the other cards of the graveyard exiled as an additional cost of this spell. */
     readonly exileOthers?: number;
     /** Exploration Broodship: the permanent sacrificed as an additional cost of this spell (CR 601.2b). */
@@ -2387,6 +2387,12 @@ export type Instruction =
       readonly payEach?: readonly string[];
       readonly chosen?: readonly ObjectId[] | null;
       /**
+       * Exterminator Magmarch (CR 707.10e): the stage `choose` asks for exactly one permanent (taken at once when only one is left) and makes the copy for it with no payment; with
+       * `exceptTargetController` the permanents controlled by the controller of an object the spell targets are not among them ("another opponent").
+       */
+      readonly pickOne?: true;
+      readonly exceptTargetController?: true;
+      /**
        * D-438 (CR 707.10e): "for each other creature you control that the spell could target": the stage `each` finds the permanents this filter names that are a legal target
        * for the spell's targets, and makes a copy for each (`retarget`: the one permanent that copy targets in every instance of the word "target"). `controller` is the player
        * the copies belong to when it is not the controller of the resolving ability ("that player copies that spell").
@@ -3449,7 +3455,11 @@ export interface TurnLog {
   /** The permanents whose `playFromLinkedExile` permission of the player whose turn it is (`turnPlayer`, Share the Spoils) has been used this turn: one land or spell for each (CR 305.1, 601.2a). */
   readonly linkedExileTurnPlays?: readonly ObjectId[];
   /** The permanent types ("land" for the land play) already played or cast this turn through each permanent's `playFromGraveyardEachType` permission. */
-  readonly graveyardSlots?: readonly { readonly source: ObjectId; readonly type: CardType }[];
+  readonly graveyardSlots?: readonly {
+    readonly source: ObjectId;
+    /** A permanent type, or `spell` for the one spell of `playFromGraveyardsPutFromLibraries` (Coram; its land play is `land`). */
+    readonly type: CardType | 'spell';
+  }[];
   /**
    * Each activated ability activated this turn: the object it belongs to and its index among that object's abilities. `loyalty` is set
    * when the ability was a loyalty ability (D-200): CR 606.3 allows one loyalty ability of a permanent a turn, whichever it is.

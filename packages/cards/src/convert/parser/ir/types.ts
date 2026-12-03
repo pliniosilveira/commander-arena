@@ -1246,6 +1246,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'youAreDefendingPlayer' }
     /** "that opponent has more life than another of your opponents" (D-653, CR 603.4): the player a `playerAttacksOpponent` trigger is about. */
     | { readonly kind: 'attackedHasMoreLife' }
+    /** "another opponent controls one or more nonland permanents that spell could target" (Exterminator Magmarch, CR 603.4, 707.10e): the engine's `spellCouldTarget` with `exceptTargetController`. */
+    | { readonly kind: 'spellCouldTargetOtherOpponent' }
     // Stage P33 (D-150): "you control three or more lands with the same name": some name is shared by at least that many of the permanents
     // that match (CR 201.2: two objects have the same name when their names are identical)
     | { readonly kind: 'sameName'; readonly noun: IrNoun; readonly atLeast: number }
@@ -1664,6 +1666,7 @@ export interface IrToken extends IrNode {
     | 'Gold'
     | 'Map'
     | 'Gingerbrute'
+    | 'Tarmogoyf'
     | 'Lander'
     | 'Wicked Role'
     | 'Virtuous Role'
@@ -1916,7 +1919,8 @@ export interface IrSentence extends IrNode {
     readonly whose: 'you' | 'each';
     /**
      * `creatureDies` (Massacre Girl, CR 603.7, 603.10a, 700.4): "Whenever a creature dies this turn, each creature other than ~ gets -1/-1 until end of turn": a delayed ability for the
-     * turn that triggers for each creature that dies.
+     * turn that triggers for each creature that dies. With `spell` (Infested Thrinax, "Until end of turn, whenever a nontoken creature you control dies, ..."): only for the permanents that noun
+     * describes, and the permanent that died is the subject (`triggerSubject`) of what the sentence does.
      */
     /**
      * `combatDamageBatch` (Forth Eorlingas!, CR 603.7, 603.2c, 510.2): "Whenever one or more creatures you control deal combat damage to one or more players this turn, you become
@@ -2149,6 +2153,8 @@ export interface IrTrigger extends IrNode {
    * battlefield.
    */
   readonly fromNotBattlefield?: true;
+  /** 'putIntoGraveyard' with `fromNotBattlefield`, "put into your graveyard from anywhere other than the battlefield" (Disa the Restless, CR 603.2, 404.1): only the graveyard of the controller of the ability. */
+  readonly ownGraveyard?: true;
   /** 'putIntoGraveyard' "a card is put into an opponent's graveyard from anywhere" (CR 603.2, 404.1): the graveyard of a player other than the controller of the ability. */
   readonly opponentGraveyard?: true;
   /** 'putIntoGraveyard' "a land card is put into a graveyard from anywhere" (Centaur Vinecrasher, CR 603.2, 404.1): the graveyard of any player, from any zone (the battlefield too). */
@@ -2244,6 +2250,8 @@ export type IrStaticEffect =
       readonly kind: 'definesPt';
       readonly stats: 'both' | 'power' | 'toughness';
       readonly count: IrAmount;
+      /** Lhurgoyf: "... and its toughness is equal to that number plus 1": the whole number the toughness adds to the same count (stats is then 'power'). */
+      readonly toughnessPlus?: number;
     }
   | { readonly kind: 'grantKeyword'; readonly keyword: string; readonly params?: readonly IrArg[] }
   // Colossus Hammer (CR 613.1f): "loses flying": a keyword without parameters the subject no longer has (the engine's `loseKeyword`).
@@ -2803,6 +2811,8 @@ export type IrStaticEffect =
    * The subject is `you`.
    */
   | { readonly kind: 'playSurveiledFromGraveyard' }
+  /** "During each of your turns, you may play a land and cast a spell from among cards in graveyards that were put there from libraries this turn." (Coram, the Undertaker, CR 601.2a, 305.1, 404.1): the engine's `playFromGraveyardsPutFromLibraries`. The subject is `you`. */
+  | { readonly kind: 'playFromGraveyardsPutFromLibraries' }
   /**
    * "~ gets +1/+1 for each unspent mana you have." (issue 81, Omnath, CR 106.4, 613.4c): +1 to each stat whose flag is set, for each mana in the controller's pool (the engine's `unspentMana`).
    */

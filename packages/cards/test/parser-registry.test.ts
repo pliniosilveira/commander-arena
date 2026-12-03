@@ -996,6 +996,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.attacked-has-more-life': permanent(
     (e) => `Whenever a player attacks one of your opponents, if ${e}, draw a card.`,
   ),
+  // Exterminator Magmarch (CR 603.4): the intervening "if" of a cast trigger about a spell that targets only a permanent an opponent controls.
+  'condition.other-opponent-controls-targetable': permanent(
+    (e) =>
+      `Whenever you cast an instant or sorcery spell that targets only a single nonland permanent an opponent controls, if ${e}, draw a card.`,
+  ),
   'condition.same-name': permanent((e) => `{2}, {T}: Draw a card. Activate only if ${e}.`),
   'noun.that-card': spell(
     (e) =>
@@ -1234,6 +1239,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.keeps-damage': asIs,
   // Stage P39 (D-184): the mana spent to cast a spell. The trigger follows "When"; the amount follows a quantity of counters.
   'trigger.cast-self': permanent((e) => `When ${e}, you gain 1 life.`),
+  // Gluttonous Hellkite: the sentence after the sacrifice of the cast trigger that it counts.
+  'effect.self-enters-with-counters-for-each': permanent(
+    (e) => `When you cast this spell, each player sacrifices a creature. ${e}.`,
+  ),
+  // Coram, the Undertaker: the whole static line.
+  'static.play-library-graveyards': asIs,
   'amount.for-each-mana-spent': permanent(
     (e) => `Each creature you control enters with an additional +1/+1 counter on it ${e}.`,
   ),

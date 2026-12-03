@@ -944,6 +944,10 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     void zone;
     // CR 109.2 (Gratuitous Violence): "a creature you control" is a permanent, so the source is read on the battlefield (or as it last was there), never as a spell.
     const permanents = event.args.permanents?.kind === 'flag' && event.args.permanents.value;
+    // Sawhorn Nemesis (CR 607.2d, 614.1a): "the chosen player or a permanent they control", read from the choice the permanent made as it entered (`asEntersChoose` of a player).
+    if (event.args.toChosenPlayer?.kind === 'flag' && event.args.toChosenPlayer.value) {
+      return built({ kind: 'damageDouble', sources: filter, recipients: 'chosenPlayer' });
+    }
     // Fiendish Duo, Gisela (CR 102.2, 614.1a): "to an opponent" / "to an opponent or a permanent an opponent controls": the source is any source, whoever controls it.
     if (event.args.toOpponents?.kind === 'flag' && event.args.toOpponents.value) {
       const playersOnly =

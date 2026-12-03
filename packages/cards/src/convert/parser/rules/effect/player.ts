@@ -565,6 +565,8 @@ const sacrificeAction: Action = (subject, you, rule) =>
                   // Witch-king of Angmar (CR 510.2): "a creature of their choice that dealt combat damage to you this turn", before the plain noun, of which it is a longer reading.
                   'noun.a-creature-that-dealt-damage-to-you',
                   'noun.a-permanent',
+                  // Gluttonous Hellkite (CR 107.3a, 701.21a): "each player sacrifices X creatures", the X of the spell.
+                  'noun.x-permanents',
                   'noun.all-they-control',
                 ],
               }),
