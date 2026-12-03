@@ -7225,6 +7225,12 @@ export type Trigger =
        */
       readonly ofSource?: ObjectFilter;
       /**
+       * "Whenever an ability of equipped creature is activated" (Battlemage's Bracers, CR 602.2, 603.2, 301.5a): only an ability whose source is the permanent the permanent with this
+       * ability is attached to, as it was as the ability was activated (the attachment is read from last-known information if the source has left, CR 113.7a). Whoever activated it
+       * (`who` names the player). Not together with `ofSource`; a permanent attached to nothing never matches.
+       */
+      readonly ofAttached?: true;
+      /**
        * "Copy the next loyalty ability you activate this turn" (CR 606.2, 602.2, Jaya's Phoenix): only a loyalty ability, an activated ability with a loyalty symbol in its cost.
        */
       readonly loyalty?: true;

@@ -1714,6 +1714,10 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         }
         // Avalanche of Sector 7: the permanent whose ability was activated (`ofSource`), read against the player who activated it.
         if (t.ofSource !== undefined) checkFilter(t.ofSource, `${path}.ofSource`, out);
+        // Battlemage's Bracers: the permanent this one is attached to, so not together with a filter of the source.
+        if (t.ofAttached !== undefined && (t.ofAttached !== true || t.ofSource !== undefined)) {
+          issue(out, `${path}.ofAttached`, 'must be true, and not together with ofSource');
+        }
       }
       break;
     case 'cycled':
