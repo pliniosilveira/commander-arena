@@ -600,6 +600,7 @@ describe('unmatched abilities', () => {
       'condition.there-are-counters-on-it',
       'condition.and',
       'condition.prime-number-of',
+      'condition.control-land-kinds',
       'condition.same-name',
       'condition.had-counters',
       'condition.those-attacked-you',
