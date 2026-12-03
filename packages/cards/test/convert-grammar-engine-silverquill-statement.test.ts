@@ -19,6 +19,7 @@ const WHITE_SPELL = parsed('SYNTHETIC White Spell', 'Sorcery', 'You gain 1 life.
 const REGENT = real('Deathbringer Regent');
 const OBLATION = real('Oblation');
 const SCALEGUARD = real('Elite Scaleguard');
+const AUTHOR = real('Author of Shadows');
 const VICTIM = 'Grizzly Bears';
 
 const game = (spell: string, victimTapped: boolean) =>
@@ -193,5 +194,56 @@ describe('Elite Scaleguard: bolster 2 and the tapping attack trigger', () => {
     g.act(0).attack(OTHER);
     g.passAll(); // the only creature the defender controls is the target, chosen without a question
     g.expect.tapped('Llanowar Elves', true);
+  });
+});
+
+// Author of Shadows: "When this creature enters, exile all opponents' graveyards. Choose a nonland card exiled this way. You may cast that card for as long as it remains exiled, and you
+// may spend mana as though it were mana of any color to cast that spell."
+// Pins: CR 404.1 and 406.3 (graveyards, exile), CR 608.2d (the controller chooses), CR 601.2 and 609.4b (cast from exile with mana of any color), CR 305.1 (a land is no spell).
+describe('Author of Shadows: exile the opponents graveyards, cast one nonland card with any mana', () => {
+  const BOLT = 'Lightning Bolt';
+  const board = () =>
+    scenario()
+      .define(AUTHOR)
+      .seat(0)
+      .library('Plains', { count: 5 })
+      .hand(AUTHOR.name)
+      .graveyard('Grizzly Bears')
+      .battlefield('Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Plains')
+      .seat(1)
+      .library('Forest', { count: 5 })
+      .graveyard(BOLT, 'Mountain')
+      .battlefield('Llanowar Elves')
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test("every card of the opponent's graveyard is exiled and the player's own graveyard is left alone (CR 404.1)", () => {
+    const g = board();
+    g.act(0).cast(AUTHOR.name, { pay: true });
+    g.passAll();
+    g.expect.zone(BOLT, 'exile', { seat: 1 });
+    g.expect.zone('Mountain', 'exile', { seat: 1 });
+    g.expect.zone('Grizzly Bears', 'graveyard', { seat: 0 });
+  });
+
+  test('the nonland card, the only choice, can be cast from exile paying with mana of any color (CR 609.4b)', () => {
+    const g = board();
+    g.act(0).cast(AUTHOR.name, { pay: true });
+    g.passAll();
+    // {R} is paid with a Swamp: mana of any color pays for the colored symbol.
+    g.act(0).cast(
+      { name: BOLT, zone: 'exile', seat: 1 },
+      { targets: ['Llanowar Elves'], pay: true },
+    );
+    g.passAll();
+    g.expect.zone('Llanowar Elves', 'graveyard', { seat: 1 });
+    g.expect.invariants();
+  });
+
+  test('the land card exiled with it is not offered: it is no spell (CR 305.1)', () => {
+    const g = board();
+    g.act(0).cast(AUTHOR.name, { pay: true });
+    g.passAll();
+    expect(g.act(0).try.cast({ name: 'Mountain', zone: 'exile', seat: 1 }).ok).toBe(false);
   });
 });

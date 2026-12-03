@@ -776,9 +776,12 @@ export const NOUN_TARGET_CARD_IN_OPPONENT_GRAVEYARD_FROM_LIBRARY = defineRule<Ir
 export const NOUN_PLAYER_GRAVEYARD = defineRule<IrNoun>({
   id: ID.playerGraveyard,
   family: 'noun',
-  leading: ['target', 'each'],
+  leading: ['target', 'each', 'all'],
   cites: ['CR 404.1 (Graveyard)', 'CR 108.3 (Cards)', 'CR 115.1 (Targets)'],
   examples: [
+    // Author of Shadows (CR 404.1): "all opponents' graveyards" is every opponent's graveyard, the same cards as "each opponent's graveyard".
+    "all opponents' graveyards",
+    'all opponents’ graveyards',
     "target player's graveyard",
     'target player’s graveyard',
     "target opponent's graveyard",
@@ -790,6 +793,9 @@ export const NOUN_PLAYER_GRAVEYARD = defineRule<IrNoun>({
     "target player's graveyards",
     "target players' graveyard",
     "each opponent's graveyards",
+    "all opponents' graveyard",
+    "all players' graveyards",
+    "all opponents'",
     "target creature's graveyard",
     "target player's library",
     'target player’s graveyard card',
@@ -797,6 +803,36 @@ export const NOUN_PLAYER_GRAVEYARD = defineRule<IrNoun>({
     'target card from a graveyard',
   ],
   parse: (ctx, pos) => {
+    // Author of Shadows: "all opponents' graveyards", the graveyards of each opponent.
+    const all = pattern(new RegExp(`all opponents['’] graveyards${END}`, 'iu'))(ctx, pos);
+    if (all.ok) {
+      const raw = ctx.text.slice(pos, all.pos);
+      const span = { start: pos, end: all.pos };
+      return {
+        ok: true,
+        value: {
+          kind: 'noun',
+          det: 'each',
+          filter: { zone: 'graveyard', card: true, raw },
+          upTo: false,
+          plural: true,
+          other: false,
+          of: {
+            kind: 'noun',
+            det: 'eachOpponent',
+            filter: { raw },
+            upTo: false,
+            plural: false,
+            other: false,
+            span,
+            rule: ID.playerGraveyard,
+          },
+          span,
+          rule: ID.playerGraveyard,
+        },
+        pos: all.pos,
+      };
+    }
     const r = sequence(
       // Stage P31 (D-140): "each opponent's graveyard", "each player's graveyard": the cards each of those players owns there.
       satisfy(

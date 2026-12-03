@@ -92,6 +92,75 @@ export const EFFECT_MAY_CAST_ANY_TYPE = defineRule<Clauses>({
   },
 });
 
+const ANY_COLOR_ID = 'effect.may-cast-while-exiled-any-color';
+
+/**
+ * `effect.may-cast-while-exiled-any-color`: "you may cast that card for as long as it remains exiled, and you may spend mana as though it were mana of any color to cast that spell" (Author of
+ * Shadows; CR 601.2, 609.4b, 611.2b, 406.3): the controller may cast the card the instruction before it exiled for as long as it stays in exile, and pays for it with mana of any color. The engine's
+ * `mayPlay` with `castOnly`, `anyManaColor` and `whileExiled`; the card is the one of the instruction before it, which the lowering requires. Not read: "play", another length, "any type", another
+ * pronoun, "those cards", another thing said of the spell.
+ */
+export const EFFECT_MAY_CAST_WHILE_EXILED_ANY_COLOR = defineRule<Clauses>({
+  id: ANY_COLOR_ID,
+  family: 'effect',
+  leading: ['you', 'cast'],
+  cites: [
+    'CR 601.2 (Casting Spells)',
+    'CR 609.4b (Effects)',
+    'CR 611.2b (Continuous Effects)',
+    'CR 406.3 (Exile)',
+  ],
+  examples: [
+    'you may cast that card for as long as it remains exiled, and you may spend mana as though it were mana of any color to cast that spell',
+    'cast that card for as long as it remains exiled, and you may spend mana as though it were mana of any color to cast that spell',
+  ],
+  rejects: [
+    'you may cast that card for as long as it remains exiled',
+    'you may play that card for as long as it remains exiled, and you may spend mana as though it were mana of any color to cast that spell',
+    'you may cast that card this turn, and you may spend mana as though it were mana of any color to cast that spell',
+    'you may cast that card for as long as it remains exiled, and you may spend mana as though it were mana of any type to cast that spell',
+    'you may cast those cards for as long as they remain exiled, and you may spend mana as though it were mana of any color to cast that spell',
+    'you may cast that card for as long as it remains exiled, and you may spend mana as though it were mana of any color to cast that spell and draw a card',
+    'you may cast that card for as long as it remains exiled, and you may spend mana as though it were mana of any color to cast it',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `(?:you may )?cast that card for as long as it remains exiled, and you may spend mana as though it were mana of any color to cast that spell${BOUNDARY}(?!,| and\\b| then\\b)`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const { span } = r.value;
+    const duration: IrDuration = {
+      kind: 'duration',
+      scope: 'whileExiled',
+      span,
+      rule: ANY_COLOR_ID,
+    };
+    return {
+      ok: true,
+      value: [
+        {
+          ...makeClause(
+            ANY_COLOR_ID,
+            'mayPlay',
+            {
+              castOnly: flag(ANY_COLOR_ID, true, span),
+              anyManaColor: flag(ANY_COLOR_ID, true, span),
+            },
+            span,
+          ),
+          duration,
+        },
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 const TYPE_WORDS = 'artifact|battle|creature|enchantment|land|planeswalker';
 const EACH_ID = 'effect.may-exile-card-from-each-graveyard';
 
@@ -268,6 +337,7 @@ export const EFFECT_MAY_CAST_CREATURE_EXILED_WITH_SELF = defineRule<Clauses>({
 /** Tried first: "you may cast that card ..." and "you may exile ..." are the first words of the plain rules. */
 export const AHOY_G2_EFFECT_RULES = [
   EFFECT_MAY_CAST_ANY_TYPE,
+  EFFECT_MAY_CAST_WHILE_EXILED_ANY_COLOR,
   EFFECT_MAY_EXILE_CARD_FROM_EACH_GRAVEYARD,
   EFFECT_MAY_CAST_EXILED_WITH_SELF_ANY_COLOR,
   EFFECT_MAY_CAST_CREATURE_EXILED_WITH_SELF,
