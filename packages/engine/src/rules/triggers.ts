@@ -112,6 +112,8 @@ interface Occurrence {
   readonly nth?: number;
   /** For `drawn`: this was the first card the active player drew in their draw step (CR 504.1). */
   readonly firstInDrawStep?: true;
+  /** For `explores` (CR 701.44a): whether the card revealed as the permanent explored was a land card. */
+  readonly revealed?: 'land' | 'nonland';
   /** For `attacks`: whom the creature was declared as attacking (CR 508.1b). */
   readonly attackTarget?: AttackTarget;
   /** The player the event is about, for `triggerPlayer` (D-133). */
@@ -612,6 +614,11 @@ function occurrences(
     case 'becomesMonstrous':
       // CR 701.37a, 701.37b: the permanent that became monstrous.
       return event.kind === 'becameMonstrous' ? [{ subject: event.object, seat: null }] : [];
+    case 'explores':
+      // CR 701.44a (Explore): the permanent that explored, with the card it revealed as `revealed`.
+      return event.kind === 'explored'
+        ? [{ subject: event.object, seat: null, revealed: event.revealed }]
+        : [];
     case 'turnedFaceUp':
       // CR 701.40b, 708.8: the permanent that was turned face up (the same object, now face up), by the player who took the special action.
       return event.kind === 'turnedFaceUp' ? [{ subject: event.object, seat: event.seat }] : [];
@@ -1240,6 +1247,10 @@ function matches(
     case 'becomesBlocked':
     case 'becomesUnblocked':
       return matchesWhat(state, trigger.what, subject, candidate);
+    case 'explores':
+      // CR 701.44a: "explores a land card" / "explores a nonland card": the card revealed as the permanent explored.
+      if (trigger.revealed !== undefined && occ.revealed !== trigger.revealed) return false;
+      return matchesWhat(state, trigger.what, subject, candidate);
     case 'turnedFaceUp':
       // CR 116.2b: "Whenever you turn a permanent face up": the player who took the special action is the controller of this ability.
       if (trigger.by === 'you' && occ.seat !== candidate.controller) return false;
@@ -1676,6 +1687,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'tapped':
     case 'untapped':
     case 'becameMonstrous': // CR 701.37: "When this creature becomes monstrous"
+    case 'explored': // CR 701.44a
     case 'tappedForMana':
     case 'becameTarget':
     case 'crimeCommitted':

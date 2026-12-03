@@ -986,6 +986,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'proliferateDouble' });
   }
+  if (event.verb === 'exploreAgain') {
+    // CR 701.44a, 614.1a, 614.5 (Topography Tracker): each explore of a creature the controller controls is two.
+    if (event.condition !== undefined || Object.keys(event.args).length > 0)
+      return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:exploreAgain']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'exploreAgain' });
+  }
   if (event.verb === 'lifeGainDouble') {
     if (event.condition !== undefined || Object.keys(event.args).length > 0)
       return failure(ability);
