@@ -6783,6 +6783,10 @@ export type Effect =
        * attached to the object the effect names, which is not a choice of its controller. Only with a custom token that is an Aura (the subtype and an `enchant` ability that is
        * not "enchant player"), whose host is a target of the ability; the token is attached when it is created, so no player can respond between the two.
        */
+      readonly attachTo?:
+        | { readonly kind: 'target'; readonly id: string }
+        /** "Create a Royal Role token attached to that creature" (Gylwain, CR 303.7, 603.6a): the permanent whose entering triggered the ability (a trigger about a permanent). */
+        | { readonly kind: 'triggerSubject' };
       /**
        * "Create a 2/2 colorless Spirit creature token. When that token leaves the battlefield, put the exiled card into your hand." (Ugin, the Ineffable; CR 603.7, 603.7c, 603.7e,
        * 603.6c): for each token created, a delayed triggered ability of the controller of the effect, about that token only, that triggers the first time it leaves the battlefield
@@ -6791,10 +6795,6 @@ export type Effect =
        * takes them and the other finds nothing. Nothing exiled, no ability. Only after an `exileTop` of the controller's own library in the same sequence (`validateCard`).
        */
       readonly exiledToHandWhenLeaves?: true;
-      readonly attachTo?:
-        | { readonly kind: 'target'; readonly id: string }
-        /** "Create a Royal Role token attached to that creature" (Gylwain, CR 303.7, 603.6a): the permanent whose entering triggered the ability (a trigger about a permanent). */
-        | { readonly kind: 'triggerSubject' };
     }
   /**
    * CR 701.3 (Attach): `object` (an Aura or Equipment) becomes attached to `to`. If it cannot be

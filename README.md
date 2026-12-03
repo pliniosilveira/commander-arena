@@ -117,6 +117,7 @@ The ready-made decks work without any setup:
 | Fae Dominion | A Commander precon led by Tegwyll, Duke of Splendor. |
 | Eldrazi Incursion | A Commander precon led by Ulalek, Fused Atrocity. |
 | Veloci-Ramp-Tor | A Commander precon led by Pantlaza, Sun-Favored. |
+| Eldrazi Incursion | A Commander precon led by Ulalek, Fused Atrocity. |
 | Explorers of the Deep | A Commander precon led by Hakbal of the Surging Soul. |
 | Virtue and Valor | A Commander precon led by Ellivere of the Wild Court. |
 
