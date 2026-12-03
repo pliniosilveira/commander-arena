@@ -503,6 +503,8 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
     // Lorehold Spirit deck, group 2 (issue 86, Fateful Tempest): every opponent, for the total mana value of the cards a mill before it milled (one number, counted once).
     '~ deals damage to each opponent equal to the total mana value of cards milled this way',
     '~ deals damage to each opponent equal to the total mana value of those cards',
+    // Audacious Reshapers (CR 701.20a): the cards a reveal-until before it revealed.
+    '~ deals damage to you equal to the number of cards revealed this way',
   ],
   rejects: [
     '~ deals damage to that creature equal to the total mana value of those cards',
@@ -511,6 +513,7 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
     '~ deals damage to each creature equal to the number of lands you control',
     '~ deals damage to each opponent equal to the number of lands you control',
     '~ deals damage to each player equal to the total mana value of those cards',
+    '~ deals damage to each opponent equal to the number of cards revealed this way',
     '~ deals damage to each creature equal to the total mana value of those cards',
     '~ deals damage to two target creatures equal to the number of lands you control',
     '~ deals damage to target creature equal to its power',
@@ -536,7 +539,14 @@ export const EFFECT_DAMAGE_COUNT = defineRule<Clauses>({
             noun.count === undefined,
         ),
         literal(' '),
-        family<IrArg>('amount', { only: ['amount.number-of', 'amount.milled-value-this-way'] }),
+        family<IrArg>('amount', {
+          only: [
+            'amount.number-of',
+            'amount.milled-value-this-way',
+            // Audacious Reshapers (CR 701.20a): the cards a reveal-until before it revealed.
+            'amount.cards-revealed-this-way',
+          ],
+        }),
       ),
       ([, to, , amount]) =>
         to.det !== 'eachOpponent' || (amount.kind === 'thisWay' && amount.what === 'milledValue'),
