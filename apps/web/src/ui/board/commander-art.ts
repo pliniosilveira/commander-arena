@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { printingOf } from './deck-printings';
 import { type ArtVersion, type CardArt, parseCardArt } from './image-uris';
 import { createLookupCache, outcomeOf } from './lookup-cache';
+import { rememberPrintingArt, storedPrintingArt } from './printing-art';
 
 type Queue = Pick<RequestQueue, 'request'>;
 
@@ -52,7 +53,8 @@ const lookupPrinting = createPrintingLookup(queue);
 
 /**
  * The picture of the printing the list of the deck of seat `owner` names for the card `name`; a card with no owner is drawn by name.
- * `pending` while it is asked for, so the card is not first drawn in another printing; `url` null when the list names none, or
+ * Drawn at once from the links stored with the deck, or remembered by this browser (`printing-art.ts`); otherwise asked for, and
+ * `pending` while it is, so the card is not first drawn in another printing; `url` null when the list names none, or
  * when Scryfall answers another card or a printing under another name (then the card is drawn by name).
  */
 export function useListedArt(
@@ -62,19 +64,27 @@ export function useListedArt(
 ): { readonly pending: boolean; readonly url: string | null } {
   const printing =
     name === null || name === '' || owner === undefined ? null : printingOf(name, owner);
+  const stored =
+    printing === null || name === null || owner === undefined
+      ? undefined
+      : storedPrintingArt(owner, printing, name, version);
   const key =
-    printing === null || name === null ? null : `${printing.set}/${printing.collector}\n${name}`;
+    printing === null || name === null || stored !== undefined
+      ? null
+      : `${printing.set}/${printing.collector}\n${name}`;
   const [found, setFound] = useState<{ key: string; art: CardArt | null } | null>(null);
   useEffect(() => {
     if (key === null || printing === null || name === null) return;
     let alive = true;
     void lookupPrinting(printing.set, printing.collector, name).then((art) => {
+      if (art !== null) rememberPrintingArt(printing, name, art);
       if (alive) setFound({ key, art });
     });
     return () => {
       alive = false;
     };
   }, [key, printing, name]);
+  if (stored !== undefined) return { pending: false, url: stored };
   if (key === null) return { pending: false, url: null };
   if (found?.key !== key) return { pending: true, url: null };
   return { pending: false, url: found.art?.[version] ?? null };

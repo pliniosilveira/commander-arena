@@ -1,10 +1,10 @@
 /** The deck screen: every card of a deck in a grid, grouped by type; a click shows it large. */
 
-import { frontFaceName, type StoredCard } from '@commander-arena/cards';
+import { frontFaceName, type PrintingArtMap, type StoredCard } from '@commander-arena/cards';
 import { useEffect, useMemo, useState } from 'react';
 import type { ImportReport, ImportService } from '../../import/types';
 import { CardPrintsDialog } from './CardPrintsDialog';
-import { type CardPrint, listedKey, useListedImages } from './card-prints';
+import { type CardPrint, listedKey, printArtOf, useListedImages } from './card-prints';
 import { printingInText, printingsInText, withPrinting } from './deck-text';
 import { deckTokens } from './deck-tokens';
 import { groupEntries, imageOf } from './deck-view-model';
@@ -22,8 +22,8 @@ export function DeckScreen({
   text: string;
   service: ImportService;
   onBack: () => void;
-  /** Stores the deck's new text (a printing was chosen); absent when this deck cannot be changed. */
-  onSave?: (text: string) => Promise<void>;
+  /** Stores the deck's new text (a printing was chosen) and that printing's picture links; absent when this deck cannot be changed. */
+  onSave?: (text: string, art: PrintingArtMap) => Promise<void>;
   /** Applies a printing to every saved deck of the player and remembers it for decks imported later; absent when not offered. */
   onSaveAll?: (cardName: string, print: CardPrint) => Promise<void>;
 }) {
@@ -71,7 +71,7 @@ export function DeckScreen({
     if (onSave === undefined) return;
     const next = withPrinting(current, card.name, print.setCode.toLowerCase(), print.collector);
     if (next === null) throw new Error('This card’s line in the list cannot hold a printing.');
-    await onSave(next);
+    await onSave(next, printArtOf(card.name, print));
     setCurrent(next);
     setPicked((now) => new Map(now).set(card.oracleId, print));
   };

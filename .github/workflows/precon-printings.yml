@@ -3,6 +3,8 @@ name: Precon printings
 # By hand only. Reads Archidekt's list of Commander precons like "Precon issues", and for each precon the app offers (`apps/web/src/precons/snapshots/`) that is the
 # same deck (same cards, same counts), rewrites the `decklist` of its snapshot with the printings Archidekt names (`1x Name (set) number`), so the board can draw the
 # set's own picture of the commander. The stored card data is not touched. A deck with another list, or none on Archidekt, is left alone and listed in the log.
+# Then it stores in each snapshot (`printingArt`) the picture links of every printing its decklist names, asked of Scryfall by set and number, so the board
+# draws them at once instead of asking at every page load. Run it again after a precon is added or its printings change.
 # It pushes the changes to the branch `precon-printings-<run id>` (nothing is pushed when nothing changed); a pull request from that branch is opened by hand.
 # A push made with the workflow's token does not start the checks of the pull request: push one more real commit to the branch before it is merged.
 # The page is untrusted input: its text goes into files, never into a script, and the set codes and numbers pass the checks of `tools/precon/archidekt.ts`.
@@ -34,6 +36,9 @@ jobs:
       - name: Rewrite the decklists with their printings
         run: |
           node tools/precon/printings-cli.ts --decks precon-work --snapshots apps/web/src/precons/snapshots --report precon-work/printings.md | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Store the pictures of the listed printings
+        run: |
+          node tools/precon/printing-art-cli.ts --snapshots apps/web/src/precons/snapshots --report precon-work/printing-art.md | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Push the changes
         env:
           RUN_ID: ${{ github.run_id }}
@@ -44,6 +49,6 @@ jobs:
           branch="precon-printings-${RUN_ID}"
           git checkout -b "$branch"
           git add apps/web/src/precons/snapshots
-          git commit -m "Name the printings of the precons of the app" -m "The lists are the same deck as on Archidekt, now with the set and number of each card."
+          git commit -m "Name the printings of the precons of the app" -m "The lists are the same deck as on Archidekt, now with the set and number of each card, and the picture links of those printings."
           git push origin "$branch"
           echo "Pushed to $branch" | tee -a "$GITHUB_STEP_SUMMARY"
