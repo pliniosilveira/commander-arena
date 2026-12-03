@@ -109,7 +109,9 @@ import { DEATH_TOLL_C_EFFECT_RULES } from './death-toll-c';
 import { DEATH_TOLL_WINTER_EFFECT_RULES } from './death-toll-winter';
 import { DELAYED_RULES } from './delayed';
 import { DESTROY_COUNTERED_SOURCE_EFFECT_RULES } from './destroy-countered-source';
+import { DICE_TABLE_EFFECT_RULES } from './dice-table';
 import { DINOSAUR_EFFECT_RULES } from './dinosaurs';
+import { DOD_STATICS_EFFECT_RULES } from './dod-statics';
 import { DRAGON_EFFECT_RULES } from './dragons';
 import { DRAGON_LIBRARY_EFFECT_RULES } from './dragons-more';
 import { DRAW_COMMANDER_CASTS_EFFECT_RULES } from './draw-commander-casts';
@@ -342,6 +344,7 @@ import { SPEND_QUALITIES_EFFECT_RULES } from './spend-qualities';
 import { SQUIRRELED_G4_EFFECT_RULES } from './squirreled-g4';
 import { STACK_SPELLS_D_EFFECT_RULES } from './stack-spells-d';
 import { SUSPECT_EFFECT_RULES } from './suspect';
+import { TAP_FOR_EACH_OPPONENT_EFFECT_RULES } from './tap-for-each-opponent';
 import { THE_TOKEN_EFFECT_RULES } from './the-token';
 import { THEN_MAY_RETURN_EFFECT_RULES } from './then-may-return';
 import { THRONE_EFFECT_RULES } from './throne';
@@ -355,6 +358,7 @@ import { UNBOUND_I_EFFECT_RULES } from './unbound-i';
 import { UP_TO_THAT_MANY_EFFECT_RULES } from './up-to-that-many';
 import { VALIGARMANDA_EFFECT_RULES } from './valigarmanda';
 import { VELOCI_B_EFFECT_RULES } from './veloci-b';
+import { EFFECT_VENTURE } from './venture';
 import { VOTE_EFFECT_RULES } from './vote';
 import { VOTE_PERMANENTS_EFFECT_RULES } from './vote-permanents';
 import { VRASKA_EFFECT_RULES } from './vraska';
@@ -2028,6 +2032,8 @@ export const EFFECT_RULES = [
   // Issue 160 (D-628): "Each player gains control of all creatures they own."
   ...RETURN_CONTROL_EFFECT_RULES,
   ...CONTROL_EFFECT_RULES,
+  // Nihiloor: "For each opponent, tap up to one untapped creature you control. When you do, gain control of ...".
+  ...TAP_FOR_EACH_OPPONENT_EFFECT_RULES,
   // Stage P44 (D-195): "starting with you, each player votes for profit or security".
   ...VOTE_EFFECT_RULES,
   // Issue 17 (Elven Council): "for each Redhorn Pass vote, ...", "each player returns up to two cards ...".
@@ -2096,6 +2102,7 @@ export const EFFECT_RULES = [
   ...VRASKA_EFFECT_RULES,
   // Haunted One: "it and other creatures you control that share a creature type with it each get +2/+0 and gain undying until end of turn".
   ...TYPE_SHARERS_EFFECT_RULES,
+  ...DOD_STATICS_EFFECT_RULES,
   // Stage P69 (D-256, D-257): the Bruna deck, "Do this only once each turn" and "pay {X}, where X is less than or equal to the amount of life you gained".
   ...BRUNA_EFFECT_RULES,
   // Rose Room Treasurer: "pay {X}", the offer whose "When you do, ..." reads X.
@@ -2104,6 +2111,8 @@ export const EFFECT_RULES = [
   ...CROSS_ZONE_EFFECT_RULES,
   // Stage P69 (D-271): rolling a die, "roll a four-sided die".
   ...ARDEN_EFFECT_RULES,
+  // Revivify (CR 706.3): "return those cards ..." in a row of a results table.
+  ...DICE_TABLE_EFFECT_RULES,
   ...CLASH_DEFENDING_EFFECT_RULES,
   // Locke, Treasure Hunter (issue 97): "you may cast a spell from among those cards".
   ...LOCKE_EFFECT_RULES,
@@ -2181,6 +2190,8 @@ export const EFFECT_RULES = [
   ...DELAYED_RULES,
   EFFECT_PLAYER,
   EFFECT_DRAW,
+  // CR 701.49: "Venture into the dungeon."
+  EFFECT_VENTURE,
   // Before `effect.discard`: "discard their hand" has no number of cards.
   EFFECT_DISCARD_HAND,
   EFFECT_DISCARD,

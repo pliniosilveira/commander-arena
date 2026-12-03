@@ -139,18 +139,18 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
-<<<<<<< HEAD
 - Mana Reflection (`manaDouble`): mana a mana ability makes through its effects (`byEffects`) is not doubled, and an "X mana in any combination" ability too large to list offers only its few listed combinations, each doubled.
-=======
 - `changeText` (CR 612) replaces creature types only, in the type line and the printed abilities; the rules text shown for the card is not rewritten, and other words (colors, land types) are not changed.
 - "Pay {1} and exile it. If you do" (Timothar) checks that the card can be exiled before the offer; a replacement that moves it elsewhere after payment still counts as done.
->>>>>>> origin/main
+- Rod of Absorption: with several "exile it as it resolves" effects on one spell (two Rods), the last trigger to resolve exiles it; the spell's controller is not asked which one (ruling 2021-07-23).
+- Oubliette (Tomb of Annihilation) sacrifices the creature, the artifact and the land one after the other, not at once, so each leaves the battlefield separately and abilities that look back see them apart.
 - Auras returned together (Retether) enter one after another, so a later Aura's legal hosts see the earlier ones; the ruling checks every host before any returns.
 - An opponent's ability cost increase by target (Kopala) is applied after the activation's other reductions, not before them (CR 601.2f): they differ only when a reduction exceeds the generic mana of the cost.
 - Crafty Cutpurse effects of three or more players: the player a token would be created for should choose which applies next (ruling 2018-01-19); the oldest applies first, with no question.
 - A cost reduced by the ability's own targets (Wayta) is assumed met when asking whether it may be activated, and the targets offered are not narrowed to ones that pay: other targets can leave an unpayable cost.
 - "With no abilities" in a static ability's group does not see abilities that a static ability of another permanent gave (Dancer's Chakrams); only a "+N/+N" and the as-though-unblocked rule may name it.
 - Planar Nexus "is every nonbasic land type" adds its land types to those an older effect gave, where it may replace them (CR 205.1a, unverified here); setting a nonbasic land type keeps the old ones likewise.
+- A token copy of "the exiled card" (Phantom Steed) is made only while the card is still exiled with the permanent; once the permanent has left and the card returned, no token is made (last-known information unchecked against the CR).
 - Maximum hand size (CR 613.11): a "no maximum hand size" or "maximum hand size is N" static ability granted by another effect is ordered by its permanent's timestamp, not the later timestamp of the granting effect (CR 613.7a).
 - Offspring given to spells (Zinnia, Valley's Voice): the permanent keeps the token trigger after the giver leaves, and a spell with printed offspring is asked about its own cost only. Rulings and CR 702.156 (Ravenous) numbering unverified.
 - "Put onto the battlefield with this ability" (Kodama of the East Tree) is remembered per source object, not per ability: a permanent with two such abilities would not tell them apart. No card has both.

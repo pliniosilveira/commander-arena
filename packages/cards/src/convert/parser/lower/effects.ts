@@ -250,6 +250,7 @@ import { SPELLS_CANT_BE_COUNTERED_THIS_TURN_LOWERINGS } from './spells-cant-be-c
 import { SQUIRRELED_G4_LOWERINGS } from './squirreled-g4';
 import { STACK_SPELLS_D_LOWERINGS } from './stack-spells-d';
 import { SUSPECT_LOWERINGS } from './suspect';
+import { TAP_FOR_EACH_OPPONENT } from './tap-for-each-opponent';
 import { THE_TOKEN_LOWERINGS } from './the-token';
 import { THEN_MAY_RETURN_LOWERINGS } from './then-may-return';
 import { TOKEN_CONTROL_LOWERINGS } from './token-control';
@@ -1273,7 +1274,13 @@ const RESELECT_ATTACK: Lowering<IrClause, Effects> = {
 const PUT_FROM_ZONE: Lowering<IrClause, Effects> = {
   head: 'putFromZone',
   id: 'lower.put-from-zone',
-  needs: ['effect:moveToZone', 'selector:choose', 'ability:chooseAlsoGraveyard', 'amount:votesFor'],
+  needs: [
+    'effect:moveToZone',
+    'selector:choose',
+    'ability:chooseAlsoGraveyard',
+    'amount:votesFor',
+    'ability:moveWithCountersAmount',
+  ],
   lower(clause, ctx) {
     const named = arg(clause, 'objects');
     const to = zoneOf(clause);
@@ -1287,9 +1294,15 @@ const PUT_FROM_ZONE: Lowering<IrClause, Effects> = {
       if (blocked.length > 0) return failure(clause, blocked);
       const amount = lowerAmount(named.filter.manaValueAtMostAmount, ctx, clause.rule);
       if (!amount.ok) return amount;
+      // Minn, Wily Illusionist (CR 202.3, 208.1, 608.2h): "less than or equal to that creature's power", the power of the permanent the trigger is about, read from its last-known
+      // information when it has left the battlefield ("Whenever an Illusion you control dies").
+      const subjectPower =
+        typeof amount.value === 'object' &&
+        amount.value.kind === 'powerOf' &&
+        amount.value.of.kind === 'triggerSubject';
       if (
         typeof amount.value !== 'object' ||
-        amount.value.kind !== 'triggerDamage' ||
+        (amount.value.kind !== 'triggerDamage' && !subjectPower) ||
         to?.zone !== 'battlefield'
       ) {
         return failure(clause);
@@ -1354,6 +1367,16 @@ const PUT_FROM_ZONE: Lowering<IrClause, Effects> = {
       return { ok: true, value: [move], rule: clause.rule };
     }
     if (to?.zone !== 'battlefield') return failure(clause);
+    // Grave Endeavor (CR 122.6, 614.1c, 608.2h): "with a number of +1/+1 counters on it equal to that result": the amount is read as the instruction runs.
+    let countersAmount: { counter: string; amount: Amount } | undefined;
+    if (to.countersAmount !== undefined) {
+      const blocked = missingFeatures(['ability:moveWithCountersAmount']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      if (to.counters !== undefined) return failure(clause);
+      const amount = lowerAmount(to.countersAmount.amount, ctx, clause.rule);
+      if (!amount.ok) return amount;
+      countersAmount = { counter: to.countersAmount.counter, amount: amount.value };
+    }
     const lowered = lowerFilter(objects);
     if (!lowered.ok) return lowered;
     const filter = {
@@ -1370,6 +1393,7 @@ const PUT_FROM_ZONE: Lowering<IrClause, Effects> = {
     const everyGraveyard = arg(clause, 'everyGraveyard');
     if (everyGraveyard !== undefined) {
       if (
+        countersAmount !== undefined ||
         everyGraveyard.kind !== 'flag' ||
         !everyGraveyard.value ||
         limit !== undefined ||
@@ -1442,6 +1466,7 @@ const PUT_FROM_ZONE: Lowering<IrClause, Effects> = {
       ...(ctx.putWithThis ? { putWithSource: true as const } : {}),
       // "... to the battlefield with a finality counter on it" (CR 122.6): the counter it enters with.
       ...(to.counters === undefined ? {} : { withCounters: { ...to.counters } }),
+      ...(countersAmount === undefined ? {} : { withCountersAmount: countersAmount }),
     };
     // "... onto the battlefield tapped and attacking" (stage P34, D-152, CR 508.4): the creature joins the combat, never declared as an
     // attacker, so nothing triggers from the declaration; the engine's `enterAttacking` of what was just put.
@@ -2187,6 +2212,26 @@ const TAKE_INITIATIVE: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Venture into the dungeon" (CR 701.49a-c): the engine's `venture` into the dungeon the player chooses (`any`), for the one player the grammar read ("you").
+ */
+const VENTURE: Lowering<IrClause, Effects> = {
+  head: 'venture',
+  id: 'lower.venture',
+  needs: ['effect:venture'],
+  lower(clause, ctx) {
+    const who = arg(clause, 'player');
+    if (who?.kind !== 'noun') return failure(clause);
+    const player = playerSelectorOf(who, ctx);
+    if (!player.ok) return player;
+    return {
+      ok: true,
+      value: [{ kind: 'venture', player: player.value, dungeon: 'any' }],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Scry 2", "Surveil 1", "look at the top three cards of your library, then put them back in any
  * order" and "put two cards from your hand on top of your library" (CR 701.22a, 701.25a, 401.2,
  * 401.4): the engine's own nodes, always about the controller's library, so no player is named.
@@ -2666,7 +2711,8 @@ const ADD_COUNTERS: Lowering<IrClause, Effects> = {
       !(
         objectsArg?.kind === 'noun' &&
         objectsArg.det === 'a' &&
-        objectsArg.filter.controller === undefined &&
+        // Find // Finality (CR 608.2d): "You may put two +1/+1 counters on a creature you control" is the same choice of none or one, among the controller's creatures.
+        (objectsArg.filter.controller === undefined || objectsArg.filter.controller === 'you') &&
         !objectsArg.plural &&
         objectsArg.count === undefined &&
         objectsArg.ref !== undefined &&
@@ -2706,7 +2752,7 @@ const ADD_COUNTERS: Lowering<IrClause, Effects> = {
           objectsArg.count === undefined) ||
         // "You may put a +1/+1 counter on a creature" (Zimone's Hypothesis, Quandrix Unlimited deck, group G): a creature of any player, none chosen is not doing it.
         (clause.optional &&
-          objectsArg.filter.controller === undefined &&
+          (objectsArg.filter.controller === undefined || objectsArg.filter.controller === 'you') &&
           !objectsArg.plural &&
           objectsArg.count === undefined))
     ) {
@@ -2732,7 +2778,9 @@ const ADD_COUNTERS: Lowering<IrClause, Effects> = {
               objectsArg.upTo === true && objectsArg.count?.kind === 'number'
                 ? objectsArg.count.value
                 : 1,
-            ...(objectsArg.upTo === true || anyPlayer ? {} : { exactly: true as const }),
+            ...(objectsArg.upTo === true || anyPlayer || clause.optional
+              ? {}
+              : { exactly: true as const }),
           },
           {
             kind: 'addCounters',
@@ -3524,11 +3572,13 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   playerVerb('shuffle'),
   BECOME_MONARCH,
   TAKE_INITIATIVE,
+  VENTURE,
   EXTRA_TURN,
   DELAYED_DRAW,
   COPY_SPELL,
   SPELL_GAINS_KEYWORD,
   EXILE_ON_RESOLVE,
+  TAP_FOR_EACH_OPPONENT,
   CHANGE_TARGET,
   libraryVerb('scry'),
   libraryVerb('surveil'),
@@ -3879,13 +3929,15 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
                             ? 'attackersAtYouAtLeast'
                             : test === 'attackedHasMoreLife'
                               ? 'attackedHasMoreLifeThanOtherOpponent'
-                              : test === 'controlsThat'
-                                ? 'subjectControlledByYou'
-                                : test === 'thatPlayersTurn'
-                                  ? 'triggerPlayerTurn'
-                                  : test === 'altCostPaid'
-                                    ? 'castForAlternative'
-                                    : test;
+                              : test === 'spellCouldTargetOtherOpponent'
+                                ? 'spellCouldTarget'
+                                : test === 'controlsThat'
+                                  ? 'subjectControlledByYou'
+                                  : test === 'thatPlayersTurn'
+                                    ? 'triggerPlayerTurn'
+                                    : test === 'altCostPaid'
+                                      ? 'castForAlternative'
+                                      : test;
     return failure(
       clause,
       kind === 'raw' ||
@@ -3923,7 +3975,8 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         scope === 'whileExiled' ||
         scope === 'untilYouExileAnotherWithSelf' ||
         scope === 'whileYouControlSelf' ||
-        scope === 'whileSelfRemains'
+        scope === 'whileSelfRemains' ||
+        scope === 'whileSelfTapped'
         ? []
         : missingFeatures([`duration:${scope}`]),
     );

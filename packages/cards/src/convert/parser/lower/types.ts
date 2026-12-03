@@ -192,6 +192,11 @@ export interface LowerContext {
   twoDice: boolean;
   /** True after a roll that adds an amount to the natural result: the results table that reads it has no last number (CR 706.2, Danse Macabre). */
   dieModified: boolean;
+  /**
+   * In a row of a results table (Revivify, CR 706.3, 608.2c): the cards of a graveyard the row before it moved all of ("Return all creature cards in your graveyard that were put there
+   * from the battlefield this turn to your hand"), which "those cards" of this row names again. Null anywhere else.
+   */
+  dieRowGroup: ObjectFilter | null;
   /** True after a clause that sacrificed permanents, until a later clause destroys, exiles or moves something else (Danse Macabre): "the creature you sacrificed this way" and "a creature card put into a graveyard this way" name what it sacrificed. */
   sacrificedEarlier: boolean;
   /** True once the text clashed (CR 701.30b): "If you win" reads who won it. A second clash in one text is refused. */
@@ -642,6 +647,7 @@ export function newContext(
     dieSides: null,
     twoDice: false,
     dieModified: false,
+    dieRowGroup: null,
     sacrificedEarlier: false,
     clashed: false,
     eachMentions: new Map(),

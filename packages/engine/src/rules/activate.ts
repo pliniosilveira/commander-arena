@@ -329,6 +329,7 @@ export function payCosts(state: GameState, events: GameEvent[]): Result {
   const paid = payImmediateCosts(state, casting.seat, activation.source, costs, activation.x);
   events.push(...paid.events);
   if (removedCount !== null) paid.state = rememberCountersRemoved(paid.state, removedCount);
+  if (paid.rolled !== undefined) paid.state = rememberDieRolled(paid.state, paid.rolled);
   // D-625 (CR 601.2h): the permanents to tap are chosen first when there is mana to pay too, so the mana comes from the sources still untapped.
   if (costs.tapPermanents !== null && costs.mana.length > 0) {
     return payTap(paid.state, events, costs.tapPermanents);
@@ -477,6 +478,14 @@ function rememberCountersRemoved(state: GameState, count: number): GameState {
   const stack = object === undefined ? undefined : state.objects[object]?.stack;
   if (object === undefined || stack == null) return state;
   return patchObject(state, object, { stack: { ...stack, countersRemovedAsCost: count } });
+}
+
+/** Remembers the result of the die the cost rolled, for `dieResult` (Clay Golem, CR 706.2, 602.2b, 608.2h). */
+function rememberDieRolled(state: GameState, result: number): GameState {
+  const object = state.casting?.object;
+  const stack = object === undefined ? undefined : state.objects[object]?.stack;
+  if (object === undefined || stack == null) return state;
+  return patchObject(state, object, { stack: { ...stack, dieRolledAsCost: result } });
 }
 
 /** Remembers the permanents sacrificed to pay the ability's cost, for `sacrificedCost` (D-133). */

@@ -283,6 +283,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'token.copy-except-additive': permanent(
     (e) => `Whenever you discard a creature card, create ${e}.`,
   ),
+  // Dungeons of Death deck (issue 184, Phantom Steed): a copy with one more creature type.
+  'token.copy-adds-subtype': permanent((e) => `Whenever ~ attacks, create ${e}.`),
   'token.copies-except-additive': permanent(
     (e) => `Whenever you discard a creature card, create ${e}.`,
   ),
@@ -386,6 +388,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'cost.remove-counters': permanent((e) => `${e}: Draw a card.`),
   'cost.remove-all-counters': permanent((e) => `${e}: Draw a card.`),
+  'cost.roll-die': permanent((e) => `${e}: Draw a card.`),
   // Issue 144 (Arena of Glory).
   'cost.exert': permanent((e) => `{R}, ${e}: Draw a card.`),
   'restriction.sorcery': permanent((e) => `{1}: Draw a card. ${cap(e)}`),
@@ -397,6 +400,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Erebos and Ghost Vacuum that need the instruction before them (a return from the graveyard, the exile that links).
   'restriction.during-your-turn': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.during-your-turn-and-if': permanent((e) => `{1}: Draw a card. ${e}`),
+  // Dungeons of Death deck (issue 184, Eternal Dragon): the restriction of the upkeep.
+  'restriction.during-your-upkeep': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.opponents-only': permanent((e) => `{1}: Draw a card. ${e}`),
   'cost.reveal-this': permanent((e) => `{B}, ${e}: Draw a card.`),
   // Stalking Leonin: the cost of the ability that reveals the player the permanent chose secretly.
@@ -496,6 +501,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.landfall': whenever,
   // Brainstealer Dragon.
   'trigger.enters-under-your-control-opponent-owned': whenever,
+  'trigger.attack-with-opponent-owned': whenever,
   'trigger.creature-not-owned-dies': whenever,
   'trigger.sacrifice': whenever,
   'trigger.or-subjects': whenever,
@@ -997,6 +1003,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.attacked-has-more-life': permanent(
     (e) => `Whenever a player attacks one of your opponents, if ${e}, draw a card.`,
   ),
+  // Exterminator Magmarch (CR 603.4): the intervening "if" of a cast trigger about a spell that targets only a permanent an opponent controls.
+  'condition.other-opponent-controls-targetable': permanent(
+    (e) =>
+      `Whenever you cast an instant or sorcery spell that targets only a single nonland permanent an opponent controls, if ${e}, draw a card.`,
+  ),
   'condition.same-name': permanent((e) => `{2}, {T}: Draw a card. Activate only if ${e}.`),
   'noun.that-card': spell(
     (e) =>
@@ -1015,6 +1026,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-as-copy-except': asIs,
   'replacement.enters-as-copy-extra-counters': asIs,
   'replacement.enters-as-copy-except-quoted': asIs,
+  // Dungeons of Death deck (issue 184, Phantasmal Image).
+  'replacement.enters-as-copy-except-type-quoted': asIs,
   'replacement.enters-as-copy-graveyard': asIs,
   'replacement.enters-as-copy-exile-two': asIs,
   // Counter Intelligence deck, group 3 (Phyrexian Metamorph).
@@ -1233,6 +1246,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.keeps-damage': asIs,
   // Stage P39 (D-184): the mana spent to cast a spell. The trigger follows "When"; the amount follows a quantity of counters.
   'trigger.cast-self': permanent((e) => `When ${e}, you gain 1 life.`),
+  // Gluttonous Hellkite: the sentence after the sacrifice of the cast trigger that it counts.
+  'effect.self-enters-with-counters-for-each': permanent(
+    (e) => `When you cast this spell, each player sacrifices a creature. ${e}.`,
+  ),
+  // Coram, the Undertaker: the whole static line.
+  'static.play-library-graveyards': asIs,
   'amount.for-each-mana-spent': permanent(
     (e) => `Each creature you control enters with an additional +1/+1 counter on it ${e}.`,
   ),
@@ -1540,6 +1559,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.token-swap': asIs,
   'static.cant-have-counters': asIs,
   'static.cant-be-sacrificed': asIs,
+  'static.room-abilities-trigger-again': asIs,
   'static.for-each-assign-as-unblocked': asIs,
   'static.attached-assign-as-unblocked': asIs,
   'static.group-have-umbra-armor': asIs,

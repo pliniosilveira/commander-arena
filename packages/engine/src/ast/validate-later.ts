@@ -258,6 +258,35 @@ export function checkDelayedTrigger(
       }
       return;
     }
+    // Vanish into Memory (CR 603.7c, 608.2c, 400.7): "return that card to the battlefield under its owner's control. If you do, discard cards equal to that creature's toughness": the card
+    // an effect before it exiled (`moved`, bound as the ability is created), then, only if it came back, a discard by the controller of as many cards as the toughness of the permanent
+    // it became (`moved` in the ability).
+    if (move?.kind === 'moveToZone' && move.to === 'battlefield') {
+      const then = make?.kind === 'conditional' ? make.effect : undefined;
+      if (
+        !exiledAvailable ||
+        kindOf(move.objects) !== 'moved' ||
+        move.attachTo !== undefined ||
+        make?.kind !== 'conditional' ||
+        make.condition?.kind !== 'didPrevious' ||
+        make.else !== undefined ||
+        then?.kind !== 'discard' ||
+        then.player?.kind !== 'you' ||
+        typeof then.count !== 'object' ||
+        then.count?.kind !== 'toughnessOf' ||
+        kindOf(then.count.of) !== 'moved' ||
+        then.random !== undefined ||
+        then.unless !== undefined ||
+        extra.length > 0
+      ) {
+        issue(
+          out,
+          `${path}.effect`,
+          "a delayed return of the card an effect before it exiled may be followed only by 'if you do, discard cards equal to its toughness'",
+        );
+      }
+      return;
+    }
   }
   if (kind === 'sequence') {
     const parts = (inner as Extract<Effect, { kind: 'sequence' }>).effects ?? [];

@@ -5,12 +5,12 @@
 import type {
   Cost,
   DungeonId,
+  DungeonRoom,
   NamedAlternativeKind,
   ObjectFilter,
   PermanentAlternativeKind,
   Restriction,
   TokenDefinition,
-  UndercityRoom,
 } from './ast/types';
 import type { CardLayout } from './cards/definition';
 import type { CardType, Characteristics, Color, Subtype, Supertype } from './characteristics';
@@ -22,7 +22,7 @@ import { alternativeCostsOf, castCostOf } from './rules/cast-cost';
 import { type ControlEnd, controlEndOf, controllerOf } from './rules/control';
 import { copiableValues } from './rules/copiable';
 import { derive, oracleTextOf } from './rules/derive';
-import { DUNGEONS } from './rules/dungeon-data';
+import { DUNGEONS, roomData } from './rules/dungeon-data';
 import { faceDownBy, faceDownLabel, withoutFaceDown } from './rules/face-down';
 import { turnUpSymbols } from './rules/face-down-legality';
 import { goadersOf } from './rules/goad';
@@ -495,7 +495,7 @@ export interface DungeonView {
   readonly dungeon: DungeonId;
   /** The name of the dungeon card. */
   readonly name: string;
-  readonly room: UndercityRoom;
+  readonly room: DungeonRoom;
   /** The name of the room the venture marker is on. */
   readonly roomName: string;
   /** The text of the room ability of that room (CR 309.4c). */
@@ -506,17 +506,17 @@ export interface DungeonView {
 
 function dungeonViewOf(d: {
   readonly dungeon: DungeonId;
-  readonly room: UndercityRoom;
+  readonly room: DungeonRoom;
 }): DungeonView {
   const card = DUNGEONS[d.dungeon];
-  const room = card.rooms[d.room];
+  const room = roomData(d.dungeon, d.room);
   return {
     dungeon: d.dungeon,
     name: card.name,
     room: d.room,
-    roomName: room.name,
-    roomText: room.text,
-    bottom: room.exits.length === 0,
+    roomName: room?.name ?? '',
+    roomText: room?.text ?? '',
+    bottom: (room?.exits.length ?? 0) === 0,
   };
 }
 

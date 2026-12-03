@@ -450,7 +450,13 @@ export function matchesFilter(
       ? (() => {
           const first = ctx.moved?.[0];
           const army = first === undefined ? undefined : state.objects[first];
-          const power = army === undefined ? null : derive(state, army).power;
+          // CR 608.2h, 113.7a (Nihiloor, ruling 2021-07-23): an object that has left the battlefield is read as it last existed there.
+          const power =
+            army?.zone === 'battlefield'
+              ? derive(state, army).power
+              : first === undefined
+                ? null
+                : (state.lki[first]?.power ?? null);
           return power === null ? {} : { movedPower: power };
         })()
       : {}),
@@ -623,8 +629,8 @@ function creaturesInCombat(state: GameState): readonly ObjectId[] {
 }
 
 /**
- * The number "mana value X or less, where X is ..." stands for (CR 202.3, D-230): a number, the power of this ability's source (as it is, or as it last was) or the damage
- * that triggered the ability. Anything else is 0 (`validateCard` allows only these).
+ * The number "mana value X or less, where X is ..." stands for (CR 202.3, D-230): a number, the power of this ability's source or of the permanent the trigger is about (as it is,
+ * or as it last was) or the damage that triggered the ability. Anything else is 0 (`validateCard` allows only these).
  */
 function manaValueLimitOf(
   state: GameState,
@@ -669,7 +675,17 @@ function manaValueLimitOf(
     const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
     return countersOfKind(source?.counters, amount.counter);
   }
-  if (amount.kind === 'powerOf' && ctx.source !== null) {
+  // CR 208.1, 608.2h (Minn, Wily Illusionist): "less than or equal to that creature's power": the permanent the trigger is about, as it is or as it last was.
+  if (amount.kind === 'powerOf' && amount.of.kind === 'triggerSubject') {
+    if (ctx.triggerSubject === undefined) return 0;
+    const live = state.objects[ctx.triggerSubject];
+    const power =
+      live?.zone === 'battlefield'
+        ? derive(state, live).power
+        : (state.lki[ctx.triggerSubject]?.power ?? null);
+    return Math.max(0, power ?? 0);
+  }
+  if (amount.kind === 'powerOf' && amount.of.kind === 'this' && ctx.source !== null) {
     return Math.max(0, powerOfObject(state, ctx.source) ?? 0);
   }
   // CR 603.3d, 202.3: the mana value of the spell that caused the trigger, as it is on the stack (or as it last was).

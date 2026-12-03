@@ -169,7 +169,9 @@ export function runContinuous(
   if (affected.length === 0) return done(state);
   // CR 611.2b (D-196): "for as long as you control this" does nothing when the duration is over before the effect would begin.
   const until =
-    node.duration === 'forAsLongAsYouControlThis' || node.duration === 'forAsLongAsThisRemains'
+    node.duration === 'forAsLongAsYouControlThis' ||
+    node.duration === 'forAsLongAsThisRemains' ||
+    node.duration === 'forAsLongAsThisRemainsTapped'
       ? endOf(state, node.duration, ctx)
       : node.duration === 'untilEndOfTurn'
         ? ('endOfTurn' as const)

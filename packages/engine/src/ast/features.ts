@@ -217,6 +217,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'moveOwnersArrange',
     // CR 401.7, 706.2: "Put target creature into its owner's library just beneath the top X cards of that library" (`moveToZone.beneathTop`).
     'moveBeneathTop',
+    // CR 122.6, 614.1c (Grave Endeavor): "... to the battlefield with a number of +1/+1 counters on it equal to that result" (`moveToZone.withCountersAmount`).
+    'moveWithCountersAmount',
     // Issue 103: "You may put a commander you own from the command zone onto the battlefield." (`ChooseSelector` of cards in the command zone).
     'chooseFromCommandZone',
     // Ahoy Mateys deck, group 3 (Zara): "You may put a creature card from defending player's hand onto the battlefield" (`ChooseSelector.fromHandOf`).
@@ -247,6 +249,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'castFreeEnergyForMana',
     // Eldrazi Incursion deck (Bismuth Mindrender, CR 118.9, 119.4): "You may cast that card by paying life equal to the spell's mana value rather than paying its mana cost" (`castFree.lifeForMana`).
     'castFreeLifeForMana',
+    // Rod of Absorption (CR 608.2g, 202.3): "any number of spells from among cards exiled with this artifact with total mana value X or less" (`castFree.totalManaValueAtMost`).
+    'castFreeTotalManaValue',
     // Grand Larceny deck, group B (Nashi, Moon Sage's Scion): "you may play one of those cards. If you cast a spell this way, pay life equal to its mana value rather than paying its mana cost" (`mayPlay.oneOf`, `mayPlay.lifeForMana`).
     'mayPlayOneLifeForMana',
     // Grand Larceny deck, group B (Silent-Blade Oni, Extract Brain): "You may cast a spell from among those cards without paying its mana cost" after looking at a hand (`castFree.fromHand`).
@@ -283,6 +287,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyEntersExilesTwo',
     // "..., except it has \"Other creatures with the same name as this creature are goaded.\"" (`entersAsCopy.addStatics`, CR 707.9b).
     'copyEntersAddsStatics',
+    // "..., except it's an Illusion in addition to its other types and it has \"When this creature becomes the target of a spell or ability, sacrifice it.\"" (`entersAsCopy.addTriggered`, CR 707.9b).
+    'copyEntersAddsTriggered',
     // "Reveal the top X cards of your library. Put all land cards from among them onto the battlefield tapped" (`lookAtTop` with `take.all`, CR 701.20).
     'lookTakeAll',
     // "Reveal the top X cards of your library. You may put any number of permanent cards with mana value X or less from among them onto the battlefield" (`lookAtTop` with `take.any`, CR 701.20, 202.3).
@@ -423,6 +429,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // D-278: "Exile them, then meld them into X." (CR 701.42a).
     'meld',
     'tap',
+    // Nihiloor (CR 603.12, 608.2d): "For each opponent, tap up to one untapped creature you control. When you do, ..." (`tapForEachOpponent`).
+    'tapForEachOpponent',
     'untap',
     'removeAllCounters',
     // Nexus Mentality: "Move all counters from target nonland permanent you control onto another target nonland permanent you control" (CR 122.1, 122.6).
@@ -1277,6 +1285,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'Gold',
     'Map',
     'Gingerbrute',
+    'Tarmogoyf',
     'Incubator',
     'Lander',
     'Wicked Role',
@@ -1341,6 +1350,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'removeCounters',
     // Geometric Nexus (CR 118.3, 122.1): "Remove all charge counters from this artifact" as a cost.
     'removeAllCounters',
+    // CR 706.1, 602.2b (Clay Golem): "Roll a d8" as the cost of an activated ability, its result read by the effect as "the result".
+    'rollDie',
     'discardThis',
     // D-462: "Reveal this card from your hand" as the cost of an ability that functions from the hand (CR 701.20a).
     'revealThis',
@@ -1536,6 +1547,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyNewTarget',
     // Feather, Radiant Arbiter: "choose any number of other creatures that spell could target and pay {2} for each ... copy that spell" (`copySpell.chooseAndPay`, CR 707.10e).
     'copyChooseAndPay',
+    // Tempt with Mayhem: "each opponent may copy that spell and may choose new targets for the copy they control" (`copySpell.copier` of 'chooser', CR 707.10).
+    'copyChooser',
+    // Exterminator Magmarch: "choose one of those permanents. Copy that spell. The copy targets the chosen permanent." (`copySpell.chooseOne`) and "if another opponent controls one or more nonland permanents that spell could target" (`spellCouldTarget`).
+    'copyChooseOne',
     // D-489, D-656: "creatures named ~" (`ObjectFilter.named`).
     'named',
     // D-652: "for each opponent, create two 3/3 tokens that attack that opponent this turn if able" (`createToken.forEachOpponent`).
@@ -1866,6 +1881,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 700.4, 608.2h (Saw in Half): "If that creature dies this way".
     'diedThisWay',
     'objectMatches',
+    // CR 603.4, 707.10e (Exterminator Magmarch): "if another opponent controls one or more nonland permanents that spell could target".
+    'spellCouldTarget',
     // CR 602.2b, 701.9a (Moria Scavenger): "If the discarded card was a creature card".
     'discardedAsCostMatches',
     // CR 602.2b, 113.7a (Wonderscape Sage): "unless that land had a nonbasic land type" (`returnedAsCostMatches`, `ObjectFilter.nonbasicLandType`).
@@ -1886,6 +1903,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'yourTurn',
     // CR 513.1: "during each opponent's end step" (`opponentsEndStep`), the condition of a permission to cast as though with flash.
     'opponentsEndStep',
+    // CR 503.1 (Eternal Dragon): "Activate only during your upkeep" (`yourUpkeep`).
+    'yourUpkeep',
     'cardLeftYourGraveyard',
     'descendedThisTurn',
     'playedLandThisTurn',
@@ -1980,6 +1999,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'whileHasCounter',
     'forAsLongAsYouControlThis',
     'forAsLongAsThisRemains',
+    // CR 611.2b (Immovable Rod): "for as long as this artifact remains tapped".
+    'forAsLongAsThisRemainsTapped',
     'untilNextUntapStep',
     'thisCombat',
   ],
@@ -2105,6 +2126,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cantHaveCounters',
     // CR 701.21a, 101.2: "This artifact can't be sacrificed."
     'cantBeSacrificed',
+    // CR 603.2d, 309.4c: "Room abilities of dungeons you own trigger an additional time."
+    'roomAbilitiesTriggerAgain',
     // D-220: "If a triggered ability of ... triggers, that ability triggers an additional time" (`doubleTriggers`).
     'doubleTriggers',
     'cantCastThis',
@@ -2122,6 +2145,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'playFromGraveyardOnceEachTurn',
     // Eye of Duskmantle: "You may play lands and cast spells from among cards in your graveyard you've surveilled this turn. ... you pay life equal to its mana value".
     'playSurveiledFromGraveyard',
+    // Coram, the Undertaker: play a land and cast a spell from the graveyards of all players among the cards put there from libraries this turn.
+    'playFromGraveyardsPutFromLibraries',
     // CR 601.2a, 305.1: "During each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard."
     'playFromGraveyardEachType',
     // CR 305.1: "You may play Forests from your graveyard."
@@ -2166,6 +2191,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'Gold',
     'Map',
     'Gingerbrute',
+    'Tarmogoyf',
     'Incubator',
     'Lander',
     'Wicked Role',
@@ -2663,6 +2689,8 @@ export const ABILITY_FEATURES = [
   'moveOwnersArrange',
   /** "Put target creature into its owner's library just beneath the top X cards of that library" (CR 401.7): the engine's `moveToZone.beneathTop`, an amount of cards above it. */
   'moveBeneathTop',
+  /** "Return a creature card from your graveyard to the battlefield with a number of +1/+1 counters on it equal to that result" (Grave Endeavor, CR 122.6, 614.1c): the engine's `moveToZone.withCountersAmount`. */
+  'moveWithCountersAmount',
   /** "You may put a commander you own from the command zone onto the battlefield" (issue 103, CR 903.3, 608.2d): a `ChooseSelector` of the cards of the command zone of the controller. */
   'chooseFromCommandZone',
   /** "You may put a creature card from defending player's hand onto the battlefield" (Zara, CR 608.2d, 402.3): the engine's `ChooseSelector.fromHandOf` of a `moveToZone` onto the battlefield. */
@@ -2693,6 +2721,8 @@ export const ABILITY_FEATURES = [
   'castFreeEnergyForMana',
   /** "You may cast that card by paying life equal to the spell's mana value rather than paying its mana cost" (Bismuth Mindrender, CR 118.9, 119.4): the engine's `castFree.lifeForMana`. */
   'castFreeLifeForMana',
+  /** "You may cast any number of spells from among cards exiled with this artifact with total mana value X or less ..." (Rod of Absorption, CR 608.2g, 202.3): the engine's `castFree.totalManaValueAtMost`. */
+  'castFreeTotalManaValue',
   /** "Until end of turn, you may play one of those cards. If you cast a spell this way, pay life equal to its mana value rather than paying its mana cost" (Nashi, Moon Sage's Scion, CR 118.9, 601.2): the engine's `mayPlay.oneOf` and `mayPlay.lifeForMana`. */
   'mayPlayOneLifeForMana',
   /** "You may cast a spell from among those cards without paying its mana cost" after "look at that player's hand" (Silent-Blade Oni, Extract Brain, CR 608.2g, 402.3): the engine's `castFree.fromHand`. */
@@ -2729,6 +2759,8 @@ export const ABILITY_FEATURES = [
   'copyEntersExilesTwo',
   /** "..., except it has \"<static ability>\"" (CR 707.9b): the engine's `entersAsCopy.addStatics`. */
   'copyEntersAddsStatics',
+  /** "..., except it has \"<triggered ability>\"" (CR 707.9b): the engine's `entersAsCopy.addTriggered`. */
+  'copyEntersAddsTriggered',
   /** "Put all land cards from among them onto the battlefield tapped" (CR 701.20, 608.2c): the engine's `lookAtTop` with `take.all`, no question. */
   'lookTakeAll',
   /** "You may put any number of permanent cards with mana value X or less from among them onto the battlefield" (CR 701.20, 202.3): the engine's `lookAtTop` with `take.any`. */
@@ -3033,6 +3065,10 @@ export const SELECTOR_KINDS = [
   'copyNewTarget',
   /** "Choose any number of other creatures that spell could target and pay {2} for each of those creatures. If you do, for each of those creatures, copy that spell" (CR 707.10e, Feather, Radiant Arbiter): the engine's `copySpell.chooseAndPay`. */
   'copyChooseAndPay',
+  /** "Each opponent may copy that spell and may choose new targets for the copy they control" (CR 101.4, 707.10, Tempt with Mayhem): the engine's `copySpell.copier` of 'chooser'. */
+  'copyChooser',
+  /** "Choose one of those permanents. Copy that spell. The copy targets the chosen permanent" (CR 707.10e, Exterminator Magmarch): the engine's `copySpell.chooseOne`. */
+  'copyChooseOne',
   /** "Creatures named Leitmotif Composer" (CR 201.2, D-489, D-656): the engine's `ObjectFilter.named`, the name of the objects as they are now. */
   'named',
   /** "For each opponent, create two 3/3 tokens that attack that opponent this turn if able" (CR 111.2, 508.1d, D-652): the engine's `createToken.forEachOpponent`. */
@@ -3400,6 +3436,8 @@ export const CONDITION_KINDS = [
   'thisMatches',
   /** "If it's a Zombie card", "if it's an Angel" (D-135): the engine's `objectMatches`. */
   'objectMatches',
+  /** "If another opponent controls one or more nonland permanents that spell could target" (CR 603.4, 707.10e, Exterminator Magmarch): the engine's `spellCouldTarget`. */
+  'spellCouldTarget',
   /** "If the discarded card was a creature card" (CR 602.2b, 701.9a): the engine's `discardedAsCostMatches`. */
   'discardedAsCostMatches',
   /** "Unless that land had a nonbasic land type" (CR 602.2b, 113.7a): the engine's `returnedAsCostMatches`. */
@@ -3432,6 +3470,8 @@ export const CONDITION_KINDS = [
   'yourTurn',
   /** "During each opponent's end step" (CR 513.1): the engine's `opponentsEndStep`. */
   'opponentsEndStep',
+  /** "During your upkeep" (CR 503.1, Eternal Dragon): the engine's `yourUpkeep`. */
+  'yourUpkeep',
   /** "If a card left your graveyard this turn" (D-206): the engine's `cardLeftYourGraveyard`. */
   'cardLeftYourGraveyard',
   /** "If you descended this turn": the engine's `descendedThisTurn`. */
@@ -3557,6 +3597,8 @@ export const DURATION_KINDS = [
   'forAsLongAsYouControlThis',
   /** "For as long as this Saga remains on the battlefield" (CR 611.2b, D-207): the duration of a `grantKeyword` and a `preventDamage` in an ability of a permanent. */
   'forAsLongAsThisRemains',
+  /** "For as long as this artifact remains tapped" (CR 611.2b, Immovable Rod): the duration of a `loseAllAbilities` and a `restrict` in an ability of a permanent. */
+  'forAsLongAsThisRemainsTapped',
   /** "Doesn't untap during its controller's next untap step" (CR 502.3, D-517): the duration of a `restrict` of `doesntUntap`. */
   'untilNextUntapStep',
   /** "Attacks this combat if able" (CR 506.1, 508.1d, 611.2a): the duration of a `restrict` of `attacksEachCombat` that ends with the combat. */
@@ -3695,6 +3737,8 @@ export const STATIC_KINDS = [
   'cantHaveCounters',
   /** "This artifact can't be sacrificed" (CR 701.21a, 101.2): the engine's `cantBeSacrificed`. */
   'cantBeSacrificed',
+  /** "Room abilities of dungeons you own trigger an additional time" (CR 603.2d, 309.4c): the engine's `roomAbilitiesTriggerAgain`. */
+  'roomAbilitiesTriggerAgain',
   /** "If a triggered ability of a Wizard you control triggers, that ability triggers an additional time" (CR 603.2d, D-220): `doubleTriggers`. */
   'doubleTriggers',
   /** "You can't cast ~ during your first, second, or third turns of the game" (CR 101.2, D-149): `cantCastThis`. */
@@ -3719,6 +3763,8 @@ export const STATIC_KINDS = [
   'playFromGraveyardOnceEachTurn',
   /** "You may play lands and cast spells from among cards in your graveyard you've surveilled this turn ... you pay life equal to its mana value" (CR 701.25a, 601.2a, 118.9, Eye of Duskmantle): `playSurveiledFromGraveyard`. */
   'playSurveiledFromGraveyard',
+  /** "During each of your turns, you may play a land and cast a spell from among cards in graveyards that were put there from libraries this turn" (CR 601.2a, 305.1, 404.1, Coram, the Undertaker): `playFromGraveyardsPutFromLibraries`. */
+  'playFromGraveyardsPutFromLibraries',
   /** "During each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard" (CR 601.2a, 305.1): `playFromGraveyardEachType`. */
   'playFromGraveyardEachType',
   /** "You may play Forests from your graveyard" (CR 305.1, 604.1): `playLandsFromGraveyard`. */
@@ -3766,6 +3812,7 @@ export const TOKEN_KINDS = [
   'Gold',
   'Map',
   'Gingerbrute',
+  'Tarmogoyf',
   'Incubator',
   'Lander',
   'Wicked Role',
@@ -4117,6 +4164,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   lookSplitTop: true,
   moveOwnersArrange: true,
   moveBeneathTop: true,
+  moveWithCountersAmount: true,
   chooseFromCommandZone: true,
   chooseFromDefendersHand: true,
   chooseFromExileOwnedBy: true,
@@ -4132,6 +4180,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   castFreeDiscardInstead: true,
   castFreeEnergyForMana: true,
   castFreeLifeForMana: true,
+  castFreeTotalManaValue: true,
   castFreeFromHand: true,
   lookRevealCastFree: true,
   mayPlayOneLifeForMana: true,
@@ -4150,6 +4199,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   becomeCopyWithThisAbility: true,
   copyEntersExilesTwo: true,
   copyEntersAddsStatics: true,
+  copyEntersAddsTriggered: true,
   lookTakeAll: true,
   lookTakeAny: true,
   movedSharesTypeWithSpell: true,
@@ -4244,6 +4294,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   winGame: true,
   meld: true,
   tap: true,
+  tapForEachOpponent: true,
   untap: true,
   removeAllCounters: true,
   moveAllCounters: true,
@@ -4750,6 +4801,7 @@ const COST_TABLE: KindTable<Cost['kind']> = {
   putOpponentExileInGraveyard: true,
   removeCounters: true,
   removeAllCounters: true,
+  rollDie: true,
   loyalty: true,
   putCounters: true,
   mill: true,

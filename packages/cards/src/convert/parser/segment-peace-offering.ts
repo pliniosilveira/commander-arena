@@ -10,6 +10,9 @@
  *   player draws a card.": the second counts the cards the first revealed, and the third draws them (`effect.each-player-reveals-mana-life-then-draws`).
  * - Fisher's Talent (CR 701.20a, 608.2c): "Look at the top card of your library. You may reveal it if it's a land card. Create a 1/1 blue Fish creature token if you revealed it this
  *   way.": the second reveals the card the first looked at, and the third reads the reveal (`effect.look-top-may-reveal-create-if-revealed`).
+ * - Tempt with Mayhem (CR 101.4, 707.10, 707.10c): "Choose target instant or sorcery spell. Each opponent may copy that spell and may choose new targets for the copy they control. You copy that
+ *   spell once plus an additional time for each opponent who copied the spell this way. You may choose new targets for the copies you control.": the second counts the opponents who accepted and the
+ *   third copies the spell for them, "that spell" being the target of the first (`effect.tempting-offer-copy-spell`).
  * - Illusionist's Gambit (CR 506.4, 500.8, 508.1c, 508.1d): "Remove all attacking creatures from combat and untap them. After this phase, there is an additional combat phase. Each of those
  *   creatures attacks that combat if able. They can't attack you or planeswalkers you control that combat.": the last two bind the creatures of the first in the combat of the second
  *   (`effect.remove-attackers-attack-again`).
@@ -35,6 +38,12 @@ export const PEACE_OFFERING_TRIPLE_JOINS: readonly (readonly [RegExp, RegExp, Re
     /^for each nonland card revealed this way, add (?:\{[wubrgc]\})+ and you gain \d+ life\.$/i,
     /^then each player draws a card\.$/i,
   ],
+  // Exterminator Magmarch (`effect.choose-one-copy-spell-targets-chosen`): the choice (the body of a trigger with an intervening "if"), the copy and what the copy targets.
+  [
+    /^choose one of those permanents\.$/i,
+    /^copy that spell\.$/i,
+    /^the copy targets the chosen permanent\.$/i,
+  ],
   // Fisher's Talent (`effect.look-top-may-reveal-create-if-revealed`).
   [
     /^look at the top card of your library\.$/i,
@@ -50,5 +59,11 @@ export const PEACE_OFFERING_QUAD_JOINS: readonly (readonly [RegExp, RegExp, RegE
     /^after this phase, there is an additional combat phase\.$/i,
     /^each of those creatures attacks that combat if able\.$/i,
     /^they can['’]t attack you or planeswalkers you control that combat\.$/i,
+  ],
+  [
+    /^choose target instant or sorcery spell\.$/i,
+    /^each opponent may copy that spell and may choose new targets for the copy they control\.$/i,
+    /^you copy that spell once plus an additional time for each opponent who copied the spell this way\.$/i,
+    /^you may choose new targets for the copies you control\.$/i,
   ],
 ];

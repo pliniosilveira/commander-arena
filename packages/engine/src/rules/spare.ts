@@ -85,7 +85,7 @@ export function startSpare(
   state: GameState,
   types: readonly CardType[],
   own?: readonly SeatId[],
-  extras: Pick<SpareInstruction, 'typesOnly' | 'counter' | 'cantAttackYou'> = {},
+  extras: Pick<SpareInstruction, 'typesOnly' | 'nonland' | 'counter' | 'cantAttackYou'> = {},
 ): SpareInstruction {
   const players = seatsInOrder(state, state.turn.activeSeat);
   return {
@@ -116,7 +116,7 @@ export function runSpare(
         // Promise of Loyalty: with `typesOnly` only the permanents of the types the effect names are sacrificed.
         (ins.typesOnly === true
           ? ins.types.some((t) => p.types.includes(t))
-          : ins.own === true || !p.types.includes('land')) &&
+          : (ins.own === true && ins.nonland !== true) || !p.types.includes('land')) &&
         !kept.has(p.id),
     );
     const marked = markKept(state, res, ins, kept);
@@ -137,7 +137,13 @@ export function runSpare(
     return done(together.state, marked.events, together.instructions);
   }
   const candidates = permanentsOf(state)
-    .filter((p) => p.controller === pair.player && p.types.includes(pair.type))
+    .filter(
+      (p) =>
+        p.controller === pair.player &&
+        p.types.includes(pair.type) &&
+        // Cataclysmic Gearhulk (CR 701.21a): "from among the nonland permanents they control": an artifact land is not chosen as the artifact.
+        !(ins.nonland === true && p.types.includes('land')),
+    )
     .map((p) => p.id);
   const next = (chosen: readonly ObjectId[], events: readonly GameEvent[]): StepOutcome =>
     done(state, events, [

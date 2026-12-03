@@ -35,6 +35,7 @@ import { type FeatureRef, missingFeatures } from './features';
 import { lowerKickerAndOr } from './kicker-and-or';
 import { lowerModes } from './modal';
 import { colorLetter, lowerFilter } from './nouns';
+import { lowerQuotedGrantedAbilities } from './quoted-ability';
 import { lowerSentences } from './sentences';
 import {
   type LowerContext,
@@ -943,6 +944,10 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     void zone;
     // CR 109.2 (Gratuitous Violence): "a creature you control" is a permanent, so the source is read on the battlefield (or as it last was there), never as a spell.
     const permanents = event.args.permanents?.kind === 'flag' && event.args.permanents.value;
+    // Sawhorn Nemesis (CR 607.2d, 614.1a): "the chosen player or a permanent they control", read from the choice the permanent made as it entered (`asEntersChoose` of a player).
+    if (event.args.toChosenPlayer?.kind === 'flag' && event.args.toChosenPlayer.value) {
+      return built({ kind: 'damageDouble', sources: filter, recipients: 'chosenPlayer' });
+    }
     // Fiendish Duo, Gisela (CR 102.2, 614.1a): "to an opponent" / "to an opponent or a permanent an opponent controls": the source is any source, whoever controls it.
     if (event.args.toOpponents?.kind === 'flag' && event.args.toOpponents.value) {
       const playersOnly =
@@ -1182,6 +1187,9 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       ...(event.args.addTypes === undefined ? [] : (['ability:copyEntersAddsTypes'] as const)),
       ...(event.args.addStatic === undefined ? [] : (['ability:copyEntersAddsStatics'] as const)),
       ...(event.args.tapped === undefined ? [] : (['ability:copyEntersTapped'] as const)),
+      ...(event.args.addTriggered === undefined
+        ? []
+        : (['ability:copyEntersAddsTriggered'] as const)),
     ]);
     if (blocked !== null) return blocked;
     const filter = lowerFilter(what);
@@ -1239,6 +1247,22 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       if (!lowered.ok) return lowered;
       addStatics.push(...lowered.value);
     }
+    // CR 707.9b (Phantasmal Image): "except ... it has \"<triggered ability>\"": the quoted triggered ability, lowered like a triggered ability the permanent is given.
+    const addTriggered: Ability[] = [];
+    const quotedTriggered = event.args.addTriggered;
+    if (quotedTriggered !== undefined) {
+      if (quotedTriggered.kind !== 'quoted' || quotedTriggered.ability.kind !== 'triggered') {
+        return failure(ability);
+      }
+      const lowered = lowerQuotedGrantedAbilities(
+        quotedTriggered,
+        ability,
+        newContext('ability', [], []),
+      );
+      if (!lowered.ok) return lowered;
+      if (lowered.value.some((a) => a.kind !== 'triggered')) return failure(ability);
+      addTriggered.push(...lowered.value);
+    }
     return built({
       kind: 'entersAsCopy',
       what: kind,
@@ -1249,6 +1273,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         ? { entersTapped: true as const }
         : {}),
       ...(addStatics.length === 0 ? {} : { addStatics }),
+      ...(addTriggered.length === 0 ? {} : { addTriggered }),
       ...(addedTypes?.kind === 'typeList' && addedTypes.cardTypes !== undefined
         ? { addTypes: addedTypes.cardTypes as CardType[] }
         : {}),

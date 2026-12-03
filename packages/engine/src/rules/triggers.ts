@@ -46,6 +46,7 @@ import { amountOf, statOf } from './amounts';
 import { chosenOf } from './chosen';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
+import { spellCouldTargetCheck } from './copy-candidates';
 import { attackerDefender, defenderOf } from './defending';
 import { derive } from './derive';
 import { findDungeonTriggers } from './dungeon';
@@ -2090,6 +2091,12 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
             !evaluateCondition(state, ability.interveningIf, {
               controller: candidate.controller,
               source: id,
+              spellCouldTarget: spellCouldTargetCheck(
+                state,
+                candidate.controller,
+                id,
+                occ.subject ?? undefined,
+              ),
               ...(occ.subject === null ? {} : { triggerSubject: occ.subject }),
               ...(occ.player === undefined ? {} : { triggerPlayer: occ.player }),
               ...(occ.attackedAt === undefined ? {} : { triggerAttackedAt: occ.attackedAt }),
@@ -2590,7 +2597,7 @@ export function collectTriggers(recorded: GameState, events: readonly GameEvent[
     ...findMonarchTriggers(state, events),
     // CR 726.2 (the initiative) and CR 309.4c (the room abilities of a dungeon): inherent abilities too.
     ...findInitiativeTriggers(state, events),
-    ...findDungeonTriggers(events),
+    ...findDungeonTriggers(state, events),
   ];
   // CR 701.54c (D-196): the abilities of the Ring, which belong to no object either.
   const ring = findRingTriggers(state, events);
