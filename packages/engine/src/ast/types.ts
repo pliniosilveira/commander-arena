@@ -667,6 +667,8 @@ export type ThisWayKind =
   | 'playersDrew'
   // Communal Brewing (CR 121.1, 608.2c): "for each card drawn this way": the cards the `draw` effects of this resolution really drew, whoever drew them (a card a replacement drew instead of is not counted).
   | 'cardsDrawn'
+  // Audacious Reshapers (CR 701.20a, 608.2c): "damage equal to the number of cards revealed this way": the cards the `revealUntil` effects of this resolution revealed, the card found included.
+  | 'cardsRevealed'
   | 'tapped'
   | 'discarded'
   // D-210: "the total mana value of those cards" milled this way, and "if a creature card (a noncreature card) was discarded this way".
@@ -7243,6 +7245,12 @@ export type Trigger =
        */
       readonly ofSource?: ObjectFilter;
       /**
+       * "Whenever an ability of equipped creature is activated" (Battlemage's Bracers, CR 602.2, 603.2, 301.5a): only an ability whose source is the permanent the permanent with this
+       * ability is attached to, as it was as the ability was activated (the attachment is read from last-known information if the source has left, CR 113.7a). Whoever activated it
+       * (`who` names the player). Not together with `ofSource`; a permanent attached to nothing never matches.
+       */
+      readonly ofAttached?: true;
+      /**
        * "Copy the next loyalty ability you activate this turn" (CR 606.2, 602.2, Jaya's Phoenix): only a loyalty ability, an activated ability with a loyalty symbol in its cost.
        */
       readonly loyalty?: true;
@@ -11117,8 +11125,11 @@ export type StaticEffect =
         | 'dealtToYouAndYourOtherPermanents'
         | 'dealtToYouAndYourPlaneswalkers'
         | 'dealtToYouAndYourPermanents'
-        | 'dealtToYourOther';
+        | 'dealtToYourOther'
+        | 'dealtToYour';
       /**
+       * `dealtToYour` ("Prevent all combat damage that would be dealt to attacking artifact creatures you control", Losheel, Clockwork Scholar, CR 615.1, 120.2, 611.2c): like
+       * `dealtToYourOther`, but this permanent is covered too when `recipients` matches it. The filter is read as each damage event would be dealt, so it may name `attacking`.
        * `dealtToYourOther` ("If a source would deal damage to another Dinosaur you control, prevent all but 1 of that damage", Temple Altisaur, CR 615.1, 120.3, 109.4): the recipient is a
        * permanent on the battlefield that the controller of the permanent with the ability controls (as it is then), other than the permanent with the ability, and that `recipients`
        * matches. Required with `dealtToYourOther` and only there; it names no zone, controller, owner or stackKind (the event says them).
@@ -11283,6 +11294,12 @@ export type StaticEffect =
        * stack nothing is tapped, as a sorcery is cast; the spell can be cast at another time only when that many matching untapped permanents can be tapped. Only with `spells: this`.
        */
       readonly instantSpeedTap?: { readonly filter: ObjectFilter; readonly count: number };
+      /**
+       * "You may cast this spell as though it had flash if you pay {2} more to cast it." (Rout, CR 601.3b, 601.2f, 118.8): the spell's own permission costs this mana in addition to
+       * the other costs (a `mana` cost, plain symbols), added to the total cost exactly when the permission is what lets the spell be cast now: in a main phase of its caster with an
+       * empty stack nothing more is paid. Only with `spells: this`.
+       */
+      readonly instantSpeedMana?: readonly Cost[];
     }
   /**
    * "Your opponents can't cast spells during your turn." (CR 101.2, 601.2, 604.1, D-179): while the permanent has the ability (and its `condition`

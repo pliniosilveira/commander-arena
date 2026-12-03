@@ -126,11 +126,8 @@ const COPIES: readonly Line[] = [
   },
   {
     kind: 'sorcery',
-    text: "Create a token that's a copy of target creature, except it's an artifact in addition to its other types.",
-    expect: no(
-      "except it's an artifact in addition to its other types.",
-      'effect.create-three-tokens',
-    ),
+    text: "Create a token that's a copy of target creature, except it's a land in addition to its other types.",
+    expect: no("except it's a land in addition to its other types.", 'effect.create-three-tokens'),
     note: 'SYNTHETIC; "except" is not read (the rule that gets furthest is `token.copy-except` since Hashaton group 5, D-382)',
   },
   {

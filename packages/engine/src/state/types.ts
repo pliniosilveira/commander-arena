@@ -497,6 +497,11 @@ export interface StackData {
    */
   readonly instantSpeedTap?: { readonly filter: ObjectFilter; readonly count: number };
   /**
+   * Present on a spell cast at a time a sorcery could not have been cast whose own flash permission costs more mana (`castAsThoughFlash.instantSpeedMana`, Rout): paid with the
+   * other costs of the cast (CR 601.2f). Absent otherwise.
+   */
+  readonly instantSpeedMana?: readonly Cost[];
+  /**
    * The number an `asCast` amount of the spell's text worked out as the spell was cast (CR 601.2i: "the greatest power among creatures you controlled as you cast this spell"),
    * written when the spell becomes cast (`rules/cast-amount.ts`). Absent for a spell with no such amount, for an ability and for a spell put on the stack without being cast.
    */
@@ -2844,6 +2849,8 @@ export interface ThisWayCounts {
   readonly couldntSacrifice?: readonly SeatId[];
   /** The players who drew at least one card to a `draw` effect (Kwain, Itinerant Meddler: "each player who drew a card this way"), in the order they did; left out until there is one. */
   readonly drewBy?: readonly SeatId[];
+  /** The cards a `revealUntil` of this resolution revealed, the card found included (Audacious Reshapers: "the number of cards revealed this way", CR 701.20a, 608.2c); left out until one is revealed. */
+  readonly cardsRevealed?: number;
   /** The cards `draw` effects really drew, every player's added (Communal Brewing: "for each card drawn this way", CR 121.1); left out until one is drawn. */
   readonly cardsDrawn?: number;
   /** The players who searched a library to a `search` effect (Tempt with Discovery: "each player who searched a library this way"), in the order they did; left out until there is one. */

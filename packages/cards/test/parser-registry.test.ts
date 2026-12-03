@@ -498,6 +498,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.sacrifice': whenever,
   'trigger.or-subjects': whenever,
   'trigger.dies-or-subjects': whenever,
+  'trigger.self-dies-or-another': whenever,
   'trigger.enters-from-graveyard': whenever,
   'trigger.cast': whenever,
   'trigger.becomes-target': whenever,
@@ -856,6 +857,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.combat-creature-limit': asIs,
   'static.prevent-all-but': asIs,
   'static.prevent-all-but-to-other': asIs,
+  'static.prevent-damage-to-your-group': asIs,
   'static.prevent-half': asIs,
   'static.prevent-damage-to-self-remove-counter': asIs,
   'static.graveyard-sacrifice-alt-cost': asIs,
@@ -1281,6 +1283,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.activate-ability-of-kind': whenever,
   'trigger.activate-ability-of-kinds': whenever,
   'trigger.activate-any-ability': whenever,
+  // Battlemage's Bracers (CR 602.2, 301.5a): an Equipment or an Aura (the examples say "equipped" and "enchanted").
+  'trigger.activate-ability-of-attached': whenever,
   'trigger.targets-activated-batch': whenever,
   'condition.this-power': permanent((e) => `Whenever ~ attacks, draw a card if ${e}.`),
   'condition.first-combat-phase': spell((e) => `If ${e}, draw a card.`),
@@ -1560,6 +1564,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cast-self-flash-sacrifice-at-cleanup': asIs,
   // Tegwyll's Scouring (issue 138): the permission is a line of a spell.
   'static.cast-self-flash-by-tapping': spell((e) => e),
+  // Rout: the permission is a line of a spell.
+  'static.cast-self-flash-if-pay-more': spell((e) => e),
   // Group 9 of the Hashaton deck (D-390 to D-395): the Phyrexian cost of an ordinary activation, the trigger about a source, its controller and the exile of a random card.
   'cost.mana-phyrexian': permanent((e) => `${e}: Draw a card.`),
   'trigger.source-deals-damage': whenever,
@@ -1760,6 +1766,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'amount.milled-value-this-way': permanent(
     (e) => `When ~ enters, you mill three cards, then ~ deals damage to target opponent ${e}.`,
+  ),
+  // Audacious Reshapers (CR 701.20a): the cards a reveal-until before it revealed.
+  'amount.cards-revealed-this-way': permanent(
+    (e) =>
+      `When ~ enters, reveal cards from the top of your library until you reveal an artifact card. Put that card onto the battlefield and the rest on the bottom of your library in a random order. ~ deals damage to you ${e}.`,
   ),
   // Stage P68 (D-229): the Hofri Ghostforge deck. The triggers follow "Whenever"; the conditions follow a trigger or "As long as"; the costs are costs of an
   // activated ability; the rider follows the "Add" sentence; the amount follows a pump; the static is a line of its own.
@@ -2125,6 +2136,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'token.copy-except-set-types': spell(
     (e) =>
       `Exile each opponent's graveyard. When you do, choose up to one target creature card exiled this way. Create ${e}.`,
+  ),
+  // Feldon of the Third Path: the copy of a creature card in your graveyard, with the artifact type added.
+  'token.copy-except-adds-card-type': spell((e) => `Create ${e}.`),
+  // Osgir, the Reconstructor: the copy of the card the cost exiled from the graveyard.
+  'token.copy-exiled-card': permanent(
+    (e) => `{X}, {T}, Exile an artifact card with mana value X from your graveyard: Create ${e}.`,
   ),
   'noun.target-card-in-a-graveyard-this-turn': spell(
     (e) => `Choose ${e}. Put that card into its owner's hand.`,

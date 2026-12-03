@@ -2593,6 +2593,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   returned: 'a moveToZone effect that chooses cards of a graveyard',
   playersDrew: 'a draw effect',
   cardsDrawn: 'a draw effect',
+  cardsRevealed: 'a revealUntil effect',
   tapped: 'a tap effect',
   discarded: 'a discard effect',
   milledValue: 'a mill effect',
@@ -2647,6 +2648,8 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
   }
   if (e?.kind === 'draw') return ['playersDrew', 'cardsDrawn'];
   if (e?.kind === 'tap') return ['tapped'];
+  // Audacious Reshapers (CR 701.20a): the cards a `revealUntil` revealed.
+  if (e?.kind === 'revealUntil') return ['cardsRevealed'];
   if (e?.kind === 'discard')
     return [
       'discarded',
@@ -4109,7 +4112,14 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
 
 // ---- Costs (CR 118)
 
-export function checkCost(cost: Cost, path: string, out: Out, allowTarget = false): void {
+export function checkCost(
+  cost: Cost,
+  path: string,
+  out: Out,
+  allowTarget = false,
+  /** The ability has an {X} to announce (an X in its mana cost, or another cost of X): "with mana value X" of a card exiled from the graveyard reads it. */
+  costHasX = false,
+): void {
   switch (cost?.kind) {
     case 'mana':
       checkManaSymbols(cost.symbols, `${path}.symbols`, out);
@@ -4486,8 +4496,20 @@ export function checkCost(cost: Cost, path: string, out: Out, allowTarget = fals
         issue(out, `${path}.named`, 'named must be true when present');
       }
       break;
-    case 'exileFromGraveyard':
-      checkFilter(cost.filter, `${path}.filter`, out);
+    case 'exileFromGraveyard': {
+      // CR 107.3a, 202.3, 602.2b (Osgir, the Reconstructor): "Exile an artifact card with mana value X from your graveyard" reads the X announced for the ability, which it needs.
+      const { manaValueX: costX, ...rest } = cost.filter ?? {};
+      if (costX !== undefined) {
+        if (costX !== true) issue(out, `${path}.filter.manaValueX`, 'manaValueX must be true');
+        else if (!costHasX || cost.countX === true) {
+          issue(
+            out,
+            `${path}.filter.manaValueX`,
+            'mana value X of the card exiled needs an {X} in the cost of the ability, which does not also set the number of cards',
+          );
+        }
+      }
+      checkFilter(cost.filter === undefined ? cost.filter : rest, `${path}.filter`, out);
       if (!isCount(cost.count) || cost.count < 1) {
         issue(out, `${path}.count`, 'count must be a positive integer');
       }
@@ -4496,6 +4518,7 @@ export function checkCost(cost: Cost, path: string, out: Out, allowTarget = fals
         issue(out, `${path}.countX`, 'countX must be true, with a count of 1');
       }
       break;
+    }
     case 'putLinkedExileInGraveyard':
       // CR 607.2a (Shelob, Dread Weaver): a card the permanent exiled with its linked ability, so the filter describes a card in exile.
       checkFilter(cost.filter, `${path}.filter`, out);
@@ -4664,13 +4687,14 @@ export function checkCosts(
   path: string,
   out: Out,
   allowTarget = false,
+  costHasX = false,
 ): void {
   if (!Array.isArray(costs) || costs.length === 0) {
     issue(out, path, 'cost list is empty (an ability with no cost must say {0}, CR 602.1)');
     return;
   }
   costs.forEach((c, i) => {
-    checkCost(c, `${path}[${i}]`, out, allowTarget);
+    checkCost(c, `${path}[${i}]`, out, allowTarget, costHasX);
   });
 }
 

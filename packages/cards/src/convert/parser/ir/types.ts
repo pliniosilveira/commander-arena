@@ -165,6 +165,7 @@ export interface IrNoun extends IrNode {
     | 'pair' // "each of those creatures" (D-286, CR 702.95b): the permanent and the creature it is paired with
     | 'graveyardedThisWay' // "each permanent put into a graveyard this way" (Terastodon, CR 608.2c): what the destroy effects before it put into graveyards
     | 'granter' // the card's name inside a quoted ability that says "this creature" (Grothama, All-Devouring, CR 113.6): the permanent that grants the ability
+    | 'exiledAsCost' // "the exiled card" of an ability whose cost exiled a card from a graveyard (Osgir, CR 400.7): the card the cost exiled, as it is in exile (the engine's `moved`)
     | 'thisCard'; // "this card" (stage P33, D-150, CR 400.7): the card of the ability's source, wherever it is (an Aura in the graveyard)
   readonly filter: IrFilter;
   /** "up to two", "X", "one or more"; for `target`, how many targets the phrase takes. */
@@ -383,6 +384,11 @@ export interface IrFilter {
    * has a mana value less than its and a card type it has. Read in the filter of a `castFree` from the hand in the effect of such a trigger only.
    */
   readonly lesserSharingTypeWithTriggerSpell?: true;
+  /**
+   * "target artifact card in your graveyard with lesser mana value" (Scrap Trawler, CR 202.3, 603.10a): the permanent the trigger is about is the object compared with: the card's mana
+   * value is less than the one that permanent had on the battlefield (its last-known information, once it has left). Read in the target of the effect of a dies trigger only.
+   */
+  readonly lesserThanTriggerSubject?: true;
   /** A target's mana value is at most an amount read as the spell resolves (Drown in the Loch, CR 202.3). */
   readonly manaValueAtMostAmount?: IrAmount;
   /** "with mana value equal to that spell's mana value" (Krile Baldesion, CR 202.3): with `manaValueAtMostAmount`, the mana value is exactly the amount (the engine's `manaValueExact`). */
@@ -854,6 +860,7 @@ export type IrAmount =
         | 'goadedPower'
         | 'playersDrew'
         | 'cardsDrawn'
+        | 'cardsRevealed'
         | 'tapped'
         | 'discarded'
         | 'milledValue'
@@ -2467,6 +2474,11 @@ export type IrStaticEffect =
    * 118.8): the spell's own permission, which costs the tapping of the permanents `cost` (a `tapPermanents`) names. The subject is `~`.
    */
   | { readonly kind: 'selfFlashByTapping'; readonly cost: IrCost }
+  /**
+   * "You may cast ~ as though it had flash if you pay {2} more to cast it." (Rout, CR 601.3b, 601.2f, 118.8): the spell's own permission, which costs the plain mana symbols `cost`
+   * (without braces) in addition to the other costs. The subject is `~`.
+   */
+  | { readonly kind: 'selfFlashIfPayMore'; readonly cost: readonly string[] }
   /** "Your opponents can't cast spells with mana value 3 or less." (stage P70, D-282, CR 101.2, 601.2). The subject is `you`. */
   | { readonly kind: 'opponentsCantCastSpells'; readonly spells: IrFilter }
   /**
@@ -2681,8 +2693,9 @@ export type IrStaticEffect =
         | 'dealtToYouAndYourOtherPermanents'
         | 'dealtToYouAndYourPlaneswalkers'
         | 'dealtToYouAndYourPermanents'
-        | 'dealtToYourOther';
-      /** `dealtToYourOther` (Temple Altisaur, "another Dinosaur you control"): what the other permanent is, with no zone, controller or owner. */
+        | 'dealtToYourOther'
+        | 'dealtToYour';
+      /** `dealtToYour` (Losheel, "attacking artifact creatures you control": this permanent too) and `dealtToYourOther` (Temple Altisaur, "another Dinosaur you control"): what the other permanent is, with no zone, controller or owner. */
       readonly recipients?: IrFilter;
       /** "Prevent all but 1 of that damage" (Ajani Steadfast's emblem): the damage left. */
       readonly keep?: number;
