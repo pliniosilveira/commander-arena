@@ -85,6 +85,11 @@ export const EFFECT_BECOMES_SUBTYPE_PERMANENTLY = defineRule<Clauses>({
     'target legendary creature becomes an artifact creature in addition to its other types',
   ],
   parse: (ctx, pos) => {
+    // A lookahead, so a line that does not say "in addition to its other types" fails here and leaves its report to `effect.becomes`.
+    const ahead = pattern(
+      /(?=target [^.]*? becomes an? [^.]*? in addition to (?:its|his|her|their) other types)/iu,
+    )(ctx, pos);
+    if (!ahead.ok) return ahead;
     const head = sequence(
       family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
       literal(' becomes '),
