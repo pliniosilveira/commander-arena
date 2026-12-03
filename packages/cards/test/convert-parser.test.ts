@@ -1879,6 +1879,7 @@ describe('unmatched abilities', () => {
       'amount.that-spells-mana-value',
       'amount.life-lost-this-way',
       'amount.milled-value-this-way',
+      'amount.cards-revealed-this-way',
       'amount.discarded-most-this-way',
       'amount.damage-dealt-this-way',
       'amount.for-each-and-each',
