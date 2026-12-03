@@ -105,6 +105,7 @@ const SAYABLE: ReadonlySet<string> = new Set([
   // D-145: "a commander", "a creature with a counter on it".
   'commander',
   'hasCounter',
+  'noCounter',
   // CR 708.2: "a face-down creature you control".
   'facing',
 ]);
@@ -202,7 +203,10 @@ export function withText(filter: ObjectFilter): string {
     filter.powerAboveBase === true ? 'power greater than its base power' : '',
     (filter.keywords ?? []).map(keywordWords).join(' and '),
   ].filter((p) => p !== '');
-  const without = (filter.notKeywords ?? []).map(keywordWords).join(' or ');
+  const without = [
+    ...(filter.noCounter === undefined ? [] : [counterOnIt(filter.noCounter)]),
+    ...(filter.notKeywords ?? []).map(keywordWords),
+  ].join(' or ');
   // CR 510.2 (D-139): the players this creature dealt combat damage to this turn.
   const whose =
     filter.controllerDealtDamageBySource === true

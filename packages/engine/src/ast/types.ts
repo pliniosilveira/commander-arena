@@ -1156,6 +1156,11 @@ export interface ObjectFilter {
    */
   readonly hasCounter?: true | string;
   /**
+   * "Without a counter on it", "without a +1/+1 counter on it" (CR 122.1; Wave Goodbye): the object has no counter of any kind (`true`) or none of the named kind. Read like `hasCounter`
+   * (as the object is, or as it last was), and the two may be given together.
+   */
+  readonly noCounter?: true | string;
+  /**
    * "Modified creature", "enchant modified creature", "other modified creatures you control" (CR 700.9, D-416): the permanent has a counter on it, is
    * equipped (an Equipment is attached to it), or is enchanted by an Aura that its controller controls (an Aura an opponent controls is no modification).
    * Read where the filter is matched against the game with the permanent's attachments (`select.ts`: a target slot, an `each` selector, an enchant
@@ -9685,6 +9690,17 @@ export type Replacement =
       readonly what: ObjectFilter;
       readonly counter: string;
       readonly extra: number;
+    }
+  /**
+   * "If one or more +1/+1 counters would be put on a creature you control, twice that many +1/+1 counters are put on that creature instead." (Branching Evolution; CR 614.1a, 122.6,
+   * 614.5): as `countersPlus` (the same permanents, the same places that put counters, the ability of the permanent), but the number put on is multiplied by two. Each such effect
+   * applies once to one putting of counters, so two make four times as many. When effects that add and effects that double both name the permanent the order changes the result (CR 616.1:
+   * the player chooses it); the engine always adds first and then doubles, the order that gives the most counters (docs/ROADMAP.md).
+   */
+  | {
+      readonly kind: 'countersDouble';
+      readonly what: ObjectFilter;
+      readonly counter: string;
     }
   /**
    * "Each other Angel you control enters with an additional +1/+1 counter on it for each Angel you already control", "Each other creature

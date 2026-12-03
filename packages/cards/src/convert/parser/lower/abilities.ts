@@ -978,6 +978,23 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       extra: amount.value,
     });
   }
+  if (event.verb === 'countersDouble') {
+    // "If one or more +1/+1 counters would be put on a creature you control, twice that many +1/+1 counters are put on that creature instead." (Branching Evolution, CR 614.1a,
+    // 122.6): the engine's `countersDouble` of the permanent, the permanents as `countersPlus` reads them.
+    const objects = event.args.what;
+    if (objects?.kind !== 'noun' || event.condition !== undefined) return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:countersDouble']);
+    if (blocked !== null) return blocked;
+    const what = lowerFilter(objects);
+    if (!what.ok) return what;
+    const { zone, ...filter } = what.value;
+    void zone;
+    return built({
+      kind: 'countersDouble',
+      what: objects.other ? { ...filter, other: true } : filter,
+      counter: '+1/+1',
+    });
+  }
   if (event.verb === 'proliferateDouble') {
     // CR 701.34a, 614.1a, 614.5 (Tekuthal, Inquiry Dominus): the controller proliferates twice each time they would.
     if (event.condition !== undefined || Object.keys(event.args).length > 0)
@@ -1677,6 +1694,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:keepOneLoyalty',
   'replacement:tokensInstead',
   'replacement:countersPlus',
+  'replacement:countersDouble',
   'replacement:damageBonus',
   'replacement:damageDouble',
   'replacement:drawInstead',
