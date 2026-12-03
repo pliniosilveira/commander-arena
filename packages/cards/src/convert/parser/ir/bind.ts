@@ -212,6 +212,13 @@ function classify(raw: string): Pronoun | null {
   return null;
 }
 
+/** The permanent types a text names by "that <type>" for an object it said before; `~` is never one of those (a self-reference is written "~" or "it"). */
+const NON_CREATURE_PERMANENT_TYPES: ReadonlySet<string> = new Set([
+  'artifact',
+  'enchantment',
+  'land',
+]);
+
 /** Whether an antecedent's filter allows a noun of `type` ("that creature" needs a creature). */
 function compatible(filter: IrFilter, type: string | null): boolean {
   if (type === null || filter.anyTarget === true) return true;
@@ -465,6 +472,13 @@ class Binder {
             (pronoun.chosen !== true || a.noun.det === 'target') &&
             (pronoun.exiled !== true || a.exiled === true) &&
             compatible(a.noun.filter, pronoun.type) &&
+            // Hoard-Smelter Dragon (CR 608.2c): "Destroy target artifact. ~ gets +X/+0 until end of turn, where X is that artifact's mana value": the card's own
+            // `~` names no type, so it fits every type word, but "that artifact", "that land" or "that enchantment" is a permanent the text said before, never `~`.
+            !(
+              a.noun.ref === 'self' &&
+              pronoun.type !== null &&
+              NON_CREATURE_PERMANENT_TYPES.has(pronoun.type)
+            ) &&
             (pronoun.youControl !== true || a.noun.filter.controller === 'you'),
         );
         // Uglúk of the White Hand (CR 608.2c, 603.10a): "Whenever another creature you control dies, put a +1/+1 counter on ~. If that creature was a Goblin or Orc, ...": the
