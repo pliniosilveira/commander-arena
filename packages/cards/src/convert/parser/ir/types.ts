@@ -1644,6 +1644,8 @@ export interface IrTypeList extends IrNode {
   readonly additive?: boolean;
   /** "becomes a 2/2 creature with all creature types" (CR 205.3m, 702.73a): every creature type is added (the engine's `setTypes` `allCreatureTypes`), besides the types listed. */
   readonly allCreatureTypes?: boolean;
+  /** "becomes a legendary 6/6 Nightmare God creature" (Cacophony Unleashed, CR 205.4a): the supertypes the object also has, as names ("legendary"). */
+  readonly supertypes?: readonly string[];
   /** "It's a black Zombie in addition to its other colors and types" (issue 159, CR 105.3): the color letters the object also has, as names ("black"). */
   readonly colors?: readonly string[];
 }
@@ -1764,6 +1766,8 @@ export interface IrToken extends IrNode {
     readonly subtypes: readonly string[];
     readonly cardTypes: readonly string[];
     readonly keywords: readonly string[];
+    /** "..., except it's a 3/3 black Zombie creature in addition to its other types" (Anikthea, CR 707.9b): the copy is exactly these colors, instead of the ones it copies. */
+    readonly colors?: readonly string[];
   };
   /**
    * "..., except it's not legendary and its starting loyalty is 1" (Galadriel deck group 3, CR 707.9b, 205.4a, 306.5b): with `copyOf`, the copy has no legendary supertype
@@ -2625,6 +2629,8 @@ export type IrStaticEffect =
       readonly kind: 'animate';
       readonly power: number;
       readonly toughness: number;
+      /** "has base power and base toughness each equal to its mana value" (Starfield of Nyx): `power` and `toughness` are 0 and not read. */
+      readonly baseFromManaValue?: true;
       readonly cardTypes: readonly string[];
       readonly subtypes: readonly string[];
       readonly grants: readonly IrStaticEffect[];

@@ -606,6 +606,11 @@ export interface ChoosePermanentDecision extends DecisionBase {
    * a listing from the decision alone (`legalActionsForDecision`) can tell which subsets are enough.
    */
   readonly powers?: Readonly<Record<ObjectId, number>>;
+  /**
+   * For an effect choice of permanents with different names (`chooseObjects.differentNames`, Battle for Bretagard, CR 201.2): the name of each permanent in `legal` as the engine derives it
+   * now. The answer may not hold two permanents with the same name. Left out for every other choice.
+   */
+  readonly distinctNames?: Readonly<Record<ObjectId, string>>;
   /** For purpose `'entersCopy'` on a land played from the hand (Vesuva, CR 614.12, 707.9): the face being played, not 0 for the back of a modal double-faced card (CR 712.12). */
   readonly face?: number;
   /** For purpose `'entersCopy'` on a land played from the hand: what it was asked before, so playing it again with the answer does not ask it twice. */

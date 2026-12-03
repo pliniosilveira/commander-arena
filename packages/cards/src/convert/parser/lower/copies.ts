@@ -103,6 +103,16 @@ export function lowerCopyToken(
       addTypes: types,
       ...(abilities.length === 0 ? {} : { abilities }),
     };
+    // Anikthea (CR 707.9b): "a 3/3 black Zombie creature in addition to its other types": the copy is exactly that color.
+    if (extra.colors !== undefined) {
+      const colors: Color[] = [];
+      for (const word of extra.colors) {
+        const letter = colorLetter(word);
+        if (letter === undefined) return { ok: false, needs: [], ...at };
+        colors.push(letter);
+      }
+      exceptions = { ...exceptions, setColors: colors };
+    }
   }
   // "..., except it's not legendary and its starting loyalty is 1" (Galadriel deck group 3, CR 707.9b, 205.4a, 306.5b): the supertype and the loyalty of the copy.
   if (token.copyNotLegendary === true || token.copyStartingLoyalty !== undefined) {

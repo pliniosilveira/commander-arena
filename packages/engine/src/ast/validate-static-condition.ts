@@ -81,11 +81,20 @@ function onlyOwnershipTest(f: ObjectFilter | undefined): boolean {
   return Object.keys(f).every((k) => k === 'notOwnedByYou' || k === 'ownedByYou' || k === 'raw');
 }
 
+/** Whether a filter tests card types and nothing else (`types`, with the `raw` words the grammar keeps; `controller: 'you'` is the controller of the permanent with the ability). */
+function onlyCardTypesTest(f: ObjectFilter | undefined): boolean {
+  if (f === undefined || f.types === undefined || f.types.length === 0) return false;
+  if (f.controller !== undefined && f.controller !== 'you') return false;
+  return Object.keys(f).every((k) => k === 'types' || k === 'controller' || k === 'raw');
+}
+
 function plainOnly(
   c: Condition,
   path: string,
   out: AstIssue[],
   owner = 'a static ability that changes types or colors',
+  /** Whether a count of permanents by card type may be read: only `derive` gives `plainConditionHolds` the layer 4 types it needs (a draw replacement does not). */
+  typeCounts = true,
 ): void {
   // CR 613.8, 122.1 (Arixmethes, Slumbering Isle): "as long as ~ has a slumber counter on it, it's a land": a test of the counters on the permanent itself and nothing else (no type, no
   // keyword, no power: those are what the layers change), which belong to no layer, so layer 4 may read it.
@@ -96,6 +105,9 @@ function plainOnly(
   // CR 108.3, 613.8 (Arvinox, the Mind Flail): "you control three or more permanents you don't own": a count of the permanents the controller controls that they do not own. Who owns an
   // object is no characteristic and no layer changes it, so layer 4 may read it; the filter names nothing else.
   if (c?.kind === 'controlsAtLeast' && onlyOwnershipTest(c.filter)) return;
+  // CR 613.8, 613.1d (Starfield of Nyx): "you control five or more enchantments": a count of the permanents of the controller of the card types the filter names, read from the card types
+  // after layer 1 and the effects of resolved spells and abilities (the first pass `groupTypeEffects` reads too), so it cannot depend on the effect it conditions.
+  if (typeCounts && c?.kind === 'controlsAtLeast' && onlyCardTypesTest(c.filter)) return;
   if (!PLAIN_CONDITIONS.includes(c?.kind)) {
     issue(
       out,
@@ -105,9 +117,10 @@ function plainOnly(
     return;
   }
   if (c.kind === 'and' || c.kind === 'or') {
-    for (const [i, t] of (c.terms ?? []).entries()) plainOnly(t, `${path}.terms[${i}]`, out, owner);
+    for (const [i, t] of (c.terms ?? []).entries())
+      plainOnly(t, `${path}.terms[${i}]`, out, owner, typeCounts);
   } else if (c.kind === 'not') {
-    plainOnly(c.term, `${path}.term`, out, owner);
+    plainOnly(c.term, `${path}.term`, out, owner, typeCounts);
   }
 }
 
@@ -117,7 +130,7 @@ function plainOnly(
  */
 export function checkPlainCondition(c: Condition, path: string, out: AstIssue[]): void {
   checkCondition(c, path, out);
-  plainOnly(c, path, out, 'a replacement of a draw');
+  plainOnly(c, path, out, 'a replacement of a draw', false);
 }
 
 /** Why a filter cannot be read by `derive` without the layers it is part of (D-111, D-120, D-131, D-133). */

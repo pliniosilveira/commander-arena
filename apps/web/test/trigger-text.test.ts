@@ -210,6 +210,15 @@ describe('the other new kinds', () => {
     expect(say({ ...tapper, mana: 'G', what: { types: ['land'] } } as Trigger)).toBeNull();
   });
 
+  test('the final chapter ability of a Saga resolving (Narci, Fable Singer, CR 714.2d)', () => {
+    expect(
+      say({
+        kind: 'finalChapterResolves',
+        what: { subtypes: ['Saga'], controller: 'you' },
+      } as Trigger),
+    ).toBe('Whenever the final chapter ability of a Saga permanent you control resolves');
+  });
+
   test('a shape the words do not cover gives null, never a guess', () => {
     expect(say({ kind: 'futureKind' } as unknown as Trigger)).toBeNull();
     const owned = { kind: 'dies', what: { owner: { kind: 'you' } } } as unknown as Trigger;
@@ -289,6 +298,10 @@ const SAMPLES: Record<Trigger['kind'], Trigger> = {
   entersBatch: { kind: 'entersBatch', what: { token: true, controller: 'you' } },
   becomesTarget: { kind: 'becomesTarget', what: { kind: 'this' }, by: 'opponent' },
   chapter: { kind: 'chapter', from: 1, to: 2 },
+  finalChapterResolves: {
+    kind: 'finalChapterResolves',
+    what: { subtypes: ['Saga'], controller: 'you' },
+  },
   classLevel: { kind: 'classLevel', level: 3 },
   combatDamageBatch: {
     kind: 'combatDamageBatch',

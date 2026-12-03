@@ -280,6 +280,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'token.copy-except-pt-subtype': permanent(
     (e) => `Whenever another creature enters, create ${e}.`,
   ),
+  // Anikthea, Hand of Erebos: the same, with the color the copy has instead of its own.
+  'token.copy-except-additive-colored': permanent(
+    (e) => `Whenever you discard a creature card, create ${e}.`,
+  ),
   'token.copy-except-additive': permanent(
     (e) => `Whenever you discard a creature card, create ${e}.`,
   ),
@@ -1296,6 +1300,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // CR 701.40b: "is turned face up", and "you turn a permanent face up".
   'trigger.turned-face-up': whenever,
   'trigger.you-turn-face-up': whenever,
+  // Narci, Fable Singer (issue 131).
+  'trigger.final-chapter-resolves': whenever,
   'trigger.explores': whenever,
   'amount.cards-in-hand-of-that-player': permanent(
     (e) => `At the beginning of each end step, ~ deals damage to each opponent ${e}.`,
@@ -1948,6 +1954,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Issue 110 (Brightcap Badger, Bello): "Each Fungus and Saproling you control has ...", the noun in the singular of "each".
   'noun.each-pair': permanent((e) => `${e[0]?.toUpperCase()}${e.slice(1)} gets +1/+1.`),
   'static.each-is-creature': asIs,
+  // Issue 131 (Starfield of Nyx): a group that is a creature with its mana value as its base power and toughness while a condition holds.
+  'static.conditional-each-is-creature-mana-value': asIs,
   // Bruna deck, Ajani (D-268).
   'noun.each-type-union': spell((e) => `Exile ${e}.`),
   // Squirreled Away deck, group 4 (Garruk, Cursed Huntsman).

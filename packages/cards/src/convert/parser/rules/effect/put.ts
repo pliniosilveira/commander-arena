@@ -261,6 +261,8 @@ const FROM_HAND_RULE = 'effect.put-from-hand';
 type PutLimit = IrArg | true | 'subject' | { readonly powerLimit: IrAmount };
 /** Stands for "permanent" among the words read before the filter is built. */
 const PERMANENT_MARK = 'permanent';
+/** Starts the two types of "a creature or land card" (Composer of Spring): a card of either type, not of both. */
+const EITHER_MARK = 'either:';
 
 /**
  * `effect.put-from-hand`: "You may put an artifact card from your hand onto the battlefield.", "put a creature card from your hand onto
@@ -282,6 +284,8 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
     'you may put an artifact card from your hand onto the battlefield',
     'put a creature card from your hand onto the battlefield',
     'you may put a land card from your hand onto the battlefield tapped',
+    // Composer of Spring: a creature card or a land card.
+    'you may put a creature or land card from your hand onto the battlefield tapped',
     'you may put a creature card from your graveyard onto the battlefield',
     'you may put a permanent card from your hand onto the battlefield',
     'you may put a Dragon creature card from your hand onto the battlefield',
@@ -309,6 +313,8 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
   ],
   rejects: [
     'you may put a basic card from your hand onto the battlefield',
+    'you may put a creature or land or artifact card from your hand onto the battlefield',
+    'you may put a creature or card from your hand onto the battlefield',
     'you may put an artifact card from your hand onto the battlefield under your control',
     'you may put an artifact from your hand onto the battlefield',
     'you may put two artifact cards from your hand onto the battlefield',
@@ -364,6 +370,16 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
                 ),
                 choice(
                   map(pattern(/permanent(?![\p{L}\p{N}])/iu), (): string[] => [PERMANENT_MARK]),
+                  // Composer of Spring (CR 205.2a): "a creature or land card", a card with either type.
+                  map(
+                    pattern(
+                      new RegExp(
+                        `(?:${PERMANENT_TYPES}) or (?:${PERMANENT_TYPES})(?= card(?![\\p{L}\\p{N}]))`,
+                        'iu',
+                      ),
+                    ),
+                    (m): string[] => [`${EITHER_MARK}${m[0].toLowerCase().replace(' or ', ',')}`],
+                  ),
                   typeWords(PERMANENT_TYPES, false),
                   // Federation Fleet deck, group E (Unification): "a Spacecraft card", a card named by one of the artifact-only subtypes alone (never a creature type: "a Dragon card").
                   map(pattern(/(?=card(?![\p{L}\p{N}]))/u), (): string[] => []),
@@ -453,7 +469,9 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
         limit === true || limit === 'subject' || limit === null || stat !== null
           ? null
           : (limit as IrArg);
-      const types = anyPermanent ? [] : typeWordsRead;
+      const either = typeWordsRead.find((w) => w.startsWith(EITHER_MARK));
+      const eitherTypes = either === undefined ? [] : either.slice(EITHER_MARK.length).split(',');
+      const types = anyPermanent || either !== undefined ? [] : typeWordsRead;
       const objects: IrNoun = {
         kind: 'noun',
         det: 'a',
@@ -463,6 +481,9 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
             ? {
                 anyOf: PERMANENT_CARD_TYPES.map((t): IrFilter => ({ types: [t], raw: t })),
               }
+            : {}),
+          ...(eitherTypes.length > 0
+            ? { anyOf: eitherTypes.map((t): IrFilter => ({ types: [t], raw: t })) }
             : {}),
           ...(types.length > 0 ? { types } : {}),
           ...(subtypes.length > 0 ? { subtypes } : {}),
