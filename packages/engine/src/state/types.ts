@@ -1379,6 +1379,8 @@ export type Instruction =
       /** The effect runs as the player asked by a `playersMay` (`runsAs: 'chooser'`, CR 608.2d): the filter is read for `seat` as "you". */
       readonly asChooser?: true;
       readonly anyNumber?: true;
+      /** `chooseObjects.differentNames` (CR 201.2): no two of the permanents chosen share a name. */
+      readonly differentNames?: true;
       readonly fromMoved?: true;
       /** `chooseObjects.damageSource` (CR 609.7a): the candidates are the permanents and the spells on the stack the filter matches. */
       readonly damageSource?: true;

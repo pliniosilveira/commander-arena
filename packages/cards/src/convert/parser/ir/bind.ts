@@ -1189,6 +1189,7 @@ const SELF_EVENTS: ReadonlySet<string> = new Set([
   'becomesMonstrous',
   // CR 701.40b, 708.8: the permanent has just been turned face up, and is on the battlefield.
   'turnedFaceUp',
+  'finalChapterResolves',
   // The creature has just been declared a blocker, or has just become blocked (stage P21, CR 509.3).
   'blocks',
   'becomesBlocked',

@@ -130,7 +130,8 @@ const NON_SUBTYPE: Parser<Modifier> = (ctx, pos) => {
   const r = sequence(
     literal('non-'),
     satisfy(SUBTYPE_WORD_NUMBERED, (w) => w.plural !== true),
-    literal(' '),
+    // "non-Saga, nonland permanent" (Battle at the Helvault): the comma between two modifiers.
+    choice(literal(', '), literal(' ')),
   )(ctx, pos);
   if (!r.ok) return r;
   const { subtype } = r.value[1];

@@ -609,6 +609,11 @@ function occurrences(
       return event.kind === 'clashWon'
         ? [{ subject: null, seat: event.seat, player: event.seat }]
         : [];
+    case 'finalChapterResolves':
+      // CR 714.2d (Narci, Fable Singer): the Saga whose final chapter ability finished resolving.
+      return event.kind === 'chapterAbilityResolved' && event.final
+        ? [{ subject: event.object, seat: null }]
+        : [];
     case 'becomesMonstrous':
       // CR 701.37a, 701.37b: the permanent that became monstrous.
       return event.kind === 'becameMonstrous' ? [{ subject: event.object, seat: null }] : [];
@@ -1236,6 +1241,7 @@ function matches(
     case 'dealtDamage':
     case 'becomesUntapped':
     case 'becomesMonstrous':
+    case 'finalChapterResolves':
     case 'blocks':
     case 'becomesBlocked':
     case 'becomesUnblocked':
@@ -1675,6 +1681,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'discarded':
     case 'tapped':
     case 'untapped':
+    case 'chapterAbilityResolved': // CR 714.2d: "Whenever the final chapter ability of a Saga you control resolves"
     case 'becameMonstrous': // CR 701.37: "When this creature becomes monstrous"
     case 'tappedForMana':
     case 'becameTarget':

@@ -98,6 +98,8 @@ function selectedFilter(
  */
 interface MovedFilter {
   current: ObjectFilter | null;
+  /** The filters of the earlier `chooseObjects` instructions, by id, for a `chosen` selector after them (CR 608.2d). */
+  chosen?: Map<string, ObjectFilter>;
 }
 
 function walkEffect(
@@ -385,9 +387,19 @@ function walkEffect(
         });
       }
       return;
+    case 'chooseObjects':
+      // CR 608.2d: what a `chosen` selector after it may name is what this filter matches.
+      moved.chosen = new Map([...(moved.chosen ?? []), [effect.id, effect.filter]]);
+      return;
     case 'createCopies':
       // D-213: the copies of a group; a source that could be an Aura asks a question the token has no step for (CR 303.4f).
-      copySourceIssues(selectedFilter(effect.objects, targets), `${path}.objects`, out);
+      copySourceIssues(
+        effect.objects.kind === 'chosen'
+          ? (moved.chosen?.get(effect.objects.id) ?? null)
+          : selectedFilter(effect.objects, targets),
+        `${path}.objects`,
+        out,
+      );
       return;
     case 'createToken': {
       const token = effect.token;
@@ -743,6 +755,7 @@ function triggerSubjectFilter(t: Trigger): ObjectFilter | null {
     case 'becomesTapped':
     case 'becomesUntapped':
     case 'becomesMonstrous':
+    case 'finalChapterResolves':
     case 'turnedFaceUp':
     case 'blocks':
     case 'becomesBlocked':
