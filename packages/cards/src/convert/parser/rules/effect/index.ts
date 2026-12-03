@@ -56,6 +56,7 @@ import { BRAINSTEALER_G9_EFFECT_RULES } from './brainstealer-g9';
 import { BRUNA_EFFECT_RULES } from './bruna';
 import { CASE_EFFECT_RULES } from './case-solved';
 import { CAST_AMONG_EXILED_EFFECT_RULES } from './cast-among-exiled';
+import { CAST_COMMANDER_FREE_EFFECT_RULES } from './cast-commander-free';
 import { CAST_FREE_HAND_VALUE_EFFECT_RULES } from './cast-free-hand-value';
 import { CAST_MILLED_EFFECT_RULES } from './cast-milled';
 import { EFFECT_CHANGE_TARGET } from './change-target';
@@ -107,6 +108,7 @@ import { DAWNBREAK_EFFECT_RULES } from './dawnbreak';
 import { DEATH_TOLL_B_EFFECT_RULES } from './death-toll-b';
 import { DEATH_TOLL_C_EFFECT_RULES } from './death-toll-c';
 import { DEATH_TOLL_WINTER_EFFECT_RULES } from './death-toll-winter';
+import { DEFENDING_EXILES_EFFECT_RULES } from './defending-exiles';
 import { DELAYED_RULES } from './delayed';
 import { DESTROY_COUNTERED_SOURCE_EFFECT_RULES } from './destroy-countered-source';
 import { DICE_TABLE_EFFECT_RULES } from './dice-table';
@@ -213,6 +215,7 @@ import { LAND_CREATURE_COLORED_KEYWORDS_EFFECT_RULES } from './land-creature-col
 import { LAND_CREATURE_COLORLESS_EFFECT_RULES } from './land-creature-colorless';
 import { LAND_CREATURE_KEYWORDS_EFFECT_RULES } from './land-creature-keywords';
 import { LAND_CREATURE_UNBLOCKABLE_EFFECT_RULES } from './land-creature-unblockable';
+import { LEAD_BASE_PT_GAINS_EFFECT_RULES } from './lead-base-pt-gains';
 import { LEAD_GAIN_NEXT_TURN_EFFECT_RULES } from './lead-gain-next-turn';
 import { LEAD_PUMP_GRANT_ABILITY_RULES } from './lead-pump-grant-ability-all';
 import { LIBRARY_RULES } from './library';
@@ -320,9 +323,11 @@ import { RETURN_CONTROL_EFFECT_RULES } from './return-control';
 import { RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES } from './return-it-self-graveyard';
 import { RETURNED_LAND_EFFECT_RULES } from './returned-land';
 import { REVEAL_CHOSEN_TYPE_EFFECT_RULES } from './reveal-chosen-type';
+import { REVEAL_COMPARE_EFFECT_RULES } from './reveal-compare';
 import { REVEAL_TAKE_EFFECT_RULES } from './reveal-take';
 import { REVEAL_THAT_MANY_EFFECT_RULES } from './reveal-that-many';
 import { REVEAL_TOP_DUEL_EFFECT_RULES } from './reveal-top-duel';
+import { REVEAL_TOP_MAY_PUT_EFFECT_RULES } from './reveal-top-may-put';
 import { REVEAL_UNTIL_OTHER_EFFECT_RULES } from './reveal-until-other';
 import { REVEAL_X_CARDS_EFFECT_RULES } from './reveal-x-cards';
 import { REVIVAL_TRANCE_EFFECT_RULES } from './revival-trance';
@@ -354,6 +359,7 @@ import { TRANSFORM_RULES } from './transform';
 import { TRICKY_TERRAIN_MISC_EFFECT_RULES } from './tricky-terrain-misc';
 import { TROYAN_G4_EFFECT_RULES } from './troyan-g4';
 import { TYPE_SHARERS_EFFECT_RULES } from './type-sharers';
+import { UNBOUND_B_EFFECT_RULES } from './unbound-b';
 import { UNBOUND_I_EFFECT_RULES } from './unbound-i';
 import { UP_TO_THAT_MANY_EFFECT_RULES } from './up-to-that-many';
 import { VALIGARMANDA_EFFECT_RULES } from './valigarmanda';
@@ -1587,6 +1593,10 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
           'noun.target-spell-activated-or-triggered-ability',
           // Ahoy Mateys deck, group 10 (Siren Stormtamer).
           'noun.target-spell-or-ability-targeting-you',
+          // Eldrazi Unbound deck, group B (Not of This World).
+          'noun.target-spell-or-ability-targeting-your-permanent',
+          // Kozilek, the Great Distortion: "Counter target spell with mana value X", read only in an ability whose cost discards a card with mana value X.
+          'noun.target-spell-mana-value-of-discarded',
         ],
       }),
     ),
@@ -2011,6 +2021,10 @@ export const EFFECT_RULES = [
   ...EACH_RETURNS_EFFECT_RULES,
   ...EACH_PLAYER_CHOOSES_EXILE_RULES,
   ...CAST_FREE_HAND_VALUE_EFFECT_RULES,
+  // Geode Golem (CR 903.8): "you may cast your commander from the command zone without paying its mana cost".
+  ...CAST_COMMANDER_FREE_EFFECT_RULES,
+  // Calamity of the Titans, Titan's Presence: "the revealed card's mana value / power".
+  ...REVEAL_COMPARE_EFFECT_RULES,
   // Lorwyn Eclipsed (CR 701.68a): "blight 1" as an instruction.
   ...BLIGHT_EFFECT_RULES,
   // Aberrant Return: "Each of them enters with an additional -1/-1 counter on it." after a put onto the battlefield.
@@ -2073,6 +2087,8 @@ export const EFFECT_RULES = [
   EFFECT_EXILE,
   // Witherbloom Witchcraft, group C (issue 190): "return it to the battlefield face down under its owner's control. It's a Forest land".
   ...WITHERBLOOM_C_EARLY_EFFECT_RULES,
+  // Desecrate Reality (Eldrazi Unbound deck, group B): "return a permanent card with an odd mana value from your graveyard to the battlefield", a rule of its own that `effect.return` reads no part of.
+  ...UNBOUND_B_EFFECT_RULES,
   EFFECT_RETURN,
   // Before the plain counter: its phrase is a prefix of this one.
   EFFECT_COUNTER_UNLESS,
@@ -2088,6 +2104,9 @@ export const EFFECT_RULES = [
   // Federation Fleet deck, group B: "each player reveals the top card of their library, then draws a card. For each nonland card revealed this way, put a +1/+1 counter on ~."
   ...PARLEY_EFFECT_RULES,
   ...BECOMES_PERMANENTLY_EFFECT_RULES,
+  ...REVEAL_TOP_MAY_PUT_EFFECT_RULES,
+  ...DEFENDING_EXILES_EFFECT_RULES,
+  ...LEAD_BASE_PT_GAINS_EFFECT_RULES,
   ...GRANT_PERMANENTLY_EFFECT_RULES,
   ...OPPONENT_REVEALS_PUT_EFFECT_RULES,
   // Issue 144 (Throne of Eldraine): the two sentences that restrict mana to the chosen color.

@@ -665,6 +665,7 @@ export function checkFilter(
     if (f[limitKey] === undefined) continue;
     const a = f[limitKey] as {
       kind?: string;
+      stat?: string;
       of?: { kind?: string };
       filter?: ObjectFilter;
     };
@@ -679,6 +680,8 @@ export function checkFilter(
       // CR 208.1, 608.2h (Minn, Wily Illusionist): "with mana value less than or equal to that creature's power": the permanent the trigger is about, as it last was.
       (a?.kind === 'powerOf' && a.of?.kind === 'triggerSubject') ||
       a?.kind === 'triggerDamage' ||
+      // CR 608.2h (Calamity of the Titans): "with mana value less than the revealed card's mana value" (`validateCard` checks the face lists the cost).
+      (a?.kind === 'revealedCard' && a.stat === 'manaValue') ||
       // CR 107.3a: "a spell with mana value X or less from your hand" (castFree), the X announced for the spell that is resolving.
       a?.kind === 'x' ||
       // CR 603.3d: "with mana value less than or equal to that spell's mana value" (a cast trigger; `validateCard` checks the trigger).
@@ -3314,6 +3317,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         }
         checkFilter(a.filter, `${path}.filter`, out);
       }
+      if (a.anyPlayer !== undefined && a.anyPlayer !== true) {
+        issue(out, `${path}.anyPlayer`, 'anyPlayer is true or absent');
+      }
       break;
     case 'damageDealtToThisTurn':
       checkPlayerSelector(a.player, `${path}.player`, scope, out);
@@ -3414,6 +3420,12 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         ) {
           issue(out, `${path}.${key}`, 'history does not record this property');
         }
+      }
+      break;
+    case 'revealedCard':
+      // CR 608.2h (Calamity of the Titans): what the spell's additional cost revealed; the face is checked as a whole (`checkRevealedCard`).
+      if (!isOneOf(a.stat, ['manaValue', 'power'])) {
+        issue(out, `${path}.stat`, "revealedCard reads the 'manaValue' or the 'power'");
       }
       break;
     case 'sacrificedAsCost':
@@ -4407,6 +4419,9 @@ export function checkCost(
       }
       break;
     case 'behold':
+      if (cost.handOnly !== undefined && cost.handOnly !== true) {
+        issue(out, `${path}.handOnly`, 'handOnly must be true when present');
+      }
       // CR 701.4 (D-151): the filter is a quality shared by hand cards and permanents, not a zone or controller restriction.
       checkFilter(cost.filter, `${path}.filter`, out);
       if (
@@ -4522,6 +4537,20 @@ export function checkCost(
       }
       if (cost.named !== undefined && cost.named !== true) {
         issue(out, `${path}.named`, 'named must be true when present');
+      }
+      // Kozilek, the Great Distortion (CR 202.3, 602.2b): the card has the mana value of the spell the first target slot chose; one card, nothing else narrows it.
+      if (
+        cost.manaValueOfTarget !== undefined &&
+        (cost.manaValueOfTarget !== true ||
+          cost.count !== 1 ||
+          cost.filter !== undefined ||
+          cost.named !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.manaValueOfTarget`,
+          'manaValueOfTarget is true, with a count of 1 and no filter or name',
+        );
       }
       break;
     case 'exileFromGraveyard': {
@@ -4971,6 +5000,7 @@ export function checkCondition(
     case 'movedShareAllCardTypes':
     case 'manaValueAtMostAmount':
     case 'manaValueAtLeastAmount':
+    case 'powerAtMostAmount':
     case 'objectMatches':
     case 'discardedAsCostMatches':
     case 'returnedAsCostMatches':
@@ -5028,6 +5058,12 @@ export function checkCondition(
       // D-206: the mana spent on the spell that caused a cast trigger.
       if (!isCount(c.count) || c.count < 1) {
         issue(out, `${path}.count`, 'the mana spent is a whole number of 1 or more');
+      }
+      break;
+    case 'colorlessManaSpentAtLeast':
+      // CR 601.2h (Desecrate Reality): the colorless mana spent on the source spell.
+      if (!isCount(c.count) || c.count < 1) {
+        issue(out, `${path}.count`, 'the colorless mana spent is a whole number of 1 or more');
       }
       break;
     case 'manaSpentLessThanManaValue':
@@ -6983,6 +7019,7 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
         issue(out, `${path}.compare.value`, 'a total mana value is compared with a whole number');
       }
       break;
+    case 'powerAtMostAmount':
     case 'manaValueAtLeastAmount':
     case 'manaValueAtMostAmount': {
       // CR 202.3, 608.2c (Meren of Clan Nel Toth): the mana value of a target, the object that was moved or the one that caused the trigger, against an amount read now.
@@ -9712,7 +9749,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           !untilExile &&
           (chosen === null ||
             // CR 101.4, 608.2d (Foreboding Steamboat): "each player chooses two creatures they control. Exile them ...": each player's choice among the permanents they control.
+            // CR 508.5, 608.2d (Bane of Bala Ged): "defending player exiles two permanents they control": the player the effect names (`player`) chooses among their own permanents.
             (chosen.players === undefined &&
+              e.player === undefined &&
               chosen.filter?.zone !== 'hand' &&
               chosen.filter?.zone !== 'graveyard'))
         ) {
@@ -10616,11 +10655,29 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           checkFilter(choose.filter, `${path}.objects.filter`, out);
         }
         // Issue 102 (Diviner of Mist): or from the controller's graveyard, with the rider that exiles the spell.
-        if (choose.filter?.zone !== 'hand' && choose.filter?.zone !== 'graveyard') {
+        if (
+          choose.filter?.zone !== 'hand' &&
+          choose.filter?.zone !== 'graveyard' &&
+          choose.filter?.zone !== 'command'
+        ) {
           issue(
             out,
             `${path}.objects.filter.zone`,
-            'the card is chosen from the hand or the graveyard: the filter says zone "hand" or "graveyard"',
+            'the card is chosen from the hand, the graveyard or the command zone: the filter says zone "hand", "graveyard" or "command"',
+          );
+        }
+        // Geode Golem (CR 903.8, 608.2g): "cast your commander from the command zone": the commander of the controller, nothing else about the card.
+        if (
+          choose.filter?.zone === 'command' &&
+          (e.play !== undefined ||
+            e.max !== undefined ||
+            e.exileInstead !== undefined ||
+            choose.filter.commander !== 'yours')
+        ) {
+          issue(
+            out,
+            `${path}.objects.filter`,
+            'a card chosen from the command zone is the commander of the controller (commander "yours"), cast, with no play, max or exileInstead',
           );
         }
         if (

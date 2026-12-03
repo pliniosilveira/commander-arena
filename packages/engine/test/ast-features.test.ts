@@ -172,6 +172,7 @@ describe('the dimensions', () => {
       // CR 202.3, 608.2c: "If that card's mana value is less than or equal to the number of experience counters you have".
       'manaValueAtMostAmount',
       'manaValueAtLeastAmount',
+      'powerAtMostAmount',
       // D-210: "if a creature card was discarded this way".
       'thisWayAtLeast',
       'diedThisWay',
@@ -199,6 +200,7 @@ describe('the dimensions', () => {
       'manaSpentAtLeast',
       'manaSpentLessThanManaValue',
       'manaSpentFromSubtype',
+      'colorlessManaSpentAtLeast',
       'castFromZone',
       // Issue 100: "When this creature enters, if you cast it".
       'wasCast',

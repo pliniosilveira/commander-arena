@@ -1218,6 +1218,8 @@ const OTHERWISE_PUT_INTO_HAND = /^otherwise, put that card into your hand\.$/i;
 const MAY_CAST_IF_LESSER =
   /^you may cast it without paying its mana cost if it['’]s a spell with lesser mana value\.$/i;
 const ELSE_CAST_INTO_HAND = /^if you don['’]t cast it, put it into your hand\.$/i;
+/** "You may put that card onto the battlefield if it's a permanent card with mana value 3 or less." (Matter Reshaper, issue 130): the middle sentence of `effect.reveal-top-may-put`, with `OTHERWISE_PUT_INTO_HAND` after it. */
+const MAY_PUT_ONTO_IF_CARD = /^you may put that card onto the battlefield if it['’]s an? [^.]*\.$/i;
 /** Descendants' Path (CR 701.20a, 205.3m, 608.2g): the same three sentences with a creature card that shares a creature type with a creature you control, and the bottom of the library. */
 const MAY_CAST_IF_SHARES =
   /^if it['’]s a creature card that shares a creature type with a creature you control, you may cast it without paying its mana cost\.$/i;
@@ -1953,6 +1955,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, REVEAL_TOP_CARD) &&
       said(b, MAY_CAST_IF_LESSER) &&
       said(c, ELSE_CAST_INTO_HAND)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, REVEAL_TOP_CARD) &&
+      said(b, MAY_PUT_ONTO_IF_CARD) &&
+      said(c, OTHERWISE_PUT_INTO_HAND)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;

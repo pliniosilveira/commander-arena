@@ -100,6 +100,7 @@ import { DAWNBREAK_LOWERINGS } from './dawnbreak';
 import { DEATH_TOLL_B_LOWERINGS } from './death-toll-b';
 import { DEATH_TOLL_C_LOWERINGS } from './death-toll-c';
 import { DEATH_TOLL_WINTER_LOWERINGS } from './death-toll-winter';
+import { DEFENDING_EXILES_LOWERINGS } from './defending-exiles';
 import { DESTINY_LOWERINGS } from './destiny';
 import { DESTROY_COUNTERED_SOURCE_LOWERINGS } from './destroy-countered-source';
 import { DINOSAUR_LOWERINGS } from './dinosaurs';
@@ -234,9 +235,11 @@ import { RANDOM_OPPONENT_LOWERINGS } from './random-opponent';
 import { RETURN_CONTROL_LOWERINGS } from './return-control';
 import { RETURNED_LAND_LOWERINGS } from './returned-land';
 import { REVEAL_CHOSEN_TYPE_LOWERINGS } from './reveal-chosen-type';
+import { REVEAL_COMPARE_LOWERINGS } from './reveal-compare';
 import { REVEAL_TAKE_LOWERINGS } from './reveal-take';
 import { REVEAL_TOP_CARD_LOWERINGS } from './reveal-top-card';
 import { REVEAL_TOP_DUEL_LOWERINGS } from './reveal-top-duel';
+import { REVEAL_TOP_MAY_PUT_LOWERINGS } from './reveal-top-may-put';
 import { REVIVAL_TRANCE_LOWERINGS } from './revival-trance';
 import { RIDERS_B_LOWERINGS } from './riders-b';
 import { SEARCH_PAIR_LOWERINGS } from './search-pair';
@@ -516,6 +519,12 @@ function simple(
     lower: (clause, ctx) =>
       selfRefusal(clause, ctx) ??
       goneRefusal(clause, ctx, verb) ??
+      // Kozilek, the Great Distortion (CR 202.3, 602.2b): "target spell with mana value X" is the mana value of the card the cost of the same ability discards; with no such cost it names nothing.
+      (operand(clause, 'objects')?.kind === 'noun' &&
+      (operand(clause, 'objects') as IrNoun).filter.manaValueOfDiscarded === true &&
+      !ctx.costDiscardsByTargetManaValue
+        ? failure(clause)
+        : null) ??
       // "... until ~ leaves the battlefield" lasts as long as a permanent does: an instant or a sorcery has none (stage P33, D-150).
       (verb === 'exile' &&
       (clause.args.until !== undefined || clause.args.untilMonarch !== undefined) &&
@@ -724,7 +733,15 @@ function lowerChosenReturn(clause: IrClause, what: IrNoun, zone: string): LowerR
   // CR 608.2d, 110.2a (Haunting Voyage, D-139): "Return up to two creature cards of that type from your graveyard to the battlefield": the controller chooses none up to
   // that many cards of their graveyard, which enter under their control. Only the "up to" form of cards of a graveyard is read onto the battlefield.
   const toBattlefield = zone === 'battlefield';
-  if (zone !== 'hand' && !(toBattlefield && what.upTo === true)) return failure(clause);
+  // Desecrate Reality (CR 608.2d, 110.2a): "Return a permanent card with an odd mana value from your graveyard to the battlefield": the one card is chosen as the effect resolves, not optional.
+  const oneFromGraveyard =
+    toBattlefield &&
+    what.upTo !== true &&
+    what.count === undefined &&
+    what.filter.zone === 'graveyard';
+  if (zone !== 'hand' && !(toBattlefield && what.upTo === true) && !oneFromGraveyard) {
+    return failure(clause);
+  }
   const blocked = missingFeatures(['selector:choose']);
   if (blocked.length > 0) return failure(clause, blocked);
   const filter = lowerFilter(what);
@@ -3778,6 +3795,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...PUT_MILLED_LOWERINGS,
   ...QUICK_DRAW_LOWERINGS,
   ...EARTHBEND_LOWERINGS,
+  ...REVEAL_COMPARE_LOWERINGS,
   ...KEFKA_LOWERINGS,
   ...F144_LOWERINGS,
   ...GYCAST_LOWERINGS,
@@ -3802,6 +3820,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...RANDOM_OPPONENT_LOWERINGS,
   ...FLORIAN_LOWERINGS,
   ...BECOMES_PERMANENTLY_LOWERINGS,
+  ...REVEAL_TOP_MAY_PUT_LOWERINGS,
+  ...DEFENDING_EXILES_LOWERINGS,
   ...OPPONENT_REVEALS_PUT_LOWERINGS,
   ...EXILE_OWNER_CAST_LOWERINGS,
   ...SHELL_GAME_LOWERINGS,

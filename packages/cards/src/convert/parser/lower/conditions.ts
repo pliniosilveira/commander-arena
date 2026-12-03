@@ -624,6 +624,8 @@ export function lowerCondition(
       const amount = lowerAmount(test.amount, ctx ?? newContext('ability', []), c.rule);
       if (!amount.ok) return amount;
       const { cmp, value } = test.compare;
+      // CR 402.1, 608.2c (Kozilek, the Great Distortion): "equal to the difference" after "if you have fewer than seven cards in hand" is the number less the cards in hand.
+      if (test.fewerThan !== undefined && ctx !== undefined) ctx.comparedHandLimit = test.fewerThan;
       return ok({ kind: 'amountIs', amount: amount.value, compare: { cmp, value } });
     }
     case 'amountIsPrime': {
@@ -1027,6 +1029,14 @@ export function lowerCondition(
         ? failure(c, blocked)
         : ok({ kind: 'manaSpentFromSubtype', subtype: test.subtype });
     }
+    case 'colorlessManaSpentAtLeast': {
+      // CR 106.1, 601.2h (Desecrate Reality): "~" is the spell the text belongs to, read from its own stack data; in any other text no spell is named, so it is not lowered.
+      if (ctx?.owner !== 'spell') return failure(c, []);
+      const blocked = missingFeatures(['condition:colorlessManaSpentAtLeast']);
+      return blocked.length > 0
+        ? failure(c, blocked)
+        : ok({ kind: 'colorlessManaSpentAtLeast', count: test.count });
+    }
     case 'cardLeftYourGraveyard': {
       // CR 400.7 (stage P49, D-206): the turn log of cards that left a graveyard.
       const blocked = missingFeatures(['condition:cardLeftYourGraveyard']);
@@ -1372,6 +1382,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:playedLandThisTurn',
   'condition:castFromZone',
   'condition:spellTargets',
+  'condition:colorlessManaSpentAtLeast',
   'condition:controlsRingBearer',
   'condition:thisIsRingBearer',
   'condition:ringTemptedAtLeast',

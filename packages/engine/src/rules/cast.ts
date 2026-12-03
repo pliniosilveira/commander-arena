@@ -244,9 +244,11 @@ export function beginCast(
       ? 'hand'
       : obj.zone === 'library'
         ? 'library' // CR 608.2g: "look at the top seven cards ... you may cast a spell from among them"
-        : obj.zone === 'graveyard'
-          ? 'graveyard' // D-350: "cast target instant or sorcery card from a graveyard"
-          : 'exile'
+        : obj.zone === 'command'
+          ? 'command' // CR 903.8 (Geode Golem): "cast your commander from the command zone", with its commander tax
+          : obj.zone === 'graveyard'
+            ? 'graveyard' // D-350: "cast target instant or sorcery card from a graveyard"
+            : 'exile'
     : castZone(state, seat, obj, alternative, face);
   if (zone === null) return fail('That card is not in a zone it can be cast from');
 
@@ -2051,6 +2053,10 @@ function withManaSpent(
         ...(spentSnow > 0 ? { snow: spentSnow } : {}),
         // Issue 310 (Converge, CR 105.1): the colors of the five that the mana spent had; colorless is no color.
         colors: COLORS.filter((color) => spentColors.includes(color)),
+        // CR 106.1, 601.2h (Desecrate Reality): the colorless mana spent; left out when there was none, so a spell that was paid with colors only keeps its shape.
+        ...(spentColors.some((color) => color === 'C')
+          ? { colorless: spentColors.filter((color) => color === 'C').length }
+          : {}),
       },
     },
   });

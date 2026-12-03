@@ -9,6 +9,7 @@ import type { ObjectId, SeatId } from '../ids';
 import type { NewDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
 import type { GameState } from '../state/types';
+import { statOf } from './amounts';
 import { nameOf } from './damage-order-text';
 import { discardOne } from './madness';
 import { matchesFilter } from './select';
@@ -27,9 +28,15 @@ export function discardCandidates(
   state: GameState,
   seat: SeatId,
   source: ObjectId,
-  spec: Pick<Extract<Cost, { kind: 'discard' }>, 'filter' | 'named'> | null,
+  spec: Pick<Extract<Cost, { kind: 'discard' }>, 'filter' | 'named' | 'manaValueOfTarget'> | null,
+  // Kozilek, the Great Distortion (CR 202.3, 602.2b): the mana value of the spell the first target slot chose, for `manaValueOfTarget`. Absent while no target is chosen (the question
+  // "may this be activated at all?"): every card is then a candidate, and the targets offered are those a card of the hand matches (`discardMatchedTargets`).
+  targetManaValue?: number,
 ): ObjectId[] {
   const hand = state.seats[seat]?.hand ?? [];
+  if (spec?.manaValueOfTarget === true && targetManaValue !== undefined) {
+    return hand.filter((id) => statOf(state, id, 'manaValue') === targetManaValue);
+  }
   if (spec === null || (spec.filter === undefined && spec.named !== true)) return [...hand];
   const name = nameOf(state, source);
   return hand.filter((id) => {
@@ -41,6 +48,23 @@ export function discardCandidates(
       matchesFilter(state, card, { ...spec.filter, zone: 'hand' }, { controller: seat, source })
     );
   });
+}
+
+/** Whether the cost list has a discard of a card with the mana value of the spell the first target slot chooses (Kozilek, the Great Distortion). */
+export function discardsByTargetManaValue(cost: readonly Cost[]): boolean {
+  return cost.some((c) => c.kind === 'discard' && c.manaValueOfTarget === true);
+}
+
+/**
+ * Kozilek, the Great Distortion (CR 202.3, 602.2b): whether `seat` holds a card whose mana value is that of the object `target` (a spell on the stack counts the X it was cast with,
+ * a card in the hand counts an {X} as 0, CR 202.3e), the card the cost of the ability discards when that object is the target.
+ */
+export function holdsCardOfManaValueOf(state: GameState, seat: SeatId, target: ObjectId): boolean {
+  const value = statOf(state, target, 'manaValue');
+  return (
+    value !== null &&
+    (state.seats[seat]?.hand ?? []).some((id) => statOf(state, id, 'manaValue') === value)
+  );
 }
 
 /**

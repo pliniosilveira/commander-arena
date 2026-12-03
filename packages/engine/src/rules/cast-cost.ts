@@ -116,7 +116,7 @@ export interface SpellCost {
   readonly discardFilter?: ObjectFilter;
   /** The filter of the single Behold cost, or null. */
   readonly behold: ObjectFilter | null;
-  /** The Behold cost is a plain reveal of a card from the hand (no permanent can be chosen). */
+  /** The Behold cost reveals a card of the hand only and the spell remembers it (`Cost` `behold` with `handOnly`). */
   readonly beholdHandOnly?: true;
   /** How many other cards of the caster's graveyard are exiled (Escape, CR 702.138a, D-124). */
   readonly exile: number;

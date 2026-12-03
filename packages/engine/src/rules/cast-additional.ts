@@ -25,6 +25,7 @@ import type { NewDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
 import { patchObject } from '../state/ops';
 import type { GameState } from '../state/types';
+import { statOf } from './amounts';
 import { beholdCandidates } from './behold';
 import { blightCandidates } from './blight-candidates';
 import { blightChosenEvent, putBlightCounters } from './blight-effect';
@@ -112,7 +113,13 @@ function payBehold(state: GameState, events: GameEvent[], finish: Finish): Resul
   if (filter === null) return paySacrifice(state, events, finish);
   const handOnly = casting.extra?.beholdHandOnly === true;
   const legal = beholdCandidates(state, casting.seat, casting.object, filter, handOnly);
-  if (legal.length === 0) return fail('You cannot behold a matching card or permanent');
+  if (legal.length === 0) {
+    return fail(
+      handOnly
+        ? 'You cannot reveal a matching card from your hand'
+        : 'You cannot behold a matching card or permanent',
+    );
+  }
   return pause({ ...state, casting: { ...casting, stage: 'behold' } }, events, {
     kind: 'chooseCards',
     seat: casting.seat,
@@ -149,6 +156,24 @@ function beholdChosen(
       names: [derive(state, object).name],
       from: 'hand',
     });
+  }
+  // Calamity of the Titans (CR 701.20a, 608.2h): the spell remembers the card revealed as it was, for the amount `revealedCard` (the card need not still be in the hand when it resolves).
+  const spell = state.objects[casting.object];
+  if (
+    casting.extra?.beholdHandOnly === true &&
+    casting.activation === null &&
+    object.zone === 'hand' &&
+    spell?.stack != null
+  ) {
+    const revealed = {
+      manaValue: statOf(state, object.id, 'manaValue') ?? 0,
+      power: statOf(state, object.id, 'power') ?? 0,
+    };
+    return paySacrifice(
+      patchObject(state, casting.object, { stack: { ...spell.stack, revealedCard: revealed } }),
+      events,
+      finish,
+    );
   }
   return paySacrifice(state, events, finish);
 }

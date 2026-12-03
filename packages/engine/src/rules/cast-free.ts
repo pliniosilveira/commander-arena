@@ -97,7 +97,9 @@ export function freeCandidates(
         ? // CR 608.2g: a card of the controller's hand, or (issue 102, Diviner of Mist) of their graveyard, as the filter says.
           ((ins.objects.filter.zone === 'graveyard'
             ? state.seats[seat]?.graveyard
-            : state.seats[seat]?.hand
+            : ins.objects.filter.zone === 'command'
+              ? state.seats[seat]?.command
+              : state.seats[seat]?.hand
           )?.filter((id) => {
             const card = state.objects[id];
             return (
@@ -108,7 +110,10 @@ export function freeCandidates(
                 card,
                 {
                   ...ins.objects.filter,
-                  zone: ins.objects.filter.zone === 'graveyard' ? 'graveyard' : 'hand',
+                  zone:
+                    ins.objects.filter.zone === 'graveyard' || ins.objects.filter.zone === 'command'
+                      ? ins.objects.filter.zone
+                      : 'hand',
                 },
                 ctx,
               )
@@ -182,7 +187,9 @@ export function runCastFree(
         ? 'library'
         : first === 'graveyard'
           ? 'graveyard'
-          : 'hand';
+          : first === 'command'
+            ? 'command'
+            : 'hand';
   return {
     state,
     events: [],
@@ -221,7 +228,9 @@ export function runCastFree(
                       : ins.objects.kind === 'choose'
                         ? ins.objects.filter.zone === 'graveyard'
                           ? 'a card from your graveyard'
-                          : 'a card from your hand'
+                          : ins.objects.filter.zone === 'command'
+                            ? 'your commander from the command zone'
+                            : 'a card from your hand'
                         : 'the exiled card'
             } ${
               ins.paying === true

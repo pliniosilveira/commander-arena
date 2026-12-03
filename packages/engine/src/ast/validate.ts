@@ -418,6 +418,9 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       } else if (kindOf(r.count) === 'aggregate') {
         // Towering Titan: the total of a stat over a group, read as the permanent enters.
         checkStateAmount(r.count as Amount, `${path}.count`, out, 'an enters-with count');
+      } else if (kindOf(r.count) === 'greatestCountOfAnOpponent') {
+        // Investigator's Journal: the most of a kind of permanent one player controls, read as the permanent enters.
+        checkStateAmount(r.count as Amount, `${path}.count`, out, 'an enters-with count');
       } else if (kindOf(r.count) === 'diedThisTurn') {
         // Issue 101: the creatures that died this turn, read from the history as the permanent enters; no state of the game is read, so nothing more to check.
         checkStateAmount(r.count as Amount, `${path}.count`, out, 'an enters-with count');
@@ -482,6 +485,9 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
         );
       }
       // CR 702.138c (D-124): "escapes with" is the only conditional form; it needs an escape cost (`checkCastFace`).
+      if (r.onlyIfKicked !== undefined && r.onlyIfKicked !== true) {
+        issue(out, `${path}.onlyIfKicked`, 'onlyIfKicked is true or absent');
+      }
       if (r.ifEscaped !== undefined && r.ifEscaped !== true) {
         issue(out, `${path}.ifEscaped`, 'ifEscaped is true or absent');
       }
@@ -817,6 +823,13 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       }
       if (s.oncePerTurn !== undefined && s.oncePerTurn !== true) {
         issue(out, `${path}.oncePerTurn`, 'oncePerTurn must be true when present');
+      }
+      if (s.anySpell !== undefined && (s.anySpell !== true || s.oncePerTurn !== true)) {
+        issue(
+          out,
+          `${path}.anySpell`,
+          'anySpell must be true, and only for a grant once each turn',
+        );
       }
       checkFilter(s.what, `${path}.what`, out);
       if (s.what?.controller !== 'you') {
@@ -2425,6 +2438,30 @@ function checkSacrificedAsCost(face: CardFace, path: string, out: AstIssue[]): v
 }
 
 /**
+ * CR 608.2h (Calamity of the Titans): the amount `revealedCard` reads the card a spell revealed for its additional cost, so the face lists a `behold` cost with `handOnly`, and only the
+ * text of the spell reads it (an ability of the card does not: the spell is what remembers the card).
+ */
+function checkRevealedCard(face: CardFace, path: string, out: AstIssue[]): void {
+  const reads = (node: unknown) => effectHas(node, 'revealedCard');
+  const lists = (face.additionalCosts ?? []).some(
+    (c) => c?.kind === 'behold' && c.handOnly === true,
+  );
+  if (!reads(face.spell) && !face.abilities.some(reads)) return;
+  if (!lists) {
+    issue(
+      out,
+      path,
+      'revealedCard reads the card a spell revealed for its additional cost: the face needs a behold cost with handOnly',
+    );
+  }
+  face.abilities.forEach((a, i) => {
+    if (reads(a)) {
+      issue(out, `${path}.abilities[${i}]`, 'revealedCard is read by the text of the spell only');
+    }
+  });
+}
+
+/**
  * CR 602.2b, 701.9a: the condition `discardedAsCostMatches` reads the cards the cost of an activated ability discarded from the hand, so only an activated ability whose own cost
  * discards (a `discard` cost that is not "this card" or an X) reads it.
  */
@@ -3363,6 +3400,26 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         false,
         Array.isArray(a.cost) && hasXCost(a.cost),
       );
+      // Kozilek, the Great Distortion (CR 202.3, 602.2b): "Discard a card with mana value X" reads the mana value of the spell the first target slot chooses.
+      if (
+        Array.isArray(a.cost) &&
+        a.cost.some((c) => c?.kind === 'discard' && c.manaValueOfTarget === true)
+      ) {
+        const first = a.targets?.[0];
+        if (
+          first === undefined ||
+          first.what?.kind !== 'object' ||
+          first.what.filter.zone !== 'stack' ||
+          first.countX === true ||
+          first.min === 0
+        ) {
+          issue(
+            out,
+            `${path}.cost`,
+            'a discard by the mana value of the target needs a first target slot that is a spell on the stack, with a target to choose',
+          );
+        }
+      }
       if (
         (a.targets ?? []).some((t) => t.countX === true) &&
         !(Array.isArray(a.cost) && hasXCost(a.cost))
@@ -3735,6 +3792,7 @@ function checkFace(face: CardFace, path: string, supported: boolean, out: AstIss
     checkAdditionalCosts(face.additionalCosts, `${path}.additionalCosts`, out);
   }
   checkSacrificedAsCost(face, path, out);
+  checkRevealedCard(face, path, out);
   checkDiscardedAsCost(face, path, out);
   checkReturnedAsCost(face, path, out);
   checkAdditionalCostPaid(face, path, out);

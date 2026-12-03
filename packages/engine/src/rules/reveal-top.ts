@@ -48,6 +48,34 @@ export function runRevealTop(
       if (effect.onMatch !== undefined) {
         // "If it's a creature or land card, draw a card": the effect is the revealing player's own ("you" is that player), and the card stays on top.
         moves.push({ kind: 'effect', effect: effect.onMatch, as: seat });
+      } else if (effect.to !== undefined && effect.optional === true) {
+        // "You may put that card onto the battlefield if it's a permanent card with mana value 3 or less. Otherwise, put that card into your hand." (CR 608.2d, 701.20a): the player who
+        // revealed it is asked; a card they decline goes where a card that does not match goes (the `otherwiseTo` the validator requires), as the ruling says.
+        const card: Effect = {
+          kind: 'moveToZone',
+          objects: { kind: 'boundObjects', ids: [top], zone: 'library' },
+          to: effect.to,
+          ...(effect.to === 'battlefield' ? { controller: 'owner' as const } : {}),
+          ...(effect.to === 'battlefield' && effect.tapped === true
+            ? { tapped: true as const }
+            : {}),
+        };
+        moves.push({ kind: 'effect', as: seat, effect: { kind: 'may', effect: card } });
+        if (effect.otherwiseTo !== undefined) {
+          moves.push({
+            kind: 'effect',
+            as: seat,
+            effect: {
+              kind: 'conditional',
+              condition: { kind: 'not', term: { kind: 'didPrevious' } },
+              effect: {
+                kind: 'moveToZone',
+                objects: { kind: 'boundObjects', ids: [top], zone: 'library' },
+                to: effect.otherwiseTo,
+              },
+            },
+          });
+        }
       } else if (effect.to !== undefined) {
         // The player who revealed it puts it onto the battlefield, so it is under their control (CR 110.2a): its owner, the library being theirs.
         moves.push(

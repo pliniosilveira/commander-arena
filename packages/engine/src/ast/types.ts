@@ -376,7 +376,15 @@ export type Amount =
    * the number of objects `filter` matches that player controls, and the greatest of those numbers (0 with no opponent). `filter` names no controller, owner or `controlledBy`: the
    * controller is each opponent in turn. Read as the amount is read (for a cost reduction, as the total cost is determined).
    */
-  | { readonly kind: 'greatestCountOfAnOpponent'; readonly filter: ObjectFilter }
+  | {
+      readonly kind: 'greatestCountOfAnOpponent';
+      readonly filter: ObjectFilter;
+      /**
+       * "... the greatest number of creatures a player controls" (Investigator's Journal; CR 109.4, 614.12): every player still in the game counts, the controller too, not only the
+       * opponents.
+       */
+      readonly anyPlayer?: true;
+    }
   /**
    * "For each player who lost life this turn", "the number of your opponents who were dealt combat damage by this creature or a Dragon this turn" (CR 102.1, 608.2c): how many players
    * `of` names, as the amount is read (the player selectors that read the game: `lostLifeThisTurn`, `combatDamagedThisTurn`, `eachPlayer`, `eachOpponent`, ...). Not a static
@@ -632,6 +640,12 @@ export type Amount =
   | { readonly kind: 'sacrificedAsCost' }
   /** "For each card exiled this way" as an additional spell cost: the chosen cards for the cast, read at CR 601.2f. */
   | { readonly kind: 'exiledAsCost' }
+  /**
+   * "Exile each creature and planeswalker with mana value less than the revealed card's mana value" (Calamity of the Titans), "... its power is less than or equal to the revealed card's
+   * power" (Titan's Presence; CR 608.2h, 113.7a): the mana value or power the card revealed for the additional cost of the spell (`Cost` `behold` with `handOnly`) had as it was revealed, read
+   * as the spell resolves, so the card need not still be in the hand. 0 when nothing was revealed (the power of a card with none is 0). Only in the text of a spell whose face lists such a cost.
+   */
+  | { readonly kind: 'revealedCard'; readonly stat: 'manaValue' | 'power' }
   /**
    * "Put charge counters equal to its power on this permanent" (CR 702.184a, Station): the power the creature tapped to pay the cost of the activated ability had as it was
    * tapped (CR 608.2h, 113.7a: the ability resolves later, and the creature may have changed or be gone), added up when the cost taps more than one. Only in the effect of an
@@ -2375,6 +2389,13 @@ export type Cost =
        */
       readonly named?: true;
       /**
+       * "Discard a card with mana value X: Counter target spell with mana value X" (Kozilek, the Great Distortion; CR 202.3, 602.2b, 701.9, 118.8): the card discarded has the mana value of the
+       * spell the first target slot of the ability chose (the targets are chosen before the costs are paid), so the target determines X. Only in a cost of an activated ability whose first
+       * target slot is a spell on the stack, with a count of 1 and no filter, name, `hand` or `countX`. The question "may this be activated at all?" and the targets offered ask that some
+       * card of the hand has the mana value of the spell (a card in the hand counts an {X} in its mana cost as 0, a spell counts the X it was cast with, CR 202.3e).
+       */
+      readonly manaValueOfTarget?: true;
+      /**
        * "Discard your hand" (D-626, CR 701.9, issue 160): every card of the hand, none chosen; `count` is 0 and unread, and a player with an empty hand pays it with
        * nothing to discard. Only in a cost of an activated ability.
        */
@@ -2395,7 +2416,8 @@ export type Cost =
       readonly kind: 'behold';
       readonly filter: ObjectFilter;
       /**
-       * "Reveal a Dinosaur card from your hand" (CR 701.4 is Behold; a plain reveal): only a card of the hand can be chosen, never a permanent.
+       * "As an additional cost to cast this spell, reveal a colorless creature card from your hand" (Calamity of the Titans, Titan's Presence; CR 701.20a, 118.8, 601.2b): only a card of the
+       * hand is revealed, never a permanent, and the spell remembers its mana value and power as it was revealed (`StackData.revealedCard`), which the amount `revealedCard` reads.
        */
       readonly handOnly?: true;
     }
@@ -4138,6 +4160,12 @@ export type Effect =
        * where the card goes when it does not match `ifMatches`, instead of staying on top. Only with `to`, and only into the hand.
        */
       readonly otherwiseTo?: 'hand';
+      /**
+       * "Reveal the top card of your library. You may put that card onto the battlefield if it's a permanent card with mana value 3 or less. Otherwise, put that card into your hand." (Matter
+       * Reshaper, CR 701.20a, 608.2c, 608.2d): a card that matches is put onto the battlefield only if the player who revealed it says so (a `may`); when they decline, it goes where
+       * `otherwiseTo` says, as a card that does not match does. Only with `to` and `otherwiseTo`.
+       */
+      readonly optional?: true;
     }
   /**
    * "Reveal the top card of your library. If it's a creature card, create a 1/1 green Saproling creature token. If it's a land card, put that card onto the battlefield under
@@ -9372,6 +9400,11 @@ export type Condition =
    */
   | { readonly kind: 'manaValueAtLeastAmount'; readonly of: ObjectRef; readonly amount: Amount }
   /**
+   * "Exile target creature if its power is less than or equal to the revealed card's power" (CR 208.1, 608.2c, 608.2h, Titan's Presence): the power of the object `of` names (a target, as it
+   * is now) is at most `amount`, a state amount read now. False when `of` names nothing or the object has no power. Only in a `conditional` effect.
+   */
+  | { readonly kind: 'powerAtMostAmount'; readonly of: ObjectRef; readonly amount: Amount }
+  /**
    * "If a creature card was discarded this way" (D-210, CR 608.2c): the `thisWay` count `what` of this same resolution is at least `count`. Only in a
    * `conditional` effect after an effect that makes the count (`discardedCreature` and `discardedNoncreature` after a discard).
    */
@@ -9497,6 +9530,12 @@ export type Condition =
    * (CR 707.10). Only in the intervening "if" of a `castSpell` trigger, or "if" of its effect, like `manaSpentAtLeast`.
    */
   | { readonly kind: 'manaSpentFromSubtype'; readonly subtype: string }
+  /**
+   * "If at least three colorless mana was spent to cast this spell" (Desecrate Reality, CR 106.1, 601.2h, 608.2c): the source, a spell on the stack (or what it was as it left it), was
+   * cast with at least `count` colorless mana among the mana spent on its cost (`StackData.manaSpent.colorless`: mana that was paid as {C}, a colorless mana of a land or any other source;
+   * the mana of Convoke, Improvise and Delve and life paid for Phyrexian mana are not counted). A copy was not cast and has none (CR 707.10). Read in the effect of the spell itself.
+   */
+  | { readonly kind: 'colorlessManaSpentAtLeast'; readonly count: number }
   /**
    * "If this spell was cast from a graveyard" (CR 601.2, 603.4, D-206): the source, a spell on the stack (or what it was as it left it), was cast from
    * `zone`: a card cast with Flashback or any other permission from its owner's graveyard is cast from the graveyard.
@@ -9821,6 +9860,8 @@ export type Replacement =
         | Extract<Amount, { readonly kind: 'diedThisTurn' }>
         /** "... where X is the total toughness of other creatures you control" (Towering Titan, CR 614.12, 208.1): the greatest or the total of a stat over a group, read as the permanent enters, without it. */
         | Extract<Amount, { readonly kind: 'aggregate' }>
+        /** "... equal to the greatest number of creatures a player controls" (Investigator's Journal, CR 614.12, 109.4): the most of those one player controls, read as the permanent enters, without it. */
+        | Extract<Amount, { readonly kind: 'greatestCountOfAnOpponent' }>
         /**
          * "... for each other Zombie you control and each Zombie card in your graveyard" (issue 159): the counts, each counted as it enters, added. A part may be a whole number of 1 or
          * more ("... equal to one plus the number of other creatures you control", Boss's Chauffeur).
@@ -9836,6 +9877,11 @@ export type Replacement =
        * escaped, i.e. its spell was cast from a graveyard for its escape cost. Only on a face with an escape cost.
        */
       readonly ifEscaped?: true;
+      /**
+       * "If this permanent was kicked, it enters with ..." (Myriad Construct, CR 702.33d, 614.1c): the counters are put on it only if its spell was kicked. Only on a face with a kicker
+       * (`validateCard`).
+       */
+      readonly onlyIfKicked?: true;
     }
   /**
    * "As this enters, choose a creature type" / "choose a color" (CR 614.1c, 614.12, 614.12a; D-100). The
@@ -10479,6 +10525,11 @@ export type StaticEffect =
        * be 0: paying {0} is paying nothing, rather than the mana cost.
        */
       readonly oncePerTurn?: true;
+      /**
+       * "Once each turn, you may pay {0} rather than pay the mana cost for a colorless spell you cast from your hand." (Darksteel Monolith, CR 118.9, 601.2b): the grant is for spells of any
+       * kind `what` matches, not only permanent spells (the default, as Nissa's "permanent spells"). Only with `oncePerTurn`, and `what` then names a kind of spell (a type or `colorless`).
+       */
+      readonly anySpell?: true;
     }
   /**
    * "Once during each of your turns, you may cast an enchantment spell by paying life equal to its mana value rather than paying its mana cost." (Demon of Fate's Design), "... you may

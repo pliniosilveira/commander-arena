@@ -121,7 +121,12 @@ export function entersWithCounters(
   escaped = false,
   /** Reads a `countOf` as the permanent enters (D-131): "for each Zombie card in your graveyard". */
   counted: (
-    count: CountAmount | Extract<Amount, { kind: 'diedThisTurn' | 'aggregate' | 'manaSpent' }>,
+    count:
+      | CountAmount
+      | Extract<
+          Amount,
+          { kind: 'diedThisTurn' | 'aggregate' | 'manaSpent' | 'greatestCountOfAnOpponent' }
+        >,
   ) => number = () => 0,
   /** The times the spell the permanent came from was kicked (D-254, CR 702.33c): "for each time it was kicked". 0 for a permanent that was not cast. */
   kicks = 0,
@@ -150,12 +155,15 @@ export function entersWithCounters(
   for (const r of replacementsOf(abilities)) {
     if (r.kind === 'entersWithCounters') {
       if (r.ifEscaped === true && !escaped) continue;
+      // CR 702.33d (Kicker), 614.1c: "If this permanent was kicked, it enters with ...": the spell was kicked (`kicks` counts its kicks).
+      if (r.onlyIfKicked === true && kicks < 1) continue;
       const count =
         typeof r.count === 'number'
           ? r.count
           : r.count.kind === 'countOf' ||
               r.count.kind === 'diedThisTurn' ||
               r.count.kind === 'manaSpent' ||
+              r.count.kind === 'greatestCountOfAnOpponent' ||
               r.count.kind === 'aggregate'
             ? counted(r.count)
             : r.count.kind === 'sum'

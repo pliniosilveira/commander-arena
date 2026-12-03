@@ -116,9 +116,9 @@ The ready-made decks work without any setup:
 | Planar Portal | A Commander precon led by Prosper, Tome-Bound. |
 | Creative Energy | A Commander precon led by Satya, Aetherflux Genius. |
 | Fae Dominion | A Commander precon led by Tegwyll, Duke of Splendor. |
+| Eldrazi Incursion | A Commander precon led by Ulalek, Fused Atrocity. |
 | Graveyard Overdrive | A Commander precon led by Disa the Restless. |
 | Veloci-Ramp-Tor | A Commander precon led by Pantlaza, Sun-Favored. |
-| Eldrazi Incursion | A Commander precon led by Ulalek, Fused Atrocity. |
 | Explorers of the Deep | A Commander precon led by Hakbal of the Surging Soul. |
 | Virtue and Valor | A Commander precon led by Ellivere of the Wild Court. |
 | Elven Empire | A Commander precon led by Lathril, Blade of the Elves. |

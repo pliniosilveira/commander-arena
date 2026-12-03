@@ -334,6 +334,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'energyCostX',
     // Issue 101: "{4}{B}{B}{B}, Discard X cards: ..." (`Cost` `discard` with `countX`, CR 107.3a, 602.2b).
     'discardCostX',
+    // Kozilek, the Great Distortion: "Discard a card with mana value X: Counter target spell with mana value X" (`Cost` `discard` with `manaValueOfTarget`, CR 202.3, 602.2b).
+    'discardManaValueOfTarget',
     // D-491: "As an additional cost to cast this spell, you may sacrifice one or more creatures" (`Cost` `sacrifice` with `anyNumber`, CR 118.8, 601.2b).
     'optionalSacrifice',
     // "As an additional cost to cast this spell, you may blight 1" (`Cost` `blight` with `optional`, CR 118.8, 701.68a), and "Ward—Blight 2" (CR 702.21a).
@@ -1876,6 +1878,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaValueAtMostAmount',
     // CR 202.3, 608.2c: "if the exiled card's mana value is 4 or greater" (`manaValueAtLeastAmount`).
     'manaValueAtLeastAmount',
+    // CR 208.1, 608.2c: "if its power is less than or equal to the revealed card's power" (`powerAtMostAmount`).
+    'powerAtMostAmount',
     // D-210: "if a creature card was discarded this way" (`thisWayAtLeast`).
     'thisWayAtLeast',
     // CR 700.4, 608.2h (Saw in Half): "If that creature dies this way".
@@ -1911,6 +1915,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaSpentAtLeast',
     'manaSpentLessThanManaValue',
     'manaSpentFromSubtype',
+    'colorlessManaSpentAtLeast',
     'castFromZone',
     // CR 603.4: "When this creature enters, if you cast it".
     'wasCast',
@@ -2350,6 +2355,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sacrificedAsCost',
     // D-575: "for each card exiled this way" for a spell's additional cost.
     'exiledAsCost',
+    // CR 608.2h: "the revealed card's mana value" for a spell's additional cost that reveals a card of the hand (`revealedCard`).
+    'revealedCard',
     // CR 702.184a (Station): "counters equal to the tapped creature's power".
     'tappedAsCostPower',
     // CR 602.2b, 122.1 (Geometric Nexus): "the number of charge counters removed this way".
@@ -2805,6 +2812,8 @@ export const ABILITY_FEATURES = [
   'energyCostX',
   /** "Discard X cards" in the cost of an activated ability (issue 101, CR 107.3a, 602.2b): a `discard` cost with `countX`. */
   'discardCostX',
+  /** "Discard a card with mana value X" (Kozilek, the Great Distortion, CR 202.3, 602.2b): a `discard` cost with `manaValueOfTarget`, the mana value of the spell the first target slot chose. */
+  'discardManaValueOfTarget',
   /** "As an additional cost to cast this spell, you may sacrifice one or more creatures" (D-491, CR 118.8, 601.2b, 601.2h): a `sacrifice` cost with `anyNumber` in a face's `additionalCosts`, chosen as the cost is paid. */
   'optionalSacrifice',
   /** "As an additional cost to cast this spell, you may blight 1" (CR 118.8, 701.68a): a `blight` cost with `optional` in a face's `additionalCosts`, chosen as the cost is paid; `additionalCostPaid` reads it. */
@@ -3458,6 +3467,8 @@ export const CONDITION_KINDS = [
   'manaValueAtMostAmount',
   /** "If the exiled card's mana value is 4 or greater" (CR 202.3, 608.2c): the engine's `manaValueAtLeastAmount`. */
   'manaValueAtLeastAmount',
+  /** "If its power is less than or equal to the revealed card's power" (CR 208.1, 608.2c): the engine's `powerAtMostAmount`. */
+  'powerAtMostAmount',
   /** "If a creature card was discarded this way" (CR 608.2c, D-210): the engine's `thisWayAtLeast`. */
   'thisWayAtLeast',
   /** "If you control the artifact with the greatest mana value or tied for the greatest" (D-139): the engine's `controlsGreatest`. */
@@ -3484,6 +3495,8 @@ export const CONDITION_KINDS = [
   'manaSpentLessThanManaValue',
   /** "If mana from a Treasure was spent to cast it" (Smaug, Wicked Worm, CR 601.2h): the engine's `manaSpentFromSubtype`. */
   'manaSpentFromSubtype',
+  /** "If at least three colorless mana was spent to cast this spell" (Desecrate Reality, CR 601.2h): the engine's `colorlessManaSpentAtLeast`. */
+  'colorlessManaSpentAtLeast',
   /** "If this spell was cast from a graveyard" (D-206): the engine's `castFromZone`. */
   'castFromZone',
   /** "When this creature enters, if you cast it" (CR 603.4): the engine's `wasCast`. */
@@ -4002,6 +4015,8 @@ export const AMOUNT_KINDS = [
   'sacrificedAsCost',
   /** "For each card exiled this way" for a spell's additional cost (D-575): the engine's `exiledAsCost`. */
   'exiledAsCost',
+  /** "The revealed card's mana value" for a spell's additional cost (CR 608.2h, Calamity of the Titans): the engine's `revealedCard`. */
+  'revealedCard',
   /** "Put charge counters equal to its power" (CR 702.184a, Station): the engine's `tappedAsCostPower`, the power of the creature tapped for the cost. */
   'tappedAsCostPower',
   /** "Put X +1/+1 counters on it, where X is the number of charge counters removed this way" (CR 602.2b, 122.1, Geometric Nexus): the engine's `countersRemovedAsCost`, the counters the cost took off the source. */
@@ -4222,6 +4237,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   exileFromGraveyardManaValueX: true,
   energyCostX: true,
   discardCostX: true,
+  discardManaValueOfTarget: true,
   optionalSacrifice: true,
   optionalBlight: true,
   sacrificeOneOrMore: true,

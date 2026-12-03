@@ -23,6 +23,7 @@ export function beholdCandidates(
   seat: SeatId,
   source: ObjectId,
   filter: ObjectFilter,
+  /** "Reveal a card from your hand": only the hand (Calamity of the Titans, CR 701.20a). */
   handOnly = false,
 ): ObjectId[] {
   const ctx = { controller: seat, source };

@@ -11,6 +11,7 @@ import {
   optional,
   type ParseContext,
   pattern,
+  quiet,
   satisfy,
   sequence,
 } from '../../combinators';
@@ -109,6 +110,8 @@ export function perOpponentNoun(
   anyNumberOfOpponents = false,
   // "that opponent controls" (Havoc Eater) names the controller as "that player controls" does.
   controllerWord: 'player' | 'opponent' = 'player',
+  // Desecrate Reality (CR 202.3): "... that player controls with an even mana value", read only where the caller asks for it.
+  allowParity = false,
 ) {
   // "that opponent controls" is read by the permanent phrase itself, as the controller of the player the text names (`triggerPlayer`); "that player controls" is left to this function.
   const phrase = spanned(
@@ -127,7 +130,21 @@ export function perOpponentNoun(
         : fail(ctx, phrase.pos)
       : pattern(new RegExp(` that ${controllerWord} controls${BOUNDARY}`, 'iu'))(ctx, phrase.pos);
   if (!that.ok) return that;
-  const filter: IrFilter = { ...phrase.value.value, zone: 'battlefield', controller: 'opponent' };
+  const parity = allowParity
+    ? optional(
+        quiet(pattern(new RegExp(` with an? (odd|even) mana value${BOUNDARY}`, 'iu'))),
+        undefined,
+      )(ctx, that.pos)
+    : null;
+  if (parity !== null && !parity.ok) return parity;
+  const parityWord = parity?.value?.[1]?.toLowerCase();
+  const end = parity?.ok === true && parity.value !== undefined ? parity.pos : that.pos;
+  const filter: IrFilter = {
+    ...phrase.value.value,
+    zone: 'battlefield',
+    controller: 'opponent',
+    ...(parityWord === 'odd' || parityWord === 'even' ? { manaValueParity: parityWord } : {}),
+  };
   const nounAt =
     from +
     (anyNumberOfOpponents ? `for any number of opponents, ${verb} ` : `for each opponent, ${verb} `)
@@ -146,10 +163,10 @@ export function perOpponentNoun(
     plural: false,
     other: false,
     perOpponent: true,
-    span: { start: nounAt, end: that.pos },
+    span: { start: nounAt, end },
     rule: id,
   };
-  return { ok: true as const, value: noun, pos: that.pos };
+  return { ok: true as const, value: noun, pos: end };
 }
 
 /**
@@ -190,7 +207,7 @@ export const EFFECT_EXILE_PER_OPPONENT = defineRule<Clauses>({
     const id = 'effect.exile-per-opponent';
     const head = literal('for each opponent, exile up to one target ')(ctx, pos);
     if (!head.ok) return head;
-    const noun = perOpponentNoun(ctx, pos, 'exile', head.pos, id);
+    const noun = perOpponentNoun(ctx, pos, 'exile', head.pos, id, false, 'player', true);
     if (!noun.ok) return noun;
     const until = UNTIL_SOURCE_LEAVES(ctx, noun.pos);
     const end = until.ok ? until.pos : noun.pos;

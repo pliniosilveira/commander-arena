@@ -280,6 +280,8 @@ const LEAD_CONDITIONS = [
   'condition.was-cast-from-hand',
   // Foretell spells (Lifestream's Blessing): "If this spell was cast from exile, ..." in the text of a spell.
   'condition.cast-from-exile',
+  // Desecrate Reality (CR 601.2h, 608.2c): "If at least three colorless mana was spent to cast ~, ..." in the text of a spell.
+  'condition.colorless-mana-spent-at-least',
   ...LEAD_GAME_STATE_CONDITIONS,
   // Slithermuse: "If that player has more cards in hand than you, ..." after "Choose an opponent.".
   ...CHOSEN_PLAYER_CONDITION_RULES.map((r) => r.id),

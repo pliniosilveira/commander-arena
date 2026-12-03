@@ -604,6 +604,16 @@ export function checkDragonsEffect(
           'otherwiseTo is "hand", and only with `to` (a card that matches onMatch stays on top)',
         );
       }
+      if (
+        e.optional !== undefined &&
+        (e.optional !== true || e.to === undefined || e.otherwiseTo === undefined)
+      ) {
+        issue(
+          out,
+          `${path}.optional`,
+          'optional is true, and only with `to` and `otherwiseTo` (a card the player declines goes there)',
+        );
+      }
       if (e.tapped !== undefined && (e.tapped !== true || e.to !== 'battlefield')) {
         issue(
           out,

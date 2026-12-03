@@ -346,6 +346,8 @@ function lowerFilterAt(
   if (filter.blocking === true) parts.push('selector:blocking');
   if (filter.powerLessThanSource === true) parts.push('selector:powerLessThanSource');
   if (filter.manaValueBelowSourcePower === true) parts.push('selector:manaValueBelow');
+  if (filter.manaValueBelowRevealedCard === true)
+    parts.push('selector:manaValueBelow', 'amount:revealedCard');
   if (filter.powerGreaterThanSource === true) parts.push('selector:powerGreaterThanSource');
   // CR 725.1: "creatures the monarch controls" (the blockers of a `cantBeBlockedBy`).
   if (filter.controller === 'monarch') parts.push('selector:monarchController');
@@ -448,6 +450,11 @@ function lowerFilterAt(
   if (filter.firstOfTypeThisTurn === true) {
     if (inner) return bad([]);
     parts.push('selector:firstOfTypeThisTurn');
+  }
+  // Desecrate Reality (CR 202.3): "with an even mana value", a characteristic of the object that no member of a choice carries.
+  if (filter.manaValueParity !== undefined) {
+    if (inner) return bad([]);
+    parts.push('selector:manaValueParity');
   }
   // Group 4 of the Vraska deck: "that entered this turn" (CR 400.7), read where the filter is matched against the game (a target slot, an `each` selector).
   if (filter.enteredThisTurn === true) {
@@ -789,6 +796,9 @@ function lowerFilterAt(
     ...(filter.manaValueBelowSourcePower === true
       ? { manaValueBelow: { kind: 'powerOf' as const, of: { kind: 'this' as const } } }
       : {}),
+    ...(filter.manaValueBelowRevealedCard === true
+      ? { manaValueBelow: { kind: 'revealedCard' as const, stat: 'manaValue' as const } }
+      : {}),
     ...(filter.powerGreaterThanSource === true ? { powerGreaterThanSource: true as const } : {}),
     ...(filter.colorCount === undefined
       ? {}
@@ -834,6 +844,7 @@ function lowerFilterAt(
     ...(filter.firstOfTypeThisTurn === true ? { firstOfTypeThisTurn: true as const } : {}),
     ...(filter.enteredThisTurn === true ? { enteredThisTurn: true as const } : {}),
     ...(filter.dealtDamageThisTurn === true ? { dealtDamageThisTurn: true as const } : {}),
+    ...(filter.manaValueParity === undefined ? {} : { manaValueParity: filter.manaValueParity }),
     ...(filter.turnedFaceUpThisTurn === true ? { turnedFaceUpThisTurn: true as const } : {}),
     ...(filter.dealtDamageToYouThisTurn === true
       ? { dealtDamageToYouThisTurn: true as const }

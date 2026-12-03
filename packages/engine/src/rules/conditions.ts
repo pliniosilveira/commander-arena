@@ -327,6 +327,27 @@ export function evaluateCondition(
       if (condition.compare.cmp === 'atMost') return total <= condition.compare.value;
       return total === condition.compare.value;
     }
+    case 'powerAtMostAmount': {
+      // CR 208.1, 608.2c (Titan's Presence): the power of the object the reference names, as it is now, against a state amount read now (the spell's own, `revealedCard`).
+      const [id] = resolveObjects(
+        state,
+        condition.of,
+        {
+          controller: ctx.controller,
+          source: ctx.source,
+          ...(ctx.moved === undefined ? {} : { moved: ctx.moved }),
+          ...(ctx.triggerSubject === undefined ? {} : { triggerSubject: ctx.triggerSubject }),
+        },
+        ctx.targets ?? [],
+      );
+      if (id === undefined) return false;
+      const power = statOf(state, id, 'power');
+      if (power === null) return false;
+      return (
+        power <=
+        amountOf(state, condition.amount, { controller: ctx.controller, source: ctx.source }, [])
+      );
+    }
     case 'manaValueAtLeastAmount':
     case 'manaValueAtMostAmount': {
       // CR 202.3, 608.2c, 608.2h (Meren of Clan Nel Toth): the mana value of the object the reference names (an {X} is 0 off the stack, CR 202.3e) against a state amount read now.
@@ -678,6 +699,11 @@ export function evaluateCondition(
           })
         );
       });
+    }
+    case 'colorlessManaSpentAtLeast': {
+      // CR 106.1, 601.2h (Desecrate Reality): the colorless mana spent on the source spell, as it is on the stack or as it last was; a copy was not cast and has none (CR 707.10).
+      const spell = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      return (spell?.stack?.manaSpent?.colorless ?? 0) >= condition.count;
     }
     case 'castFromZone': {
       // CR 601.2a (D-206): the zone the source spell was cast from, read from its last-known information when it has left the stack.

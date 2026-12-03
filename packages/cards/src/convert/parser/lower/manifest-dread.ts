@@ -4,7 +4,8 @@
  */
 import type { Effect } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
-import { type Effects, failure } from './clauses';
+import { lowerAmount } from './amounts';
+import { arg, type Effects, failure } from './clauses';
 import type { Lowering } from './types';
 
 const MANIFEST_DREAD: Effect = {
@@ -52,8 +53,38 @@ const MANIFEST_FROM_HAND: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Manifest a number of cards from the top of your library equal to the number of counters on it." (Omarthis, Ghostfire Initiate; CR 701.40a, 122.1, 603.10a): the engine's `repeat` of a
+ * `manifest` of the controller's own library, as many times as the counters the object has, or had as it last existed.
+ */
+const MANIFEST_COUNTED: Lowering<IrClause, Effects> = {
+  head: 'manifestCounted',
+  id: 'lower.manifest-counted',
+  needs: ['effect:repeat', 'effect:manifest'],
+  lower(clause, ctx) {
+    const count = arg(clause, 'count');
+    if (count === undefined || !('span' in count) || count.kind !== 'countersOn') {
+      return failure(clause);
+    }
+    const times = lowerAmount(count, ctx, clause.rule);
+    if (!times.ok) return times;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'repeat',
+          times: times.value,
+          effect: { kind: 'manifest', player: { kind: 'you' } },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const MANIFEST_DREAD_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   MANIFEST_FROM_HAND,
+  MANIFEST_COUNTED,
   manifestDread('manifestDread', 1),
   manifestDread('manifestDreadTwice', 2),
 ];
