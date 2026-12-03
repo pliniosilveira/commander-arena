@@ -36,6 +36,7 @@ import { AURA_GRAVEYARD_LOWERINGS } from './aura-graveyard';
 import { lowerAuraToken } from './aura-token';
 import { BECOME_COPY_GRAVEYARD_LOWERINGS } from './become-copy-graveyard';
 import { BECOMES_PERMANENTLY_LOWERINGS } from './becomes-permanently';
+import { DEFENDING_EXILES_LOWERINGS } from './defending-exiles';
 import { REVEAL_TOP_MAY_PUT_LOWERINGS } from './reveal-top-may-put';
 import { BLIGHT_LOWERINGS } from './blight';
 import { BOTTOM_GRAVEYARD_LOWERINGS } from './bottom-graveyard';
@@ -3704,6 +3705,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...FLORIAN_LOWERINGS,
   ...BECOMES_PERMANENTLY_LOWERINGS,
   ...REVEAL_TOP_MAY_PUT_LOWERINGS,
+  ...DEFENDING_EXILES_LOWERINGS,
   ...OPPONENT_REVEALS_PUT_LOWERINGS,
   ...EXILE_OWNER_CAST_LOWERINGS,
   ...SHELL_GAME_LOWERINGS,

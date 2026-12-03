@@ -9456,7 +9456,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           !untilExile &&
           (chosen === null ||
             // CR 101.4, 608.2d (Foreboding Steamboat): "each player chooses two creatures they control. Exile them ...": each player's choice among the permanents they control.
+            // CR 508.5, 608.2d (Bane of Bala Ged): "defending player exiles two permanents they control": the player the effect names (`player`) chooses among their own permanents.
             (chosen.players === undefined &&
+              e.player === undefined &&
               chosen.filter?.zone !== 'hand' &&
               chosen.filter?.zone !== 'graveyard'))
         ) {

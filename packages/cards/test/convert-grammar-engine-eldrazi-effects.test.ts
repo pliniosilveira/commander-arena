@@ -166,3 +166,57 @@ describe('Omarthis, Ghostfire Initiate', () => {
     g.expect.librarySize(0, LIBRARY.length - 1);
   });
 });
+
+// Bane of Bala Ged: "Whenever this creature attacks, defending player exiles two permanents they control." (CR 508.5: the defending player is the one it attacks; CR 608.2d: that player
+// chooses which; CR 406.1). Three seats: only the player attacked loses permanents.
+const BANE = real('Bane of Bala Ged');
+
+describe('Bane of Bala Ged', () => {
+  const table = () =>
+    scenario({ seats: 3 })
+      .define(BANE)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(BANE.name)
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield('Grizzly Bears', 'Llanowar Elves', 'Mountain')
+      .seat(2)
+      .library(...LIBRARY)
+      .battlefield('Giant Spider', 'Swamp', 'Forest', 'Sol Ring')
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+
+  test('the card is valid', () => {
+    expect(validateCard(BANE)).toEqual([]);
+  });
+
+  test('the player attacked chooses and exiles two permanents; the other opponent loses nothing', () => {
+    const g = table();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).attack(BANE.name, { player: 2 });
+    g.passAll();
+    g.expect.pending('choosePermanent', 2);
+    g.act(2).choosePermanents('Giant Spider', 'Sol Ring');
+    g.expect.zone('Giant Spider', 'exile', { seat: 2 });
+    g.expect.zone('Sol Ring', 'exile', { seat: 2 });
+    g.expect.zone('Swamp', 'battlefield', { seat: 2 });
+    g.expect.zone('Forest', 'battlefield', { seat: 2 });
+    g.expect.zone('Grizzly Bears', 'battlefield', { seat: 1 });
+    g.expect.zone('Llanowar Elves', 'battlefield', { seat: 1 });
+    g.expect.zone('Mountain', 'battlefield', { seat: 1 });
+    g.expect.invariants();
+  });
+
+  test('attacking the other opponent makes that opponent choose', () => {
+    const g = table();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).attack(BANE.name, { player: 1 });
+    g.passAll();
+    g.expect.pending('choosePermanent', 1);
+    g.act(1).choosePermanents('Grizzly Bears', 'Mountain');
+    g.expect.zone('Grizzly Bears', 'exile', { seat: 1 });
+    g.expect.zone('Mountain', 'exile', { seat: 1 });
+    g.expect.zone('Giant Spider', 'battlefield', { seat: 2 });
+  });
+});
