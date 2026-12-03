@@ -421,6 +421,13 @@ export function checkFilter(
   ) {
     issue(out, `${path}.hasCounter`, 'hasCounter must be true or the name of a counter');
   }
+  // CR 122.1: "without a fate counter on it" names one kind of counter.
+  if (
+    f.lacksCounter !== undefined &&
+    (typeof f.lacksCounter !== 'string' || f.lacksCounter === '')
+  ) {
+    issue(out, `${path}.lacksCounter`, 'lacksCounter must be the name of a counter');
+  }
   if (f.otherThanTriggerSubject !== undefined) {
     if (f.otherThanTriggerSubject !== true) {
       issue(

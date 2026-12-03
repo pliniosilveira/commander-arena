@@ -456,6 +456,8 @@ export interface IrFilter {
    * of the kind named ("+1/+1", "stun").
    */
   readonly hasCounter?: true | string;
+  /** "without a fate counter on it" (Oblivion Stone, CR 122.1): no counter of the kind named (the engine's `lacksCounter`). */
+  readonly lacksCounter?: string;
   /**
    * "commander" (stage P32, D-147, CR 903.3): the object is a card a player designated as a commander, wherever it is; stage P33 (D-150):
    * `'yours'` is "your commander", a commander its owner designated and that owner is the player who controls the ability.

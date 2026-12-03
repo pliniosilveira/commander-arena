@@ -6,6 +6,7 @@ import { describe, test } from 'vitest';
 import { real } from './agatha-helpers';
 
 const BLAST_ZONE = real('Blast Zone');
+const STONE = real('Oblivion Stone');
 const BEARS = 'Grizzly Bears'; // mana value 2
 const ELVES = 'Llanowar Elves'; // mana value 1
 
@@ -59,6 +60,40 @@ describe('Blast Zone', () => {
     g.expect.zone('Island', 'battlefield', { seat: 2 });
     g.expect.zone(BEARS, 'battlefield', { seat: 0 });
     g.expect.zone(ELVES, 'battlefield', { seat: 1 });
+    g.expect.invariants();
+  });
+});
+
+describe('Oblivion Stone', () => {
+  // Oblivion Stone's sweep is its second ability (index 1); the first puts a fate counter on a target permanent.
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(STONE)
+      .seat(0)
+      .battlefield(STONE.name)
+      .battlefield('Forest', 'Forest', 'Forest', 'Forest', 'Forest')
+      .battlefield(BEARS, { counters: { fate: 1 } })
+      .battlefield(ELVES)
+      .seat(1)
+      .battlefield(BEARS)
+      .battlefield('Island', { counters: { fate: 2 } })
+      .seat(2)
+      .battlefield(ELVES, { counters: { fate: 1 } })
+      .build();
+
+  test('destroys each nonland permanent without a fate counter of every player, then removes every fate counter from every permanent (CR 122.1, CR 701.8)', () => {
+    const g = board();
+    g.act(0).activate(STONE.name, { ability: 1, pay: true });
+    g.passAll();
+    g.expect.zone(BEARS, 'battlefield', { seat: 0 });
+    g.expect.zone(ELVES, 'graveyard', { seat: 0 });
+    g.expect.zone(BEARS, 'graveyard', { seat: 1 });
+    g.expect.zone(ELVES, 'battlefield', { seat: 2 });
+    g.expect.zone('Island', 'battlefield', { seat: 1 });
+    g.expect.zone(STONE.name, 'graveyard', { seat: 0 });
+    g.expect.counters({ name: BEARS, seat: 0 }, {});
+    g.expect.counters({ name: 'Island', seat: 1 }, {});
+    g.expect.counters({ name: ELVES, seat: 2 }, {});
     g.expect.invariants();
   });
 });

@@ -1106,10 +1106,14 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
     'each creature you control other than ~',
     // Blast Zone (CR 202.3, 122.1): the exact mana value is the number of counters of one kind on this permanent.
     'each nonland permanent with mana value equal to the number of charge counters on ~',
+    // Oblivion Stone (CR 122.1): the permanents with no counter of the kind named.
+    'each nonland permanent without a fate counter on it',
   ],
   rejects: [
     'each nonland permanent with mana value equal to the number of counters on target creature',
     'each nonland permanent with mana value equal to',
+    'each nonland permanent without a counter on it',
+    'each nonland permanent without a fate counter on them',
     "each creature that isn't an Insect, Rat, Spider, or Rat",
     "each creature that's a Rat or Squirrel",
     "each creature that isn't an Insects",
@@ -1154,12 +1158,21 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
             ),
             null,
           ),
+          // "each nonland permanent without a fate counter on it" (Oblivion Stone, CR 122.1): no counter of the kind named.
+          optional(
+            map(
+              pattern(/ without an? ([+-]\d+\/[+-]\d+|[a-z]+) counter on it(?![\p{L}\p{N}'’])/iu),
+              (m) => (m[1] ?? '').toLowerCase(),
+            ),
+            null,
+          ),
         ),
         ([, other, , , otherThanSelf]) => !(other && otherThanSelf),
       ),
-      ([, other, filter, entered, otherThanSelf, limit]) => ({
+      ([, other, filter, entered, otherThanSelf, limit, lacks]) => ({
         filter: {
           ...(entered ? { ...filter, enteredThisTurn: true as const } : filter),
+          ...(lacks === null ? {} : { lacksCounter: lacks }),
           ...(limit === null
             ? {}
             : { manaValueAtMostAmount: limit, manaValueExact: true as const }),
