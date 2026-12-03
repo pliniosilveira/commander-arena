@@ -1420,6 +1420,8 @@ export type Instruction =
   | {
       readonly kind: 'effect';
       readonly effect: Effect;
+      /** `forEachCreatedToken` (CR 400.7j): what `moved` names while this effect runs, the one token it is done for. */
+      readonly moved?: readonly ObjectId[];
       readonly as?: SeatId;
       /** The player whose `playersMay` answer declined this `otherwise` effect (D-576). */
       readonly declinedBy?: SeatId;
@@ -1794,6 +1796,12 @@ export type Instruction =
       readonly handOf?: SeatId;
       /** "From your hand or graveyard" (`ChooseSelector.alsoGraveyard`, D-544): the cards of the graveyard are candidates besides those of the hand `filter` names. */
       readonly alsoGraveyard?: true;
+      /**
+       * "Put an Aura card from your hand onto the battlefield attached to it" (`moveToZone.attachTo` with a choice of cards, CR 303.4f, 303.4g; Liberated Livestock): the permanent the card enters
+       * attached to, already worked out. Only the cards that can enter attached to it are candidates (an Aura its enchant ability allows it to; any Equipment or other card, with no
+       * attachment where that is not possible); an Aura then enters attached to it, with no question.
+       */
+      readonly attachTo?: ObjectId;
       /** Moving a card chosen from the hand or the graveyard onto the battlefield (D-139): how it enters. */
       readonly tapped?: boolean;
       readonly controller?: 'owner' | 'you';
@@ -2081,6 +2089,8 @@ export type Instruction =
       readonly tapped: boolean;
       readonly controller?: 'owner' | 'you';
       readonly withCounters?: EntryCounter | readonly EntryCounter[];
+      /** Retether: "Only creatures can be enchanted this way": the host must also have one of these types. */
+      readonly hostTypes?: readonly CardType[];
       readonly chosen: readonly ObjectId[] | null;
     }
   /**
@@ -2646,6 +2656,11 @@ export interface ResolutionContext {
    * among those cards"), read by `mayCastOneMilled`. Absent until a mill ran.
    */
   readonly milledCards?: readonly ObjectId[];
+  /**
+   * Every token the `createToken` effects of this resolution made so far, in the order made (CR 111.2, 400.7j), which `forEachCreatedToken` goes through ("For each of those tokens, ...";
+   * `lastMoved` holds only the tokens of the latest effect). Absent until a token was made.
+   */
+  readonly createdTokens?: readonly ObjectId[];
   /**
    * What `triggerSubject` means for a triggered ability that reads it: the object whose event
    * caused the trigger (`StackData.triggerSubject`). Absent for everything else.
