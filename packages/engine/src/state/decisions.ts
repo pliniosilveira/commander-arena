@@ -859,6 +859,8 @@ export interface ConfirmOptionalDecision extends DecisionBase {
     | 'madness'
     | 'miracleReveal'
     | 'dredge'
+    // CR 614.1a, 616.1 (Abundance): "you may instead choose land or nonland and reveal cards ...": asked, as dredge is, of the player about to draw, once for each such permanent they control; `subject` and `source` are the permanent. Accepting asks `drawRevealKind`; declining asks about the next replacement and, with none left, draws. `cancel` is refused.
+    | 'drawReveal'
     | 'miracle'
     | 'gift'
     | 'costChoice'
@@ -991,7 +993,9 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'dungeonRoom'
     // CR 701.49a, 701.49c, 309.2a: a player venturing into the dungeon while they own none in the command zone chooses the dungeon card to put there: the options are the names of the
     // dungeons (one already completed included).
-    | 'dungeon';
+    | 'dungeon'
+    // CR 614.1a (Abundance): "choose land or nonland": the options are `land` and `nonland`; `source` is the permanent whose replacement is used, which is on the battlefield. The answer reveals the cards from the top of the library (`rules/draw-reveal.ts`); the question cannot be taken back.
+    | 'drawRevealKind';
   readonly options: readonly string[];
   /**
    * For purpose `'counterPick'` (CR 122.1, 122.5, 608.2d, "Remove any number of counters from among permanents on the battlefield", "Move a counter from target permanent onto a second

@@ -51,6 +51,7 @@ export function optionPrompt(
       d.purpose === 'resolvingColor' ||
       d.purpose === 'protectionCardType' ||
       d.purpose === 'counterPick' ||
+      d.purpose === 'drawRevealKind' ||
       d.purpose === 'vote') &&
     d.options !== undefined
   ) {

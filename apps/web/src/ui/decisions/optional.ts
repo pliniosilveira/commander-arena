@@ -450,6 +450,16 @@ export function optionalAsk(d: ConfirmOptionalDecision, index: Index): OptionalA
       cancellable: false,
     };
   }
+  if (d.purpose === 'drawReveal') {
+    // CR 614.1a (Abundance): "you may instead choose land or nonland and reveal cards"; declining draws the card (or asks about the next replacement).
+    const card = (d.subject === undefined ? undefined : index.get(d.subject)?.name) ?? d.sourceName;
+    return {
+      prompt: `${card}: reveal cards until a land or nonland card instead of drawing?`,
+      yes: 'Reveal cards',
+      no: 'Draw a card',
+      cancellable: false,
+    };
+  }
   if (d.purpose === 'miracleReveal') {
     // Miracle (CR 702.94a, D-274): "reveal the card you just drew?" Declining reveals nothing; the engine refuses `cancel`.
     const card = (d.subject === undefined ? undefined : index.get(d.subject)?.name) ?? d.sourceName;

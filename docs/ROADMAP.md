@@ -140,7 +140,6 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
 - Narci, Fable Singer: a final chapter ability that resolves after its Saga left the battlefield does not trigger it (read as no longer a Saga you control; CR 714 unverified here).
-- Abundance is unread: an optional draw replacement on a permanent (choose land or nonland, reveal until one, the rest on the bottom) has no engine form, and the affected player does not order several draw replacements (CR 616.1).
 - Mana Reflection (`manaDouble`): mana a mana ability makes through its effects (`byEffects`) is not doubled, and an "X mana in any combination" ability too large to list offers only its few listed combinations, each doubled.
 - A layer 4 static ability's count by card type (Starfield of Nyx, "five or more enchantments") reads types after layer 1 and resolved effects only, not other permanents' static type effects (no dependency order, CR 613.8).
 - Mage-Ring Network ("Remove any number of storage counters: Add {C} for each removed this way") is unread: a mana ability's cost has no chosen count, in its action or the payment planner.
@@ -188,7 +187,8 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - A group's "lose all abilities" reads types and colors from the copiable values (layer 1): a layer 4 or 5 effect that changes them is not seen. "Choose a nonland card name" accepts any name, land or not, typed.
 - The AI's block heuristics read only the menace keyword as a minimum of blockers; an attacker that "can't be blocked except by three or more creatures" is judged by the decision's `minBlockers` alone.
 - "Whenever one or more creatures you control deal combat damage to one or more players this turn" (`delayedCombatDamageBatchTurn`) triggers once for each player damaged, not once for the event; harmless for "you become the monarch".
-- Notion Thief's draw replacement goes before dredge and "draw two instead"; with thieves of different controllers on one draw the oldest applies first. The player who would draw is not asked the order (CR 616.1).
+- Notion Thief's draw replacement goes before "draw two instead"; with thieves of different controllers on one draw the oldest applies first, and the player is not asked that order (CR 616.1). Dredge and Abundance are asked before them.
+- A card that Abundance or dredge puts into a hand is not asked about the command zone (CR 903.9b).
 - An additional cost "discard a land card" on a card cast with jump-start or blitz would apply its kind of card to the discard of that alternative cost too.
 - Printings are kept by card name for the game on the table: on a card both decks name, a basic land above all, the player's printing is drawn for the opponent's copies too.
 - A "you may" on the first of several sentences is a `may` of that instruction only for `addCounters`; for any other first instruction it stays unread. `loseKeyword` takes keywords without parameters only.

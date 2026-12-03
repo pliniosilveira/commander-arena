@@ -35,7 +35,15 @@ import {
 import { controllerOf } from './control';
 import { settleDayNight, untapStepDayNight } from './day-night';
 import { derive } from './derive';
-import { dredgeCandidate, dredgeQuestion, performDredge } from './dredge';
+import {
+  bottomRevealed,
+  drawRevealKindQuestion,
+  isRevealSource,
+  optionalDrawCandidate,
+  optionalDrawQuestion,
+  performDrawReveal,
+} from './draw-reveal';
+import { performDredge } from './dredge';
 import { drawCard } from './effect-support';
 import { discardOne } from './madness';
 import { emptyManaPools } from './mana-engine';
@@ -273,13 +281,14 @@ export function beginStep(input: GameState, step: StepId): Outcome {
       const skip =
         state.seats.length === 2 && state.turn.number === 1 && state.turn.addedAfter === undefined;
       if (!skip) {
-        // CR 702.52a (Dredge, issue 102): a card with dredge in the graveyard may replace the draw; the step waits for the answer (`answerDredgeDraw`).
-        const dredge = dredgeCandidate(state, active);
-        if (dredge !== null) {
+        // CR 702.52a, 614.1a, 616.1 (Dredge, Abundance): a card with dredge in the graveyard or a permanent that reveals instead may replace the draw; the step waits for the answer
+        // (`answerDredgeDraw`), asked about each in turn so that the player chooses which applies.
+        const optional = optionalDrawCandidate(state, active);
+        if (optional !== null) {
           return {
             state: setPending(
               collectTriggers(state, events),
-              dredgeQuestion(state, active, dredge.card),
+              optionalDrawQuestion(state, active, optional),
             ),
             events,
           };
@@ -369,13 +378,17 @@ export function resumeDrawStep(input: GameState, toCommandZone: boolean | null):
 }
 
 /**
- * The draw of the draw step (CR 504.1) was waiting for its owner's answer to the dredge question (CR 702.52a, issue 102) about `card`: accepting mills the cards and returns it
- * instead of drawing, declining asks about the next card with dredge and, with none left, draws. Then the step goes on: triggers, then priority.
+ * The draw of the draw step (CR 504.1) was waiting for its owner's answer to the question about a replacement (dredge, CR 702.52a, issue 102; a permanent that reveals cards,
+ * CR 614.1a) of `card`: accepting a card with dredge mills the cards and returns it instead of drawing, accepting a permanent asks "land or nonland" (`answerDrawRevealKind`), declining
+ * asks about the next replacement and, with none left, draws. Then the step goes on: triggers, then priority.
  */
 export function answerDredgeDraw(input: GameState, card: ObjectId, accept: boolean): Outcome {
   const state: GameState = { ...input, pending: null };
   const active = state.turn.activeSeat;
   if (accept) {
+    if (isRevealSource(state, active, card)) {
+      return { state: setPending(state, drawRevealKindQuestion(state, active, card)), events: [] };
+    }
     const dredged = performDredge(state, active, card);
     if (dredged !== null) {
       return join(
@@ -384,11 +397,53 @@ export function answerDredgeDraw(input: GameState, card: ObjectId, accept: boole
       );
     }
   }
-  const next = dredgeCandidate(state, active, card);
+  const next = optionalDrawCandidate(state, active, card);
   if (next !== null) {
-    return { state: setPending(state, dredgeQuestion(state, active, next.card)), events: [] };
+    return { state: setPending(state, optionalDrawQuestion(state, active, next)), events: [] };
   }
   return resumeDrawStep(state, null);
+}
+
+/**
+ * The owner of the draw of the draw step chose land or nonland for the permanent `source` (CR 614.1a): the cards are revealed and the one found goes into the hand instead of the
+ * draw. The others go on the bottom, asked in which order when there are two or more (`answerDrawRevealArrange`); then the step goes on: triggers, then priority.
+ */
+export function answerDrawRevealKind(
+  input: GameState,
+  source: ObjectId,
+  kind: 'land' | 'nonland',
+): Outcome {
+  const state: GameState = { ...input, pending: null };
+  const active = state.turn.activeSeat;
+  const revealed = performDrawReveal(state, active, source, kind);
+  if (revealed === null) return resumeDrawStep(state, null);
+  if (revealed.others.length >= 2) {
+    return {
+      state: setPending(collectTriggers(revealed.state, revealed.events), {
+        kind: 'arrangeCards',
+        seat: active,
+        source,
+        purpose: 'bottom',
+        cards: revealed.others,
+        piles: ['bottom'],
+      }),
+      events: revealed.events,
+    };
+  }
+  const bottomed = bottomRevealed(revealed.state, active, revealed.others);
+  const events = [...revealed.events, ...bottomed.events];
+  return join({ state: bottomed.state, events }, grantPriority(bottomed.state, active, events));
+}
+
+/** The owner of the draw of the draw step chose the order of the revealed cards they put on the bottom of their library (CR 401.4); then the step goes on. */
+export function answerDrawRevealArrange(input: GameState, order: readonly ObjectId[]): Outcome {
+  const state: GameState = { ...input, pending: null };
+  const active = state.turn.activeSeat;
+  const bottomed = bottomRevealed(state, active, order);
+  return join(
+    { state: bottomed.state, events: bottomed.events },
+    grantPriority(bottomed.state, active, bottomed.events),
+  );
 }
 
 /**

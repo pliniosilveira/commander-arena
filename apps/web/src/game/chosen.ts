@@ -45,7 +45,8 @@ export function optionText(
     | 'protectionColor'
     | 'resolvingColor'
     | 'protectionCardType'
-    | 'counterPick',
+    | 'counterPick'
+    | 'drawRevealKind',
   option: string,
 ): string {
   // D-451: "gains protection from the color of your choice", answered with a color letter.
@@ -102,8 +103,10 @@ export function purposeNoun(
     | 'protectionColor'
     | 'resolvingColor'
     | 'protectionCardType'
-    | 'counterPick',
+    | 'counterPick'
+    | 'drawRevealKind',
 ): string {
+  if (purpose === 'drawRevealKind') return 'land or nonland';
   if (purpose === 'counterPick') return 'counter';
   if (purpose === 'meldOrder') return 'order of the two cards';
   if (purpose === 'protectionColor' || purpose === 'resolvingColor') return 'color';

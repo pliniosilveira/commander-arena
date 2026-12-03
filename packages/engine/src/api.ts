@@ -71,6 +71,8 @@ import { answerDestruction } from './rules/destroy-replacement';
 import { answerTurnFaceUpPayment, beginTurnFaceUp } from './rules/face-down-actions';
 import {
   afterResolution,
+  answerDrawRevealArrange,
+  answerDrawRevealKind,
   answerDredgeDraw,
   answerMiracleDraw,
   answerUntapChoice,
@@ -139,6 +141,7 @@ import {
   answerResolutionReplacement,
   answerResolutionReselect,
   answerResolutionReveal,
+  answerResolutionRevealKind,
   answerResolutionRiot,
   answerResolutionSearchMay,
   answerResolutionSearchPut,
@@ -497,7 +500,8 @@ function answerConfirm(
     return finishResolutionAnswer(answerResolutionOptional(state, accept));
   }
   // CR 702.52a (Dredge, issue 102): "you may instead mill N cards and return this card": asked in the draw step (no resolution) or by a draw of a resolving spell or ability.
-  if (d.purpose === 'dredge' && d.subject !== undefined) {
+  // CR 614.1a, 616.1 (Abundance): "you may instead choose land or nonland and reveal cards": asked the same way, about a permanent.
+  if ((d.purpose === 'dredge' || d.purpose === 'drawReveal') && d.subject !== undefined) {
     if (state.resolution === null) {
       const r = answerDredgeDraw(state, d.subject, accept);
       return ok(r.state, r.events);
@@ -643,6 +647,15 @@ function answerChooseOption(
   if (d.purpose === 'creatureType' && state.resolution?.queue[0]?.kind === 'chooseCreatureType') {
     if (!d.options.includes(option)) return fail('That is not one of the options');
     return finishResolutionAnswer(answerResolutionCreatureType(state, option));
+  }
+  if (d.purpose === 'drawRevealKind') {
+    // CR 614.1a (Abundance): "choose land or nonland", asked in the draw step (no resolution) or by a draw of a resolving spell or ability.
+    if (option !== 'land' && option !== 'nonland') return fail('That is not one of the options');
+    if (state.resolution === null) {
+      const r = answerDrawRevealKind(state, d.source, option);
+      return ok(r.state, r.events);
+    }
+    return finishResolutionAnswer(answerResolutionRevealKind(state, option));
   }
   if (d.purpose === 'resolvingColor') {
     // CR 105.1, 608.2d (Oona): the color the controller chose for "Choose a color".
@@ -1296,6 +1309,11 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
       // decision has (a reorder has no second pile).
       if (!isArrangement(d.cards, d.piles, action.top, action.other)) {
         return fail('Place every card exactly once');
+      }
+      // CR 614.1a, 401.4 (Abundance): in the draw step there is no resolution; the cards revealed but not taken go on the bottom in the order given.
+      if (state.resolution === null && d.purpose === 'bottom') {
+        const r = answerDrawRevealArrange(state, action.other);
+        return ok(r.state, r.events);
       }
       return finishResolutionAnswer(answerResolutionArrange(state, action.top, action.other));
     }

@@ -1336,6 +1336,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'drawRedirect', exceptFirstInDrawStep: true });
   }
+  if (event.verb === 'drawRevealUntil') {
+    // "If you would draw a card, you may instead choose land or nonland and reveal cards from the top of your library until you reveal a card of the chosen kind. ..." (Abundance, CR
+    // 614.1a, 616.1, 701.20): the engine's `drawRevealUntil` of the permanent.
+    if (event.condition !== undefined) return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:drawRevealUntil']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'drawRevealUntil' });
+  }
   if (event.verb === 'tokensInstead' && event.args.eachOf !== undefined) {
     // "If you would create a Clue, Food, or Treasure token, instead create one of each." (Most Wanted deck group 2, Academy Manufactor, CR 614.1a, 614.5): the engine's
     // `tokensInstead` in `eachOf` mode, whose tokens are the predefined ones the members of the filter name.
@@ -1777,5 +1785,6 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:damageDouble',
   'replacement:drawInstead',
   'replacement:drawRedirect',
+  'replacement:drawRevealUntil',
   'replacement:umbraArmor',
 ];

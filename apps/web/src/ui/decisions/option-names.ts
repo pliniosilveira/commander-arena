@@ -147,6 +147,9 @@ export function namedOptionPrompt(
       ? `Choose a color for ${d.sourceName}.`
       : `Choose one for ${d.sourceName}: ${optionList(d.options)}.`;
   }
+  // CR 614.1a (Abundance): asked as a draw is replaced, so there is no "enters".
+  if (d.purpose === 'drawRevealKind')
+    return `Choose land or nonland for ${d.sourceName}: cards are revealed until one of that kind.`;
   if (isCardTypeChoice(d)) return `As ${d.sourceName} enters, choose a card type.`;
   if (isPlayerChoice(d)) return `As ${d.sourceName} enters, choose a player.`;
   // CR 105.1, 608.2d (Oona): asked as the ability resolves, so there is no "enters".

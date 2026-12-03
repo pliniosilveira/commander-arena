@@ -2570,6 +2570,11 @@ export type Instruction =
       readonly dredgeAfter?: ObjectId;
       readonly dredgeAnswer?: { readonly card: ObjectId; readonly accepted: boolean };
       /**
+       * Abundance (CR 614.1a, 616.1; `rules/draw-reveal.ts`): `dredgeAfter` and `dredgeAnswer` also go for the permanents with `drawRevealUntil` (the next question is about the candidate that comes
+       * after the one last declined, dredge cards first), and `revealKind` is the owner's answer to "land or nonland" once given, for the permanent `dredgeAnswer` names. Absent until asked.
+       */
+      readonly revealKind?: 'land' | 'nonland';
+      /**
        * The permanents whose `drawRedirect` already replaced the draw this instruction stands for (Notion Thief, CR 614.5: an effect applies once to a draw): the instruction is the draw
        * their controller makes in its place, so those effects do not replace it again. Absent for a draw nothing replaced.
        */

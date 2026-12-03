@@ -1944,6 +1944,21 @@ export function answerResolutionDredge(
   );
 }
 
+/** Records the owner's answer to "land or nonland" (CR 614.1a, Abundance) on the `draw` instruction that asked, then continues (`rules/draw.ts` reveals the cards). */
+export function answerResolutionRevealKind(
+  state: GameState,
+  kind: 'land' | 'nonland',
+): ResolveOutcome | null {
+  const res = state.resolution;
+  const head = res?.queue[0];
+  if (!res || head?.kind !== 'draw') return null;
+  const updated: Instruction = { ...head, revealKind: kind };
+  return continueResolution(
+    { ...state, pending: null, resolution: { ...res, queue: [updated, ...res.queue.slice(1)] } },
+    [],
+  );
+}
+
 /** Records the owner's answer to CR 903.9b on the instruction that asked, then continues. */
 export function answerResolutionCommanderChoice(
   state: GameState,
