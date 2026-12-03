@@ -1860,6 +1860,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'yourTurn',
     // CR 513.1: "during each opponent's end step" (`opponentsEndStep`), the condition of a permission to cast as though with flash.
     'opponentsEndStep',
+    // CR 503.1 (Eternal Dragon): "Activate only during your upkeep" (`yourUpkeep`).
+    'yourUpkeep',
     'cardLeftYourGraveyard',
     'descendedThisTurn',
     'playedLandThisTurn',
@@ -1954,6 +1956,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'whileHasCounter',
     'forAsLongAsYouControlThis',
     'forAsLongAsThisRemains',
+    // CR 611.2b (Immovable Rod): "for as long as this artifact remains tapped".
+    'forAsLongAsThisRemainsTapped',
     'untilNextUntapStep',
     'thisCombat',
   ],
@@ -3378,6 +3382,8 @@ export const CONDITION_KINDS = [
   'yourTurn',
   /** "During each opponent's end step" (CR 513.1): the engine's `opponentsEndStep`. */
   'opponentsEndStep',
+  /** "During your upkeep" (CR 503.1, Eternal Dragon): the engine's `yourUpkeep`. */
+  'yourUpkeep',
   /** "If a card left your graveyard this turn" (D-206): the engine's `cardLeftYourGraveyard`. */
   'cardLeftYourGraveyard',
   /** "If you descended this turn": the engine's `descendedThisTurn`. */
@@ -3503,6 +3509,8 @@ export const DURATION_KINDS = [
   'forAsLongAsYouControlThis',
   /** "For as long as this Saga remains on the battlefield" (CR 611.2b, D-207): the duration of a `grantKeyword` and a `preventDamage` in an ability of a permanent. */
   'forAsLongAsThisRemains',
+  /** "For as long as this artifact remains tapped" (CR 611.2b, Immovable Rod): the duration of a `loseAllAbilities` and a `restrict` in an ability of a permanent. */
+  'forAsLongAsThisRemainsTapped',
   /** "Doesn't untap during its controller's next untap step" (CR 502.3, D-517): the duration of a `restrict` of `doesntUntap`. */
   'untilNextUntapStep',
   /** "Attacks this combat if able" (CR 506.1, 508.1d, 611.2a): the duration of a `restrict` of `attacksEachCombat` that ends with the combat. */

@@ -1053,6 +1053,11 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:yourTurn']);
       return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'yourTurn' });
     }
+    case 'yourUpkeep': {
+      // CR 503.1 (Eternal Dragon): the upkeep step of a turn of the controller, read as the ability is activated.
+      const blocked = missingFeatures(['condition:yourUpkeep']);
+      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'yourUpkeep' });
+    }
     case 'opponentsEndStep': {
       // CR 513.1 (Final-Word Phantom): the end step of a turn of an opponent, read where the permission of a `castAsThoughFlash` is used.
       const blocked = missingFeatures(['condition:opponentsEndStep']);
@@ -1329,6 +1334,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:yourCombatPhase',
   'condition:thisAttackedThisTurn',
   'condition:yourTurn',
+  'condition:yourUpkeep',
   'condition:manaSpentAtLeast',
   'condition:manaSpentLessThanManaValue',
   'condition:cardLeftYourGraveyard',

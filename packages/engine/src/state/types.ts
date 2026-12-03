@@ -1701,6 +1701,8 @@ export type Instruction =
       readonly own?: true;
       /** Promise of Loyalty (`sparePermanents.own`): only permanents of `types` are sacrificed; `counter` goes on each kept; `cantAttackYou` bars each kept from attacking the controller. */
       readonly typesOnly?: true;
+      /** Cataclysmic Gearhulk (`sparePermanents.own.nonland`): lands are neither chosen nor sacrificed. */
+      readonly nonland?: true;
       readonly counter?: string;
       readonly cantAttackYou?: true;
       readonly players: readonly SeatId[];
@@ -3381,6 +3383,11 @@ export type EffectEnd =
    * being so (`endLostControlEffects`, with the state-based actions). Whoever controls it does not matter.
    */
   | { readonly kind: 'whileOnBattlefield'; readonly source: ObjectId }
+  /**
+   * "For as long as this artifact remains tapped" (Immovable Rod, CR 611.2b): while the object `source` is on the battlefield and tapped; it ends, for good, as it untaps
+   * (`untapPermanent`) or leaves the battlefield (`endLostControlEffects`, with the state-based actions).
+   */
+  | { readonly kind: 'whileTapped'; readonly source: ObjectId }
   /**
    * "For as long as it has a vow counter on it" (CR 611.2b, 122.1): while the object `object` is on the battlefield with a counter of the kind `counter`; it ends, for good, as that
    * stops being so (`endLostControlEffects`, with the state-based actions).

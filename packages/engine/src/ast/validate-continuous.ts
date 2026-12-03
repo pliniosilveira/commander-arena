@@ -314,6 +314,25 @@ export function checkContinuousEffect(
         '"for as long as this remains on the battlefield" is the effect of an ability of a permanent',
       );
     }
+  } else if (
+    (e.kind === 'loseAllAbilities' || e.kind === 'restrict') &&
+    e.duration === 'forAsLongAsThisRemainsTapped'
+  ) {
+    // CR 611.2b (Immovable Rod): "for as long as this artifact remains tapped" is a duration of an ability of a permanent; a restriction of attacking or blocking only.
+    if (scope.owner !== 'ability') {
+      issue(
+        out,
+        `${path}.duration`,
+        '"for as long as this remains tapped" is the effect of an ability of a permanent',
+      );
+    }
+    if (e.kind === 'restrict' && e.restriction !== 'cantAttack' && e.restriction !== 'cantBlock') {
+      issue(
+        out,
+        `${path}.duration`,
+        '"for as long as this remains tapped" is the duration of cantAttack and cantBlock only',
+      );
+    }
   } else if (e.kind === 'restrict' && e.duration === 'untilNextUntapStep') {
     // D-517, CR 502.3: the one duration of "doesn't untap during its controller's next untap step".
     if (e.restriction !== 'doesntUntap') {

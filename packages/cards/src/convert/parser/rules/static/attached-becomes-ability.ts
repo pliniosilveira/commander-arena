@@ -5,8 +5,23 @@
  * it loses all its abilities and then has the quoted mana ability (layer 6, in that order, so the loss does not take the given ability away). Not read: a creature or kindred card
  * type (whose creature types the text would leave to guesswork), a quoted ability that is not a mana ability, "loses all other abilities" alone, a subject that is not the
  * attached permanent.
+ *
+ * Minimus Containment (CR 205.1a, 205.3g): "Enchanted permanent is a Treasure artifact with \"{T}, Sacrifice this artifact: Add one mana of any color,\" and it loses all other
+ * abilities.": an artifact type before the card type replaces the artifact types the permanent had, and "it loses all other abilities" ends the sentence; the card types named
+ * replace the others all the same (CR 205.1a: no "in addition to its other types"), so a creature is no longer one.
  */
-import { literal, map, optional, type Parser, pattern, satisfy, sequence } from '../../combinators';
+import { ARTIFACT_TYPES } from '@commander-arena/engine';
+import {
+  choice,
+  fail,
+  literal,
+  map,
+  optional,
+  type Parser,
+  pattern,
+  satisfy,
+  sequence,
+} from '../../combinators';
 import type { IrNoun, IrQuotedAbility, IrStatic, IrStaticEffect } from '../../ir/types';
 import { COLOR } from '../effect/becomes';
 import { CARD_TYPES, typeWords } from '../noun/phrases';
@@ -14,6 +29,12 @@ import { defineRule, family } from '../registry';
 import { readQuotedAbility } from './quoted';
 
 const ID = 'static.attached-becomes-with-ability';
+
+/** "Treasure ": an artifact type (CR 205.3g), written before the card type artifact. */
+const ARTIFACT_SUBTYPE: Parser<string> = satisfy(
+  map(pattern(/([A-Z][a-z]+) (?=artifact )/u), (m) => m[1] ?? ''),
+  (word) => ARTIFACT_TYPES.includes(word),
+);
 
 /** A mana ability in quotes, written without its period ("with \"{T}: Add {C}\" and loses ..."). */
 const QUOTED_MANA: Parser<IrQuotedAbility> = satisfy(
@@ -37,6 +58,8 @@ export const STATIC_ATTACHED_BECOMES_WITH_ABILITY = defineRule<IrStatic>({
   examples: [
     'Enchanted permanent is a colorless land with "{T}: Add {C}" and loses all other card types and abilities.',
     'Enchanted creature is a land with "{T}: Add {G}" and loses all other card types and abilities.',
+    // Minimus Containment: an artifact type, the quote ending with its comma, "it loses all other abilities".
+    'Enchanted permanent is a Treasure artifact with "{T}, Sacrifice ~: Add one mana of any color," and it loses all other abilities.',
   ],
   rejects: [
     'Enchanted permanent is a colorless land with "{T}: Add {C}" and loses all other card types and abilities',
@@ -45,6 +68,10 @@ export const STATIC_ATTACHED_BECOMES_WITH_ABILITY = defineRule<IrStatic>({
     'Enchanted permanent is a colorless land with "Draw a card" and loses all other card types and abilities.',
     'Enchanted permanent is a colorless land and loses all other card types and abilities.',
     '~ is a colorless land with "{T}: Add {C}" and loses all other card types and abilities.',
+    'Enchanted permanent is a Treasure artifact with "{T}, Sacrifice ~: Add one mana of any color," and it loses all other abilities',
+    'Enchanted permanent is a Banana artifact with "{T}, Sacrifice ~: Add one mana of any color," and it loses all other abilities.',
+    'Enchanted permanent is a Treasure land with "{T}, Sacrifice ~: Add one mana of any color," and it loses all other abilities.',
+    'Enchanted permanent is a Treasure artifact with "{T}, Sacrifice ~: Add one mana of any color," and it loses all abilities.',
   ],
   parse: (ctx, pos) => {
     const r = sequence(
@@ -54,17 +81,25 @@ export const STATIC_ATTACHED_BECOMES_WITH_ABILITY = defineRule<IrStatic>({
         map(sequence(COLOR, literal(' ')), ([colors]) => colors),
         null,
       ),
+      optional(ARTIFACT_SUBTYPE, null),
       satisfy(typeWords(CARD_TYPES, false), (types) =>
         types.every((t) => t !== 'creature' && t !== 'kindred'),
       ),
       literal(' with '),
       QUOTED_MANA,
-      literal(' and loses all other card types and abilities.'),
+      choice(
+        literal(' and loses all other card types and abilities.'),
+        literal(' and it loses all other abilities.'),
+      ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [subject, , colors, cardTypes, , quoted] = r.value;
+    const [subject, , colors, subtype, cardTypes, , quoted] = r.value;
+    // An artifact type goes with the card type artifact only (CR 205.3g).
+    if (subtype !== null && !(cardTypes.length === 1 && cardTypes[0] === 'artifact')) {
+      return fail(ctx, pos);
+    }
     const effects: IrStaticEffect[] = [
-      { kind: 'replaceTypes', cardTypes, subtypes: [] },
+      { kind: 'replaceTypes', cardTypes, subtypes: subtype === null ? [] : [subtype] },
       ...(colors === null ? [] : [{ kind: 'setColors' as const, colors }]),
       { kind: 'loseAllAbilities' },
       { kind: 'grantAbility', ability: quoted },

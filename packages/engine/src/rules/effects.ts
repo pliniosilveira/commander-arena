@@ -4597,6 +4597,7 @@ function runEffect(
               ? {}
               : {
                   ...(effect.own.typesOnly === true ? { typesOnly: true as const } : {}),
+                  ...(effect.own.nonland === true ? { nonland: true as const } : {}),
                   ...(effect.own.counter === undefined ? {} : { counter: effect.own.counter }),
                   ...(effect.own.cantAttackYou === true ? { cantAttackYou: true as const } : {}),
                 },

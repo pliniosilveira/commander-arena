@@ -395,6 +395,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Erebos and Ghost Vacuum that need the instruction before them (a return from the graveyard, the exile that links).
   'restriction.during-your-turn': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.during-your-turn-and-if': permanent((e) => `{1}: Draw a card. ${e}`),
+  // Dungeons of Death deck (issue 184, Eternal Dragon): the restriction of the upkeep.
+  'restriction.during-your-upkeep': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.opponents-only': permanent((e) => `{1}: Draw a card. ${e}`),
   'cost.reveal-this': permanent((e) => `{B}, ${e}: Draw a card.`),
   // Stalking Leonin: the cost of the ability that reveals the player the permanent chose secretly.

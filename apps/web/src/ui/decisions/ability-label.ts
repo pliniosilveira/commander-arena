@@ -1749,7 +1749,7 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
         return `${capital(object(effect.objects))}'s activated abilities can't be activated${effect.duration === 'untilEndOfTurn' ? ' this turn' : ''}`;
       }
       // "Target creature can't be blocked this turn" (CR 613.11).
-      return `${capital(object(effect.objects))} ${RESTRICTION_EFFECT[effect.restriction]}${effect.duration === 'untilEndOfTurn' ? ' this turn' : effect.duration === 'forAsLongAsYouControlThis' ? ' for as long as you control this' : ''}`;
+      return `${capital(object(effect.objects))} ${RESTRICTION_EFFECT[effect.restriction]}${effect.duration === 'untilEndOfTurn' ? ' this turn' : effect.duration === 'forAsLongAsYouControlThis' ? ' for as long as you control this' : effect.duration === 'forAsLongAsThisRemainsTapped' ? ' for as long as this remains tapped' : ''}`;
     case 'gainControl':
       // D-189 (CR 613.1b, 611.2): "Gain control of target creature until end of turn".
       return `Gain control of ${object(effect.objects)}${controlDurationText(effect.duration, self)}`;

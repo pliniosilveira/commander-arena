@@ -4793,6 +4793,7 @@ export function checkCondition(
     case 'yourMainPhase':
     case 'yourTurn':
     case 'opponentsEndStep':
+    case 'yourUpkeep':
       // D-187, D-206: no parameters.
       break;
     case 'sacrificedThisTurn':
@@ -10649,6 +10650,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         }
         if (e.own.typesOnly !== undefined && e.own.typesOnly !== true) {
           issue(out, `${path}.own.typesOnly`, 'typesOnly is true or absent');
+        }
+        // Cataclysmic Gearhulk (CR 701.21a): lands are neither chosen nor sacrificed; with `typesOnly` only the named types are sacrificed already.
+        if (e.own.nonland !== undefined && (e.own.nonland !== true || e.own.typesOnly === true)) {
+          issue(out, `${path}.own.nonland`, 'nonland is true or absent, and not with typesOnly');
         }
         if (
           e.own.counter !== undefined &&

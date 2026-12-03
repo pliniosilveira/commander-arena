@@ -946,6 +946,8 @@ export interface IrDuration extends IrNode {
     | 'whileYouControlSelf'
     // "for as long as ~ remains on the battlefield" (stage P50, D-207, CR 611.2b): the effect of an ability of a permanent ends as that permanent leaves
     | 'whileSelfRemains'
+    // "for as long as ~ remains tapped" (Immovable Rod, CR 611.2b): the effect of an ability of a permanent ends as that permanent untaps or leaves
+    | 'whileSelfTapped'
     | 'asLongAs'
     | 'thisTurn'
     // "attacks this combat if able" (issue 144, CR 506.1, 508.1d, 611.2a): the requirement ends with the combat phase
@@ -1252,6 +1254,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'yourTurn' }
     // Revenant Recon deck (Final-Word Phantom, CR 513.1): "during each opponent's end step"
     | { readonly kind: 'opponentsEndStep' }
+    // Eternal Dragon (CR 503.1): "during your upkeep"
+    | { readonly kind: 'yourUpkeep' }
     // Evendo Brushrazer (CR 701.21a): "you've sacrificed a nontoken permanent this turn": `types` the card types the permanent had, `token` false for "nontoken"
     | {
         readonly kind: 'sacrificedThisTurn';
