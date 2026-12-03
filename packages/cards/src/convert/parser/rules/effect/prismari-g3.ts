@@ -98,6 +98,8 @@ export const EFFECT_CAST_FROM_AMONG = defineRule<Clauses>({
   examples: [
     'you may cast a spell from among them without paying its mana cost',
     'you may cast any number of spells from among cards exiled with ~ without paying their mana costs',
+    // Rod of Absorption (CR 608.2g, 202.3): the mana values of the spells cast add up to no more than the X of the ability.
+    'You may cast any number of spells from among cards exiled with ~ with total mana value X or less without paying their mana costs',
     // Izzet Chemister: any number of the cards exiled with the permanent.
     'cast any number of cards exiled with ~ without paying their mana costs',
     'you may cast instant and sorcery spells with mana value X or less from among them without paying their mana costs',
@@ -115,6 +117,9 @@ export const EFFECT_CAST_FROM_AMONG = defineRule<Clauses>({
     'cast up to two spells from among the other cards exiled this way without paying their mana costs',
   ],
   rejects: [
+    'you may cast up to two spells from among cards exiled with ~ with total mana value X or less without paying their mana costs',
+    'you may cast any number of spells from among them with total mana value X or less without paying their mana costs',
+    'you may cast any number of spells from among cards exiled with ~ with total mana value 4 or less without paying their mana costs',
     'cast any number of cards exiled with it without paying their mana costs',
     'cast any number of cards exiled with ~ without paying its mana cost',
     'you may cast up to three spells from among them without paying their mana costs',
@@ -171,10 +176,17 @@ export const EFFECT_CAST_FROM_AMONG = defineRule<Clauses>({
       };
     }
     const head = pattern(
-      /(you may )?cast (a spell|an instant or sorcery spell with mana value X or less|up to two spells|any number of spells(?: with mana value X or less)?|instant and sorcery spells(?: with mana value X or less)?) from among (them|those cards|those nonland cards|the other cards exiled this way|cards exiled with ~|cards exiled this way) without paying (its mana cost|their mana costs)(?![\p{L}\p{N}])/iu,
+      /(you may )?cast (a spell|an instant or sorcery spell with mana value X or less|up to two spells|any number of spells(?: with mana value X or less)?|instant and sorcery spells(?: with mana value X or less)?) from among (them|those cards|those nonland cards|the other cards exiled this way|cards exiled with ~|cards exiled this way)( with total mana value X or less)? without paying (its mana cost|their mana costs)(?![\p{L}\p{N}])/iu,
     )(ctx, pos);
     if (!head.ok) return head;
-    const [, may = '', count = '', from = '', cost = ''] = head.value;
+    const [, may = '', count = '', from = '', total = '', cost = ''] = head.value;
+    // Rod of Absorption (CR 608.2g, 202.3, 107.3a): "any number of spells from among cards exiled with ~ with total mana value X or less": only that count and those cards.
+    if (
+      total !== '' &&
+      (count.toLowerCase() !== 'any number of spells' || from.toLowerCase() !== 'cards exiled with ~')
+    ) {
+      return fail(ctx, pos);
+    }
     const single =
       count.toLowerCase() === 'a spell' ||
       count.toLowerCase() === 'an instant or sorcery spell with mana value x or less';
@@ -192,6 +204,7 @@ export const EFFECT_CAST_FROM_AMONG = defineRule<Clauses>({
       // Fevered Suspicion: "those nonland cards": only the nonland cards among the ones the instruction before it exiled are offered.
       nonland: flag(id, from.toLowerCase() === 'those nonland cards', span),
     };
+    if (total !== '') args.totalX = flag(id, true, span);
     const lower = count.toLowerCase();
     if (lower === 'up to two spells') args.max = number(2, span);
     if (lower === 'any number of spells') args.any = flag(id, true, span);

@@ -1885,6 +1885,8 @@ export interface IrSentence extends IrNode {
      */
     readonly step:
       | 'endStep'
+      // Vanish into Memory (CR 603.7, 603.7c): "At the beginning of your next upkeep, ": the controller's next upkeep.
+      | 'upkeep'
       | 'thatCombat'
       | 'nextCast'
       | 'combatDamageToThatPlayer'

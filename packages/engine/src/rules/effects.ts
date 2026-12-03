@@ -2870,6 +2870,38 @@ function runEffect(
           });
         }
       }
+      // Vanish into Memory (CR 603.7c, 400.7, 608.2c): "return that card to the battlefield under its owner's control. If you do, discard cards equal to that creature's toughness": one
+      // ability for each card the exile before it moved, about that card as it is now (its subject); what follows the return reads the permanent it became (`moved` in the ability).
+      const [firstMove, ...afterMove] =
+        effect.effect.kind === 'sequence' ? effect.effect.effects : [];
+      if (
+        firstMove?.kind === 'moveToZone' &&
+        firstMove.to === 'battlefield' &&
+        firstMove.objects.kind === 'moved'
+      ) {
+        const ability: TriggeredAbility = {
+          kind: 'triggered',
+          trigger,
+          effect: {
+            kind: 'sequence',
+            effects: [{ ...firstMove, objects: { kind: 'triggerSubject' } }, ...afterMove],
+          },
+        };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            ...(res.lastMoved ?? [])
+              .filter((card) => state.objects[card]?.token === null)
+              .map((card) => ({
+                source: res.source,
+                controller: res.controller,
+                ability,
+                subject: card,
+              })),
+          ],
+        });
+      }
       if (effect.effect.kind === 'moveToZone') {
         // Issue 89 (CR 603.7c, 400.7): "Return this card to the battlefield attached to that creature at the beginning of the next end step": the creature is the object
         // the effect before it returned, bound as it is now (`boundObjects`: found later only if it is still that object on the battlefield, else the Aura stays, CR 303.4g).
@@ -4970,6 +5002,12 @@ function runEffect(
             ...(caster === undefined ? {} : { seat: caster }),
             ...(effect.filter === undefined ? {} : { filter: effect.filter }),
             ...(effect.max === undefined ? {} : { remaining: effect.max }),
+            // Rod of Absorption (CR 608.2g, 202.3, 107.3a): the total mana value the spells cast may have, the X of the ability, fixed now.
+            ...(effect.totalManaValueAtMost === undefined
+              ? {}
+              : {
+                  manaValueLeft: amountOf(state, effect.totalManaValueAtMost, ctx, targets),
+                }),
             ...(effect.remember === true ? { remember: true as const } : {}),
             ...(effect.paying === true ? { paying: true as const } : {}),
             ...(effect.anyManaType === true ? { anyManaType: true as const } : {}),

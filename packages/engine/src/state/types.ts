@@ -2601,6 +2601,8 @@ export type Instruction =
       readonly filter?: ObjectFilter;
       /** D-660: how many more spells may be cast ("up to two spells": 2, then 1 after one is cast; `'any'` stays); absent for one. */
       readonly remaining?: number | 'any';
+      /** `totalManaValueAtMost` (Rod of Absorption, CR 608.2g, 202.3): the total mana value still left for the spells cast, worked out as the effect began and lowered after each cast. */
+      readonly manaValueLeft?: number;
       /** The cards the question is about, when the effect names them itself: the cards of a library looked at ("cast a spell from among them"). Overrides `objects`. */
       readonly cards?: readonly ObjectId[];
       /** `perOwner` (The Ur-Sphinx): `cards` are in a graveyard, not a library. */

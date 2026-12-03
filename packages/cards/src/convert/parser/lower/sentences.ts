@@ -1891,6 +1891,58 @@ function lowerMayElse(
 }
 
 /**
+ * "Return that card to the battlefield under its owner's control. If you do, discard cards equal to that creature's toughness." (Vanish into Memory; CR 603.7c, 608.2c, 400.7): the
+ * sentence after a delayed return of the card an exile moved, folded into the delayed ability as a `conditional` on `didPrevious`. Its one instruction is a discard by the controller of
+ * a number read from "that creature", the permanent the return put onto the battlefield (`moved` in the ability). Null when the next sentence is not "If you do"; any other shape refused.
+ */
+function lowerDelayedIfYouDo(
+  done: Effects,
+  next: IrSentence | undefined,
+  ctx: LowerContext,
+): LowerResult<Effects> | null {
+  if (next?.condition?.test.kind !== 'didPrevious') return null;
+  const [move, ...more] = done;
+  if (
+    move?.kind !== 'moveToZone' ||
+    move.objects.kind !== 'moved' ||
+    move.to !== 'battlefield' ||
+    more.length > 0 ||
+    next.delayed !== undefined ||
+    next.where !== undefined ||
+    next.reflexive === true ||
+    next.instead === true ||
+    next.mayBy !== undefined ||
+    next.clauses.some((c) => c.optional)
+  ) {
+    return refuse(next);
+  }
+  const blocked = missingFeatures(['effect:conditional', 'condition:didPrevious']);
+  if (blocked.length > 0) return { ...refuse(next), needs: blocked };
+  const then = lowerClauses(next.clauses, ctx);
+  if (!then.ok) return then;
+  const [discard, ...rest] = then.value;
+  if (
+    discard?.kind !== 'discard' ||
+    rest.length > 0 ||
+    discard.player.kind !== 'you' ||
+    typeof discard.count !== 'object' ||
+    discard.count.kind !== 'toughnessOf' ||
+    discard.count.of.kind !== 'target'
+  ) {
+    return refuse(next);
+  }
+  const returned: Effect = {
+    ...discard,
+    count: { kind: 'toughnessOf', of: { kind: 'moved' } },
+  };
+  return {
+    ok: true,
+    value: [move, { kind: 'conditional', condition: { kind: 'didPrevious' }, effect: returned }],
+    rule: then.rule,
+  };
+}
+
+/**
  * "Exile another target creature you control. You may return that card to the battlefield under its owner's control. If you don't, at the beginning of the next end step, return that card
  * to the battlefield under its owner's control with a vigilance counter and a lifelink counter on it." (Gilraen, Dúnedain Protector; CR 608.2c, 608.2d, 603.7c, 400.7, 122.6): the offer
  * is the engine's `may` of the return of the card the exile before it moved; the sentence after it, for the player who did not (declined, or the card could not come back), is a
@@ -3642,13 +3694,18 @@ function lowerStep(
     }
     const inner = lowerClauses(sentence.clauses, ctx);
     if (!inner.ok) return stop(inner);
+    // Vanish into Memory (CR 603.7, 603.7c, 608.2c): "... return that card to the battlefield under its owner's control. If you do, discard cards equal to that creature's
+    // toughness.": the second sentence is part of what the delayed ability does, run only when the card came back; "that creature" is then the permanent it returned (ruling
+    // 2017-03-14: its toughness just after it returns), what `moved` names in the ability.
+    const ifDone = lowerDelayedIfYouDo(inner.value, sentences[i + 1], ctx);
+    if (ifDone !== null && !ifDone.ok) return stop(ifDone);
     const effect: Effect = {
       kind: 'delayedTrigger',
       at: { step, whose },
-      effect: oneEffect(inner.value),
+      effect: oneEffect(ifDone === null ? inner.value : ifDone.value),
     };
     steps.push({ effects: [effect], replaceable: false });
-    return { last: i };
+    return { last: ifDone === null ? i : i + 1 };
   }
   // "You may search your library for a Plains card and put it onto the battlefield tapped. Then if an opponent controls more lands than you, repeat this process once." (Lorehold group 1).
   const offeredSearch = lowerOfferedSearch(sentence, sentences, ctx);
