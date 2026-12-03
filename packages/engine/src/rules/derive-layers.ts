@@ -229,6 +229,8 @@ const EXPANDED_WHEN_GRANTED: readonly (string | null)[] = [
   'unleash',
   // CR 702.93a (Undying): a granted undying is the triggered ability the keyword stands for.
   'undying',
+  // CR 702.79a (Persist): a granted persist is the triggered ability the keyword stands for.
+  'persist',
   'cycling',
   'replicate',
   'encore',
