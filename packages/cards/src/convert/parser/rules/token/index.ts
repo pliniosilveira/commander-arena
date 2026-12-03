@@ -508,6 +508,8 @@ export const TOKEN_CUSTOM = defineRule<IrToken>({
     'a 1/1 black and green Pest creature token with "When ~ dies, you gain 1 life."',
     'a 0/2 red Dragon Egg creature token with defender and "When ~ dies, create a 2/2 red Dragon creature token with flying and \'{R}: ~ gets +1/+0 until end of turn.\'"',
     'a 1/1 white Soldier creature token with flying and "{T}: You gain 1 life."',
+    // CR 611.3a, 613.4c (Digsite Engineer): a bonus of the token to itself that counts, which follows the board.
+    'a 0/0 colorless Construct artifact creature token with "~ gets +1/+1 for each artifact you control."',
     // Stage P39 (D-184, CR 111.4): a token with a name of its own.
     'X 0/1 red Kobold creature tokens named Kobolds of Kher Keep',
     'a 1/1 white Soldier creature token named Hero',
@@ -570,6 +572,9 @@ export const TOKEN_CUSTOM = defineRule<IrToken>({
     'a 1/1 white Soldier creature token with "{T}: You gain 1 life." and "{T}: You gain 1 life."',
     'a 1/1 red Pirate creature token with "~ can\'t block" and "~ can\'t block"',
     'a 1/1 red Pirate creature token with "~ can\'t block" and "{T}: You gain 1 life."',
+    'a 0/0 colorless Construct artifact creature token with "~ gets +1/+1 for each artifact you control"',
+    'a 0/0 colorless Construct artifact creature token with "Creatures you control get +1/+1 for each artifact you control."',
+    'a 0/0 colorless Construct artifact creature token with "Target creature gets +1/+1 for each artifact you control."',
     'a 1/1 white Soldier creature token tapped',
     'a 1/1 Soldier creature token',
     'a white Soldier creature token',
