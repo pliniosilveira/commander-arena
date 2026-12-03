@@ -9129,6 +9129,34 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         }
       }
       break;
+    case 'tapForEachOpponent': {
+      // Nihiloor (CR 603.12, 608.2d): the permanents tapped are the controller's own, chosen as the effect resolves; each makes one reflexive ability that carries it.
+      checkFilter(e.filter, `${path}.filter`, out);
+      const r = e.reflexive;
+      if (
+        r?.kind !== 'reflexive' ||
+        r.carriesMoved !== true ||
+        r.ifMoved !== undefined ||
+        r.ifThisWay !== undefined ||
+        r.afterPayment !== undefined ||
+        r.modes !== undefined ||
+        r.interveningIf !== undefined
+      ) {
+        issue(
+          out,
+          `${path}.reflexive`,
+          'the reflexive ability of each permanent tapped carries it (carriesMoved) and has no other option',
+        );
+        break;
+      }
+      checkEffect(
+        r,
+        `${path}.reflexive`,
+        { ...scope, mayAvailable: true, movedAvailable: true },
+        out,
+      );
+      break;
+    }
     case 'tap':
       if (kindOf(e.objects) === 'choose') {
         checkChooseTap(e.objects as ChooseSelector, `${path}.objects`, scope, out);
@@ -10108,6 +10136,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         if (e.play === true) {
           issue(out, `${path}.max`, 'several cards are cast, not played (no play)');
         }
+      }
+      // Rod of Absorption (CR 608.2g, 202.3): "with total mana value X or less": any number of the cards exiled with this permanent.
+      if (e.totalManaValueAtMost !== undefined) {
+        if (e.max !== 'any' || kindOf(e.objects) !== 'linkedExile') {
+          issue(
+            out,
+            `${path}.totalManaValueAtMost`,
+            "a total mana value limits any number of spells cast from the cards exiled with this permanent ('linkedExile', max 'any')",
+          );
+        }
+        checkAmount(e.totalManaValueAtMost, `${path}.totalManaValueAtMost`, scope, out);
       }
       // CR 608.2g, 101.4 (issue 81): one question for each owner of the cards an earlier effect moved: nothing else about who casts or how many.
       if (e.perOwner !== undefined) {

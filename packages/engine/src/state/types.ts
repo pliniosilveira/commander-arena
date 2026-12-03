@@ -1788,6 +1788,15 @@ export type Instruction =
        * (`upTo`: the controller chooses none or `count`) are turned face up instead of tapped. See rules/turn-face-up.ts.
        */
       readonly turnUp?: true;
+      /**
+       * `tapForEachOpponent` (Nihiloor, CR 603.12, 608.2d): one question for each opponent in `remaining` (up to one permanent, none chosen before), the answers kept in `picks`; once
+       * none remains every pick is tapped at once and the `reflexive` ability is created for each, about its opponent and carrying its permanent.
+       */
+      readonly perOpponent?: {
+        readonly remaining: readonly SeatId[];
+        readonly picks: readonly { readonly player: SeatId; readonly object: ObjectId }[];
+        readonly reflexive: Extract<Effect, { readonly kind: 'reflexive' }>;
+      };
       readonly upTo?: true;
       readonly chosen: readonly ObjectId[] | null;
     }
@@ -2601,6 +2610,8 @@ export type Instruction =
       readonly filter?: ObjectFilter;
       /** D-660: how many more spells may be cast ("up to two spells": 2, then 1 after one is cast; `'any'` stays); absent for one. */
       readonly remaining?: number | 'any';
+      /** `totalManaValueAtMost` (Rod of Absorption, CR 608.2g, 202.3): the total mana value still left for the spells cast, worked out as the effect began and lowered after each cast. */
+      readonly manaValueLeft?: number;
       /** The cards the question is about, when the effect names them itself: the cards of a library looked at ("cast a spell from among them"). Overrides `objects`. */
       readonly cards?: readonly ObjectId[];
       /** `perOwner` (The Ur-Sphinx): `cards` are in a graveyard, not a library. */

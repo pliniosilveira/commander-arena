@@ -559,6 +559,11 @@ export interface ChoosePermanentDecision extends DecisionBase {
    * names the players in its `players`. Absent for every other purpose.
    */
   readonly players?: readonly SeatId[];
+  /**
+   * For `'effect'` of `tapForEachOpponent` (Nihiloor, CR 603.12, 608.2d): the opponent this choice is for ("for each opponent, tap up to one untapped creature you control"): what the
+   * permanent tapped lets the reflexive ability take from that player. Absent otherwise.
+   */
+  readonly forPlayer?: SeatId;
   readonly min: number;
   readonly max: number;
   readonly legal: readonly ObjectId[];

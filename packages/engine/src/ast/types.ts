@@ -5223,6 +5223,18 @@ export type Effect =
    */
   | { readonly kind: 'tap'; readonly objects: ObjectSelector | ChooseSelector }
   /**
+   * "For each opponent, tap up to one untapped creature you control. When you do, gain control of target creature that player controls with power less than or equal to the tapped
+   * creature's power for as long as you control ~." (Nihiloor; CR 603.12, 608.2d, 701.26a, rulings 2021-07-23): the controller chooses, for each opponent still in the game in turn
+   * order from them, up to one untapped permanent they control that `filter` matches (not one chosen already), then taps all the chosen at the same time. Then one `reflexive` ability
+   * is created for each permanent tapped (none when none was): its "that player" is the opponent it was chosen for (`controller: 'triggerPlayer'` in its targets) and it carries that
+   * permanent (`moved`: `powerAtMostMoved` reads its power, from last-known information once it has left, CR 608.2h). `reflexive` has `carriesMoved` and no other option.
+   */
+  | {
+      readonly kind: 'tapForEachOpponent';
+      readonly filter: ObjectFilter;
+      readonly reflexive: Extract<Effect, { readonly kind: 'reflexive' }>;
+    }
+  /**
    * "You may reselect which player or permanent target attacking creature is attacking" (CR 508.7, D-139): the controller of the effect
    * (not the creature's controller) chooses what each creature `objects` names that is attacking attacks from now on: a player who
    * is an opponent of its controller, a planeswalker such an opponent controls or a battle such an opponent protects (CR 508.7c).
@@ -6441,6 +6453,12 @@ export type Effect =
        * so they go on the stack together and resolve after it, the last one cast first. Only with `objects` a `moved` reference, and not with `play`.
        */
       readonly max?: number | 'any';
+      /**
+       * "You may cast any number of spells from among cards exiled with this artifact with total mana value X or less without paying their mana costs" (Rod of Absorption; CR 608.2g,
+       * 202.3, 107.3a): the mana values of the spells cast this way add up to no more than this amount, read as the effect begins (the X of the ability). A card is offered only while
+       * its mana value in exile (an {X} in its cost counts 0) fits in what is left. Only with `max` `'any'` and `objects` `linkedExile`.
+       */
+      readonly totalManaValueAtMost?: Amount;
       /**
        * "Its controller exiles cards from the top of their library until they exile a nonland card, then they may cast that card without paying its mana cost" (CR 608.2g, 118.9):
        * the player who may cast, when it is not the controller of the effect: one player the selector names (`controllerOf` of a target, `triggerPlayer`...). They are the one asked and

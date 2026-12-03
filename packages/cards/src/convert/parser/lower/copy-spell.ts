@@ -180,9 +180,17 @@ export const EXILE_ON_RESOLVE: Lowering<IrClause, Effects> = {
   lower(clause) {
     const noun = arg(clause, 'spell');
     if (noun?.kind !== 'noun' || noun.det !== 'triggerSubject') return failure(clause);
+    // Rod of Absorption (CR 607.2a): the card is exiled with the permanent, for its linked ability, and not returned.
+    const linked = arg(clause, 'linked');
     return {
       ok: true,
-      value: [{ kind: 'exileOnResolve', spell: { kind: 'triggerSubject' } }],
+      value: [
+        {
+          kind: 'exileOnResolve',
+          spell: { kind: 'triggerSubject' },
+          ...(linked?.kind === 'flag' && linked.value ? { linked: true as const } : {}),
+        },
+      ],
       rule: clause.rule,
     };
   },

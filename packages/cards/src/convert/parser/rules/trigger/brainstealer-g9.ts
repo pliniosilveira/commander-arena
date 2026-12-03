@@ -72,6 +72,50 @@ export const TRIGGER_ENTERS_UNDER_YOUR_CONTROL_OPPONENT_OWNED = defineRule<IrTri
   },
 });
 
-export const BRAINSTEALER_G9_TRIGGER_RULES = [TRIGGER_ENTERS_UNDER_YOUR_CONTROL_OPPONENT_OWNED].map(
-  quietly,
-);
+/**
+ * `trigger.attack-with-opponent-owned`: "you attack with a creature an opponent owns" (Nihiloor; CR 508.1, 508.2a, 108.3): each creature the controller of the ability declares as an
+ * attacker that a player other than them owns makes it trigger once, as "a creature you control attacks" does. The engine's `attacks` over a creature you control and do not own
+ * (`notOwnedByYou`); the creature is the trigger's subject, so "that player" is its owner. Not read: other nouns, a number, "one or more", "you own".
+ */
+export const TRIGGER_ATTACK_WITH_OPPONENT_OWNED = defineRule<IrTrigger>({
+  id: 'trigger.attack-with-opponent-owned',
+  family: 'trigger',
+  leading: ['you'],
+  cites: [
+    'CR 508.1 (Declare Attackers Step)',
+    'CR 508.2a (Declare Attackers Step)',
+    'CR 108.3 (Cards)',
+  ],
+  examples: ['you attack with a creature an opponent owns'],
+  rejects: [
+    'you attack with a creature you own',
+    'you attack with one or more creatures an opponent owns',
+    'you attack with a creature',
+    'you attack with a creature an opponent owns and',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'trigger.attack-with-opponent-owned';
+    const r = pattern(/you attack with a creature an opponent owns(?![\p{L}\p{N}])(?!\s+and\b)/iu)(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const subject = makeNoun(id, span, 'a', {
+      types: ['creature'],
+      controller: 'you',
+      notOwnedByYou: true,
+      raw: r.value[0],
+    });
+    return {
+      ok: true,
+      value: { kind: 'trigger', event: 'attacks', subject, args: {}, span, rule: id },
+      pos: r.pos,
+    };
+  },
+});
+
+export const BRAINSTEALER_G9_TRIGGER_RULES = [
+  TRIGGER_ENTERS_UNDER_YOUR_CONTROL_OPPONENT_OWNED,
+  TRIGGER_ATTACK_WITH_OPPONENT_OWNED,
+].map(quietly);
