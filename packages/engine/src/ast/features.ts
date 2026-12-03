@@ -1511,6 +1511,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chosenCardType',
     // CR 101.4 (Harsh Mercy): `chooseCreatureType.players`, "each player chooses a creature type".
     'chooseCreatureTypePlayers',
+    // CR 205.3i, 608.2d (March from Velis Vel): `chooseCreatureType.landType`, "choose a nonbasic land type".
+    'chooseLandType',
     // CR 608.2d (Mirkwood Trapper): `chooseObjects.chooser`, "that player chooses an attacking creature".
     'chooseObjectsChooser',
     // D-110: "defending player" (CR 508.5) and "it" for the card the source became (CR 400.7, Persist).
@@ -1680,6 +1682,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'hasCounter',
     // CR 122.1 (Oblivion Stone): "without a fate counter on it" (`ObjectFilter.lacksCounter`).
     'lacksCounter',
+    // CR 205.3i (Wonderscape Sage): "a nonbasic land type" (`ObjectFilter.nonbasicLandType`).
+    'nonbasicLandType',
     // Puca's Covenant: "another target permanent card ... from your graveyard" of a trigger about a creature that died (`ObjectFilter.notTriggerCard`).
     'notTriggerCard',
     'commander',
@@ -1798,6 +1802,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'objectMatches',
     // CR 602.2b, 701.9a (Moria Scavenger): "If the discarded card was a creature card".
     'discardedAsCostMatches',
+    // CR 602.2b, 113.7a (Wonderscape Sage): "unless that land had a nonbasic land type" (`returnedAsCostMatches`, `ObjectFilter.nonbasicLandType`).
+    'returnedAsCostMatches',
     'giftPromised',
     // CR 702.175a: "if its offspring cost was paid".
     'offspringPaid',
@@ -2971,6 +2977,8 @@ export const SELECTOR_KINDS = [
   'chosenCardType',
   /** "Each player chooses a creature type" (CR 101.4, Harsh Mercy): the engine's `chooseCreatureType.players`. */
   'chooseCreatureTypePlayers',
+  /** "Choose a nonbasic land type" (CR 205.3i, 608.2d, March from Velis Vel): the engine's `chooseCreatureType.landType`. */
+  'chooseLandType',
   /** "That player chooses an attacking creature" (CR 608.2d, Mirkwood Trapper): the engine's `chooseObjects.chooser`. */
   'chooseObjectsChooser',
   /** "Defending player" (CR 508.5, Annihilator): the engine's `PlayerSelector` `defendingPlayer`. */
@@ -3160,6 +3168,8 @@ export const SELECTOR_KINDS = [
   'hasCounter',
   /** "A nonland permanent without a fate counter on it" (CR 122.1, Oblivion Stone): the engine's `ObjectFilter.lacksCounter`. */
   'lacksCounter',
+  /** "That land had a nonbasic land type" (CR 205.3i, 305.6): the engine's `ObjectFilter.nonbasicLandType`. */
+  'nonbasicLandType',
   /** "Another target permanent card" besides the card the creature that died became (CR 400.7, 603.10a, 109.1): the engine's `ObjectFilter.notTriggerCard`. */
   'notTriggerCard',
   /** "Target commander" (CR 903.3, D-145): the engine's `ObjectFilter.commander`. */
@@ -3266,6 +3276,8 @@ export const CONDITION_KINDS = [
   'objectMatches',
   /** "If the discarded card was a creature card" (CR 602.2b, 701.9a): the engine's `discardedAsCostMatches`. */
   'discardedAsCostMatches',
+  /** "Unless that land had a nonbasic land type" (CR 602.2b, 113.7a): the engine's `returnedAsCostMatches`. */
+  'returnedAsCostMatches',
   /** "If the gift was promised" (CR 702.174k, D-135): the engine's `giftPromised`. */
   'giftPromised',
   /** "If its offspring cost was paid" (CR 702.175a): the engine's `offspringPaid`. */

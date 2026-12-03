@@ -170,6 +170,7 @@ import { GRAVEYARD_COPY_EFFECT_RULES } from './graveyard-copy';
 import { GRELL_EFFECT_RULES } from './grell';
 import { GROUP_BASE_PT_RULES } from './group-base-pt';
 import { GROUP_BASE_PT_SOURCE_RULES } from './group-base-pt-source';
+import { GROUP_BECOMES_COPY_EFFECT_RULES } from './group-becomes-copy';
 import { GYCAST_EFFECT_RULES } from './gycast';
 import { HALDIR_EFFECT_RULES } from './haldir';
 import { HASHATON_G5_EFFECT_RULES } from './hashaton-g5';
@@ -1700,6 +1701,7 @@ export const EFFECT_RULES = [
   ...GALADRIEL_G1_EFFECT_RULES,
   // Issue 692 (Embodiment of Fury, Sylvan Awakening): lands that become creatures for a while.
   ...ANIMATE_LANDS_EFFECT_RULES,
+  ...GROUP_BECOMES_COPY_EFFECT_RULES,
   // Galadriel deck, group 3 (issue 43): "Exchange control of ~ and target nonland permanent", "counter ... unless its controller pays mana equal to ...", "Draw a card and reveal it.
   // Remove ..." and "Its activated abilities can't be activated this turn." start like the plain counter, draw and pronoun rules, and are tried first.
   ...GALADRIEL_G3_EFFECT_RULES,

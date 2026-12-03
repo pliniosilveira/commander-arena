@@ -742,6 +742,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Whenever you cast a noncreature spell that targets only ~, ${/^you may/i.test(e) ? e : `you may ${e}`}.`,
   ),
+  'condition.returned-land-had-nonbasic-land-type': permanent(
+    (e) =>
+      `{T}, Return a land you control to its owner's hand: Draw a card. Then discard a card unless ${e}.`,
+  ),
   'condition.discarded-card-matches': permanent(
     (e) => `{T}, Discard a card: Draw a card. If ${e}, you gain 1 life.`,
   ),
@@ -2159,6 +2163,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of your end step, you gain 1 life ${e}.`,
   ),
   'static.self-also-types': asIs,
+  'static.self-every-land-type': asIs,
   'effect.delayed-mana-any-combination': spell((e) => `Counter target spell. ${cap(e)}.`),
   // Embodiment of Fury (issue 692): the offer ("you may") is read by the sentence of the triggered ability.
   'effect.may-have-target-land-become-creature': permanent(

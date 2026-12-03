@@ -152,6 +152,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:attackedBy',
   'selector:hasCounter',
   'selector:lacksCounter',
+  'selector:nonbasicLandType',
   'selector:commander',
   'selector:enteredThisTurn',
   'selector:dealtDamageThisTurn',
@@ -365,6 +366,7 @@ function lowerFilterAt(
   // D-145 (stage P32): "with a counter on it" (CR 122.1) and "commander" (CR 903.3).
   if (filter.hasCounter !== undefined) parts.push('selector:hasCounter');
   if (filter.lacksCounter !== undefined) parts.push('selector:lacksCounter');
+  if (filter.nonbasicLandType === true) parts.push('selector:nonbasicLandType');
   if (filter.commander !== undefined) parts.push('selector:commander');
   if (filter.notCommander === true) parts.push('selector:notCommander');
   if (filter.isSelf === true) parts.push('selector:isSource');
@@ -772,6 +774,7 @@ function lowerFilterAt(
       : { colorCount: { cmp: filter.colorCount.cmp, value: filter.colorCount.value } }),
     ...(filter.hasCounter === undefined ? {} : { hasCounter: filter.hasCounter }),
     ...(filter.lacksCounter === undefined ? {} : { lacksCounter: filter.lacksCounter }),
+    ...(filter.nonbasicLandType === true ? { nonbasicLandType: true as const } : {}),
     ...(filter.commander === undefined ? {} : { commander: filter.commander }),
     ...(filter.notCommander === true ? { notCommander: true as const } : {}),
     ...(filter.isSelf === true ? { isSource: true as const } : {}),

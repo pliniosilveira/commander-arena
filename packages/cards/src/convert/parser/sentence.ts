@@ -362,7 +362,11 @@ const TRAILING_CONDITIONS = [
  * The tests of the turn a sentence may end with after " unless " (Chart a Course: "Then discard a card unless you attacked this turn.", CR 608.2c): the instruction is
  * followed only when the test does not hold as it comes up, so the sentence's condition is the negation of the test.
  */
-const TRAILING_UNLESS_CONDITIONS = ['condition.attacked-with-creatures'] as const;
+const TRAILING_UNLESS_CONDITIONS = [
+  'condition.attacked-with-creatures',
+  // Wonderscape Sage (CR 602.2b, 205.3i): "Then discard a card unless that land had a nonbasic land type." in the body of an activated ability whose cost returns a land.
+  'condition.returned-land-had-nonbasic-land-type',
+] as const;
 
 const TRAILING_IF: Parser<{ readonly condition: IrCondition; readonly instead: boolean }> = quiet(
   choice(

@@ -428,6 +428,9 @@ export function checkFilter(
   ) {
     issue(out, `${path}.lacksCounter`, 'lacksCounter must be the name of a counter');
   }
+  if (f.nonbasicLandType !== undefined && f.nonbasicLandType !== true) {
+    issue(out, `${path}.nonbasicLandType`, 'nonbasicLandType must be true');
+  }
   if (f.otherThanTriggerSubject !== undefined) {
     if (f.otherThanTriggerSubject !== true) {
       issue(
@@ -4767,6 +4770,7 @@ export function checkCondition(
     case 'manaValueAtLeastAmount':
     case 'objectMatches':
     case 'discardedAsCostMatches':
+    case 'returnedAsCostMatches':
       // D-135: these read what a resolving effect knows (what it did, the object it names), so only a `conditional` effect has them.
       issue(out, path, `${c.kind} is only valid in a conditional effect (D-135)`);
       break;
@@ -6683,6 +6687,26 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
         );
       }
       break;
+    case 'returnedAsCostMatches':
+      // CR 602.2b, 118.3: the permanent the cost returned; the face is checked as a whole (`checkReturnedAsCost`: only an activated ability whose cost returns a permanent).
+      checkFilter(c.filter, `${path}.filter`, out);
+      if (
+        filterSome(
+          c.filter,
+          (f) =>
+            f.zone !== undefined ||
+            f.stackKind !== undefined ||
+            f.controller !== undefined ||
+            f.owner !== undefined,
+        )
+      ) {
+        issue(
+          out,
+          `${path}.filter`,
+          'returnedAsCostMatches describes the permanent (type, subtype, ...): no zone, controller, owner or stackKind',
+        );
+      }
+      break;
     case 'movedTotalManaValue':
       // D-661 (CR 202.3): the cards an earlier moving effect of the sequence moved, added up, against a whole number.
       checkRef({ kind: 'moved' }, 'object', `${path}`, scope, out);
@@ -7139,6 +7163,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.players !== undefined) checkPlayerSelector(e.players, `${path}.players`, scope, out);
       if (e.planeswalker !== undefined && (e.planeswalker !== true || e.players !== undefined)) {
         issue(out, `${path}.planeswalker`, 'planeswalker is true, and has no players');
+      }
+      // CR 205.3i (March from Velis Vel): "Choose a nonbasic land type" has no chooser list and is not a planeswalker type choice.
+      if (
+        e.landType !== undefined &&
+        (e.landType !== 'nonbasic' || e.players !== undefined || e.planeswalker !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.landType`,
+          "landType is 'nonbasic', and has no players or planeswalker",
+        );
       }
       break;
     case 'addManaCombination':

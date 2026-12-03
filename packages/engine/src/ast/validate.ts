@@ -2381,6 +2381,34 @@ function checkDiscardedAsCost(face: CardFace, path: string, out: AstIssue[]): vo
 }
 
 /**
+ * CR 602.2b, 118.3: the condition `returnedAsCostMatches` reads the permanents the cost of an activated ability returned to their owners' hands, so only an activated ability whose own
+ * cost has a `returnToHand` (not the one that puts a permanent on the bottom of its owner's library) reads it.
+ */
+function checkReturnedAsCost(face: CardFace, path: string, out: AstIssue[]): void {
+  face.abilities.forEach((a, i) => {
+    if (!effectHas(a, 'returnedAsCostMatches')) return;
+    const own =
+      a.kind === 'activated' &&
+      Array.isArray(a.cost) &&
+      a.cost.some((c) => c?.kind === 'returnToHand' && c.toLibraryBottom !== true);
+    if (!own) {
+      issue(
+        out,
+        `${path}.abilities[${i}]`,
+        "returnedAsCostMatches is read only by an activated ability whose own cost returns a permanent to its owner's hand (CR 602.2b)",
+      );
+    }
+  });
+  if (effectHas(face.spell, 'returnedAsCostMatches')) {
+    issue(
+      out,
+      `${path}.spell`,
+      'returnedAsCostMatches is read only by an activated ability (CR 602.2b)',
+    );
+  }
+}
+
+/**
  * CR 118.8, 701.68a: the condition `additionalCostPaid` reads whether a spell paid the optional blight of its additional cost, so the face lists one and only the spell's own text reads it.
  */
 function checkAdditionalCostPaid(face: CardFace, path: string, out: AstIssue[]): void {
@@ -3583,6 +3611,7 @@ function checkFace(face: CardFace, path: string, supported: boolean, out: AstIss
   }
   checkSacrificedAsCost(face, path, out);
   checkDiscardedAsCost(face, path, out);
+  checkReturnedAsCost(face, path, out);
   checkAdditionalCostPaid(face, path, out);
   if (face.additionalCostChoice !== undefined) {
     checkAdditionalCostChoice(

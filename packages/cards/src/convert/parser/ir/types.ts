@@ -458,6 +458,8 @@ export interface IrFilter {
   readonly hasCounter?: true | string;
   /** "without a fate counter on it" (Oblivion Stone, CR 122.1): no counter of the kind named (the engine's `lacksCounter`). */
   readonly lacksCounter?: string;
+  /** "had a nonbasic land type" (Wonderscape Sage, CR 205.3i): the object has a land type that is not a basic land type (the engine's `ObjectFilter.nonbasicLandType`). */
+  readonly nonbasicLandType?: true;
   /**
    * "commander" (stage P32, D-147, CR 903.3): the object is a card a player designated as a commander, wherever it is; stage P33 (D-150):
    * `'yours'` is "your commander", a commander its owner designated and that owner is the player who controls the ability.
@@ -1120,6 +1122,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'objectMatches'; readonly who: IrNoun; readonly filter: IrFilter }
     // "the discarded card was a creature card" (Moria Scavenger, CR 602.2b, 701.9a): the card the cost of the activated ability discarded, against a filter that says what it is
     | { readonly kind: 'discardedAsCostMatches'; readonly filter: IrFilter }
+    // "that land had a nonbasic land type" (Wonderscape Sage, CR 602.2b, 113.7a): the permanent the cost of the activated ability returned to its owner's hand, as it last was
+    | { readonly kind: 'returnedAsCostMatches'; readonly filter: IrFilter }
     // "that card's mana value is less than or equal to the number of experience counters you have" (Meren of Clan Nel Toth, CR 202.3, 608.2c): the mana value of the object an earlier instruction named, against an amount
     | { readonly kind: 'manaValueAtMostAmount'; readonly who: IrNoun; readonly amount: IrAmount }
     // "the exiled card's mana value is 4 or greater" (Summoner's Sending, CR 202.3, 608.2c): the same object, against an amount it must reach

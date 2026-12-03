@@ -1161,6 +1161,11 @@ export interface ObjectFilter {
    */
   readonly lacksCounter?: string;
   /**
+   * "That land had a nonbasic land type" (Wonderscape Sage, CR 205.3i, 305.6): the object has at least one subtype that is a land type but not a basic land type (Cave, Desert, Urza's,
+   * ...), as the characteristics it has (after layer 4, or as it last was) say. The land types come from `LAND_TYPES` and `BASIC_LAND_TYPES`. Only `true`.
+   */
+  readonly nonbasicLandType?: true;
+  /**
    * "Modified creature", "enchant modified creature", "other modified creatures you control" (CR 700.9, D-416): the permanent has a counter on it, is
    * equipped (an Equipment is attached to it), or is enchanted by an Aura that its controller controls (an Aura an opponent controls is no modification).
    * Read where the filter is matched against the game with the permanent's attachments (`select.ts`: a target slot, an `each` selector, an enchant
@@ -3060,6 +3065,11 @@ export type Effect =
   | {
       readonly kind: 'chooseCreatureType';
       readonly players?: PlayerSelector;
+      /**
+       * "Choose a nonbasic land type" (March from Velis Vel, CR 205.3i, 608.2d): the options are the land types that are not basic (`NONBASIC_LAND_TYPES`), not the creature types. The land type
+       * chosen is what `chosenType` of an object filter reads in the instructions after it, in the same resolution ("each land you control of that type"). Not with `players` or `planeswalker`.
+       */
+      readonly landType?: 'nonbasic';
       /**
        * "Choose a planeswalker type" (CR 205.3j, 608.2d, Leori, Sparktouched Hunter): the options are the planeswalker types, not the creature types. The type chosen is read by the
        * `delayedCopy` after it (`activation.ofChosenType`). Not with `players`.
@@ -8879,6 +8889,13 @@ export type Condition =
    * subtype, color, ...): no zone, controller, owner or stackKind. Only in a `conditional` effect of an activated ability whose cost discards cards from the hand (`validateCard`).
    */
   | { readonly kind: 'discardedAsCostMatches'; readonly filter: ObjectFilter }
+  /**
+   * "Then discard a card unless that land had a nonbasic land type" (Wonderscape Sage, CR 602.2b, 118.3, 608.2h): the permanent the cost of this activated ability returned to its
+   * owner's hand matches the filter, as it last was on the battlefield (last-known information, CR 113.7a: the subtypes it had there, not the card it became in the hand). With several
+   * returned permanents, any of them. The filter describes the permanent (type, subtype, ...): no zone, controller, owner or stackKind. Only in a `conditional` effect of an activated
+   * ability whose own cost returns a permanent to its owner's hand (`validateCard`).
+   */
+  | { readonly kind: 'returnedAsCostMatches'; readonly filter: ObjectFilter }
   /**
    * "During your first, second, or third turn of the game" (CR 500.1, D-149): it is the turn of the player the condition is read for and
    * the number of turns they have had, this one included, satisfies the comparison (`atMost` 3 is the first three).
