@@ -127,6 +127,10 @@ function triggerApplies(
     return false;
   }
   if (src.trigger.mana !== undefined && !produced.includes(src.trigger.mana)) return false;
+  // CR 725.2: "while you're the monarch": the controller of the ability is the monarch as the mana ability is activated.
+  if (src.trigger.whileMonarch === true && state.monarch !== controllerOf(state, src.object)) {
+    return false;
+  }
   const filter = { ...src.trigger.what, zone: 'battlefield' as const };
   if (
     !matchesFilter(state, tapped, filter, {

@@ -7495,6 +7495,11 @@ export type Trigger =
        */
       readonly by: 'you' | 'tapper';
       readonly mana?: ManaColor;
+      /**
+       * "Whenever you tap a land for mana while you're the monarch, add an additional one mana of any color" (CR 725.2, 605.1b): only while the controller of this ability is the monarch, read as the
+       * mana ability is activated. Only with `by: 'you'`.
+       */
+      readonly whileMonarch?: true;
     }
   /**
    * "Whenever an opponent taps an artifact for mana" (CR 106.12, 603.2, D-189): once each time a player `who` names (relative to the controller of this

@@ -532,6 +532,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         what: filter.value,
         by: 'you',
         ...(mana === undefined ? {} : { mana }),
+        ...(t.whileMonarch === true ? { whileMonarch: true as const } : {}),
       });
     }
     case 'tapsForMana': {
@@ -2539,7 +2540,7 @@ function lowerTappedForMana(
   // CR 605.1b, 106.12: "its controller adds" is for the controller of the land tapped (`by: 'tapper'`), and "add" for the controller of the ability (`by: 'you'`).
   if ((clause.args.controller !== undefined) !== (trigger.by === 'tapper')) return failure(ability);
   // CR 106.1b, 605.3b: one mana of any color is chosen as the mana ability that triggered this one is activated.
-  if (spec.what.kind === 'anyColor' && (spec.what.count !== undefined || trigger.by !== 'tapper')) {
+  if (spec.what.kind === 'anyColor' && spec.what.count !== undefined) {
     return failure(ability);
   }
   // CR 106.12a, 605.4a: "one mana of any type that land produced" is for the controller of the ability, and the permanent it names is the kind the trigger names.
