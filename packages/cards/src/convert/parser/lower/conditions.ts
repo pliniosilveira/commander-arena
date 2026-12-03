@@ -1148,6 +1148,35 @@ export function lowerCondition(
       if (ctx?.drewBefore !== 'you') return failure(c, []);
       return ok({ kind: 'not', term: { kind: 'thisWayAtLeast', what: 'playersDrew', count: 1 } });
     }
+    case 'dealtDamageThisWay': {
+      // "If a Dinosaur is dealt damage this way" (Marauding Raptor, CR 608.2c, 120.3, 615.6): the one object the `dealDamage` before it dealt damage to is what the filter says, and
+      // some damage was dealt to it (damage that was prevented is not dealt, so the engine's `thisWay` count is at least 1). Refused after anything else.
+      const blocked = missingFeatures([
+        'condition:and',
+        'condition:thisWayAtLeast',
+        'condition:objectMatches',
+      ]);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.damagedRef === null || ctx?.damagedRef === undefined) return failure(c, []);
+      const filter = lowerFilter({
+        kind: 'noun',
+        det: 'a',
+        filter: test.filter,
+        upTo: false,
+        plural: false,
+        other: false,
+        span: c.span,
+        rule: c.rule,
+      });
+      if (!filter.ok) return filter;
+      return ok({
+        kind: 'and',
+        terms: [
+          { kind: 'thisWayAtLeast', what: 'damageDealt', count: 1 },
+          { kind: 'objectMatches', of: ctx.damagedRef, filter: filter.value },
+        ],
+      });
+    }
     case 'destroyedThisWay': {
       // "If a creature is destroyed this way" (Death Toll deck, CR 608.2c, 701.8): what a destroy before it in the same text did. The engine counts the permanents the destroy really
       // destroyed (an indestructible one, or one a regeneration shield saved, is not counted); the sentence that offers the destroy checks that the permanents it names are creatures.

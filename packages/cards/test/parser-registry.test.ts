@@ -844,6 +844,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.draw-limit': asIs,
   'static.combat-creature-limit': asIs,
   'static.prevent-all-but': asIs,
+  'static.prevent-all-but-to-other': asIs,
   'static.prevent-half': asIs,
   'static.prevent-damage-to-self-remove-counter': asIs,
   'static.graveyard-sacrifice-alt-cost': asIs,
@@ -1172,6 +1173,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'condition.exiled-this-way': spell(
     (e) => `Exile target card from a graveyard. If ${e}, draw a card.`,
+  ),
+  'condition.dealt-damage-this-way': spell(
+    (e) => `~ deals 1 damage to target creature. If ${e}, draw a card.`,
   ),
   'noun.player-or-planeswalker': spell((e) => `~ deals 1 damage to ${e}.`),
   'noun.each-permanent-of-player': spell((e) => `~ deals 1 damage to target player and ${e}.`),

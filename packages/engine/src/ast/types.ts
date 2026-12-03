@@ -10829,7 +10829,14 @@ export type StaticEffect =
         | 'dealtByThis'
         | 'dealtToYouAndYourOtherPermanents'
         | 'dealtToYouAndYourPlaneswalkers'
-        | 'dealtToYouAndYourPermanents';
+        | 'dealtToYouAndYourPermanents'
+        | 'dealtToYourOther';
+      /**
+       * `dealtToYourOther` ("If a source would deal damage to another Dinosaur you control, prevent all but 1 of that damage", Temple Altisaur, CR 615.1, 120.3, 109.4): the recipient is a
+       * permanent on the battlefield that the controller of the permanent with the ability controls (as it is then), other than the permanent with the ability, and that `recipients`
+       * matches. Required with `dealtToYourOther` and only there; it names no zone, controller, owner or stackKind (the event says them).
+       */
+      readonly recipients?: ObjectFilter;
       /**
        * "Prevent all but 1 of that damage" (CR 615.1): the damage of an event that is more than `keep` is prevented but for `keep` of it; the damage of 0 or of `keep` or less is not
        * touched. Left out, all of it is prevented. A whole number of 1 or more.

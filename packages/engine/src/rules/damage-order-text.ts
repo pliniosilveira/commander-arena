@@ -58,6 +58,12 @@ export function modifierText(
       const but = prevention.keep === undefined ? 'all' : `all but ${prevention.keep} of the`;
       return `Prevent ${but} ${SCOPE_WORDS[prevention.scope]} that would be dealt to its controller and their planeswalkers`;
     }
+    if (prevention.around === 'dealtToYourOther') {
+      const but = prevention.keep === undefined ? 'all' : `all but ${prevention.keep} of the`;
+      const words =
+        prevention.recipients === undefined ? '' : describeFilter(prevention.recipients);
+      return `Prevent ${but} ${SCOPE_WORDS[prevention.scope]} that would be dealt to another ${words === '' ? 'permanent' : words} its controller controls (${nameOf(state, prevention.object)})`;
+    }
     if (prevention.around === 'dealtToYouAndYourOtherPermanents') {
       return `Prevent all ${SCOPE_WORDS[prevention.scope]} that would be dealt to its controller and their other permanents (${nameOf(state, prevention.object)})`;
     }
