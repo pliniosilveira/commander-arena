@@ -495,7 +495,7 @@ export interface LowerContext {
    */
   choseAPlayer: boolean;
   /** The stat "that player has more cards in hand than you" compared (Slithermuse), which "equal to the difference" after it is of. Null before one. */
-  comparedStat: 'life' | 'cardsInHand' | null;
+  comparedStat: 'life' | 'cardsInHand' | 'lands' | null;
   /**
    * The object whose power "that creature has greater power than ~" compared with the source's (Conformer Shuriken), which "equal to the difference" after it is of: the gap between the
    * two powers. Null before one.

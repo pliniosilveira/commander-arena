@@ -122,7 +122,20 @@ function tailFor(cards: IrNoun, yours = true, newSentence = false): Parser<Tail>
     sequence(literal('one '), where, literal(' and the other '), where),
     ([, a, , b]): IrZoneSpec[] => [zone(a.place, a.span, 1), zone(b.place, b.span, 1)],
   );
-  const put = plural && max === 2 ? choice(split, all) : all;
+  // Boreas Charger (CR 701.23): "put one of them onto the battlefield tapped and the rest into your hand", for a search for a number of cards (`count` x).
+  const oneAndRest = map(
+    sequence(literal('one of them '), where, literal(' and the rest '), where),
+    ([, a, , b]): IrZoneSpec[] => [
+      zone(a.place, a.span, 1),
+      { ...zone(b.place, b.span, 1), rest: true },
+    ],
+  );
+  const put =
+    plural && max === 2
+      ? choice(split, all)
+      : plural && cards.count?.kind === 'x'
+        ? choice(oneAndRest, all)
+        : all;
   return (ctx, pos) => {
     // Another player's search reveals nothing: ", reveal" is not read, so the put fails on it.
     const reveal = yours
@@ -254,6 +267,8 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
     'search your library for any number of nonland permanent cards with total mana value 4 or less, put them onto the battlefield tapped, then shuffle',
     // Issue 160 (D-626): "up to X", with X defined right after the noun.
     'search your library for up to X basic land cards, where X is the number of tapped creatures you control, put those cards onto the battlefield tapped, then shuffle',
+    // Boreas Charger (CR 608.2c, 701.23): a number of cards equal to the difference; one goes onto the battlefield and the rest to the hand.
+    'search your library for a number of Plains cards equal to the difference, reveal those cards, put one of them onto the battlefield tapped and the rest into your hand, then shuffle',
     // Oreskos Explorer (CR 107.3c, 701.23): the reveal is a sentence of its own after the definition of X.
     'search your library for up to X Plains cards, where X is the number of players who control more lands than you. Reveal those cards, put them into your hand, then shuffle',
     'search your library for up to X Plains cards, where X is the number of tapped creatures you control, reveal them, put them into your hand, then shuffle',
@@ -289,6 +304,9 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
     'search your library for a card, reveal those cards, put it into your hand, then shuffle',
     'search your library for up to X basic land cards, put those cards onto the battlefield tapped, then shuffle',
     'search your library for up to X basic land cards, where X is the number of tapped creatures you control, put it onto the battlefield tapped, then shuffle',
+    'search your library for a number of Plains cards, reveal those cards, put them into your hand, then shuffle',
+    'search your library for a number of Plains cards equal to the difference, reveal those cards, put one of them onto the battlefield and the rest, then shuffle',
+    'search your library for two Plains cards, reveal those cards, put one of them onto the battlefield tapped and the rest into your hand, then shuffle',
     'search your library for any number of creature cards with total mana value 6 or less, put it onto the battlefield, then shuffle',
     'search your library for any number of creature cards with total mana value 6 or less, put one onto the battlefield and the other into your hand, then shuffle',
     'search your graveyard, hand, and/or library for any number of creature cards with total mana value 6 or less and put them onto the battlefield',
@@ -321,13 +339,23 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
       let after = noun.pos;
       let amount: IrAmount | null = null;
       if (cards.count?.kind === 'x') {
-        const defined = sequence(
-          literal(', '),
-          family<IrAmount>('amount', { only: ['amount.where-x'] }),
-        )(ctx, after);
-        if (!defined.ok) return defined;
-        amount = defined.value[1];
-        after = defined.pos;
+        // Boreas Charger (CR 608.2c): "a number of Plains cards equal to the difference", the number the player chosen before has more of.
+        const difference = spanned(pattern(/ equal to the difference(?![\p{L}\p{N}])/iu))(
+          ctx,
+          after,
+        );
+        if (difference.ok) {
+          amount = { kind: 'chosenPlayerLead', span: difference.value.span };
+          after = difference.pos;
+        } else {
+          const defined = sequence(
+            literal(', '),
+            family<IrAmount>('amount', { only: ['amount.where-x'] }),
+          )(ctx, after);
+          if (!defined.ok) return defined;
+          amount = defined.value[1];
+          after = defined.pos;
+        }
       }
       const tail = tailFor(cards, true, amount !== null)(ctx, after);
       if (!tail.ok) return tail;

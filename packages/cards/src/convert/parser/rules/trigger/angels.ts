@@ -272,7 +272,7 @@ const SINGLE_COUNTER_PUT = /an? (?:([+-]\d+\/[+-]\d+|[a-z]+) )?counter is put on
 export const TRIGGER_COUNTERS_ADDED = defineRule<IrTrigger>({
   id: 'trigger.counters-added',
   family: 'trigger',
-  leading: ['you', 'one', 'a'],
+  leading: ['you', 'one', 'a', 'an'],
   cites: ['CR 122.6 (Counters)', 'CR 122.6a (Counters)', 'CR 603.2 (Handling Triggered Abilities)'],
   examples: [
     'you put one or more +1/+1 counters on ~',
@@ -285,8 +285,13 @@ export const TRIGGER_COUNTERS_ADDED = defineRule<IrTrigger>({
     'a -1/-1 counter is put on a creature',
     'a +1/+1 counter is put on ~',
     'a counter is put on a creature you control',
+    'an opponent puts one or more counters on a creature they control',
+    'an opponent puts one or more +1/+1 counters on a creature they control',
   ],
   rejects: [
+    'an opponent puts one or more counters on a creature',
+    'an opponent puts one or more counters on a creature you control',
+    'an opponent puts a counter on a creature they control',
     'a -1/-1 counters is put on a creature',
     'a -1/-1 counter is put on',
     'a -1/-1 counter is removed from a creature',
@@ -306,6 +311,33 @@ export const TRIGGER_COUNTERS_ADDED = defineRule<IrTrigger>({
   ],
   parse: (ctx, pos) => {
     const id = 'trigger.counters-added';
+    // CR 122.6, 109.4 (Bold Plagiarist): "an opponent puts one or more counters on a creature they control".
+    const byOpponent = sequence(
+      literal('an opponent puts one or more '),
+      COUNTER_KIND,
+      literal(' on '),
+    )(ctx, pos);
+    if (byOpponent.ok) {
+      const subject = triggerSubject(id)(ctx, byOpponent.pos);
+      if (!subject.ok) return subject;
+      const they = literal(' they control')(ctx, subject.pos);
+      if (!they.ok) return fail(ctx, pos);
+      return {
+        ok: true,
+        value: {
+          kind: 'trigger',
+          event: 'countersAdded',
+          subject: subject.value,
+          by: 'opponent' as const,
+          byControls: true as const,
+          ...(byOpponent.value[1] === undefined ? {} : { counter: byOpponent.value[1] }),
+          args: {},
+          span: { start: pos, end: they.pos },
+          rule: id,
+        },
+        pos: they.pos,
+      };
+    }
     const byYou = sequence(
       literal('you put one or more '),
       COUNTER_KIND,

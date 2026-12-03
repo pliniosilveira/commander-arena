@@ -474,7 +474,11 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     }
     case 'noncombatDamageDealt': {
       // "Whenever a source you control deals noncombat damage to an opponent" (issue 25, D-333, CR 120.2b, 603.2c): whose source it is and which player it damaged.
-      if (t.by === undefined || (t.damaged !== 'player' && t.damaged !== 'opponent')) {
+      if (
+        t.by === undefined ||
+        t.by === 'opponent' ||
+        (t.damaged !== 'player' && t.damaged !== 'opponent')
+      ) {
         return failure(t);
       }
       const missing = missingFeatures(['trigger:noncombatDamageDealt']);
@@ -866,13 +870,17 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const what = whatOf(t, ctx);
       if (!what.ok) return what;
       if (t.by === undefined) return failure(t);
-      const blocked = t.perCounter === true ? missingFeatures(['trigger:countersAddedEach']) : [];
+      const blocked = [
+        ...(t.perCounter === true ? missingFeatures(['trigger:countersAddedEach']) : []),
+        ...(t.by === 'opponent' ? missingFeatures(['trigger:countersAddedByOpponent']) : []),
+      ];
       if (blocked.length > 0) return failure(t, blocked);
       return ok({
         kind: 'countersAdded',
         what: what.value,
         ...(t.counter === undefined ? {} : { counter: t.counter }),
         by: t.by,
+        ...(t.byControls === true ? { byControls: true as const } : {}),
         ...(t.reaches === undefined ? {} : { reaches: t.reaches }),
         ...(t.perCounter === true ? { each: true as const } : {}),
       });

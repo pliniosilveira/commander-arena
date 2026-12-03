@@ -955,6 +955,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activatesAbilityOfSource',
     // Flourishing Defenses: "Whenever a -1/-1 counter is put on a creature" (`countersAdded` with `each`).
     'countersAddedEach',
+    // Bold Plagiarist: "Whenever an opponent puts one or more counters on a creature they control" (`countersAdded` with `by` "opponent" and `byControls`),
+    'countersAddedByOpponent',
     // "Whenever one or more opponents lose life" (`lifeLost` with `batch`).
     'lifeLostBatch',
     // "Whenever an opponent loses life for the first time during each of their turns" (`lifeLost` with `duringTheirTurn`).
@@ -2829,6 +2831,8 @@ export const TRIGGER_FEATURES = [
   'activatesAbilityOfSource',
   /** "Whenever a -1/-1 counter is put on a creature" (CR 122.6, 603.2): the engine's `countersAdded` with `each`, once for each counter. */
   'countersAddedEach',
+  /** "Whenever an opponent puts one or more counters on a creature they control" (CR 122.6, 109.4): the engine's `countersAdded` with `by` "opponent" and `byControls`. */
+  'countersAddedByOpponent',
   /** "Whenever one or more opponents lose life" (CR 603.2c, 119.3): the engine's `lifeLost` with `batch`, once for the simultaneous losses of several players. */
   'lifeLostBatch',
   /** "Whenever an opponent loses life for the first time during each of their turns" (CR 119.3, 603.2): the engine's `lifeLost` with `duringTheirTurn`. */
@@ -4505,6 +4509,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   activatesAbilityX: true,
   activatesAbilityOfSource: true,
   countersAddedEach: true,
+  countersAddedByOpponent: true,
   lifeLostBatch: true,
   lifeLostDuringTheirTurn: true,
   surveilsFirstEachTurn: true,

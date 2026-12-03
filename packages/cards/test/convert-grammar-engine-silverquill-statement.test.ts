@@ -22,6 +22,8 @@ const SCALEGUARD = real('Elite Scaleguard');
 const AUTHOR = real('Author of Shadows');
 const CONTRACT = real('Tempting Contract');
 const TEYSA = real('Teysa, Envoy of Ghosts');
+const PLAGIARIST = real('Bold Plagiarist');
+const CHARGER = real('Boreas Charger');
 const VICTIM = 'Grizzly Bears';
 
 const game = (spell: string, victimTapped: boolean) =>
@@ -324,5 +326,110 @@ describe('Teysa, Envoy of Ghosts: a creature that hurts you is destroyed and you
   test('Teysa has protection from creatures: a creature can not target her', () => {
     const faces = TEYSA.faces[0]?.abilities ?? [];
     expect(JSON.stringify(faces)).toContain('"cardType"');
+  });
+});
+
+// Bold Plagiarist: "Whenever an opponent puts one or more counters on a creature they control, they put the same number and kind of counters on this creature."
+// Pins: CR 122.6 (putting counters), CR 109.4 (a player controls the permanents they control), CR 603.3d (the trigger reads its event as it goes on the stack).
+describe('Bold Plagiarist: copies the counters an opponent puts on a creature they control', () => {
+  const GROWER = parsed(
+    'SYNTHETIC Grower',
+    'Artifact',
+    '{T}: Put two +1/+1 counters on target creature.',
+  );
+  const SPORE = parsed(
+    'SYNTHETIC Spore',
+    'Artifact',
+    '{T}: Put a spore counter on target creature.',
+  );
+  const counters = (g: ReturnType<typeof board>, name: string, seat: 0 | 1, kind: string) =>
+    getView(g.state, seat).battlefield.find((o) => o.name === name && o.controller === seat)
+      ?.counters?.[kind] ?? 0;
+  const board = () =>
+    scenario()
+      .define(PLAGIARIST)
+      .define(GROWER)
+      .define(SPORE)
+      .seat(0)
+      .library('Plains', { count: 5 })
+      .battlefield(PLAGIARIST.name, 'Grizzly Bears')
+      .seat(1)
+      .library('Forest', { count: 5 })
+      .battlefield(GROWER.name, SPORE.name, VICTIM)
+      .at('precombatMain', { active: 1 })
+      .build();
+
+  test('two +1/+1 counters on an opponent creature they control: the Plagiarist gets two +1/+1 counters (CR 122.6)', () => {
+    const g = board();
+    g.act(1).activate(GROWER.name, { targets: [{ name: VICTIM, seat: 1 }] });
+    g.passAll();
+    g.passAll();
+    expect(counters(g, VICTIM, 1, '+1/+1')).toBe(2);
+    expect(counters(g, PLAGIARIST.name, 0, '+1/+1')).toBe(2);
+    g.expect.invariants();
+  });
+
+  test('the kind is the one that was put: a spore counter gives a spore counter, not +1/+1', () => {
+    const g = board();
+    g.act(1).activate(SPORE.name, { targets: [{ name: VICTIM, seat: 1 }] });
+    g.passAll();
+    g.passAll();
+    expect(counters(g, PLAGIARIST.name, 0, 'spore')).toBe(1);
+    expect(counters(g, PLAGIARIST.name, 0, '+1/+1')).toBe(0);
+  });
+
+  test('counters an opponent puts on a creature the Plagiarist controls are not copied (CR 109.4)', () => {
+    const g = board();
+    g.act(1).activate(GROWER.name, { targets: [{ name: 'Grizzly Bears', seat: 0 }] });
+    g.passAll();
+    g.passAll();
+    expect(counters(g, PLAGIARIST.name, 0, '+1/+1')).toBe(0);
+  });
+});
+
+// Boreas Charger: "When this creature leaves the battlefield, choose an opponent who controls more lands than you. Search your library for a number of Plains cards equal to the difference,
+// reveal those cards, put one of them onto the battlefield tapped and the rest into your hand, then shuffle."
+// Pins: CR 608.2d (choosing an opponent), CR 701.23 (search, a number of cards by a quality may find fewer), CR 603.10a (leaves-the-battlefield triggers look back).
+describe('Boreas Charger: fetch Plains for the land gap', () => {
+  const KILL = parsed('SYNTHETIC Kill', 'Instant', 'Destroy target creature.', {
+    manaCost: '{B}',
+    colors: ['B'],
+  });
+  const onBattlefield = (g: ReturnType<typeof board>) =>
+    getView(g.state, 0).battlefield.filter((o) => o.controller === 0 && o.name === 'Plains');
+  const board = (theirLands: number) =>
+    scenario()
+      .define(CHARGER)
+      .define(KILL)
+      .seat(0)
+      .library('Plains', { count: 6 })
+      .battlefield(CHARGER.name, 'Swamp')
+      .hand(KILL.name)
+      .seat(1)
+      .library('Forest', { count: 5 })
+      .battlefield(...Array.from({ length: theirLands }, () => 'Forest'))
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('an opponent with two more lands: two Plains, one onto the battlefield tapped and one into the hand (CR 701.23)', () => {
+    const g = board(3);
+    g.act(0).cast(KILL.name, { targets: [CHARGER.name], pay: true });
+    g.passAll();
+    g.passAll();
+    g.act(0).chooseCards('Plains[1]', 'Plains[2]');
+    g.passAll();
+    expect(onBattlefield(g)).toHaveLength(1);
+    expect(onBattlefield(g)[0]?.tapped).toBe(true);
+    g.expect.zone('Plains', 'hand', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('no opponent with more lands: nothing is chosen and no Plains are found', () => {
+    const g = board(1);
+    g.act(0).cast(KILL.name, { targets: [CHARGER.name], pay: true });
+    g.passAll();
+    g.passAll();
+    expect(g.state.pending?.kind).toBe('priority');
+    expect(onBattlefield(g)).toHaveLength(0);
   });
 });

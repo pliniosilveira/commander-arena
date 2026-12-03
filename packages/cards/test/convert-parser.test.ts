@@ -1273,6 +1273,7 @@ describe('unmatched abilities', () => {
       'effect.extra-beginning-phase',
       'effect.amass',
       'effect.bolster',
+      'effect.put-same-counters',
       'effect.populate',
       'effect.cloak',
       'effect.each-returns',

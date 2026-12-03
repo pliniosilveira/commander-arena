@@ -41,6 +41,7 @@ import type {
 } from '../state/types';
 import { runSplitExiled, startSplit } from './activation-exile';
 import { runAmass } from './amass';
+import { playerStatOf } from './amounts';
 import { runArrange, runArrangeMoved, runPutOnTop } from './arrange';
 import { runAssignControl } from './assign-control';
 import { attachEntered, attachObject, unattach } from './attach';
@@ -288,8 +289,18 @@ export function runInstruction(
     const top = Math.max(...alive.map((seat) => getSeat(state, seat).life));
     const candidates =
       instruction.among === 'opponent'
-        ? opponentsOf(state, res.controller).filter((seat) => !getSeat(state, seat).hasLost)
+        ? opponentsOf(state, res.controller)
+            .filter((seat) => !getSeat(state, seat).hasLost)
+            // CR 608.2d (Boreas Charger): "an opponent who controls more lands than you".
+            .filter(
+              (seat) =>
+                instruction.moreThanYou === undefined ||
+                playerStatOf(state, seat, instruction.moreThanYou) >
+                  playerStatOf(state, res.controller, instruction.moreThanYou),
+            )
         : alive.filter((seat) => getSeat(state, seat).life === top);
+    // No opponent qualifies: nobody is chosen and the instruction is over (what reads "that player" reads nobody).
+    if (candidates.length === 0) return done(state);
     const [only] = candidates;
     if (only !== undefined && candidates.length === 1) {
       return { ...done(state), front: [{ ...instruction, chosen: only }] };
@@ -5634,6 +5645,7 @@ function runEffect(
             among: effect.among,
             ...(effect.random === true ? { random: true as const } : {}),
             ...(effect.secret === true ? { secret: true as const } : {}),
+            ...(effect.moreThanYou === undefined ? {} : { moreThanYou: effect.moreThanYou }),
             chosen: null,
           },
         ],

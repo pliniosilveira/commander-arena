@@ -6541,16 +6541,20 @@ function checkSearch(
   // D-626: "up to X": an amount read as the search begins; the cards found all go to one place.
   if (e.maxAmount !== undefined) {
     checkAmount(e.maxAmount, `${path}.maxAmount`, scope, out);
+    // CR 701.23 (Boreas Charger): one card to a place and "the rest" to another is the destinations of any search: a count first, then 'rest'.
+    const dests = e.destinations ?? [];
+    const last = dests[dests.length - 1];
     if (
       e.max !== 1 ||
       e.sharedLandType !== undefined ||
-      e.destinations?.length !== 1 ||
-      e.destinations[0]?.count !== 'rest'
+      dests.length < 1 ||
+      last?.count !== 'rest' ||
+      dests.slice(0, -1).some((d) => d.count === 'rest')
     ) {
       issue(
         out,
         `${path}.maxAmount`,
-        "a search for up to an amount has a max of 1 (unread), one destination of 'rest' and no shared land type",
+        "a search for up to an amount has a max of 1 (unread), destinations ending in 'rest' and no shared land type",
       );
     }
   }
@@ -6723,7 +6727,8 @@ function checkSearch(
     }
   });
   // Every card found needs a destination, and none may be left without cards to take.
-  if (isCount(e.max)) {
+  // CR 701.23 (Boreas Charger): with `maxAmount` the number found is read as the search begins, so `max` (1, unread) says nothing about the counts.
+  if (isCount(e.max) && e.maxAmount === undefined) {
     if (hasRest && fixed >= e.max) {
       issue(out, `${path}.destinations`, "'rest' needs fewer fixed cards than max");
     }
@@ -11072,7 +11077,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'addCounters':
       checkAffectedObjects(e.objects, `${path}.objects`, scope, out);
-      if (typeof e.counter !== 'string' || e.counter === '') {
+      if (e.counterOfTrigger === true) {
+        // CR 122.6, 603.3d (Bold Plagiarist): the kind is written in as the trigger goes on the stack; the card leaves it empty and counts with `triggerDamage`.
+        if (e.counter !== '')
+          issue(out, `${path}.counter`, 'counterOfTrigger leaves counter empty');
+        if (kindOf(e.count) !== 'triggerDamage') {
+          issue(
+            out,
+            `${path}.count`,
+            "counterOfTrigger counts 'triggerDamage', the counters put on",
+          );
+        }
+      } else if (e.counterOfTrigger !== undefined) {
+        issue(out, `${path}.counterOfTrigger`, 'counterOfTrigger is true when present');
+      } else if (typeof e.counter !== 'string' || e.counter === '') {
         issue(out, `${path}.counter`, 'counter name must be non-empty');
       }
       if (e.perObject !== undefined && e.perObject !== true) {
@@ -12070,6 +12088,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           out,
           `${path}.secret`,
           'secret is true and only for choosing an opponent, not at random',
+        );
+      }
+      // Boreas Charger: "an opponent who controls more lands than you".
+      if (
+        e.moreThanYou !== undefined &&
+        (!isOneOf(e.moreThanYou, ['life', 'cardsInHand', 'creatures', 'lands']) ||
+          e.among !== 'opponent' ||
+          e.random === true ||
+          e.secret === true)
+      ) {
+        issue(
+          out,
+          `${path}.moreThanYou`,
+          'moreThanYou is a player stat, only for choosing an opponent, not at random or secretly',
         );
       }
       break;

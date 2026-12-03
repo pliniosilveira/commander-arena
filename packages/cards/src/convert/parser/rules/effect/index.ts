@@ -325,6 +325,7 @@ import { REVIVAL_TRANCE_EFFECT_RULES } from './revival-trance';
 import { RIDERS_B_EFFECT_RULES } from './riders-b';
 import { RING_EFFECT_RULES } from './ring';
 import { SACRIFICE_RULES } from './sacrifice';
+import { SAME_COUNTERS_EFFECT_RULES } from './same-counters';
 import { SEARCH_RULES } from './search';
 import { SEARCH_PAIR_RULES } from './search-pair';
 import { SECRET_CHOICES_EFFECT_RULES } from './secret-choices';
@@ -1994,6 +1995,7 @@ export const EFFECT_RULES = [
   // D-367: "amass Zombies 1".
   ...HASHATON_GROUP_4_EFFECT_RULES,
   ...BOLSTER_EFFECT_RULES,
+  ...SAME_COUNTERS_EFFECT_RULES,
   // Issue 160 (D-627): "Populate".
   ...POPULATE_EFFECT_RULES,
   ...CLOAK_EFFECT_RULES,

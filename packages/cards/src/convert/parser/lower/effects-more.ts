@@ -170,13 +170,25 @@ export const SEARCH: Lowering<IrClause, Effects> = {
       const missing = missingFeatures([`searchDestination:${place.zone}`]);
       if (missing.length > 0)
         return { ok: false, needs: missing, at: place.span, rule: place.rule };
+      // Boreas Charger (CR 701.23): in a search for a number of cards, one goes to the first place and the rest to the second.
+      const oneAndRest =
+        xCount && places.items.length === 2 && places.items[1]?.rest === true && place.rest !== true
+          ? place.count === 1
+          : false;
       destinations.push({
         zone: place.zone,
         ...(place.tapped === true ? { tapped: true } : {}),
-        count: rest ? 'rest' : (place.count ?? max),
+        count:
+          place.rest === true || (rest && !oneAndRest)
+            ? 'rest'
+            : oneAndRest
+              ? 1
+              : (place.count ?? max),
       });
     }
-    if (rest && destinations.length !== 1) return failure(clause);
+    if (rest && destinations.length !== 1 && !(xCount && destinations.length === 2)) {
+      return failure(clause);
+    }
     // D-178: the cards that were found are "it" and "that land" for what follows (the engine's `moved`).
     ctx.searched = cards.ref ?? null;
     ctx.didSearch = true;

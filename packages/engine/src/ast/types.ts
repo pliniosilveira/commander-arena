@@ -5341,6 +5341,11 @@ export type Effect =
       readonly counter: string;
       readonly count: Amount;
       /**
+       * "They put the same number and kind of counters on this creature" (Bold Plagiarist, CR 122.6, 603.3d): the kind is the one the `countersAdded` event of the trigger put on, written
+       * into the ability as it goes on the stack. `counter` is then the empty string in the card and `count` is `triggerDamage`. Only in a triggered ability of `countersAdded`.
+       */
+      readonly counterOfTrigger?: true;
+      /**
        * "Each player creates a 0/0 ... token and puts a number of +1/+1 counters on it equal to the total power of creatures they controlled that were exiled this way" (Oversimplify,
        * CR 122.6, 608.2c, 608.2h): `count` is read once for each object, for the player who controls that object, so the `thisWay` count `exiledPowerOwn` is that player's own total.
        * The only amount that reads the player this way is `exiledPowerOwn` (`validateCard` refuses it elsewhere).
@@ -6612,6 +6617,11 @@ export type Effect =
        * has left the battlefield keeps nothing (CR 400.7). It is not the player "that player" means afterwards.
        */
       readonly secret?: true;
+      /**
+       * "Choose an opponent who controls more lands than you" (Boreas Charger, CR 608.2d, 102.2): only the opponents with more of `stat` than the controller of the effect are candidates;
+       * with none, nobody is chosen (and `chosenPlayerLead` reads 0). Only with `among` "opponent", without `random` or `secret`.
+       */
+      readonly moreThanYou?: PlayerStat;
     }
   /**
    * "~ deals damage equal to that spell's mana value to that player or a planeswalker that player controls" (Vial Smasher the Fierce; CR 120.2, 608.2d): the damage of `amount`, read as
@@ -7784,7 +7794,13 @@ export type Trigger =
       readonly kind: 'countersAdded';
       readonly what: TriggerSubject;
       readonly counter?: string;
-      readonly by: 'you' | 'any';
+      /** `opponent` (Bold Plagiarist, CR 122.6): a player other than the controller of this ability put them. */
+      readonly by: 'you' | 'opponent' | 'any';
+      /**
+       * "Whenever an opponent puts one or more counters on a creature they control" (Bold Plagiarist, CR 122.6, 109.4): only when the player who put the counters controls the
+       * permanent they were put on. Needs `by` "opponent".
+       */
+      readonly byControls?: true;
       /**
        * "When the twelfth hour counter is put on this artifact" (Midnight Clock, issue 121, CR 122.6, 603.2): only the instance of putting that makes the number of `counter` counters on
        * the permanent reach this number or go past it (from fewer than `reaches` to `reaches` or more). Needs `counter`; a whole number of 2 or more.

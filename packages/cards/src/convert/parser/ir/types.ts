@@ -1527,6 +1527,8 @@ export interface IrFlag extends IrNode {
 /** Where something goes: "to its owner's hand", "to the battlefield tapped". */
 export interface IrZoneSpec extends IrNode {
   readonly kind: 'zoneSpec';
+  /** "... put one of them onto the battlefield tapped and the rest into your hand" (Boreas Charger, CR 701.23): the place that takes the cards the ones before it left, in a search for a number of cards. */
+  readonly rest?: true;
   readonly zone: 'hand' | 'battlefield' | 'graveyard' | 'library' | 'exile';
   /**
    * The zone the card comes from when the text says it, for an ability of the card itself: "Return this card from your
@@ -2115,7 +2117,9 @@ export interface IrTrigger extends IrNode {
    * 'noncombatDamageDealt' (issue 25, D-333): whose source dealt the damage, `you` ("a source you control") or `any` ("a source").
    */
   readonly counter?: string;
-  readonly by?: 'you' | 'any';
+  readonly by?: 'you' | 'opponent' | 'any';
+  /** 'countersAdded' "an opponent puts one or more counters on a creature they control" (Bold Plagiarist, CR 122.6, 109.4): the creature is controlled by the player who put them. */
+  readonly byControls?: true;
   /** 'countersAdded' "the twelfth hour counter is put on ~" (Midnight Clock, issue 121): the number of counters of the kind the putting reaches. */
   readonly reaches?: number;
   /** 'countersAdded' "a -1/-1 counter is put on a creature" (Flourishing Defenses, CR 122.6): the singular wording, once for each counter put on. */

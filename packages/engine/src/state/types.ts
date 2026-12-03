@@ -17,6 +17,7 @@ import type {
   NamedAlternativeKind,
   ObjectFilter,
   PermanentAlternativeKind,
+  PlayerStat,
   Restriction,
   TokenDefinition,
   Trigger,
@@ -1412,6 +1413,8 @@ export type Instruction =
       readonly random?: true;
       /** "Secretly choose an opponent": the answer is kept on the source permanent (`GameObject.secretChoice`), not logged, and read by nothing else. */
       readonly secret?: true;
+      /** "Choose an opponent who controls more lands than you": the candidates are the opponents with more of the stat than the controller; none chosen when there is no one. */
+      readonly moreThanYou?: PlayerStat;
       readonly chosen: SeatId | null;
     }
   /**

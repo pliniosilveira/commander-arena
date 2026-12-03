@@ -2154,7 +2154,9 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       break;
     case 'dealsCombatDamage':
       checkTriggerSubject(t.what, true, `${path}.what`, out);
-      if (!isOneOf(t.to, ['player', 'opponent', 'you', 'creature', 'any', 'playerOrPlaneswalker'])) {
+      if (
+        !isOneOf(t.to, ['player', 'opponent', 'you', 'creature', 'any', 'playerOrPlaneswalker'])
+      ) {
         issue(out, `${path}.to`, `unknown recipient ${String(t.to)}`);
       }
       if (t.filter !== undefined) {
@@ -2754,6 +2756,13 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
     case 'triggered': {
       checkTrigger(a.trigger, `${path}.trigger`, out);
       checkGraveyardAbility(a, path, out);
+      // CR 122.6 (Bold Plagiarist): "the same kind of counters" is the kind a `countersAdded` event put on.
+      if (
+        a.trigger?.kind !== 'countersAdded' &&
+        JSON.stringify(a.effect ?? null).includes('"counterOfTrigger"')
+      ) {
+        issue(out, `${path}.effect`, "counterOfTrigger needs a 'countersAdded' trigger");
+      }
       // CR 113.6b (Sproutback Trudge): "cast this card from your graveyard" names the card in the graveyard its ability works from.
       if (
         a.functionsIn !== 'graveyard' &&
