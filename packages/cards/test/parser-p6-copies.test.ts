@@ -247,7 +247,7 @@ describe('what a copy can still not say (CR 707.9 "except", others stay unread)'
   test.each([
     ["Create a token that's a copy of target creature, except it's a 1/1.", 'except'],
     [
-      "Create a token that's a copy of target creature, except it's an artifact in addition to its other types.",
+      "Create a token that's a copy of target creature, except it's a land in addition to its other types.",
       'except',
     ],
     [
@@ -255,8 +255,8 @@ describe('what a copy can still not say (CR 707.9 "except", others stay unread)'
       'except',
     ],
     [
-      "Create a token that's a copy of target creature card in your graveyard.",
-      'card in your graveyard',
+      "Create a token that's a copy of target creature card in a graveyard.",
+      'in a graveyard',
     ],
     ["Create a token that's a copy of equipped creature.", '.'],
     ["Create a token that's a copy of target creatures.", 'creatures'],
