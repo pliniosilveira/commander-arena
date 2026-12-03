@@ -68,6 +68,7 @@ export type AngelStaticEffect = Extract<
       | 'cantGainLife'
       | 'damageCantBePrevented'
       | 'damageAsThoughWither'
+      | 'roomAbilitiesTriggerAgain'
       | 'cantActivateChosenName'
       | 'opponentSearchTopOnly'
       | 'preventDamageToThis'
@@ -88,6 +89,7 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'cantGainLife' ||
     effect.kind === 'damageCantBePrevented' ||
     effect.kind === 'damageAsThoughWither' ||
+    effect.kind === 'roomAbilitiesTriggerAgain' ||
     effect.kind === 'cantActivateChosenName' ||
     effect.kind === 'opponentSearchTopOnly' ||
     effect.kind === 'preventDamageToThis' ||
@@ -307,8 +309,9 @@ export function lowerAngelStatic(
       }
       case 'damageCantBePrevented':
       case 'damageAsThoughWither':
+      case 'roomAbilitiesTriggerAgain':
       case 'cantActivateChosenName': {
-        // CR 615.12, 702.80a: a rule of the game, whoever controls the permanent; the line is its own statement.
+        // CR 615.12, 702.80a: a rule of the game, whoever controls the permanent; the line is its own statement. CR 603.2d (Hama Pashar): about the dungeon of the controller.
         if (effects.length !== 1) return failure(ability);
         const blocked = missingFeatures(['ability:static', `static:${effect.kind}`]);
         if (blocked.length > 0) return failure(ability, blocked);
@@ -478,6 +481,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:cantGainLife',
   'static:damageCantBePrevented',
   'static:damageAsThoughWither',
+  'static:roomAbilitiesTriggerAgain',
   'static:cantActivateChosenName',
   'static:opponentSearchTopOnly',
   'static:preventDamageToThis',

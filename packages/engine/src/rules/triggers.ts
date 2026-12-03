@@ -2585,7 +2585,7 @@ export function collectTriggers(recorded: GameState, events: readonly GameEvent[
     ...findMonarchTriggers(state, events),
     // CR 726.2 (the initiative) and CR 309.4c (the room abilities of a dungeon): inherent abilities too.
     ...findInitiativeTriggers(state, events),
-    ...findDungeonTriggers(events),
+    ...findDungeonTriggers(state, events),
   ];
   // CR 701.54c (D-196): the abilities of the Ring, which belong to no object either.
   const ring = findRingTriggers(state, events);

@@ -2666,6 +2666,8 @@ export type IrStaticEffect =
   | { readonly kind: 'cantHaveCounters'; readonly counter: string }
   /** "This artifact can't be sacrificed." (CR 701.21a, 101.2; Hithlain Rope). The subject is `~`. */
   | { readonly kind: 'cantBeSacrificed' }
+  /** "Room abilities of dungeons you own trigger an additional time." (Hama Pashar, Ruin Seeker; CR 603.2d, 309.4c). The subject is "room abilities", read only for its span. */
+  | { readonly kind: 'roomAbilitiesTriggerAgain' }
   /**
    * "Prevent all combat damage that would be dealt to ~." (stage P33, D-150, CR 615.1): the damage of the kind named that would be dealt to
    * the permanent is prevented. The subject is `~`.

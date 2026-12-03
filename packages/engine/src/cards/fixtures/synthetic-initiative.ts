@@ -1,7 +1,7 @@
 /**
  * SYNTHETIC INITIATIVE AND VENTURE CARDS. NOT REAL MAGIC CARDS.
  *
- * Invented for the tests of the initiative (CR 726) and of venturing into Undercity (CR 701.49, 309). Names start with "SYNTHETIC "; oracleId is null. The text describes what
+ * Invented for the tests of the initiative (CR 726), of venturing into Undercity and into the dungeon (CR 701.49, 309), and of room abilities triggering again (CR 603.2d). Names start with "SYNTHETIC "; oracleId is null. The text describes what
  * the AST does; it is not Oracle text, and none of these copies a real card's definition.
  */
 import type { Ability } from '../../ast/types';
@@ -84,5 +84,51 @@ export const SYNTHETIC_INITIATIVE_LIST: readonly CardDefinition[] = [
     colorIdentity: ['U'],
     oracleText: 'Venture into Undercity.',
     spell: { effect: { kind: 'venture', player: { kind: 'you' }, dungeon: 'undercity' } },
+  }),
+  // The dungeons of Adventures in the Forgotten Realms (CR 701.49a-c): "venture into the dungeon" chooses among them.
+  singleFace({
+    name: 'SYNTHETIC Dungeon Delve',
+    manaCost: ['1', 'B'],
+    types: ['sorcery'],
+    colors: ['B'],
+    colorIdentity: ['B'],
+    oracleText: 'Venture into the dungeon.',
+    spell: { effect: { kind: 'venture', player: { kind: 'you' }, dungeon: 'any' } },
+  }),
+  singleFace({
+    name: 'SYNTHETIC Mass Dungeon Delve',
+    manaCost: ['2', 'B'],
+    types: ['sorcery'],
+    colors: ['B'],
+    colorIdentity: ['B'],
+    oracleText: 'Each player ventures into the dungeon.',
+    spell: { effect: { kind: 'venture', player: { kind: 'eachPlayer' }, dungeon: 'any' } },
+  }),
+  singleFace({
+    name: 'SYNTHETIC Room Echo',
+    manaCost: ['1', 'W'],
+    types: ['creature'],
+    subtypes: ['Human', 'Rogue'],
+    colors: ['W'],
+    colorIdentity: ['W'],
+    power: 1,
+    toughness: 1,
+    oracleText: 'Room abilities of dungeons you own trigger an additional time.',
+    abilities: [{ kind: 'static', static: { kind: 'roomAbilitiesTriggerAgain' } }],
+  }),
+  singleFace({
+    name: 'SYNTHETIC Dungeon Laureate',
+    manaCost: ['1', 'U'],
+    types: ['enchantment'],
+    colors: ['U'],
+    colorIdentity: ['U'],
+    oracleText: 'Whenever you complete a dungeon, draw a card.',
+    abilities: [
+      {
+        kind: 'triggered',
+        trigger: { kind: 'dungeonCompleted' },
+        effect: { kind: 'draw', player: { kind: 'you' }, count: 1 },
+      },
+    ],
   }),
 ];

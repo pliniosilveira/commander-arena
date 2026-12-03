@@ -351,6 +351,7 @@ describe('the dimensions', () => {
       'playerProtection',
       'cantHaveCounters',
       'cantBeSacrificed',
+      'roomAbilitiesTriggerAgain',
       'doubleTriggers',
       'cantCastThis',
       'blockTax',

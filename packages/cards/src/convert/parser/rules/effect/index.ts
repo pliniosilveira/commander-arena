@@ -351,6 +351,7 @@ import { UNBOUND_I_EFFECT_RULES } from './unbound-i';
 import { UP_TO_THAT_MANY_EFFECT_RULES } from './up-to-that-many';
 import { VALIGARMANDA_EFFECT_RULES } from './valigarmanda';
 import { VELOCI_B_EFFECT_RULES } from './veloci-b';
+import { EFFECT_VENTURE } from './venture';
 import { VOTE_EFFECT_RULES } from './vote';
 import { VOTE_PERMANENTS_EFFECT_RULES } from './vote-permanents';
 import { VRASKA_EFFECT_RULES } from './vraska';
@@ -2097,6 +2098,8 @@ export const EFFECT_RULES = [
   ...DELAYED_RULES,
   EFFECT_PLAYER,
   EFFECT_DRAW,
+  // CR 701.49: "Venture into the dungeon."
+  EFFECT_VENTURE,
   // Before `effect.discard`: "discard their hand" has no number of cards.
   EFFECT_DISCARD_HAND,
   EFFECT_DISCARD,

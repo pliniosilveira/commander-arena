@@ -290,6 +290,9 @@ export function lordWording(effect: StaticEffect, ctx: StaticContext): string | 
     case 'cantBeSacrificed':
       // CR 701.21a (Hithlain Rope): "This artifact can't be sacrificed".
       return `This ${ctx.noun} can't be sacrificed`;
+    case 'roomAbilitiesTriggerAgain':
+      // CR 603.2d (Hama Pashar, Ruin Seeker).
+      return 'Room abilities of dungeons you own trigger an additional time';
     case 'cantHaveCounters': {
       // D-380 (CR 122.6, 101.2): "Creatures you control can't have -1/-1 counters put on them".
       const subject = subjectWords(effect.subject, ctx);

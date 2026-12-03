@@ -714,8 +714,15 @@ export type ThisWayKind =
  */
 export type Designation = 'monarch' | 'citysBlessing' | 'initiative';
 
-/** A dungeon a player can venture into (CR 309, 701.49): only Undercity, which "venture into Undercity" and the initiative name (CR 726.2). */
-export type DungeonId = 'undercity';
+/**
+ * A dungeon card a player can venture into (CR 309, 701.49): Undercity, the one that "venture into Undercity" and the initiative name (CR 701.49d, 726.2), and the three dungeons of
+ * Adventures in the Forgotten Realms, among which "venture into the dungeon" chooses (CR 701.49a). The cards are data (`rules/dungeon-data.ts`).
+ */
+export type DungeonId =
+  | 'undercity'
+  | 'lostMineOfPhandelver'
+  | 'dungeonOfTheMadMage'
+  | 'tombOfAnnihilation';
 
 /** The rooms of Undercity (CR 309.4), by name: Secret Entrance is the topmost, Throne of the Dead Three the bottommost (`rules/dungeon-data.ts`). */
 export type UndercityRoom =
@@ -728,6 +735,50 @@ export type UndercityRoom =
   | 'archives'
   | 'catacombs'
   | 'throneOfTheDeadThree';
+
+/** The rooms of Lost Mine of Phandelver (CR 309.4): Cave Entrance is the topmost, Temple of Dumathoin the bottommost. */
+export type LostMineRoom =
+  | 'caveEntrance'
+  | 'goblinLair'
+  | 'mineTunnels'
+  | 'storeroom'
+  | 'darkPool'
+  | 'fungiCavern'
+  | 'templeOfDumathoin';
+
+/** The rooms of Dungeon of the Mad Mage (CR 309.4): Yawning Portal is the topmost, Mad Wizard's Lair the bottommost. */
+export type MadMageRoom =
+  | 'yawningPortal'
+  | 'dungeonLevel'
+  | 'goblinBazaar'
+  | 'twistedCaverns'
+  | 'lostLevel'
+  | 'runestoneCaverns'
+  | 'muiralsGraveyard'
+  | 'deepMines'
+  | 'madWizardsLair';
+
+/** The rooms of Tomb of Annihilation (CR 309.4): Trapped Entry is the topmost, Cradle of the Death God the bottommost. */
+export type TombRoom =
+  | 'trappedEntry'
+  | 'veilsOfFear'
+  | 'sandfallCell'
+  | 'oubliette'
+  | 'cradleOfTheDeathGod';
+
+/** The rooms of each dungeon, by its id. */
+export interface DungeonRooms {
+  readonly undercity: UndercityRoom;
+  readonly lostMineOfPhandelver: LostMineRoom;
+  readonly dungeonOfTheMadMage: MadMageRoom;
+  readonly tombOfAnnihilation: TombRoom;
+}
+
+/** A room of any dungeon (the keys are distinct across the dungeons). */
+export type DungeonRoom = DungeonRooms[DungeonId];
+
+/** The key of the inherent ability that stands for a room ability (CR 309.4c): the dungeon's id and the room's. */
+export type RoomAbilityKey = { [D in DungeonId]: `${D}:${DungeonRooms[D]}` }[DungeonId];
 
 /** What two players are compared by in "has more [life | cards in hand | creatures] than you" (D-131). */
 export type PlayerStat = 'life' | 'cardsInHand' | 'creatures' | 'lands';
@@ -4760,11 +4811,17 @@ export type Effect =
    */
   | { readonly kind: 'takeInitiative'; readonly player: PlayerSelector }
   /**
-   * "[Player] ventures into Undercity" (CR 701.49, 701.49d, 309): each player the selector names (in APNAP order) enters the dungeon if they are in none, else moves their venture marker
-   * to the next room, choosing which when two arrows leave the room (a `chooseOption` decision of purpose `dungeonRoom`), else (on the bottommost room) completes the dungeon and enters
-   * it again. Moving into a room triggers its room ability (CR 309.4c). Undercity is the only dungeon; see `rules/dungeon.ts`.
+   * "[Player] ventures into Undercity" (`dungeon: 'undercity'`, CR 701.49d, 726.2) and "venture into the dungeon" (`dungeon: 'any'`, CR 701.49a-c, 309): each player the selector names
+   * (in APNAP order) enters a dungeon if they are in none, else moves their venture marker to the next room, choosing which when two arrows leave the room (a `chooseOption` decision of
+   * purpose `dungeonRoom`), else (on the bottommost room) completes the dungeon and enters one again. Entering, "the dungeon" chooses among the dungeons other than Undercity, one already
+   * completed included (a `chooseOption` decision of purpose `dungeon`); "Undercity" enters Undercity. A player already in a dungeon goes on in it either way (CR 701.49d). Moving into a
+   * room triggers its room ability (CR 309.4c). See `rules/dungeon.ts`.
    */
-  | { readonly kind: 'venture'; readonly player: PlayerSelector; readonly dungeon: DungeonId }
+  | {
+      readonly kind: 'venture';
+      readonly player: PlayerSelector;
+      readonly dungeon: 'undercity' | 'any';
+    }
   /**
    * "Take an extra turn after this one", "target player takes an extra turn after this one" (CR 500.7): each player the selector names (in APNAP order when several)
    * is given a turn that is added directly after the current one; the most recently created extra turn is taken first, and afterwards the turn order goes on from the
@@ -5065,7 +5122,8 @@ export type Effect =
       readonly upTo?: true;
       /**
        * "Draw a card and reveal it" (CR 701.20a, 400.7j; Galadriel group 3): the card drawn is revealed as it is drawn (the event `cardsRevealed`, from the hand) and is what
-       * the later `moved` reference of the same resolution names ("that card's mana value"). Only a count of 1 (`validateCard` checks it), never with `upTo`. A draw that
+       * the later `moved` reference of the same resolution names ("that card's mana value"). "Draw three cards and reveal them" (Mad Wizard's Lair): each card is revealed as it is
+       * drawn and `moved` names all of them. Only a number of cards (`validateCard` checks it), never with `upTo`. A draw that
        * draws no card (an empty library, a replacement) reveals nothing and leaves `moved` empty.
        */
       readonly reveal?: true;
@@ -5369,7 +5427,8 @@ export type Effect =
       readonly objects: ObjectSelector;
       readonly power: PtAmount;
       readonly toughness: PtAmount;
-      readonly duration: Duration;
+      /** `untilYourNextTurn` (CR 611.2a, 500.1; Fungi Cavern, a room of Lost Mine of Phandelver): the objects named as the effect resolves (CR 611.2c) get it until the next turn of the controller begins, the turn it resolves in not counted. */
+      readonly duration: Duration | 'untilYourNextTurn';
     }
   /**
    * "Target creature has base power and toughness 1/1 until end of turn": a continuous effect in
@@ -11049,6 +11108,12 @@ export type StaticEffect =
    * itself. The ability of the permanent: lost with "loses all abilities".
    */
   | { readonly kind: 'cantBeSacrificed' }
+  /**
+   * "Room abilities of dungeons you own trigger an additional time." (Hama Pashar, Ruin Seeker; CR 603.2d, 309.4c): while the permanent has the ability, each room ability of the dungeon
+   * of its controller (the dungeon they own in the command zone) triggers once more as the venture marker moves into the room: the same room ability, a second time, and the marker does
+   * not move further. Each permanent with the ability adds one. No subject or condition.
+   */
+  | { readonly kind: 'roomAbilitiesTriggerAgain' }
   /**
    * "If a triggered ability of a Shaman or another Wizard you control triggers, that ability triggers an additional time." and "If a triggered ability of
    * equipped creature triggers, that ability triggers an additional time." (D-220, CR 603.2d): each time a triggered ability of a permanent `subject` names
