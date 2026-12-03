@@ -239,6 +239,7 @@ import { SLIVER_D_LOWERINGS } from './sliver-d';
 import { SPELL_GAINS_KEYWORD } from './spell-keyword-grant';
 import { SPELLS_CANT_BE_COUNTERED_THIS_TURN_LOWERINGS } from './spells-cant-be-countered-this-turn';
 import { SQUIRRELED_G4_LOWERINGS } from './squirreled-g4';
+import { STACK_SPELLS_D_LOWERINGS } from './stack-spells-d';
 import { SUSPECT_LOWERINGS } from './suspect';
 import { THE_TOKEN_LOWERINGS } from './the-token';
 import { THEN_MAY_RETURN_LOWERINGS } from './then-may-return';
@@ -3656,6 +3657,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...OPPONENT_REVEALS_PUT_LOWERINGS,
   ...EXILE_OWNER_CAST_LOWERINGS,
   ...SHELL_GAME_LOWERINGS,
+  ...STACK_SPELLS_D_LOWERINGS,
   // Lorehold Spirit deck, group 2 (issue 86): "Choose target card exiled with ~. You may cast that card this turn without paying its mana cost. ..."
   ...LOREHOLD_G2_LOWERINGS,
   ...FOOD_D_LOWERINGS,

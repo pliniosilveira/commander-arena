@@ -329,6 +329,7 @@ import { SPELL_GAINS_EFFECT_RULES } from './spell-gains';
 import { SPELLS_CANT_BE_COUNTERED_THIS_TURN_EFFECT_RULES } from './spells-cant-be-countered-this-turn';
 import { SPEND_QUALITIES_EFFECT_RULES } from './spend-qualities';
 import { SQUIRRELED_G4_EFFECT_RULES } from './squirreled-g4';
+import { STACK_SPELLS_D_EFFECT_RULES } from './stack-spells-d';
 import { SUSPECT_EFFECT_RULES } from './suspect';
 import { THE_TOKEN_EFFECT_RULES } from './the-token';
 import { THEN_MAY_RETURN_EFFECT_RULES } from './then-may-return';
@@ -2109,4 +2110,6 @@ export const EFFECT_RULES = [
   ...FLORIAN_EFFECT_RULES,
   // Sadistic Shell Game: each player chooses a creature the controller doesn't control, then those creatures are destroyed.
   ...SHELL_GAME_EFFECT_RULES,
+  // Explorers of the Deep deck, group D (Bygone Marvels, Memory): "copy ~ twice" of the spell's own cast trigger, "each player shuffles their hand and graveyard into their library, then draws".
+  ...STACK_SPELLS_D_EFFECT_RULES,
 ];
