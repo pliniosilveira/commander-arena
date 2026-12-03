@@ -96,10 +96,12 @@ export function energyGrantFor(
   if (zone === undefined || spell.copyOf !== undefined) return null;
   const sources = altCostGrantSources(state);
   if (sources.length === 0) return null;
-  if (!derive(state, spell).types.some(isPermanentType)) return null;
+  const isPermanentSpell = derive(state, spell).types.some(isPermanentType);
   let least: GrantedEnergy | null = null;
   for (const source of sources) {
     if (source.alt.kind !== 'energy') continue;
+    // A grant is for permanent spells unless it says it is for spells of any kind (`anySpell`, Darksteel Monolith's colorless spells).
+    if (source.alt.anySpell !== true && !isPermanentSpell) continue;
     if ((source.alt.from ?? 'hand') !== zone) continue;
     if (controllerOf(state, source.object) !== seat) continue;
     if (

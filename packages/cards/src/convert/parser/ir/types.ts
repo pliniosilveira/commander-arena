@@ -620,6 +620,8 @@ export interface IrFilter {
   readonly powerLessThanSource?: true;
   /** "with mana value less than ~'s power" (Pollywog Prodigy, CR 202.3, 208.1): the engine's `manaValueBelow` of the power of the permanent with the ability, as it is when the spell is cast. */
   readonly manaValueBelowSourcePower?: true;
+  /** "with mana value less than the revealed card's mana value" (Calamity of the Titans, CR 202.3, 608.2h): the engine's `manaValueBelow` of the amount `revealedCard`. */
+  readonly manaValueBelowRevealedCard?: true;
   /** "that creature has greater power than ~" (Conformer Shuriken, CR 208.1): the engine's `powerGreaterThanSource`. */
   readonly powerGreaterThanSource?: true;
   /** "any target": a creature, player, planeswalker or battle (CR 115.4). */
@@ -1391,7 +1393,8 @@ export type IrCost = IrNode &
     // "Exile this card from your graveyard" marks the activated ability as functioning there.
     | { readonly kind: 'exileThisFromGraveyard' }
     // "Behold a Jace" (CR 701.4, D-151): as an additional cost of a spell, reveal a matching hand card or choose a matching permanent.
-    | { readonly kind: 'behold'; readonly what: IrNoun }
+    // `handOnly` ("reveal a colorless creature card from your hand", Calamity of the Titans, CR 701.20a): a card of the hand only, remembered by the spell.
+    | { readonly kind: 'behold'; readonly what: IrNoun; readonly handOnly?: true }
     // "Mill a card" (stage P51, D-208, CR 701.17): the cost of a mana ability
     | { readonly kind: 'mill'; readonly amount: IrAmount }
     // "{E}{E}" (stage P51, D-209, CR 107.14): energy counters paid by the player that an "unless you pay" asks
@@ -2519,6 +2522,8 @@ export type IrStaticEffect =
   | {
       readonly kind: 'spellKeyword';
       readonly keyword: 'demonstrate' | 'convoke' | 'improvise' | 'cascade' | 'replicateAtManaCost';
+      /** "Cascade, cascade." (Zhulodok, CR 702.85a): the keyword is given this many times (2), each an instance that triggers by itself; left out, once. */
+      readonly times?: number;
     }
   /**
    * "Elemental permanent spells you cast from your hand gain evoke {4} as you cast them." (CR 702.74a, 118.9, 601.2b): the permanent spells the subject names (a noun with the controller
@@ -2584,6 +2589,8 @@ export type IrStaticEffect =
       readonly oncePerTurn?: true;
       /** The card types of the spells the grant is for ("a creature spell"); left out for permanent spells. */
       readonly types?: readonly string[];
+      /** Darksteel Monolith (CR 118.9, 601.2b): "... for a colorless spell you cast from your hand": the spells are colorless ones of any kind, not only permanent spells. */
+      readonly colorless?: true;
     }
   /**
    * "Once during each of your turns, you may cast an enchantment spell by paying life equal to its mana value rather than paying its mana cost." (issue 109, CR 118.9, 601.2b): one

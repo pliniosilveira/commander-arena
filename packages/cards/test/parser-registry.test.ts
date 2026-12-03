@@ -328,6 +328,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.triggers-additional-time-entering-land': asIs,
   'static.pay-energy-alt-cost-permanents': asIs,
   'static.pay-zero-alt-cost-creatures-from-exile': asIs,
+  'static.pay-zero-alt-cost-colorless-from-hand': asIs,
   'effect.each-player-may-choose': permanent(
     (e) => `When ~ enters, ${e}. Destroy each permanent chosen this way.`,
   ),
@@ -1345,6 +1346,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.first-spell-with-treasure-mana-has-cascade': asIs,
   'static.each-spell-you-cast-has-replicate': asIs,
   'static.permanent-spells-from-hand-gain-evoke': asIs,
+  'static.colorless-spells-from-hand-have-double-cascade': asIs,
   'static.spells-you-cast-gain-offspring': asIs,
   'static.legend-rule-doesnt-apply': asIs,
   'static.groups-are-the-chosen-type': asIs,
@@ -1795,6 +1797,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // The card exiles itself from the graveyard as the cost of an ability it has there; Behold is an additional cost of a spell.
   'cost.exile-this-from-graveyard': permanent((e) => `{1}, ${e}: Draw a card.`),
   'cost.behold': spell((e) => `As an additional cost to cast ~, ${e}. Draw a card.`),
+  'cost.reveal-from-hand': spell((e) => `As an additional cost to cast ~, ${e}. Draw a card.`),
   // Group 5 (D-233): the exile of cards of the graveyard as a cost.
   'cost.exile-graveyard-cards': permanent((e) => `{1}, {T}, ${e}: Draw a card.`),
   'cost.put-linked-exile-graveyard': permanent((e) => `{1}, {T}, ${e}: Draw a card.`),

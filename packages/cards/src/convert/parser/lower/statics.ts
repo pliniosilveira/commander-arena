@@ -1599,8 +1599,10 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
             what: {
               controller: 'you',
               ...(first.types === undefined ? {} : { types: [...first.types] as never }),
+              ...(first.colorless === true ? { colorless: true as const } : {}),
             },
             energy: first.count,
+            ...(first.colorless === true ? { anySpell: true as const } : {}),
             ...(first.fromExile === true ? { from: 'exile' as const } : {}),
             ...(first.oncePerTurn === true ? { oncePerTurn: true as const } : {}),
           },

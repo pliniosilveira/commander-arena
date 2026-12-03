@@ -641,6 +641,16 @@ function manaValueLimitOf(
   if (amount.kind === 'powerOf' && ctx.source !== null) {
     return Math.max(0, powerOfObject(state, ctx.source) ?? 0);
   }
+  // CR 608.2h, 202.3 (Calamity of the Titans): "mana value less than the revealed card's mana value": what the spell kept of the card its additional cost revealed.
+  if (amount.kind === 'revealedCard') {
+    const spell = ctx.source === null ? null : objectOrLki(state, ctx.source);
+    const revealed = spell?.stack?.revealedCard;
+    return revealed === undefined
+      ? 0
+      : amount.stat === 'manaValue'
+        ? revealed.manaValue
+        : revealed.power;
+  }
   // CR 603.3d, 202.3: the mana value of the spell that caused the trigger, as it is on the stack (or as it last was).
   if (amount.kind === 'manaValueOf' && ctx.triggerSubject !== undefined) {
     const live = state.objects[ctx.triggerSubject];

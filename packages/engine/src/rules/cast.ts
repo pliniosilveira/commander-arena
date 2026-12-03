@@ -243,9 +243,11 @@ export function beginCast(
       ? 'hand'
       : obj.zone === 'library'
         ? 'library' // CR 608.2g: "look at the top seven cards ... you may cast a spell from among them"
-        : obj.zone === 'graveyard'
-          ? 'graveyard' // D-350: "cast target instant or sorcery card from a graveyard"
-          : 'exile'
+        : obj.zone === 'command'
+          ? 'command' // CR 903.8 (Geode Golem): "cast your commander from the command zone", with its commander tax
+          : obj.zone === 'graveyard'
+            ? 'graveyard' // D-350: "cast target instant or sorcery card from a graveyard"
+            : 'exile'
     : castZone(state, seat, obj, alternative, face);
   if (zone === null) return fail('That card is not in a zone it can be cast from');
 
@@ -1259,6 +1261,7 @@ function toPayment(state: GameState, events: GameEvent[]): Result {
         discard: cost.discard,
         ...(cost.discardFilter === undefined ? {} : { discardFilter: cost.discardFilter }),
         behold: cost.behold,
+        ...(cost.beholdHandOnly === true ? { beholdHandOnly: true as const } : {}),
         exile: cost.exile,
         ...(cost.exileGraveyard === undefined ? {} : { exileGraveyard: cost.exileGraveyard }),
         ...(cost.exileFromHand === null ? {} : { exileFromHand: [...(stack?.exiledAsCost ?? [])] }),

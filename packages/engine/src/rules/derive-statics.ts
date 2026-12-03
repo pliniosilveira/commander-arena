@@ -339,6 +339,7 @@ export interface AltCostGrantSource {
         readonly count: number;
         readonly from?: 'hand' | 'exile';
         readonly oncePerTurn?: true;
+        readonly anySpell?: true;
       };
   readonly condition?: Condition;
 }
@@ -790,6 +791,7 @@ function altCostGrantsOf(object: GameObject, abilities: readonly Ability[]): Alt
           count: a.static.energy,
           ...(a.static.from === undefined ? {} : { from: a.static.from }),
           ...(a.static.oncePerTurn === true ? { oncePerTurn: true as const } : {}),
+          ...(a.static.anySpell === true ? { anySpell: true as const } : {}),
         },
         ...(a.condition === undefined ? {} : { condition: a.condition }),
       });
