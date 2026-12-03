@@ -137,4 +137,6 @@ export const FOR_EACH_AMOUNTS = [
   'amount.for-each-card-put-into-your-graveyard',
   // CR 700.8: the creatures in the controller's party.
   'amount.for-each-party-creature',
+  // Jyoti, Moag Ancient (CR 903.8): the times the controller cast their commander from the command zone this game.
+  'amount.for-each-commander-cast',
 ] as const;
