@@ -3,6 +3,7 @@
  */
 import { fail, literal, pattern, sequence } from '../../combinators';
 import type {
+  IrAmount,
   IrBasePt,
   IrClause,
   IrColorSpec,
@@ -10,6 +11,7 @@ import type {
   IrNoun,
   IrTypeList,
 } from '../../ir/types';
+import { KEYWORD_WORDS } from '../keyword/list';
 import { defineRule, family, spanned } from '../registry';
 import { CREATURE_TYPE_LIST } from './becomes';
 import { type Clauses, makeClause } from './operands';
@@ -103,4 +105,105 @@ export const EFFECT_LEAD_BECOMES_LAND_CREATURE_ABILITY_X = defineRule<Clauses>({
   },
 });
 
-export const TRICKY_TERRAIN_MISC_EFFECT_RULES = [EFFECT_LEAD_BECOMES_LAND_CREATURE_ABILITY_X];
+const TARGET_X_ID = 'effect.lead-becomes-target-creature-where-x';
+
+/**
+ * `effect.lead-becomes-target-creature-where-x`: "Until end of turn, target land you control becomes an X/X Citizen creature with haste in addition to its other types, where X is twice the
+ * number of Gates you control." (Sage of the Maze, CR 107.3c, 611.2a, 613.1d, 613.1f, 613.4b, 205.1b): the target keeps its types and gains the creature type and the card type creature, with
+ * base power and toughness X/X (X the amount the sentence defines, worked out as the effect resolves, CR 608.2h) and the keywords. One target, the same for every part (CR 115.1). Not read:
+ * another duration, a plural target, a number for the power and toughness, no "where", a definition `amount.where-x` does not read, no creature type, no keyword, no "in addition to its other
+ * types" (that would replace the types), a color.
+ */
+export const EFFECT_LEAD_BECOMES_TARGET_CREATURE_WHERE_X = defineRule<Clauses>({
+  id: TARGET_X_ID,
+  family: 'effect',
+  leading: ['until'],
+  cites: [
+    'CR 107.3c (Numbers and Symbols)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 613.1d (Interaction of Continuous Effects)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 613.4b (Interaction of Continuous Effects)',
+    'CR 205.1b (Type Line)',
+    'CR 115.1 (Targets)',
+  ],
+  examples: [
+    'until end of turn, target land you control becomes an X/X Citizen creature with haste in addition to its other types, where X is twice the number of Gates you control',
+    'Until end of turn, target land you control becomes an X/X Citizen creature with haste in addition to its other types, where X is the number of Zombies you control',
+  ],
+  rejects: [
+    'Until end of turn, target land you control becomes an X/X Citizen creature with haste in addition to its other types.',
+    'Until end of turn, target land you control becomes an X/X Citizen creature with haste in addition to its other types',
+    'Until end of turn, target land you control becomes a 3/3 Citizen creature with haste in addition to its other types, where X is twice the number of Gates you control',
+    'Until your next turn, target land you control becomes an X/X Citizen creature with haste in addition to its other types, where X is twice the number of Gates you control',
+    'Until end of turn, target land you control becomes an X/X creature with haste in addition to its other types, where X is twice the number of Gates you control',
+    'Until end of turn, target land you control becomes an X/X Citizen creature in addition to its other types, where X is twice the number of Gates you control',
+    'Until end of turn, target land you control becomes an X/X Citizen creature with haste, where X is twice the number of Gates you control',
+    'Until end of turn, target land you control becomes an X/X Citizen creature with haste in addition to its other types, where X is your life',
+    'Until end of turn, ~ becomes an X/X Citizen creature with haste in addition to its other types, where X is twice the number of Gates you control',
+    'Until end of turn, target land you control becomes an X/X Citizen creature with haste in addition to its other types, where X is twice the number of Gates you control and you draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      family<IrDuration>('duration'),
+      literal(', '),
+      family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+      literal(' becomes an X/X '),
+      spanned(CREATURE_TYPE_LIST),
+      literal(' creature with '),
+      spanned(KEYWORD_WORDS),
+      pattern(/ in addition to (?:its|his|her|their) other types(?![\p{L}\p{N}])/iu),
+      literal(', '),
+      spanned(family<IrAmount>('amount', { only: ['amount.where-x'] })),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [duration, , subject, , types, , keywords, , , defined] = r.value;
+    const basePt: IrBasePt = {
+      kind: 'basePt',
+      power: 0,
+      toughness: 0,
+      amount: defined.value,
+      span: defined.span,
+      rule: TARGET_X_ID,
+    };
+    const typeList: IrTypeList = {
+      kind: 'typeList',
+      subtypes: types.value,
+      cardTypes: ['creature'],
+      additive: true,
+      span: types.span,
+      rule: TARGET_X_ID,
+    };
+    const clauses: IrClause[] = [
+      {
+        ...makeClause(
+          TARGET_X_ID,
+          'becomes',
+          { objects: subject, types: typeList, basePt },
+          types.span,
+        ),
+        duration,
+        connector: 'and' as const,
+      },
+    ];
+    keywords.value.forEach((name, i) => {
+      const keyword = {
+        kind: 'keywordName' as const,
+        name,
+        span: keywords.span,
+        rule: TARGET_X_ID,
+      };
+      clauses.push({
+        ...makeClause(TARGET_X_ID, 'grantKeyword', { objects: subject, keyword }, keywords.span),
+        duration,
+        ...(i < keywords.value.length - 1 ? { connector: 'and' as const } : {}),
+      });
+    });
+    return { ok: true, value: clauses, pos: r.pos };
+  },
+});
+
+export const TRICKY_TERRAIN_MISC_EFFECT_RULES = [
+  EFFECT_LEAD_BECOMES_LAND_CREATURE_ABILITY_X,
+  EFFECT_LEAD_BECOMES_TARGET_CREATURE_WHERE_X,
+];
