@@ -425,6 +425,7 @@ describe('supported feature gate', () => {
         'expend',
         'exiledFromLibraryOrGraveyard',
         'exploits',
+        'explores',
         'givesGift',
         'landfall',
         'lastCounterRemoved',
