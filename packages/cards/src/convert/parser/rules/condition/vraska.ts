@@ -265,14 +265,18 @@ export const CONDITION_IT_TARGETS = defineRule<IrCondition>({
     'it targets a creature commander',
     // Bitter Downfall (CR 120.3): a creature dealt damage this turn.
     'it targets a creature that was dealt damage this turn',
+    // Savage Stomp (CR 601.2c, 109.4): a target the spell's controller controls.
+    'it targets a Dinosaur you control',
+    'it targets a creature you control',
   ],
   rejects: [
+    'it targets a creature an opponent controls',
+    'it targets a creature you don’t control',
     'it targets a tapped creature.',
     'it targets tapped creatures',
     'it targets a player',
     "it doesn't target a creature",
     'it targets',
-    'it targets a creature you control',
     'it targets two creatures',
     'it targets commanders',
     'it targets your commander',
@@ -327,7 +331,10 @@ export const CONDITION_IT_TARGETS = defineRule<IrCondition>({
     )(ctx, pos);
     if (!r.ok) return r;
     const phrase = r.value[1];
-    if (phrase.value.controller !== undefined) return fail(ctx, pos);
+    // Savage Stomp (CR 601.2c, 109.4): "it targets a Dinosaur you control": the target is a permanent of the spell's controller. Another controller is not read.
+    if (phrase.value.controller !== undefined && phrase.value.controller !== 'you') {
+      return fail(ctx, pos);
+    }
     if (r.value[2]) phrase.value = { ...phrase.value, dealtDamageThisTurn: true };
     const noun: IrNoun = {
       kind: 'noun',
