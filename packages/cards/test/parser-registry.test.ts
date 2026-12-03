@@ -2139,6 +2139,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Feldon of the Third Path: the copy of a creature card in your graveyard, with the artifact type added.
   'token.copy-except-adds-card-type': spell((e) => `Create ${e}.`),
+  // Osgir, the Reconstructor: the copy of the card the cost exiled from the graveyard.
+  'token.copy-exiled-card': permanent(
+    (e) => `{X}, {T}, Exile an artifact card with mana value X from your graveyard: Create ${e}.`,
+  ),
   'noun.target-card-in-a-graveyard-this-turn': spell(
     (e) => `Choose ${e}. Put that card into its owner's hand.`,
   ),

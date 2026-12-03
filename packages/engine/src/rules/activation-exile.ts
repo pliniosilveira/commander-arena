@@ -11,7 +11,9 @@ import type { GameEvent } from '../state/events';
 import { opponentsOf, zoneList } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { opponentOf } from './choose-opponent';
+import { derive } from './derive';
 import { moveInstructions } from './effect-support';
+import { manaValueOfCost } from './mana-value';
 import { matchesFilter } from './select';
 import { done, type StepOutcome } from './step-outcome';
 import { moveObject } from './zones';
@@ -22,16 +24,45 @@ export function exileCostCandidates(
   seat: SeatId,
   source: ObjectId,
   filter: ObjectFilter,
+  /**
+   * The X announced for the ability, for a filter that says `manaValueX` ("an artifact card with mana value X", CR 107.3a, 202.3, 602.2b). Left out, X is not announced yet: such a
+   * filter then matches a card of any mana value, which asks "is there a card that some X could name?".
+   */
+  x?: number,
 ): ObjectId[] {
   const { controller: _you, ...described } = filter;
+  const reading = x === undefined ? { xUnannounced: true as const } : { x };
   return zoneList(state, 'graveyard', seat).filter((id) => {
     const card = state.objects[id];
     return (
       card !== undefined &&
       id !== source &&
-      matchesFilter(state, card, { ...described, zone: 'graveyard' }, { controller: seat, source })
+      matchesFilter(
+        state,
+        card,
+        { ...described, zone: 'graveyard' },
+        { controller: seat, source, ...reading },
+      )
     );
   });
+}
+
+/**
+ * The mana values an X could name for the cost "Exile an artifact card with mana value X from your graveyard" (CR 107.3a, 202.3): the distinct mana values of the cards of the
+ * graveyard that the filter matches, in increasing order.
+ */
+export function exileMatchValues(
+  state: GameState,
+  seat: SeatId,
+  source: ObjectId,
+  filter: ObjectFilter,
+): number[] {
+  const values = new Set<number>();
+  for (const id of exileCostCandidates(state, seat, source, filter)) {
+    const card = state.objects[id];
+    if (card !== undefined) values.add(manaValueOfCost(derive(state, card).manaCost, card));
+  }
+  return [...values].sort((a, b) => a - b);
 }
 
 /**

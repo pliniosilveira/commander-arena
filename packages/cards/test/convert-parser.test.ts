@@ -1658,6 +1658,7 @@ describe('unmatched abilities', () => {
       'token.copies-x',
       'token.copy',
       'token.copy-that-creature',
+      'token.copy-exiled-card',
       'noun.commander-creatures-you-own',
       'noun.any-target',
       'noun.player-or-planeswalker',

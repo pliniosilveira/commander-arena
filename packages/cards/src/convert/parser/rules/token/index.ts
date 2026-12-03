@@ -42,6 +42,7 @@ import {
   TOKEN_COPY_EXCEPT_ADDS_CARD_TYPE,
   TOKEN_COPY_EXCEPT_SET_TYPES,
 } from './copy-except-types';
+import { TOKEN_COPY_EXILED_CARD } from './copy-exiled-card';
 import { FAMILY_MATTERS_C_TOKEN_RULES } from './family-matters-c';
 import { GALADRIEL_G3_TOKEN_RULES } from './galadriel-g3';
 import { TOKEN_COPIES_X } from './prismari-g1';
@@ -1110,4 +1111,6 @@ export const TOKEN_RULES = [
   TOKEN_COPIES_X,
   TOKEN_COPY,
   TOKEN_COPY_THAT_CREATURE,
+  // Osgir, the Reconstructor: "two tokens that are copies of the exiled card", the card the cost exiled from the graveyard.
+  TOKEN_COPY_EXILED_CARD,
 ];

@@ -314,6 +314,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sacrificeX',
     // Issue 102 (Necropolis Fiend): "{X}, {T}, Exile X cards from your graveyard: ..." (`Cost` `exileFromGraveyard` with `countX`, CR 107.3a, 602.2b).
     'exileFromGraveyardX',
+    // CR 107.3a, 202.3 (Osgir, the Reconstructor): "{X}, {T}, Exile an artifact card with mana value X from your graveyard: ..." (`Cost` `exileFromGraveyard` whose filter says `manaValueX`, the card named by `moved` in the effect).
+    'exileFromGraveyardManaValueX',
     // Issue 114 (Sphinx of the Revelation): "{W}{U}{U}, {T}, Pay X {E}: ..." (`Cost` `energy` with `countX`, CR 107.3a, 107.14, 602.2b).
     'energyCostX',
     // Issue 101: "{4}{B}{B}{B}, Discard X cards: ..." (`Cost` `discard` with `countX`, CR 107.3a, 602.2b).
@@ -2729,6 +2731,8 @@ export const ABILITY_FEATURES = [
   'sacrificeX',
   /** "Exile X cards from your graveyard" in the cost of an activated ability (issue 102, CR 107.3a, 602.2b): an `exileFromGraveyard` cost with `countX`. */
   'exileFromGraveyardX',
+  /** "Exile an artifact card with mana value X from your graveyard" in the cost of an activated ability (Osgir, CR 107.3a, 202.3, 602.2b): an `exileFromGraveyard` cost whose filter says `manaValueX`. */
+  'exileFromGraveyardManaValueX',
   /** "Pay X {E}" in the cost of an activated ability (issue 114, CR 107.3a, 107.14, 118.3, 602.2b): an `energy` cost with `countX`. */
   'energyCostX',
   /** "Discard X cards" in the cost of an activated ability (issue 101, CR 107.3a, 602.2b): a `discard` cost with `countX`. */
@@ -4111,6 +4115,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   attackTaxUntil: true,
   sacrificeX: true,
   exileFromGraveyardX: true,
+  exileFromGraveyardManaValueX: true,
   energyCostX: true,
   discardCostX: true,
   optionalSacrifice: true,
