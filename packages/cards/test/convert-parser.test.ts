@@ -1958,6 +1958,7 @@ describe('unmatched abilities', () => {
       'static.play-linked-exile-lands-and-spells',
       'static.play-linked-exile-each-turn',
       'static.cast-self-flash-by-tapping',
+      'static.cast-self-flash-if-pay-more',
       'static.cast-as-though-flash',
       'static.cast-self-as-though-flash',
       'static.cast-self-flash-sacrifice-at-cleanup',

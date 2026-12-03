@@ -442,8 +442,60 @@ export const STATIC_CAST_SELF_FLASH_BY_TAPPING = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.cast-self-flash-if-pay-more`: "You may cast ~ as though it had flash if you pay {2} more to cast it." (Rout; CR 601.3b, 601.2f, 118.8). The spell's own permission, which costs
+ * more mana: the engine's `castAsThoughFlash` on `this` with `instantSpeedMana`. Plain mana only: generic numbers and the five colors and {C}. The subject is `~` ("this spell" after
+ * normalization). Not read: {X}, hybrid or Phyrexian mana, {0}, another timing word, "less", a condition, a line that does not end in a period.
+ */
+export const STATIC_CAST_SELF_FLASH_IF_PAY_MORE = defineRule<IrStatic>({
+  id: 'static.cast-self-flash-if-pay-more',
+  family: 'static',
+  leading: ['you'],
+  cites: ['CR 601.3b (Casting Spells)', 'CR 601.2f (Casting Spells)', 'CR 118.8 (Costs)'],
+  examples: [
+    'You may cast ~ as though it had flash if you pay {2} more to cast it.',
+    'You may cast ~ as though it had flash if you pay {1}{U} more to cast it.',
+    'You may cast ~ as though it had flash if you pay {W} more to cast it.',
+  ],
+  rejects: [
+    'You may cast ~ as though it had flash if you pay {2} more to cast it',
+    'You may cast ~ as though it had flash if you pay {X} more to cast it.',
+    'You may cast ~ as though it had flash if you pay {B/G} more to cast it.',
+    'You may cast ~ as though it had flash if you pay {0} more to cast it.',
+    'You may cast ~ as though it had haste if you pay {2} more to cast it.',
+    'You may cast ~ as though it had flash if you pay {2} less to cast it.',
+    'You may cast ~ as though it had flash if you pay 2 more to cast it.',
+    'You may cast ~ as though it had flash if you pay {2}more to cast it.',
+    'You may cast ~ as though it had flash if you pay {2} more to cast it and draw a card.',
+    'You may cast artifact spells as though they had flash if you pay {2} more to cast them.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.cast-self-flash-if-pay-more';
+    const r = sequence(
+      literal('you may cast ~ as though it had flash if you pay '),
+      pattern(/(?:\{(?:[1-9]\d*|[WUBRGC])\})+(?= more to cast it\.)/u),
+      literal(' more to cast it'),
+      literal('.'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const symbols = [...r.value[1][0].matchAll(/\{([^}]+)\}/gu)].map((m) => m[1] ?? '');
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject: subjectNoun('self', '~', { start: pos + 13, end: pos + 14 }, id),
+        effects: [{ kind: 'selfFlashIfPayMore', cost: symbols }],
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const ARTIFACT_STATIC_RULES = [
   STATIC_CAST_SELF_FLASH_BY_TAPPING,
+  STATIC_CAST_SELF_FLASH_IF_PAY_MORE,
   STATIC_CAST_AS_THOUGH_FLASH,
   STATIC_CAST_SELF_AS_THOUGH_FLASH,
   STATIC_CAST_SELF_FLASH_SACRIFICE_AT_CLEANUP,

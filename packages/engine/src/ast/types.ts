@@ -11263,6 +11263,12 @@ export type StaticEffect =
        * stack nothing is tapped, as a sorcery is cast; the spell can be cast at another time only when that many matching untapped permanents can be tapped. Only with `spells: this`.
        */
       readonly instantSpeedTap?: { readonly filter: ObjectFilter; readonly count: number };
+      /**
+       * "You may cast this spell as though it had flash if you pay {2} more to cast it." (Rout, CR 601.3b, 601.2f, 118.8): the spell's own permission costs this mana in addition to
+       * the other costs (a `mana` cost, plain symbols), added to the total cost exactly when the permission is what lets the spell be cast now: in a main phase of its caster with an
+       * empty stack nothing more is paid. Only with `spells: this`.
+       */
+      readonly instantSpeedMana?: readonly Cost[];
     }
   /**
    * "Your opponents can't cast spells during your turn." (CR 101.2, 601.2, 604.1, D-179): while the permanent has the ability (and its `condition`

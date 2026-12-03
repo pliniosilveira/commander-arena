@@ -2466,6 +2466,11 @@ export type IrStaticEffect =
    * 118.8): the spell's own permission, which costs the tapping of the permanents `cost` (a `tapPermanents`) names. The subject is `~`.
    */
   | { readonly kind: 'selfFlashByTapping'; readonly cost: IrCost }
+  /**
+   * "You may cast ~ as though it had flash if you pay {2} more to cast it." (Rout, CR 601.3b, 601.2f, 118.8): the spell's own permission, which costs the plain mana symbols `cost`
+   * (without braces) in addition to the other costs. The subject is `~`.
+   */
+  | { readonly kind: 'selfFlashIfPayMore'; readonly cost: readonly string[] }
   /** "Your opponents can't cast spells with mana value 3 or less." (stage P70, D-282, CR 101.2, 601.2). The subject is `you`. */
   | { readonly kind: 'opponentsCantCastSpells'; readonly spells: IrFilter }
   /**

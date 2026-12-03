@@ -1560,6 +1560,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cast-self-flash-sacrifice-at-cleanup': asIs,
   // Tegwyll's Scouring (issue 138): the permission is a line of a spell.
   'static.cast-self-flash-by-tapping': spell((e) => e),
+  // Rout: the permission is a line of a spell.
+  'static.cast-self-flash-if-pay-more': spell((e) => e),
   // Group 9 of the Hashaton deck (D-390 to D-395): the Phyrexian cost of an ordinary activation, the trigger about a source, its controller and the exile of a random card.
   'cost.mana-phyrexian': permanent((e) => `${e}: Draw a card.`),
   'trigger.source-deals-damage': whenever,

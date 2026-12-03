@@ -208,6 +208,7 @@ import { SYNTHETIC_REVEAL_LIST } from './synthetic-reveal';
 import { SYNTHETIC_REVEAL_DUEL_LIST } from './synthetic-reveal-duel';
 import { SYNTHETIC_RING_LIST } from './synthetic-ring';
 import { SYNTHETIC_ROOM_LIST } from './synthetic-rooms';
+import { SYNTHETIC_ROUT_LIST } from './synthetic-rout';
 import { SYNTHETIC_SACRIFICE_MANA_LIST } from './synthetic-sacrifice-mana';
 import { SYNTHETIC_SACRIFICE_PLAYS_LIST } from './synthetic-sacrifice-plays';
 import { SYNTHETIC_SAGA_LIST } from './synthetic-sagas';
@@ -553,6 +554,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_GALADRIEL_G2_LIST,
   ...SYNTHETIC_GALADRIEL_G3_LIST,
   ...SYNTHETIC_FAE_DOMINION_LIST,
+  ...SYNTHETIC_ROUT_LIST,
   ...SYNTHETIC_HASHATON_G10_LIST,
   ...SYNTHETIC_HASHATON_G9_LIST,
   ...SYNTHETIC_HYLDA_G1_LIST,

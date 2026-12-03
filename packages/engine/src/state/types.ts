@@ -497,6 +497,11 @@ export interface StackData {
    */
   readonly instantSpeedTap?: { readonly filter: ObjectFilter; readonly count: number };
   /**
+   * Present on a spell cast at a time a sorcery could not have been cast whose own flash permission costs more mana (`castAsThoughFlash.instantSpeedMana`, Rout): paid with the
+   * other costs of the cast (CR 601.2f). Absent otherwise.
+   */
+  readonly instantSpeedMana?: readonly Cost[];
+  /**
    * The number an `asCast` amount of the spell's text worked out as the spell was cast (CR 601.2i: "the greatest power among creatures you controlled as you cast this spell"),
    * written when the spell becomes cast (`rules/cast-amount.ts`). Absent for a spell with no such amount, for an ability and for a spell put on the stack without being cast.
    */
