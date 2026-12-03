@@ -485,6 +485,12 @@ const MANA_VALUE_X: Parser<boolean> = map(
   () => true,
 );
 
+/** " with lesser mana value" (Scrap Trawler, CR 202.3): less than the mana value of the permanent the trigger is about, which the lowering reads. */
+const LESSER_MANA_VALUE: Parser<boolean> = map(
+  pattern(new RegExp(` with lesser mana value${BOUNDARY}`, 'u')),
+  () => true,
+);
+
 /** " with power less than ~'s" (Mirko, CR 208.1): the power of the object the ability belongs to; a card outside the battlefield has its printed power. */
 const POWER_LESS_THAN_SOURCE: Parser<boolean> = map(
   pattern(new RegExp(` with power less than ~['’]s${BOUNDARY}`, 'u')),
@@ -1836,6 +1842,8 @@ export function graveyardPhrase(
       optional(quiet(PUT_THERE_THIS_TURN), null),
       // Lazav, the Multifarious (CR 107.3a, 202.3): "target creature card in your graveyard with mana value X", the mana value said after the graveyard of an "in" phrase.
       optional(preposition === 'in' ? quiet(MANA_VALUE_X) : fail, false),
+      // Scrap Trawler (CR 202.3, 603.10a): "target artifact card in your graveyard with lesser mana value".
+      optional(preposition === 'in' ? quiet(LESSER_MANA_VALUE) : fail, false),
     )(ctx, pos);
     if (!r.ok) return r;
     const [
@@ -1865,6 +1873,7 @@ export function graveyardPhrase(
       controller,
       putThere,
       equalsXAfter,
+      lesser,
     ] = r.value;
     // The words about a discard or a library are read only of "a card in a graveyard" (any graveyard), the phrase of Ghost of Ramirez DePietro.
     if (putThere === 'discardedOrLibrary' && preposition !== 'inAny') return fail(ctx, pos);
@@ -1909,6 +1918,7 @@ export function graveyardPhrase(
           ...(byOpponent === null ? {} : { chosenByOpponent: true as const }),
           ...(atMostX ? { manaValueAtMostX: true as const } : {}),
           ...(equalsX || equalsXAfter ? { manaValueX: true as const } : {}),
+          ...(lesser ? { lesserThanTriggerSubject: true as const } : {}),
           ...(totalPower === undefined ? {} : { totalPowerAtMost: totalPower }),
           ...(lessThanSource ? { powerLessThanSource: true as const } : {}),
           ...(limitAmount === undefined

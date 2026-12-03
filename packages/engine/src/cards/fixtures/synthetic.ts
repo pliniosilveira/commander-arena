@@ -112,6 +112,7 @@ import { SYNTHETIC_GRAFT_LIST } from './synthetic-graft';
 import { SYNTHETIC_GRANTED_STATICS_LIST } from './synthetic-granted-statics';
 import { SYNTHETIC_GRAVEYARD_LIST } from './synthetic-graveyard';
 import { SYNTHETIC_GRAVEYARD_COPY_LIST } from './synthetic-graveyard-copy';
+import { SYNTHETIC_GRAVEYARD_X_COPY_LIST } from './synthetic-graveyard-x-copy';
 import { SYNTHETIC_GREATEST_LIST } from './synthetic-greatest';
 import { SYNTHETIC_HASHATON_G1_LIST } from './synthetic-hashaton-g1';
 import { SYNTHETIC_HASHATON_G2_LIST } from './synthetic-hashaton-g2';
@@ -209,6 +210,7 @@ import { SYNTHETIC_REVEAL_LIST } from './synthetic-reveal';
 import { SYNTHETIC_REVEAL_DUEL_LIST } from './synthetic-reveal-duel';
 import { SYNTHETIC_RING_LIST } from './synthetic-ring';
 import { SYNTHETIC_ROOM_LIST } from './synthetic-rooms';
+import { SYNTHETIC_ROUT_LIST } from './synthetic-rout';
 import { SYNTHETIC_SACRIFICE_MANA_LIST } from './synthetic-sacrifice-mana';
 import { SYNTHETIC_SACRIFICE_PLAYS_LIST } from './synthetic-sacrifice-plays';
 import { SYNTHETIC_SAGA_LIST } from './synthetic-sagas';
@@ -532,6 +534,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_HASHATON_G5_LIST,
   ...SYNTHETIC_EMBALM_LIST,
   ...SYNTHETIC_GRAVEYARD_COPY_LIST,
+  ...SYNTHETIC_GRAVEYARD_X_COPY_LIST,
   ...SYNTHETIC_HASHATON_G7_LIST,
   ...SYNTHETIC_HASHATON_G3_LIST,
   ...SYNTHETIC_PEACE_OFFERING_FISHER_LIST,
@@ -555,6 +558,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_GALADRIEL_G2_LIST,
   ...SYNTHETIC_GALADRIEL_G3_LIST,
   ...SYNTHETIC_FAE_DOMINION_LIST,
+  ...SYNTHETIC_ROUT_LIST,
   ...SYNTHETIC_HASHATON_G10_LIST,
   ...SYNTHETIC_HASHATON_G9_LIST,
   ...SYNTHETIC_HYLDA_G1_LIST,

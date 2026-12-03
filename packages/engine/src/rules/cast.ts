@@ -116,6 +116,7 @@ import {
   castZone,
   faceOf,
   hasKickedTargets,
+  instantSpeedManaOf,
   instantSpeedTapOf,
   libraryCastPermission,
   mayCastFromGraveyard,
@@ -286,6 +287,8 @@ export function beginCast(
   const once = resolving ? null : onceCastUse(state, seat, obj, face, alternative);
   // CR 601.2h, 118.8 (Tegwyll's Scouring): what the spell's own flash permission has the caster tap, when the permission is what lets it be cast now.
   const instantTap = resolving ? null : instantSpeedTapOf(state, seat, obj);
+  // CR 601.2f (Rout): the mana the same permission has the caster pay in addition.
+  const instantMana = resolving ? null : instantSpeedManaOf(state, seat, obj);
   const moved = moveObject(state, { object: objectId, to: 'stack', face });
   if (moved.kind !== 'done' || moved.newObject === null) return fail('The card could not move');
   const stackId = moved.newObject;
@@ -325,6 +328,7 @@ export function beginCast(
         : {}),
       // CR 601.2h, 118.8 (Tegwyll's Scouring): cast at instant speed by the permission that has the caster tap permanents as a cost.
       ...(instantTap === null ? {} : { instantSpeedTap: instantTap }),
+      ...(instantMana === null ? {} : { instantSpeedMana: instantMana }),
       // CR 702.127a (Aftermath): the half was cast from a graveyard.
       ...(zone === 'graveyard' &&
       obj.card !== null &&

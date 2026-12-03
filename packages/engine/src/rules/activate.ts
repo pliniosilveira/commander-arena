@@ -203,12 +203,22 @@ export function toActivationX(state: GameState, events: GameEvent[]): Result {
     stackObject === undefined
       ? Number.MAX_SAFE_INTEGER
       : maxTargetCountX(state, targetSpecsOf(state, stackObject), slotCtx);
+  // CR 107.3a, 202.3, 602.2b (Osgir): "Exile an artifact card with mana value X from your graveyard" makes the X a mana value of such a card, so the cost is not payable for every X
+  // below the largest: the mana is asked with the card left open, and the values on offer are those the whole cost can be paid for.
+  const exactX = ability.cost.some((c) => c.kind === 'exileFromGraveyard' && c.filter.manaValueX);
   const max = Math.min(
     countLimit,
-    largestPayableX((x) => costRefusal(before, seat, obj, ability.cost, x) === null),
+    largestPayableX((x) => costRefusal(before, seat, obj, ability.cost, x, exactX) === null),
   );
   // CR 107.3a, 602.2b: "X can't be 0" (the legal actions offered the ability only when X = 1 can be paid).
   const least = ability.xNotZero === true ? 1 : 0;
+  const values: number[] = [];
+  if (exactX) {
+    for (let x = least; x <= max; x += 1) {
+      if (costRefusal(before, seat, obj, ability.cost, x) === null) values.push(x);
+    }
+    if (values.length === 0) return fail('No card in your graveyard has a mana value X could be');
+  }
   if (max === 0 && least === 0) return toActivationTargets(setX(state, 0), events);
   const info = sourceInfo(before, activation.source);
   return ok(
@@ -223,6 +233,7 @@ export function toActivationX(state: GameState, events: GameEvent[]): Result {
         purpose: 'ability',
         min: least,
         max: Math.max(max, least),
+        ...(exactX ? { values } : {}),
         perX,
       },
     ),
@@ -739,7 +750,14 @@ function payExileCards(state: GameState, events: GameEvent[]): Result {
     return payLinkedExile(state, events);
   }
   const source = state.objects[casting.object]?.stack?.source ?? casting.object;
-  const legal = exileCostCandidates(state, casting.seat, source, costs.exileCards.filter);
+  const legal = exileCostCandidates(
+    state,
+    casting.seat,
+    source,
+    costs.exileCards.filter,
+    // CR 107.3a, 202.3: "with mana value X" is the X announced for the ability.
+    casting.activation?.x ?? 0,
+  );
   if (legal.length < costs.exileCards.count) {
     return fail('You do not have enough cards in your graveyard to exile');
   }
@@ -765,7 +783,8 @@ function exileCardsChosen(
     stack == null
       ? moved.state
       : patchObject(moved.state, casting.object, {
-          stack: { ...stack, exiledAsCost: moved.exiled },
+          // CR 400.7: the cards as they are in exile are what `exiledAsCost` (the cards "exiled this way") and `moved` ("the exiled card", Osgir) name in the effect.
+          stack: { ...stack, exiledAsCost: moved.exiled, movedBefore: moved.exiled },
         });
   return payLinkedExile(next, [...events, ...moved.events]);
 }

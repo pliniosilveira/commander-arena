@@ -911,7 +911,9 @@ function lowerPayXReflexive(
   ctx: LowerContext,
 ): LowerResult<Effects> | null {
   const [clause, ...more] = sentence.clauses;
-  if (clause?.verb !== 'payX') return null;
+  if (clause?.verb !== 'payX' && clause?.verb !== 'payXX') return null;
+  // Numa, Joraga Chieftain: "pay {X}{X}" is a payment of {2} made X times, the number being X.
+  const twice = clause.verb === 'payXX';
   const next = sentences[i + 1];
   if (
     more.length > 0 ||
@@ -943,7 +945,7 @@ function lowerPayXReflexive(
   const own = ctx.targets.splice(before);
   const effect: Effect = {
     kind: 'payAnyAmount',
-    symbol: '1',
+    ...(twice ? { cost: ['2'] } : { symbol: '1' as const }),
     reflexive: {
       ...(own.length > 0 ? { targets: own } : {}),
       effect: ownSource(oneEffect(after.value), ctx),
@@ -2054,6 +2056,73 @@ function lowerYouDont(
 }
 
 /**
+ * "Mill three cards, then return a land card or Elf card from your graveyard to your hand. If you can't, draw a card." (Roots of Wisdom, CR 608.2c, 608.2d, 404.1): the sentence after a
+ * mandatory choice from the controller's whole graveyard, put into the hand, says what is done when no card was returned: the graveyard held none of the kind. The choice is what
+ * "If you can't" reads (`startsDid`: what `didPrevious` counts starts again as it is made, so the mill before it does not count), so the sentence is a `conditional` on "not
+ * `didPrevious`" and the choice before it is marked. Null when the sentence is not "If you can't" after such a choice (the other readings are `lowerYouDont`'s and `lowerYouCant`'s).
+ */
+function lowerYouCantAfterReturn(
+  sentence: IrSentence,
+  steps: readonly Step[],
+  ctx: LowerContext,
+): { readonly rewritten: Step; readonly result: LowerResult<Effects> } | null {
+  const previous = steps[steps.length - 1];
+  if (sentence.condition?.test.kind !== 'youCant' || previous === undefined) return null;
+  const last = previous.effects[previous.effects.length - 1];
+  if (
+    last?.kind !== 'moveToZone' ||
+    last.to !== 'hand' ||
+    last.objects.kind !== 'choose' ||
+    last.objects.filter.zone !== 'graveyard' ||
+    last.objects.optional !== undefined ||
+    last.objects.fromMoved !== undefined ||
+    last.objects.chosenBy !== undefined ||
+    last.objects.alsoGraveyard !== undefined ||
+    last.objects.anyNumber !== undefined ||
+    last.objects.fromAnyGraveyard !== undefined ||
+    last.objects.players !== undefined
+  ) {
+    return null;
+  }
+  if (
+    sentence.instead === true ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    sentence.delayed !== undefined ||
+    sentence.mayBy !== undefined ||
+    sentence.clauses.some((c) => c.optional)
+  ) {
+    return { rewritten: previous, result: refuse(sentence) };
+  }
+  const blocked = missingFeatures([
+    'condition:didPrevious',
+    'effect:conditional',
+    'condition:not',
+    'ability:chooseStartsDid',
+  ]);
+  if (blocked.length > 0) {
+    return { rewritten: previous, result: { ...refuse(sentence), needs: blocked } };
+  }
+  const after = lowerClauses(sentence.clauses, ctx);
+  if (!after.ok) return { rewritten: previous, result: after };
+  const marked: Effect = { ...last, objects: { ...last.objects, startsDid: true } };
+  return {
+    rewritten: { ...previous, effects: [...previous.effects.slice(0, -1), marked] },
+    result: {
+      ok: true,
+      value: [
+        {
+          kind: 'conditional',
+          condition: { kind: 'not', term: { kind: 'didPrevious' } },
+          effect: oneEffect(after.value),
+        },
+      ],
+      rule: sentence.clauses[0]?.rule ?? sentence.rule,
+    },
+  };
+}
+
+/**
  * "Sacrifice a creature. If you can't, sacrifice ~." (Eldrazi Monument, CR 608.2c, 701.21a): the sentence after a sacrifice the controller chooses says what is done when that
  * sacrifice sacrificed nothing: they controlled no such permanent, or an effect forbids sacrificing it (CR 701.21a, 101.2). It is a `conditional` on "not at least one permanent
  * sacrificed this way" (`thisWayAtLeast`), read when the instruction runs. Null when the sentence is not "If you can't"; one that does not follow such a sacrifice is refused,
@@ -2988,6 +3057,9 @@ function countsWhatHappened(
     case 'milledValue':
       // Stage P52 (D-210): "equal to the total mana value of those cards": the cards a mill before it milled.
       return earlier.verb === 'mill';
+    case 'cardsRevealed':
+      // Audacious Reshapers (CR 701.20a, 608.2c): "the number of cards revealed this way": a `revealUntil` before it in the same text.
+      return earlier.verb === 'revealUntil';
     case 'cardsDrawn':
       // Communal Brewing (CR 121.1): "for each card drawn this way": a `draw` before it in the same text, whoever draws.
       return earlier.verb === 'draw';
@@ -3793,6 +3865,14 @@ function lowerStep(
     if (!rider.ok) return stop(rider);
     steps.pop();
     steps.push({ effects: rider.value, replaceable: false });
+    return { last: i };
+  }
+  // "Mill three cards, then return a land card or Elf card from your graveyard to your hand. If you can't, draw a card." (Roots of Wisdom, CR 608.2c).
+  const cantReturn = lowerYouCantAfterReturn(sentence, steps, ctx);
+  if (cantReturn !== null) {
+    if (!cantReturn.result.ok) return stop(cantReturn.result);
+    steps.pop();
+    steps.push(cantReturn.rewritten, { effects: cantReturn.result.value, replaceable: false });
     return { last: i };
   }
   // "You may put a land card from among them into your hand. If you don't, put a +1/+1 counter on this creature." (D-411, CR 608.2c).

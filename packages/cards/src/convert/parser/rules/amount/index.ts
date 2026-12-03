@@ -4,6 +4,7 @@ import { possessedNoun } from '../noun/controller';
 import { defineRule, spanned } from '../registry';
 import { ATTACKED_THIS_TURN_AMOUNT_RULES } from './attacked-this-turn';
 import { CARD_TYPES_AMOUNT_RULES } from './card-types';
+import { CARDS_REVEALED_AMOUNT_RULES } from './cards-revealed';
 import { CHOSEN_PLAYER_LEAD_AMOUNT_RULES } from './chosen-player-lead';
 import { COUNT_AMOUNT_RULES } from './count';
 import { CREATURE_CARDS_AMONG_AMOUNT_RULES } from './creature-cards-among';
@@ -557,6 +558,8 @@ export const AMOUNT_RULES = [
   AMOUNT_THAT_SPELLS_MANA_VALUE,
   AMOUNT_LIFE_LOST_THIS_WAY,
   AMOUNT_MILLED_VALUE_THIS_WAY,
+  // Lorehold Legacies deck (Audacious Reshapers): "equal to the number of cards revealed this way" after a reveal-until.
+  ...CARDS_REVEALED_AMOUNT_RULES,
   AMOUNT_DISCARDED_MOST_THIS_WAY,
   AMOUNT_DAMAGE_DEALT_THIS_WAY,
   // Galadriel deck, group 2 (D-539): two counts added; before `amount.for-each`, which would stop after the first.

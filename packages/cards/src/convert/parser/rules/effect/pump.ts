@@ -96,11 +96,12 @@ export function pumpArgs(
 export const EFFECT_PUMP = defineRule<Clauses>({
   id: 'effect.pump',
   family: 'effect',
-  leading: ['~', 'target', 'another', 'it', 'enchanted', 'equipped', 'that'],
+  leading: ['~', 'target', 'another', 'it', 'enchanted', 'equipped', 'that', 'up'],
   cites: [
     'CR 611.2a (Continuous Effects)',
     'CR 613.4c (Interaction of Continuous Effects)',
     'CR 514.2 (Cleanup Step)',
+    'CR 115.1 (Targets)',
   ],
   examples: [
     '~ gets +1/+1 until end of turn',
@@ -113,6 +114,8 @@ export const EFFECT_PUMP = defineRule<Clauses>({
     'target creature gets +3/+3 until end of turn',
     'target creature you control gets +2/+2 until end of turn',
     'target creature gets -2/-2 until end of turn',
+    // Skemfar Elderhall (CR 115.1, 601.2c): none or one target, the change applied to it as the effect resolves.
+    "up to one target creature you don't control gets -2/-2 until end of turn",
     'it gets +1/+0 until end of turn',
     'enchanted creature gets +2/+2 until end of turn',
     '~ gets +1/+1 until end of turn for each creature you control',
@@ -135,6 +138,8 @@ export const EFFECT_PUMP = defineRule<Clauses>({
     'it gets also +1/+0 until end of turn',
     'it also gets +1/+0',
     'target creatures get +1/+1 until end of turn',
+    'up to two target creatures gets +1/+1 until end of turn',
+    'up to one target creature gets +1/+1',
     'target creature gets 1/1 until end of turn',
     '~ gets +1/+1 until end of turn and draw a card',
     'creatures you control get +1/+1 until end of turn',
@@ -144,7 +149,8 @@ export const EFFECT_PUMP = defineRule<Clauses>({
     // D-456 (Might of the Meek): "It also gets +1/+0 until end of turn if you control a Mouse": "also" says only that it is in addition to what the sentence before gave the same
     // creature (as `effect.gain-keyword` reads it, D-176); the "if" is the clause's condition, read by the sentence rule.
     sequence(
-      family<IrNoun>('noun', { only: GAIN_SUBJECTS }),
+      // "up to one target creature gets ..." is one object; a plural "up to" target is `effect.pump-targets`.
+      satisfy(family<IrNoun>('noun', { only: GAIN_SUBJECTS }), (subject) => !subject.plural),
       pattern(/ (?:also )?gets /),
       PUMP_TAIL,
     ),

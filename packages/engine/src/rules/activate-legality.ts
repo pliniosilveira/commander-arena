@@ -181,7 +181,13 @@ export function activationRefusal(
   // D-135: the cost as it stands now (a life amount worked out, a reduction that applies).
   const adjusted = adjustedAbility(state, seat, obj, ability);
   // CR 107.3a, 602.2b: "X can't be 0": the cost must be payable with X = 1.
-  const stuck = costRefusal(state, seat, obj, adjusted.cost, ability.xNotZero === true ? 1 : 0);
+  const stuck = costRefusal(
+    state,
+    seat,
+    obj,
+    adjusted.cost,
+    ability.xNotZero === true ? 1 : undefined,
+  );
   if (stuck === null) {
     // CR 601.2f, 602.2b (Kopala, Warden of Waves): a static ability of an opponent adds to the cost for some targets, so the ability needs a legal target whose cost can be paid.
     return !payableForSomeTarget(state, seat, obj, adjusted, ctx)

@@ -24,6 +24,7 @@ import { getSeat, loseLifeBy, patchObject } from '../state/ops';
 import type { ActivationContext, GameObject, GameState } from '../state/types';
 import {
   exileCostCandidates,
+  exileMatchValues,
   linkedExileCandidates,
   opponentExileCandidates,
 } from './activation-exile';
@@ -109,7 +110,12 @@ export interface CostBreakdown {
   /** The return cost puts the permanent on the bottom of its owner's library instead of their hand (`returnToHand.toLibraryBottom`, CR 401.4). */
   readonly bounceToLibraryBottom: boolean;
   /** "Exile two creature cards from your graveyard" (D-232): the cards of the graveyard the cost exiles, or null for none. */
-  readonly exileCards: { readonly filter: ObjectFilter; readonly count: number } | null;
+  readonly exileCards: {
+    readonly filter: ObjectFilter;
+    readonly count: number;
+    /** The filter says "with mana value X" (Osgir, CR 107.3a, 202.3): the X announced for the ability is the mana value of the card exiled. */
+    readonly xFilter: boolean;
+  } | null;
   /** "Put a creature card exiled with ~ into its owner's graveyard" (CR 607.2a): the filter of the cards the permanent exiled that may be chosen, or null for no such cost. */
   readonly linkedExile: ObjectFilter | null;
   /** "Put a card an opponent owns from exile into that player's graveyard" (Void Attendant, CR 108.3): `linkedExile` names the opponents' cards in exile, not the ones the permanent exiled. */
@@ -291,7 +297,11 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
       case 'exileFromGraveyard':
         exileCardsCosts += 1;
         // Issue 102 (CR 107.3a, 602.2b): "Exile X cards from your graveyard" is X cards, the X announced for the ability.
-        exileCards = { filter: cost.filter, count: cost.countX === true ? x : cost.count };
+        exileCards = {
+          filter: cost.filter,
+          count: cost.countX === true ? x : cost.count,
+          xFilter: cost.filter.manaValueX === true,
+        };
         break;
       case 'putLinkedExileInGraveyard':
         linkedExileCosts += 1;
@@ -686,10 +696,20 @@ export function costRefusal(
   seat: SeatId,
   source: GameObject,
   costs: readonly Cost[],
-  x = 0,
+  x?: number,
+  /** Ask about the mana and the other costs for `x`, leaving open which X the card exiled from the graveyard ("mana value X") may name: the most X the mana can pay. */
+  openFilter = false,
 ): string | null {
-  const parts = breakDown(costs, x);
+  const parts = breakDown(costs, x ?? 0);
   if (parts === null) return 'its cost is not one the engine can pay';
+  // CR 107.3a, 202.3, 602.2b (Osgir, the Reconstructor): "Exile an artifact card with mana value X from your graveyard". Asked with no X, the cost can be paid when some X works: one a card's
+  // mana value names, that the mana pays for.
+  if (x === undefined && !openFilter && parts.exileCards?.xFilter === true) {
+    const values = exileMatchValues(state, seat, source.id, parts.exileCards.filter);
+    if (values.length === 0) return 'you have no matching card in your graveyard to exile';
+    const refusals = values.map((value) => costRefusal(state, seat, source, costs, value));
+    return refusals.includes(null) ? null : (refusals[0] ?? null);
+  }
   const stuck = immediateRefusal(state, seat, source, parts);
   if (stuck !== null) return stuck;
   const paid = payImmediateCosts(state, seat, source.id, parts).state;
@@ -774,7 +794,13 @@ export function costRefusal(
   }
   if (parts.exileCards !== null) {
     // CR 118.3 (D-232): enough cards in the graveyard that match.
-    const found = exileCostCandidates(paid, seat, source.id, parts.exileCards.filter).length;
+    const found = exileCostCandidates(
+      paid,
+      seat,
+      source.id,
+      parts.exileCards.filter,
+      x === undefined || openFilter ? undefined : x,
+    ).length;
     if (found < parts.exileCards.count) {
       return `you have fewer than ${parts.exileCards.count} matching cards in your graveyard to exile`;
     }

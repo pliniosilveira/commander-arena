@@ -118,6 +118,8 @@ describe('amounts that read an object', () => {
       'differentNamesAmong',
       'differentPowersAmong',
       'creatureTypesAmong',
+      // CR 205.3m (Skemfar Shadowsage): the greatest number of creatures you control that share a creature type.
+      'greatestSharedCreatureType',
       'timesAttacked',
       // Issue 81 (Omnath): "for each unspent mana you have".
       'unspentMana',

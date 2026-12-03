@@ -83,7 +83,11 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
   if (ins.stage === 'rest') return putRest(state, ins);
   const { seat } = ins;
   // Gonti: the library looked at may be another player's; `seat` is the one who looks and chooses.
-  const looked = topCards(state, ins.libraryOf ?? seat, ins.count);
+  // Bounty of Skemfar: the second take (`alsoHand`) looks at the same cards again, those the first take left in the library (it moved its own out already).
+  const looked =
+    ins.lookedIds === undefined
+      ? topCards(state, ins.libraryOf ?? seat, ins.count)
+      : ins.lookedIds.filter((id) => state.objects[id]?.zone === 'library');
   if (looked.length === 0) return done(state);
   // CR 701.20a (D-396): the cards are shown when the effect starts, before anyone chooses. The event comes out as an instruction of its own, because a
   // question (`needs`) carries no events; the same instruction then runs again, marked `revealed`, and asks.
@@ -294,8 +298,26 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
                       : { ...i, linkTo: res.source, faceDown: true as const }
                     : i,
                 )),
-    { ...ins, stage: 'rest', chosen, left },
+    ins.alsoHand === undefined
+      ? { ...ins, stage: 'rest', chosen, left }
+      : // CR 608.2d (Bounty of Skemfar): "... and up to one Elf card from among them into your hand": the cards just taken have moved, then the same cards are looked at for one more
+        // card of the other kind, which goes into the hand; what is left of them after both goes where `rest` says.
+        secondTake(ins, looked),
   ]);
+}
+
+/** The second take of `alsoHand`: one more card, the filter of `alsoHand`, into the hand, out of the cards left in the library. */
+function secondTake(ins: LookTake, looked: readonly ObjectId[]): LookTake {
+  const { alsoHand, tapped: _tapped, withCounters: _counters, ...second } = ins;
+  void _tapped;
+  void _counters;
+  return {
+    ...second,
+    to: 'hand',
+    ...(alsoHand === undefined ? {} : { filter: alsoHand }),
+    lookedIds: looked,
+    chosen: null,
+  };
 }
 
 /** The cards looked at and not taken go to the bottom of the library in a random order, or to the graveyard. */

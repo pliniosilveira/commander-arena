@@ -679,7 +679,7 @@ export function checkDragonsEffect(
         e.reflexive?.targets,
         `${path}.reflexive.targets`,
         out,
-        false,
+        'paid',
         false,
         false,
         false,
