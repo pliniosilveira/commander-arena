@@ -7795,7 +7795,11 @@ export type Trigger =
        */
       readonly who: 'you' | 'any' | 'opponent';
       /** `notBattlefield` (CR 700.4): any zone but the battlefield, so a permanent that dies is not counted. */
-      readonly from: 'anywhere' | 'library' | 'notBattlefield';
+      /**
+       * `handOrLibrary` (CR 603.2, 404.1, Desert Warfare): "from your hand or library": a card put into the graveyard from the hand (discarded) or from the library (milled), and from
+       * no other zone (a permanent that dies or is sacrificed comes from the battlefield, a spell from the stack). Not with `self`.
+       */
+      readonly from: 'anywhere' | 'library' | 'notBattlefield' | 'handOrLibrary';
       readonly filter?: ObjectFilter;
       readonly batch?: true;
       readonly firstTimeEachTurn?: true;

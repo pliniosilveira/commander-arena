@@ -78,50 +78,65 @@ const PERMANENT_TYPES = ['artifact', 'creature', 'enchantment', 'land', 'planesw
  * "a Lhurgoyf permanent card is put into your graveyard from anywhere other than the battlefield" (Disa the Restless; CR 603.2, 404.1, 700.4): only the controller's graveyard (a
  * card goes to its owner's graveyard), a subtype and/or "permanent" (a card of any permanent type) or a card kind before "card".
  */
-const putIntoYourGraveyard: Parser<IrTrigger> = (ctx, pos) => {
-  const r = pattern(
-    new RegExp(
-      `(an?) (?:([A-Z][a-z]+) )?(?:(permanent) |(?:(non)?(${CARD_KINDS}) ))?card is put into your graveyard from anywhere other than the battlefield${NOT_IN_WORD}`,
-      'u',
-    ),
-  )(ctx, pos);
-  if (!r.ok) return r;
-  const [, article, word, permanent, non, kind] = r.value;
-  const sub = word === undefined ? undefined : subtypeOf(word);
-  if (word !== undefined && (sub === undefined || sub.plural === true)) return fail(ctx, pos);
-  const first = word ?? permanent ?? non ?? kind ?? 'card';
-  if (article === undefined || (article === 'an') !== /^[AEIOUaeiou]/u.test(first)) {
-    return fail(ctx, pos);
-  }
-  const raw = ctx.text.slice(pos, r.pos).replace(/ is put .*$/u, '');
-  let filter: IrFilter;
-  if (permanent !== undefined) {
-    filter = {
-      ...(sub === undefined ? {} : { subtypes: [sub.subtype] }),
-      anyOf: PERMANENT_TYPES.map((t): IrFilter => ({ types: [t], raw: t })),
-      raw,
+const yourGraveyardFrom =
+  (from: string, extra: Partial<IrTrigger>): Parser<IrTrigger> =>
+  (ctx, pos) => {
+    const r = pattern(
+      new RegExp(
+        `(an?) (?:([A-Z][a-z]+) )?(?:(permanent) |(?:(non)?(${CARD_KINDS}) ))?card is put into your graveyard ${from}${NOT_IN_WORD}`,
+        'u',
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, article, word, permanent, non, kind] = r.value;
+    const sub = word === undefined ? undefined : subtypeOf(word);
+    if (word !== undefined && (sub === undefined || sub.plural === true)) return fail(ctx, pos);
+    const first = word ?? permanent ?? non ?? kind ?? 'card';
+    if (article === undefined || (article === 'an') !== /^[AEIOUaeiou]/u.test(first)) {
+      return fail(ctx, pos);
+    }
+    const raw = ctx.text.slice(pos, r.pos).replace(/ is put .*$/u, '');
+    let filter: IrFilter;
+    if (permanent !== undefined) {
+      filter = {
+        ...(sub === undefined ? {} : { subtypes: [sub.subtype] }),
+        anyOf: PERMANENT_TYPES.map((t): IrFilter => ({ types: [t], raw: t })),
+        raw,
+      };
+    } else {
+      const plain = cardFilter(undefined, non, kind);
+      if (plain === null) return fail(ctx, pos);
+      filter = { ...plain, ...(sub === undefined ? {} : { subtypes: [sub.subtype] }), raw };
+    }
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'putIntoGraveyard',
+        subject: makeNoun(ID, span, 'a', filter),
+        ...extra,
+        args: {},
+        span,
+        rule: ID,
+      },
+      pos: r.pos,
     };
-  } else {
-    const plain = cardFilter(undefined, non, kind);
-    if (plain === null) return fail(ctx, pos);
-    filter = { ...plain, ...(sub === undefined ? {} : { subtypes: [sub.subtype] }), raw };
-  }
-  const span = { start: pos, end: r.pos };
-  return {
-    ok: true,
-    value: {
-      kind: 'trigger',
-      event: 'putIntoGraveyard',
-      subject: makeNoun(ID, span, 'a', filter),
-      fromNotBattlefield: true,
-      ownGraveyard: true,
-      args: {},
-      span,
-      rule: ID,
-    },
-    pos: r.pos,
   };
-};
+
+const putIntoYourGraveyard = yourGraveyardFrom('from anywhere other than the battlefield', {
+  fromNotBattlefield: true,
+  ownGraveyard: true,
+});
+
+/**
+ * "a Desert card is put into your graveyard from your hand or library" (Desert Warfare; CR 603.2, 404.1): only the controller's graveyard, and only from the hand (a discard) or the
+ * library (a mill), not from the battlefield or the stack.
+ */
+const putIntoYourGraveyardFromHandOrLibrary = yourGraveyardFrom('from your hand or library', {
+  fromHandOrLibrary: true,
+  ownGraveyard: true,
+});
 
 /** "another creature dies" (CR 700.4). */
 const subjectDies: Parser<IrTrigger> = (ctx, pos) => {
@@ -147,6 +162,7 @@ const subjectDies: Parser<IrTrigger> = (ctx, pos) => {
 const CLAUSE: Parser<IrTrigger> = choice(
   subjectDies,
   putIntoYourGraveyard,
+  putIntoYourGraveyardFromHandOrLibrary,
   putIntoAnyGraveyard,
   leavesYourGraveyard,
 );
@@ -186,6 +202,9 @@ export const TRIGGER_GRAVEYARD_EVENTS = defineRule<IrTrigger>({
     'a Lhurgoyf permanent card is put into your graveyard from anywhere other than the battlefield',
     'a creature card is put into your graveyard from anywhere other than the battlefield',
     'a permanent card is put into your graveyard from anywhere other than the battlefield',
+    // Desert Warfare: only from the hand or the library.
+    'a Desert card is put into your graveyard from your hand or library',
+    'a land card is put into your graveyard from your hand or library',
   ],
   rejects: [
     'another creature dies',
@@ -193,6 +212,10 @@ export const TRIGGER_GRAVEYARD_EVENTS = defineRule<IrTrigger>({
     'a creature card leaves your graveyard and',
     'a creature card is put into a graveyard from anywhere',
     'a creature card is put into a graveyard from anywhere other than the library',
+    'a Desert card is put into a graveyard from your hand or library',
+    'a Desert card is put into your graveyard from your hand',
+    'a Desert card is put into your graveyard from your hand or library or',
+    'an Desert card is put into your graveyard from your hand or library',
     'a creature card is put into your graveyard from anywhere',
     'a Banana permanent card is put into your graveyard from anywhere other than the battlefield',
     'an Lhurgoyf permanent card is put into your graveyard from anywhere other than the battlefield',

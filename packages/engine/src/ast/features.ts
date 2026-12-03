@@ -958,6 +958,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'leftGraveyardDuringYourTurn',
     // CR 603.2 (Szarel, Genesis Shepherd): "Whenever you sacrifice another nontoken permanent during your turn" (`permanentSacrificed` with `duringTurn`).
     'sacrificedDuringYourTurn',
+    // Desert Warfare: "a Desert card is put into your graveyard from your hand or library" (`putIntoGraveyard` with `from` `handOrLibrary`).
+    'putIntoGraveyardFromHand',
     // D-510: "Whenever you tap an untapped creature an opponent controls" (`becomesTapped` with `by`), "if it isn't being declared as an attacker"
     // (`notAsAttacker`) and "Whenever you tap one or more untapped creatures" (`batch`).
     'tappedBy',
@@ -2876,6 +2878,8 @@ export const TRIGGER_FEATURES = [
   'leftGraveyardDuringYourTurn',
   /** "Whenever you sacrifice another nontoken permanent during your turn" (CR 603.2, Szarel): `permanentSacrificed` with `duringTurn`. */
   'sacrificedDuringYourTurn',
+  /** "Whenever a Desert card is put into your graveyard from your hand or library" (CR 603.2, Desert Warfare): `putIntoGraveyard` with `from` `handOrLibrary`. */
+  'putIntoGraveyardFromHand',
   /** "Whenever this creature or another permanent enters from a graveyard" (issue 102, CR 603.6a): `entersBattlefield` with `fromGraveyard`. */
   'entersBattlefieldFromGraveyard',
   /** "Whenever this creature or another creature enters from your graveyard" (CR 603.6a, 404.1): `entersBattlefield` with `fromGraveyard` and `graveyardOwner: 'you'`. */
@@ -4601,6 +4605,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   castDuringYourTurn: true,
   leftGraveyardDuringYourTurn: true,
   sacrificedDuringYourTurn: true,
+  putIntoGraveyardFromHand: true,
   entersBattlefieldFromGraveyard: true,
   entersBattlefieldFromYourGraveyard: true,
   entersBattlefieldFromExile: true,

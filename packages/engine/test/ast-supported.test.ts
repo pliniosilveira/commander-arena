@@ -533,6 +533,8 @@ describe('supported feature gate', () => {
       'leftGraveyardDuringYourTurn',
       // Szarel, Genesis Shepherd: "Whenever you sacrifice another nontoken permanent during your turn".
       'sacrificedDuringYourTurn',
+      // Desert Warfare: "a Desert card is put into your graveyard from your hand or library".
+      'putIntoGraveyardFromHand',
       // D-510: "Whenever you tap an untapped creature an opponent controls", "if it isn't being declared as an attacker", "one or more".
       'tappedBy',
       'notAsAttacker',

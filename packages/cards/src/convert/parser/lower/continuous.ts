@@ -897,6 +897,49 @@ export const DELAYED_RETURN_TO_BATTLEFIELD: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Whenever you sacrifice a Desert and whenever a Desert card is put into your graveyard from your hand or library, put that card onto the battlefield under your control at the
+ * beginning of your next end step." (Desert Warfare; CR 603.7, 603.7c, 400.7, 110.2a): the engine's `delayedTrigger` at the controller's next end step whose effect puts the card of the
+ * trigger (`triggerCard`: the card the sacrificed permanent became, or the card put into the graveyard) onto the battlefield under the controller's control; a card that left the
+ * graveyard before then is a new object and stays where it is. Only the first and only instruction of a trigger whose events are all of these two kinds.
+ */
+export const DELAYED_PUT_THAT_CARD: Lowering<IrClause, Effects> = {
+  head: 'delayedPutThatCard',
+  id: 'lower.delayed-put-that-card',
+  needs: [
+    'effect:delayedTrigger',
+    'effect:moveToZone',
+    'selector:triggerCard',
+    'selector:triggerSubject',
+  ],
+  lower(clause, ctx): LowerResult<Effects> {
+    const what = operand(clause, 'objects');
+    const to = arg(clause, 'to');
+    if (what?.kind !== 'noun' || to?.kind !== 'zoneSpec' || to.zone !== 'battlefield') {
+      return failure(clause);
+    }
+    if (what.det !== 'triggerSubject' || !ctx.graveyardCardOfEvent || ctx.lowered > 0) {
+      return failure(clause);
+    }
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'delayedTrigger',
+          at: { step: 'endStep', whose: 'you' },
+          effect: {
+            kind: 'moveToZone',
+            objects: { kind: 'triggerCard' },
+            to: 'battlefield',
+            controller: 'you',
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Choose a player with the most life or tied for most life" (The Black Gate, CR 608.2d, 119.1): the engine's `choosePlayer`; the player is what the instructions after it call "that player".
  */
 export const CHOOSE_PLAYER: Lowering<IrClause, Effects> = {
