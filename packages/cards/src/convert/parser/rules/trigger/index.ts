@@ -692,7 +692,7 @@ export const TRIGGER_ATTACKS_UNBLOCKED = singleEvent(
 export const TRIGGER_OR = defineRule<IrTrigger>({
   id: 'trigger.or',
   family: 'trigger',
-  leading: ['~', 'another', 'a', 'an', 'your'],
+  leading: ATTACHABLE_LEADING,
   cites: ['CR 603.2 (Handling Triggered Abilities)', 'CR 603.2c (Handling Triggered Abilities)'],
   examples: [
     '~ enters or attacks',
@@ -718,8 +718,14 @@ export const TRIGGER_OR = defineRule<IrTrigger>({
     // CR 510.2, 603.2c: Misfortune Teller.
     '~ enters or deals combat damage to a player',
     '~ attacks or deals combat damage to a player',
+    // Wand of Orcus (CR 301.5a, 508.1, 509.1, 603.2c): the creature an Equipment is attached to, as in a trigger of one event.
+    'equipped creature attacks or blocks',
+    'enchanted creature attacks or blocks',
   ],
   rejects: [
+    // The permanent attached to never "enters" while attached (CR 301.5c, 303.4): only the one-event rules read it.
+    'equipped creature enters or attacks',
+    'equipped creatures attacks or blocks',
     '~ deals combat damage to a player or enters',
     '~ enters or deals combat damage to a player or planeswalker',
     '~ enters or deals combat damage to a creature',
@@ -759,10 +765,17 @@ export const TRIGGER_OR = defineRule<IrTrigger>({
         return allOr || commaList;
       },
     );
-    const r = sequence(triggerSubject('trigger.or'), events)(ctx, pos);
+    const r = sequence(permanentOrAttachedSubject('trigger.or'), events)(ctx, pos);
     if (!r.ok) return r;
     const [subject, [first, more]] = r.value;
     const rest = more.map(([, e]) => e);
+    // "Equipped creature attacks or blocks" (Wand of Orcus): an attached permanent with an event it can have while attached; "enters" is not one.
+    if (
+      (subject.det === 'enchanted' || subject.det === 'equipped') &&
+      [first, ...rest].includes('enters')
+    ) {
+      return fail(ctx, pos);
+    }
     const span = { start: pos, end: r.pos };
     const alternatives = rest.map((event) => trigger('trigger.or', span, event, { subject }));
     return {

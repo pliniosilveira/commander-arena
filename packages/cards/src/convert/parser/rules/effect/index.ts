@@ -108,6 +108,7 @@ import { DEATH_TOLL_WINTER_EFFECT_RULES } from './death-toll-winter';
 import { DELAYED_RULES } from './delayed';
 import { DESTROY_COUNTERED_SOURCE_EFFECT_RULES } from './destroy-countered-source';
 import { DINOSAUR_EFFECT_RULES } from './dinosaurs';
+import { DOD_STATICS_EFFECT_RULES } from './dod-statics';
 import { DRAGON_EFFECT_RULES } from './dragons';
 import { DRAGON_LIBRARY_EFFECT_RULES } from './dragons-more';
 import { DRAW_COMMANDER_CASTS_EFFECT_RULES } from './draw-commander-casts';
@@ -2009,6 +2010,7 @@ export const EFFECT_RULES = [
   ...VRASKA_EFFECT_RULES,
   // Haunted One: "it and other creatures you control that share a creature type with it each get +2/+0 and gain undying until end of turn".
   ...TYPE_SHARERS_EFFECT_RULES,
+  ...DOD_STATICS_EFFECT_RULES,
   // Stage P69 (D-256, D-257): the Bruna deck, "Do this only once each turn" and "pay {X}, where X is less than or equal to the amount of life you gained".
   ...BRUNA_EFFECT_RULES,
   // Rose Room Treasurer: "pay {X}", the offer whose "When you do, ..." reads X.

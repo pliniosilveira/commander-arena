@@ -3843,6 +3843,11 @@ export type Effect =
          * `types` names are sacrificed when they are not kept (the lands and the rest stay).
          */
         readonly typesOnly?: true;
+        /**
+         * "Each player chooses an artifact, a creature, an enchantment, and a planeswalker from among the nonland permanents they control, then sacrifices the rest." (Cataclysmic
+         * Gearhulk; CR 701.21a): a land is never chosen (an artifact land is no artifact to choose) and never sacrificed. Not with `typesOnly`.
+         */
+        readonly nonland?: true;
         /** The kind of counter put on each permanent kept (`vow`), as the choices are made and before the rest are sacrificed (CR 122.1). */
         readonly counter?: string;
         /**
@@ -5386,8 +5391,14 @@ export type Effect =
       /**
        * `forAsLongAsThisRemains` (issue 103, CR 611.2b): "for as long as this creature remains on the battlefield", in the ability of a permanent. `untilYourNextTurn` (CR 611.2a, 500.1;
        * Will Kenrith): the objects named as the effect resolves (CR 611.2c) lose their abilities until the next turn of the controller begins, the turn it resolves in not counted.
+       * `forAsLongAsThisRemainsTapped` (Immovable Rod, CR 611.2b): "for as long as this artifact remains tapped", in the ability of a permanent: ends, for good, as that permanent
+       * untaps or leaves the battlefield; does nothing when it is untapped or gone as the effect would begin.
        */
-      readonly duration: Duration | 'forAsLongAsThisRemains' | 'untilYourNextTurn';
+      readonly duration:
+        | Duration
+        | 'forAsLongAsThisRemains'
+        | 'forAsLongAsThisRemainsTapped'
+        | 'untilYourNextTurn';
     }
   /**
    * "Until end of turn, creatures your opponents control lose hexproof and shroud and can't have hexproof or shroud." (CR 702.11b, 702.18a, 613.1f, 611.2c, D-649):
@@ -5528,6 +5539,8 @@ export type Effect =
         | Duration
         | 'forAsLongAsYouControlThis'
         | 'forAsLongAsThisRemains'
+        /** Immovable Rod (CR 611.2b): "for as long as this artifact remains tapped", with `cantAttack` or `cantBlock`, in the ability of a permanent (as for `loseAllAbilities`). */
+        | 'forAsLongAsThisRemainsTapped'
         | 'untilNextUntapStep'
         | 'thisCombat'
         /**
@@ -9239,6 +9252,11 @@ export type Condition =
    * ability (`rules/legality.ts`) and as an `interveningIf` as the event happens and as the ability resolves; the stack empties before a step ends (CR 117.4).
    */
   | { readonly kind: 'opponentsEndStep' }
+  /**
+   * "Activate only during your upkeep." (Eternal Dragon; CR 503.1, 602.5b): true while the game is in the upkeep step of a turn of the condition's controller. Read where the
+   * condition is read (an activation restriction as the ability is activated).
+   */
+  | { readonly kind: 'yourUpkeep' }
   /**
    * "As long as you've sacrificed a nontoken permanent this turn" (Evendo Brushrazer, CR 701.21a, 603.4, 611.3a): the controller of the ability has sacrificed at least one permanent this turn
    * that `types` (each of them) and `token` describe, as it was as it was sacrificed (a permanent that has left since still counts), read from the turn log

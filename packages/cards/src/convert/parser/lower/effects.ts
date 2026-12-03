@@ -3894,7 +3894,8 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         scope === 'whileExiled' ||
         scope === 'untilYouExileAnotherWithSelf' ||
         scope === 'whileYouControlSelf' ||
-        scope === 'whileSelfRemains'
+        scope === 'whileSelfRemains' ||
+        scope === 'whileSelfTapped'
         ? []
         : missingFeatures([`duration:${scope}`]),
     );

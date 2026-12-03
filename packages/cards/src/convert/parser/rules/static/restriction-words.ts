@@ -103,6 +103,22 @@ const BLOCKED_EXCEPT_BY_FLYING: Parser<IrStaticEffect> = map(
 );
 
 /**
+ * "can't be blocked except by legendary creatures" (Midnight Pathlighter, CR 509.1b, 205.4d): no nonlegendary creature can block the subject, the engine's `cantBeBlockedBy` of the
+ * creatures that are not legendary (`notSupertypes`, read as the blockers are declared). Only those words.
+ */
+const BLOCKED_EXCEPT_BY_LEGENDARY: Parser<IrStaticEffect> = map(
+  pattern(new RegExp(`can['’]t be blocked except by legendary creatures${END}`, 'iu')),
+  (match): IrStaticEffect => ({
+    kind: 'cantBeBlockedBy',
+    blockers: {
+      types: ['creature'],
+      notSupertypes: ['legendary'],
+      raw: match[0].replace(/^can['’]t be blocked except by /iu, ''),
+    },
+  }),
+);
+
+/**
  * "can't be blocked by creatures the monarch controls" (Azure Fleet Admiral, CR 509.1b, 725.1): no creature the monarch controls (as it is when the blockers are declared) can block
  * the subject, the engine's `cantBeBlockedBy` of the creatures with `controller: 'monarch'`. Only those words.
  */
@@ -195,6 +211,7 @@ export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticE
       'cantBeBlockedExceptByThreeOrMore',
     ),
     BLOCKED_EXCEPT_BY_FLYING,
+    BLOCKED_EXCEPT_BY_LEGENDARY,
     BLOCKED_EXCEPT_BY,
     BLOCKED_BY_MONARCH,
     BLOCKED_BY_GREATER_POWER,

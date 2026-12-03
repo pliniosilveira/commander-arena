@@ -7,6 +7,7 @@ import { fail, literal, map, optional, pattern, sequence } from '../../combinato
 import type { IrAmount, IrCondition, IrRestriction } from '../../ir/types';
 import { FOR_EACH_TAIL, scaled } from '../amount/scaled';
 import { defineRule, family, node } from '../registry';
+import { DOD_STATICS_RESTRICTION_RULES } from './dod-statics';
 import { FEATHER_G2_RESTRICTION_RULES } from './feather-g2';
 import { GISA_G4_RESTRICTION_RULES } from './gisa-g4';
 import { HYLDA_G2_RESTRICTION_RULES } from './hylda-g2';
@@ -285,6 +286,7 @@ export const RESTRICTION_RULES = [
   ...FEATHER_G2_RESTRICTION_RULES,
   // Gisa deck, group 4 (D-462): "Activate only during your turn."
   ...GISA_G4_RESTRICTION_RULES,
+  ...DOD_STATICS_RESTRICTION_RULES,
   // D-523 (Hylda deck, group 2): "This ability costs {1} less to activate during your turn."
   ...HYLDA_G2_RESTRICTION_RULES,
   // Stalking Leonin: "Activate only once."

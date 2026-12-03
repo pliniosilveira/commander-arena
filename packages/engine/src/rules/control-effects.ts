@@ -24,7 +24,10 @@ import { done, type StepOutcome } from './step-outcome';
 /** When an effect of this duration, begun now for `ctx.controller`, ends; null when it does nothing (CR 611.2b). */
 export function endOf(
   state: GameState,
-  duration: Extract<Effect, { kind: 'gainControl' }>['duration'] | 'forAsLongAsThisRemains',
+  duration:
+    | Extract<Effect, { kind: 'gainControl' }>['duration']
+    | 'forAsLongAsThisRemains'
+    | 'forAsLongAsThisRemainsTapped',
   ctx: SelectContext,
 ): EffectEnd | null {
   switch (duration) {
@@ -42,6 +45,12 @@ export function endOf(
       const source = ctx.source === null ? undefined : state.objects[ctx.source];
       if (source === undefined || source.zone !== 'battlefield') return null;
       return { kind: 'whileOnBattlefield', source: source.id };
+    }
+    case 'forAsLongAsThisRemainsTapped': {
+      // CR 611.2b (Immovable Rod): over before it begins when the permanent is not on the battlefield and tapped now.
+      const source = ctx.source === null ? undefined : state.objects[ctx.source];
+      if (source === undefined || source.zone !== 'battlefield' || !source.tapped) return null;
+      return { kind: 'whileTapped', source: source.id };
     }
     case 'forAsLongAsYouControlThis': {
       const source = ctx.source === null ? undefined : state.objects[ctx.source];
@@ -382,6 +391,11 @@ export function endLostControlEffects(
     // D-207: "for as long as this remains on the battlefield": the object itself, in any control.
     if (e.until.kind === 'whileOnBattlefield') {
       return state.objects[e.until.source]?.zone !== 'battlefield';
+    }
+    // CR 611.2b (Immovable Rod): "for as long as this artifact remains tapped": the object on the battlefield, tapped (an untap ends it at once, `untapPermanent`).
+    if (e.until.kind === 'whileTapped') {
+      const source = state.objects[e.until.source];
+      return source?.zone !== 'battlefield' || !source.tapped;
     }
     // CR 611.2b: "for as long as it has a vow counter on it": the object on the battlefield with a counter of the kind.
     if (e.until.kind === 'whileHasCounter') {
