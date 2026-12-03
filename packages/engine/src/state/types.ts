@@ -2286,7 +2286,13 @@ export type Instruction =
          * `revealTopCast` (CR 701.20a, 608.2g): the card is the top card of the library, revealed and not exiled, and may be cast, from the library, only when it
          * is not a land and its mana value is less than `below` (read as the effect ran); a card that is not cast goes into the hand.
          */
-        readonly revealTop?: { readonly below: number };
+        readonly revealTop?: {
+          readonly below?: number;
+          /** Descendants' Path: the card may be cast only when this filter describes it (as it was revealed, in the library). */
+          readonly matches?: ObjectFilter;
+          /** The card that is not cast goes on the bottom of the library instead of into the hand. */
+          readonly bottom?: true;
+        };
       };
     }
   /**
@@ -2986,6 +2992,10 @@ export type ContinuousChange =
       readonly spells: ObjectFilter;
       readonly lessGeneric: number;
       readonly grants?: 'storm' | 'cascade';
+      /** "Can be cast as though it had flash" (Progenitor's Icon, CR 601.3b): the spell may be cast at the timing of an instant (`rules/legality.ts`). */
+      readonly flash?: true;
+      /** What the source of the effect had chosen as the effect was made, for `chosenType` in `spells` (CR 607.2d). */
+      readonly sourceChosen?: ChosenValues;
     }
   /**
    * "Until your next turn, instant, sorcery, and planeswalker spells that player casts cost {2} less to cast" (`playerSpellsCostLess`, CR 601.2f, 118.7a): every spell `seat` casts that

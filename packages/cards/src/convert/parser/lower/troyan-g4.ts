@@ -31,6 +31,28 @@ export const REVEAL_TOP_CAST: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Reveal the top card of your library. If it's a creature card that shares a creature type with a creature you control, you may cast it without paying its mana cost. If you don't
+ * cast it, put it on the bottom of your library." (CR 701.20a, 205.3m, 608.2g): the engine's `revealTopCast` with the filter of the card that may be cast and the bottom of the library
+ * for the card that is not.
+ */
+export const REVEAL_TOP_CAST_SHARED_TYPE: Lowering<IrClause, Effects> = {
+  head: 'revealTopCastSharedType',
+  id: 'lower.reveal-top-cast-shared-type',
+  needs: ['effect:revealTopCast', 'selector:sharesCreatureTypeWithControlled'],
+  lower: (clause) => ({
+    ok: true,
+    value: [
+      {
+        kind: 'revealTopCast',
+        ifMatches: { types: ['creature'], sharesCreatureTypeWith: 'controlled' },
+        otherwiseTo: 'bottom',
+      },
+    ],
+    rule: clause.rule,
+  }),
+};
+
+/**
  * "Until end of turn, for each nonland card type, you may cast a spell of that type from among the exiled cards without paying its mana cost" (CR 601.2, 118.9, 611.2a): the
  * engine's `mayCastEachType` of the cards the instruction before it exiled (`moved`). After any other instruction "the exiled cards" has nothing to mean and the clause is not
  * lowered.
@@ -93,6 +115,7 @@ export const PUT_FROM_AMONG_EXILED: Lowering<IrClause, Effects> = {
 
 export const TROYAN_G4_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_TOP_CAST,
+  REVEAL_TOP_CAST_SHARED_TYPE,
   MAY_CAST_EACH_TYPE,
   PUT_FROM_AMONG_EXILED,
 ];
@@ -100,6 +123,7 @@ export const TROYAN_G4_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
 /** Features the lowerings of this file can name, for the dimension test. */
 export const TROYAN_G4_NEEDS: readonly FeatureRef[] = [
   'effect:revealTopCast',
+  'selector:sharesCreatureTypeWithControlled',
   'amount:manaValueOf',
   'selector:triggerSubject',
   'effect:mayCastEachType',

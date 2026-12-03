@@ -924,11 +924,13 @@ export function checkFilter(
   }
   // D-261: "that shares a creature type with it" names the creature a "dies" trigger is about, which only the filter of a `revealUntil` in its effect reads.
   if (f.sharesCreatureTypeWith !== undefined) {
-    if (!isOneOf(f.sharesCreatureTypeWith, ['triggerSubject', 'source', 'sacrificed'])) {
+    if (
+      !isOneOf(f.sharesCreatureTypeWith, ['triggerSubject', 'source', 'sacrificed', 'controlled'])
+    ) {
       issue(
         out,
         `${path}.sharesCreatureTypeWith`,
-        "sharesCreatureTypeWith is 'triggerSubject', 'source' or 'sacrificed'",
+        "sharesCreatureTypeWith is 'triggerSubject', 'source', 'sacrificed' or 'controlled'",
       );
     } else if (f.sharesCreatureTypeWith === 'sacrificed') {
       if (where.afterSacrifice !== true) {
