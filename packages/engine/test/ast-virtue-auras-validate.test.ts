@@ -66,7 +66,7 @@ describe('ObjectFilter.enchantedByOther: "Enchant creature with another Aura att
         toughness: 1,
       },
     });
-    expect(messages(def).join('\n')).toContain('cannot be named by "enchanted"');
+    expect(messages(def).join('\n')).toContain('group cannot be named by');
   });
 });
 
