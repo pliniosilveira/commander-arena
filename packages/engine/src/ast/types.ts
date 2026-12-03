@@ -9977,7 +9977,9 @@ export type StaticEffect =
       readonly what: ObjectFilter;
       readonly grant:
         | { readonly kind: 'miracle'; readonly reduce: number }
-        | { readonly kind: 'escape'; readonly exile: number };
+        | { readonly kind: 'escape'; readonly exile: number }
+        // "Merfolk and Druid cards in your graveyard have retrace." (CR 702.81a): the cards of the graveyard `what` names have retrace; the cost is the card's own mana cost plus discarding a land card.
+        | { readonly kind: 'retrace' };
     }
   /**
    * "Elemental permanent spells you cast from your hand gain evoke {4} as you cast them." (Ashling, the Limitless; CR 702.74a, 118.9, 613.1f, 601.2b): a static ability of a permanent

@@ -1868,6 +1868,7 @@ describe('unmatched abilities', () => {
       'static.each-is-creature',
       'static.graveyard-cards-have-flashback',
       'static.cards-have-keyword-from-mana-cost',
+      'static.subtype-cards-have-retrace',
       'static.attached',
       'static.permanents',
       'static.each',
