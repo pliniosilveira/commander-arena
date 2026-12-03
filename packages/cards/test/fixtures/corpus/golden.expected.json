@@ -1,5 +1,5 @@
 {
-  "parserVersion": 237,
+  "parserVersion": 238,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -1240,6 +1240,14 @@
       "reasons": [],
       "ast": "3fe6da9a"
     },
+    "0fe76004-b2f4-4b11-abce-75fd76f68b4d": {
+      "name": "Lhurgoyf",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "808b8e8a"
+    },
     "10180e2f-90c5-4d41-ba44-16b14948f923": {
       "name": "Protean Hulk",
       "group": "acceptance",
@@ -2417,6 +2425,14 @@
       "reasons": [],
       "ast": "ee712cf5"
     },
+    "212af747-2ac1-4d33-9456-8b3cc8988f5d": {
+      "name": "Find // Finality",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "1c765d49"
+    },
     "212d058b-69c6-4dc2-8c93-bdfe26dc2ffe": {
       "name": "Hammer of Purphoros",
       "group": "acceptance",
@@ -2857,6 +2873,14 @@
       "reasons": [],
       "ast": "e484684d"
     },
+    "283bfc53-afd3-4d21-b7d5-5baba4232422": {
+      "name": "Disa the Restless",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c4a4d250"
+    },
     "285fecb7-f872-454d-ac2f-bc5615c70cd8": {
       "name": "Nightmare Unmaking",
       "group": "acceptance",
@@ -2984,6 +3008,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "95b3d0b8"
+    },
+    "29fede1b-e379-46d4-93e9-a589c896add6": {
+      "name": "Tarmogoyf Nest",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "36899f26"
     },
     "2a114ff8-fa7d-41b8-b412-6232fbb68efc": {
       "name": "Thrilling Encore",
@@ -3379,6 +3411,14 @@
       "reasons": [],
       "ast": "a9e8d550"
     },
+    "2f9107c5-991a-4c20-9b77-2e2fb4b9dc53": {
+      "name": "Sawhorn Nemesis",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "beb9398d"
+    },
     "2f9a5e7c-f463-4773-bf67-a07339ce9b5d": {
       "name": "Orcish Medicine",
       "group": "acceptance",
@@ -3451,6 +3491,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "8ceba38d"
+    },
+    "3093796d-c429-4c79-a33a-31226e00b12c": {
+      "name": "Gluttonous Hellkite",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "3ed71b36"
     },
     "30aa362b-7ab1-486e-9802-1171e0dc2416": {
       "name": "Storm Herd",
@@ -4117,6 +4165,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "09871086"
+    },
+    "37a2a31d-51e6-4c07-b4c2-b206ad40eb42": {
+      "name": "The Reaver Cleaver",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "6dde7a76"
     },
     "37dc566e-a91a-448c-9967-b178a93ffb62": {
       "name": "The Master of Keys",
@@ -5889,6 +5945,22 @@
       "reasons": [],
       "ast": "f27d2f6c"
     },
+    "51c511c0-783a-456d-a7e2-959f6e8ddfc8": {
+      "name": "Coram, the Undertaker",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "20e4e911"
+    },
+    "51d7bd70-0874-41d4-94bc-c3e14c968668": {
+      "name": "Altar of the Goyf",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "16bb8d9b"
+    },
     "51eae7ff-fed9-4afe-8053-7690379449dd": {
       "name": "Gideon, Ally of Zendikar",
       "group": "acceptance",
@@ -6129,6 +6201,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "5ca08a27"
+    },
+    "54e1b7f3-096a-4eb0-bcce-cce036d6cbe5": {
+      "name": "Riveteers Charm",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "566eb840"
     },
     "55123455-d435-46d4-b0cd-0c1614343be2": {
       "name": "The Mimeoplasm",
@@ -6958,6 +7038,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "15cb4971"
+    },
+    "6021f2e3-f915-428c-8289-2aa675b5bc78": {
+      "name": "Polygoyf",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "40369be7"
     },
     "6022608a-6cf2-45bd-adec-63211710a5ed": {
       "name": "White Auracite",
@@ -8536,6 +8624,14 @@
       "reasons": [],
       "ast": "4cf60b6a"
     },
+    "74c0164c-130f-4572-9066-626c77f6e2ff": {
+      "name": "Barrowgoyf",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "184c08f5"
+    },
     "74d3277a-38e5-4732-afed-084a56148f20": {
       "name": "Mana Drain",
       "group": "training",
@@ -9438,6 +9534,14 @@
       "reasons": [],
       "ast": "d90f3ccc"
     },
+    "7fd7457a-388d-4cca-a7cf-86b4ea922037": {
+      "name": "Pyrogoyf",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b49f7415"
+    },
     "7fd8a508-335c-4d5a-9916-23bf26dfff38": {
       "name": "Svella, Ice Shaper",
       "group": "acceptance",
@@ -9805,6 +9909,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "c5cd4c5e"
+    },
+    "860b5e4c-45bd-4ba1-930a-36a1450ebd37": {
+      "name": "Infested Thrinax",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8f98ff9d"
     },
     "862af5c4-cb34-4bfa-a7ff-209e103defd6": {
       "name": "Hidden Dragonslayer",
@@ -14991,6 +15103,14 @@
       "reasons": [],
       "ast": "e3cdd96a"
     },
+    "cbf64c58-664f-431f-987e-08ae70d23f2b": {
+      "name": "Tempt with Mayhem",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b9ccb9b8"
+    },
     "cc21b29f-2d1a-4769-9b65-f92bd2ca1cc8": {
       "name": "From the Catacombs",
       "group": "acceptance",
@@ -17577,6 +17697,14 @@
       "reasons": [],
       "ast": "f8c33c33"
     },
+    "ef9a8bdc-3361-440d-89f6-0bf5ff7a09e8": {
+      "name": "Garruk, Apex Predator",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "86bd6306"
+    },
     "efcaadbe-24e3-4dfc-b08c-a910f003d427": {
       "name": "Liesa, Forgotten Archangel",
       "group": "acceptance",
@@ -17979,6 +18107,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "1601ff88"
+    },
+    "f42c0b5b-7a86-4f79-a5d3-859ec25ed870": {
+      "name": "Exterminator Magmarch",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a5fb3f07"
     },
     "f43f5855-f297-4433-984b-18263b734cfc": {
       "name": "Eriette of the Charmed Apple",
@@ -18832,8 +18968,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2057,
-      "total": 2073
+      "supported": 2074,
+      "total": 2090
     }
   }
 }
