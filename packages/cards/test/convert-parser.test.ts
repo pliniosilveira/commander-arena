@@ -1191,6 +1191,7 @@ describe('unmatched abilities', () => {
       'effect.reveal-any-permanents-x',
       'effect.reveal-any-auras-x',
       'effect.lose-hexproof-shroud',
+      'effect.change-text-creature-type',
       'effect.end-goad',
       'effect.remove-from-combat',
       'effect.explore',

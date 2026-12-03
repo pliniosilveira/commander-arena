@@ -47,6 +47,7 @@ export type ContinuousNode = Extract<
       | 'loseHexproofShroud'
       | 'setTypes'
       | 'setColors'
+      | 'changeText'
       | 'grantKeyword'
       | 'grantAbility'
       | 'restrict';
@@ -91,6 +92,13 @@ function changeOf(
         ...(node.subtypes === undefined ? {} : { subtypes: node.subtypes }),
         ...(node.additive === true ? { additive: true as const } : {}),
         ...(node.name === undefined ? {} : { name: node.name }),
+      };
+    case 'changeText':
+      // CR 612.2: the creature type the controller chose as this resolved (`chooseCreatureType`); none chosen, nothing to replace (the effect is dropped in `runContinuous`).
+      return {
+        kind: 'changeText',
+        from: ctx.sourceChosen?.creatureType ?? '',
+        to: node.to,
       };
     case 'setColors':
       return {
@@ -149,6 +157,10 @@ export function runContinuous(
 ): StepOutcome {
   // CR 611.2c: the set is fixed now. A target that is no longer a permanent is skipped (CR 608.2b).
   // CR 105.3, 613.1e: a color change also reaches a spell on the stack ("target spell or permanent becomes white"): the characteristic of a spell is the characteristic of the object on the stack.
+  // CR 612.1, 613.1c: with no creature type chosen there is nothing to replace.
+  if (node.kind === 'changeText' && ctx.sourceChosen?.creatureType === undefined) {
+    return done(state);
+  }
   const affected = resolveObjects(state, node.objects, ctx, targets).filter((id) => {
     const zone = state.objects[id]?.zone;
     return zone === 'battlefield' || (node.kind === 'setColors' && zone === 'stack');

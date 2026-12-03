@@ -5667,6 +5667,7 @@ function runEffect(
     case 'loseHexproofShroud':
     case 'setTypes':
     case 'setColors':
+    case 'changeText':
     case 'grantAbility':
     case 'grantKeyword':
     case 'restrict':

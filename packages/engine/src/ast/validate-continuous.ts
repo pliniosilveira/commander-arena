@@ -16,6 +16,7 @@ import {
 /** D-474 (CR 305.6): the basic land types, the one kind of land subtype an effect can set. */
 const BASIC_LAND_TYPE_NAMES: readonly string[] = Object.keys(BASIC_LAND_TYPES);
 
+import { CREATURE_TYPES } from '../data/creature-types';
 import { GRANTABLE_KEYWORDS, RESTRICTABLE_BY_EFFECT } from './features';
 import type { Effect } from './types';
 import { checkGrantedParameter, checkProtectionTypes } from './validate-attach';
@@ -42,6 +43,7 @@ type ContinuousNode = Extract<
       | 'loseHexproofShroud'
       | 'setTypes'
       | 'setColors'
+      | 'changeText'
       | 'grantKeyword'
       | 'grantAbility'
       | 'restrict';
@@ -282,6 +284,33 @@ function checkSetColors(
   }
 }
 
+/**
+ * CR 612.1, 611.2a (New Blood): the text change replaces a creature type word with `to`, a creature type, for the rest of the game. The word replaced is chosen as the spell resolves, so a
+ * `chooseCreatureType` before it names it (`validateCard` checks it in the same way as every read of a chosen type).
+ */
+function checkChangeText(
+  e: Extract<ContinuousNode, { kind: 'changeText' }>,
+  path: string,
+  out: AstIssue[],
+): void {
+  if (e.duration !== 'permanent') {
+    issue(
+      out,
+      `${path}.duration`,
+      'a text change has no end the engine runs: duration is permanent',
+    );
+  }
+  if (typeof e.to !== 'string' || e.to === '') {
+    issue(out, `${path}.to`, 'changeText names the creature type it writes');
+  } else if (isNonCreatureSubtype(e.to) || !CREATURE_TYPES.includes(e.to)) {
+    issue(
+      out,
+      `${path}.to`,
+      `${e.to} is not a creature type: only a creature type word is replaced`,
+    );
+  }
+}
+
 export function checkContinuousEffect(
   node: ContinuousOrPrevent,
   path: string,
@@ -382,6 +411,9 @@ export function checkContinuousEffect(
       break;
     case 'setColors':
       checkSetColors(e, path, out);
+      break;
+    case 'changeText':
+      checkChangeText(e, path, out);
       break;
     case 'grantAbility':
       checkGrantAbility(e, path, scope, out);

@@ -440,6 +440,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // artifact creature"); `additive` is an option of the node, not a kind, so it has no `FeatureRef`.
     'setTypes',
     'setColors',
+    // CR 612, 613.1c (New Blood): "Change the text of that creature by replacing all instances of one creature type with Vampire" (`changeText`, layer 3).
+    'changeText',
     'grantKeyword',
     // D-230: Backup's grant of the abilities printed below it, until end of turn. D-275 (CR 611.2a): the static abilities cantLoseGame and
     // opponentsCantWin given for the rest of the game (`duration: 'permanent'`).
@@ -4151,6 +4153,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   loseHexproofShroud: true,
   setTypes: true,
   setColors: true,
+  changeText: true,
   grantKeyword: true,
   grantAbility: true,
   restrict: true,

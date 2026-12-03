@@ -58,6 +58,7 @@ import { CAST_AMONG_EXILED_EFFECT_RULES } from './cast-among-exiled';
 import { CAST_FREE_HAND_VALUE_EFFECT_RULES } from './cast-free-hand-value';
 import { CAST_MILLED_EFFECT_RULES } from './cast-milled';
 import { EFFECT_CHANGE_TARGET } from './change-target';
+import { CHANGE_TEXT_EFFECT_RULES } from './change-text';
 import { CHOOSE_COPY_PAY_EFFECT_RULES } from './choose-copy-pay';
 import { CHOOSE_NEW_TARGETS_EFFECT_RULES } from './choose-new-targets';
 import { CHOOSE_ONE_OF_THEM_EFFECT_RULES } from './choose-one-of-them';
@@ -1842,6 +1843,7 @@ export const EFFECT_RULES = [
   // Elven Council deck: 'each opponent reveals the top card of their library. If any of those cards shares a card type ...' starts like the plain player rules, so it is tried first.
   ...ELVEN_COUNCIL_REVEAL_EFFECT_RULES,
   ...HEXPROOF_LOSS_EFFECT_RULES,
+  ...CHANGE_TEXT_EFFECT_RULES,
   ...GOAD_EFFECT_RULES,
   // Blame Game deck: suspect, goad for as long as the permanent remains, goad for each opponent, the draw of Nelly Borca.
   ...SUSPECT_EFFECT_RULES,

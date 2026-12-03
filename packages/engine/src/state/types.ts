@@ -3233,6 +3233,12 @@ export type ContinuousChange =
     }
   | { readonly kind: 'setColors'; readonly colors: readonly Color[]; readonly additive?: true }
   /**
+   * "Change the text of that creature by replacing all instances of one creature type with Vampire" (`changeText`, CR 612.1, 612.2, 613.1c): layer 3. Every instance of the creature type
+   * `from` in the text printed on the object (its type line and the type words of its own abilities, never its name and never an ability another effect gave it, CR 612.3) is `to`.
+   * Applied to the copiable values in timestamp order, before layer 4 (`rules/text-change.ts`).
+   */
+  | { readonly kind: 'changeText'; readonly from: Subtype; readonly to: Subtype }
+  /**
    * Layer 1 (CR 613.2a): the object becomes a copy: the copiable values (CR 707.2) it was given when
    * the effect began replace its own (CR 707.2b: later changes to the original do not reach it).
    */

@@ -81,6 +81,7 @@ export interface Scope {
           | 'loseHexproofShroud'
           | 'setTypes'
           | 'setColors'
+          | 'changeText'
           | 'grantKeyword'
           | 'grantAbility'
           | 'restrict'
@@ -10789,6 +10790,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'loseHexproofShroud':
     case 'setTypes':
     case 'setColors':
+    case 'changeText':
     case 'grantKeyword':
     case 'grantAbility':
     case 'restrict':

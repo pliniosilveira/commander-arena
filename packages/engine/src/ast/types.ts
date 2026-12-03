@@ -5380,6 +5380,19 @@ export type Effect =
       readonly additive?: true;
     }
   /**
+   * "Change the text of that creature by replacing all instances of one creature type with Vampire." (New Blood, CR 612.1, 612.2, 613.1c, 611.2a): layer 3, for the rest of the game
+   * (`duration: 'permanent'`, CR 611.2a). Each permanent the selector names as the effect resolves (CR 611.2c) has every instance of the creature type `chooseCreatureType` chose earlier in
+   * the same resolution replaced by `to`, in the creature types of its type line and in the creature type words of the abilities printed on it (a filter's subtypes, a created token's
+   * types, a group a static ability names); never its name (CR 612.2, 201.2) and never an ability an effect gave it (CR 612.3). Needs a `chooseCreatureType` before it in the same
+   * spell or ability (`validateCard`): with no type chosen it changes nothing. The chosen type need not appear in the text, and `to` is a creature type.
+   */
+  | {
+      readonly kind: 'changeText';
+      readonly objects: ObjectSelector;
+      readonly to: Subtype;
+      readonly duration: 'permanent';
+    }
+  /**
    * "It also gains the non-backup abilities of this creature printed below this one until end of turn" (Backup, CR 702.165a, 613.1f, D-230), and a resolving spell that grants an activated,
    * triggered or mana ability (D-568): layer 6, each permanent the selector
    * names (a `target`, fixed now, CR 611.2c) has the abilities in `abilities` (any ability but a static one or a keyword that cannot be granted: keywords without parameters,

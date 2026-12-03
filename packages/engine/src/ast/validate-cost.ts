@@ -26,6 +26,7 @@ export const ADDITIONAL_COST_KINDS: readonly Cost['kind'][] = [
   'exileFromGraveyard',
   'blight',
   'mana',
+  'tapPermanents',
 ];
 
 /**
@@ -46,6 +47,7 @@ export function checkAdditionalCosts(costs: readonly Cost[], path: string, out: 
   let beholds = 0;
   let blights = 0;
   let graveyardExiles = 0;
+  let taps = 0;
   costs.forEach((cost, i) => {
     const p = `${path}[${i}]`;
     checkCost(cost, p, out);
@@ -149,6 +151,20 @@ export function checkAdditionalCosts(costs: readonly Cost[], path: string, out: 
           );
         }
         break;
+      case 'tapPermanents':
+        taps += 1;
+        // CR 118.3, 601.2b (New Blood): "tap an untapped Vampire you control" is one permanent, chosen as the spell is cast (the engine's `CastCost.tap`); a spell is not on the battlefield, so no "another".
+        if (cost.count !== 1) {
+          issue(out, `${p}.count`, 'a spell taps one permanent as an additional cost');
+        }
+        if (cost.filter?.other === true) {
+          issue(
+            out,
+            `${p}.filter`,
+            'a spell that is not on the battlefield has no "another" to tap',
+          );
+        }
+        break;
       case 'mana':
         if (Array.isArray(cost.symbols) && cost.symbols.includes('X')) {
           issue(
@@ -167,6 +183,7 @@ export function checkAdditionalCosts(costs: readonly Cost[], path: string, out: 
   if (xLife > 1) issue(out, path, 'more than one "pay X life" cost is not supported');
   if (beholds > 1) issue(out, path, 'more than one behold cost is not supported');
   if (blights > 1) issue(out, path, 'more than one blight cost is not supported');
+  if (taps > 1) issue(out, path, 'more than one tap cost is not supported');
   if (graveyardExiles > 1) issue(out, path, 'more than one graveyard exile cost is not supported');
   // D-386: "discard X cards" is the one discard cost of the spell (the discard of N cards pays into the same cards).
   if (xDiscard > 1 || (xDiscard === 1 && discards > 0)) {
@@ -199,6 +216,13 @@ export function checkAdditionalCostChoice(
     checkAdditionalCosts([...fixed, ...way], p, out);
     if (way.some((c) => c?.kind === 'payXLife' || c?.kind === 'discardX')) {
       issue(out, p, 'a choice of additional costs has no "pay X life" and no "discard X cards"');
+    }
+    if (way.some((c) => c?.kind === 'tapPermanents')) {
+      issue(
+        out,
+        p,
+        'a choice of additional costs has no tap cost (the engine taps for a fixed cost only)',
+      );
     }
     if (
       way.some((c) => c?.kind === 'sacrifice' && (c.anyNumber !== undefined || c.countX === true))

@@ -3689,6 +3689,17 @@ function checkFace(face: CardFace, path: string, supported: boolean, out: AstIss
   }
   if (face.alternativeCosts !== undefined) {
     checkAlternativeCosts(face.alternativeCosts, `${path}.alternativeCosts`, out);
+    // CR 118.8, 118.9: a tap alternative cost and a tap additional cost both fill the one list of permanents the cast taps (`CastCost.tap`).
+    if (
+      face.additionalCosts?.some((c) => c?.kind === 'tapPermanents') === true &&
+      face.alternativeCosts.some((a) => a?.kind === 'tapPermanents')
+    ) {
+      issue(
+        out,
+        `${path}.alternativeCosts`,
+        'a tap alternative cost and a tap additional cost cannot be combined',
+      );
+    }
   }
 
   if (face.spell !== null) {
