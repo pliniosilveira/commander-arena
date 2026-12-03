@@ -57,6 +57,7 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   fabricate: ['Fab', 'Fabricate'],
   afterlife: ['Aft', 'Afterlife'],
   graft: ['Grf', 'Graft'],
+  bloodthirst: ['Bth', 'Bloodthirst'],
   backup: ['Bkp', 'Backup'],
   persist: ['Per', 'Persist'],
   undying: ['Und', 'Undying'],
@@ -184,6 +185,8 @@ const PARAMETERIZED: Readonly<
   afterlife: (text) => numbered(text, 'Afterlife', 'Aft'),
   // "Graft 3": one chip per instance (CR 702.58b).
   graft: (text) => numbered(text, 'Graft', 'Grf'),
+  // "Bloodthirst 2": one chip per instance (CR 702.54c).
+  bloodthirst: (text) => numbered(text, 'Bloodthirst', 'Bth'),
   backup: (text) => numbered(text, 'Backup', 'Bkp'),
   // "Vanishing 3": one chip per instance (CR 702.63c: each works separately).
   vanishing: (text) => numbered(text, 'Vanishing', 'Van'),

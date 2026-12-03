@@ -26,8 +26,11 @@ const EXILE_UNTIL_CAST_FREE: Lowering<IrClause, Effects> = {
     const card = arg(clause, 'card');
     if (player?.kind !== 'noun' || card?.kind !== 'noun') return failure(clause);
     // One player, chosen as the ability is put on the stack.
-    // (Sarevok's Tome: the controller's own library, "you".)
-    if ((player.det !== 'target' && player.det !== 'you') || player.anyNumber === true) {
+    // (Sarevok's Tome: the controller's own library, "you". Bismuth Mindrender: "that player", the player the trigger is about, CR 603.2.)
+    if (
+      (player.det !== 'target' && player.det !== 'you' && player.det !== 'triggerActor') ||
+      player.anyNumber === true
+    ) {
       return failure(clause);
     }
     const from = playerSelectorOf(player, ctx);
@@ -60,6 +63,20 @@ const EXILE_UNTIL_CAST_FREE: Lowering<IrClause, Effects> = {
       }
       if (blockedEnergy.length > 0) return failure(clause, blockedEnergy);
     }
+    // Bismuth Mindrender (CR 118.9, 119.4): "You may cast that card by paying life equal to the spell's mana value rather than paying its mana cost".
+    const life = arg(clause, 'lifeInstead');
+    if (life !== undefined) {
+      const blockedLife = missingFeatures(['ability:castFreeLifeForMana']);
+      if (
+        life.kind !== 'flag' ||
+        creatureGains !== undefined ||
+        discard !== undefined ||
+        energy !== undefined
+      ) {
+        return failure(clause);
+      }
+      if (blockedLife.length > 0) return failure(clause, blockedLife);
+    }
     const effects: Effect[] = [
       { kind: 'exileUntilFound', players: from.value, filter: filter.value },
       {
@@ -69,6 +86,7 @@ const EXILE_UNTIL_CAST_FREE: Lowering<IrClause, Effects> = {
         ...(creatureGains === undefined ? {} : { creatureGains }),
         ...(discard === undefined ? {} : { payInstead: [{ kind: 'discard' as const, count: 1 }] }),
         ...(energy === undefined ? {} : { energyForMana: true as const }),
+        ...(life === undefined ? {} : { lifeForMana: true as const }),
       },
     ];
     return { ok: true, value: effects, rule: clause.rule };

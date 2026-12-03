@@ -70,6 +70,8 @@ export const PERMANENT_OPERANDS = [
   'noun.all-with-power-at-least-chosen-number',
   // Nightmare Unmaking (CR 208.1, 402.1): "each creature with power greater than the number of cards in your hand".
   'noun.each-with-power-versus-hand-size',
+  // Selective Obliteration (CR 105.2, 101.4): "each permanent unless it's colorless or it's only the color its controller chose".
+  'noun.each-permanent-unless-colorless-or-chosen-color',
   // D-426 (Danitha group 3): "all creatures that aren't enchanted".
   'noun.all-enchanted',
   // Planeswalker Party deck (issue 132): "all nonland permanents that aren't legendary".

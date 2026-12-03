@@ -3,6 +3,7 @@
  */
 import type { IrClause } from '../ir/types';
 import { arg, type Effects, eachObject, failure, operand } from './clauses';
+import { missingFeatures } from './features';
 import { itemsOf, objectRefOf, objectSelectorOf, playerSelectorOf } from './nouns';
 import { lowerTokenAbility } from './tokens';
 import type { Lowering } from './types';
@@ -17,6 +18,25 @@ const REMOVE_ALL_COUNTERS: Lowering<IrClause, Effects> = {
     const counter = arg(clause, 'counter');
     if (counter !== undefined && counter.kind !== 'counterSpec') return failure(clause);
     const kind = counter === undefined ? {} : { counter: counter.name };
+    // Mutated Cultist (issue 115, CR 115.1, 122.1): "remove all counters from up to one target permanent or opponent": one slot, a permanent or a player; the counters come off the
+    // permanent chosen (`removeAllCounters`) or the player chosen (`removeAllPlayerCounters`), and each reads only the target of its own kind.
+    const noun = operand(clause, 'objects');
+    if (noun?.kind === 'noun' && noun.filter.orPermanent === true) {
+      if (counter !== undefined) return failure(clause);
+      const blocked = missingFeatures(['effect:removeAllPlayerCounters']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      const target = playerSelectorOf(noun, ctx);
+      if (!target.ok) return target;
+      if (target.value.kind !== 'target') return failure(clause);
+      return {
+        ok: true,
+        value: [
+          { kind: 'removeAllCounters', objects: target.value },
+          { kind: 'removeAllPlayerCounters', player: target.value },
+        ],
+        rule: clause.rule,
+      };
+    }
     return eachObject(
       clause,
       ctx,

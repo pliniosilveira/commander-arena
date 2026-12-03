@@ -359,10 +359,13 @@ export function runInstruction(
         ? contextOf(state, res)
         : { ...contextOf(state, res), controller: instruction.seat ?? res.controller };
     // CR 608.2c (Ripples of Potential): "permanents you control that had a counter put on them this way": only the permanents the effect before it produced (`moved`).
+    // Benthic Anomaly (CR 608.2d): "one of those creatures": only the permanents an earlier choice of this resolution remembered under the id.
     const among =
       instruction.fromMoved === true
         ? new Set((res.lastMoved ?? []).filter((id) => state.objects[id]?.zone === 'battlefield'))
-        : null;
+        : instruction.fromChosen !== undefined
+          ? new Set(contextOf(state, res).chosenObjects?.[instruction.fromChosen] ?? [])
+          : null;
     // CR 609.7a (Deflecting Palm): "a source of your choice" is a permanent or a spell on the stack, the filter read in the zone each is in.
     const zones: readonly Zone[] =
       instruction.damageSource === true
@@ -1235,6 +1238,26 @@ function runEffect(
           })),
         );
       }
+      // CR 101.4, 608.2d (Benthic Anomaly): "for each opponent, choose a creature that player controls": one choice for each opponent still in the game, in turn order from the controller,
+      // by the controller, among the permanents the filter matches that opponent controls, all remembered under the one id.
+      if (effect.perOpponent === true) {
+        const opponents = seatsInOrder(state, ctx.controller).filter(
+          (seat) => seat !== ctx.controller && !getSeat(state, seat).hasLost,
+        );
+        return done(
+          state,
+          [],
+          opponents.map((seat, i) => ({
+            kind: 'chooseObjects' as const,
+            id: effect.id,
+            filter: effect.filter,
+            count: effect.count,
+            ...(effect.exactly === true ? { exactly: true as const } : {}),
+            ofPlayer: { seat, first: i === 0 },
+            chosen: null,
+          })),
+        );
+      }
       // CR 608.2d (Mirkwood Trapper): "that player chooses": a player the effect names makes the choice; with none left in the game nothing is chosen.
       let chooser: SeatId | undefined;
       if (effect.chooser !== undefined) {
@@ -1255,6 +1278,7 @@ function runEffect(
             ...(effect.anyNumber === true ? { anyNumber: true as const } : {}),
             ...(effect.fromMoved === true ? { fromMoved: true as const } : {}),
             ...(effect.damageSource === true ? { damageSource: true as const } : {}),
+            ...(effect.fromChosen === undefined ? {} : { fromChosen: effect.fromChosen }),
             chosen: null,
           },
         ],
@@ -2211,6 +2235,25 @@ function runEffect(
           ),
         ),
         performed: copies > 0 ? spells.length : 0,
+      };
+    }
+
+    case 'copyStackObjects': {
+      // Ulalek, Fused Atrocity (CR 707.10, 707.10c, 113.7a): every spell, or every other activated or triggered ability, of the controller on the stack as this resolves, from the
+      // bottom up; each copy is made as `copySpell`'s is. Mana abilities never use the stack (CR 605.3b), so they are never here.
+      const objects = state.stack.filter((id) => {
+        const obj = state.objects[id];
+        if (obj?.stack == null || id === res.object) return false;
+        if (controllerOf(state, obj) !== res.controller) return false;
+        return effect.what === 'spells' ? obj.stack.kind === 'spell' : obj.stack.kind === 'ability';
+      });
+      return {
+        ...done(
+          state,
+          [],
+          objects.flatMap((id) => copyInstructions(id, 1, effect.newTargets)),
+        ),
+        performed: objects.length,
       };
     }
 
@@ -4125,6 +4168,35 @@ function runEffect(
         const exiled = (ctx.moved ?? []).filter((id) => next.objects[id]?.zone === 'exile');
         for (const id of created) next = patchObject(next, id, { linkedExile: exiled });
       }
+      // Ugin, the Ineffable (CR 603.7, 603.7c, 603.7e, 603.6c): "When that token leaves the battlefield, put the exiled card into your hand": one delayed ability of the controller for each
+      // token made, about that token only (`watched`), with no end but the event, once. The cards the effect before this one exiled are bound now (CR 603.7c: one that left exile is a new
+      // object and is not found); with none exiled there is nothing to return, and no ability.
+      if (effect.exiledToHandWhenLeaves === true) {
+        const exiled = (ctx.moved ?? []).filter((id) => next.objects[id]?.zone === 'exile');
+        const tokens = created.filter((id) => next.objects[id]?.zone === 'battlefield');
+        if (exiled.length > 0 && tokens.length > 0) {
+          next = {
+            ...next,
+            delayedTriggers: [
+              ...next.delayedTriggers,
+              ...tokens.map((watched) => ({
+                source: res.source,
+                controller: res.controller,
+                watched,
+                ability: {
+                  kind: 'triggered' as const,
+                  trigger: { kind: 'leavesBattlefield' as const, what: {} },
+                  effect: {
+                    kind: 'moveToZone' as const,
+                    objects: { kind: 'boundObjects' as const, ids: exiled, zone: 'exile' as const },
+                    to: 'hand' as const,
+                  },
+                },
+              })),
+            ],
+          };
+        }
+      }
       // CR 508.4 (D-648): "tapped and attacking that opponent": the creature tokens just created start attacking the player the selector names, while a combat is on. They were
       // never declared as attackers.
       if (effect.attacking !== undefined && next.combat !== null && created.length > 0) {
@@ -4913,6 +4985,7 @@ function runEffect(
             ...(effect.fromHand === true ? { fromHand: true as const } : {}),
             ...(effect.payInstead === undefined ? {} : { payInstead: effect.payInstead }),
             ...(effect.energyForMana === true ? { energyForMana: true as const } : {}),
+            ...(effect.lifeForMana === true ? { lifeForMana: true as const } : {}),
             chosen: null,
           },
         ],
@@ -5172,8 +5245,11 @@ function runEffect(
 
     case 'removeAllPlayerCounters': {
       const removed: GameEvent[] = [];
+      // Mutated Cultist (issue 115, CR 122.1, 608.2c): "for each counter removed this way" counts a player's counters too: poison, energy and experience.
+      let total = 0;
       for (const id of resolvePlayers(state, effect.player, ctx, targets)) {
         const seat = getSeat(next, id);
+        total += seat.poison + (seat.energy ?? 0) + (seat.experience ?? 0);
         if (seat.poison > 0) {
           removed.push({ kind: 'poisonChanged', seat: id, from: seat.poison, to: 0 });
         }
@@ -5190,7 +5266,10 @@ function runEffect(
         }
         next = patchSeat(lost.state, id, { poison: 0, experience: 0 });
       }
-      return done(next, removed);
+      return {
+        ...done(next, removed),
+        ...(total > 0 ? { thisWay: { countersRemoved: total } } : {}),
+      };
     }
 
     case 'removeAllCounters': {

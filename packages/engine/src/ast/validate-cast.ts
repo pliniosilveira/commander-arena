@@ -122,6 +122,29 @@ function mentionsKickedCondition(node: unknown): boolean {
   return Object.values(record).some(mentionsKickedCondition);
 }
 
+/** The mana symbols of every `kicked` condition with `withKicker` in `node` (any JSON). */
+function kickersNamed(node: unknown): (readonly unknown[])[] {
+  if (Array.isArray(node)) return node.flatMap(kickersNamed);
+  if (node === null || typeof node !== 'object') return [];
+  const record = node as Record<string, unknown>;
+  const own =
+    record.kind === 'kicked' && record.withKicker !== undefined
+      ? [Array.isArray(record.withKicker) ? record.withKicker : []]
+      : [];
+  return [...own, ...Object.values(record).flatMap(kickersNamed)];
+}
+
+/** True when the kicker cost is one mana cost of exactly these symbols, in order. */
+function sameManaCost(cost: readonly Cost[], symbols: readonly unknown[]): boolean {
+  const [only] = cost;
+  return (
+    cost.length === 1 &&
+    only?.kind === 'mana' &&
+    only.symbols.length === symbols.length &&
+    only.symbols.every((s, i) => s === symbols[i])
+  );
+}
+
 /** True when `node` (any JSON) holds a condition node of kind `replicated` anywhere inside. */
 function mentionsReplicated(node: unknown): boolean {
   if (Array.isArray(node)) return node.some(mentionsReplicated);
@@ -640,12 +663,29 @@ export function checkCastFace(
       );
     }
   }
-  const kickable = has('kicker') || has('multikicker');
+  const andOr = abilities.find((a) => a.kind === 'keyword' && a.keyword.kind === 'kickerAndOr');
+  const kickable = has('kicker') || has('multikicker') || andOr !== undefined;
   if (!kickable && (mentionsKickedCondition(abilities) || mentionsKickedCondition(spell))) {
     issue(out, path, 'the kicked condition needs a kicker ability (CR 702.33a, 702.33d)');
   }
+  // CR 702.33f: "if it was kicked with its [A] kicker" names one of the two costs of the face's "Kicker [A] and/or [B]".
+  const andOrCosts =
+    andOr?.kind === 'keyword' && andOr.keyword.kind === 'kickerAndOr' ? andOr.keyword.costs : [];
+  const named = [...kickersNamed(abilities), ...kickersNamed(spell)];
+  for (const symbols of named) {
+    if (!andOrCosts.some((cost) => sameManaCost(cost, symbols))) {
+      issue(
+        out,
+        path,
+        'kicked withKicker names one of the two costs of the face\'s "Kicker [A] and/or [B]" (CR 702.33f)',
+      );
+    }
+  }
   // D-110: "for each time it was kicked" counts what only a multikicker can pay more than once.
-  if (!kickable && (mentionsTimesKicked(abilities) || mentionsTimesKicked(spell))) {
+  if (
+    !(has('kicker') || has('multikicker')) &&
+    (mentionsTimesKicked(abilities) || mentionsTimesKicked(spell))
+  ) {
     issue(out, path, 'timesKicked needs a kicker or multikicker ability (CR 702.33c)');
   }
 }

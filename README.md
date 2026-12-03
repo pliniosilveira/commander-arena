@@ -33,7 +33,7 @@ What exists today:
 - **The opponents.** The built-in AI plans its attacks and blocks by looking ahead, plans its mana and holds instants for a good moment. If you have an Anthropic API key, Claude can plan the opponents' turns instead (see below).
 - **Challenges.** Face a prepared opponent at Easy, Medium or Hard; at the harder levels the opponent starts the game with emblems that help it.
 - **The table.** The board, your hand, a large card preview, the stack with arrows to what each spell targets, a game log, and a question on screen for every decision the rules ask of you. Cards and tokens show their real pictures, and every card is framed in its colours (a land in the colours of its mana).
-- **Seventy ready-made decks**, listed below. You can switch off the ones you don't want offered.
+- **Seventy-one ready-made decks**, listed below. You can switch off the ones you don't want offered.
 
 What does not exist yet: play against other people online, games with more than four players, an opponent that plans several turns ahead, and animation beyond combat damage and deaths. `docs/ROADMAP.md` has the full list.
 
@@ -116,6 +116,7 @@ The ready-made decks work without any setup:
 | Creative Energy | A Commander precon led by Satya, Aetherflux Genius. |
 | Fae Dominion | A Commander precon led by Tegwyll, Duke of Splendor. |
 | Veloci-Ramp-Tor | A Commander precon led by Pantlaza, Sun-Favored. |
+| Eldrazi Incursion | A Commander precon led by Ulalek, Fused Atrocity. |
 | Explorers of the Deep | A Commander precon led by Hakbal of the Surging Soul. |
 | Virtue and Valor | A Commander precon led by Ellivere of the Wild Court. |
 | Blood Rites | A Commander precon led by Clavileño, First of the Blessed. |

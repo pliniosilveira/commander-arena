@@ -235,6 +235,9 @@ export const MOBILIZE_WORD = /^mobilize (?:([1-9]\d*)|power)$/;
 /** The grant words of an Annihilator (CR 702.86a): "annihilator 2", the word and a positive whole number written in digits (D-640). */
 export const ANNIHILATOR_WORD = /^annihilator ([1-9]\d*)$/;
 
+/** The grant words of a Bloodthirst (CR 702.54a): "bloodthirst 2", the word and a positive whole number written in digits (issue 115). */
+export const BLOODTHIRST_WORD = /^bloodthirst ([1-9]\d*)$/;
+
 /** The grant words of a Firebending (CR 702.189a): "firebending 4", the word and a positive whole number written in digits. */
 export const FIREBENDING_WORD = /^firebending ([1-9]\d*)$/;
 
@@ -262,6 +265,10 @@ export function grantedKeyword(word: string): Keyword | undefined {
   const annihilator = ANNIHILATOR_WORD.exec(word);
   if (annihilator?.[1] !== undefined) {
     return { kind: 'annihilator', count: Number(annihilator[1]) };
+  }
+  const bloodthirst = BLOODTHIRST_WORD.exec(word);
+  if (bloodthirst?.[1] !== undefined) {
+    return { kind: 'bloodthirst', count: Number(bloodthirst[1]) };
   }
   const firebending = FIREBENDING_WORD.exec(word);
   if (firebending?.[1] !== undefined) {

@@ -12,6 +12,7 @@ import type { CardType, Color, Subtype, Supertype } from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
 import { isOutlaw } from '../data/outlaw';
 import type { ObjectId, SeatId } from '../ids';
+import type { VoteCast } from '../state/decisions';
 import { definitionOf } from '../state/ops';
 import type { ChosenValues, GameObject, GameState } from '../state/types';
 import { sameCreatureType } from './chosen';
@@ -67,6 +68,15 @@ export interface FilterSubject {
 }
 
 /** D-111: whether `value` satisfies the comparison; an object with no such value satisfies none. */
+/** The color a choice option names (CR 105.1): the five color words, as a card writes them. */
+const COLOR_OF_WORD: Readonly<Record<string, Color>> = {
+  white: 'W',
+  blue: 'U',
+  black: 'B',
+  red: 'R',
+  green: 'G',
+};
+
 function compares(cmp: NumberComparison | undefined, value: number | null | undefined): boolean {
   if (cmp === undefined) return true;
   if (value === null || value === undefined) return false;
@@ -146,6 +156,8 @@ export interface FilterContext {
   readonly chosenNumber?: number;
   /** The number of cards in the hand of the controller of the effect, read by the caller as it resolves (CR 402.1), for `powerComparedToHandSize`; absent fails the comparison closed. */
   readonly handSize?: number;
+  /** What each player chose in the latest `eachPlayerChooses` of the resolving spell or ability (CR 101.4, 608.2d), for `notColorlessNorOnlyChosenColor`; absent: nobody chose. */
+  readonly voteCast?: readonly VoteCast[];
   /** The number paid for the `payAnyAmount` that created the reflexive ability being resolved (`triggerDamage`, "that much"), for `manaValueTriggerAmount`; absent fails the filter closed. */
   readonly triggerDamage?: number;
   /** The name of the object `sameNameAs` names, read by the caller as the effect resolves (CR 201.2); null when it names nothing. Absent fails the filter closed. */
@@ -484,6 +496,11 @@ export function matchesFilterWith(
   }
   if (!compares(filter.toughness, d.toughness)) return false;
   if (!compares(filter.manaValue, d.manaValue)) return false;
+  // Twins of Discord (issue 115, CR 202.3): "creatures with mana value of that quality": the mana value now is odd or even (0 is even).
+  if (filter.manaValueParity !== undefined) {
+    if (d.manaValue === null || d.manaValue === undefined) return false;
+    if ((d.manaValue % 2 === 1) !== (filter.manaValueParity === 'odd')) return false;
+  }
   // CR 202.3 (D-230): "mana value X or less, where X is ...": the limit is worked out by the caller (`select.ts`); without it the filter fails closed.
   if (filter.manaValueAtMost !== undefined || filter.manaValueBelow !== undefined) {
     if (ctx.manaValueLimit === undefined || d.manaValue === null || d.manaValue === undefined) {
@@ -713,6 +730,15 @@ export function matchesFilterWith(
     if (chosen === undefined || d.power === null || d.power === undefined) return false;
     if (!(d.power >= chosen)) return false;
   }
+  // CR 105.2a, 105.2c, 101.4 (Selective Obliteration): "unless it's colorless or it's only the color its controller chose": a colorless object is kept, and so is a monocolored one
+  // whose one color is the color its controller (as it is now) chose; every other object, a multicolored one always, matches.
+  if (filter.notColorlessNorOnlyChosenColor === true) {
+    if (d.colors.length === 0) return false;
+    const owner = controllerOf(state, obj);
+    const chose = (ctx.voteCast ?? []).find((c) => c.seat === owner)?.option;
+    const color = chose === undefined ? undefined : COLOR_OF_WORD[chose.toLowerCase()];
+    if (color !== undefined && d.colors.length === 1 && d.colors[0] === color) return false;
+  }
   // CR 208.1, 402.1, 608.2c (Nightmare Unmaking): "with power greater (less) than the number of cards in your hand".
   if (filter.powerComparedToHandSize !== undefined) {
     const hand = ctx.handSize;
@@ -762,6 +788,13 @@ export function matchesFilterWith(
     ) {
       return false;
     }
+  }
+  // CR 208.4b (Angelic Aberration): "each with base power or toughness 1 or less": either base value is at most the number.
+  if (filter.basePowerOrToughnessAtMost !== undefined) {
+    const most = filter.basePowerOrToughnessAtMost;
+    const fits = (base: number | null | undefined): boolean =>
+      base !== null && base !== undefined && base <= most;
+    if (!fits(d.basePower) && !fits(d.baseToughness)) return false;
   }
   // D-100, CR 607.2d: "of the chosen type" / "of the chosen color" is what the source chose as it entered.
   // CR 101.4 (Harsh Mercy): "each player chooses a creature type" chose several; "of a type chosen this way" is any of them, "aren't of a type chosen this way" none.

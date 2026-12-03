@@ -140,6 +140,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaSpendOnlyNotOwned',
     // CR 106.6, 105.2c (Shrine of the Forsaken Gods): "Spend this mana only to cast colorless spells." (`ManaAbility.spendOnly.colorless`)
     'manaSpendOnlyColorless',
+    // Issue 115 (Eldrazi Temple): "Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi." (`spendOnly.colorless` with `subtypes`, `abilitiesOfPermanents`)
+    'manaSpendOnlyColorlessKind',
+    // Issue 115 (Corrupted Crossroads): "Spend this mana only to cast a spell with devoid." (`ManaAbility.spendOnly.devoid`)
+    'manaSpendOnlyDevoid',
     // Overgrown Zealot: "Spend this mana only to turn permanents face up." (`ManaAbility.spendOnly.turnFaceUp`)
     'manaSpendOnlyTurnFaceUp',
     'spendOnlyChosenColor',
@@ -180,6 +184,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseMinCardTypes',
     // Glorious Protector (CR 610.3, 608.2d): "You may exile any number of non-Angel creatures you control until this creature leaves the battlefield" (`moveToZone.untilSourceLeaves` of an `anyNumber` choice of permanents).
     'chooseExileUntilLeaves',
+    // Benthic Anomaly (issue 115): "for each opponent, choose a creature that player controls" and "one of those creatures" (`chooseObjects.perOpponent`, `chooseObjects.fromChosen`).
+    'choosePerOpponent',
+    // Benthic Anomaly (issue 115): "a copy ..., except its power is equal to the total power of those creatures" (`copyOf.ptAmounts`, `aggregate.chosen`).
+    'copyPtAmounts',
     // Harper Recruiter (CR 701.20, 608.2d): "You may reveal a Cleric card, a Rogue card, ... and/or a Wizard card from among them" (`lookAtTop` `take.kinds`).
     'lookTakeKinds',
     // Gonti, Lord of Luxury (CR 401.2, 406.3): "Look at the top four cards of target opponent's library, exile one of them face down, then put the rest on the bottom of that library in a random order" (`lookAtTop.from`).
@@ -235,6 +243,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'castFreeDiscardInstead',
     // Amped Raptor (CR 118.9, 107.14): "You may cast that card by paying an amount of {E} equal to its mana value rather than paying its mana cost" (`castFree.energyForMana`).
     'castFreeEnergyForMana',
+    // Eldrazi Incursion deck (Bismuth Mindrender, CR 118.9, 119.4): "You may cast that card by paying life equal to the spell's mana value rather than paying its mana cost" (`castFree.lifeForMana`).
+    'castFreeLifeForMana',
     // Grand Larceny deck, group B (Nashi, Moon Sage's Scion): "you may play one of those cards. If you cast a spell this way, pay life equal to its mana value rather than paying its mana cost" (`mayPlay.oneOf`, `mayPlay.lifeForMana`).
     'mayPlayOneLifeForMana',
     // Grand Larceny deck, group B (Silent-Blade Oni, Extract Brain): "You may cast a spell from among those cards without paying its mana cost" after looking at a hand (`castFree.fromHand`).
@@ -292,6 +302,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'kickerX',
     // Plunder the Graves deck: "Kicker—Sacrifice a creature." (CR 702.33a, 118.8, 701.21a): the engine's `kicker` keyword with a `sacrifice` cost, paid after the mana.
     'kickerSacrifice',
+    // Eldrazi Incursion deck (issue 115): "Emerge {5}{U}{U}" (CR 702.119a): the `sacrificePermanents` alternative cost with `reduceByManaValue`.
+    'emerge',
     // Plunder the Graves deck: "Kicker—Sacrifice a creature." (CR 702.33a, 118.8, 701.21a): the engine's `kicker` keyword with a `sacrifice` cost, paid after the mana.
     'kickerSacrifice',
     // Counter Blitz deck, group C: "Each opponent chooses a creature with the greatest mana value among creatures they control. Return those creatures to their owners' hands" (CR 608.2d, 101.4): the engine's `moveToZone` with `player`, and `greatest` or `least` on its `choose`.
@@ -548,6 +560,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cascade',
     // D-129: copying a spell (CR 707.10) and Storm (CR 702.40a), the effect of the engine's expansion of the keyword.
     'copySpell',
+    // Ulalek, Fused Atrocity: "copy all spells you control, then copy all other activated and triggered abilities you control" (CR 707.10, 707.10c).
+    'copyStackObjects',
     // D-439: "exile that card instead of putting it into your graveyard as it resolves. If you do, return it to your hand at the beginning of the next end step" (`exileOnResolve`).
     'exileOnResolve',
     // Unbound Flourishing: "double the value of X" (`doubleSpellX`, CR 107.3).
@@ -1030,6 +1044,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'afterlife',
     // CR 702.58 (Graft).
     'graft',
+    // Issue 115 (CR 702.54): Bloodthirst N.
+    'bloodthirst',
     // D-230: Backup N (CR 702.165).
     'backup',
     'persist',
@@ -1041,6 +1057,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'typecycling',
     'ninjutsu',
     'multikicker',
+    // CR 702.33b, 702.33f: "Kicker {G} and/or {1}{U}", two kicker costs (Eldrazi Incursion deck, issue 115).
+    'kickerAndOr',
     // D-120: keyword batch 2.
     'skulk',
     'battleCry',
@@ -1595,12 +1613,16 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'baseToughnessIs',
     // "Creatures you control with base power or toughness 1" (`ObjectFilter.basePowerOrToughnessIs`).
     'basePowerOrToughnessIs',
+    // "Creatures each with base power or toughness 1 or less" (`ObjectFilter.basePowerOrToughnessAtMost`).
+    'basePowerOrToughnessAtMost',
     // "Destroy all creatures with power greater than target creature's power" (`ObjectFilter.powerGreaterThan`).
     'powerGreaterThan',
     // Expel the Interlopers: "with power greater than or equal to the chosen number" (`ObjectFilter.powerAtLeastChosenNumber`).
     'powerAtLeastChosenNumber',
     // "With power greater (or less) than the number of cards in your hand" (`ObjectFilter.powerComparedToHandSize`).
     'powerComparedToHandSize',
+    // Selective Obliteration: "unless it's colorless or it's only the color its controller chose" (`ObjectFilter.notColorlessNorOnlyChosenColor`).
+    'notColorlessNorOnlyChosenColor',
     // CR 201.2 (Echoing Return): `ObjectFilter.sameNameAs`.
     'sameNameAs',
     // CR 201.2 (Mocking Doppelganger): `ObjectFilter.sameNameAsSource`, in the subject of a static ability.
@@ -1695,6 +1717,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'colorCount',
     // Zimone's Hypothesis: "power of the chosen quality" (`ObjectFilter.powerParity`).
     'powerParity',
+    // Twins of Discord (issue 115): "mana value of that quality" (`ObjectFilter.manaValueParity`).
+    'manaValueParity',
     // D-139: "mana value X" and "whose controller was dealt combat damage by this creature this turn".
     'manaValueX',
     // "With mana value X" in the reflexive ability of "you may pay {X}" (`ObjectFilter.manaValueTriggerAmount`).
@@ -2088,6 +2112,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activateAsThoughHaste',
     // CR 702.170a (Doc Aurlock, Grizzled Genius): "Plotting cards from your hand costs {2} less."
     'plotCostReduction',
+    // Issue 115 (Morophon, the Boundless, CR 601.2f, 118.7): "cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay."
+    'colorCostReduction',
     // CR 606.3: "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once."
     'loyaltyActivationLimit',
     // D-179: "Your opponents can't cast spells during your turn."
@@ -2136,6 +2162,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attacking',
     // Issue 89: an Aura token that enters attached to a target (`createToken.attachTo`).
     'attached',
+    // Ugin, the Ineffable: "When that token leaves the battlefield, put the exiled card into your hand" (`createToken.exiledToHandWhenLeaves`).
+    'leavesReturnsExiled',
   ],
   amountKinds: [
     'number',
@@ -2386,6 +2414,8 @@ export const GRANTABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'firebending',
   // D-640: annihilator (CR 702.86): "Enchanted creature has annihilator 2"; each instance granted triggers separately (CR 702.86b), like afflict's.
   'annihilator',
+  // Issue 115 (Twins of Discord, CR 702.54c, 614.12): "Each other colorless creature you control has bloodthirst 2"; read as the permanent enters.
+  'bloodthirst',
   // Issue 114 (CR 702.123a, 702.123b, 603.6a): "Other nontoken creatures you control have fabricate 1"; a creature that enters while the grant applies has it as it enters, and each instance triggers separately.
   'fabricate',
   // CR 702.116a, 702.116b (Myriad): given to a creature by a static ability or an effect ("Creatures you control have myriad"); each instance is its own triggered ability.
@@ -2529,6 +2559,10 @@ export const ABILITY_FEATURES = [
   'manaSpendOnlyNotOwned',
   /** "Spend this mana only to cast colorless spells" (CR 106.6, 105.2c): `ManaAbility.spendOnly.colorless`. */
   'manaSpendOnlyColorless',
+  /** "Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi" (issue 115, CR 106.6, 105.2c, 109.2): `spendOnly.colorless` with `subtypes`, and the abilities of colorless permanents of them (`abilitiesOfPermanents`). */
+  'manaSpendOnlyColorlessKind',
+  /** "Spend this mana only to cast a spell with devoid" (issue 115, CR 106.6, 702.114a): `ManaAbility.spendOnly.devoid`. */
+  'manaSpendOnlyDevoid',
   /** "Spend this mana only to turn permanents face up" (CR 106.6, 701.40b, Overgrown Zealot): `ManaAbility.spendOnly.turnFaceUp`. */
   'manaSpendOnlyTurnFaceUp',
   /** "Spend only mana of the chosen color to activate this ability" (issue 144, CR 602.2b): the `onlyChosenColor` of the mana cost of an activated ability. */
@@ -2571,6 +2605,10 @@ export const ABILITY_FEATURES = [
   'chooseMinCardTypes',
   /** "You may exile any number of non-Angel creatures you control until this creature leaves the battlefield" (Glorious Protector, CR 610.3, 608.2d): the engine's `moveToZone` into exile with `untilSourceLeaves` of an `anyNumber` choice among the controller's permanents. */
   'chooseExileUntilLeaves',
+  /** "For each opponent, choose a creature that player controls. Create a token that's a copy of one of those creatures" (Benthic Anomaly, issue 115, CR 101.4, 608.2d): the engine's `chooseObjects` with `perOpponent`, then with `fromChosen`. */
+  'choosePerOpponent',
+  /** "..., except its power is equal to the total power of those creatures, its toughness is equal to the total toughness of those creatures" (Benthic Anomaly, issue 115, CR 707.9b): the engine's `copyOf.ptAmounts` of `aggregate` amounts with `chosen`. */
+  'copyPtAmounts',
   /** "You may reveal a Cleric card, a Rogue card, a Warrior card, and/or a Wizard card from among them and put those cards into your hand" (Harper Recruiter, CR 608.2d): the engine's `lookAtTop` with `take.kinds`. */
   'lookTakeKinds',
   /** "Look at the top four cards of target opponent's library, exile one of them face down, then put the rest on the bottom of that library in a random order" (Gonti, CR 401.2, 406.3): the engine's `lookAtTop` with `from`. */
@@ -2627,6 +2665,8 @@ export const ABILITY_FEATURES = [
   'castFreeDiscardInstead',
   /** "You may cast that card by paying an amount of {E} equal to its mana value rather than paying its mana cost" (Amped Raptor, CR 118.9, 107.14): the engine's `castFree.energyForMana`. */
   'castFreeEnergyForMana',
+  /** "You may cast that card by paying life equal to the spell's mana value rather than paying its mana cost" (Bismuth Mindrender, CR 118.9, 119.4): the engine's `castFree.lifeForMana`. */
+  'castFreeLifeForMana',
   /** "Until end of turn, you may play one of those cards. If you cast a spell this way, pay life equal to its mana value rather than paying its mana cost" (Nashi, Moon Sage's Scion, CR 118.9, 601.2): the engine's `mayPlay.oneOf` and `mayPlay.lifeForMana`. */
   'mayPlayOneLifeForMana',
   /** "You may cast a spell from among those cards without paying its mana cost" after "look at that player's hand" (Silent-Blade Oni, Extract Brain, CR 608.2g, 402.3): the engine's `castFree.fromHand`. */
@@ -2686,6 +2726,8 @@ export const ABILITY_FEATURES = [
   'kickerX',
   /** "Kicker—Sacrifice a creature." (CR 702.33a, 118.8, 701.21a): the engine's `kicker` keyword with a `sacrifice` cost of one permanent chosen by a filter, paid after the mana. */
   'kickerSacrifice',
+  /** "Emerge {5}{U}{U}" (CR 702.119a, 702.119c): the `sacrificePermanents` alternative cost of one creature with `reduceByManaValue`. */
+  'emerge',
   /** "The owner of target spell, nonland permanent, or card in a graveyard puts it on their choice of the top or bottom of their library" (CR 115.1, 108.3, 401.4): a `TargetSpec` `objectOrSpell` with a `card` half, and an `ownerPutsOnLibrary` that moves a spell or a graveyard card. */
   'spellPermanentOrCard',
   'opponentsControlling',
@@ -3083,12 +3125,16 @@ export const SELECTOR_KINDS = [
   'baseToughnessIs',
   /** "With base power or toughness 1" (CR 208.4b): the engine's `ObjectFilter.basePowerOrToughnessIs`. */
   'basePowerOrToughnessIs',
+  /** "Each with base power or toughness 1 or less" (CR 208.4b): the engine's `ObjectFilter.basePowerOrToughnessAtMost`. */
+  'basePowerOrToughnessAtMost',
   /** "With power greater than target creature's power" (CR 208.1, 608.2c): the engine's `ObjectFilter.powerGreaterThan`. */
   'powerGreaterThan',
   /** "With power greater than or equal to the chosen number" (CR 208.1, 608.2c, Expel the Interlopers): the engine's `ObjectFilter.powerAtLeastChosenNumber`. */
   'powerAtLeastChosenNumber',
   /** "With power greater (or less) than the number of cards in your hand" (CR 208.1, 402.1, 608.2c): the engine's `ObjectFilter.powerComparedToHandSize`. */
   'powerComparedToHandSize',
+  /** "Unless it's colorless or it's only the color its controller chose" (CR 105.2, 101.4, 608.2d, Selective Obliteration): the engine's `ObjectFilter.notColorlessNorOnlyChosenColor`. */
+  'notColorlessNorOnlyChosenColor',
   /** "All other cards with the same name as that card" (CR 201.2, 608.2c): the engine's `ObjectFilter.sameNameAs`. */
   'sameNameAs',
   /** "Other creatures with the same name as this creature" (CR 201.2): the engine's `ObjectFilter.sameNameAsSource`, in the subject of a static ability. */
@@ -3194,6 +3240,8 @@ export const SELECTOR_KINDS = [
   'colorCount',
   /** "Each creature with an odd power" (Zimone's Hypothesis): the engine's `ObjectFilter.powerParity`. */
   'powerParity',
+  /** "Creatures with mana value of that quality" (Twins of Discord, issue 115, CR 202.3): the engine's `ObjectFilter.manaValueParity`. */
+  'manaValueParity',
   /** "With mana value X" (CR 202.3, D-139): the engine's `ObjectFilter.manaValueX`. */
   'manaValueX',
   /** "With mana value X" in the reflexive ability of "you may pay {X}" (CR 107.3f, 603.12): the engine's `ObjectFilter.manaValueTriggerAmount`. */
@@ -3639,6 +3687,8 @@ export const STATIC_KINDS = [
   'activateAsThoughHaste',
   /** "Plotting cards from your hand costs {2} less" (CR 702.170a, Doc Aurlock, Grizzled Genius): the engine's `plotCostReduction`. */
   'plotCostReduction',
+  /** "Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay." (CR 601.2f, 118.7, issue 115): the engine's `colorCostReduction`. */
+  'colorCostReduction',
   /** "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once" (CR 606.3): the engine's `loyaltyActivationLimit`. */
   'loyaltyActivationLimit',
   /** "Damage isn't removed from this creature during cleanup steps" (CR 514.2, D-192): the engine's `keepsDamage`. */
@@ -3694,6 +3744,8 @@ export const TOKEN_KINDS = [
   'attacking',
   /** "Create a white Aura enchantment token ... attached to target creature" (CR 303.4f, 111.2): the engine's `createToken.attachTo`. */
   'attached',
+  /** "Create a 2/2 ... token. When that token leaves the battlefield, put the exiled card into your hand." (CR 603.7, 603.7c): the engine's `createToken.exiledToHandWhenLeaves`. */
+  'leavesReturnsExiled',
 ] as const;
 export type TokenKind = (typeof TOKEN_KINDS)[number];
 
@@ -3979,6 +4031,8 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   manaSpendOnlyFromGraveyard: true,
   manaSpendOnlyNotOwned: true,
   manaSpendOnlyColorless: true,
+  manaSpendOnlyColorlessKind: true,
+  manaSpendOnlyDevoid: true,
   manaSpendOnlyTurnFaceUp: true,
   spendOnlyChosenColor: true,
   manaCountOwnCounters: true,
@@ -4000,6 +4054,8 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   chooseAlsoGraveyard: true,
   chooseMinCardTypes: true,
   chooseExileUntilLeaves: true,
+  choosePerOpponent: true,
+  copyPtAmounts: true,
   lookTakeKinds: true,
   lookTakeFromPlayer: true,
   lookTakeNothing: true,
@@ -4028,6 +4084,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   castFreeCreatureGains: true,
   castFreeDiscardInstead: true,
   castFreeEnergyForMana: true,
+  castFreeLifeForMana: true,
   castFreeFromHand: true,
   lookRevealCastFree: true,
   mayPlayOneLifeForMana: true,
@@ -4057,6 +4114,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   escalateTapCost: true,
   kickerX: true,
   kickerSacrifice: true,
+  emerge: true,
   moveChoosePlayers: true,
   attackTaxUntil: true,
   sacrificeX: true,
@@ -4221,6 +4279,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   mayPay: true,
   cascade: true,
   copySpell: true,
+  copyStackObjects: true,
   exileOnResolve: true,
   doubleSpellX: true,
   exileSpellWithTimeCounters: true,
@@ -4501,6 +4560,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   fabricate: true,
   afterlife: true,
   graft: true,
+  bloodthirst: true,
   backup: true,
   persist: true,
   undying: true,
@@ -4511,6 +4571,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   typecycling: true,
   ninjutsu: true,
   multikicker: true,
+  kickerAndOr: true,
   skulk: true,
   battleCry: true,
   mentor: true,

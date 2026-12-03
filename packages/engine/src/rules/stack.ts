@@ -51,6 +51,7 @@ import {
   declineUnless,
   discardUnless,
   payUnlessMana,
+  putExileUnless,
   runCounterUnlessPays,
   sacrificeUnless,
   type UnlessAnswer,
@@ -1049,6 +1050,17 @@ export function answerResolutionCards(
     const d = state.pending;
     if (d?.kind !== 'chooseCards') return null;
     const answer = discardUnless(state, res, head, d.seat, chosen);
+    return answer === null ? null : continueUnless(answer, res);
+  }
+  // Ulamog's Nullifier (CR 608.2d): the payer chose the cards of exile of the cost they accepted (rules/pay-unless.ts).
+  if (
+    res &&
+    (head?.kind === 'counterUnlessPays' || head?.kind === 'unlessPays') &&
+    head.stage === 'putExile'
+  ) {
+    const d = state.pending;
+    if (d?.kind !== 'chooseCards') return null;
+    const answer = putExileUnless(state, res, head, d.seat, chosen);
     return answer === null ? null : continueUnless(answer, res);
   }
   if (

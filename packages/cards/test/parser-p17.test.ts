@@ -166,9 +166,18 @@ describe('Multikicker (CR 702.33c)', () => {
     },
   );
 
-  test('"Kicker {A} and/or {B}" is still read and refused', () => {
-    expect(dropped('Kicker {W} and/or {B}', 'sorcery')).toMatchObject({
-      reason: 'notRunnable',
+  test('"Kicker {A} and/or {B}" is read since issue 115; with an {X} in a cost it is not read', () => {
+    expect(readAll('Kicker {W} and/or {B}', 'sorcery').abilities).toEqual([
+      {
+        kind: 'keyword',
+        keyword: {
+          kind: 'kickerAndOr',
+          costs: [[{ kind: 'mana', symbols: ['W'] }], [{ kind: 'mana', symbols: ['B'] }]],
+        },
+      },
+    ]);
+    expect(dropped('Kicker {W} and/or {X}', 'sorcery')).toMatchObject({
+      reason: 'unrecognised',
       closestRule: 'keyword.kicker-and-or',
     });
   });

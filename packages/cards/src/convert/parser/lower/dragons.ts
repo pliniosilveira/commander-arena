@@ -70,7 +70,8 @@ export const EXILE_TOP: Lowering<IrClause, Effects> = {
     }
     ctx.exiled = 'top';
     ctx.exiledFaceDown = faceDown?.value === true;
-    ctx.exiledLookedAt = false;
+    // Ugin, the Ineffable (CR 406.3): "exile the top card of your library face down and look at it": the controller looked at the card of their own library, with no link.
+    ctx.exiledLookedAt = lookAt?.value === true && linked === undefined;
     return {
       ok: true,
       value: [

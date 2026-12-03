@@ -4,11 +4,12 @@
  * targets, the flashback cast from the graveyard), so the lowering only builds the keyword node.
  *
  * Multikicker (CR 702.33c) is read with a plain mana cost and lowered since stage P17 (the engine
- * asks how many times to pay it, D-110). The forms the engine cannot run are still read, as their
- * own rules or as costs the lowering refuses, so the report says "the grammar reads this, but the
- * engine cannot run it yet" and names the rule: "Kicker {A} and/or {B}" (CR 702.33b, two kicker
- * costs), and a cost other than mana (flashback) or mana, life and a sacrifice (kicker), written
- * after an em dash. Those have no `FeatureRef`, so `needs` stays empty and the rule id is the diagnostic.
+ * asks how many times to pay it, D-110), and "Kicker {A} and/or {B}" (CR 702.33b, two kicker costs)
+ * since issue 115 (the engine's `kickerAndOr`). The forms the engine cannot run are still read, as
+ * costs the lowering refuses, so the report says "the grammar reads this, but the engine cannot run
+ * it yet" and names the rule: a cost other than mana (flashback) or mana, life and a sacrifice
+ * (kicker), written after an em dash. Those have no `FeatureRef`, so `needs` stays empty and the rule
+ * id is the diagnostic.
  */
 import {
   fail,
@@ -65,9 +66,9 @@ function costed(word: string): Parser<readonly IrCost[]> {
 
 /**
  * `keyword.kicker-and-or`: "Kicker {W} and/or {B}" means "Kicker {W}, kicker {B}" (CR 702.33b): two
- * kicker costs, each paid or not, which the engine does not model (one kicker cost per card). Read
- * so that it is refused by name. `keyword.kicker` refuses a line that goes on with " and/or", so
- * the order of the two does not matter.
+ * kicker costs, each paid or not, the engine's `kickerAndOr` (Wastescape Battlemage, issue 115).
+ * Plain mana costs only. `keyword.kicker` refuses a line that goes on with " and/or", so the order
+ * of the two does not matter.
  */
 export const KEYWORD_KICKER_AND_OR = defineRule<readonly IrKeyword[]>({
   id: 'keyword.kicker-and-or',

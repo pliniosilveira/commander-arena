@@ -209,6 +209,8 @@ const INSTANCE_KEYWORDS: readonly (string | null)[] = [
   'mobilize',
   'fabricate',
   'graft',
+  // CR 702.54c: each instance of bloodthirst applies separately.
+  'bloodthirst',
   'ward',
   'annihilator',
   // CR 702.189a: each instance of firebending is its own triggered ability (the ruling: "Multiple instances of firebending on the same creature trigger separately").

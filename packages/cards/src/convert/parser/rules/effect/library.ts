@@ -401,6 +401,16 @@ export const PLAIN_TAKEN_CARD: Parser<IrNoun> = (ctx, pos) => {
  * card"), or a list of both kinds, "an instant, sorcery, or Dragon card" (issue 25).
  */
 /**
+ * "a colorless card" (Ancient Stirrings; CR 105.2c: a card with no color, as it is in the library, so a card with devoid is one, CR 702.114a): the card has no color, whatever its
+ * types. Only the bare word; "a colorless creature card" and the like are not read here.
+ */
+const COLORLESS_TAKEN_CARD: Parser<IrNoun> = (ctx, pos) => {
+  const r = pattern(/a colorless card(?![\p{L}\p{N}])/iu)(ctx, pos);
+  if (!r.ok) return r;
+  return takenNoun(ctx, pos, r.pos, { colorless: true });
+};
+
+/**
  * "a noncreature, nonland card" (Narset, Parter of Veils; CR 205.2a): a card that has none of the card types the "non" words name. Two or more "non" words, joined by a comma, or one.
  */
 const NON_TYPE_TAKEN_CARD: Parser<IrNoun> = (ctx, pos) => {
@@ -417,6 +427,7 @@ const NON_TYPE_TAKEN_CARD: Parser<IrNoun> = (ctx, pos) => {
 };
 
 export const TAKEN_CARD: Parser<IrNoun> = choice(
+  COLORLESS_TAKEN_CARD,
   NON_TYPE_TAKEN_CARD,
   PERMANENT_TAKEN_CARD,
   PLAIN_TAKEN_CARD,
@@ -527,10 +538,14 @@ export const EFFECT_LOOK_TAKE = defineRule<Clauses>({
     // Sliver Swarm deck, group C: the creature type the permanent chose as it entered, or the effect chose as it resolved.
     'look at the top three cards of your library. You may reveal a creature card of the chosen type from among them and put it into your hand. Put the rest on the bottom of your library in a random order',
     'look at the top six cards of your library. You may reveal any number of cards of the chosen type from among them and put the revealed cards into your hand. Put the rest on the bottom of your library in a random order',
-    'look at the top four cards of your library. You may reveal any number of cards of the chosen type from among them and put the revealed cards into your hand. Put the rest on the bottom of your library in any order', // Seismic Sense: X is the number of lands you control.
+    'look at the top four cards of your library. You may reveal any number of cards of the chosen type from among them and put the revealed cards into your hand. Put the rest on the bottom of your library in any order',
+    // Ancient Stirrings (CR 105.2c): a colorless card, and "Then put the rest".
+    'look at the top five cards of your library. You may reveal a colorless card from among them and put it into your hand. Then put the rest on the bottom of your library in any order', // Seismic Sense: X is the number of lands you control.
     'look at the top X cards of your library, where X is the number of lands you control. You may reveal a creature or land card from among them and put it into your hand. Put the rest on the bottom of your library in a random order',
   ],
   rejects: [
+    'look at the top five cards of your library. You may reveal a colorless creature card from among them and put it into your hand. Then put the rest on the bottom of your library in any order',
+    'look at the top five cards of your library. You may reveal a colorless card from among them and put it into your hand. Then shuffle the rest into your library',
     'look at the top six cards of your library. You may reveal any number of cards of the chosen type from among them and put the revealed cards onto the battlefield. Put the rest on the bottom of your library in a random order',
     'look at the top six cards of your library. You may reveal any number of cards of the chosen color from among them and put the revealed cards into your hand. Put the rest on the bottom of your library in a random order',
     'look at the top six cards of your library. You may reveal a creature card of the chosen color from among them and put it into your hand. Put the rest on the bottom of your library in a random order',
@@ -570,7 +585,8 @@ export const EFFECT_LOOK_TAKE = defineRule<Clauses>({
         ),
       ),
       TAKE_CLAUSE,
-      literal('. put the rest '),
+      // "Then put the rest on the bottom of your library in any order." (Ancient Stirrings): the same third sentence, with a leading "Then" (CR 608.2c: in the order written).
+      choice(literal('. put the rest '), literal('. then put the rest ')),
       spanned(
         choice(
           // "on the bottom in a random order" is the wording of the newer cards (stage P32).

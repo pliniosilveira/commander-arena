@@ -61,6 +61,7 @@ const EXECUTABLE_KEYWORDS = [
   'afterlife', // scenario-xx-afterlife (CR 702.135)
   'fabricate', // convert-grammar-engine-mardu-surge (issue 101, on the real card)
   'graft', // scenario-xx-graft (CR 702.58)
+  'bloodthirst', // cards convert-grammar-engine-eldrazi-incursion-e1 (CR 702.54)
   'backup', // convert-grammar-engine-p69 (Guardian Scalelord, on the real card)
   'persist', // scenario-xx-persist-undying
   'undying', // scenario-xx-persist-undying
@@ -72,6 +73,7 @@ const EXECUTABLE_KEYWORDS = [
   'typecycling', // scenario-xx-typecycling
   'ninjutsu', // scenario-xx-ninjutsu (CR 702.49a, unverified)
   'multikicker', // scenario-xx-multikicker
+  'kickerAndOr', // scenario-kicker-and-or
   'buyback', // scenario-xx-galadriel-g3-spells
   'offspring', // scenario-xx-offspring
   'skulk', // scenario-xx-keywords2-combat
@@ -203,6 +205,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   afterlife: { kind: 'afterlife', count: 1 },
   fabricate: { kind: 'fabricate', count: 2 },
   graft: { kind: 'graft', count: 3 },
+  bloodthirst: { kind: 'bloodthirst', count: 2 },
   backup: { kind: 'backup', count: 1 },
   persist: { kind: 'persist' },
   undying: { kind: 'undying' },
@@ -218,6 +221,10 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   },
   ninjutsu: { kind: 'ninjutsu', cost: [{ kind: 'mana', symbols: ['1', 'R'] }] },
   multikicker: { kind: 'multikicker', cost: [{ kind: 'mana', symbols: ['2'] }] },
+  kickerAndOr: {
+    kind: 'kickerAndOr',
+    costs: [[{ kind: 'mana', symbols: ['G'] }], [{ kind: 'mana', symbols: ['1', 'U'] }]],
+  },
   buyback: { kind: 'buyback', cost: [{ kind: 'mana', symbols: ['2'] }] },
   offspring: { kind: 'offspring', cost: [{ kind: 'mana', symbols: ['1'] }] },
   skulk: { kind: 'skulk' },

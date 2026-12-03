@@ -1941,6 +1941,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       const spell = object(effect.spell);
       return spell === UNSAID ? UNSAID : `${capital(spell)} gains sunburst`;
     }
+    case 'copyStackObjects':
+      // Ulalek, Fused Atrocity (CR 707.10, 707.10c): the controller's spells, or other abilities, on the stack.
+      return `Copy all ${effect.what === 'spells' ? 'spells' : 'other activated and triggered abilities'} you control${effect.newTargets === 'may' ? '. You may choose new targets for the copies' : ''}`;
     case 'doubleSpellX':
       // CR 107.3 (Unbound Flourishing): the X of the spell that was cast.
       return object(effect.spell) === UNSAID ? UNSAID : 'Double the value of X';

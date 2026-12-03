@@ -40,6 +40,7 @@ import {
   evokeExileOf,
   flashbackCostOf,
   graveyardCostOf,
+  kickerAndOrCostsOf,
   kickerLikeCostOf,
   manaCostAsFlashbackCost,
   manaSymbolsOf,
@@ -50,6 +51,7 @@ import {
   replicateCostOf,
 } from './alt-costs';
 import { beholdCandidates } from './behold';
+import { colorReductionFor, reduceColored } from './color-reduction';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { costIncreaseFor } from './cost-increase';
@@ -57,6 +59,7 @@ import { derive } from './derive';
 import { expandKeywords } from './derive-keywords';
 import { costReductionSources } from './derive-statics';
 import { amountOf } from './effect-support';
+import { emergeReduction } from './emerge';
 import { lifeOf } from './enters';
 import { escapeOf, grantedEscapeOf } from './escape-grant';
 import { faceDownByAlternative, faceDownSpellFields, isFaceDown } from './face-down';
@@ -253,6 +256,8 @@ function reductionFor(
     total += amountOf(state, a.static.amount, { controller: seat, source: spell.id, ...base }, []);
   }
   for (const source of costReductionSources(state)) {
+    // Issue 115: a reduction of colored mana only takes no generic mana (`colorReductionFor`).
+    if (source.colors !== undefined) continue;
     // The filter describes a spell being cast: it is on the stack (CR 601.2a).
     const ctx: SelectContext = {
       controller: controllerOf(state, source.object),
@@ -289,6 +294,11 @@ export interface CostRequest {
    * out it is 1 for a kicked spell and 0 for one that is not, which is all plain Kicker has.
    */
   readonly kicks?: number;
+  /**
+   * Which kicker costs of a "Kicker [A] and/or [B]" are paid (CR 702.33b): 0 for the first, 1 for the second. Left out, what the spell on the stack says
+   * (`StackData.kickers`); none for a card that is not on the stack yet.
+   */
+  readonly kickers?: readonly number[];
   /** How many times the replicate cost is paid (CR 702.56a, D-129): 0 when it is not, or the spell has none. */
   readonly replicas?: number;
   /** Whether the buyback cost is paid (CR 702.27a): left out, what the spell on the stack says (`StackData.boughtBack`); false for a card that is not on the stack yet. */
@@ -324,6 +334,11 @@ export interface CostRequest {
    * chosen yet, the most any creature could take off when `optimistic`.
    */
   readonly harmonizeTap?: ObjectId | null;
+  /**
+   * The permanent sacrificed for an emerge cost (CR 702.119a): left out, what the spell on the stack says (`StackData.emergeSacrifice`) and, while nothing is chosen yet, the
+   * most any candidate could take off when `optimistic`.
+   */
+  readonly emergeSacrifice?: ObjectId;
   /** Whether a reduction that depends on the spell's targets is counted although none is chosen yet (D-207): the check that a spell may be cast at all. */
   readonly optimistic?: boolean;
   /**
@@ -496,6 +511,13 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   if (kicker !== null) {
     for (let i = 0; i < kicks; i += 1) symbols.push(...withX(manaSymbolsOf(kicker), x));
   }
+  // CR 702.33b, 601.2f: each kicker cost of a "Kicker [A] and/or [B]" the caster chose to pay is added (mana only, no X).
+  const andOr = kickerAndOrCostsOf(face);
+  if (andOr !== null) {
+    for (const i of request.kickers ?? spell.stack?.kickers ?? []) {
+      symbols.push(...manaSymbolsOf(andOr[i] ?? []));
+    }
+  }
   // CR 702.56a: a replicate cost is an additional cost, paid once for each time the caster chose (mana only).
   const replicate = (request.replicas ?? 0) > 0 ? replicateCostFor(state, spell, face) : null;
   if (replicate !== null) {
@@ -602,6 +624,8 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     (alternative === 'lifeForMana' ? manaValue(withX(face?.manaCost ?? [], x)) : 0) +
     // CR 118.9, 118.4 (Snuff Out): "You may pay 4 life rather than pay this spell's mana cost": the life of the alternative cost.
     (alternative === 'payLife' ? (alternativeOf(face, 'payLife')?.life ?? 0) : 0) +
+    // CR 118.9, 119.4 (Bismuth Mindrender: "by paying life equal to the spell's mana value rather than paying its mana cost"): the life of a free cast's alternative cost.
+    lifeOf(payInstead ?? []) +
     perX.life * x;
   // D-386 (CR 107.3a, 601.2f): "discard X cards" is X cards of the hand in the total cost.
   discard += (perX.discard ?? 0) * x;
@@ -611,8 +635,16 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   if (alternative === 'retrace' || alternative === 'jumpStart') discard += 1;
   // CR 702.152a, 118.9 ("Blitz—{2}{R}{R}, Discard a card."): the cards of the hand a blitz cost discards are part of the alternative cost.
   if (alternative === 'blitz') discard += alternativeOf(face, 'blitz')?.discard ?? 0;
+  // Issue 115 (Morophon, the Boundless; CR 601.2f, 118.7e, 118.7f): the reductions of colored mana only, applied with the generic ones (the order does not matter: they touch different symbols).
+  const colorsOff = colorReductionFor(
+    state,
+    spell,
+    request.excluded,
+    request.optimistic === true,
+    request.zone,
+  );
   const reduced = reduceGeneric(
-    symbols,
+    colorsOff.length === 0 ? symbols : reduceColored(symbols, colorsOff),
     reductionFor(
       state,
       seat,
@@ -629,6 +661,17 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
             state,
             seat,
             request.harmonizeTap === undefined ? spell.stack?.harmonizeTap : request.harmonizeTap,
+            request.optimistic === true,
+          )
+        : 0) +
+      // CR 702.119a (Emerge): the sacrificed permanent's mana value in generic mana off the total cost.
+      (alternative === 'sacrificePermanents'
+        ? emergeReduction(
+            state,
+            seat,
+            request.excluded ?? spell.id,
+            face,
+            request.emergeSacrifice ?? spell.stack?.emergeSacrifice,
             request.optimistic === true,
           )
         : 0),
