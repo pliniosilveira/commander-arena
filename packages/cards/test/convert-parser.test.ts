@@ -881,6 +881,7 @@ describe('unmatched abilities', () => {
       'effect.exile-on-resolve-linked',
       'effect.double-x',
       'effect.copy-spell-or-ability',
+      'effect.copy-ability-colorless-source',
       'effect.copy-all-on-stack',
       'effect.offer-put-opponent-exile-graveyards',
       'effect.counter-that-unless',
