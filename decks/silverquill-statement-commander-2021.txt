@@ -79,9 +79,3 @@ Mainboard
 1x Vow of Duty
 1x Windborn Muse
 1x Zetalpa, Primal Dawn
-
----
-
-Unsupported cards (27): Author of Shadows; Bloodthirsty Blade; Bold Plagiarist; Boreas Charger; Cunning Rhetoric; Deathbringer Liege; Deathbringer Regent; Duelist's Heritage; Elite Scaleguard; Fain, the Broker; Gideon, Champion of Justice; Guardian Archon; Incarnation Technique; Infernal Offering; Magister of Worth; Necropolis Regent; Oblation; Oreskos Explorer; Orzhov Advokist; Pendant of Prosperity; Scholarship Sponsor; Spectral Searchlight; Stalking Leonin; Stinging Study; Tempting Contract; Teysa, Envoy of Ghosts; Victory Chimes
-
-Unsupported cards, and why each is blocked:
