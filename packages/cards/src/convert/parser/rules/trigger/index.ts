@@ -58,6 +58,7 @@ import { EXILE_CAST_TRIGGER_RULES } from './exile-cast';
 import { EXILE_COUNTER_TRIGGER_RULES } from './exile-counter';
 import { EXPEND_TRIGGER_RULES } from './expend';
 import { EXPLORES_TRIGGER_RULES } from './explores';
+import { FINAL_CHAPTER_TRIGGER_RULES } from './final-chapter';
 import { FLINT_TRIGGER_RULES } from './flint';
 import { GALADRIEL_G1_TRIGGER_RULES } from './galadriel-g1';
 import { GALADRIEL_G3_TRIGGER_RULES } from './galadriel-g3';
@@ -90,6 +91,7 @@ import { QUANDRIX_E_TRIGGER_RULES } from './quandrix-e';
 import { RECURSION_TRIGGER_RULES } from './recursion';
 import { RIDERS_C_TRIGGER_RULES } from './riders-c';
 import { ROOM_TRIGGER_RULES } from './room';
+import { SACRIFICE_AND_GRAVEYARD_TRIGGER_RULES } from './sacrifice-and-graveyard';
 import {
   attachedSubject,
   isPlainLandYouControl,
@@ -692,7 +694,7 @@ export const TRIGGER_ATTACKS_UNBLOCKED = singleEvent(
 export const TRIGGER_OR = defineRule<IrTrigger>({
   id: 'trigger.or',
   family: 'trigger',
-  leading: ['~', 'another', 'a', 'an', 'your'],
+  leading: ATTACHABLE_LEADING,
   cites: ['CR 603.2 (Handling Triggered Abilities)', 'CR 603.2c (Handling Triggered Abilities)'],
   examples: [
     '~ enters or attacks',
@@ -718,8 +720,14 @@ export const TRIGGER_OR = defineRule<IrTrigger>({
     // CR 510.2, 603.2c: Misfortune Teller.
     '~ enters or deals combat damage to a player',
     '~ attacks or deals combat damage to a player',
+    // Wand of Orcus (CR 301.5a, 508.1, 509.1, 603.2c): the creature an Equipment is attached to, as in a trigger of one event.
+    'equipped creature attacks or blocks',
+    'enchanted creature attacks or blocks',
   ],
   rejects: [
+    // The permanent attached to never "enters" while attached (CR 301.5c, 303.4): only the one-event rules read it.
+    'equipped creature enters or attacks',
+    'equipped creatures attacks or blocks',
     '~ deals combat damage to a player or enters',
     '~ enters or deals combat damage to a player or planeswalker',
     '~ enters or deals combat damage to a creature',
@@ -759,10 +767,17 @@ export const TRIGGER_OR = defineRule<IrTrigger>({
         return allOr || commaList;
       },
     );
-    const r = sequence(triggerSubject('trigger.or'), events)(ctx, pos);
+    const r = sequence(permanentOrAttachedSubject('trigger.or'), events)(ctx, pos);
     if (!r.ok) return r;
     const [subject, [first, more]] = r.value;
     const rest = more.map(([, e]) => e);
+    // "Equipped creature attacks or blocks" (Wand of Orcus): an attached permanent with an event it can have while attached; "enters" is not one.
+    if (
+      (subject.det === 'enchanted' || subject.det === 'equipped') &&
+      [first, ...rest].includes('enters')
+    ) {
+      return fail(ctx, pos);
+    }
     const span = { start: pos, end: r.pos };
     const alternatives = rest.map((event) => trigger('trigger.or', span, event, { subject }));
     return {
@@ -1028,23 +1043,36 @@ type Aimed =
       readonly what: string;
       readonly yours: boolean;
       readonly modified?: true;
+      /** Exterminator Magmarch: "that targets only a single nonland permanent an opponent controls": the kind is every permanent but a land. */
+      readonly nonland?: true;
+      /** Exterminator Magmarch: "an opponent controls", the permanent is controlled by an opponent of the controller of the ability. */
+      readonly theirs?: true;
       /** Issue 144 (CR 115.9c): "that targets only a single creature you control", the spell's targets are one object of this kind. */
       readonly only?: true;
     }
   | { readonly kind: 'self'; readonly only: boolean }
   | { readonly kind: 'any' };
 
-const AIMED: Parser<Aimed> = map(
-  pattern(
-    /\s?that targets (an? |only a single )(modified )?(creature|artifact|enchantment|land|planeswalker|permanent)( you control)?(?![\p{L}\p{N}])/iu,
+const AIMED: Parser<Aimed> = satisfy(
+  map(
+    pattern(
+      /\s?that targets (an? |only a single )(modified |nonland )?(creature|artifact|enchantment|land|planeswalker|permanent)( you control| an opponent controls)?(?![\p{L}\p{N}])/iu,
+    ),
+    (m): Aimed => ({
+      kind: 'object',
+      what: (m[3] ?? '').toLowerCase(),
+      yours: m[4]?.trim() === 'you control',
+      ...(m[4]?.trim() === 'an opponent controls' ? { theirs: true as const } : {}),
+      ...(m[1]?.startsWith('only') === true ? { only: true as const } : {}),
+      ...(m[2]?.trim() === 'modified' ? { modified: true as const } : {}),
+      ...(m[2]?.trim() === 'nonland' ? { nonland: true as const } : {}),
+    }),
   ),
-  (m): Aimed => ({
-    kind: 'object',
-    what: (m[3] ?? '').toLowerCase(),
-    yours: m[4] !== undefined,
-    ...(m[1]?.startsWith('only') === true ? { only: true as const } : {}),
-    ...(m[2] === undefined ? {} : { modified: true as const }),
-  }),
+  // "an opponent controls" (Exterminator Magmarch) is read after "only a single" alone, and "nonland" only for a permanent of any kind.
+  (a) =>
+    a.kind === 'object' &&
+    (a.theirs !== true || a.only === true) &&
+    (a.nonland !== true || a.what === 'permanent'),
 );
 
 /** D-437: "that targets ~", "that targets only ~" (the `~` is the permanent with the ability). */
@@ -1067,6 +1095,8 @@ function aimedFilter(aimed: Aimed): IrFilter {
   const yours = {
     ...(aimed.yours ? { controller: 'you' as const } : {}),
     ...(aimed.modified === true ? { modified: true as const } : {}),
+    ...(aimed.theirs === true ? { controller: 'opponent' as const } : {}),
+    ...(aimed.nonland === true ? { notTypes: ['land'] } : {}),
   };
   return aimed.what === 'permanent'
     ? { ...yours, raw: aimed.what }
@@ -1129,6 +1159,8 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
     // Issue 144 (Frontline Heroism, CR 115.9c): the spell's targets are one creature you control.
     'you cast a spell that targets only a single creature you control',
     'you cast an instant or sorcery spell that targets only a single creature',
+    // Exterminator Magmarch.
+    'you cast an instant or sorcery spell that targets only a single nonland permanent an opponent controls',
     'a player casts an instant or sorcery spell that targets only ~',
     // D-437: a second kind of spell joined with "or".
     'you cast an Equipment spell or a spell that targets a creature you control',
@@ -1182,6 +1214,8 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
     'you cast a spell that targets only a single',
     'you cast a spell that targets only a single creature you controlled',
     'you cast a spell that targets only a single Dragon',
+    'you cast a spell that targets only a single nonland creature an opponent controls',
+    'you cast a spell that targets a nonland permanent an opponent controls',
     'you cast a spell that targets only',
     'you cast a spell that targets it',
     'you cast an instant or sorcery spell or a spell that targets ~',
@@ -1824,6 +1858,8 @@ export const TRIGGER_RULES = [
   ...EXILE_CAST_TRIGGER_RULES,
   // Sauron deck (March from the Black Gate): "~ enters and whenever an Army you control attacks" starts like `trigger.enters`, which stops before the rest.
   ...ENTERS_AND_ATTACKS_TRIGGER_RULES,
+  // Desert Warfare: "you sacrifice a Desert and whenever a Desert card is put into your graveyard from your hand or library" starts like `trigger.sacrifice`, which stops before the rest.
+  ...SACRIFICE_AND_GRAVEYARD_TRIGGER_RULES,
   // Quandrix Unlimited deck, group E: "you cast a spell with {X} in its mana cost" and its first-each-turn form start like `trigger.cast`, which stops before the rest.
   ...QUANDRIX_E_TRIGGER_RULES,
   // Quandrix Unlimited deck, group I: "you cast an instant or sorcery spell or activate an ability, if ... contains {X}" starts like `trigger.cast`, which stops before the rest.
@@ -1853,6 +1889,8 @@ export const TRIGGER_RULES = [
   ...SUSPECT_TRIGGER_RULES,
   ...UNBLOCKED_TRIGGER_RULES,
   ...TURN_FACE_UP_TRIGGER_RULES,
+  // Enduring Enchantments deck, group A (Narci, Fable Singer): "the final chapter ability of a Saga you control resolves".
+  ...FINAL_CHAPTER_TRIGGER_RULES,
   // CR 701.44a: "a creature you control explores", with the card revealed.
   ...EXPLORES_TRIGGER_RULES,
   ...ENCHANTED_MANA_TRIGGER_RULES,

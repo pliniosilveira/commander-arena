@@ -22,9 +22,12 @@ export function manaChoiceLabel(
   color: ManaColor | null,
   combination: readonly ManaColor[] | undefined,
   extraColors?: readonly ManaColor[],
+  /** CR 118.3, 122.1 (Mage-Ring Network): the counters a cost "Remove any number of storage counters" removes for this choice. */
+  removed?: number,
   /** CR 605.1a, 608.2d (Victory Chimes, Spectral Searchlight): the seat of the player the mana is for, when it is not the player who taps. */
   forPlayer?: number,
 ): string {
+  if (removed !== undefined) return `Remove ${removed} ${removed === 1 ? 'counter' : 'counters'}`;
   // CR 605.1b, 106.1b: "adds an additional one mana of any color" on the land: the choice of the additional mana is part of the label.
   const extra = extraColors === undefined ? '' : `, plus an additional ${extraColors.join('')}`;
   if (forPlayer !== undefined)

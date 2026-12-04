@@ -21,6 +21,7 @@ import {
 } from './cast-cost';
 import { costIncreaseSources } from './cost-increase';
 import { abilityReductionSources, costReductionSources } from './derive-statics';
+import { discardsByTargetManaValue, holdsCardOfManaValueOf } from './discard-cost';
 import { legalTargets, type SelectContext } from './select';
 import { flashSlotOf, type PayableOnly } from './target-choice';
 
@@ -124,4 +125,27 @@ export function payableEquipTargets(
     }
   }
   return { objects: ids, players: payableWithout };
+}
+
+/**
+ * Kozilek, the Great Distortion (CR 202.3, 602.2b): the targets of the first slot of the ability being activated after which its cost can be paid when the cost discards a card with the
+ * mana value of the spell targeted: only the spells the hand holds a card of the same mana value for, or null when the cost has no such discard.
+ */
+export function discardMatchedTargets(
+  state: GameState,
+  casting: CastingContext,
+  specs: readonly TargetSpec[],
+  ctx: SelectContext,
+): PayableOnly {
+  const activation = casting.activation;
+  if (activation === null || !discardsByTargetManaValue(activation.ability.cost)) return null;
+  const spec = specs[payableSlotOf(specs)];
+  if (spec === undefined) return null;
+  const ids: ObjectId[] = [];
+  for (const target of legalTargets(state, spec, ctx)) {
+    if (target.kind === 'object' && holdsCardOfManaValueOf(state, casting.seat, target.id)) {
+      ids.push(target.id);
+    }
+  }
+  return { objects: ids, players: false };
 }

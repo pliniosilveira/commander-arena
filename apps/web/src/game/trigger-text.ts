@@ -552,6 +552,12 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       const what = subjectPhrase(trigger.what, ctx);
       return what === null ? null : `Whenever ${what} becomes monstrous`;
     }
+    case 'finalChapterResolves': {
+      // CR 714.2d (Narci, Fable Singer): "Whenever the final chapter ability of a Saga you control resolves".
+      const what = subjectPhrase(trigger.what, ctx);
+      if (what === null) return null;
+      return `Whenever the final chapter ability of ${what} resolves`;
+    }
     case 'explores': {
       // CR 701.44a: "Whenever a creature you control explores a land card".
       const what = subjectPhrase(trigger.what, ctx);
@@ -636,9 +642,11 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       const place =
         trigger.from === 'library'
           ? 'from your library'
-          : trigger.from === 'notBattlefield'
-            ? 'from anywhere other than the battlefield'
-            : 'from anywhere';
+          : trigger.from === 'handOrLibrary'
+            ? 'from your hand or library'
+            : trigger.from === 'notBattlefield'
+              ? 'from anywhere other than the battlefield'
+              : 'from anywhere';
       const graveyard = trigger.who === 'any' ? 'a graveyard' : 'your graveyard';
       return `Whenever ${cards} ${verb} put into ${graveyard} ${place}${
         trigger.firstTimeEachTurn === true ? ' for the first time each turn' : ''

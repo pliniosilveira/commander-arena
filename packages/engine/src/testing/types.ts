@@ -3,7 +3,7 @@
  * directly and then drives it only through applyAction.
  */
 import type { CastAlternativeKind } from '../ast/features';
-import type { UndercityRoom, Zone } from '../ast/types';
+import type { DungeonRoom, Zone } from '../ast/types';
 import type { CardDefinition } from '../cards/definition';
 import type { CardType, PartyType } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
@@ -302,6 +302,8 @@ export interface CastHandle {
           /** The permanent a cost "Sacrifice a Spirit" gives up (D-222): needed when the player has more than one. */
           readonly sacrifice?: CardRef;
           readonly tapped?: CardRef;
+          readonly exiled?: readonly CardRef[];
+          readonly removed?: number;
         }
     )[],
   ): Actor;
@@ -372,6 +374,10 @@ export interface TapOptions {
   readonly tapped?: CardRef;
   /** The player who gets the mana of an ability that gives it to a player of the controller's choice (Victory Chimes, Spectral Searchlight): another player's seat; left out, the tapping player. */
   readonly forPlayer?: SeatId;
+  /** The cards of the player's graveyard a cost "Exile seven cards from your graveyard" exiles (Sunken Palace, CR 118.3): the oldest are taken when left out. */
+  readonly exiled?: readonly CardRef[];
+  /** The number of counters a cost "Remove any number of storage counters from this land" removes (Mage-Ring Network, CR 118.3): 1 up to the counters on it, and the mana it makes. */
+  readonly removed?: number;
 }
 
 export interface PlayLandOptions {
@@ -645,8 +651,8 @@ export interface Expectations {
   monarch(seat: SeatId | null): void;
   /** `seat` has the initiative (CR 726), or nobody does when `seat` is null. */
   initiative(seat: SeatId | null): void;
-  /** `seat`'s venture marker is on this room of Undercity (CR 309.4), or they are in no dungeon when `room` is null. */
-  dungeon(seat: SeatId, room: UndercityRoom | null): void;
+  /** `seat`'s venture marker is on this room of their dungeon (CR 309.4; the room names differ across the dungeons), or they are in no dungeon when `room` is null. */
+  dungeon(seat: SeatId, room: DungeonRoom | null): void;
   /** The game is `'day'`, `'night'`, or neither when `designation` is null (CR 731.1). */
   dayNight(designation: 'day' | 'night' | null): void;
   /** The Ring has tempted `seat` this many times (CR 701.54c, D-196); 0 means it has not, and the seat has no emblem. */

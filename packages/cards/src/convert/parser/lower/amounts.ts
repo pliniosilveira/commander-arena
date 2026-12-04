@@ -838,7 +838,15 @@ export function lowerAmount(
       }
       const filter = countFilter(amount.of);
       if (!filter.ok) return filter;
-      return { ok: true, value: { kind: 'greatestCountOfAnOpponent', filter: filter.value }, rule };
+      return {
+        ok: true,
+        value: {
+          kind: 'greatestCountOfAnOpponent',
+          filter: filter.value,
+          ...(amount.anyPlayer === true ? { anyPlayer: true as const } : {}),
+        },
+        rule,
+      };
     }
     case 'damageDealtToThisTurn': {
       const blocked = needs('damageDealtToThisTurn');
@@ -954,6 +962,9 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'opponentCount' }, rule };
     }
+    case 'playersLost':
+      // Read by a static ability's "+N/+N for each" only (`lowerStaticPtStep`): as an instruction's amount it is not a number the engine reads.
+      return { ok: false, needs: [], at: amount.span, rule };
     case 'playerCount': {
       // CR 102.1, 608.2c: the number of players the noun names ("each player who lost life this turn"), read as the amount is read.
       const blocked = needs('playerCount');
@@ -992,6 +1003,23 @@ export function lowerAmount(
             of: [
               { kind: 'manaValueOf', of: { kind: 'triggerSubject' } },
               { kind: 'manaSpent', of: { kind: 'triggerSubject' } },
+            ],
+          },
+          rule,
+        };
+      }
+      // CR 402.1, 107.1b, 608.2c (Kozilek, the Great Distortion): "if you have fewer than seven cards in hand, draw cards equal to the difference": the number less the cards in the controller's hand
+      // now (the condition says the hand is smaller, so the gap is never negative).
+      if (!ctx.choseAPlayer && ctx.comparedHandLimit !== null) {
+        const gap = needs('subtract') ?? needs('countOf');
+        if (gap !== null) return gap;
+        return {
+          ok: true,
+          value: {
+            kind: 'subtract',
+            of: [
+              ctx.comparedHandLimit,
+              { kind: 'countOf', filter: { zone: 'hand', controller: 'you' } },
             ],
           },
           rule,
@@ -1278,6 +1306,16 @@ export function lowerStaticPtStep(
       rule,
     };
   }
+  // CR 104.3, 800.4a, 613.4c (Rampant Frogantua): "+10/+10 for each player who has lost the game": the engine's `playersLost`; the step is the factor.
+  if (count.kind === 'playersLost') {
+    const missing = missingFeatures(['amount:playersLost']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    return {
+      ok: true,
+      value: { kind: 'playersLost', ...(step === 1 ? {} : { factor: step }) },
+      rule,
+    };
+  }
   // D-539 (CR 613.4c): "+1/+1 for each land you control and each land card in your graveyard": the sum of counts; a step other than 1 of a sum is not a multiple the engine reads.
   if (count.kind === 'sum') {
     return step === 1
@@ -1510,6 +1548,7 @@ export const AMOUNT_NEEDS = [
   'amount:sum',
   'amount:extreme',
   'amount:opponentCount',
+  'amount:playersLost',
   'amount:playerCount',
   'amount:opponentsWithMore',
   'amount:chosenPlayerLead',

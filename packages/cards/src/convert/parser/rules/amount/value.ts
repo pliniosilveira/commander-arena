@@ -550,7 +550,7 @@ const STAT_OF =
   };
 
 const MANA_VALUE_OF_HEAD =
-  /(its|that (?:creature|permanent|card|spell|enchantment|artifact|land|planeswalker)['’]s|the sacrificed (?:creature|permanent|artifact|enchantment)['’]s) mana value(?![\p{L}\p{N}])/iu;
+  /(its|that (?:creature|permanent|card|spell|enchantment|saga|artifact|land|planeswalker)['’]s|the sacrificed (?:creature|permanent|artifact|enchantment)['’]s) mana value(?![\p{L}\p{N}])/iu;
 
 /** "its mana value", "that card's mana value" (CR 202.3). */
 const MANA_VALUE_OF =
@@ -945,12 +945,16 @@ const GREATEST_COUNT_OF_AN_OPPONENT = (rule: string): Parser<IrAmount> => {
     if (!r.ok) return r;
     const [, filter] = r.value.value;
     // The phrase reads " an opponent controls" as the controller `opponent`; "your opponents control" is the same controller, so the words are checked.
-    if (
-      filter.controller !== 'opponent' ||
-      !/ an opponent controls$/iu.test(ctx.text.slice(pos, r.pos))
-    ) {
+    // Investigator's Journal (CR 109.4): "the greatest number of creatures a player controls" has no controller in the phrase; the words " a player controls" follow it.
+    const anyPlayer = filter.controller === undefined;
+    const tail = anyPlayer ? literal(' a player controls')(ctx, r.pos) : null;
+    if (anyPlayer ? tail === null || !tail.ok : filter.controller !== 'opponent') {
       return fail(ctx, pos);
     }
+    if (!anyPlayer && !/ an opponent controls$/iu.test(ctx.text.slice(pos, r.pos))) {
+      return fail(ctx, pos);
+    }
+    const end = tail?.ok === true ? tail.pos : r.pos;
     const { controller: _opponent, ...kind } = filter;
     const of: IrNoun = {
       kind: 'noun',
@@ -964,8 +968,13 @@ const GREATEST_COUNT_OF_AN_OPPONENT = (rule: string): Parser<IrAmount> => {
     };
     return {
       ok: true,
-      value: { kind: 'greatestCountOfAnOpponent', of, span: r.value.span },
-      pos: r.pos,
+      value: {
+        kind: 'greatestCountOfAnOpponent',
+        of,
+        span: { start: r.value.span.start, end },
+        ...(anyPlayer ? { anyPlayer: true as const } : {}),
+      },
+      pos: end,
     };
   };
 };
@@ -1169,6 +1178,7 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the number of times ~ was kicked',
     'where X is the number of Zombies you control or the number of Zombie cards in your graveyard, whichever is greater',
     'where X is the number of creatures on the battlefield',
+    'where X is the number of creatures they control of the chosen type',
     'where X is the number of creatures in your party',
     'where X is the number of creatures attacking you',
     'where X is the greatest power among creatures you control',
@@ -1407,6 +1417,7 @@ export const AMOUNT_FOR_EACH_THIS_WAY = defineRule<IrAmount>({
     'for each creature sacrificed this way',
     'for each permanent sacrificed this way',
     'for each card exiled this way',
+    'for each creature card exiled this way',
     'for each card discarded this way',
     'for each counter removed this way',
     'for each creature destroyed this way',
@@ -1447,6 +1458,23 @@ export const AMOUNT_FOR_EACH_THIS_WAY = defineRule<IrAmount>({
         ok: true,
         value: { kind: 'exiledAsCost', span: { start: pos, end: exiled.pos } },
         pos: exiled.pos,
+      };
+    }
+    // The Binding of the Titans (CR 608.2c, 404.1): "for each creature card exiled this way": the creature cards (never tokens) the `exile` before it exiled.
+    const exiledCreatureCards = pattern(/for each creature card exiled this way(?![\p{L}\p{N}])/iu)(
+      ctx,
+      pos,
+    );
+    if (exiledCreatureCards.ok) {
+      return {
+        ok: true,
+        value: {
+          kind: 'thisWay',
+          what: 'exiledCreatureCards',
+          words: ['creature'],
+          span: { start: pos, end: exiledCreatureCards.pos },
+        },
+        pos: exiledCreatureCards.pos,
       };
     }
     // Communal Brewing (CR 121.1, 608.2c): "for each card drawn this way": the cards the draws before it drew, whoever drew them.

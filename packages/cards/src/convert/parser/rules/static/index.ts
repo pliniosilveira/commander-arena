@@ -34,7 +34,11 @@ import { DRAGON_STATIC_RULES } from './dragons';
 import { EACH_SPELL_COST_STATIC_RULES } from './each-spell-cost';
 import { EDHREC_STATIC_RULES } from './edhrec';
 import { EMINENCE_STATIC_RULES } from './eminence';
-import { STATIC_PAY_ENERGY_ALT_COST, STATIC_PAY_ZERO_ALT_COST_FROM_EXILE } from './energy-alt';
+import {
+  STATIC_PAY_ENERGY_ALT_COST,
+  STATIC_PAY_ZERO_ALT_COST_COLORLESS_FROM_HAND,
+  STATIC_PAY_ZERO_ALT_COST_FROM_EXILE,
+} from './energy-alt';
 import { EQUIPMENT_KIT_STATIC_RULES } from './equipment-kit';
 import { ETERNAL_MIGHT_STATIC_RULES } from './eternal-might';
 import { EXILE_SPELL_GRANT_STATIC_RULES } from './exile-spell-grant';
@@ -45,6 +49,7 @@ import { GALADRIEL_G3_STATIC_RULES } from './galadriel-g3';
 import { GISA_G4_STATIC_RULES } from './gisa-g4';
 import { GRAND_LARCENY_C_STATIC_RULES } from './grand-larceny-c';
 import { GRANT_STATIC_RULES } from './grants';
+import { GROUP_CONDITIONAL_ALSO_STATIC_RULES } from './group-conditional-also';
 import { GROUP_LOSES_STATIC_RULES } from './group-loses';
 import { HAND_SIZE_STATIC_RULES } from './hand-size';
 import { HASHATON_G2_STATIC_RULES } from './hashaton-group-2';
@@ -69,6 +74,7 @@ import { PRISMARI_G1_STATIC_RULES } from './prismari-g1';
 import { PT_COUNT_STATIC_RULES } from './pt-count';
 import { PT_COUNTERS_ON_SOURCE_STATIC_RULES } from './pt-counters-on-source';
 import { RESTRICTION_STATIC_RULES } from './restrictions';
+import { ROOM_ABILITIES_STATIC_RULES } from './room-abilities';
 import { SAME_NAME_GOADED_STATIC_RULES } from './same-name-goaded';
 import { SHALAI_STATIC_RULES } from './shalai';
 import { SKIP_EXTRA_TURNS_STATIC_RULES } from './skip-extra-turns';
@@ -147,6 +153,8 @@ export const STATIC_RULES = [
   ...JESKAI_FLASHBACK_STATIC_RULES,
   // Aminatou, Veil Piercer; The Master of Keys: "Each enchantment card in your hand has miracle. ...", "... in your graveyard has escape. ...".
   ...MANA_COST_KEYWORD_GRANT_STATIC_RULES,
+  // Blood Rites deck (issue 135, Radiant Destiny): "Creatures you control of the chosen type get +1/+1. As long as you have the city's blessing, they also have vigilance.", before `static.permanents`, which reads its first sentence.
+  ...GROUP_CONDITIONAL_ALSO_STATIC_RULES,
   ...GRANT_STATIC_RULES,
   // Multiclass Baldric: "Equipped creature has lifelink if you control a Cleric, deathtouch if ...", "As long as you have a full party, prevent all damage that would be dealt to equipped creature."
   ...ATTACHED_CONDITION_STATIC_RULES,
@@ -204,6 +212,7 @@ export const STATIC_RULES = [
   // Aetherdrift energy deck (issue 105): "You may pay eight {E} rather than pay the mana cost for permanent spells you cast."
   STATIC_PAY_ENERGY_ALT_COST,
   STATIC_PAY_ZERO_ALT_COST_FROM_EXILE,
+  STATIC_PAY_ZERO_ALT_COST_COLORLESS_FROM_HAND,
   // Miracle Worker deck (issue 109): "Once during each of your turns, you may cast a spell from your hand by paying life equal to its mana value rather than paying its mana cost."
   STATIC_CAST_ONCE_EACH_TURN,
   STATIC_CAST_FROM_HAND_FREE,
@@ -215,6 +224,8 @@ export const STATIC_RULES = [
   ...SKIP_EXTRA_TURNS_STATIC_RULES,
   // Everlasting Torment: "Players can't gain life.", "Damage can't be prevented.", "All damage is dealt as though its source had wither."
   ...WORLD_RULES_STATIC_RULES,
+  // CR 603.2d (Hama Pashar, Ruin Seeker): "Room abilities of dungeons you own trigger an additional time."
+  ...ROOM_ABILITIES_STATIC_RULES,
   // Sludge Monster: "Non-Horror creatures with slime counters on them lose all abilities and have base power and toughness 2/2."
   ...GROUP_LOSES_STATIC_RULES,
   // Hashaton deck, group 6 (D-377): "You and creatures you control have protection from the chosen card type."

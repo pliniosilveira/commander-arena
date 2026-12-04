@@ -38,6 +38,7 @@ export function optionText(
     | 'protector'
     | 'chooseOpponent'
     | 'dungeonRoom'
+    | 'dungeon'
     | 'option'
     | 'effect'
     | 'riot'
@@ -48,7 +49,8 @@ export function optionText(
     | 'manaColor'
     | 'resolvingValue'
     | 'protectionCardType'
-    | 'counterPick',
+    | 'counterPick'
+    | 'drawRevealKind',
   option: string,
 ): string {
   // D-451: "gains protection from the color of your choice", answered with a color letter.
@@ -103,6 +105,7 @@ export function purposeNoun(
     | 'protector'
     | 'chooseOpponent'
     | 'dungeonRoom'
+    | 'dungeon'
     | 'option'
     | 'effect'
     | 'riot'
@@ -115,8 +118,10 @@ export function purposeNoun(
     | 'manaColor'
     | 'resolvingValue'
     | 'protectionCardType'
-    | 'counterPick',
+    | 'counterPick'
+    | 'drawRevealKind',
 ): string {
+  if (purpose === 'drawRevealKind') return 'land or nonland';
   if (purpose === 'counterPick') return 'counter';
   if (purpose === 'meldOrder') return 'order of the two cards';
   if (purpose === 'protectionColor' || purpose === 'resolvingColor' || purpose === 'manaColor')
@@ -137,6 +142,7 @@ export function purposeNoun(
   if (purpose === 'protector') return 'protector';
   if (purpose === 'chooseOpponent') return 'opponent';
   if (purpose === 'dungeonRoom') return 'room';
+  if (purpose === 'dungeon') return 'dungeon';
   if (purpose === 'option' || purpose === 'effect') return 'option';
   if (purpose === 'cardType') return 'card type';
   if (purpose === 'planeswalkerType') return 'planeswalker type';

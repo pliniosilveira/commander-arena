@@ -24,6 +24,8 @@ import {
 } from './legality';
 import {
   activationChoices,
+  exileCostOf,
+  manaExileCandidates,
   manaSacrificeCandidates,
   manaTapCandidates,
   tapXFilterOf,
@@ -151,6 +153,14 @@ export function priorityOptions(state: GameState, seat: SeatId): PriorityOption[
         }
         continue;
       }
+      // CR 118.3, 601.2b (Sunken Palace): "Exile seven cards from your graveyard": the player may choose the cards (`Action.exiled`) when the graveyard holds more than the cost exiles;
+      // the one option stands for the default choice (the oldest cards), and any valid choice is accepted.
+      const exileCost = exileCostOf(ability);
+      const exiles = exileCost === null ? [] : manaExileCandidates(state, seat, id, ability);
+      const exileInfo =
+        exileCost !== null && exiles.length > exileCost.count
+          ? { exileCandidates: [...exiles], exileCount: exileCost.count }
+          : {};
       for (const choice of activationChoices(state, obj, ability)) {
         if (gives.length >= 2) {
           for (const sacrifice of gives) {
@@ -160,14 +170,28 @@ export function priorityOptions(state: GameState, seat: SeatId): PriorityOption[
               abilityIndex,
               ...choice,
               sacrifice,
+              ...exileInfo,
             });
           }
         } else if (taps.length >= 2) {
           for (const tapped of taps) {
-            options.push({ kind: 'activateAbility', source: id, abilityIndex, ...choice, tapped });
+            options.push({
+              kind: 'activateAbility',
+              source: id,
+              abilityIndex,
+              ...choice,
+              tapped,
+              ...exileInfo,
+            });
           }
         } else {
-          options.push({ kind: 'activateAbility', source: id, abilityIndex, ...choice });
+          options.push({
+            kind: 'activateAbility',
+            source: id,
+            abilityIndex,
+            ...choice,
+            ...exileInfo,
+          });
         }
       }
       // CR 605.1a, 608.2d (Victory Chimes, Spectral Searchlight): the mana goes to a player of the controller's choice, one option for each other player still in the game; a color

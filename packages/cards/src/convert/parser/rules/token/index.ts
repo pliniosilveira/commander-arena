@@ -30,11 +30,13 @@ import {
   TOKEN_QUOTED_ABILITY_OR_CREW_BONUS,
 } from '../static/quoted';
 import { AURA_TOKEN_RULES } from './aura';
+import { TOKEN_COPY_ADDS_SUBTYPE } from './copy-adds-subtype';
 import {
   TOKEN_COPIES_EXCEPT_ADDITIVE,
   TOKEN_COPIES_HALF_PT,
   TOKEN_COPY_EXCEPT,
   TOKEN_COPY_EXCEPT_ADDITIVE,
+  TOKEN_COPY_EXCEPT_ADDITIVE_COLORED,
 } from './copy-except';
 import { TOKEN_COPY_EXCEPT_PT, TOKEN_COPY_EXCEPT_PT_SUBTYPE } from './copy-except-pt';
 import {
@@ -96,6 +98,7 @@ const PREDEFINED = [
   'Gold',
   'Map',
   'Gingerbrute',
+  'Tarmogoyf',
   'Lander',
   'Wicked Role',
   'Virtuous Role',
@@ -164,6 +167,8 @@ export const TOKEN_PREDEFINED = defineRule<IrToken>({
     'a Clue token',
     'a Gold token',
     'a Gingerbrute token',
+    // Disa the Restless, Tarmogoyf Nest: a Lhurgoyf creature token with a power and toughness defined by the card types in all graveyards.
+    'a Tarmogoyf token',
     // CR 111.10u (Horizon Explorer, Seedship Impact).
     'a Lander token',
     // CR 111.10, 303.7 (Witch's Mark): a Role token.
@@ -1086,6 +1091,7 @@ export const TOKEN_RULES = [
   TOKEN_NONCREATURE_NAMED,
   TOKEN_NUMBER_OF,
   // Before `token.copy`: a family takes the first rule that reads, and the plain copy would stop short of ", except it's ...".
+  TOKEN_COPY_EXCEPT_ADDITIVE_COLORED,
   TOKEN_COPY_EXCEPT,
   TOKEN_COPY_EXCEPT_ADDITIVE,
   TOKEN_COPIES_EXCEPT_ADDITIVE,
@@ -1098,6 +1104,8 @@ export const TOKEN_RULES = [
   TOKEN_COPY_EXCEPT_PT,
   // Nightmare Shepherd: "..., except it's 1/1 and it's a Nightmare in addition to its other types", before the plain copies.
   TOKEN_COPY_EXCEPT_PT_SUBTYPE,
+  // Phantom Steed: "..., except it's an Illusion in addition to its other types", before the plain copies.
+  TOKEN_COPY_ADDS_SUBTYPE,
   // Saw in Half: "two tokens that are copies of that creature, except their power is half ...", before the plain copy.
   TOKEN_COPIES_HALF_PT,
   // Galadriel deck, group 3: "..., except it's not legendary and its starting loyalty is 1", for the same reason.

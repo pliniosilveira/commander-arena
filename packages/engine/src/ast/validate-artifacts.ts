@@ -120,7 +120,10 @@ function hasLinkedExile(e: unknown): boolean {
       JSON.stringify(e).includes('"to":"exile"') &&
       JSON.stringify(e).includes('"linked":true')) ||
     // D-230: a token that copies a creature and remembers the cards the effect before it exiled holds the link itself.
-    JSON.stringify(e ?? null).includes('"linkExiled":true')
+    JSON.stringify(e ?? null).includes('"linkExiled":true') ||
+    // Rod of Absorption (CR 607.2a, 614.1a): a spell exiled as it resolves, remembered by the permanent.
+    (JSON.stringify(e ?? null).includes('"kind":"exileOnResolve"') &&
+      JSON.stringify(e).includes('"linked":true'))
   );
 }
 

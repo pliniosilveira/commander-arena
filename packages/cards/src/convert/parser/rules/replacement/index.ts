@@ -19,6 +19,7 @@ import { DANITHA_G4_REPLACEMENT_RULES } from './danitha-g4';
 import { DIE_REPLACEMENT_RULES } from './die';
 import { DRAGON_REPLACEMENT_RULES } from './dragons';
 import { DRAW_REDIRECT_REPLACEMENT_RULES } from './draw-redirect';
+import { DRAW_REVEAL_REPLACEMENT_RULES } from './draw-reveal';
 import { EDHREC_REPLACEMENT_RULES } from './edhrec';
 import { EMBALM_REPLACEMENT_RULES } from './embalm';
 import { ENERGY_GAIN_REPLACEMENT_RULES } from './energy-gain';
@@ -29,6 +30,7 @@ import { GISA_G5_REPLACEMENT_RULES } from './gisa-g5';
 import { HASHATON_G3_REPLACEMENT_RULES } from './hashaton-group-3';
 import { KEEP_ONE_LOYALTY_REPLACEMENT_RULES } from './keep-one-loyalty';
 import { KICKED_REPLACEMENT_RULES } from './kicked';
+import { MANA_DOUBLE_REPLACEMENT_RULES } from './mana-double';
 import { PAY_LIFE_REPLACEMENT_RULES } from './pay-life';
 import { REVEAL_REPLACEMENT_RULES } from './reveal';
 import { countersTail, ENTERS, replacement } from './shared';
@@ -484,6 +486,8 @@ export const REPLACEMENT_RULES = [
   ...ANGEL_REPLACEMENT_RULES,
   ...ENERGY_GAIN_REPLACEMENT_RULES,
   ...COUNTER_INTELLIGENCE_G2_REPLACEMENT_RULES,
+  // Mana Reflection: "If you tap a permanent for mana, it produces twice as much of that mana instead."
+  ...MANA_DOUBLE_REPLACEMENT_RULES,
   ...EXPLORE_AGAIN_REPLACEMENT_RULES,
   // Quandrix Unlimited deck, group A: "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead."
   ...COUNTERS_PLUS_REPLACEMENT_RULES,
@@ -518,6 +522,8 @@ export const REPLACEMENT_RULES = [
   // Peace Offering deck, group F (Fisher's Talent): "If you would create a Fish token, create a 3/3 blue Shark creature token instead."
   ...TOKEN_SWAP_REPLACEMENT_RULES,
   ...DRAW_REDIRECT_REPLACEMENT_RULES,
+  // Enduring Enchantments deck (Abundance): "If you would draw a card, you may instead choose land or nonland and reveal cards ..."
+  ...DRAW_REVEAL_REPLACEMENT_RULES,
   // Danitha deck, group 4 (D-417): "Umbra armor".
   ...DANITHA_G4_REPLACEMENT_RULES,
   // Gisa deck, group 5 (D-482): "~ escapes with two +1/+1 counters on it."

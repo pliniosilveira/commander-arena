@@ -13,14 +13,15 @@ import { chooseCardType } from './casual-card-type';
 import { chooseCardNameOption, choosePlayerOption } from './casual-chosen-subject';
 import { chooseCounterPick } from './casual-counter-pick';
 import { chooseNamedOption } from './casual-dragons';
-import { chooseDungeonRoom } from './casual-dungeon';
+import { chooseDungeon, chooseDungeonRoom } from './casual-dungeon';
 import { chooseRiot, chooseUnleash } from './casual-keywords';
 import { chooseLifePaid } from './casual-life-paid';
 import { choosePile } from './casual-piles';
 import { chooseProtectionCardType, chooseProtectionColor } from './casual-protection';
-import { ownCommandZone, ownHand } from './casual-view';
+import { isLand, ownCommandZone, ownHand } from './casual-view';
 import { chooseColorWord, chooseVote } from './casual-vote';
 import { chooseWalkerType } from './casual-walker-type';
+import { chooseDrawOrder } from './draw-order';
 
 /** The creature type or color names the object has, as the decision spells them. */
 function namesOf(
@@ -118,6 +119,9 @@ function chooseOfferedInstruction(d: ChooseOptionDecision): Action {
  * Always legal and deterministic. The HeuristicAgent reads what each choice leads to instead (`heuristic-replacement.ts`).
  */
 function chooseFirstReplacement(d: ChooseOptionDecision): Action {
+  // CR 616.1: the order of the replacement effects of a draw is read from what the draw becomes (the choice that does not lose the game and draws the most cards).
+  const drawOrder = chooseDrawOrder(d);
+  if (drawOrder !== null) return drawOrder;
   const first = d.options[0];
   if (first === undefined) throw new Error('a choice with no options');
   return { kind: 'chooseOption', option: first };
@@ -168,6 +172,8 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   if (d.purpose === 'manaColor') return chooseFirstReplacement(d);
   // CR 701.49b, 309.5a: the room to move a venture marker into (casual-dungeon.ts).
   if (d.purpose === 'dungeonRoom') return chooseDungeonRoom(view, d);
+  // CR 701.49a, 701.49c: the dungeon to enter (casual-dungeon.ts).
+  if (d.purpose === 'dungeon') return chooseDungeon(d);
   if (d.purpose === 'attackTarget') return chooseAttackTargetAnswer(view, d);
   if (d.purpose === 'effect') return chooseOfferedInstruction(d);
   // CR 122.1, 122.5, 608.2d: the counter to remove or move next (casual-counter-pick.ts).
@@ -176,6 +182,11 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   if (d.purpose === 'riot') return chooseRiot(view, d);
   // CR 702.98a: the counter or none of unleash.
   if (d.purpose === 'unleash') return chooseUnleash(view, d);
+  // CR 614.1a (Abundance): "choose land or nonland" for the draw it replaces: a land while the agent has fewer than five lands, a spell after that.
+  if (d.purpose === 'drawRevealKind') {
+    const lands = view.battlefield.filter((o) => o.controller === view.viewer && isLand(o)).length;
+    return { kind: 'chooseOption', option: lands < 5 ? 'land' : 'nonland' };
+  }
   // D-151: a name from a list the card gives, the chapter of a Saga with read ahead (casual-dragons.ts).
   if (d.purpose === 'option') return chooseNamedOption(d);
   // CR 119.4, 614.12: "As this artifact enters, pay any amount of life", a quarter of the life total while staying safe (casual-life-paid.ts).

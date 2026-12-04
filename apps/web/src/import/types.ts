@@ -6,6 +6,7 @@ import type {
   DeckValidation,
   ImportedCard,
   ParsedDecklist,
+  PrintingArtMap,
   ScryfallClient,
   StoredCard,
   SupportReport,
@@ -122,6 +123,11 @@ export interface SavedDeck {
    * is a local override of the built-in deck; it is never listed with the saved decks.
    */
   readonly preconId?: string;
+  /**
+   * The picture links of the printings `text` names, by `printingKey` (`set/number`), so the board draws them at once. Fetched after
+   * an import and set when a printing is picked on the deck screen; only printings the text still names are kept. Absent on older decks.
+   */
+  readonly printingArt?: PrintingArtMap;
 }
 
 export interface DeckStoreApi {
@@ -135,6 +141,11 @@ export interface DeckStoreApi {
   saveOverride(preconId: string, name: string, text: string): Promise<SavedDeck>;
   /** Forgets the edited list of a precon: the built-in deck is the one in use again ("Reset to default"). */
   removeOverride(preconId: string): Promise<void>;
+  /**
+   * Adds picture links to the saved deck or edited precon `id` (an entry replaces one under the same key) and drops those of printings its
+   * text no longer names. Nothing happens when the record is gone.
+   */
+  addPrintingArt(id: string, art: PrintingArtMap): Promise<void>;
 }
 
 export interface ImportService {

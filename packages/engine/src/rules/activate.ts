@@ -55,6 +55,7 @@ import {
   linkedExileToGraveyard,
   opponentExileCandidates,
 } from './activation-exile';
+import { statOf } from './amounts';
 import { withArtifactActivation } from './artifact-activations';
 import { becameTargetEvents } from './becomes-target';
 import { crewCandidates, crewPowerOf, totalPower } from './crew';
@@ -74,7 +75,7 @@ import { setPending } from './set-pending';
 import { recordObjectsTogether } from './simultaneous';
 import { sourceInfo } from './source-info';
 import { maxTargetCountX, targetChoiceSpecs } from './target-choice';
-import { payableEquipTargets } from './target-payable';
+import { discardMatchedTargets, payableEquipTargets } from './target-payable';
 import { collectTriggers } from './triggers';
 import { abilityXCost, hasX, largestPayableX } from './x-value';
 
@@ -209,14 +210,16 @@ export function toActivationX(state: GameState, events: GameEvent[]): Result {
     countLimit,
     largestPayableX((x) => costRefusal(before, seat, obj, ability.cost, x, exactX) === null),
   );
+  // CR 107.3a, 602.2b: "X can't be 0" (the legal actions offered the ability only when X = 1 can be paid).
+  const least = ability.xNotZero === true ? 1 : 0;
   const values: number[] = [];
   if (exactX) {
-    for (let x = 0; x <= max; x += 1) {
+    for (let x = least; x <= max; x += 1) {
       if (costRefusal(before, seat, obj, ability.cost, x) === null) values.push(x);
     }
     if (values.length === 0) return fail('No card in your graveyard has a mana value X could be');
   }
-  if (max === 0) return toActivationTargets(setX(state, 0), events);
+  if (max === 0 && least === 0) return toActivationTargets(setX(state, 0), events);
   const info = sourceInfo(before, activation.source);
   return ok(
     setPending(
@@ -228,8 +231,8 @@ export function toActivationX(state: GameState, events: GameEvent[]): Result {
         sourceName: info?.name ?? '',
         sourceOracleText: info?.oracleText ?? '',
         purpose: 'ability',
-        min: 0,
-        max,
+        min: least,
+        max: Math.max(max, least),
         ...(exactX ? { values } : {}),
         perX,
       },
@@ -284,7 +287,12 @@ export function toActivationTargets(state: GameState, events: GameEvent[] = []):
           payableEquipTargets(casting.snapshot, casting, specs, {
             controller: casting.seat,
             source: activation.source,
-          }),
+          }) ??
+            // Kozilek, the Great Distortion (CR 202.3, 602.2b): "Discard a card with mana value X": only the spells the hand holds a card of the same mana value for are offered.
+            discardMatchedTargets(casting.snapshot, casting, specs, {
+              controller: casting.seat,
+              source: activation.source,
+            }),
         ),
       },
     ),
@@ -327,6 +335,7 @@ export function payCosts(state: GameState, events: GameEvent[]): Result {
   const paid = payImmediateCosts(state, casting.seat, activation.source, costs, activation.x);
   events.push(...paid.events);
   if (removedCount !== null) paid.state = rememberCountersRemoved(paid.state, removedCount);
+  if (paid.rolled !== undefined) paid.state = rememberDieRolled(paid.state, paid.rolled);
   // D-625 (CR 601.2h): the permanents to tap are chosen first when there is mana to pay too, so the mana comes from the sources still untapped.
   if (costs.tapPermanents !== null && costs.mana.length > 0) {
     return payTap(paid.state, events, costs.tapPermanents);
@@ -475,6 +484,14 @@ function rememberCountersRemoved(state: GameState, count: number): GameState {
   const stack = object === undefined ? undefined : state.objects[object]?.stack;
   if (object === undefined || stack == null) return state;
   return patchObject(state, object, { stack: { ...stack, countersRemovedAsCost: count } });
+}
+
+/** Remembers the result of the die the cost rolled, for `dieResult` (Clay Golem, CR 706.2, 602.2b, 608.2h). */
+function rememberDieRolled(state: GameState, result: number): GameState {
+  const object = state.casting?.object;
+  const stack = object === undefined ? undefined : state.objects[object]?.stack;
+  if (object === undefined || stack == null) return state;
+  return patchObject(state, object, { stack: { ...stack, dieRolledAsCost: result } });
 }
 
 /** Remembers the permanents sacrificed to pay the ability's cost, for `sacrificedCost` (D-133). */
@@ -688,7 +705,19 @@ function payDiscard(state: GameState, events: GameEvent[]): Result {
   if (costs.discard === 0) return payExileCards(state, events);
   // The activation is an object on the stack whose `source` is the permanent with the ability (D-207: "another card named ~" is that permanent's name).
   const source = state.objects[casting.object]?.stack?.source ?? casting.object;
-  const hand = discardCandidates(state, casting.seat, source, costs.discardOf);
+  // Kozilek, the Great Distortion (CR 202.3, 602.2b): the card discarded has the mana value of the spell the first target slot chose.
+  const aimed = state.objects[casting.object]?.stack?.chosenTargets.find(
+    (t) => t.kind === 'object',
+  );
+  const hand = discardCandidates(
+    state,
+    casting.seat,
+    source,
+    costs.discardOf,
+    costs.discardOf?.manaValueOfTarget === true && aimed?.kind === 'object'
+      ? (statOf(state, aimed.id, 'manaValue') ?? undefined)
+      : undefined,
+  );
   if (hand.length < costs.discard) return fail('You do not have enough cards to discard');
   if (hand.length === costs.discard) return discardChosen(state, events, hand);
   return pause(

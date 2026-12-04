@@ -67,7 +67,32 @@ const EXILE_AT_END_OF_COMBAT_MADE: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Sacrifice that token at end of combat." (Phantom Steed; CR 603.7, 603.7c, 511.1, 701.21a): one delayed ability at the end of combat step, of the whole turn (`each`), that sacrifices the
+ * token the instruction before made (`moved`); only its controller can. Read only as the token the instruction before made (`ctx.tokensMade`), never another object.
+ */
+const SACRIFICE_AT_END_OF_COMBAT_MADE: Lowering<IrClause, Effects> = {
+  head: 'sacrificeAtEndOfCombatMade',
+  id: 'lower.sacrifice-at-end-of-combat-made',
+  needs: ['effect:delayedTrigger', 'effect:sacrifice', 'selector:moved'],
+  lower(clause, ctx) {
+    if (!aboutMadeTokens(ctx)) return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'delayedTrigger',
+          at: { step: 'combatEnd', whose: 'each' },
+          effect: { kind: 'sacrifice', objects: MOVED },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const FLEET_E_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   OWNER_DRAWS_THEN_SHUFFLES,
   EXILE_AT_END_OF_COMBAT_MADE,
+  SACRIFICE_AT_END_OF_COMBAT_MADE,
 ];

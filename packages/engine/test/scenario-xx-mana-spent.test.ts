@@ -341,6 +341,8 @@ describe('the record on the spell (CR 601.2h)', () => {
       fromTypes: { artifact: 1, land: 6 },
       fromSubtypes: { Swamp: 1, Mountain: 1, Forest: 1, Plains: 2 },
       colors: ['W', 'B', 'R', 'G'],
+      // The {C} of the artifact land (Desecrate Reality reads colorless mana spent, CR 106.1).
+      colorless: 1,
     });
   });
 

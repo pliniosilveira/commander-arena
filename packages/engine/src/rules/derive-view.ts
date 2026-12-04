@@ -16,7 +16,7 @@ import type { Ability, StaticEffect } from '../ast/types';
 import type { CardType, Color, Subtype, Supertype } from '../characteristics';
 import { definitionOf } from '../state/ops';
 import type { ContinuousEffect, GameObject, GameState } from '../state/types';
-import { copiableValues, isCopying } from './copiable';
+import { isCopying } from './copiable';
 import {
   bestowTypeEffects,
   impendingTypeEffects,
@@ -27,10 +27,11 @@ import {
 } from './derive-alt';
 import { groupTypeEffects } from './derive-group-types';
 import { hasPrintedKeyword } from './derive-keywords';
-import { applyColorLayer, applyTypeLayer, effectsOn } from './derive-layers';
+import { applyColorLayer, applySupertypes, applyTypeLayer, effectsOn } from './derive-layers';
 import type { FilterSubject } from './filter-match';
 import { backFaceManaCost } from './layouts';
 import { manaValueOfCost } from './mana-value';
+import { textValuesOf } from './text-change';
 
 /** The `creatureOffBattlefield` static ability among the printed abilities of an object, if it has one. */
 export function offBattlefieldCreature(
@@ -200,7 +201,7 @@ function typeViewFresh(state: GameState, obj: GameObject): FilterSubject {
   if (obj.card === null && obj.token === null && obj.copyOf === undefined) {
     return { types: [], supertypes: [], subtypes: [], colors: [] };
   }
-  const { characteristics: c, abilities } = copiableValues(state, obj);
+  const { characteristics: c, abilities } = textValuesOf(state, obj);
   const layers = typeLayersOf(
     state,
     obj,
@@ -209,7 +210,7 @@ function typeViewFresh(state: GameState, obj: GameObject): FilterSubject {
   );
   return {
     types: layers.types,
-    supertypes: c.supertypes,
+    supertypes: applySupertypes(c.supertypes, effectsOn(state, obj.id)),
     subtypes: layers.subtypes,
     colors: layers.colors,
     // Read only by a filter that compares mana value.

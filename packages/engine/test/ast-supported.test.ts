@@ -435,6 +435,8 @@ describe('supported feature gate', () => {
         'expend',
         'exiledFromLibraryOrGraveyard',
         'exploits',
+        // CR 714.2d (Narci, Fable Singer): "the final chapter ability of a Saga you control resolves".
+        'finalChapterResolves',
         'explores',
         'givesGift',
         'landfall',
@@ -496,6 +498,7 @@ describe('supported feature gate', () => {
       'Gold',
       'Map',
       'Gingerbrute',
+      'Tarmogoyf',
       'Incubator',
       'Lander',
       'Wicked Role',
@@ -532,6 +535,8 @@ describe('supported feature gate', () => {
       'leftGraveyardDuringYourTurn',
       // Szarel, Genesis Shepherd: "Whenever you sacrifice another nontoken permanent during your turn".
       'sacrificedDuringYourTurn',
+      // Desert Warfare: "a Desert card is put into your graveyard from your hand or library".
+      'putIntoGraveyardFromHand',
       // D-510: "Whenever you tap an untapped creature an opponent controls", "if it isn't being declared as an attacker", "one or more".
       'tappedBy',
       'notAsAttacker',
@@ -575,6 +580,10 @@ describe('supported feature gate', () => {
       'exert',
       // "Put a -0/-1 counter on this creature: Add {G}" (CR 118.3, 122.1).
       'putCounters',
+      // "{1}{U}, {T}, Exile seven cards from your graveyard: Add {U}." (Sunken Palace, CR 118.3, 406.1, 605.3b).
+      'exileFromGraveyard',
+      // "{T}, Remove any number of storage counters from this land: Add {C} for each storage counter removed this way." (Mage-Ring Network, CR 118.3, 122.1, 605.3b).
+      'removeCountersAnyNumber',
     ]);
     expect([...SUPPORTED_FEATURES.keywordKinds].sort()).toEqual([...EXECUTABLE_KEYWORDS].sort());
     for (const kind of NOT_EXECUTABLE_KEYWORDS) {

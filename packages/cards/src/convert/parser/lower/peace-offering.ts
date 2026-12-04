@@ -5,6 +5,7 @@
 import type { Effect, ManaColor, ObjectFilter } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { arg, type Effects, failure } from './clauses';
+import { objectRefOf } from './nouns';
 import type { LowerContext, Lowering, LowerResult } from './types';
 
 const MANA_COLORS: readonly string[] = ['W', 'U', 'B', 'R', 'G', 'C'];
@@ -238,6 +239,82 @@ const REMOVE_ATTACKERS_ATTACK_AGAIN: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Choose target instant or sorcery spell. Each opponent may copy that spell and may choose new targets for the copy they control. You copy that spell once plus an additional time for each
+ * opponent who copied the spell this way. You may choose new targets for the copies you control." (Tempt with Mayhem; CR 101.4, 608.2d, 707.10, 707.10c): the opponents decide in turn order
+ * (`playersMay` of `eachOpponent`, run as the player asked, whose effect is the copy of the spell with `copier` `chooser`: the copy is theirs and they choose its new targets); then the controller
+ * copies the spell once plus once for each opponent who accepted (`count` of one plus `thisWay` `playersAccepted`), choosing new targets for each copy.
+ */
+const TEMPTING_OFFER_COPY_SPELL: Lowering<IrClause, Effects> = {
+  head: 'temptingOfferCopySpell',
+  id: 'lower.tempting-offer-copy-spell',
+  needs: [
+    'effect:playersMay',
+    'effect:copySpell',
+    'selector:copyChooser',
+    'selector:eachOpponent',
+    'selector:target',
+    'amount:thisWay',
+  ],
+  lower(clause, ctx) {
+    const noun = arg(clause, 'spell');
+    if (noun?.kind !== 'noun' || noun.det !== 'target') return failure(clause);
+    const ref = objectRefOf(noun, ctx);
+    if (!ref.ok) return ref;
+    if (ref.value.kind !== 'target') return failure(clause);
+    const spell = ref.value;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'playersMay',
+          players: { kind: 'eachOpponent' },
+          runsAs: 'chooser',
+          effect: { kind: 'copySpell', spell, newTargets: 'may', copier: 'chooser' },
+        },
+        {
+          kind: 'copySpell',
+          spell,
+          newTargets: 'may',
+          count: {
+            kind: 'sum',
+            of: [1, { kind: 'thisWay', what: 'playersAccepted' }],
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
+ * "..., choose one of those permanents. Copy that spell. The copy targets the chosen permanent." (Exterminator Magmarch; CR 707.10, 707.10e, 115.3): the engine's `copySpell` of the spell of the
+ * cast trigger with `chooseOne`: the controller chooses one nonland permanent of an opponent other than the one who controls what the spell targets, that the spell could target, and the copy
+ * has it as its target. The cast trigger of the controller about a spell that targets only a permanent an opponent controls is checked by the lowering of the trigger.
+ */
+const COPY_CHOOSE_ONE: Lowering<IrClause, Effects> = {
+  head: 'copyChooseOne',
+  id: 'lower.copy-choose-one',
+  needs: ['effect:copySpell', 'selector:copyChooseOne', 'selector:triggerSubject'],
+  lower(clause) {
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'copySpell',
+          spell: { kind: 'triggerSubject' },
+          newTargets: 'no',
+          chooseOne: {
+            filter: { notTypes: ['land'], controller: 'opponent' },
+            exceptTargetController: true,
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export function peaceOfferingLowerings(
   lowerToken: (clause: IrClause, ctx: LowerContext) => LowerResult<Effects>,
 ): readonly Lowering<IrClause, Effects>[] {
@@ -247,5 +324,7 @@ export function peaceOfferingLowerings(
     OPPONENTS_MAY_SEARCH_FOR_EACH_WHO_SEARCHES,
     REVEAL_EACH_MANA_LIFE_THEN_DRAW,
     REMOVE_ATTACKERS_ATTACK_AGAIN,
+    TEMPTING_OFFER_COPY_SPELL,
+    COPY_CHOOSE_ONE,
   ];
 }

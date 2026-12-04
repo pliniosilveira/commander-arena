@@ -73,6 +73,7 @@ import { JESKAI_CASTFREE_CONDITION_RULES } from './jeskai-castfree';
 import { JUMP_SCARE_C_CONDITION_RULES } from './jump-scare-c';
 import { CONDITION_KICKED } from './kicked';
 import { KORVOLD_CONDITION_RULES } from './korvold';
+import { LAND_KIND_CONDITION_RULES } from './land-kinds';
 import { LIBRARY_CONDITION_RULES } from './library';
 import { LIFE_BELOW_HALF_CONDITION_RULES } from './life-below-half';
 import { LIMIT_BREAK_G4_CONDITION_RULES } from './limit-break-g4';
@@ -108,6 +109,7 @@ import { THAT_WAS_EITHER_CONDITION_RULES } from './that-was-either';
 import { THE_PLAYER_CONDITION_RULES } from './the-player';
 import { THEY_ARENT_ATTACKING_YOU_CONDITION_RULES } from './they-arent-attacking-you';
 import { THEY_ATTACKED_YOU_CONDITION_RULES } from './they-attacked-you';
+import { UNBOUND_B_CONDITION_RULES } from './unbound-b';
 import { UNBOUND_I_CONDITION_RULES } from './unbound-i';
 import { CONDITION_UNLESS_PAYS } from './unless';
 import { VELOCI_B_CONDITION_RULES } from './veloci-b';
@@ -593,6 +595,8 @@ export const CONDITION_RULES = [
   ...HAND_SIZE_CONDITION_RULES,
   // Quandrix Unlimited deck, group G: two conditions joined by "and", and "you control a prime number of lands", before the single conditions they start with.
   ...QUANDRIX_G_CONDITION_RULES,
+  // The Urza's lands: "you control an Urza's Power-Plant and an Urza's Tower", before the single conditions it starts with.
+  ...LAND_KIND_CONDITION_RULES,
   // Stage P33 (D-150): "you control three or more lands with the same name" before the plain count, whose phrase is a prefix of it.
   ...ANGEL_CONDITION_RULES,
   // Ever-Watching Threshold: "they attacked you and/or a planeswalker you control", the intervening "if" of "an opponent attacks".
@@ -660,6 +664,8 @@ export const CONDITION_RULES = [
   ...KORVOLD_CONDITION_RULES,
   // Stage P49 (D-206): "at least four mana was spent to cast it", "a card left your graveyard this turn", "~ was cast from a graveyard".
   ...VRASKA_CONDITION_RULES,
+  // Eldrazi Unbound deck, group B (Not of This World): "it targets a spell or ability that targets a creature you control with power 7 or greater".
+  ...UNBOUND_B_CONDITION_RULES,
   ...PLAYED_LAND_CONDITION_RULES,
   // Issue 25 (the Niv-Mizzet deck): "five or more mana was spent to cast that spell".
   ...NIV_CONDITION_RULES,

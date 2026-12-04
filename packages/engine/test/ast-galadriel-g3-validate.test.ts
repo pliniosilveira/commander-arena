@@ -167,11 +167,13 @@ describe('draw with reveal', () => {
     expect(full(DRAW_REVEAL_REMOVE_CARD)).toEqual([]);
   });
 
-  test('reveal is true with a count of exactly 1 and no "up to"', () => {
-    has(full(draw({ kind: 'draw', player: YOU, count: 2, reveal: true })), 'reveal');
+  test('reveal is true with a number of cards of 1 or more and no "up to"', () => {
+    has(full(draw({ kind: 'draw', player: YOU, count: 0, reveal: true })), 'reveal');
     has(full(draw({ kind: 'draw', player: YOU, count: 1, reveal: false })), 'reveal');
     has(full(draw({ kind: 'draw', player: YOU, count: 1, upTo: true, reveal: true })), 'reveal');
     expect(full(draw({ kind: 'draw', player: YOU, count: 1, reveal: true }))).toEqual([]);
+    // Mad Wizard's Lair: "Draw three cards and reveal them."
+    expect(full(draw({ kind: 'draw', player: YOU, count: 3, reveal: true }))).toEqual([]);
   });
 
   test('without the reveal the drawn card is not "moved" (nothing names it)', () => {

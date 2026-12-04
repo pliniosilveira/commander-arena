@@ -408,11 +408,14 @@ function buildItems(
         vec[C_EXTRA] =
           source.weighExtraByLife === true
             ? (source.lifeLoss ?? 0)
-            : source.extraEffect === true ||
-                (source.lifeLoss ?? 0) > 0 ||
-                (source.energyCost ?? 0) > 0
-              ? 1
-              : 0;
+            : source.spendsCounters === true
+              ? colors.length
+              : source.extraEffect === true ||
+                  (source.lifeLoss ?? 0) > 0 ||
+                  (source.energyCost ?? 0) > 0 ||
+                  (source.exileCost ?? 0) > 0
+                ? 1
+                : 0;
         return {
           abilityIndex: source.abilityIndex,
           source: sourceNumber,

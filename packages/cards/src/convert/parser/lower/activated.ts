@@ -28,13 +28,14 @@ import {
 import type {
   IrAbility,
   IrAmount,
+  IrArg,
   IrClause,
   IrFilter,
   IrModes,
   IrQuotedAbility,
 } from '../ir/types';
 import { lowerAmount } from './amounts';
-import { amountArg } from './clauses';
+import { amountArg, operand } from './clauses';
 import { lowerCondition } from './conditions';
 import { lowerCost } from './costs';
 import { lowerClause, lowerMana } from './effects';
@@ -234,6 +235,18 @@ function spentRiderOf(clause: IrClause): ManaAbility['spentRider'] | null {
     if (!plainClause(clause)) return null;
     return { spells: { commander: true }, grants: { countersCommanderCasts: true } };
   }
+  // "When you spend this mana to cast a spell or activate an ability, copy that spell or ability. You may choose new targets for the copy." (Sunken Palace, CR 106.6, 603.2, 707.10,
+  // 707.10c): any spell, and an activated ability too; the copy may have new targets.
+  const orAbility = clause.args.copyAbility;
+  if (orAbility?.kind === 'flag' && orAbility.value) {
+    if (!plainClause(clause)) return null;
+    const newTargets = clause.args.newTargets;
+    return {
+      orAbility: true,
+      spells: {},
+      grants: { copySpell: newTargets?.kind === 'flag' && newTargets.value ? 'may' : 'no' },
+    };
+  }
   const spells = clause.args.spells;
   if (spells?.kind !== 'noun' || !plainClause(clause)) return null;
   // "When that mana is spent to cast a red instant or sorcery spell, copy that spell and you may choose new targets for the copy." (D-328, CR 707.10, 707.10c):
@@ -301,6 +314,16 @@ function lowerCosts(ability: Activated, x = false): LowerResult<Cost[]> {
     costs.push(lowered.value);
   }
   return { ok: true, value: costs, rule: ability.rule };
+}
+
+/**
+ * "for each storage counter removed this way" (Mage-Ring Network): the kind of counter a "for each" of the counters a cost removed names, or null for any other count. The cost is
+ * checked against it by the caller (`lowerManaAbility`).
+ */
+function removedEach(times: IrArg | undefined): string | null {
+  if (times?.kind !== 'thisWay' || times.what !== 'countersRemoved') return null;
+  const [kind, noun] = times.words;
+  return kind !== undefined && noun === 'counter' ? kind : null;
 }
 
 /**
@@ -449,10 +472,42 @@ function lowerManaAbility(
     if (plain === null) return failure(ability);
     production = plain;
   }
+  // "Add {C} for each storage counter removed this way." (Mage-Ring Network, CR 106.1, 118.3, 122.1, 605.3b): the mana once for each counter the cost "Remove any number of storage counters
+  // from ~" of the same ability removed, so the number the player chooses as it is activated; only with that one cost, of the kind the text names, and one mana symbol.
+  const removing = costs.value.filter((c) => c.kind === 'removeCountersAnyNumber');
+  const eachRemoved = removedEach(add.args.times);
+  if (removing.length > 0 || eachRemoved !== null) {
+    const [cost] = removing;
+    if (
+      removing.length !== 1 ||
+      cost?.kind !== 'removeCountersAnyNumber' ||
+      eachRemoved !== cost.counter ||
+      production.kind !== 'fixed' ||
+      production.mana.length !== 1 ||
+      production.times !== undefined ||
+      // No other choice to make, and no cost that gives up a permanent or puts or takes other counters (`validateCard` refuses them too).
+      costs.value.some(
+        (c) =>
+          c.kind === 'sacrifice' ||
+          c.kind === 'tapPermanents' ||
+          c.kind === 'tapPermanentsX' ||
+          c.kind === 'removeCounters' ||
+          c.kind === 'putCounters',
+      ) ||
+      production.staysUntilEndOfTurn !== undefined ||
+      production.staysUntilEndOfCombat !== undefined
+    ) {
+      return failure(ability);
+    }
+    const [mana] = production.mana;
+    if (mana === undefined) return failure(ability);
+    production = { kind: 'perCounterRemoved', mana, counter: cost.counter };
+  }
   // "Add {C} for each charge counter on ~." (Quandrix Unlimited group E), "Add {U} for each artifact you control." (Uthros, Titanic Godcore; CR 605.1a, 106.1): the fixed mana as many
   // times as the amount says, read as the ability is activated. An amount that is not a state amount (X, a target) has nothing to read it from, and a cost that gives up a permanent or
   // takes counters off could change the count: neither is read (`validateCard` refuses them too).
-  const countsOwnCounters = add.args.times !== undefined && production.kind === 'fixed';
+  const countsOwnCounters =
+    add.args.times !== undefined && production.kind === 'fixed' && removing.length === 0;
   if (countsOwnCounters && production.kind === 'fixed') {
     const times = amountArg(add, 'times', trial);
     if (!times.ok) return times;
@@ -470,7 +525,8 @@ function lowerManaAbility(
   if (
     add.args.times !== undefined &&
     production.kind !== 'fixed' &&
-    production.kind !== 'anyColorAmount'
+    production.kind !== 'anyColorAmount' &&
+    production.kind !== 'perCounterRemoved'
   ) {
     return failure(ability);
   }
@@ -540,6 +596,8 @@ function lowerManaAbility(
     'exileLinked' in spentRider.grants
       ? (['ability:manaSpentRiderExile'] as const)
       : []),
+    // Sunken Palace: the rider also names the abilities the mana is spent on, and copies them.
+    ...(spentRider?.orAbility === true ? (['ability:manaSpentRiderCopyAbility'] as const) : []),
     ...(production.kind === 'anyCombination' && production.distinct === true
       ? (['ability:manaDistinctColors'] as const)
       : []),
@@ -553,6 +611,8 @@ function lowerManaAbility(
   const manas = costs.value.filter((c) => c.kind === 'mana').length;
   const lives = costs.value.filter((c) => c.kind === 'payLife').length;
   const mills = costs.value.filter((c) => c.kind === 'mill').length;
+  // CR 118.3, 406.1 (Sunken Palace): "Exile seven cards from your graveyard", one such cost, a fixed number of cards.
+  const exiles = costs.value.filter((c) => c.kind === 'exileFromGraveyard').length;
   // Issue 105 (Aether Hub, CR 107.14): "Pay {E}", one such cost.
   const energies = costs.value.filter((c) => c.kind === 'energy').length;
   // Issue 245 (Vivid Grove): "Remove a charge counter from ~", one such cost of the permanent itself.
@@ -584,8 +644,10 @@ function lowerManaAbility(
     manas <= 1 &&
     lives <= 1 &&
     mills <= 1 &&
+    exiles <= 1 &&
     energies <= 1 &&
     removals <= 1 &&
+    removing.length <= 1 &&
     additions <= 1 &&
     exerts <= 1 &&
     sacrifices.length <= 1 &&
@@ -599,8 +661,10 @@ function lowerManaAbility(
       manas +
       lives +
       mills +
+      exiles +
       energies +
       removals +
+      removing.length +
       additions +
       exerts +
       sacrifices.length +
@@ -862,6 +926,8 @@ interface Restrictions {
   readonly once?: true;
   /** "Only your opponents may activate this ability" (CR 602.2). */
   readonly activator?: 'opponents';
+  /** "X can't be 0." (Lair of the Hydra, CR 107.3a, 602.2b): the X announced is at least 1. */
+  readonly xNotZero?: true;
 }
 
 /**
@@ -883,6 +949,7 @@ function restrictionsOf(
   let oncePerTurn = false;
   let once = false;
   let activator: 'opponents' | undefined;
+  let xNotZero = false;
   // CR 702.142a (Boast): "Boast — [Cost]: [Effect]" means "[Cost]: [Effect]. Activate only if this creature attacked this turn and only once each turn."
   if (ability.boast === true) {
     if (!allowOnce) return failure(ability);
@@ -967,6 +1034,14 @@ function restrictionsOf(
       costReducedIf = { generic: amount.value, condition: lowered.value };
       continue;
     }
+    // "X can't be 0." (CR 107.3a, 602.2b): an ordinary activation only; `prepare` checks that its cost has an {X}.
+    if (restriction.xNotZero === true) {
+      if (!allowTiming || xNotZero) return failure(restriction);
+      const blocked = gate(restriction, ['ability:activatedXNotZero']);
+      if (blocked !== null) return blocked;
+      xNotZero = true;
+      continue;
+    }
     // "Only your opponents may activate this ability [and only as a sorcery]." (CR 602.2): who may activate; an ordinary activation only.
     if (restriction.activator !== undefined) {
       if (!allowTiming || activator !== undefined || restriction.condition !== undefined) {
@@ -1007,6 +1082,7 @@ function restrictionsOf(
     ...(oncePerTurn ? { oncePerTurn: true as const } : {}),
     ...(once ? { once: true as const } : {}),
     ...(activator === undefined ? {} : { activator }),
+    ...(xNotZero ? { xNotZero: true as const } : {}),
   };
   return { ok: true, value, rule: ability.rule };
 }
@@ -1063,6 +1139,10 @@ function prepare(
     ...(costs.value.some((c) => c.kind === 'discard' && c.countX === true)
       ? (['ability:discardCostX'] as const)
       : []),
+    // Kozilek, the Great Distortion: "Discard a card with mana value X".
+    ...(costs.value.some((c) => c.kind === 'discard' && c.manaValueOfTarget === true)
+      ? (['ability:discardManaValueOfTarget'] as const)
+      : []),
     // Moxite Refinery: "Remove X counters from an artifact or creature you control".
     ...(costs.value.some((c) => c.kind === 'removeCounters' && c.countX === true)
       ? (['ability:removeCountersX'] as const)
@@ -1097,6 +1177,13 @@ function prepare(
   if (costs.value.filter((c) => c.kind === 'discard').length > 1) return failure(ability);
   const restrictions = restrictionsOf(ability, true);
   if (!restrictions.ok) return restrictions;
+  // CR 107.3a: "X can't be 0" says something only of an {X} of the mana cost the engine announces.
+  if (
+    restrictions.value.xNotZero === true &&
+    !costs.value.some((c) => c.kind === 'mana' && c.symbols.includes('X'))
+  ) {
+    return failure(ability);
+  }
   // A cost that sacrifices `~` leaves nothing for the effect to act on.
   ctx.selfGone = costs.value.some((c) => c.kind === 'sacrifice' && 'kind' in c.what);
   // D-583 (CR 602.2b, 701.21a): "for each artifact sacrificed this way" counts what a cost of "Sacrifice one or more artifacts" sacrificed.
@@ -1106,6 +1193,25 @@ function prepare(
   ctx.costSacrifice = oneOrMore?.kind === 'sacrifice' ? kindOfNoun(oneOrMore.what) : null;
   const removedAll = ability.costs.find((c) => c.kind === 'removeAllCounters');
   ctx.costRemovedAll = removedAll?.kind === 'removeAllCounters' ? removedAll.counter : null;
+  ctx.costDiscardsByTargetManaValue = costs.value.some(
+    (c) => c.kind === 'discard' && c.manaValueOfTarget === true,
+  );
+  // Kozilek, the Great Distortion (CR 202.3, 602.2b): "Discard a card with mana value X" means something only with the effect "Counter target spell with mana value X", the one clause.
+  if (ctx.costDiscardsByTargetManaValue) {
+    const effect = ability.body.sentences.flatMap((s) => s.clauses);
+    const only = effect.length === 1 ? effect[0] : undefined;
+    const spell = only === undefined ? undefined : operand(only, 'objects');
+    if (
+      only?.verb !== 'counter' ||
+      spell?.kind !== 'noun' ||
+      spell.filter.manaValueOfDiscarded !== true
+    ) {
+      return failure(ability);
+    }
+  }
+  // Clay Golem (CR 706.2, 602.2b): "where X is the result" reads the die the cost rolled; a roll in the effect as well would leave "the result" naming one of two, and is refused (`lower.roll-die`).
+  const rolled = ability.costs.find((c) => c.kind === 'rollDie');
+  if (rolled?.kind === 'rollDie') ctx.dieSides = rolled.sides;
   return {
     ok: true,
     value: { costs: costs.value, hasX, restrictions: restrictions.value },
@@ -1132,6 +1238,7 @@ function restrictionFields(restrictions: Restrictions) {
     ...(restrictions.oncePerTurn === true ? { oncePerTurn: true as const } : {}),
     ...(restrictions.once === true ? { exhaust: true as const } : {}),
     ...(restrictions.activator === undefined ? {} : { activator: restrictions.activator }),
+    ...(restrictions.xNotZero === true ? { xNotZero: true as const } : {}),
   };
 }
 
@@ -1171,6 +1278,8 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
         (c): Cost => (c.kind === 'mana' ? { ...c, onlyChosenColor: true } : c),
       )
     : prepared.value.costs;
+  const previousHandSource = ctx.usedHandSource;
+  ctx.usedHandSource = false;
   const previousGraveyardSource = ctx.usedGraveyardSource;
   if (ability.costs.some((cost) => cost.kind === 'exileThisFromGraveyard')) {
     ctx.usedGraveyardSource = true;
@@ -1189,6 +1298,8 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
   ctx.activatedBody = false;
   ctx.graveyardSource = false;
   const functionsInGraveyard = ctx.usedGraveyardSource;
+  const functionsInHand = ctx.usedHandSource;
+  ctx.usedHandSource = previousHandSource;
   ctx.usedGraveyardSource = previousGraveyardSource;
   if (!sentenced.ok) return sentenced;
   // An ability that works from the graveyard is one sentence and costs only mana or exiles itself: nothing of the
@@ -1206,6 +1317,13 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
           (c.kind === 'sacrifice' && !('kind' in c.what)) ||
           (c.kind === 'returnToHand' && typeof c.what === 'object' && !('kind' in c.what)),
       ))
+  ) {
+    return failure(ability);
+  }
+  // "{4}: Put this card from your hand onto the battlefield." (CR 113.6b, 602.2): works from the hand, one sentence, paid with mana only (nothing of the battlefield can be paid from there).
+  if (
+    functionsInHand &&
+    (ability.body.sentences.length !== 1 || !costs.every((c) => c.kind === 'mana'))
   ) {
     return failure(ability);
   }
@@ -1238,8 +1356,8 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
         { functionsIn: 'exile' as const }
       : functionsInGraveyard
         ? { functionsIn: 'graveyard' as const }
-        : // CR 113.6b (stage P68, D-229): "Discard this card" is paid from the hand, so the ability works from there.
-          costs.some((c) => c.kind === 'discardThis' || c.kind === 'revealThis')
+        : // CR 113.6b (stage P68, D-229): "Discard this card" is paid from the hand, so the ability works from there; so does one that puts the card itself onto the battlefield from there.
+          functionsInHand || costs.some((c) => c.kind === 'discardThis' || c.kind === 'revealThis')
           ? { functionsIn: 'hand' as const }
           : {}),
     ...restrictionFields(restrictions),
@@ -1424,6 +1542,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:costReducedBy',
   'ability:costReducedIfTargets',
   'ability:oncePerTurn',
+  'ability:activatedXNotZero',
   'ability:activatorOpponents',
   'ability:manaInstead',
   'manaAlso:dealDamage',
@@ -1434,6 +1553,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:xCost',
   'ability:sacrificeX',
   'ability:discardCostX',
+  'ability:discardManaValueOfTarget',
   'ability:exileFromGraveyardX',
   'ability:exileFromGraveyardManaValueX',
   'ability:energyCostX',

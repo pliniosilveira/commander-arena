@@ -2,21 +2,24 @@
  * The deck import screen (M4, SPEC 6, 7.1): paste a list, see what Scryfall and the parser
  * made of it, see why a card is unsupported. Import also saves the deck (it is played from the menu).
  */
+
+import type { PrintingArtMap } from '@commander-arena/cards';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { markCommanders } from '../../import';
+import { savePickedPrinting, storeListedArt } from '../../import/printing-art';
 import type { ImportService, SavedDeck } from '../../import/types';
 import type { DeckChoice } from '../../precons';
 import type { ImportTab } from '../../store';
 import { usePrecons } from '../precons-context';
 import { useActions, useApp } from '../store-context';
 import { useDeckChoices } from '../use-deck-choices';
-import { type CardPrint, findPrints } from './card-prints';
+import { type CardPrint, fetchListedArt, findPrints, printArtOf } from './card-prints';
 import { DeckScreen } from './DeckScreen';
 import { withPreferredPrintings, withPrinting } from './deck-text';
 import { InputPanel } from './InputPanel';
 import { useImportEnv } from './import-context';
 import { SavedDecksView } from './ListViews';
-import { loadNiceArt, saveNiceArt, withNiceCommanderArt } from './nice-art';
+import { loadNiceArt, niceCommanderArt, saveNiceArt } from './nice-art';
 import { PreconDecksView } from './PreconDecksView';
 import { preferPrint, preferredPrints } from './preferred-prints';
 import { OfflineNotice, ResultsView } from './ResultsView';
@@ -48,7 +51,7 @@ export function ImportScreen() {
     readonly text: string;
     readonly service: ImportService;
     /** Absent for a built-in deck: its printings are not offered. */
-    readonly onSave?: (text: string) => Promise<void>;
+    readonly onSave?: (text: string, art: PrintingArtMap) => Promise<void>;
     readonly onSaveAll?: (cardName: string, print: CardPrint) => Promise<void>;
   } | null>(null);
   const { choices, refresh: refreshChoices, setPreconEnabled } = useDeckChoices();
@@ -88,7 +91,10 @@ export function ImportScreen() {
     // No name typed: the commander names the deck, so Import never leaves a deck unsaved.
     const name = flow.name.trim() || report?.commanders[0]?.stored.name || DEFAULT_DECK_NAME;
     try {
-      await env.decks.save({ name, text });
+      const saved = await env.decks.save({ name, text });
+      // The pictures of the printings the list names, stored with it so the board draws them at once; the special-frame commander's
+      // links came with its search. In the background: a failure leaves them to the board's own lookup.
+      void storeListedArt(env.decks, saved, fetchListedArt, niceArtLinks.current);
       setSaveMessage(`Imported and saved "${name}".`);
       if (flow.name.trim() === '') flow.setName(name);
       // The field shows what was kept, so editing on from here starts from the saved list.
@@ -101,6 +107,8 @@ export function ImportScreen() {
 
   // Every new report of an import the player started is saved; `latestSave` is the render's own closure.
   const keepSaved = useRef(false);
+  /** The links of the special-frame printing the option wrote on the commander's line in this import. */
+  const niceArtLinks = useRef<PrintingArtMap>({});
   const latestSave = useRef(save);
   latestSave.current = save;
   useEffect(() => {
@@ -181,10 +189,12 @@ export function ImportScreen() {
               setSaveMessage(null);
               void (async () => {
                 // The option writes a special printing on the commander's line before the list is imported.
+                niceArtLinks.current = {};
                 if (niceArt) {
-                  const next = await withNiceCommanderArt(flow.text, findPrints);
-                  if (next !== flow.text) {
-                    await flow.start({ text: next, name: flow.name });
+                  const nice = await niceCommanderArt(flow.text, findPrints);
+                  if (nice.text !== flow.text) {
+                    niceArtLinks.current = nice.art;
+                    await flow.start({ text: nice.text, name: flow.name });
                     return;
                   }
                 }
@@ -225,16 +235,18 @@ export function ImportScreen() {
                 name: deck.name,
                 text: deck.text,
                 service: env.service,
-                onSave: (text) => env.decks.save({ name: deck.name, text }).then(refreshDecks),
+                onSave: (text, art) =>
+                  savePickedPrinting(env.decks, deck.name, text, art).then(refreshDecks),
                 onSaveAll: async (cardName, print) => {
                   const set = print.setCode.toLowerCase();
                   preferPrint(cardName, set, print.collector);
+                  const art = printArtOf(cardName, print);
                   // Every other saved deck that has the card gets the printing now.
                   for (const other of await env.decks.list()) {
                     if (other.id === deck.id) continue;
                     const next = withPrinting(other.text, cardName, set, print.collector);
                     if (next !== null && next !== other.text) {
-                      await env.decks.save({ name: other.name, text: next });
+                      await savePickedPrinting(env.decks, other.name, next, art);
                     }
                   }
                   refreshDecks();

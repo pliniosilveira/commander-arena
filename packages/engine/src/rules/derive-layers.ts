@@ -14,7 +14,7 @@
  * the effects were created (CR 613.7b) and a permanent's own static abilities carry the timestamp
  * of their permanent (CR 613.7a), so layer 6 merges the two by number. Dependencies (CR 613.8) are
  * not modelled: no supported effect depends on another, and `docs/ROADMAP.md` lists the gap. Layers
- * 1 (copy effects), 2 (control) and 3 (text) have no effect to apply here (layer 1 is `copiable.ts`, layer 2 `control.ts`, 7a
+ * 1 (copy effects), 2 (control) and 3 (text) have no effect to apply here (layer 1 is `copiable.ts`, layer 2 `control.ts`, layer 3 `text-change.ts`, 7a
  * is `derive-count.ts`), and neither has layer 7d (switching).
  *
  * `derive` recomputes every object from its base characteristics each time (CR 613.1, 613.5), so an
@@ -24,10 +24,11 @@ import type { Ability, Keyword } from '../ast/types';
 import {
   type CardType,
   type Color,
-  isNonCreatureSubtype,
   LAND_TYPES,
   type Subtype,
+  type Supertype,
   subtypeFitsTypes,
+  subtypeSet,
 } from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
 import type { ContinuousChange, ContinuousEffect } from '../state/types';
@@ -60,7 +61,8 @@ export interface TypeLine {
 /**
  * Layer 4 (CR 613.1d): "becomes a [type]" effects, in timestamp order.
  * - New card types replace the old ones, except that an instant or sorcery stays one (CR 205.1a).
- * - New subtypes replace the creature types and keep the others (CR 205.1a, 205.3d).
+ * - New subtypes replace the subtypes of their own set and keep the others (CR 205.1a, 205.3d): creature types replace the creature types,
+ *   an artifact type ("is a Treasure artifact", Minimus Containment) the artifact types.
  * - A card type that is gone takes its correlated subtypes with it (CR 205.1a): without creature or
  *   kindred, no creature type stays, and a planeswalker that is no longer one loses its planeswalker type.
  * - An `additive` effect ("becomes an artifact creature", "in addition to its other types", CR
@@ -103,12 +105,39 @@ export function applyTypeLayer(
       // CR 305.7, 205.1a (D-474): basic land types set a land's subtype: the land types it had go and everything else, creature types too, stays.
       subtypes = areBasicLandTypes(e.change.subtypes)
         ? [...new Set([...subtypes.filter((s) => !LAND_TYPES.includes(s)), ...e.change.subtypes])]
-        : [...new Set([...subtypes.filter(isNonCreatureSubtype), ...e.change.subtypes])];
+        : replaceSubtypeSets(subtypes, e.change.subtypes);
     }
     // CR 205.1a (Sarkhan the Masterless): a card type that was replaced takes its subtypes with it, a planeswalker's too, unless another type the object has allows them.
     subtypes = subtypes.filter((s) => subtypeFitsTypes(s, types));
   }
   return types === base.types && subtypes === base.subtypes ? base : { types, subtypes };
+}
+
+/**
+ * CR 205.4a, 613.1d (Cacophony Unleashed): the supertypes an object has once the effects that add them have applied (they are added to its own, in layer 4, and never replaced by a
+ * type change). The list is returned as it is when no effect adds one.
+ */
+export function applySupertypes(
+  base: readonly Supertype[],
+  effects: readonly ContinuousEffect[],
+): readonly Supertype[] {
+  let out = base;
+  for (const e of ofKind(effects, 'setTypes')) {
+    const added = e.change.supertypes;
+    if (added === undefined) continue;
+    const fresh = added.filter((s) => !out.includes(s));
+    if (fresh.length > 0) out = [...out, ...fresh];
+  }
+  return out;
+}
+
+/** CR 205.1a: `next` replaces the subtypes of `subtypes` that are of the same sets (creature types, artifact types, ...) as one of `next`; the others stay. */
+function replaceSubtypeSets(
+  subtypes: readonly Subtype[],
+  next: readonly Subtype[],
+): readonly Subtype[] {
+  const sets = new Set(next.map(subtypeSet));
+  return [...new Set([...subtypes.filter((s) => !sets.has(subtypeSet(s))), ...next])];
 }
 
 /** CR 612.8: the name an object has after the effects that set it, the last one winning (timestamp order, CR 613.7). */
@@ -231,6 +260,8 @@ const EXPANDED_WHEN_GRANTED: readonly (string | null)[] = [
   'unleash',
   // CR 702.93a (Undying): a granted undying is the triggered ability the keyword stands for.
   'undying',
+  // CR 702.79a (Persist): a granted persist is the triggered ability the keyword stands for.
+  'persist',
   'cycling',
   'replicate',
   'encore',

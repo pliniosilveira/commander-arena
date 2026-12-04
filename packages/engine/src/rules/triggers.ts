@@ -46,6 +46,7 @@ import { amountOf, statOf } from './amounts';
 import { chosenOf } from './chosen';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
+import { spellCouldTargetCheck } from './copy-candidates';
 import { attackerDefender, defenderOf } from './defending';
 import { derive } from './derive';
 import { findDungeonTriggers } from './dungeon';
@@ -626,6 +627,11 @@ function occurrences(
       return event.kind === 'clashWon'
         ? [{ subject: null, seat: event.seat, player: event.seat }]
         : [];
+    case 'finalChapterResolves':
+      // CR 714.2d (Narci, Fable Singer): the Saga whose final chapter ability finished resolving.
+      return event.kind === 'chapterAbilityResolved' && event.final
+        ? [{ subject: event.object, seat: null }]
+        : [];
     case 'becomesMonstrous':
       // CR 701.37a, 701.37b: the permanent that became monstrous.
       return event.kind === 'becameMonstrous' ? [{ subject: event.object, seat: null }] : [];
@@ -680,7 +686,9 @@ function occurrences(
         (trigger.from === 'anywhere' ||
           (trigger.from === 'library'
             ? event.fromZone === 'library'
-            : event.fromZone !== 'battlefield')) &&
+            : trigger.from === 'handOrLibrary'
+              ? event.fromZone === 'library' || event.fromZone === 'hand'
+              : event.fromZone !== 'battlefield')) &&
         event.card !== null
         ? [{ subject: event.to, seat: state.cards[event.card]?.owner ?? null }]
         : [];
@@ -1271,6 +1279,7 @@ function matches(
     case 'dealtDamage':
     case 'becomesUntapped':
     case 'becomesMonstrous':
+    case 'finalChapterResolves':
     case 'blocks':
     case 'becomesBlocked':
     case 'becomesUnblocked':
@@ -1732,6 +1741,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'discarded':
     case 'tapped':
     case 'untapped':
+    case 'chapterAbilityResolved': // CR 714.2d: "Whenever the final chapter ability of a Saga you control resolves"
     case 'attached': // CR 701.3 (Siona): "whenever an Aura you control becomes attached to ..."
     case 'becameMonstrous': // CR 701.37: "When this creature becomes monstrous"
     case 'explored': // CR 701.44a
@@ -2111,6 +2121,12 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
             !evaluateCondition(state, ability.interveningIf, {
               controller: candidate.controller,
               source: id,
+              spellCouldTarget: spellCouldTargetCheck(
+                state,
+                candidate.controller,
+                id,
+                occ.subject ?? undefined,
+              ),
               ...(occ.subject === null ? {} : { triggerSubject: occ.subject }),
               ...(occ.player === undefined ? {} : { triggerPlayer: occ.player }),
               ...(occ.attackedAt === undefined ? {} : { triggerAttackedAt: occ.attackedAt }),
@@ -2616,7 +2632,7 @@ export function collectTriggers(recorded: GameState, events: readonly GameEvent[
     ...findMonarchTriggers(state, events),
     // CR 726.2 (the initiative) and CR 309.4c (the room abilities of a dungeon): inherent abilities too.
     ...findInitiativeTriggers(state, events),
-    ...findDungeonTriggers(events),
+    ...findDungeonTriggers(state, events),
   ];
   // CR 701.54c (D-196): the abilities of the Ring, which belong to no object either.
   const ring = findRingTriggers(state, events);

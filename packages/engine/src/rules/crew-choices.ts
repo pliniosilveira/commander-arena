@@ -92,3 +92,25 @@ export function keepChoices(d: ChoosePermanentDecision): Action[] {
   );
   return sorted.length > 0 ? sorted : [{ kind: 'choosePermanents', objects: [] }];
 }
+
+/**
+ * The answers to "any number of ... with different names" that `legalActionsForDecision` lists (Battle for Bretagard, CR 201.2, 608.2d): nothing, the largest legal choice (the first
+ * permanent of each name) and each permanent alone. Any other set with no two names alike is accepted all the same (`validPermanentChoice`).
+ */
+export function distinctNameChoices(d: ChoosePermanentDecision): Action[] {
+  const names = d.distinctNames ?? {};
+  const firstOfName = new Map<string, ObjectId>();
+  for (const id of d.legal) {
+    const name = names[id] ?? '';
+    if (!firstOfName.has(name)) firstOfName.set(name, id);
+  }
+  const largest = [...firstOfName.values()].slice(0, d.max);
+  return [
+    { kind: 'choosePermanents', objects: [] },
+    ...(largest.length > 1 ? [{ kind: 'choosePermanents' as const, objects: largest }] : []),
+    ...d.legal.slice(0, MAX_KEEP_CHOICES).map((id) => ({
+      kind: 'choosePermanents' as const,
+      objects: [id],
+    })),
+  ];
+}

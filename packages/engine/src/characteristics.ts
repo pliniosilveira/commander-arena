@@ -81,6 +81,11 @@ export const LAND_TYPES: readonly Subtype[] = [
   ...['Planet', 'Power-Plant', 'Sphere', 'Swamp', 'Tower', 'Town', 'Urza’s'],
 ];
 
+/** The land types that are not basic (CR 205.3i, 305.6): `LAND_TYPES` without the five basic land types. "Choose a nonbasic land type", "is every nonbasic land type". */
+export const NONBASIC_LAND_TYPES: readonly Subtype[] = LAND_TYPES.filter(
+  (t) => !Object.hasOwn(BASIC_LAND_TYPES, t),
+);
+
 /** The artifact types (CR 205.3g). */
 export const ARTIFACT_TYPES: readonly Subtype[] = [
   ...['Attraction', 'Blood', 'Bobblehead', 'Book', 'Clue', 'Contraption', 'Equipment'],
@@ -118,6 +123,15 @@ const NON_CREATURE_SUBTYPES: ReadonlySet<Subtype> = new Set(
 /** Whether `subtype` belongs to a card type other than creature and kindred. */
 export function isNonCreatureSubtype(subtype: Subtype): boolean {
   return NON_CREATURE_SUBTYPES.has(subtype);
+}
+
+/**
+ * The set of subtypes `subtype` belongs to (CR 205.1a: creature types, land types, artifact types, enchantment types, planeswalker types or spell types): `creature`
+ * for a creature type, otherwise the card type that has it (`instant` for a spell type, which an instant and a sorcery share).
+ */
+export function subtypeSet(subtype: Subtype): string {
+  if (!isNonCreatureSubtype(subtype)) return 'creature';
+  return Object.keys(SUBTYPES_BY_TYPE).find((type) => SUBTYPES_BY_TYPE[type]?.has(subtype)) ?? '';
 }
 
 /**

@@ -8,6 +8,19 @@ export {
 } from './client';
 export { normalizeNameKey } from './names';
 export {
+  fetchPrintingArt,
+  type ListedPrinting,
+  listedPrintings,
+  type PrintingArt,
+  type PrintingArtFetch,
+  type PrintingArtMap,
+  printingArtFromCollection,
+  printingArtMapSchema,
+  printingArtOf,
+  printingKey,
+  sortedPrintingArt,
+} from './printing-art';
+export {
   createRequestQueue,
   type QueueFailure,
   type QueueOutcome,

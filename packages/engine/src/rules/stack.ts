@@ -28,6 +28,7 @@ import { asksWhichOpponent } from './choose-opponent';
 import { cipherCandidates, ciphers, encodeOn } from './cipher';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
+import { spellCouldTargetCheck } from './copy-candidates';
 import { runCopySpell } from './copy-spell';
 import { derive } from './derive';
 import {
@@ -35,7 +36,7 @@ import {
   DASH_RETURN_ABILITY,
   FLASH_SACRIFICE_ABILITY,
 } from './derive-alt';
-import { roomChosen } from './dungeon';
+import { dungeonChosen, roomChosen } from './dungeon';
 import { shuffleLibrary } from './effect-support';
 import { runInstruction } from './effects';
 import { exiledAsItResolves, returnExiledSpell } from './exile-on-resolve';
@@ -60,8 +61,10 @@ import { cardTypeOfAnswer, colorOfAnswer } from './protection-choice';
 import { rebounds, reboundTrigger } from './rebound';
 import { runChooseNewTargets } from './retarget';
 import { cantBeSacrificed } from './sacrifice-prevention';
+import { finalChapterOf } from './saga';
 import { stillLegalTargets } from './select';
 import { setPending } from './set-pending';
+import type { StepOutcome } from './step-outcome';
 import { TIME_COUNTER } from './time-counter';
 import { collectTriggers } from './triggers';
 import { tallyCast } from './vote-options';
@@ -89,6 +92,12 @@ export function resolveTop(input: GameState): ResolveOutcome {
     !evaluateCondition(input, ability0.interveningIf, {
       controller: controllerOf(input, obj),
       source: obj.stack?.source ?? id,
+      spellCouldTarget: spellCouldTargetCheck(
+        input,
+        controllerOf(input, obj),
+        obj.stack?.source ?? id,
+        obj.stack?.triggerSubject,
+      ),
       ...(obj.stack?.triggerSubject === undefined
         ? {}
         : { triggerSubject: obj.stack.triggerSubject }),
@@ -206,6 +215,9 @@ export function resolveTop(input: GameState): ResolveOutcome {
       ...(obj.stack?.discardedAsCost === undefined
         ? {}
         : { costDiscarded: obj.stack.discardedAsCost }),
+      ...(obj.stack?.returnedAsCost === undefined
+        ? {}
+        : { costReturned: obj.stack.returnedAsCost }),
       ...(obj.stack?.sacrificedBefore === undefined
         ? {}
         : { sacrificed: obj.stack.sacrificedBefore }),
@@ -215,6 +227,8 @@ export function resolveTop(input: GameState): ResolveOutcome {
       ...(obj.stack?.countersRemovedAsCost === undefined
         ? {}
         : { costCountersRemoved: obj.stack.countersRemovedAsCost }),
+      // CR 706.2, 602.2b (Clay Golem): the die the cost rolled is "the result" the effect reads, as a die rolled by the effect would be.
+      ...(obj.stack?.dieRolledAsCost === undefined ? {} : { dieResult: obj.stack.dieRolledAsCost }),
       ...(obj.stack?.exiledAsCost === undefined ? {} : { costExiled: obj.stack.exiledAsCost }),
       ...(obj.stack?.returnedAttack === undefined
         ? {}
@@ -299,6 +313,7 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
         ...res,
         queue: [...out.front, ...res.queue.slice(1)],
         ...(out.lastMoved === undefined ? {} : { lastMoved: out.lastMoved }),
+        ...exiledBy(out),
         ...(out.milledCards === undefined ? {} : { milledCards: out.milledCards }),
         ...(out.createdTokens === undefined ? {} : { createdTokens: out.createdTokens }),
         // D-177: the permanents sacrificed, for "that creature's power" in the same resolution and in a reflexive ability.
@@ -684,6 +699,15 @@ function enchantedHost(
   return null;
 }
 
+/**
+ * CR 400.7j, 608.2c (Timothar, Baron of Bats): the cards an instruction just put into exile, when `lastMoved` now holds some, become `exiledThisResolution`, which stays while the
+ * later effects replace `lastMoved` (the Bat token an effect creates next). An instruction that moved nothing into exile leaves what was recorded.
+ */
+function exiledBy(out: StepOutcome): { readonly exiledThisResolution?: readonly ObjectId[] } {
+  const exiled = (out.lastMoved ?? []).filter((id) => out.state.objects[id]?.zone === 'exile');
+  return exiled.length === 0 ? {} : { exiledThisResolution: exiled };
+}
+
 function finish(state: GameState, events: GameEvent[]): ResolveOutcome {
   const res = state.resolution;
   if (!res) return { state, events, paused: false };
@@ -900,6 +924,19 @@ function finish(state: GameState, events: GameEvent[]): ResolveOutcome {
         }
       }
       events.push({ kind: 'resolved', object: res.object });
+      // CR 714.2d (Narci, Fable Singer): a chapter ability that finished resolving, and whether it is the final one of the Saga it belongs to (a Saga that has left the
+      // battlefield is no Saga a player controls, so nothing is said of it).
+      const chapter = obj.stack?.kind === 'ability' ? obj.stack.chapter : undefined;
+      const source = obj.stack?.source;
+      const saga = source == null ? undefined : next.objects[source];
+      if (chapter !== undefined && saga?.zone === 'battlefield') {
+        events.push({
+          kind: 'chapterAbilityResolved',
+          object: saga.id,
+          chapter,
+          final: finalChapterOf(derive(next, saga).abilities) === chapter,
+        });
+      }
     } else if (
       moved.decision.kind === 'confirmOptional' ||
       moved.decision.kind === 'chooseOption' ||
@@ -1666,8 +1703,8 @@ export function answerResolutionChooseOpponent(
 }
 
 /**
- * Records the room a venturing player chose among the arrows leaving the room their venture marker is on (CR 701.49b, 309.5a) on the instruction that asked, and continues. Null when no such
- * question is waiting or the answer is not one of its options.
+ * Records the room a venturing player chose among the arrows leaving the room their venture marker is on (CR 701.49b, 309.5a), or the dungeon a player venturing into the dungeon chose to
+ * enter (CR 701.49a, 701.49c), on the instruction that asked, and continues. Null when no such question is waiting or the answer is not one of its options.
  */
 export function answerResolutionDungeonRoom(
   state: GameState,
@@ -1679,16 +1716,23 @@ export function answerResolutionDungeonRoom(
   if (
     !res ||
     head?.kind !== 'venture' ||
-    head.chosen !== null ||
     d?.kind !== 'chooseOption' ||
-    d.purpose !== 'dungeonRoom' ||
+    (d.purpose !== 'dungeonRoom' && d.purpose !== 'dungeon') ||
     !d.options.includes(option)
   ) {
     return null;
   }
-  const room = roomChosen(option);
-  if (room === null) return null;
-  const updated: Instruction = { ...head, chosen: room };
+  let updated: Instruction;
+  if (d.purpose === 'dungeon') {
+    const dungeon = dungeonChosen(option);
+    if (dungeon === null || head.chosenDungeon !== undefined) return null;
+    updated = { ...head, chosenDungeon: dungeon };
+  } else {
+    const here = state.seats[head.seat]?.dungeon;
+    const room = here === undefined ? null : roomChosen(here.dungeon, option);
+    if (room === null || head.chosen !== null) return null;
+    updated = { ...head, chosen: room };
+  }
   const event: GameEvent = {
     kind: 'optionChosen',
     seat: d.seat,
@@ -1950,6 +1994,43 @@ export function answerResolutionDredge(
   );
 }
 
+/** Records the choice of the replacement of a draw to apply first (CR 616.1, `rules/draw-order.ts`) on the `draw` instruction that asked, then continues (`rules/draw.ts` applies it). */
+export function answerResolutionDrawOrder(
+  state: GameState,
+  key: string,
+  optional: ObjectId | null,
+  chosen: GameEvent,
+): ResolveOutcome | null {
+  const res = state.resolution;
+  const head = res?.queue[0];
+  if (!res || head?.kind !== 'draw') return null;
+  // An optional replacement applied first is accepted as the plain question would have been; one that is not leaves the others to the plan's first row.
+  const updated: Instruction = {
+    ...head,
+    orderChoice: key,
+    ...(optional === null ? {} : { dredgeAnswer: { card: optional, accepted: true } }),
+  };
+  return continueResolution(
+    { ...state, pending: null, resolution: { ...res, queue: [updated, ...res.queue.slice(1)] } },
+    [chosen],
+  );
+}
+
+/** Records the owner's answer to "land or nonland" (CR 614.1a, Abundance) on the `draw` instruction that asked, then continues (`rules/draw.ts` reveals the cards). */
+export function answerResolutionRevealKind(
+  state: GameState,
+  kind: 'land' | 'nonland',
+): ResolveOutcome | null {
+  const res = state.resolution;
+  const head = res?.queue[0];
+  if (!res || head?.kind !== 'draw') return null;
+  const updated: Instruction = { ...head, revealKind: kind };
+  return continueResolution(
+    { ...state, pending: null, resolution: { ...res, queue: [updated, ...res.queue.slice(1)] } },
+    [],
+  );
+}
+
 /** Records the owner's answer to CR 903.9b on the instruction that asked, then continues. */
 export function answerResolutionCommanderChoice(
   state: GameState,
@@ -1960,10 +2041,15 @@ export function answerResolutionCommanderChoice(
   const head = res?.queue[0];
   if (!res || head === undefined) return null;
   // The question is asked by a move of that object, or by a draw whose top card it is (CR 903.9b).
+  // A draw also asks about the card a replacement of it puts into the hand: the one dredged back from the graveyard, or the one an Abundance found in the library.
   const asked =
     head.kind === 'move'
       ? head.object === object
-      : head.kind === 'draw' && getSeat(state, head.seat).library[0] === object;
+      : head.kind === 'draw' &&
+        (getSeat(state, head.seat).library[0] === object ||
+          (head.dredgeAnswer?.accepted === true &&
+            (head.dredgeAnswer.card === object ||
+              getSeat(state, head.seat).library.includes(object))));
   if (!asked || (head.kind !== 'move' && head.kind !== 'draw')) return null;
   const updated: Instruction = { ...head, commanderChoice: moveToCommandZone };
   return continueResolution(

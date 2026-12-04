@@ -175,3 +175,60 @@ describe('the trigger "attackBatch" with eachAttackedPlayer, and the condition "
     expect(messages(sacrificeIfShared([])).length).toBeGreaterThan(0);
   });
 });
+
+describe('Desert Warfare: "handOrLibrary" and the delayed return of the card of a sacrifice or of a card put into a graveyard (CR 603.2c, 603.7c, 400.7)', () => {
+  const desert = { subtypes: ['Desert'] };
+  const putBack = {
+    kind: 'delayedTrigger',
+    at: { step: 'endStep', whose: 'you' },
+    effect: {
+      kind: 'moveToZone',
+      objects: { kind: 'triggerCard' },
+      to: 'battlefield',
+      controller: 'you',
+    },
+  };
+  const ability = (trigger: unknown, effect: unknown = putBack) =>
+    withAbility(NAME, { kind: 'triggered', trigger, effect });
+
+  test('a Desert card put into your graveyard from your hand or library, and a Desert sacrificed, may put the card back at an end step', () => {
+    expect(
+      messages(
+        ability({ kind: 'putIntoGraveyard', who: 'you', from: 'handOrLibrary', filter: desert }),
+      ),
+    ).toEqual([]);
+    expect(messages(ability({ kind: 'permanentSacrificed', by: 'you', filter: desert }))).toEqual(
+      [],
+    );
+  });
+
+  test('"handOrLibrary" is the graveyard of "you" only', () => {
+    expect(
+      messages(ability({ kind: 'putIntoGraveyard', who: 'any', from: 'handOrLibrary' })).join(
+        ' | ',
+      ),
+    ).toContain('"handOrLibrary" is the graveyard of "you"');
+  });
+
+  test('a batch of cards has no one card to put back, and another trigger has none at all', () => {
+    expect(
+      messages(
+        ability({ kind: 'putIntoGraveyard', who: 'you', from: 'handOrLibrary', batch: true }),
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(messages(ability({ kind: 'attacks', what: { kind: 'this' } })).length).toBeGreaterThan(
+      0,
+    );
+  });
+
+  test('only the card of the event is put back, and only onto the battlefield', () => {
+    expect(
+      messages(
+        ability(
+          { kind: 'permanentSacrificed', by: 'you', filter: desert },
+          { ...putBack, effect: { ...putBack.effect, to: 'hand' } },
+        ),
+      ).join(' | '),
+    ).toContain('a delayed move puts the object onto the battlefield');
+  });
+});

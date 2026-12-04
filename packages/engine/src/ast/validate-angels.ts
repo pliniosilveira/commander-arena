@@ -328,6 +328,7 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
       return true;
     case 'lifeGainDouble':
     case 'proliferateDouble':
+    case 'manaDouble':
     case 'exploreAgain':
     case 'energyGainDouble':
       return true;
@@ -498,6 +499,9 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
           'only a replacement of every draw but the first of the draw step is run',
         );
       }
+      return true;
+    case 'drawRevealUntil':
+      // CR 614.1a (Abundance): no parameters; the controller's choices are made as it is used.
       return true;
     case 'groupEntersUntapped':
     case 'groupEntersTapped':
@@ -678,6 +682,9 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       return true;
     case 'cantBeSacrificed':
       // CR 701.21a: said of the permanent itself, with nothing to check.
+      return true;
+    case 'roomAbilitiesTriggerAgain':
+      // CR 603.2d, 309.4c: about the dungeon of the controller, with nothing to check.
       return true;
     case 'cantHaveCounters':
       // D-380 (CR 122.6): the permanents that can't have the counter: this one, the one this is attached to, or a group on the battlefield.

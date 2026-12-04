@@ -33,6 +33,19 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
         'a mana ability sacrifices one permanent: no count (D-133)',
       );
     }
+    // CR 118.3, 406.1, 605.3b (Sunken Palace): "Exile seven cards from your graveyard" is a fixed number of cards, chosen as the ability is activated: no X, no mana value of X, one such cost.
+    if (c?.kind === 'exileFromGraveyard') {
+      if (c.countX !== undefined || c.filter?.manaValueX !== undefined) {
+        issue(
+          out,
+          `${path}.cost[${i}]`,
+          'a mana ability exiles a fixed number of cards from the graveyard: no X (an X is announced for a spell or an ability on the stack)',
+        );
+      }
+      if ((a.cost ?? []).filter((o) => o?.kind === 'exileFromGraveyard').length > 1) {
+        issue(out, `${path}.cost[${i}]`, 'a mana ability has one cost that exiles cards');
+      }
+    }
     if (c?.kind === 'sacrifice' && c.anyNumber !== undefined) {
       issue(
         out,
@@ -154,6 +167,58 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
         'a mana ability that gives its mana to a chosen player has no other effect, replacing production, spending rule or choice of cost',
       );
     }
+  }
+  // CR 118.3, 122.1, 605.3b (Mage-Ring Network): the count of "Add {C} for each storage counter removed this way" is what the one cost "Remove any number of storage counters" of
+  // the same ability removes, so each needs the other, and the counters are those of the cost; no other cost or production touches counters or makes another choice.
+  const removesAny = (Array.isArray(a.cost) ? a.cost : []).filter(
+    (c) => c?.kind === 'removeCountersAnyNumber',
+  );
+  if (removesAny.length > 1) {
+    issue(out, `${path}.cost`, 'a mana ability removes any number of counters in one cost only');
+  }
+  if (removesAny.length === 1 && a.production?.kind !== 'perCounterRemoved') {
+    issue(
+      out,
+      `${path}.production`,
+      'a cost that removes any number of counters is paired with the production of mana for each counter removed',
+    );
+  }
+  if (
+    a.production?.kind === 'perCounterRemoved' &&
+    removesAny.length === 1 &&
+    removesAny[0]?.kind === 'removeCountersAnyNumber' &&
+    removesAny[0].counter !== a.production.counter
+  ) {
+    issue(
+      out,
+      `${path}.production.counter`,
+      'the mana is made for each counter of the kind the cost removes',
+    );
+  }
+  if (a.production?.kind === 'perCounterRemoved' && removesAny.length !== 1) {
+    issue(
+      out,
+      `${path}.cost`,
+      'the production of mana for each counter removed needs the cost that removes any number of counters',
+    );
+  }
+  if (
+    removesAny.length > 0 &&
+    ((a.cost ?? []).some(
+      (c) =>
+        c?.kind === 'sacrifice' ||
+        c?.kind === 'tapPermanents' ||
+        c?.kind === 'removeCounters' ||
+        c?.kind === 'putCounters',
+    ) ||
+      a.instead !== undefined ||
+      a.putCounter !== undefined)
+  ) {
+    issue(
+      out,
+      `${path}.cost`,
+      'a mana ability that removes any number of counters has no other choice to make: no sacrifice, other tap cost, counters or replacing production',
+    );
   }
   if (a.production?.kind === 'producedType') {
     issue(
@@ -657,10 +722,34 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
           'a rider is haste, a scry of one or more, a scry or counters of the times the commander was cast, a copy of the spell or the exile of the spell',
         );
       }
+      // Sunken Palace (CR 707.10): "to cast a spell or activate an ability, copy that spell or ability": any spell, and an ability, only for the copy.
+      if (rider.orAbility !== undefined) {
+        const copies =
+          typeof rider.grants === 'object' && rider.grants !== null && 'copySpell' in rider.grants;
+        if (rider.orAbility !== true || !copies) {
+          issue(
+            out,
+            `${path}.spentRider.orAbility`,
+            'orAbility is true, with a rider that copies the spell or ability',
+          );
+        }
+        if (
+          rider.spells !== null &&
+          typeof rider.spells === 'object' &&
+          Object.keys(rider.spells).length > 0
+        ) {
+          issue(
+            out,
+            `${path}.spentRider.spells`,
+            'a rider for a spell or an ability names no kind of spell: any spell',
+          );
+        }
+      }
       if (rider.spells === null || typeof rider.spells !== 'object') {
         issue(out, `${path}.spentRider.spells`, 'spells names the card types and subtypes');
       } else {
         if (
+          rider.orAbility !== true &&
           rider.spells.types === undefined &&
           rider.spells.subtypes === undefined &&
           rider.spells.sharesTypeWithCommander !== true &&

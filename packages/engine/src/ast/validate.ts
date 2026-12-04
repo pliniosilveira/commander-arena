@@ -66,6 +66,7 @@ import {
   checkDragonsStatic,
   checkGraveyardAbility,
 } from './validate-dragons';
+import { checkExiledRefs } from './validate-exiled-ref';
 import { checkGranterRefs } from './validate-granter';
 import { checkBatchKeyword } from './validate-keywords';
 import { layoutStructureIssues } from './validate-layouts';
@@ -426,6 +427,9 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       } else if (kindOf(r.count) === 'aggregate') {
         // Towering Titan: the total of a stat over a group, read as the permanent enters.
         checkStateAmount(r.count as Amount, `${path}.count`, out, 'an enters-with count');
+      } else if (kindOf(r.count) === 'greatestCountOfAnOpponent') {
+        // Investigator's Journal: the most of a kind of permanent one player controls, read as the permanent enters.
+        checkStateAmount(r.count as Amount, `${path}.count`, out, 'an enters-with count');
       } else if (kindOf(r.count) === 'diedThisTurn') {
         // Issue 101: the creatures that died this turn, read from the history as the permanent enters; no state of the game is read, so nothing more to check.
         checkStateAmount(r.count as Amount, `${path}.count`, out, 'an enters-with count');
@@ -490,6 +494,9 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
         );
       }
       // CR 702.138c (D-124): "escapes with" is the only conditional form; it needs an escape cost (`checkCastFace`).
+      if (r.onlyIfKicked !== undefined && r.onlyIfKicked !== true) {
+        issue(out, `${path}.onlyIfKicked`, 'onlyIfKicked is true or absent');
+      }
       if (r.ifEscaped !== undefined && r.ifEscaped !== true) {
         issue(out, `${path}.ifEscaped`, 'ifEscaped is true or absent');
       }
@@ -827,6 +834,13 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       }
       if (s.oncePerTurn !== undefined && s.oncePerTurn !== true) {
         issue(out, `${path}.oncePerTurn`, 'oncePerTurn must be true when present');
+      }
+      if (s.anySpell !== undefined && (s.anySpell !== true || s.oncePerTurn !== true)) {
+        issue(
+          out,
+          `${path}.anySpell`,
+          'anySpell must be true, and only for a grant once each turn',
+        );
       }
       checkFilter(s.what, `${path}.what`, out);
       if (s.what?.controller !== 'you') {
@@ -1390,6 +1404,15 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         if (!Number.isSafeInteger(s[key]))
           issue(out, `${path}.${key}`, `${key} must be a whole number`);
       }
+      if (s.baseFromManaValue !== undefined) {
+        if (s.baseFromManaValue !== true || s.power !== 0 || s.toughness !== 0) {
+          issue(
+            out,
+            `${path}.baseFromManaValue`,
+            'baseFromManaValue is true and leaves power and toughness at 0 (the mana value of each permanent is its base power and toughness)',
+          );
+        }
+      }
       if (s.keywords !== undefined) {
         if (!Array.isArray(s.keywords) || s.keywords.length === 0) {
           issue(out, `${path}.keywords`, 'keywords must be a non-empty list when present');
@@ -1478,6 +1501,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'becomesTapped':
     case 'becomesUntapped':
     case 'becomesMonstrous':
+    case 'finalChapterResolves':
     case 'explores':
     case 'turnedFaceUp':
     case 'blocks':
@@ -1969,12 +1993,15 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           "an opponent's graveyard goes with a trigger for each card, not a batch, first-time or self trigger",
         );
       }
-      if (!isOneOf(t.from, ['anywhere', 'library', 'notBattlefield'])) {
+      if (!isOneOf(t.from, ['anywhere', 'library', 'notBattlefield', 'handOrLibrary'])) {
         issue(
           out,
           `${path}.from`,
-          `from must be "anywhere", "library" or "notBattlefield", not ${String(t.from)}`,
+          `from must be "anywhere", "library", "notBattlefield" or "handOrLibrary", not ${String(t.from)}`,
         );
+      }
+      if (t.from === 'handOrLibrary' && (t.who !== 'you' || t.self !== undefined)) {
+        issue(out, `${path}.from`, '"handOrLibrary" is the graveyard of "you", not a self trigger');
       }
       if (t.who === 'any' && t.firstTimeEachTurn !== undefined) {
         issue(
@@ -2325,6 +2352,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'becomesTapped':
     case 'becomesUntapped':
     case 'becomesMonstrous':
+    case 'finalChapterResolves':
     case 'explores':
     case 'turnedFaceUp':
     case 'blocks':
@@ -2437,6 +2465,30 @@ function checkSacrificedAsCost(face: CardFace, path: string, out: AstIssue[]): v
 }
 
 /**
+ * CR 608.2h (Calamity of the Titans): the amount `revealedCard` reads the card a spell revealed for its additional cost, so the face lists a `behold` cost with `handOnly`, and only the
+ * text of the spell reads it (an ability of the card does not: the spell is what remembers the card).
+ */
+function checkRevealedCard(face: CardFace, path: string, out: AstIssue[]): void {
+  const reads = (node: unknown) => effectHas(node, 'revealedCard');
+  const lists = (face.additionalCosts ?? []).some(
+    (c) => c?.kind === 'behold' && c.handOnly === true,
+  );
+  if (!reads(face.spell) && !face.abilities.some(reads)) return;
+  if (!lists) {
+    issue(
+      out,
+      path,
+      'revealedCard reads the card a spell revealed for its additional cost: the face needs a behold cost with handOnly',
+    );
+  }
+  face.abilities.forEach((a, i) => {
+    if (reads(a)) {
+      issue(out, `${path}.abilities[${i}]`, 'revealedCard is read by the text of the spell only');
+    }
+  });
+}
+
+/**
  * CR 602.2b, 701.9a: the condition `discardedAsCostMatches` reads the cards the cost of an activated ability discarded from the hand, so only an activated ability whose own cost
  * discards (a `discard` cost that is not "this card" or an X) reads it.
  */
@@ -2460,6 +2512,34 @@ function checkDiscardedAsCost(face: CardFace, path: string, out: AstIssue[]): vo
       out,
       `${path}.spell`,
       'discardedAsCostMatches is read by a spell only when its additional cost discards cards from the hand (CR 601.2b)',
+    );
+  }
+}
+
+/**
+ * CR 602.2b, 118.3: the condition `returnedAsCostMatches` reads the permanents the cost of an activated ability returned to their owners' hands, so only an activated ability whose own
+ * cost has a `returnToHand` (not the one that puts a permanent on the bottom of its owner's library) reads it.
+ */
+function checkReturnedAsCost(face: CardFace, path: string, out: AstIssue[]): void {
+  face.abilities.forEach((a, i) => {
+    if (!effectHas(a, 'returnedAsCostMatches')) return;
+    const own =
+      a.kind === 'activated' &&
+      Array.isArray(a.cost) &&
+      a.cost.some((c) => c?.kind === 'returnToHand' && c.toLibraryBottom !== true);
+    if (!own) {
+      issue(
+        out,
+        `${path}.abilities[${i}]`,
+        "returnedAsCostMatches is read only by an activated ability whose own cost returns a permanent to its owner's hand (CR 602.2b)",
+      );
+    }
+  });
+  if (effectHas(face.spell, 'returnedAsCostMatches')) {
+    issue(
+      out,
+      `${path}.spell`,
+      'returnedAsCostMatches is read only by an activated ability (CR 602.2b)',
     );
   }
 }
@@ -2893,6 +2973,11 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           : {}),
         ...(selfCast ? { selfCast: true } : {}),
         ...(a.trigger?.kind === 'dies' ? { diesTrigger: true } : {}),
+        // Desert Warfare: a sacrificed permanent, or one card put into a graveyard, is the card a delayed ability puts onto the battlefield.
+        ...(a.trigger?.kind === 'permanentSacrificed' ||
+        (a.trigger?.kind === 'putIntoGraveyard' && a.trigger.batch !== true)
+          ? { graveyardCardTrigger: true }
+          : {}),
         // D-657: the Aura's own trigger "when enchanted creature dies".
         ...(a.trigger?.kind === 'dies' && kindOf(a.trigger.what) === 'attached'
           ? { auraDiesTrigger: true }
@@ -3062,6 +3147,14 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
             out,
             `${path}.interveningIf`,
             'attackedHasMoreLifeThanOtherOpponent reads the player a playerAttacksOpponent trigger is about: it is only valid in the intervening "if" of one',
+          );
+        }
+        // CR 603.4, 707.10e (Exterminator Magmarch): `spellCouldTarget` reads the spell a castSpell trigger is about, as it is on the stack.
+        if (conditionHas(a.interveningIf, 'spellCouldTarget') && a.trigger?.kind !== 'castSpell') {
+          issue(
+            out,
+            `${path}.interveningIf`,
+            'spellCouldTarget reads the spell a castSpell trigger is about: it is only valid in the intervening "if" of one',
           );
         }
         // D-643: the attack declaration is what `attackersAtYouAtLeast` reads, so only the intervening "if" of an attackBatch trigger has it.
@@ -3266,6 +3359,14 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           issue(out, `${path}.activator`, 'only an ability of the battlefield has an activator');
         }
       }
+      // CR 107.3a, 602.2b: "X can't be 0" needs an X to announce: an {X} in the mana cost.
+      if (a.xNotZero !== undefined) {
+        if (a.xNotZero !== true)
+          issue(out, `${path}.xNotZero`, 'xNotZero must be true when present');
+        if (a.cost?.some((c) => c?.kind === 'mana' && c.symbols?.includes('X') === true) !== true) {
+          issue(out, `${path}.xNotZero`, 'xNotZero needs a mana cost with an {X}');
+        }
+      }
       // D-425: the engine writes it as it expands an Equip keyword; card data says "equip {N}" with the keyword.
       if (a.equip !== undefined) {
         issue(
@@ -3338,12 +3439,35 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         false,
         Array.isArray(a.cost) && hasXCost(a.cost),
       );
+      // Kozilek, the Great Distortion (CR 202.3, 602.2b): "Discard a card with mana value X" reads the mana value of the spell the first target slot chooses.
+      if (
+        Array.isArray(a.cost) &&
+        a.cost.some((c) => c?.kind === 'discard' && c.manaValueOfTarget === true)
+      ) {
+        const first = a.targets?.[0];
+        if (
+          first === undefined ||
+          first.what?.kind !== 'object' ||
+          first.what.filter.zone !== 'stack' ||
+          first.countX === true ||
+          first.min === 0
+        ) {
+          issue(
+            out,
+            `${path}.cost`,
+            'a discard by the mana value of the target needs a first target slot that is a spell on the stack, with a target to choose',
+          );
+        }
+      }
       if (
         (a.targets ?? []).some((t) => t.countX === true) &&
         !(Array.isArray(a.cost) && hasXCost(a.cost))
       ) {
         issue(out, `${path}.targets`, 'X targets need an X in the cost of the ability');
       }
+      const costRoll = Array.isArray(a.cost)
+        ? a.cost.find((c) => c?.kind === 'rollDie')
+        : undefined;
       const scopeOf = (declared: Scope['targets']): Scope => ({
         owner: 'ability',
         targets: declared,
@@ -3361,6 +3485,10 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         // CR 602.2b: "the number of charge counters removed this way" is readable where the cost removed all the counters of a kind.
         ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'removeAllCounters')
           ? { removedCost: true }
+          : {}),
+        // CR 706.2, 602.2b (Clay Golem): "where X is the result" reads the die the cost rolled.
+        ...(costRoll?.kind === 'rollDie' && isCount(costRoll.sides)
+          ? { dieSides: costRoll.sides }
           : {}),
         // D-232: "the exiled cards" are readable where the cost exiled cards from the graveyard.
         ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'exileFromGraveyard')
@@ -3703,7 +3831,9 @@ function checkFace(face: CardFace, path: string, supported: boolean, out: AstIss
     checkAdditionalCosts(face.additionalCosts, `${path}.additionalCosts`, out);
   }
   checkSacrificedAsCost(face, path, out);
+  checkRevealedCard(face, path, out);
   checkDiscardedAsCost(face, path, out);
+  checkReturnedAsCost(face, path, out);
   checkAdditionalCostPaid(face, path, out);
   if (face.additionalCostChoice !== undefined) {
     checkAdditionalCostChoice(
@@ -3722,6 +3852,17 @@ function checkFace(face: CardFace, path: string, supported: boolean, out: AstIss
   }
   if (face.alternativeCosts !== undefined) {
     checkAlternativeCosts(face.alternativeCosts, `${path}.alternativeCosts`, out);
+    // CR 118.8, 118.9: a tap alternative cost and a tap additional cost both fill the one list of permanents the cast taps (`CastCost.tap`).
+    if (
+      face.additionalCosts?.some((c) => c?.kind === 'tapPermanents') === true &&
+      face.alternativeCosts.some((a) => a?.kind === 'tapPermanents')
+    ) {
+      issue(
+        out,
+        `${path}.alternativeCosts`,
+        'a tap alternative cost and a tap additional cost cannot be combined',
+      );
+    }
   }
 
   if (face.spell !== null) {
@@ -3826,6 +3967,24 @@ function checkFace(face: CardFace, path: string, supported: boolean, out: AstIss
     statics.forEach((inner, j) => {
       if (inner?.kind !== 'static') {
         issue(out, `${at}[${j}]`, 'addStatics holds static abilities only');
+      } else {
+        checkAbility(inner, `${at}[${j}]`, out);
+      }
+    });
+  });
+  // CR 707.9b (Phantasmal Image): "except ... it has \"<triggered ability>\"": a non-empty list of triggered abilities, each checked as an ability of its own.
+  face.abilities.forEach((a, i) => {
+    if (a?.kind !== 'replacement' || a.replacement?.kind !== 'entersAsCopy') return;
+    const triggered = a.replacement.addTriggered;
+    if (triggered === undefined) return;
+    const at = `${path}.abilities[${i}].replacement.addTriggered`;
+    if (!Array.isArray(triggered) || triggered.length === 0) {
+      issue(out, at, 'addTriggered is a non-empty list when present');
+      return;
+    }
+    triggered.forEach((inner, j) => {
+      if (inner?.kind !== 'triggered') {
+        issue(out, `${at}[${j}]`, 'addTriggered holds triggered abilities only');
       } else {
         checkAbility(inner, `${at}[${j}]`, out);
       }
@@ -4009,6 +4168,7 @@ export function validateCardStructure(def: CardDefinition): AstIssue[] {
   def.faces.forEach((face, i) => {
     checkFace(face, `faces[${i}]`, def.support === 'supported', out);
     checkGranterRefs(face, `faces[${i}]`, out);
+    checkExiledRefs(face, `faces[${i}]`, out);
     // CR 702.94a (D-274): the reveal is read from the card's front face only (`rules/miracle.ts`, `miracleCostOf`), so a miracle
     // cost on any other face would never be offered: refused here instead of accepted and dropped without a word.
     if (i > 0 && face.alternativeCosts?.some((a) => a?.kind === 'harmonize')) {

@@ -155,9 +155,9 @@ const REORDER: readonly Line[] = [
     text: 'Put any number of cards from your hand on the bottom of your library, then draw that many cards plus one.',
     expect: no(
       'cards from your hand on the bottom of your library, then draw that many cards plus one.',
-      'effect.put-any-number-from-hand',
+      'effect.put-any-number-from-among-milled-tapped',
     ),
-    note: 'replay: 1 card; a count of "any number" is not in the AST',
+    note: 'replay: 1 card; a count of "any number" is not in the AST (the nearest rule is now `effect.put-any-number-from-among-milled-tapped`, which stops at the same word as `effect.put-any-number-from-hand` and comes first)',
   },
   {
     kind: 'sorcery',

@@ -62,6 +62,8 @@ describe('the dimensions', () => {
       'sacrifice',
       'removeCounters',
       'removeAllCounters',
+      // CR 602.2b, 706.1: a die rolled as a cost (Clay Golem); the effect reads its result.
+      'rollDie',
       'discardThis',
       'revealThis',
       'revealChosenPlayer',
@@ -100,6 +102,8 @@ describe('the dimensions', () => {
       'forAsLongAsYouControlThis',
       // D-207: "for as long as this Saga remains on the battlefield".
       'forAsLongAsThisRemains',
+      // Immovable Rod (CR 611.2b): "for as long as this artifact remains tapped".
+      'forAsLongAsThisRemainsTapped',
       // D-517: "doesn't untap during its controller's next untap step".
       'untilNextUntapStep',
       'thisCombat',
@@ -168,11 +172,14 @@ describe('the dimensions', () => {
       // CR 202.3, 608.2c: "If that card's mana value is less than or equal to the number of experience counters you have".
       'manaValueAtMostAmount',
       'manaValueAtLeastAmount',
+      'powerAtMostAmount',
       // D-210: "if a creature card was discarded this way".
       'thisWayAtLeast',
       'diedThisWay',
       'objectMatches',
+      'spellCouldTarget',
       'discardedAsCostMatches',
+      'returnedAsCostMatches',
       'giftPromised',
       // CR 702.175a: "if its offspring cost was paid".
       'offspringPaid',
@@ -185,12 +192,15 @@ describe('the dimensions', () => {
       // D-206: during your turn, a card left your graveyard this turn, mana spent, cast from a zone.
       'yourTurn',
       'opponentsEndStep',
+      // Eternal Dragon (CR 503.1): "Activate only during your upkeep".
+      'yourUpkeep',
       'cardLeftYourGraveyard',
       'descendedThisTurn',
       'playedLandThisTurn',
       'manaSpentAtLeast',
       'manaSpentLessThanManaValue',
       'manaSpentFromSubtype',
+      'colorlessManaSpentAtLeast',
       'castFromZone',
       // Issue 100: "When this creature enters, if you cast it".
       'wasCast',
@@ -345,6 +355,7 @@ describe('the dimensions', () => {
       'playerProtection',
       'cantHaveCounters',
       'cantBeSacrificed',
+      'roomAbilitiesTriggerAgain',
       'doubleTriggers',
       'cantCastThis',
       'blockTax',
@@ -358,6 +369,7 @@ describe('the dimensions', () => {
       'playFromGraveyardOnceEachTurn',
       // Eye of Duskmantle: play lands and cast spells from among the cards you surveilled this turn, for life.
       'playSurveiledFromGraveyard',
+      'playFromGraveyardsPutFromLibraries',
       'playFromGraveyardEachType',
       // CR 305.1: "You may play Forests from your graveyard."
       'playLandsFromGraveyard',

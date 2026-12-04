@@ -12,6 +12,7 @@ import type {
   ObjectFilter,
   ObjectSelector,
   PtAmount,
+  Supertype,
 } from '@commander-arena/engine';
 import type { IrClause, IrTypeList } from '../ir/types';
 import { grantedKeyword } from '../rules/keyword/vocabulary';
@@ -157,6 +158,8 @@ export const RESTRICT: Lowering<IrClause, Effects> = {
     const whileRemains = scope === 'whileSelfRemains';
     // "attacks this combat if able" (issue 144, CR 506.1, 508.1d): the requirement of one combat, the engine's `thisCombat`.
     const thisCombat = scope === 'thisCombat';
+    // "for as long as ~ remains tapped" (Immovable Rod, CR 611.2b): "can't attack or block" while the permanent with the ability stays tapped.
+    const whileTapped = scope === 'whileSelfTapped';
     // "Until your next turn, target creature can't be blocked" (Sly Instigator, CR 611.2a, 500.1): the engine's `untilYourNextTurn`, with `cantBeBlocked` only.
     const nextTurn = scope === 'untilYourNextTurn';
     if (
@@ -165,9 +168,18 @@ export const RESTRICT: Lowering<IrClause, Effects> = {
       !whileControlling &&
       !whileRemains &&
       !thisCombat &&
-      !nextTurn
+      !nextTurn &&
+      !whileTapped
     ) {
       return failure(clause);
+    }
+    if (whileTapped) {
+      if (given.restriction !== 'cantAttack' && given.restriction !== 'cantBlock') {
+        return failure(clause);
+      }
+      const blocked = missingFeatures(['duration:forAsLongAsThisRemainsTapped']);
+      if (blocked.length > 0)
+        return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
     }
     if (nextTurn) {
       if (given.restriction !== 'cantBeBlocked') return failure(clause);
@@ -193,7 +205,7 @@ export const RESTRICT: Lowering<IrClause, Effects> = {
       restriction !== 'cantBlock' &&
       // "can't attack or block this turn" (Endbringer, issue 115, CR 508.1a): `cantAttack` for the turn too.
       (restriction !== 'cantAttack' ||
-        (!whileRemains && scope !== 'thisTurn' && scope !== 'untilEndOfTurn')) &&
+        (!whileRemains && !whileTapped && scope !== 'thisTurn' && scope !== 'untilEndOfTurn')) &&
       restriction !== 'cantBeBlocked' &&
       restriction !== 'attacksEachCombat' &&
       restriction !== 'mustBeBlocked' &&
@@ -270,11 +282,13 @@ export const RESTRICT: Lowering<IrClause, Effects> = {
           ? 'forAsLongAsYouControlThis'
           : whileRemains
             ? 'forAsLongAsThisRemains'
-            : thisCombat
-              ? 'thisCombat'
-              : nextTurn
-                ? 'untilYourNextTurn'
-                : END,
+            : whileTapped
+              ? 'forAsLongAsThisRemainsTapped'
+              : thisCombat
+                ? 'thisCombat'
+                : nextTurn
+                  ? 'untilYourNextTurn'
+                  : END,
       }),
       'objects',
       // "That token attacks this combat if able": the token the sentence before made (the noun is bound by the earlier instruction).
@@ -294,7 +308,14 @@ export const LOSE_ALL_ABILITIES: Lowering<IrClause, Effects> = {
     const whileRemains = clause.duration?.scope === 'whileSelfRemains';
     // "Until your next turn, up to two target creatures each have base power and toughness 0/3 and lose all abilities" (Will Kenrith, CR 611.2a, 500.1).
     const nextTurn = endsWithYourNextTurn(clause);
-    if (!endsWithTurn(clause) && !whileRemains && !nextTurn) return failure(clause);
+    // "For as long as ~ remains tapped, another target permanent loses all abilities" (Immovable Rod, CR 611.2b).
+    const whileTapped = clause.duration?.scope === 'whileSelfTapped';
+    if (!endsWithTurn(clause) && !whileRemains && !nextTurn && !whileTapped) return failure(clause);
+    if (whileTapped) {
+      const blocked = missingFeatures(['duration:forAsLongAsThisRemainsTapped']);
+      if (blocked.length > 0)
+        return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
+    }
     if (whileRemains || nextTurn) {
       const blocked = missingFeatures([
         whileRemains ? 'duration:forAsLongAsThisRemains' : 'duration:untilYourNextTurn',
@@ -310,9 +331,11 @@ export const LOSE_ALL_ABILITIES: Lowering<IrClause, Effects> = {
         objects,
         duration: whileRemains
           ? ('forAsLongAsThisRemains' as const)
-          : nextTurn
-            ? ('untilYourNextTurn' as const)
-            : END,
+          : whileTapped
+            ? ('forAsLongAsThisRemainsTapped' as const)
+            : nextTurn
+              ? ('untilYourNextTurn' as const)
+              : END,
       }),
       'objects',
       TRIGGER_SUBJECT,
@@ -606,6 +629,7 @@ function becoming(
       ...(types.cardTypes === undefined ? {} : { types: types.cardTypes as CardType[] }),
       ...(types.subtypes.length === 0 ? {} : { subtypes: types.subtypes }),
       ...(types.additive === true ? { additive: true as const } : {}),
+      ...(types.supertypes === undefined ? {} : { supertypes: types.supertypes as Supertype[] }),
       duration,
     });
     // CR 205.3m, 613.1d: "with all creature types" is the layer 4 effect of its own (the engine keeps it apart from the types listed).
@@ -875,6 +899,49 @@ export const DELAYED_RETURN_TO_BATTLEFIELD: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Whenever you sacrifice a Desert and whenever a Desert card is put into your graveyard from your hand or library, put that card onto the battlefield under your control at the
+ * beginning of your next end step." (Desert Warfare; CR 603.7, 603.7c, 400.7, 110.2a): the engine's `delayedTrigger` at the controller's next end step whose effect puts the card of the
+ * trigger (`triggerCard`: the card the sacrificed permanent became, or the card put into the graveyard) onto the battlefield under the controller's control; a card that left the
+ * graveyard before then is a new object and stays where it is. Only the first and only instruction of a trigger whose events are all of these two kinds.
+ */
+export const DELAYED_PUT_THAT_CARD: Lowering<IrClause, Effects> = {
+  head: 'delayedPutThatCard',
+  id: 'lower.delayed-put-that-card',
+  needs: [
+    'effect:delayedTrigger',
+    'effect:moveToZone',
+    'selector:triggerCard',
+    'selector:triggerSubject',
+  ],
+  lower(clause, ctx): LowerResult<Effects> {
+    const what = operand(clause, 'objects');
+    const to = arg(clause, 'to');
+    if (what?.kind !== 'noun' || to?.kind !== 'zoneSpec' || to.zone !== 'battlefield') {
+      return failure(clause);
+    }
+    if (what.det !== 'triggerSubject' || !ctx.graveyardCardOfEvent || ctx.lowered > 0) {
+      return failure(clause);
+    }
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'delayedTrigger',
+          at: { step: 'endStep', whose: 'you' },
+          effect: {
+            kind: 'moveToZone',
+            objects: { kind: 'triggerCard' },
+            to: 'battlefield',
+            controller: 'you',
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Choose a player with the most life or tied for most life" (The Black Gate, CR 608.2d, 119.1): the engine's `choosePlayer`; the player is what the instructions after it call "that player".
  */
 export const CHOOSE_PLAYER: Lowering<IrClause, Effects> = {
@@ -929,5 +996,27 @@ export const CANT_BE_BLOCKED_BY_CHOSEN_PLAYER: Lowering<IrClause, Effects> = {
       ],
       rule: clause.rule,
     };
+  },
+};
+
+/**
+ * "Change the text of that creature by replacing all instances of one creature type with Vampire" (New Blood, CR 612.1, 612.2, 613.1c): the engine's `chooseCreatureType`, the
+ * controller choosing the type to replace as the effect resolves, then the layer 3 `changeText` on the permanent the clause names, with no end (CR 611.2a).
+ */
+export const CHANGE_TEXT: Lowering<IrClause, Effects> = {
+  head: 'changeText',
+  id: 'lower.change-text',
+  needs: ['effect:changeText', 'effect:chooseCreatureType'],
+  lower(clause, ctx) {
+    const to = clause.args.to;
+    if (to?.kind !== 'name') return failure(clause);
+    const lowered = eachObject(
+      clause,
+      ctx,
+      (objects) => ({ kind: 'changeText', objects, to: to.name, duration: 'permanent' }),
+      'objects',
+    );
+    if (!lowered.ok) return lowered;
+    return { ...lowered, value: [{ kind: 'chooseCreatureType' }, ...lowered.value] };
   },
 };

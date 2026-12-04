@@ -404,8 +404,12 @@ describe('the fixtures', () => {
       withEffect({ kind: 'sequence', effects: [mill, take({}, 'hand', 'hand')] }),
     );
     expect(hand.map((i) => i.message).join('\n')).toContain('graveyard');
+    // Onto the battlefield from the graveyard the mill filled is valid since Rampant Frogantua (CR 608.2c, 608.2d); from the library it is not.
+    expect(
+      validateCard(withEffect({ kind: 'sequence', effects: [mill, take({}, 'battlefield')] })),
+    ).toEqual([]);
     const field = validateCard(
-      withEffect({ kind: 'sequence', effects: [mill, take({}, 'battlefield')] }),
+      withEffect({ kind: 'sequence', effects: [mill, take({}, 'battlefield', 'library')] }),
     );
     expect(field.map((i) => i.message).join('\n')).toContain('hand');
   });

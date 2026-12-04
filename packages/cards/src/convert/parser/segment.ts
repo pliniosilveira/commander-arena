@@ -98,7 +98,7 @@ const REPLACEMENT_ENTERS = /^(?:as )?~ enters\b/i;
 /** "As ~ is turned face up, put five +1/+1 counters on it." (CR 701.40b, 708.8; Hooded Hydra): a replacement effect of the permanent as it is turned face up. */
 const REPLACEMENT_TURNED_UP = /^as ~ is turned face up,/i;
 /** "You may have ~ enter as a copy of any creature on the battlefield, except ..." (issue 104, CR 614.12): the replacement effect of a permanent that enters as a copy, said without "As". */
-const REPLACEMENT_ENTER_AS_COPY = /^you may have ~ enter as a copy of\b/i;
+const REPLACEMENT_ENTER_AS_COPY = /^you may have ~ enter (?:tapped )?as a copy of\b/i;
 /** "~ escapes with two +1/+1 counters on it." (D-482, CR 702.138c): the replacement effect of a permanent that escaped. */
 const REPLACEMENT_ESCAPES = /^~ escapes with\b/i;
 /** "Umbra armor" (CR 702.89a, D-417): the keyword line of an Aura, which is a replacement effect of the permanent it enchants. */
@@ -109,6 +109,8 @@ const COST_WORDS =
   /^(?:sacrifice|discard|pay|remove|exile|tap|reveal this card from your hand|reveal the player you chose)\b/i;
 /** "Put a -1/-1 counter on ~: Untap ~." (Devoted Druid, CR 118.3, 122.1): counters put on the permanent are a cost with no symbol before it. */
 const COST_PUT_COUNTERS_WORDS = /^put (?:an? |\w+ )[^:,]* counters? on ~$/i;
+/** "Roll a d8: ..." (CR 602.2b, 706.1): a die rolled as the cost of an activated ability, with no symbol before it (`cost.roll-die`). */
+const COST_ROLL_DIE_WORDS = /^roll a d\d+$/i;
 /**
  * The loyalty symbol that starts a loyalty ability (CR 606.2, 606.4, 606.5; stage P47, D-202): "+1", "−2" (U+2212, which Oracle text writes; a hyphen-minus and an
  * en dash too), "0", "−X", each with or without the square brackets of the rules text. The colon follows at once.
@@ -356,6 +358,15 @@ const RETURN_EXILED_SENTENCE =
   /^if you do, return it to your hand at the beginning of the next end step\.$/i;
 const EXILE_ON_RESOLVE =
   /(?:^|, )exile that card instead of putting it into your graveyard as it resolves\.$/i;
+/**
+ * "For each opponent, tap up to one untapped creature you control. When you do, gain control of target creature that player controls with power less than or equal to the tapped
+ * creature's power for as long as you control ~." (Nihiloor, CR 603.12): "that player" and "the tapped creature" of the reflexive ability are those of each choice of the sentence
+ * before it, so the two are read as one (`effect.tap-for-each-opponent`).
+ */
+const STEAL_WHEN_YOU_DO_SENTENCE =
+  /^when you do, gain control of target creature that player controls with power less than or equal to the tapped creature['’]s power for as long as you control ~\.$/i;
+const TAP_FOR_EACH_OPPONENT =
+  /(?:^|, )for each opponent, tap up to one untapped creature you control\.$/i;
 
 /**
  * "Copy that spell if it targets a permanent or player, and you may choose new targets for the copy. If you don't copy a spell this way, draw a card." (Shiko and Narset, Unified, CR 608.2c): the
@@ -396,7 +407,7 @@ const MAY_CAST_ANY_TYPE_END =
  */
 const STILL_A_TYPE_SENTENCE = /^it['’]s still an? (?:artifact|enchantment|land)\.$/i;
 const BECOMES_CREATURE_WITH_END =
-  /\bbecomes an? \d+\/\d+ [^.]* creature with [^.]* until end of turn\.$/i;
+  /\bbecomes an? (?:\d+|X)\/(?:\d+|X) [^.]* creature with [^.]* until end of turn(?:, where X is [^.]*)?\.$/i;
 /** "... becomes an X/X Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control." (Destiny Spinner): the same, with X defined after the duration. */
 const BECOMES_CREATURE_WHERE_X_END =
   /\bbecomes an X\/X [^.]* creature with [^.]* until end of turn, where X is [^.]*\.$/i;
@@ -409,6 +420,7 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
   if (EXILE_INSTEAD_SENTENCE.test(said)) return MAY_CAST_ANY_TYPE_END.test(beforeText);
   if (COPY_EACH_SENTENCE.test(said)) return COPY_FOR_EACH_OTHER.test(beforeText);
   if (RETURN_EXILED_SENTENCE.test(said)) return EXILE_ON_RESOLVE.test(beforeText);
+  if (STEAL_WHEN_YOU_DO_SENTENCE.test(said)) return TAP_FOR_EACH_OPPONENT.test(beforeText);
   if (NOT_COPIED_SENTENCE.test(said)) return COPY_IF_TARGETS.test(beforeText);
   if (COPY_TARGETS_TOKEN_SENTENCE.test(said)) return COPY_THAT_SPELL_END.test(beforeText);
   if (COPY_GAINS_SENTENCE.test(said)) return COPY_WITH_NEW_TARGETS_END.test(beforeText);
@@ -1209,6 +1221,8 @@ const OTHERWISE_PUT_INTO_HAND = /^otherwise, put that card into your hand\.$/i;
 const MAY_CAST_IF_LESSER =
   /^you may cast it without paying its mana cost if it['’]s a spell with lesser mana value\.$/i;
 const ELSE_CAST_INTO_HAND = /^if you don['’]t cast it, put it into your hand\.$/i;
+/** "You may put that card onto the battlefield if it's a permanent card with mana value 3 or less." (Matter Reshaper, issue 130): the middle sentence of `effect.reveal-top-may-put`, with `OTHERWISE_PUT_INTO_HAND` after it. */
+const MAY_PUT_ONTO_IF_CARD = /^you may put that card onto the battlefield if it['’]s an? [^.]*\.$/i;
 /** Descendants' Path (CR 701.20a, 205.3m, 608.2g): the same three sentences with a creature card that shares a creature type with a creature you control, and the bottom of the library. */
 const MAY_CAST_IF_SHARES =
   /^if it['’]s a creature card that shares a creature type with a creature you control, you may cast it without paying its mana cost\.$/i;
@@ -1258,6 +1272,10 @@ const ITS_STILL_A_LAND = /^it['’]s still a land\.$/i;
 const BECOMES_CREATURE_COUNTERS =
   /(?:^|: )until end of turn, ~ becomes an? [^.]* creature with power and toughness each equal to the number of loyalty counters on (?:~|him|her|it) and gains [^.]*\.$/i;
 const HES_STILL_A_PLANESWALKER = /^(?:he|she|it)['’]s still a planeswalker\.$/i;
+/** "Whenever ~ or another enchantment you control enters, until end of turn, ~ becomes a legendary 6/6 Nightmare God creature with menace and deathtouch. It's still an enchantment." (Cacophony Unleashed, issue 131, CR 205.1b): the second sentence keeps the type. */
+const BECOMES_LEGENDARY_CREATURE =
+  /(?:^|, )until end of turn, ~ becomes a legendary \d+\/\d+ [^.]* creature with [^.]*\.$/i;
+const ITS_STILL_AN_ARTIFACT_OR_ENCHANTMENT = /^it['’]s still an? (?:artifact|enchantment)\.$/i;
 /** "... It's still a land. It can't be blocked this turn." (Creeping Tar Pit, CR 509.1b): a third sentence, the restriction of the same land creature for the turn. */
 const IT_CANT_BE_BLOCKED_THIS_TURN = /^it can['’]t be blocked this turn\.$/i;
 /** "It becomes an 8/8 Elemental creature with trample and haste until end of turn. It's still a land." (Silvanus's Invoker, issue 345): the land the sentence before named keeps its types. */
@@ -1958,6 +1976,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       a !== undefined &&
       c !== undefined &&
       said(a, REVEAL_TOP_CARD) &&
+      said(b, MAY_PUT_ONTO_IF_CARD) &&
+      said(c, OTHERWISE_PUT_INTO_HAND)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, REVEAL_TOP_CARD) &&
       said(b, MAY_CAST_IF_SHARES) &&
       said(c, ELSE_CAST_ONTO_BOTTOM)
     ) {
@@ -2025,6 +2052,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, MAY_HAVE_TARGET_LAND_BECOME) && said(b, ITS_STILL_A_LAND)) ||
         (said(a, BECOMES_LAND_CREATURE) && said(b, ITS_STILL_A_LAND)) ||
         (said(a, BECOMES_CREATURE_COUNTERS) && said(b, HES_STILL_A_PLANESWALKER)) ||
+        (said(a, BECOMES_LEGENDARY_CREATURE) && said(b, ITS_STILL_AN_ARTIFACT_OR_ENCHANTMENT)) ||
         (said(a, IT_BECOMES_LAND_CREATURE) && said(b, ITS_STILL_A_LAND)) ||
         (said(a, RETURN_IT_FACE_DOWN) && said(b, ITS_A_FOREST_LAND)) ||
         (said(a, BECOMES_LAND_CREATURE_TRAILING) && said(b, ITS_STILL_A_LAND)) ||
@@ -2529,7 +2557,7 @@ function activatedSkeleton(
   const all = splitSentences(text, colon + 1, text.length);
   // "Activate only ..." (CR 602.5) and "This ability costs {4} less to activate if ..." (stage P30, CR 601.2f) follow the effect.
   const firstRestriction = all.findIndex((s) =>
-    /^(?:activate\b|this ability costs\b|only your opponents may activate\b)/i.test(
+    /^(?:activate\b|this ability costs\b|only your opponents may activate\b|x can['’]t be 0\.)/i.test(
       text.slice(s.start),
     ),
   );
@@ -2717,6 +2745,10 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     REPLACEMENT_ESCAPES.test(text) ||
     REPLACEMENT_UMBRA_ARMOR.test(text) ||
     REPLACEMENT_IF_ENTERS.test(text) ||
+    // Mana Reflection (CR 106.12, 614.1a): "If you tap a permanent for mana, it produces twice as much of that mana instead."
+    /^if you tap a permanent for mana, it produces twice as much of that mana instead\.$/iu.test(
+      text,
+    ) ||
     // Issue 81 (Omnath): "If you would lose unspent mana, that mana becomes colorless instead." is a static ability of the permanent about its controller's pool (`static.unspent-mana-colorless`).
     (/ would /.test(text) &&
       / instead\b/.test(text) &&
@@ -2743,7 +2775,8 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     if (
       costText.includes('{') ||
       COST_WORDS.test(costText) ||
-      COST_PUT_COUNTERS_WORDS.test(costText)
+      COST_PUT_COUNTERS_WORDS.test(costText) ||
+      COST_ROLL_DIE_WORDS.test(costText)
     ) {
       return activatedSkeleton(text, colon, base);
     }

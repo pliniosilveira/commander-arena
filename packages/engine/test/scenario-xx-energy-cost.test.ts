@@ -4,6 +4,7 @@
 // All cards are SYNTHETIC (src/cards/fixtures/synthetic-energy.ts).
 import { describe, expect, test } from 'vitest';
 import { scenario } from '../src/testing/index';
+import { singleFaceCard } from './dsl-helpers';
 
 const CELL = 'SYNTHETIC Energy Cell';
 const SCRIBE = 'SYNTHETIC Energy Scribe';
@@ -241,5 +242,81 @@ describe('"Starting with you, each player may choose a permanent ... Destroy eac
     g.passAll();
     g.expect.zone('Sol Ring', 'graveyard');
     g.expect.zone('SYNTHETIC Energy Cell', 'battlefield', { seat: 2 });
+  });
+});
+
+describe('"Once each turn, you may pay {0} rather than pay the mana cost for a colorless spell you cast from your hand" (grantEnergyAlternative, anySpell)', () => {
+  const MONOLITH = 'SYNTHETIC Zero Monolith';
+  const COLORLESS_SORCERY = 'SYNTHETIC Colorless Sorcery';
+  const COLORLESS_CREATURE = 'SYNTHETIC Colorless Titan';
+
+  const monolith = singleFaceCard({
+    name: MONOLITH,
+    manaCost: ['2'],
+    types: ['artifact'],
+    colors: [],
+    colorIdentity: [],
+    oracleText:
+      'Once each turn, you may pay {0} rather than pay the mana cost for a colorless spell you cast from your hand.',
+    abilities: [
+      {
+        kind: 'static',
+        static: {
+          kind: 'grantEnergyAlternative',
+          what: { controller: 'you', colorless: true },
+          energy: 0,
+          oncePerTurn: true,
+          anySpell: true,
+        },
+      },
+    ],
+  });
+  const sorcery = singleFaceCard({
+    name: COLORLESS_SORCERY,
+    manaCost: ['5'],
+    types: ['sorcery'],
+    colors: [],
+    colorIdentity: [],
+    oracleText: 'You gain 3 life.',
+    spell: { effect: { kind: 'gainLife', player: { kind: 'you' }, amount: 3 } },
+  });
+  const titan = singleFaceCard({
+    name: COLORLESS_CREATURE,
+    manaCost: ['6'],
+    types: ['creature'],
+    subtypes: ['Eldrazi'],
+    colors: [],
+    colorIdentity: [],
+    power: 6,
+    toughness: 6,
+    oracleText: '',
+  });
+
+  const game = () =>
+    scenario()
+      .define(monolith)
+      .define(sorcery)
+      .define(titan)
+      .seat(0)
+      .battlefield(MONOLITH)
+      .hand(COLORLESS_SORCERY, COLORLESS_CREATURE, 'Grizzly Bears', 'Lightning Bolt')
+      .seat(1)
+      .at('precombatMain', { active: 0, turn: 1 })
+      .build();
+
+  test('a colorless spell of any type (here a sorcery) is cast for {0}, once', () => {
+    const g = game();
+    g.expect.legal(0, { cast: COLORLESS_SORCERY, alternative: 'energyGrant' });
+    g.act(0).cast(COLORLESS_SORCERY, { alternative: 'energyGrant' });
+    g.passAll();
+    g.expect.life(0, 43);
+    // The use is spent: a second colorless spell this turn is not offered the grant.
+    g.expect.illegal(0, { cast: COLORLESS_CREATURE, alternative: 'energyGrant' });
+  });
+
+  test('a colored spell is not offered it', () => {
+    const g = game();
+    g.expect.illegal(0, { cast: 'Grizzly Bears', alternative: 'energyGrant' });
+    g.expect.illegal(0, { cast: 'Lightning Bolt', alternative: 'energyGrant' });
   });
 });

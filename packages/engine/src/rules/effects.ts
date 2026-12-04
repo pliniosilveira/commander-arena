@@ -14,7 +14,7 @@ import type {
   Trigger,
   Zone,
 } from '../ast/types';
-import { COLORS, type Color } from '../characteristics';
+import { COLORS, type Color, NONBASIC_LAND_TYPES } from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
 import { PLANESWALKER_TYPES } from '../data/planeswalker-types';
 import type { ObjectId, SeatId } from '../ids';
@@ -383,7 +383,12 @@ export function runInstruction(
         kind: 'chooseOption',
         seat: instruction.seat ?? res.controller,
         purpose: 'creatureType',
-        options: instruction.planeswalker === true ? PLANESWALKER_TYPES : CREATURE_TYPES,
+        options:
+          instruction.landType !== undefined
+            ? NONBASIC_LAND_TYPES
+            : instruction.planeswalker === true
+              ? PLANESWALKER_TYPES
+              : CREATURE_TYPES,
         source: res.object,
         sourceName: info?.name ?? '',
         sourceOracleText: info?.oracleText ?? '',
@@ -444,6 +449,14 @@ export function runInstruction(
         min: instruction.exactly === true ? max : 0,
         max,
         legal: candidates,
+        // CR 201.2 (Battle for Bretagard): "with different names": the names the answer may not repeat.
+        ...(instruction.differentNames === true
+          ? {
+              distinctNames: Object.fromEntries(
+                candidates.map((id) => [id, derive(state, getObject(state, id)).name]),
+              ),
+            }
+          : {}),
       },
     };
   }
@@ -760,7 +773,7 @@ export function runInstruction(
     };
   }
   if (instruction.kind === 'enterToken') return runEnterToken(state, res, instruction, flow);
-  if (instruction.kind === 'draw') return runDraw(state, instruction);
+  if (instruction.kind === 'draw') return runDraw(state, instruction, res.lastMoved);
   if (instruction.kind === 'miracleReveal') return runMiracleReveal(state, res, instruction);
   if (instruction.kind === 'move') {
     // An object that already left (an earlier instruction moved it) is skipped: the spell does as
@@ -1154,9 +1167,11 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
     // CR 107.3a, 601.2b: an ability that has no X of its own ("When you cast this spell, you gain half X life") reads the X of the spell it belongs to, as it is on the stack or as it last was.
     x: abilityXOf(state, res),
     ...(res.lastMoved === undefined ? {} : { moved: res.lastMoved }),
+    ...(res.exiledThisResolution === undefined ? {} : { exiled: res.exiledThisResolution }),
     ...(res.triggerSubject === undefined ? {} : { triggerSubject: res.triggerSubject }),
     ...(res.costSacrificed === undefined ? {} : { costSacrificed: res.costSacrificed }),
     ...(res.costDiscarded === undefined ? {} : { costDiscarded: res.costDiscarded }),
+    ...(res.costReturned === undefined ? {} : { costReturned: res.costReturned }),
     ...(res.costTappedPower === undefined ? {} : { costTappedPower: res.costTappedPower }),
     ...(res.costCountersRemoved === undefined
       ? {}
@@ -1336,6 +1351,7 @@ function runEffect(
             ...(effect.exactly === true ? { exactly: true as const } : {}),
             ...(chooser === undefined ? {} : { seat: chooser }),
             ...(effect.anyNumber === true ? { anyNumber: true as const } : {}),
+            ...(effect.differentNames === true ? { differentNames: true as const } : {}),
             ...(effect.fromMoved === true ? { fromMoved: true as const } : {}),
             ...(effect.damageSource === true ? { damageSource: true as const } : {}),
             ...(effect.fromChosen === undefined ? {} : { fromChosen: effect.fromChosen }),
@@ -1349,6 +1365,14 @@ function runEffect(
     case 'chooseCommanderValue':
       return done(state, [], [{ kind: 'chooseCommanderValue', zones: effect.zones, chosen: null }]);
     case 'chooseCreatureType':
+      if (effect.landType !== undefined) {
+        // CR 205.3i, 608.2d (March from Velis Vel): "Choose a nonbasic land type".
+        return done(
+          state,
+          [],
+          [{ kind: 'chooseCreatureType', chosen: null, landType: 'nonbasic' }],
+        );
+      }
       if (effect.planeswalker === true) {
         return done(state, [], [{ kind: 'chooseCreatureType', chosen: null, planeswalker: true }]);
       }
@@ -1724,6 +1748,17 @@ function runEffect(
       ) {
         return done(state);
       }
+      // CR 610.3a, 610.3b, 608.2b: "until target enchantment you control leaves the battlefield": the permanent is another target; if it has left or is no longer a legal target, nothing is exiled.
+      const untilTarget =
+        effect.until === 'targetLeaves' && effect.untilTarget !== undefined
+          ? resolveObjects(state, effect.untilTarget, ctx, targets)[0]
+          : undefined;
+      if (
+        effect.until === 'targetLeaves' &&
+        (untilTarget === undefined || state.objects[untilTarget]?.zone !== 'battlefield')
+      ) {
+        return done(state);
+      }
       // CR 610.3b (D-231): "until an opponent becomes the monarch": if an opponent did after the ability triggered (it went on the stack then), nothing is exiled.
       if (effect.until === 'opponentBecomesMonarch') {
         const since = state.objects[res.object]?.timestamp ?? 0;
@@ -1737,6 +1772,7 @@ function runEffect(
         ...(effect.linked === true ? { linkTo: res.source } : {}),
         // CR 610.3 (D-149): the card is returned when the permanent leaves the battlefield.
         ...(effect.until === 'sourceLeaves' ? { untilLeaves: res.source } : {}),
+        ...(untilTarget === undefined ? {} : { untilLeaves: untilTarget }),
         ...(effect.until === 'opponentBecomesMonarch' && res.source !== null
           ? { untilMonarch: res.source }
           : {}),
@@ -1771,6 +1807,19 @@ function runEffect(
     }
 
     case 'moveToZone': {
+      // CR 122.6, 614.1c, 608.2h (Grave Endeavor): "with a number of +1/+1 counters on it equal to that result": the amount is read once, as the instruction runs, and the permanent
+      // enters with that many counters, none for 0.
+      if (effect.withCountersAmount !== undefined) {
+        const { withCountersAmount: entering, ...rest } = effect;
+        const count = amountOf(state, entering.amount, ctx, targets);
+        return runEffect(
+          state,
+          res,
+          count > 0 ? { ...rest, withCounters: { counter: entering.counter, count } } : rest,
+          targets,
+          flow,
+        );
+      }
       // CR 608.2d: "return a land you control to its owner's hand": the controller chooses.
       // D-139: a card chosen from the hand or the graveyard may also be put onto the battlefield.
       if (
@@ -2266,6 +2315,30 @@ function runEffect(
           performed: spells.length,
         };
       }
+      // Exterminator Magmarch (CR 707.10e): the controller chooses one permanent the spell could target and a copy is made that targets it (`rules/copy-spell.ts`).
+      if (effect.chooseOne !== undefined) {
+        return {
+          ...done(
+            state,
+            [],
+            spells.map((id) => ({
+              kind: 'copySpell' as const,
+              spell: id,
+              count: 0,
+              newTargets: 'no' as const,
+              stage: 'choose' as const,
+              copy: null,
+              forEach: effect.chooseOne?.filter as ObjectFilter,
+              pickOne: true as const,
+              ...(effect.chooseOne?.exceptTargetController === true
+                ? { exceptTargetController: true as const }
+                : {}),
+              chosen: null,
+            })),
+          ),
+          performed: spells.length,
+        };
+      }
       if (effect.forEach !== undefined) {
         const copier = effect.copier === 'triggerPlayer' ? ctx.triggerPlayer : undefined;
         if (effect.copier === 'triggerPlayer' && copier === undefined) return done(state);
@@ -2288,7 +2361,13 @@ function runEffect(
         };
       }
       // D-665 (CR 702.144a): "choose an opponent. That player copies the spell and may choose new targets": the opponent the controller chose, or the only one left; the copy is theirs.
-      const opponent = effect.copier === 'opponent' ? opponentOf(state, res) : undefined;
+      // Tempt with Mayhem (CR 101.4, 707.10): inside a `playersMay` that runs as the player asked, that player ("you" in the effect) has the copy put onto the stack under their control.
+      const opponent =
+        effect.copier === 'opponent'
+          ? opponentOf(state, res)
+          : effect.copier === 'chooser'
+            ? res.controller
+            : undefined;
       if (effect.copier === 'opponent' && opponent === undefined) return done(state);
       return {
         ...done(
@@ -2921,6 +3000,38 @@ function runEffect(
             ],
           });
         }
+      }
+      // Vanish into Memory (CR 603.7c, 400.7, 608.2c): "return that card to the battlefield under its owner's control. If you do, discard cards equal to that creature's toughness": one
+      // ability for each card the exile before it moved, about that card as it is now (its subject); what follows the return reads the permanent it became (`moved` in the ability).
+      const [firstMove, ...afterMove] =
+        effect.effect.kind === 'sequence' ? effect.effect.effects : [];
+      if (
+        firstMove?.kind === 'moveToZone' &&
+        firstMove.to === 'battlefield' &&
+        firstMove.objects.kind === 'moved'
+      ) {
+        const ability: TriggeredAbility = {
+          kind: 'triggered',
+          trigger,
+          effect: {
+            kind: 'sequence',
+            effects: [{ ...firstMove, objects: { kind: 'triggerSubject' } }, ...afterMove],
+          },
+        };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            ...(res.lastMoved ?? [])
+              .filter((card) => state.objects[card]?.token === null)
+              .map((card) => ({
+                source: res.source,
+                controller: res.controller,
+                ability,
+                subject: card,
+              })),
+          ],
+        });
       }
       if (effect.effect.kind === 'moveToZone') {
         // Issue 89 (CR 603.7c, 400.7): "Return this card to the battlefield attached to that creature at the beginning of the next end step": the creature is the object
@@ -3629,6 +3740,17 @@ function runEffect(
           ? res.controller
           : resolvePlayers(state, effect.by, ctx, targets)[0];
       if (payer === undefined) return done(state);
+      // CR 118.3, 608.2c, 400.7 (Timothar, Baron of Bats): "you may pay {1} and exile it. If you do, ...": a card that cannot be exiled (it left its zone, so it is a new object) makes
+      // the payment impossible: nothing is asked and nothing is paid. Paying exiles the card first; the effect then runs with it as the card `exiledThisResolution` names.
+      const exiling =
+        effect.exiling === undefined
+          ? []
+          : resolveObjects(state, effect.exiling, ctx, targets)
+              .flatMap((id) =>
+                state.objects[id] === undefined ? graveyardSuccessors(state, id) : [id],
+              )
+              .filter((id) => state.objects[id] !== undefined);
+      if (effect.exiling !== undefined && exiling.length === 0) return done(state);
       return done(
         state,
         [],
@@ -3639,6 +3761,17 @@ function runEffect(
             cost,
             stage: 'ask' as const,
             effect: effect.effect,
+            ...(effect.exiling === undefined
+              ? {}
+              : {
+                  whenPaid: [
+                    {
+                      kind: 'effect' as const,
+                      effect: { kind: 'exile' as const, objects: effect.exiling },
+                    },
+                    { kind: 'effect' as const, effect: effect.effect },
+                  ],
+                }),
             optional: false,
             ifPaid: true as const,
           },
@@ -3835,6 +3968,26 @@ function runEffect(
       return done(next, events);
     }
 
+    case 'tapForEachOpponent': {
+      // Nihiloor (CR 603.12, 608.2d, 102.2): one choice for each opponent still in the game, in turn order from the controller.
+      const count = state.seats.length;
+      const remaining = opponentsOf(state, res.controller).sort(
+        (a, b) => ((a - res.controller + count) % count) - ((b - res.controller + count) % count),
+      );
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'chooseTap' as const,
+            filter: effect.filter,
+            count: 1,
+            chosen: null,
+            perOpponent: { remaining, picks: [], reflexive: effect.reflexive },
+          },
+        ],
+      );
+    }
     case 'tap':
     case 'untap': {
       const tapped = effect.kind === 'tap';
@@ -4676,6 +4829,7 @@ function runEffect(
               ? {}
               : {
                   ...(effect.own.typesOnly === true ? { typesOnly: true as const } : {}),
+                  ...(effect.own.nonland === true ? { nonland: true as const } : {}),
                   ...(effect.own.counter === undefined ? {} : { counter: effect.own.counter }),
                   ...(effect.own.cantAttackYou === true ? { cantAttackYou: true as const } : {}),
                 },
@@ -5000,8 +5154,10 @@ function runEffect(
         effect.objects.kind === 'choose' &&
         limit !== undefined &&
         typeof limit === 'object' &&
-        limit.kind === 'manaValueOf' &&
-        limit.of.kind === 'target'
+        ((limit.kind === 'manaValueOf' && limit.of.kind === 'target') ||
+          // Arcane Endeavor (CR 706.3, 608.2h): "less than or equal to the other result": the result of the roll of this resolution, fixed as the effect starts.
+          limit.kind === 'dieResult' ||
+          limit.kind === 'otherDieResult')
           ? {
               ...effect.objects,
               filter: {
@@ -5035,6 +5191,12 @@ function runEffect(
             ...(caster === undefined ? {} : { seat: caster }),
             ...(effect.filter === undefined ? {} : { filter: effect.filter }),
             ...(effect.max === undefined ? {} : { remaining: effect.max }),
+            // Rod of Absorption (CR 608.2g, 202.3, 107.3a): the total mana value the spells cast may have, the X of the ability, fixed now.
+            ...(effect.totalManaValueAtMost === undefined
+              ? {}
+              : {
+                  manaValueLeft: amountOf(state, effect.totalManaValueAtMost, ctx, targets),
+                }),
             ...(effect.remember === true ? { remember: true as const } : {}),
             ...(effect.paying === true ? { paying: true as const } : {}),
             ...(effect.anyManaType === true ? { anyManaType: true as const } : {}),
@@ -5832,6 +5994,7 @@ function runEffect(
     case 'loseHexproofShroud':
     case 'setTypes':
     case 'setColors':
+    case 'changeText':
     case 'grantAbility':
     case 'grantKeyword':
     case 'restrict':

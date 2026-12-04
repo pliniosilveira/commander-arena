@@ -384,6 +384,8 @@ class Binder {
 
   /** A sentence of this body asked a player ("target opponent may have you ..."): "that player" then never means "you". */
   private playerAsked = false;
+  /** Nihiloor (CR 108.3): the trigger names the owner of its creature as "that player", who is never the "you" of its sentences. */
+  ownerIsThatPlayer = false;
   /**
    * The sentence being bound offers to cast "it" for free ("If it's a nonland card, you may cast it without paying its mana cost", Mind's Dilation): "it" is then the one card the exile of
    * the top card before it took (`thatCardOnly` otherwise keeps "it" away from that card), which the engine names `moved`.
@@ -421,6 +423,7 @@ class Binder {
             // player, "that player" is that player and never the "you" of the sentence.
             !(
               (this.playerAsked ||
+                this.ownerIsThatPlayer ||
                 // Thieving Amalgam (CR 701.40a): "you manifest the top card of that player's library": the library is another player's, never the subject's.
                 this.clauseVerb === 'manifest' ||
                 (this.inAmount && this.antecedents.some((x) => x.noun.ref === 'trigActor'))) &&
@@ -457,7 +460,9 @@ class Binder {
                   a.plainToken === true &&
                   /^it$/iu.test(noun.filter.raw.trim())) ||
                 (a.itTokenGains === true &&
-                  this.clauseVerb === 'grantKeyword' &&
+                  // Timothar, Baron of Bats: "Create a 1/1 black Bat creature token with flying. It gains \"When ~ deals combat damage to a player, ...\"": the ability goes to the token.
+                  (this.clauseVerb === 'grantKeyword' ||
+                    this.clauseVerb === 'grantAbilityPermanently') &&
                   /^it$/iu.test(noun.filter.raw.trim()))) &&
             (a.selfIt !== true || /^its?$/iu.test(noun.filter.raw.trim())) &&
             (a.thatCardOnly !== true ||
@@ -1238,6 +1243,7 @@ const SELF_EVENTS: ReadonlySet<string> = new Set([
   'explores',
   // CR 701.40b, 708.8: the permanent has just been turned face up, and is on the battlefield.
   'turnedFaceUp',
+  'finalChapterResolves',
   // The creature has just been declared a blocker, or has just become blocked (stage P21, CR 509.3).
   'blocks',
   'becomesBlocked',
@@ -1332,6 +1338,11 @@ function seedTrigger(binder: Binder, source: IrTrigger): IrTrigger {
   // as the engine's `triggerAttackedPlayer`).
   if (source.event === 'attacks' && source.at === 'opponent' && subject !== undefined) {
     binder.seedControllerOfSubject(subject);
+  }
+  // Nihiloor (CR 108.3): "Whenever you attack with a creature an opponent owns, ... that player loses 2 life": the opponent who owns it (the lowering reads it as its owner).
+  if (source.rule === 'trigger.attack-with-opponent-owned' && subject !== undefined) {
+    binder.seedControllerOfSubject(subject);
+    binder.ownerIsThatPlayer = true;
   }
   return {
     ...source,

@@ -224,6 +224,12 @@ function battlefield(plural: boolean): Parser<{ filter: IrFilter; other: boolean
         if (!player.ok) return fail(ctx, end);
         filter = { ...filter, controller: { noun: player.value } };
         end = they.pos;
+        // Pact of the Serpent (CR 205.3m, 607.2d, 608.2d): "the number of creatures they control of the chosen type", the type chosen as the spell resolves.
+        const chosen = optional(quiet(CHOSEN_SUFFIX), undefined)(ctx, end);
+        if (chosen.ok && chosen.value !== undefined) {
+          filter = { ...filter, chosen: chosen.value };
+          end = chosen.pos;
+        }
       } else if (thatPlayer?.ok === true) {
         const player = family<IrNoun>('noun', { only: ['noun.that-player'] })(ctx, end + 1);
         if (!player.ok) return fail(ctx, end);
@@ -543,9 +549,25 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
       pattern(new RegExp(`card${plural ? 's' : ''}${BOUNDARY}`, 'iu')),
       zoneOf,
       pattern(new RegExp(BOUNDARY, 'u')),
+      // Revivify (CR 700.4, 404.1): "creature cards in your graveyard that were put there from the battlefield this turn": the cards that went there from the battlefield this turn.
+      optional(
+        quiet(
+          map(
+            pattern(
+              new RegExp(
+                ` that ${plural ? 'were' : 'was'} put there from the battlefield this turn${BOUNDARY}`,
+                'iu',
+              ),
+            ),
+            () => true as const,
+          ),
+        ),
+        false as const,
+      ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [colorWords, supertypeWords, { subtypes, types }, , place] = r.value;
+    const [colorWords, supertypeWords, { subtypes, types }, , place, , putThere] = r.value;
+    if (putThere && place.zone !== 'graveyard') return fail(ctx, pos);
     const raw = ctx.text.slice(pos, r.pos);
     const simpleController =
       typeof place.controller === 'object' || place.controller === 'chosenPlayer'
@@ -571,6 +593,7 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
           ? {}
           : { controller: place.controller }),
         ...(subtypes.length > 0 ? { subtypes } : {}),
+        ...(putThere ? { putFromBattlefieldThisTurn: true as const } : {}),
         card: true,
       },
       pos: r.pos,
@@ -693,6 +716,8 @@ export const AMOUNT_FOR_EACH = defineRule<IrAmount>({
     'for each instant or sorcery card in your graveyard',
     'for each black creature card in your graveyard',
     'for each black card in your graveyard',
+    // Revivify (CR 700.4): a card of your graveyard that went there from the battlefield this turn.
+    'for each creature card in your graveyard that was put there from the battlefield this turn',
   ],
   rejects: [
     'for each',
@@ -754,6 +779,7 @@ export const AMOUNT_NUMBER_OF = defineRule<IrAmount>({
     'equal to the number of creatures you control of that type',
     // Pact of the Serpent (CR 109.4, 205.3m): the controller named by "they", the player a target before names.
     'the number of creatures they control of the chosen type',
+    'equal to the number of creatures they control of the chosen type',
     'equal to the number of creature cards in your opponents’ graveyards',
     'equal to the number of creatures attacking you',
     // Galadhrim Ambush (CR 508.1k): every attacking creature, whoever controls it.
@@ -765,6 +791,8 @@ export const AMOUNT_NUMBER_OF = defineRule<IrAmount>({
     // Prismari deck, group 2 (D-649, CR 108.3): the cards in the hand of a player the text targets.
     'equal to the number of cards in target opponent’s hand',
     'equal to the number of creature cards in target player’s graveyard',
+    // Revivify (CR 700.4): the cards of your graveyard that went there from the battlefield this turn.
+    'the number of creature cards in your graveyard that were put there from the battlefield this turn',
   ],
   rejects: [
     'equal to the number of',
@@ -776,6 +804,8 @@ export const AMOUNT_NUMBER_OF = defineRule<IrAmount>({
     'equal to the number of cards in target opponents’ hand',
     'equal to its power',
     'the number of',
+    'the number of creature cards in your hand that were put there from the battlefield this turn',
+    'the number of creature cards in your graveyard that was put there from the battlefield this turn',
   ],
   parse: countAmount(
     'amount.number-of',

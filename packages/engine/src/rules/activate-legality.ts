@@ -18,6 +18,7 @@ import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { derive } from './derive';
 import { encoreGrantSources } from './derive-statics';
+import { discardsByTargetManaValue, holdsCardOfManaValueOf } from './discard-cost';
 import { hasSorceryTiming } from './legality';
 import { isLoyaltyAbility, loyaltyLimitReached } from './loyalty';
 import { legalModeSets, modalOfAbility } from './modes';
@@ -166,12 +167,26 @@ export function activationRefusal(
       ? targetSlotsFillable(ability.targets ?? [], (spec) => legalTargets(state, spec, ctx))
       : legalModeSets(state, modal, ctx).length > 0;
   if (!targetable) return 'That ability has no legal targets';
+  // Kozilek, the Great Distortion (CR 202.3, 602.2b): "Discard a card with mana value X: Counter target spell with mana value X" needs a spell the hand holds a card of the same mana value for.
+  if (
+    discardsByTargetManaValue(ability.cost) &&
+    !(ability.targets?.[0] === undefined
+      ? false
+      : legalTargets(state, ability.targets[0], ctx).some(
+          (t) => t.kind === 'object' && holdsCardOfManaValueOf(state, seat, t.id),
+        ))
+  ) {
+    return 'No spell has the mana value of a card in your hand';
+  }
   // D-135: the cost as it stands now (a life amount worked out, a reduction that applies).
   const adjusted = adjustedAbility(state, seat, obj, ability);
-  const stuck = costRefusal(state, seat, obj, adjusted.cost);
+  // CR 107.3a, 602.2b: "X can't be 0": the cost must be payable with X = 1.
+  // With no "X can't be 0", X is left unasked so a cost naming X by a card's mana value (Osgir) is checked for every X.
+  const minX = ability.xNotZero === true ? 1 : undefined;
+  const stuck = costRefusal(state, seat, obj, adjusted.cost, minX);
   if (stuck === null) {
     // CR 601.2f, 602.2b (Kopala, Warden of Waves): a static ability of an opponent adds to the cost for some targets, so the ability needs a legal target whose cost can be paid.
-    return !payableForSomeTarget(state, seat, obj, adjusted, ctx)
+    return !payableForSomeTarget(state, seat, obj, adjusted, ctx, minX)
       ? 'You cannot pay for that ability with any of its targets'
       : null;
   }
@@ -191,13 +206,14 @@ function payableForSomeTarget(
   obj: GameObject,
   ability: ActivatedAbility,
   ctx: { readonly controller: SeatId; readonly source: ObjectId },
+  minX: number | undefined,
 ): boolean {
   const spec = ability.targets?.[0];
   if (spec === undefined || !mayIncreaseByTargets(state, seat)) return true;
   return legalTargets(state, spec, ctx).some((t) => {
     if (t.kind !== 'object') return true;
     const cost = reducedForTargets(state, seat, ability, [t.id]).cost;
-    return costRefusal(state, seat, obj, cost) === null;
+    return costRefusal(state, seat, obj, cost, minX) === null;
   });
 }
 

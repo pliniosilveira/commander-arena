@@ -635,6 +635,8 @@ function movesLinkedExile(effect: Effect, castReads = true): boolean {
     case 'createToken':
       // D-231 (CR 607.2a): "the exiled card's owner creates an X/X token, where X is its mana value" reads the card.
       return (
+        // Phantom Steed (CR 607.2a, 707.2): "create a token that's a copy of the exiled card" reads the card.
+        (effect.token.kind === 'copyOf' && effect.token.object.kind === 'linkedExile') ||
         JSON.stringify(effect.controller ?? null).includes('"kind":"linkedExile"') ||
         (effect.token.kind === 'custom' &&
           JSON.stringify(effect.token.ptAmount ?? null).includes('"kind":"linkedExile"'))

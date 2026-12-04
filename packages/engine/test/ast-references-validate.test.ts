@@ -127,6 +127,7 @@ describe('amounts that read an object', () => {
       'countersOnSource',
       // CR 119.1 (Anya): +3/+3 for each opponent whose life total is less than half their starting life total.
       'opponentsBelowHalfStartingLife',
+      'playersLost',
       'affected',
       'half',
       'multiple',
@@ -184,6 +185,8 @@ describe('amounts that read an object', () => {
       'sacrificedAsCost',
       // D-575: the cards selected for a spell's optional hand-exile cost.
       'exiledAsCost',
+      // CR 608.2h: the card a spell's additional cost revealed from the hand.
+      'revealedCard',
       'tappedAsCostPower',
       'countersRemovedAsCost',
       // Hylda group 3 (CR 107.3m): the X of the spell an enters trigger reads.

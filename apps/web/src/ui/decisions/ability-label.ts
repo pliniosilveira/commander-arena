@@ -461,6 +461,8 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
     case 'granter':
       // CR 113.6 (Grothama, All-Devouring): the permanent that gave this ability.
       return 'the permanent that gave this ability';
+    case 'exiledThisResolution':
+      return 'the exiled card';
   }
 }
 
@@ -671,6 +673,7 @@ function recipientText(
     case 'mostVotedObjects':
     case 'ringBearer':
     case 'granter':
+    case 'exiledThisResolution':
     case 'each':
       return objectText(to, ability, self);
   }
@@ -1023,13 +1026,17 @@ function moveText(
       return `Return ${what} to the command zone`;
     case 'battlefield': {
       const kept = effect.withCounters;
+      const onWhat = objects.kind === 'each' ? 'them' : 'it';
       const withCounters =
         kept === undefined
-          ? ''
+          ? effect.withCountersAmount === undefined
+            ? ''
+            : // Grave Endeavor (CR 122.6): an amount of counters read as the effect runs.
+              ` with a number of ${effect.withCountersAmount.counter} counters on ${onWhat}`
           : ` with ${[kept]
               .flat()
               .map((c) => quantity(c.count, defs, counters(c.counter)))
-              .join(' and ')} on ${objects.kind === 'each' ? 'them' : 'it'}`;
+              .join(' and ')} on ${onWhat}`;
       // The card itself comes back to its owner's control anyway; a target or a group says it.
       const control =
         effect.controller === 'owner' && (objects.kind === 'target' || objects.kind === 'each')
@@ -1240,8 +1247,8 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       // CR 726.1: "you take the initiative", "target player takes the initiative".
       return `${playerVerb(effect.player, ability, 'take')} the initiative`;
     case 'venture':
-      // CR 701.49d: "you venture into Undercity".
-      return `${playerVerb(effect.player, ability, 'venture')} into Undercity`;
+      // CR 701.49d: "you venture into Undercity"; CR 701.49a: "venture into the dungeon".
+      return `${playerVerb(effect.player, ability, 'venture')} into ${effect.dungeon === 'undercity' ? 'Undercity' : 'the dungeon'}`;
     case 'gainLevel':
       // CR 716.2a (D-235): the effect of a class level bar, "Level 2".
       return `Level ${effect.level}`;
@@ -1758,7 +1765,7 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
         return `${capital(object(effect.objects))}'s activated abilities can't be activated${effect.duration === 'untilEndOfTurn' ? ' this turn' : ''}`;
       }
       // "Target creature can't be blocked this turn" (CR 613.11).
-      return `${capital(object(effect.objects))} ${RESTRICTION_EFFECT[effect.restriction]}${effect.duration === 'untilEndOfTurn' ? ' this turn' : effect.duration === 'forAsLongAsYouControlThis' ? ' for as long as you control this' : ''}`;
+      return `${capital(object(effect.objects))} ${RESTRICTION_EFFECT[effect.restriction]}${effect.duration === 'untilEndOfTurn' ? ' this turn' : effect.duration === 'forAsLongAsYouControlThis' ? ' for as long as you control this' : effect.duration === 'forAsLongAsThisRemainsTapped' ? ' for as long as this remains tapped' : ''}`;
     case 'gainControl':
       // D-189 (CR 613.1b, 611.2): "Gain control of target creature until end of turn".
       return `Gain control of ${object(effect.objects)}${controlDurationText(effect.duration, self)}`;

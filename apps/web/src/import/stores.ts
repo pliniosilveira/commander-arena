@@ -5,6 +5,9 @@
 import {
   type CardCache,
   DEFAULT_CACHE_TTL_MS,
+  listedPrintings,
+  type PrintingArtMap,
+  printingKey,
   type StoredCard,
   type SupportCache,
   type SupportReport,
@@ -89,6 +92,19 @@ function compareText(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+/** The entries of `art` whose printing `text` still names: a printing replaced on the deck screen leaves no stale picture. */
+export function keptPrintingArt(art: PrintingArtMap, text: string): PrintingArtMap {
+  const listed = new Set(listedPrintings(text).map((p) => printingKey(p.set, p.collector)));
+  return Object.fromEntries(Object.entries(art).filter(([key]) => listed.has(key)));
+}
+
+/** The record's own pictures, kept for the text it is saved with; none when there are none to keep. */
+function withArt(record: SavedDeck, previous: PrintingArtMap | undefined): SavedDeck {
+  if (previous === undefined) return record;
+  const kept = keptPrintingArt(previous, record.text);
+  return Object.keys(kept).length === 0 ? record : { ...record, printingArt: kept };
+}
+
 /** The key of a precon's override in the `decks` store: it cannot collide with a saved deck's `deck-...` id. */
 const overrideKey = (preconId: string): string => `precon:${preconId}`;
 
@@ -119,8 +135,15 @@ export class KvDeckStore implements DeckStoreApi {
       savedAt: new Date(this.now()).toISOString(),
       preconId,
     };
-    await this.kv.put(saved.id, saved);
-    return saved;
+    const record = withArt(saved, (await this.kv.get(saved.id))?.printingArt);
+    await this.kv.put(saved.id, record);
+    return record;
+  }
+
+  async addPrintingArt(id: string, art: PrintingArtMap): Promise<void> {
+    const record = await this.kv.get(id);
+    if (record === undefined) return;
+    await this.kv.put(id, withArt(record, { ...record.printingArt, ...art }));
   }
 
   async removeOverride(preconId: string): Promise<void> {
@@ -149,8 +172,9 @@ export class KvDeckStore implements DeckStoreApi {
       text: deck.text,
       savedAt: new Date(time).toISOString(),
     };
-    await this.kv.put(id, saved);
-    return saved;
+    const record = withArt(saved, same?.printingArt);
+    await this.kv.put(id, record);
+    return record;
   }
 
   async remove(id: string): Promise<void> {

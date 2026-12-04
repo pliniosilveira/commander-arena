@@ -120,3 +120,52 @@ export const COST_REVEAL_HAND_CARD = defineRule<IrCost>({
     };
   },
 });
+/**
+ * `cost.reveal-from-hand`: "reveal a colorless creature card from your hand" (Calamity of the Titans, Titan's Presence; CR 701.20a, 118.8, 601.2b), the additional cost of a spell: a card of the
+ * caster's hand that the words name is shown to every player and stays in the hand; the spell remembers it (the engine's `behold` cost with `handOnly`). Not read: a permanent, a card
+ * of another zone, "another", "up to", two cards, a quality the filter does not name.
+ */
+export const COST_REVEAL_FROM_HAND = defineRule<IrCost>({
+  id: 'cost.reveal-from-hand',
+  family: 'cost',
+  leading: ['reveal'],
+  cites: ['CR 701.20a (Reveal)', 'CR 118.8 (Costs)', 'CR 601.2b (Casting Spells)'],
+  examples: ['reveal a colorless creature card from your hand'],
+  rejects: [
+    'reveal a colorless creature card',
+    'reveal a colorless creature from your hand',
+    'reveal a creature card from your hand',
+    'reveal two colorless creature cards from your hand',
+    'reveal another colorless creature card from your hand',
+    'reveal a colorless creature card from your graveyard',
+    'reveal a colorless artifact card from your hand',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(pattern(/reveal a colorless creature card from your hand(?![\p{L}\p{N}])/iu))(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const span = r.value.span;
+    return {
+      ok: true,
+      value: {
+        kind: 'behold',
+        handOnly: true,
+        what: {
+          kind: 'noun',
+          det: 'a',
+          filter: { raw: 'colorless creature card', types: ['creature'], colorless: true },
+          upTo: false,
+          plural: false,
+          other: false,
+          span,
+          rule: 'cost.reveal-from-hand',
+        },
+        span,
+        rule: 'cost.reveal-from-hand',
+      },
+      pos: r.pos,
+    };
+  },
+});

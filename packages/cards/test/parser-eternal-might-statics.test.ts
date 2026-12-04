@@ -86,8 +86,24 @@ describe('Maskwood Nexus: "Creatures you control are every creature type. The sa
     ]);
   });
 
+  // The first sentence alone is the battlefield part only (Omo, Queen of Vesuva's reading of "is every creature type" on a group, CR 205.3m): every creature type in layer 4,
+  // with no effect on spells or cards in other zones.
+  test('the first sentence alone: creatures you control on the battlefield only', () => {
+    const parsed = read('Creatures you control are every creature type.', 'artifact');
+    expect(parsed.unparsed).toEqual([]);
+    expect(parsed.abilities).toMatchObject([
+      {
+        kind: 'static',
+        static: {
+          kind: 'setTypes',
+          additive: true,
+          subject: { kind: 'filter', filter: { types: ['creature'], controller: 'you' } },
+        },
+      },
+    ]);
+  });
+
   test.each([
-    'Creatures you control are every creature type.',
     EVERY_TYPE.replace('Creatures you control are', 'Other creatures you control are'),
     EVERY_TYPE.replace('Creatures you control are', 'Zombies you control are'),
     EVERY_TYPE.replace('creature spells you control', 'creature spells you cast'),

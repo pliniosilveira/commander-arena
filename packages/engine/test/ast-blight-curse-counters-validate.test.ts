@@ -255,12 +255,17 @@ describe('mana value less than or equal to the counters on the permanent the tri
     );
   });
 
-  test('the counters of this permanent are no limit of a filter, and notTriggerCard is true when present', () => {
+  // The counters on this permanent are a limit since Blast Zone (CR 122.1, 113.7a); those on a target are not.
+  test('the counters of a target are no limit of a filter, and notTriggerCard is true when present', () => {
     expect(
       messages(
         enchantment(
           ability(CREATURE_DIES, {
-            manaValueAtMost: { kind: 'countersOn', of: { kind: 'this' }, counter: '+1/+1' },
+            manaValueAtMost: {
+              kind: 'countersOn',
+              of: { kind: 'target', id: 'creature' },
+              counter: '+1/+1',
+            },
           }),
         ),
       ).join('\n'),

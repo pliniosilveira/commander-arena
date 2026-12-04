@@ -60,6 +60,17 @@ export interface PaymentSource {
   /** The energy counters its controller pays when it is activated ("{T}, Pay {E}: Add one mana of any color", CR 107.14, 605.3); a plan taps no more than `energyAvailable` in all. */
   readonly energyCost?: number;
   /**
+   * The cards of its controller's graveyard it exiles when it is activated ("{1}{U}, {T}, Exile seven cards from your graveyard: Add {U}", CR 118.3, 406.1): a source that exiles cards is
+   * the last the planner reaches for, as one that costs life or energy is. The check that the graveyard holds the cards for every such source of a plan is the caller's (`rules/mana-sources.ts`).
+   */
+  readonly exileCost?: number;
+  /**
+   * Each outcome of this source spends as many counters of its permanent as it makes mana ("{T}, Remove any number of storage counters from this land: Add {C} for each storage
+   * counter removed this way", CR 118.3, 122.1): the planner weighs the counters like any other extra cost, so a plan takes no more of them than the payment needs and leaves them
+   * for other sources where it can.
+   */
+  readonly spendsCounters?: true;
+  /**
    * The extra-effect preference of the planner counts the life this source costs, not just that it costs some: the several-uses sources of a mana ability a player was given
    * (`rules/player-mana.ts`) must lose to a permanent that makes the same mana for less life. Absent for every source of a permanent.
    */

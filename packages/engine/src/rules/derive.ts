@@ -25,7 +25,7 @@
  * Layer 1 (copy effects, CR 613.2a) is the base: `copiableValues` (rules/copiable.ts) gives the
  * printed values or what a `copy` effect replaced them with. Layer 2 (control, CR 613.1b) is not
  * a characteristic: `controllerOf` (rules/control.ts) derives who controls a permanent, before everything here and
- * without `derive`. Layer 3 (text) and 7d have nothing to apply yet, and neither does the dependency system (CR 613.8); see
+ * without `derive`. Layer 3 (text, CR 613.1c) is `textValuesOf` (`text-change.ts`), applied to the copiable values before layer 4; 7d has nothing to apply yet, and neither does the dependency system (CR 613.8); see
  * docs/ROADMAP.md. Callers already go through this one
  * function, so adding them changes nothing outside the rules folder.
  */
@@ -42,6 +42,7 @@ import {
   applyAbilityLayer,
   applyNameEffects,
   applyPtLayers,
+  applySupertypes,
   basePtOf,
   counterPtBonus,
   effectsOn,
@@ -63,6 +64,7 @@ import { manaValueOfCost } from './mana-value';
 import { hasNoAbilities } from './no-abilities';
 import { isRingBearerOf } from './ring-bearer';
 import { SUSPECT_CANT_BLOCK, SUSPECT_MENACE } from './suspected';
+import { textValuesOf } from './text-change';
 
 /** The characteristics and abilities `derive` computes, without the object's attachments. */
 interface DerivedBase {
@@ -209,7 +211,8 @@ function deriveFresh(
     );
   }
   // Layer 1 (CR 613.2a): the copiable values, which a copy effect replaces (rules/copiable.ts).
-  const { characteristics: c, abilities } = copiableValues(state, obj);
+  // Layer 3 (CR 613.1c): the text-changing effects on the object, applied to those values (rules/text-change.ts).
+  const { characteristics: c, abilities } = textValuesOf(state, obj);
   return finish(
     state,
     obj,
@@ -274,13 +277,16 @@ function finish(
 ): Derived {
   // CR 701.54c (D-196): "Your Ring-bearer is legendary", an ability of the Ring (an emblem): a supertype added in layer 4, which no
   // creature's loss of abilities removes.
-  const input: DerivedBase =
+  const ringed: DerivedBase =
     obj.ringBearer !== undefined &&
     !base.supertypes.includes('legendary') &&
     isRingBearerOf(state, obj, obj.ringBearer)
       ? { ...base, supertypes: [...base.supertypes, 'legendary'] }
       : base;
   const effects = turnLimited(state, obj, effectsOn(state, obj.id));
+  // CR 205.4a, 613.1d (Cacophony Unleashed): "becomes a legendary ... creature": supertypes an effect adds, in layer 4.
+  const supertypes = applySupertypes(ringed.supertypes, effects);
+  const input: DerivedBase = supertypes === ringed.supertypes ? ringed : { ...ringed, supertypes };
   // Layers 4 and 5 (CR 613.1d, 613.1e). They come first because what static abilities affect is
   // matched against their result (a lord of Frogs affects a creature that became a Frog).
   // Changeling and Devoid (CR 702.73a, 702.114a) are characteristic-defining abilities that work in every

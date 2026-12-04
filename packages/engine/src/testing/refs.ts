@@ -184,6 +184,28 @@ export function tapAction(
     options.tapped === undefined
       ? {}
       : { tapped: resolveObject(ctx, options.tapped, { zones: ['battlefield'], seat }).id };
+  // CR 118.3 (Sunken Palace): the cards of the graveyard a cost "Exile seven cards from your graveyard" exiles.
+  const exiled =
+    options.exiled === undefined
+      ? {}
+      : {
+          exiled: options.exiled.map(
+            (c) => resolveObject(ctx, c, { zones: ['graveyard'], seat }).id,
+          ),
+        };
+  // CR 118.3, 122.1 (Mage-Ring Network): the number of counters a cost "Remove any number of storage counters" removes, which is also the mana.
+  if (options.removed !== undefined) {
+    return {
+      kind: 'activateAbility',
+      source: obj.id,
+      abilityIndex,
+      color: null,
+      removed: options.removed,
+      ...sacrifice,
+      ...tapped,
+      ...exiled,
+    };
+  }
   const extra = options.extraColors === undefined ? {} : { extraColors: options.extraColors };
   // CR 605.1a, 608.2d (Victory Chimes, Spectral Searchlight): the player the mana is for, when it is not the one who taps.
   if (options.forPlayer !== undefined) {
@@ -204,6 +226,7 @@ export function tapAction(
       ...extra,
       ...sacrifice,
       ...tapped,
+      ...exiled,
     };
   }
   if (options.combination !== undefined) {
@@ -216,6 +239,7 @@ export function tapAction(
       ...extra,
       ...sacrifice,
       ...tapped,
+      ...exiled,
     };
   }
   // No color given: a source with exactly one listed option uses it (including the color a
@@ -248,6 +272,7 @@ export function tapAction(
       color: null,
       ...sacrifice,
       ...tapped,
+      ...exiled,
     };
   }
   const wanted = options.extraColors?.join('');
@@ -293,6 +318,7 @@ export function tapAction(
       : {}),
     ...sacrifice,
     ...tapped,
+    ...exiled,
   };
 }
 

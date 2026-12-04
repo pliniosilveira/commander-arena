@@ -29,6 +29,8 @@ export function optionPrompt(
   // CR 701.49b, 309.5a: the room to move a venture marker into; the options are the names of the rooms.
   if (d.purpose === 'dungeonRoom')
     return `Choose the room to move your venture marker into (${d.sourceName}).`;
+  // CR 701.49a, 701.49c: the dungeon to put into the command zone; the options are the names of the dungeons.
+  if (d.purpose === 'dungeon') return 'Choose the dungeon to venture into.';
   // CR 310.9a: "its controller chooses a player to be its protector".
   if (d.purpose === 'protector') return `Choose a protector for ${d.sourceName}.`;
   // The Black Gate (CR 608.2d): "Choose a player with the most life or tied for most life"; Slithermuse (CR 102.2): "choose an opponent". The options say which players are on offer.
@@ -51,6 +53,7 @@ export function optionPrompt(
       d.purpose === 'resolvingValue' ||
       d.purpose === 'protectionCardType' ||
       d.purpose === 'counterPick' ||
+      d.purpose === 'drawRevealKind' ||
       d.purpose === 'vote') &&
     d.options !== undefined
   ) {

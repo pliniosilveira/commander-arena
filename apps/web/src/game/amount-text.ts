@@ -95,6 +95,8 @@ function possessive(ref: ObjectRef, ctx: AmountContext): string {
     case 'granter':
       // CR 113.6 (Grothama, All-Devouring): the permanent that gave the ability.
       return "that permanent's";
+    case 'exiledThisResolution':
+      return "the exiled card's";
   }
 }
 
@@ -139,6 +141,8 @@ function objectPronoun(ref: ObjectRef, ctx: AmountContext): string {
       return 'your Ring-bearer';
     case 'granter':
       return 'the permanent that gave this ability';
+    case 'exiledThisResolution':
+      return 'the exiled card';
   }
 }
 

@@ -27,6 +27,7 @@ export const CONDITION_DEVOTION = defineRule<IrCondition>({
     'your devotion to black and red is less than seven',
     'your devotion to red is less than five',
     'your devotion to white is seven or more',
+    'your devotion to white and black is seven or greater',
     'your devotion to green, white, and blue is 3 or more',
   ],
   rejects: [
@@ -58,7 +59,7 @@ export const CONDITION_DEVOTION = defineRule<IrCondition>({
         sequence(
           literal(' is '),
           satisfy(quantity, (n) => n >= 1),
-          pattern(/ or more(?![\p{L}\p{N}])/iu),
+          pattern(/ or (?:more|greater)(?![\p{L}\p{N}])/iu),
         ),
         ([, n]): IrComparison => ({ cmp: 'atLeast', value: n }),
       ),

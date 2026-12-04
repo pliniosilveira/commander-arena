@@ -167,10 +167,15 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
         if (what.det === 'self') {
           const others: ObjectFilter[] = [];
           for (const part of cost.also) {
-            if (part.det !== 'a' || part.count !== undefined) return failure(cost);
-            const filter = lowerFilter(part);
+            // "Sacrifice ~ and thirteen Blood tokens" (CR 701.21a, 118.3): one part for each permanent, all with the same filter.
+            if (part.det !== 'a' || (part.count !== undefined && part.count.kind !== 'number')) {
+              return failure(cost);
+            }
+            const { count: counted, ...described } = part;
+            const filter = lowerFilter(counted === undefined ? part : described);
             if (!filter.ok) return filter;
-            others.push(filter.value);
+            const times = counted?.kind === 'number' ? counted.value : 1;
+            for (let n = 0; n < times; n += 1) others.push(filter.value);
           }
           return ok({ kind: 'sacrifice', what: { kind: 'this' }, alongside: others });
         }
@@ -220,7 +225,12 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
     case 'tapPermanents': {
       // "Tap three untapped Zombies you control" (stage P29, D-133, CR 118.3): the engine's `tapPermanents`, a cost of an
       // ordinary activated ability; D-625: of a mana ability too, one permanent ("{T}, Tap an untapped creature you control: Add one mana of any color").
-      if (options.ordinary !== true && !(options.mana === true && cost.count === 1)) {
+      // CR 118.3, 601.2b (New Blood): and one permanent as an additional cost of a spell.
+      if (
+        options.ordinary !== true &&
+        !(options.mana === true && cost.count === 1) &&
+        !(options.additional === true && cost.count === 1 && !cost.what.other)
+      ) {
         return failure(cost);
       }
       const filter = lowerFilter(cost.what);
@@ -305,6 +315,13 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
       // CR 701.9, 118.3: N cards of the hand, the paying player's choice. The count is a whole
       // number of one or more; the engine pays no other discard cost (D-095).
       if (cost.amount.kind !== 'number' || cost.amount.value < 1) return failure(cost);
+      // Kozilek, the Great Distortion (CR 202.3, 602.2b): "Discard a card with mana value X", the cost of an ordinary activated ability whose first target is a spell (the lowering of
+      // the ability checks it, the engine's validation refuses any other).
+      if (cost.manaValueOfTarget === true) {
+        return options.ordinary === true && cost.amount.value === 1
+          ? ok({ kind: 'discard', count: 1, manaValueOfTarget: true })
+          : failure(cost);
+      }
       if (cost.filter === undefined && cost.named === undefined) {
         return ok({ kind: 'discard', count: cost.amount.value });
       }
@@ -334,6 +351,15 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
       return options.ordinary === true
         ? ok({ kind: 'removeAllCounters', counter: cost.counter })
         : failure(cost);
+    case 'removeCountersAnyNumber':
+      // "Remove any number of storage counters from ~" (Mage-Ring Network, CR 118.3, 122.1, 605.3b): the engine's `removeCountersAnyNumber`, the cost of a mana ability whose mana is
+      // made for each counter; the number is chosen as it is activated, which nothing else has a way to run.
+      return options.mana === true
+        ? ok({ kind: 'removeCountersAnyNumber', counter: cost.counter })
+        : failure(cost);
+    case 'rollDie':
+      // "Roll a d8" (Clay Golem, CR 706.1, 602.2b): rolled as an ordinary activated ability is activated; the effect reads its result.
+      return options.ordinary === true ? ok({ kind: 'rollDie', sides: cost.sides }) : failure(cost);
     case 'putCounters':
       // "Put a page counter on ~" (stage P31, D-140, CR 118.3): counters on the permanent itself, a cost of an ordinary activated ability.
       // CR 118.3, 122.1: also the cost of a mana ability ("Put a -0/-1 counter on this creature: Add {G}.").
@@ -367,13 +393,20 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
       // "Exile two creature cards from your graveyard" (stage P72, D-232, CR 118.1, 406.1): the engine's `exileFromGraveyard`, the cost of an ordinary activated ability.
       // CR 702.34a, 107.3a (Summons of Saruman, "Flashback—{3}{U}{R}, Exile X cards from your graveyard"): in a flashback cost only the X announced as the spell is cast.
       // CR 118.8, 601.2b (Skaab Ruinator, "As an additional cost to cast this spell, exile three creature cards from your graveyard"): a fixed number of the kind, chosen as the spell is cast.
+      // CR 118.3, 406.1, 605.3b (Sunken Palace, "{1}{U}, {T}, Exile seven cards from your graveyard: Add {U}."): a fixed number of cards as the cost of a mana ability, never an X.
+      const manaCost = options.mana === true && cost.what.count?.kind === 'number';
       if (
         options.ordinary !== true &&
+        !manaCost &&
         !(options.flashback === true && cost.what.count?.kind === 'x') &&
         !(options.additional === true && cost.what.count?.kind !== 'x')
       )
         return failure(cost);
-      const blocked = missingFeatures(['cost:exileFromGraveyard']);
+      const blocked = missingFeatures([
+        manaCost && options.ordinary !== true
+          ? 'manaCost:exileFromGraveyard'
+          : 'cost:exileFromGraveyard',
+      ]);
       if (blocked.length > 0) return failure(cost, blocked);
       // Issue 102 (Necropolis Fiend, CR 107.3a, 602.2b): "Exile X cards from your graveyard" is the X announced as the ability is activated.
       const countX = cost.what.count?.kind === 'x';
@@ -391,6 +424,7 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
       if (
         options.ordinary !== true &&
         options.additional !== true &&
+        !manaCost &&
         filter.ok &&
         Object.keys(filter.value).length > 0
       )
@@ -466,6 +500,7 @@ export const COST_NEEDS: readonly FeatureRef[] = [
   'cost:exileFromHand',
   'cost:removeCounters',
   'cost:removeAllCounters',
+  'cost:rollDie',
   'cost:energy',
   'cost:putCounters',
   'cost:returnToHand',

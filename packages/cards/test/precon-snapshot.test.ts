@@ -79,6 +79,45 @@ describe('serializePreconSnapshot', () => {
   });
 });
 
+describe('the pictures of the listed printings', () => {
+  const ART = {
+    'zzz/7': {
+      name: 'SYNTHETIC B',
+      normal: 'https://cards.scryfall.io/normal/b.jpg',
+      artCrop: null,
+    },
+    'zzz/12': {
+      name: 'SYNTHETIC A',
+      normal: 'https://cards.scryfall.io/normal/a.jpg',
+      artCrop: 'https://cards.scryfall.io/art_crop/a.jpg',
+    },
+  };
+
+  test('a snapshot without them still reads, and is written without them', () => {
+    const parsed = parsePreconSnapshot(JSON.parse(serializePreconSnapshot(SNAPSHOT)));
+    if (!parsed.ok) throw new Error(parsed.error);
+    expect(parsed.snapshot.printingArt).toBeUndefined();
+    expect('printingArt' in JSON.parse(serializePreconSnapshot(SNAPSHOT))).toBe(false);
+  });
+
+  test('are kept last, sorted by key, and round-trip', () => {
+    const text = serializePreconSnapshot({ ...SNAPSHOT, printingArt: ART });
+    const json = JSON.parse(text);
+    expect(Object.keys(json).at(-1)).toBe('printingArt');
+    expect(Object.keys(json.printingArt)).toEqual(['zzz/12', 'zzz/7']);
+    const parsed = parsePreconSnapshot(json);
+    if (!parsed.ok) throw new Error(parsed.error);
+    expect(parsed.snapshot.printingArt).toEqual(ART);
+    expect(serializePreconSnapshot(parsed.snapshot)).toBe(text);
+  });
+
+  test("refuse a link off Scryfall's image host", () => {
+    const json = JSON.parse(serializePreconSnapshot({ ...SNAPSHOT, printingArt: ART }));
+    json.printingArt['zzz/7'].normal = 'https://example.invalid/b.jpg';
+    expect(parsePreconSnapshot(json).ok).toBe(false);
+  });
+});
+
 describe('parsePreconSnapshot', () => {
   test('refuses what is not a snapshot, with a short reason', () => {
     expect(parsePreconSnapshot(null)).toEqual({

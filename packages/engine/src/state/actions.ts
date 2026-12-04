@@ -64,6 +64,17 @@ export type Action =
        * they choose.", CR 605.1a, 106.4, 608.2d): the player who gets it, when it is not the activating player. Absent when the mana is the activator's own.
        */
       readonly forPlayer?: SeatId;
+      /**
+       * The cards a cost "Exile seven cards from your graveyard" exiles (Sunken Palace, CR 118.3, 601.2b, 605.3b): exactly as many as the cost says, distinct and among the cards of the
+       * player's graveyard the cost can exile (`PriorityOption.exileCandidates`). Left out, the engine exiles the oldest cards of the graveyard. Not listed in full among the priority options:
+       * any choice that is valid when it is made is accepted.
+       */
+      readonly exiled?: readonly ObjectId[];
+      /**
+       * The number of counters a cost "Remove any number of storage counters from this land" removes (Mage-Ring Network, CR 118.3, 122.1, 605.3b): a whole number from 1 up to the counters
+       * the permanent has; it is also the mana the ability makes (one for each). The priority options list each number; a play that leaves it out removes one counter.
+       */
+      readonly removed?: number;
     }
   /**
    * Suspend a card from the hand (CR 702.62a, 116.2f, D-128): pay its suspend cost and exile it with time counters.
@@ -134,6 +145,10 @@ export type Action =
         readonly tapped?: ObjectId;
         /** For a source whose cost taps X untapped permanents ("{T}, Pay 2 life, Tap X untapped tokens you control: Add X mana in any combination of colors."): the ones tapped; `combination` has one color for each. */
         readonly tappedMany?: readonly ObjectId[];
+        /** For a source whose cost exiles cards from the graveyard ("{1}{U}, {T}, Exile seven cards from your graveyard: Add {U}."): the ones exiled; the engine takes the oldest when left out. */
+        readonly exiled?: readonly ObjectId[];
+        /** For a source whose cost removes any number of counters ("{T}, Remove any number of storage counters from this land: Add {C} for each storage counter removed this way."): how many; one when left out. */
+        readonly removed?: number;
       }[];
     }
   | { readonly kind: 'cancel' }

@@ -11,7 +11,7 @@
 import type { Amount, ObjectFilter, PlayerStat, ThisWayKind } from '../ast/types';
 import { CREATURE_TYPES } from '../data/creature-types';
 import type { ObjectId, SeatId } from '../ids';
-import { getSeat, objectsInZone, opponentsOf } from '../state/ops';
+import { getSeat, objectsInZone, opponentsOf, seatsInOrder } from '../state/ops';
 import type { ChosenTarget, GameState, ThisWayCounts } from '../state/types';
 import { commanderIdentity } from './commander-identity';
 import { controllerOf } from './control';
@@ -72,6 +72,7 @@ type StateAmount = Extract<
       | 'tappedAsCostPower'
       | 'countersRemovedAsCost'
       | 'exiledAsCost'
+      | 'revealedCard'
       | 'cardTypesAmong'
       | 'differentManaValuesAmong'
       | 'differentNamesAmong'
@@ -141,6 +142,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'tappedAsCostPower' ||
     amount.kind === 'countersRemovedAsCost' ||
     amount.kind === 'exiledAsCost' ||
+    amount.kind === 'revealedCard' ||
     amount.kind === 'cardTypesAmong' ||
     amount.kind === 'differentManaValuesAmong' ||
     amount.kind === 'differentNamesAmong' ||
@@ -430,7 +432,12 @@ export function amountOf(
   if (amount.kind === 'greatestCountOfAnOpponent') {
     // CR 109.4: each opponent still in the game in turn is "you" of the filter; the greatest of the counts.
     let greatest = 0;
-    for (const seat of opponentsOf(state, ctx.controller)) {
+    // CR 109.4: "a player controls" (`anyPlayer`) counts every player still in the game, the controller too.
+    const seats =
+      amount.anyPlayer === true
+        ? seatsInOrder(state, ctx.controller)
+        : opponentsOf(state, ctx.controller);
+    for (const seat of seats) {
       const count = countMatching(
         state,
         { ...amount.filter, controller: 'you' },
@@ -836,6 +843,13 @@ export function stateAmountOf(
     case 'exiledAsCost': {
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
       return source?.stack?.exiledAsCost?.length ?? 0;
+    }
+    case 'revealedCard': {
+      // CR 608.2h: the card revealed for the additional cost, as it was revealed (the spell kept its mana value and power).
+      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      const revealed = source?.stack?.revealedCard;
+      if (revealed === undefined) return 0;
+      return amount.stat === 'manaValue' ? revealed.manaValue : revealed.power;
     }
     default: {
       const unreachable: never = amount;

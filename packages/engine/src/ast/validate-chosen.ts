@@ -53,6 +53,8 @@ function referencedChoices(value: unknown, found: Set<Choice>): void {
   if (o.notChosenType === true) found.add('creatureType');
   // CR 613.1d: "Slivers you control ... are the chosen type" reads the creature type the permanent chose as it entered.
   if (o.kind === 'giveChosenCreatureType') found.add('creatureType');
+  // CR 612.1 (New Blood): "replacing all instances of one creature type" reads the creature type the spell chose as it resolved.
+  if (o.kind === 'changeText') found.add('creatureType');
   if (o.chosenColor === true) found.add('color');
   // CR 607.2d: "planeswalkers ... of the chosen type" reads the planeswalker type the permanent chose.
   if (o.chosenPlaneswalkerType === true) found.add('planeswalkerType');

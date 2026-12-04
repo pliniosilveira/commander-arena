@@ -320,6 +320,16 @@
   font-size: calc(11px * var(--text-scale));
   color: var(--text-dim, inherit);
 }
+.dec-exile {
+  max-width: min(320px, 92vw);
+}
+.dec-exile-cards {
+  list-style: none;
+  margin: 6px 0;
+  padding: 0;
+  max-height: 40vh;
+  overflow-y: auto;
+}
 .dec-tap-many {
   max-width: min(320px, 92vw);
 }
@@ -995,6 +1005,30 @@
 .dec-pick-zone {
   margin-top: 6px;
   font-weight: 600;
+}
+/* The order of the replacement effects of a draw (DrawOrderDialog.tsx, CR 616.1): a row that is switched off or not reached is dimmed. */
+.dec-draw-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 2px 8px;
+  align-items: center;
+  padding: 6px 8px;
+  border: 1px solid var(--dec-border, #888);
+  border-radius: 6px;
+}
+.dec-draw-row .dec-named-label,
+.dec-draw-row .dec-named-detail {
+  grid-column: 2;
+}
+.dec-draw-move {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  display: flex;
+  gap: 4px;
+}
+.dec-draw-off,
+.dec-draw-unreached {
+  opacity: 0.45;
 }
 /* "Choose Khans or Dragons", "Choose a chapter" (NamedOptionDialog.tsx, D-151). */
 .dec-named {

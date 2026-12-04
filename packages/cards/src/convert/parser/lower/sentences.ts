@@ -21,7 +21,7 @@ import { CREATURE_TYPES } from '../rules/noun/creature-types';
 import { isCostSacrificeCount, lowerAmount, lowerPtTerm } from './amounts';
 import { lowerAuraPerToken } from './aura-per-token';
 import { lowerChooseColorMana } from './chosen-color-mana';
-import { amountArg, arg, type Effects } from './clauses';
+import { amountArg, arg, type Effects, failure } from './clauses';
 import { lowerCondition } from './conditions';
 import { lowerCost } from './costs';
 import { lowerClause } from './effects';
@@ -722,8 +722,11 @@ function lowerMayPay(
   const [clause, ...more] = sentence.clauses;
   if (clause?.verb !== 'pay') return null;
   const offer = clause.args.cost;
+  // Timothar, Baron of Bats (CR 118.3, 608.2c, 400.7): "you may pay {1} and exile it. If you do, ...": the card a dying permanent became is exiled as part of paying (`mayPay.exiling`).
+  const exiled = more.length === 1 ? lowerPaidExile(more[0], ctx) : null;
+  if (exiled !== null && !exiled.ok) return exiled;
   if (
-    more.length > 0 ||
+    (more.length > 0 && exiled === null) ||
     !clause.optional ||
     clause.condition !== undefined ||
     clause.duration !== undefined ||
@@ -785,6 +788,7 @@ function lowerMayPay(
   const needs: FeatureRef[] = [
     'effect:mayPay',
     ...cost.map((c): FeatureRef => `cost:${c.kind}`),
+    ...(exiled === null ? [] : (['ability:mayPayExiling'] as const)),
     ...(paidReflexive ? (['effect:reflexive', 'ability:reflexivePaid'] as const) : []),
   ];
   const blocked = missingFeatures(needs);
@@ -814,9 +818,42 @@ function lowerMayPay(
   if (!lossReadsAreOrdered(inner.value)) return refuse(next);
   return {
     ok: true,
-    value: [{ kind: 'mayPay', cost, effect: oneEffect(inner.value) }],
+    value: [
+      {
+        kind: 'mayPay',
+        cost,
+        ...(exiled === null ? {} : { exiling: exiled.value }),
+        effect: oneEffect(inner.value),
+      },
+    ],
     rule: clause.rule,
   };
+}
+
+/**
+ * "...and exile it" after a payment (Timothar, Baron of Bats): the engine's `exile` of the card the dying permanent became (`triggerSubject`), which `mayPay` exiles as part of paying.
+ * Null when the clause is no exile of "it"; one that is not read the way a dies trigger reads "it" is refused.
+ */
+function lowerPaidExile(
+  clause: IrClause | undefined,
+  ctx: LowerContext,
+): LowerResult<Extract<Effect, { kind: 'mayPay' }>['exiling'] & object> | null {
+  if (clause?.verb !== 'exile') return null;
+  if (clause.condition !== undefined || clause.duration !== undefined) return failure(clause);
+  // "you may pay {1} and exile it": the "may" is the payment's, so the exile itself is read as a plain instruction.
+  const lowered = lowerClauses([{ ...clause, optional: false }], ctx);
+  if (!lowered.ok) return lowered;
+  const [only, ...rest] = lowered.value;
+  if (
+    only?.kind !== 'exile' ||
+    rest.length > 0 ||
+    only.objects.kind !== 'triggerSubject' ||
+    only.until !== undefined ||
+    only.linked !== undefined
+  ) {
+    return failure(clause);
+  }
+  return { ok: true, value: only.objects, rule: clause.rule };
 }
 
 /**
@@ -1703,7 +1740,8 @@ function lowerMay(
   if (sentence.where !== undefined || next.where !== undefined || next.instead === true) {
     return refuse(next);
   }
-  if (next.clauses.some((c) => c.optional)) return refuse(next);
+  // Barrowgoyf (CR 608.2d): "If you do, you may put a creature card from among them into your hand": the choice of none or one card is the offer of the sentence (`lower.put-from-among`).
+  if (next.clauses.some((c) => c.optional && c.verb !== 'putFromAmong')) return refuse(next);
   // A reflexive ability is the last effect of its sequence (`validateCard`).
   if (reflexive && i + 2 < sentences.length) return refuse(next);
   const offered = lowerClauses(
@@ -1781,7 +1819,10 @@ function lowerMay(
         used: false,
       };
     }
+    // Barrowgoyf (CR 701.17a, 608.2c): "you may mill that many cards. If you do, you may put a creature card from among them into your hand": "them" are the cards of the offered mill.
+    ctx.milled = only.kind === 'mill' && only.player.kind === 'you';
     const after = lowerClauses(next.clauses, ctx);
+    ctx.milled = false;
     ctx.xIs = outer;
     if (!after.ok) return after;
     // "If a creature is destroyed this way": what the destroy counted, not whether the offer was accepted (an indestructible target is accepted and not destroyed).
@@ -1895,6 +1936,58 @@ function lowerMayElse(
           },
         ];
   return { ok: true, value, rule: offer.rule };
+}
+
+/**
+ * "Return that card to the battlefield under its owner's control. If you do, discard cards equal to that creature's toughness." (Vanish into Memory; CR 603.7c, 608.2c, 400.7): the
+ * sentence after a delayed return of the card an exile moved, folded into the delayed ability as a `conditional` on `didPrevious`. Its one instruction is a discard by the controller of
+ * a number read from "that creature", the permanent the return put onto the battlefield (`moved` in the ability). Null when the next sentence is not "If you do"; any other shape refused.
+ */
+function lowerDelayedIfYouDo(
+  done: Effects,
+  next: IrSentence | undefined,
+  ctx: LowerContext,
+): LowerResult<Effects> | null {
+  if (next?.condition?.test.kind !== 'didPrevious') return null;
+  const [move, ...more] = done;
+  if (
+    move?.kind !== 'moveToZone' ||
+    move.objects.kind !== 'moved' ||
+    move.to !== 'battlefield' ||
+    more.length > 0 ||
+    next.delayed !== undefined ||
+    next.where !== undefined ||
+    next.reflexive === true ||
+    next.instead === true ||
+    next.mayBy !== undefined ||
+    next.clauses.some((c) => c.optional)
+  ) {
+    return refuse(next);
+  }
+  const blocked = missingFeatures(['effect:conditional', 'condition:didPrevious']);
+  if (blocked.length > 0) return { ...refuse(next), needs: blocked };
+  const then = lowerClauses(next.clauses, ctx);
+  if (!then.ok) return then;
+  const [discard, ...rest] = then.value;
+  if (
+    discard?.kind !== 'discard' ||
+    rest.length > 0 ||
+    discard.player.kind !== 'you' ||
+    typeof discard.count !== 'object' ||
+    discard.count.kind !== 'toughnessOf' ||
+    discard.count.of.kind !== 'target'
+  ) {
+    return refuse(next);
+  }
+  const returned: Effect = {
+    ...discard,
+    count: { kind: 'toughnessOf', of: { kind: 'moved' } },
+  };
+  return {
+    ok: true,
+    value: [move, { kind: 'conditional', condition: { kind: 'didPrevious' }, effect: returned }],
+    rule: then.rule,
+  };
 }
 
 /**
@@ -3249,6 +3342,11 @@ function lowerCreatureDies(
   ) {
     return stop(refuse(sentence));
   }
+  // Infested Thrinax (CR 603.7, 700.4): "Until end of turn, whenever a nontoken creature you control dies, ...": the creatures the noun describes, as they were on the battlefield.
+  const named = sentence.delayed?.spell;
+  const dying = named === undefined ? undefined : lowerFilter(named);
+  if (dying !== undefined && !dying.ok) return stop(dying);
+  const { zone: _zone, ...onBattlefield } = dying?.value ?? { types: ['creature' as const] };
   const before = ctx.targets.length;
   const inner = lowerClauses(sentence.clauses, ctx);
   if (!inner.ok) return stop(inner);
@@ -3256,7 +3354,7 @@ function lowerCreatureDies(
   if (ctx.targets.length !== before) return stop(refuse(sentence));
   const effect: Effect = {
     kind: 'delayedDiesTurn',
-    filter: { types: ['creature'] },
+    filter: onBattlefield,
     effect: oneEffect(inner.value),
   };
   steps.push({ effects: [effect], replaceable: false });
@@ -3719,13 +3817,18 @@ function lowerStep(
     }
     const inner = lowerClauses(sentence.clauses, ctx);
     if (!inner.ok) return stop(inner);
+    // Vanish into Memory (CR 603.7, 603.7c, 608.2c): "... return that card to the battlefield under its owner's control. If you do, discard cards equal to that creature's
+    // toughness.": the second sentence is part of what the delayed ability does, run only when the card came back; "that creature" is then the permanent it returned (ruling
+    // 2017-03-14: its toughness just after it returns), what `moved` names in the ability.
+    const ifDone = lowerDelayedIfYouDo(inner.value, sentences[i + 1], ctx);
+    if (ifDone !== null && !ifDone.ok) return stop(ifDone);
     const effect: Effect = {
       kind: 'delayedTrigger',
       at: { step, whose },
-      effect: oneEffect(inner.value),
+      effect: oneEffect(ifDone === null ? inner.value : ifDone.value),
     };
     steps.push({ effects: [effect], replaceable: false });
-    return { last: i };
+    return { last: ifDone === null ? i : i + 1 };
   }
   // "You may search your library for a Plains card and put it onto the battlefield tapped. Then if an opponent controls more lands than you, repeat this process once." (Lorehold group 1).
   const offeredSearch = lowerOfferedSearch(sentence, sentences, ctx);
@@ -3910,7 +4013,9 @@ function lowerStep(
     afterReflexive.length === 0 &&
     sentences[i + 1]?.reflexive !== true &&
     inAddition?.clauses.length === 1 &&
-    inAddition.clauses[0]?.verb === 'becomesInAddition' &&
+    (inAddition.clauses[0]?.verb === 'becomesInAddition' ||
+      // Timothar, Baron of Bats: "It gains \"When ~ deals combat damage to a player, ...\"" is about the token the payment bought.
+      inAddition.clauses[0]?.verb === 'grantAbilityPermanently') &&
     inAddition.condition === undefined
       ? inAddition
       : undefined;
@@ -4175,7 +4280,8 @@ function lowerPlayersMay(
     // Rakdos, Patron of Chaos (issue 685): after "target opponent may ...", one player asked, "If they don't, you draw two cards." is what the controller does for the player who declined
     // (`otherwise` is run by the controller, never as the player asked: rules/effects.ts, `declinedBy`), so its "you" is the controller's. After a sentence that asks several players the
     // words stay refused (which "you" is meant is not told).
-    const oneAsked = by.who.det === 'target';
+    // Charismatic Conqueror: "they may tap that permanent. If they don't, you create ...": "they" is the one player the trigger names (the controller of the permanent that entered).
+    const oneAsked = by.who.det === 'target' || by.who.det === 'triggerActor';
     const spans = [
       ...(afterOffer ? [] : [sentence]),
       ...sentence.clauses,
@@ -4398,6 +4504,15 @@ function lowerDieTable(
     const row = lowerSentences(sentences.slice(i, end).map(withoutRow), ctx);
     ctx.sacrificedEarlier = sacrificedBefore;
     if (!row.ok) return row;
+    // Revivify (CR 706.3, 608.2c): "those cards" of the next row are the cards of a graveyard this row moved all of, selected again, since this row is not the one that runs.
+    const [only] = row.value;
+    ctx.dieRowGroup =
+      row.value.length === 1 &&
+      only?.kind === 'moveToZone' &&
+      only.objects.kind === 'each' &&
+      only.objects.filter.zone === 'graveyard'
+        ? only.objects.filter
+        : null;
     const atLeast: Condition = {
       kind: 'dieResult',
       compare: { cmp: 'atLeast', value: range.from },
@@ -4416,6 +4531,7 @@ function lowerDieTable(
     effects.push({ kind: 'conditional', condition, effect: oneEffect(row.value) });
     i = end;
   }
+  ctx.dieRowGroup = null;
   // A modified roll must end with its open row; a plain one at the sides of the die.
   if (ctx.dieModified ? expected !== Number.POSITIVE_INFINITY : expected !== sides + 1) {
     return refuse(sentences[sentences.length - 1] ?? lead);

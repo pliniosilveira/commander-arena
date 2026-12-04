@@ -24,6 +24,12 @@ import { makeNoun, youNoun } from './subjects';
 
 const NOT_IN_WORD = '(?![\\p{L}\\p{N}])';
 
+/** What "~ has N or more <kind> counters" or "~ has no <kind> counters" reads: the counter kind and the comparison (CR 603.8). */
+type HasCounters = {
+  readonly counter: RegExpExecArray;
+  readonly compare: { readonly cmp: 'atLeast' | 'atMost'; readonly value: number };
+};
+
 /**
  * `trigger.combat-damage-batch`: "one or more artifact creatures you control deal combat damage to a player", "one or more Zombies you
  * control deal combat damage to an opponent", "two or more creatures you control deal combat damage to a player" (CR 603.2c: one
@@ -350,7 +356,8 @@ export const TRIGGER_STATE = defineRule<IrTrigger>({
 
 /**
  * `trigger.state-has`: "~ has twenty or more charge counters on it" (Darksteel Reactor; CR 603.8, 122.1: the same state trigger as `trigger.state`, said of the permanent first). The state
- * read is the number of counters of one kind on the permanent itself, compared with a number. Not read: another permanent, "exactly", no "or more", the counters on a player.
+ * read is the number of counters of one kind on the permanent itself, compared with a number, or "no" counters of the kind (Dark Depths: "~ has no ice counters on it", at most 0). Not read:
+ * another permanent, "exactly", no "or more", the counters on a player.
  */
 export const TRIGGER_STATE_HAS = defineRule<IrTrigger>({
   id: 'trigger.state-has',
@@ -361,11 +368,14 @@ export const TRIGGER_STATE_HAS = defineRule<IrTrigger>({
     '~ has twenty or more charge counters on it',
     '~ has three or more +1/+1 counters on it',
     '~ has 20 or more charge counters on it',
+    // Dark Depths (CR 603.8, 122.1): the state is that the permanent has none.
+    '~ has no ice counters on it',
   ],
   rejects: [
     '~ has twenty charge counters on it',
     '~ has twenty or more charge counters on target artifact',
-    '~ has no charge counters on it',
+    '~ has no charge counters on target artifact',
+    '~ has no counters on it',
     '~ has twenty or more charge counters',
     'target artifact has twenty or more charge counters on it',
     '~ has twenty or more charge counters on it, you win the game',
@@ -376,17 +386,34 @@ export const TRIGGER_STATE_HAS = defineRule<IrTrigger>({
       spanned(literal('~')),
       literal(' has '),
       spanned(
-        sequence(
-          satisfy(quantity, (n) => n >= 1),
-          literal(' or more '),
-          pattern(/[+-]\d+\/[+-]\d+|[a-z]+/i),
-          literal(' counters on it'),
+        choice(
+          map(
+            sequence(
+              satisfy(quantity, (n) => n >= 1),
+              literal(' or more '),
+              pattern(/[+-]\d+\/[+-]\d+|[a-z]+/i),
+              literal(' counters on it'),
+            ),
+            ([value, , counter]): HasCounters => ({
+              counter,
+              compare: { cmp: 'atLeast', value },
+            }),
+          ),
+          // "~ has no ice counters on it" (Dark Depths, CR 603.8): at most none of that kind.
+          map(
+            sequence(
+              literal('no '),
+              pattern(/[+-]\d+\/[+-]\d+|(?!counters(?![\p{L}\p{N}]))[a-z]+/iu),
+              literal(' counters on it'),
+            ),
+            ([, counter]): HasCounters => ({ counter, compare: { cmp: 'atMost', value: 0 } }),
+          ),
         ),
       ),
     )(ctx, pos);
     if (!r.ok) return r;
     const [self, , amountWords] = r.value;
-    const [value, , counter] = amountWords.value;
+    const { counter, compare } = amountWords.value;
     const span = { start: pos, end: r.pos };
     const of = makeNoun(id, self.span, 'self', { raw: '~' });
     const condition: IrCondition = {
@@ -399,7 +426,7 @@ export const TRIGGER_STATE_HAS = defineRule<IrTrigger>({
           counter: counter[0].toLowerCase(),
           span: amountWords.span,
         },
-        compare: { cmp: 'atLeast', value },
+        compare,
       },
       span,
       rule: id,

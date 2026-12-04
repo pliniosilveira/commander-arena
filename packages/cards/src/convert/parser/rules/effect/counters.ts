@@ -72,6 +72,8 @@ const ADD_COUNTERS_OPERANDS = [
   // Persistent Constrictor: "put a -1/-1 counter on up to one target creature they control", before the plain target, which would stop at "creature".
   'noun.target-permanent-of-that-player',
   ...COUNTER_OPERANDS,
+  // Blade of the Bloodchief: "put a +1/+1 counter on equipped creature", the permanent the Equipment or Aura is attached to (CR 301.5a, 303.4b).
+  'noun.attached-permanent',
   // "Choose target creature attacking you. Put a stun counter on that creature.": the object the sentence before named (CR 608.2c).
   'noun.that-object',
   // Agitator Ant: "a creature they control", the creature the asked player chooses (before the plain "a creature", which would stop at "they").
@@ -135,6 +137,8 @@ export const EFFECT_ADD_COUNTERS = defineRule<Clauses>({
     'put a +1/+1 counter on that creature',
     // Unbreakable Formation (CR 608.2c): the group the sentence before named.
     'put a +1/+1 counter on each of those creatures',
+    'put a +1/+1 counter on equipped creature',
+    'put two +1/+1 counters on equipped creature',
   ],
   rejects: [
     'you put two +1/+1 counters on target creature and draw a card',

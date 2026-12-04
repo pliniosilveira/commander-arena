@@ -2,37 +2,29 @@
  * The dungeon cards of the game (CR 309): data only. A dungeon is a series of rooms joined by arrows (CR 309.4); each room has a room ability whose full text is "When you
  * move your venture marker into this room, [effect]" (CR 309.4c). The effects are ordinary effects of the AST, run as the room ability resolves.
  *
- * Undercity is the only dungeon: the one that "venture into Undercity" and the initiative name (CR 726.2). Its rooms are the real ones (Scryfall, Undercity):
+ * Undercity is the dungeon that "venture into Undercity" and the initiative name (CR 726.2). Its rooms are the real ones (Scryfall, Undercity):
  * Secret Entrance leads to Forge and Lost Well; Forge to Trap! and Arena; Lost Well to Arena and Stash; Trap! to Archives; Arena to Archives and Catacombs; Stash to
- * Catacombs; Archives and Catacombs to Throne of the Dead Three, the bottommost room.
+ * Catacombs; Archives and Catacombs to Throne of the Dead Three, the bottommost room. The three dungeons of Adventures in the Forgotten Realms, among which "venture into the
+ * dungeon" chooses (CR 701.49a), are in `dungeon-data-afr.ts`.
  */
 import type {
   DungeonId,
-  Effect,
+  DungeonRoom,
+  DungeonRooms,
   ObjectSelector,
+  RoomAbilityKey,
   TargetSpec,
   TokenDefinition,
   UndercityRoom,
 } from '../ast/types';
+import {
+  DUNGEON_OF_THE_MAD_MAGE,
+  LOST_MINE_OF_PHANDELVER,
+  TOMB_OF_ANNIHILATION,
+} from './dungeon-data-afr';
+import type { DungeonData, RoomData } from './dungeon-shape';
 
-export interface RoomData {
-  /** The name printed on the dungeon card (CR 309.4b: flavor text). */
-  readonly name: string;
-  /** The effect of the room ability, as the card words it (without the "When you move your venture marker into this room" the rules add, CR 309.4c). */
-  readonly text: string;
-  /** The rooms an arrow leads to, in the order of the card (empty for the bottommost room). */
-  readonly exits: readonly UndercityRoom[];
-  readonly effect: Effect;
-  readonly targets?: readonly TargetSpec[];
-}
-
-export interface DungeonData {
-  /** The name of the dungeon card. */
-  readonly name: string;
-  /** The topmost room: where a venture marker is put as the dungeon enters (CR 309.4a). */
-  readonly top: UndercityRoom;
-  readonly rooms: Readonly<Record<UndercityRoom, RoomData>>;
-}
+export type { DungeonData, RoomData } from './dungeon-shape';
 
 const YOU = { kind: 'you' } as const;
 const T1: ObjectSelector = { kind: 'target', id: 't1' };
@@ -57,7 +49,7 @@ const SKELETON: TokenDefinition = {
   abilities: [{ kind: 'keyword', keyword: { kind: 'menace' } }],
 };
 
-const UNDERCITY: DungeonData = {
+const UNDERCITY: DungeonData<UndercityRoom> = {
   name: 'Undercity',
   top: 'secretEntrance',
   rooms: {
@@ -157,11 +149,34 @@ const UNDERCITY: DungeonData = {
   },
 };
 
-export const DUNGEONS: Readonly<Record<DungeonId, DungeonData>> = { undercity: UNDERCITY };
+export const DUNGEONS: { readonly [D in DungeonId]: DungeonData<DungeonRooms[D]> } = {
+  undercity: UNDERCITY,
+  lostMineOfPhandelver: LOST_MINE_OF_PHANDELVER,
+  dungeonOfTheMadMage: DUNGEON_OF_THE_MAD_MAGE,
+  tombOfAnnihilation: TOMB_OF_ANNIHILATION,
+};
 
-/** The key of the inherent ability that stands for the room ability of `room` of Undercity (`InherentAbility`). */
-export const roomAbilityKey = (room: UndercityRoom): `undercity:${UndercityRoom}` =>
-  `undercity:${room}`;
+/** The dungeons "venture into the dungeon" chooses among (CR 701.49a): every one but Undercity, which only "venture into Undercity" enters (CR 701.49d). In the order of the question. */
+export const VENTURE_DUNGEONS: readonly DungeonId[] = [
+  'lostMineOfPhandelver',
+  'dungeonOfTheMadMage',
+  'tombOfAnnihilation',
+];
+
+/** The data of `room` of `dungeon`, or undefined when the dungeon has no such room. */
+export function roomData(dungeon: DungeonId, room: DungeonRoom): RoomData | undefined {
+  const rooms: Partial<Record<DungeonRoom, RoomData>> = DUNGEONS[dungeon].rooms;
+  return rooms[room];
+}
+
+/** The rooms of `dungeon`, topmost first. */
+export function roomsOf(dungeon: DungeonId): DungeonRoom[] {
+  return Object.keys(DUNGEONS[dungeon].rooms) as DungeonRoom[];
+}
+
+/** The key of the inherent ability that stands for the room ability of `room` of `dungeon` (`InherentAbility`). */
+export const roomAbilityKey = (dungeon: DungeonId, room: DungeonRoom): RoomAbilityKey =>
+  `${dungeon}:${room}` as RoomAbilityKey;
 
 /** The rooms of Undercity, topmost first. */
 export const UNDERCITY_ROOMS = Object.keys(UNDERCITY.rooms) as UndercityRoom[];

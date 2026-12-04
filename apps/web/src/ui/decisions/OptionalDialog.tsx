@@ -31,6 +31,7 @@ const DIALOG_LABELS: Readonly<
   madness: 'Madness',
   miracleReveal: 'Miracle: reveal',
   dredge: 'Dredge',
+  drawReveal: 'Reveal instead of drawing',
   miracle: 'Miracle',
   gift: 'Gift',
   costChoice: 'Additional cost',

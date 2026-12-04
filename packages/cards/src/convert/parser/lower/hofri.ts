@@ -174,6 +174,10 @@ const RETURN_FROM_DESTROYED: Lowering<IrClause, Effects> = {
       const blocked = missingFeatures(['ability:chooseAmongSacrificed']);
       if (blocked.length > 0) return failure(clause, blocked);
     }
+    // "Return each card put into a graveyard this way" (Sorin, Lord of Innistrad; CR 608.2c): every card the destroy put there, so no choice: the choice is as large as the number
+    // destroyed, which the engine runs without asking when every candidate fits (`runChooseMove`).
+    const each = objects.det === 'each';
+    if (each && (sacrificed || upTo !== undefined)) return failure(clause);
     const filter = lowerFilter(objects);
     if (!filter.ok) return filter;
     return {
@@ -187,6 +191,7 @@ const RETURN_FROM_DESTROYED: Lowering<IrClause, Effects> = {
             filter: { ...filter.value, zone: 'graveyard', controller: 'you' },
             ...(sacrificed ? { fromSacrificed: true as const } : { fromMoved: true as const }),
             fromAnyGraveyard: true,
+            ...(each ? { count: { kind: 'thisWay' as const, what: 'destroyed' as const } } : {}),
             ...(upTo?.kind === 'number' ? { count: upTo.value, optional: true as const } : {}),
           },
           to: 'battlefield',
@@ -457,6 +462,21 @@ const SPARE_PERMANENTS: Lowering<IrClause, Effects> = {
     // Promise of Loyalty (CR 122.1, 508.1a, 611.2b): "Each player puts a vow counter on a creature they control and sacrifices the rest. Each of those creatures can't attack you
     // or planeswalkers you control for as long as it has a vow counter on it": each player keeps one creature with the counter; only creatures are sacrificed.
     const counter = arg(clause, 'counter');
+    // Cataclysmic Gearhulk (CR 701.21a): "each player chooses an artifact, a creature, an enchantment, and a planeswalker from among the nonland permanents they control, then
+    // sacrifices the rest": each player chooses for themselves among their nonland permanents, and the lands stay.
+    if (arg(clause, 'eachPlayer')?.kind === 'flag' && arg(clause, 'nonland')?.kind === 'flag') {
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'sparePermanents',
+            types: types.cardTypes as CardType[],
+            own: { players: { kind: 'eachPlayer' as const }, nonland: true },
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     if (arg(clause, 'eachPlayer')?.kind === 'flag') {
       if (counter === undefined || counter.kind !== 'counterSpec') return failure(clause);
       return {

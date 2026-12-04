@@ -23,6 +23,7 @@ import {
   graveyardPhrase,
   PLURAL_TYPE_UNION,
   permanentPhrase,
+  SUBTYPE_WORD,
   withoutZone,
 } from './phrases';
 
@@ -364,8 +365,13 @@ export const NOUN_A_GREATEST_PERMANENT = defineRule<IrNoun>({
     'a creature with the least power among creatures they control',
     'a creature or planeswalker with the greatest mana value among creatures and planeswalkers they control',
     'a permanent with the least mana value among permanents they control',
+    // Riveteers Charm (CR 701.21a): the controller is said once after the kind as well: "a creature or planeswalker they control with the greatest ...".
+    'a creature or planeswalker they control with the greatest mana value among creatures and planeswalkers they control',
+    'a creature they control with the greatest power among creatures they control',
   ],
   rejects: [
+    'a creature you control with the greatest power among creatures they control',
+    'a creature they control with the greatest power among creatures you control',
     'a creature with the greatest power among creatures you control',
     'a creature with the greatest power among creatures that player',
     'a creature with the greatest power among creatures that players control',
@@ -390,6 +396,7 @@ export const NOUN_A_GREATEST_PERMANENT = defineRule<IrNoun>({
           map(permanentPhrase(false, 'all'), withoutZone),
           (filter) => filter.controller === undefined,
         ),
+        optional(choice(literal(' they control'), literal(' that player controls')), undefined),
         pattern(/ with the (greatest|least) (power|toughness|mana value) among /i),
         satisfy(
           map(choice(PLURAL_TYPE_UNION, permanentPhrase(true, 'all')), withoutZone),
@@ -398,7 +405,7 @@ export const NOUN_A_GREATEST_PERMANENT = defineRule<IrNoun>({
         choice(literal(' they control'), literal(' that player controls')),
       )(ctx, pos);
       if (!head.ok) return head;
-      const [, once, words, among] = head.value;
+      const [, once, , words, among] = head.value;
       // The same kind of permanent, once in the singular and once in the plural.
       const kind = (filter: IrFilter) => JSON.stringify({ ...filter, raw: '' });
       if (kind(once) !== kind(among)) return fail(ctx, pos);
@@ -638,8 +645,24 @@ export const NOUN_A_TOKEN = defineRule<IrNoun>({
   family: 'noun',
   leading: [],
   cites: ['CR 111.1 (Tokens)', 'CR 701.21a (Sacrifice)'],
-  examples: ['a token', 'another token', 'two tokens', 'an artifact token', 'a creature token'],
+  examples: [
+    'a token',
+    'another token',
+    'two tokens',
+    'an artifact token',
+    'a creature token',
+    // Glass-Cast Heart (CR 111.1, 205.3m): a token of a subtype, one or a count of two or more.
+    'a Blood token',
+    'thirteen Blood tokens',
+    'two Vampire tokens',
+  ],
   rejects: [
+    'a Blood tokens',
+    'one Blood token',
+    'two Blood token',
+    'a Bloodtoken',
+    'a Blood Treasure token',
+    'target Blood token',
     'target token',
     'a token an opponent controls',
     'tokens',
@@ -676,6 +699,25 @@ export const NOUN_A_TOKEN = defineRule<IrNoun>({
       ),
       map(pattern(new RegExp(`an? token${BOUNDARY}`, 'iu')), () =>
         bare('a', { token: true, raw: 'token' }),
+      ),
+      // Glass-Cast Heart (CR 111.1, 205.3m): "a Blood token", "thirteen Blood tokens": a token with that subtype (a capitalized word, as CR 205.3 writes subtypes).
+      map(
+        sequence(
+          spanned(satisfy(quantity, (n) => n >= 2)),
+          pattern(new RegExp(` (${SUBTYPE_WORD}) tokens${BOUNDARY}`, 'u')),
+        ),
+        ([count, m]) =>
+          bare(
+            'a',
+            { token: true, subtypes: [m[1] ?? ''], raw: 'tokens' },
+            {
+              count: { kind: 'number', value: count.value, span: count.span },
+              plural: true,
+            },
+          ),
+      ),
+      map(pattern(new RegExp(`an? (${SUBTYPE_WORD}) token${BOUNDARY}`, 'u')), (m) =>
+        bare('a', { token: true, subtypes: [m[1] ?? ''], raw: 'token' }),
       ),
     ),
     (b) => b,

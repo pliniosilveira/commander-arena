@@ -7,7 +7,9 @@ import { describe, expect, test } from 'vitest';
 import { optionText, purposeNoun } from '../src/game/chosen';
 import { describeEvent } from '../src/game/describe';
 import { inherentNameOf, showsRuleText } from '../src/game/monarch-text';
+import { lordWording } from '../src/game/static-text';
 import { dungeonTitle, INITIATIVE_TITLE } from '../src/ui/board/PlayerStrip';
+import { triggerGist } from '../src/ui/decisions/ability-label';
 import { optionPrompt } from '../src/ui/decisions/option-picker';
 
 const state = {
@@ -50,6 +52,67 @@ describe('the log', () => {
         option: 'Lost Well',
       }),
     ).toContain('Lost Well');
+  });
+});
+
+describe('venturing into the dungeon (CR 701.49a-c)', () => {
+  test('the dungeon chosen, the rooms of the other dungeons and their completion', () => {
+    expect(
+      line({
+        kind: 'optionChosen',
+        seat: 0,
+        source: 'o1',
+        purpose: 'dungeon',
+        option: 'Tomb of Annihilation',
+      }),
+    ).toBe('You choose Tomb of Annihilation to venture into.');
+    expect(
+      line({
+        kind: 'ventured',
+        seat: 1,
+        dungeon: 'lostMineOfPhandelver',
+        room: 'caveEntrance',
+        from: null,
+      }),
+    ).toBe('Opponent enters Lost Mine of Phandelver: moves the venture marker to Cave Entrance.');
+    expect(
+      line({
+        kind: 'ventured',
+        seat: 0,
+        dungeon: 'dungeonOfTheMadMage',
+        room: 'muiralsGraveyard',
+        from: 'lostLevel',
+      }),
+    ).toBe("You move the venture marker to Muiral's Graveyard (Dungeon of the Mad Mage).");
+    expect(line({ kind: 'dungeonCompleted', seat: 0, dungeon: 'tombOfAnnihilation' })).toBe(
+      'You complete Tomb of Annihilation.',
+    );
+  });
+
+  test('the question, and the room abilities named after their dungeon', () => {
+    expect(optionPrompt({ purpose: 'dungeon', sourceName: 'Venture into the dungeon' })).toBe(
+      'Choose the dungeon to venture into.',
+    );
+    expect(purposeNoun('dungeon')).toBe('dungeon');
+    expect(inherentNameOf('tombOfAnnihilation:oubliette')).toBe('Tomb of Annihilation');
+    expect(inherentNameOf('lostMineOfPhandelver:darkPool')).toBe('Lost Mine of Phandelver');
+    expect(showsRuleText('Dungeon of the Mad Mage')).toBe(true);
+  });
+
+  test('the effect and the static ability are worded', () => {
+    expect(
+      triggerGist(
+        {
+          kind: 'triggered',
+          trigger: { kind: 'endStep', whose: 'you' },
+          effect: { kind: 'venture', player: { kind: 'you' }, dungeon: 'any' },
+        } as never,
+        undefined,
+      ),
+    ).toContain('You venture into the dungeon');
+    expect(lordWording({ kind: 'roomAbilitiesTriggerAgain' }, { noun: 'creature' })).toBe(
+      'Room abilities of dungeons you own trigger an additional time',
+    );
   });
 });
 

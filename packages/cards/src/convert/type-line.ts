@@ -54,5 +54,11 @@ export function parseTypeLine(typeLine: string): ParsedTypeLine {
     else if (type !== undefined) types.push(type);
     else unknown.push(word);
   }
-  return { supertypes, types, subtypes: splitSubtypes(right), unknown };
+  // The CR writes "Urza’s" (CR 205.3i) with the typographic apostrophe, as the engine's land types do; Scryfall's type line has a straight one.
+  return {
+    supertypes,
+    types,
+    subtypes: splitSubtypes(right).map((s) => s.replace("'", '’')),
+    unknown,
+  };
 }

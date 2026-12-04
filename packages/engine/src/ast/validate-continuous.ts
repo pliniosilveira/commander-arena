@@ -11,11 +11,13 @@ import {
   CARD_TYPES,
   COLORS,
   isNonCreatureSubtype,
+  SUPERTYPES,
 } from '../characteristics';
 
 /** D-474 (CR 305.6): the basic land types, the one kind of land subtype an effect can set. */
 const BASIC_LAND_TYPE_NAMES: readonly string[] = Object.keys(BASIC_LAND_TYPES);
 
+import { CREATURE_TYPES } from '../data/creature-types';
 import { GRANTABLE_KEYWORDS, RESTRICTABLE_BY_EFFECT } from './features';
 import type { Effect } from './types';
 import { checkGrantedParameter, checkProtectionTypes } from './validate-attach';
@@ -42,6 +44,7 @@ type ContinuousNode = Extract<
       | 'loseHexproofShroud'
       | 'setTypes'
       | 'setColors'
+      | 'changeText'
       | 'grantKeyword'
       | 'grantAbility'
       | 'restrict';
@@ -116,11 +119,16 @@ function checkGrantAbility(
       scope.checkAbility(a, `${path}.abilities[${i}]`, out);
       return;
     }
+    // CR 611.2a, 613.1f (Clavileño, First of the Blessed): "It gains \"When ~ dies, ...\"" with no duration: a triggered ability given for good (derive reads it in layer 6, like a printed one).
+    if (a?.kind === 'triggered') {
+      scope.checkAbility(a, `${path}.abilities[${i}]`, out);
+      return;
+    }
     if (a?.kind !== 'static' || !isOneOf(a.static?.kind, GRANTABLE_STATICS)) {
       issue(
         out,
         `${path}.abilities[${i}]`,
-        `an effect gives only a mana ability or the static abilities ${GRANTABLE_STATICS.join(' and ')}`,
+        `an effect gives for good only a mana or triggered ability or the static abilities ${GRANTABLE_STATICS.join(' and ')}`,
       );
       return;
     }
@@ -175,6 +183,17 @@ function checkSetTypes(
   }
   if (e.types === undefined && e.subtypes === undefined) {
     issue(out, path, 'setTypes needs types, subtypes or both');
+  }
+  // CR 205.4a, 613.1d (Cacophony Unleashed): supertypes are added to the ones the object has, with the types that are added.
+  if (e.supertypes !== undefined) {
+    if (!Array.isArray(e.supertypes) || e.supertypes.length === 0) {
+      issue(out, `${path}.supertypes`, 'supertypes must be a non-empty list when present');
+    } else {
+      checkEnumList(out, `${path}.supertypes`, e.supertypes, SUPERTYPES, 'supertype');
+    }
+    if (e.additive !== true) {
+      issue(out, `${path}.supertypes`, 'supertypes are added: the effect is additive (CR 205.4a)');
+    }
   }
   // CR 612.8: "a land named Moon": a name that goes with the card types it is given.
   if (e.name !== undefined) {
@@ -277,6 +296,33 @@ function checkSetColors(
   }
 }
 
+/**
+ * CR 612.1, 611.2a (New Blood): the text change replaces a creature type word with `to`, a creature type, for the rest of the game. The word replaced is chosen as the spell resolves, so a
+ * `chooseCreatureType` before it names it (`validateCard` checks it in the same way as every read of a chosen type).
+ */
+function checkChangeText(
+  e: Extract<ContinuousNode, { kind: 'changeText' }>,
+  path: string,
+  out: AstIssue[],
+): void {
+  if (e.duration !== 'permanent') {
+    issue(
+      out,
+      `${path}.duration`,
+      'a text change has no end the engine runs: duration is permanent',
+    );
+  }
+  if (typeof e.to !== 'string' || e.to === '') {
+    issue(out, `${path}.to`, 'changeText names the creature type it writes');
+  } else if (isNonCreatureSubtype(e.to) || !CREATURE_TYPES.includes(e.to)) {
+    issue(
+      out,
+      `${path}.to`,
+      `${e.to} is not a creature type: only a creature type word is replaced`,
+    );
+  }
+}
+
 export function checkContinuousEffect(
   node: ContinuousOrPrevent,
   path: string,
@@ -314,6 +360,25 @@ export function checkContinuousEffect(
         '"for as long as this remains on the battlefield" is the effect of an ability of a permanent',
       );
     }
+  } else if (
+    (e.kind === 'loseAllAbilities' || e.kind === 'restrict') &&
+    e.duration === 'forAsLongAsThisRemainsTapped'
+  ) {
+    // CR 611.2b (Immovable Rod): "for as long as this artifact remains tapped" is a duration of an ability of a permanent; a restriction of attacking or blocking only.
+    if (scope.owner !== 'ability') {
+      issue(
+        out,
+        `${path}.duration`,
+        '"for as long as this remains tapped" is the effect of an ability of a permanent',
+      );
+    }
+    if (e.kind === 'restrict' && e.restriction !== 'cantAttack' && e.restriction !== 'cantBlock') {
+      issue(
+        out,
+        `${path}.duration`,
+        '"for as long as this remains tapped" is the duration of cantAttack and cantBlock only',
+      );
+    }
   } else if (e.kind === 'restrict' && e.duration === 'untilNextUntapStep') {
     // D-517, CR 502.3: the one duration of "doesn't untap during its controller's next untap step".
     if (e.restriction !== 'doesntUntap') {
@@ -329,12 +394,16 @@ export function checkContinuousEffect(
       issue(out, `${path}.duration`, '"this combat" is the duration of attacksEachCombat only');
     }
   } else if (e.kind === 'restrict' && e.duration === 'untilYourNextTurn') {
-    // CR 611.2a, 500.1 (Taunt from the Rampart, Sly Instigator): "until your next turn" is the duration of cantBlock and cantBeBlocked only here (`runContinuous` ends it as the next turn of the controller begins).
-    if (e.restriction !== 'cantBlock' && e.restriction !== 'cantBeBlocked') {
+    // CR 611.2a, 500.1 (Taunt from the Rampart, Sly Instigator, Twisted Caverns): "until your next turn" is the duration of cantBlock, cantBeBlocked and cantAttack only here (`runContinuous` ends it as the next turn of the controller begins).
+    if (
+      e.restriction !== 'cantBlock' &&
+      e.restriction !== 'cantBeBlocked' &&
+      e.restriction !== 'cantAttack'
+    ) {
       issue(
         out,
         `${path}.duration`,
-        '"until your next turn" is the duration of cantBlock and cantBeBlocked only',
+        '"until your next turn" is the duration of cantBlock, cantBeBlocked and cantAttack only',
       );
     }
   } else if (e.kind === 'grantKeyword' && e.duration === 'untilYourNextTurn') {
@@ -345,7 +414,10 @@ export function checkContinuousEffect(
   } else if (e.kind === 'grantAbility' && e.duration === 'untilYourNextTurn') {
     // Issue 145 (Song of Freyalise, CR 611.2a, 500.1): the duration of a temporary grant of an activated, triggered or mana ability (`checkGrantAbility` checks the abilities).
   } else if (
-    (e.kind === 'setPt' || e.kind === 'loseAllAbilities' || e.kind === 'setTypes') &&
+    (e.kind === 'setPt' ||
+      e.kind === 'modifyPt' ||
+      e.kind === 'loseAllAbilities' ||
+      e.kind === 'setTypes') &&
     e.duration === 'untilYourNextTurn'
   ) {
     // CR 611.2a, 500.1 (Will Kenrith, Sylvan Awakening): "until your next turn" on base power and toughness, on losing all abilities and on a change of types (`runContinuous` ends it as the next turn of the controller begins).
@@ -377,6 +449,9 @@ export function checkContinuousEffect(
       break;
     case 'setColors':
       checkSetColors(e, path, out);
+      break;
+    case 'changeText':
+      checkChangeText(e, path, out);
       break;
     case 'grantAbility':
       checkGrantAbility(e, path, scope, out);

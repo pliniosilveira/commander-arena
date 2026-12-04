@@ -362,7 +362,7 @@ export function assemble(
       ...(s.speed === null ? {} : { speed: s.speed }),
       ...(s.dungeon === null
         ? {}
-        : { dungeon: { dungeon: 'undercity' as const, room: s.dungeon } }),
+        : { dungeon: { dungeon: s.dungeon.dungeon, room: s.dungeon.room } }),
     };
   });
 

@@ -8,7 +8,7 @@
  * static ability never has: CR 611.2a is for a resolving effect) is not read.
  */
 
-import { BASIC_LAND_TYPES } from '@commander-arena/engine';
+import { BASIC_LAND_TYPES, CREATURE_TYPES, LAND_TYPES } from '@commander-arena/engine';
 import {
   choice,
   fail,
@@ -212,6 +212,21 @@ const HAS_WHAT: Parser<Effects> = choice(
 );
 
 /**
+ * "every basic land type", "every nonbasic land type", "every land type" (CR 205.3i, 305.6): the land types the engine lists (`LAND_TYPES`), the five basic ones being `BASIC_LAND_TYPES`.
+ * Dryad of the Ilysian Grove, Planar Nexus, Omo, Queen of Vesuva.
+ */
+export const EVERY_LAND_TYPE: Parser<readonly string[]> = map(
+  pattern(/every (basic land|nonbasic land|land) type(?![\p{L}\p{N}])/u),
+  (m): readonly string[] => {
+    const basic = Object.keys(BASIC_LAND_TYPES);
+    if (m[1] === 'basic land') return basic;
+    return m[1] === 'nonbasic land'
+      ? LAND_TYPES.filter((t) => !basic.includes(t))
+      : [...LAND_TYPES];
+  },
+);
+
+/**
  * "are Juggernauts in addition to their other creature types" (stage P31, D-140, CR 205.1b, 613.1d): one creature type of the table, in
  * the plural, that a group has as well as its own. Stage P33 (D-150): "is an Angel in addition to its other types", the singular of the
  * same, said of a permanent an Aura or an Equipment is attached to.
@@ -220,8 +235,34 @@ export function areTypes(plural: boolean): Parser<Effects> {
   const typeEffect = (word: { subtype: string }): Effects => [
     { kind: 'addTypes', subtypes: [word.subtype] },
   ];
+  // Tricky Terrain deck (Dryad of the Ilysian Grove, Omo, CR 205.3i, 305.6, 613.1d): "are every basic land type in addition to their other types", "is every land type in
+  // addition to its other types": the land types the engine lists, added in layer 4.
+  const everyLandType: Parser<Effects> = map(
+    sequence(
+      literal(plural ? 'are ' : 'is '),
+      EVERY_LAND_TYPE,
+      pattern(
+        plural
+          ? / in addition to their other types(?![\p{L}\p{N}])/iu
+          : / in addition to its other types(?![\p{L}\p{N}])/iu,
+      ),
+    ),
+    ([, subtypes]): Effects => [{ kind: 'addTypes', subtypes }],
+  );
+  // Omo, Queen of Vesuva (CR 205.3m, 702.73a, 613.1d): "is every creature type": every creature type of the rules, in layer 4 (as Changeling does, an addition and a setting give the same
+  // creature types: they are all of them).
+  const everyCreatureType: Parser<Effects> = map(
+    pattern(
+      plural
+        ? /are every creature type(?![\p{L}\p{N}])/iu
+        : /is every creature type(?![\p{L}\p{N}])/iu,
+    ),
+    (): Effects => [{ kind: 'addTypes', subtypes: [...CREATURE_TYPES] }],
+  );
   if (plural) {
     return choice(
+      everyLandType,
+      everyCreatureType,
       map(
         sequence(
           literal('are '),
@@ -250,14 +291,18 @@ export function areTypes(plural: boolean): Parser<Effects> {
       ),
     );
   }
-  return map(
-    sequence(
-      literal('is '),
-      pattern(/an? /iu),
-      satisfy(SUBTYPE_WORD_NUMBERED, (w) => w.plural !== true),
-      pattern(/ in addition to its other (?:creature )?types(?![\p{L}\p{N}])/iu),
+  return choice(
+    everyLandType,
+    everyCreatureType,
+    map(
+      sequence(
+        literal('is '),
+        pattern(/an? /iu),
+        satisfy(SUBTYPE_WORD_NUMBERED, (w) => w.plural !== true),
+        pattern(/ in addition to its other (?:creature |land )?types(?![\p{L}\p{N}])/iu),
+      ),
+      ([, , word]) => typeEffect(word),
     ),
-    ([, , word]) => typeEffect(word),
   );
 }
 
@@ -585,6 +630,8 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
     "Slivers can't be blocked except by Slivers.",
     // Silhana Ledgewalker (CR 509.1b, 702.9b): the blockers are the creatures that do not have flying.
     "Slivers can't be blocked except by creatures with flying.",
+    // Midnight Pathlighter (CR 509.1b, 205.4d): the blockers are the creatures that are not legendary.
+    "Creatures you control can't be blocked except by legendary creatures.",
     'Creatures you control are Zombies in addition to their other creature types.',
     "Creatures you control but don't own are Mercenaries in addition to their other types.",
     'Nontoken creatures you control are Forest lands in addition to their other types.',
@@ -608,8 +655,15 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
     "Creatures named Lightning Rager can't attack you or planeswalkers you control.",
     // Ruxa, Patient Professor (CR 113.12, 613.8): the creatures with no rules text at all.
     'Creatures you control with no abilities get +1/+1.',
+    // Tricky Terrain deck (Dryad of the Ilysian Grove, CR 205.3i, 305.6, 613.1d): every basic land type added to a group of lands.
+    'Lands you control are every basic land type in addition to their other types.',
   ],
   rejects: [
+    'Lands you control are every basic land type.',
+    'Lands you control are every basic land types in addition to their other types.',
+    'Lands you control are every basic land type in addition to its other types.',
+    'Lands you control are every basic land type in addition to their other types',
+    'Lands you control is every basic land type in addition to their other types.',
     "Creatures you control with power or toughness 1 or less can't be blocked",
     "Creatures you control with power or toughness or less can't be blocked.",
     "Creatures you control can attack as though it didn't have defender.",
@@ -617,6 +671,7 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
     'Creatures you control assigns combat damage equal to their toughness rather than their power.',
     'Creatures you control assign combat damage equal to their power rather than their toughness.',
     "Slivers can't be blocked except by Slivers you control.",
+    "Creatures you control can't be blocked except by legendary Slivers.",
     'Zombie tokens you control have flash.',
     'Other nontoken creatures you control have fabricate 0.',
     'Other nontoken creatures you control have fabricate X.',
@@ -716,8 +771,22 @@ export const STATIC_EACH = defineRule<IrStatic>({
     // Issue 110 (Brightcap Badger, CR 613.1f, 605.1a): two kinds of permanent under one "each".
     'Each Fungus and Saproling you control has "{T}: Add {G}."',
     'Each Fungus and Saproling you control gets +1/+1.',
+    // Tricky Terrain deck (Yavimaya, Cradle of Growth, CR 205.3i, 305.6, 613.1d): a land type added to every land.
+    'Each land is a Forest in addition to its other land types.',
+    // Omo, Queen of Vesuva (CR 205.3i, 205.3m, 613.1d): every land type, or every creature type, for the permanents that have a counter.
+    'Each land with an everything counter on it is every land type in addition to its other types.',
+    'Each nonland creature with an everything counter on it is every creature type.',
   ],
   rejects: [
+    'Each land with an everything counter on it is every land type.',
+    'Each land with an everything counter on it is every land type in addition to their other types.',
+    'Each nonland creature with an everything counter on it is every creature types.',
+    'Each nonland creature with an everything counter on it is every creature type',
+    'Each creatures you control is every creature type.',
+    'Each land is a Forest.',
+    'Each land is a Forest in addition to its other land types',
+    'Each land is a forest in addition to its other land types.',
+    'Each land is Forests in addition to its other land types.',
     'Each creature you control assign combat damage equal to its toughness rather than its power.',
     'Each creature you control assigns combat damage equal to its toughness rather than its power',
     'Each creature you control assigns combat damage equal to its power rather than its toughness.',

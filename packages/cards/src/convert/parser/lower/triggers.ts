@@ -378,6 +378,14 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const blocked = missingFeatures(['trigger:losesGame']);
       return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'losesGame', who });
     }
+    case 'finalChapterResolves': {
+      // CR 714.2d (Narci, Fable Singer): "the final chapter ability of a Saga you control resolves": the Saga is what the effect's "that Saga" names.
+      const blocked = missingFeatures(['trigger:finalChapterResolves']);
+      if (blocked.length > 0) return failure(t, blocked);
+      const what = whatOf(t, ctx);
+      if (!what.ok) return what;
+      return ok({ kind: 'finalChapterResolves', what: what.value });
+    }
     case 'explores': {
       // CR 701.44a: "~ explores", "a creature you control explores a land card" (`revealed`: the card revealed).
       const blocked = missingFeatures(['trigger:explores']);
@@ -1045,7 +1053,11 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     }
     case 'putIntoGraveyard': {
       // "Whenever a land card is put into your graveyard from anywhere" (Death Toll deck, group B, CR 603.2, 603.2c): the kind of card is a filter on the card in the graveyard.
-      const missing = missingFeatures(['trigger:putIntoGraveyard']);
+      const missing = missingFeatures(
+        t.fromHandOrLibrary === true
+          ? ['trigger:putIntoGraveyard', 'trigger:putIntoGraveyardFromHand']
+          : ['trigger:putIntoGraveyard'],
+      );
       if (missing.length > 0) return failure(t, missing);
       // "When ~ is put into a graveyard from anywhere" (Troyan 2 deck, CR 603.6c): the card with the ability, from any zone; no filter, no batch.
       if (t.subject?.det === 'self') {
@@ -1055,7 +1067,10 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const kind = t.subject?.filter;
       const filter =
         t.subject === undefined ||
-        (kind?.types === undefined && kind?.notTypes === undefined && kind?.subtypes === undefined)
+        (kind?.types === undefined &&
+          kind?.notTypes === undefined &&
+          kind?.subtypes === undefined &&
+          kind?.anyOf === undefined)
           ? null
           : lowerFilter(t.subject);
       if (filter !== null && !filter.ok) return filter;
@@ -1063,7 +1078,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         kind: 'putIntoGraveyard',
         // "from anywhere other than the battlefield" is the card of any player's graveyard (CR 603.2, 404.1, 700.4).
         who:
-          t.fromNotBattlefield === true || t.anyGraveyard === true
+          (t.fromNotBattlefield === true && t.ownGraveyard !== true) || t.anyGraveyard === true
             ? 'any'
             : t.opponentGraveyard === true
               ? 'opponent'
@@ -1073,7 +1088,9 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
             ? 'notBattlefield'
             : t.fromLibrary === true
               ? 'library'
-              : 'anywhere',
+              : t.fromHandOrLibrary === true
+                ? 'handOrLibrary'
+                : 'anywhere',
         ...(filter === null ? {} : { filter: filter.value }),
         ...(t.batch === true ? { batch: true as const } : {}),
         ...(t.firstEachTurn === true ? { firstTimeEachTurn: true as const } : {}),
@@ -1133,9 +1150,11 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
   }
   // Brainstealer Dragon (CR 108.3, 110.2): "a nonland permanent an opponent owns enters under your control, they lose life ...": "they" is the opponent who owns it, since the permanent
   // is under your control.
+  // Nihiloor (CR 108.3, 508.1): "you attack with a creature an opponent owns, ... that player loses 2 life": the opponent who owns the attacking creature.
   if (
-    only.event === 'enters' &&
-    only.rule === 'trigger.enters-under-your-control-opponent-owned' &&
+    ((only.event === 'enters' &&
+      only.rule === 'trigger.enters-under-your-control-opponent-owned') ||
+      (only.event === 'attacks' && only.rule === 'trigger.attack-with-opponent-owned')) &&
     only.actor === undefined
   ) {
     return {
@@ -1680,10 +1699,18 @@ function hadCountersThatNumber(ability: Triggered): Triggered {
   return { ...ability, body: { ...ability.body, sentences } };
 }
 
-/** The count a prime-number condition reads, inside the intervening "if" (alone or joined with others by "and"). */
+/**
+ * The count a prime-number condition, or a "you control five or more Deserts" condition (Desert Warfare, CR 603.4, 608.2c: "that many" is the number of those permanents), reads inside
+ * the intervening "if" (alone or joined with others by "and").
+ */
 function primeCountOf(condition: IrCondition | undefined): IrAmount | null {
   const test = condition?.test;
   if (test?.kind === 'amountIsPrime') return test.amount;
+  if (test?.kind === 'control' && test.atLeast !== undefined) {
+    // The permanents "you control" are the controller's (CR 109.4): the condition's filter leaves the controller out, which `controlsAtLeast` reads as "you".
+    const noun = { ...test.noun, filter: { ...test.noun.filter, controller: 'you' as const } };
+    return { kind: 'countOf', of: noun, span: test.noun.span };
+  }
   if (test?.kind === 'and') {
     for (const term of test.terms) {
       const found = primeCountOf(term);
@@ -1707,6 +1734,9 @@ function conditionAmountThatMany(ability: Triggered): Triggered {
     switch (amount.kind) {
       case 'thisWay':
         return amount.thatMany === true && !counting ? count : amount;
+      case 'triggerDamage':
+        // "create that many ..." reads as the amount of an event where the text has no instruction before it that counts.
+        return amount.thatMany === true && !counting && amount.life !== true ? count : amount;
       case 'half':
       case 'multiple':
       case 'minus':
@@ -1904,6 +1934,13 @@ function lowerTriggeredAbility(
   ctx.graveyardCardTrigger =
     triggers.length > 0 &&
     triggers.every((t) => t.kind === 'putIntoGraveyard' && t.batch !== true && t.self !== true);
+  ctx.graveyardCardOfEvent =
+    triggers.length > 0 &&
+    triggers.every(
+      (t) =>
+        t.kind === 'permanentSacrificed' ||
+        (t.kind === 'putIntoGraveyard' && t.batch !== true && t.self !== true),
+    );
   ctx.scryTrigger = triggers.every((t) => t.kind === 'scries');
   ctx.excessDamageTrigger =
     triggers.length > 0 && triggers.every((t) => t.kind === 'dealtDamage' && t.excess === true);
@@ -2533,6 +2570,19 @@ function lowerTriggeredAbility(
   ) {
     return failure(ability);
   }
+  // Exterminator Magmarch (CR 603.4, 707.10e): "another opponent" is another than the one who controls what the spell targets, so the spell is one the controller cast that targets only a
+  // permanent an opponent controls.
+  if (
+    JSON.stringify([effect, interveningIf ?? null]).includes('"exceptTargetController"') &&
+    !triggers.every(
+      (t) =>
+        t.kind === 'castSpell' &&
+        t.by === 'you' &&
+        t.filter?.targetsOnly?.controller === 'opponent',
+    )
+  ) {
+    return failure(ability);
+  }
   const targets = ctx.targets.length > 0 ? { targets: [...ctx.targets] } : {};
   return {
     ok: true,
@@ -2720,6 +2770,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:becomesUntapped',
   'trigger:becomesMonstrous',
   'trigger:turnedFaceUp',
+  'trigger:finalChapterResolves',
   'trigger:explores',
   'trigger:blocks',
   'trigger:becomesBlocked',

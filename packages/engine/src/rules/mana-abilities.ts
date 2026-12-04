@@ -11,6 +11,7 @@ import type { ManaColor } from '../mana/types';
 import type { GameEvent } from '../state/events';
 import { getSeat, loseLifeBy, patchObject } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
+import { exileChosen, exileCostCandidates } from './activation-exile';
 import { withArtifactActivation } from './artifact-activations';
 import { evaluateCondition } from './conditions';
 import { controlledSince, controllerOf } from './control';
@@ -255,6 +256,63 @@ export function putCounterCostsOf(
   );
 }
 
+/**
+ * The kind of counter a cost "Remove any number of storage counters from this land" of a mana ability takes off its permanent (Mage-Ring Network, CR 118.3, 122.1, 605.3b), or null
+ * when the ability has no such cost. How many is chosen as it is activated (`Action.removed`).
+ */
+export function removeAnyCounterOf(ability: ManaAbility): string | null {
+  for (const c of ability.cost) if (c.kind === 'removeCountersAnyNumber') return c.counter;
+  return null;
+}
+
+/** The most counters a mana ability with that cost may remove now: the counters of the kind on its permanent (0 for an ability with no such cost). */
+export function removableCounters(obj: GameObject, ability: ManaAbility): number {
+  const counter = removeAnyCounterOf(ability);
+  return counter === null ? 0 : Math.max(0, obj.counters[counter] ?? 0);
+}
+
+/**
+ * The cost "Exile seven cards from your graveyard" of a mana ability (Sunken Palace, CR 118.3, 605.3b, 406.1): the kind of card and how many, or null when the cost has none.
+ * A mana ability has at most one such cost (`validateCard`), always a fixed number of cards.
+ */
+export function exileCostOf(
+  ability: ManaAbility,
+): { readonly filter: ObjectFilter; readonly count: number } | null {
+  for (const c of ability.cost) {
+    if (c.kind === 'exileFromGraveyard') return { filter: c.filter, count: c.count };
+  }
+  return null;
+}
+
+/**
+ * The cards of the graveyard the cost of a mana ability may exile (CR 118.3), oldest first (the order of the graveyard: a card is put on the end of it); empty when the ability
+ * exiles nothing. A payment plan that uses several such sources exiles for each in turn, so the next one reads the graveyard the one before left.
+ */
+export function manaExileCandidates(
+  state: GameState,
+  seat: SeatId,
+  source: ObjectId,
+  ability: ManaAbility,
+): readonly ObjectId[] {
+  const cost = exileCostOf(ability);
+  if (cost === null) return [];
+  return exileCostCandidates(state, seat, source, cost.filter);
+}
+
+/** The cards a mana ability exiles for its cost: the ones the player named, or by default the oldest (CR 118.3). Fewer than the cost needs when the graveyard holds too few. */
+function manaExileChoice(
+  state: GameState,
+  seat: SeatId,
+  source: ObjectId,
+  ability: ManaAbility,
+  named: readonly ObjectId[] | undefined,
+): readonly ObjectId[] {
+  const cost = exileCostOf(ability);
+  if (cost === null) return [];
+  if (named !== undefined && named.length > 0) return named;
+  return manaExileCandidates(state, seat, source, ability).slice(0, cost.count);
+}
+
 export function millCostOf(ability: ManaAbility): number {
   return ability.cost.reduce((n, c) => n + (c.kind === 'mill' ? c.count : 0), 0);
 }
@@ -386,6 +444,15 @@ export function physicalRefusal(
   const mill = millCostOf(ability);
   if (mill > getSeat(state, seat).library.length)
     return `you have fewer than ${mill} cards in your library to mill`;
+  // CR 118.3, 406.1 (Sunken Palace): "Exile seven cards from your graveyard" cannot be paid with fewer cards in the graveyard.
+  const exile = exileCostOf(ability);
+  if (exile !== null && manaExileCandidates(state, seat, obj.id, ability).length < exile.count) {
+    return `you have fewer than ${exile.count} cards in your graveyard to exile`;
+  }
+  // CR 118.3, 122.1 (Mage-Ring Network): "Remove any number of storage counters" removes at least one counter to make mana: a permanent with none cannot pay it.
+  if (removeAnyCounterOf(ability) !== null && removableCounters(obj, ability) < 1) {
+    return `${name} has no ${removeAnyCounterOf(ability)} counters`;
+  }
   // CR 118.3, 122.1 (issue 245): "Remove a charge counter from this land" cannot be paid by a permanent with fewer of them.
   for (const { counter, count } of counterCostsOf(ability)) {
     if ((obj.counters[counter] ?? 0) < count)
@@ -432,6 +499,10 @@ export function payManaAbilityCosts(
   reserved?: ReadonlySet<ObjectId>,
   /** The permanents a cost "Tap X untapped tokens you control" taps, as the player named them (the caller has checked that they may be tapped). */
   tappedMany?: readonly ObjectId[],
+  /** The cards a cost "Exile seven cards from your graveyard" exiles, when the player named them (the caller has checked them); the oldest otherwise. */
+  exiled?: readonly ObjectId[],
+  /** The counters a cost "Remove any number of storage counters" removes (the caller has checked the number against the counters there are): one when left out. */
+  removed?: number,
 ): { state: GameState; events: GameEvent[] } {
   let next = state;
   const events: GameEvent[] = [];
@@ -476,6 +547,18 @@ export function payManaAbilityCosts(
     });
     events.push({ kind: 'counterRemoved', object: id, counter, count });
   }
+  // CR 118.3, 122.1 (Mage-Ring Network): "Remove any number of storage counters from this land": the number the player chose, no more than the permanent has.
+  const anyKind = removeAnyCounterOf(ability);
+  if (anyKind !== null) {
+    const obj = next.objects[id];
+    const count = Math.min(removed ?? 1, obj === undefined ? 0 : (obj.counters[anyKind] ?? 0));
+    if (obj !== undefined && count > 0) {
+      next = patchObject(next, id, {
+        counters: { ...obj.counters, [anyKind]: (obj.counters[anyKind] ?? 0) - count },
+      });
+      events.push({ kind: 'counterRemoved', object: id, counter: anyKind, count });
+    }
+  }
   // CR 701.43a (issue 144): "Exert ~" as part of the cost: the permanent does not untap during its controller's next untap step.
   if (hasCost(ability, 'exert') && next.objects[id]?.zone === 'battlefield') {
     next = exertPermanent(next, id);
@@ -485,6 +568,15 @@ export function payManaAbilityCosts(
     const from = getSeat(next, seat).life;
     next = loseLifeBy(next, seat, life);
     events.push({ kind: 'lifeChanged', seat, from, to: from - life });
+  }
+  // CR 118.3, 406.1 (Sunken Palace): the cards of the graveyard the cost exiles, chosen by the player or the oldest.
+  const exileChoice = manaExileChoice(next, seat, id, ability, exiled);
+  if (exileChoice.length > 0) {
+    const moved = exileChosen(next, exileChoice);
+    if (moved !== null) {
+      next = moved.state;
+      events.push(...moved.events);
+    }
   }
   const energy = energyCostOf(ability);
   if (energy > 0) {
@@ -559,18 +651,23 @@ export function activationChoices(
   color: ManaColor | null;
   combination?: readonly ManaColor[];
   extraColors?: readonly ManaColor[];
+  removed?: number;
 }[] {
   const out: {
     color: ManaColor | null;
     combination?: readonly ManaColor[];
     extraColors?: readonly ManaColor[];
+    removed?: number;
   }[] = [];
-  for (const outcome of productionOutcomes(state, obj, ability)) {
+  for (const [index, outcome] of productionOutcomes(state, obj, ability).entries()) {
     // Selvala (issue 128): a `byEffects` ability makes its mana as its effects run, so its one outcome is empty and is still an activation.
     if (outcome.length === 0 && ability.production.kind !== 'byEffects') continue;
+    // CR 118.3, 122.1 (Mage-Ring Network): one activation for each number of counters removed, which is also the mana (a doubling effect doubles the mana, not the counters).
     const base = isCombinationProduction(ability.production)
       ? { color: null, combination: outcome }
-      : { color: isColorChoice(ability.production) ? outcomeColor(outcome) : null };
+      : ability.production.kind === 'perCounterRemoved'
+        ? { color: null, removed: index + 1 }
+        : { color: isColorChoice(ability.production) ? outcomeColor(outcome) : null };
     // CR 605.1b, 106.1b: a land with "adds an additional one mana of any color" on it offers one activation for each color of that mana.
     const extras = additionalManaOptions(state, obj, ability, outcome);
     if (extras.length === 1) out.push(base);

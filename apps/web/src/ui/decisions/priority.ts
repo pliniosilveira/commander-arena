@@ -67,6 +67,11 @@ export interface AbilityChoice {
   /** The permanent this choice taps besides the source ("{T}, Tap an untapped creature you control: Add ...", D-625), and its name for the button. */
   readonly tapped?: ObjectId;
   readonly tappedName?: string;
+  /** The graveyard cards a cost "Exile seven cards from your graveyard" may exile, and how many (CR 118.3): the player names them; the default is the oldest. */
+  readonly exileCandidates?: readonly ObjectId[];
+  readonly exileCount?: number;
+  /** The counters a cost "Remove any number of storage counters from this land" removes with this choice (Mage-Ring Network, CR 118.3): one choice for each number. */
+  readonly removed?: number;
 }
 
 export type ClickOutcome =
@@ -147,7 +152,14 @@ export function clickOutcome(
       color: o.color,
       ...(o.combination === undefined ? {} : { combination: o.combination }),
       ...(o.extraColors === undefined ? {} : { extraColors: o.extraColors }),
-      label: manaChoiceLabel(o.abilityIndex, o.color, o.combination, o.extraColors, o.forPlayer),
+      label: manaChoiceLabel(
+        o.abilityIndex,
+        o.color,
+        o.combination,
+        o.extraColors,
+        o.removed,
+        o.forPlayer,
+      ),
       life: lifeCostOf(index?.get(id), o.color, o.combination),
       ...(o.sacrifice === undefined
         ? {}
@@ -161,11 +173,15 @@ export function clickOutcome(
             tapped: o.tapped,
             tappedName: index === undefined ? 'it' : nameOf(index, o.tapped),
           }),
+      ...(o.removed === undefined ? {} : { removed: o.removed }),
+      ...(o.exileCandidates === undefined || o.exileCount === undefined
+        ? {}
+        : { exileCandidates: o.exileCandidates, exileCount: o.exileCount }),
     });
   }
   const [only, ...more] = abilities;
   if (only === undefined) return { kind: 'none' };
-  return more.length === 0
+  return more.length === 0 && only.exileCandidates === undefined
     ? { kind: 'act', action: only.action }
     : { kind: 'choose', choices: abilities };
 }

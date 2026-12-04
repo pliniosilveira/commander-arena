@@ -97,6 +97,8 @@ export interface ConditionContext {
   readonly costSacrificed?: readonly ObjectId[];
   /** The cards discarded to pay the cost of the activated ability that is resolving, for `discardedAsCostMatches` (CR 602.2b, 701.9a). Absent for any other spell or ability. */
   readonly costDiscarded?: readonly ObjectId[];
+  /** The permanents returned to their owners' hands to pay the cost of the activated ability that is resolving, for `returnedAsCostMatches` (CR 602.2b). Absent for any other spell or ability. */
+  readonly costReturned?: readonly ObjectId[];
   readonly performed?: number;
   /** The result of the latest die the resolution rolled, for `dieResult` (D-271). Absent where none was rolled, which fails that condition closed. */
   readonly dieResult?: number;
@@ -106,6 +108,10 @@ export interface ConditionContext {
   readonly votes?: Readonly<Record<string, number>>;
   /** What the earlier instructions of this resolution did, for `thisWayAtLeast` (D-210). */
   readonly thisWay?: ThisWayCounts;
+  /** For `spellCouldTarget` (CR 603.4, 707.10e): reads whether the spell the trigger is about could be aimed at a permanent the condition names. Given by the code that checks an intervening "if" of a trigger about a cast spell. */
+  readonly spellCouldTarget?: (
+    condition: Extract<Condition, { kind: 'spellCouldTarget' }>,
+  ) => boolean;
   /** For `attackersAttackedYou` (D-149): the players the creatures of the trigger's attack event were declared as attacking. */
   readonly triggerAttacked?: readonly SeatId[];
   /** For `attackersAtYouAtLeast` (D-643): who each creature of the trigger's attack event was declared attacking (a player, or the controller of a planeswalker). */
@@ -321,6 +327,27 @@ export function evaluateCondition(
       if (condition.compare.cmp === 'atMost') return total <= condition.compare.value;
       return total === condition.compare.value;
     }
+    case 'powerAtMostAmount': {
+      // CR 208.1, 608.2c (Titan's Presence): the power of the object the reference names, as it is now, against a state amount read now (the spell's own, `revealedCard`).
+      const [id] = resolveObjects(
+        state,
+        condition.of,
+        {
+          controller: ctx.controller,
+          source: ctx.source,
+          ...(ctx.moved === undefined ? {} : { moved: ctx.moved }),
+          ...(ctx.triggerSubject === undefined ? {} : { triggerSubject: ctx.triggerSubject }),
+        },
+        ctx.targets ?? [],
+      );
+      if (id === undefined) return false;
+      const power = statOf(state, id, 'power');
+      if (power === null) return false;
+      return (
+        power <=
+        amountOf(state, condition.amount, { controller: ctx.controller, source: ctx.source }, [])
+      );
+    }
     case 'manaValueAtLeastAmount':
     case 'manaValueAtMostAmount': {
       // CR 202.3, 608.2c, 608.2h (Meren of Clan Nel Toth): the mana value of the object the reference names (an {X} is 0 off the stack, CR 202.3e) against a state amount read now.
@@ -363,6 +390,10 @@ export function evaluateCondition(
       }
       return false;
     }
+    case 'spellCouldTarget':
+      // CR 603.4, 707.10e (Exterminator Magmarch): the callers that read an intervening "if" of a cast trigger give the check (`spellCouldTargetCheck`, `rules/copy-candidates.ts`): the legality
+      // of a target is read with the code of casting, which reads conditions itself. Anywhere else the condition is not true.
+      return ctx.spellCouldTarget?.(condition) ?? false;
     case 'objectMatches': {
       // D-135, CR 113.7a, 608.2h: the object the reference names, as it is or as it last was (a card an earlier instruction
       // moved is read as it was when it left), against the filter in whatever zone it was in.
@@ -408,6 +439,21 @@ export function evaluateCondition(
     case 'discardedAsCostMatches': {
       // CR 602.2b, 701.9a, 608.2h: the card the cost discarded, as it is in the graveyard (or exile) or as it last was once it has left, against the filter.
       return (ctx.costDiscarded ?? []).some((id) => {
+        const named = objectOrLki(state, id);
+        return (
+          named !== null &&
+          matchesFilter(
+            state,
+            named,
+            { ...condition.filter, zone: named.zone },
+            { controller: ctx.controller, source: ctx.source },
+          )
+        );
+      });
+    }
+    case 'returnedAsCostMatches': {
+      // CR 602.2b, 118.3, 113.7a (Wonderscape Sage): the permanent the cost returned to its owner's hand, as it last was on the battlefield, against the filter.
+      return (ctx.costReturned ?? []).some((id) => {
         const named = objectOrLki(state, id);
         return (
           named !== null &&
@@ -654,6 +700,11 @@ export function evaluateCondition(
         );
       });
     }
+    case 'colorlessManaSpentAtLeast': {
+      // CR 106.1, 601.2h (Desecrate Reality): the colorless mana spent on the source spell, as it is on the stack or as it last was; a copy was not cast and has none (CR 707.10).
+      const spell = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      return (spell?.stack?.manaSpent?.colorless ?? 0) >= condition.count;
+    }
     case 'castFromZone': {
       // CR 601.2a (D-206): the zone the source spell was cast from, read from its last-known information when it has left the stack.
       const spell = ctx.source === null ? null : objectOrLki(state, ctx.source);
@@ -671,6 +722,9 @@ export function evaluateCondition(
     case 'yourTurn':
       // CR 611.3a, 613.8 (D-206): it is a turn of the controller.
       return state.turn.activeSeat === ctx.controller;
+    case 'yourUpkeep':
+      // CR 503.1 (Eternal Dragon): the upkeep step of a turn of the controller.
+      return state.turn.step === 'upkeep' && state.turn.activeSeat === ctx.controller;
     case 'opponentsEndStep':
       // CR 513.1: the end step of a turn of another player (an opponent of the controller, in any seat count).
       return state.turn.step === 'end' && state.turn.activeSeat !== ctx.controller;

@@ -1,6 +1,7 @@
 import type { Action, PendingDecision } from '@commander-arena/engine';
 import { ManaSymbol } from '../mana';
 import { AbilityChooser } from './AbilityChooser';
+import { ExilePopover } from './ExilePopover';
 import { type Index, nameOf } from './lookup';
 import { comboListText, comboText, lifeCostOf, lifeNote } from './mana-choice';
 import { Popover } from './Popover';
@@ -8,6 +9,7 @@ import {
   setTapColor,
   setTapCombination,
   setTapExtra,
+  setTapRemoved,
   setTapSacrifice,
   setTapTapped,
 } from './payment';
@@ -129,6 +131,41 @@ export function ChooserPopover({
             ))}
             <li>{closeButton}</li>
           </ul>
+        </Popover>
+      );
+    }
+    // CR 118.3, 122.1 (Mage-Ring Network): "Remove any number of storage counters from this land": the player chooses how many, one to all of them; the mana is that many.
+    const upTo = ability?.removeUpTo ?? 0;
+    if (upTo > 1) {
+      return (
+        <Popover anchor={anchor}>
+          <legend className="dec-popover-title">Remove how many counters?</legend>
+          <div className="dec-popover-row">
+            {Array.from({ length: upTo }, (_, i) => i + 1).map((n) => (
+              <button
+                key={n}
+                type="button"
+                className="dec-chip dec-chip-mana"
+                aria-label={`Remove ${n} ${n === 1 ? 'counter' : 'counters'}`}
+                onClick={() =>
+                  update((u) => ({
+                    ...u,
+                    taps: setTapRemoved(
+                      u.taps,
+                      sources,
+                      anchor.object,
+                      anchor.abilityIndex ?? 0,
+                      n,
+                    ),
+                    chooser: null,
+                  }))
+                }
+              >
+                {n}
+              </button>
+            ))}
+            {closeButton}
+          </div>
         </Popover>
       );
     }
@@ -282,6 +319,15 @@ export function ChooserPopover({
     );
   }
   if (outcome.kind !== 'choose') return null;
+  // CR 118.3: the cards a cost "Exile seven cards from your graveyard" exiles are named in a form of their own.
+  const exiling = anchor.exiling
+    ? outcome.choices.find(
+        (c) => c.exileCandidates !== undefined && c.action.abilityIndex === anchor.abilityIndex,
+      )
+    : undefined;
+  if (exiling !== undefined) {
+    return <ExilePopover anchor={anchor} choice={exiling} index={index} act={act} close={close} />;
+  }
   // A filter land asks which combination, in words as well as symbols (D-099). Its plain tap, which
   // the view does not say what it makes, is a button of its own and is left out of the sentence.
   const asksCombination = outcome.choices.some((c) => c.combination !== undefined);
@@ -302,12 +348,19 @@ export function ChooserPopover({
       <div className="dec-popover-row">
         {outcome.choices.map((c) => (
           <button
-            key={`${c.action.abilityIndex}-${c.combination?.join('') ?? c.color ?? 'x'}-${c.extraColors?.join('') ?? ''}-${c.sacrifice ?? ''}-${c.tapped ?? ''}`}
+            key={`${c.action.abilityIndex}-${c.combination?.join('') ?? c.color ?? 'x'}-${c.extraColors?.join('') ?? ''}-${c.sacrifice ?? ''}-${c.tapped ?? ''}-${c.removed ?? ''}`}
             type="button"
             className="dec-chip dec-chip-mana"
             aria-label={`${c.sacrificeName !== undefined ? `${c.label}, sacrificing ${c.sacrificeName}` : c.tappedName !== undefined ? `${c.label}, tapping ${c.tappedName}` : c.label}${c.life > 0 ? ` (${lifeNote(c.life).toLowerCase()})` : ''}`}
             title={c.life > 0 ? lifeNote(c.life) : undefined}
-            onClick={() => act(c.action)}
+            onClick={() =>
+              c.exileCandidates === undefined
+                ? act(c.action)
+                : update((u) => ({
+                    ...u,
+                    chooser: { ...anchor, abilityIndex: c.action.abilityIndex, exiling: true },
+                  }))
+            }
           >
             {c.sacrificeName !== undefined ? (
               <>

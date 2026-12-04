@@ -45,11 +45,20 @@ export function chooseMulligan(view: GameView, d: MulliganDecision, minKeepSize:
  * The `count` cards to put on the bottom or discard: surplus lands first while holding more than
  * `LAND_TARGET` lands, otherwise the highest mana value card. Listed in hand order like the
  * engine's own options.
+ *
+ * A discard looks at the lands its player controls: the highest mana value card goes only while one
+ * is out of reach (more mana value than lands); with every card in reach, the cheapest goes. Issue
+ * 773: with nine lands the agent would have discarded a 7-drop and a 6-drop it could cast and kept
+ * a 2-drop and a 3-drop, which played out far worse. A mulligan has no lands yet and keeps the rule.
  */
 export function chooseCardsToLose(
   view: GameView,
   d: MulliganBottomDecision | DiscardDecision,
 ): Action {
+  const reach =
+    d.kind === 'discard'
+      ? view.battlefield.filter((o) => o.controller === view.viewer && isLand(o)).length
+      : Number.NEGATIVE_INFINITY;
   const cards = d.hand.map((id, index) => {
     const o = findObject(view, id);
     return {
@@ -72,8 +81,10 @@ export function chooseCardsToLose(
       pick = madness;
     } else if (landsLeft > LAND_TARGET || nonlands.length === 0) {
       pick = pool.find((c) => c.land);
-    } else {
+    } else if (nonlands.some((c) => c.mv > reach)) {
       pick = nonlands.reduce((a, b) => (b.mv > a.mv ? b : a));
+    } else {
+      pick = nonlands.reduce((a, b) => (b.mv < a.mv ? b : a));
     }
     if (pick === undefined) break;
     chosen.push(pick);

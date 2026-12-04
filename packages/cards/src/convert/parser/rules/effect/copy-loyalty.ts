@@ -211,6 +211,40 @@ export const EFFECT_CHOOSE_PLANESWALKER_TYPE = defineRule<Clauses>({
   },
 });
 
+const CHOOSE_LAND_ID = 'effect.choose-nonbasic-land-type';
+
+/**
+ * `effect.choose-nonbasic-land-type`: "Choose a nonbasic land type." (March from Velis Vel; CR 205.3i, 608.2d): the controller chooses one of the land types that are not basic as the effect
+ * resolves; the sentences after it read it as "that type". The engine's `chooseCreatureType` with `landType`. Not read: a creature type, a basic land type, "target", another number, "land
+ * type" alone, an opponent choosing.
+ */
+export const EFFECT_CHOOSE_NONBASIC_LAND_TYPE = defineRule<Clauses>({
+  id: CHOOSE_LAND_ID,
+  family: 'effect',
+  leading: ['choose'],
+  cites: ['CR 205.3i (Subtypes)', 'CR 608.2d (Resolving Spells and Abilities)'],
+  examples: ['choose a nonbasic land type'],
+  rejects: [
+    'choose a creature type',
+    'choose a basic land type',
+    'choose a land type',
+    'choose target nonbasic land type',
+    'choose two nonbasic land types',
+    'choose a nonbasic land type and draw a card',
+    'choose a nonbasic land types',
+    'choose a nonbasic land',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(pattern(/choose a nonbasic land type(?![\p{L}\p{N}])/iu))(ctx, pos);
+    if (!r.ok) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: [makeClause(CHOOSE_LAND_ID, 'chooseNonbasicLandType', {}, r.value.span)],
+      pos: r.pos,
+    };
+  },
+});
+
 const PUMP_ID = 'effect.until-next-turn-attackers-get';
 
 /**
@@ -275,4 +309,5 @@ export const COPY_LOYALTY_EFFECT_RULES = [
   EFFECT_UNTIL_EOT_ACTIVATE_OF_TYPE_COPY,
   EFFECT_NEXT_CAST_OR_LOYALTY_COPY_TWICE,
   EFFECT_CHOOSE_PLANESWALKER_TYPE,
+  EFFECT_CHOOSE_NONBASIC_LAND_TYPE,
 ];

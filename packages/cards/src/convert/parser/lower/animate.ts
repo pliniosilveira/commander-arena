@@ -60,7 +60,6 @@ export function lowerAnimateStatic(
     !isAnimateStatic(effect) ||
     more.length > 0 ||
     subject.kind !== 'filter' ||
-    subject.other === true ||
     readsPt(subject.filter) ||
     statement.also !== undefined ||
     statement.functionsIn !== undefined
@@ -103,6 +102,7 @@ export function lowerAnimateStatic(
           ...(effect.subtypes.length === 0 ? {} : { subtypes: effect.subtypes as Subtype[] }),
           power: effect.power,
           toughness: effect.toughness,
+          ...(effect.baseFromManaValue === true ? { baseFromManaValue: true as const } : {}),
           ...(keywords.length === 0 ? {} : { keywords }),
           ...(abilities.length === 0 ? {} : { abilities }),
         },

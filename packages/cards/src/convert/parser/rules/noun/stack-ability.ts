@@ -161,7 +161,82 @@ export const NOUN_TARGET_ABILITY_FROM_SOURCE = defineRule<IrNoun>({
   ),
 });
 
+const ALL_OTHER_SPELLS_ID = 'noun.all-other-spells';
+
+/**
+ * `noun.all-other-spells`: "all other spells" (Summary Dismissal; CR 405.1, 608.2b: every spell on the stack but the one that is resolving, whoever controls it). The engine's `each` selector of the
+ * stack filter `stackKind: 'spell'`, with `other` (not the source). Not read: "all spells" (it would include the spell itself), "all other spell", a controller, a spell type.
+ */
+export const NOUN_ALL_OTHER_SPELLS = defineRule<IrNoun>({
+  id: ALL_OTHER_SPELLS_ID,
+  family: 'noun',
+  leading: ['all'],
+  cites: ['CR 405.1 (Stack)', 'CR 608.2b (Resolving Spells and Abilities)'],
+  examples: ['all other spells'],
+  rejects: [
+    'all spells',
+    'all other spell',
+    'all other spells you control',
+    'all other creature spells',
+    'each other spell',
+    'all other',
+  ],
+  parse: node<Bare, IrNoun>(
+    ALL_OTHER_SPELLS_ID,
+    map(
+      pattern(/all other spells(?![\p{L}\p{N}])/iu),
+      (m): Bare => ({
+        kind: 'noun',
+        det: 'each',
+        filter: { zone: 'stack', stackKind: 'spell', raw: m[0] },
+        upTo: false,
+        plural: true,
+        other: true,
+      }),
+    ),
+    (b) => b,
+  ),
+});
+
+const ALL_ABILITIES_ID = 'noun.all-abilities';
+
+/**
+ * `noun.all-abilities`: "all abilities" said of the stack (Summary Dismissal; CR 113.3b, 113.3c, 405.1, 701.6a: the activated and triggered abilities on the stack are the objects that may be
+ * countered; static abilities are not on the stack). The engine's `each` selector of the stack filter `stackKind: 'ability'`. Read only as the object of a "counter". Not read: "all other abilities",
+ * "all triggered abilities", "all spells".
+ */
+export const NOUN_ALL_ABILITIES = defineRule<IrNoun>({
+  id: ALL_ABILITIES_ID,
+  family: 'noun',
+  leading: ['all'],
+  cites: [
+    'CR 113.3b (Abilities)',
+    'CR 113.3c (Abilities)',
+    'CR 405.1 (Stack)',
+    'CR 701.6a (Counter)',
+  ],
+  examples: ['all abilities'],
+  rejects: ['all ability', 'all other abilities', 'all triggered abilities', 'all spells', 'all'],
+  parse: node<Bare, IrNoun>(
+    ALL_ABILITIES_ID,
+    map(
+      pattern(/all abilities(?![\p{L}\p{N}])/iu),
+      (m): Bare => ({
+        kind: 'noun',
+        det: 'each',
+        filter: { zone: 'stack', stackKind: 'ability', raw: m[0] },
+        upTo: false,
+        plural: true,
+        other: false,
+      }),
+    ),
+    (b) => b,
+  ),
+});
+
 export const STACK_ABILITY_NOUN_RULES = [
+  NOUN_ALL_OTHER_SPELLS,
+  NOUN_ALL_ABILITIES,
   NOUN_TARGET_ABILITY_FROM_SOURCE,
   NOUN_TARGET_ACTIVATED_OR_TRIGGERED_ABILITY,
 ];

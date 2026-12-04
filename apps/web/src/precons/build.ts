@@ -7,6 +7,7 @@
  */
 import {
   type PreconSnapshot,
+  type PrintingArtMap,
   type ReplayDeck,
   replayCard,
   type ScryfallClient,
@@ -31,6 +32,8 @@ export type PreconDeck =
       readonly replay: ReplayDeck;
       /** The stored cards of the deck, whose pictures the board draws from their own links (`deck-images.ts`). */
       readonly images: readonly StoredCard[];
+      /** The picture links of the printings the list names (`printingArt` of the snapshot or the saved deck), by `set/number`. */
+      readonly printingArt: PrintingArtMap;
     }
   | { readonly ok: false; readonly info: PreconInfo | null; readonly reason: string };
 
@@ -65,7 +68,14 @@ export async function buildPreconDeck(
       };
     }
     const replay = { name: snapshot.name, precon: snapshot.id, decklist: snapshot.decklist };
-    return { ok: true, info, deck: check.deck, replay, images: storedCardsOf(report) };
+    return {
+      ok: true,
+      info,
+      deck: check.deck,
+      replay,
+      images: storedCardsOf(report),
+      printingArt: snapshot.printingArt ?? {},
+    };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return { ok: false, info, reason: `"${snapshot.name}" could not be prepared: ${message}` };
@@ -129,6 +139,7 @@ async function buildFromText(
   info: PreconInfo,
   text: string,
   service: ImportService,
+  printingArt: PrintingArtMap,
   base?: PreconSnapshot,
 ): Promise<PreconDeck> {
   try {
@@ -143,6 +154,7 @@ async function buildFromText(
       deck: check.deck,
       replay: replayOf(info.name, text, report, base),
       images: storedCardsOf(report),
+      printingArt,
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -178,7 +190,7 @@ export function createPrecons(
       commander: commanderNameOf(deck.text),
       decklist: deck.text,
     };
-    return buildFromText(info, deck.text, serviceFor(library.client));
+    return buildFromText(info, deck.text, serviceFor(library.client), deck.printingArt ?? {});
   }
 
   async function prepareEdited(snapshot: PreconSnapshot, override: SavedDeck): Promise<PreconDeck> {
@@ -190,7 +202,9 @@ export function createPrecons(
       commander: commanderNameOf(override.text) || infoOf(snapshot).commander,
       decklist: override.text,
     };
-    const result = buildFromText(info, override.text, editor(snapshot), snapshot);
+    // The shipped list's pictures, and those the player's own list added.
+    const art = { ...snapshot.printingArt, ...override.printingArt };
+    const result = buildFromText(info, override.text, editor(snapshot), art, snapshot);
     prepared.set(key, result);
     // A refusal can be a lost connection: do not keep it, the next try asks again.
     void result.then((deck) => {

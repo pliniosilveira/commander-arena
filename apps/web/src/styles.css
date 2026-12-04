@@ -15,6 +15,9 @@
   --accent-text: #1a1305;
   --good: #4fbf7a;
   --bad: #e5645f;
+  /* A power or toughness above or below the printed one, on the tile's badge (`board/printed-pt.ts`). Red stays the colour of damage. */
+  --stat-up: #4fbf7a;
+  --stat-down: #f0a23c;
   --focus: #6cb6ff;
   --target: #ff8a3d;
   --selected: #6cb6ff;
@@ -79,6 +82,9 @@
   --line: #c4ccd9;
   --text: #1a1f2a;
   --text-dim: #566074;
+  /* Darker, to read on the light badge. */
+  --stat-up: #0b7a35;
+  --stat-down: #9c5400;
   /* A darker gold: the accent itself is too pale for a 3:1 edge on the light ground. */
   --active-edge: #a56f00;
 }

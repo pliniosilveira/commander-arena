@@ -63,6 +63,8 @@ export interface ChooserAnchor {
   readonly sacrifice?: ObjectId;
   /** While paying, for a source that taps a permanent and also asks a color (D-625): the permanent already chosen, the color is asked next. */
   readonly tapped?: ObjectId;
+  /** At priority, for a mana ability that exiles cards from the graveyard (CR 118.3): the cards are being chosen for the ability `abilityIndex`. */
+  readonly exiling?: true;
   /** While paying, for a source whose land also asks the color of the additional mana (CR 605.1b): the color already chosen, the additional mana is asked next. */
   readonly color?: ManaColor;
   /** The same for a combination already chosen. */

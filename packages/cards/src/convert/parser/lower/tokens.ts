@@ -93,7 +93,7 @@ export function lowerTokenAbility(
   if (only.kind === 'static') {
     return only.static.kind === 'characteristicPt' ||
       only.static.kind === 'crewSaddleBonus' ||
-      // CR 611.3a, 613.4c (Digsite Engineer): "This token gets +1/+1 for each artifact you control.", a bonus of the token to itself.
+      // CR 611.3a, 613.4c (Digsite Engineer, Minn, Wily Illusionist): "This token gets +1/+1 for each artifact you control.", a bonus of the token to itself.
       (only.static.kind === 'modifyPt' && only.static.subject.kind === 'this') ||
       (only.static.kind === 'restriction' &&
         (only.static.restriction === 'cantBlock' ||

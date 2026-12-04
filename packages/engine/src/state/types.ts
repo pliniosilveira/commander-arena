@@ -10,6 +10,7 @@ import type {
   Cost,
   DoorValues,
   DungeonId,
+  DungeonRoom,
   Effect,
   EntryCounter,
   InlineChoice,
@@ -19,13 +20,20 @@ import type {
   PermanentAlternativeKind,
   PlayerStat,
   Restriction,
+  RoomAbilityKey,
   TokenDefinition,
   Trigger,
-  UndercityRoom,
   Zone,
 } from '../ast/types';
 import type { CardDefinition } from '../cards/definition';
-import type { CardType, Characteristics, Color, PartyType, Subtype } from '../characteristics';
+import type {
+  CardType,
+  Characteristics,
+  Color,
+  PartyType,
+  Subtype,
+  Supertype,
+} from '../characteristics';
 import type { CardId, ObjectId, SeatId } from '../ids';
 import type { ManaColor, ManaObject } from '../mana/types';
 import type { RngState } from '../rng/types';
@@ -455,6 +463,8 @@ export interface ManaSpent {
   readonly snow?: number;
   /** Issue 310 (Converge, CR 105.1): the colors of the mana spent, of the five (colorless mana is no color), in the order W, U, B, R, G. */
   readonly colors?: readonly Color[];
+  /** Desecrate Reality (CR 106.1, 601.2h): how many of the mana spent was colorless (generic mana paid with {C}); left out when none was. */
+  readonly colorless?: number;
 }
 
 export interface StackData {
@@ -669,7 +679,7 @@ export interface StackData {
     readonly entersTapped?: true;
     readonly gains?: Ability;
     /** The permanent type this use of a `playFromGraveyardEachType` permission was counted as. */
-    readonly slot?: CardType;
+    readonly slot?: CardType | 'spell';
     /** Issue 102 (Kotis): the other cards of the graveyard exiled as an additional cost of this spell. */
     readonly exileOthers?: number;
     /** Exploration Broodship: the permanent sacrificed as an additional cost of this spell (CR 601.2b). */
@@ -783,6 +793,11 @@ export interface StackData {
    */
   readonly discardedAsCost?: readonly ObjectId[];
   /**
+   * For an activated ability whose cost returned permanents to their owners' hands (CR 118.3, 602.2b): the ids they had on the battlefield, which the condition `returnedAsCostMatches`
+   * reads from last-known information (CR 113.7a). Absent for every other object.
+   */
+  readonly returnedAsCost?: readonly ObjectId[];
+  /**
    * For a spell cast with Convoke (CR 702.51a): the creatures the caster tapped to help pay for it, in the order chosen, which the `convokers` reference reads ("each creature that
    * convoked this spell"). Absent when no creature was tapped for it, and for every other object.
    */
@@ -798,10 +813,20 @@ export interface StackData {
    */
   readonly countersRemovedAsCost?: number;
   /**
+   * For an activated ability whose cost rolled a die (`rollDie`, Clay Golem; CR 706.2, 602.2b): its result, which the amount and the condition `dieResult` read when the ability
+   * resolves (CR 608.2h). Absent for every other object.
+   */
+  readonly dieRolledAsCost?: number;
+  /**
    * For an activated ability whose cost exiled cards from the graveyard (`exileFromGraveyard`, D-232): the cards as they are in exile now (new objects, CR 400.7), in the order
    * chosen, which `splitCostExiled` reads. Absent for every other object.
    */
   readonly exiledAsCost?: readonly ObjectId[];
+  /**
+   * For a spell whose additional cost revealed a card of the hand (`Cost` `behold` with `handOnly`, Calamity of the Titans; CR 701.20a, 608.2h): the mana value and power of the card as it
+   * was revealed, which the amount `revealedCard` reads as the spell resolves. Absent for every other object.
+   */
+  readonly revealedCard?: { readonly manaValue: number; readonly power: number };
   /**
    * For an activated ability whose cost returned an attacking creature to its owner's hand (Ninjutsu, CR 702.49a, UNVERIFIED rule text): what that creature was attacking as it left
    * combat (the attacked player, planeswalker or battle, and the defending player of a permanent), which `enterAttacking.asReturned` reads. Absent for every other object.
@@ -902,7 +927,7 @@ export interface SeatState {
    * The dungeon this player is in (CR 309.2, 309.4a, 701.49): the dungeon card they own in the command zone and the room their venture marker is on. Absent while they have none
    * (`rules/dungeon.ts`). A dungeon card is removed from the game as it is completed (CR 309.7, 704.5t). Public.
    */
-  readonly dungeon?: { readonly dungeon: DungeonId; readonly room: UndercityRoom };
+  readonly dungeon?: { readonly dungeon: DungeonId; readonly room: DungeonRoom };
   /**
    * The player's speed (CR 702.179b, 702.179c): a number from 1 to 4 once a rule or effect sets it, kept for the rest of the game (`rules/speed.ts`). Absent until then: a player
    * has no speed (CR 702.179b), which reads as 0 for an effect that refers to speed (CR 702.179f). Public.
@@ -980,6 +1005,15 @@ export interface TurnState {
    * the first one you draw in each of your draw steps" reads it. Every step that begins clears it; a draw that was skipped or replaced is not a draw.
    */
   readonly drewInDrawStep?: true;
+  /**
+   * Present while the draw step (CR 504.1) waits for the answer to CR 903.9b about the card its draw was replaced by putting into the hand (dredge, `rules/dredge.ts`, or a permanent
+   * that reveals cards, `rules/draw-reveal.ts`): the replacement that was accepted, so the answer resumes it. Cleared by the answer.
+   */
+  readonly drawStepReplacement?: {
+    readonly source: ObjectId;
+    /** The kind chosen for a permanent that reveals; absent for dredge. */
+    readonly revealKind?: 'land' | 'nonland';
+  };
   /** Present, and `true`, while the turn is an extra turn an effect created (CR 500.7). */
   readonly extra?: true;
   /**
@@ -1102,11 +1136,11 @@ export type InherentAbility =
   | 'ringBlocked'
   | 'ringDamage'
   | 'speedUp'
-  // CR 726.2: the three inherent abilities of the initiative (the upkeep, the steal, the venture when it is taken), and the room abilities of Undercity (CR 309.4c).
+  // CR 726.2: the three inherent abilities of the initiative (the upkeep, the steal, the venture when it is taken), and the room abilities of the dungeons (CR 309.4c).
   | 'initiativeUpkeep'
   | 'initiativeSteal'
   | 'initiativeTaken'
-  | `undercity:${UndercityRoom}`;
+  | RoomAbilityKey;
 
 export interface PendingTrigger {
   /**
@@ -1323,6 +1357,7 @@ export interface CastingContext {
     readonly discardFilter?: ObjectFilter;
     /** The filter of a Behold additional cost, or null. */
     readonly behold?: ObjectFilter | null;
+    /** The Behold cost is a reveal from the hand only, remembered by the spell (`Cost` `behold` with `handOnly`). */
     readonly beholdHandOnly?: true;
     /** How many other cards of the caster's graveyard to exile (Escape, CR 702.138a, D-124); 0 for none. */
     readonly exile: number;
@@ -1401,6 +1436,8 @@ export type Instruction =
       /** The effect runs as the player asked by a `playersMay` (`runsAs: 'chooser'`, CR 608.2d): the filter is read for `seat` as "you". */
       readonly asChooser?: true;
       readonly anyNumber?: true;
+      /** `chooseObjects.differentNames` (CR 201.2): no two of the permanents chosen share a name. */
+      readonly differentNames?: true;
       readonly fromMoved?: true;
       /** `chooseObjects.damageSource` (CR 609.7a): the candidates are the permanents and the spells on the stack the filter matches. */
       readonly damageSource?: true;
@@ -1445,18 +1482,23 @@ export type Instruction =
       readonly chosen: string | null;
       /** `chooseCreatureType.planeswalker`: the options are the planeswalker types. */
       readonly planeswalker?: true;
+      /** `chooseCreatureType.landType`: the options are the nonbasic land types. */
+      readonly landType?: 'nonbasic';
       /** The player who chooses (`chooseCreatureType.players`): the controller when absent. Every chooser's answer is added to `ResolutionContext.chosenCreatureTypes`. */
       readonly seat?: SeatId;
     }
   /**
-   * "[Player] ventures into [a dungeon]" (CR 701.49, 309.5; `venture`): `seat` moves their venture marker, enters the dungeon or completes it and enters it again. On a room with two arrows
-   * leaving it, `seat` chooses the next room (a `chooseOption` decision of purpose `dungeonRoom`, options the names of the rooms); `chosen` is null until answered. See `rules/dungeon.ts`.
+   * "[Player] ventures into [a dungeon]" (CR 701.49, 309.5; `venture`): `seat` moves their venture marker, enters a dungeon or completes it and enters one again. On a room with two arrows
+   * leaving it, `seat` chooses the next room (a `chooseOption` decision of purpose `dungeonRoom`, options the names of the rooms); `chosen` is null until answered. Entering a dungeon
+   * with `dungeon` `any` ("venture into the dungeon", CR 701.49a, 701.49c), `seat` chooses which (purpose `dungeon`, options the names of the dungeons); `chosenDungeon` is null until
+   * answered. See `rules/dungeon.ts`.
    */
   | {
       readonly kind: 'venture';
       readonly seat: SeatId;
-      readonly dungeon: DungeonId;
-      readonly chosen: UndercityRoom | null;
+      readonly dungeon: 'undercity' | 'any';
+      readonly chosen: DungeonRoom | null;
+      readonly chosenDungeon?: DungeonId;
     }
   /** Run one effect node of the resolving spell or ability. */
   | {
@@ -1728,6 +1770,8 @@ export type Instruction =
       readonly own?: true;
       /** Promise of Loyalty (`sparePermanents.own`): only permanents of `types` are sacrificed; `counter` goes on each kept; `cantAttackYou` bars each kept from attacking the controller. */
       readonly typesOnly?: true;
+      /** Cataclysmic Gearhulk (`sparePermanents.own.nonland`): lands are neither chosen nor sacrificed. */
+      readonly nonland?: true;
       readonly counter?: string;
       readonly cantAttackYou?: true;
       readonly players: readonly SeatId[];
@@ -1804,6 +1848,15 @@ export type Instruction =
        * (`upTo`: the controller chooses none or `count`) are turned face up instead of tapped. See rules/turn-face-up.ts.
        */
       readonly turnUp?: true;
+      /**
+       * `tapForEachOpponent` (Nihiloor, CR 603.12, 608.2d): one question for each opponent in `remaining` (up to one permanent, none chosen before), the answers kept in `picks`; once
+       * none remains every pick is tapped at once and the `reflexive` ability is created for each, about its opponent and carrying its permanent.
+       */
+      readonly perOpponent?: {
+        readonly remaining: readonly SeatId[];
+        readonly picks: readonly { readonly player: SeatId; readonly object: ObjectId }[];
+        readonly reflexive: Extract<Effect, { readonly kind: 'reflexive' }>;
+      };
       readonly upTo?: true;
       readonly chosen: readonly ObjectId[] | null;
     }
@@ -2391,6 +2444,12 @@ export type Instruction =
       readonly payEach?: readonly string[];
       readonly chosen?: readonly ObjectId[] | null;
       /**
+       * Exterminator Magmarch (CR 707.10e): the stage `choose` asks for exactly one permanent (taken at once when only one is left) and makes the copy for it with no payment; with
+       * `exceptTargetController` the permanents controlled by the controller of an object the spell targets are not among them ("another opponent").
+       */
+      readonly pickOne?: true;
+      readonly exceptTargetController?: true;
+      /**
        * D-438 (CR 707.10e): "for each other creature you control that the spell could target": the stage `each` finds the permanents this filter names that are a legal target
        * for the spell's targets, and makes a copy for each (`retarget`: the one permanent that copy targets in every instance of the word "target"). `controller` is the player
        * the copies belong to when it is not the controller of the resolving ability ("that player copies that spell").
@@ -2530,7 +2589,7 @@ export type Instruction =
       readonly commanderChoice: boolean | null;
       /** An earlier card of this instruction was already counted for `thisWay` `playersDrew` (D-131). */
       readonly counted?: true;
-      /** "Draw a card and reveal it" (the effect `draw` with `reveal`, Galadriel group 3): the card drawn is revealed and is what `moved` names after it. Only a count of 1. */
+      /** "Draw a card and reveal it", "Draw three cards and reveal them" (the effect `draw` with `reveal`): each card drawn is revealed and the cards are what `moved` names after it. */
       readonly reveal?: true;
       /**
        * The next `replacedLeft` draws of this instruction are the ones a `drawInstead` replacement made in place of a draw (D-379, CR 614.5, 614.11a): the
@@ -2544,10 +2603,20 @@ export type Instruction =
       readonly dredgeAfter?: ObjectId;
       readonly dredgeAnswer?: { readonly card: ObjectId; readonly accepted: boolean };
       /**
+       * Abundance (CR 614.1a, 616.1; `rules/draw-reveal.ts`): `dredgeAfter` and `dredgeAnswer` also go for the permanents with `drawRevealUntil` (the next question is about the candidate that comes
+       * after the one last declined, dredge cards first), and `revealKind` is the owner's answer to "land or nonland" once given, for the permanent `dredgeAnswer` names. Absent until asked.
+       */
+      readonly revealKind?: 'land' | 'nonland';
+      /**
        * The permanents whose `drawRedirect` already replaced the draw this instruction stands for (Notion Thief, CR 614.5: an effect applies once to a draw): the instruction is the draw
        * their controller makes in its place, so those effects do not replace it again. Absent for a draw nothing replaced.
        */
       readonly redirectedBy?: readonly ObjectId[];
+      /**
+       * CR 616.1 (`rules/draw-order.ts`): the key of the replacement that is not optional (a `skipDraw`, a Notion Thief's redirection, "draw N instead") its player chose to apply
+       * first to the draw being made, recorded when the question was answered. Absent until asked, and for a draw where the order changes nothing.
+       */
+      readonly orderChoice?: string;
     }
   /** Move one object. `commanderChoice` records the owner's answer to CR 903.9b when asked. */
   | {
@@ -2625,6 +2694,8 @@ export type Instruction =
       readonly filter?: ObjectFilter;
       /** D-660: how many more spells may be cast ("up to two spells": 2, then 1 after one is cast; `'any'` stays); absent for one. */
       readonly remaining?: number | 'any';
+      /** `totalManaValueAtMost` (Rod of Absorption, CR 608.2g, 202.3): the total mana value still left for the spells cast, worked out as the effect began and lowered after each cast. */
+      readonly manaValueLeft?: number;
       /** The cards the question is about, when the effect names them itself: the cards of a library looked at ("cast a spell from among them"). Overrides `objects`. */
       readonly cards?: readonly ObjectId[];
       /** `perOwner` (The Ur-Sphinx): `cards` are in a graveyard, not a library. */
@@ -2721,6 +2792,11 @@ export interface ResolutionContext {
    */
   readonly lastMoved?: readonly ObjectId[];
   /**
+   * The cards the latest instruction of this resolution that exiled something put into exile (CR 400.7j, 608.2c), by their ids there: what `exiledThisResolution` names when an effect
+   * gives an ability that returns "the exiled card" (Timothar, Baron of Bats). `lastMoved` is replaced by the tokens the next effect creates; this one is kept. Absent until a card was exiled.
+   */
+  readonly exiledThisResolution?: readonly ObjectId[];
+  /**
    * The cards the latest `mill` instruction of this resolution milled, from every library it took from (CR 701.17a, 400.7j): what "those cards" names in a sentence after other
    * instructions have moved things (Locke, Treasure Hunter: "each player mills a card. If a land card was milled this way, create a Treasure token. ... you may cast a spell from
    * among those cards"), read by `mayCastOneMilled`. Absent until a mill ran.
@@ -2756,6 +2832,8 @@ export interface ResolutionContext {
   readonly costSacrificed?: readonly ObjectId[];
   /** What `discardedAsCostMatches` reads: `StackData.discardedAsCost`. */
   readonly costDiscarded?: readonly ObjectId[];
+  /** What `returnedAsCostMatches` reads: `StackData.returnedAsCost`. */
+  readonly costReturned?: readonly ObjectId[];
   /** What the attacker returned to pay the cost of the activated ability that is resolving was attacking (`StackData.returnedAttack`), for `enterAttacking.asReturned` (Ninjutsu). Absent for any other spell or ability. */
   readonly costReturnedAttack?: Pick<AttackerState, 'target' | 'defender' | 'targetGone'>;
   /** What `tappedAsCostPower` means (CR 702.184a): `StackData.tappedPowerAsCost`. */
@@ -3298,12 +3376,20 @@ export type ContinuousChange =
       readonly subtypes?: readonly Subtype[];
       /** CR 205.1b: add to the types and subtypes the object has instead of replacing them. */
       readonly additive?: true;
+      /** CR 205.4a, 613.1d: supertypes the object has in addition to its own (Cacophony Unleashed). */
+      readonly supertypes?: readonly Supertype[];
       /** CR 612.8: the object's name becomes this one (it loses any names it had). */
       readonly name?: string;
       /** D-229 (CR 205.1a): card types the object loses ("isn't a creature"); the subtypes only they allowed go with them. */
       readonly remove?: readonly CardType[];
     }
   | { readonly kind: 'setColors'; readonly colors: readonly Color[]; readonly additive?: true }
+  /**
+   * "Change the text of that creature by replacing all instances of one creature type with Vampire" (`changeText`, CR 612.1, 612.2, 613.1c): layer 3. Every instance of the creature type
+   * `from` in the text printed on the object (its type line and the type words of its own abilities, never its name and never an ability another effect gave it, CR 612.3) is `to`.
+   * Applied to the copiable values in timestamp order, before layer 4 (`rules/text-change.ts`).
+   */
+  | { readonly kind: 'changeText'; readonly from: Subtype; readonly to: Subtype }
   /**
    * Layer 1 (CR 613.2a): the object becomes a copy: the copiable values (CR 707.2) it was given when
    * the effect began replace its own (CR 707.2b: later changes to the original do not reach it).
@@ -3425,6 +3511,11 @@ export type EffectEnd =
    */
   | { readonly kind: 'whileOnBattlefield'; readonly source: ObjectId }
   /**
+   * "For as long as this artifact remains tapped" (Immovable Rod, CR 611.2b): while the object `source` is on the battlefield and tapped; it ends, for good, as it untaps
+   * (`untapPermanent`) or leaves the battlefield (`endLostControlEffects`, with the state-based actions).
+   */
+  | { readonly kind: 'whileTapped'; readonly source: ObjectId }
+  /**
    * "For as long as it has a vow counter on it" (CR 611.2b, 122.1): while the object `object` is on the battlefield with a counter of the kind `counter`; it ends, for good, as that
    * stops being so (`endLostControlEffects`, with the state-based actions).
    */
@@ -3441,7 +3532,11 @@ export interface TurnLog {
   /** The permanents whose `playFromLinkedExile` permission of the player whose turn it is (`turnPlayer`, Share the Spoils) has been used this turn: one land or spell for each (CR 305.1, 601.2a). */
   readonly linkedExileTurnPlays?: readonly ObjectId[];
   /** The permanent types ("land" for the land play) already played or cast this turn through each permanent's `playFromGraveyardEachType` permission. */
-  readonly graveyardSlots?: readonly { readonly source: ObjectId; readonly type: CardType }[];
+  readonly graveyardSlots?: readonly {
+    readonly source: ObjectId;
+    /** A permanent type, or `spell` for the one spell of `playFromGraveyardsPutFromLibraries` (Coram; its land play is `land`). */
+    readonly type: CardType | 'spell';
+  }[];
   /**
    * Each activated ability activated this turn: the object it belongs to and its index among that object's abilities. `loyalty` is set
    * when the ability was a loyalty ability (D-200): CR 606.3 allows one loyalty ability of a permanent a turn, whichever it is.

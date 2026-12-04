@@ -14,6 +14,13 @@ import type { ManaColor } from '../mana/types';
 import type { ChosenTarget } from './chosen';
 import type { AttackTarget, DamageAssignment, DamageChoice, DamageRecipient } from './combat-types';
 
+/** What a land played from the hand has been asked and answered so far (`ChooseOptionDecision.entersSoFar`). */
+export interface EntersSoFar {
+  readonly paid?: boolean;
+  readonly revealed?: ObjectId;
+  readonly copy?: ObjectId | null;
+}
+
 interface DecisionBase {
   readonly id: DecisionId;
   readonly seat: SeatId;
@@ -95,6 +102,17 @@ export type PriorityOption =
        * they choose.", CR 605.1a, 106.4, 608.2d): one option for each other player still in the game (`Action.forPlayer`). Absent when the mana is the activator's own.
        */
       readonly forPlayer?: SeatId;
+      /**
+       * For a mana ability whose cost exiles cards from the player's graveyard (Sunken Palace, CR 118.3, 605.3b): the cards the cost may exile and how many it exiles. `Action.exiled`
+       * names which; the option is on offer once for the default choice, and any valid choice is accepted. Absent for any other mana ability.
+       */
+      readonly exileCandidates?: readonly ObjectId[];
+      readonly exileCount?: number;
+      /**
+       * For a mana ability whose cost removes any number of counters from its permanent (Mage-Ring Network, CR 118.3, 122.1): the number removed by this option, one option for each number
+       * from 1 up to the counters on it, also the mana it makes. Absent for any other mana ability.
+       */
+      readonly removed?: number;
     }
   /** Suspend a card from the hand (CR 702.62a, D-128): a special action, see the `suspend` action. */
   | { readonly kind: 'suspend'; readonly object: ObjectId }
@@ -271,6 +289,17 @@ export interface PayManaDecision extends DecisionBase {
      * choose. A manual tap of the source must name one of them as `tapped`; `payAuto` taps the one the planner prefers.
      */
     readonly tappables?: readonly ObjectId[];
+    /**
+     * Set when the ability's cost exiles cards from the graveyard (Sunken Palace, CR 118.3, 605.3b): the cards it may exile and how many. A manual tap of the source may name the cards as
+     * `exiled`; `payAuto` and a tap that names none exile the oldest ones.
+     */
+    readonly exileCandidates?: readonly ObjectId[];
+    readonly exileCount?: number;
+    /**
+     * Set when the ability's cost removes any number of counters from its permanent (Mage-Ring Network, CR 118.3, 122.1): the most it may remove (the counters on it now). A manual tap names
+     * how many as `removed` (at least 1); `payAuto` removes only as many as the payment needs from this source.
+     */
+    readonly removeUpTo?: number;
   }[];
   /**
    * `'ward'`, `'counterUnlessPays'`: the cost is not a spell's or an ability's but the one a
@@ -567,6 +596,11 @@ export interface ChoosePermanentDecision extends DecisionBase {
    * names the players in its `players`. Absent for every other purpose.
    */
   readonly players?: readonly SeatId[];
+  /**
+   * For `'effect'` of `tapForEachOpponent` (Nihiloor, CR 603.12, 608.2d): the opponent this choice is for ("for each opponent, tap up to one untapped creature you control"): what the
+   * permanent tapped lets the reflexive ability take from that player. Absent otherwise.
+   */
+  readonly forPlayer?: SeatId;
   readonly min: number;
   readonly max: number;
   readonly legal: readonly ObjectId[];
@@ -602,6 +636,15 @@ export interface ChoosePermanentDecision extends DecisionBase {
    * a listing from the decision alone (`legalActionsForDecision`) can tell which subsets are enough.
    */
   readonly powers?: Readonly<Record<ObjectId, number>>;
+  /**
+   * For an effect choice of permanents with different names (`chooseObjects.differentNames`, Battle for Bretagard, CR 201.2): the name of each permanent in `legal` as the engine derives it
+   * now. The answer may not hold two permanents with the same name. Left out for every other choice.
+   */
+  readonly distinctNames?: Readonly<Record<ObjectId, string>>;
+  /** For purpose `'entersCopy'` on a land played from the hand (Vesuva, CR 614.12, 707.9): the face being played, not 0 for the back of a modal double-faced card (CR 712.12). */
+  readonly face?: number;
+  /** For purpose `'entersCopy'` on a land played from the hand: what it was asked before, so playing it again with the answer does not ask it twice. */
+  readonly entersSoFar?: EntersSoFar;
 }
 
 /**
@@ -714,6 +757,8 @@ export interface ChooseCardsDecision extends DecisionBase {
   readonly forCost?: true;
   /** For `'reveal'` when a modal double-faced land is being played from the hand: the face (CR 712.12). Absent for face 0 and every other question. */
   readonly face?: number;
+  /** For `'reveal'`: what the land was asked before (Vesuva copy, CR 614.12, 707.9), so playing it again with the answer does not ask it twice. */
+  readonly entersSoFar?: EntersSoFar;
 }
 
 /**
@@ -844,6 +889,8 @@ export interface ConfirmOptionalDecision extends DecisionBase {
     | 'madness'
     | 'miracleReveal'
     | 'dredge'
+    // CR 614.1a, 616.1 (Abundance): "you may instead choose land or nonland and reveal cards ...": asked, as dredge is, of the player about to draw, once for each such permanent they control; `subject` and `source` are the permanent. Accepting asks `drawRevealKind`; declining asks about the next replacement and, with none left, draws. `cancel` is refused.
+    | 'drawReveal'
     | 'miracle'
     | 'gift'
     | 'costChoice'
@@ -923,6 +970,8 @@ export interface ConfirmOptionalDecision extends DecisionBase {
    * other question.
    */
   readonly face?: number;
+  /** For the same land question: what the land was asked before (Vesuva copy, CR 614.12, 707.9), so playing it again with the answer does not ask it twice. */
+  readonly entersSoFar?: EntersSoFar;
 }
 
 /**
@@ -979,7 +1028,12 @@ export interface ChooseOptionDecision extends DecisionBase {
     // CR 310.9a, 310.12a: as a battle enters, its controller chooses its protector from among their living opponents: the options are `seat:<n>`, and `source` is the battle.
     | 'protector'
     // CR 309.5a, 701.49b: a player venturing from a room with two arrows leaving it chooses the room to move their venture marker into: the options are the names of the rooms.
-    | 'dungeonRoom';
+    | 'dungeonRoom'
+    // CR 701.49a, 701.49c, 309.2a: a player venturing into the dungeon while they own none in the command zone chooses the dungeon card to put there: the options are the names of the
+    // dungeons (one already completed included).
+    | 'dungeon'
+    // CR 614.1a (Abundance): "choose land or nonland": the options are `land` and `nonland`; `source` is the permanent whose replacement is used, which is on the battlefield. The answer reveals the cards from the top of the library (`rules/draw-reveal.ts`); the question cannot be taken back.
+    | 'drawRevealKind';
   readonly options: readonly string[];
   /**
    * For purpose `'counterPick'` (CR 122.1, 122.5, 608.2d, "Remove any number of counters from among permanents on the battlefield", "Move a counter from target permanent onto a second
@@ -1013,7 +1067,8 @@ export interface ChooseOptionDecision extends DecisionBase {
    * is a `chooseOption` action, which cannot be taken back: damage is not undone. Also (D-221, CR 616.1) two or more replacement effects of the
    * creation of tokens apply to the tokens a player would create and the order can change which tokens are made: `seat` is the player who would
    * create them, `source` the spell or ability that creates them, and `replacement.tokens` is set instead of `replacement.event`. Absent for the other
-   * purposes.
+   * purposes. Also (CR 616.1) two or more replacement effects of a draw that are not optional (`replacement.draw`): `seat` is the player who would draw, `source` the
+   * permanent that applies by default, and the answer chooses the effect applied first.
    */
   readonly replacement?: ReplacementQuestion;
   /**
@@ -1034,9 +1089,10 @@ export interface ChooseOptionDecision extends DecisionBase {
   /**
    * For the choice a land asks as it enters from the hand after another question (CR 614.12a; "you may reveal a Dragon card from your hand", then "choose a
    * color"): the answers already given, so playing the land again with the choice does not ask the first question twice. `paid` is the answer to the reveal and
-   * `revealed` the card the player chose to reveal among several. Absent when nothing was asked before.
+   * `revealed` the card the player chose to reveal among several, and `copy` (Vesuva, CR 614.12, 707.9: "enter tapped as a copy of any land") the permanent the land enters as a copy of,
+   * or null for none. Absent when nothing was asked before.
    */
-  readonly entersSoFar?: { readonly paid: boolean; readonly revealed?: ObjectId };
+  readonly entersSoFar?: EntersSoFar;
   /**
    * For purpose `'effect'` (D-175, CR 608.2d, "create a Food token or a Treasure token"): `options` are the words of the instructions the
    * effect offers, in the order the text gives them, and `source` is the spell or ability that resolves. Nothing is entering.
@@ -1293,7 +1349,50 @@ export interface EnergyReplacementQuestion {
   readonly resume?: DamageResume;
 }
 
+/**
+ * One replacement effect of one draw, a row of the list the player who would draw orders (CR 616.1): a card with dredge (`dredge`, `count` cards milled) or a permanent
+ * that reveals cards (`drawReveal`, Abundance), both optional (`optional`: the row has a switch and is on by default); a `skipDraw` (`drawSkip`); a `drawRedirect`
+ * (`drawRedirect`, Notion Thief: the draw is skipped and the controller of the permanent draws a card); the `drawInstead` effects together (`drawInstead`: "draw two cards
+ * instead", one row because their order among themselves changes nothing).
+ */
+export interface DrawReplacementChoice {
+  readonly kind: 'dredge' | 'drawReveal' | 'drawSkip' | 'drawRedirect' | 'drawInstead';
+  /** The key of the row: what the answer's plan names. */
+  readonly option: string;
+  readonly text: string;
+  /** An optional effect ("you may instead"): the answer may leave it out. A row that is not optional must be in the answer. */
+  readonly optional: boolean;
+  /** The permanent or card whose effect it is. */
+  readonly object?: ObjectId;
+  readonly objectName?: string;
+  /** For `dredge`: the cards milled. */
+  readonly count?: number;
+  /**
+   * What the draw becomes if this is applied: `draws` cards drawn by `by` (the player asked, or the controller of a Notion Thief), and whether the event ends (`ends`: it is
+   * replaced by something that is not a draw of that player, so the rows below cannot apply to it; the draws a `drawInstead` makes are new events that the rows below are
+   * checked against again). The new events are ordered again by their own question when the order can change the result.
+   */
+  readonly outcome: { readonly by: SeatId; readonly draws: number; readonly ends: boolean };
+}
+
+/**
+ * CR 616.1: two or more replacement effects apply to one draw of `seat` and the order or the choice of the optional ones can change the result, so the player who would draw
+ * is asked once for the list (`choices`, in the default order the agents would choose): the answer is a `chooseOption` whose option is `plan:` and the keys of the rows that are
+ * applied, in the order they are applied, separated by commas (every row that is not optional must be in it; an optional one left out is switched off). The first row of the plan is
+ * the one applied first; it replaces the event (CR 614.5: the rows below it that it ends are not reached), and the events it makes are checked again (a new question when needed).
+ * `options` are the plans of the default order and of each row going first. `library` is the number of cards in the library of `seat`.
+ */
+export interface DrawReplacementQuestion {
+  readonly draw: { readonly seat: SeatId; readonly library: number };
+  readonly choices: readonly DrawReplacementChoice[];
+  readonly event?: undefined;
+  readonly tokens?: undefined;
+  readonly destroy?: undefined;
+  readonly resume?: DamageResume;
+}
+
 export type ReplacementQuestion =
+  | DrawReplacementQuestion
   | DamageReplacementQuestion
   | TokenReplacementQuestion
   | DestroyReplacementQuestion

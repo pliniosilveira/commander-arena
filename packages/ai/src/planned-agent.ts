@@ -412,6 +412,22 @@ export class PlannedAgent implements Agent {
       else if (view.step === 'precombatMain') reason = 'main';
       else if (view.step === 'postcombatMain') reason = 'postCombat';
       const key = `${view.turn}:${reason}`;
+      if (reason === 'postCombat' && !this.scheduled.has(key) && !hasRealChoice(view, d)) {
+        // Nothing to play after combat (no land drop, no spell or ability the seat can pay for): every such plan in
+        // the game of issue 773 said "everything is tapped" and cost a quarter of the game. No call. With a spell or
+        // a trigger on the stack the seat may still gain a play, so the plan stays due until the stack is empty.
+        if (view.stack.length === 0) {
+          this.scheduled.add(key);
+          this.triggerNote(
+            view,
+            { rule: 'postcombat-plan', hard: false, text: 'the scheduled post-combat plan' },
+            'skipped',
+            'nothing to play: post-combat plan skipped',
+          );
+          this.dropPlan();
+        }
+        return;
+      }
       if (reason !== null && !this.scheduled.has(key)) {
         this.scheduled.add(key);
         const tier = reason === 'defense' ? defenseTier(view, d) : 'full';

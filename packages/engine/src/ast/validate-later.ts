@@ -24,6 +24,7 @@ export function checkDelayedTrigger(
   diesTrigger = false,
   auraDiesTrigger = false,
   thisWayAvailable = false,
+  graveyardCardTrigger = false,
 ): void {
   if (!isOneOf(e.at?.step, [...TRIGGER_STEPS, 'nextMain'])) {
     issue(out, `${path}.at.step`, `unknown step ${JSON.stringify(e.at?.step)}`);
@@ -159,10 +160,12 @@ export function checkDelayedTrigger(
     const movedObject = exiledAvailable && kindOf(move.objects) === 'moved';
     // D-657 (Ghoulish Impetus, CR 603.7c, 400.7): "When enchanted creature dies, return this card to the battlefield at the beginning of the next end step": the card the Aura
     // that has the ability became in the graveyard (`thisCard`).
+    // Desert Warfare (CR 603.7c, 400.7): the same card of a sacrifice or of a card put into a graveyard, put onto the battlefield.
     const dyingObject =
-      diesTrigger &&
-      (kindOf(move.objects) === 'triggerCard' ||
-        (auraDiesTrigger && kindOf(move.objects) === 'thisCard'));
+      (diesTrigger &&
+        (kindOf(move.objects) === 'triggerCard' ||
+          (auraDiesTrigger && kindOf(move.objects) === 'thisCard'))) ||
+      (graveyardCardTrigger && kindOf(move.objects) === 'triggerCard' && move.to === 'battlefield');
     if (!movedObject && !dyingObject) {
       issue(
         out,
@@ -254,6 +257,35 @@ export function checkDelayedTrigger(
           out,
           `${path}.effect`,
           'a delayed move to the graveyard puts the cards an effect before it exiled there, then creates tokens, one for each card moved',
+        );
+      }
+      return;
+    }
+    // Vanish into Memory (CR 603.7c, 608.2c, 400.7): "return that card to the battlefield under its owner's control. If you do, discard cards equal to that creature's toughness": the card
+    // an effect before it exiled (`moved`, bound as the ability is created), then, only if it came back, a discard by the controller of as many cards as the toughness of the permanent
+    // it became (`moved` in the ability).
+    if (move?.kind === 'moveToZone' && move.to === 'battlefield') {
+      const then = make?.kind === 'conditional' ? make.effect : undefined;
+      if (
+        !exiledAvailable ||
+        kindOf(move.objects) !== 'moved' ||
+        move.attachTo !== undefined ||
+        make?.kind !== 'conditional' ||
+        make.condition?.kind !== 'didPrevious' ||
+        make.else !== undefined ||
+        then?.kind !== 'discard' ||
+        then.player?.kind !== 'you' ||
+        typeof then.count !== 'object' ||
+        then.count?.kind !== 'toughnessOf' ||
+        kindOf(then.count.of) !== 'moved' ||
+        then.random !== undefined ||
+        then.unless !== undefined ||
+        extra.length > 0
+      ) {
+        issue(
+          out,
+          `${path}.effect`,
+          "a delayed return of the card an effect before it exiled may be followed only by 'if you do, discard cards equal to its toughness'",
         );
       }
       return;

@@ -3,7 +3,15 @@
  * card by exact name, newest first. Nothing here is stored: when Scryfall cannot be reached the dialog keeps the printing the deck
  * already carries.
  */
-import { createRequestQueue } from '@commander-arena/cards';
+import {
+  createRequestQueue,
+  fetchPrintingArt,
+  frontFaceName,
+  type ListedPrinting,
+  type PrintingArtFetch,
+  type PrintingArtMap,
+  printingKey,
+} from '@commander-arena/cards';
 import { useEffect, useState } from 'react';
 
 export interface CardPrint {
@@ -94,6 +102,21 @@ const queue = createRequestQueue({
   maxErrorRetries: 0,
 });
 const cache = new Map<string, Promise<readonly CardPrint[]>>();
+
+/** The pictures of printings by set and number, for a deck to keep (`storeListedArt`), through this page's one request queue. */
+export const fetchListedArt = (wanted: readonly ListedPrinting[]): Promise<PrintingArtFetch> =>
+  fetchPrintingArt(queue, wanted);
+
+/** The entry a deck keeps for a printing picked from a search answer: its links are already in hand, nothing is asked again. */
+export function printArtOf(name: string, print: CardPrint): PrintingArtMap {
+  return {
+    [printingKey(print.setCode, print.collector)]: {
+      name: frontFaceName(name),
+      normal: print.normal,
+      artCrop: print.artCrop,
+    },
+  };
+}
 
 /** The printings of the card `name`, one search per card. A failure that says nothing about the card (offline, rate limited) is not remembered. */
 export function findPrints(name: string): Promise<readonly CardPrint[]> {

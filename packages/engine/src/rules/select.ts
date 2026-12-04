@@ -23,7 +23,13 @@ import {
   playerToRightOf,
   seatsInOrder,
 } from '../state/ops';
-import type { ChosenTarget, GameObject, GameState, ThisWayCounts } from '../state/types';
+import type {
+  ChosenTarget,
+  ChosenValues,
+  GameObject,
+  GameState,
+  ThisWayCounts,
+} from '../state/types';
 import { chosenOf } from './chosen';
 import { lifeBelowHalfStarting } from './condition-reads';
 import { controllerOf } from './control';
@@ -49,6 +55,8 @@ export interface SelectContext {
   readonly controller: SeatId;
   /** The spell or ability being cast or resolving, or the source of a static check. */
   readonly source: ObjectId | null;
+  /** What the resolving spell or ability chose as it resolved (a creature type, a color; see `FilterContext.sourceChosen`), or what the source chose as it entered. */
+  readonly sourceChosen?: ChosenValues;
   /** The objects selected by resolving choices earlier in this spell or ability. */
   readonly chosenObjects?: Readonly<Record<string, readonly ObjectId[]>>;
   /**
@@ -61,6 +69,8 @@ export interface SelectContext {
   readonly xUnannounced?: true;
   /** What the previous move effect of this resolution produced: the `moved` reference (CR 400.7j). */
   readonly moved?: readonly ObjectId[];
+  /** What `exiledThisResolution` means where an effect gives an ability that has no card bound yet: the cards the latest exile of this resolution put into exile. */
+  readonly exiled?: readonly ObjectId[];
   /** What the `triggerSubject` reference means: the object whose event caused this trigger. */
   readonly triggerSubject?: ObjectId;
   /** What `eachObject` means: the object an `addCounters` with `perObject` is working out its count for. */
@@ -443,7 +453,13 @@ export function matchesFilter(
       ? (() => {
           const first = ctx.moved?.[0];
           const army = first === undefined ? undefined : state.objects[first];
-          const power = army === undefined ? null : derive(state, army).power;
+          // CR 608.2h, 113.7a (Nihiloor, ruling 2021-07-23): an object that has left the battlefield is read as it last existed there.
+          const power =
+            army?.zone === 'battlefield'
+              ? derive(state, army).power
+              : first === undefined
+                ? null
+                : (state.lki[first]?.power ?? null);
           return power === null ? {} : { movedPower: power };
         })()
       : {}),
@@ -616,8 +632,8 @@ function creaturesInCombat(state: GameState): readonly ObjectId[] {
 }
 
 /**
- * The number "mana value X or less, where X is ..." stands for (CR 202.3, D-230): a number, the power of this ability's source (as it is, or as it last was) or the damage
- * that triggered the ability. Anything else is 0 (`validateCard` allows only these).
+ * The number "mana value X or less, where X is ..." stands for (CR 202.3, D-230): a number, the power of this ability's source or of the permanent the trigger is about (as it is,
+ * or as it last was) or the damage that triggered the ability. Anything else is 0 (`validateCard` allows only these).
  */
 function manaValueLimitOf(
   state: GameState,
@@ -656,8 +672,34 @@ function manaValueLimitOf(
       ctx.triggerSubject === undefined ? null : objectOrLki(state, ctx.triggerSubject);
     return countersOfKind(subject?.counters, amount.counter);
   }
-  if (amount.kind === 'powerOf' && ctx.source !== null) {
+  // CR 122.1, 113.7a, 202.3: "mana value equal to the number of charge counters on ~" (Blast Zone): the counters of the permanent with the ability, as it is or as it last was (it was
+  // sacrificed as a cost).
+  if (amount.kind === 'countersOn' && amount.of.kind === 'this') {
+    const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+    return countersOfKind(source?.counters, amount.counter);
+  }
+  // CR 208.1, 608.2h (Minn, Wily Illusionist): "less than or equal to that creature's power": the permanent the trigger is about, as it is or as it last was.
+  if (amount.kind === 'powerOf' && amount.of.kind === 'triggerSubject') {
+    if (ctx.triggerSubject === undefined) return 0;
+    const live = state.objects[ctx.triggerSubject];
+    const power =
+      live?.zone === 'battlefield'
+        ? derive(state, live).power
+        : (state.lki[ctx.triggerSubject]?.power ?? null);
+    return Math.max(0, power ?? 0);
+  }
+  if (amount.kind === 'powerOf' && amount.of.kind === 'this' && ctx.source !== null) {
     return Math.max(0, powerOfObject(state, ctx.source) ?? 0);
+  }
+  // CR 608.2h, 202.3 (Calamity of the Titans): "mana value less than the revealed card's mana value": what the spell kept of the card its additional cost revealed.
+  if (amount.kind === 'revealedCard') {
+    const spell = ctx.source === null ? null : objectOrLki(state, ctx.source);
+    const revealed = spell?.stack?.revealedCard;
+    return revealed === undefined
+      ? 0
+      : amount.stat === 'manaValue'
+        ? revealed.manaValue
+        : revealed.power;
   }
   // CR 603.3d, 202.3: the mana value of the spell that caused the trigger, as it is on the stack (or as it last was).
   if (amount.kind === 'manaValueOf' && ctx.triggerSubject !== undefined) {
@@ -1095,6 +1137,10 @@ export function resolveObjects(
       const host = source?.attachedTo ?? null;
       return host !== null && state.objects[host] !== undefined ? [host] : [];
     }
+    case 'exiledThisResolution':
+      // CR 400.7 (Timothar, Baron of Bats): the card an earlier exile of the resolution that gave the ability put into exile, while it is still that object in exile (a card that left is a
+      // new object with a new id). An instance that is not bound yet reads the exile of the resolution that is running.
+      return (selector.ids ?? ctx.exiled ?? []).filter((id) => state.objects[id]?.zone === 'exile');
     case 'granter': {
       // CR 113.6, 400.7: the permanent that gave this ability, while it is on the battlefield as the object it was then (`derive` wrote its id in as it gave the ability).
       const granter = selector.object === undefined ? undefined : state.objects[selector.object];

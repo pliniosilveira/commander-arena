@@ -128,3 +128,51 @@ describe('the targets of the room abilities (abilities with no source)', () => {
     expect(t?.kind === 'object' && g.object({ name: 'Giant Spider' }).id === t.id).toBe(true);
   });
 });
+
+describe('venturing into the dungeon (CR 701.49a): the dungeon chosen and the rooms of the other dungeons', () => {
+  const DIVE = 'SYNTHETIC Dungeon Delve';
+
+  /** Seat 0 has cast "venture into the dungeon", from no dungeon or from `room` of Lost Mine of Phandelver. */
+  function ventured(room?: 'caveEntrance' | 'goblinLair'): ScenarioGame {
+    let b = scenario().seat(0).life(20).hand(DIVE).battlefield('Swamp', { count: 3 });
+    if (room !== undefined) b = b.dungeon(room, 'lostMineOfPhandelver');
+    const g = b
+      .library(...FILLER)
+      .seat(1)
+      .life(20)
+      .library(...FILLER)
+      .at('precombatMain')
+      .build();
+    g.act(0).cast(DIVE, { pay: true });
+    g.passAll();
+    return g;
+  }
+
+  test.each([
+    ['casual', () => new CasualAgent({ seed: 1 })],
+    ['greedy', () => new GreedyAgent({ seed: 1 })],
+    ['heuristic', () => new HeuristicAgent({ seed: 1 })],
+    ['random', () => new RandomLegalAgent({ seed: 1 })],
+  ])('the %s agent names a dungeon the engine accepts', async (_name, make) => {
+    const g = ventured();
+    const pending = g.state.pending;
+    expect(pending?.kind === 'chooseOption' && pending.purpose).toBe('dungeon');
+    const a = await decide(g, make());
+    if (a.kind !== 'chooseOption') throw new Error(`expected chooseOption, got ${a.kind}`);
+    expect(getLegalActions(g.state, 0).some((l) => JSON.stringify(l) === JSON.stringify(a))).toBe(
+      true,
+    );
+    expect(applyAction(g.state, 0, a).ok).toBe(true);
+  });
+
+  test('the casual agent enters Lost Mine of Phandelver, and from Goblin Lair takes Dark Pool', async () => {
+    expect(await decide(ventured(), new CasualAgent({ seed: 1 }))).toEqual({
+      kind: 'chooseOption',
+      option: 'Lost Mine of Phandelver',
+    });
+    expect(await decide(ventured('goblinLair'), new CasualAgent({ seed: 1 }))).toEqual({
+      kind: 'chooseOption',
+      option: 'Dark Pool',
+    });
+  });
+});

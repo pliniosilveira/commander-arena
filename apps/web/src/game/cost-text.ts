@@ -124,10 +124,30 @@ export function sacrificeWhat(
   return /^[aeiou]/i.test(words) ? `an ${words}` : `a ${words}`;
 }
 
+/** The words a token filter names before "token": "Blood", "creature", none for a token of any kind. */
+function tokenWords(filter: Extract<Cost, { kind: 'tapPermanentsX' }>['filter']): string {
+  const { token: _token, ...rest } = filter;
+  const words = nounsOf(rest);
+  return words === 'permanent' ? '' : words;
+}
+
 /** "a Swamp and a Forest": the parts of a sacrifice of several different permanents (CR 701.21a), in the order of the text. */
 export function sacrificeParts(cost: Extract<Cost, { kind: 'sacrifice' }>): string {
   const parts = [cost.what, ...(cost.alongside ?? [])];
-  return parts.map((part) => sacrificeWhat(part)).join(' and ');
+  // "Sacrifice ~ and thirteen Blood tokens": parts with the same filter in a row are said once with their number.
+  const runs: { part: (typeof parts)[number]; count: number }[] = [];
+  for (const part of parts) {
+    const last = runs[runs.length - 1];
+    if (last !== undefined && JSON.stringify(last.part) === JSON.stringify(part)) last.count += 1;
+    else runs.push({ part, count: 1 });
+  }
+  return runs
+    .map(({ part, count }) =>
+      count > 1 && !('kind' in part) && part.token === true
+        ? `${NUMBER_WORDS[count] ?? count} ${plural(`${tokenWords(part)} token`.trim())}`
+        : sacrificeWhat(part, count),
+    )
+    .join(' and ');
 }
 
 /** "tokens", "creature tokens", "Elves": the plural of what a filter names, the word "token" included when it says so. */
@@ -187,6 +207,9 @@ export function activationCostPart(cost: Cost, self = 'permanent'): string {
     case 'tapPermanentsX':
       // CR 107.3 (Hazel of the Rootbloom): "Tap X untapped tokens you control".
       return `Tap X untapped ${tokenKinds(cost.filter)} you control`;
+    case 'removeCountersAnyNumber':
+      // CR 118.3, 122.1 (Mage-Ring Network): "Remove any number of storage counters from this land".
+      return `Remove any number of ${cost.counter} counters from this ${self}`;
     case 'untapPermanents':
       // CR 701.26b: "Untap two tapped creatures you control".
       return `Untap ${untapWhat(cost.filter, cost.count)}`;
@@ -269,6 +292,9 @@ export function activationCostPart(cost: Cost, self = 'permanent'): string {
     case 'removeAllCounters':
       // Geometric Nexus (CR 122.1): "Remove all charge counters from this artifact".
       return `Remove all ${cost.counter} counters from this ${self}`;
+    case 'rollDie':
+      // Clay Golem (CR 706.1): "Roll a d8".
+      return `Roll a d${cost.sides}`;
     case 'putCounters':
       // D-139: "Put a page counter on this artifact".
       return `Put ${countText(cost.count, `${cost.counter} counter`, `${cost.counter} counters`)} on this ${self}`;

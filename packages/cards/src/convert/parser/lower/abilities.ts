@@ -35,6 +35,7 @@ import { type FeatureRef, missingFeatures } from './features';
 import { lowerKickerAndOr } from './kicker-and-or';
 import { lowerModes } from './modal';
 import { colorLetter, lowerFilter } from './nouns';
+import { lowerQuotedGrantedAbilities } from './quoted-ability';
 import { lowerSentences } from './sentences';
 import {
   type LowerContext,
@@ -957,6 +958,10 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     void zone;
     // CR 109.2 (Gratuitous Violence): "a creature you control" is a permanent, so the source is read on the battlefield (or as it last was there), never as a spell.
     const permanents = event.args.permanents?.kind === 'flag' && event.args.permanents.value;
+    // Sawhorn Nemesis (CR 607.2d, 614.1a): "the chosen player or a permanent they control", read from the choice the permanent made as it entered (`asEntersChoose` of a player).
+    if (event.args.toChosenPlayer?.kind === 'flag' && event.args.toChosenPlayer.value) {
+      return built({ kind: 'damageDouble', sources: filter, recipients: 'chosenPlayer' });
+    }
     // Fiendish Duo, Gisela (CR 102.2, 614.1a): "to an opponent" / "to an opponent or a permanent an opponent controls": the source is any source, whoever controls it.
     if (event.args.toOpponents?.kind === 'flag' && event.args.toOpponents.value) {
       const playersOnly =
@@ -1023,6 +1028,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     const blocked = gate(ability, ['ability:replacement', 'replacement:proliferateDouble']);
     if (blocked !== null) return blocked;
     return built({ kind: 'proliferateDouble' });
+  }
+  if (event.verb === 'manaDouble') {
+    // CR 106.12, 614.1a, 614.5 (Mana Reflection): the mana a permanent of the controller makes when it is tapped for mana is made twice.
+    if (event.condition !== undefined || Object.keys(event.args).length > 0)
+      return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:manaDouble']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'manaDouble' });
   }
   if (event.verb === 'exploreAgain') {
     // CR 701.44a, 614.1a, 614.5 (Topography Tracker): each explore of a creature the controller controls is two.
@@ -1187,6 +1200,10 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       ...(event.args.exileTwo === undefined ? [] : (['ability:copyEntersExilesTwo'] as const)),
       ...(event.args.addTypes === undefined ? [] : (['ability:copyEntersAddsTypes'] as const)),
       ...(event.args.addStatic === undefined ? [] : (['ability:copyEntersAddsStatics'] as const)),
+      ...(event.args.tapped === undefined ? [] : (['ability:copyEntersTapped'] as const)),
+      ...(event.args.addTriggered === undefined
+        ? []
+        : (['ability:copyEntersAddsTriggered'] as const)),
     ]);
     if (blocked !== null) return blocked;
     const filter = lowerFilter(what);
@@ -1244,12 +1261,33 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       if (!lowered.ok) return lowered;
       addStatics.push(...lowered.value);
     }
+    // CR 707.9b (Phantasmal Image): "except ... it has \"<triggered ability>\"": the quoted triggered ability, lowered like a triggered ability the permanent is given.
+    const addTriggered: Ability[] = [];
+    const quotedTriggered = event.args.addTriggered;
+    if (quotedTriggered !== undefined) {
+      if (quotedTriggered.kind !== 'quoted' || quotedTriggered.ability.kind !== 'triggered') {
+        return failure(ability);
+      }
+      const lowered = lowerQuotedGrantedAbilities(
+        quotedTriggered,
+        ability,
+        newContext('ability', [], []),
+      );
+      if (!lowered.ok) return lowered;
+      if (lowered.value.some((a) => a.kind !== 'triggered')) return failure(ability);
+      addTriggered.push(...lowered.value);
+    }
     return built({
       kind: 'entersAsCopy',
       what: kind,
       optional: true,
       duration: until.value ? 'untilEndOfTurn' : 'permanent',
+      // CR 614.1c, 614.12 (Vesuva): "enter tapped as a copy of any land".
+      ...(event.args.tapped?.kind === 'flag' && event.args.tapped.value
+        ? { entersTapped: true as const }
+        : {}),
       ...(addStatics.length === 0 ? {} : { addStatics }),
+      ...(addTriggered.length === 0 ? {} : { addTriggered }),
       ...(addedTypes?.kind === 'typeList' && addedTypes.cardTypes !== undefined
         ? { addTypes: addedTypes.cardTypes as CardType[] }
         : {}),
@@ -1311,6 +1349,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     const blocked = gate(ability, ['ability:replacement', 'replacement:drawRedirect']);
     if (blocked !== null) return blocked;
     return built({ kind: 'drawRedirect', exceptFirstInDrawStep: true });
+  }
+  if (event.verb === 'drawRevealUntil') {
+    // "If you would draw a card, you may instead choose land or nonland and reveal cards from the top of your library until you reveal a card of the chosen kind. ..." (Abundance, CR
+    // 614.1a, 616.1, 701.20): the engine's `drawRevealUntil` of the permanent.
+    if (event.condition !== undefined) return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:drawRevealUntil']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'drawRevealUntil' });
   }
   if (event.verb === 'tokensInstead' && event.args.eachOf !== undefined) {
     // "If you would create a Clue, Food, or Treasure token, instead create one of each." (Most Wanted deck group 2, Academy Manufactor, CR 614.1a, 614.5): the engine's
@@ -1474,8 +1520,16 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     };
   }
   if (event.verb === 'entersWithCounters') {
-    // The engine's replacement has no condition ("If ~ was kicked, it enters with ..."): read, not run.
-    if (event.condition !== undefined) return failure(ability);
+    // "If ~ was kicked, it enters with ..." (Myriad Construct, CR 702.33d, 614.1c): the engine's `onlyIfKicked`; any other condition is read, not run.
+    const kickedOnly =
+      event.condition?.test.kind === 'kicked' && event.condition.test.withKicker === undefined;
+    if (event.condition !== undefined && !kickedOnly) return failure(ability);
+    const entry = (replacement: Extract<Ability, { kind: 'replacement' }>['replacement']) =>
+      built(
+        kickedOnly && replacement.kind === 'entersWithCounters'
+          ? { ...replacement, onlyIfKicked: true }
+          : replacement,
+      );
     const count = event.args.count;
     const counter = event.args.counter;
     if (counter?.kind !== 'counterSpec') return failure(ability);
@@ -1484,7 +1538,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       if (count?.kind !== 'number') return failure(ability);
       const blocked = gate(ability, ['ability:replacement', 'replacement:entersWithCounters']);
       if (blocked !== null) return blocked;
-      return built({
+      return entry({
         kind: 'entersWithCounters',
         counter: counter.name,
         count: count.value,
@@ -1500,7 +1554,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         'amount:x',
       ]);
       if (blockedX !== null) return blockedX;
-      return built({
+      return entry({
         kind: 'entersWithCounters',
         counter: counter.name,
         count: count.times === undefined ? { kind: 'x' } : { kind: 'x', times: count.times },
@@ -1519,7 +1573,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       if (typeof counted.value !== 'object' || counted.value.kind !== 'countOf') {
         return failure(ability);
       }
-      return built({ kind: 'entersWithCounters', counter: counter.name, count: counted.value });
+      return entry({ kind: 'entersWithCounters', counter: counter.name, count: counted.value });
     }
     // "where X is the total toughness of other creatures you control" (Towering Titan, CR 614.12, 208.1): the total or greatest of a stat over a group, read as it enters.
     if (count?.kind === 'aggregate') {
@@ -1534,7 +1588,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       if (typeof counted.value !== 'object' || counted.value.kind !== 'aggregate') {
         return failure(ability);
       }
-      return built({ kind: 'entersWithCounters', counter: counter.name, count: counted.value });
+      return entry({ kind: 'entersWithCounters', counter: counter.name, count: counted.value });
     }
     // "equal to the number of creatures that died this turn" (issue 101, Bone Devourer, CR 614.12, 700.4): read from the turn's history as it enters.
     if (count?.kind === 'diedThisTurn') {
@@ -1549,7 +1603,22 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       if (typeof counted.value !== 'object' || counted.value.kind !== 'diedThisTurn') {
         return failure(ability);
       }
-      return built({ kind: 'entersWithCounters', counter: counter.name, count: counted.value });
+      return entry({ kind: 'entersWithCounters', counter: counter.name, count: counted.value });
+    }
+    // "equal to the greatest number of creatures a player controls" (Investigator's Journal, CR 614.12, 109.4): the most one player controls, read as it enters.
+    if (count?.kind === 'greatestCountOfAnOpponent') {
+      const blocked = gate(ability, [
+        'ability:replacement',
+        'replacement:entersWithCounters',
+        'amount:greatestCountOfAnOpponent',
+      ]);
+      if (blocked !== null) return blocked;
+      const counted = lowerAmount(count, newContext('ability', []), ability.rule);
+      if (!counted.ok) return counted;
+      if (typeof counted.value !== 'object' || counted.value.kind !== 'greatestCountOfAnOpponent') {
+        return failure(ability);
+      }
+      return entry({ kind: 'entersWithCounters', counter: counter.name, count: counted.value });
     }
     // "for each other Zombie you control and each Zombie card in your graveyard" (issue 159): each count as it enters, added.
     if (count?.kind === 'sum') {
@@ -1575,7 +1644,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         if (typeof part !== 'object' || part.kind !== 'countOf') return failure(ability);
         parts.push(part);
       }
-      return built({
+      return entry({
         kind: 'entersWithCounters',
         counter: counter.name,
         count: { kind: 'sum', of: parts },
@@ -1589,7 +1658,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         'amount:timesKicked',
       ]);
       if (blocked !== null) return blocked;
-      return built({
+      return entry({
         kind: 'entersWithCounters',
         counter: counter.name,
         count: { kind: 'timesKicked' },
@@ -1607,7 +1676,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         'amount:manaSpent',
       ]);
       if (blocked !== null) return blocked;
-      return built({
+      return entry({
         kind: 'entersWithCounters',
         counter: counter.name,
         count: { kind: 'manaSpent', colors: true },
@@ -1616,7 +1685,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (count?.kind !== 'number') return failure(ability);
     const blocked = gate(ability, ['ability:replacement', 'replacement:entersWithCounters']);
     if (blocked !== null) return blocked;
-    return built({ kind: 'entersWithCounters', counter: counter.name, count: count.value });
+    return entry({ kind: 'entersWithCounters', counter: counter.name, count: count.value });
   }
   return failure(ability);
 }
@@ -1730,5 +1799,6 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:damageDouble',
   'replacement:drawInstead',
   'replacement:drawRedirect',
+  'replacement:drawRevealUntil',
   'replacement:umbraArmor',
 ];

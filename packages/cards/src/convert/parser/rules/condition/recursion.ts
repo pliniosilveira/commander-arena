@@ -134,14 +134,19 @@ export const CONDITION_EXILED_THIS_WAY = defineRule<IrCondition>({
 export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
   id: 'condition.it-matches',
   family: 'condition',
-  leading: ['it’s', "it's", 'it', 'she', 'he', 'that'],
+  leading: ['it’s', "it's", 'it', 'she', 'he', 'that', 'equipped', 'enchanted'],
   cites: [
     'CR 608.2c (Resolving Spells and Abilities)',
     'CR 113.7a (Abilities)',
     'CR 205.3 (Subtypes)',
+    'CR 301.5a (Artifacts)',
+    'CR 303.4b (Enchantments)',
   ],
   examples: [
     "it's a Zombie card",
+    // Blade of the Bloodchief: the permanent an Equipment or Aura is attached to.
+    'equipped creature is a Vampire',
+    'enchanted creature is an Angel',
     'it’s a Zombie card',
     "it's an Angel",
     "it's a Zombie creature card",
@@ -186,8 +191,40 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
     'that creature is not legendary',
     'that creature is',
     'it is legendary',
+    'equipped creature is Vampire',
+    'equipped creature is not a Vampire',
+    'equipped land is a Vampire',
+    'equipped creature was a Vampire',
   ],
   parse: (ctx, pos) => {
+    // "equipped creature is a Vampire" (CR 301.5a, 303.4b): the permanent the Equipment or Aura is attached to, which the lowering reads as the engine's `attached`.
+    const host = spanned(pattern(/(equipped|enchanted) creature is (?:a|an) /iu))(ctx, pos);
+    if (host.ok) {
+      const what = WHAT_IT_IS(ctx, host.pos);
+      if (!what.ok) return what;
+      const det =
+        (host.value.value[1] ?? '').toLowerCase() === 'equipped' ? 'equipped' : 'enchanted';
+      const attached: IrNoun = {
+        kind: 'noun',
+        det,
+        filter: { types: ['creature'], raw: `${det} creature` },
+        upTo: false,
+        plural: false,
+        other: false,
+        span: { start: pos, end: pos + `${det} creature`.length },
+        rule: 'condition.it-matches',
+      };
+      return {
+        ok: true,
+        value: {
+          kind: 'condition',
+          test: { kind: 'objectMatches', who: attached, filter: what.value },
+          span: { start: pos, end: what.pos },
+          rule: 'condition.it-matches',
+        },
+        pos: what.pos,
+      };
+    }
     const lead = spanned(
       pattern(/(it(?:['’]s| was)|(?:she|he) was|that [a-z]+ (?:is|was)) (?:a|an) /iu),
     )(ctx, pos);
@@ -706,7 +743,55 @@ export const CONDITION_DISCARDED_CARD_MATCHES = defineRule<IrCondition>({
   },
 });
 
+/**
+ * `condition.returned-land-had-nonbasic-land-type`: "that land had a nonbasic land type" (Wonderscape Sage; CR 602.2b, 118.3, 205.3i, 113.7a, 608.2h): the land the cost of the
+ * activated ability returned to its owner's hand, as it last was on the battlefield. The engine's `returnedAsCostMatches` with a land filter that has `nonbasicLandType`; read as an
+ * "unless" after an instruction (`TRAILING_UNLESS_CONDITIONS`). Not read: "that land was nonbasic", another noun, the plural, a named land type.
+ */
+export const CONDITION_RETURNED_LAND_HAD_NONBASIC_LAND_TYPE = defineRule<IrCondition>({
+  id: 'condition.returned-land-had-nonbasic-land-type',
+  family: 'condition',
+  leading: ['that'],
+  cites: [
+    'CR 602.2b (Activating Activated Abilities)',
+    'CR 205.3i (Subtypes)',
+    'CR 113.7a (Abilities)',
+  ],
+  examples: ['that land had a nonbasic land type'],
+  rejects: [
+    'that land has a nonbasic land type',
+    'that land had a basic land type',
+    'that land was nonbasic',
+    'that lands had a nonbasic land type',
+    'that creature had a nonbasic land type',
+    'that land had nonbasic land type',
+    'that land had a nonbasic land types',
+    'that land had a nonbasic land type and',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(new RegExp(`that land had a nonbasic land type${BOUNDARY}`, 'iu'))(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: {
+          kind: 'returnedAsCostMatches',
+          filter: withoutZone({
+            ...toFilter('battlefield', { ...NO_PARTS, types: ['land'] }, 'a land'),
+            nonbasicLandType: true as const,
+          }),
+        },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.returned-land-had-nonbasic-land-type',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const RECURSION_CONDITION_RULES = [
+  CONDITION_RETURNED_LAND_HAD_NONBASIC_LAND_TYPE,
   CONDITION_DISCARDED_CARD_MATCHES,
   CONDITION_EXILED_THIS_WAY,
   CONDITION_IT_MATCHES,

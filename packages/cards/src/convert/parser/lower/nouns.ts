@@ -155,6 +155,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:controllerDamagedBySource',
   'selector:attackedBy',
   'selector:hasCounter',
+  'selector:nonbasicLandType',
   'selector:noCounter',
   'selector:commander',
   'selector:enteredThisTurn',
@@ -349,6 +350,8 @@ function lowerFilterAt(
   if (filter.blocking === true) parts.push('selector:blocking');
   if (filter.powerLessThanSource === true) parts.push('selector:powerLessThanSource');
   if (filter.manaValueBelowSourcePower === true) parts.push('selector:manaValueBelow');
+  if (filter.manaValueBelowRevealedCard === true)
+    parts.push('selector:manaValueBelow', 'amount:revealedCard');
   if (filter.powerGreaterThanSource === true) parts.push('selector:powerGreaterThanSource');
   // CR 725.1: "creatures the monarch controls" (the blockers of a `cantBeBlockedBy`).
   if (filter.controller === 'monarch') parts.push('selector:monarchController');
@@ -370,6 +373,7 @@ function lowerFilterAt(
   if (filter.controllerDamagedBySource === true) parts.push('selector:controllerDamagedBySource');
   // D-145 (stage P32): "with a counter on it" (CR 122.1) and "commander" (CR 903.3).
   if (filter.hasCounter !== undefined) parts.push('selector:hasCounter');
+  if (filter.nonbasicLandType === true) parts.push('selector:nonbasicLandType');
   if (filter.noCounter !== undefined) parts.push('selector:noCounter');
   if (filter.commander !== undefined) parts.push('selector:commander');
   if (filter.notCommander === true) parts.push('selector:notCommander');
@@ -450,6 +454,11 @@ function lowerFilterAt(
   if (filter.firstOfTypeThisTurn === true) {
     if (inner) return bad([]);
     parts.push('selector:firstOfTypeThisTurn');
+  }
+  // Desecrate Reality (CR 202.3): "with an even mana value", a characteristic of the object that no member of a choice carries.
+  if (filter.manaValueParity !== undefined) {
+    if (inner) return bad([]);
+    parts.push('selector:manaValueParity');
   }
   // Group 4 of the Vraska deck: "that entered this turn" (CR 400.7), read where the filter is matched against the game (a target slot, an `each` selector).
   if (filter.enteredThisTurn === true) {
@@ -791,11 +800,15 @@ function lowerFilterAt(
     ...(filter.manaValueBelowSourcePower === true
       ? { manaValueBelow: { kind: 'powerOf' as const, of: { kind: 'this' as const } } }
       : {}),
+    ...(filter.manaValueBelowRevealedCard === true
+      ? { manaValueBelow: { kind: 'revealedCard' as const, stat: 'manaValue' as const } }
+      : {}),
     ...(filter.powerGreaterThanSource === true ? { powerGreaterThanSource: true as const } : {}),
     ...(filter.colorCount === undefined
       ? {}
       : { colorCount: { cmp: filter.colorCount.cmp, value: filter.colorCount.value } }),
     ...(filter.hasCounter === undefined ? {} : { hasCounter: filter.hasCounter }),
+    ...(filter.nonbasicLandType === true ? { nonbasicLandType: true as const } : {}),
     ...(filter.noCounter === undefined ? {} : { noCounter: filter.noCounter }),
     ...(filter.commander === undefined ? {} : { commander: filter.commander }),
     ...(filter.notCommander === true ? { notCommander: true as const } : {}),
@@ -835,6 +848,7 @@ function lowerFilterAt(
     ...(filter.firstOfTypeThisTurn === true ? { firstOfTypeThisTurn: true as const } : {}),
     ...(filter.enteredThisTurn === true ? { enteredThisTurn: true as const } : {}),
     ...(filter.dealtDamageThisTurn === true ? { dealtDamageThisTurn: true as const } : {}),
+    ...(filter.manaValueParity === undefined ? {} : { manaValueParity: filter.manaValueParity }),
     ...(filter.turnedFaceUpThisTurn === true ? { turnedFaceUpThisTurn: true as const } : {}),
     ...(filter.dealtDamageToYouThisTurn === true
       ? { dealtDamageToYouThisTurn: true as const }
@@ -1231,6 +1245,13 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
           const blockedLife = missingFeatures(['amount:controllerLifeLostThisTurn']);
           if (blockedLife.length > 0) return failure(noun, blockedLife);
           atMost = { kind: 'controllerLifeLostThisTurn' };
+        } else if (dynamic.kind === 'powerOf') {
+          // "with mana value less than or equal to ~'s power" (Carmen, Cruel Skymarcher, CR 202.3, 208.1, 113.7a): the power of the permanent with the ability, as it is now or as it last
+          // was, read as the targets are chosen and again as the ability resolves (the engine's `powerOf` of `this`).
+          if (dynamic.of.det !== 'self') return failure(noun, []);
+          const blockedPower = missingFeatures(['amount:powerOf']);
+          if (blockedPower.length > 0) return failure(noun, blockedPower);
+          atMost = { kind: 'powerOf', of: { kind: 'this' } };
         } else if (dynamic.kind === 'countersOn') {
           // "with mana value less than or equal to the number of counters on that creature" (Puca's Covenant, CR 202.3, 122.1, 603.10a): the counters of the permanent the trigger
           // is about, as it last was, read as the targets are chosen and again as the ability resolves (the engine's `countersOn` of the `triggerSubject`).
@@ -1723,6 +1744,16 @@ export function objectRefOf(
       }
     );
   }
+  // CR 400.7, 608.2c (Timothar, Baron of Bats): "return the exiled card" in an ability the effect gives: the card that resolution exiled (`validateCard` refuses it anywhere else).
+  if (noun.det === 'resolutionExiled') {
+    return (
+      gate(noun, ['selector:exiledThisResolution']) ?? {
+        ok: true,
+        value: { kind: 'exiledThisResolution' },
+        rule: noun.rule,
+      }
+    );
+  }
   if (noun.det === 'granter') {
     // CR 113.6: only inside the ability a static ability gives (`validateCard` refuses it anywhere else).
     return (
@@ -1909,12 +1940,46 @@ function selectorOf(
       void _x;
       eachNoun = { ...noun, filter: rest };
     }
+    // "Destroy each nonland permanent with mana value equal to the number of charge counters on ~" (Blast Zone, CR 202.3, 122.1, 113.7a): the exact mana value is the counters of that
+    // kind on the permanent with the ability, as it is or as it last was (it is sacrificed as a cost); no other amount is the limit of a group.
+    let eachExact = false;
+    const eachAmount = noun.filter.manaValueAtMostAmount;
+    if (eachAmount !== undefined) {
+      const refused = gate(noun, [
+        'selector:manaValueAtMost',
+        'selector:manaValueExact',
+        'amount:countersOn',
+      ]);
+      if (refused !== null) return refused;
+      if (
+        eachAmount.kind !== 'countersOn' ||
+        eachAmount.of.det !== 'self' ||
+        eachAmount.counter === undefined ||
+        noun.filter.manaValueExact !== true ||
+        eachLimit !== undefined
+      ) {
+        return failure(noun, []);
+      }
+      eachLimit = { kind: 'countersOn', of: { kind: 'this' }, counter: eachAmount.counter };
+      eachExact = true;
+      const { manaValueAtMostAmount: _amount, manaValueExact: _exact, ...rest } = eachNoun.filter;
+      void _amount;
+      void _exact;
+      eachNoun = { ...eachNoun, filter: rest };
+    }
     const lowered = lowerFilter(eachNoun);
     if (!lowered.ok) return lowered;
     const filter =
       eachLimit === undefined
         ? lowered
-        : { ...lowered, value: { ...lowered.value, manaValueAtMost: eachLimit } };
+        : {
+            ...lowered,
+            value: {
+              ...lowered.value,
+              manaValueAtMost: eachLimit,
+              ...(eachExact ? { manaValueExact: true as const } : {}),
+            },
+          };
     // "Target player's graveyard": the cards in it, selected by their owner (CR 108.3, 404.1).
     if (noun.of !== undefined) {
       const owned = gate(noun, ['selector:ownerRef']);

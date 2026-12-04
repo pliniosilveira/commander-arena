@@ -45,6 +45,12 @@ export function payInsteadFor(
     : [{ kind: 'energy', count }];
 }
 
+/** The mana value of a card where it is now, not on the stack (CR 202.3, 202.3e: an {X} in its mana cost counts 0). */
+export function freeManaValue(state: GameState, card: ObjectId): number {
+  const obj = state.objects[card];
+  return obj === undefined ? 0 : manaValueOfCost(derive(state, obj).manaCost, obj);
+}
+
 /** Whether the card is a land card by its front face (CR 305.1: a land card is played, never cast). */
 export function isLandCard(state: GameState, id: ObjectId): boolean {
   const obj = state.objects[id];
@@ -69,6 +75,7 @@ export function freeCandidates(
     | 'fromHand'
     | 'energyForMana'
     | 'lifeForMana'
+    | 'manaValueLeft'
   >,
 ): ObjectId[] {
   // "... then they may cast that card": the player the effect names casts it, not always its controller.
@@ -90,7 +97,9 @@ export function freeCandidates(
         ? // CR 608.2g: a card of the controller's hand, or (issue 102, Diviner of Mist) of their graveyard, as the filter says.
           ((ins.objects.filter.zone === 'graveyard'
             ? state.seats[seat]?.graveyard
-            : state.seats[seat]?.hand
+            : ins.objects.filter.zone === 'command'
+              ? state.seats[seat]?.command
+              : state.seats[seat]?.hand
           )?.filter((id) => {
             const card = state.objects[id];
             return (
@@ -101,7 +110,10 @@ export function freeCandidates(
                 card,
                 {
                   ...ins.objects.filter,
-                  zone: ins.objects.filter.zone === 'graveyard' ? 'graveyard' : 'hand',
+                  zone:
+                    ins.objects.filter.zone === 'graveyard' || ins.objects.filter.zone === 'command'
+                      ? ins.objects.filter.zone
+                      : 'hand',
                 },
                 ctx,
               )
@@ -120,6 +132,9 @@ export function freeCandidates(
     }
     // Silent-Blade Oni, Extract Brain (CR 402.3): a card looked at in a hand is cast from there while it is still in it.
     if (ins.fromHand === true && card.zone !== 'hand') return false;
+    // Rod of Absorption (CR 608.2g, 202.3): only a card whose mana value fits in the total still left.
+    if (ins.manaValueLeft !== undefined && freeManaValue(state, id) > ins.manaValueLeft)
+      return false;
     if (isLandCard(state, id)) return ins.play === true && canPlayLandByEffect(state, seat, card);
     // CR 118.9: a card of a graveyard (`perOwner`) is cast from there, whoever's it is.
     return canCastDuringResolution(
@@ -172,7 +187,9 @@ export function runCastFree(
         ? 'library'
         : first === 'graveyard'
           ? 'graveyard'
-          : 'hand';
+          : first === 'command'
+            ? 'command'
+            : 'hand';
   return {
     state,
     events: [],
@@ -202,13 +219,18 @@ export function runCastFree(
                 : ins.cardsZone === 'graveyard'
                   ? 'a card that player milled'
                   : ins.fromHand === true
-                    ? 'a card from among the cards you looked at in their hand'
+                    ? // Mad Wizard's Lair (CR 701.20a): the cards are the caster's own, drawn and revealed.
+                      legal.every((id) => state.objects[id]?.owner === (ins.seat ?? res.controller))
+                      ? 'one of those cards from your hand'
+                      : 'a card from among the cards you looked at in their hand'
                     : ins.cards !== undefined
                       ? 'a card from among those you looked at'
                       : ins.objects.kind === 'choose'
                         ? ins.objects.filter.zone === 'graveyard'
                           ? 'a card from your graveyard'
-                          : 'a card from your hand'
+                          : ins.objects.filter.zone === 'command'
+                            ? 'your commander from the command zone'
+                            : 'a card from your hand'
                         : 'the exiled card'
             } ${
               ins.paying === true
