@@ -5,6 +5,7 @@ import { abilityTypeLine, activatedStackIds } from '../../game/activation';
 import { stackLabel } from '../../game/saga';
 import { CastBadges } from '../board/CardFace';
 import { useHoverPreview } from '../board/hover';
+import { type SeatTone, seatTone } from '../board/seat-tone';
 import { withX } from '../decisions/cast-cost';
 import { typeLine } from '../format';
 import { ManaCost } from '../mana';
@@ -22,6 +23,7 @@ function StackItem({
   top,
   viewer,
   seatCount,
+  tone,
   index,
   activated,
 }: {
@@ -29,6 +31,8 @@ function StackItem({
   top: boolean;
   viewer: SeatId;
   seatCount: number;
+  /** The colour of the item's controller (`seat-tone.ts`). */
+  tone: SeatTone;
   activated: boolean;
   index: ReadonlyMap<ObjectId, ObjectView>;
 }) {
@@ -58,6 +62,7 @@ function StackItem({
       : 'Ability';
   return (
     <li
+      data-seat-tone={tone}
       className={`pnl-stack-item ${mine ? 'pnl-mine' : 'pnl-theirs'}${top ? ' pnl-top' : ''}${triggered ? ' pnl-triggered' : ''}`}
       data-object-id={item.id}
       // biome-ignore lint/a11y/noNoninteractiveTabindex: focusing an item previews it for keyboard users
@@ -156,6 +161,7 @@ export function StackPanel() {
               top={i === 0}
               viewer={view.viewer}
               seatCount={view.seats.length}
+              tone={seatTone(view, item.controller)}
               index={index}
               activated={activated.has(item.id)}
             />

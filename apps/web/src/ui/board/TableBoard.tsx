@@ -23,6 +23,7 @@ import { OtherZonesStrip } from './OtherZonesStrip';
 import { PlayerStrip, type ZoneRef } from './PlayerStrip';
 import { PairFocusProvider } from './pair-focus';
 import { combatRoles } from './resolve';
+import { seatTone } from './seat-tone';
 import { shownOpponents, tableAreas } from './table-areas';
 import { opponentLabel } from './table-label';
 import { Universe, type UniverseMat } from './Universe';
@@ -112,7 +113,7 @@ export function TableBoard({ flow }: { flow?: ReactNode }) {
       );
       return {
         seat: seat.id,
-        tone: `opp${i + 1}`,
+        tone: seatTone(view, seat.id),
         active: view.activeSeat === seat.id,
         attacked: attacked.has(seat.id),
         col: i === 0 ? 1 : 2,

@@ -5,6 +5,7 @@
 import type { GameView, PhaseId, StepId } from '@commander-arena/engine';
 import { roundOf, turnLabel } from '../../game/turn-label';
 import type { StopSettings } from '../../policy/should-stop';
+import { seatTone } from '../board/seat-tone';
 import { useApp } from '../store-context';
 import { seatName } from './objects';
 import './panels.css';
@@ -54,6 +55,7 @@ export function TurnTracker() {
       <div className="pnl-tracker-info">
         <span
           className={`pnl-whose ${mine ? 'pnl-mine' : 'pnl-theirs'}`}
+          data-seat-tone={seatTone(view, view.activeSeat)}
           data-turn-label
           data-round={roundOf(view.turn, view.seats.length, view.extraTurnsTaken)}
         >

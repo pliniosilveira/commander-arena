@@ -67,8 +67,8 @@
   padding: var(--tbl-pad);
 }
 
-/* One colour per player: yours, and one for each opponent in the order they sit. The fourth is a
-   violet, because amber is the accent that marks the active player. */
+/* One colour per player: yours, and one for each opponent in the order they sit (`seat-tone.ts`);
+   inside an opponent's mat, --opponent is that opponent's colour. */
 :root [data-mat-tone="me"] {
   /* Your blue, a step lighter than the accent: the owner found the full one too dark on a mat. */
   --mat-tone: color-mix(in srgb, var(--me) 62%, white);
@@ -77,10 +77,12 @@
   --mat-tone: var(--opponent);
 }
 :root [data-mat-tone="opp2"] {
-  --mat-tone: #3fae84;
+  --opponent: var(--opp2);
+  --mat-tone: var(--opp2);
 }
 :root [data-mat-tone="opp3"] {
-  --mat-tone: #9a7be0;
+  --opponent: var(--opp3);
+  --mat-tone: var(--opp3);
 }
 
 /* A mat: a rounded slab with a border of its player's colour, a dark lip under it and a shadow on

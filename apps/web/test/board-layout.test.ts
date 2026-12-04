@@ -15,6 +15,7 @@ import {
   frameImage,
   rowKindOf,
 } from '../src/ui/board/resolve';
+import { seatTone } from '../src/ui/board/seat-tone';
 
 let next = 0;
 function obj(over: Partial<ObjectView> = {}): ObjectView {
@@ -441,5 +442,19 @@ describe('the colours a card is framed in (issue 22)', () => {
       'linear-gradient(var(--card-multi), var(--card-multi))',
     );
     expect(frameImage([])).toBe('linear-gradient(var(--card-colorless), var(--card-colorless))');
+  });
+});
+
+describe('seatTone', () => {
+  const seats = (lost: readonly number[] = []) =>
+    [0, 1, 2, 3].map((id) => ({ id, hasLost: lost.includes(id) }));
+  test('you, then one colour per opponent in the order their mats sit', () => {
+    const view = { viewer: 0, seats: seats() };
+    expect([0, 1, 2, 3].map((s) => seatTone(view, s))).toEqual(['me', 'opp1', 'opp2', 'opp3']);
+  });
+  test('an opponent who lost leaves the table: the others take the colours of the mats left', () => {
+    const view = { viewer: 0, seats: seats([1]) };
+    expect([2, 3].map((s) => seatTone(view, s))).toEqual(['opp1', 'opp2']);
+    expect(seatTone(view, 1)).toBe('opp1');
   });
 });
