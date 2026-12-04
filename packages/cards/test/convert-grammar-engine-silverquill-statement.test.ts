@@ -634,3 +634,79 @@ describe('Magister of Worth: the council of grace or condemnation', () => {
     g.expect.zone(MAGISTER.name, 'battlefield', { seat: 0 });
   });
 });
+
+// Stinging Study: "You draw X cards and you lose X life, where X is the mana value of a commander you own on the battlefield or in the command zone."
+// Pins: CR 903.3 (a commander), CR 108.3 (owner), CR 202.3 (mana value), CR 608.2d (the choice among the commanders is made as the spell resolves, once), CR 121.1, CR 119.3.
+describe('Stinging Study: the mana value of a commander you own', () => {
+  const STUDY = real('Stinging Study');
+  const board = (commanders: readonly string[]) => {
+    const b = scenario()
+      .define(STUDY)
+      .seat(0)
+      .library('Plains', { count: 8 })
+      .battlefield('Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp')
+      .hand(STUDY.name);
+    for (const name of commanders) b.command(name, { commander: true });
+    return b.at('precombatMain', { active: 0 }).build();
+  };
+
+  test('with two commanders the player chooses which mana value is X, and X is used for both the cards and the life', () => {
+    const g = board(['Llanowar Elves', 'Serra Angel']); // mana values 1 and 5
+    g.act(0).cast(STUDY.name, { pay: true });
+    g.passAll();
+    expect(g.state.pending?.kind).toBe('chooseOption');
+    if (g.state.pending?.kind === 'chooseOption') {
+      expect(g.state.pending.options).toEqual(['1', '5']);
+    }
+    g.act(0).chooseOption('5');
+    g.passAll();
+    expect(g.state.seats[0]?.hand).toHaveLength(5);
+    expect(g.state.seats[0]?.life).toBe(35);
+    g.expect.invariants();
+  });
+
+  test('the lesser value may be chosen', () => {
+    const g = board(['Llanowar Elves', 'Serra Angel']);
+    g.act(0).cast(STUDY.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseOption('1');
+    g.passAll();
+    expect(g.state.seats[0]?.hand).toHaveLength(1);
+    expect(g.state.seats[0]?.life).toBe(39);
+  });
+
+  test('with one commander nothing is asked', () => {
+    const g = board(['Serra Angel']);
+    g.act(0).cast(STUDY.name, { pay: true });
+    g.passAll();
+    expect(g.state.pending?.kind).not.toBe('chooseOption');
+    expect(g.state.seats[0]?.hand).toHaveLength(5);
+    expect(g.state.seats[0]?.life).toBe(35);
+  });
+
+  test('with no commander X is 0 and nothing is asked', () => {
+    const g = board([]);
+    g.act(0).cast(STUDY.name, { pay: true });
+    g.passAll();
+    expect(g.state.pending?.kind).not.toBe('chooseOption');
+    expect(g.state.seats[0]?.hand).toHaveLength(0);
+    expect(g.state.seats[0]?.life).toBe(40);
+  });
+
+  test('a commander in the graveyard does not count (CR 108.3)', () => {
+    const b = scenario()
+      .define(STUDY)
+      .seat(0)
+      .library('Plains', { count: 8 })
+      .battlefield('Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp')
+      .hand(STUDY.name)
+      .graveyard('Serra Angel', { commander: true })
+      .command('Llanowar Elves', { commander: true })
+      .at('precombatMain', { active: 0 })
+      .build();
+    b.act(0).cast(STUDY.name, { pay: true });
+    b.passAll();
+    expect(b.state.pending?.kind).not.toBe('chooseOption');
+    expect(b.state.seats[0]?.hand).toHaveLength(1);
+  });
+});

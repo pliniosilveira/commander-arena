@@ -260,6 +260,7 @@ export function ModalOverlay(props: OverlayProps): ReactNode {
         d.purpose === 'meldOrder' ||
         d.purpose === 'protectionColor' ||
         d.purpose === 'resolvingColor' ||
+        d.purpose === 'resolvingValue' ||
         d.purpose === 'protectionCardType' ||
         d.purpose === 'counterPick' ||
         d.purpose === 'vote' ? (

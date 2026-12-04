@@ -52,6 +52,7 @@ type StateAmount = Extract<
       | 'thisWay'
       | 'opponentsWithMore'
       | 'chosenPlayerLead'
+      | 'chosenValue'
       | 'statGapToMost'
       | 'opponentCount'
       | 'opponentsAttackedThisCombat'
@@ -120,6 +121,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'thisWay' ||
     amount.kind === 'opponentsWithMore' ||
     amount.kind === 'chosenPlayerLead' ||
+    amount.kind === 'chosenValue' ||
     amount.kind === 'statGapToMost' ||
     amount.kind === 'opponentCount' ||
     amount.kind === 'opponentsAttackedThisCombat' ||
@@ -695,6 +697,9 @@ export function stateAmountOf(
       return commanderIdentity(state, ctx.controller).length;
     case 'commanderManaValue':
       return commandersManaValue(state, ctx.controller, amount.zones);
+    case 'chosenValue':
+      // CR 608.2d (Stinging Study): the value the controller chose as the sequence resolved.
+      return ctx.chosenValue ?? 0;
     case 'commanderCasts': {
       if (amount.player !== undefined) {
         // CR 903.8: the player the selector names ("target player ... they've cast").

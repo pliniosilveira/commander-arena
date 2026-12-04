@@ -346,6 +346,8 @@ export type Amount =
    * power or toughness.
    */
   | { readonly kind: 'commanderManaValue'; readonly zones?: readonly ('battlefield' | 'command')[] }
+  /** The value a `chooseCommanderValue` effect earlier in the same sequence had its controller choose (Stinging Study, CR 608.2d). */
+  | { readonly kind: 'chosenValue' }
   /**
    * "The number of times you've cast your commander from the command zone this game" (CR 903.8, D-229): the sum, over the commanders of the
    * controller (`SeatState.commanders`), of the times each was cast from the command zone (the count the commander tax is made from, `GameState.commanderCasts`).
@@ -3161,6 +3163,15 @@ export type Effect =
    * when nothing chose one while resolving).
    */
   | { readonly kind: 'chooseColor' }
+  /**
+   * "The mana value of a commander you own on the battlefield or in the command zone" (Stinging Study, CR 903.3, 108.3, 202.3, 608.2d): the controller chooses one of the mana values
+   * their commanders in those zones have (a `chooseOption` decision of purpose `resolvingValue`, the options the distinct values, least first); nothing is asked with one value, and with
+   * no commander the value is 0. The value is what the amount `chosenValue` reads in the effects after it, in the same sequence, so that "draw X cards and lose X life" shares one X.
+   */
+  | {
+      readonly kind: 'chooseCommanderValue';
+      readonly zones: readonly ('battlefield' | 'command')[];
+    }
   /**
    * "Choose a creature type" as the effect resolves (CR 205.3m, 608.2d): the controller chooses. With `players` (Harsh Mercy: "Each player chooses a creature type", CR 101.4): each player the
    * selector names chooses one, one after the other in turn order (the active player first), and the creature types chosen are what `notChosenType` and `chosenType` read afterwards (an

@@ -956,6 +956,8 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'protectionColor'
     // CR 105.1, 608.2d (Oona, Queen of the Fae): "Choose a color" as an effect resolves: the options are `W`, `U`, `B`, `R`, `G`; the answer is kept for the rest of the resolution.
     | 'resolvingColor'
+    // CR 903.3, 608.2d (Stinging Study): "the mana value of a commander you own": the options are the distinct mana values of the commanders, least first, as numbers.
+    | 'resolvingValue'
     | 'protectionCardType'
     | 'counterPick'
     | 'clashOpponent'

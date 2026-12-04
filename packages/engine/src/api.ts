@@ -120,6 +120,7 @@ import {
   answerResolutionClashOpponent,
   answerResolutionColor,
   answerResolutionCommanderChoice,
+  answerResolutionCommanderValue,
   answerResolutionCounterPick,
   answerResolutionCreatureType,
   answerResolutionDevour,
@@ -633,6 +634,11 @@ function answerChooseOption(
     // CR 105.1, 608.2d (Oona): the color the controller chose for "Choose a color".
     if (!d.options.includes(option)) return fail('That is not one of the options');
     return finishResolutionAnswer(answerResolutionColor(state, option));
+  }
+  if (d.purpose === 'resolvingValue') {
+    // CR 903.3, 608.2d (Stinging Study): the commander mana value the controller chose.
+    if (!d.options.includes(option)) return fail('That is not one of the options');
+    return finishResolutionAnswer(answerResolutionCommanderValue(state, option));
   }
   if (d.purpose === 'protectionColor') {
     // CR 702.16, 608.2d (D-451): the color the controller chose for "gains protection from the color of your choice".

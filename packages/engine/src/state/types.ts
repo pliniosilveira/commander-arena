@@ -1430,6 +1430,12 @@ export type Instruction =
       readonly kind: 'chooseColor';
       readonly chosen: string | null;
     }
+  /** `chooseCommanderValue` (Stinging Study): `chosen` is the mana value picked, null until then. */
+  | {
+      readonly kind: 'chooseCommanderValue';
+      readonly zones: readonly ('battlefield' | 'command')[];
+      readonly chosen: number | null;
+    }
   | {
       readonly kind: 'chooseCreatureType';
       readonly chosen: string | null;
@@ -2656,6 +2662,8 @@ export interface ResolutionContext {
   readonly chosenCreatureType?: string;
   /** The color a resolving `chooseColor` instruction had its controller choose (CR 105.1, 608.2d), what `chosenColor` of a filter reads in the instructions after it. */
   readonly chosenColor?: string;
+  /** The commander mana value a resolving `chooseCommanderValue` had its controller choose (CR 608.2d), what the amount `chosenValue` reads. */
+  readonly chosenValue?: number;
   /** The number a resolving `chooseNumber` effect had its controller choose (CR 608.2d), what `powerAtLeastChosenNumber` reads. */
   readonly chosenNumber?: number;
   /** The player a `choosePlayer` instruction of this resolution chose, which the selector `chosenPlayer` ("that player") reads. */

@@ -226,6 +226,11 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
     }
     const lowered = lowerClause(clause, ctx);
     if (!lowered.ok) return lowered;
+    // CR 608.2d (Stinging Study): the commander mana value is chosen once, before the first effect that reads it.
+    if (ctx.commanderValueZones !== null && !ctx.commanderValueAsked) {
+      effects.push({ kind: 'chooseCommanderValue', zones: ctx.commanderValueZones });
+      ctx.commanderValueAsked = true;
+    }
     effects.push(...lowered.value);
     ctx.lowered += 1;
     // CR 608.2c (Marauding Raptor): the one object a `dealDamage` of this clause dealt damage to, which "is dealt damage this way" of a later sentence asks about.

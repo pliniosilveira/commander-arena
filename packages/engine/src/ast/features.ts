@@ -362,6 +362,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseCreatureType',
     // Oona, Queen of the Fae: "Choose a color" as an effect resolves (`chooseColor`, CR 105.1, 608.2d).
     'chooseColor',
+    // Stinging Study: "the mana value of a commander you own on the battlefield or in the command zone" chosen as an effect resolves (`chooseCommanderValue`, CR 903.3, 608.2d).
+    'chooseCommanderValue',
     // Expel the Interlopers: "Choose a number between 0 and 10" (`chooseNumber`, CR 608.2d).
     'chooseNumber',
     // Exit from Exile deck (Xenagos, the Reveler): "Add X mana in any combination of {R} and/or {G}" as an effect (`addManaCombination`).
@@ -2273,6 +2275,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chosenPlayerLead',
     // Scholarship Sponsor: "the difference" between the player with the most of a stat and the searching player (`statGapToMost`).
     'statGapToMost',
+    // Stinging Study: the value `chooseCommanderValue` chose (`chosenValue`).
+    'chosenValue',
     'thisWay',
     // D-133: "that much" for the damage that caused a trigger.
     'triggerDamage',
@@ -3891,6 +3895,8 @@ export const AMOUNT_KINDS = [
   'chosenPlayerLead',
   /** "A number of basic land cards less than or equal to the difference" (Scholarship Sponsor, CR 608.2c): the engine's `statGapToMost`. */
   'statGapToMost',
+  /** "X is the mana value of a commander you own on the battlefield or in the command zone" (Stinging Study, CR 903.3, 608.2d): the engine's `chosenValue`. */
+  'chosenValue',
   /** "That much" for the damage that caused a trigger (D-133): the engine's `triggerDamage`. */
   'triggerDamage',
   /** Number of targets chosen for a spell in a cast trigger (D-574). */
@@ -4376,6 +4382,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   chooseOne: true,
   chooseCreatureType: true,
   chooseColor: true,
+  chooseCommanderValue: true,
   chooseNumber: true,
   addManaCombination: true,
   vote: true,

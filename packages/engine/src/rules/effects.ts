@@ -103,6 +103,7 @@ import {
 import { askingFlow, type OrderFlow, quietFlow } from './damage-order';
 import { derive } from './derive';
 import { UNEARTH_EXILE_ABILITY } from './derive-alt';
+import { commanderManaValues } from './derive-count';
 import { settleDestruction } from './destroy-replacement';
 import { runDraw } from './draw';
 import { runDrawUpTo } from './draw-up-to';
@@ -320,6 +321,32 @@ export function runInstruction(
         seat: res.controller,
         purpose: 'playerChoice',
         options: candidates.map((seat) => `seat:${seat}`),
+        source: res.object,
+        sourceName: info?.name ?? '',
+        sourceOracleText: info?.oracleText ?? '',
+      },
+    };
+  }
+  if (instruction.kind === 'chooseCommanderValue') {
+    // CR 903.3, 108.3, 608.2d (Stinging Study): the controller chooses one of the mana values their commanders in the zones have; with one value (or none) nothing is asked.
+    if (instruction.chosen !== null) return done(state);
+    const values = [...new Set(commanderManaValues(state, res.controller, instruction.zones))].sort(
+      (a, b) => a - b,
+    );
+    const [only] = values;
+    if (values.length <= 1) {
+      return { ...done(state), front: [{ ...instruction, chosen: only ?? 0 }] };
+    }
+    const info = sourceInfo(state, res.source);
+    return {
+      state,
+      events: [],
+      front: [],
+      needs: {
+        kind: 'chooseOption',
+        seat: res.controller,
+        purpose: 'resolvingValue',
+        options: values.map(String),
         source: res.object,
         sourceName: info?.name ?? '',
         sourceOracleText: info?.oracleText ?? '',
@@ -1121,6 +1148,7 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
         }),
     ...(res.chosenObjects === undefined ? {} : { chosenObjects: res.chosenObjects }),
     ...(res.chosenNumber === undefined ? {} : { chosenNumber: res.chosenNumber }),
+    ...(res.chosenValue === undefined ? {} : { chosenValue: res.chosenValue }),
     ...(res.chosenPlayer === undefined ? {} : { chosenPlayer: res.chosenPlayer }),
     // CR 107.3a: the X announced for the spell or ability that is resolving.
     // CR 107.3a, 601.2b: an ability that has no X of its own ("When you cast this spell, you gain half X life") reads the X of the spell it belongs to, as it is on the stack or as it last was.
@@ -1318,6 +1346,8 @@ function runEffect(
     }
     case 'chooseColor':
       return done(state, [], [{ kind: 'chooseColor', chosen: null }]);
+    case 'chooseCommanderValue':
+      return done(state, [], [{ kind: 'chooseCommanderValue', zones: effect.zones, chosen: null }]);
     case 'chooseCreatureType':
       if (effect.planeswalker === true) {
         return done(state, [], [{ kind: 'chooseCreatureType', chosen: null, planeswalker: true }]);

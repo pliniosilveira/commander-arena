@@ -495,6 +495,10 @@ export interface LowerContext {
    */
   choseAPlayer: boolean;
   /** The stat "that player has more cards in hand than you" compared (Slithermuse), which "equal to the difference" after it is of. Null before one. */
+  /** The zones of a commander whose mana value the controller chooses ("the mana value of a commander you own on the battlefield or in the command zone", Stinging Study); null before one is read. */
+  commanderValueZones: readonly ('battlefield' | 'command')[] | null;
+  /** True once the `chooseCommanderValue` effect has been put into the sequence of this ability. */
+  commanderValueAsked: boolean;
   comparedStat: 'life' | 'cardsInHand' | 'creatures' | 'lands' | null;
   /**
    * The object whose power "that creature has greater power than ~" compared with the source's (Conformer Shuriken), which "equal to the difference" after it is of: the gap between the
@@ -626,6 +630,8 @@ export function newContext(
     randomYardCard: false,
     revealedTopCard: false,
     choseAPlayer: false,
+    commanderValueZones: null,
+    commanderValueAsked: false,
     comparedStat: null,
     comparedPowerOf: null,
     comparedSpellMana: false,

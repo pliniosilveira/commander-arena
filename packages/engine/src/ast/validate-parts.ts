@@ -169,6 +169,8 @@ export interface Scope {
   readonly sacrificedEarlier?: boolean;
   /** True after a `chooseNumber` effect in the same sequence: `powerAtLeastChosenNumber` has a number to read (Expel the Interlopers). */
   readonly chosenNumber?: boolean;
+  /** True after a `chooseCommanderValue` effect in the same sequence: the amount `chosenValue` has a value to read (Stinging Study). */
+  readonly chosenValue?: boolean;
   /** True after an `eachPlayerChooses` effect in the same sequence: `notColorlessNorOnlyChosenColor` has the choices to read (Selective Obliteration). */
   readonly playersChose?: boolean;
   /** True in the effect of the triggered ability "When this permanent enters": `enteredX` reads the X of the spell it came from (CR 107.3m, Hylda group 3). */
@@ -3261,6 +3263,16 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       if (a.colors === undefined) issue(out, `${path}.colors`, 'devotion needs at least one color');
       break;
     case 'commanderColors':
+      break;
+    case 'chosenValue':
+      // CR 608.2d (Stinging Study): only after a `chooseCommanderValue` of the same sequence.
+      if (scope.chosenValue !== true) {
+        issue(
+          out,
+          path,
+          'chosenValue is only read after a chooseCommanderValue effect of the same sequence',
+        );
+      }
       break;
     case 'commanderManaValue':
       // CR 903.3, 108.3 (Visions of Glory): the zones the commanders must be in: the battlefield and/or the command zone.
@@ -7419,6 +7431,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'chooseColor':
       break;
+    case 'chooseCommanderValue':
+      // CR 903.3, 108.3 (Stinging Study): the zones a commander of the controller counts in.
+      if (
+        !Array.isArray(e.zones) ||
+        e.zones.length === 0 ||
+        e.zones.some((z) => z !== 'battlefield' && z !== 'command')
+      ) {
+        issue(
+          out,
+          `${path}.zones`,
+          "chooseCommanderValue names the zones 'battlefield' and 'command'",
+        );
+      }
+      break;
     case 'chooseCreatureType':
       // CR 101.4 (Harsh Mercy): "each player chooses a creature type" names the players who choose.
       if (e.players !== undefined) checkPlayerSelector(e.players, `${path}.players`, scope, out);
@@ -7476,6 +7502,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
               ...after,
               chosenObjects: new Set([...(after.chosenObjects ?? []), child.id]),
             };
+          }
+          if (child?.kind === 'chooseCommanderValue' && after.chosenValue !== true) {
+            after = { ...after, chosenValue: true };
           }
           if (child?.kind === 'chooseNumber' && after.chosenNumber !== true) {
             after = { ...after, chosenNumber: true };

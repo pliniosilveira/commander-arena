@@ -43,6 +43,7 @@ export function optionText(
     | 'vote'
     | 'protectionColor'
     | 'resolvingColor'
+    | 'resolvingValue'
     | 'protectionCardType'
     | 'counterPick',
   option: string,
@@ -99,6 +100,7 @@ export function purposeNoun(
     | 'meldOrder'
     | 'protectionColor'
     | 'resolvingColor'
+    | 'resolvingValue'
     | 'protectionCardType'
     | 'counterPick',
 ): string {
@@ -106,6 +108,7 @@ export function purposeNoun(
   if (purpose === 'meldOrder') return 'order of the two cards';
   if (purpose === 'protectionColor' || purpose === 'resolvingColor') return 'color';
   if (purpose === 'protectionCardType') return 'card type';
+  if (purpose === 'resolvingValue') return 'mana value';
   if (purpose === 'riot') return 'riot choice';
   if (purpose === 'unleash') return 'unleash choice';
   if (purpose === 'vote') return 'vote';

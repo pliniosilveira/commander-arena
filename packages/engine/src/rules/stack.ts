@@ -533,6 +533,10 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
         ...(head.kind === 'choosePlayer' && head.chosen !== null && head.secret !== true
           ? { chosenPlayer: head.chosen }
           : {}),
+        // CR 608.2d (Stinging Study): the commander mana value the controller chose is what the amount `chosenValue` reads from here on.
+        ...(head.kind === 'chooseCommanderValue' && head.chosen !== null
+          ? { chosenValue: head.chosen }
+          : {}),
         // CR 608.2d, 801.5b: the opponent the controller chose is what the effect queued right after reads as it starts.
         ...(head.kind === 'chooseOpponent' && head.chosen !== null
           ? { chosenOpponent: head.chosen }
@@ -1294,6 +1298,7 @@ export function answerResolutionEntersChosen(
     d?.kind !== 'chooseOption' ||
     d.purpose === 'replacement' ||
     d.purpose === 'meldOrder' ||
+    d.purpose === 'resolvingValue' ||
     d.purpose === 'counterPick' ||
     d.purpose === 'pile'
   )
@@ -1771,6 +1776,37 @@ export function answerResolutionColor(state: GameState, option: string): Resolve
       pending: null,
       resolution: { ...res, chosenColor: option, queue: [updated, ...res.queue.slice(1)] },
     },
+    [event],
+  );
+}
+
+/** Records the commander mana value chosen by a resolving `chooseCommanderValue` (CR 608.2d) and continues the resolution; null when no such question is waiting. */
+export function answerResolutionCommanderValue(
+  state: GameState,
+  option: string,
+): ResolveOutcome | null {
+  const res = state.resolution;
+  const head = res?.queue[0];
+  const d = state.pending;
+  if (
+    !res ||
+    head?.kind !== 'chooseCommanderValue' ||
+    head.chosen !== null ||
+    d?.kind !== 'chooseOption' ||
+    d.purpose !== 'resolvingValue' ||
+    !d.options.includes(option)
+  )
+    return null;
+  const updated: Instruction = { ...head, chosen: Number(option) };
+  const event: GameEvent = {
+    kind: 'optionChosen',
+    seat: d.seat,
+    source: d.source,
+    purpose: 'number',
+    option,
+  };
+  return continueResolution(
+    { ...state, pending: null, resolution: { ...res, queue: [updated, ...res.queue.slice(1)] } },
     [event],
   );
 }

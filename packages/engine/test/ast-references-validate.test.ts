@@ -147,6 +147,7 @@ describe('amounts that read an object', () => {
       // Slithermuse: "the difference" between the chosen player's hand and yours.
       'chosenPlayerLead',
       'statGapToMost',
+      'chosenValue',
       'thisWay',
       // D-133.
       'triggerDamage',

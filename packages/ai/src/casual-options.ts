@@ -153,6 +153,14 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
     }
     return { kind: 'chooseOption', option: best ?? d.options[0] ?? '' };
   }
+  // CR 903.3, 608.2d (Stinging Study): draw X and lose X, so the greatest mana value that leaves the agent with more than 5 life, else the least.
+  if (d.purpose === 'resolvingValue') {
+    const life = view.seats.find((s) => s.id === d.seat)?.life ?? 0;
+    const values = d.options.map(Number).sort((a, b) => a - b);
+    const safe = values.filter((v) => life - v > 5);
+    const pick = safe.at(-1) ?? values[0];
+    return { kind: 'chooseOption', option: String(pick ?? d.options[0] ?? '') };
+  }
   // CR 701.49b, 309.5a: the room to move a venture marker into (casual-dungeon.ts).
   if (d.purpose === 'dungeonRoom') return chooseDungeonRoom(view, d);
   if (d.purpose === 'attackTarget') return chooseAttackTargetAnswer(view, d);

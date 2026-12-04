@@ -794,6 +794,13 @@ export function lowerAmount(
       const blocked = needs('commanderManaValue');
       if (blocked !== null) return blocked;
       // Visions of Glory (CR 903.3, 108.3): "a commander you own on the battlefield or in the command zone": only the commanders in those zones.
+      if (amount.chosen === true) {
+        // CR 903.3, 608.2d (Stinging Study): the controller chooses one commander's mana value as the sentence resolves; `lowerClauses` puts the choice ahead of the first clause that reads it.
+        const missing = missingFeatures(['amount:chosenValue', 'effect:chooseCommanderValue']);
+        if (missing.length > 0) return { ok: false, needs: missing, at: amount.span, rule };
+        ctx.commanderValueZones = amount.zones ?? ['battlefield', 'command'];
+        return { ok: true, value: { kind: 'chosenValue' }, rule };
+      }
       return {
         ok: true,
         value: {
@@ -1507,6 +1514,7 @@ export const AMOUNT_NEEDS = [
   'amount:opponentsWithMore',
   'amount:chosenPlayerLead',
   'amount:statGapToMost',
+  'amount:chosenValue',
   'amount:thisWay',
   'amount:triggerDamage',
   'amount:triggerTargetCount',

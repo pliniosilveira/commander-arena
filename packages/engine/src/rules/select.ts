@@ -75,6 +75,8 @@ export interface SelectContext {
   readonly sacrificed?: readonly ObjectId[];
   /** The number a `chooseNumber` effect of this resolution had its controller choose (`powerAtLeastChosenNumber`, see `FilterContext.chosenNumber`). */
   readonly chosenNumber?: number;
+  /** The value a `chooseCommanderValue` of this resolution had its controller choose (the amount `chosenValue`). */
+  readonly chosenValue?: number;
   /** What `chosenPlayer` ("that player" after "choose a player ...") means in this resolution (The Black Gate). */
   readonly chosenPlayer?: SeatId;
   /** What `triggerPlayer` ("that player") and `triggerDamage` ("that much") mean in this resolution (D-133). */
