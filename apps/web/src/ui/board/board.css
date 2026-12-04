@@ -537,6 +537,13 @@
   color: var(--accent);
 }
 
+/* A line with no card takes no room: a mat is at least half the view tall anyway (`.u-ground`), so
+   an early table fits the screen and the game starts on the whole of it. */
+.board-row.is-empty,
+.board-row-back:empty {
+  display: none;
+}
+
 /* A line of cards grows sideways until it is as wide as the mat's line width (`--u-row-max`, which
    `universe-fit.ts` picks so the mat keeps the shape of its cell), then wraps into a second line,
    a third... Each card keeps its own size, and each line leans toward the middle of the table. */
@@ -560,11 +567,6 @@
   padding-block: 6px;
 }
 
-/* A line keeps the height of a card at its own size, even with no card on it. */
-.board-row-creature {
-  min-height: calc(136px * var(--text-scale, 1) + 12px);
-}
-
 /* The back line: lands, a small plain gap, then the other permanents (BackRow.tsx). Each part is
    as wide as its cards; a line too narrow for both puts the other permanents under the lands. */
 .board-row-back {
@@ -572,7 +574,6 @@
   align-items: stretch;
   row-gap: 18px;
   max-width: var(--u-row-max, 100%);
-  min-height: calc(88px * var(--text-scale, 1) + 12px);
   padding-inline: 0;
 }
 

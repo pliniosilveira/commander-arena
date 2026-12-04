@@ -238,11 +238,13 @@ test('issue 84: the monarch is a small card in a strip over the left of the batt
     strip.boundingBox(),
     rows.boundingBox(),
     field.boundingBox(),
+    // In screen pixels: the table may be zoomed out to show all of it.
     field.evaluate((el) => {
       const style = getComputedStyle(el);
+      const scale = el.getBoundingClientRect().width / (el as HTMLElement).offsetWidth;
       return {
-        left: Number.parseFloat(style.paddingLeft),
-        right: Number.parseFloat(style.paddingRight),
+        left: Number.parseFloat(style.paddingLeft) * scale,
+        right: Number.parseFloat(style.paddingRight) * scale,
       };
     }),
   ]);
@@ -251,7 +253,8 @@ test('issue 84: the monarch is a small card in a strip over the left of the batt
   expect(Math.abs(r.width - (f.width - pad.left - pad.right))).toBeLessThanOrEqual(1);
   expect(s.x).toBeGreaterThanOrEqual(f.x - 1);
   expect(s.y).toBeGreaterThanOrEqual(r.y - 1);
-  expect(s.y + s.height).toBeLessThanOrEqual(r.y + r.height + 1);
+  // A short battlefield (few cards) may end above the strip's bottom: the strip stays inside the field.
+  expect(s.y + s.height).toBeLessThanOrEqual(f.y + f.height + 1);
   // The crown on the strip of the player stays too.
   await expect(page.locator('.board-strip-me [data-monarch="0"]')).toHaveText(/Monarch/);
 

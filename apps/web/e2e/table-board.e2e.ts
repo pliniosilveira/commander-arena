@@ -145,12 +145,20 @@ test('an opponent who lost is taken off the board and the others share the room'
   await expect(page.getByText('Opponent 2', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Opponent 1', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('Opponent 3', { exact: true }).first()).toBeVisible();
+  // Side by side in the top row, each at least half the table wide (a mat grows with its cards, so
+  // the two need not be equally wide).
   const [a, b] = await opponentMats(page).evaluateAll((els) =>
-    els.map((el) => el.getBoundingClientRect().width),
+    els.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { top: r.top, left: r.left, width: r.width };
+    }),
   );
   const board = await page.locator('.table-board').boundingBox();
-  expect((a ?? 0) / (board?.width ?? 1)).toBeCloseTo(0.5, 1);
-  expect(b ?? 0).toBeCloseTo(a ?? 0, 0);
+  const half = (board?.width ?? 0) / 2;
+  expect(a?.top).toBeCloseTo(b?.top ?? Number.NaN, 0);
+  expect(b?.left ?? 0).toBeGreaterThan(a?.left ?? 0);
+  expect(a?.width ?? 0).toBeGreaterThanOrEqual(half * 0.95);
+  expect(b?.width ?? 0).toBeGreaterThanOrEqual(half * 0.95);
   await page.screenshot({ path: 'test-results/table-eliminated.png' });
 });
 
