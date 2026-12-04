@@ -230,13 +230,50 @@ describe('mulliganBottom and discard', () => {
     expect(lands.map((l) => l.id)).toContain(action.objects[0]);
   });
 
-  test('otherwise discard the highest mana value cards', () => {
+  test('otherwise discard the highest mana value cards out of reach of the lands', () => {
     const hand = [land(), land(), spell(['1']), spell(['6']), spell(['4'])];
     const d = { ...base, kind: 'discard', count: 2, hand: hand.map((o) => o.id) } as const;
     const action = answer(view({ hand }), d);
     expect(action).toEqual({
       kind: 'chooseCards',
       objects: [hand[3]?.id, hand[4]?.id],
+    });
+  });
+
+  // Issue 773, game 1, turn 16: with nine lands the agent would discard a 7-drop and a 6-drop it could cast and keep
+  // a 2-drop and a 3-drop; the play-out gave the player's choice (the cheap two) 63% of the wins against 6%.
+  const lateHand = () => [
+    spell(['5', 'R', 'R']),
+    spell(['1', 'U']),
+    spell(['4', 'R', 'R']),
+    spell(['2', 'R']),
+  ];
+  const lands = (n: number) => Array.from({ length: n }, () => land());
+
+  test('with every card within reach of the lands, discard the cheapest', () => {
+    const hand = lateHand();
+    const d = { ...base, kind: 'discard', count: 2, hand: hand.map((o) => o.id) } as const;
+    expect(answer(view({ hand, battlefield: lands(9) }), d)).toEqual({
+      kind: 'chooseCards',
+      objects: [hand[1]?.id, hand[3]?.id],
+    });
+  });
+
+  test('a card out of reach goes first, then the cheapest', () => {
+    const hand = lateHand();
+    const d = { ...base, kind: 'discard', count: 2, hand: hand.map((o) => o.id) } as const;
+    expect(answer(view({ hand, battlefield: lands(6) }), d)).toEqual({
+      kind: 'chooseCards',
+      objects: [hand[0]?.id, hand[1]?.id],
+    });
+  });
+
+  test('a mulligan still puts back the most expensive cards', () => {
+    const hand = lateHand();
+    const d = { ...base, kind: 'mulliganBottom', count: 2, hand: hand.map((o) => o.id) } as const;
+    expect(answer(view({ hand, battlefield: lands(9) }), d)).toEqual({
+      kind: 'chooseCards',
+      objects: [hand[0]?.id, hand[2]?.id],
     });
   });
 });
