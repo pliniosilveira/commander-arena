@@ -79,7 +79,7 @@
 
 /* In a mat above, a line that wraps grows upward: its full lines stay toward the middle of the table
    and the last, shorter line goes to the outer edge. */
-.u-row-1 :is(.board-row-scroll, .board-row-back) {
+.u-row-1 .board-row-scroll {
   flex-wrap: wrap-reverse;
 }
 

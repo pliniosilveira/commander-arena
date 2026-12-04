@@ -321,15 +321,16 @@
   padding: 24px 36px;
 }
 
-/* The two lines (creatures, then lands and the other permanents), leaning toward the middle of the
-   table: sideways to the inner edge of the mat, up or down to the edge that faces the other row of
-   mats (`--u-justify`, `--u-vjust`: universe.css). */
+/* The zones of the battlefield (creatures, the other permanents, lands), one under the other in a
+   column as wide as the widest of them: every zone stretches to it. The column leans toward the
+   middle of the table: sideways to the inner edge of the mat, up or down to the edge that faces the
+   other row of mats (`--u-justify`, `--u-vjust`: universe.css). */
 .board-field-track {
   flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  justify-content: var(--u-vjust, center);
-  align-items: var(--u-justify, center);
+  display: grid;
+  grid-template-columns: max-content;
+  justify-content: var(--u-justify, center);
+  align-content: var(--u-vjust, center);
   gap: 14px;
 }
 
@@ -610,14 +611,17 @@
   padding-block: 6px;
 }
 
-/* The back line: the zones of the other permanents and the lands, then the piles, each as wide as its
-   cards, leaning toward the middle; the line wraps at the mat's line width (`--u-row-max`, which
-   counts the room of the zones: a line of cards inside a zone is that much narrower). */
+/* The back: the zone of the other permanents, then the lands, one under the other and as wide as the
+   column (`.board-field-track`); on a mat above the other row, the lands are at the top, the outer
+   edge (`BackRow.tsx`). */
 .board-row-back {
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: stretch;
-  gap: 16px 12px;
-  max-width: var(--u-row-max, 100%);
+  gap: 14px;
+}
+
+.board-row-back.is-above {
+  flex-direction: column-reverse;
 }
 
 .board-zone > .board-row > .board-row-scroll {
