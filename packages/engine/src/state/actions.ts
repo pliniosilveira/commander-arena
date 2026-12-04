@@ -59,6 +59,11 @@ export type Action =
        * `PriorityOption`): any play that is valid when it is made is accepted.
        */
       readonly tappedMany?: readonly ObjectId[];
+      /**
+       * For a mana ability that gives its mana to a player of the controller's choice ("{T}: A player of your choice adds {C}.", "{T}: Choose a player. That player adds one mana of any color
+       * they choose.", CR 605.1a, 106.4, 608.2d): the player who gets it, when it is not the activating player. Absent when the mana is the activator's own.
+       */
+      readonly forPlayer?: SeatId;
     }
   /**
    * Suspend a card from the hand (CR 702.62a, 116.2f, D-128): pay its suspend cost and exile it with time counters.

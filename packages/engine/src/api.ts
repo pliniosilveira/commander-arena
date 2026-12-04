@@ -4,7 +4,7 @@
  * information.
  */
 
-import type { CardType } from './characteristics';
+import { type CardType, COLORS } from './characteristics';
 import type { ObjectId, SeatId } from './ids';
 import { legalActionsForDecision } from './legal-actions';
 import type { ManaColor } from './mana/types';
@@ -66,6 +66,7 @@ import {
   answerExert,
 } from './rules/combat-flow';
 import { bringCompanion } from './rules/companion';
+import { controllerOf } from './rules/control';
 import { answerCopyTargets } from './rules/copy-spell-answer';
 import { answerDestruction } from './rules/destroy-replacement';
 import { answerTurnFaceUpPayment, beginTurnFaceUp } from './rules/face-down-actions';
@@ -91,7 +92,11 @@ import { leaveGame } from './rules/leave-game';
 import { canPlayLand } from './rules/legality';
 import { applyLegendRule } from './rules/legend-rule';
 import { linkedExileTurnUse, markLinkedExileTurnUse } from './rules/linked-exile-play';
-import { activateManaAbility, namesUnlistedCombination } from './rules/mana-engine';
+import {
+  activateManaAbility,
+  addChosenColorMana,
+  namesUnlistedCombination,
+} from './rules/mana-engine';
 import { sameCombination } from './rules/mana-outcomes';
 import { arrangeMeldedCards } from './rules/melded';
 import { isLegalModeSet } from './rules/modes';
@@ -106,6 +111,7 @@ import { evaluateGameEnd } from './rules/sba';
 import { setPending } from './rules/set-pending';
 import { answerOpeningHand, bottomCards, keepHand, takeMulligan } from './rules/setup';
 import { sharesLandType } from './rules/share-type';
+import { sourceInfo } from './rules/source-info';
 import { answerSpecialPayment, beginSpecialAction } from './rules/special-actions';
 import {
   answerResolutionArrange,
@@ -214,6 +220,7 @@ function isOffered(options: readonly PriorityOption[], action: Action): boolean 
         sameChoice(o.extraColors, action.extraColors) &&
         o.sacrifice === action.sacrifice &&
         o.tapped === action.tapped &&
+        o.forPlayer === action.forPlayer &&
         sameIds(o.tappedMany, action.tappedMany)
       );
     }
@@ -576,6 +583,15 @@ function answerChooseOption(
   option: string,
 ): Result {
   if (d.purpose === 'replacement') return answerReplacement(state, d, option);
+  if (d.purpose === 'manaColor') {
+    // CR 106.1b, 605.1a (Spectral Searchlight): the color the player chose for the mana they get; the activator has priority again afterwards.
+    if (!d.options.includes(option)) return fail('That is not one of the options');
+    const added = addChosenColorMana({ ...state, pending: null }, seat, d.source, option);
+    if (added === null) return fail('That is not one of the options');
+    const activator = controllerOf(state, getObject(state, d.source));
+    const granted = grantPriority(added.state, activator, added.events);
+    return ok(granted.state, [...added.events, ...granted.events]);
+  }
   if (d.purpose === 'meldOrder') return answerMeldOrder(state, d, option);
   if (d.purpose === 'attackTarget') {
     // CR 508.7 (D-139): the attack target a creature is reselected to.
@@ -942,6 +958,7 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
             action.tapped,
             action.extraColors ?? null,
             action.tappedMany,
+            action.forPlayer,
           );
           if ('error' in why) return fail(`That is not a legal play now. ${why.error}`);
         }
@@ -1026,6 +1043,7 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
             action.tapped,
             action.extraColors ?? null,
             action.tappedMany,
+            action.forPlayer,
           );
           if ('error' in r) return fail(r.error);
           const next = {
@@ -1033,6 +1051,22 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
             pending: null,
             turn: { ...r.state.turn, passedInSuccession: [] },
           };
+          // CR 106.1b (Spectral Searchlight): the player the mana is for chooses its color; priority comes back to the activator after they do.
+          if (r.askColor !== undefined) {
+            const info = sourceInfo(next, action.source);
+            return ok(
+              setPending(next, {
+                kind: 'chooseOption',
+                seat: r.askColor,
+                purpose: 'manaColor',
+                options: [...COLORS],
+                source: action.source,
+                sourceName: info?.name ?? '',
+                sourceOracleText: info?.oracleText ?? '',
+              }),
+              r.events,
+            );
+          }
           const granted = grantPriority(next, seat, r.events);
           return ok(granted.state, [...r.events, ...granted.events]);
         }

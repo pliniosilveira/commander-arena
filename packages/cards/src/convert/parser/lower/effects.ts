@@ -1710,6 +1710,8 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
     }
     const spec = arg(clause, 'mana');
     if (spec?.kind !== 'manaSpec') return failure(clause);
+    // Victory Chimes, Spectral Searchlight: the mana of a player of the controller's choice is only a mana ability's (`lower/activated.ts`); said anywhere else it would give the mana to the controller.
+    if (arg(clause, 'forChosenPlayer') !== undefined) return failure(clause);
     // "Until end of turn, you don't lose this mana as steps and phases end." (Prismari deck group 2, D-650, CR 500.5): the fixed mana the effect adds stays in the pool until the turn
     // ends. A choice of mana would be chosen later than the sentence says, so only fixed mana.
     const staysFlag = arg(clause, 'stays');

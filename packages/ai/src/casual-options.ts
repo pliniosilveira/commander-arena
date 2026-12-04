@@ -164,6 +164,8 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   // CR 614.12a (Guardian Archon): the opponent chosen secretly. Nothing in the agent's plans reads it, so the first opponent left, deterministic and always legal.
   if (d.purpose === 'secretOpponent' || d.purpose === 'opponentControl')
     return chooseFirstReplacement(d);
+  // CR 106.1b (Spectral Searchlight): the color of the one mana the agent gets; any of the five does.
+  if (d.purpose === 'manaColor') return chooseFirstReplacement(d);
   // CR 701.49b, 309.5a: the room to move a venture marker into (casual-dungeon.ts).
   if (d.purpose === 'dungeonRoom') return chooseDungeonRoom(view, d);
   if (d.purpose === 'attackTarget') return chooseAttackTargetAnswer(view, d);

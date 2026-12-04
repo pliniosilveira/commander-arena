@@ -170,6 +170,20 @@ export function priorityOptions(state: GameState, seat: SeatId): PriorityOption[
           options.push({ kind: 'activateAbility', source: id, abilityIndex, ...choice });
         }
       }
+      // CR 605.1a, 608.2d (Victory Chimes, Spectral Searchlight): the mana goes to a player of the controller's choice, one option for each other player still in the game; a color
+      // is chosen by that player, not named here.
+      if (ability.toChosenPlayer === true) {
+        for (const [other, there] of state.seats.entries()) {
+          if (other === seat || there.hasLost) continue;
+          options.push({
+            kind: 'activateAbility',
+            source: id,
+            abilityIndex,
+            color: null,
+            forPlayer: other,
+          });
+        }
+      }
     }
   }
   // CR 605.1a, 605.3a (Channel): the mana ability an effect gave the player is on offer while they can pay its life.

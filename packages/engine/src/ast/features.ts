@@ -172,6 +172,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaSpentRiderCounters',
     // Issue 121: "When you spend this mana to cast an instant or sorcery spell with mana value 3 or less, you may exile that spell instead" (`spentRider.grants.exileLinked`).
     'manaSpentRiderExile',
+    // CR 605.1a, 608.2d: "{T}: A player of your choice adds {C}." (`ManaAbility.toChosenPlayer`).
+    'manaToChosenPlayer',
     // D-327: "Mill a card. You may play that card this turn." (`mayPlay` of the cards a `mill` put into the graveyard).
     'mayPlayFromGraveyard',
     // D-411: "Mill four cards. You may put a land card from among them into your hand." (`ChooseSelector.fromMoved`: the choice among the cards `moved` names).
@@ -2611,6 +2613,8 @@ export const ABILITY_FEATURES = [
   'manaSpentRiderCounters',
   /** Issue 121: `spentRider.grants.exileLinked`: a spell cast with the mana may be exiled as it resolves and is remembered by the permanent (Forger's Foundry). */
   'manaSpentRiderExile',
+  /** "{T}: A player of your choice adds {C}." (Victory Chimes, CR 605.1a, 608.2d): `ManaAbility.toChosenPlayer`, the mana goes to a player the controller names as the ability is activated. */
+  'manaToChosenPlayer',
   /** "Mill a card. You may play that card this turn" (D-327, CR 601.2, 305.1): the engine's `mayPlay` of a card a `mill` put into its owner's graveyard. */
   'mayPlayFromGraveyard',
   /** "Mill four cards. You may put a land card from among them into your hand" (D-411, CR 608.2c, 608.2d): the engine's `ChooseSelector.fromMoved` of a `moveToZone`. */
@@ -4082,6 +4086,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   manaSpentRiderCopy: true,
   manaSpentRiderCounters: true,
   manaSpentRiderExile: true,
+  manaToChosenPlayer: true,
   mayPlayFromGraveyard: true,
   chooseAmongMoved: true,
   chooseAmongSacrificed: true,

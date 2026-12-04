@@ -77,7 +77,7 @@ export function isCardTypeChoice(d: Asked): boolean {
 
 /** True for "Choose a color" as an effect resolves (CR 105.1, 608.2d; Oona, Queen of the Fae): the options are the five color letters, and the color is read by what comes after it. */
 export function isResolvingColorChoice(d: Asked): boolean {
-  return d.purpose === 'resolvingColor';
+  return d.purpose === 'resolvingColor' || d.purpose === 'manaColor';
 }
 
 /** True for "the mana value of a commander you own" chosen as an effect resolves (CR 903.3, 608.2d; Stinging Study): the options are the mana values. */

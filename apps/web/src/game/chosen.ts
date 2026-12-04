@@ -45,13 +45,19 @@ export function optionText(
     | 'vote'
     | 'protectionColor'
     | 'resolvingColor'
+    | 'manaColor'
     | 'resolvingValue'
     | 'protectionCardType'
     | 'counterPick',
   option: string,
 ): string {
   // D-451: "gains protection from the color of your choice", answered with a color letter.
-  if (purpose === 'color' || purpose === 'protectionColor' || purpose === 'resolvingColor') {
+  if (
+    purpose === 'color' ||
+    purpose === 'protectionColor' ||
+    purpose === 'resolvingColor' ||
+    purpose === 'manaColor'
+  ) {
     return colorName(option);
   }
   if (purpose === 'riot') return riotAnswerText(option);
@@ -106,13 +112,15 @@ export function purposeNoun(
     | 'meldOrder'
     | 'protectionColor'
     | 'resolvingColor'
+    | 'manaColor'
     | 'resolvingValue'
     | 'protectionCardType'
     | 'counterPick',
 ): string {
   if (purpose === 'counterPick') return 'counter';
   if (purpose === 'meldOrder') return 'order of the two cards';
-  if (purpose === 'protectionColor' || purpose === 'resolvingColor') return 'color';
+  if (purpose === 'protectionColor' || purpose === 'resolvingColor' || purpose === 'manaColor')
+    return 'color';
   if (purpose === 'protectionCardType') return 'card type';
   if (purpose === 'resolvingValue') return 'mana value';
   if (purpose === 'riot') return 'riot choice';

@@ -370,6 +370,8 @@ export interface TapOptions {
   readonly sacrifice?: CardRef;
   /** The permanent a cost "Tap an untapped creature you control" taps (D-625): needed when the player has more than one. */
   readonly tapped?: CardRef;
+  /** The player who gets the mana of an ability that gives it to a player of the controller's choice (Victory Chimes, Spectral Searchlight): another player's seat; left out, the tapping player. */
+  readonly forPlayer?: SeatId;
 }
 
 export interface PlayLandOptions {

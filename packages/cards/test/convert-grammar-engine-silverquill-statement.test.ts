@@ -914,3 +914,112 @@ describe('Pendant of Prosperity: an opponent controls it, the owner shares the d
     expect(handSize(g, 0)).toBe(2);
   });
 });
+
+// Victory Chimes: "Untap this artifact during each other player's untap step. {T}: A player of your choice adds {C}."
+// Pins: CR 605.1a (a mana ability), CR 106.4 (the mana goes to the pool of that player), CR 502.3 (untapping in each other player's untap step), CR 608.2d.
+describe('Victory Chimes: a player of your choice adds {C}', () => {
+  const CHIMES = real('Victory Chimes');
+  const table = () =>
+    scenario({ seats: 3 })
+      .define(CHIMES)
+      .seat(0)
+      .library('Plains', { count: 8 })
+      .battlefield(CHIMES.name)
+      .seat(1)
+      .library('Island', { count: 8 })
+      .seat(2)
+      .library('Swamp', { count: 8 })
+      .at('precombatMain', { active: 0 })
+      .build();
+  const colorless = (g: ReturnType<typeof table>, seat: number) =>
+    (g.state.seats[seat]?.manaPool ?? []).filter((m) => m.color === 'C').length;
+
+  test('its controller may take the mana themselves', () => {
+    const g = table();
+    g.act(0).tapForMana(CHIMES.name);
+    expect(colorless(g, 0)).toBe(1);
+    expect(colorless(g, 1)).toBe(0);
+    g.expect.invariants();
+  });
+
+  test('any other player may get the mana instead, and the controller gets none', () => {
+    const g = table();
+    g.act(0).tapForMana(CHIMES.name, { forPlayer: 2 });
+    expect(colorless(g, 0)).toBe(0);
+    expect(colorless(g, 1)).toBe(0);
+    expect(colorless(g, 2)).toBe(1);
+    expect(g.state.pending?.kind).toBe('priority');
+    g.expect.invariants();
+  });
+
+  test('a player who has lost the game cannot be chosen', () => {
+    const g = table();
+    const give = (seat: number) => {
+      while (g.deciding !== seat) g.pass();
+    };
+    g.pass();
+    give(1);
+    g.act(1).concede();
+    give(0);
+    expect(() => g.act(0).tapForMana(CHIMES.name, { forPlayer: 1 })).toThrow();
+  });
+
+  test('it untaps during each other player untap step', () => {
+    const g = table();
+    g.act(0).tapForMana(CHIMES.name);
+    expect(getView(g.state, 0).battlefield.find((o) => o.name === CHIMES.name)?.tapped).toBe(true);
+    g.advanceTo('upkeep', { turn: 'next' });
+    expect(g.state.turn.activeSeat).toBe(1);
+    expect(getView(g.state, 0).battlefield.find((o) => o.name === CHIMES.name)?.tapped).toBe(false);
+  });
+});
+
+// Spectral Searchlight: "{T}: Choose a player. That player adds one mana of any color they choose."
+// Pins: CR 605.1a, CR 106.1b (that player chooses the color), CR 106.4 (it goes to their pool), CR 608.2d.
+describe('Spectral Searchlight: the chosen player picks the color', () => {
+  const LIGHT = real('Spectral Searchlight');
+  const table = () =>
+    scenario({ seats: 3 })
+      .define(LIGHT)
+      .seat(0)
+      .library('Plains', { count: 8 })
+      .battlefield(LIGHT.name)
+      .seat(1)
+      .library('Island', { count: 8 })
+      .seat(2)
+      .library('Swamp', { count: 8 })
+      .at('precombatMain', { active: 0 })
+      .build();
+  const pool = (g: ReturnType<typeof table>, seat: number) =>
+    (g.state.seats[seat]?.manaPool ?? []).map((m) => m.color);
+
+  test('the controller taking it for themselves names the color as for any mana ability', () => {
+    const g = table();
+    g.act(0).tapForMana(LIGHT.name, { color: 'G' });
+    expect(pool(g, 0)).toEqual(['G']);
+  });
+
+  test('another player is asked for the color, gets the mana, and the controller has priority again', () => {
+    const g = table();
+    g.act(0).tapForMana(LIGHT.name, { forPlayer: 2 });
+    const d = g.state.pending;
+    expect(d?.kind).toBe('chooseOption');
+    if (d?.kind === 'chooseOption') {
+      expect(d.purpose).toBe('manaColor');
+      expect(d.seat).toBe(2);
+      expect(d.options).toEqual(['W', 'U', 'B', 'R', 'G']);
+    }
+    expect(pool(g, 2)).toEqual([]);
+    g.act(2).chooseOption('R');
+    expect(pool(g, 2)).toEqual(['R']);
+    expect(pool(g, 0)).toEqual([]);
+    expect(g.state.pending?.kind).toBe('priority');
+    expect(g.deciding).toBe(0);
+    g.expect.invariants();
+  });
+
+  test('the activator cannot name the color of mana another player gets', () => {
+    const g = table();
+    expect(() => g.act(0).tapForMana(LIGHT.name, { forPlayer: 1, color: 'R' })).toThrow();
+  });
+});

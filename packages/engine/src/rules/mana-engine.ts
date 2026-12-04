@@ -125,9 +125,41 @@ function toManaObjects(
   }));
 }
 
+/**
+ * The color the player a mana ability gives its mana to chose (CR 106.1b, 608.2d, Spectral Searchlight): one mana of it goes to their pool, made by the permanent that has the ability.
+ * Null when `option` is not one of the five colors.
+ */
+export function addChosenColorMana(
+  state: GameState,
+  recipient: SeatId,
+  source: ObjectId,
+  option: string,
+): { state: GameState; events: GameEvent[] } | null {
+  const color = COLORS.find((c) => c === option);
+  if (color === undefined) return null;
+  const obj = state.objects[source];
+  const snow = obj !== undefined && derive(state, obj).supertypes.includes('snow');
+  const types =
+    obj === undefined ? [] : [...derive(state, obj).types, ...derive(state, obj).subtypes];
+  return {
+    state: patchSeat(state, recipient, {
+      manaPool: addToPool(
+        getSeat(state, recipient).manaPool,
+        toManaObjects(source, snow, [color], null, null, types),
+      ),
+    }),
+    events: [{ kind: 'manaAdded', seat: recipient, count: 1 }],
+  };
+}
+
 /** The result of activating a mana ability by hand: the new state, or why it was refused. */
 export type ActivationResult =
-  | { readonly state: GameState; readonly events: GameEvent[] }
+  | {
+      readonly state: GameState;
+      readonly events: GameEvent[];
+      /** The player who must now choose the color of the mana the ability gives them (`ManaAbility.toChosenPlayer`, CR 106.1b, 608.2d); nothing is added until they do. */
+      readonly askColor?: SeatId;
+    }
   | { readonly error: string };
 
 const refuse = (reason: string): { error: string } => ({
@@ -233,6 +265,8 @@ export function activateManaAbility(
   extraColors: readonly ManaColor[] | null = null,
   /** The permanents a cost "Tap X untapped tokens you control" taps (Hazel of the Rootbloom): X of them, named by the player; the combination names X colors. */
   tappedMany?: readonly ObjectId[],
+  /** The player who gets the mana of an ability that gives it to a player of the controller's choice (`ManaAbility.toChosenPlayer`); absent for the activator themselves. */
+  forPlayer?: SeatId,
 ): ActivationResult {
   // CR 605.1a, 605.3a (Channel): the mana ability an effect gave the player belongs to no permanent.
   if (isPlayerManaAbility(abilityIndex)) return activatePlayerMana(state, seat, source);
@@ -245,6 +279,20 @@ export function activateManaAbility(
   const name = derive(state, obj).name;
   const stuck = physicalRefusal(state, obj, found.ability, seat, abilityIndex);
   if (stuck !== null) return refuse(stuck);
+  // CR 605.1a, 608.2d (Victory Chimes, Spectral Searchlight): the mana goes to the player the controller chose, who must still be in the game.
+  const recipient = forPlayer !== undefined && forPlayer !== seat ? forPlayer : undefined;
+  if (forPlayer !== undefined && found.ability.toChosenPlayer !== true) {
+    return refuse(`${name} gives its mana to its controller`);
+  }
+  if (recipient !== undefined) {
+    const there = state.seats[recipient];
+    if (there === undefined || there.hasLost) return refuse('that player is not in the game');
+  }
+  // CR 106.1b: another player who gets one mana of any color chooses the color themselves, so the activation names none.
+  const theyChoose = recipient !== undefined && found.ability.production.kind === 'anyColor';
+  if (theyChoose && color !== null) {
+    return refuse(`${name} gives mana of a color that player chooses`);
+  }
   // CR 601.2b, 605.3b (D-222): the player chooses the permanent a cost "Sacrifice a Spirit" gives up. With one candidate there is no choice; with more the
   // activation must name one of them (the engine never picks for a player who is paying by hand).
   if (sacrificeFilterOf(found.ability) !== null) {
@@ -291,8 +339,9 @@ export function activateManaAbility(
     }
     xChosen = canonicalCombination(named);
   }
-  const picked =
-    xChosen !== null
+  const picked = theyChoose
+    ? { chosen: [] as ManaColor[] }
+    : xChosen !== null
       ? { chosen: xChosen }
       : pickOutcome(
           name,
@@ -331,7 +380,9 @@ export function activateManaAbility(
     tappedMany,
   );
   // CR 605.4a (D-139): the triggered mana abilities of "whenever you tap a permanent for {C}" resolve at once, into the same pool.
-  const alternatives = additionalManaOptions(working, obj, found.ability, chosen);
+  // Mana given to another player is not the tapping player's: the additional mana of those triggers is not asked for it (a limit, `docs/ROADMAP.md`).
+  const alternatives =
+    recipient === undefined ? additionalManaOptions(working, obj, found.ability, chosen) : [[]];
   const only = alternatives[0];
   let extra: ManaColor[];
   if (alternatives.length === 1 && only !== undefined) {
@@ -351,12 +402,14 @@ export function activateManaAbility(
     extra = named;
   }
   const made = [...chosen, ...extra];
+  // CR 106.4, 605.1a: the mana is added to the pool of the player the ability gives it to.
+  const poolSeat = recipient ?? seat;
   let next = patchSeat(
     recordManaActivation(paid.state, source, abilityIndex, found.ability, seat),
-    seat,
+    poolSeat,
     {
       manaPool: addToPool(
-        getSeat(paid.state, seat).manaPool,
+        getSeat(paid.state, poolSeat).manaPool,
         toManaObjects(
           source,
           snow,
@@ -370,7 +423,7 @@ export function activateManaAbility(
     },
   );
   const events: GameEvent[] = [...paid.events];
-  if (made.length > 0) events.push({ kind: 'manaAdded', seat, count: made.length });
+  if (made.length > 0) events.push({ kind: 'manaAdded', seat: poolSeat, count: made.length });
   const also = found.ability.also ?? [];
   if (also.length > 0) {
     const extra = runImmediateEffects(next, seat, source, also);
@@ -381,7 +434,9 @@ export function activateManaAbility(
   const hurt = runManaTriggerDamage(next, seat, obj, found.ability, chosen);
   next = hurt.state;
   events.push(...hurt.events);
-  return { state: next, events };
+  return theyChoose && recipient !== undefined
+    ? { state: next, events, askColor: recipient }
+    : { state: next, events };
 }
 
 /** The damage of the triggered mana abilities that trigger as `tapped` is tapped for `produced` (`triggeredManaDamage`): the land deals it to `seat`, who tapped it. */

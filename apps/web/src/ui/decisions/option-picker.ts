@@ -47,6 +47,7 @@ export function optionPrompt(
       d.purpose === 'meldOrder' ||
       d.purpose === 'protectionColor' ||
       d.purpose === 'resolvingColor' ||
+      d.purpose === 'manaColor' ||
       d.purpose === 'resolvingValue' ||
       d.purpose === 'protectionCardType' ||
       d.purpose === 'counterPick' ||

@@ -22,9 +22,13 @@ export function manaChoiceLabel(
   color: ManaColor | null,
   combination: readonly ManaColor[] | undefined,
   extraColors?: readonly ManaColor[],
+  /** CR 605.1a, 608.2d (Victory Chimes, Spectral Searchlight): the seat of the player the mana is for, when it is not the player who taps. */
+  forPlayer?: number,
 ): string {
   // CR 605.1b, 106.1b: "adds an additional one mana of any color" on the land: the choice of the additional mana is part of the label.
   const extra = extraColors === undefined ? '' : `, plus an additional ${extraColors.join('')}`;
+  if (forPlayer !== undefined)
+    return `Ability ${abilityIndex + 1}: mana for player ${forPlayer + 1}`;
   if (combination !== undefined) return `Add ${comboText(combination)}${extra}`;
   if (color === null) {
     return extraColors === undefined

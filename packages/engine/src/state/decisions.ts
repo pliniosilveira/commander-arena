@@ -90,6 +90,11 @@ export type PriorityOption =
        * `Action.tappedMany` names. Absent for any other mana ability.
        */
       readonly tappedMany?: readonly ObjectId[];
+      /**
+       * For a mana ability that gives its mana to a player of the controller's choice ("{T}: A player of your choice adds {C}.", "{T}: Choose a player. That player adds one mana of any color
+       * they choose.", CR 605.1a, 106.4, 608.2d): one option for each other player still in the game (`Action.forPlayer`). Absent when the mana is the activator's own.
+       */
+      readonly forPlayer?: SeatId;
     }
   /** Suspend a card from the hand (CR 702.62a, D-128): a special action, see the `suspend` action. */
   | { readonly kind: 'suspend'; readonly object: ObjectId }
@@ -946,6 +951,8 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'secretOpponent'
     // CR 614.12a, 110.2 (Pendant of Prosperity): "enters under the control of an opponent of your choice": the options are `seat:<n>` of the opponents.
     | 'opponentControl'
+    // CR 106.1b, 605.1a (Spectral Searchlight): the player a mana ability gives its mana to chooses its color: the options are `W`, `U`, `B`, `R`, `G`; `source` is the permanent with the ability, whose controller has priority again after.
+    | 'manaColor'
     | 'option'
     | 'attackTarget'
     | 'assignOpponent'

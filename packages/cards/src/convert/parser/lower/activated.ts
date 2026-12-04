@@ -317,7 +317,16 @@ function lowerManaAbility(
   /** The sentence "Choose a color." came before (`lowerChosenColorDevotion`): the only place "that color" has a color to name. */
   colorChosen = false,
 ): LowerResult<readonly Ability[]> | null {
-  const [add, ...afterAdd] = clauses;
+  // Spectral Searchlight (CR 605.1a, 608.2d): "Choose a player. That player adds one mana of any color they choose." is one mana ability that gives its mana to a player the controller
+  // chooses as it is activated: the sentence that chooses is folded into the ability.
+  const choosesFirst = clauses[0]?.verb === 'chooseAPlayer';
+  const [add, ...afterAdd] = choosesFirst ? clauses.slice(1) : clauses;
+  if (choosesFirst && (add?.verb !== 'addMana' || add.args.afterChoice === undefined)) {
+    return failure(ability);
+  }
+  // "That player adds ..." only after "Choose a player." (nothing else says which player).
+  if (add?.args.afterChoice !== undefined && !choosesFirst) return failure(ability);
+  const toChosenPlayer = add?.args.forChosenPlayer !== undefined;
   // Issue 345 (Soulbright Flamekin, CR 605.1a): an ability whose first instruction is not "Add ..." is not the mana ability shape, whatever a later instruction (a conditional "add") does.
   if (add?.verb !== 'addMana') return null;
   const spec = add?.args.mana;
@@ -469,8 +478,22 @@ function lowerManaAbility(
   if (spendOnly?.monocoloredChosen === true && production.kind !== 'chosenColor') {
     return failure(spendClause ?? ability);
   }
+  // The mana of a player of the controller's choice is plain: fixed mana or one mana of any color, with no other effect, no rule about spending it and no count (`validateCard` checks it too).
+  if (
+    toChosenPlayer &&
+    ((production.kind !== 'fixed' && production.kind !== 'anyColor') ||
+      countsOwnCounters ||
+      add.args.times !== undefined ||
+      effects.length > 0 ||
+      (spendOnly !== undefined && spendOnly !== null) ||
+      (spentRider !== undefined && spentRider !== null) ||
+      costs.value.some((c) => c.kind !== 'tap' && c.kind !== 'mana'))
+  ) {
+    return failure(ability);
+  }
   const needs: FeatureRef[] = [
     'ability:mana',
+    ...(toChosenPlayer ? (['ability:manaToChosenPlayer'] as const) : []),
     ...(countsOwnCounters ? (['ability:manaCountOwnCounters'] as const) : []),
     ...(spendOnly?.xCost === true ? (['ability:manaSpendOnlyXCost'] as const) : []),
     ...(spendOnly?.abilitiesOnly === true ? (['ability:manaSpendOnlyAbilities'] as const) : []),
@@ -602,6 +625,7 @@ function lowerManaAbility(
       ? {}
       : { activateOnlyIf: restrictions.value.activateOnlyIf }),
     ...(restrictions.value.oncePerTurn === true ? { oncePerTurn: true as const } : {}),
+    ...(toChosenPlayer ? { toChosenPlayer: true as const } : {}),
   };
   return { ok: true, value: [value], rule: 'mana.tap-add' };
 }
@@ -1388,6 +1412,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:manaSpentRiderCopy',
   'ability:manaSpentRiderCounters',
   'ability:manaSpentRiderExile',
+  'ability:manaToChosenPlayer',
   'manaProduction:anyCombination',
   'manaProduction:anyColorDevotion',
   'manaProduction:anyColorAmount',

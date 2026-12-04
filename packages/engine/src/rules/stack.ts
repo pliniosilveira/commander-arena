@@ -1299,6 +1299,7 @@ export function answerResolutionEntersChosen(
     d.purpose === 'replacement' ||
     d.purpose === 'meldOrder' ||
     d.purpose === 'resolvingValue' ||
+    d.purpose === 'manaColor' ||
     d.purpose === 'counterPick' ||
     d.purpose === 'pile'
   )

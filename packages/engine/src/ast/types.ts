@@ -11677,6 +11677,14 @@ export interface ManaAbility {
    */
   readonly putCounter?: { readonly counter: string; readonly count: number };
   /**
+   * "{T}: A player of your choice adds {C}." (Victory Chimes), "{T}: Choose a player. That player adds one mana of any color they choose." (Spectral Searchlight; CR 605.1a, 106.4, 608.2d): the mana
+   * goes to the pool of a player the controller chooses as the ability is activated (the activation names them, `Action.forPlayer`; none means the controller). When the player is another one and
+   * the production is a choice of color, that player chooses the color (a `chooseOption` decision of purpose `manaColor`). The payment planner counts the source for its controller only, which is
+   * the choice of the controller as the player. Only an ordinary mana ability of a permanent on the battlefield with a fixed production or one mana of any color: no `also`, `putCounter`, `instead`,
+   * `spendOnly` or `spentRider` (`validateCard`).
+   */
+  readonly toChosenPlayer?: true;
+  /**
    * Other effects of the same ability (CR 605.1a allows them): "~ deals 1 damage to you." They
    * run right after the mana is added, in the same resolution (CR 605.3b). Only effects with
    * no target and no decision are valid: damage to you, you lose life, you gain life.
