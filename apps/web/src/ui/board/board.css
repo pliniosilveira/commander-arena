@@ -2300,8 +2300,9 @@
 }
 
 /* Arrows from each blocker to the attacker it blocks (issue 19), in the colour of the pair. */
-.block-arrows {
-  /* Under the dialogs and the preview, over the tiles. */
+.pnl-arrows.block-arrows {
+  /* Under the dialogs and the preview, over the tiles. The doubled class wins over `.pnl-arrows`
+     (z-index 60, panels.css), which may come later in the built stylesheet. */
   z-index: 20;
 }
 .block-arrow .pnl-arrow-shaft {

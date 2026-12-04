@@ -114,7 +114,8 @@
 
 /* Who attacks whom: a red arrow from each attacker to the life of the player it attacks
    (`AttackArrows.tsx`), faint once the attacker is blocked, and a red ring around the attacked mat. */
-.attack-arrows {
+/* Doubled class: `.pnl-arrows` (z-index 60, panels.css) may come later in the built stylesheet. */
+.pnl-arrows.attack-arrows {
   z-index: 19;
 }
 .attack-arrow .pnl-arrow-shaft {
