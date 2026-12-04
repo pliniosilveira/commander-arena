@@ -29,7 +29,9 @@ export type TriggerRule =
   | 'life-drop'
   | 'new-threat'
   /** Not a trigger: the scheduled defensive plan, when it is skipped (`defenseTier`), for the record. */
-  | 'defense-plan';
+  | 'defense-plan'
+  /** Not a trigger: the scheduled post-combat plan, when it is skipped (nothing to play), for the record. */
+  | 'postcombat-plan';
 
 export interface Trigger {
   readonly rule: TriggerRule;
