@@ -22,6 +22,8 @@ export interface Tap {
   readonly sacrifice?: ObjectId;
   /** The permanent a cost "Tap an untapped creature you control" taps (D-625): chosen when there is more than one to tap. */
   readonly tapped?: ObjectId;
+  /** How many counters a cost "Remove any number of storage counters from this land" removes (Mage-Ring Network, CR 118.3): chosen when the engine offers more than one (the engine takes one when it is left out). */
+  readonly removed?: number;
 }
 
 type Sources = PayManaDecision['manaSources'];
@@ -52,13 +54,19 @@ export function asksTapped(source: Source): boolean {
   return (source.tappables?.length ?? 0) > 1;
 }
 
-/** True when the player must say something before the source is tapped: a color, a combination, what to sacrifice or what to tap. */
+/** True when the player must say how many counters the source's cost removes ("Remove any number of storage counters from this land", CR 118.3): it may remove more than one. */
+export function asksRemoved(source: Source): boolean {
+  return (source.removeUpTo ?? 0) > 1;
+}
+
+/** True when the player must say something before the source is tapped: a color, a combination, what to sacrifice, what to tap or how many counters to remove. */
 export function asksChoice(source: Source): boolean {
   return (
     asksColor(source) ||
     asksCombination(source) ||
     asksSacrifice(source) ||
     asksTapped(source) ||
+    asksRemoved(source) ||
     asksExtra(source)
   );
 }
@@ -138,6 +146,21 @@ export function setTapTapped(
   const offered = sources.find((s) => s.object === object && s.abilityIndex === abilityIndex);
   if (offered === undefined || !(offered.tappables ?? []).includes(tapped)) return taps;
   return putTap(taps, { ...plainTap(object, offered), tapped });
+}
+
+/**
+ * Taps the source's ability removing `removed` counters (Mage-Ring Network, CR 118.3, 122.1): at least one and at most what the engine offered (`removeUpTo`); anything else changes nothing.
+ */
+export function setTapRemoved(
+  taps: readonly Tap[],
+  sources: Sources,
+  object: ObjectId,
+  abilityIndex: number,
+  removed: number,
+): readonly Tap[] {
+  const offered = sources.find((s) => s.object === object && s.abilityIndex === abilityIndex);
+  if (offered === undefined || removed < 1 || removed > (offered.removeUpTo ?? 0)) return taps;
+  return putTap(taps, { ...plainTap(object, offered), removed });
 }
 
 /** Puts the tap in the payment: it replaces an earlier tap of the source and keeps its place. */

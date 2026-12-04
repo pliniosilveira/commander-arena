@@ -1,5 +1,5 @@
 {
-  "parserVersion": 251,
+  "parserVersion": 252,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -696,19 +696,10 @@
     "0727dc95-03df-4a2c-aed5-73fb840f3db7": {
       "name": "Abstruse Archaic",
       "group": "acceptance",
-      "status": "unsupported",
-      "unparsed": [
-        {
-          "face": 0,
-          "ability": 1,
-          "text": "{1}, {T}: Copy target activated or triggered ability you control from a colorless source. You may choose new targets for the copy.",
-          "reason": "unrecognised",
-          "slot": "effect",
-          "closestRule": "effect.copy-spell"
-        }
-      ],
+      "status": "supported",
+      "unparsed": [],
       "reasons": [],
-      "ast": "2d8e9c48"
+      "ast": "6a7a31c1"
     },
     "07617648-6490-4719-acec-7705671f7e01": {
       "name": "Protege's Awakening",
@@ -1595,19 +1586,10 @@
     "136596a0-b179-40be-b42d-c0b992621c95": {
       "name": "Mage-Ring Network",
       "group": "acceptance",
-      "status": "unsupported",
-      "unparsed": [
-        {
-          "face": 0,
-          "ability": 2,
-          "text": "{T}, Remove any number of storage counters from ~: Add {C} for each storage counter removed this way.",
-          "reason": "unrecognised",
-          "slot": "amount",
-          "closestRule": "cost.remove-counters"
-        }
-      ],
+      "status": "supported",
+      "unparsed": [],
       "reasons": [],
-      "ast": "72e2aead"
+      "ast": "0c03a750"
     },
     "1372dd15-cdb9-470c-b3e8-3423697e46e8": {
       "name": "Tree of Redemption",
@@ -20862,7 +20844,7 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2311,
+      "supported": 2313,
       "total": 2329
     }
   }

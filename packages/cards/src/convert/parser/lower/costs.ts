@@ -351,6 +351,12 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
       return options.ordinary === true
         ? ok({ kind: 'removeAllCounters', counter: cost.counter })
         : failure(cost);
+    case 'removeCountersAnyNumber':
+      // "Remove any number of storage counters from ~" (Mage-Ring Network, CR 118.3, 122.1, 605.3b): the engine's `removeCountersAnyNumber`, the cost of a mana ability whose mana is
+      // made for each counter; the number is chosen as it is activated, which nothing else has a way to run.
+      return options.mana === true
+        ? ok({ kind: 'removeCountersAnyNumber', counter: cost.counter })
+        : failure(cost);
     case 'rollDie':
       // "Roll a d8" (Clay Golem, CR 706.1, 602.2b): rolled as an ordinary activated ability is activated; the effect reads its result.
       return options.ordinary === true ? ok({ kind: 'rollDie', sides: cost.sides }) : failure(cost);

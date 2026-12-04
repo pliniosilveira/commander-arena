@@ -39,6 +39,8 @@ export function manaAction(
     ...(o.extraColors === undefined ? {} : { extraColors: o.extraColors }),
     ...(o.sacrifice === undefined ? {} : { sacrifice: o.sacrifice }),
     ...(o.tapped === undefined ? {} : { tapped: o.tapped }),
+    // CR 118.3, 122.1 (Mage-Ring Network): how many counters a cost "Remove any number of storage counters" removes.
+    ...(o.removed === undefined ? {} : { removed: o.removed }),
     // CR 107.3 (Hazel of the Rootbloom): the permanents a cost "Tap X untapped tokens you control" taps.
     ...(o.tappedMany === undefined ? {} : { tappedMany: o.tappedMany }),
   };
@@ -146,9 +148,12 @@ export function menuItems(decision: PriorityDecision, id: ObjectId, index?: Inde
     if (o.kind !== 'activateAbility' || o.source !== id) continue;
     const life = lifeNote(lifeCostOf(card, o.color, o.combination));
     const base =
-      o.color === null && o.combination === undefined && o.extraColors === undefined
+      o.color === null &&
+      o.combination === undefined &&
+      o.extraColors === undefined &&
+      o.removed === undefined
         ? `Mana ability ${o.abilityIndex + 1}`
-        : manaChoiceLabel(o.abilityIndex, o.color, o.combination, o.extraColors);
+        : manaChoiceLabel(o.abilityIndex, o.color, o.combination, o.extraColors, o.removed);
     // D-222: one item for each permanent a cost "Sacrifice a Spirit" may give up.
     // D-625: one item for each permanent a cost "Tap an untapped creature you control" may tap.
     const what =
@@ -158,7 +163,7 @@ export function menuItems(decision: PriorityDecision, id: ObjectId, index?: Inde
           ? `${base}, tapping ${index === undefined ? 'it' : nameOf(index, o.tapped)}`
           : base;
     items.push({
-      key: `mana-${o.abilityIndex}-${o.combination?.join('') ?? o.color ?? 'x'}${o.extraColors === undefined ? '' : `+${o.extraColors.join('')}`}${o.sacrifice === undefined ? '' : `-${o.sacrifice}`}${o.tapped === undefined ? '' : `-t${o.tapped}`}`,
+      key: `mana-${o.abilityIndex}-${o.combination?.join('') ?? o.color ?? 'x'}${o.extraColors === undefined ? '' : `+${o.extraColors.join('')}`}${o.sacrifice === undefined ? '' : `-${o.sacrifice}`}${o.tapped === undefined ? '' : `-t${o.tapped}`}${o.removed === undefined ? '' : `-r${o.removed}`}`,
       label: life === '' ? what : `${what} (${life.toLowerCase()})`,
       action: manaAction(id, o),
     });

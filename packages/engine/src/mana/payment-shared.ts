@@ -65,6 +65,12 @@ export interface PaymentSource {
    */
   readonly exileCost?: number;
   /**
+   * Each outcome of this source spends as many counters of its permanent as it makes mana ("{T}, Remove any number of storage counters from this land: Add {C} for each storage
+   * counter removed this way", CR 118.3, 122.1): the planner weighs the counters like any other extra cost, so a plan takes no more of them than the payment needs and leaves them
+   * for other sources where it can.
+   */
+  readonly spendsCounters?: true;
+  /**
    * The extra-effect preference of the planner counts the life this source costs, not just that it costs some: the several-uses sources of a mana ability a player was given
    * (`rules/player-mana.ts`) must lose to a permanent that makes the same mana for less life. Absent for every source of a permanent.
    */

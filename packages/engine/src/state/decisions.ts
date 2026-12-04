@@ -103,6 +103,11 @@ export type PriorityOption =
        */
       readonly exileCandidates?: readonly ObjectId[];
       readonly exileCount?: number;
+      /**
+       * For a mana ability whose cost removes any number of counters from its permanent (Mage-Ring Network, CR 118.3, 122.1): the number removed by this option, one option for each number
+       * from 1 up to the counters on it, also the mana it makes. Absent for any other mana ability.
+       */
+      readonly removed?: number;
     }
   /** Suspend a card from the hand (CR 702.62a, D-128): a special action, see the `suspend` action. */
   | { readonly kind: 'suspend'; readonly object: ObjectId }
@@ -285,6 +290,11 @@ export interface PayManaDecision extends DecisionBase {
      */
     readonly exileCandidates?: readonly ObjectId[];
     readonly exileCount?: number;
+    /**
+     * Set when the ability's cost removes any number of counters from its permanent (Mage-Ring Network, CR 118.3, 122.1): the most it may remove (the counters on it now). A manual tap names
+     * how many as `removed` (at least 1); `payAuto` removes only as many as the payment needs from this source.
+     */
+    readonly removeUpTo?: number;
   }[];
   /**
    * `'ward'`, `'counterUnlessPays'`: the cost is not a spell's or an ability's but the one a
