@@ -182,7 +182,7 @@ import { runPileSeparate, startPileSeparate } from './pile-separate';
 import { runYouCantAttackPlayers, runYouCantSacrifice } from './player-bans';
 import { runGrantCastAsThoughFlash } from './player-flash';
 import { runGrantPlayerHexproof } from './player-hexproof';
-import { runPlayerCantCast, runPlayerLock } from './player-lock';
+import { runPlayerCantCast, runPlayerLock, runPlayerProtectionFromChosen } from './player-lock';
 import { runGrantPlayerManaAbility } from './player-mana';
 import { runPopulate } from './populate';
 import { becomePrepared, prepareCardOf } from './prepare';
@@ -212,7 +212,7 @@ import { runEachPlayerRollsBarHighest } from './roll-off';
 import { controlledCandidates, sacrificeCandidates, sacrificePermanent } from './sacrifice';
 import { runChooseSacrifice, sacrificeInstructions } from './sacrifice-choice';
 import { runDiscard, runSearch } from './search';
-import { rememberSecretChoice } from './secret-choice';
+import { rememberSecretChoice, secretChoiceOf } from './secret-choice';
 import {
   apnapOrder,
   matchesFilter,
@@ -5664,6 +5664,10 @@ function runEffect(
     case 'preventPlayerLifeTotalChange':
       return runPlayerLock(state, effect, ctx, targets);
 
+    case 'grantPlayerProtectionFromChosenPlayer':
+      // CR 702.16k (Guardian Archon): protection from the player the source chose secretly (`rules/player-lock.ts`).
+      return runPlayerProtectionFromChosen(state, effect, ctx, targets);
+
     case 'playerCantCastSpells':
       // CR 101.2, 611.2a: the players can't cast spells until end of turn (`rules/player-lock.ts`).
       return runPlayerCantCast(state, effect, ctx, targets);
@@ -5831,6 +5835,21 @@ function runEffect(
     case 'grantAbility':
     case 'grantKeyword':
     case 'restrict':
+      // CR 702.16k (Guardian Archon): "gains protection from the chosen player" is protection from the player the source chose secretly, read as the effect resolves.
+      if (
+        effect.kind === 'grantKeyword' &&
+        effect.keyword.kind === 'protection' &&
+        effect.keyword.from === 'chosenPlayer'
+      ) {
+        const chosen = secretChoiceOf(state, ctx.source)?.player;
+        if (chosen === undefined) return done(state);
+        return runContinuous(
+          state,
+          { ...effect, keyword: { kind: 'protection', from: 'player', player: chosen } },
+          ctx,
+          targets,
+        );
+      }
       // D-451 (CR 702.16, 608.2d): "gains protection from the color of your choice": the controller chooses the color first (rules/protection-choice.ts).
       if (givesProtectionOfChoice(effect)) {
         return done(state, [], [{ kind: 'protectionColor', effect, chosen: null }]);

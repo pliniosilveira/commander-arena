@@ -236,7 +236,12 @@ export function checkGrantedKeyword(k: Keyword, path: string, out: AstIssue[]): 
           if (!isOneOf(c, COLORS)) issue(out, `${path}.colors[${i}]`, `unknown color ${String(c)}`);
         });
       }
-    } else if (k.from === 'colorOfChoice' || k.from === 'cardTypeOfChoice') {
+    } else if (
+      k.from === 'colorOfChoice' ||
+      k.from === 'cardTypeOfChoice' ||
+      k.from === 'chosenPlayer' ||
+      k.from === 'player'
+    ) {
       // D-451, D-514: asked as an effect resolves; a static ability or a printed keyword has nothing to ask.
       issue(
         out,

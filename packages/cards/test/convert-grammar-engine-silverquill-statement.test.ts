@@ -710,3 +710,122 @@ describe('Stinging Study: the mana value of a commander you own', () => {
     expect(b.state.seats[0]?.hand).toHaveLength(1);
   });
 });
+
+// Guardian Archon: "Flying. As this creature enters, secretly choose an opponent. Reveal the player you chose: You and target permanent you control each gain protection from the chosen player
+// until end of turn. Activate only once."
+// Pins: CR 614.12a (as it enters), CR 701.20a (reveal), CR 702.16k (protection from a player), 702.16b (can't be targeted), 702.16e (damage is prevented), 113.7a, 3 seats.
+describe('Guardian Archon: protection from the player it chose', () => {
+  const ARCHON = real('Guardian Archon');
+  const BOUNCE = parsed(
+    'SYNTHETIC Bounce',
+    'Instant',
+    "Return target creature to its owner's hand.",
+    {
+      manaCost: '{U}',
+      colors: ['U'],
+    },
+  );
+  const ZAP = parsed('SYNTHETIC Zap', 'Instant', 'SYNTHETIC Zap deals 2 damage to any target.', {
+    manaCost: '{R}',
+    colors: ['R'],
+  });
+  const table = () =>
+    scenario({ seats: 3 })
+      .define(ARCHON)
+      .define(BOUNCE)
+      .define(ZAP)
+      .seat(0)
+      .library('Plains', { count: 8 })
+      .hand(ARCHON.name)
+      .battlefield('Plains', { count: 6 })
+      .battlefield('Grizzly Bears', { label: 'mine' })
+      .seat(1)
+      .library('Island', { count: 8 })
+      .hand(BOUNCE.name, ZAP.name)
+      .battlefield('Island', { count: 2 })
+      .battlefield('Mountain', { count: 2 })
+      .seat(2)
+      .library('Island', { count: 8 })
+      .hand(BOUNCE.name, ZAP.name)
+      .battlefield('Island', { count: 2 })
+      .battlefield('Mountain', { count: 2 })
+      .at('precombatMain', { active: 0 })
+      .build();
+  const give = (g: ReturnType<typeof table>, seat: number) => {
+    while (g.deciding !== seat) g.pass();
+  };
+  /** Seat 0 casts the Archon, secretly chooses seat 1 and activates the ability at their own Bears. */
+  const armed = () => {
+    const g = table();
+    g.act(0).cast(ARCHON.name, { pay: true });
+    g.passAll();
+    const d = g.state.pending;
+    expect(d?.kind).toBe('chooseOption');
+    if (d?.kind === 'chooseOption') {
+      expect(d.purpose).toBe('secretOpponent');
+      expect(d.seat).toBe(0);
+      expect(d.options).toEqual(['seat:1', 'seat:2']);
+    }
+    g.act(0).chooseOption('seat:1');
+    return g;
+  };
+
+  test('the opponent chosen is hidden from the other players, in the log too', () => {
+    const g = table();
+    const mark = g.mark();
+    g.act(0).cast(ARCHON.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseOption('seat:2');
+    const logged = JSON.stringify(g.eventsSince(mark));
+    expect(logged).not.toContain('seat:2');
+    expect(g.view(0).battlefield.find((o) => o.name === ARCHON.name)?.secretChoice).toBeDefined();
+    expect(g.view(1).battlefield.find((o) => o.name === ARCHON.name)?.secretChoice).toBeUndefined();
+    g.expect.invariants();
+  });
+
+  test('the chosen player cannot target the permanent or the controller, the other opponent can', () => {
+    const g = armed();
+    g.act(0).activate(ARCHON.name, { targets: ['mine'], pay: true });
+    g.passAll();
+    give(g, 1);
+    expect(() => g.act(1).cast(BOUNCE.name, { targets: ['mine'], pay: true })).toThrow();
+    g.act(1).cancel();
+    expect(() => g.act(1).cast(ZAP.name, { targets: [{ player: 0 }], pay: true })).toThrow();
+    g.act(1).cancel();
+    give(g, 2);
+    g.act(2).cast(ZAP.name, { targets: [{ player: 0 }], pay: true });
+    g.passAll();
+    expect(g.state.seats[0]?.life).toBe(38);
+    g.expect.invariants();
+  });
+
+  test('damage from the chosen player to the permanent is prevented (CR 702.16e)', () => {
+    const g = armed();
+    g.act(0).activate(ARCHON.name, { targets: ['mine'], pay: true });
+    g.passAll();
+    // Seat 2 was not chosen, so its Zap still kills the protected Bears.
+    give(g, 2);
+    g.act(2).cast(ZAP.name, { targets: ['mine'], pay: true });
+    g.passAll();
+    g.expect.zone('Grizzly Bears', 'graveyard', { seat: 0 });
+  });
+
+  test('the ability can be activated once only', () => {
+    const g = armed();
+    g.act(0).activate(ARCHON.name, { targets: ['mine'], pay: true });
+    g.passAll();
+    give(g, 0);
+    expect(() => g.act(0).activate(ARCHON.name, { targets: ['mine'], pay: true })).toThrow();
+  });
+
+  test('the protection ends with the turn', () => {
+    const g = armed();
+    g.act(0).activate(ARCHON.name, { targets: ['mine'], pay: true });
+    g.passAll();
+    g.advanceTo('precombatMain', { turn: 'next' });
+    while (g.state.turn.activeSeat !== 1) g.advanceTo('precombatMain', { turn: 'next' });
+    g.act(1).cast(ZAP.name, { targets: [{ player: 0 }], pay: true });
+    g.passAll();
+    expect(g.state.seats[0]?.life).toBe(38);
+  });
+});

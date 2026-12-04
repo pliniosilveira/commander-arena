@@ -1304,15 +1304,19 @@ export function answerResolutionEntersChosen(
   )
     return null;
   const head = res.queue[0];
-  const events: GameEvent[] = [
-    {
-      kind: 'optionChosen',
-      seat: d.seat,
-      source: d.source,
-      purpose: d.purpose,
-      option,
-    },
-  ];
+  // CR 614.12a (Guardian Archon): the opponent chosen secretly is not logged.
+  const events: GameEvent[] =
+    d.purpose === 'secretOpponent'
+      ? []
+      : [
+          {
+            kind: 'optionChosen',
+            seat: d.seat,
+            source: d.source,
+            purpose: d.purpose,
+            option,
+          },
+        ];
   // A token that is about to be created (nothing exists to point at): the instruction keeps the answer.
   if (head?.kind === 'enterToken' && head.chosen === null && d.source === res.object) {
     const updated: Instruction = { ...head, chosen };

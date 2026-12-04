@@ -485,6 +485,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 506.4 (Observed Stasis): "Remove enchanted creature from combat."
     'removeFromCombat',
     'grantPlayerProtectionEverything',
+    // Guardian Archon: "You ... gain protection from the chosen player until end of turn" (`grantPlayerProtectionFromChosenPlayer`, CR 702.16k).
+    'grantPlayerProtectionFromChosenPlayer',
     'preventPlayerLifeTotalChange',
     // CR 101.2: "You can't cast additional spells this turn."
     'playerCantCastSpells',
@@ -4189,6 +4191,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   grantCastAsThoughFlash: true,
   grantPlayerManaAbility: true,
   grantPlayerProtectionEverything: true,
+  grantPlayerProtectionFromChosenPlayer: true,
   preventPlayerLifeTotalChange: true,
   playerCantCastSpells: true,
   mill: true,

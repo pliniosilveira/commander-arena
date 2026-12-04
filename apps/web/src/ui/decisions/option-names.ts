@@ -65,7 +65,7 @@ export function isChapterChoice(d: Asked): boolean {
 
 /** True for "As this creature enters, choose a player" (CR 614.12a, 607.2d): the options are `seat:<n>`, the players still in the game. */
 export function isPlayerChoice(d: Asked): boolean {
-  return d.purpose === 'player';
+  return d.purpose === 'player' || d.purpose === 'secretOpponent';
 }
 
 /** True for "As this creature enters, choose a card type" (CR 614.12a, 205.2a, D-376): the options are the card types of the engine. */
@@ -153,6 +153,9 @@ export function namedOptionPrompt(
       : `Choose one for ${d.sourceName}: ${optionList(d.options)}.`;
   }
   if (isCardTypeChoice(d)) return `As ${d.sourceName} enters, choose a card type.`;
+  // CR 614.12a (Guardian Archon): the other players are not told which opponent it is.
+  if (d.purpose === 'secretOpponent')
+    return `As ${d.sourceName} enters, secretly choose an opponent.`;
   if (isPlayerChoice(d)) return `As ${d.sourceName} enters, choose a player.`;
   // CR 105.1, 608.2d (Oona): asked as the ability resolves, so there is no "enters".
   if (isResolvingColorChoice(d)) return `Choose a color for ${d.sourceName}.`;

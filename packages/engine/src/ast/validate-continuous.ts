@@ -404,7 +404,11 @@ export function checkContinuousEffect(
           } else {
             checkEnumList(out, `${path}.keyword.colors`, e.keyword.colors, COLORS, 'color');
           }
-        } else if (e.keyword.from !== 'colorOfChoice' && e.keyword.from !== 'cardTypeOfChoice') {
+        } else if (
+          e.keyword.from !== 'colorOfChoice' &&
+          e.keyword.from !== 'cardTypeOfChoice' &&
+          e.keyword.from !== 'chosenPlayer'
+        ) {
           issue(
             out,
             `${path}.keyword`,

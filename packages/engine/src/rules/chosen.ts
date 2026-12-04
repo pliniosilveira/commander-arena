@@ -20,7 +20,8 @@ export type ChoiceKind =
   | 'planeswalkerType'
   | 'lifePaid'
   | 'player'
-  | 'cardName';
+  | 'cardName'
+  | 'secretOpponent';
 
 /** The option of the question that stands for `seat` (`seat:<n>`), as the other player questions spell it. */
 export const playerOption = (seat: SeatId): string => `seat:${seat}`;
@@ -68,6 +69,13 @@ export function optionsFor(
     if (game === undefined) return [];
     return game.state.seats.flatMap((s, i) => (s.hasLost ? [] : [playerOption(i)]));
   }
+  // CR 102.2, 614.12a (Guardian Archon): "secretly choose an opponent" is any opponent of the chooser still in the game, in seat order.
+  if (what === 'secretOpponent') {
+    if (game === undefined) return [];
+    return game.state.seats.flatMap((s, i) =>
+      s.hasLost || i === game.seat ? [] : [playerOption(i)],
+    );
+  }
   if (what === 'cardName') return game === undefined ? [] : visibleNonlandNames(game.state);
   // CR 119.4, 119.4b: "pay any amount of life": 0 can always be paid, and no more than the life total.
   if (what === 'lifePaid')
@@ -100,6 +108,11 @@ export function chosenFromOption(
   if (what === 'player') {
     const seat = seatOfOption(option);
     return seat === null ? null : { player: seat };
+  }
+  // The secret opponent only travels with the entering permanent, which keeps it as `secretChoice`, never as a public `chosen` value.
+  if (what === 'secretOpponent') {
+    const seat = seatOfOption(option);
+    return seat === null ? null : { secretOpponent: seat };
   }
   // CR 201.2: a card name is the exact text; any non-empty one-line text up to `MAX_CARD_NAME_LENGTH` is taken, the engine cannot check it against every card.
   if (what === 'cardName') {

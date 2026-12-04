@@ -5615,6 +5615,16 @@ export type Effect =
       readonly mana: ManaColor;
       readonly duration: 'untilEndOfTurn';
     }
+  /**
+   * "You and target permanent you control each gain protection from the chosen player until end of turn", the part about the player (Guardian Archon, CR 702.16k, 702.16b, 702.16e): the
+   * players `player` names have protection from the player the permanent with the ability chose secretly, as the effect resolves (last-known information, CR 113.7a), until end of turn:
+   * spells and abilities that player controls can't target them and damage from objects that player controls is prevented. Nothing happens when the permanent chose no player.
+   */
+  | {
+      readonly kind: 'grantPlayerProtectionFromChosenPlayer';
+      readonly player: PlayerSelector;
+      readonly duration: 'untilEndOfTurn';
+    }
   /** "Target player gains protection from everything until their next turn" (D-607, CR 702.16). */
   | {
       readonly kind: 'grantPlayerProtectionEverything';
@@ -8285,6 +8295,14 @@ export type Keyword =
    */
   | { readonly kind: 'protection'; readonly from: 'cardTypeOfChoice' }
   /**
+   * "You and target permanent you control each gain protection from the chosen player until end of turn" (CR 702.16k, 607.2d; Guardian Archon): protection from the player the permanent
+   * with the ability chose secretly (`GameObject.secretChoice`), read as the effect resolves, from last-known information when the permanent is gone (CR 113.7a); nothing is given when it chose none.
+   * Only a `grantKeyword` effect may carry it, and it is replaced by `from: 'player'` before the continuous effect is made.
+   */
+  | { readonly kind: 'protection'; readonly from: 'chosenPlayer' }
+  /** What `from: 'chosenPlayer'` becomes once applied (CR 702.16k), never written in a card: protection from each object `player` controls, and each object they own that nobody else controls. */
+  | { readonly kind: 'protection'; readonly from: 'player'; readonly player: SeatId }
+  /**
    * CR 702.73a (Changeling): a characteristic-defining ability, "This object is every creature type"
    * (CR 604.3), in layer 4 first (CR 613.3), working in every zone, also in a hand or a library. The
    * creature types are the CR 205.3m list (`CREATURE_TYPES`). It is read from the object's printed
@@ -9730,8 +9748,12 @@ export type Replacement =
         | 'planeswalkerType'
         | 'lifePaid'
         | 'player'
-        | 'cardName';
+        | 'cardName'
+        | 'secretOpponent';
       /**
+       * `secretOpponent` ("As this creature enters, secretly choose an opponent", Guardian Archon, CR 614.12a, 102.2): the controller chooses one of their opponents still in the game as the permanent
+       * enters; the answer is kept as the permanent's secret choice (`GameObject.secretChoice`, shown only to the player who chose it until it is revealed) and read by what reads that choice
+       * ("Reveal the player you chose", `chosenPlayer`), never as `GameObject.chosen`.
        * For `what: 'option'` (D-151, "As this enchantment enters, choose Khans or Dragons"): the names the controller chooses among, at least two
        * different ones, as the card writes them. The answer is kept on the permanent (`GameObject.chosen.option`) and read by the condition
        * `chosenOption` of the abilities that are linked to it ("Khans — ...", CR 607.2d). With `what: 'cardType'` (Cloud Key, CR 205.2a: "choose artifact, creature, enchantment,

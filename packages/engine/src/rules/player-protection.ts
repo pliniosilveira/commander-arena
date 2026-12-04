@@ -16,7 +16,7 @@ import type { GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
 import { mayHaveStatic } from './printed-statics';
-import { sourceTypes } from './protection';
+import { sourceBelongsTo, sourceTypes } from './protection';
 
 /** Whether the player has a permanent on the battlefield with a static ability of the kind. */
 function hasStaticOf(state: GameState, seat: SeatId, kind: StaticEffect['kind']): boolean {
@@ -64,6 +64,17 @@ export function playerHasProtectionFrom(
       (effect) =>
         effect.change.kind === 'playerProtectionEverything' &&
         (effect.players ?? []).includes(seat),
+    )
+  ) {
+    return true;
+  }
+  // CR 702.16k (Guardian Archon): protection from a player stops every object that player controls.
+  if (
+    state.continuousEffects.some(
+      (effect) =>
+        effect.change.kind === 'playerProtectionFromPlayer' &&
+        (effect.players ?? []).includes(seat) &&
+        sourceBelongsTo(state, source, effect.change.from),
     )
   ) {
     return true;

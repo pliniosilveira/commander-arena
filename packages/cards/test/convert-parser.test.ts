@@ -796,6 +796,7 @@ describe('unmatched abilities', () => {
       'condition.if-you-do',
       'effect.exile-top-face-down-look',
       'effect.token-leaves-return-exiled',
+      'effect.you-and-permanent-gain-protection-from-chosen-player',
       'effect.secretly-choose-opponent',
       'effect.exile-attacker-if-chosen-player',
       'effect.cast-instant-and-sorcery-from-graveyard-x',

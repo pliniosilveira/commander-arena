@@ -95,7 +95,65 @@ export const EFFECT_EXILE_ATTACKER_IF_CHOSEN_PLAYER = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.you-and-permanent-gain-protection-from-chosen-player`: "You and target permanent you control each gain protection from the chosen player until end of turn." (Guardian Archon,
+ * CR 702.16k: protection from a player; CR 115.1 the target; 607.2d the chosen player is the one the permanent with the ability chose secretly): the controller and one target permanent
+ * they control have protection from that player for the turn. Not read: another subject ("target creature and you", "you and each creature"), a permanent the controller does not control,
+ * "gains" with the singular, another player ("from target opponent", "from each opponent"), another duration, no duration.
+ */
+export const EFFECT_YOU_AND_PERMANENT_PROTECTION_FROM_CHOSEN = defineRule<Clauses>({
+  id: 'effect.you-and-permanent-gain-protection-from-chosen-player',
+  family: 'effect',
+  leading: ['you'],
+  cites: [
+    'CR 702.16k (Protection)',
+    'CR 702.16b (Protection)',
+    'CR 115.1 (Targets)',
+    'CR 607.2d (Linked Abilities)',
+  ],
+  examples: [
+    'you and target permanent you control each gain protection from the chosen player until end of turn',
+    'You and target permanent you control each gain protection from the chosen player until end of turn',
+  ],
+  rejects: [
+    'you and target permanent you control each gain protection from the chosen player',
+    'you and target permanent you control each gain protection from an opponent until end of turn',
+    'you and target permanent you control gain protection from the chosen player until end of turn',
+    'you and target permanent an opponent controls each gain protection from the chosen player until end of turn',
+    'you and each permanent you control each gain protection from the chosen player until end of turn',
+    'you and target creature you control each gain protection from the chosen player until end of turn',
+    'you and target permanent you control each gain protection from the chosen player until your next turn',
+    'target permanent you control and you each gain protection from the chosen player until end of turn',
+  ],
+  parse: single(
+    'effect.you-and-permanent-gain-protection-from-chosen-player',
+    sequence(
+      literal('you and '),
+      operands(
+        ['noun.target-permanent'],
+        'effect.you-and-permanent-gain-protection-from-chosen-player',
+        {
+          accept: (n) =>
+            n.det === 'target' &&
+            !n.plural &&
+            n.filter.controller === 'you' &&
+            n.filter.types === undefined,
+          locate: (n) => n.span.start,
+        },
+      ),
+      pattern(
+        new RegExp(
+          ` each gain protection from the chosen player until end of turn${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    ),
+    ([, objects]) => ({ verb: 'protectionFromChosenPlayer', args: { objects } }),
+  ),
+});
+
 export const SECRET_PLAYER_EFFECT_RULES = [
+  EFFECT_YOU_AND_PERMANENT_PROTECTION_FROM_CHOSEN,
   EFFECT_SECRETLY_CHOOSE_OPPONENT,
   EFFECT_EXILE_ATTACKER_IF_CHOSEN_PLAYER,
 ];

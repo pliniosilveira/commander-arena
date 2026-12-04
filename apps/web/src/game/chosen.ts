@@ -29,6 +29,7 @@ export function optionText(
     | 'lifePaid'
     | 'player'
     | 'cardName'
+    | 'secretOpponent'
     | 'attackTarget'
     | 'assignOpponent'
     | 'clashOpponent'
@@ -60,6 +61,7 @@ export function optionText(
     purpose === 'clashOpponent' ||
     purpose === 'playerChoice' ||
     purpose === 'player' ||
+    purpose === 'secretOpponent' ||
     purpose === 'protector' ||
     purpose === 'chooseOpponent'
   ) {
@@ -84,6 +86,7 @@ export function purposeNoun(
     | 'lifePaid'
     | 'player'
     | 'cardName'
+    | 'secretOpponent'
     | 'attackTarget'
     | 'assignOpponent'
     | 'clashOpponent'
@@ -117,6 +120,7 @@ export function purposeNoun(
   if (purpose === 'assignOpponent') return 'opponent to gain control';
   if (purpose === 'clashOpponent') return 'opponent to clash with';
   if (purpose === 'playerChoice' || purpose === 'player') return 'player';
+  if (purpose === 'secretOpponent') return 'opponent';
   if (purpose === 'cardName') return 'nonland card name';
   if (purpose === 'protector') return 'protector';
   if (purpose === 'chooseOpponent') return 'opponent';

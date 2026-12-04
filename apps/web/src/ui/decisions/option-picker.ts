@@ -65,6 +65,9 @@ export function optionPrompt(
       ...(d.seat === undefined ? {} : { seat: d.seat }),
     });
   }
+  // CR 614.12a (Guardian Archon).
+  if (d.purpose === 'secretOpponent')
+    return `As ${d.sourceName} enters, secretly choose an opponent.`;
   // CR 119.4, 614.12: "As ~ enters, pay any amount of life."
   if (d.purpose === 'lifePaid') return lifePaidPrompt(d);
   // D-303 (CR 700.3): the pile question has its own dialog and words (`piles-words.ts`); this is the plain fallback of a caller that reads the prompt anyway.

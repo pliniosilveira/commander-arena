@@ -407,6 +407,8 @@ export interface ChosenValues {
   readonly planeswalkerType?: Subtype;
   /** The player "As this enters, choose a player" chose (CR 614.12a, 607.2d), a seat of the game. */
   readonly player?: SeatId;
+  /** The opponent "As this enters, secretly choose an opponent" chose (Guardian Archon): carried to the entering permanent, which keeps it as `secretChoice` (never stored in `chosen`). */
+  readonly secretOpponent?: SeatId;
   /** The card name "As this enters, choose a nonland card name" chose (CR 201.2): any non-empty text, as the engine has no list of every card. */
   readonly cardName?: string;
   /** A name chosen from a list the card gives (D-151: "choose Khans or Dragons"). */
@@ -3151,6 +3153,8 @@ export type ContinuousChange =
     }
   /** Protection from everything granted to a player until their next turn (D-607). */
   | { readonly kind: 'playerProtectionEverything' }
+  /** Protection from a player given to the players of the effect until end of turn (CR 702.16k, `grantPlayerProtectionFromChosenPlayer`): from each object `from` controls, and each they own that nobody else controls. */
+  | { readonly kind: 'playerProtectionFromPlayer'; readonly from: SeatId }
   /** Prevents all increases and decreases to the player's life total (D-607). */
   | { readonly kind: 'playerCantChangeLifeTotal' }
   /** The players of the effect can't cast spells until the effect ends (`playerCantCastSpells`, CR 101.2): read wherever the engine decides whether a spell can be cast (`rules/cast-restrictions.ts`). */

@@ -942,6 +942,8 @@ export interface ChooseOptionDecision extends DecisionBase {
     // CR 614.12a, 607.2d: "As this enters, choose a player": the options are `seat:<n>`. `cardName`: "choose a nonland card name": `options` are suggestions (names the game shows), any non-empty name is an answer.
     | 'player'
     | 'cardName'
+    // CR 614.12a (Guardian Archon): "As this creature enters, secretly choose an opponent": the options are `seat:<n>` of the opponents; the answer is not logged.
+    | 'secretOpponent'
     | 'option'
     | 'attackTarget'
     | 'assignOpponent'

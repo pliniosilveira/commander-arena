@@ -709,6 +709,8 @@ function answerChooseOption(
     d.entersSoFar?.revealed,
   );
   if (!played.ok) return played;
+  // CR 614.12a (Guardian Archon): a secretly chosen opponent is not logged.
+  if (d.purpose === 'secretOpponent') return ok(played.state, played.events);
   const answered: GameEvent = {
     kind: 'optionChosen',
     seat,

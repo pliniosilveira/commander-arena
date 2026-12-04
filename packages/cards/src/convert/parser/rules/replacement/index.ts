@@ -164,6 +164,8 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
     // Stuffy Doll (CR 614.12a, 607.2d): a player.
     'As ~ enters, choose a player.',
     'As ~ enters the battlefield, choose a player.',
+    // Guardian Archon (CR 614.12a): a secret choice of an opponent.
+    'As ~ enters, secretly choose an opponent.',
   ],
   rejects: [
     'As ~ enters, choose Khans, Dragons or Wolves.',
@@ -186,6 +188,9 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
     'As ~ enters, choose a nonland card name',
     'As ~ enters, choose a nonland card.',
     'As ~ enters, choose an opponent.',
+    'As ~ enters, secretly choose a player.',
+    'As ~ enters, you may secretly choose an opponent.',
+    'As ~ enters, secretly choose an opponent',
     'As ~ enters, choose two players.',
     'As ~ enters, you may choose a player.',
     'As ~ enters, choose a player other than you.',
@@ -222,6 +227,8 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
         ),
         // Issue 184 (Thriving Isle, CR 614.12): "choose a color other than blue".
         pattern(/, choose a (color) other than (white|blue|black|red|green)\./i),
+        // Guardian Archon (CR 614.12a, 102.2): the choice is kept secret; the engine keeps it as the permanent's secret choice.
+        pattern(/, secretly choose an (opponent)\./i),
         // Stage P34 (D-152, CR 614.12, 607.2d): "As ~ enters, choose Khans or Dragons." The names are the card's own, capitalized.
         pattern(/, choose (\p{Lu}[^.,—•\n]*(?:(?:, or | or |, )\p{Lu}[^.,—•\n]*)+)\./u),
         // CR 205.2a (Cloud Key): "choose artifact, creature, enchantment, instant, or sorcery": some of the card types, in lowercase.
@@ -239,6 +246,7 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
       kind === 'card type' ||
       kind === 'planeswalker type' ||
       kind === 'player' ||
+      kind === 'opponent' ||
       kind === 'nonland card name';
     // Cloud Key: a choice among card types listed in lowercase (the capitalized names of Khans or Dragons are the card's own).
     const types = plain ? null : cardTypeNames(tail[1] ?? '');
@@ -258,11 +266,13 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
                     ? 'cardType'
                     : kind === 'planeswalker type'
                       ? 'planeswalkerType'
-                      : kind === 'player'
-                        ? 'player'
-                        : kind === 'nonland card name'
-                          ? 'cardName'
-                          : 'creatureType',
+                      : kind === 'opponent'
+                        ? 'secretOpponent'
+                        : kind === 'player'
+                          ? 'player'
+                          : kind === 'nonland card name'
+                            ? 'cardName'
+                            : 'creatureType',
               ...(excluded === undefined ? {} : { except: excluded }),
               span,
               rule: id,

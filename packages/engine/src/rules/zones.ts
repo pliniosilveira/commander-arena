@@ -1227,8 +1227,15 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     // CR 709.5d (Room): a permanent with a shared type line is given the unlocked designation of the half that was cast as it enters; one that was not cast enters with neither.
     ...(castDoor === null ? {} : { unlockedDoors: [castDoor] }),
     // CR 614.12a, 607.2d: what the controller chose as it entered (D-100), the new object's own.
-    ...(to === 'battlefield' && choice !== null && request.entersChosen != null
+    ...(to === 'battlefield' &&
+    choice !== null &&
+    request.entersChosen != null &&
+    request.entersChosen.secretOpponent === undefined
       ? { chosen: request.entersChosen }
+      : {}),
+    // CR 614.12a (Guardian Archon): "secretly choose an opponent" is kept on the permanent as its own secret choice, made by the player who controls it as it enters.
+    ...(to === 'battlefield' && request.entersChosen?.secretOpponent !== undefined
+      ? { secretChoice: { player: request.entersChosen.secretOpponent, by: enterController } }
       : {}),
   };
   next = setObject(next, created);

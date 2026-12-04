@@ -274,6 +274,15 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
       // D-259 (CR 903.4f): "each color that's not in your commander's color identity" names no color: the engine works them out.
       if (k.from === 'colorsNotInCommanderIdentity') break;
       if (k.from === 'ringBearer') break;
+      // CR 702.16k: what "the chosen player" becomes once applied, and the choice it reads, are made as the effect resolves; neither is a printed keyword (`checkGrantedKeyword`).
+      if (k.from === 'chosenPlayer' || k.from === 'player') {
+        issue(
+          out,
+          `${path}.from`,
+          'protection from a player is given by an effect as it resolves, never printed',
+        );
+        break;
+      }
       // CR 702.16a, 105.2: protection from sources of two or more colors names nothing to check.
       if (k.from === 'multicolored') break;
       // CR 702.16a, 202.3: protection from sources with a stated mana value: a comparison and a whole number of at least 0.
@@ -511,6 +520,7 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
           'lifePaid',
           'player',
           'cardName',
+          'secretOpponent',
         ])
       ) {
         issue(out, `${path}.what`, `unknown choice ${JSON.stringify(r.what)}`);
