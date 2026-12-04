@@ -1,5 +1,6 @@
 import type { GameView, ObjectView } from '@commander-arena/engine';
 import { describe, expect, test } from 'vitest';
+import { attacksOf } from '../src/ui/board/AttackArrows';
 import { peekHeight, pileHeight, splitAttachments } from '../src/ui/board/attach';
 import { groupEqual } from '../src/ui/board/group';
 import { handStep, layoutRow } from '../src/ui/board/layout';
@@ -456,5 +457,34 @@ describe('seatTone', () => {
     const view = { viewer: 0, seats: seats([1]) };
     expect([2, 3].map((s) => seatTone(view, s))).toEqual(['opp1', 'opp2']);
     expect(seatTone(view, 1)).toBe('opp1');
+  });
+});
+
+describe('attacksOf', () => {
+  const pick = [
+    { attacker: 'o1' as ObjectView['id'], target: { kind: 'player' as const, seat: 1 } },
+  ];
+  test('before the attack is declared, each pick is a pending arrow to the life of the player', () => {
+    const view = { combat: null } as unknown as GameView;
+    expect(attacksOf(view, pick)).toEqual([
+      {
+        key: 'o1>p1',
+        attacker: '.u-ground [data-object-id="o1"]',
+        target: '.u-ground .board-life[data-seat="1"]',
+        blocked: false,
+        pending: true,
+      },
+    ]);
+    expect(attacksOf(view)).toEqual([]);
+  });
+  test('once declared, the combat draws the arrows and the picks are gone', () => {
+    const view = {
+      combat: {
+        attackers: [
+          { object: 'o2', target: { kind: 'player', seat: 2 }, blocked: false, blockedBy: [] },
+        ],
+      },
+    } as unknown as GameView;
+    expect(attacksOf(view, pick).map((a) => [a.key, a.pending])).toEqual([['o2>p2', false]]);
   });
 });

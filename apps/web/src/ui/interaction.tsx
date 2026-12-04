@@ -4,7 +4,7 @@
  * pending decision and provides it; board components only read it. The default is "nothing is
  * interactive", so the board renders on its own.
  */
-import type { ObjectId, SeatId } from '@commander-arena/engine';
+import type { AttackTarget, ObjectId, SeatId } from '@commander-arena/engine';
 import { createContext, useContext } from 'react';
 
 export interface Interaction {
@@ -26,6 +26,14 @@ export interface Interaction {
    * board can pair each picked blocker with its attacker by number. Absent outside that question.
    */
   readonly pendingBlocks?: readonly { readonly blocker: ObjectId; readonly attacker: ObjectId }[];
+  /**
+   * The attacks the player has picked in the declare attackers question and not yet declared, so the
+   * board can draw a faint arrow for each. Absent outside that question.
+   */
+  readonly pendingAttacks?: readonly {
+    readonly attacker: ObjectId;
+    readonly target: AttackTarget;
+  }[];
 }
 
 const EMPTY_OBJECTS: ReadonlySet<ObjectId> = new Set();

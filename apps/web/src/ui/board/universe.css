@@ -133,6 +133,14 @@
 .attack-arrow.is-blocked {
   opacity: 0.3;
 }
+/* An attack picked and not declared yet: thin, dashed and faint. */
+.attack-arrow.is-pending {
+  opacity: 0.55;
+}
+.attack-arrow.is-pending .pnl-arrow-shaft {
+  stroke-width: 2.5;
+  stroke-dasharray: 8 6;
+}
 :root .u-mat.is-attacked {
   --mat-ring: 0 0 0 3px var(--bad);
   --mat-ring-glow: 0 0 18px 4px color-mix(in srgb, var(--bad) 60%, transparent);
