@@ -275,6 +275,15 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
       // D-259 (CR 903.4f): "each color that's not in your commander's color identity" names no color: the engine works them out.
       if (k.from === 'colorsNotInCommanderIdentity') break;
       if (k.from === 'ringBearer') break;
+      // CR 702.16k: what "the chosen player" becomes once applied, and the choice it reads, are made as the effect resolves; neither is a printed keyword (`checkGrantedKeyword`).
+      if (k.from === 'chosenPlayer' || k.from === 'player') {
+        issue(
+          out,
+          `${path}.from`,
+          'protection from a player is given by an effect as it resolves, never printed',
+        );
+        break;
+      }
       // CR 702.16a, 105.2: protection from sources of two or more colors names nothing to check.
       if (k.from === 'multicolored') break;
       // CR 702.16a, 202.3: protection from sources with a stated mana value: a comparison and a whole number of at least 0.
@@ -518,6 +527,8 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
           'lifePaid',
           'player',
           'cardName',
+          'secretOpponent',
+          'opponentControl',
         ])
       ) {
         issue(out, `${path}.what`, `unknown choice ${JSON.stringify(r.what)}`);
@@ -2181,7 +2192,9 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       break;
     case 'dealsCombatDamage':
       checkTriggerSubject(t.what, true, `${path}.what`, out);
-      if (!isOneOf(t.to, ['player', 'opponent', 'creature', 'any', 'playerOrPlaneswalker'])) {
+      if (
+        !isOneOf(t.to, ['player', 'opponent', 'you', 'creature', 'any', 'playerOrPlaneswalker'])
+      ) {
         issue(out, `${path}.to`, `unknown recipient ${String(t.to)}`);
       }
       if (t.filter !== undefined) {
@@ -2834,6 +2847,13 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
     case 'triggered': {
       checkTrigger(a.trigger, `${path}.trigger`, out);
       checkGraveyardAbility(a, path, out);
+      // CR 122.6 (Bold Plagiarist): "the same kind of counters" is the kind a `countersAdded` event put on.
+      if (
+        a.trigger?.kind !== 'countersAdded' &&
+        JSON.stringify(a.effect ?? null).includes('"counterOfTrigger"')
+      ) {
+        issue(out, `${path}.effect`, "counterOfTrigger needs a 'countersAdded' trigger");
+      }
       // CR 113.6b (Sproutback Trudge): "cast this card from your graveyard" names the card in the graveyard its ability works from.
       if (
         a.functionsIn !== 'graveyard' &&

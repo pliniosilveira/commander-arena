@@ -41,6 +41,7 @@ import type {
 } from '../state/types';
 import { runSplitExiled, startSplit } from './activation-exile';
 import { runAmass } from './amass';
+import { playerStatOf } from './amounts';
 import { runArrange, runArrangeMoved, runPutOnTop } from './arrange';
 import { runAssignControl } from './assign-control';
 import { attachEntered, attachObject, unattach } from './attach';
@@ -49,6 +50,7 @@ import { entryAttachment, runAuraEntry, withAuraEntries } from './aura-entry';
 import { runBecomeAura } from './become-aura';
 import { runBehold } from './behold';
 import { runBlight } from './blight-effect';
+import { runBolster } from './bolster';
 import { makeCardCopy } from './card-copy';
 import { changeTargetInstructions } from './change-source';
 import { runOpponentChoosesCard, startOpponentChoosesCard } from './choose-aside';
@@ -101,6 +103,7 @@ import {
 import { askingFlow, type OrderFlow, quietFlow } from './damage-order';
 import { derive } from './derive';
 import { UNEARTH_EXILE_ABILITY } from './derive-alt';
+import { commanderManaValues } from './derive-count';
 import { settleDestruction } from './destroy-replacement';
 import { runDraw } from './draw';
 import { runDrawUpTo } from './draw-up-to';
@@ -179,7 +182,7 @@ import { runPileSeparate, startPileSeparate } from './pile-separate';
 import { runYouCantAttackPlayers, runYouCantSacrifice } from './player-bans';
 import { runGrantCastAsThoughFlash } from './player-flash';
 import { runGrantPlayerHexproof } from './player-hexproof';
-import { runPlayerCantCast, runPlayerLock } from './player-lock';
+import { runPlayerCantCast, runPlayerLock, runPlayerProtectionFromChosen } from './player-lock';
 import { runGrantPlayerManaAbility } from './player-mana';
 import { runPopulate } from './populate';
 import { becomePrepared, prepareCardOf } from './prepare';
@@ -209,7 +212,7 @@ import { runEachPlayerRollsBarHighest } from './roll-off';
 import { controlledCandidates, sacrificeCandidates, sacrificePermanent } from './sacrifice';
 import { runChooseSacrifice, sacrificeInstructions } from './sacrifice-choice';
 import { runDiscard, runSearch } from './search';
-import { rememberSecretChoice } from './secret-choice';
+import { rememberSecretChoice, secretChoiceOf } from './secret-choice';
 import {
   apnapOrder,
   matchesFilter,
@@ -287,8 +290,18 @@ export function runInstruction(
     const top = Math.max(...alive.map((seat) => getSeat(state, seat).life));
     const candidates =
       instruction.among === 'opponent'
-        ? opponentsOf(state, res.controller).filter((seat) => !getSeat(state, seat).hasLost)
+        ? opponentsOf(state, res.controller)
+            .filter((seat) => !getSeat(state, seat).hasLost)
+            // CR 608.2d (Boreas Charger): "an opponent who controls more lands than you".
+            .filter(
+              (seat) =>
+                instruction.moreThanYou === undefined ||
+                playerStatOf(state, seat, instruction.moreThanYou) >
+                  playerStatOf(state, res.controller, instruction.moreThanYou),
+            )
         : alive.filter((seat) => getSeat(state, seat).life === top);
+    // No opponent qualifies: nobody is chosen and the instruction is over (what reads "that player" reads nobody).
+    if (candidates.length === 0) return done(state);
     const [only] = candidates;
     if (only !== undefined && candidates.length === 1) {
       return { ...done(state), front: [{ ...instruction, chosen: only }] };
@@ -308,6 +321,32 @@ export function runInstruction(
         seat: res.controller,
         purpose: 'playerChoice',
         options: candidates.map((seat) => `seat:${seat}`),
+        source: res.object,
+        sourceName: info?.name ?? '',
+        sourceOracleText: info?.oracleText ?? '',
+      },
+    };
+  }
+  if (instruction.kind === 'chooseCommanderValue') {
+    // CR 903.3, 108.3, 608.2d (Stinging Study): the controller chooses one of the mana values their commanders in the zones have; with one value (or none) nothing is asked.
+    if (instruction.chosen !== null) return done(state);
+    const values = [...new Set(commanderManaValues(state, res.controller, instruction.zones))].sort(
+      (a, b) => a - b,
+    );
+    const [only] = values;
+    if (values.length <= 1) {
+      return { ...done(state), front: [{ ...instruction, chosen: only ?? 0 }] };
+    }
+    const info = sourceInfo(state, res.source);
+    return {
+      state,
+      events: [],
+      front: [],
+      needs: {
+        kind: 'chooseOption',
+        seat: res.controller,
+        purpose: 'resolvingValue',
+        options: values.map(String),
         source: res.object,
         sourceName: info?.name ?? '',
         sourceOracleText: info?.oracleText ?? '',
@@ -482,6 +521,7 @@ export function runInstruction(
   if (instruction.kind === 'empowerJace') return runEmpowerJace(state, res, instruction);
   if (instruction.kind === 'amass') return runAmass(state, res, instruction, flow);
   if (instruction.kind === 'populate') return runPopulate(state, res, instruction, flow);
+  if (instruction.kind === 'bolster') return runBolster(state, res, instruction);
   if (instruction.kind === 'blight') return runBlight(state, res, instruction);
   if (instruction.kind === 'moveCounters') return runMoveCounters(state, res, instruction);
   if (instruction.kind === 'counterPick') return runCounterPick(state, res, instruction);
@@ -963,35 +1003,43 @@ export function runInstruction(
     return {
       ...out,
       front: out.front.map((next) =>
-        // CR 608.2d: the cards a player chooses to move as "you" are chosen from their own zone and by them (`seat` names the chooser, `res.controller` is the controller of the ability).
-        as !== undefined && next.kind === 'chooseMove' && next.seat === undefined
-          ? {
-              ...next,
-              seat: as,
-              // CR 110.2a (Círdan the Shipwright: "each player who received no votes may put a permanent card from their hand onto the battlefield"): a player who puts a card they own
-              // onto the battlefield controls it, not the controller of the ability.
-              ...(next.to === 'battlefield' &&
-              next.controller === 'you' &&
-              next.filter.zone === 'hand'
-                ? { controller: 'owner' as const }
-                : {}),
-            }
-          : next.kind === 'effect'
+        // CR 110.2a (Magister of Worth: "each player returns each creature card from their graveyard to the battlefield"): a card the player asked puts onto the battlefield, one of their own,
+        // enters under their control, not the controller of the ability's.
+        as !== undefined &&
+        next.kind === 'move' &&
+        next.to === 'battlefield' &&
+        next.controller === 'you' &&
+        state.objects[next.object]?.owner === as
+          ? { ...next, controller: 'owner' as const }
+          : // CR 608.2d: the cards a player chooses to move as "you" are chosen from their own zone and by them (`seat` names the chooser, `res.controller` is the controller of the ability).
+            as !== undefined && next.kind === 'chooseMove' && next.seat === undefined
             ? {
                 ...next,
-                ...(as === undefined || next.as !== undefined ? {} : { as }),
-                ...(instruction.declinedBy === undefined || next.declinedBy !== undefined
-                  ? {}
-                  : { declinedBy: instruction.declinedBy }),
+                seat: as,
+                // CR 110.2a (Círdan the Shipwright: "each player who received no votes may put a permanent card from their hand onto the battlefield"): a player who puts a card they own
+                // onto the battlefield controls it, not the controller of the ability (Infernal Offering: "that player returns a creature card from their graveyard to the battlefield", the same from a graveyard).
+                ...(next.to === 'battlefield' &&
+                next.controller === 'you' &&
+                (next.filter.zone === 'hand' || next.filter.zone === 'graveyard')
+                  ? { controller: 'owner' as const }
+                  : {}),
               }
-            : as !== undefined &&
-                next.kind === 'chooseObjects' &&
-                next.seat === undefined &&
-                next.asVoter === undefined
-              ? // CR 608.2d, 101.4 (Agitator Ant: "each player may put two +1/+1 counters on a creature they control"): the objects a player asked chooses are chosen by them,
-                // among the permanents the filter calls theirs ("you" is the player asked).
-                { ...next, seat: as, asChooser: true as const }
-              : next,
+            : next.kind === 'effect'
+              ? {
+                  ...next,
+                  ...(as === undefined || next.as !== undefined ? {} : { as }),
+                  ...(instruction.declinedBy === undefined || next.declinedBy !== undefined
+                    ? {}
+                    : { declinedBy: instruction.declinedBy }),
+                }
+              : as !== undefined &&
+                  next.kind === 'chooseObjects' &&
+                  next.seat === undefined &&
+                  next.asVoter === undefined
+                ? // CR 608.2d, 101.4 (Agitator Ant: "each player may put two +1/+1 counters on a creature they control"): the objects a player asked chooses are chosen by them,
+                  // among the permanents the filter calls theirs ("you" is the player asked).
+                  { ...next, seat: as, asChooser: true as const }
+                : next,
       ),
     };
   }
@@ -1113,6 +1161,7 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
         }),
     ...(res.chosenObjects === undefined ? {} : { chosenObjects: res.chosenObjects }),
     ...(res.chosenNumber === undefined ? {} : { chosenNumber: res.chosenNumber }),
+    ...(res.chosenValue === undefined ? {} : { chosenValue: res.chosenValue }),
     ...(res.chosenPlayer === undefined ? {} : { chosenPlayer: res.chosenPlayer }),
     // CR 107.3a: the X announced for the spell or ability that is resolving.
     // CR 107.3a, 601.2b: an ability that has no X of its own ("When you cast this spell, you gain half X life") reads the X of the spell it belongs to, as it is on the stack or as it last was.
@@ -1161,17 +1210,29 @@ function searchInstructions(
   targets: readonly ChosenTarget[],
 ): Instruction[] {
   const seats = resolvePlayers(state, effect.player, ctx, targets);
+  // CR 608.2c (Scholarship Sponsor): "the difference" is each searching player's own, so each seat's most is worked out with that player as "you".
+  const perSeat = typeof effect.maxAmount === 'object' && effect.maxAmount.kind === 'statGapToMost';
   const search =
     // D-626 (CR 608.2c): "up to X" is read as the search begins.
     effect.maxAmount === undefined
       ? effect
       : { ...effect, max: Math.max(0, amountOf(state, effect.maxAmount, ctx, targets)) };
+  const maxBySeat: Record<number, number> = {};
+  if (perSeat && effect.maxAmount !== undefined) {
+    for (const seat of seats) {
+      maxBySeat[seat] = Math.max(
+        0,
+        amountOf(state, effect.maxAmount, { ...ctx, controller: seat }, targets),
+      );
+    }
+  }
   const one = (seat: SeatId) => ({
     kind: 'search' as const,
     search,
     seat,
     accepted: effect.optional === true ? null : true,
     chosen: null,
+    ...(perSeat ? { maxBySeat } : {}),
   });
   const [first, ...later] = seats;
   if (first === undefined) return [];
@@ -1301,6 +1362,8 @@ function runEffect(
     }
     case 'chooseColor':
       return done(state, [], [{ kind: 'chooseColor', chosen: null }]);
+    case 'chooseCommanderValue':
+      return done(state, [], [{ kind: 'chooseCommanderValue', zones: effect.zones, chosen: null }]);
     case 'chooseCreatureType':
       if (effect.landType !== undefined) {
         // CR 205.3i, 608.2d (March from Velis Vel): "Choose a nonbasic land type".
@@ -3319,6 +3382,20 @@ function runEffect(
     case 'populate':
       // CR 701.36 (D-627): the choice of the creature token and its copy come up as the instruction runs (rules/populate.ts).
       return done(state, [], [{ kind: 'populate', chosen: null }]);
+
+    case 'bolster':
+      // CR 701.39a: N is read now (CR 608.2h); the choice among the weakest creatures and the counters come up as the instruction runs (rules/bolster.ts).
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'bolster',
+            amount: Math.max(0, amountOf(state, effect.count, ctx, targets)),
+            chosen: null,
+          },
+        ],
+      );
 
     case 'amass':
       // CR 701.47a (D-367): N is read now (CR 608.2h); the token, the choice of the Army and the counters come up as the instruction runs (rules/amass.ts).
@@ -5749,6 +5826,10 @@ function runEffect(
     case 'preventPlayerLifeTotalChange':
       return runPlayerLock(state, effect, ctx, targets);
 
+    case 'grantPlayerProtectionFromChosenPlayer':
+      // CR 702.16k (Guardian Archon): protection from the player the source chose secretly (`rules/player-lock.ts`).
+      return runPlayerProtectionFromChosen(state, effect, ctx, targets);
+
     case 'playerCantCastSpells':
       // CR 101.2, 611.2a: the players can't cast spells until end of turn (`rules/player-lock.ts`).
       return runPlayerCantCast(state, effect, ctx, targets);
@@ -5780,6 +5861,7 @@ function runEffect(
             among: effect.among,
             ...(effect.random === true ? { random: true as const } : {}),
             ...(effect.secret === true ? { secret: true as const } : {}),
+            ...(effect.moreThanYou === undefined ? {} : { moreThanYou: effect.moreThanYou }),
             chosen: null,
           },
         ],
@@ -5916,6 +5998,21 @@ function runEffect(
     case 'grantAbility':
     case 'grantKeyword':
     case 'restrict':
+      // CR 702.16k (Guardian Archon): "gains protection from the chosen player" is protection from the player the source chose secretly, read as the effect resolves.
+      if (
+        effect.kind === 'grantKeyword' &&
+        effect.keyword.kind === 'protection' &&
+        effect.keyword.from === 'chosenPlayer'
+      ) {
+        const chosen = secretChoiceOf(state, ctx.source)?.player;
+        if (chosen === undefined) return done(state);
+        return runContinuous(
+          state,
+          { ...effect, keyword: { kind: 'protection', from: 'player', player: chosen } },
+          ctx,
+          targets,
+        );
+      }
       // D-451 (CR 702.16, 608.2d): "gains protection from the color of your choice": the controller chooses the color first (rules/protection-choice.ts).
       if (givesProtectionOfChoice(effect)) {
         return done(state, [], [{ kind: 'protectionColor', effect, chosen: null }]);

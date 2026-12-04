@@ -18,6 +18,7 @@ import type {
   NamedAlternativeKind,
   ObjectFilter,
   PermanentAlternativeKind,
+  PlayerStat,
   Restriction,
   RoomAbilityKey,
   TokenDefinition,
@@ -414,6 +415,10 @@ export interface ChosenValues {
   readonly planeswalkerType?: Subtype;
   /** The player "As this enters, choose a player" chose (CR 614.12a, 607.2d), a seat of the game. */
   readonly player?: SeatId;
+  /** The opponent "As this enters, secretly choose an opponent" chose (Guardian Archon): carried to the entering permanent, which keeps it as `secretChoice` (never stored in `chosen`). */
+  readonly secretOpponent?: SeatId;
+  /** The opponent "This artifact enters under the control of an opponent of your choice" chose (Pendant of Prosperity, CR 614.12a, 110.2): the entering permanent's controller; never stored in `chosen`. */
+  readonly controlOpponent?: SeatId;
   /** The card name "As this enters, choose a nonland card name" chose (CR 201.2): any non-empty text, as the engine has no list of every card. */
   readonly cardName?: string;
   /** A name chosen from a list the card gives (D-151: "choose Khans or Dragons"). */
@@ -1449,6 +1454,8 @@ export type Instruction =
       readonly random?: true;
       /** "Secretly choose an opponent": the answer is kept on the source permanent (`GameObject.secretChoice`), not logged, and read by nothing else. */
       readonly secret?: true;
+      /** "Choose an opponent who controls more lands than you": the candidates are the opponents with more of the stat than the controller; none chosen when there is no one. */
+      readonly moreThanYou?: PlayerStat;
       readonly chosen: SeatId | null;
     }
   /**
@@ -1463,6 +1470,12 @@ export type Instruction =
   | {
       readonly kind: 'chooseColor';
       readonly chosen: string | null;
+    }
+  /** `chooseCommanderValue` (Stinging Study): `chosen` is the mana value picked, null until then. */
+  | {
+      readonly kind: 'chooseCommanderValue';
+      readonly zones: readonly ('battlefield' | 'command')[];
+      readonly chosen: number | null;
     }
   | {
       readonly kind: 'chooseCreatureType';
@@ -1670,6 +1683,15 @@ export type Instruction =
       readonly amount: number;
       /** The token (if one was to be made) has been made: the instruction is at the choice of the Army. */
       readonly made?: true;
+      readonly chosen: readonly ObjectId[] | null;
+    }
+  /**
+   * "Bolster N" (`bolster`, CR 701.39a): the controller chooses a creature they control with the least toughness (a `choosePermanent` decision of purpose 'bolster', asked
+   * only with a tie) and puts `amount` +1/+1 counters on it. `chosen` is the answer, null until then. See rules/bolster.ts.
+   */
+  | {
+      readonly kind: 'bolster';
+      readonly amount: number;
       readonly chosen: readonly ObjectId[] | null;
     }
   /**
@@ -1929,6 +1951,8 @@ export type Instruction =
       readonly seat: SeatId;
       readonly accepted: boolean | null;
       readonly chosen: readonly ObjectId[] | null;
+      /** `search.maxAmount` of `statGapToMost` (Scholarship Sponsor, CR 608.2c): the most cards each searching player may find, read for that player as "you"; `search.max` is unread. */
+      readonly maxBySeat?: Readonly<Record<number, number>>;
       /** `search.mayPut` (CR 608.2d): the answer of the searching player to "put that card onto the battlefield?": absent until the card is found, `null` once the search and the reveal have happened and the question is pending (or being asked), the answer after it. */
       readonly put?: boolean | null;
       /**
@@ -2713,6 +2737,8 @@ export interface ResolutionContext {
   readonly chosenCreatureType?: string;
   /** The color a resolving `chooseColor` instruction had its controller choose (CR 105.1, 608.2d), what `chosenColor` of a filter reads in the instructions after it. */
   readonly chosenColor?: string;
+  /** The commander mana value a resolving `chooseCommanderValue` had its controller choose (CR 608.2d), what the amount `chosenValue` reads. */
+  readonly chosenValue?: number;
   /** The number a resolving `chooseNumber` effect had its controller choose (CR 608.2d), what `powerAtLeastChosenNumber` reads. */
   readonly chosenNumber?: number;
   /** The player a `choosePlayer` instruction of this resolution chose, which the selector `chosenPlayer` ("that player") reads. */
@@ -2925,6 +2951,8 @@ export interface ThisWayCounts {
   readonly discardedHandBy?: readonly SeatId[];
   /** The players who had nothing to sacrifice to a `sacrifice` effect that names a choice (Plaguecrafter: "each player who can't"), in the order they were asked. */
   readonly couldntSacrifice?: readonly SeatId[];
+  /** The players who sacrificed at least one permanent to a `sacrifice` effect (Infernal Offering: "each player who sacrificed a creature this way"), in the order they did; left out until there is one. */
+  readonly sacrificedBy?: readonly SeatId[];
   /** The players who drew at least one card to a `draw` effect (Kwain, Itinerant Meddler: "each player who drew a card this way"), in the order they did; left out until there is one. */
   readonly drewBy?: readonly SeatId[];
   /** The cards a `revealUntil` of this resolution revealed, the card found included (Audacious Reshapers: "the number of cards revealed this way", CR 701.20a, 608.2c); left out until one is revealed. */
@@ -3205,6 +3233,8 @@ export type ContinuousChange =
     }
   /** Protection from everything granted to a player until their next turn (D-607). */
   | { readonly kind: 'playerProtectionEverything' }
+  /** Protection from a player given to the players of the effect until end of turn (CR 702.16k, `grantPlayerProtectionFromChosenPlayer`): from each object `from` controls, and each they own that nobody else controls. */
+  | { readonly kind: 'playerProtectionFromPlayer'; readonly from: SeatId }
   /** Prevents all increases and decreases to the player's life total (D-607). */
   | { readonly kind: 'playerCantChangeLifeTotal' }
   /** The players of the effect can't cast spells until the effect ends (`playerCantCastSpells`, CR 101.2): read wherever the engine decides whether a spell can be cast (`rules/cast-restrictions.ts`). */

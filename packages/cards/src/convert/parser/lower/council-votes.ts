@@ -6,6 +6,7 @@ import type { Effect } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { amountArg, arg, type Effects, failure } from './clauses';
 import type { FeatureRef } from './features';
+import { lowerFilter } from './nouns';
 import type { Lowering } from './types';
 
 /**
@@ -32,6 +33,34 @@ export const EACH_PLAYER_RETURNS_UP_TO: Lowering<IrClause, Effects> = {
           optional: true,
         },
         to: 'hand',
+      },
+    };
+    return { ok: true, value: [effect], rule: clause.rule };
+  },
+};
+
+/**
+ * "Each player returns each creature card from their graveyard to the battlefield" (Magister of Worth, CR 101.4, 400.3, 110.2a): every player in turn order, as themselves, puts every card of
+ * the kind from their own graveyard onto the battlefield under their own control. The engine's `forEachPlayer` with `runsAs: 'each'` of a `moveToZone` of each such card.
+ */
+export const EACH_PLAYER_RETURNS_ALL: Lowering<IrClause, Effects> = {
+  head: 'eachPlayerReturnsAll',
+  id: 'lower.each-player-returns-all',
+  needs: ['effect:forEachPlayer', 'effect:moveToZone'],
+  lower(clause) {
+    const objects = arg(clause, 'objects');
+    if (objects?.kind !== 'noun') return failure(clause);
+    const filter = lowerFilter(objects);
+    if (!filter.ok) return filter;
+    const effect: Effect = {
+      kind: 'forEachPlayer',
+      players: { kind: 'eachPlayer' },
+      runsAs: 'each',
+      effect: {
+        kind: 'moveToZone',
+        objects: { kind: 'each', filter: filter.value },
+        to: 'battlefield',
+        controller: 'you',
       },
     };
     return { ok: true, value: [effect], rule: clause.rule };
@@ -102,6 +131,7 @@ export const COUNCIL_VOTES_NEEDS: readonly FeatureRef[] = [
 
 export const COUNCIL_VOTES_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EACH_PLAYER_RETURNS_UP_TO,
+  EACH_PLAYER_RETURNS_ALL,
   CHOSEN_PLAYER_RETURNS_CARD,
   ADD_COUNTERS_RING_BEARER,
 ];

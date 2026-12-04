@@ -424,7 +424,7 @@ const COMMANDER_MANA_VALUE: Parser<IrAmount> = (ctx, pos) => {
 const COMMANDER_IN_PLAY_MANA_VALUE: Parser<IrAmount> = (ctx, pos) => {
   const r = spanned(
     pattern(
-      /the greatest mana value of a commander you own on the battlefield or in the command zone(?![\p{L}\p{N}'’])/iu,
+      /the (greatest )?mana value of a commander you own on the battlefield or in the command zone(?![\p{L}\p{N}'’])/iu,
     ),
   )(ctx, pos);
   return r.ok
@@ -433,6 +433,8 @@ const COMMANDER_IN_PLAY_MANA_VALUE: Parser<IrAmount> = (ctx, pos) => {
         value: {
           kind: 'commanderManaValue',
           zones: ['battlefield', 'command'],
+          // Without "greatest" (Stinging Study) the controller chooses the commander whose mana value it is (CR 608.2d).
+          ...(r.value.value[1] === undefined ? { chosen: true as const } : {}),
           span: r.value.span,
         },
         pos: r.pos,
@@ -1213,6 +1215,8 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the greatest mana value among your commanders',
     // CR 903.3, 108.3: the commanders you own that are on the battlefield or in the command zone (Visions of Glory).
     'where X is the greatest mana value of a commander you own on the battlefield or in the command zone',
+    // Stinging Study (CR 608.2d): without "greatest", the controller chooses the commander.
+    'where X is the mana value of a commander you own on the battlefield or in the command zone',
     'where X is the greatest power among creatures you control as you cast ~',
     // Galadriel deck group 3 (CR 706.2): the die rolled before.
     'where X is the result',

@@ -602,7 +602,9 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   // CR 614.1c, 614.12: "As this enters, you may pay 2 life. If you don't, it enters tapped."
   // The question comes before anything moves. Nothing is asked when it would enter tapped anyway
   // or when the controller has too little life to pay (CR 119.4).
-  const enterController = request.toSeat ?? controllerOf(state, old);
+  // CR 614.12a, 110.2 (Pendant of Prosperity): "enters under the control of an opponent of your choice": the opponent chosen as it enters.
+  const enterController =
+    request.entersChosen?.controlOpponent ?? request.toSeat ?? controllerOf(state, old);
   // CR 614.12, 614.12b (D-272): what the replacement effects of the entering card read is the battlefield without the cards that enter with it (`rules/enters-run.ts`).
   const before = withoutRun(state, request.alongside);
   const faceIndex = faceAfter(state, old, request);
@@ -1124,8 +1126,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   }
   // CR 614.12, 616.1 (D-179): "Lands you control enter untapped" beats an "enters tapped" and a "put onto the battlefield tapped".
   if (untappedByEffect) tapped = false;
-  const controller =
-    to === 'battlefield' ? (request.toSeat ?? controllerOf(state, old)) : old.owner;
+  const controller = to === 'battlefield' ? enterController : old.owner;
   if (to === 'battlefield' && becomesToken) {
     // CR 306.5b, 310.4b, 707.10f (D-200): a copy of a planeswalker or battle spell that resolves is a token that enters with loyalty or
     // defense counters equal to the loyalty or defense it copied.
@@ -1246,8 +1247,16 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     // CR 709.5d (Room): a permanent with a shared type line is given the unlocked designation of the half that was cast as it enters; one that was not cast enters with neither.
     ...(castDoor === null ? {} : { unlockedDoors: [castDoor] }),
     // CR 614.12a, 607.2d: what the controller chose as it entered (D-100), the new object's own.
-    ...(to === 'battlefield' && choice !== null && request.entersChosen != null
+    ...(to === 'battlefield' &&
+    choice !== null &&
+    request.entersChosen != null &&
+    request.entersChosen.secretOpponent === undefined &&
+    request.entersChosen.controlOpponent === undefined
       ? { chosen: request.entersChosen }
+      : {}),
+    // CR 614.12a (Guardian Archon): "secretly choose an opponent" is kept on the permanent as its own secret choice, made by the player who controls it as it enters.
+    ...(to === 'battlefield' && request.entersChosen?.secretOpponent !== undefined
+      ? { secretChoice: { player: request.entersChosen.secretOpponent, by: enterController } }
       : {}),
   };
   next = setObject(next, created);

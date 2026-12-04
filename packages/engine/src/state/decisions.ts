@@ -98,6 +98,11 @@ export type PriorityOption =
        */
       readonly tappedMany?: readonly ObjectId[];
       /**
+       * For a mana ability that gives its mana to a player of the controller's choice ("{T}: A player of your choice adds {C}.", "{T}: Choose a player. That player adds one mana of any color
+       * they choose.", CR 605.1a, 106.4, 608.2d): one option for each other player still in the game (`Action.forPlayer`). Absent when the mana is the activator's own.
+       */
+      readonly forPlayer?: SeatId;
+      /**
        * For a mana ability whose cost exiles cards from the player's graveyard (Sunken Palace, CR 118.3, 605.3b): the cards the cost may exile and how many it exiles. `Action.exiled`
        * names which; the option is on offer once for the default choice, and any valid choice is accepted. Absent for any other mana ability.
        */
@@ -513,6 +518,7 @@ export interface ChoosePermanentDecision extends DecisionBase {
     | 'ringBearer'
     | 'empowerJace'
     | 'amass'
+    | 'bolster'
     | 'populate'
     | 'copyTrigger'
     | 'moveCounters'
@@ -554,6 +560,8 @@ export interface ChoosePermanentDecision extends DecisionBase {
    * For `'amass'` (D-367, CR 701.47a: "Choose an Army creature you control"): `seat`, the player who amasses, chooses which Army creature of `legal` (all they
    * control, as `derive` types them now, a token the effect just made among them) gets the +1/+1 counters; exactly one. Asked only with two or more. `source` is the
    * spell or ability.
+   * For `'bolster'` (CR 701.39a: "Choose a creature you control with the least toughness or tied for least toughness"): `seat`, the player who bolsters, chooses which creature of
+   * `legal` (the creatures they control with the least toughness, as `derive` gives it now) gets the +1/+1 counters; exactly one. Asked only with a tie. `source` is the spell or ability.
    * For `'populate'` (D-639, CR 701.36a: "choose a creature token you control and create a token that's a copy of that creature token"): `seat`, the player who populates, chooses
    * which creature token of `legal` (all they control, as `derive` types them now) is copied; exactly one (`min` = `max` = 1). Asked only with two or more. `source` is the
    * spell or ability.
@@ -988,6 +996,12 @@ export interface ChooseOptionDecision extends DecisionBase {
     // CR 614.12a, 607.2d: "As this enters, choose a player": the options are `seat:<n>`. `cardName`: "choose a nonland card name": `options` are suggestions (names the game shows), any non-empty name is an answer.
     | 'player'
     | 'cardName'
+    // CR 614.12a (Guardian Archon): "As this creature enters, secretly choose an opponent": the options are `seat:<n>` of the opponents; the answer is not logged.
+    | 'secretOpponent'
+    // CR 614.12a, 110.2 (Pendant of Prosperity): "enters under the control of an opponent of your choice": the options are `seat:<n>` of the opponents.
+    | 'opponentControl'
+    // CR 106.1b, 605.1a (Spectral Searchlight): the player a mana ability gives its mana to chooses its color: the options are `W`, `U`, `B`, `R`, `G`; `source` is the permanent with the ability, whose controller has priority again after.
+    | 'manaColor'
     | 'option'
     | 'attackTarget'
     | 'assignOpponent'
@@ -1002,6 +1016,8 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'protectionColor'
     // CR 105.1, 608.2d (Oona, Queen of the Fae): "Choose a color" as an effect resolves: the options are `W`, `U`, `B`, `R`, `G`; the answer is kept for the rest of the resolution.
     | 'resolvingColor'
+    // CR 903.3, 608.2d (Stinging Study): "the mana value of a commander you own": the options are the distinct mana values of the commanders, least first, as numbers.
+    | 'resolvingValue'
     | 'protectionCardType'
     | 'counterPick'
     | 'clashOpponent'

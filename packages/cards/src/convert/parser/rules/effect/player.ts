@@ -550,7 +550,8 @@ export const millAction: Action = (subject, you, rule) =>
  */
 const sacrificeAction: Action = (subject, you, rule) =>
   // D-486: "any number of target players each ... sacrifice a creature of their choice" takes the plural verb; "you", "they" and the others stay as they were.
-  you && !(subject.det === 'target' && subject.anyNumber === true)
+  // Infernal Offering: "you and that player each sacrifice a creature": the plural verb of two players, each choosing among what they control (CR 701.21a, 101.4).
+  you && !(subject.det === 'target' && subject.anyNumber === true) && subject.det !== 'players'
     ? (ctx, pos) => fail(ctx, pos)
     : map(
         spanned(
@@ -707,12 +708,16 @@ export const PLAYER_SUBJECTS = [
   'noun.each-player-discarded',
   // CR 701.21a: "each player who can't discards a card" after a sacrifice.
   'noun.each-player-cant-sacrifice',
+  // Infernal Offering: "each player who sacrificed a creature this way draws two cards".
+  'noun.each-player-sacrificed',
   // D-269: "each player ~ attacked this turn loses the game".
   'noun.each-player-attacked',
   // Gollum, Obsessed Stalker: "each opponent dealt combat damage this game by a creature named ~ loses life equal to ...".
   'noun.each-opponent-dealt-combat-damage-by-named',
   // Shatter the Sky: "each player who controls a creature with power 4 or greater draws a card".
   'noun.each-player-who-controls',
+  // Scholarship Sponsor: "each player who controls fewer lands than the player who controls the most lands searches their library".
+  'noun.each-player-with-fewer-than-most',
   // Papalymo Totolymo: "each opponent who lost life this turn sacrifices a creature with the greatest power among creatures they control".
   'noun.each-player-who-lost-life',
   'noun.each-player-who-dealt-combat-damage',
@@ -732,6 +737,8 @@ export const PLAYER_SUBJECTS = [
   'noun.its-controller',
   // Oft-Nabbed Goat: "its owner draws that many cards".
   'noun.its-owner',
+  // Pendant of Prosperity: "this artifact's owner draws a card".
+  'noun.self-owner',
   'noun.each-exiled-controller',
   // Terastodon: "for each permanent put into a graveyard this way, its controller creates a 3/3 green Elephant creature token".
   'noun.each-graveyarded-controller',
@@ -755,7 +762,20 @@ function never(id: string): Parser<IrClause> {
 export const EFFECT_PLAYER = defineRule<Clauses>({
   id: 'effect.player',
   family: 'effect',
-  leading: ['you', 'target', 'each', 'its', 'that', 'defending', 'they', 'any', 'for', 'the'],
+  leading: [
+    'you',
+    'target',
+    'each',
+    'its',
+    'that',
+    'defending',
+    'they',
+    'any',
+    'for',
+    'the',
+    "~'s",
+    '~’s',
+  ],
   cites: [
     'CR 119.3 (Life)',
     'CR 121.1 (Drawing a Card)',
@@ -915,6 +935,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     // Riders of Rohan deck, group B (Field of Ruin, CR 701.23a, 701.24): each player searches their own library, puts the card onto the battlefield, then shuffles.
     'each player searches their library for a basic land card, puts it onto the battlefield, then shuffles',
     'each opponent searches their library for a basic land card, puts it onto the battlefield tapped, then shuffles',
+    'each player searches their library for a number of basic land cards less than or equal to the difference, puts those cards onto the battlefield tapped, then shuffles',
     'target player searches their library for a Forest card, puts that card onto the battlefield, then shuffles',
   ],
   rejects: [
@@ -1070,7 +1091,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
         part('effect.player.experience', experienceAction),
         // Bloodroot Apothecary (CR 122.1): "that player gets two poison counters".
         part('effect.player.poison', poisonAction),
-        alone('effect.player.sacrifice', sacrificeAction),
+        part('effect.player.sacrifice', sacrificeAction),
         alone('effect.player.exile-graveyard', exileGraveyardCardsAction),
         alone('effect.player.put-exiled', putExiledCardsAction),
         alone('effect.player.investigate', investigateAction),

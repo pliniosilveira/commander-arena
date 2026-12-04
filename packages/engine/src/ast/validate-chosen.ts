@@ -86,12 +86,14 @@ function referencedChoices(value: unknown, found: Set<Choice>): void {
   }
 }
 
-/** Whether the value holds a `choosePlayer` of an opponent with `secret` (Stalking Leonin), which a permanent's own ability makes as it enters. */
+/** Whether the value holds a `choosePlayer` of an opponent with `secret` (Stalking Leonin), or an `asEntersChoose` of `secretOpponent` (Guardian Archon), which a permanent's own ability makes as it enters. */
 function asksSecretPlayer(value: unknown): boolean {
   if (value === null || typeof value !== 'object') return false;
   if (Array.isArray(value)) return value.some(asksSecretPlayer);
   const o = value as Record<string, unknown>;
   if (o.kind === 'choosePlayer' && o.secret === true) return true;
+  // CR 614.12a (Guardian Archon): the opponent is chosen secretly as the permanent enters.
+  if (o.kind === 'asEntersChoose' && o.what === 'secretOpponent') return true;
   return Object.entries(o).some(([key, child]) => key !== 'definition' && asksSecretPlayer(child));
 }
 

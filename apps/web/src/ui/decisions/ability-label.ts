@@ -563,6 +563,8 @@ function recipientText(
       return 'each player who controls one';
     case 'eachPlayerControllingMore':
       return 'each player who controls more of them than you';
+    case 'eachPlayerWithFewerThanMost':
+      return 'each player who controls fewer of them than the most';
     case 'controllerOf':
       return 'its controller';
     case 'ownerOf':
@@ -612,6 +614,8 @@ function recipientText(
     }
     case 'couldntSacrificeThisWay':
       return "each player who can't";
+    case 'sacrificedThisWay':
+      return 'each player who sacrificed a creature this way';
     case 'actedThisWay': {
       const group = to.of?.kind === 'eachOpponent' ? 'opponent' : 'player';
       return to.act === 'drew'
@@ -817,6 +821,7 @@ function payerWords(player: PlayerSelector): { readonly who: string; readonly th
     case 'eachPlayerExcept':
     case 'eachPlayerControlling':
     case 'eachPlayerControllingMore':
+    case 'eachPlayerWithFewerThanMost':
     case 'eachPlayer':
       return { who: 'they', third: false };
     case 'controllerOf':
@@ -848,6 +853,7 @@ function payerWords(player: PlayerSelector): { readonly who: string; readonly th
       return { who: 'the chosen player', third: true };
     case 'discardedThisWay':
     case 'couldntSacrificeThisWay':
+    case 'sacrificedThisWay':
     case 'actedThisWay':
     case 'putCountersThisWay':
     case 'eachPlayerWithoutVotes':
@@ -1630,6 +1636,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'populate':
       // D-627 (CR 701.36): the keyword action.
       return 'Populate';
+    case 'bolster':
+      // CR 701.39a: the keyword action, as the cards write it.
+      return `Bolster ${amountPhrase(effect.count)}`;
     case 'amass':
       // D-367 (CR 701.47a): the keyword action, as the cards write it (older cards: "amass Zombies 1").
       return `Amass ${pluralSubtype(effect.subtype)} ${amountPhrase(effect.count)}`;

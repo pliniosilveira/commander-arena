@@ -54,6 +54,46 @@ const OWNER_PUTS_ON_LIBRARY: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "The owner of target nonland permanent shuffles it into their library, then draws two cards." (Oblation; CR 108.3, 701.24, 121.1): the permanent goes to its owner's library, that library is
+ * shuffled and the owner draws, in this order, as the one effect runs. The owner is read from the target as it last was, so it is the same player after the permanent has left (CR 608.2h).
+ */
+const OWNER_SHUFFLES_DRAWS: Lowering<IrClause, Effects> = {
+  head: 'ownerShufflesDraws',
+  id: 'lower.owner-shuffles-draws',
+  needs: ['effect:moveToZone', 'effect:shuffle', 'effect:draw'],
+  lower(clause, ctx) {
+    const count = amountArg(clause, 'amount', ctx);
+    if (!count.ok) return count;
+    const lowered = eachObject(clause, ctx, (objects) => ({
+      kind: 'sequence',
+      effects: [{ kind: 'moveToZone', objects, to: 'library' }],
+    }));
+    if (!lowered.ok) return lowered;
+    const [only, ...rest] = lowered.value;
+    const [move] = only?.kind === 'sequence' ? only.effects : [];
+    // The owner is read from a target of the ability, as the permanent last was (CR 608.2h).
+    if (rest.length > 0 || move?.kind !== 'moveToZone' || move.objects.kind !== 'target') {
+      return failure(clause);
+    }
+    const owner = { kind: 'ownerOf', of: { kind: 'target', id: move.objects.id } } as const;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'sequence',
+          effects: [
+            move,
+            { kind: 'shuffle', player: owner },
+            { kind: 'draw', player: owner, count: count.value },
+          ],
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Incubate N" (CR 701.53a, 111.10i, issue 81): the Incubator token, which enters with N +1/+1 counters: the engine's `createToken` of the preset, then the counters on the token made (`moved`).
  */
 const INCUBATE: Lowering<IrClause, Effects> = {
@@ -137,6 +177,7 @@ export const DAMAGE_BATCH_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   CAST_MILLED_EACH_PLAYER,
   PAY_OR_CANT_ATTACK_PLANESWALKERS,
   OWNER_PUTS_ON_LIBRARY,
+  OWNER_SHUFFLES_DRAWS,
   TAP_TRIGGER_SOURCES,
   STUN_TRIGGER_SOURCES,
 ];

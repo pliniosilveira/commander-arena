@@ -342,8 +342,11 @@ describe('"it" after a target or ~ in a spell or an activated ability', () => {
     ).toMatchObject({ reason: 'notRunnable', needs: ['selector:bound'] });
   });
 
-  test('"it" is not a destroy operand (no rule reads it there)', () => {
-    expect(dropped('Destroy target creature. Destroy it.').reason).toBe('unrecognised');
+  test('"it" is a destroy operand after one target (Teysa, Envoy of Ghosts), and not after a group', () => {
+    readAll('Destroy target creature. Destroy it.', 'sorcery');
+    expect(dropped('Destroy each creature. Destroy it.', 'sorcery')).toMatchObject({
+      reason: 'notRunnable',
+    });
   });
 
   test('"it" is a damage recipient after one target (Marauding Raptor, issue 137), and not after a group', () => {

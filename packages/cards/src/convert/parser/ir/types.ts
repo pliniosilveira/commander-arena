@@ -150,6 +150,7 @@ export interface IrNoun extends IrNode {
     | 'attackedBy' // "the player or planeswalker it's attacking" (stage P31, D-140): what the creature `of` attacks
     | 'linkedExile' // "the exiled card" (stage P32, D-147, CR 607.2a): what the linked ability of this permanent exiled
     | 'discardedThisWay' // "each player who discarded a card this way" (stage P52, D-210): the players of the discard before it
+    | 'sacrificedThisWay' // "each player who sacrificed a creature this way" (CR 701.21a): the players the sacrifice before it took a permanent from
     | 'couldntSacrificeThisWay' // "each player who can't" after a sacrifice (CR 701.21a): the players the sacrifice before it found nothing for
     | 'triggerDamagedPlayers' // "each of those opponents" (CR 603.2c): the opponents a damage batch trigger to your opponents hurt
     | 'attackedPlayers' // "each player ~ attacked this turn" (D-269, CR 508.6): the players this permanent was declared attacking
@@ -159,6 +160,7 @@ export interface IrNoun extends IrNode {
     | 'playersWithTurnCount' // "each opponent who drew two or more cards this turn" (CR 121.1): the players of the group `whoGroup` whose count `turnCount` reaches the number this turn
     | 'combatDamagedThisTurn' // "your opponents who were dealt combat damage by ~ or a Dragon this turn" (CR 120.2a): the players of the group `whoGroup` that source hurt
     | 'eachPlayerControllingMore' // "the number of players who control more lands than you" (CR 102.1): the other players with more battlefield permanents like `of` than the controller
+    | 'eachPlayerWithFewerThanMost' // "each player who controls fewer lands than the player who controls the most lands" (CR 102.1): the players with fewer permanents like `of` than the player with the most
     | 'eachPlayerControlling' // "each player who controls a creature with power 4 or greater" (CR 102.1): the players with a battlefield permanent like `of`
     | 'selfAndEnchanted' // "~ and enchanted creature" (a bestow card, CR 702.103): the permanent and the creature it is attached to
     | 'selfAndGroup' // "~ and land creatures you control" (Sylvan Advocate, CR 611.3a): the permanent itself and the group the filter names
@@ -784,6 +786,8 @@ export type IrAmount =
   | {
       readonly kind: 'commanderManaValue';
       readonly zones?: readonly ('battlefield' | 'command')[];
+      /** "the mana value of a commander you own on ..." (Stinging Study, CR 903.3, 608.2d): the controller chooses one commander's value, not the greatest. */
+      readonly chosen?: true;
       readonly span: Span;
     }
   // "for each time you've cast your commander from the command zone this game" (stage P68, D-229, CR 903.8)
@@ -855,9 +859,13 @@ export type IrAmount =
       readonly stat?: 'life' | 'cardsInHand';
       readonly span: Span;
     }
+  // "searches their library for a number of basic land cards less than or equal to the difference" (Scholarship Sponsor, CR 608.2c): how much more the player with the most has than the searching
+  // player; no stat in the words, the lowering takes the one the subject ("each player who controls fewer lands than ...") compared
+  | { readonly kind: 'statGapToMost'; readonly span: Span }
   // "for each opponent who has more cards in hand than you"
   | {
       readonly kind: 'opponentsWithMore';
+
       readonly stat: 'life' | 'cardsInHand' | 'creatures' | 'lands';
       readonly fewer?: true;
       readonly span: Span;
@@ -1567,6 +1575,8 @@ export interface IrFlag extends IrNode {
 /** Where something goes: "to its owner's hand", "to the battlefield tapped". */
 export interface IrZoneSpec extends IrNode {
   readonly kind: 'zoneSpec';
+  /** "... put one of them onto the battlefield tapped and the rest into your hand" (Boreas Charger, CR 701.23): the place that takes the cards the ones before it left, in a search for a number of cards. */
+  readonly rest?: true;
   readonly zone: 'hand' | 'battlefield' | 'graveyard' | 'library' | 'exile';
   /**
    * The zone the card comes from when the text says it, for an ability of the card itself: "Return this card from your
@@ -1845,7 +1855,10 @@ export interface IrChoiceArg extends IrNode {
     | 'lifePaid'
     // CR 614.12a, 607.2d (Sewer Nemesis, Phyrexian Revoker): "As this creature enters, choose a player" and "choose a nonland card name".
     | 'player'
-    | 'cardName';
+    | 'cardName'
+    // CR 614.12a (Guardian Archon): "As this creature enters, secretly choose an opponent."
+    | 'secretOpponent'
+    | 'opponentControl';
   /** `option` (stage P34, D-152, CR 614.12, 607.2d): "As ~ enters, choose Khans or Dragons", the names the card gives, as it writes them. */
   readonly options?: readonly string[];
   /** `color` (issue 184, Thriving Isle): "choose a color other than blue", the color that cannot be chosen, as its letter. */
@@ -2170,7 +2183,9 @@ export interface IrTrigger extends IrNode {
    * 'noncombatDamageDealt' (issue 25, D-333): whose source dealt the damage, `you` ("a source you control") or `any` ("a source").
    */
   readonly counter?: string;
-  readonly by?: 'you' | 'any';
+  readonly by?: 'you' | 'opponent' | 'any';
+  /** 'countersAdded' "an opponent puts one or more counters on a creature they control" (Bold Plagiarist, CR 122.6, 109.4): the creature is controlled by the player who put them. */
+  readonly byControls?: true;
   /** 'countersAdded' "the twelfth hour counter is put on ~" (Midnight Clock, issue 121): the number of counters of the kind the putting reaches. */
   readonly reaches?: number;
   /** 'countersAdded' "a -1/-1 counter is put on a creature" (Flourishing Defenses, CR 122.6): the singular wording, once for each counter put on. */
@@ -3020,6 +3035,8 @@ export interface IrKeyword extends IrNode {
   readonly legendaryOnly?: true;
   /** "Protection from red and from blue" (stage P68, D-229, CR 702.16): the color words, as written, lowercase. */
   readonly colors?: readonly string[];
+  /** "Protection from creatures" (Teysa, Envoy of Ghosts, CR 702.16a, 205.2a): the card types of a printed protection, as the engine's card type words. */
+  readonly cardTypes?: readonly string[];
   /** "Protection from mana value 3 or greater" (Mistmeadow Skulk, CR 702.16a, 202.3): the comparison and the number of the quality. */
   readonly manaValue?: { readonly cmp: 'atLeast' | 'atMost' | 'equal'; readonly value: number };
   /** "Equip {2}. This ability costs {2} less to activate if you have one or fewer cards in hand." (Ahoy Mateys group 10, CR 601.2f, 602.2b): the reduction of the equip ability, as that of `IrRestriction.costReduction`. */
@@ -3180,6 +3197,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'difference',
   'opponentsWithMore',
   'chosenPlayerLead',
+  'statGapToMost',
   'thisWay',
   'triggerDamage',
   'dieResult',

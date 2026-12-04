@@ -76,8 +76,11 @@ export const EFFECT_OPPONENTS_MAY_CREATE_TOKENS = defineRule<Clauses>({
   examples: [
     'each opponent may create X 1/1 red Elemental creature tokens with haste. for each opponent who does, create X 1/1 red Elemental creature tokens with haste',
     'Each opponent may create X 1/1 red Elemental creature tokens with haste. For each opponent who does, create X 1/1 red Elemental creature tokens with haste',
+    // Tempting Contract: the second sentence says "you create".
+    'each opponent may create a Treasure token. For each opponent who does, you create a Treasure token',
   ],
   rejects: [
+    'each opponent may create a Treasure token. For each opponent who does, they create a Treasure token',
     'each opponent may create X 1/1 red Elemental creature tokens with haste',
     'each opponent may create X 1/1 red Elemental creature tokens with haste. for each opponent, create X 1/1 red Elemental creature tokens with haste',
     'each player may create X 1/1 red Elemental creature tokens with haste. for each player who does, create X 1/1 red Elemental creature tokens with haste',
@@ -91,7 +94,7 @@ export const EFFECT_OPPONENTS_MAY_CREATE_TOKENS = defineRule<Clauses>({
     if (!head.ok) return head;
     const first = family<IrToken>('token')(ctx, head.pos);
     if (!first.ok) return first;
-    const mid = pattern(/\. for each opponent who does, create /iu)(ctx, first.pos);
+    const mid = pattern(/\. for each opponent who does, (?:you )?create /iu)(ctx, first.pos);
     if (!mid.ok) return fail(ctx, pos);
     const second = family<IrToken>('token')(ctx, mid.pos);
     if (!second.ok) return fail(ctx, pos);

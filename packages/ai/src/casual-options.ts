@@ -157,6 +157,19 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
     }
     return { kind: 'chooseOption', option: best ?? d.options[0] ?? '' };
   }
+  // CR 903.3, 608.2d (Stinging Study): draw X and lose X, so the greatest mana value that leaves the agent with more than 5 life, else the least.
+  if (d.purpose === 'resolvingValue') {
+    const life = view.seats.find((s) => s.id === d.seat)?.life ?? 0;
+    const values = d.options.map(Number).sort((a, b) => a - b);
+    const safe = values.filter((v) => life - v > 5);
+    const pick = safe.at(-1) ?? values[0];
+    return { kind: 'chooseOption', option: String(pick ?? d.options[0] ?? '') };
+  }
+  // CR 614.12a (Guardian Archon): the opponent chosen secretly. Nothing in the agent's plans reads it, so the first opponent left, deterministic and always legal.
+  if (d.purpose === 'secretOpponent' || d.purpose === 'opponentControl')
+    return chooseFirstReplacement(d);
+  // CR 106.1b (Spectral Searchlight): the color of the one mana the agent gets; any of the five does.
+  if (d.purpose === 'manaColor') return chooseFirstReplacement(d);
   // CR 701.49b, 309.5a: the room to move a venture marker into (casual-dungeon.ts).
   if (d.purpose === 'dungeonRoom') return chooseDungeonRoom(view, d);
   // CR 701.49a, 701.49c: the dungeon to enter (casual-dungeon.ts).

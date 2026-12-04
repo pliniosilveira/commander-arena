@@ -248,7 +248,16 @@ export function commandersManaValue(
   seat: GameObject['controller'],
   zones?: readonly ('battlefield' | 'command')[],
 ): number {
-  let best = 0;
+  return Math.max(0, ...commanderManaValues(state, seat, zones));
+}
+
+/** The printed mana value of each commander of the seat that is in one of `zones` (any zone when absent), one entry per commander (CR 903.3, 108.3, 202.3). */
+export function commanderManaValues(
+  state: GameState,
+  seat: GameObject['controller'],
+  zones?: readonly ('battlefield' | 'command')[],
+): number[] {
+  const values: number[] = [];
   for (const card of getSeat(state, seat).commanders) {
     // CR 903.3, 108.3 (Visions of Glory): only a commander of the player (a card they own) that is now in one of the zones counts.
     if (
@@ -263,9 +272,9 @@ export function commandersManaValue(
       continue;
     }
     const cost = definitionOf(state, card).faces[0]?.manaCost ?? null;
-    if (cost !== null) best = Math.max(best, manaValue(cost));
+    if (cost !== null) values.push(manaValue(cost));
   }
-  return best;
+  return values;
 }
 
 /**

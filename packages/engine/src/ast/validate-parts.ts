@@ -175,6 +175,8 @@ export interface Scope {
   readonly sacrificedEarlier?: boolean;
   /** True after a `chooseNumber` effect in the same sequence: `powerAtLeastChosenNumber` has a number to read (Expel the Interlopers). */
   readonly chosenNumber?: boolean;
+  /** True after a `chooseCommanderValue` effect in the same sequence: the amount `chosenValue` has a value to read (Stinging Study). */
+  readonly chosenValue?: boolean;
   /** True after an `eachPlayerChooses` effect in the same sequence: `notColorlessNorOnlyChosenColor` has the choices to read (Selective Obliteration). */
   readonly playersChose?: boolean;
   /** True in the effect of the triggered ability "When this permanent enters": `enteredX` reads the X of the spell it came from (CR 107.3m, Hylda group 3). */
@@ -2186,6 +2188,7 @@ export function selectsSeveralPlayers(sel: PlayerSelector | undefined): boolean 
     case 'eachPlayerExcept':
     case 'eachPlayerControlling':
     case 'eachPlayerControllingMore':
+    case 'eachPlayerWithFewerThanMost':
     case 'attackedPlayers':
     case 'triggerDamagedPlayers':
     case 'triggerSourceControllers':
@@ -2196,6 +2199,7 @@ export function selectsSeveralPlayers(sel: PlayerSelector | undefined): boolean 
     case 'combatDamagedThisTurn':
     case 'discardedThisWay':
     case 'actedThisWay':
+    case 'sacrificedThisWay':
     case 'putCountersThisWay':
     case 'opponentsAttackingTriggerPlayer':
     case 'eachPlayerWithoutVotes':
@@ -2254,6 +2258,11 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
         sel.opponentsOnly !== true
       ) {
         issue(out, `${path}.opponentsOnly`, 'opponentsOnly is true or absent');
+      }
+      break;
+    case 'eachPlayerWithFewerThanMost':
+      if (!isOneOf(sel.stat, PLAYER_STATS)) {
+        issue(out, `${path}.stat`, `unknown player stat ${JSON.stringify(sel.stat)}`);
       }
       break;
     case 'eachPlayerExcept':
@@ -2474,6 +2483,16 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
         issue(out, `${path}.counter`, 'a counter kind is a non-empty name');
       }
       break;
+    case 'sacrificedThisWay':
+      // CR 701.21a (Infernal Offering): "each player who sacrificed a creature this way": a sacrifice before it in the same sequence.
+      if (!(scope.thisWay ?? []).includes('sacrificed')) {
+        issue(
+          out,
+          path,
+          "'sacrificedThisWay' needs a sacrifice effect before it in the same sequence",
+        );
+      }
+      break;
     case 'couldntSacrificeThisWay':
       // CR 701.21a (Plaguecrafter): "each player who can't": a sacrifice before it in the same sequence.
       if (!(scope.thisWay ?? []).includes('sacrificed')) {
@@ -2534,6 +2553,7 @@ export const PLAYER_ONLY = [
   'eachPlayerExcept',
   'eachPlayerControlling',
   'eachPlayerControllingMore',
+  'eachPlayerWithFewerThanMost',
   'all',
   'controllerOf',
   'ownerOf',
@@ -2818,6 +2838,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'colorsAmong':
     case 'opponentsWithMore':
     case 'chosenPlayerLead':
+    case 'statGapToMost':
     case 'opponentCount':
     case 'opponentsAttackedThisCombat':
     case 'creaturesAttackedThisTurn':
@@ -3268,6 +3289,16 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       break;
     case 'commanderColors':
       break;
+    case 'chosenValue':
+      // CR 608.2d (Stinging Study): only after a `chooseCommanderValue` of the same sequence.
+      if (scope.chosenValue !== true) {
+        issue(
+          out,
+          path,
+          'chosenValue is only read after a chooseCommanderValue effect of the same sequence',
+        );
+      }
+      break;
     case 'commanderManaValue':
       // CR 903.3, 108.3 (Visions of Glory): the zones the commanders must be in: the battlefield and/or the command zone.
       if (
@@ -3502,6 +3533,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'chosenPlayerLead':
+    case 'statGapToMost':
       if (!isOneOf(a.stat, PLAYER_STATS)) {
         issue(out, `${path}.stat`, `unknown player stat ${JSON.stringify(a.stat)}`);
       }
@@ -6648,16 +6680,20 @@ function checkSearch(
   // D-626: "up to X": an amount read as the search begins; the cards found all go to one place.
   if (e.maxAmount !== undefined) {
     checkAmount(e.maxAmount, `${path}.maxAmount`, scope, out);
+    // CR 701.23 (Boreas Charger): one card to a place and "the rest" to another is the destinations of any search: a count first, then 'rest'.
+    const dests = e.destinations ?? [];
+    const last = dests[dests.length - 1];
     if (
       e.max !== 1 ||
       e.sharedLandType !== undefined ||
-      e.destinations?.length !== 1 ||
-      e.destinations[0]?.count !== 'rest'
+      dests.length < 1 ||
+      last?.count !== 'rest' ||
+      dests.slice(0, -1).some((d) => d.count === 'rest')
     ) {
       issue(
         out,
         `${path}.maxAmount`,
-        "a search for up to an amount has a max of 1 (unread), one destination of 'rest' and no shared land type",
+        "a search for up to an amount has a max of 1 (unread), destinations ending in 'rest' and no shared land type",
       );
     }
   }
@@ -6830,7 +6866,8 @@ function checkSearch(
     }
   });
   // Every card found needs a destination, and none may be left without cards to take.
-  if (isCount(e.max)) {
+  // CR 701.23 (Boreas Charger): with `maxAmount` the number found is read as the search begins, so `max` (1, unread) says nothing about the counts.
+  if (isCount(e.max) && e.maxAmount === undefined) {
     if (hasRest && fixed >= e.max) {
       issue(out, `${path}.destinations`, "'rest' needs fewer fixed cards than max");
     }
@@ -7540,6 +7577,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'chooseColor':
       break;
+    case 'chooseCommanderValue':
+      // CR 903.3, 108.3 (Stinging Study): the zones a commander of the controller counts in.
+      if (
+        !Array.isArray(e.zones) ||
+        e.zones.length === 0 ||
+        e.zones.some((z) => z !== 'battlefield' && z !== 'command')
+      ) {
+        issue(
+          out,
+          `${path}.zones`,
+          "chooseCommanderValue names the zones 'battlefield' and 'command'",
+        );
+      }
+      break;
     case 'chooseCreatureType':
       // CR 101.4 (Harsh Mercy): "each player chooses a creature type" names the players who choose.
       if (e.players !== undefined) checkPlayerSelector(e.players, `${path}.players`, scope, out);
@@ -7608,6 +7659,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
               ...after,
               chosenObjects: new Set([...(after.chosenObjects ?? []), child.id]),
             };
+          }
+          if (child?.kind === 'chooseCommanderValue' && after.chosenValue !== true) {
+            after = { ...after, chosenValue: true };
           }
           if (child?.kind === 'chooseNumber' && after.chosenNumber !== true) {
             after = { ...after, chosenNumber: true };
@@ -8237,6 +8291,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     }
+    case 'grantPlayerProtectionFromChosenPlayer':
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(out, `${path}.duration`, 'this player protection lasts until end of turn');
+      }
+      break;
     case 'grantPlayerProtectionEverything':
     case 'preventPlayerLifeTotalChange':
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
@@ -8431,7 +8491,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'destroy':
-      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      // CR 603.7c, 608.2c (Teysa, Envoy of Ghosts): "destroy that creature" is the creature whose combat damage caused the trigger.
+      if (kindOf(e.objects) === 'triggerSubject')
+        checkSubjectRef(e.objects as ObjectRef, 'permanent', `${path}.objects`, scope, out);
+      else checkObjectSelector(e.objects, `${path}.objects`, scope, out);
       // D-120: "It can't be regenerated" is a flag (CR 701.19c).
       if (e.cantBeRegenerated !== undefined && e.cantBeRegenerated !== true) {
         issue(out, `${path}.cantBeRegenerated`, 'cantBeRegenerated must be true when present');
@@ -9237,6 +9300,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'populate':
       // CR 701.36 (D-627): no fields.
+      break;
+    case 'bolster':
+      // CR 701.39a: N +1/+1 counters.
+      checkAmount(e.count, `${path}.count`, scope, out);
       break;
     case 'blight':
       // CR 701.68a: "Blight 1" as an instruction: a positive number of -1/-1 counters.
@@ -11404,7 +11471,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'addCounters':
       checkAffectedObjects(e.objects, `${path}.objects`, scope, out);
-      if (typeof e.counter !== 'string' || e.counter === '') {
+      if (e.counterOfTrigger === true) {
+        // CR 122.6, 603.3d (Bold Plagiarist): the kind is written in as the trigger goes on the stack; the card leaves it empty and counts with `triggerDamage`.
+        if (e.counter !== '')
+          issue(out, `${path}.counter`, 'counterOfTrigger leaves counter empty');
+        if (kindOf(e.count) !== 'triggerDamage') {
+          issue(
+            out,
+            `${path}.count`,
+            "counterOfTrigger counts 'triggerDamage', the counters put on",
+          );
+        }
+      } else if (e.counterOfTrigger !== undefined) {
+        issue(out, `${path}.counterOfTrigger`, 'counterOfTrigger is true when present');
+      } else if (typeof e.counter !== 'string' || e.counter === '') {
         issue(out, `${path}.counter`, 'counter name must be non-empty');
       }
       if (e.perObject !== undefined && e.perObject !== true) {
@@ -12403,6 +12483,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           out,
           `${path}.secret`,
           'secret is true and only for choosing an opponent, not at random',
+        );
+      }
+      // Boreas Charger: "an opponent who controls more lands than you".
+      if (
+        e.moreThanYou !== undefined &&
+        (!isOneOf(e.moreThanYou, ['life', 'cardsInHand', 'creatures', 'lands']) ||
+          e.among !== 'opponent' ||
+          e.random === true ||
+          e.secret === true)
+      ) {
+        issue(
+          out,
+          `${path}.moreThanYou`,
+          'moreThanYou is a player stat, only for choosing an opponent, not at random or secretly',
         );
       }
       break;

@@ -152,7 +152,14 @@ export function clickOutcome(
       color: o.color,
       ...(o.combination === undefined ? {} : { combination: o.combination }),
       ...(o.extraColors === undefined ? {} : { extraColors: o.extraColors }),
-      label: manaChoiceLabel(o.abilityIndex, o.color, o.combination, o.extraColors, o.removed),
+      label: manaChoiceLabel(
+        o.abilityIndex,
+        o.color,
+        o.combination,
+        o.extraColors,
+        o.removed,
+        o.forPlayer,
+      ),
       life: lifeCostOf(index?.get(id), o.color, o.combination),
       ...(o.sacrifice === undefined
         ? {}

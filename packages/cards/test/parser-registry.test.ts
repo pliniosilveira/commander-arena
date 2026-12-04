@@ -294,6 +294,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'replacement.enters-with-counters-kicked': asIs,
   'replacement.as-enters-choose': asIs,
+  'replacement.enters-under-opponent-control': asIs,
   'replacement.as-enters-pay-life': asIs,
   'replacement.as-enters-remove-counters': asIs,
   'replacement.as-enters-remove-all-counters': asIs,
@@ -658,6 +659,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.designation': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'condition.completed-dungeon': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'condition.amount-count': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
+  // Deathbringer Regent (CR 603.4): the count of every player's permanents on the battlefield.
+  'condition.amount-count-battlefield': permanent(
+    (e) => `When ~ enters, if ${e}, you gain 1 life.`,
+  ),
   'condition.amount-count-are': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   // Into the Story (Scions of Spellcraft deck, group D): an opponent's graveyard in an intervening "if".
   'condition.opponent-cards-in-graveyard': permanent(
@@ -989,6 +994,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of each end step, if ${e}, ~ deals 2 damage to each opponent.`,
   ),
   'noun.its-owner': permanent((e) => `When ~ dies, ${e} draws a card.`),
+  'noun.self-owner': permanent((e) => `When ~ dies, ${e} draws a card.`),
   'condition.had-counters': permanent(
     (e) =>
       `Whenever another permanent you control leaves the battlefield, if ${e}, you gain 1 life.`,
@@ -1809,6 +1815,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `When ~ enters, each player sacrifices a creature of their choice. ${cap(e)} discards a card.`,
   ),
+  // CR 701.21a (Infernal Offering): the players a sacrifice took a creature from, as the subject of the next sentence.
+  'noun.each-player-sacrificed': permanent(
+    (e) => `When ~ enters, each player sacrifices a creature. ${cap(e)} draws a card.`,
+  ),
   // D-269: the players a permanent attacked this turn, as the subject of "loses the game".
   'noun.each-player-attacked': permanent(
     (e) => `At the beginning of your end step, ${e} loses the game.`,
@@ -1819,6 +1829,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // CR 102.1: the players with a creature of power 4 or greater, as the subject of "draws a card".
   'noun.each-player-who-controls': permanent(
+    (e) => `At the beginning of your end step, ${e} draws a card.`,
+  ),
+  // Scholarship Sponsor (CR 102.1): the players with fewer lands than the one with the most, as the subject of "draws a card".
+  'noun.each-player-with-fewer-than-most': permanent(
     (e) => `At the beginning of your end step, ${e} draws a card.`,
   ),
   'amount.milled-value-this-way': permanent(

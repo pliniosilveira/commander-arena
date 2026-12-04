@@ -786,6 +786,7 @@ export type GameEvent =
         | 'lifePaid'
         | 'player'
         | 'cardName'
+        | 'opponentControl'
         | 'option'
         | 'attackTarget'
         | 'assignOpponent'

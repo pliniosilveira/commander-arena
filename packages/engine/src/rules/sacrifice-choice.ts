@@ -84,7 +84,11 @@ export function runChooseSacrifice(
       );
       return {
         ...done(together.state, events, together.instructions),
-        ...(couldnt ? { thisWay: { couldntSacrifice: [seat] } } : {}),
+        ...(couldnt
+          ? { thisWay: { couldntSacrifice: [seat] } }
+          : chosen.length > 0
+            ? { thisWay: { sacrificedBy: [seat] } }
+            : {}),
       };
     }
     const held = [
@@ -98,9 +102,19 @@ export function runChooseSacrifice(
         held.flatMap((h) => sacrificeInstructions(h.objects, h.seat)),
       );
       const couldntSeats = held.flatMap((h) => (h.couldnt === true ? [h.seat] : []));
+      const sacrificedSeats = held.flatMap((h) =>
+        h.couldnt !== true && h.objects.length > 0 ? [h.seat] : [],
+      );
       return {
         ...done(together.state, events, together.instructions),
-        ...(couldntSeats.length > 0 ? { thisWay: { couldntSacrifice: couldntSeats } } : {}),
+        ...(couldntSeats.length > 0 || sacrificedSeats.length > 0
+          ? {
+              thisWay: {
+                ...(couldntSeats.length > 0 ? { couldntSacrifice: couldntSeats } : {}),
+                ...(sacrificedSeats.length > 0 ? { sacrificedBy: sacrificedSeats } : {}),
+              },
+            }
+          : {}),
       };
     }
     return done(state, events, [

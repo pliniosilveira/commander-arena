@@ -77,7 +77,7 @@ export function checkAngelsTrigger(t: Trigger, path: string, out: AstIssue[]): b
       if (t.counter !== undefined && (typeof t.counter !== 'string' || t.counter === '')) {
         issue(out, `${path}.counter`, 'counter name must be non-empty when present');
       }
-      if (!isOneOf(t.by, ['you', 'any'])) {
+      if (!isOneOf(t.by, ['you', 'opponent', 'any'])) {
         issue(out, `${path}.by`, `unknown player ${String(t.by)}`);
       }
       // Issue 121: "When the twelfth hour counter is put on ~": a kind of counter and a number of 2 or more.
@@ -88,6 +88,12 @@ export function checkAngelsTrigger(t: Trigger, path: string, out: AstIssue[]): b
         if (t.counter === undefined) {
           issue(out, `${path}.counter`, 'reaches needs the kind of counter');
         }
+      }
+      // Bold Plagiarist: "an opponent puts one or more counters on a creature they control".
+      if (t.byControls !== undefined) {
+        if (t.byControls !== true)
+          issue(out, `${path}.byControls`, 'byControls must be true when present');
+        if (t.by !== 'opponent') issue(out, `${path}.byControls`, "byControls needs by 'opponent'");
       }
       // Flourishing Defenses: "Whenever a -1/-1 counter is put on a creature" triggers once for each counter.
       if (t.each !== undefined) {

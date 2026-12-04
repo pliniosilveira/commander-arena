@@ -45,6 +45,7 @@ import { commanderCardOf, successorsOf } from './melded';
 import { isModified } from './modified';
 import { hasNoAbilities } from './no-abilities';
 import { playerCanBeTargetedBy } from './player-protection';
+import { playerStatOf } from './player-stat';
 import { hasProtectionFrom } from './protection';
 import { ringBearerOf } from './ring-bearer';
 import { objectOrLki } from './source-info';
@@ -84,6 +85,8 @@ export interface SelectContext {
   readonly sacrificed?: readonly ObjectId[];
   /** The number a `chooseNumber` effect of this resolution had its controller choose (`powerAtLeastChosenNumber`, see `FilterContext.chosenNumber`). */
   readonly chosenNumber?: number;
+  /** The value a `chooseCommanderValue` of this resolution had its controller choose (the amount `chosenValue`). */
+  readonly chosenValue?: number;
   /** What `chosenPlayer` ("that player" after "choose a player ...") means in this resolution (The Black Gate). */
   readonly chosenPlayer?: SeatId;
   /** What `triggerPlayer` ("that player") and `triggerDamage` ("that much") mean in this resolution (D-133). */
@@ -1360,6 +1363,15 @@ export function resolvePlayers(
         ),
       );
     }
+    case 'eachPlayerWithFewerThanMost': {
+      // CR 102.1, 101.4 (Scholarship Sponsor): the players whose stat is less than the greatest stat among the players still in the game.
+      const order = seatsInOrder(state, ctx.controller);
+      const most = Math.max(...order.map((seat) => playerStatOf(state, seat, selector.stat)));
+      return apnapOrder(
+        state,
+        order.filter((seat) => playerStatOf(state, seat, selector.stat) < most),
+      );
+    }
     case 'all':
       // D-131: "you and target opponent": the players the members name, each once, in APNAP order (CR 101.4).
       return apnapOrder(
@@ -1513,6 +1525,12 @@ export function resolvePlayers(
         [...seats].filter((seat) => !getSeat(state, seat).hasLost),
       );
     }
+    case 'sacrificedThisWay':
+      // CR 701.21a, 101.4 (Infernal Offering): "each player who sacrificed a creature this way": the players who really sacrificed to the `sacrifice` effects of this resolution, in turn order.
+      return apnapOrder(
+        state,
+        (ctx.thisWay?.sacrificedBy ?? []).filter((seat) => !getSeat(state, seat).hasLost),
+      );
     case 'couldntSacrificeThisWay':
       // CR 701.21a, 101.4 (Plaguecrafter): "each player who can't": the players the `sacrifice` effects of this resolution found nothing to sacrifice for, in the order of CR 101.4.
       return apnapOrder(
@@ -1629,6 +1647,7 @@ export function isPlayerSelector(sel: ObjectSelector | PlayerSelector): sel is P
     sel.kind === 'eachPlayerExcept' ||
     sel.kind === 'eachPlayerControlling' ||
     sel.kind === 'eachPlayerControllingMore' ||
+    sel.kind === 'eachPlayerWithFewerThanMost' ||
     sel.kind === 'all' ||
     sel.kind === 'controllerOf' ||
     sel.kind === 'ownerOf' ||
@@ -1639,6 +1658,7 @@ export function isPlayerSelector(sel: ObjectSelector | PlayerSelector): sel is P
     sel.kind === 'triggerPlayer' ||
     sel.kind === 'discardedThisWay' ||
     sel.kind === 'couldntSacrificeThisWay' ||
+    sel.kind === 'sacrificedThisWay' ||
     sel.kind === 'actedThisWay' ||
     sel.kind === 'putCountersThisWay' ||
     sel.kind === 'attackedPlayers' ||

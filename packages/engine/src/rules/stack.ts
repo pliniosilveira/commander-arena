@@ -485,6 +485,10 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                   ]),
                 ],
                 // Left out until there is some, so the state of every game that never reads them is what it was.
+                ...seatsOf(
+                  'sacrificedBy',
+                  mergeSeats(res.thisWay?.sacrificedBy, out.thisWay.sacrificedBy),
+                ),
                 ...seatsOf('drewBy', mergeSeats(res.thisWay?.drewBy, out.thisWay.drewBy)),
                 ...seatsOf(
                   'searchedBy',
@@ -543,6 +547,10 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
         // A secret choice (Stalking Leonin) is not "that player": it stays on the permanent.
         ...(head.kind === 'choosePlayer' && head.chosen !== null && head.secret !== true
           ? { chosenPlayer: head.chosen }
+          : {}),
+        // CR 608.2d (Stinging Study): the commander mana value the controller chose is what the amount `chosenValue` reads from here on.
+        ...(head.kind === 'chooseCommanderValue' && head.chosen !== null
+          ? { chosenValue: head.chosen }
           : {}),
         // CR 608.2d, 801.5b: the opponent the controller chose is what the effect queued right after reads as it starts.
         ...(head.kind === 'chooseOpponent' && head.chosen !== null
@@ -635,9 +643,13 @@ function mergeSeats(
 }
 
 function seatsOf(
-  key: 'drewBy' | 'searchedBy',
+  key: 'drewBy' | 'searchedBy' | 'sacrificedBy',
   seats: readonly SeatId[] | undefined,
-): { readonly drewBy?: readonly SeatId[]; readonly searchedBy?: readonly SeatId[] } {
+): {
+  readonly drewBy?: readonly SeatId[];
+  readonly searchedBy?: readonly SeatId[];
+  readonly sacrificedBy?: readonly SeatId[];
+} {
   return seats === undefined ? {} : { [key]: seats };
 }
 
@@ -1004,6 +1016,7 @@ export function answerResolutionChoice(
     head.kind !== 'pair' &&
     head.kind !== 'empowerJace' &&
     head.kind !== 'amass' &&
+    head.kind !== 'bolster' &&
     head.kind !== 'populate' &&
     head.kind !== 'copySpell' &&
     head.kind !== 'moveCounters' &&
@@ -1322,20 +1335,26 @@ export function answerResolutionEntersChosen(
     d?.kind !== 'chooseOption' ||
     d.purpose === 'replacement' ||
     d.purpose === 'meldOrder' ||
+    d.purpose === 'resolvingValue' ||
+    d.purpose === 'manaColor' ||
     d.purpose === 'counterPick' ||
     d.purpose === 'pile'
   )
     return null;
   const head = res.queue[0];
-  const events: GameEvent[] = [
-    {
-      kind: 'optionChosen',
-      seat: d.seat,
-      source: d.source,
-      purpose: d.purpose,
-      option,
-    },
-  ];
+  // CR 614.12a (Guardian Archon): the opponent chosen secretly is not logged.
+  const events: GameEvent[] =
+    d.purpose === 'secretOpponent'
+      ? []
+      : [
+          {
+            kind: 'optionChosen',
+            seat: d.seat,
+            source: d.source,
+            purpose: d.purpose,
+            option,
+          },
+        ];
   // A token that is about to be created (nothing exists to point at): the instruction keeps the answer.
   if (head?.kind === 'enterToken' && head.chosen === null && d.source === res.object) {
     const updated: Instruction = { ...head, chosen };
@@ -1806,6 +1825,37 @@ export function answerResolutionColor(state: GameState, option: string): Resolve
       pending: null,
       resolution: { ...res, chosenColor: option, queue: [updated, ...res.queue.slice(1)] },
     },
+    [event],
+  );
+}
+
+/** Records the commander mana value chosen by a resolving `chooseCommanderValue` (CR 608.2d) and continues the resolution; null when no such question is waiting. */
+export function answerResolutionCommanderValue(
+  state: GameState,
+  option: string,
+): ResolveOutcome | null {
+  const res = state.resolution;
+  const head = res?.queue[0];
+  const d = state.pending;
+  if (
+    !res ||
+    head?.kind !== 'chooseCommanderValue' ||
+    head.chosen !== null ||
+    d?.kind !== 'chooseOption' ||
+    d.purpose !== 'resolvingValue' ||
+    !d.options.includes(option)
+  )
+    return null;
+  const updated: Instruction = { ...head, chosen: Number(option) };
+  const event: GameEvent = {
+    kind: 'optionChosen',
+    seat: d.seat,
+    source: d.source,
+    purpose: 'number',
+    option,
+  };
+  return continueResolution(
+    { ...state, pending: null, resolution: { ...res, queue: [updated, ...res.queue.slice(1)] } },
     [event],
   );
 }

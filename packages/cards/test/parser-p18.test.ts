@@ -233,7 +233,6 @@ describe('combat damage dealt (CR 120.2a, 510.2, 603.2)', () => {
       'Whenever ~ deals combat damage to a creature or planeswalker, you gain 1 life.',
       'or planeswalker, you gain 1 life.',
     ],
-    ['Whenever ~ deals combat damage to you, you gain 1 life.', 'to you, you gain 1 life.'],
     [
       'Whenever enchanted creature deals damage to a creature, you gain 1 life.',
       'a creature, you gain 1 life.',

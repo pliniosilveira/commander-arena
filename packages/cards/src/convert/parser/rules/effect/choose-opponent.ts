@@ -10,12 +10,14 @@ import { type Clauses, makeClause } from './operands';
  * engine's `choosePlayer` among the opponents; with one opponent left nothing is asked. The player is what the sentences after it call "that player" (`chosenPlayer`). Not read: a
  * number of opponents ("two opponents"), a rule for the choice ("an opponent with the most life"), "target opponent", "a player", more words after it.
  */
+const ID = 'effect.choose-an-opponent';
+
 export const EFFECT_CHOOSE_AN_OPPONENT = defineRule<Clauses>({
-  id: 'effect.choose-an-opponent',
+  id: ID,
   family: 'effect',
   leading: ['choose'],
   cites: ['CR 608.2d (Resolving Spells and Abilities)', 'CR 102.2 (Players)'],
-  examples: ['choose an opponent'],
+  examples: ['choose an opponent', 'choose an opponent who controls more lands than you'],
   rejects: [
     'choose two opponents',
     'choose an opponent at random',
@@ -23,10 +25,33 @@ export const EFFECT_CHOOSE_AN_OPPONENT = defineRule<Clauses>({
     'choose a player',
     'choose target opponent',
     'choose an opponent and draw a card',
+    'choose an opponent who controls more creatures than you',
+    'choose an opponent who controls more lands',
     'chooses an opponent',
   ],
   parse: (ctx, pos) => {
-    const r = spanned(pattern(/choose an opponent(?![\p{L}\p{N}]| at random| that )/iu))(ctx, pos);
+    // Boreas Charger (CR 608.2d): "choose an opponent who controls more lands than you": only the opponents with more lands are candidates.
+    const more = spanned(
+      pattern(/choose an opponent who controls more lands than you(?![\p{L}\p{N}])/iu),
+    )(ctx, pos);
+    if (more.ok) {
+      return {
+        ok: true,
+        value: [
+          makeClause(
+            'effect.choose-an-opponent',
+            'chooseOpponent',
+            { moreThanYou: { kind: 'flag', value: true, span: more.value.span, rule: ID } },
+            more.value.span,
+          ),
+        ],
+        pos: more.pos,
+      };
+    }
+    const r = spanned(pattern(/choose an opponent(?![\p{L}\p{N}]| at random| that | who )/iu))(
+      ctx,
+      pos,
+    );
     if (!r.ok) return r;
     return {
       ok: true,

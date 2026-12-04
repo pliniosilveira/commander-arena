@@ -141,6 +141,33 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
       'a mana ability that taps X permanents has no other choice to make: no sacrifice, other tap cost, counters or replacing production',
     );
   }
+  // CR 605.1a, 608.2d (Victory Chimes): the mana of a player of the controller's choice is plain: a fixed amount of mana or one mana of any color, nothing that reads the source or changes it.
+  if (a.toChosenPlayer !== undefined) {
+    const kind = a.production?.kind;
+    if (a.toChosenPlayer !== true)
+      issue(out, `${path}.toChosenPlayer`, 'toChosenPlayer is true or absent');
+    if (kind !== 'fixed' && !(kind === 'anyColor')) {
+      issue(
+        out,
+        `${path}.production`,
+        'a mana ability that gives its mana to a chosen player makes fixed mana or one mana of any color',
+      );
+    }
+    if (
+      a.also !== undefined ||
+      a.putCounter !== undefined ||
+      a.instead !== undefined ||
+      a.spendOnly !== undefined ||
+      a.spentRider !== undefined ||
+      (a.cost ?? []).some((c) => c?.kind === 'sacrifice' || c?.kind === 'tapPermanents')
+    ) {
+      issue(
+        out,
+        path,
+        'a mana ability that gives its mana to a chosen player has no other effect, replacing production, spending rule or choice of cost',
+      );
+    }
+  }
   // CR 118.3, 122.1, 605.3b (Mage-Ring Network): the count of "Add {C} for each storage counter removed this way" is what the one cost "Remove any number of storage counters" of
   // the same ability removes, so each needs the other, and the counters are those of the cost; no other cost or production touches counters or makes another choice.
   const removesAny = (Array.isArray(a.cost) ? a.cost : []).filter(

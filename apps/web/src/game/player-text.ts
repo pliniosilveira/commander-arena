@@ -38,6 +38,9 @@ export function playerSubject(
     case 'eachPlayerControllingMore':
       // CR 102.1: the players who control more of a kind than you.
       return { text: 'each player who controls more of them than you', base: false };
+    case 'eachPlayerWithFewerThanMost':
+      // CR 102.1: the players with fewer of a kind than the player with the most.
+      return { text: 'each player who controls fewer of them than the most', base: false };
     case 'controllerOf':
       return { text: 'its controller', base: false };
     case 'ownerOf':
@@ -93,6 +96,9 @@ export function playerSubject(
         base: false,
       };
     }
+    case 'sacrificedThisWay':
+      // CR 701.21a: "each player who sacrificed a creature this way draws two cards".
+      return { text: 'each player who sacrificed a creature this way', base: false };
     case 'couldntSacrificeThisWay':
       // CR 701.21a: "each player who can't discards a card" after a sacrifice.
       return { text: "each player who can't", base: false };

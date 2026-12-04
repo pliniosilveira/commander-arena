@@ -24,6 +24,7 @@ import { timesKickedOf } from './kicks';
 import { manaSpentOf } from './mana-spent';
 import { manaValueOfCost } from './mana-value';
 import { partySizeOf } from './party';
+import { playerStatOf } from './player-stat';
 import {
   countMatching,
   matchesFilter,
@@ -51,6 +52,8 @@ type StateAmount = Extract<
       | 'thisWay'
       | 'opponentsWithMore'
       | 'chosenPlayerLead'
+      | 'chosenValue'
+      | 'statGapToMost'
       | 'opponentCount'
       | 'opponentsAttackedThisCombat'
       | 'movedCount'
@@ -119,6 +122,8 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'thisWay' ||
     amount.kind === 'opponentsWithMore' ||
     amount.kind === 'chosenPlayerLead' ||
+    amount.kind === 'chosenValue' ||
+    amount.kind === 'statGapToMost' ||
     amount.kind === 'opponentCount' ||
     amount.kind === 'opponentsAttackedThisCombat' ||
     amount.kind === 'movedCount' ||
@@ -335,24 +340,7 @@ function colorsAmongOf(state: GameState, filter: ObjectFilter, ctx: SelectContex
   return seen.size;
 }
 
-/** The value a player has for "more life / cards in hand / creatures than you" (D-131). */
-export function playerStatOf(state: GameState, seat: SeatId, stat: PlayerStat): number {
-  const s = getSeat(state, seat);
-  if (stat === 'life') return s.life;
-  if (stat === 'cardsInHand') return s.hand.length;
-  const wanted = stat === 'lands' ? 'land' : 'creature';
-  let creatures = 0;
-  for (const id of objectsInZone(state, 'battlefield')) {
-    const obj = state.objects[id];
-    if (
-      obj !== undefined &&
-      controllerOf(state, obj) === seat &&
-      derive(state, obj).types.includes(wanted)
-    )
-      creatures += 1;
-  }
-  return creatures;
-}
+export { playerStatOf };
 
 /** The opponents of `seat` still in the game whose stat is greater than `seat`'s (D-131). */
 export function opponentsWithMore(
@@ -716,6 +704,9 @@ export function stateAmountOf(
       return commanderIdentity(state, ctx.controller).length;
     case 'commanderManaValue':
       return commandersManaValue(state, ctx.controller, amount.zones);
+    case 'chosenValue':
+      // CR 608.2d (Stinging Study): the value the controller chose as the sequence resolved.
+      return ctx.chosenValue ?? 0;
     case 'commanderCasts': {
       if (amount.player !== undefined) {
         // CR 903.8: the player the selector names ("target player ... they've cast").
@@ -742,6 +733,15 @@ export function stateAmountOf(
         playerStatOf(state, ctx.chosenPlayer, amount.stat) -
           playerStatOf(state, ctx.controller, amount.stat),
       );
+    }
+    case 'statGapToMost': {
+      // CR 608.2c (Scholarship Sponsor): the greatest `stat` among the players still in the game, less the controller's, or 0.
+      const most = Math.max(
+        ...state.seats.flatMap((s, id) =>
+          s.hasLost ? [] : [playerStatOf(state, id, amount.stat)],
+        ),
+      );
+      return Math.max(0, most - playerStatOf(state, ctx.controller, amount.stat));
     }
     case 'opponentCount':
       // CR 102.2, 102.3: the opponents of the controller still in the game.

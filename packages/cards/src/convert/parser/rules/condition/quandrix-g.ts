@@ -78,6 +78,9 @@ const JOINABLE = [
   'condition.control-land-type',
   'condition.entered-this-turn',
   'condition.amount-count',
+  // Deathbringer Regent: "if you cast it from your hand and there are five or more other creatures on the battlefield".
+  'condition.was-cast-from-hand',
+  'condition.amount-count-battlefield',
   PRIME_ID,
 ] as const;
 

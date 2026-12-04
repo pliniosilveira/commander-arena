@@ -28,6 +28,7 @@ import {
 import { AMASS_TITLE, isAmass } from './permanents-amass';
 import { auraHostTitle, isAuraHost, isSpellTap, spellTapTitle } from './permanents-angels';
 import { BLIGHT_TITLE, isBlight } from './permanents-blight';
+import { BOLSTER_TITLE, isBolster } from './permanents-bolster';
 import { entersCopyTitle, isEntersCopy } from './permanents-dragons';
 import { isMoveCounters, MOVE_COUNTERS_TITLE } from './permanents-move-counters';
 import { COPY_TRIGGER_TITLE, isPopulate, POPULATE_TITLE } from './permanents-populate';
@@ -95,49 +96,51 @@ export function PermanentPanel({
     ? RING_BEARER_TITLE
     : amass
       ? AMASS_TITLE
-      : populate
-        ? decision.purpose === 'copyTrigger'
-          ? COPY_TRIGGER_TITLE
-          : POPULATE_TITLE
-        : moveCounters
-          ? MOVE_COUNTERS_TITLE
-          : blight
-            ? BLIGHT_TITLE
-            : isRemoveCountersCost(decision)
-              ? removeCountersCostTitle(decision, index)
-              : isUntapCost(decision)
-                ? untapCostTitle(decision, index)
-                : soulbond
-                  ? SOULBOND_TITLE
-                  : untapChoice
-                    ? UNTAP_CHOICE_TITLE
-                    : copy
-                      ? entersCopyTitle(legalNoun(decision.legal, index))
-                      : auraHost
-                        ? auraHostTitle(decision, index)
-                        : spellTap
-                          ? spellTapTitle(decision, index)
-                          : legend
-                            ? 'Legend rule'
-                            : fight
-                              ? fightTitle(decision, index)
-                              : crew
-                                ? `Crew ${vehicle}`
-                                : tap
-                                  ? `Tap to pay for ${vehicle}`
-                                  : bounce
-                                    ? `Return to pay for ${vehicle}`
-                                    : exile
-                                      ? `Exile to pay for ${vehicle}`
-                                      : tapEffect
-                                        ? `Tap for ${vehicle}`
-                                        : effect
-                                          ? `Choose for ${vehicle}`
-                                          : isSpellCost(decision, index)
-                                            ? `Sacrifice to cast ${vehicle}`
-                                            : isDefendingSacrifice(decision, index)
-                                              ? `Defending player sacrifices for ${vehicle}`
-                                              : `Sacrifice ${decision.forCost === true ? 'to pay for' : 'for'} ${vehicle}`;
+      : isBolster(decision)
+        ? BOLSTER_TITLE
+        : populate
+          ? decision.purpose === 'copyTrigger'
+            ? COPY_TRIGGER_TITLE
+            : POPULATE_TITLE
+          : moveCounters
+            ? MOVE_COUNTERS_TITLE
+            : blight
+              ? BLIGHT_TITLE
+              : isRemoveCountersCost(decision)
+                ? removeCountersCostTitle(decision, index)
+                : isUntapCost(decision)
+                  ? untapCostTitle(decision, index)
+                  : soulbond
+                    ? SOULBOND_TITLE
+                    : untapChoice
+                      ? UNTAP_CHOICE_TITLE
+                      : copy
+                        ? entersCopyTitle(legalNoun(decision.legal, index))
+                        : auraHost
+                          ? auraHostTitle(decision, index)
+                          : spellTap
+                            ? spellTapTitle(decision, index)
+                            : legend
+                              ? 'Legend rule'
+                              : fight
+                                ? fightTitle(decision, index)
+                                : crew
+                                  ? `Crew ${vehicle}`
+                                  : tap
+                                    ? `Tap to pay for ${vehicle}`
+                                    : bounce
+                                      ? `Return to pay for ${vehicle}`
+                                      : exile
+                                        ? `Exile to pay for ${vehicle}`
+                                        : tapEffect
+                                          ? `Tap for ${vehicle}`
+                                          : effect
+                                            ? `Choose for ${vehicle}`
+                                            : isSpellCost(decision, index)
+                                              ? `Sacrifice to cast ${vehicle}`
+                                              : isDefendingSacrifice(decision, index)
+                                                ? `Defending player sacrifices for ${vehicle}`
+                                                : `Sacrifice ${decision.forCost === true ? 'to pay for' : 'for'} ${vehicle}`;
   const cause = sacrificeCause(decision, index, view.viewer);
   return (
     <section
