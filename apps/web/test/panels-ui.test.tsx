@@ -7,7 +7,8 @@ import { createAppStore } from '../src/store';
 import { LogPanel } from '../src/ui/panels/LogPanel';
 import { ConcedeControl, SettingsPanel } from '../src/ui/panels/SettingsPanel';
 import { StackPanel } from '../src/ui/panels/StackPanel';
-import { stopSide, TurnTracker } from '../src/ui/panels/TurnTracker';
+import { StepBar, TURN_PHASES } from '../src/ui/panels/StepBar';
+import { STEP_ORDER, stopSide, TurnTracker } from '../src/ui/panels/TurnTracker';
 import { StoreProvider } from '../src/ui/store-context';
 import { chooseAction } from './bot';
 
@@ -63,44 +64,44 @@ function withView(snapshot: Snapshot, patch: Partial<GameView>): Snapshot {
 }
 
 describe('TurnTracker', () => {
-  test('shows the turn, whose turn it is, priority and three steps', async () => {
+  test('shows the turn, whose turn it is and priority; the steps are the bar above the hand', async () => {
     const store = await startedStore();
     const out = html(store, <TurnTracker />);
     const view = store.getState().snapshot?.view;
     expect(view).toBeDefined();
     expect(out).toContain(`turn ${Math.floor(((view?.turn ?? 1) - 1) / 2) + 1}`);
-    // Three steps are shown (the previous, the current and the next), not the whole row.
-    expect(view?.step).toBeDefined();
-    expect((out.match(/class="pnl-step[ "]/g) ?? []).length).toBeLessThanOrEqual(3);
-    expect((out.match(/class="pnl-step[ "]/g) ?? []).length).toBeGreaterThanOrEqual(2);
-    expect(out).toContain('aria-current="step"');
+    expect(out).not.toContain('pnl-step');
     expect(out).toContain('Priority:');
     expect(out).not.toContain('AI fallback');
   });
 
-  test('marks the current step and the stops of the side whose turn it is', async () => {
+  test('the step bar shows every step of the turn, by phase, the current one lit and the stops of the side whose turn it is', async () => {
     const store = await startedStore();
     const snap = store.getState().snapshot;
     if (snap === null) throw new Error('no snapshot');
     store.setState({
       snapshot: withView(snap, { activeSeat: 0, step: 'precombatMain', turn: 3 }),
     });
-    const out = html(store, <TurnTracker />);
-    // Engine turn 3 is the second round: "Your turn 2" (D-153).
-    expect(out).toContain('Your turn 2');
-    // Draw, Main 1 and Begin combat are shown; Main 1 (the current one) has a default stop.
-    expect((out.match(/class="pnl-step[ "]/g) ?? []).length).toBe(3);
-    expect((out.match(/pnl-step-stop/g) ?? []).length).toBe(1);
-    expect(out).toMatch(/aria-current="step"[^>]*><button[^>]*pnl-step-current/);
+    const out = html(store, <StepBar />);
+    // All thirteen steps (CR 500.1), in the five phases.
+    expect((out.match(/class="pnl-step[ "]/g) ?? []).length).toBe(STEP_ORDER.length);
+    expect((out.match(/class="pnl-phase"/g) ?? []).length).toBe(5);
+    expect(TURN_PHASES.flatMap((p) => p.steps)).toEqual(STEP_ORDER);
+    // Main 1 is the current one, and it has a default stop.
+    expect(out).toMatch(
+      /aria-current="step"[^>]*><button[^>]*pnl-step-current[^>]*><span class="pnl-step-text">Main 1</,
+    );
+    expect((out.match(/pnl-step-stop/g) ?? []).length).toBeGreaterThanOrEqual(1);
 
     store.setState({
       snapshot: withView(snap, { activeSeat: 1, step: 'upkeep', turn: 4 }),
     });
-    const opp = html(store, <TurnTracker />);
-    expect(opp).toContain('Opponent&#x27;s turn 2');
-    expect(opp).not.toContain('pnl-step-stop');
+    const opp = html(store, <StepBar />);
+    expect(opp).not.toMatch(/pnl-step-stop"[^>]*><span class="pnl-step-text">Upkeep</);
     store.getState().toggleStop('opponent', 'upkeep');
-    expect(html(store, <TurnTracker />)).toContain('pnl-step-stop');
+    expect(html(store, <StepBar />)).toMatch(
+      /pnl-step-stop"[^>]*><span class="pnl-step-text">Upkeep</,
+    );
   });
 
   test('stopSide follows the active seat', async () => {

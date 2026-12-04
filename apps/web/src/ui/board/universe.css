@@ -166,3 +166,15 @@
   border: 1px solid var(--mat-tone, var(--line));
   border-radius: 4px;
 }
+
+/* An opponent who can be chosen (a target, the player an attack goes to): their whole ground is the
+   button (`Universe.tsx`), ringed in the accent; once chosen, in the colour of a selection. */
+:root .u-mat.is-pickable {
+  --mat-ring: 0 0 0 3px var(--accent);
+  --mat-ring-glow: 0 0 16px 3px color-mix(in srgb, var(--accent) 55%, transparent);
+  cursor: pointer;
+}
+:root .u-mat.is-picked {
+  --mat-ring: 0 0 0 3px var(--selected);
+  --mat-ring-glow: 0 0 16px 3px color-mix(in srgb, var(--selected) 60%, transparent);
+}

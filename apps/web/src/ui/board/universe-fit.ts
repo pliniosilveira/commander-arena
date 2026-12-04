@@ -53,35 +53,70 @@ export function fitWidth(range: FitRange, measure: (line: number) => MatSize): n
 /** The property that holds the line width of a mat (`universe.css`). */
 const LINE = '--u-row-max';
 
-/** The size of a mat's cards at the line width it has now: its strip, its rows and the room around them. */
+const px = (v: string): number => Number.parseFloat(v) || 0;
+
+/** The width a zone's cards need at the line width it has now, with the room around them (`.board-zone`). */
+function zoneWidth(zone: HTMLElement): number {
+  const style = getComputedStyle(zone);
+  const room = zone.offsetWidth - zone.clientWidth + px(style.paddingLeft) + px(style.paddingRight);
+  const line = zone.querySelector<HTMLElement>('.board-row-scroll');
+  return Math.max(px(style.minWidth), (line?.offsetWidth ?? 0) + room);
+}
+
+/** The width a line of the field needs: a zone, or zones side by side (or one under the other). */
+function rowWidth(row: HTMLElement): number {
+  if (row.classList.contains('board-zone')) return zoneWidth(row);
+  // The piles' zones are the back line's too (`.board-piles` is `display: contents`).
+  const zones = [
+    ...row.querySelectorAll<HTMLElement>(
+      ':scope > .board-zone, :scope > .board-piles > .board-zone',
+    ),
+  ];
+  if (zones.length === 0)
+    return (row.querySelector<HTMLElement>('.board-row-scroll') ?? row).offsetWidth;
+  const widths = zones.map(zoneWidth);
+  const first = zones[0]?.offsetTop ?? 0;
+  if (!zones.every((z) => z.offsetTop === first)) return Math.max(...widths);
+  const gap = px(getComputedStyle(row).columnGap);
+  return widths.reduce((a, b) => a + b, 0) + gap * (zones.length - 1);
+}
+
+/** The size of a mat's cards at the line width it has now: its strip, its zones and the room around them. */
 function measureMat(mat: HTMLElement, cellWidth: number): MatSize {
   const strip = mat.querySelector<HTMLElement>(':scope > .board-strip');
   const field = mat.querySelector<HTMLElement>(':scope > .board-field');
   const track = field?.querySelector<HTMLElement>('.board-field-track') ?? null;
   if (field === null || track === null) return { width: cellWidth, height: 0 };
   const fieldStyle = getComputedStyle(field);
-  const padX =
-    Number.parseFloat(fieldStyle.paddingLeft) + Number.parseFloat(fieldStyle.paddingRight);
-  const padY =
-    Number.parseFloat(fieldStyle.paddingTop) + Number.parseFloat(fieldStyle.paddingBottom);
-  const gap = Number.parseFloat(getComputedStyle(track).rowGap) || 0;
-  const rows = [...track.children].filter((el): el is HTMLElement => el instanceof HTMLElement);
-  let height = (strip?.offsetHeight ?? 0) + padY + Math.max(0, rows.length - 1) * gap;
+  const padX = px(fieldStyle.paddingLeft) + px(fieldStyle.paddingRight);
+  const padY = px(fieldStyle.paddingTop) + px(fieldStyle.paddingBottom);
+  const gap = px(getComputedStyle(track).rowGap);
+  const rows = [...track.children].filter(
+    (el): el is HTMLElement => el instanceof HTMLElement && el.offsetHeight > 0,
+  );
+  let rowsHeight = Math.max(0, rows.length - 1) * gap;
   let width = 0;
   for (const row of rows) {
-    height += row.offsetHeight;
-    // A row of creatures is as wide as the field; its line of cards is what has a width of its own.
-    const line = row.querySelector<HTMLElement>(':scope > .board-row-scroll') ?? row;
-    width = Math.max(width, line.offsetWidth);
+    rowsHeight += row.offsetHeight;
+    width = Math.max(width, rowWidth(row));
   }
-  return { width: Math.max(cellWidth, width + padX), height };
+  return {
+    width: Math.max(cellWidth, width + padX),
+    height: (strip?.offsetHeight ?? 0) + padY + rowsHeight,
+  };
 }
 
 /**
- * Gives each of `mats` the line width that keeps it to the shape of its cell. `view` is the size of
- * the window onto the table, `cols` the number of columns of mats (rows are always two).
+ * Gives each of `mats` the line width that keeps it to the shape of its cell, then lets every mat of
+ * `all` (the table's mats) use the whole width of its column. `view` is the size of the window onto
+ * the table, `cols` the number of columns of mats (rows are always two).
  */
-export function fitMats(mats: readonly HTMLElement[], view: MatSize, cols: 1 | 2): void {
+export function fitMats(
+  mats: readonly HTMLElement[],
+  view: MatSize,
+  cols: 1 | 2,
+  all: readonly HTMLElement[] = mats,
+): void {
   const cellWidth = (view.width - 10) / cols;
   const cellHeight = (view.height - 10) / 2;
   if (cellWidth <= 0 || cellHeight <= 0) return;
@@ -89,7 +124,7 @@ export function fitMats(mats: readonly HTMLElement[], view: MatSize, cols: 1 | 2
     const field = mat.querySelector<HTMLElement>(':scope > .board-field');
     if (field === null) continue;
     const style = getComputedStyle(field);
-    const padX = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight);
+    const padX = px(style.paddingLeft) + px(style.paddingRight);
     const measure = (line: number): MatSize => {
       mat.style.setProperty(LINE, `${line}px`);
       return measureMat(mat, cellWidth);
@@ -100,6 +135,22 @@ export function fitMats(mats: readonly HTMLElement[], view: MatSize, cols: 1 | 2
       { min: Math.max(160, cellWidth - padX - 4), max: single, aspect: cellHeight / cellWidth },
       measure,
     );
-    mat.style.setProperty(LINE, `${line}px`);
+    mat.dataset.fitLine = String(line);
+  }
+  // Each mat at its own fit first, so a column is as wide as its widest mat needs now.
+  for (const mat of all) {
+    const own = mat.dataset.fitLine;
+    if (own !== undefined) mat.style.setProperty(LINE, `${own}px`);
+  }
+  // A mat shares its column with the widest mat of that column: its lines take the whole width of
+  // the column, so it wraps less, is shorter and leaves less of the table empty. Its cards still need
+  // no more than the column, so the column does not grow.
+  for (const mat of all) {
+    const field = mat.querySelector<HTMLElement>(':scope > .board-field');
+    if (field === null) continue;
+    const style = getComputedStyle(field);
+    const room = mat.clientWidth - px(style.paddingLeft) - px(style.paddingRight) - 4;
+    const line = px(mat.dataset.fitLine ?? '');
+    if (room > line) mat.style.setProperty(LINE, `${Math.floor(room)}px`);
   }
 }

@@ -537,11 +537,54 @@
   color: var(--accent);
 }
 
-/* A line with no card takes no room: a mat is at least half the view tall anyway (`.u-ground`), so
-   an early table fits the screen and the game starts on the whole of it. */
-.board-row.is-empty,
-.board-row-back:empty {
+/* The zones of a mat, outlined and named as on a printed playmat: the creatures, the lands, the
+   other permanents (`Board.tsx`, `BackRow.tsx`), and the library, graveyard and exile piles
+   (`ZonePiles.tsx`). An empty zone stays, short, so an early table still fits the screen (a mat is
+   at least half the view tall anyway, `.u-ground`); a line with no card inside it takes no room. */
+.board-row.is-empty {
   display: none;
+}
+
+.board-zone {
+  position: relative;
+  flex: none;
+  display: flex;
+  justify-content: var(--u-justify, center);
+  align-items: center;
+  min-width: 0;
+  min-height: calc(44px * var(--text-scale, 1));
+  margin: 0;
+  /* The legend above the content takes the room the name needs. */
+  padding: calc(3px * var(--text-scale, 1)) 8px 6px;
+  border: 1.5px dashed color-mix(in srgb, var(--text-dim) 40%, transparent);
+  border-radius: 12px;
+}
+
+/* The name on the outline, as printed on a playmat: the legend of the zone's fieldset (`Zone.tsx`),
+   which breaks the outline by itself, so it has no ground of its own. */
+.board-zone-name {
+  margin-left: 2px;
+  padding: 0 5px;
+  color: color-mix(in srgb, var(--text-dim) 85%, transparent);
+  font-size: calc(9.5px * var(--text-scale, 1));
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* An empty zone is as wide as its name. */
+.board-zone-creatures {
+  min-width: calc(100px * var(--text-scale, 1));
+}
+
+.board-back-lands {
+  min-width: calc(76px * var(--text-scale, 1));
+}
+
+.board-back-others {
+  min-width: calc(205px * var(--text-scale, 1));
 }
 
 /* A line of cards grows sideways until it is as wide as the mat's line width (`--u-row-max`, which
@@ -552,7 +595,7 @@
   flex: none;
   display: flex;
   justify-content: var(--u-justify, center);
-  padding: 0 8px;
+  padding: 0;
 }
 
 .board-row-scroll {
@@ -567,30 +610,18 @@
   padding-block: 6px;
 }
 
-/* The back line: lands, a small plain gap, then the other permanents (BackRow.tsx). Each part is
-   as wide as its cards; a line too narrow for both puts the other permanents under the lands. */
+/* The back line: the zones of the other permanents and the lands, then the piles, each as wide as its
+   cards, leaning toward the middle; the line wraps at the mat's line width (`--u-row-max`, which
+   counts the room of the zones: a line of cards inside a zone is that much narrower). */
 .board-row-back {
   flex-wrap: wrap;
   align-items: stretch;
-  row-gap: 18px;
-  max-width: var(--u-row-max, 100%);
-  padding-inline: 0;
-}
-
-.board-back-lands,
-.board-back-others {
-  display: flex;
-  flex: none;
-  min-width: 0;
+  gap: 16px 12px;
   max-width: var(--u-row-max, 100%);
 }
 
-.board-row-back.has-both .board-back-others {
-  margin-left: 24px;
-}
-
-.board-row-back .board-row {
-  padding: 0;
+.board-zone > .board-row > .board-row-scroll {
+  max-width: calc(var(--u-row-max, 100%) - 24px);
 }
 
 .board-row-back .board-row-scroll {
@@ -2494,4 +2525,205 @@
   font-weight: 700;
   font-size: 0.95rem;
   pointer-events: none;
+}
+
+/* ---- Piles: library, graveyard, exile (ZonePiles.tsx) ------------------------------------ */
+
+/* The piles sit in the player's strip, after the command zone: like it, they are zones that are not
+   the battlefield. Each is an outlined zone with its name (the `.board-zone` of the battlefield). */
+.board-piles {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.board-pile-zone {
+  /* Room for the longest name on the outline, "Graveyard". */
+  min-width: calc(92px * var(--text-scale, 1));
+  min-height: 0;
+  justify-content: center;
+  padding: calc(4px * var(--text-scale, 1)) 10px 7px;
+}
+
+.board-pile {
+  position: relative;
+  display: block;
+  flex: none;
+  /* As wide as a land on the battlefield, the whole card, set by `PlayerStrip`. */
+  width: var(--pile-w, 98px);
+  height: var(--pile-h, 137px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--bg-sunken);
+  color: var(--text);
+  font: inherit;
+  /* A thicker pile for more cards: an edge for every few (`pileEdges`). */
+  box-shadow:
+    calc(var(--pile-edges, 0) * 1.5px) calc(var(--pile-edges, 0) * 1.5px) 0 0
+    color-mix(in srgb, var(--line) 80%, var(--bg-sunken)),
+    calc(var(--pile-edges, 0) * 1.5px + 1px) calc(var(--pile-edges, 0) * 1.5px + 2px) 6px 0
+    rgb(0 0 0 / 0.45);
+}
+
+button.board-pile {
+  cursor: pointer;
+}
+
+button.board-pile:hover,
+button.board-pile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.board-pile.is-empty {
+  border-style: dashed;
+  background: transparent;
+  box-shadow: none;
+}
+
+.board-pile-back {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: repeating-linear-gradient(
+    135deg,
+    var(--card-b) 0 4px,
+    color-mix(in srgb, var(--card-b) 55%, var(--bg-sunken)) 4px 8px
+  );
+}
+
+/* The name shows until the picture has loaded, and if it cannot. */
+.board-pile-name {
+  position: absolute;
+  inset: 4px;
+  overflow: hidden;
+  font-size: calc(9px * var(--text-scale, 1));
+  line-height: 1.2;
+  text-align: left;
+}
+
+.board-pile-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.board-pile-cost {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%) scale(0.8);
+  white-space: nowrap;
+}
+
+.board-pile-count {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  z-index: 1;
+  min-width: 20px;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg-raised, var(--bg-sunken));
+  font-size: calc(11px * var(--text-scale, 1));
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.board-pile.board-top-card.is-clickable {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- The command zone, outlined like the piles (PlayerStrip.tsx) -------------------------- */
+
+/* With the piles after it, at the end of the strip. Its name on the outline is the button that opens
+   it, so the outline's own name is left out. */
+.board-command.board-zone {
+  margin-left: auto;
+  gap: 8px;
+  padding: calc(4px * var(--text-scale, 1)) 10px 7px;
+}
+
+/* The command zone's name is the button that opens it: it reads as the other names, brighter on hover. */
+.board-zone-name-btn {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  background: none;
+}
+
+.board-zone-name-btn:hover,
+.board-zone-name-btn:focus-visible {
+  color: var(--text);
+  background: none;
+}
+
+/* The commander's card, the size of a pile: the picture alone, its name under it until it loads. */
+.board-cmdr-card {
+  position: relative;
+  flex: none;
+  display: block;
+  width: var(--pile-w, 98px);
+  height: var(--pile-h, 137px);
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--bg-sunken);
+}
+
+/* In the command zone the card is the chip: no frame of its own around it, the same height as a pile
+   (the ring of a commander that can be cast still shows, `.board-cmdr.is-clickable`). */
+.board-command .board-cmdr {
+  min-height: 0;
+  border-color: transparent;
+  border-radius: 5px;
+  background: none;
+}
+
+.board-command .cmdr-chip-main {
+  padding: 0;
+}
+
+.board-cmdr-card-name {
+  position: absolute;
+  inset: 3px;
+  overflow: hidden;
+  font-size: calc(8px * var(--text-scale, 1));
+  line-height: 1.15;
+}
+
+.board-cmdr-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* A commander out of the command zone: the chip names it, faded; the card is where it is. */
+.board-cmdr.is-away .board-cmdr-card {
+  opacity: 0.45;
+}
+
+/* A mat on the right of the table has the strip of a mat on the left mirrored: the life at the outer
+   edge, the zones at the edge closer to the middle of the table, in the reverse order (exile innermost),
+   so the two sides of the table are symmetrical. */
+.u-col-2 .board-strip,
+.u-col-2 .board-piles,
+.u-col-2 .board-command.board-zone {
+  flex-direction: row-reverse;
+}
+
+.u-col-2 .board-command.board-zone {
+  margin-left: 0;
+  margin-right: auto;
 }

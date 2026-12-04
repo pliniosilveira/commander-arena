@@ -170,7 +170,7 @@ test('the last opponent left takes the whole top row', async ({ page }) => {
   expect((opp?.width ?? 0) / (board?.width ?? 1)).toBeCloseTo(1, 1);
 });
 
-test('the strip shows the command zone: the commander with its cost, the tax, and an info button that opens the popup', async ({
+test('the strip shows the command zone: the commander card, and the tax that opens the popup', async ({
   page,
 }) => {
   await show(page, 3);
@@ -178,9 +178,10 @@ test('the strip shows the command zone: the commander with its cost, the tax, an
   const chip = strip.locator('[data-commander-chip]');
   await expect(chip).toHaveCount(1);
   await expect(chip).toContainText('Serra Angel');
-  // The cost of the commander, its tax and the button that opens the command zone.
-  await expect(chip.getByRole('img', { name: /mana/ }).first()).toBeVisible();
-  await expect(chip.locator('.cmdr-info')).toBeVisible();
+  // The card alone (no cost or name of its own: the picture shows them), the tax and the button that opens the zone.
+  await expect(chip.locator('.board-cmdr-card')).toBeVisible();
+  await expect(chip.getByRole('img', { name: /mana/ })).toHaveCount(0);
+  await expect(strip.locator('[data-commander-info]')).toBeVisible();
   await expect(strip.getByText('Tax +0')).toBeVisible();
   await expect(strip.getByText('Command', { exact: true })).toBeVisible();
   // The commander damage taken sits with the life total, not twice.
@@ -190,7 +191,7 @@ test('the strip shows the command zone: the commander with its cost, the tax, an
   // The chip itself is the cast: clicking it (here it cannot be cast) does not open the popup.
   await chip.locator('.cmdr-chip-main').click();
   await expect(popup).toHaveCount(0);
-  await chip.locator('.cmdr-info').click();
+  await strip.locator('[data-commander-info]').click();
   await expect(popup).toBeVisible();
   // Two sections side by side with a vertical line between them: the commander, and the damage taken.
   const sections = popup.locator('.cmdr-section');
@@ -232,7 +233,7 @@ test('your own commander popup shows its tax and a Cast button when it can be ca
   page,
 }) => {
   await show(page, 3);
-  await myMat(page).locator('.cmdr-info').click();
+  await myMat(page).locator('[data-commander-info]').click();
   const popup = page.getByRole('dialog', { name: 'You commander' });
   await expect(popup).toBeVisible();
   await expect(popup.getByRole('heading', { name: 'Your Commander' })).toBeVisible();
@@ -245,7 +246,7 @@ for (const [width, height] of [
   [1440, 900],
   [1280, 720],
 ] as const) {
-  test(`an opponent strip is one row at ${width} wide: life, a 2x2 of counts, the command zone`, async ({
+  test(`an opponent strip is one row at ${width} wide: life, the counts, the command zone and the piles`, async ({
     page,
   }) => {
     await show(page, 3, width, height);
@@ -254,32 +255,24 @@ for (const [width, height] of [
     const life = await box('.board-life');
     const counts = await box('.board-counts');
     const chip = await box('.board-command .board-cmdr');
+    const library = await box('[data-zone-name="Library"]');
     const stripBox = await strip.boundingBox();
-    if (!life || !counts || !chip || !stripBox) throw new Error('missing boxes');
-    // One row: the three blocks sit side by side, their middles at about the same height.
+    if (!life || !counts || !chip || !library || !stripBox) throw new Error('missing boxes');
+    // One row: the blocks sit side by side, their middles at about the same height.
     const mid = (b: { y: number; height: number }) => b.y + b.height / 2;
     expect(Math.abs(mid(life) - mid(counts))).toBeLessThan(14);
-    expect(Math.abs(mid(chip) - mid(counts))).toBeLessThan(14);
+    expect(Math.abs(mid(chip) - mid(library))).toBeLessThan(14);
     expect(life.x + life.width).toBeLessThanOrEqual(counts.x + 1);
+    // The zones that are not the battlefield sit together at the end of the strip, the library after the command zone.
     expect(counts.x + counts.width).toBeLessThanOrEqual(chip.x + 1);
-    // Far shorter than the three rows it was.
-    expect(stripBox.height).toBeLessThan(90);
-    // The counts are a 2x2: Hand and Library on top, Graveyard and Exile below, in two columns.
-    const item = async (label: string) =>
-      strip.locator('.board-count-item', { hasText: label }).first().boundingBox();
-    const [hand, library, graveyard, exile] = await Promise.all(
-      ['Hand', 'Library', 'Graveyard', 'Exile'].map(item),
-    );
-    if (!hand || !library || !graveyard || !exile) throw new Error('missing counts');
-    expect(Math.abs(hand.y - library.y)).toBeLessThan(4);
-    expect(Math.abs(graveyard.y - exile.y)).toBeLessThan(4);
-    expect(graveyard.y).toBeGreaterThan(hand.y + hand.height - 4);
-    expect(Math.abs(hand.x - graveyard.x)).toBeLessThan(4);
-    expect(Math.abs(library.x - exile.x)).toBeLessThan(4);
-    expect(library.x).toBeGreaterThan(hand.x + hand.width - 4);
-    // No card backs next to the hand count; the chip has room for the name, the cost and the info button.
+    expect(chip.x + chip.width).toBeLessThanOrEqual(library.x + 1);
+    // One row: the strip is the height of a pile's zone and its padding, not of stacked lines.
+    expect(stripBox.height).toBeLessThan(library.height + 40);
+    // No card backs next to the hand count; the chip is the card alone, as wide as a pile.
     await expect(strip.locator('.board-backs')).toBeHidden();
-    expect(chip.width).toBeLessThanOrEqual(281);
+    const pile = await box('[data-zone-name="Library"] .board-pile');
+    if (!pile) throw new Error('missing pile');
+    expect(Math.abs(chip.width - pile.width)).toBeLessThanOrEqual(2);
     if (width === 1440) await page.screenshot({ path: 'test-results/table-strip.png' });
   });
 }

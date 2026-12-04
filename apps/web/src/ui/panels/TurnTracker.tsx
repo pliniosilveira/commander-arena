@@ -1,12 +1,11 @@
 /**
- * The turn box at the left edge of the game screen: turn, whose turn, priority and three steps: the
- * previous, the current and the next (a click on one adds or removes its stop).
+ * The turn box of the game screen: turn, whose turn and priority. The steps of the turn are the bar
+ * above the hand (`StepBar.tsx`).
  */
 import type { GameView, PhaseId, StepId } from '@commander-arena/engine';
 import { roundOf, turnLabel } from '../../game/turn-label';
-import { STOP_STEPS, type StopSettings } from '../../policy/should-stop';
-import { STEP_LABELS } from '../format';
-import { useActions, useApp } from '../store-context';
+import type { StopSettings } from '../../policy/should-stop';
+import { useApp } from '../store-context';
 import { seatName } from './objects';
 import './panels.css';
 
@@ -32,12 +31,6 @@ export function addedPhaseLabel(phase: PhaseId): string {
   return `Extra ${phase === 'precombatMain' || phase === 'postcombatMain' ? 'main' : phase} phase`;
 }
 
-/** The step before, the step and the step after it, in turn order (fewer at the ends of the turn). */
-export function neighbours(step: StepId): readonly StepId[] {
-  const at = STEP_ORDER.indexOf(step);
-  return at < 0 ? [] : STEP_ORDER.slice(Math.max(0, at - 1), at + 2);
-}
-
 /** Which settings row a click on a step edits: the active player's side (A18). */
 export function stopSide(view: GameView): 'mine' | 'opponent' {
   return view.activeSeat === view.viewer ? 'mine' : 'opponent';
@@ -49,14 +42,10 @@ export function stopSteps(view: GameView, settings: StopSettings): readonly Step
 
 export function TurnTracker() {
   const view = useApp((s) => s.snapshot?.view ?? null);
-  const settings = useApp((s) => s.settings);
   const fallbacks = useApp((s) => s.snapshot?.aiFallbacks ?? 0);
-  const { toggleStop } = useActions();
   if (view === null) return <header className="pnl-tracker" />;
 
-  const side = stopSide(view);
-  const stops = stopSteps(view, settings);
-  const mine = side === 'mine';
+  const mine = stopSide(view) === 'mine';
   const priority =
     view.prioritySeat === null ? null : seatName(view.prioritySeat, view.viewer, view.seats.length);
 
@@ -154,32 +143,6 @@ export function TurnTracker() {
           </span>
         )}
       </div>
-      <ol className="pnl-steps">
-        {neighbours(view.step).map((step) => {
-          const current = view.step === step;
-          const toggleable = STOP_STEPS.includes(step);
-          const stopped = toggleable && stops.includes(step);
-          const label = STEP_LABELS[step];
-          const cls = `pnl-step${current ? ' pnl-step-current' : ''}${stopped ? ' pnl-step-stop' : ''}`;
-          return (
-            <li key={step} className="pnl-step-item" aria-current={current ? 'step' : undefined}>
-              {toggleable ? (
-                <button
-                  type="button"
-                  className={cls}
-                  aria-pressed={stopped}
-                  title={`${stopped ? 'Remove the stop at' : 'Stop at'} ${label} on ${mine ? 'your' : view.seats.length > 2 ? "an opponent's" : "the opponent's"} turns`}
-                  onClick={() => toggleStop(side, step)}
-                >
-                  {label}
-                </button>
-              ) : (
-                <span className={`${cls} pnl-step-fixed`}>{label}</span>
-              )}
-            </li>
-          );
-        })}
-      </ol>
     </header>
   );
 }

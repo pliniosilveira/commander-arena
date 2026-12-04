@@ -10,6 +10,7 @@ import { useInteraction } from '../interaction';
 import { useApp, useLookedCards } from '../store-context';
 import './board.css';
 import './table.css';
+import { StepBar } from '../panels/StepBar';
 import { AttackArrows, attackedSeats } from './AttackArrows';
 import { splitAttachments } from './attach';
 import { BlockArrows } from './BlockArrows';
@@ -76,6 +77,8 @@ export function TableBoard({ flow }: { flow?: ReactNode }) {
   );
   const myHand = (
     <>
+      {/* Every step of the turn, above the hand. */}
+      <StepBar />
       <OtherZonesStrip view={view} {...(exile ? { exile } : {})} />
       <Hand cards={me.hand ?? []} active={view.activeSeat === me.id} cardScale={HAND_CARD_SCALE} />
     </>

@@ -8,10 +8,14 @@
  * has its creatures at the bottom.
  */
 import { type ReactNode, useLayoutEffect, useRef } from 'react';
+import { useInteraction } from '../interaction';
 import './table-mats.css';
 import './universe.css';
 import { useUniverseCamera } from './universe-camera';
 import { fitMats } from './universe-fit';
+
+/** What a click on a mat lands on when it is not the mat's ground: a card, or a control of its own. */
+const ON_SOMETHING = 'button, a, input, select, textarea, [data-object-id], [role="button"]';
 
 export interface UniverseMat {
   readonly seat: number;
@@ -40,6 +44,7 @@ export function Universe({
   const viewRef = useRef<HTMLDivElement>(null);
   const groundRef = useRef<HTMLDivElement>(null);
   const camera = useUniverseCamera(viewRef, groundRef, mySeat);
+  const ix = useInteraction();
   // What the line widths of each mat were last fitted to: the view's size and the mat's cards. A mat
   // is fitted again only when one of them changes (a fit lays the mat out about ten times).
   const fitted = useRef(new Map<string, string>());
@@ -51,7 +56,8 @@ export function Universe({
       const size = { width: view.clientWidth, height: view.clientHeight };
       const scale = getComputedStyle(view).getPropertyValue('--text-scale');
       const stale: HTMLElement[] = [];
-      for (const mat of ground.querySelectorAll<HTMLElement>(':scope > .u-mat')) {
+      const all = [...ground.querySelectorAll<HTMLElement>(':scope > .u-mat')];
+      for (const mat of all) {
         const seat = mat.dataset.matSeat ?? '';
         const cards = mat.querySelectorAll('[data-object-id]').length;
         const attached = mat.querySelectorAll('.board-attach').length;
@@ -60,7 +66,7 @@ export function Universe({
         fitted.current.set(seat, key);
         stale.push(mat);
       }
-      if (stale.length > 0) fitMats(stale, size, cols);
+      if (stale.length > 0) fitMats(stale, size, cols, all);
     };
     fit();
     const resize = new ResizeObserver(fit);
@@ -75,17 +81,31 @@ export function Universe({
         data-table-cam
         data-zoomed-out={camera.zoomedOut}
       >
-        {mats.map((m) => (
-          <div
-            key={m.seat}
-            className={`tbl-mat u-mat u-col-${cols === 1 ? 'single' : m.col} u-row-${m.row}${m.active ? ' is-active-mat' : ''}${m.attacked === true ? ' is-attacked' : ''}`}
-            style={{ gridColumn: m.col, gridRow: m.row }}
-            data-mat-seat={m.seat}
-            data-mat-tone={m.tone}
-          >
-            {m.content}
-          </div>
-        ))}
+        {mats.map((m) => {
+          // While an opponent can be chosen (a target, the player an attack goes to), a click on
+          // their ground where there is no card chooses them, as a click on their life does.
+          const pickable = m.seat !== mySeat && ix.clickableSeats.has(m.seat);
+          const picked = m.seat !== mySeat && ix.selectedSeats.has(m.seat);
+          return (
+            // biome-ignore lint/a11y/useKeyWithClickEvents: the life button of the strip is the keyboard's way to choose the player
+            // biome-ignore lint/a11y/noStaticElementInteractions: as above, the mat is a larger target for the pointer only
+            <div
+              key={m.seat}
+              className={`tbl-mat u-mat u-col-${cols === 1 ? 'single' : m.col} u-row-${m.row}${m.active ? ' is-active-mat' : ''}${m.attacked === true ? ' is-attacked' : ''}${pickable ? ' is-pickable' : ''}${picked ? ' is-picked' : ''}`}
+              style={{ gridColumn: m.col, gridRow: m.row }}
+              data-mat-seat={m.seat}
+              data-mat-tone={m.tone}
+              onClick={(e) => {
+                if (!pickable) return;
+                const on = e.target instanceof Element ? e.target : null;
+                if (on?.closest(ON_SOMETHING) != null) return;
+                ix.onSeat(m.seat);
+              }}
+            >
+              {m.content}
+            </div>
+          );
+        })}
       </div>
       <div className="u-controls">
         <button type="button" onClick={() => camera.zoomBy(1 / 1.25)} title="Zoom out (key -)">

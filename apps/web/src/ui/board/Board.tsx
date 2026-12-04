@@ -7,6 +7,7 @@ import { useInteraction } from '../interaction';
 import { useApp, useLookedCards } from '../store-context';
 import './board.css';
 import { lookTakeRevealed, pickerCards } from '../decisions/cards-picker';
+import { StepBar } from '../panels/StepBar';
 import { AttackArrows, attackedSeats } from './AttackArrows';
 import { areaClass, battlefieldLabel } from './active-area';
 import { type Attachments, splitAttachments } from './attach';
@@ -26,6 +27,7 @@ import { combatRoles, type RowKind, rowKindOf, seatLabel } from './resolve';
 import { questionTitle } from './target-zone';
 import { Universe } from './Universe';
 import { useQuestionZone } from './useQuestionZone';
+import { Zone } from './Zone';
 import { ZoneViewer } from './ZoneViewer';
 
 /** The two lines of a battlefield: the creatures, and the back line (lands, then other permanents). */
@@ -69,6 +71,7 @@ export function Field({
     if (ordered !== before) kept.current = ordered.map((o) => o.id);
     return ordered;
   };
+  const creatures = byKind('creature');
   return (
     <section
       className={`board-field ${seat === view.viewer ? 'board-field-me' : 'board-field-opp'} ${areaClass(view, seat)}`}
@@ -83,13 +86,17 @@ export function Field({
       <div className="board-field-track">
         {order.map((line) =>
           line === 'creature' ? (
-            <BattlefieldRow
-              key={line}
-              kind="creature"
-              objects={byKind('creature')}
-              roles={roles}
-              attachments={attachments.byHost}
-            />
+            // An empty zone is not shown (`BackRow` does the same).
+            creatures.length > 0 && (
+              <Zone key={line} name="Creatures" className="board-zone-creatures">
+                <BattlefieldRow
+                  kind="creature"
+                  objects={creatures}
+                  roles={roles}
+                  attachments={attachments.byHost}
+                />
+              </Zone>
+            )
           ) : (
             <BackRow
               key={line}
@@ -259,6 +266,8 @@ export function Board() {
           ]}
         />
         {phased}
+        {/* Every step of the turn, above the hand. */}
+        <StepBar />
         <OtherZonesStrip view={view} {...(exile ? { exile } : {})} />
         <Hand cards={me.hand ?? []} active={view.activeSeat === me.id} />
         {commanderSeat !== null && (

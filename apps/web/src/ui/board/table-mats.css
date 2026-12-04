@@ -9,10 +9,11 @@
 
 /* ---- The table ------------------------------------------------------------------------- */
 
-/* Your hand and the chips above it, under the table at the bottom left of the table board. */
+/* Your hand and the chips above it, under the table at the bottom left of the table board. It and the
+   turn cell are above the attack and block arrows (z-index 19 and 20), as the panels of the 1v1 board are. */
 .table-me-fixed {
   position: relative;
-  z-index: 2;
+  z-index: 25;
   align-self: end;
   min-width: 0;
   display: flex;
@@ -21,7 +22,7 @@
 
 .table-board > .table-flow {
   position: relative;
-  z-index: 2;
+  z-index: 25;
 }
 
 /* ---- Table mats -------------------------------------------------------------------------------- */
@@ -129,12 +130,13 @@
   box-shadow: none;
 }
 
-/* The strip is part of its mat: no line of its own against the battlefield's ground. */
+/* The strip is part of its mat: no line or ground of its own against the battlefield's, so the names
+   on the outlines of its zones lie on the mat's colour, as the battlefield's do. */
 :root .tbl-mat .board-strip {
-  border-top-width: 0;
-  border-bottom-width: 0;
+  /* Nor the coloured bar at its left: the mat's border and colour say whose it is. */
+  border-width: 0;
   padding-block: 3px;
-  background: color-mix(in srgb, var(--bg-raised) 45%, transparent);
+  background: none;
 }
 
 /* Your hand is held over the table, not on a ground of its own. */
@@ -160,4 +162,17 @@
 /* Each name in the colour of its mat. */
 :root .tbl-mat .board-seat-name {
   color: var(--mat-tone);
+}
+
+/* The zones of the strip line up with the zones of the battlefield: the same room to the sides of the
+   mat and to its outer edge as the battlefield's padding (`.u-mat .board-field`). The battlefield's own
+   padding parts the two. */
+:root .u-mat .board-strip {
+  padding-inline: 36px;
+}
+:root .u-mat.u-row-1 .board-strip {
+  padding-block: 24px 0;
+}
+:root .u-mat.u-row-2 .board-strip {
+  padding-block: 0 24px;
 }
