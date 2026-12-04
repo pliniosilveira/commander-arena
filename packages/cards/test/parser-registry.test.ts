@@ -287,6 +287,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'replacement.enters-with-counters-kicked': asIs,
   'replacement.as-enters-choose': asIs,
+  'replacement.enters-under-opponent-control': asIs,
   'replacement.as-enters-pay-life': asIs,
   'replacement.as-enters-remove-counters': asIs,
   'replacement.as-enters-remove-all-counters': asIs,
@@ -971,6 +972,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of each end step, if ${e}, ~ deals 2 damage to each opponent.`,
   ),
   'noun.its-owner': permanent((e) => `When ~ dies, ${e} draws a card.`),
+  'noun.self-owner': permanent((e) => `When ~ dies, ${e} draws a card.`),
   'condition.had-counters': permanent(
     (e) =>
       `Whenever another permanent you control leaves the battlefield, if ${e}, you gain 1 life.`,

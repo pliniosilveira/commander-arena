@@ -9749,11 +9749,14 @@ export type Replacement =
         | 'lifePaid'
         | 'player'
         | 'cardName'
-        | 'secretOpponent';
+        | 'secretOpponent'
+        | 'opponentControl';
       /**
        * `secretOpponent` ("As this creature enters, secretly choose an opponent", Guardian Archon, CR 614.12a, 102.2): the controller chooses one of their opponents still in the game as the permanent
        * enters; the answer is kept as the permanent's secret choice (`GameObject.secretChoice`, shown only to the player who chose it until it is revealed) and read by what reads that choice
        * ("Reveal the player you chose", `chosenPlayer`), never as `GameObject.chosen`.
+       * `opponentControl` ("This artifact enters under the control of an opponent of your choice", Pendant of Prosperity, CR 614.12a, 110.2): the controller chooses one of their opponents still in the game and the
+       * permanent enters under that player's control; the answer decides the controller only and is kept nowhere else.
        * For `what: 'option'` (D-151, "As this enchantment enters, choose Khans or Dragons"): the names the controller chooses among, at least two
        * different ones, as the card writes them. The answer is kept on the permanent (`GameObject.chosen.option`) and read by the condition
        * `chosenOption` of the abilities that are linked to it ("Khans — ...", CR 607.2d). With `what: 'cardType'` (Cloud Key, CR 205.2a: "choose artifact, creature, enchantment,

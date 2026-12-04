@@ -1258,7 +1258,13 @@ const PUT_FROM_ZONE: Lowering<IrClause, Effects> = {
   lower(clause, ctx) {
     // Infernal Offering (CR 608.2d, 110.2a): "that player returns a creature card from their graveyard to the battlefield": the player chosen before does it as themselves ("you" in it).
     if (arg(clause, 'thatPlayer') !== undefined) {
-      if (!ctx.choseAPlayer) return failure(clause);
+      // Pendant of Prosperity: with no player chosen before, "that player" is the one the sentence before it was said of ("its owner draws a card. That player may ...").
+      const who: PlayerSelector | null = ctx.choseAPlayer
+        ? { kind: 'chosenPlayer' }
+        : ctx.lastPlayer?.kind === 'ownerOf' || ctx.lastPlayer?.kind === 'controllerOf'
+          ? ctx.lastPlayer
+          : null;
+      if (who === null) return failure(clause);
       const { thatPlayer: _that, ...args } = clause.args;
       void _that;
       const inner = putFromZoneLowering({ ...clause, args }, ctx);
@@ -1268,7 +1274,7 @@ const PUT_FROM_ZONE: Lowering<IrClause, Effects> = {
         value: inner.value.map(
           (effect): Effect => ({
             kind: 'forEachPlayer',
-            players: { kind: 'chosenPlayer' },
+            players: who,
             effect,
             runsAs: 'each',
           }),

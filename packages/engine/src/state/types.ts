@@ -409,6 +409,8 @@ export interface ChosenValues {
   readonly player?: SeatId;
   /** The opponent "As this enters, secretly choose an opponent" chose (Guardian Archon): carried to the entering permanent, which keeps it as `secretChoice` (never stored in `chosen`). */
   readonly secretOpponent?: SeatId;
+  /** The opponent "This artifact enters under the control of an opponent of your choice" chose (Pendant of Prosperity, CR 614.12a, 110.2): the entering permanent's controller; never stored in `chosen`. */
+  readonly controlOpponent?: SeatId;
   /** The card name "As this enters, choose a nonland card name" chose (CR 201.2): any non-empty text, as the engine has no list of every card. */
   readonly cardName?: string;
   /** A name chosen from a list the card gives (D-151: "choose Khans or Dragons"). */

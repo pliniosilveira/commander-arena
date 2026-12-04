@@ -37,6 +37,7 @@ import {
   NOUN_EACH_GRAVEYARDED_CONTROLLER,
   NOUN_ITS_CONTROLLER,
   NOUN_ITS_OWNER,
+  NOUN_SELF_OWNER,
 } from './controller';
 import { COUNTER_BLITZ_C_NOUN_RULES } from './counter-blitz-c';
 import { CREATIVE_ENERGY_B_NOUN_RULES } from './creative-energy-b';
@@ -1482,6 +1483,7 @@ export const NOUN_RULES = [
   NOUN_ITS_CONTROLLER,
   // Oft-Nabbed Goat: "its owner draws that many cards".
   NOUN_ITS_OWNER,
+  NOUN_SELF_OWNER,
   // Issue 279 (Curse of the Swine): "for each creature exiled this way, its controller".
   NOUN_EACH_EXILED_CONTROLLER,
   // Terastodon: "for each permanent put into a graveyard this way, its controller".

@@ -115,6 +115,45 @@ export const NOUN_ITS_OWNER = defineRule<IrNoun>({
 });
 
 /**
+ * `noun.self-owner`: "this artifact's owner" (written "~'s owner" after the name is replaced; Pendant of Prosperity; CR 108.3, 608.2h): the player who owns the permanent the text is on, read
+ * from its last-known information when it has left. The engine's `ownerOf` of `this`. Not read: "its owner" (`noun.its-owner`), "~'s owners", "~'s controller", "target creature's owner", "~'s owner's".
+ */
+export const NOUN_SELF_OWNER = defineRule<IrNoun>({
+  id: 'noun.self-owner',
+  family: 'noun',
+  leading: ["~'s", '~’s'],
+  cites: ['CR 108.3 (Cards)', 'CR 608.2h (Resolving Spells and Abilities)'],
+  examples: ["~'s owner", '~’s owner'],
+  rejects: ["~'s owners", "~'s controller", "~'s owner's", '~ owner', "target creature's owner"],
+  parse: ((ctx, pos) => {
+    const m = pattern(/~['’]s owner(?![\p{L}\p{N}'’])/iu)(ctx, pos);
+    if (!m.ok) return fail(ctx, pos);
+    const of: IrNoun = {
+      kind: 'noun',
+      det: 'self',
+      filter: { raw: '~' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: pos + 1 },
+      rule: 'noun.self-owner',
+    };
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'ownerOf',
+      filter: { raw: ctx.text.slice(pos, m.pos) },
+      upTo: false,
+      plural: false,
+      other: false,
+      of,
+      span: { start: pos, end: m.pos },
+      rule: 'noun.self-owner',
+    };
+    return { ok: true, value: noun, pos: m.pos };
+  }) satisfies Parser<IrNoun>,
+});
+
+/**
  * `noun.each-exiled-controller`: "for each creature exiled this way, its controller" (issue 279, Curse of the Swine; CR 109.4, 608.2c, 608.2h): the player who controls each creature the
  * instruction before it exiled, once for each creature (a player who controlled two is named twice). It stands for "those creatures' controllers", so the binding pass makes the group the
  * most recent plural object of the text (the targets of the exile) and the lowering reads one controller for each of them from last-known information. Not read: another verb ("destroyed",

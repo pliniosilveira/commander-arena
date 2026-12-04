@@ -735,6 +735,8 @@ export const PLAYER_SUBJECTS = [
   'noun.its-controller',
   // Oft-Nabbed Goat: "its owner draws that many cards".
   'noun.its-owner',
+  // Pendant of Prosperity: "this artifact's owner draws a card".
+  'noun.self-owner',
   'noun.each-exiled-controller',
   // Terastodon: "for each permanent put into a graveyard this way, its controller creates a 3/3 green Elephant creature token".
   'noun.each-graveyarded-controller',
@@ -758,7 +760,20 @@ function never(id: string): Parser<IrClause> {
 export const EFFECT_PLAYER = defineRule<Clauses>({
   id: 'effect.player',
   family: 'effect',
-  leading: ['you', 'target', 'each', 'its', 'that', 'defending', 'they', 'any', 'for', 'the'],
+  leading: [
+    'you',
+    'target',
+    'each',
+    'its',
+    'that',
+    'defending',
+    'they',
+    'any',
+    'for',
+    'the',
+    "~'s",
+    '~’s',
+  ],
   cites: [
     'CR 119.3 (Life)',
     'CR 121.1 (Drawing a Card)',

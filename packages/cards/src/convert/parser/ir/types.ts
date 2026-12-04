@@ -1805,7 +1805,8 @@ export interface IrChoiceArg extends IrNode {
     | 'player'
     | 'cardName'
     // CR 614.12a (Guardian Archon): "As this creature enters, secretly choose an opponent."
-    | 'secretOpponent';
+    | 'secretOpponent'
+    | 'opponentControl';
   /** `option` (stage P34, D-152, CR 614.12, 607.2d): "As ~ enters, choose Khans or Dragons", the names the card gives, as it writes them. */
   readonly options?: readonly string[];
   /** `color` (issue 184, Thriving Isle): "choose a color other than blue", the color that cannot be chosen, as its letter. */

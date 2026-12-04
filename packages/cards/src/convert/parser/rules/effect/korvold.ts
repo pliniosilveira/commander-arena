@@ -308,6 +308,83 @@ export const EFFECT_THAT_PLAYER_RETURNS_CHOSEN_CARD = defineRule<Clauses>({
 });
 
 /**
+ * `effect.that-player-may-put-land-from-hand`: "that player may put a land card from their hand onto the battlefield" (Pendant of Prosperity; CR 608.2d, 110.2a, 400.7): the player the
+ * sentence before it was said of (the owner of the permanent, or a player chosen before) may pick a land card of their own hand and put it onto the battlefield under their control. The
+ * engine's `forEachPlayer` of that player around the optional `moveToZone` of a chosen card. Not read: another type, a graveyard or a library, "your hand", no "may", "tapped", "target player".
+ */
+export const EFFECT_THAT_PLAYER_MAY_PUT_LAND_FROM_HAND = defineRule<Clauses>({
+  id: 'effect.that-player-may-put-land-from-hand',
+  family: 'effect',
+  leading: ['that'],
+  cites: [
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 110.2a (Permanents)',
+    'CR 400.7 (General)',
+  ],
+  examples: ['that player may put a land card from their hand onto the battlefield'],
+  rejects: [
+    'that player may put a creature card from their hand onto the battlefield',
+    'that player may put a land card from your hand onto the battlefield',
+    'that player may put a land card from their graveyard onto the battlefield',
+    'that player puts a land card from their hand onto the battlefield',
+    'that player may put a land card from their hand onto the battlefield tapped',
+    'target player may put a land card from their hand onto the battlefield',
+    'that player may put two land cards from their hand onto the battlefield',
+  ],
+  parse: single(
+    'effect.that-player-may-put-land-from-hand',
+    (ctx, pos) => {
+      const head = quiet(
+        sequence(
+          literal('that player may put '),
+          spanned(pattern(/a land card from their hand/iu)),
+          spanned(pattern(new RegExp(` onto the battlefield${BOUNDARY}(?! tapped)`, 'iu'))),
+        ),
+      )(ctx, pos);
+      if (!head.ok) return head;
+      const [, card, battlefield] = head.value;
+      const objects: IrNoun = {
+        kind: 'noun',
+        det: 'a',
+        filter: {
+          zone: 'hand',
+          types: ['land'],
+          controller: 'you',
+          card: true,
+          raw: ctx.text.slice(card.span.start, card.span.end),
+        },
+        upTo: false,
+        plural: false,
+        other: false,
+        span: card.span,
+        rule: 'effect.that-player-may-put-land-from-hand',
+      };
+      const to: IrZoneSpec = {
+        kind: 'zoneSpec',
+        zone: 'battlefield',
+        span: battlefield.span,
+        rule: 'effect.that-player-may-put-land-from-hand',
+      };
+      const flag = (value: boolean): IrFlag => ({
+        kind: 'flag',
+        value,
+        span: { start: pos, end: pos },
+        rule: 'effect.that-player-may-put-land-from-hand',
+      });
+      return {
+        ok: true,
+        value: { objects, to, may: flag(true), thatPlayer: flag(true) },
+        pos: head.pos,
+      };
+    },
+    ({ objects, to, may, thatPlayer }) => ({
+      verb: 'putFromZone',
+      args: { objects, to, may, thatPlayer },
+    }),
+  ),
+});
+
+/**
  * `effect.shuffle-hand-and-graveyard`: "shuffle your hand and graveyard into your library" (Midnight Clock, CR 701.24, 400.3): every card of the player's hand and of their graveyard goes
  * into their library and the library is shuffled. The engine's `moveToZone` of each card of the hand and of the graveyard, then `shuffle`.
  */
@@ -680,6 +757,7 @@ export const KORVOLD_EFFECT_RULES = [
   EFFECT_GAIN_KEYWORD_TARGETS,
   EFFECT_RETURN_CHOSEN_CARD,
   EFFECT_THAT_PLAYER_RETURNS_CHOSEN_CARD,
+  EFFECT_THAT_PLAYER_MAY_PUT_LAND_FROM_HAND,
   EFFECT_SHUFFLE_GRAVEYARD,
   EFFECT_SHUFFLE_HAND_AND_GRAVEYARD,
   EFFECT_REQUIRE_ATTACK,

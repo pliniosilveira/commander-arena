@@ -422,10 +422,58 @@ export const REPLACEMENT_ENTERS_TAPPED_WITH_COUNTERS = defineRule<IrAbility>({
   },
 });
 
+/**
+ * `replacement.enters-under-opponent-control`: "~ enters under the control of an opponent of your choice." (Pendant of Prosperity; CR 614.1c, 614.12a, 110.2: the permanent's controller is the
+ * player a replacement effect names as it enters). The controller chooses one of their opponents still in the game as it enters and it enters under that player's control. The engine's
+ * `asEntersChoose` of `opponentControl`. Not read: "a player of your choice", "an opponent at random", "target opponent", "tapped", a permanent that is not the card itself, no period.
+ */
+export const REPLACEMENT_ENTERS_UNDER_OPPONENT_CONTROL = defineRule<IrAbility>({
+  id: 'replacement.enters-under-opponent-control',
+  family: 'replacement',
+  leading: ['~'],
+  cites: [
+    'CR 614.1c (Replacement Effects)',
+    'CR 614.12a (Replacement Effects)',
+    'CR 110.2 (Permanents)',
+  ],
+  examples: [
+    '~ enters under the control of an opponent of your choice.',
+    '~ enters the battlefield under the control of an opponent of your choice.',
+  ],
+  rejects: [
+    '~ enters under the control of a player of your choice.',
+    '~ enters under the control of an opponent of your choice',
+    '~ enters under the control of target opponent.',
+    '~ enters under the control of an opponent at random.',
+    '~ enters tapped under the control of an opponent of your choice.',
+    '~ enters under your control.',
+    'Another creature enters under the control of an opponent of your choice.',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(ENTERS, pattern(/ under the control of an opponent of your choice\./i))(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const id = 'replacement.enters-under-opponent-control';
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'entersChoose',
+      args: { what: { kind: 'choiceKind', what: 'opponentControl', span, rule: id } },
+      optional: false,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: r.pos };
+  },
+});
+
 export const REPLACEMENT_RULES = [
   REPLACEMENT_ENTERS_TAPPED,
   REPLACEMENT_ENTERS_TAPPED_WITH_COUNTERS,
   REPLACEMENT_AS_ENTERS_CHOOSE,
+  REPLACEMENT_ENTERS_UNDER_OPPONENT_CONTROL,
   REPLACEMENT_ENTERS_WITH_COUNTERS,
   ...UNLESS_RULES,
   // Stage P51 (D-208): "As ~ enters, you may reveal a Mountain or Plains card from your hand. If you don't, ~ enters tapped."

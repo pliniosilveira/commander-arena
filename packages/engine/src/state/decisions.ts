@@ -944,6 +944,8 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'cardName'
     // CR 614.12a (Guardian Archon): "As this creature enters, secretly choose an opponent": the options are `seat:<n>` of the opponents; the answer is not logged.
     | 'secretOpponent'
+    // CR 614.12a, 110.2 (Pendant of Prosperity): "enters under the control of an opponent of your choice": the options are `seat:<n>` of the opponents.
+    | 'opponentControl'
     | 'option'
     | 'attackTarget'
     | 'assignOpponent'

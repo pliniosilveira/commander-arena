@@ -829,3 +829,88 @@ describe('Guardian Archon: protection from the player it chose', () => {
     expect(g.state.seats[0]?.life).toBe(38);
   });
 });
+
+// Pendant of Prosperity: "This artifact enters under the control of an opponent of your choice. {2}, {T}: Draw a card, then you may put a land card from your hand onto the battlefield. This
+// artifact's owner draws a card, then that player may put a land card from their hand onto the battlefield."
+// Pins: CR 614.12a (the opponent is chosen as it enters), CR 110.2 (that opponent controls it), CR 108.3 (the owner stays the owner), CR 608.2d (each player chooses their own land), CR 110.2a.
+describe('Pendant of Prosperity: an opponent controls it, the owner shares the draw', () => {
+  const PENDANT = real('Pendant of Prosperity');
+  const table = () =>
+    scenario({ seats: 3 })
+      .define(PENDANT)
+      .seat(0)
+      .library('Plains', { count: 8 })
+      .hand(PENDANT.name, 'Forest')
+      .battlefield('Plains', { count: 3 })
+      .seat(1)
+      .library('Island', { count: 8 })
+      .hand('Mountain')
+      .battlefield('Island', { count: 3 })
+      .seat(2)
+      .library('Swamp', { count: 8 })
+      .battlefield('Swamp', { count: 3 })
+      .at('precombatMain', { active: 0 })
+      .build();
+  const pendant = (g: ReturnType<typeof table>) =>
+    getView(g.state, 0).battlefield.find((o) => o.name === PENDANT.name);
+  const lands = (g: ReturnType<typeof table>, seat: number, name: string) =>
+    getView(g.state, 0).battlefield.filter((o) => o.controller === seat && o.name === name);
+  const handSize = (g: ReturnType<typeof table>, seat: number) =>
+    g.state.seats[seat]?.hand.length ?? -1;
+
+  test('its caster chooses among the opponents and the one chosen controls it while the caster owns it', () => {
+    const g = table();
+    g.act(0).cast(PENDANT.name, { pay: true });
+    g.passAll();
+    const d = g.state.pending;
+    expect(d?.kind).toBe('chooseOption');
+    if (d?.kind === 'chooseOption') {
+      expect(d.purpose).toBe('opponentControl');
+      expect(d.seat).toBe(0);
+      expect(d.options).toEqual(['seat:1', 'seat:2']);
+    }
+    g.act(0).chooseOption('seat:2');
+    expect(pendant(g)?.controller).toBe(2);
+    expect(pendant(g)?.owner).toBe(0);
+    g.expect.invariants();
+  });
+
+  test('the controller draws, then may put a land onto the battlefield; the owner draws and may do the same', () => {
+    const g = table();
+    g.act(0).cast(PENDANT.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseOption('seat:1');
+    expect(pendant(g)?.controller).toBe(1);
+    while (g.deciding !== 1) g.pass();
+    g.act(1).activate(PENDANT.name, { pay: true });
+    g.passAll();
+    // Seat 1 drew an Island and holds the Mountain and the Island: it may put a land onto the battlefield.
+    expect(handSize(g, 1)).toBe(2);
+    g.act(1).chooseCards('Mountain');
+    g.passAll();
+    expect(lands(g, 1, 'Mountain')).toHaveLength(1);
+    // The owner drew a Plains and may put a land of their own hand (the Forest) onto the battlefield under their own control.
+    g.act(0).chooseCards('Forest');
+    g.passAll();
+    expect(lands(g, 0, 'Forest')).toHaveLength(1);
+    expect(lands(g, 1, 'Forest')).toHaveLength(0);
+    expect(handSize(g, 0)).toBe(1);
+    g.expect.invariants();
+  });
+
+  test('the owner who declines keeps the land in hand', () => {
+    const g = table();
+    g.act(0).cast(PENDANT.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseOption('seat:1');
+    while (g.deciding !== 1) g.pass();
+    g.act(1).activate(PENDANT.name, { pay: true });
+    g.passAll();
+    g.act(1).chooseCards();
+    g.passAll();
+    g.act(0).chooseCards();
+    g.passAll();
+    expect(lands(g, 0, 'Forest')).toHaveLength(0);
+    expect(handSize(g, 0)).toBe(2);
+  });
+});

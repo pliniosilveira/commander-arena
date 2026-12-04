@@ -30,6 +30,7 @@ export function optionText(
     | 'player'
     | 'cardName'
     | 'secretOpponent'
+    | 'opponentControl'
     | 'attackTarget'
     | 'assignOpponent'
     | 'clashOpponent'
@@ -62,6 +63,7 @@ export function optionText(
     purpose === 'playerChoice' ||
     purpose === 'player' ||
     purpose === 'secretOpponent' ||
+    purpose === 'opponentControl' ||
     purpose === 'protector' ||
     purpose === 'chooseOpponent'
   ) {
@@ -87,6 +89,7 @@ export function purposeNoun(
     | 'player'
     | 'cardName'
     | 'secretOpponent'
+    | 'opponentControl'
     | 'attackTarget'
     | 'assignOpponent'
     | 'clashOpponent'
@@ -121,6 +124,7 @@ export function purposeNoun(
   if (purpose === 'clashOpponent') return 'opponent to clash with';
   if (purpose === 'playerChoice' || purpose === 'player') return 'player';
   if (purpose === 'secretOpponent') return 'opponent';
+  if (purpose === 'opponentControl') return 'opponent to control it';
   if (purpose === 'cardName') return 'nonland card name';
   if (purpose === 'protector') return 'protector';
   if (purpose === 'chooseOpponent') return 'opponent';

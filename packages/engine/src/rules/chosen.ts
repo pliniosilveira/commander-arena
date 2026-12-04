@@ -21,7 +21,8 @@ export type ChoiceKind =
   | 'lifePaid'
   | 'player'
   | 'cardName'
-  | 'secretOpponent';
+  | 'secretOpponent'
+  | 'opponentControl';
 
 /** The option of the question that stands for `seat` (`seat:<n>`), as the other player questions spell it. */
 export const playerOption = (seat: SeatId): string => `seat:${seat}`;
@@ -70,7 +71,8 @@ export function optionsFor(
     return game.state.seats.flatMap((s, i) => (s.hasLost ? [] : [playerOption(i)]));
   }
   // CR 102.2, 614.12a (Guardian Archon): "secretly choose an opponent" is any opponent of the chooser still in the game, in seat order.
-  if (what === 'secretOpponent') {
+  // CR 614.12a (Pendant of Prosperity): "enters under the control of an opponent of your choice" offers the same opponents.
+  if (what === 'secretOpponent' || what === 'opponentControl') {
     if (game === undefined) return [];
     return game.state.seats.flatMap((s, i) =>
       s.hasLost || i === game.seat ? [] : [playerOption(i)],
@@ -113,6 +115,11 @@ export function chosenFromOption(
   if (what === 'secretOpponent') {
     const seat = seatOfOption(option);
     return seat === null ? null : { secretOpponent: seat };
+  }
+  // CR 614.12a, 110.2: the opponent under whose control the permanent enters; it only decides the controller and is not kept.
+  if (what === 'opponentControl') {
+    const seat = seatOfOption(option);
+    return seat === null ? null : { controlOpponent: seat };
   }
   // CR 201.2: a card name is the exact text; any non-empty one-line text up to `MAX_CARD_NAME_LENGTH` is taken, the engine cannot check it against every card.
   if (what === 'cardName') {
