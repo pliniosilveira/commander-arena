@@ -2713,9 +2713,11 @@ button.board-pile:focus-visible {
   object-fit: cover;
 }
 
-/* A commander out of the command zone: the chip names it, faded; the card is where it is. */
-.board-cmdr.is-away .board-cmdr-card {
-  opacity: 0.45;
+/* The slot of a commander that is out of the command zone (on the battlefield, in a graveyard...):
+   empty, outlined as a place for a card. */
+.board-cmdr-slot {
+  background: none;
+  border: 1.5px dashed color-mix(in srgb, var(--text-dim) 30%, transparent);
 }
 
 /* A mat on the right of the table has the strip of a mat on the left mirrored: the life at the outer

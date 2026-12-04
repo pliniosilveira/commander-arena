@@ -41,11 +41,12 @@ function attack(
 ): Attack {
   return {
     key: `${attacker}>${target.kind === 'player' ? `p${target.seat}` : target.object}`,
-    attacker: `.u-ground [data-object-id="${cssEscape(attacker)}"]`,
+    // On the battlefield: a commander's id is also the command zone's while it is there.
+    attacker: `.u-ground .board-field [data-object-id="${cssEscape(attacker)}"]`,
     target:
       target.kind === 'player'
         ? `.u-ground .board-life[data-seat="${target.seat}"]`
-        : `.u-ground [data-object-id="${cssEscape(target.object)}"]`,
+        : `.u-ground .board-field [data-object-id="${cssEscape(target.object)}"]`,
     blocked,
     pending,
   };

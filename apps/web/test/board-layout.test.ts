@@ -469,7 +469,7 @@ describe('attacksOf', () => {
     expect(attacksOf(view, pick)).toEqual([
       {
         key: 'o1>p1',
-        attacker: '.u-ground [data-object-id="o1"]',
+        attacker: '.u-ground .board-field [data-object-id="o1"]',
         target: '.u-ground .board-life[data-seat="1"]',
         blocked: false,
         pending: true,

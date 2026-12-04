@@ -164,7 +164,7 @@ describe('Board', () => {
     expect(seat(0)).toContain('is-dimmed');
   });
 
-  test('the command zone lights up only for a commander in it, not for one on the battlefield', async () => {
+  test('the command zone draws only a commander in it: one on the battlefield leaves an empty slot', async () => {
     const store = await gameAfter(0);
     const snap = store.getState().snapshot;
     const me = snap?.view.seats[0];
@@ -188,9 +188,11 @@ describe('Board', () => {
       },
     });
     const html = render(store, <Board />, ix);
-    expect(chip(html)).not.toContain('is-clickable');
-    expect(chip(html)).toContain('is-away');
-    expect(html).toContain(`Commander ${commander.name}, not in the command zone`);
+    // The zone no longer draws the card: an empty slot beside the tax, and the card's one tile on the battlefield.
+    expect(chip(html)).toBe('');
+    expect(html).toContain('board-cmdr-slot');
+    expect(html).not.toContain(`aria-label="Commander ${commander.name}`);
+    expect(html.split(`data-object-id="${commander.id}"`).length - 1).toBe(1);
   });
 
   test('without a game it says so instead of crashing', () => {

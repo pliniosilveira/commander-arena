@@ -173,27 +173,20 @@ export function ManaPool({ pool }: { pool: SeatView['manaPool'] }) {
  * A commander of a strip: the chip (the card's picture) casts it when it can be cast (a click, or a
  * drag onto the battlefield). The tax beside it opens the commander popup.
  */
-function CommanderChip({
-  object,
-  inZone,
-}: {
-  object: ObjectView;
-  /** The commander is in the command zone. Elsewhere (on the battlefield, in a hand...) the chip only
-      names it: what can be done with the card is done where the card is, so the zone never lights up. */
-  inZone: boolean;
-}) {
+/** A commander in the command zone: the card, which can be cast from there. */
+function CommanderChip({ object }: { object: ObjectView }) {
   const hover = useHoverPreview(object.id);
   const ix = useInteraction();
   const drag = useDraggable(object.id, 'card', object.name);
-  const clickable = inZone && ix.clickable.has(object.id);
-  const selected = inZone && ix.selected.has(object.id);
-  const badge = inZone ? ix.badge(object.id) : null;
-  const draggable = inZone && drag.draggable;
+  const clickable = ix.clickable.has(object.id);
+  const selected = ix.selected.has(object.id);
+  const badge = ix.badge(object.id);
+  const draggable = drag.draggable;
   return (
     <div
       className={`board-cmdr cmdr-chip${clickable ? ' is-clickable' : ''}${selected ? ' is-selected' : ''}${
         draggable && drag.dragging ? ' is-dragging' : ''
-      }${inZone ? '' : ' is-away'}`}
+      }`}
       data-commander-chip={object.owner}
     >
       <button
@@ -202,9 +195,9 @@ function CommanderChip({
         draggable={draggable}
         {...(draggable ? { onDragStart: drag.onDragStart, onDragEnd: drag.onDragEnd } : {})}
         data-object-id={object.id}
-        aria-label={`Commander ${object.name}${clickable ? ', can be cast' : ''}${inZone ? '' : ', not in the command zone'}`}
+        aria-label={`Commander ${object.name}${clickable ? ', can be cast' : ''}`}
         aria-pressed={selected}
-        title={inZone ? object.name : `${object.name} (not in the command zone)`}
+        title={object.name}
         onClick={() => {
           if (clickable) ix.onObject(object.id);
         }}
@@ -286,6 +279,9 @@ function CommandBox({
   const taxes = commanderTaxes(seat);
   const dealt = commanderDamageDealt(view, seat.id);
   const commanders = commandersOf(view, seat.id);
+  // Only a commander that is in the command zone is drawn there: one on the battlefield (or in a hand,
+  // a graveyard...) is that card, where it is. The zone keeps an empty slot for it, beside the tax.
+  const here = commanders.filter((o) => seat.command.some((c) => c.id === o.id));
   return (
     <Zone
       name="Command"
@@ -306,10 +302,10 @@ function CommandBox({
       <span className="board-cmdr-list">
         {commanders.length === 0 ? (
           <span className="board-dim">empty</span>
+        ) : here.length === 0 ? (
+          <span className="board-cmdr-card board-cmdr-slot" aria-hidden="true" />
         ) : (
-          commanders.map((o) => (
-            <CommanderChip key={o.id} object={o} inZone={seat.command.some((c) => c.id === o.id)} />
-          ))
+          here.map((o) => <CommanderChip key={o.id} object={o} />)
         )}
       </span>
       {seat.companion !== undefined && (
