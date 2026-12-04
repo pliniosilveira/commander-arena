@@ -1,5 +1,5 @@
 {
-  "parserVersion": 252,
+  "parserVersion": 253,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -372,6 +372,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "9d9230ef"
+    },
+    "0429d146-332f-4fb0-8273-c73679ca6d47": {
+      "name": "Magister of Worth",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "98cc2740"
     },
     "046add85-952f-46ac-974a-463d2a7d3fd4": {
       "name": "The Book of Exalted Deeds",
@@ -966,6 +974,14 @@
       "reasons": [],
       "ast": "5cff360c"
     },
+    "0ab9539d-3461-4936-95cd-4c229308c4a4": {
+      "name": "Incarnation Technique",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e8c5faa8"
+    },
     "0acc9372-58b4-43bf-ab82-1f95831c81d4": {
       "name": "Nesting Dragon",
       "group": "acceptance",
@@ -1454,6 +1470,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "a94b3829"
+    },
+    "115bc79e-a109-42d7-ac58-2ee8dc0a959f": {
+      "name": "Stinging Study",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "06380029"
     },
     "118da256-d1ea-44e8-9026-317e49694d29": {
       "name": "Forger's Foundry",
@@ -2719,6 +2743,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "0ac7da2d"
+    },
+    "21e3895b-f6b6-48af-9161-71b422818004": {
+      "name": "Scholarship Sponsor",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "76d1c09a"
     },
     "2207fb3f-45a1-401b-99e9-f75723495c3f": {
       "name": "Rendmaw, Creaking Nest",
@@ -4147,6 +4179,14 @@
       "reasons": [],
       "ast": "c912569c"
     },
+    "33c3a6be-8cae-4de8-9d9b-43216d727e93": {
+      "name": "Necropolis Regent",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e1e0ae81"
+    },
     "33e3793c-098f-4897-88f3-9f9ce9081e0f": {
       "name": "Pompous Battlemage // Improvised Act",
       "group": "acceptance",
@@ -4210,6 +4250,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "f97704d3"
+    },
+    "348201c4-79de-4278-9896-d8b1567cc5cc": {
+      "name": "Infernal Offering",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "3a478c86"
     },
     "348c67ef-9ccc-4651-9038-efdf1ad1b36a": {
       "name": "Rootha, Mastering the Moment",
@@ -6528,6 +6576,14 @@
       "reasons": [],
       "ast": "e0f75c72"
     },
+    "511b1174-8ef7-4d17-93de-01b9b81bda6a": {
+      "name": "Spectral Searchlight",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "0ae9d4f4"
+    },
     "5146b291-1170-481f-a4b9-709dd5c4b09c": {
       "name": "Overgrown Zealot",
       "group": "acceptance",
@@ -7120,6 +7176,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "ea39bc25"
+    },
+    "5843bf12-27db-4e7d-81ee-98874bea72c7": {
+      "name": "Gideon, Champion of Justice",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f194cc6c"
     },
     "584b15f2-6ae9-413a-8b8d-9244dbea4878": {
       "name": "Unclaimed Territory",
@@ -9303,6 +9367,14 @@
       "reasons": [],
       "ast": "83ecd384"
     },
+    "71b5fdf2-4475-4102-85eb-9be164a9ae29": {
+      "name": "Deathbringer Regent",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "50774269"
+    },
     "71c52bf5-2a5d-488e-8b15-7ef290e4b77d": {
       "name": "War Room",
       "group": "holdout",
@@ -10893,6 +10965,14 @@
       "reasons": [],
       "ast": "dbb7c7b6"
     },
+    "85277284-1eba-4f87-bf7b-abf1dcbb7691": {
+      "name": "Bold Plagiarist",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e6358754"
+    },
     "8571bd94-66c0-4cca-b10f-2c34062d008e": {
       "name": "Interceptor, Shadow's Hound",
       "group": "acceptance",
@@ -10924,6 +11004,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "8f98ff9d"
+    },
+    "860e744d-899c-43c7-84bb-d52c69d2f45a": {
+      "name": "Oblation",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "32cf9ed7"
     },
     "862af5c4-cb34-4bfa-a7ff-209e103defd6": {
       "name": "Hidden Dragonslayer",
@@ -11302,6 +11390,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "da1f8822"
+    },
+    "8bad4e43-4375-4e7f-897e-d28be72308d7": {
+      "name": "Author of Shadows",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "03609e3c"
     },
     "8badfd34-9b63-4ada-8012-b8cddaf5b492": {
       "name": "Wirewood Channeler",
@@ -12454,6 +12550,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "b25a8dcd"
+    },
+    "98b283dc-96a6-45a3-8a3f-11458497f358": {
+      "name": "Teysa, Envoy of Ghosts",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "612f1eec"
     },
     "98e698ae-1a69-469c-9cfb-0e3fedeb71d4": {
       "name": "Enduring Tenacity",
@@ -15196,6 +15300,14 @@
       "reasons": [],
       "ast": "a914ddeb"
     },
+    "b90af42d-edb6-4654-b7dc-10f0f272c883": {
+      "name": "Elite Scaleguard",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8adba2c8"
+    },
     "b91b65b3-b35c-460e-a49b-333000a9a519": {
       "name": "Serra Avenger",
       "group": "training",
@@ -15579,6 +15691,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "66d5aaa3"
+    },
+    "be8b36ce-52c1-4ca0-9141-4c9a80dca3ea": {
+      "name": "Victory Chimes",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "62864770"
     },
     "bea3ff6e-7649-4e51-b2ad-763f9ac2d4b8": {
       "name": "Renewed Solidarity",
@@ -16260,6 +16380,14 @@
       "reasons": [],
       "ast": "9713ede0"
     },
+    "c7748659-0206-448f-8567-83565cb0b51a": {
+      "name": "Guardian Archon",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e373bf1c"
+    },
     "c78783e5-868d-4a8b-a4f8-95a92853cf0a": {
       "name": "Naktamun Lorespinner // Wheel of Fortune",
       "group": "acceptance",
@@ -16572,6 +16700,14 @@
       "reasons": [],
       "ast": "02619b29"
     },
+    "caf89756-fb78-4e58-a730-001393ffa0a8": {
+      "name": "Deathbringer Liege",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d414d3ed"
+    },
     "cb027150-848c-4a66-88ad-e20222304dd8": {
       "name": "Scalding Tarn",
       "group": "training",
@@ -16707,6 +16843,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "e8228ba9"
+    },
+    "cc4f1023-09e4-4f27-8712-be72e9694a80": {
+      "name": "Tempting Contract",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "77f2b7b9"
     },
     "cc6a83c7-e645-4a53-9550-be79b42cd851": {
       "name": "Loyal Warhound",
@@ -17811,6 +17955,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "320cc8c6"
+    },
+    "d958321b-789d-4f9a-bdbe-f907166a0216": {
+      "name": "Pendant of Prosperity",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "6b753fdc"
     },
     "d96763a0-6a6e-4520-899a-468b4bb307c8": {
       "name": "Mass Mutiny",
@@ -20128,6 +20280,14 @@
       "reasons": [],
       "ast": "4947206b"
     },
+    "f6dae324-cc79-4093-8cce-667015c1de6d": {
+      "name": "Boreas Charger",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "bbbdf874"
+    },
     "f6de5bd7-7704-4a0c-a27a-9e565e49f5e9": {
       "name": "Dragonstorm Globe",
       "group": "training",
@@ -20844,8 +21004,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2313,
-      "total": 2329
+      "supported": 2333,
+      "total": 2349
     }
   }
 }
