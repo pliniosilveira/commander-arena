@@ -64,16 +64,10 @@ describe('the text size setting', () => {
 });
 
 describe('tile sizes follow the text size', () => {
-  test('a row with room grows its tiles by the scale; a short row never grows past its room', () => {
-    const roomy = rowSpec('creature', 400);
-    const roomyLarge = rowSpec('creature', 400, 0, TEXT_SCALES.large);
-    expect(roomyLarge.tileH).toBe(Math.round(roomy.tileH * TEXT_SCALES.large));
-    expect(roomyLarge.preferredW).toBeGreaterThan(roomy.preferredW);
-    const short = rowSpec('creature', 100);
-    expect(rowSpec('creature', 100, 0, TEXT_SCALES.large).tileH).toBe(short.tileH);
-  });
-
-  test('the minimum width a tile may shrink to grows with the text', () => {
-    expect(rowSpec('creature', 400, 0, 1.2).minW).toBeGreaterThan(rowSpec('creature', 400).minW);
+  test('a row grows its tiles by the scale, in both directions', () => {
+    const normal = rowSpec('creature');
+    const large = rowSpec('creature', TEXT_SCALES.large);
+    expect(large.tileH).toBe(Math.round(normal.tileH * TEXT_SCALES.large));
+    expect(large.tileW).toBeGreaterThan(normal.tileW);
   });
 });

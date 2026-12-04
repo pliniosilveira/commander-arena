@@ -286,14 +286,15 @@ Four mechanisms, all run by CI (`pnpm typecheck`, `pnpm lint`, `pnpm test`):
 
 ```
 .game (flex row)
-  .game-main            DecisionLayer > Board (strips, rows, hand)
+  .game-main            DecisionLayer > Board (the table of mats, hand)
   .pnl-tracker          top left: the turn, priority and the previous, current and next step (TurnTracker)
   .turn-panel           right edge, scrolls: .game-dock-slot, StackPanel
-  .board-preview        floats at the left edge, only while a card is read (PreviewPanel)
+  .board-preview        floats at the left edge (the right while the pointer is under it), only while a card is read (PreviewPanel)
   .log-toggle, .settings-toggle   bottom left; open .log-dialog and .settings-dialog (LogDock, SettingsDock)
 ```
 
 - **No columns.** The board takes the whole width; the turn box, the turn panel, the preview, the log and the settings float over it (`styles.css`). The turn box and the panel start level with the opponent's battlefield; the panel grows down to the bottom of the screen. Closed, the log stays in the page, out of sight, as a live region.
+- **The table.** `ui/board/Universe.tsx` lays every player's mat (strip and battlefield) on one ground: one above the other on the 1v1 board, two above and two below on the table board. Cards keep their full size; `universe-fit.ts` picks each mat's line width so a full mat grows while keeping the shape of its cell. `universe-camera.ts` pans and zooms the ground only when the player asks, and sends `CAMERA_MOVE_EVENT` each frame so the arrows and popovers that measure tiles follow it.
 - **The dock is portaled.** `DecisionLayer` owns the decision and builds the dock (`.dec-dock`: the panels of the decision, then `ActionBar`); `Game` owns the slot in the turn panel (`DockSlotContext`, `ui/decisions/dock-slot.ts`) and `createPortal` draws the dock there, above the stack. A modal overlay and the toast stay in the layer. No provider (a render test): the dock is drawn in the layer.
 - **The preview.** It shows the hovered card; any action of the player (and a tap on it) closes it; it lets the pointer through except for a reveal and the card on top of the stack.
 - **Arrows.** `StackArrows` reads the boxes from the DOM; `facingEdge` starts an arrow at the item's edge that faces the target.

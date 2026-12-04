@@ -12,7 +12,6 @@ import { createAppStore } from '../src/store';
 import { CardFace } from '../src/ui/board/CardFace';
 import { groupEqual } from '../src/ui/board/group';
 import { layoutRow } from '../src/ui/board/layout';
-import { rowSpec } from '../src/ui/board/Row';
 import { Tile, tokenLine } from '../src/ui/board/Tile';
 import { StoreProvider } from '../src/ui/store-context';
 
@@ -99,14 +98,14 @@ describe('a stack of tokens is tapped or untapped as a whole', () => {
   });
 });
 
-describe('issue 36 again: 13 tapped tokens beside untapped ones in a row that is too narrow', () => {
+describe('issue 36 again: 13 tapped tokens beside untapped ones', () => {
   const tokens = (tapped: number, untapped: number) => [
     ...Array.from({ length: tapped }, (_, i) => zombie(`t${i}`, { tapped: true })),
     ...Array.from({ length: untapped }, (_, i) => zombie(`u${i}`)),
   ];
 
   test('the row groups them in two stacks, one tapped and one untapped, each with its own count', () => {
-    const layout = layoutRow(tokens(13, 17), 600, rowSpec('creature', 100));
+    const layout = layoutRow(tokens(13, 17));
     expect(layout.grouped).toBe(true);
     const groups = layout.entries.flatMap((e) => (e.kind === 'group' ? [e.objects] : []));
     expect(groups.map((g) => [g.length, g[0]?.tapped])).toEqual([
@@ -117,7 +116,7 @@ describe('issue 36 again: 13 tapped tokens beside untapped ones in a row that is
   });
 
   test('all 13 tapped tokens alone make one tapped stack and nothing untapped', () => {
-    const layout = layoutRow(tokens(13, 0), 300, rowSpec('creature', 100));
+    const layout = layoutRow(tokens(13, 0));
     const entries = layout.entries;
     expect(entries).toHaveLength(1);
     const only = entries[0];

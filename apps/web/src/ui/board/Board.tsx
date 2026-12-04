@@ -7,6 +7,7 @@ import { useInteraction } from '../interaction';
 import { useApp, useLookedCards } from '../store-context';
 import './board.css';
 import { lookTakeRevealed, pickerCards } from '../decisions/cards-picker';
+import { AttackArrows, attackedSeats } from './AttackArrows';
 import { areaClass, battlefieldLabel } from './active-area';
 import { type Attachments, splitAttachments } from './attach';
 import { BackRow } from './BackRow';
@@ -16,7 +17,6 @@ import { combatOrder, keptOrder } from './combat-order';
 import { EmblemStrip } from './EmblemStrip';
 import { ExilePlayStrip } from './ExilePlayStrip';
 import { type ExilePlayable, exilePlayable } from './exile-play';
-import { FieldRows } from './FieldRows';
 import { Hand } from './Hand';
 import { OtherZonesStrip } from './OtherZonesStrip';
 import { PlayerStrip, type ZoneRef } from './PlayerStrip';
@@ -24,6 +24,7 @@ import { PairFocusProvider } from './pair-focus';
 import { BattlefieldRow } from './Row';
 import { combatRoles, type RowKind, rowKindOf, seatLabel } from './resolve';
 import { questionTitle } from './target-zone';
+import { Universe } from './Universe';
 import { useQuestionZone } from './useQuestionZone';
 import { ZoneViewer } from './ZoneViewer';
 
@@ -78,7 +79,8 @@ export function Field({
     >
       {/* The monarch, the Ring and the emblems of this player: a strip of small cards of their own (D-243). */}
       <EmblemStrip view={view} seat={seat} />
-      <FieldRows>
+      {/* The two lines of cards, toward the middle of the table (`board.css`). */}
+      <div className="board-field-track">
         {order.map((line) =>
           line === 'creature' ? (
             <BattlefieldRow
@@ -98,7 +100,7 @@ export function Field({
             />
           ),
         )}
-      </FieldRows>
+      </div>
       {/* The cards the viewer may play from exile, over the right side of their own battlefield, apart from the emblems at the left (issue 49). */}
       {seat === view.viewer && (
         <ExilePlayStrip view={view} {...(exile ? { playable: exile } : {})} />
@@ -184,50 +186,79 @@ export function Board() {
   const opponent = view.seats.find((s) => s.id !== view.viewer);
   if (me === undefined || opponent === undefined) return null;
   const open = zone === null ? null : zoneContents(view, zone, looked);
+  const theirs = (
+    <>
+      <PlayerStrip
+        view={view}
+        seat={opponent}
+        onOpenZone={setZone}
+        onOpenCommander={setCommanderSeat}
+      />
+      <Field
+        view={view}
+        seat={opponent.id}
+        order={ROW_ORDER_OPP}
+        roles={roles}
+        attachments={attachments}
+      />
+    </>
+  );
+  const phased = (view.phasedOut ?? []).length > 0 && (
+    <div className="board-mid">
+      <button
+        type="button"
+        className="board-zone-btn board-exile"
+        onClick={() => setZone({ kind: 'phased' })}
+        aria-label={`Open phased out, ${(view.phasedOut ?? []).length} permanents`}
+      >
+        <span className="board-stat-label">Phased out</span> <b>{(view.phasedOut ?? []).length}</b>
+      </button>
+    </div>
+  );
+  const mine = (
+    <>
+      <Field
+        view={view}
+        seat={me.id}
+        order={ROW_ORDER_ME}
+        roles={roles}
+        attachments={attachments}
+        exile={exile}
+      />
+      <PlayerStrip view={view} seat={me} onOpenZone={setZone} onOpenCommander={setCommanderSeat} />
+    </>
+  );
 
   return (
     <PairFocusProvider>
       <section className="board" aria-label="Battlefield">
-        <PlayerStrip
-          view={view}
-          seat={opponent}
-          onOpenZone={setZone}
-          onOpenCommander={setCommanderSeat}
+        {/* The two battlefields are mats, one above the other, on a table the player moves over
+            (`Universe.tsx`); your hand is held over it. */}
+        <Universe
+          cols={1}
+          mySeat={me.id}
+          mats={[
+            {
+              seat: opponent.id,
+              tone: 'opp1',
+              active: view.activeSeat === opponent.id,
+              attacked: attackedSeats(view).has(opponent.id),
+              col: 1,
+              row: 1,
+              content: theirs,
+            },
+            {
+              seat: me.id,
+              tone: 'me',
+              active: view.activeSeat === me.id,
+              attacked: attackedSeats(view).has(me.id),
+              col: 1,
+              row: 2,
+              content: mine,
+            },
+          ]}
         />
-        <Field
-          view={view}
-          seat={opponent.id}
-          order={ROW_ORDER_OPP}
-          roles={roles}
-          attachments={attachments}
-        />
-        {(view.phasedOut ?? []).length > 0 && (
-          <div className="board-mid">
-            <button
-              type="button"
-              className="board-zone-btn board-exile"
-              onClick={() => setZone({ kind: 'phased' })}
-              aria-label={`Open phased out, ${(view.phasedOut ?? []).length} permanents`}
-            >
-              <span className="board-stat-label">Phased out</span>{' '}
-              <b>{(view.phasedOut ?? []).length}</b>
-            </button>
-          </div>
-        )}
-        <Field
-          view={view}
-          seat={me.id}
-          order={ROW_ORDER_ME}
-          roles={roles}
-          attachments={attachments}
-          exile={exile}
-        />
-        <PlayerStrip
-          view={view}
-          seat={me}
-          onOpenZone={setZone}
-          onOpenCommander={setCommanderSeat}
-        />
+        {phased}
         <OtherZonesStrip view={view} {...(exile ? { exile } : {})} />
         <Hand cards={me.hand ?? []} active={view.activeSeat === me.id} />
         {commanderSeat !== null && (
@@ -238,6 +269,7 @@ export function Board() {
           />
         )}
         <BlockArrows roles={roles} />
+        <AttackArrows view={view} />
         {open !== null && (
           <ZoneViewer
             title={open.title}

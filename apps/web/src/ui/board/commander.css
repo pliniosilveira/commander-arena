@@ -1,5 +1,5 @@
 /*
- * The commander chip of a strip (it casts the commander; its info button opens the popup) and the popup itself
+ * The commander chip of a strip's command box (it casts the commander; its info button opens the popup) and the popup itself
  * (`CommanderPopup.tsx`), on the table board and on the 1v1 board.
  */
 /* The chip casts the commander (as on the 1v1 board always); its info button opens the popup. */
@@ -59,11 +59,6 @@
   outline: 2px solid var(--accent, var(--text));
   outline-offset: 2px;
 }
-.cmdr-strip {
-  flex: 0 1 auto;
-  margin-left: auto;
-}
-
 /* The commander popup: the card large with its tax, the damage taken and the other players. */
 .cmdr-dialog {
   width: min(640px, 100%);

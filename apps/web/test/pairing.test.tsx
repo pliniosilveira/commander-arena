@@ -214,11 +214,10 @@ describe('grouping never hides a pairing', () => {
     expect(spare).toBeDefined();
   });
 
-  test('a squeezed row keeps the pairing apart when it groups', () => {
+  test('a row keeps the pairing apart when it groups', () => {
     const { blockers, view } = fourZombies();
     const roles = combatRoles(view);
-    const spec = { tileH: 100, preferredW: 74, minW: 56, gap: 6 };
-    const layout = layoutRow(blockers, 150, spec, (o) => roleKey(roles.get(o.id)));
+    const layout = layoutRow(blockers, (o) => roleKey(roles.get(o.id)));
     expect(layout.entries.every((e) => e.kind === 'single')).toBe(true);
   });
 });

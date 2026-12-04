@@ -8,6 +8,7 @@ import { createWorkerClient } from './game/client';
 import { GameHistory, historyGameOf } from './game/game-history';
 import { createIdbHistoryBackend } from './game/history-idb';
 import { overrideFromParams } from './game/play-out-pool';
+import { loadStoredSeatNames } from './game/seat-name';
 import { autostartAiDelay, fakeClaudeDelay, withSlowOpponent } from './game/slow-opponent';
 import { createImportEnvironment } from './import';
 import { animationGate } from './policy/animation-gate';
@@ -31,6 +32,7 @@ import './styles.css';
 
 applyStoredTextSize();
 applyStoredCombatAnimations();
+loadStoredSeatNames();
 const container = document.getElementById('root');
 if (!container) throw new Error('Missing #root element');
 // `&aidelay=<ms>` (with `?autostart`, test seam of D-174) holds back the answers in which the AI acted.

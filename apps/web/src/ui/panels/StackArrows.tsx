@@ -5,6 +5,7 @@
  */
 import type { ObjectView } from '@commander-arena/engine';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { CAMERA_MOVE_EVENT } from '../board/universe-camera';
 import { type Arrow, arrowBetween, type Box, clipBox, facingEdge, loopArrow } from './arrows';
 
 interface Placed {
@@ -93,6 +94,8 @@ export function StackArrows({ items }: { items: readonly ObjectView[] }) {
     };
     window.addEventListener('resize', schedule);
     window.addEventListener('scroll', schedule, true);
+    // The tiles move with the table (`universe-camera.ts`), frame by frame.
+    window.addEventListener(CAMERA_MOVE_EVENT, update);
     const resize = new ResizeObserver(schedule);
     resize.observe(document.body);
     const root = document.querySelector('.game') ?? document.body;
@@ -102,6 +105,7 @@ export function StackArrows({ items }: { items: readonly ObjectView[] }) {
       cancelAnimationFrame(frame.current);
       window.removeEventListener('resize', schedule);
       window.removeEventListener('scroll', schedule, true);
+      window.removeEventListener(CAMERA_MOVE_EVENT, update);
       resize.disconnect();
       mutations.disconnect();
     };

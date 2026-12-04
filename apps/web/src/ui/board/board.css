@@ -311,50 +311,26 @@
 
 /* ---- Fields and rows ------------------------------------------------------------------- */
 
+/* A battlefield on its mat (`Universe.tsx`): room between the cards and the border of the mat, the
+   emblem strip at the left when there is one (D-243), then the two lines of cards. Nothing scrolls:
+   the mat is as large as its cards. */
 .board-field {
-  flex: 1 1 0;
-  min-height: 0;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: row;
+  padding: 24px 36px;
 }
 
-/* The three rows of a battlefield; beside them, at the left, the emblem strip when there is one (D-243). */
-.board-field-rows-wrap {
-  position: relative;
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 0;
-}
-
-/* The one sideways scroller of the three rows (FieldRows.tsx); its width is the unit (cqw) of the
-   empty room at the ends of the rows. */
-.board-field-rows {
-  position: absolute;
-  inset: 0;
-  container-type: inline-size;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-}
-
-.board-field-rows-dragging {
-  cursor: grabbing;
-  user-select: none;
-}
-
-.board-field-rows::-webkit-scrollbar {
-  display: none;
-}
-
-/* As wide as the widest row (plus its room at the ends); the rows stretch to it, so each centres
-   its cards in the same width. */
+/* The two lines (creatures, then lands and the other permanents), leaning toward the middle of the
+   table: sideways to the inner edge of the mat, up or down to the edge that faces the other row of
+   mats (`--u-justify`, `--u-vjust`: universe.css). */
 .board-field-track {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  height: 100%;
-  width: max-content;
-  min-width: 100%;
+  justify-content: var(--u-vjust, center);
+  align-items: var(--u-justify, center);
+  gap: 14px;
 }
 
 /*
@@ -561,68 +537,43 @@
   color: var(--accent);
 }
 
+/* A line of cards grows sideways until it is as wide as the mat's line width (`--u-row-max`, which
+   `universe-fit.ts` picks so the mat keeps the shape of its cell), then wraps into a second line,
+   a third... Each card keeps its own size, and each line leans toward the middle of the table. */
 .board-row {
   position: relative;
-  min-height: 0;
+  flex: none;
+  display: flex;
+  justify-content: var(--u-justify, center);
   padding: 0 8px;
 }
 
-.board-row-creature {
-  /* The creatures are what the player reads on the board: they get the most of the height (issue
-     137), more of it where the window has the room (the other rows are at their smallest in a window
-     768 high). */
-  flex: 1.6 1 0;
-}
-
-/* No creatures: the row is a label, and its room goes to the land stacks and the other permanents. */
-.board-row-creature.is-empty {
-  flex: 0 0 34px;
-}
-
-@media (min-height: 900px) {
-  .board-row-creature {
-    flex-grow: 1.85;
-  }
-}
-
-@media (min-height: 1000px) {
-  .board-row-creature {
-    flex-grow: 2;
-  }
-}
-
-.board-row-other {
-  flex: 1 1 0;
-}
-
-/* The back line: lands, a small plain gap, then the other permanents (BackRow.tsx). It is as wide as the
-   view; the two parts measure and scroll inside their own boxes. */
-.board-row-back {
-  flex: 1 1 0;
+.board-row-scroll {
+  position: relative;
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: var(--u-justify, center);
+  gap: 18px;
+  width: max-content;
+  max-width: var(--u-row-max, 100%);
+  padding-block: 6px;
+}
+
+/* A line keeps the height of a card at its own size, even with no card on it. */
+.board-row-creature {
+  min-height: calc(136px * var(--text-scale, 1) + 12px);
+}
+
+/* The back line: lands, a small plain gap, then the other permanents (BackRow.tsx). Each part is
+   as wide as its cards; a line too narrow for both puts the other permanents under the lands. */
+.board-row-back {
+  flex-wrap: wrap;
   align-items: stretch;
-  justify-content: center;
-  /* Half the view of empty room at both ends, as .board-row-scroll has: the line centres in the
-     same track as the creatures. */
-  padding-inline: 50cqw;
-}
-
-.board-row-back .board-row-inline {
-  flex: 1 1 0;
-  min-width: 0;
-  padding: 0;
-}
-
-.board-row-back .board-row-inline .board-row-view {
-  width: 100%;
-}
-
-.board-row-back .board-row-inline .board-row-scroll,
-.board-row-back .board-row-land .board-row-scroll {
+  row-gap: 18px;
+  max-width: var(--u-row-max, 100%);
+  min-height: calc(88px * var(--text-scale, 1) + 12px);
   padding-inline: 0;
-  /* No scroll of its own: the box is as wide as its cards and the field's one scroller moves it. */
-  overflow: visible;
-  justify-content: center;
 }
 
 .board-back-lands,
@@ -630,70 +581,19 @@
   display: flex;
   flex: none;
   min-width: 0;
-  box-sizing: border-box;
+  max-width: var(--u-row-max, 100%);
 }
 
 .board-row-back.has-both .board-back-others {
   margin-left: 24px;
 }
 
-.board-row-land {
-  flex: 1 1 0;
-}
-
-/* Artifacts, enchantments and planeswalkers are rare: an empty row gives its room to the others. */
-.board-row-other.is-empty {
-  flex: 0 0 26px;
-}
-
-.board-row {
-  transition: flex-basis 0.2s ease;
-}
-
-.board-row-view {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 100cqw;
-  pointer-events: none;
-}
-
-.board-row-scroll {
-  position: relative;
-  display: flex;
-  align-items: center;
-  height: 100%;
-  justify-content: center;
-  gap: 6px;
-  /* Empty room on both sides, half the view each: the rightmost card can be brought to the middle
-     of the screen, clear of the stack panel on the right. The cards keep their size. */
-  padding-inline: 50cqw;
-  box-sizing: content-box;
-}
-
-.board-scroll {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  z-index: 3;
-  width: 26px;
+.board-row-back .board-row {
   padding: 0;
-  font-size: calc(22px * var(--text-scale));
-  font-weight: 700;
-  color: var(--accent);
-  border: 0;
-  cursor: pointer;
 }
 
-.board-scroll-left {
-  left: 0;
-  background: linear-gradient(90deg, var(--bg) 40%, transparent);
-}
-
-.board-scroll-right {
-  right: 0;
-  background: linear-gradient(270deg, var(--bg) 40%, transparent);
+.board-row-back .board-row-scroll {
+  justify-content: center;
 }
 
 .board-mid {
@@ -1215,53 +1115,44 @@
   margin-top: 18px;
 }
 
-/* Auras and Equipment attached to a permanent: the host's tile with a vertical name strip per
-   attachment tucked behind it to the right, like the basic lands of the land row overlap. */
+/* Auras and Equipment attached to a permanent (`Attached.tsx`): the host's tile, and behind it one
+   card per attachment, each higher than the one in front of it, so the top of every attachment (its
+   printed title and the top of its art) shows above the host. */
 .board-stack {
   position: relative;
   flex: none;
-  display: inline-flex;
-  height: var(--h);
+  display: inline-block;
 }
 
-.board-stack > .board-tile {
-  z-index: 1;
-}
-
-.board-attach-list {
+.board-stack-host {
   position: absolute;
-  z-index: 0;
-  pointer-events: none;
+  left: 0;
+  display: block;
 }
 
-.board-attach-slot {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  display: flex;
-  align-items: flex-start;
+.board-stack-host > .board-tile {
+  display: block;
 }
 
 .board-attach {
-  position: relative;
+  position: absolute;
+  left: 0;
+  width: var(--w);
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 4px;
-  width: 100%;
-  padding: 4px 0 0;
+  padding: 0;
   overflow: hidden;
   color: var(--text);
-  font-size: calc(10px * var(--text-scale));
+  font-size: calc(11px * var(--text-scale));
   font-weight: 600;
-  line-height: 1;
+  line-height: 1.15;
   text-align: left;
   cursor: default;
   background: var(--bg-raised);
   border: 1px solid var(--line);
-  border-left: 0;
-  border-radius: 0 6px 6px 0;
-  pointer-events: auto;
+  border-radius: 8px 8px 0 0;
+  box-shadow: 0 -2px 6px rgb(0 0 0 / 0.35);
 }
 
 .board-attach.is-clickable {
@@ -1284,20 +1175,50 @@
   border-color: var(--bad);
 }
 
+/* The art fills the card; the printed top of the card (`card-top.ts`) is trimmed as on a tile. */
+.board-attach-art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  pointer-events: none;
+}
+
+.board-attach-art.board-attach-top {
+  inset: 0 auto auto -3.65%;
+  width: 107.3%;
+  height: auto;
+  margin-top: -3.65%;
+  object-fit: fill;
+}
+
+.board-attach > :not(.board-attach-art) {
+  position: relative;
+  z-index: 1;
+}
+
 .board-attach-band {
   flex: none;
   align-self: stretch;
-  height: 5px;
+  width: 6px;
 }
 
+/* The drawn name, on a dark bar, until the printed top of the card has loaded and shows its own. */
 .board-attach-name {
   flex: 1 1 auto;
-  min-height: 0;
-  padding-left: 3px;
-  writing-mode: vertical-rl;
+  min-width: 0;
+  padding: 4px 6px 4px 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.9);
+}
+
+.board-attach:has(> .board-attach-top.is-loaded) > :is(.board-attach-band, .board-attach-name) {
+  visibility: hidden;
 }
 
 .board-attach-aura .board-attach-name::before {
@@ -1307,10 +1228,9 @@
 
 .board-attach-badge {
   flex: none;
-  padding: 2px 0;
-  margin-bottom: 2px;
-  writing-mode: vertical-rl;
-  font-size: calc(9px * var(--text-scale));
+  margin: 3px 4px 0 0;
+  padding: 1px 5px;
+  font-size: calc(10px * var(--text-scale));
   color: var(--accent-text);
   background: var(--accent);
   border-radius: 6px;
@@ -2080,8 +2000,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .board-tile-inner,
-  .board-hand-card,
-  .board-row {
+  .board-hand-card {
     transition: none;
   }
 }
@@ -2339,13 +2258,9 @@
 
 /* ---- The land row: one line, equal basic lands overlapped sideways (LandRow.tsx, lands.ts) ---- */
 
-/* The columns hang from the top of one band; the band is centred by the padding the row computes. */
+/* The columns hang from the top of the line: a land with an Aura is taller than the others. */
 .board-row-land .board-row-scroll {
   align-items: flex-start;
-  gap: 12px; /* LAND_GAP in LandRow.tsx */
-  padding-top: var(--land-pad, 0px);
-  padding-bottom: 0;
-  padding-inline: 50%;
 }
 
 .board-land-col {

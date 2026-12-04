@@ -1,9 +1,17 @@
 /** A player's strip: life, poison, zone counts and the command zone with tax and damage taken. */
 import './commander.css';
 import type { DungeonView, GameView, ObjectView, SeatId, SeatView } from '@commander-arena/engine';
+import { type MouseEvent, useState, useSyncExternalStore } from 'react';
 import { restrictionWords, riderWords } from '../../game/angels-text';
 import { companionId, companionState } from '../../game/companion';
-import { midPossessiveOf, startPossessiveOf } from '../../game/seat-name';
+import {
+  customSeatName,
+  midPossessiveOf,
+  seatNamesVersion,
+  setSeatName,
+  startPossessiveOf,
+  subscribeSeatNames,
+} from '../../game/seat-name';
 import { useDraggable, useDropZone } from '../dnd/DragProvider';
 import { useInteraction } from '../interaction';
 import { ManaSymbol } from '../mana';
@@ -12,7 +20,13 @@ import { CostDisplay } from './CardFace';
 import { ClaudeBadge } from './ClaudeBadge';
 import { HandBacks } from './Hand';
 import { useHoverPreview } from './hover';
-import { bandBackground, commanderDamageTaken, commandersOf, seatLabel } from './resolve';
+import {
+  bandBackground,
+  commanderDamageTaken,
+  commandersOf,
+  commanderTaxes,
+  seatLabel,
+} from './resolve';
 import { opponentLabel } from './table-label';
 
 /** The public data of a revealed companion (the engine's `CompanionView` is not exported by name). */
@@ -154,8 +168,8 @@ export function ManaPool({ pool }: { pool: SeatView['manaPool'] }) {
 }
 
 /**
- * A commander of a strip: the chip casts it when it can be cast (a click, or a drag onto the battlefield),
- * and the info button at its right, where the cost used to be, opens the commander popup.
+ * A commander of a strip: the chip (colour band, name, cost) casts it when it can be cast (a click, or a
+ * drag onto the battlefield), and the info button at its right opens the commander popup.
  */
 function CommanderChip({ object, onInfo }: { object: ObjectView; onInfo: () => void }) {
   const hover = useHoverPreview(object.id);
@@ -188,6 +202,7 @@ function CommanderChip({ object, onInfo }: { object: ObjectView; onInfo: () => v
       >
         <span className="board-cmdr-band" style={{ background: bandBackground(object.colors) }} />
         <span className="board-cmdr-name">{object.name}</span>
+        <CostDisplay object={object} />
         {badge !== null && <span className="board-ibadge">{badge}</span>}
       </button>
       <button
@@ -273,6 +288,58 @@ function LibraryTop({ object, owner }: { object: ObjectView; owner: string }) {
   );
 }
 
+/**
+ * The command zone of a strip: a button that opens the zone, the commanders with their cost, the
+ * companion and the commander tax. The commander damage a player took sits with their life total.
+ */
+function CommandBox({
+  view,
+  seat,
+  who,
+  onOpenZone,
+  onInfo,
+}: {
+  view: GameView;
+  seat: SeatView;
+  who: string;
+  onOpenZone: (zone: ZoneRef) => void;
+  onInfo: () => void;
+}) {
+  const taxes = commanderTaxes(seat);
+  const commanders = commandersOf(view, seat.id);
+  return (
+    <div className="board-command" data-zone="command" data-seat-zone={seat.id}>
+      <button
+        type="button"
+        className="board-zone-btn"
+        onClick={() => onOpenZone({ kind: 'command', seat: seat.id })}
+        aria-label={`Open ${who} command zone`}
+      >
+        <span className="board-stat-label">Command</span>
+      </button>
+      <span className="board-cmdr-list">
+        {commanders.length === 0 ? (
+          <span className="board-dim">empty</span>
+        ) : (
+          commanders.map((o) => <CommanderChip key={o.id} object={o} onInfo={onInfo} />)
+        )}
+      </span>
+      {seat.companion !== undefined && (
+        <CompanionChip
+          seat={seat.id}
+          companion={seat.companion}
+          owner={startPossessiveOf(seat.id, view.viewer, view.seats.length)}
+        />
+      )}
+      <span className="board-cmdr-facts">
+        <span className={taxes.some((t) => t > 0) ? '' : 'board-dim'} title="Commander tax">
+          Tax {taxes.length === 0 ? '+0' : taxes.map((t) => `+${t}`).join(' ')}
+        </span>
+      </span>
+    </div>
+  );
+}
+
 export function PlayerStrip({
   view,
   seat,
@@ -296,7 +363,11 @@ export function PlayerStrip({
   const dimmed = ix.dimOthers && !clickable && !selected;
   const active = view.activeSeat === seat.id;
   const priority = view.prioritySeat === seat.id;
-  const who = label ?? seatLabel(view, seat.id);
+  // A renamed opponent's strip shows the new name at once.
+  useSyncExternalStore(subscribeSeatNames, seatNamesVersion, seatNamesVersion);
+  const [renaming, setRenaming] = useState(false);
+  const canRename = !mine;
+  const who = customSeatName(seat.id) ?? label ?? seatLabel(view, seat.id);
   // Exile is shared in the engine, but each player's strip lists the cards they own.
   const exileCount = view.exile.filter((o) => o.owner === seat.id).length;
   // Commander damage taken sits with the life total, where it cannot be missed (issue 34).
@@ -328,7 +399,20 @@ export function PlayerStrip({
           if (clickable) ix.onSeat(seat.id);
         }}
       >
-        <span className="board-seat-name">{who}</span>
+        <span
+          className="board-seat-name"
+          {...(canRename
+            ? {
+                title: 'Double-click to rename',
+                onDoubleClick: (e: MouseEvent) => {
+                  e.stopPropagation();
+                  setRenaming(true);
+                },
+              }
+            : {})}
+        >
+          {who}
+        </span>
         <span className="board-life-total">{seat.life}</span>
         <span className="board-seat-flags">
           {seat.poison > 0 && (
@@ -432,6 +516,32 @@ export function PlayerStrip({
           {seat.hasLost && <span className="board-flag board-flag-warn">Lost</span>}
         </span>
       </button>
+      {renaming && (
+        // The new name, over the old one. Enter or leaving the box keeps it, Esc gives up, an empty
+        // name brings back the usual one.
+        <input
+          className="board-seat-rename"
+          aria-label={`New name for ${who}`}
+          defaultValue={customSeatName(seat.id) ?? ''}
+          placeholder={label ?? seatLabel(view, seat.id)}
+          maxLength={24}
+          // biome-ignore lint/a11y/noAutofocus: the box opens on the player's double-click, to type in
+          autoFocus
+          onFocus={(e) => e.currentTarget.select()}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === 'Enter') e.currentTarget.blur();
+            if (e.key === 'Escape') {
+              e.currentTarget.value = customSeatName(seat.id) ?? '';
+              e.currentTarget.blur();
+            }
+          }}
+          onBlur={(e) => {
+            setSeatName(seat.id, e.currentTarget.value);
+            setRenaming(false);
+          }}
+        />
+      )}
       {!mine && <ClaudeBadge seat={seat.id} />}
       <div className="board-counts">
         <span className="board-count-item" title="Cards in hand">
@@ -491,18 +601,13 @@ export function PlayerStrip({
         </button>
         <ManaPool pool={seat.manaPool} />
       </div>
-      <div className="board-command cmdr-strip" data-seat-zone={seat.id}>
-        {commandersOf(view, seat.id).map((o) => (
-          <CommanderChip key={o.id} object={o} onInfo={() => onOpenCommander(seat.id)} />
-        ))}
-        {seat.companion !== undefined && (
-          <CompanionChip
-            seat={seat.id}
-            companion={seat.companion}
-            owner={startPossessiveOf(seat.id, view.viewer, view.seats.length)}
-          />
-        )}
-      </div>
+      <CommandBox
+        view={view}
+        seat={seat}
+        who={who}
+        onOpenZone={onOpenZone}
+        onInfo={() => onOpenCommander(seat.id)}
+      />
     </div>
   );
 }

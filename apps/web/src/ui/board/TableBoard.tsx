@@ -1,28 +1,30 @@
 /**
- * The board for three or more players (docs/MORE_OPPONENTS_INVESTIGATION.md, "Board plan"): the
- * opponents share the top row, you sit at the bottom left with your hand under your battlefield, and
- * the cell at the bottom right is the flow cell, which the next step fills with the turn box, the
- * stack and the decision dock. It composes the pieces of today's board (`Field`, `PlayerStrip`,
- * `Hand`) and does not change them; `Board.tsx` stays the 1v1 board.
+ * The board for three or more players (docs/MORE_OPPONENTS_INVESTIGATION.md, "Board plan"): every
+ * player's mat on one table the player moves over (`Universe.tsx`), two above and two below; your
+ * hand under the table at the bottom left, and the flow cell at the bottom right, which holds the
+ * turn box, the stack and the decision dock. It composes the pieces of the 1v1 board (`Field`,
+ * `PlayerStrip`, `Hand`).
  */
-import { type CSSProperties, type ReactNode, useMemo, useState } from 'react';
+import { type CSSProperties, type ReactNode, useMemo, useRef, useState } from 'react';
 import { useInteraction } from '../interaction';
 import { useApp, useLookedCards } from '../store-context';
 import './board.css';
 import './table.css';
+import { AttackArrows, attackedSeats } from './AttackArrows';
 import { splitAttachments } from './attach';
 import { BlockArrows } from './BlockArrows';
 import { Field, ROW_ORDER_ME, ROW_ORDER_OPP, zoneContents } from './Board';
 import { CommanderPopup } from './CommanderPopup';
-import { CreatureScaleContext, TABLE_CREATURE_SCALE } from './creature-scale';
 import { exilePlayable } from './exile-play';
 import { Hand } from './Hand';
+import { useMeasure } from './measure';
 import { OtherZonesStrip } from './OtherZonesStrip';
 import { PlayerStrip, type ZoneRef } from './PlayerStrip';
 import { PairFocusProvider } from './pair-focus';
 import { combatRoles } from './resolve';
 import { shownOpponents, tableAreas } from './table-areas';
 import { opponentLabel } from './table-label';
+import { Universe, type UniverseMat } from './Universe';
 import { useQuestionZone } from './useQuestionZone';
 import { ZoneViewer } from './ZoneViewer';
 
@@ -47,6 +49,9 @@ export function TableBoard({ flow }: { flow?: ReactNode }) {
     () => (view === null ? null : exilePlayable(view, ix.clickable)),
     [view, ix.clickable],
   );
+  // Your hand and the chips above it are held under the table: the table ends where they begin.
+  const fixedRef = useRef<HTMLDivElement>(null);
+  const fixedSize = useMeasure(fixedRef);
   if (view === null)
     return <section className="table-board table-empty">No game in progress.</section>;
   const me = view.seats.find((s) => s.id === view.viewer);
@@ -56,87 +61,126 @@ export function TableBoard({ flow }: { flow?: ReactNode }) {
   const areas = tableAreas(opponents.length);
   const cell = (key: string): CSSProperties => ({ gridArea: key });
   const open = zone === null ? null : zoneContents(view, zone, looked);
+  const myField = (
+    <>
+      <Field
+        view={view}
+        seat={me.id}
+        order={ROW_ORDER_ME}
+        roles={roles}
+        attachments={attachments}
+        exile={exile}
+      />
+      <PlayerStrip view={view} seat={me} onOpenZone={setZone} onOpenCommander={setCommanderSeat} />
+    </>
+  );
+  const myHand = (
+    <>
+      <OtherZonesStrip view={view} {...(exile ? { exile } : {})} />
+      <Hand cards={me.hand ?? []} active={view.activeSeat === me.id} cardScale={HAND_CARD_SCALE} />
+    </>
+  );
+  // The opponents follow you around the table: above on the left, above on the right, then below
+  // on the right. A mat in the row below has its creatures at the top and its strip at the bottom,
+  // as yours has; a mat above, the other way round.
+  const attacked = attackedSeats(view);
+  const mats: UniverseMat[] = [
+    ...opponents.map((seat, i): UniverseMat => {
+      const below = i === 2;
+      const strip = (
+        <PlayerStrip
+          key="strip"
+          view={view}
+          seat={seat}
+          onOpenZone={setZone}
+          label={opponentLabel(view, seat.id)}
+          onOpenCommander={setCommanderSeat}
+        />
+      );
+      const field = (
+        <Field
+          key="field"
+          view={view}
+          seat={seat.id}
+          order={below ? ROW_ORDER_ME : ROW_ORDER_OPP}
+          roles={roles}
+          attachments={attachments}
+        />
+      );
+      return {
+        seat: seat.id,
+        tone: `opp${i + 1}`,
+        active: view.activeSeat === seat.id,
+        attacked: attacked.has(seat.id),
+        col: i === 0 ? 1 : 2,
+        row: below ? 2 : 1,
+        content: below ? (
+          <>
+            {field}
+            {strip}
+          </>
+        ) : (
+          <>
+            {strip}
+            {field}
+          </>
+        ),
+      };
+    }),
+    {
+      seat: me.id,
+      tone: 'me',
+      active: view.activeSeat === me.id,
+      attacked: attacked.has(me.id),
+      col: 1,
+      row: 2,
+      content: myField,
+    },
+  ];
   return (
-    <CreatureScaleContext.Provider value={TABLE_CREATURE_SCALE}>
-      <PairFocusProvider>
-        <section
-          className="table-board"
-          aria-label="Battlefield"
-          data-opponents={opponents.length}
-          style={{ gridTemplateAreas: areas.gridTemplateAreas }}
+    <PairFocusProvider>
+      <section
+        className="table-board"
+        aria-label="Battlefield"
+        data-opponents={opponents.length}
+        style={
+          {
+            gridTemplateAreas: areas.gridTemplateAreas,
+            '--me-fixed-h': `${fixedSize?.height ?? 0}px`,
+          } as CSSProperties
+        }
+      >
+        <Universe cols={opponents.length === 1 ? 1 : 2} mySeat={me.id} mats={mats} />
+        <div className="table-me-fixed" style={cell('me')} ref={fixedRef}>
+          {myHand}
+        </div>
+        <aside
+          className="table-cell table-flow"
+          style={cell('flow')}
+          data-testid="table-flow"
+          aria-label="Turn"
         >
-          {opponents.map((seat, i) => (
-            <div
-              key={seat.id}
-              className="table-cell table-opp"
-              style={cell(`opp${i + 1}`)}
-              data-table-seat={seat.id}
-            >
-              <PlayerStrip
-                view={view}
-                seat={seat}
-                onOpenZone={setZone}
-                label={opponentLabel(view, seat.id)}
-                onOpenCommander={setCommanderSeat}
-              />
-              <Field
-                view={view}
-                seat={seat.id}
-                order={ROW_ORDER_OPP}
-                roles={roles}
-                attachments={attachments}
-              />
-            </div>
-          ))}
-          <div className="table-cell table-me" style={cell('me')} data-table-seat={me.id}>
-            <Field
-              view={view}
-              seat={me.id}
-              order={ROW_ORDER_ME}
-              roles={roles}
-              attachments={attachments}
-              exile={exile}
-            />
-            <PlayerStrip
-              view={view}
-              seat={me}
-              onOpenZone={setZone}
-              onOpenCommander={setCommanderSeat}
-            />
-            <OtherZonesStrip view={view} {...(exile ? { exile } : {})} />
-            <Hand
-              cards={me.hand ?? []}
-              active={view.activeSeat === me.id}
-              cardScale={HAND_CARD_SCALE}
-            />
-          </div>
-          <aside
-            className="table-cell table-flow"
-            style={cell('flow')}
-            data-testid="table-flow"
-            aria-label="Turn"
-          >
-            {flow}
-          </aside>
-          {commanderSeat !== null && (
-            <CommanderPopup
-              view={view}
-              seatId={commanderSeat}
-              onClose={() => setCommanderSeat(null)}
-            />
-          )}
-          <BlockArrows roles={roles} />
-          {open !== null && (
-            <ZoneViewer
-              title={open.title}
-              objects={open.objects}
-              {...(open.others === undefined ? {} : { others: open.others })}
-              {...(open.othersMark === undefined ? {} : { othersMark: open.othersMark })}
-              onClose={() => setZone(null)}
-            />
-          )}
-        </section>
-      </PairFocusProvider>
-    </CreatureScaleContext.Provider>
+          {flow}
+        </aside>
+        {commanderSeat !== null && (
+          <CommanderPopup
+            view={view}
+            seatId={commanderSeat}
+            onClose={() => setCommanderSeat(null)}
+          />
+        )}
+        <BlockArrows roles={roles} />
+        <AttackArrows view={view} />
+        {open !== null && (
+          <ZoneViewer
+            title={open.title}
+            objects={open.objects}
+            {...(open.others === undefined ? {} : { others: open.others })}
+            {...(open.othersMark === undefined ? {} : { othersMark: open.othersMark })}
+            onClose={() => setZone(null)}
+          />
+        )}
+      </section>
+    </PairFocusProvider>
   );
 }

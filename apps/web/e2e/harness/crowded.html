@@ -1,0 +1,16 @@
+<!doctype html>
+<!-- Dev only (a crowded board to look at): `pnpm dev` serves this page; the build
+     does not include it.  ?opponents=1|3  &combat=1  &step=<n>  &bar=0   Keys: N next moment, B back,
+     Z zoom, H your mat. -->
+<html lang="en" data-crowded>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>Commander Arena: crowded board (dev)</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./crowded-entry.tsx"></script>
+  </body>
+</html>
