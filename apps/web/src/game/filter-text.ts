@@ -247,17 +247,19 @@ export function thingsPhrase(filter: ObjectFilter, plural: boolean): string | nu
           ? ' an opponent controls'
           : who === 'triggerPlayer'
             ? ' that opponent controls'
-            : who === 'defendingPlayer'
-              ? ' defending player controls'
-              : who === 'monarch'
-                ? ' the monarch controls'
-                : filter.attacking === true ||
-                    filter.attackingYou !== undefined ||
-                    filter.attackingOpponents !== undefined ||
-                    filter.attackingOrBlocking === true ||
-                    filter.blocking === true
-                  ? ''
-                  : ' on the battlefield';
+            : who === 'triggerAttackedPlayer'
+              ? ' that player controls'
+              : who === 'defendingPlayer'
+                ? ' defending player controls'
+                : who === 'monarch'
+                  ? ' the monarch controls'
+                  : filter.attacking === true ||
+                      filter.attackingYou !== undefined ||
+                      filter.attackingOpponents !== undefined ||
+                      filter.attackingOrBlocking === true ||
+                      filter.blocking === true
+                    ? ''
+                    : ' on the battlefield';
   } else if (zone === 'stack') {
     noun = `${types.length === 0 ? '' : `${types.join(' or ')} `}spell${s}`;
     place = ' on the stack';
@@ -267,7 +269,12 @@ export function thingsPhrase(filter: ObjectFilter, plural: boolean): string | nu
     noun = `${types.length === 0 ? '' : `${types.join(' or ')} `}card${s}`;
     place = ` ${
       words[
-        who === 'triggerPlayer' || who === 'defendingPlayer' || who === 'monarch' ? 'opponent' : who
+        who === 'triggerPlayer' ||
+        who === 'triggerAttackedPlayer' ||
+        who === 'defendingPlayer' ||
+        who === 'monarch'
+          ? 'opponent'
+          : who
       ]
     }`;
   }

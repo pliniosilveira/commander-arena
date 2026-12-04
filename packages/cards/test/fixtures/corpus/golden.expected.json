@@ -1,5 +1,5 @@
 {
-  "parserVersion": 252,
+  "parserVersion": 253,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -5765,7 +5765,7 @@
       "status": "supported",
       "unparsed": [],
       "reasons": [],
-      "ast": "1c605d0a"
+      "ast": "3ff273b3"
     },
     "480454a0-fb10-432b-a963-8b0c0ffc6680": {
       "name": "Sepulchral Primordial",

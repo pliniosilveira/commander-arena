@@ -147,6 +147,8 @@ export function readsTriggerAttacked(ability: Ability): boolean {
       JSON.stringify([ability.effect, ability.modes ?? [], ability.targets ?? []]).includes(
         '"triggerAttacked"',
       ) ||
+      // CR 508.6 (Karazikar, the Eye Tyrant): a target "that player controls" of an attack at one player reads that player (`controller: 'triggerAttackedPlayer'`).
+      JSON.stringify(ability.targets ?? []).includes('"triggerAttackedPlayer"') ||
       // D-643: the intervening "if" reads whom each creature attacked, as the ability triggers and again as it resolves.
       JSON.stringify(ability.interveningIf ?? null).includes('"attackersAtYouAtLeast"') ||
       // D-648: the intervening "if" reads the player attacked, as the ability triggers and again as it resolves.

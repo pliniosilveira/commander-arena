@@ -1396,6 +1396,27 @@ export function checkDragonsFace(face: CardFace, path: string, out: AstIssue[]):
       }
     }
   });
+  // CR 508.6 (Karazikar, the Eye Tyrant): "that player controls" of an attack at one player is read from that player, which only a trigger about one attacked player has
+  // (as the selector `triggerAttackedPlayer`); a token's abilities and a spell are checked in the same way.
+  const aboutOneAttacked = (a: Ability | undefined): boolean =>
+    a?.kind === 'triggered' &&
+    (a.trigger?.kind === 'playerAttacksOpponent' ||
+      (a.trigger?.kind === 'attacks' && a.trigger.at === 'opponent') ||
+      (a.trigger?.kind === 'attackBatch' &&
+        (a.trigger.eachAttackedPlayer === true || a.trigger.eachAttackedOpponent === true)));
+  const attackedPlayerAt = (a: Ability | undefined, at: string): void => {
+    if (!JSON.stringify(a ?? null).includes('"controller":"triggerAttackedPlayer"')) return;
+    if (!aboutOneAttacked(a)) {
+      issue(
+        out,
+        at,
+        "controller 'triggerAttackedPlayer' needs a triggered ability about one attacked player",
+      );
+    }
+  };
+  face.abilities.forEach((a, i) => {
+    attackedPlayerAt(a, `${path}.abilities[${i}]`);
+  });
   // CR 508.5 (D-151): "creature defending player controls" is read from the combat the source is in: an ability of an attacking creature.
   face.abilities.forEach((a, i) => {
     if (!JSON.stringify(a ?? null).includes('"controller":"defendingPlayer"')) return;
@@ -1430,6 +1451,9 @@ export function checkDragonsFace(face: CardFace, path: string, out: AstIssue[]):
   const withoutTokenAbilities = (value: unknown): string =>
     JSON.stringify(value ?? null, (key, v: unknown) => (key === 'abilities' ? undefined : v));
   tokenAbilitiesOf(face.spell).forEach((a, i) => {
+    attackedPlayerAt(a, `${path}.spell.token.abilities[${i}]`);
+  });
+  tokenAbilitiesOf(face.spell).forEach((a, i) => {
     if (!JSON.stringify(a ?? null).includes('"controller":"triggerPlayer"')) return;
     if (a?.kind !== 'triggered' || !triggerHasPlayer(a.trigger)) {
       issue(
@@ -1442,6 +1466,7 @@ export function checkDragonsFace(face: CardFace, path: string, out: AstIssue[]):
   const spell = withoutTokenAbilities(face.spell);
   if (
     spell.includes('"controller":"triggerPlayer"') ||
+    spell.includes('"controller":"triggerAttackedPlayer"') ||
     spell.includes('"controller":"defendingPlayer"') ||
     spell.includes('"owner":{"kind":"defendingPlayer"}') ||
     spell.includes('"notRepeatedThisTurn"') ||
