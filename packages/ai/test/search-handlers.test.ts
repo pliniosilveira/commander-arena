@@ -224,12 +224,13 @@ describe('CasualAgent: a discard', () => {
     expect(chosen).toContain('SYNTHETIC Twin Land Fetch');
   });
 
-  test('with nothing out of reach it uses the usual choice: the most expensive spell', async () => {
+  test('with nothing out of reach it discards the cheapest spell', async () => {
     const g = discardGame(
       ['Lightning Bolt', 'Grizzly Bears'],
       ['Plains', 'Plains', 'Plains', 'Plains'],
     );
-    // Three cards in hand after the draw (Plains drawn): no surplus land, so the highest value goes.
-    expect(names(g, await decide(g))).toEqual(['Grizzly Bears']);
+    // Three cards in hand after the draw (Plains drawn): no surplus land, and four lands cast
+    // both spells, so the cheapest goes (issue 773).
+    expect(names(g, await decide(g))).toEqual(['Lightning Bolt']);
   });
 });

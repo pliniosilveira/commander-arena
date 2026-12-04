@@ -106,8 +106,8 @@ function chooseToFind(view: GameView, d: ChooseCardsDecision): Action {
 
 /**
  * A discard: the highest mana value among the cards the agent cannot cast (more than its lands),
- * then, for what is still to discard, the same choice as for the cards to put back after a
- * mulligan (surplus lands, then the most expensive card).
+ * then, for what is still to discard, `chooseCardsToLose` (surplus lands, then the cheapest card
+ * once every card left is within reach of the lands).
  */
 function chooseToDiscard(view: GameView, d: ChooseCardsDecision): Action {
   const lands = view.battlefield.filter((o) => o.controller === view.viewer && isLand(o)).length;
@@ -137,7 +137,7 @@ function chooseToDiscard(view: GameView, d: ChooseCardsDecision): Action {
 
 /**
  * "Discard a card unless you discard an artifact card" (`orSingle`, D-139): an answer is either exactly `max` cards or one single card
- * of `orSingle`. The agent gives up the one card it would lose first (surplus lands, then the most expensive) when there is one to give.
+ * of `orSingle`. The agent gives up the one card it would lose first (`chooseCardsToLose`) when there is one to give.
  */
 function chooseDiscardOrSingle(view: GameView, d: ChooseCardsDecision): Action {
   const alone = d.orSingle ?? [];
