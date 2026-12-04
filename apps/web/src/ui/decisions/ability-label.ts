@@ -278,9 +278,11 @@ export function targetText(spec: TargetSpec | undefined): string {
             ? ' you control'
             : controller === 'triggerPlayer'
               ? ' that opponent controls'
-              : controller === 'defendingPlayer'
-                ? ' defending player controls'
-                : '';
+              : controller === 'triggerAttackedPlayer'
+                ? ' that player controls'
+                : controller === 'defendingPlayer'
+                  ? ' defending player controls'
+                  : '';
       // D-149: "target commander you own": the commander a player designated and owns, wherever it is controlled.
       const owned =
         (spec.what.filter.commander === 'yours' ? ' you own' : '') +
@@ -1085,6 +1087,26 @@ function sequenceText(
       at += 1;
       continue;
     }
+    // CR 701.15a (Karazikar, the Eye Tyrant): "tap target creature that player controls and goad it": a goad of the target the effect before it named.
+    const before = effects[at - 1];
+    if (
+      effect.kind === 'goad' &&
+      effect.forever !== true &&
+      effect.whileSourceRemains !== true &&
+      effect.objects.kind === 'target' &&
+      before !== undefined &&
+      'objects' in before &&
+      typeof before.objects === 'object' &&
+      before.objects !== null &&
+      'kind' in before.objects &&
+      before.objects.kind === 'target' &&
+      'id' in before.objects &&
+      before.objects.id === effect.objects.id &&
+      out.length > 0
+    ) {
+      out[out.length - 1] = `${out[out.length - 1]} and goad it`;
+      continue;
+    }
     // D-327: "Mill two cards. You may play those cards this turn." says it the same way after a mill.
     if (effect.kind === 'exileTop' || effect.kind === 'mill') several = effect.count !== 1;
     const text =
@@ -1588,6 +1610,11 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       return effect.objects.kind === 'choose'
         ? (tapChooseText(effect.objects) ?? UNSAID)
         : `Tap ${object(effect.objects)}`;
+    case 'goad':
+      // CR 701.15a: "Goad target creature"; a goad that lasts longer than the goader's next turn is not said here.
+      return effect.forever === true || effect.whileSourceRemains === true
+        ? UNSAID
+        : `Goad ${object(effect.objects)}`;
     case 'vote':
       // D-194 (CR 701.38a): "Starting with you, each player votes for profit or security"; "each player secretly votes for fellowship or aid, then those votes are revealed".
       return effect.secret === true

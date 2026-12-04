@@ -872,10 +872,12 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
           ? 'creatures'
           : `${core.endsWith('s') ? core : `${core}s`}${withText(trigger.what)}`;
       // Death Toll deck group B (CR 508.1b, 508.6): "Whenever one or more Demons you control attack a player", once for each player attacked.
+      // Karazikar, the Eye Tyrant (CR 508.1, 508.6): with no kind of creature named it is "Whenever you attack a player".
       if (trigger.eachAttackedPlayer === true) {
-        return trigger.who === 'you' && trigger.atLeast === 1
-          ? `Whenever one or more ${things}${trigger.what === undefined ? '' : ' you control'} attack a player`
-          : null;
+        if (trigger.who !== 'you' || trigger.atLeast !== 1) return null;
+        return trigger.what === undefined
+          ? 'Whenever you attack a player'
+          : `Whenever one or more ${things} you control attack a player`;
       }
       // CR 508.1b (Lulu, Stern Guardian; Mirkwood Trapper): "Whenever an opponent attacks you", "Whenever a player attacks you".
       if (trigger.attackedYou === true) {
