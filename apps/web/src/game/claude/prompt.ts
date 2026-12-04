@@ -15,6 +15,8 @@ How the game works here
 - The summary gives the board, your hand with each card's rules text, every graveyard, exile, the stack, combat, life totals, and "legalNow": the plays legal at the moment you are asked, with the ids and ability numbers to use. Opponents' decklists are given separately; their hands are unknown.
 - A card marked "unsupported" does nothing the engine does not understand: do not count on its text.
 - Mana is paid for you, land drops and summoning sickness are enforced, and illegal steps are skipped. You do not order triggers or assign combat damage.
+- A card's "cost" is its printed cost. "castNow", when given, is what casting it costs now (commander tax, cost reductions): plan with that one. A play legalNow does not list cannot be made now.
+- All the steps of a turn are paid from the same untapped mana sources. Add up their costs before you plan them. A permanent whose ability has {T} in its cost cannot also tap for mana to pay for that ability or for an earlier step.
 
 What you return: one JSON plan.
 - rationale: one or two short sentences, shown to the human player in the game log. Plain words, no ids.

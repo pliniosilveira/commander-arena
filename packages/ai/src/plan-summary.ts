@@ -18,7 +18,16 @@ export interface SummaryObject {
   readonly name: string;
   readonly controller: number;
   readonly types: string;
+  /** The printed mana cost. */
   readonly cost: string | null;
+  /**
+   * For a card in a hand or a command zone: what casting it costs now when that differs from `cost` (commander tax,
+   * cost reductions: the engine's `castCost`). The game of issue 773: a commander shown at its printed "2UB" was
+   * planned twice although the tax made it cost six.
+   */
+  readonly castNow?: string;
+  /** Life a commander's tax is paid with instead of mana, if cast now. */
+  readonly castNowLife?: number;
   readonly pt: string | null;
   readonly tapped?: true;
   readonly sick?: true;
@@ -90,9 +99,29 @@ function short(text: string): string {
   return text.length <= MAX_TEXT ? text : `${text.slice(0, MAX_TEXT - 1)}…`;
 }
 
+/**
+ * A cost in mana symbols as one string, the generic part added up first: the engine lists commander tax as extra
+ * "2" symbols after the printed cost (W, 2, 2), which joined as they come would read as "W22".
+ */
+function costText(symbols: readonly string[]): string {
+  let generic = 0;
+  let numbers = false;
+  const rest: string[] = [];
+  for (const s of symbols) {
+    if (/^\d+$/.test(s)) {
+      generic += Number(s);
+      numbers = true;
+    } else rest.push(s);
+  }
+  return `${numbers && (generic > 0 || rest.length === 0) ? generic : ''}${rest.join('')}`;
+}
+
 /** One object as the summary gives it (also the mulligan request's hand, `plan-mulligan.ts`). */
 export function summarizeObject(o: ObjectView): SummaryObject {
   const counters = Object.keys(o.counters).length > 0 ? o.counters : null;
+  const cost = o.manaCost === null ? null : o.manaCost.join('');
+  const castNow = o.castCost === undefined ? undefined : costText(o.castCost);
+  const printed = o.manaCost === null ? null : costText(o.manaCost);
   return {
     id: o.id,
     name: o.name,
@@ -102,7 +131,11 @@ export function summarizeObject(o: ObjectView): SummaryObject {
       ...o.types,
       ...(o.subtypes.length > 0 ? ['-', ...o.subtypes] : []),
     ].join(' '),
-    cost: o.manaCost === null ? null : o.manaCost.join(''),
+    cost,
+    ...(castNow === undefined || castNow === printed ? {} : { castNow }),
+    ...(o.castCostLife === undefined || o.castCostLife === 0
+      ? {}
+      : { castNowLife: o.castCostLife }),
     pt: o.power === null || o.toughness === null ? null : `${o.power}/${o.toughness}`,
     ...(o.tapped ? { tapped: true as const } : {}),
     ...(o.summoningSick ? { sick: true as const } : {}),
