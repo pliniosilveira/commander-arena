@@ -32,16 +32,16 @@
 }
 
 /* The ground: a grid of mats, each at least half the view (the whole view with one column), and
-   as large as its cards need past that. The camera moves and scales it from its top left corner. */
+   as large as its cards need past that. The camera moves and scales it from its top left corner.
+   It lies in the flow of the view with an auto height, not absolutely placed with a max-content
+   height: on the owner's Mac the rows of that ground stayed at half the view, so a mat that needed
+   more did not grow and its zones fell out of it (Chromium grows them either way). */
 .u-ground {
-  position: absolute;
-  top: 0;
-  left: 0;
+  position: relative;
   display: grid;
   gap: var(--tbl-gap);
   padding: var(--tbl-pad);
   width: max-content;
-  height: max-content;
   transform-origin: 0 0;
   grid-template-rows: repeat(2, minmax(calc((var(--u-view-h, 600px) - 10px) / 2), max-content));
 }

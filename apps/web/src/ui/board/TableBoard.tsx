@@ -162,6 +162,7 @@ export function TableBoard({ flow }: { flow?: ReactNode }) {
           className="table-cell table-flow"
           style={cell('flow')}
           data-testid="table-flow"
+          data-covers-table
           aria-label="Turn"
         >
           {flow}

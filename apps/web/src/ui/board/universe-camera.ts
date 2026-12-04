@@ -61,11 +61,33 @@ const MOVE_MS = 220;
 
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 
-/** Places the ground on one axis: centred when it is smaller than the view, else kept in reach. */
-function place(pos: number, size: number, view: number): number {
-  if (size <= view) return (view - size) / 2;
-  const slack = view * SLACK;
-  return clamp(pos, view - size - slack, slack);
+/**
+ * Places the ground on one axis. `cover` is how far a panel reaches in over the far end of the view
+ * (the flow cell at the bottom right): the ground can always be pulled that far, so every card can be
+ * brought out from under it. A ground smaller than the view is centred and moves only that way; a
+ * larger one is kept in reach, with some room past its edges.
+ */
+function place(pos: number, size: number, view: number, cover: number): number {
+  if (size <= view) {
+    const mid = (view - size) / 2;
+    return clamp(pos, Math.min(mid, view - size - cover), mid);
+  }
+  return clamp(pos, view - size - Math.max(view * SLACK, cover), view * SLACK);
+}
+
+/** How far the panels that lie over the view (`data-covers-table`: the flow cell) reach in from its right and bottom edges. */
+function coverOf(view: HTMLElement): { readonly x: number; readonly y: number } {
+  const v = view.getBoundingClientRect();
+  let x = 0;
+  let y = 0;
+  for (const el of view.parentElement?.querySelectorAll('[data-covers-table]') ?? []) {
+    const r = el.getBoundingClientRect();
+    const over = r.width > 0 && r.left < v.right && r.right > v.left && r.top < v.bottom;
+    if (!over || r.bottom <= v.top) continue;
+    x = Math.max(x, v.right - r.left);
+    y = Math.max(y, v.bottom - r.top);
+  }
+  return { x: clamp(x, 0, v.width), y: clamp(y, 0, v.height) };
 }
 
 export interface UniverseCamera {
@@ -119,6 +141,14 @@ export function useUniverseCamera(
     return Math.min(1, m.vw / m.gw, m.vh / m.gh);
   }, [sizes]);
 
+  // The whole table, in the middle of the view.
+  const wholeCam = useCallback((): Cam => {
+    const m = sizes();
+    const s = fitScale();
+    if (m === null) return { x: 0, y: 0, s };
+    return { x: (m.vw - m.gw * s) / 2, y: (m.vh - m.gh * s) / 2, s };
+  }, [sizes, fitScale]);
+
   // Overlays follow every frame of an animated move.
   const announce = useCallback((ms: number) => {
     window.dispatchEvent(new Event(CAMERA_MOVE_EVENT));
@@ -135,11 +165,13 @@ export function useUniverseCamera(
     (next: Cam, animate: boolean) => {
       const ground = groundRef.current;
       const m = sizes();
-      if (ground === null || m === null) return;
+      const view = viewRef.current;
+      if (ground === null || view === null || m === null) return;
+      const cover = coverOf(view);
       const placed = {
         s: next.s,
-        x: place(next.x, m.gw * next.s, m.vw),
-        y: place(next.y, m.gh * next.s, m.vh),
+        x: place(next.x, m.gw * next.s, m.vw, cover.x),
+        y: place(next.y, m.gh * next.s, m.vh, cover.y),
       };
       cam.current = placed;
       const out = placed.s < 0.999;
@@ -151,7 +183,7 @@ export function useUniverseCamera(
       ground.style.transform = `translate(${placed.x}px, ${placed.y}px) scale(${placed.s})`;
       announce(animate ? MOVE_MS : 0);
     },
-    [groundRef, sizes, announce],
+    [groundRef, viewRef, sizes, announce],
   );
 
   // Your mat at the cards' own size: whole when it fits, else its inner corner (where its cards lie).
@@ -180,7 +212,12 @@ export function useUniverseCamera(
         : innerBottom
           ? m.vh - (mat.offsetTop + mat.offsetHeight)
           : -mat.offsetTop;
-    return { x, y, s: 1 };
+    // On an axis where the whole ground fits, it stays in the middle (a pan may still move it).
+    return {
+      x: m.gw <= m.vw ? (m.vw - m.gw) / 2 : x,
+      y: m.gh <= m.vh ? (m.vh - m.gh) / 2 : y,
+      s: 1,
+    };
   }, [groundRef, sizes, mySeat]);
 
   const toMyMat = useCallback(() => {
@@ -195,7 +232,7 @@ export function useUniverseCamera(
     if (m === null) return;
     if (cam.current.s >= 0.999) {
       setZoom('whole');
-      apply({ x: 0, y: 0, s: fitScale() }, true);
+      apply(wholeCam(), true);
       return;
     }
     // Back to the cards' own size around the middle of the view.
@@ -204,7 +241,7 @@ export function useUniverseCamera(
     const py = (m.vh / 2 - y) / s;
     setZoom('normal');
     apply({ x: m.vw / 2 - px, y: m.vh / 2 - py, s: 1 }, true);
-  }, [sizes, fitScale, apply, setZoom]);
+  }, [sizes, wholeCam, apply, setZoom]);
 
   // The free zoom, around a point of the view (the pointer, or the middle of the view).
   const zoomAt = useCallback(
@@ -245,10 +282,9 @@ export function useUniverseCamera(
         startTimer = window.setTimeout(() => {
           if (started.current || view.clientWidth === 0 || ground.offsetWidth === 0) return;
           started.current = true;
-          const fit = fitScale();
-          if (fit >= START_WHOLE_MIN) {
+          if (fitScale() >= START_WHOLE_MIN) {
             setZoom('whole');
-            apply({ x: 0, y: 0, s: fit }, false);
+            apply(wholeCam(), false);
           } else {
             setZoom('normal');
             apply(myMatCam() ?? { x: 0, y: 0, s: 1 }, false);
@@ -256,7 +292,7 @@ export function useUniverseCamera(
         }, START_SETTLE_MS);
         return;
       }
-      if (zoomRef.current === 'whole') apply({ ...cam.current, s: fitScale() }, false);
+      if (zoomRef.current === 'whole') apply(wholeCam(), false);
       else apply(cam.current, false);
     };
     settle();
@@ -267,7 +303,7 @@ export function useUniverseCamera(
       window.clearTimeout(startTimer);
       observer.disconnect();
     };
-  }, [viewRef, groundRef, fitScale, apply, myMatCam, setZoom]);
+  }, [viewRef, groundRef, fitScale, wholeCam, apply, myMatCam, setZoom]);
 
   // Pan: a drag with the mouse on the ground (a press that does not move is still a click), or the wheel.
   useEffect(() => {

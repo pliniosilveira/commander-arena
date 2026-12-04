@@ -45,7 +45,7 @@ async function show(
   width = 1440,
   height = 900,
   conceded: readonly number[] = [],
-  combat: boolean | 'stack' = false,
+  combat: boolean | 'stack' | 'big' = false,
 ): Promise<void> {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -103,6 +103,52 @@ for (const [width, height] of [
     await page.screenshot({ path: `test-results/table-3-opponents-${width}.png` });
   });
 }
+
+test('big boards: every zone stays on its mat, and the camera brings every mat out from under the flow cell', async ({
+  page,
+}) => {
+  // The owner's MacBook (1710 wide, less the browser's own bars).
+  await show(page, 3, 1710, 1000, [], 'big');
+  // Every zone and every card lies inside its own mat: a mat grows to hold them.
+  const outside = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('.u-mat')].flatMap((mat) => {
+      const m = mat.getBoundingClientRect();
+      return [...mat.querySelectorAll('.board-zone, [data-object-id]')]
+        .map((el) => ({ el, r: el.getBoundingClientRect() }))
+        .filter(
+          ({ r }) =>
+            r.width > 0 &&
+            (r.left < m.left - 1 ||
+              r.top < m.top - 1 ||
+              r.right > m.right + 1 ||
+              r.bottom > m.bottom + 1),
+        )
+        .map(({ el }) => `${mat.dataset.matSeat}: ${el.className}`);
+    }),
+  );
+  expect(outside).toEqual([]);
+  // The whole table: it fits the view, and the flow cell lies over the corner of the mat below on
+  // the right. A scroll as far as it goes brings that corner out.
+  const ground = page.locator('[data-table-cam]');
+  if ((await ground.getAttribute('data-zoomed-out')) !== 'true') await page.keyboard.press('z');
+  await expect(ground).toHaveAttribute('data-zoomed-out', 'true');
+  const view = await page.locator('.u-view').boundingBox();
+  if (view === null) throw new Error('no view');
+  await page.mouse.move(view.x + view.width / 2, view.y + view.height / 3);
+  await page.mouse.wheel(3000, 3000);
+  await expect
+    .poll(async () => {
+      const flow = await page.getByTestId('table-flow').boundingBox();
+      const mat = await opponentMats(page).nth(2).boundingBox();
+      if (flow === null || mat === null) return 'not drawn';
+      const right = mat.x + mat.width;
+      const bottom = mat.y + mat.height;
+      const clear = right <= flow.x + 1 || bottom <= flow.y + 1;
+      const inView = right <= view.x + view.width + 1 && bottom <= view.y + view.height + 1;
+      return clear && inView ? 'reachable' : `corner at ${right},${bottom}`;
+    })
+    .toBe('reachable');
+});
 
 test('the flow cell holds the turn box and the decision dock, at the bottom right', async ({
   page,
@@ -188,6 +234,10 @@ test('the strip shows the command zone: the commander card, and the tax that ope
   await expect(strip.getByText('Cmdr dmg')).toHaveCount(0);
 
   const popup = page.getByRole('dialog', { name: 'Opponent 1 commander' });
+  // The camera may start on your mat, below: the whole table brings the mat above into view.
+  const ground = page.locator('[data-table-cam]');
+  if ((await ground.getAttribute('data-zoomed-out')) !== 'true') await page.keyboard.press('z');
+  await expect(ground).toHaveAttribute('data-zoomed-out', 'true');
   // The chip itself is the cast: clicking it (here it cannot be cast) does not open the popup.
   await chip.locator('.cmdr-chip-main').click();
   await expect(popup).toHaveCount(0);
