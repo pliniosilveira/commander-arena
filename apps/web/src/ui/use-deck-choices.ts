@@ -3,7 +3,7 @@
  * edited precons and saved decks once the deck store has answered. Without an import provider
  * (the unit tests of the menu) only the precons are listed.
  */
-import { frontFaceName, normalizeNameKey } from '@commander-arena/cards';
+import { frontFaceName, normalizeNameKey, type PrintingArtMap } from '@commander-arena/cards';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { SavedDeck } from '../import/types';
 import type { CommanderLook } from '../precons';
@@ -16,7 +16,7 @@ import {
   savedDeckChoiceId,
 } from '../precons';
 import { commanderPrintingOf } from './board/deck-printings';
-import { type ListedKey, listedKey, useListedImages } from './import/card-prints';
+import { type ListedImage, type ListedKey, listedKey, useListedImages } from './import/card-prints';
 import { useOptionalImportEnv } from './import/import-context';
 import { usePrecons } from './precons-context';
 
@@ -104,27 +104,50 @@ export function useDeckChoices(): DeckChoices {
   // not in the default picture stored with the card. Asked for from Scryfall in one request per 75 decks; the default stays until
   // it answers, and when it cannot. Not without an import provider (the unit tests of the menu): they never reach the network.
   const commanders = useMemo(() => {
-    const texts = new Map<string, string>();
+    const decks = new Map<string, { text: string; art: PrintingArtMap }>();
     for (const precon of precons.list) {
       const mine = stored.overrides.find((deck) => deck.preconId === precon.id);
-      texts.set(precon.id, mine?.text ?? precon.decklist);
+      decks.set(precon.id, {
+        text: mine?.text ?? precon.decklist,
+        art: { ...precon.printingArt, ...mine?.printingArt },
+      });
     }
-    for (const deck of stored.saved) texts.set(savedDeckChoiceId(deck.id), deck.text);
-    const found = new Map<string, { name: string; key: ListedKey }>();
-    for (const [id, text] of texts) {
+    for (const deck of stored.saved) {
+      decks.set(savedDeckChoiceId(deck.id), { text: deck.text, art: deck.printingArt ?? {} });
+    }
+    const found = new Map<string, { name: string; key: ListedKey; stored?: ListedImage }>();
+    for (const [id, { text, art }] of decks) {
       const listed = commanderPrintingOf(text);
-      if (listed !== null) found.set(id, { name: listed.name, key: listed.printing });
+      if (listed === null) continue;
+      // The links stored with the deck (`printingArt`) draw the cell at once: no request, and no default picture shown first.
+      const kept = art[listedKey(listed.printing)];
+      const stored =
+        kept === undefined
+          ? undefined
+          : { name: kept.name, normal: kept.normal ?? '', artCrop: kept.artCrop };
+      found.set(id, {
+        name: listed.name,
+        key: listed.printing,
+        ...(stored === undefined ? {} : { stored }),
+      });
     }
     return found;
   }, [precons.list, stored]);
   const images = useListedImages(
-    env === null ? [] : [...commanders.values()].map((commander) => commander.key),
+    env === null
+      ? []
+      : [...commanders.values()]
+          .filter((commander) => commander.stored === undefined)
+          .map((commander) => commander.key),
   );
   const choices = useMemo(
     () =>
       base.map((choice) => {
         const commander = commanders.get(choice.id);
-        const image = commander === undefined ? undefined : images.get(listedKey(commander.key));
+        const image =
+          commander === undefined
+            ? undefined
+            : (commander.stored ?? images.get(listedKey(commander.key)));
         const art = image?.artCrop;
         // A list that names the printing of another card must not draw that card.
         if (
