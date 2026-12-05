@@ -4,6 +4,7 @@
  * destinations in that order (the first card found goes to the first destination), so selection
  * keeps the order of the clicks. Pure functions, unit tested without a DOM.
  */
+
 import type {
   ChooseCardsDecision,
   Cost,
@@ -22,6 +23,7 @@ import {
 } from '../../game/artifacts-text';
 import { castFreeText } from '../../game/dinosaurs-text';
 import { beholdQuality, beholdReminder } from '../../game/dragons-text';
+import { seatNameOf } from '../../game/seat-name';
 import { findUnless } from '../../game/unless-text';
 import { type Index, myHand, nameOf, plural, stackName } from './lookup';
 import { unlessPaysPrompt, wardPrompt } from './optional';
@@ -561,7 +563,10 @@ export function waitingText(view: GameView): string | null {
   const w = view.waitingOn;
   if (w === undefined) return null;
   const what = WAITING_WORDS[w.purpose];
-  return `Opponent is ${what}${w.sourceName === '' ? '' : ` (${w.sourceName})`}.`;
+  // The one who chooses is never the viewer; a view that says so anyway keeps the plain word.
+  const who =
+    w.seat === view.viewer ? 'Opponent' : seatNameOf(w.seat, view.viewer, view.seats.length);
+  return `${who} is ${what}${w.sourceName === '' ? '' : ` (${w.sourceName})`}.`;
 }
 
 /**

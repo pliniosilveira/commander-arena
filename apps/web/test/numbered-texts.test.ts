@@ -14,7 +14,9 @@ import {
   startNameOf,
   startPossessiveOf,
 } from '../src/game/seat-name';
-import { emblemCaption, emblemStripLabel } from '../src/ui/board/emblems';
+import { emblemCaption, emblemCardLabel, emblemStripLabel } from '../src/ui/board/emblems';
+import { waitingText } from '../src/ui/decisions/cards-picker';
+import { passingDamage, passingHeadline } from '../src/ui/decisions/combat-damage-preview';
 import { shareLabel } from '../src/ui/decisions/copy-division';
 import { attackTargetLabel, recipientLabel, seatLabel } from '../src/ui/decisions/lookup';
 import { poisonChipLabel } from '../src/ui/decisions/permanents-angels';
@@ -226,5 +228,44 @@ describe('the loose log lines of an opponent (#642)', () => {
     expect(bottomedText(1, 1, 0, false)).toBe(
       'Opponent puts 1 card on the bottom of their library in a random order.',
     );
+  });
+});
+
+describe('the waiting, emblem and combat-preview texts of an opponent (#642)', () => {
+  test('the waiting line names the numbered opponent who is choosing', () => {
+    const waiting = (seats: 2 | 3, seat: number) => ({
+      ...getView(table(seats).state, 0),
+      waitingOn: { seat, purpose: 'search', sourceName: '' },
+    });
+    expect(waitingText(waiting(3, 2) as never)).toBe('Opponent 2 is searching their library.');
+    expect(waitingText(waiting(2, 1) as never)).toBe('Opponent is searching their library.');
+  });
+
+  test('the accessible name of an emblem card says whose it is', () => {
+    const card = (seat: number) =>
+      ({ seat, object: { name: 'Emblem', oracleText: 'Text' } }) as never;
+    const view3 = getView(table(3).state, 0);
+    expect(emblemCardLabel(view3, card(2))).toBe("Emblem (Opponent 2's): Text");
+    expect(emblemCardLabel(view3, card(0))).toBe('Emblem: Text');
+    expect(emblemCardLabel(getView(table(2).state, 0), card(1))).toBe("Emblem (opponent's): Text");
+  });
+
+  test('the passing damage of a combat names the numbered defender', () => {
+    const attack = (seat: number) =>
+      [{ attacker: 'o1', target: { kind: 'player', seat } }] as never;
+    const attacker = {
+      id: 'o1',
+      name: 'Bear',
+      controller: 0,
+      types: ['creature'],
+      keywords: [],
+      damage: 0,
+      counters: {},
+      power: 2,
+      toughness: 2,
+    };
+    const view3 = { ...getView(table(3).state, 0), battlefield: [attacker] } as never;
+    const [hit] = passingDamage(view3, { attackers: attack(2) }, []);
+    expect(hit && passingHeadline(hit)).toBe('Opponent 2 takes 2');
   });
 });
