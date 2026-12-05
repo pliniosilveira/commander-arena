@@ -64,14 +64,15 @@ test('Report issue stays clickable while a zone dialog is open', async ({ page }
   await page.getByRole('button', { name: 'Keep', exact: true }).click();
   await settled(page);
 
-  await page.getByRole('button', { name: /^Open You.* graveyard/i }).click();
-  const zone = page.getByRole('dialog', { name: /graveyard/i });
+  // The command zone always has its pile; an empty graveyard has none.
+  await page.getByRole('button', { name: /^Open You.* command zone/i }).click();
+  const zone = page.getByRole('dialog', { name: /command zone/i });
   await expect(zone).toBeVisible();
 
   await page.getByRole('button', { name: 'Report issue' }).click();
   const dialog = page.getByRole('dialog', { name: 'Report an issue' });
   await expect(dialog).toBeVisible();
-  await dialog.getByRole('textbox').fill('seen with the graveyard open');
-  await expect(dialog.getByRole('textbox')).toHaveValue('seen with the graveyard open');
+  await dialog.getByRole('textbox').fill('seen with the zone open');
+  await expect(dialog.getByRole('textbox')).toHaveValue('seen with the zone open');
   await expect(zone).toBeVisible();
 });

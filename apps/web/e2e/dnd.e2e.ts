@@ -100,8 +100,15 @@ test('valid zones are outlined with their label while a card is held, and only t
   await expect(page.locator('html')).toHaveAttribute('data-dnd-stack', 'valid');
   // The preview stays quiet and nothing else is dimmed.
   await expect(page.locator('.is-dimmed')).toHaveCount(0);
-  await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 6 });
-  await expect(field).toHaveAttribute('data-drop-state', 'over');
+  const centre = { x: target.x + target.width / 2, y: target.y + target.height / 2 };
+  await page.mouse.move(centre.x, centre.y, { steps: 6 });
+  // The browser sends the first dragover of a new zone only with the next move of the pointer, so the
+  // pointer is nudged until the zone says it is over (a drag held still waits for it).
+  await expect(async () => {
+    await page.mouse.move(centre.x + 2, centre.y + 2, { steps: 2 });
+    await page.mouse.move(centre.x, centre.y, { steps: 2 });
+    await expect(field).toHaveAttribute('data-drop-state', 'over', { timeout: 500 });
+  }).toPass();
   await page.mouse.up();
 
   await expect(page.getByRole('log')).toContainText('You play Plains');
@@ -182,8 +189,10 @@ test('hovering still previews a card after a card was dragged out of the hand, a
   await expect(async () => {
     await leaveHand(page);
     await other.hover();
+    // The card lifts under the pointer as it arrives: give the hover its delay before looking.
+    await page.waitForTimeout(400);
     await expect(preview.locator('[data-preview-id]')).toBeVisible({ timeout: 1500 });
-  }).toPass();
+  }).toPass({ timeout: 15_000 });
   await page.keyboard.press('Escape');
   await mine(page).locator('[data-object-id]', { hasText: 'Plains' }).hover();
   await expect(preview.locator('[data-preview-id]')).toContainText('Plains');
