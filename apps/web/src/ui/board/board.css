@@ -312,7 +312,7 @@
 /* ---- Fields and rows ------------------------------------------------------------------- */
 
 /* A battlefield on its mat (`Universe.tsx`): room between the cards and the border of the mat, the
-   emblem strip at the left when there is one (D-243), then the two lines of cards. Nothing scrolls:
+   two lines of cards. Nothing scrolls:
    the mat is as large as its cards. */
 .board-field {
   flex: 1 1 auto;
@@ -335,10 +335,8 @@
 }
 
 /*
- * The emblem strip (issue 84, D-243): the monarch, the Ring and the emblems of one player as small
- * cards in a column of their own at the left of that player's battlefield, apart from the permanents.
- * The cards wrap into a second column when the battlefield is too short for them. Colours: the
- * player's own (the left band), as the strips are.
+ * A column of small tiles over a battlefield (the cards playable from other zones, issue 49), with a
+ * caption. The emblems that once used it are cards of the player's strip now (issue 783).
  */
 .board-emblems {
   flex: none;
@@ -380,104 +378,13 @@
   flex: none;
 }
 
-.board-emblem {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: 112px;
-  height: 72px;
-  padding: 0;
-  overflow: hidden;
-  text-align: left;
-  cursor: default;
-  color: var(--text);
-  background: var(--bg-raised);
-  border: 1px solid var(--line);
-  border-left: 5px solid var(--me);
-  border-radius: 6px;
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--bg-sunken) 80%, transparent);
-}
-
-.board-emblem.is-theirs {
-  border-left-color: var(--opponent);
-}
-
-.board-emblem-monarch {
-  border-top-color: var(--accent);
-}
-
-/* The picture of the monarch card, when there is one, behind the words; they sit on backings of their own. */
-.board-emblem-art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity 0.2s ease;
-  pointer-events: none;
-}
-
-.board-emblem-art.is-loaded {
-  opacity: 1;
-}
-
-.board-emblem > :not(.board-emblem-art) {
-  position: relative;
-}
-
-.board-emblem-name,
-.board-emblem-text {
-  background: color-mix(in srgb, var(--bg-sunken) 80%, transparent);
-}
-
-.board-emblem-name {
-  padding: 2px 5px 0;
-  font-size: calc(11px * var(--text-scale));
-  font-weight: 700;
-  line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.board-emblem-text {
-  flex: 1 1 0;
-  min-height: 0;
-  padding: 1px 5px 3px;
-  font-size: calc(9px * var(--text-scale));
-  line-height: 1.2;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-}
-
 /* A zero-width anchor at the right end of the field row: the column floats over the right side of the rows
-   (issue 49), apart from the emblem strip at the left, so the rows keep the whole width and the permanents
-   stay centred. */
-.board-exile-anchor,
-.board-emblems-anchor {
+   (issue 49), so the rows keep the whole width and the permanents stay centred. */
+.board-exile-anchor {
   position: relative;
   flex: none;
   width: 0;
   z-index: 3;
-}
-
-/* The emblem strip floats over the left side of the rows in the same way (it used to take a column of its own and
-   push the permanents to the right): no separator, clicks pass through the gaps, the tiles keep their hover. */
-.board-emblems-anchor > .board-emblems {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: max-content;
-  max-width: min(45vw, 480px);
-  border-right: none;
-  pointer-events: none;
-}
-
-.board-emblems-anchor .board-emblem {
-  pointer-events: auto;
 }
 
 .board-exile-plays {
@@ -927,16 +834,6 @@
   border-color: var(--accent);
 }
 
-.board-flag-cmdrdmg {
-  color: var(--text);
-  border-color: var(--bad);
-}
-
-.board-flag-cmdrdmg.is-near {
-  color: var(--accent-text);
-  background: var(--bad);
-}
-
 .board-flag-crewed {
   color: var(--text);
   border-color: var(--accent);
@@ -946,21 +843,6 @@
   color: var(--accent-text);
   background: var(--bad);
   border-color: var(--bad);
-}
-
-.board-flag-poison {
-  color: var(--good);
-  border-color: var(--good);
-}
-
-.board-flag-energy {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-
-.board-flag-experience {
-  color: var(--accent);
-  border-color: var(--accent);
 }
 
 .board-flag-monarch {
@@ -2844,4 +2726,141 @@ button.board-pile:focus-visible {
     20.7% 83.3%,
     1.7% 69.4%
   );
+}
+
+/*
+ * The player's cards (issue 783, `PlayerCards.tsx`): commander damage taken, counters, designations and
+ * emblems as cards in the strip, beside the player's name. No outline; the cards stand side by side, never
+ * stacked, and the zone grows sideways. Kinds keep together: a wider gap between groups than within one.
+ */
+.board-pcards {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.board-pcards-group {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.board-pcards-group > li {
+  display: block;
+  flex: none;
+}
+
+.board-pcard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  width: var(--pile-w, 98px);
+  height: var(--pile-h, 137px);
+  padding: 6px;
+  overflow: hidden;
+  text-align: center;
+  cursor: default;
+  color: var(--text);
+  font: inherit;
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--bg-sunken) 80%, transparent);
+}
+
+.board-pcard-caption {
+  font-size: calc(10px * var(--text-scale, 1));
+  line-height: 1.2;
+}
+
+.board-pcard-amount {
+  font-size: calc(24px * var(--text-scale, 1));
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The card's own picture, when there is one, over the drawn card; it appears once loaded (art.tsx). */
+.board-pcard-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+
+.board-pcard-art.is-loaded {
+  opacity: 1;
+}
+
+/* A commander damage card: the commander in shadow, the words over it. */
+.board-pcard-art.board-pcard-shade.is-loaded {
+  opacity: 1;
+  filter: brightness(0.3) saturate(0.6);
+}
+
+.board-pcard-cmdrdmg > :not(.board-pcard-art) {
+  position: relative;
+}
+
+.board-pcard-cmdrdmg {
+  border-color: var(--bad);
+}
+
+.board-pcard-poison {
+  border-color: var(--good);
+}
+
+.board-pcard-poison .board-pcard-amount {
+  color: var(--good);
+}
+
+.board-pcard-energy .board-pcard-amount,
+.board-pcard-experience .board-pcard-amount {
+  color: var(--accent);
+}
+
+.board-pcard-monarch {
+  border-color: var(--accent);
+}
+
+/* A drawn emblem, the monarch or the Ring: its name, then its text. */
+.board-pcard-name {
+  font-size: calc(11px * var(--text-scale, 1));
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.board-pcard-text {
+  min-height: 0;
+  font-size: calc(9px * var(--text-scale, 1));
+  line-height: 1.2;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+}
+
+.board-pcard.is-theirs {
+  border-color: var(--opponent);
+}
+
+button.board-pcard:hover,
+button.board-pcard:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Commander damage near the 21 that loses the game. */
+.board-pcard-cmdrdmg.is-near .board-pcard-amount {
+  color: var(--bad);
 }

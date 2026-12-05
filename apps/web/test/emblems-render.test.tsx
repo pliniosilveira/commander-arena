@@ -1,9 +1,8 @@
 /**
- * Issue 84 (D-243): the monarch, the Ring and the emblems are small cards of a strip of their own at
- * the left of each player's battlefield. These render the board over a started game whose view is
- * given a monarch, a Ring and emblems, and read the markup: no strip without any of them, a strip for
- * the monarch, one for two emblems, the opponent's labelled as the opponent's, and the preview of a card
- * of the strip.
+ * Issue 84 (D-243), issue 783: the monarch, the Ring and the emblems are cards of the player's strip, grouped with the
+ * player's other cards (commander damage, counters). These render the board over a started game whose view is given a
+ * monarch, a Ring and emblems, and read the markup: no cards without any of them, a card for the monarch, two for two
+ * emblems, the opponent's labelled as the opponent's, the groups in their order, and the preview of a card.
  */
 import type { GameView, ObjectView } from '@commander-arena/engine';
 import type { ReactNode } from 'react';
@@ -15,6 +14,7 @@ import { createAppStore } from '../src/store';
 import { Board } from '../src/ui/board/Board';
 import { emblemCards } from '../src/ui/board/emblems';
 import { PreviewPanel } from '../src/ui/board/PreviewPanel';
+import { playerCardGroups } from '../src/ui/board/player-cards';
 import { StoreProvider } from '../src/ui/store-context';
 
 type Store = ReturnType<typeof createAppStore>;
@@ -96,7 +96,7 @@ describe('the emblem strip', () => {
     const store = await started();
     give(store, {});
     const html = render(store, <Board />);
-    expect(html).not.toContain('board-emblems');
+    expect(html).not.toContain('board-pcards');
     expect(html).not.toContain('data-emblem-kind');
     // The rows are still all there.
     expect(count(html, 'class="board-field-track"')).toBe(2);
@@ -107,9 +107,9 @@ describe('the emblem strip', () => {
     give(store, { monarch: 0 });
     const html = render(store, <Board />);
     expect(count(html, 'data-emblem-kind="monarch"')).toBe(1);
-    expect(html).toContain('data-emblems-seat="0"');
-    expect(html).not.toContain('data-emblems-seat="1"');
-    expect(html).toContain('aria-label="Your emblems and designations"');
+    expect(html).toContain('data-player-cards="0"');
+    expect(html).not.toContain('data-player-cards="1"');
+    expect(html).toContain('aria-label="Your player cards"');
     expect(html).toContain('The Monarch');
     expect(html).toContain(
       'At the beginning of the monarch&#x27;s end step, that player draws a card.',
@@ -142,28 +142,27 @@ describe('the emblem strip', () => {
       ring: { 1: 2 },
     });
     const html = render(store, <Board />);
-    expect(html).toContain('data-emblems-seat="1"');
-    expect(html).not.toContain('data-emblems-seat="0"');
-    expect(html).toContain('aria-label="Opponent&#x27;s emblems and designations"');
-    expect(html).toContain('Opponent&#x27;s</span>');
+    expect(html).toContain('data-player-cards="1"');
+    expect(html).not.toContain('data-player-cards="0"');
+    expect(html).toContain('aria-label="Opponent&#x27;s player cards"');
     expect(count(html, 'data-emblem-owner="1"')).toBe(3);
     expect(html).toContain('The Monarch (opponent&#x27;s): ');
     expect(html).toContain('The Ring (opponent&#x27;s): ');
     expect(html).toContain('is-theirs');
-    expect(html).not.toContain('board-emblem is-mine');
+    expect(html).not.toContain('board-pcard-emblem is-mine');
   });
 
-  test('both players have a strip, each beside its own battlefield', async () => {
+  test('both players have their cards, each in their own strip', async () => {
     const store = await started();
     give(store, { monarch: 0, emblems: { 1: ['Creatures you control get +1/+1.'] } });
     const html = render(store, <Board />);
-    const mine = html.indexOf('data-field-seat="0"');
-    const theirs = html.indexOf('data-field-seat="1"');
+    const mine = html.indexOf('data-mat-seat="0"');
+    const theirs = html.indexOf('data-mat-seat="1"');
     expect(mine).toBeGreaterThan(-1);
     expect(theirs).toBeGreaterThan(-1);
-    const stripMine = html.indexOf('data-emblems-seat="0"');
-    const stripTheirs = html.indexOf('data-emblems-seat="1"');
-    // Each strip sits inside its own field's markup (the fields are one after the other).
+    const stripMine = html.indexOf('data-player-cards="0"');
+    const stripTheirs = html.indexOf('data-player-cards="1"');
+    // Each player's cards sit inside their own mat's markup (the mats are one after the other).
     const [first, second] = mine < theirs ? [mine, theirs] : [theirs, mine];
     const inFirst = mine < theirs ? stripMine : stripTheirs;
     const inSecond = mine < theirs ? stripTheirs : stripMine;
@@ -174,6 +173,37 @@ describe('the emblem strip', () => {
 });
 
 describe('the cards of the strip as data', () => {
+  test('similar cards are grouped: commander damage, counters, designations, then emblems (issue 783)', async () => {
+    const store = await started();
+    give(store, { monarch: 0, ring: { 0: 1 }, emblems: { 0: ['A.'] } });
+    const snap = store.getState().snapshot;
+    if (snap === null) throw new Error('no view');
+    const view: GameView = {
+      ...snap.view,
+      commanderDamage: { '0:c1': 4, '0:c2': 2, '1:c3': 0 },
+      commanderDamageSources: { '0:c1': 1, '0:c2': 1 },
+      commanderDamageNames: { '0:c1': 'Yargle' },
+      seats: snap.view.seats.map((s) =>
+        s.id === 0 ? { ...s, poison: 2, energy: 3, experience: 0 } : s,
+      ),
+    };
+    const groups = playerCardGroups(view, 0);
+    expect(groups.map((g) => [g.id, g.cards.map((c) => c.kind)])).toEqual([
+      ['cmdr-damage', ['cmdr-damage', 'cmdr-damage']],
+      ['counters', ['counter', 'counter']],
+      ['designations', ['monarch', 'ring']],
+      ['emblems', ['emblem']],
+    ]);
+    expect(groups[0]?.cards[0]).toMatchObject({ commander: 'Yargle', amount: 4, from: 1 });
+    expect(groups[0]?.cards[1]).toMatchObject({ commander: null, amount: 2 });
+    expect(groups[1]?.cards).toMatchObject([
+      { counter: 'poison', amount: 2 },
+      { counter: 'energy', amount: 3 },
+    ]);
+    // A player with none of them has no group, and so no zone.
+    expect(playerCardGroups(view, 1)).toEqual([]);
+  });
+
   test('the order is the monarch, the Ring, then the emblems of the command zone', async () => {
     const store = await started();
     give(store, { monarch: 0, ring: { 0: 3 }, emblems: { 0: ['A.', 'B.'] } });

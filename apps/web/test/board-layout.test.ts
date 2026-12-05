@@ -8,7 +8,6 @@ import { rowSpec } from '../src/ui/board/Row';
 import {
   bandBackground,
   combatRoles,
-  commanderDamageDealt,
   commanderDamageTaken,
   cornerStat,
   counterChips,
@@ -271,6 +270,7 @@ describe('combat roles and commander damage', () => {
       battlefield: [commander],
       commanderDamage: { '0:card7': 5 },
       commanderDamageSources: { '0:card7': 1 },
+      commanderDamageNames: {},
     });
     expect(commanderDamageTaken(v, 0)).toEqual([{ from: 1, name: 'Yargle', amount: 5 }]);
     expect(commanderDamageTaken(v, 1)).toEqual([]);
@@ -279,6 +279,7 @@ describe('combat roles and commander damage', () => {
       battlefield: [commander],
       commanderDamage: { '0:a': 5, '0:b': 2 },
       commanderDamageSources: { '0:a': 1, '0:b': 1 },
+      commanderDamageNames: {},
     });
     expect(commanderDamageTaken(two, 0)).toEqual([
       { from: 1, name: null, amount: 5 },
@@ -293,6 +294,7 @@ describe('combat roles and commander damage', () => {
       seats,
       commanderDamage: { '0:a': 9, '0:b': 2 },
       commanderDamageSources: { '0:a': 1, '0:b': 2 },
+      commanderDamageNames: {},
     });
     expect(commanderDamageTaken(v, 0)).toEqual([
       { from: 1, name: null, amount: 9 },
@@ -300,22 +302,16 @@ describe('combat roles and commander damage', () => {
     ]);
   });
 
-  test('the damage a seat dealt is summed per player who took it, in seat order (the command zone)', () => {
+  test('the view names the commander card behind an entry, whichever seat it is from (issue 783)', () => {
     const bare = { graveyard: [], command: [], hand: null };
     const seats = [0, 1, 2].map((id) => ({ id, ...bare })) as unknown as GameView['seats'];
     const v = view({
       seats,
-      // Seat 1 has two commanders: both hit seat 2, one hit seat 0. Seat 2 hit seat 0.
-      commanderDamage: { '2:a': 3, '0:a': 4, '2:b': 6, '0:c': 7, '1:c': 0 },
-      commanderDamageSources: { '2:a': 1, '0:a': 1, '2:b': 1, '0:c': 2, '1:c': 2 },
+      commanderDamage: { '0:a': 9 },
+      commanderDamageSources: { '0:a': 2 },
+      commanderDamageNames: { '0:a': 'Yargle' },
     });
-    expect(commanderDamageDealt(v, 1)).toEqual([
-      { to: 0, amount: 4 },
-      { to: 2, amount: 9 },
-    ]);
-    // No damage, no row.
-    expect(commanderDamageDealt(v, 2)).toEqual([{ to: 0, amount: 7 }]);
-    expect(commanderDamageDealt(v, 0)).toEqual([]);
+    expect(commanderDamageTaken(v, 0)).toEqual([{ from: 2, name: 'Yargle', amount: 9 }]);
   });
 });
 

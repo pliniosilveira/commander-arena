@@ -68,6 +68,10 @@ interface ArtProps {
   readonly tokenDefinition?: TokenDefinition;
   /** The object is an emblem: its card is found by name among Scryfall's emblems (the Ring); an effect's generic emblem has none. */
   readonly emblem?: boolean;
+  /** An effect's emblem: the name of what made it, whose emblem card ("<name> Emblem") draws it (issue 783). */
+  readonly emblemOf?: string;
+  /** The emblem's text, to tell the right emblem card when what made it has more than one. */
+  readonly emblemText?: string;
   /** The seat whose deck the card is from: the card is drawn in the printing that deck's list names. None: drawn by name. */
   readonly owner?: number;
   /** Load at once instead of when scrolled near (a battlefield tile: Safari never loads those it deems offscreen, issue 474). */
@@ -84,11 +88,13 @@ export function Art({
   style,
   tokenDefinition,
   emblem = false,
+  emblemOf,
+  emblemText,
   owner,
   eager = false,
 }: ArtProps) {
   const tokenPicture = useTokenArt(tokenDefinition, version);
-  const emblemUrl = useEmblemArt(emblem ? name : null, version);
+  const emblemUrl = useEmblemArt(emblem ? name : null, version, emblemOf, emblemText);
   // The printing the deck's list names (a precon from Archidekt, or the one the player chose): the front face only, as the lookup
   // answers it. A commander is drawn like any other card, never in a special printing searched for.
   const listed = useListedArt(
@@ -115,7 +121,8 @@ export function Art({
         : (tokenPicture?.url ?? null);
   if (url === null) return null;
   // A Role drawn from the lower half of its flip card is turned, so it reads upright (issue 783).
-  const turned = !emblem && !copiesACard && tokenDefinition !== undefined && tokenPicture?.turned === true;
+  const turned =
+    !emblem && !copiesACard && tokenDefinition !== undefined && tokenPicture?.turned === true;
   return (
     <LoadedArt
       key={url}

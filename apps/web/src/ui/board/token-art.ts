@@ -112,7 +112,11 @@ const CHOSEN_HALF_PRINTING: Readonly<Record<string, string>> = { Virtuous: 'twoc
  * reads upright. Upper halves come first, then the owner's choice, then Scryfall's order. Null when no card has the half, or the
  * answer is incomplete.
  */
-export function parseRoleSearch(answer: unknown, half: string, oracleText?: string): CardArt | null {
+export function parseRoleSearch(
+  answer: unknown,
+  half: string,
+  oracleText?: string,
+): CardArt | null {
   if (typeof answer !== 'object' || answer === null) return null;
   const list = answer as { has_more?: unknown; data?: unknown };
   if (list.has_more !== false || !Array.isArray(list.data)) return null;
@@ -154,9 +158,15 @@ export function createTokenArtLookup(queue: RequestQueue, now?: () => number) {
     );
 }
 
-/** The search for an emblem card by its name; null for the generic "Emblem" an effect makes, which no card is named after. */
-export function emblemSearchQuery(name: string): string | null {
-  return name === '' || name === 'Emblem' ? null : `!${JSON.stringify(name)} t:emblem game:paper`;
+/**
+ * The search for an emblem card. A named emblem (the Ring) by its name; the generic "Emblem" an effect makes by the name of
+ * what made it (`source`), as Scryfall names emblem cards "<card name> Emblem" (issue 783). Null when there is neither.
+ */
+export function emblemSearchQuery(name: string, source?: string): string | null {
+  if (name !== '' && name !== 'Emblem') return `!${JSON.stringify(name)} t:emblem game:paper`;
+  return source === undefined || source === ''
+    ? null
+    : `!${JSON.stringify(`${source} Emblem`)} t:emblem game:paper`;
 }
 
 const lookup = createTokenArtLookup(
@@ -203,19 +213,28 @@ export function useTokenArt(
   return found?.query === query ? pictureOf(found?.art, version) : null;
 }
 
-/** The picture of the emblem card named `name` (the Ring): null while it is asked for, when Scryfall has no such card, or for `name` null. */
-export function useEmblemArt(name: string | null, version: ArtVersion): string | null {
-  const query = name === null ? null : emblemSearchQuery(name);
+/**
+ * The picture of the emblem card named `name` (the Ring), or of the emblem card of `source` with the emblem's `text`: null
+ * while it is asked for, when Scryfall has no such card (or none with that text), or for `name` null.
+ */
+export function useEmblemArt(
+  name: string | null,
+  version: ArtVersion,
+  source?: string,
+  text?: string,
+): string | null {
+  const query = name === null ? null : emblemSearchQuery(name, source);
+  const wanted = source === undefined ? undefined : text;
   const [found, setFound] = useState<{ query: string; art: CardArt | null } | null>(null);
   useEffect(() => {
     if (query === null) return;
     let alive = true;
-    void lookup(query).then((art) => {
+    void lookup(query, wanted).then((art) => {
       if (alive) setFound({ query, art });
     });
     return () => {
       alive = false;
     };
-  }, [query]);
+  }, [query, wanted]);
   return found?.query === query ? (found?.art?.[version] ?? null) : null;
 }

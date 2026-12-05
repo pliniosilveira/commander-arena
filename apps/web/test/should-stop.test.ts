@@ -104,6 +104,7 @@ function view(setup: Setup = {}): GameView {
     decidingSeat: 0,
     commanderDamage: {},
     commanderDamageSources: {},
+    commanderDamageNames: {},
     result: null,
   };
 }

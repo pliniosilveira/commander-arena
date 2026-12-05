@@ -307,6 +307,17 @@ describe('double-faced token cards and emblems', () => {
     expect(emblemSearchQuery('Emblem')).toBeNull();
     expect(emblemSearchQuery('')).toBeNull();
   });
+
+  test("an effect's emblem is asked for by what made it: Scryfall names emblem cards '<card> Emblem' (issue 783)", () => {
+    expect(emblemSearchQuery('Emblem', 'Elspeth, Knight-Errant')).toBe(
+      '!"Elspeth, Knight-Errant Emblem" t:emblem game:paper',
+    );
+    expect(emblemSearchQuery('Emblem', '')).toBeNull();
+    // A named emblem keeps its own name.
+    expect(emblemSearchQuery('The Ring', 'Call of the Ring')).toBe(
+      '!"The Ring" t:emblem game:paper',
+    );
+  });
 });
 
 describe('Roles: halves of flip cards (issue 783)', () => {

@@ -1,6 +1,6 @@
 /**
- * A player's strip: life, poison, counts, the command zone with tax and damage taken, then the
- * library, graveyard and exile piles: the zones that are not the battlefield.
+ * A player's strip: life, counts, the player's cards (commander damage taken, counters, designations, emblems), the
+ * command zone with the commander tax, then the library, graveyard and exile piles: the zones that are not the battlefield.
  */
 import './commander.css';
 import type { DungeonView, GameView, ObjectView, SeatId, SeatView } from '@commander-arena/engine';
@@ -23,16 +23,9 @@ import { Art } from './art';
 import { ClaudeBadge } from './ClaudeBadge';
 import { HandBacks } from './Hand';
 import { useHoverPreview } from './hover';
+import { PlayerCards } from './PlayerCards';
 import { rowSpec } from './Row';
-import {
-  bandBackground,
-  commanderDamageDealt,
-  commanderDamageTaken,
-  commandersOf,
-  commanderTaxes,
-  seatLabel,
-} from './resolve';
-import { opponentLabel } from './table-label';
+import { bandBackground, commandersOf, commanderTaxes, seatLabel } from './resolve';
 import { Zone } from './Zone';
 import { ZonePiles } from './ZonePiles';
 import type { ZoneRef } from './zone-ref';
@@ -40,19 +33,8 @@ import type { ZoneRef } from './zone-ref';
 /** The public data of a revealed companion (the engine's `CompanionView` is not exported by name). */
 type CompanionView = NonNullable<SeatView['companion']>;
 
+export { ENERGY_TITLE, EXPERIENCE_TITLE, POISON_TITLE } from './PlayerCards';
 export type { ZoneRef } from './zone-ref';
-
-/** Poison counters (CR 122.1) and the rule that ends the game on them (CR 704.5c). */
-export const POISON_TITLE =
-  'Poison counters. A player with ten or more poison counters loses the game (CR 704.5c).';
-
-/** Experience counters (CR 122.1): a player keeps them for the rest of the game; cards read how many there are. */
-export const EXPERIENCE_TITLE =
-  'Experience counters. A player keeps them for the rest of the game, and some cards count them (CR 122.1).';
-
-/** Energy counters (CR 107.14, 122.1): paid as {E}; a player keeps them for the rest of the game. */
-export const ENERGY_TITLE =
-  'Energy counters. {E} is paid by removing one energy counter from yourself; you keep them for the rest of the game (CR 107.14).';
 
 /** Speed (CR 702.179, 702.178): what raises it and what max speed is, for the chip's tooltip. */
 export const SPEED_TITLE =
@@ -94,22 +76,6 @@ export function ringTitle(tempted: number): string {
       'Whenever their Ring-bearer deals combat damage to a player, each opponent loses 3 life.',
     ),
   ].join('\n');
-}
-
-/** Commander damage that loses the game from a single commander (CR 704.6c, 903.10a). */
-export const COMMANDER_DAMAGE_LOSS = 21;
-
-/** The tooltip of a commander damage chip: whose commander, how much, and the rule. */
-export function commanderDamageTitle(
-  who: string,
-  d: { from: SeatId | null; name: string | null; amount: number },
-  view: GameView,
-): string {
-  const named = view.seats.length > 2 && d.from !== null;
-  const from = named
-    ? `${opponentLabel(view, d.from as SeatId)}'s commander`
-    : (d.name ?? 'a commander');
-  return `${who} ${who === 'You' ? 'have' : 'has'} taken ${d.amount} combat damage from ${from}. ${COMMANDER_DAMAGE_LOSS} from one commander loses the game (CR 704.6c).`;
 }
 
 const POOL_ORDER = ['W', 'U', 'B', 'R', 'G', 'C'] as const;
@@ -260,8 +226,8 @@ function CompanionChip({
 
 /**
  * The command zone of a strip, outlined like the piles beside it: its name on the outline opens the
- * zone; inside, the commanders' cards, the companion, and the commander tax with the commander damage
- * they dealt, which opens the commander popup. The commander damage a player took sits with their life total.
+ * zone; inside, the commanders' cards, the companion, and the commander tax, which opens the commander popup.
+ * The commander damage a player took is a card of their own beside it (`PlayerCards.tsx`).
  */
 function CommandBox({
   view,
@@ -277,7 +243,6 @@ function CommandBox({
   onInfo: () => void;
 }) {
   const taxes = commanderTaxes(seat);
-  const dealt = commanderDamageDealt(view, seat.id);
   const commanders = commandersOf(view, seat.id);
   // Only a commander that is in the command zone is drawn there: one on the battlefield (or in a hand,
   // a graveyard...) is that card, where it is. The zone keeps an empty slot for it, beside the tax.
@@ -325,18 +290,6 @@ function CommandBox({
         onClick={onInfo}
       >
         <span>Tax {taxes.length === 0 ? '+0' : taxes.map((t) => `+${t}`).join(' ')}</span>
-        {/* The commander damage this player's commanders dealt, beside the tax: only when there is any. */}
-        {dealt.map((d) => (
-          <span
-            key={d.to}
-            className={`board-cmdr-dealt${d.amount >= COMMANDER_DAMAGE_LOSS - 5 ? ' is-near' : ''}`}
-            data-cmdr-dealt={`${d.to}:${d.amount}`}
-            title={`${who === 'You' ? 'Your' : `${who}'s`} commander dealt ${d.amount} combat damage to ${opponentLabel(view, d.to)}. ${COMMANDER_DAMAGE_LOSS} from one commander loses the game (CR 704.6c).`}
-          >
-            Dmg {d.amount}
-            {view.seats.length > 2 ? ` to ${opponentLabel(view, d.to)}` : ''}
-          </span>
-        ))}
       </button>
     </Zone>
   );
@@ -371,8 +324,6 @@ export function PlayerStrip({
   const [renaming, setRenaming] = useState(false);
   const canRename = !mine;
   const who = customSeatName(seat.id) ?? label ?? seatLabel(view, seat.id);
-  // Commander damage taken sits with the life total, where it cannot be missed (issue 34).
-  const taken = commanderDamageTaken(view, seat.id).filter((d) => d.amount > 0);
   const classes = [
     'board-strip',
     mine ? 'board-strip-me' : 'board-strip-opp',
@@ -423,33 +374,6 @@ export function PlayerStrip({
         </span>
         <span className="board-life-total">{seat.life}</span>
         <span className="board-seat-flags">
-          {seat.poison > 0 && (
-            <span
-              className="board-flag board-flag-poison"
-              title={POISON_TITLE}
-              data-poison={seat.poison}
-            >
-              {seat.poison} poison
-            </span>
-          )}
-          {seat.energy !== undefined && seat.energy > 0 && (
-            <span
-              className="board-flag board-flag-energy"
-              title={ENERGY_TITLE}
-              data-energy={seat.energy}
-            >
-              {seat.energy} energy
-            </span>
-          )}
-          {seat.experience !== undefined && seat.experience > 0 && (
-            <span
-              className="board-flag board-flag-experience"
-              title={EXPERIENCE_TITLE}
-              data-experience={seat.experience}
-            >
-              {seat.experience} experience
-            </span>
-          )}
           {view.monarch === seat.id && (
             <span
               className="board-flag board-flag-monarch"
@@ -504,21 +428,6 @@ export function PlayerStrip({
               <span aria-hidden="true">{'◎ '}</span>Ring {seat.ringTempted}
             </span>
           )}
-          {taken.map((d, i) => (
-            <span
-              // One chip per commander that dealt damage; the order is the engine's.
-              // biome-ignore lint/suspicious/noArrayIndexKey: positional list of chips
-              key={i}
-              className={`board-flag board-flag-cmdrdmg${d.amount >= COMMANDER_DAMAGE_LOSS - 5 ? ' is-near' : ''}`}
-              title={commanderDamageTitle(who, d, view)}
-              data-cmdr-damage={d.amount}
-            >
-              Cmdr {d.amount}/{COMMANDER_DAMAGE_LOSS}
-              {d.from !== null && view.seats.length > 2
-                ? ` from ${opponentLabel(view, d.from)}`
-                : ''}
-            </span>
-          ))}
           {active && <span className="board-flag board-flag-turn">Turn</span>}
           {priority && <span className="board-flag board-flag-priority">Priority</span>}
           {seat.hasLost && <span className="board-flag board-flag-warn">Lost</span>}
@@ -581,6 +490,7 @@ export function PlayerStrip({
         )}
         <ManaPool pool={seat.manaPool} />
       </div>
+      <PlayerCards view={view} seat={seat.id} who={who} />
       <CommandBox
         view={view}
         seat={seat}

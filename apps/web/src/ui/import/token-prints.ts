@@ -19,7 +19,11 @@ export function tokenPrintsUrl(token: TokenDefinition): string | null {
  * The printings of a Role (`roleHalfName`): the flip cards with a half of that name whose rules text is the token's, each marked
  * `turned` when the Role is the lower half.
  */
-function rolePrints(data: readonly unknown[], half: string, oracleText: string): readonly CardPrint[] {
+function rolePrints(
+  data: readonly unknown[],
+  half: string,
+  oracleText: string,
+): readonly CardPrint[] {
   const wanted = plainText(oracleText);
   const prints: CardPrint[] = [];
   for (const raw of data) {

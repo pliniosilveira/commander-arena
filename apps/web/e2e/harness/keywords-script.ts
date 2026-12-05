@@ -78,7 +78,10 @@ export async function poisonOpponent(page: Page, steps = 400): Promise<void> {
   });
   for (let step = 0; step < steps; step += 1) {
     await settled(page);
-    if ((await life(page, 1).count()) > 0 && (await page.locator('.board-flag-poison').count()) > 0)
+    if (
+      (await life(page, 1).count()) > 0 &&
+      (await page.locator('.board-pcard-poison').count()) > 0
+    )
       return;
     if (await keepButton.isVisible()) {
       await keepButton.click();
