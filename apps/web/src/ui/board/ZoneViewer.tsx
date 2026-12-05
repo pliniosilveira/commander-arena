@@ -47,7 +47,15 @@ function groupRepeats(objects: readonly ObjectView[]): { object: ObjectView; cou
   return groups;
 }
 
-function ZoneCard({ object, count = 1 }: { object: ObjectView; count?: number }) {
+function ZoneCard({
+  object,
+  count = 1,
+  markOwner = false,
+}: {
+  object: ObjectView;
+  count?: number;
+  markOwner?: boolean;
+}) {
   const hover = useHoverPreview(object.id);
   const ix = useInteraction();
   // A graveyard card with flashback is carried out of the list onto the board (the list fades).
@@ -89,8 +97,8 @@ function ZoneCard({ object, count = 1 }: { object: ObjectView; count?: number })
           Graveyard ability
         </span>
       )}
-      {object.zone === 'exile' && (
-        // Exile is shared: whose card it is matters (a suspended card, a foretold one).
+      {(object.zone === 'exile' || markOwner) && (
+        // Exile is shared: whose card it is matters (a suspended card, a foretold one). A list of several graveyards says whose each card is.
         <span className="board-zone-marks" data-exile-owner={object.owner}>
           {object.owner === viewer ? 'Yours' : possessiveOf(object.owner, viewer ?? 0, seatCount)}
         </span>
@@ -132,6 +140,8 @@ export interface ZoneViewerProps {
   readonly others?: readonly LookedCard[];
   /** What the cards of `others` are marked with. */
   readonly othersMark?: string;
+  /** Mark each card with its owner (a list of several players' cards, #467). */
+  readonly markOwners?: boolean;
   readonly onClose: () => void;
 }
 
@@ -182,6 +192,7 @@ export function ZoneViewer({
   objects,
   others = [],
   othersMark = 'Cannot be taken',
+  markOwners = false,
   onClose,
 }: ZoneViewerProps) {
   const close = useRef<HTMLButtonElement>(null);
@@ -239,7 +250,12 @@ export function ZoneViewer({
             ) : (
               <>
                 {groups.map((g) => (
-                  <ZoneCard key={g.object.id} object={g.object} count={g.count} />
+                  <ZoneCard
+                    key={g.object.id}
+                    object={g.object}
+                    count={g.count}
+                    markOwner={markOwners}
+                  />
                 ))}
                 {others.map((c) => (
                   <OtherCard key={c.id} card={c} mark={othersMark} />

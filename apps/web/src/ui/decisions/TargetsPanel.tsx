@@ -78,7 +78,7 @@ export function TargetsPanel({
       <section className="dec-panel dec-targets" aria-label="Legal targets">
         <h3 className="dec-panel-title">Legal targets</h3>
         <button type="button" className="dec-chip" onClick={gate.ask}>
-          Open graveyard
+          {zoneToOpen.kind === 'graveyards' ? 'Open graveyards' : 'Open graveyard'}
         </button>
       </section>
     );

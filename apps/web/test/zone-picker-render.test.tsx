@@ -86,6 +86,31 @@ describe('Zone Picker grouping (issue 570)', () => {
   });
 });
 
+describe('Zone Picker of several graveyards (#467)', () => {
+  test('marks each card with its owner only when asked', async () => {
+    const store = createAppStore({ client: new GameHost({ clock: () => 0 }) });
+    await store.getState().startGame({ seed: 1, humanDeck: OPPONENT, aiDeck: OPPONENT });
+    const view = store.getState().snapshot?.view;
+    const card = view?.seats[view.viewer]?.hand?.[0];
+    if (view === undefined || card === undefined) throw new Error('no hand');
+    const mine = { ...card, zone: 'graveyard' as const, owner: view.viewer };
+    const theirs = { ...card, id: 'o9001' as const, zone: 'graveyard' as const, owner: 1 };
+    const list = (markOwners: boolean) => (
+      <ZoneViewer
+        title="Graveyards"
+        objects={[mine, theirs]}
+        markOwners={markOwners}
+        onClose={() => {}}
+      />
+    );
+    expect(render(store, list(false))).not.toContain('data-exile-owner');
+    const marked = render(store, list(true));
+    expect(marked.match(/data-exile-owner=/g)?.length).toBe(2);
+    expect(marked).toContain('Yours');
+    expect(marked).toContain('Opponent');
+  });
+});
+
 describe('Zone Picker gate', () => {
   test('a closed picker holds every button back and offers to open it again', () => {
     let opened = 0;
