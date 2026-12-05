@@ -6,14 +6,15 @@
  */
 import type { Action, GameEvent, GameState, ObjectId, SeatId } from '@commander-arena/engine';
 import { unlessCostPhrase } from './cost-text';
+import { seatNameOf } from './seat-name';
 import {
   effectBase,
   findUnless,
   inSentence,
   payerOf,
   type UnlessEffect,
+  type UnlessSeats,
   unlessResultText,
-  type Who,
 } from './unless-text';
 
 export interface UnlessLine {
@@ -43,8 +44,11 @@ function abilityOf(
   };
 }
 
-const rel = (seat: SeatId, viewer: SeatId): Who => (seat === viewer ? 'you' : 'opp');
-const nameOf = (who: Who): string => (who === 'you' ? 'You' : 'Opponent');
+/** The table the line is read at: the viewer and the seats of the game before the answer. */
+const seatsOf = (before: GameState, viewer: SeatId): UnlessSeats => ({
+  viewer,
+  seatCount: before.seats.length,
+});
 
 /** "You pay {1}." / "You don't pay; Opponent draws a card." for the payer's answer to the question. */
 export function unlessAnswerLine(
@@ -56,14 +60,15 @@ export function unlessAnswerLine(
   if (asked?.kind !== 'confirmOptional' || asked.purpose !== 'unlessPays') return null;
   if (asked.source !== event.source) return null;
   const found = abilityOf(before, asked.source);
-  const payer = nameOf(rel(event.seat, viewer));
+  const seats = seatsOf(before, viewer);
+  const payer = seatNameOf(event.seat, viewer, seats.seatCount);
   const you = event.seat === viewer;
   const rule = 'CR 118.12a';
   if (event.accepted) {
     const does = unlessCostPhrase(asked.cost ?? [], !you);
     return { text: `${payer} ${does}.`, seat: event.seat, rule };
   }
-  return { text: declineText(found, payer, you, event.seat, viewer), seat: event.seat, rule };
+  return { text: declineText(found, payer, you, event.seat, seats), seat: event.seat, rule };
 }
 
 function declineText(
@@ -71,15 +76,11 @@ function declineText(
   payer: string,
   you: boolean,
   payerSeat: SeatId,
-  viewer: SeatId,
+  seats: UnlessSeats,
 ): string {
   const dont = `${payer} ${you ? "don't" : "doesn't"} pay`;
   if (found === null) return `${dont}.`;
-  const result = unlessResultText(
-    found.unless,
-    rel(found.controller, viewer),
-    rel(payerSeat, viewer),
-  );
+  const result = unlessResultText(found.unless, found.controller, payerSeat, seats);
   return result === null ? `${dont}.` : `${dont}; ${inSentence(result.text)}.`;
 }
 
@@ -95,9 +96,10 @@ export function unlessCancelLine(
   }
   const found = abilityOf(before, asked.source);
   const you = asked.seat === viewer;
-  const payer = nameOf(rel(asked.seat, viewer));
+  const seats = seatsOf(before, viewer);
+  const payer = seatNameOf(asked.seat, viewer, seats.seatCount);
   return {
-    text: declineText(found, payer, you, asked.seat, viewer),
+    text: declineText(found, payer, you, asked.seat, seats),
     seat: asked.seat,
     rule: 'CR 118.12a',
   };
@@ -126,12 +128,13 @@ export function mayEffectLine(
   if (object?.stack?.source !== event.source) return null;
   const found = abilityOf(before, asked.source);
   if (found === null || found.optional || found.unless.optional !== true) return null;
-  const who = nameOf(rel(event.seat, viewer));
-  const controller = rel(found.controller, viewer);
+  const seats = seatsOf(before, viewer);
+  const who = seatNameOf(event.seat, viewer, seats.seatCount);
   const result = unlessResultText(
     found.unless,
-    controller,
-    payerOf(found.unless, controller, null),
+    found.controller,
+    payerOf(found.unless, found.controller, null, seats),
+    seats,
   );
   const base = effectBase(found.unless.effect);
   const rule = 'CR 118.12a';

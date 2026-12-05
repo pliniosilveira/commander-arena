@@ -435,7 +435,7 @@ function handlers(
           badge: (id) => badges.get(id) ?? null,
         }),
         bar: bar(
-          payBarPrompt(d, index),
+          payBarPrompt(d, index, view.seats.length),
           [
             button(
               'pay',
@@ -574,7 +574,7 @@ function handlers(
           badge: (id) => foundBadge(d, ui.found, id, to),
         }),
         bar: bar(
-          cardsPrompt(d, index),
+          cardsPrompt(d, index, view.seats.length),
           [
             button('confirm', label, () => act({ kind: 'chooseCards', objects: ui.found }), {
               primary: true,
