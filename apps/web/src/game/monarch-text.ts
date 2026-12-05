@@ -12,9 +12,18 @@ import {
   DUNGEONS,
   type DungeonId,
   type ObjectView,
+  type SeatId,
   type StackAbility,
   type Trigger,
 } from '@commander-arena/engine';
+import { midNameOf, midPossessiveOf } from './seat-name';
+
+/** The seat whose ability it is, when it is not the viewer's: its name is numbered at a table of several (issue 641). */
+export interface AbilityOwner {
+  readonly seat: SeatId;
+  readonly viewer: SeatId;
+  readonly seatCount: number;
+}
 
 /** The name the engine gives the abilities of the monarch (`ObjectView.name`). */
 export const MONARCH_NAME = 'The monarch';
@@ -68,8 +77,16 @@ export function isInherentAbility(o: Pick<ObjectView, 'ability' | 'abilitySource
  * The sentence of one inherent ability for a viewer, read from its trigger (the two differ by it); `mine` is
  * true when the viewer controls it, that is, when the viewer is the monarch. Null for any other trigger.
  */
-export function inherentTriggerWording(trigger: Trigger, mine: boolean): string | null {
-  const bearer = mine ? 'your Ring-bearer' : "the opponent's Ring-bearer";
+export function inherentTriggerWording(
+  trigger: Trigger,
+  mine: boolean,
+  owner?: AbilityOwner,
+): string | null {
+  // Without the owner it is the opponent of the 1v1 game; with it, the opponent's own number when there are several (issue 641).
+  const opp = owner ?? { seat: 1, viewer: 0, seatCount: 2 };
+  const oppName = midNameOf(opp.seat, opp.viewer, opp.seatCount);
+  const oppPossessive = midPossessiveOf(opp.seat, opp.viewer, opp.seatCount);
+  const bearer = mine ? 'your Ring-bearer' : `${oppPossessive} Ring-bearer`;
   // CR 702.179d (issue 144): the inherent ability of speed.
   if (trigger.kind === 'lifeLost') {
     return mine
@@ -93,15 +110,19 @@ export function inherentTriggerWording(trigger: Trigger, mine: boolean): string 
   if (trigger.kind === 'endStep') {
     return mine
       ? 'At the beginning of your end step, draw a card.'
-      : "At the beginning of the opponent's end step, they draw a card.";
+      : `At the beginning of ${oppPossessive} end step, they draw a card.`;
   }
   if (trigger.kind === 'dealsCombatDamage') {
-    return `Whenever a creature deals combat damage to ${mine ? 'you' : 'the opponent'}, its controller becomes the monarch.`;
+    return `Whenever a creature deals combat damage to ${mine ? 'you' : oppName}, its controller becomes the monarch.`;
   }
   return null;
 }
 
 /** The same for an ability on the stack: null for an activated one. */
-export function inherentWording(ability: StackAbility, mine: boolean): string | null {
-  return ability.kind === 'triggered' ? inherentTriggerWording(ability.trigger, mine) : null;
+export function inherentWording(
+  ability: StackAbility,
+  mine: boolean,
+  owner?: AbilityOwner,
+): string | null {
+  return ability.kind === 'triggered' ? inherentTriggerWording(ability.trigger, mine, owner) : null;
 }

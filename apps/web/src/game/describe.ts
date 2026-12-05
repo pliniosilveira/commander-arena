@@ -404,7 +404,9 @@ export function describeEvent(
     case 'cardDrawn':
       return line(
         'detail',
-        event.seat === viewer ? `You draw ${name(event.object)}.` : 'Opponent draws a card.',
+        event.seat === viewer
+          ? `You draw ${name(event.object)}.`
+          : `${who(event.seat)} draws a card.`,
         event.seat,
         event.seat === viewer ? [event.object] : [],
         'CR 121',
@@ -1481,7 +1483,7 @@ export function describeEvent(
         'major',
         event.seat === viewer
           ? `You search your library and find ${event.found === 0 ? 'nothing' : `${event.found} card${event.found === 1 ? '' : 's'}`}.`
-          : 'Opponent searches their library.',
+          : `${who(event.seat)} searches their library.`,
         event.seat,
         [],
         'CR 701.23',
@@ -1612,7 +1614,7 @@ export function describeEvent(
       // CR 702.85a (Cascade): only the count is told, the order is random and hidden. D-324 (CR 401.4): or chosen by the owner, and as hidden.
       return line(
         'detail',
-        bottomedText(event.seat, event.count, viewer, event.ordered === true),
+        bottomedText(event.seat, event.count, viewer, event.ordered === true, seatCount),
         event.seat,
         [],
         event.ordered === true ? 'CR 401.4' : 'CR 702.85a',

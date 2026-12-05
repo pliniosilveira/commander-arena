@@ -118,3 +118,21 @@ test('the preview of a taken permanent says whose it is and for how long', () =>
     "Taken from its owner (the opponent's) for as long as Mind Leash stays under that player's control",
   );
 });
+
+test('with several opponents the preview of a taken permanent names the numbered opponent (#641)', () => {
+  const ctx = (activeSeat: number) => ({
+    viewer: 0,
+    activeSeat,
+    seatCount: 3,
+    nameOf: () => null,
+  });
+  expect(controlFact({ owner: 2, controlEnds: 'endOfTurn' } as never, ctx(0))).toBe(
+    "Taken from its owner (Opponent 2's) until end of turn",
+  );
+  expect(controlFact({ owner: 0, controlEnds: { endOfTurnOf: 2 } } as never, ctx(0))).toBe(
+    "Taken from its owner (yours) until the end of Opponent 2's next turn",
+  );
+  expect(controlFact({ owner: 0, controlEnds: { endOfTurnOf: 1 } } as never, ctx(1))).toBe(
+    "Taken from its owner (yours) until the end of Opponent 1's turn",
+  );
+});

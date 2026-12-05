@@ -24,6 +24,7 @@ import { isExtortAbility } from '../../game/describe-keywords2';
 import { beholdQuality, beholdReminder } from '../../game/dragons-text';
 import { castNowButtons, castNowPrompt, miracleRevealPrompt } from '../../game/later-text';
 import { giftPrompt } from '../../game/recursion-text';
+import { seatNameOf } from '../../game/seat-name';
 import {
   findUnless,
   inSentence,
@@ -384,7 +385,7 @@ function unlessButtons(
 /** The decline button of a payment whose alternative is sacrificing the permanent (Echo, Cumulative upkeep). */
 export const SACRIFICE_IT = 'Sacrifice it';
 
-export function optionalAsk(d: ConfirmOptionalDecision, index: Index): OptionalAsk {
+export function optionalAsk(d: ConfirmOptionalDecision, index: Index, seatCount = 2): OptionalAsk {
   // "As this land enters, you may reveal a Mountain or Plains card from your hand. If you don't, it enters tapped" (D-208, CR 701.20, 701.4).
   if (d.reveal !== undefined) {
     return {
@@ -539,6 +540,7 @@ export function optionalAsk(d: ConfirmOptionalDecision, index: Index): OptionalA
         spell?.types ?? [],
         d.sourceName,
         d.gift,
+        d.giftTo === undefined ? 'Opponent' : seatNameOf(d.giftTo, d.seat, seatCount),
       ),
       yes: 'Gift',
       no: 'No gift',

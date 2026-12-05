@@ -201,6 +201,10 @@ describe('the engine abilities on the stack', () => {
     expect(laterAbilityWords(tick, 'Bear', false)?.when).toBe(
       "At the beginning of the opponent's upkeep",
     );
+    // With several opponents it names the player whose upkeep it is (#642).
+    expect(laterAbilityWords(tick, 'Bear', false, { seat: 2, viewer: 0, seatCount: 3 })?.when).toBe(
+      "At the beginning of Opponent 2's upkeep",
+    );
     expect(laterAbilityWords(free, 'Bear', true)?.does).toBe(
       'Cast Bear without paying its mana cost.',
     );
@@ -271,5 +275,28 @@ describe('badges and marks', () => {
     expect(exileBadge(new Set(['o1']), new Map([['o1', own]]), 'o1')).toBe('Cast for {1}{G}');
     expect(exileBadge(new Set(['o1']), new Map([['o1', suspended]]), 'o1')).toBe('Cast from exile');
     expect(playableObjects(d).has('o1')).toBe(true);
+  });
+});
+
+describe('the facts of a face-down card in exile, with several opponents (#642)', () => {
+  const hidden = {
+    name: 'Face-down card',
+    zone: 'exile',
+    faceDown: true,
+    owner: 2,
+    types: [],
+  } as unknown as ObjectView;
+  const looked = {
+    name: 'Grizzly Bears',
+    zone: 'exile',
+    owner: 2,
+    faceDown: true,
+    exiledFaceDown: true,
+  } as unknown as ObjectView;
+
+  test('name the numbered owner; two seats keep the words of the 1v1 game', () => {
+    expect(laterFacts(hidden, 0, 3).join(' ')).toContain("Opponent 2's");
+    expect(laterFacts(looked, 0, 3).join(' ')).toContain("(it is Opponent 2's card)");
+    expect(laterFacts(looked, 0).join(' ')).toContain("(it is the opponent's card)");
   });
 });

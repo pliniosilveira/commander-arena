@@ -150,6 +150,8 @@ describe('Escape', () => {
 
   test('the other seat sees what is happening and no card', () => {
     const view = {
+      viewer: 0,
+      seats: [{}, {}],
       waitingOn: { seat: 1, purpose: 'exile', sourceName: 'Wraith' },
     } as unknown as GameView;
     expect(waitingText(view)).toBe(
