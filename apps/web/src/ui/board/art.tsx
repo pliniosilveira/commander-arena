@@ -87,7 +87,7 @@ export function Art({
   owner,
   eager = false,
 }: ArtProps) {
-  const tokenUrl = useTokenArt(tokenDefinition, version);
+  const tokenPicture = useTokenArt(tokenDefinition, version);
   const emblemUrl = useEmblemArt(emblem ? name : null, version);
   // The printing the deck's list names (a precon from Archidekt, or the one the player chose): the front face only, as the lookup
   // answers it. A commander is drawn like any other card, never in a special printing searched for.
@@ -112,9 +112,19 @@ export function Art({
           // do not store, or that has no owner, is asked for by name.
           (!isToken && owner !== undefined ? storedImage(name, owner, back, version) : null) ??
           imageUrl(name, isToken, version, back))
-        : tokenUrl;
+        : (tokenPicture?.url ?? null);
   if (url === null) return null;
-  return <LoadedArt key={url} url={url} className={className} style={style} eager={eager} />;
+  // A Role drawn from the lower half of its flip card is turned, so it reads upright (issue 783).
+  const turned = !emblem && !copiesACard && tokenDefinition !== undefined && tokenPicture?.turned === true;
+  return (
+    <LoadedArt
+      key={url}
+      url={url}
+      className={turned ? `${className} is-turned` : className}
+      style={style}
+      eager={eager}
+    />
+  );
 }
 
 function LoadedArt({

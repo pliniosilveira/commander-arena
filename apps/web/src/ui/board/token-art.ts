@@ -1,6 +1,7 @@
 import {
   createRequestQueue,
   type RequestQueue,
+  roleHalfName,
   tokenKeywordWords,
   tokenSearchQuery,
 } from '@commander-arena/cards';
@@ -99,16 +100,56 @@ export function parseTokenSearch(answer: unknown, oracleText?: string): CardArt 
   return parseCardArt(first);
 }
 
+/**
+ * The printing the owner chose for a Role found only as a lower half (issue 783): the Virtuous Role is drawn from Royal // Virtuous
+ * (Wilds of Eldraine Commander tokens, number 2), not from Monster // Virtuous. By set code and collector number.
+ */
+const CHOSEN_HALF_PRINTING: Readonly<Record<string, string>> = { Virtuous: 'twoc/2' };
+
+/**
+ * The picture of a Role among flip cards (`roleHalfName`): the cards with a half of exactly that name whose rules text is the token's.
+ * A card where the Role is the upper half is drawn as it is; one where it is the lower half is drawn turned (`turned`), so the Role
+ * reads upright. Upper halves come first, then the owner's choice, then Scryfall's order. Null when no card has the half, or the
+ * answer is incomplete.
+ */
+export function parseRoleSearch(answer: unknown, half: string, oracleText?: string): CardArt | null {
+  if (typeof answer !== 'object' || answer === null) return null;
+  const list = answer as { has_more?: unknown; data?: unknown };
+  if (list.has_more !== false || !Array.isArray(list.data)) return null;
+  const wanted = oracleText === undefined ? null : plainText(oracleText);
+  const found: { card: Record<string, unknown>; index: number; key: string }[] = [];
+  for (const raw of list.data as readonly unknown[]) {
+    if (typeof raw !== 'object' || raw === null) continue;
+    const card = raw as Record<string, unknown>;
+    if (card.layout !== 'flip' || !Array.isArray(card.card_faces)) continue;
+    const index = (card.card_faces as readonly unknown[]).findIndex((face) => {
+      const f = face as { name?: unknown; oracle_text?: unknown } | null;
+      return f?.name === half && (wanted === null || plainText(f.oracle_text) === wanted);
+    });
+    if (index !== 0 && index !== 1) continue;
+    found.push({ card, index, key: `${String(card.set)}/${String(card.collector_number)}` });
+  }
+  const chosen = CHOSEN_HALF_PRINTING[half];
+  const rank = (f: (typeof found)[number]) => (f.index === 0 ? 0 : f.key === chosen ? 1 : 2);
+  const best = [...found].sort((a, b) => rank(a) - rank(b))[0];
+  if (best === undefined) return null;
+  const art = parseCardArt(best.card);
+  return art === null ? null : best.index === 1 ? { ...art, turned: true } : art;
+}
+
 /** Caches successes, definitive misses and in-flight requests across instances and image versions; a failed request is asked again later. */
 export function createTokenArtLookup(queue: RequestQueue, now?: () => number) {
   const cache = createLookupCache<CardArt>(now);
-  return (query: string, oracleText?: string): Promise<CardArt | null> =>
+  return (query: string, oracleText?: string, half?: string): Promise<CardArt | null> =>
     cache(`${query}\n${oracleText ?? ''}`, async () =>
       outcomeOf(
         await queue.request({
           url: `https://api.scryfall.com/cards/search?q=${encodeURIComponent(query)}`,
         }),
-        (json) => parseTokenSearch(json, oracleText),
+        (json) =>
+          half === undefined
+            ? parseTokenSearch(json, oracleText)
+            : parseRoleSearch(json, half, oracleText),
       ),
     );
 }
@@ -127,27 +168,39 @@ const lookup = createTokenArtLookup(
   }),
 );
 
+/** A token's picture: its address, and whether it is drawn upside down (the lower half of a flip card, `CardArt.turned`). */
+export interface TokenPicture {
+  readonly url: string;
+  readonly turned: boolean;
+}
+
+function pictureOf(art: CardArt | null | undefined, version: ArtVersion): TokenPicture | null {
+  const url = art?.[version] ?? null;
+  return url === null ? null : { url, turned: art?.turned === true };
+}
+
 export function useTokenArt(
   definition: TokenDefinition | undefined,
   version: ArtVersion,
-): string | null {
+): TokenPicture | null {
   const query = definition === undefined ? null : tokenSearchQuery(definition);
   const text = definition === undefined ? undefined : tokenWantedText(definition);
+  const half = definition === undefined ? null : roleHalfName(definition);
   const [found, setFound] = useState<{ query: string; art: CardArt | null } | null>(null);
   // The art the player chose for this token on the deck screen wins over the best printing.
   const chosen = definition === undefined ? null : chosenTokenArt(tokenChoiceKey(definition));
   useEffect(() => {
     if (query === null || chosen !== null) return;
     let alive = true;
-    void lookup(query, text).then((art) => {
+    void lookup(query, text, half ?? undefined).then((art) => {
       if (alive) setFound({ query, art });
     });
     return () => {
       alive = false;
     };
-  }, [query, text, chosen]);
-  if (chosen !== null) return chosen[version] ?? chosen.normal ?? null;
-  return found?.query === query ? (found?.art?.[version] ?? null) : null;
+  }, [query, text, half, chosen]);
+  if (chosen !== null) return pictureOf(chosen, version) ?? pictureOf(chosen, 'normal');
+  return found?.query === query ? pictureOf(found?.art, version) : null;
 }
 
 /** The picture of the emblem card named `name` (the Ring): null while it is asked for, when Scryfall has no such card, or for `name` null. */

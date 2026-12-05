@@ -27,7 +27,9 @@ function read(): Record<string, CardArt> {
       for (const [key, value] of Object.entries(raw)) {
         // Only Scryfall-hosted https pictures are ever drawn, whatever the storage holds.
         const art = parseCardArt({ image_uris: value });
-        if (art !== null) found[key] = art;
+        // A Role drawn from the lower half of its flip card keeps its mark (issue 783).
+        const turned = (value as { turned?: unknown } | null)?.turned === true;
+        if (art !== null) found[key] = turned ? { ...art, turned: true } : art;
       }
     }
   } catch {

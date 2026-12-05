@@ -15,6 +15,7 @@ import { parseCardArt } from '../src/ui/board/image-uris';
 import {
   createTokenArtLookup,
   emblemSearchQuery,
+  parseRoleSearch,
   parseTokenSearch,
   tokenWantedText,
 } from '../src/ui/board/token-art';
@@ -305,5 +306,57 @@ describe('double-faced token cards and emblems', () => {
     expect(emblemSearchQuery('The Ring')).toBe('!"The Ring" t:emblem game:paper');
     expect(emblemSearchQuery('Emblem')).toBeNull();
     expect(emblemSearchQuery('')).toBeNull();
+  });
+});
+
+describe('Roles: halves of flip cards (issue 783)', () => {
+  const virtuous = TOKEN_PRESETS['Virtuous Role'];
+  const royal = TOKEN_PRESETS['Royal Role'];
+  // SYNTHETIC answers in the shape of Scryfall's flip token cards: one picture for the card, two named halves.
+  const flip = (set: string, number: string, upper: TokenDefinition, lower: TokenDefinition) => ({
+    layout: 'flip',
+    set,
+    collector_number: number,
+    image_uris: {
+      normal: `https://cards.scryfall.io/normal/${set}-${number}.jpg`,
+    },
+    card_faces: [upper, lower].map((t) => ({
+      name: t.name.replace(/ Role$/, ''),
+      oracle_text: t.oracleText,
+    })),
+  });
+  const monster = TOKEN_PRESETS['Monster Role'];
+  const answer = (...data: unknown[]) => ({ total_cards: data.length, has_more: false, data });
+
+  test('a Role is searched among flip cards by its half, without the word Role', () => {
+    expect(tokenQuery(virtuous)).toBe(
+      't:token t:role layout:flip name:"Virtuous" game:paper unique:prints',
+    );
+    expect(tokenQuery(TOKEN_PRESETS.Treasure)).toContain('layout:token');
+  });
+
+  test('a Role found only as a lower half is drawn turned, from the card the owner chose', () => {
+    const art = parseRoleSearch(
+      answer(flip('twoc', '1', monster, virtuous), flip('twoc', '2', royal, virtuous)),
+      'Virtuous',
+      virtuous.oracleText,
+    );
+    expect(art).toEqual({ normal: 'https://cards.scryfall.io/normal/twoc-2.jpg', turned: true });
+  });
+
+  test('an upper half comes first and is drawn as it is', () => {
+    const art = parseRoleSearch(
+      answer(flip('twoc', '1', monster, virtuous), flip('twoe', '15', royal, monster)),
+      'Royal',
+      royal.oracleText,
+    );
+    expect(art).toEqual({ normal: 'https://cards.scryfall.io/normal/twoe-15.jpg' });
+  });
+
+  test('a half with another rules text, an incomplete answer or no flip card gives no picture', () => {
+    const card = flip('twoc', '2', royal, virtuous);
+    expect(parseRoleSearch(answer(card), 'Virtuous', 'Enchant creature')).toBeNull();
+    expect(parseRoleSearch({ ...answer(card), has_more: true }, 'Virtuous')).toBeNull();
+    expect(parseRoleSearch(answer({ ...card, layout: 'token' }), 'Virtuous')).toBeNull();
   });
 });
