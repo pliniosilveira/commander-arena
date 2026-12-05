@@ -1,6 +1,7 @@
 /** #23: when every legal target of a question is in one graveyard, that graveyard is opened. */
 import type { ChosenTarget, GameView, ObjectView, TargetsDecision } from '@commander-arena/engine';
 import { describe, expect, test } from 'vitest';
+import { zoneContents } from '../src/ui/board/Board';
 import {
   questionTitle,
   questionZoneToOpen,
@@ -50,8 +51,25 @@ describe('the zone to open for a targets question', () => {
     expect(targetZoneToOpen(viewWith([obj('g3')]))).toEqual({ kind: 'graveyard', seat: 1 });
   });
 
-  test('targets in two graveyards, on the battlefield or players: nothing is opened', () => {
-    expect(targetZoneToOpen(viewWith([obj('g1'), obj('g3')]))).toBeNull();
+  test('targets in two graveyards: one picker lists those graveyards (#467, Scavenging Ooze)', () => {
+    expect(targetZoneToOpen(viewWith([obj('g1'), obj('g3')]))).toEqual({ kind: 'graveyards' });
+    expect(questionZoneToOpen(viewWith([obj('g1'), obj('g3')]))).toEqual({
+      zone: { kind: 'graveyards' },
+      name: 'graveyards',
+    });
+    expect(sameZone({ kind: 'graveyards' }, { kind: 'graveyards' })).toBe(true);
+    expect(sameZone({ kind: 'graveyards' }, { kind: 'graveyard', seat: 0 })).toBe(false);
+  });
+
+  test('the picker of several graveyards lists the graveyards that hold a legal target, by seat', () => {
+    const v = viewWith([obj('g3'), obj('g1')]);
+    const open = zoneContents(v, { kind: 'graveyards' }, []);
+    expect(open.title).toBe('Graveyards');
+    expect(open.objects.map((o) => o.id)).toEqual(['g1', 'g2', 'g3']);
+    expect(open.markOwners).toBe(true);
+  });
+
+  test('targets on the battlefield or players: nothing is opened', () => {
     expect(targetZoneToOpen(viewWith([obj('g1'), obj('bear')]))).toBeNull();
     expect(targetZoneToOpen(viewWith([obj('g1'), player(1)]))).toBeNull();
     expect(targetZoneToOpen(viewWith([]))).toBeNull();
