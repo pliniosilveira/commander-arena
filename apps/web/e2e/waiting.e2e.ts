@@ -26,9 +26,18 @@ test('after a pass the button locks and the bar says which opponent Claude is pl
   await toggleSetting(page, 'Full Control');
   await settled(page, 90_000);
 
+  // The opponents plan on their own turns (a plan with nothing to play is skipped, #777), so the passes go on into
+  // the first opponent's turn. The player keeps all seven cards and draws one: the cleanup step of the first turn
+  // asks for a discard, answered here.
+  const discard = page.getByRole('dialog', { name: /^Discard/ });
   let sawPlanning = false;
   for (let guard = 0; guard < 40 && !sawPlanning; guard += 1) {
     await settled(page, 90_000);
+    if (await discard.isVisible()) {
+      await discard.locator('.dec-card-button').first().click();
+      await discard.getByRole('button', { name: 'Confirm' }).click();
+      continue;
+    }
     if ((await primary(page).count()) === 0 || (await primary(page).isDisabled())) break;
     // A pass no opponent has to think about is answered at once, often before a check could run, so the
     // lock is checked only on a pass Claude is planning an answer to.

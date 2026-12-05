@@ -2863,6 +2863,8 @@ export interface TokenDefinition extends Characteristics {
   readonly doors?: readonly [DoorValues, DoorValues];
   /** The card whose prepare spell a token copy of a preparation card has (CR 722.2b, D-225). Only the engine sets it, when it copies. */
   readonly prepareOf?: CardId;
+  /** Set by the engine on a token that is a copy (CR 707.2): the view marks the permanent as a copy. */
+  readonly copy?: true;
 }
 
 /** Predefined tokens (CR 111.10) the engine knows by name. See `cards/tokens.ts`. */

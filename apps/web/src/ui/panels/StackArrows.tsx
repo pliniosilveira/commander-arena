@@ -5,6 +5,7 @@
  */
 import type { ObjectView } from '@commander-arena/engine';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { CAMERA_MOVE_EVENT } from '../board/universe-camera';
 import { type Arrow, arrowBetween, type Box, clipBox, facingEdge, loopArrow } from './arrows';
 
@@ -111,7 +112,7 @@ export function StackArrows({ items }: { items: readonly ObjectView[] }) {
     };
   }, [items, update]);
 
-  return (
+  const layer = (
     <svg className="pnl-arrows" aria-hidden="true" focusable="false">
       {placed.map(({ key, arrow }) => (
         <g key={key} className="pnl-arrow">
@@ -121,4 +122,7 @@ export function StackArrows({ items }: { items: readonly ObjectView[] }) {
       ))}
     </svg>
   );
+  // Drawn at the root of the page: inside the stack panel its z-index only counted among the panel's
+  // own layers, so the table hid every arrow but the stub over the panel (issue 785).
+  return typeof document === 'undefined' ? layer : createPortal(layer, document.body);
 }

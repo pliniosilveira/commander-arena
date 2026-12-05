@@ -144,7 +144,7 @@ export function makeTokens(
 ): { state: GameState; events: GameEvent[] } {
   let state = input;
   const events: GameEvent[] = [];
-  const { abilities, prepareOf, doors, back, ...characteristics } = definition;
+  const { abilities, prepareOf, doors, back, copy, ...characteristics } = definition;
   const backFace =
     back === undefined
       ? undefined
@@ -216,6 +216,7 @@ export function makeTokens(
         ...(backFace === undefined ? {} : { back: backFace }),
         ...(prepareOf === undefined ? {} : { prepareOf }),
         ...(doors === undefined ? {} : { doors }),
+        ...(copy === true ? { copy: true as const } : {}),
       },
       attachedTo: null,
       protector: null,

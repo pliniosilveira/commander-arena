@@ -41,9 +41,10 @@ export async function untappedLands(page: Page): Promise<number> {
 
 /** The number of cards in the human's graveyard, from the strip's button. */
 export async function graveyardSize(page: Page): Promise<number> {
-  const label = await page
-    .getByRole('button', { name: /^Open You graveyard, \d+ cards?$/ })
-    .getAttribute('aria-label');
+  // An empty graveyard has no pile on the strip (`ZonePiles.tsx`).
+  const pile = page.getByRole('button', { name: /^Open You graveyard, \d+ cards?$/ });
+  if ((await pile.count()) === 0) return 0;
+  const label = await pile.getAttribute('aria-label');
   return Number(/(\d+) card/.exec(label ?? '')?.[1] ?? 0);
 }
 

@@ -2130,6 +2130,30 @@
   display: block;
 }
 
+/* "Copy": the same band across the top right corner, in another colour, for a permanent that is a copy
+   (`permanentCopy`). A token copy has this and the token band. */
+.board-tile-inner > .board-tile-copy-mark {
+  position: absolute;
+  top: calc(8px * var(--text-scale));
+  right: calc(-17px * var(--text-scale));
+  display: none;
+  width: calc(56px * var(--text-scale));
+  padding: 0;
+  font-size: calc(6px * var(--text-scale));
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--bg-sunken);
+  background: var(--mana-r);
+  transform: rotate(45deg);
+}
+
+.board-tile-inner:has(> .board-tile-card.is-loaded) > .board-tile-copy-mark {
+  display: block;
+}
+
 .board-tile.is-token.is-tapped::after {
   top: calc(22px * var(--text-scale));
 }
