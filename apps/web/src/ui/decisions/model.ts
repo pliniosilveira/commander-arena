@@ -630,7 +630,7 @@ function handlers(
     confirmOptional: (d) => {
       // Four questions share this decision (optional.ts): "you may", a shock land's "pay or enter
       // tapped", kicker (its Cancel rewinds the cast) and ward's "pay or it is countered".
-      const ask = optionalAsk(d, index);
+      const ask = optionalAsk(d, index, view.seats.length);
       return {
         interaction: interaction({}),
         bar: bar(
