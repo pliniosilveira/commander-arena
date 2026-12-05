@@ -10,7 +10,7 @@ import {
   type ObjectId,
   type PendingDecision,
 } from '@commander-arena/engine';
-import { type ReactNode, useLayoutEffect, useRef } from 'react';
+import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from 'react';
 import { turnUpPayDetail } from '../../game/face-down-text';
 import { specialPayDetail } from '../../game/later-text';
 import { unlockPayDetail } from '../../game/room-text';
@@ -82,8 +82,8 @@ function Hand({
   onPick?: (id: ObjectId) => void;
 }) {
   const cards = myHand(view).filter((o) => ids.includes(o.id));
-  // Issue 48: whole cards in one row that scrolls sideways (`.dec-hand-grid` sizes them). When the
-  // row is wider than the dialog it opens centred on the middle card (the 4th of 7), so a card is
+  // Issue 48: whole cards in one row (`.dec-hand-grid` sizes them to fit, down to a smallest size, then
+  // the row scrolls sideways). When the row is wider than the dialog it opens centred on the middle card (the 4th of 7), so a card is
   // cut off at each end and none is hidden. It centres again when the hand changes, not when a
   // card is picked.
   const row = useRef<HTMLDivElement>(null);
@@ -98,7 +98,11 @@ function Hand({
     box.scrollLeft += card.left + card.width / 2 - (at.left + at.width / 2);
   }, [hand]);
   return (
-    <div className="dec-hand dec-hand-grid" ref={row}>
+    <div
+      className="dec-hand dec-hand-grid"
+      ref={row}
+      style={{ '--dec-hand-n': Math.max(1, cards.length) } as CSSProperties}
+    >
       {cards.map((card) => (
         <MiniCard
           key={card.id}

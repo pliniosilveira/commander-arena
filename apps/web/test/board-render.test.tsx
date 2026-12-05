@@ -117,24 +117,26 @@ describe('Board', () => {
     for (const id of drawn) expect(knownToViewer.has(id)).toBe(true);
   });
 
-  test('the strips show life, library, graveyard and exile, and only the commander chip', async () => {
+  test('the strips show life, the command zone and the library; an empty graveyard or exile is not shown', async () => {
     const store = await gameAfter(0);
     const html = render(store, <Board />);
     expect(html).toContain('board-life-total');
-    expect(html).toContain('Library');
-    expect(html).toContain('Graveyard');
-    expect(html).toContain('Open You exile');
-    // The tax and the commander damage are in the commander popup, not on the strip.
-    expect(html).not.toContain('Tax +');
-    expect(html).not.toContain('Cmdr dmg');
-    expect(html).not.toContain('Open You command zone');
-    // What is left of the commander is its chip, which opens the popup.
+    expect(html.match(/aria-label="Library, \d+ cards"/g)).toHaveLength(2);
+    // Nothing is in a graveyard or in exile yet: those zones are not shown.
+    expect(html).not.toContain('data-zone-name="Graveyard"');
+    expect(html).not.toContain('Open You exile');
+    // The command zone: its button, each commander's card (no cost of its own), and the tax.
+    expect(html).toContain('Open You command zone');
+    expect(html.match(/Tax \+0/g)).toHaveLength(2);
+    expect(html).not.toContain('board-cmdr-name');
+    // No commander damage dealt yet: none is shown beside the tax.
+    expect(html).not.toContain('data-cmdr-dealt');
     expect(html.match(/data-commander-chip="\d"/g)).toHaveLength(2);
     expect(html).toContain('Commander Isamaru, Hound of Konda');
     expect(html).toContain('Commander Yargle, Glutton of Urborg');
-    // Each chip has an info button, where the cost was, that opens the popup.
+    // The tax opens the popup; there is no info button.
     expect(html.match(/data-commander-info="\d"/g)).toHaveLength(2);
-    expect(html).toContain('About Isamaru, Hound of Konda');
+    expect(html).not.toContain('cmdr-info');
   });
 
   test('the interaction contract drives glow, selection and dimming', async () => {
@@ -160,6 +162,37 @@ describe('Board', () => {
       html.split('<button').find((chunk) => chunk.includes(`data-seat="${n}"`)) ?? '';
     expect(seat(1)).toContain('is-clickable');
     expect(seat(0)).toContain('is-dimmed');
+  });
+
+  test('the command zone draws only a commander in it: one on the battlefield leaves an empty slot', async () => {
+    const store = await gameAfter(0);
+    const snap = store.getState().snapshot;
+    const me = snap?.view.seats[0];
+    const commander = me?.command[0];
+    if (snap === null || me === undefined || commander === undefined) throw new Error('commander');
+    const chip = (html: string) =>
+      html.split('<div').find((chunk) => chunk.includes('data-commander-chip="0"')) ?? '';
+    const ix = { ...NO_INTERACTION, clickable: new Set([commander.id]) };
+    // In the command zone and castable: the chip lights up.
+    expect(chip(render(store, <Board />, ix))).toContain('is-clickable');
+    // On the battlefield with an ability that can be activated, the card lights up there, the zone does not.
+    const onField = { ...commander, zone: 'battlefield' as const };
+    store.setState({
+      snapshot: {
+        ...snap,
+        view: {
+          ...snap.view,
+          battlefield: [...snap.view.battlefield, onField],
+          seats: snap.view.seats.map((s) => (s.id === 0 ? { ...s, command: [] } : s)),
+        },
+      },
+    });
+    const html = render(store, <Board />, ix);
+    // The zone no longer draws the card: an empty slot beside the tax, and the card's one tile on the battlefield.
+    expect(chip(html)).toBe('');
+    expect(html).toContain('board-cmdr-slot');
+    expect(html).not.toContain(`aria-label="Commander ${commander.name}`);
+    expect(html.split(`data-object-id="${commander.id}"`).length - 1).toBe(1);
   });
 
   test('without a game it says so instead of crashing', () => {

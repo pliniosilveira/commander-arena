@@ -10,7 +10,7 @@
  * against printed P/T and which abilities were lost.
  */
 import type { ObjectId, ObjectView } from '@commander-arena/engine';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { activatedStackIds } from '../../game/activation';
 import { alternativeBadge } from '../../game/alt-cost';
 import { chosenLabel } from '../../game/chosen';
@@ -486,7 +486,26 @@ function RevealedList({ cards }: { cards: readonly RevealedCard[] }) {
   );
 }
 
+/**
+ * Where the preview stands: at the left edge, or at the right edge while the pointer is in the strip
+ * the panel would cover at the left, so it never hides what the player points at. The strip is the
+ * panel's width (`--info-width`, clamp(252px, 16vw, 380px) in styles.css) and a margin.
+ */
+function previewSide(pointerX: number): 'left' | 'right' {
+  const width = Math.min(380, Math.max(252, window.innerWidth * 0.16));
+  return pointerX < width + 32 ? 'right' : 'left';
+}
+
 export function PreviewPanel() {
+  // The last place of the pointer: each new card to show reads it, so the panel picks its side then.
+  const pointerX = useRef(Number.POSITIVE_INFINITY);
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      pointerX.current = e.clientX;
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onMove);
+  }, []);
   const hover = useApp((s) => s.hover);
   const dismissStackPreview = useApp((s) => s.dismissStackPreview);
   const dismissReveal = useApp((s) => s.dismissReveal);
@@ -560,6 +579,11 @@ export function PreviewPanel() {
       className="preview-panel board-preview"
       aria-label="Card preview"
       aria-live="polite"
+      data-side={
+        // Only a card the pointer holds moves the panel: the stack's card shows by itself, and at
+        // the right it would cover the decision dock the player is about to use.
+        source === 'stack' || typeof window === 'undefined' ? 'left' : previewSide(pointerX.current)
+      }
       data-stack-preview={source === 'stack' ? 'true' : undefined}
       onClick={dismiss}
     >

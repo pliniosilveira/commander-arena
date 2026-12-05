@@ -15,6 +15,7 @@ import { GameHost } from '../src/game/host';
 import { createAppStore } from '../src/store';
 import { triggerCondition, triggerGist } from '../src/ui/decisions/ability-label';
 import { nextStepLabel } from '../src/ui/decisions/priority';
+import { StepBar } from '../src/ui/panels/StepBar';
 import { addedPhaseLabel, TurnTracker } from '../src/ui/panels/TurnTracker';
 import { StoreProvider } from '../src/ui/store-context';
 
@@ -61,8 +62,10 @@ test('the top bar names an added phase, and says nothing in the turn’s own pha
   const out = render(added, <TurnTracker />);
   expect(out).toContain('data-added-phase="beginning"');
   expect(out).toContain('Extra beginning phase');
-  // the step row marks the upkeep step as the current one
-  expect(out).toMatch(/pnl-step-current[^>]*>Upkeep/);
+  // the step bar above the hand marks the upkeep step as the current one
+  expect(render(added, <StepBar />)).toMatch(
+    /pnl-step-current[^>]*><span class="pnl-step-text">Upkeep/,
+  );
   const combat = await gameWith((v) => ({
     ...v,
     phase: 'combat',

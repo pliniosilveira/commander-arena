@@ -9,7 +9,7 @@ test('a four-player game starts on the table board and the AIs play in turn', as
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?autostart=white-knights,swamp-forest,swamp-forest,swamp-forest&seed=3');
   await expect(page.getByTestId('game-table-board')).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('.table-opp')).toHaveCount(3);
+  await expect(page.locator('.u-mat:not([data-mat-tone="me"])')).toHaveCount(3);
   await expect(page.getByText('Opponent 3', { exact: true }).first()).toBeVisible();
 
   await expect(page.getByText('Your opening hand')).toBeVisible({ timeout: 30_000 });

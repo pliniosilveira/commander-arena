@@ -27,15 +27,30 @@ const COMBAT_FIELDS: readonly (readonly string[])[] = [
   ['Island'],
 ];
 
+/** Big boards: lands of every name (each name is a tile of its own), many creatures, full piles. */
+const BIG_LANDS = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Command Tower'];
+const BIG_CREATURES = [
+  'Grizzly Bears',
+  'Llanowar Elves',
+  'Serra Angel',
+  'Typhoid Rats',
+  'Giant Spider',
+  'Youthful Knight',
+  'Fencing Ace',
+  'Wall of Stone',
+  'Raging Goblin',
+];
+
 /**
  * `combat`: seat 1 attacks with Grizzly Bears (at you) and Serra Angel (at seat 2), and you block the
  * Bears with Giant Spider, so the view is of a declared four-player combat. `'stack'`: you have
- * cast Lightning Bolt at seat 2 and it waits on the stack.
+ * cast Lightning Bolt at seat 2 and it waits on the stack. `'big'`: every seat has a big board (`BIG_LANDS`,
+ * tapped and untapped, `BIG_CREATURES`, Sol Ring) and a graveyard and an exile.
  */
 export function mount(
   opponents: number,
   lost: readonly number[] = [],
-  mode: boolean | 'stack' = false,
+  mode: boolean | 'stack' | 'big' = false,
 ): void {
   const combat = mode === true;
   const b = scenario({ seats: opponents + 1 });
@@ -46,6 +61,12 @@ export function mount(
       .commander(COMMANDERS[seat] ?? 'Grizzly Bears', seat === 0 ? { casts: 2 } : {})
       .battlefield(...((combat ? COMBAT_FIELDS[seat] : FIELDS[seat]) ?? []));
     if (seat === 0 && mode === 'stack') b.battlefield('Mountain');
+    if (mode === 'big') {
+      for (const land of BIG_LANDS) b.battlefield(land).battlefield(land, { tapped: true });
+      b.battlefield(...BIG_CREATURES, 'Sol Ring')
+        .graveyard('Lightning Bolt', 'Grizzly Bears')
+        .exile('Serra Angel');
+    }
     if (seat === 0) b.hand('Lightning Bolt', 'Grizzly Bears', 'Island', 'Sol Ring');
   }
   const g = b.at('precombatMain', { active: combat ? 1 : 0 }).build();

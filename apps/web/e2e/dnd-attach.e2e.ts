@@ -19,7 +19,7 @@ const primary = (page: Page) => page.locator('[data-dec-primary]');
 const hand = (page: Page) => page.locator('.board-hand [data-object-id]');
 const tile = (page: Page, name: string) =>
   page.locator('.board-field .board-tile[data-object-id]', { hasText: name });
-const strip = (page: Page, name: string) =>
+const attached = (page: Page, name: string) =>
   page.locator('.board-field .board-attach[data-object-id]', { hasText: name });
 const clickableTile = (page: Page, name: string) =>
   page.locator('.board-field .board-tile[data-object-id].is-clickable', { hasText: name });
@@ -86,7 +86,7 @@ test('Equip by drag: the Equipment dropped on a creature is attached, with no cl
 
   await blade.dragTo(creature);
   await expect(logText(page)).toContainText(`You attach SYNTHETIC Blade to ${name}.`);
-  await expect(strip(page, 'SYNTHETIC Blade')).toHaveCount(1);
+  await expect(attached(page, 'SYNTHETIC Blade')).toHaveCount(1);
   await expect(tile(page, 'SYNTHETIC Blade')).toHaveCount(0);
   await expect(creature.locator('.board-stat')).toHaveText(`${(power ?? 0) + 2}/${toughness}`);
   expect(errors).toEqual([]);
@@ -151,7 +151,7 @@ test('an Aura by drag: dropped on a creature it is cast and attached; elsewhere 
 
   await aura().first().dragTo(creature);
   await expect(logText(page)).toContainText(`You attach SYNTHETIC Might Aura to ${name}.`);
-  await expect(strip(page, 'SYNTHETIC Might Aura')).toHaveCount(1);
+  await expect(attached(page, 'SYNTHETIC Might Aura')).toHaveCount(1);
   await expect(creature.locator('.board-stat')).toHaveText(
     `${(power ?? 0) + 2}/${(toughness ?? 0) + 2}`,
   );

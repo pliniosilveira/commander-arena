@@ -1,0 +1,188 @@
+/*
+ * The table (`Universe.tsx`): the mats on one ground that the player moves. The mats keep the look
+ * of `table-mats.css`; the rows inside them are laid out by board.css. This file places the mats,
+ * the camera's buttons, the attack arrows and the rename box.
+ */
+
+/* The view: the window onto the ground. The cloth of the table is drawn here, so it goes on past
+   the ground's edges. */
+.u-view {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: clip;
+  cursor: grab;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 45%, var(--tbl-glow), transparent 70%),
+    repeating-linear-gradient(45deg, var(--tbl-weave) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(-45deg, var(--tbl-weave) 0 1px, transparent 1px 7px),
+    var(--tbl-surface);
+}
+
+.u-view.u-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+/* The table board: the view leaves your hand its room at the bottom; the flow cell lies over it. */
+.table-board > .u-view {
+  position: absolute;
+  inset: 0 0 var(--me-fixed-h) 0;
+}
+
+/* The ground: a grid of mats, each at least half the view (the whole view with one column), and
+   as large as its cards need past that. The camera moves and scales it from its top left corner.
+   It lies in the flow of the view with an auto height, not absolutely placed with a max-content
+   height: on the owner's Mac the rows of that ground stayed at half the view, so a mat that needed
+   more did not grow and its zones fell out of it (Chromium grows them either way). */
+.u-ground {
+  position: relative;
+  display: grid;
+  gap: var(--tbl-gap);
+  padding: var(--tbl-pad);
+  width: max-content;
+  transform-origin: 0 0;
+  grid-template-rows: repeat(2, minmax(calc((var(--u-view-h, 600px) - 10px) / 2), max-content));
+}
+
+.u-cols-1 {
+  grid-template-columns: minmax(calc(var(--u-view-w, 1000px) - 8px), max-content);
+}
+
+.u-cols-2 {
+  grid-template-columns: repeat(2, minmax(calc((var(--u-view-w, 1000px) - 10px) / 2), max-content));
+}
+
+/* Every player's cards lean toward the middle of the table: sideways to the inner edge of the
+   mat, up or down to the edge that faces the other row. */
+.u-col-1 {
+  --u-justify: flex-end;
+}
+.u-col-2 {
+  --u-justify: flex-start;
+}
+.u-col-single {
+  --u-justify: center;
+}
+.u-row-1 {
+  --u-vjust: flex-end;
+}
+.u-row-2 {
+  --u-vjust: flex-start;
+}
+
+/* The line width of a mat's rows before `universe-fit.ts` picks it: one view wide. */
+.u-mat {
+  --u-row-max: calc(var(--u-view-w, 1000px) - 84px);
+}
+
+/* In a mat above, a line that wraps grows upward: its full lines stay toward the middle of the table
+   and the last, shorter line goes to the outer edge. */
+.u-row-1 .board-row-scroll {
+  flex-wrap: wrap-reverse;
+}
+
+/* The two buttons of the camera, at the top in the middle of the view. */
+.u-controls {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  gap: 6px;
+  transform: translateX(-50%);
+  cursor: default;
+}
+.u-controls button {
+  padding: 3px 10px;
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--text);
+  background: color-mix(in srgb, var(--bg-raised) 85%, transparent);
+  border: 1px solid var(--tbl-edge);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.u-controls kbd {
+  margin-left: 4px;
+  padding: 0 4px;
+  font-size: 0.85em;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  opacity: 0.8;
+}
+
+/* Who attacks whom: a red arrow from each attacker to the life of the player it attacks
+   (`AttackArrows.tsx`), faint once the attacker is blocked, and a red ring around the attacked mat. */
+/* Doubled class: `.pnl-arrows` (z-index 60, panels.css) may come later in the built stylesheet. */
+.pnl-arrows.attack-arrows {
+  z-index: 19;
+}
+.attack-arrow .pnl-arrow-shaft {
+  stroke: var(--bad);
+  stroke-dasharray: none;
+  stroke-width: 5;
+}
+.attack-arrow .pnl-arrow-head {
+  fill: var(--bad);
+  stroke: var(--bad);
+}
+.attack-arrow {
+  filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.8));
+}
+.attack-arrow.is-blocked {
+  opacity: 0.3;
+}
+/* An attack picked and not declared yet: thin, dashed and faint. */
+.attack-arrow.is-pending {
+  opacity: 0.55;
+}
+.attack-arrow.is-pending .pnl-arrow-shaft {
+  stroke-width: 2.5;
+  stroke-dasharray: 8 6;
+}
+:root .u-mat.is-attacked {
+  --mat-ring: 0 0 0 3px var(--bad);
+  --mat-ring-glow: 0 0 18px 4px color-mix(in srgb, var(--bad) 60%, transparent);
+}
+
+/* The command box has room for the whole name, the cost and the info button of a commander. */
+:root .u-mat .board-cmdr {
+  max-width: 280px;
+}
+
+/* The crowded board page has its step bar at the top in the middle: the camera's buttons go under it. */
+:root[data-crowded] .u-controls {
+  top: 40px;
+}
+
+/* Renaming an opponent: the box lies over the strip, at its left. */
+.u-mat .board-strip {
+  position: relative;
+}
+.board-seat-rename {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  z-index: 30;
+  width: 180px;
+  padding: 2px 6px;
+  font: inherit;
+  font-size: calc(13px * var(--text-scale, 1));
+  color: var(--text);
+  background: var(--bg-raised);
+  border: 1px solid var(--mat-tone, var(--line));
+  border-radius: 4px;
+}
+
+/* An opponent who can be chosen (a target, the player an attack goes to): their whole ground is the
+   button (`Universe.tsx`), ringed in the accent; once chosen, in the colour of a selection. */
+:root .u-mat.is-pickable {
+  --mat-ring: 0 0 0 3px var(--accent);
+  --mat-ring-glow: 0 0 16px 3px color-mix(in srgb, var(--accent) 55%, transparent);
+  cursor: pointer;
+}
+:root .u-mat.is-picked {
+  --mat-ring: 0 0 0 3px var(--selected);
+  --mat-ring-glow: 0 0 16px 3px color-mix(in srgb, var(--selected) 60%, transparent);
+}

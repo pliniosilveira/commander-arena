@@ -14,7 +14,7 @@ const primary = (page: Page) => page.locator('[data-dec-primary]');
 const hand = (page: Page) => page.locator('.board-hand [data-object-id]');
 const tile = (page: Page, name: string) =>
   page.locator('.board-field .board-tile[data-object-id]', { hasText: name });
-const strip = (page: Page, name: string) =>
+const attached = (page: Page, name: string) =>
   page.locator('.board-field .board-attach[data-object-id]', { hasText: name });
 const clickableTile = (page: Page, name: string) =>
   page.locator('.board-field .board-tile[data-object-id].is-clickable', { hasText: name });
@@ -69,17 +69,17 @@ test('Equip: the chooser names the cost, the target prompt asks for a creature, 
   await primary(page).click();
 
   await expect(logText(page)).toContainText(`You attach SYNTHETIC Blade to ${name}.`);
-  // The Blade is now a strip under the creature, not a tile of its own, and the creature is +2/+0.
-  await expect(strip(page, 'SYNTHETIC Blade')).toHaveCount(1);
+  // The Blade now lies behind the creature, not as a tile of its own, and the creature is +2/+0.
+  await expect(attached(page, 'SYNTHETIC Blade')).toHaveCount(1);
   await expect(tile(page, 'SYNTHETIC Blade')).toHaveCount(0);
-  await expect(strip(page, 'SYNTHETIC Blade')).toHaveAttribute(
+  await expect(attached(page, 'SYNTHETIC Blade')).toHaveAttribute(
     'data-attached-to',
     (await creature.getAttribute('data-object-id')) ?? '',
   );
   await expect(creature.locator('.board-stat')).toHaveText(`${(power ?? 0) + 2}/${toughness}`);
 
-  // Hovering the strip previews the Equipment; the preview names its host.
-  await strip(page, 'SYNTHETIC Blade').hover();
+  // Hovering the Blade's top previews the Equipment; the preview names its host.
+  await attached(page, 'SYNTHETIC Blade').hover();
   await expect(page.locator('.board-preview-card')).toContainText('SYNTHETIC Blade');
   await expect(page.locator('.board-preview-details')).toContainText(name);
   expect(errors).toEqual([]);
@@ -110,7 +110,7 @@ test('an Aura: the prompt says what to enchant, and it ends up under its creatur
   await primary(page).click();
 
   await expect(logText(page)).toContainText(`You attach SYNTHETIC Might Aura to ${name}.`);
-  await expect(strip(page, 'SYNTHETIC Might Aura')).toHaveCount(1);
+  await expect(attached(page, 'SYNTHETIC Might Aura')).toHaveCount(1);
   await expect(tile(page, 'SYNTHETIC Might Aura')).toHaveCount(0);
   await expect(creature.locator('.board-stat')).toHaveText(
     `${(power ?? 0) + 2}/${(toughness ?? 0) + 2}`,

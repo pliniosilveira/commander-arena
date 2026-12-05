@@ -235,6 +235,26 @@ export function commanderDamageTaken(view: GameView, seat: SeatId): CommanderDam
   }));
 }
 
+/**
+ * Commander damage dealt by the commanders of `seat` (CR 903.10a), one row per player who took it,
+ * in seat order; players who took none are left out.
+ */
+export function commanderDamageDealt(
+  view: GameView,
+  seat: SeatId,
+): { readonly to: SeatId; readonly amount: number }[] {
+  const totals = new Map<SeatId, number>();
+  for (const [key, amount] of Object.entries(view.commanderDamage)) {
+    if (view.commanderDamageSources[key] !== seat || amount <= 0) continue;
+    const to: SeatId = Number(key.slice(0, key.indexOf(':')));
+    totals.set(to, (totals.get(to) ?? 0) + amount);
+  }
+  return view.seats.flatMap((s) => {
+    const amount = totals.get(s.id);
+    return amount === undefined ? [] : [{ to: s.id, amount }];
+  });
+}
+
 const BAND_VAR: Readonly<Record<Color, string>> = {
   W: 'var(--card-w)',
   U: 'var(--card-u)',

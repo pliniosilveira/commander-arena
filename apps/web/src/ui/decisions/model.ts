@@ -794,6 +794,7 @@ function handlers(
           clickableSeats: seats,
           selectedSeats: attackedSeats(ui.attacks),
           dimOthers: true,
+          pendingAttacks: ui.attacks,
           onObject: (id) => {
             // CR 508.1d: a creature that attacks each combat if able stays in the attack.
             if (picked.has(id) && isRequiredAttacker(d, id)) {

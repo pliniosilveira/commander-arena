@@ -34,6 +34,8 @@ const graveyard = (page: Page) =>
 
 /** The number in "Open You graveyard, 3 cards". */
 async function graveyardCount(page: Page): Promise<number> {
+  // An empty graveyard is not shown.
+  if ((await graveyard(page).count()) === 0) return 0;
   const label = (await graveyard(page).getAttribute('aria-label')) ?? '';
   return Number(/(\d+) cards/.exec(label)?.[1] ?? Number.NaN);
 }

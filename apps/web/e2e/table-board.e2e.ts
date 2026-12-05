@@ -3,8 +3,8 @@ import { build } from 'vite';
 
 /**
  * The board for three or more players (harness/table-entry.tsx), drawn from a view built with the
- * engine's scenario DSL: the opponents share the top row, you and your hand sit below, and no
- * opponent's cell spills over its neighbour.
+ * engine's scenario DSL: every player's mat on one table (`Universe.tsx`), the opponents around it
+ * from above on the left, you below on the left with your hand under the table.
  */
 let script = '';
 let css = '';
@@ -35,13 +35,17 @@ test.beforeAll(async () => {
   if (script === '') throw new Error('the table board bundle was not built');
 });
 
+/** The opponents' mats, in the order they sit, and yours. */
+const opponentMats = (page: Page) => page.locator('.u-mat:not([data-mat-tone="me"])');
+const myMat = (page: Page) => page.locator('.u-mat[data-mat-tone="me"]');
+
 async function show(
   page: Page,
   opponents: number,
   width = 1440,
   height = 900,
   conceded: readonly number[] = [],
-  combat: boolean | 'stack' = false,
+  combat: boolean | 'stack' | 'big' = false,
 ): Promise<void> {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -57,26 +61,30 @@ async function show(
 }
 
 for (const opponents of [2, 3]) {
-  test(`${opponents} opponents share the top row side by side, above you`, async ({ page }) => {
+  test(`${opponents} opponents sit around the table: above on the left, above on the right, then below on the right`, async ({
+    page,
+  }) => {
     await show(page, opponents);
-    const opp = page.locator('.table-opp');
-    await expect(opp).toHaveCount(opponents);
-    const boxes = await opp.evaluateAll((els) =>
+    await expect(opponentMats(page)).toHaveCount(opponents);
+    const boxes = await opponentMats(page).evaluateAll((els) =>
       els.map((el) => {
         const r = el.getBoundingClientRect();
-        return { x: r.x, y: r.y, w: r.width, b: r.bottom };
+        return { x: r.x, y: r.y, r: r.right, b: r.bottom };
       }),
     );
-    for (let i = 1; i < boxes.length; i++) {
-      const prev = boxes[i - 1];
-      const box = boxes[i];
-      if (prev === undefined || box === undefined) throw new Error('missing box');
-      expect(box.y).toBeCloseTo(prev.y, 0);
-      expect(box.x).toBeGreaterThanOrEqual(prev.x + prev.w - 1);
+    const me = await myMat(page).boundingBox();
+    const [first, second, third] = boxes;
+    if (me === null || first === undefined || second === undefined) throw new Error('no boxes');
+    // You below on the left; the first opponent above you, the second beside them on the right.
+    expect(first.b).toBeLessThanOrEqual(me.y + 1);
+    expect(first.x).toBeCloseTo(me.x, 0);
+    expect(second.y).toBeCloseTo(first.y, 0);
+    expect(second.x).toBeGreaterThanOrEqual(first.r - 1);
+    // The third below the second, beside you.
+    if (third !== undefined) {
+      expect(third.y).toBeCloseTo(me.y, 0);
+      expect(third.x).toBeGreaterThanOrEqual(me.x + me.width - 1);
     }
-    const me = await page.locator('.table-me').boundingBox();
-    const top = Math.max(...boxes.map((b) => b.b));
-    expect(me?.y ?? 0).toBeGreaterThanOrEqual(top - 1);
     await expect(page.getByText('Opponent 1', { exact: true }).first()).toBeVisible();
     await page.screenshot({ path: `test-results/table-${opponents}-opponents.png` });
   });
@@ -96,6 +104,52 @@ for (const [width, height] of [
   });
 }
 
+test('big boards: every zone stays on its mat, and the camera brings every mat out from under the flow cell', async ({
+  page,
+}) => {
+  // The owner's MacBook (1710 wide, less the browser's own bars).
+  await show(page, 3, 1710, 1000, [], 'big');
+  // Every zone and every card lies inside its own mat: a mat grows to hold them.
+  const outside = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('.u-mat')].flatMap((mat) => {
+      const m = mat.getBoundingClientRect();
+      return [...mat.querySelectorAll('.board-zone, [data-object-id]')]
+        .map((el) => ({ el, r: el.getBoundingClientRect() }))
+        .filter(
+          ({ r }) =>
+            r.width > 0 &&
+            (r.left < m.left - 1 ||
+              r.top < m.top - 1 ||
+              r.right > m.right + 1 ||
+              r.bottom > m.bottom + 1),
+        )
+        .map(({ el }) => `${mat.dataset.matSeat}: ${el.className}`);
+    }),
+  );
+  expect(outside).toEqual([]);
+  // The whole table: it fits the view, and the flow cell lies over the corner of the mat below on
+  // the right. A scroll as far as it goes brings that corner out.
+  const ground = page.locator('[data-table-cam]');
+  if ((await ground.getAttribute('data-zoomed-out')) !== 'true') await page.keyboard.press('z');
+  await expect(ground).toHaveAttribute('data-zoomed-out', 'true');
+  const view = await page.locator('.u-view').boundingBox();
+  if (view === null) throw new Error('no view');
+  await page.mouse.move(view.x + view.width / 2, view.y + view.height / 3);
+  await page.mouse.wheel(3000, 3000);
+  await expect
+    .poll(async () => {
+      const flow = await page.getByTestId('table-flow').boundingBox();
+      const mat = await opponentMats(page).nth(2).boundingBox();
+      if (flow === null || mat === null) return 'not drawn';
+      const right = mat.x + mat.width;
+      const bottom = mat.y + mat.height;
+      const clear = right <= flow.x + 1 || bottom <= flow.y + 1;
+      const inView = right <= view.x + view.width + 1 && bottom <= view.y + view.height + 1;
+      return clear && inView ? 'reachable' : `corner at ${right},${bottom}`;
+    })
+    .toBe('reachable');
+});
+
 test('the flow cell holds the turn box and the decision dock, at the bottom right', async ({
   page,
 }) => {
@@ -104,10 +158,11 @@ test('the flow cell holds the turn box and the decision dock, at the bottom righ
   await expect(flow.locator('.pnl-tracker')).toBeVisible();
   await expect(flow.locator('.game-dock-slot .dec-bar')).toBeVisible();
   const box = await flow.boundingBox();
-  const me = await page.locator('.table-me').boundingBox();
-  if (box === null || me === null) throw new Error('no boxes');
-  expect(box.x).toBeGreaterThanOrEqual(me.x + me.width - 1);
-  expect(box.y).toBeGreaterThanOrEqual(me.y - 1);
+  const hand = await page.locator('.table-me-fixed').boundingBox();
+  const board = await page.locator('.table-board').boundingBox();
+  if (box === null || hand === null || board === null) throw new Error('no boxes');
+  expect(box.x).toBeGreaterThanOrEqual(hand.x + hand.width - 1);
+  expect(box.y).toBeGreaterThanOrEqual(board.y + board.height / 2 - 2);
   await page.screenshot({ path: 'test-results/table-flow.png' });
 });
 
@@ -115,8 +170,8 @@ test('the table board has no scroll buttons, a smaller hand and a narrower flow 
   page,
 }) => {
   await show(page, 3);
-  // The scroll buttons are not drawn, though the rows still hold their arrows' place in the DOM.
-  for (const button of await page.locator('.board-scroll').all()) await expect(button).toBeHidden();
+  // Nothing scrolls on the table: the player moves the table itself.
+  await expect(page.locator('.board-scroll')).toHaveCount(0);
   // A card of the hand is 85 percent of the 1v1 board's: 122 px at the default text size (1.2).
   const card = await page.locator('.board-hand-card').first().boundingBox();
   expect(card?.width ?? 0).toBeCloseTo(0.85 * 122 * 1.2, -1);
@@ -131,49 +186,62 @@ test('an opponent who lost is taken off the board and the others share the room'
   page,
 }) => {
   await show(page, 3, 1440, 900, [2]);
-  // Opponent 2 lost: two cells are left, side by side, and the numbering of the others stays.
-  await expect(page.locator('.table-opp')).toHaveCount(2);
+  // Opponent 2 lost: two mats are left, side by side, and the numbering of the others stays.
+  await expect(opponentMats(page)).toHaveCount(2);
   await expect(page.getByText('Opponent 2', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Opponent 1', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('Opponent 3', { exact: true }).first()).toBeVisible();
-  const [a, b] = await page
-    .locator('.table-opp')
-    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+  // Side by side in the top row, each at least half the table wide (a mat grows with its cards, so
+  // the two need not be equally wide).
+  const [a, b] = await opponentMats(page).evaluateAll((els) =>
+    els.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { top: r.top, left: r.left, width: r.width };
+    }),
+  );
   const board = await page.locator('.table-board').boundingBox();
-  expect((a ?? 0) / (board?.width ?? 1)).toBeCloseTo(0.5, 1);
-  expect(b ?? 0).toBeCloseTo(a ?? 0, 0);
+  const half = (board?.width ?? 0) / 2;
+  expect(a?.top).toBeCloseTo(b?.top ?? Number.NaN, 0);
+  expect(b?.left ?? 0).toBeGreaterThan(a?.left ?? 0);
+  expect(a?.width ?? 0).toBeGreaterThanOrEqual(half * 0.95);
+  expect(b?.width ?? 0).toBeGreaterThanOrEqual(half * 0.95);
   await page.screenshot({ path: 'test-results/table-eliminated.png' });
 });
 
 test('the last opponent left takes the whole top row', async ({ page }) => {
   await show(page, 3, 1440, 900, [1, 3]);
-  await expect(page.locator('.table-opp')).toHaveCount(1);
-  const opp = await page.locator('.table-opp').boundingBox();
+  await expect(opponentMats(page)).toHaveCount(1);
+  const opp = await opponentMats(page).boundingBox();
   const board = await page.locator('.table-board').boundingBox();
   expect((opp?.width ?? 0) / (board?.width ?? 1)).toBeCloseTo(1, 1);
 });
 
-test('the strip keeps only the commander chip; its info button opens the commander popup', async ({
+test('the strip shows the command zone: the commander card, and the tax that opens the popup', async ({
   page,
 }) => {
   await show(page, 3);
-  const strip = page.locator('.table-opp').first().locator('.board-strip');
-  // The chip: the name of the commander and nothing of the old command box.
+  const strip = opponentMats(page).first().locator('.board-strip');
   const chip = strip.locator('[data-commander-chip]');
   await expect(chip).toHaveCount(1);
   await expect(chip).toContainText('Serra Angel');
-  // The info button sits where the cost was: no cost circles on the chip.
-  await expect(chip.locator('.cmdr-info')).toBeVisible();
+  // The card alone (no cost or name of its own: the picture shows them), the tax and the button that opens the zone.
+  await expect(chip.locator('.board-cmdr-card')).toBeVisible();
   await expect(chip.getByRole('img', { name: /mana/ })).toHaveCount(0);
-  await expect(strip.getByText('Tax', { exact: false })).toHaveCount(0);
+  await expect(strip.locator('[data-commander-info]')).toBeVisible();
+  await expect(strip.getByText('Tax +0')).toBeVisible();
+  await expect(strip.getByText('Command', { exact: true })).toBeVisible();
+  // The commander damage taken sits with the life total, not twice.
   await expect(strip.getByText('Cmdr dmg')).toHaveCount(0);
-  await expect(strip.getByText('Command', { exact: true })).toHaveCount(0);
 
   const popup = page.getByRole('dialog', { name: 'Opponent 1 commander' });
+  // The camera may start on your mat, below: the whole table brings the mat above into view.
+  const ground = page.locator('[data-table-cam]');
+  if ((await ground.getAttribute('data-zoomed-out')) !== 'true') await page.keyboard.press('z');
+  await expect(ground).toHaveAttribute('data-zoomed-out', 'true');
   // The chip itself is the cast: clicking it (here it cannot be cast) does not open the popup.
   await chip.locator('.cmdr-chip-main').click();
   await expect(popup).toHaveCount(0);
-  await chip.locator('.cmdr-info').click();
+  await strip.locator('[data-commander-info]').click();
   await expect(popup).toBeVisible();
   // Two sections side by side with a vertical line between them: the commander, and the damage taken.
   const sections = popup.locator('.cmdr-section');
@@ -215,7 +283,7 @@ test('your own commander popup shows its tax and a Cast button when it can be ca
   page,
 }) => {
   await show(page, 3);
-  await page.locator('.table-me .cmdr-info').click();
+  await myMat(page).locator('[data-commander-info]').click();
   const popup = page.getByRole('dialog', { name: 'You commander' });
   await expect(popup).toBeVisible();
   await expect(popup.getByRole('heading', { name: 'Your Commander' })).toBeVisible();
@@ -228,41 +296,33 @@ for (const [width, height] of [
   [1440, 900],
   [1280, 720],
 ] as const) {
-  test(`an opponent strip is one row at ${width} wide: life, a 2x2 of counts, the commander chip`, async ({
+  test(`an opponent strip is one row at ${width} wide: life, the counts, the command zone and the piles`, async ({
     page,
   }) => {
     await show(page, 3, width, height);
-    const strip = page.locator('.table-opp').first().locator('.board-strip');
+    const strip = opponentMats(page).first().locator('.board-strip');
     const box = (selector: string) => strip.locator(selector).first().boundingBox();
     const life = await box('.board-life');
     const counts = await box('.board-counts');
     const chip = await box('.board-command .board-cmdr');
+    const library = await box('[data-zone-name="Library"]');
     const stripBox = await strip.boundingBox();
-    if (!life || !counts || !chip || !stripBox) throw new Error('missing boxes');
-    // One row: the three blocks sit side by side, their middles at about the same height.
+    if (!life || !counts || !chip || !library || !stripBox) throw new Error('missing boxes');
+    // One row: the blocks sit side by side, their middles at about the same height.
     const mid = (b: { y: number; height: number }) => b.y + b.height / 2;
     expect(Math.abs(mid(life) - mid(counts))).toBeLessThan(14);
-    expect(Math.abs(mid(chip) - mid(counts))).toBeLessThan(14);
+    expect(Math.abs(mid(chip) - mid(library))).toBeLessThan(14);
     expect(life.x + life.width).toBeLessThanOrEqual(counts.x + 1);
+    // The zones that are not the battlefield sit together at the end of the strip, the library after the command zone.
     expect(counts.x + counts.width).toBeLessThanOrEqual(chip.x + 1);
-    // Far shorter than the three rows it was.
-    expect(stripBox.height).toBeLessThan(90);
-    // The counts are a 2x2: Hand and Library on top, Graveyard and Exile below, in two columns.
-    const item = async (label: string) =>
-      strip.locator('.board-count-item', { hasText: label }).first().boundingBox();
-    const [hand, library, graveyard, exile] = await Promise.all(
-      ['Hand', 'Library', 'Graveyard', 'Exile'].map(item),
-    );
-    if (!hand || !library || !graveyard || !exile) throw new Error('missing counts');
-    expect(Math.abs(hand.y - library.y)).toBeLessThan(4);
-    expect(Math.abs(graveyard.y - exile.y)).toBeLessThan(4);
-    expect(graveyard.y).toBeGreaterThan(hand.y + hand.height - 4);
-    expect(Math.abs(hand.x - graveyard.x)).toBeLessThan(4);
-    expect(Math.abs(library.x - exile.x)).toBeLessThan(4);
-    expect(library.x).toBeGreaterThan(hand.x + hand.width - 4);
-    // No card backs next to the hand count, and the chip is 10 percent narrower than the 190 px it was.
+    expect(chip.x + chip.width).toBeLessThanOrEqual(library.x + 1);
+    // One row: the strip is the height of a pile's zone and its padding, not of stacked lines.
+    expect(stripBox.height).toBeLessThan(library.height + 40);
+    // No card backs next to the hand count; the chip is the card alone, as wide as a pile.
     await expect(strip.locator('.board-backs')).toBeHidden();
-    expect(chip.width).toBeLessThanOrEqual(0.9 * 190 + 1);
+    const pile = await box('[data-zone-name="Library"] .board-pile');
+    if (!pile) throw new Error('missing pile');
+    expect(Math.abs(chip.width - pile.width)).toBeLessThanOrEqual(2);
     if (width === 1440) await page.screenshot({ path: 'test-results/table-strip.png' });
   });
 }

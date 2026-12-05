@@ -1,12 +1,14 @@
 import type { GameView, ObjectView } from '@commander-arena/engine';
 import { describe, expect, test } from 'vitest';
-import { STRIP_W, splitAttachments, stripWidth } from '../src/ui/board/attach';
+import { attacksOf } from '../src/ui/board/AttackArrows';
+import { peekHeight, pileHeight, splitAttachments } from '../src/ui/board/attach';
 import { groupEqual } from '../src/ui/board/group';
-import { fitTiles, handStep, layoutRow, type RowSpec } from '../src/ui/board/layout';
+import { handStep, layoutRow } from '../src/ui/board/layout';
 import { rowSpec } from '../src/ui/board/Row';
 import {
   bandBackground,
   combatRoles,
+  commanderDamageDealt,
   commanderDamageTaken,
   cornerStat,
   counterChips,
@@ -14,6 +16,7 @@ import {
   frameImage,
   rowKindOf,
 } from '../src/ui/board/resolve';
+import { seatTone } from '../src/ui/board/seat-tone';
 
 let next = 0;
 function obj(over: Partial<ObjectView> = {}): ObjectView {
@@ -119,75 +122,33 @@ describe('groupEqual (A19)', () => {
   });
 });
 
-const spec: RowSpec = { tileH: 100, preferredW: 74, minW: 56, gap: 6 };
-
 describe('row layout (A19)', () => {
   const cards = (n: number, name: string) =>
     Array.from({ length: n }, () => obj({ isToken: false, name }));
 
-  test('an unmeasured row draws at the preferred size', () => {
-    const layout = layoutRow([obj(), obj()], null, spec);
-    expect(layout).toMatchObject({ tileW: 74, grouped: false, overflow: false });
+  test('different permanents each get a tile', () => {
+    const layout = layoutRow([obj(), obj({ name: 'Elf' })]);
+    expect(layout).toMatchObject({ grouped: false });
     expect(layout.entries).toHaveLength(2);
-  });
-
-  test('a row with room keeps the preferred width', () => {
-    expect(fitTiles(3, 800, spec)).toEqual({ tileW: 74, overflow: false });
-  });
-
-  test('tiles shrink as the row fills, never below the minimum', () => {
-    const ten = fitTiles(10, 700, spec);
-    expect(ten.tileW).toBeLessThan(74);
-    expect(ten.tileW).toBeGreaterThanOrEqual(56);
-    expect(ten.overflow).toBe(false);
-    expect(10 * ten.tileW + 9 * 6).toBeLessThanOrEqual(700);
-    expect(fitTiles(20, 700, spec)).toEqual({ tileW: 56, overflow: true });
-  });
-
-  test('a tapped tile takes the room of an untapped one: it is tilted, not turned', () => {
-    const row = [obj({ name: 'A' }), obj({ name: 'B', tapped: true }), obj({ name: 'C' })];
-    expect(layoutRow(row, 234, spec)).toMatchObject({ tileW: 74, overflow: false });
   });
 
   test('three or more equal permanents always stand as one group, cards as well as tokens', () => {
-    const layout = layoutRow([...cards(3, 'Bears'), obj(), obj(), obj()], 2000, spec);
+    const layout = layoutRow([...cards(3, 'Bears'), obj(), obj(), obj()]);
     expect(layout.grouped).toBe(true);
     expect(layout.entries.map((e) => e.kind)).toEqual(['group', 'group']);
-    expect(layout.tileW).toBe(74);
-    expect(layoutRow(cards(3, 'Bears'), null, spec).entries).toHaveLength(1);
+    expect(layoutRow(cards(3, 'Bears')).entries).toHaveLength(1);
   });
 
-  test('two equal permanents stay apart while the row keeps the preferred size', () => {
-    const layout = layoutRow(cards(2, 'Bears'), 800, spec);
+  test('two equal permanents stay apart: the row never runs out of room', () => {
+    const layout = layoutRow(cards(2, 'Bears'));
     expect(layout.grouped).toBe(false);
     expect(layout.entries).toHaveLength(2);
-  });
-
-  // Issue 368: a row that only fits by shrinking its tiles groups its pairs first, so the cards stay readable.
-  test('two equal permanents group before the tiles have to shrink', () => {
-    const row = [...cards(2, 'Bears'), ...cards(2, 'Elves'), ...cards(2, 'Wolves')];
-    expect(fitTiles(6, 300, spec).tileW).toBeLessThan(74);
-    const layout = layoutRow(row, 300, spec);
-    expect(layout.grouped).toBe(true);
-    expect(layout.entries).toHaveLength(3);
-    expect(layout.tileW).toBe(74);
-    expect(layout.overflow).toBe(false);
-  });
-
-  test('permanents that all differ shrink, then scroll', () => {
-    const row = Array.from({ length: 10 }, (_, i) => obj({ name: `Card ${i}` }));
-    const shrunk = layoutRow(row, 700, spec);
-    expect(shrunk).toMatchObject({ grouped: false, overflow: false });
-    expect(shrunk.tileW).toBeLessThan(74);
-    const tight = layoutRow([...row, ...row.map((o) => ({ ...o, name: `${o.name}b` }))], 600, spec);
-    expect(tight).toMatchObject({ grouped: false, overflow: true, tileW: 56 });
-    expect(tight.entries).toHaveLength(20);
   });
 
   test('what the player acts on keeps a permanent out of the group of its equals', () => {
     const row = cards(4, 'Bears');
     const attacking = row[0]?.id;
-    const layout = layoutRow(row, 2000, spec, (o) => (o.id === attacking ? 'attacking' : ''));
+    const layout = layoutRow(row, (o) => (o.id === attacking ? 'attacking' : ''));
     expect(layout.entries.map((e) => e.kind)).toEqual(['single', 'group']);
   });
 });
@@ -338,6 +299,24 @@ describe('combat roles and commander damage', () => {
       { from: 2, name: null, amount: 2 },
     ]);
   });
+
+  test('the damage a seat dealt is summed per player who took it, in seat order (the command zone)', () => {
+    const bare = { graveyard: [], command: [], hand: null };
+    const seats = [0, 1, 2].map((id) => ({ id, ...bare })) as unknown as GameView['seats'];
+    const v = view({
+      seats,
+      // Seat 1 has two commanders: both hit seat 2, one hit seat 0. Seat 2 hit seat 0.
+      commanderDamage: { '2:a': 3, '0:a': 4, '2:b': 6, '0:c': 7, '1:c': 0 },
+      commanderDamageSources: { '2:a': 1, '0:a': 1, '2:b': 1, '0:c': 2, '1:c': 2 },
+    });
+    expect(commanderDamageDealt(v, 1)).toEqual([
+      { to: 0, amount: 4 },
+      { to: 2, amount: 9 },
+    ]);
+    // No damage, no row.
+    expect(commanderDamageDealt(v, 2)).toEqual([{ to: 0, amount: 7 }]);
+    expect(commanderDamageDealt(v, 0)).toEqual([]);
+  });
 });
 
 describe('attachments are drawn under their host (CR 301.5, 303.4)', () => {
@@ -408,38 +387,25 @@ describe('attachments are drawn under their host (CR 301.5, 303.4)', () => {
     expect(attached.size).toBe(0);
   });
 
-  test('every strip keeps one fixed width, however many there are', () => {
-    expect(stripWidth(1)).toBe(STRIP_W);
-    expect(stripWidth(20)).toBe(20 * STRIP_W);
-    expect(stripWidth(0)).toBe(0);
-    expect(stripWidth(3)).toBe(90);
-    expect(stripWidth(6)).toBe(180);
-  });
-
-  test('strips take width, not height: the tiles keep their size and the row scrolls when full', () => {
-    const plain = rowSpec('creature', 140);
-    const wide = rowSpec('creature', 140, stripWidth(10));
-    expect(wide.tileH).toBe(plain.tileH);
-    expect(wide.extraW).toBe(stripWidth(10));
-    const fit = fitTiles(3, 600, wide);
-    expect(fit.tileW).toBe(wide.preferredW);
-    expect(fit.overflow).toBe(true);
-    expect(fitTiles(3, 600, plain).overflow).toBe(false);
+  test('each attachment shows its top above the host: the pile grows taller, never wider', () => {
+    expect(peekHeight(163)).toBe(65);
+    expect(pileHeight(163, 0)).toBe(163);
+    expect(pileHeight(163, 1)).toBe(163 + 65);
+    expect(pileHeight(163, 3)).toBe(163 + 3 * 65);
     // A tile has the shape of a card's top: wider than tall.
-    expect(plain.preferredW).toBeGreaterThan(plain.tileH);
+    const plain = rowSpec('creature');
+    expect(plain.tileW).toBeGreaterThan(plain.tileH);
   });
 
   test('the biggest tiles are a quarter bigger than before issue 137 (108, 84 and 70)', () => {
-    // A row with all the room it wants: the cap of the kind. Before D-240 these were 108, 84 and 70.
-    expect(rowSpec('creature', 400).tileH).toBe(136);
-    expect(rowSpec('other', 400).tileH).toBe(88);
-    expect(rowSpec('land', 400).tileH).toBe(88);
+    // Every tile at the full size of its kind. Before D-240 these were 108, 84 and 70.
+    expect(rowSpec('creature').tileH).toBe(136);
+    expect(rowSpec('other').tileH).toBe(88);
+    expect(rowSpec('land').tileH).toBe(88);
     expect(136 / 108).toBeGreaterThan(1.2);
     expect(136 / 108).toBeLessThan(1.3);
     expect(105 / 84).toBeCloseTo(1.25, 2);
     expect(88 / 70).toBeGreaterThan(1.25);
-    // A short row still decides the size (the minimum a tile is drawn at is 40).
-    expect(rowSpec('creature', 100).tileH).toBe(88);
   });
 
   test('tokens that differ in their attachments never group', () => {
@@ -477,5 +443,48 @@ describe('the colours a card is framed in (issue 22)', () => {
       'linear-gradient(var(--card-multi), var(--card-multi))',
     );
     expect(frameImage([])).toBe('linear-gradient(var(--card-colorless), var(--card-colorless))');
+  });
+});
+
+describe('seatTone', () => {
+  const seats = (lost: readonly number[] = []) =>
+    [0, 1, 2, 3].map((id) => ({ id, hasLost: lost.includes(id) }));
+  test('you, then one colour per opponent in the order their mats sit', () => {
+    const view = { viewer: 0, seats: seats() };
+    expect([0, 1, 2, 3].map((s) => seatTone(view, s))).toEqual(['me', 'opp1', 'opp2', 'opp3']);
+  });
+  test('an opponent who lost leaves the table: the others take the colours of the mats left', () => {
+    const view = { viewer: 0, seats: seats([1]) };
+    expect([2, 3].map((s) => seatTone(view, s))).toEqual(['opp1', 'opp2']);
+    expect(seatTone(view, 1)).toBe('opp1');
+  });
+});
+
+describe('attacksOf', () => {
+  const pick = [
+    { attacker: 'o1' as ObjectView['id'], target: { kind: 'player' as const, seat: 1 } },
+  ];
+  test('before the attack is declared, each pick is a pending arrow to the life of the player', () => {
+    const view = { combat: null } as unknown as GameView;
+    expect(attacksOf(view, pick)).toEqual([
+      {
+        key: 'o1>p1',
+        attacker: '.u-ground .board-field [data-object-id="o1"]',
+        target: '.u-ground .board-life[data-seat="1"]',
+        blocked: false,
+        pending: true,
+      },
+    ]);
+    expect(attacksOf(view)).toEqual([]);
+  });
+  test('once declared, the combat draws the arrows and the picks are gone', () => {
+    const view = {
+      combat: {
+        attackers: [
+          { object: 'o2', target: { kind: 'player', seat: 2 }, blocked: false, blockedBy: [] },
+        ],
+      },
+    } as unknown as GameView;
+    expect(attacksOf(view, pick).map((a) => [a.key, a.pending])).toEqual([['o2>p2', false]]);
   });
 });

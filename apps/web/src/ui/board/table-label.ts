@@ -5,9 +5,12 @@
  * still says "Opponent" for every seat (docs/MORE_OPPONENTS_INVESTIGATION.md, "Board plan").
  */
 import type { GameView, SeatId } from '@commander-arena/engine';
+import { customSeatName } from '../../game/seat-name';
 
 export function opponentLabel(view: GameView, seat: SeatId): string {
   if (seat === view.viewer) return 'You';
+  const named = customSeatName(seat);
+  if (named !== undefined) return named;
   const opponents = view.seats.filter((s) => s.id !== view.viewer);
   if (opponents.length <= 1) return 'Opponent';
   return `Opponent ${opponents.findIndex((s) => s.id === seat) + 1}`;

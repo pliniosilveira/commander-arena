@@ -27,10 +27,17 @@ const logText = (page: Page) => page.getByRole('log');
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'Multikicker' });
 const field = (page: Page) => dialog(page).getByLabel('Times kicked');
 
-/** Picks the opponent as the target of an "any target" spell and confirms. */
+/**
+ * Picks the opponent as the target of an "any target" spell and confirms: a click on their ground,
+ * where there is no card (the corner of their mat), chooses them as a click on their life does.
+ */
 async function targetOpponent(page: Page): Promise<void> {
   await settled(page);
-  await page.locator('.board-life[data-seat="1"]').click();
+  const mat = page.locator('.u-mat[data-mat-seat="1"]');
+  await expect(mat).toHaveClass(/is-pickable/);
+  await mat.click({ position: { x: 12, y: 12 } });
+  await expect(mat).toHaveClass(/is-picked/);
+  await expect(page.locator('.board-life[data-seat="1"]')).toHaveAttribute('aria-pressed', 'true');
   await primary(page).click();
 }
 
