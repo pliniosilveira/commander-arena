@@ -5,6 +5,7 @@ import { type GameEvent, type GameState, getView } from '@commander-arena/engine
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { describeEvent } from '../src/game/describe';
+import { bottomedText } from '../src/game/describe-keywords2';
 import { giftedText } from '../src/game/recursion-text';
 import {
   bareMidPossessiveOf,
@@ -186,5 +187,44 @@ describe('the gift promised in the log line of a cast', () => {
     expect(giftedText(0, 0)).toBe(', promising you a gift');
     expect(giftedText(2, 0, 3)).toBe(', promising Opponent 2 a gift');
     expect(giftedText(undefined, 0, 3)).toBe('');
+  });
+});
+
+describe('the loose log lines of an opponent (#642)', () => {
+  const three = () => table(3).state;
+  const two = () => table(2).state;
+
+  test('a draw, a search, a foretell and cards put on the bottom name the numbered opponent', () => {
+    const s = three();
+    expect(
+      describeEvent({ kind: 'cardDrawn', seat: 2, object: 'o1', nth: 1 } as GameEvent, s, s, 0)
+        ?.text,
+    ).toBe('Opponent 2 draws a card.');
+    expect(
+      describeEvent({ kind: 'librarySearched', seat: 1, found: 1 } as unknown as GameEvent, s, s, 0)
+        ?.text,
+    ).toBe('Opponent 1 searches their library.');
+    expect(
+      describeEvent({ kind: 'foretold', seat: 2, object: 'o1' } as unknown as GameEvent, s, s, 0)
+        ?.text,
+    ).toBe('Opponent 2 foretold a card.');
+    expect(bottomedText(2, 3, 0, false, 3)).toBe(
+      'Opponent 2 puts 3 cards on the bottom of their library in a random order.',
+    );
+  });
+
+  test('two seats keep the 1v1 words', () => {
+    const s = two();
+    expect(
+      describeEvent({ kind: 'cardDrawn', seat: 1, object: 'o1', nth: 1 } as GameEvent, s, s, 0)
+        ?.text,
+    ).toBe('Opponent draws a card.');
+    expect(
+      describeEvent({ kind: 'foretold', seat: 1, object: 'o1' } as unknown as GameEvent, s, s, 0)
+        ?.text,
+    ).toBe('Opponent foretold a card.');
+    expect(bottomedText(1, 1, 0, false)).toBe(
+      'Opponent puts 1 card on the bottom of their library in a random order.',
+    );
   });
 });

@@ -88,7 +88,7 @@ export function foretoldLine(
 ): LaterLine {
   if (event.seat !== viewer) {
     return {
-      text: 'Opponent foretold a card.',
+      text: `${seatNameOf(event.seat, viewer, after.seats.length)} foretold a card.`,
       seat: event.seat,
       objects: [],
       rule: 'CR 702.143a',
