@@ -572,6 +572,8 @@ describe('the card choices: discard unless, look and take, put onto the battlefi
   test('the opponent sees only what they are doing', () => {
     const waiting = (purpose: 'move' | 'lookTake') =>
       waitingText({
+        viewer: 0,
+        seats: [{}, {}],
         waitingOn: { seat: 1, purpose, sourceName: 'X' },
       } as unknown as GameView);
     expect(waiting('lookTake')).toBe(
