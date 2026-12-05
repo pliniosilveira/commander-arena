@@ -139,7 +139,7 @@ Your imported decks are saved in your browser and appear on the **My decks** pag
 ## Controls
 
 - **Click or drag** a card to play it.
-- **Move the table** by dragging it (on a card too) or with **Shift** and the mouse wheel. The mouse wheel, a two-finger scroll or a pinch zooms around the pointer, close enough to read every card; **Z** switches between the cards at full size and the whole table, **H** brings your own mat back, and **-** and **+** zoom out and in.
+- **Move the table** (the game opens on the whole table) by dragging it (on a card too) or with **Shift** and the mouse wheel. The mouse wheel, a two-finger scroll or a pinch zooms around the pointer, close enough to read every card; **Z** switches between the cards at full size and the whole table, **H** brings your own mat back, and **-** and **+** zoom out and in.
 - **Double-click an opponent's name** to give them a name of your own. This browser remembers it.
 - **Hover** over a card to see it larger. Any action you take closes it. A double-faced card in your hand, graveyard or exile has a button in the preview, and the key **T**, that turn it to its other face.
 - **Space** passes or confirms. The button always says where it takes you.
