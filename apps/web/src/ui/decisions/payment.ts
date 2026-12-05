@@ -294,7 +294,7 @@ export function payLabel(taps: number): string {
  * For a counterspell's cost the counterspell is named instead of "ward": "Pay {3} for Soft Counter or
  * Bolt is countered: ...".
  */
-export function payBarPrompt(d: PayManaDecision, index: Index): string {
+export function payBarPrompt(d: PayManaDecision, index: Index, seatCount = 2): string {
   if (d.purpose === 'attackTax') return attackTaxPrompt(d);
   if (d.purpose === 'blockTax') return blockTaxPrompt(d);
   // Suspend and Foretell (D-128): a special action, its cost paid before the card is exiled.
@@ -331,6 +331,7 @@ export function payBarPrompt(d: PayManaDecision, index: Index): string {
         ...(d.upkeep === undefined ? {} : { upkeep: d.upkeep }),
       },
       index,
+      seatCount,
     );
     return `${ask.replace(/\?$/, ':')} tap your mana sources.`;
   }

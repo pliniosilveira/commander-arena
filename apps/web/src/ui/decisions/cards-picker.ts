@@ -610,6 +610,7 @@ function wardDiscard(
 function unlessDiscardPrompt(
   decision: Pick<ChooseCardsDecision, 'purpose' | 'source' | 'forCost' | 'seat'>,
   index: Index,
+  seatCount = 2,
 ): string | null {
   if (decision.purpose !== 'discard' || decision.forCost === true) return null;
   const source = index.get(decision.source);
@@ -618,7 +619,7 @@ function unlessDiscardPrompt(
   if (!unless.cost.some((c) => c.kind === 'discard') || unless.effect.kind === 'discard') {
     return null;
   }
-  return unlessPaysPrompt(unless.cost, { ...decision, sourceName: source.name }, index);
+  return unlessPaysPrompt(unless.cost, { ...decision, sourceName: source.name }, index, seatCount);
 }
 
 /**
@@ -628,7 +629,7 @@ function unlessDiscardPrompt(
  * takes the whole cast back), and Ward's discard is worded like its payment, "Discard a card or X is
  * countered?". Anything else keeps the engine's prompt.
  */
-export function cardsPrompt(decision: ChooseCardsDecision, index: Index): string {
+export function cardsPrompt(decision: ChooseCardsDecision, index: Index, seatCount = 2): string {
   if (decision.purpose === 'exile') return exilePrompt(decision, index);
   if (decision.purpose === 'behold') return beholdPrompt(decision, index);
   if (decision.purpose === 'move') return movePrompt(decision, index);
@@ -638,7 +639,7 @@ export function cardsPrompt(decision: ChooseCardsDecision, index: Index): string
   if (decision.purpose !== 'discard') return decision.prompt;
   const ward = wardDiscard(decision, index);
   if (ward !== null) return wardPrompt(ward.cost, ward.subject);
-  const unless = unlessDiscardPrompt(decision, index);
+  const unless = unlessDiscardPrompt(decision, index, seatCount);
   if (unless !== null) return unless;
   // D-151 (CR 701.9): "Discard any number of cards", none is an answer.
   if (decision.forCost !== true) return anyNumberPrompt(decision, index) ?? decision.prompt;
