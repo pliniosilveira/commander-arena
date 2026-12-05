@@ -183,16 +183,16 @@ test('hovering still previews a card after a card was dragged out of the hand, a
   await settled(page);
   const preview = page.getByRole('complementary', { name: 'Card preview' });
   const other = hand(page).first();
-  // The drag scrolled the hand's fan (Playwright's scroll into view, `leaveHand`), so the card is
-  // not where the pointer goes: the fan is put back to rest, and the hover made again from outside
-  // the card until the panel shows.
+  // A hand card lifts under the pointer. Playwright's hover would scroll the fan to show the whole card
+  // and point at its centre, which the lifted card leaves (a mouseout that clears the preview), so the
+  // pointer goes, as a player's does, to the top of the card that shows above the hand's edge.
   await expect(async () => {
     await leaveHand(page);
-    await other.hover();
-    // The card lifts under the pointer as it arrives: give the hover its delay before looking.
-    await page.waitForTimeout(400);
+    const box = await other.boundingBox();
+    if (box === null) throw new Error('no box for the hand card');
+    await page.mouse.move(box.x + box.width / 2, box.y + 15, { steps: 3 });
     await expect(preview.locator('[data-preview-id]')).toBeVisible({ timeout: 1500 });
-  }).toPass({ timeout: 15_000 });
+  }).toPass();
   await page.keyboard.press('Escape');
   await mine(page).locator('[data-object-id]', { hasText: 'Plains' }).hover();
   await expect(preview.locator('[data-preview-id]')).toContainText('Plains');
