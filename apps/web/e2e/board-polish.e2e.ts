@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { handLand } from './harness/locators';
+import { leaveHand } from './harness/pointer';
 import { untilHandPlayable } from './harness/resolve';
 import { scrollProblems } from './harness/scroll';
 import { settled } from './harness/settle';
@@ -252,7 +253,9 @@ test("issues 84 and 783: the monarch is a card of the player's strip, beside the
   // The crown on the strip of the player stays too.
   await expect(page.locator('.board-strip-me [data-monarch="0"]')).toHaveText(/Monarch/);
 
-  // Hovering the card shows it, with its words, in the preview panel.
+  // Hovering the card shows it, with its words, in the preview panel. The pointer leaves the hand first: a hand card the
+  // last click lifted covers the strip, as it covers the zone buttons (`leaveHand`).
+  await leaveHand(page);
   await card.hover();
   const preview = page.locator('.board-preview-card');
   await expect(preview).toContainText('The Monarch');
