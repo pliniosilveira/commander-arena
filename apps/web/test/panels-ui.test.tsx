@@ -221,6 +221,8 @@ describe('SettingsPanel through a real store', () => {
     // The combat animations switch and their speed (D-228): Normal until another is picked.
     expect(open).toContain('Combat animations');
     expect(open).toContain('Animation speed');
+    // The chime when a turn starts, on by default.
+    expect(open).toMatch(/<input type="checkbox" checked=""\/>Turn sound/);
     expect(open).toMatch(/aria-pressed="false"[^>]*>Fast</);
     expect(open).toMatch(/aria-pressed="true"[^>]*>Normal</);
     expect(open).toMatch(/aria-pressed="false"[^>]*>Slow</);

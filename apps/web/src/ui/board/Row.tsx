@@ -14,31 +14,19 @@ import {
 import { useInteraction } from '../interaction';
 import { useTextScale } from '../panels/text-size';
 import { HostStack } from './Attached';
-import { CARD_TOP_ASPECT, cardTopHeight } from './card-top';
+import { CARD_ASPECT, cardHeight, TILE_HEIGHT } from './card-image';
 import { LandRow } from './LandRow';
 import { layoutRow, type RowSpec } from './layout';
-import { type CombatRole, type RowKind, roleKey } from './resolve';
+import { type CombatRole, roleKey } from './resolve';
 import type { RowProps } from './row-shape';
 import { stackShape } from './stack-shape';
 import { Tile } from './Tile';
 import { fixedFrame } from './universe-camera';
 
-/**
- * Tile proportions per row: how tall at most and how wide relative to height. Every tile has the
- * shape of the top of a card cut under its type line (`card-top.ts`), wider than tall.
- */
-const ROW_SHAPE: Readonly<Record<RowKind, { maxH: number; aspect: number }>> = {
-  // D-240 (issue 137): the largest tiles are a quarter bigger than they were (108, 84 and 70 before).
-  creature: { maxH: 136, aspect: CARD_TOP_ASPECT },
-  other: { maxH: 88, aspect: CARD_TOP_ASPECT },
-  land: { maxH: 88, aspect: CARD_TOP_ASPECT },
-};
-
 /** The size of the tiles of a row; the text size setting (`scale`) grows them. */
-export function rowSpec(kind: RowKind, scale = 1): RowSpec {
-  const shape = ROW_SHAPE[kind];
-  const tileH = Math.round(shape.maxH * scale);
-  return { tileH, tileW: Math.round(tileH * shape.aspect) };
+export function rowSpec(scale = 1): RowSpec {
+  const tileH = Math.round(TILE_HEIGHT * scale);
+  return { tileH, tileW: Math.round(tileH * CARD_ASPECT) };
 }
 
 function GroupTile({
@@ -121,7 +109,7 @@ function GroupTile({
           aria-label={first.isToken ? `${first.name} tokens` : `Every ${first.name}`}
         >
           {objects.map((o) => (
-            <Tile key={o.id} object={o} w={popW} h={cardTopHeight(popW)} role={roles.get(o.id)} />
+            <Tile key={o.id} object={o} w={popW} h={cardHeight(popW)} role={roles.get(o.id)} />
           ))}
         </fieldset>
       )}
@@ -131,7 +119,7 @@ function GroupTile({
 
 function PlainRow({ kind, objects, roles, attachments }: RowProps) {
   const ix = useInteraction();
-  const spec = rowSpec(kind, useTextScale());
+  const spec = rowSpec(useTextScale());
   // Permanents that differ in what the player acts on must not hide inside one group.
   const extraKey = useCallback(
     (o: ObjectView) =>
@@ -141,8 +129,7 @@ function PlainRow({ kind, objects, roles, attachments }: RowProps) {
     [ix, roles],
   );
   const layout = layoutRow(objects, extraKey);
-  // The tile keeps the shape of the card's top, so the card is cut at the same line.
-  const tileH = Math.min(spec.tileH, cardTopHeight(spec.tileW));
+  const tileH = spec.tileH;
   const style = { '--row-h': `${spec.tileH}px` } as CSSProperties;
 
   return (

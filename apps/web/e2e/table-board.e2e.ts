@@ -128,14 +128,16 @@ test('big boards: every zone stays on its mat, and the camera brings every mat o
   );
   expect(outside).toEqual([]);
   // The whole table: it fits the view, and the flow cell lies over the corner of the mat below on
-  // the right. A scroll as far as it goes brings that corner out.
+  // the right. A scroll with Shift (the wheel alone zooms) as far as it goes brings that corner out.
   const ground = page.locator('[data-table-cam]');
   if ((await ground.getAttribute('data-zoomed-out')) !== 'true') await page.keyboard.press('z');
   await expect(ground).toHaveAttribute('data-zoomed-out', 'true');
   const view = await page.locator('.u-view').boundingBox();
   if (view === null) throw new Error('no view');
   await page.mouse.move(view.x + view.width / 2, view.y + view.height / 3);
+  await page.keyboard.down('Shift');
   await page.mouse.wheel(3000, 3000);
+  await page.keyboard.up('Shift');
   await expect
     .poll(async () => {
       const flow = await page.getByTestId('table-flow').boundingBox();

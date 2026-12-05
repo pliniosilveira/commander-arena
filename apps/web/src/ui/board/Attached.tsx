@@ -11,7 +11,7 @@ import { useDraggable } from '../dnd/DragProvider';
 import { useInteraction } from '../interaction';
 import { Art } from './art';
 import { peekHeight, pileHeight } from './attach';
-import { cardTopOf } from './card-top';
+import { showsCardImage } from './card-image';
 import { useHoverPreview } from './hover';
 import { bandBackground, type CombatRole } from './resolve';
 import { Tile } from './Tile';
@@ -37,8 +37,8 @@ function AttachCard({
   const selected = ix.selected.has(o.id);
   const dimmed = ix.dimOthers && !clickable && !selected;
   const badge = ix.badge(o.id);
-  // The printed top of the card when it has one (`card-top.ts`), otherwise its art.
-  const printed = cardTopOf(o) !== null;
+  // The printed card (`card-image.ts`), or its art when it is face down.
+  const printed = showsCardImage(o);
   const classes = [
     'board-attach',
     o.subtypes.includes('Aura') ? 'board-attach-aura' : 'board-attach-gear',
@@ -75,7 +75,7 @@ function AttachCard({
         owner={o.owner}
         {...(o.tokenDefinition === undefined ? {} : { tokenDefinition: o.tokenDefinition })}
         version={printed ? 'normal' : 'art_crop'}
-        className={printed ? 'board-attach-art board-attach-top' : 'board-attach-art'}
+        className={printed ? 'board-attach-art board-attach-card' : 'board-attach-art'}
       />
       <span className="board-attach-band" style={{ background: bandBackground(o.colors) }} />
       <span className="board-attach-name">{o.name}</span>

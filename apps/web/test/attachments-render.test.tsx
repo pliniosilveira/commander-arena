@@ -125,7 +125,7 @@ describe('a battlefield row with attachments', () => {
   test('the tile shows the power and toughness of the view once, and the granted keyword', () => {
     const html = row('creature', [hostView], [hostView, aura, boots]);
     const tile = button(html, host.id);
-    expect(tile).toContain('<span class="board-stat board-stat-pt">4/4</span>');
+    expect(tile).toMatch(/<span class="board-stat board-stat-pt"[^>]*>4\/4<\/span>/);
     expect(tile).not.toMatch(/6\/6|7\/7/);
     // Keywords come from `view.keywords` as before: flying is on the tile.
     expect(tile).toContain('title="Flying"');
@@ -214,7 +214,7 @@ describe('a real game with an Aura on a creature', () => {
     expect(button(html, attachment.id)).not.toContain('board-tile');
     const tile = button(html, host.id);
     expect(tile).toContain('board-tile');
-    expect(tile).toContain(`board-stat-pt">${host.power}/${host.toughness}<`);
+    expect(tile).toMatch(new RegExp(`board-stat-pt"[^>]*>${host.power}/${host.toughness}<`));
     // Drawn exactly once: behind its host, never also as a tile.
     expect(html.split(`data-object-id="${attachment.id}"`)).toHaveLength(2);
   });

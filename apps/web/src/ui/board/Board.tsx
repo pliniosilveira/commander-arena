@@ -86,17 +86,15 @@ export function Field({
       <div className="board-field-track">
         {order.map((line) =>
           line === 'creature' ? (
-            // An empty zone is not shown (`BackRow` does the same).
-            creatures.length > 0 && (
-              <Zone key={line} name="Creatures" className="board-zone-creatures">
-                <BattlefieldRow
-                  kind="creature"
-                  objects={creatures}
-                  roles={roles}
-                  attachments={attachments.byHost}
-                />
-              </Zone>
-            )
+            // Issue 786: the creatures zone is always shown, at its minimum size when empty.
+            <Zone key={line} name="Creatures" className="board-zone-creatures">
+              <BattlefieldRow
+                kind="creature"
+                objects={creatures}
+                roles={roles}
+                attachments={attachments.byHost}
+              />
+            </Zone>
           ) : (
             <BackRow
               key={line}

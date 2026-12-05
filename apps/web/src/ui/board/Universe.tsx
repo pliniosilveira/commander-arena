@@ -7,8 +7,9 @@
  * lean toward the middle of the table: a mat on the left holds them at its right edge, a mat above
  * has its creatures at the bottom.
  */
-import { type ReactNode, useLayoutEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
 import { useInteraction } from '../interaction';
+import { playTurnChime } from '../panels/turn-sound';
 import './table-mats.css';
 import './universe.css';
 import { useUniverseCamera } from './universe-camera';
@@ -48,6 +49,16 @@ export function Universe({
   // What the line widths of each mat were last fitted to: the view's size and the mat's cards. A mat
   // is fitted again only when one of them changes (a fit lays the mat out about ten times).
   const fitted = useRef(new Map<string, string>());
+  // A chime when the turn passes to another player (`turn-sound.ts`). Not on the first
+  // drawing of the table, and not for an extra turn of the same player (the active seat stays).
+  const activeSeat = mats.find((m) => m.active)?.seat;
+  const lastActive = useRef<number | undefined>(activeSeat);
+  useEffect(() => {
+    if (activeSeat === undefined || activeSeat === lastActive.current) return;
+    const first = lastActive.current === undefined;
+    lastActive.current = activeSeat;
+    if (!first) playTurnChime(activeSeat === mySeat);
+  }, [activeSeat, mySeat]);
   useLayoutEffect(() => {
     const view = viewRef.current;
     const ground = groundRef.current;

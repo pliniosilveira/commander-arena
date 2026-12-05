@@ -14,6 +14,7 @@ import { ClaudeUsage } from './ClaudeUsage';
 import { Segmented } from './Segmented';
 import { ThemeToggle } from './ThemeToggle';
 import { setTextSize, type TextSize, useTextSize } from './text-size';
+import { setTurnSound, useTurnSound } from './turn-sound';
 import './panels.css';
 
 const LEAVE_PROMPT = 'Leave this game and return to the menu? The game in progress is lost.';
@@ -65,6 +66,7 @@ export function SettingsPanel({ startOpen = false }: { startOpen?: boolean }) {
   const manualPay = useApp((s) => s.manualPay);
   const textSize = useTextSize();
   const combatAnimations = useCombatAnimations();
+  const turnSound = useTurnSound();
   const animationSpeed = useAnimationSpeed();
   const turn = useApp((s) => s.snapshot?.view.turn ?? 0);
   const undoDepth = useApp((s) => s.snapshot?.undoDepth ?? 0);
@@ -213,6 +215,17 @@ export function SettingsPanel({ startOpen = false }: { startOpen?: boolean }) {
               onChange={(e) => setCombatAnimations(e.target.checked, true)}
             />
             Combat animations
+          </label>
+          <label
+            className="pnl-check"
+            title="A short chime when a turn starts: two rising notes for yours."
+          >
+            <input
+              type="checkbox"
+              checked={turnSound}
+              onChange={(e) => setTurnSound(e.target.checked)}
+            />
+            Turn sound
           </label>
           <div className="pnl-row">
             <span className="pnl-row-label">Animation speed</span>

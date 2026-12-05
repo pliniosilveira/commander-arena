@@ -35,7 +35,7 @@ import { kickedWords, replicatedWords, typeLine } from '../format';
 import { ManaCost } from '../mana';
 import { useAppIfPresent, useDefinedPt } from '../store-context';
 import { Art, artOf } from './art';
-import { cardTopOf } from './card-top';
+import { showsCardImage } from './card-image';
 import { FaceDownArt } from './face-down-art';
 import './later.css';
 import {
@@ -329,8 +329,8 @@ export function CardFace({
       : object.oracleText;
   const paragraphs = text === '' ? [] : text.split('\n');
   const colors = down ? object.colors : frameColors(object);
-  // In a hand, a zone viewer and a decision the card is the top of the printed card, as a tile is (`card-top.ts`).
-  const top = variant === 'hand' ? cardTopOf(object) : null;
+  // In a hand, a zone viewer and a decision the card is the whole printed card, as a tile is (`card-image.ts`).
+  const printed = variant === 'hand' && showsCardImage(object);
   return (
     <div
       className={`board-card board-card-${variant}${object.isToken ? ' board-card-token' : ''}${down ? ' board-card-facedown-permanent' : ' has-frame'}`}
@@ -357,7 +357,7 @@ export function CardFace({
             className="board-card-image"
           />
         ))}
-      {top !== null && (
+      {printed && (
         <Art
           name={art.name}
           back={art.back}
@@ -367,14 +367,7 @@ export function CardFace({
             ? {}
             : { tokenDefinition: object.tokenDefinition })}
           version="normal"
-          className="board-card-image board-card-top"
-        />
-      )}
-      {top !== null && top.cover < 1 && (
-        <span
-          className="board-card-under"
-          style={{ top: `${(top.cover * 100).toFixed(1)}%` }}
-          aria-hidden="true"
+          className="board-card-image board-card-printed"
         />
       )}
       <div className="board-card-head">

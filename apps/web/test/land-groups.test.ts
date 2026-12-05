@@ -154,7 +154,7 @@ describe('the size of the row', () => {
 
   test('every land at its full size, each card behind the front one showing a third of it', () => {
     const layout = layoutLands(spec);
-    expect(layout.tile).toBe(88);
+    expect(layout.tile).toBe(260);
     expect(layout.step).toBe(Math.round(layout.width * 0.34));
     expect(clusterWidth(3, layout.width, layout.step)).toBe(layout.width + 2 * layout.step);
   });

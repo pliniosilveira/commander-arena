@@ -15,6 +15,7 @@
     "@commander-arena/ai": "workspace:*",
     "@commander-arena/cards": "workspace:*",
     "@commander-arena/engine": "workspace:*",
+    "@fontsource/spectral": "5.3.0",
     "comlink": "4.4.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",

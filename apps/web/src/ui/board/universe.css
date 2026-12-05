@@ -186,3 +186,35 @@
   --mat-ring: 0 0 0 3px var(--selected);
   --mat-ring-glow: 0 0 16px 3px color-mix(in srgb, var(--selected) 60%, transparent);
 }
+
+/* The active player's mat glows, and the glow circles around it: its brightest side
+   travels around the edge, once every three seconds (the shadow's offset turns with `--mat-wave`).
+   The sizes are divided by the camera's scale (`--cam-s`, universe-camera.ts), so the glow keeps its
+   size on screen when the table is zoomed out. Without motion (`prefers-reduced-motion`) it stays. */
+@property --mat-wave {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+:root .u-mat.is-active-mat {
+  --mat-ring: 0 0 0 calc(2px / var(--cam-s, 1)) var(--active-edge);
+  --mat-ring-glow: calc(cos(var(--mat-wave)) * 7px / var(--cam-s, 1))
+    calc(sin(var(--mat-wave)) * 7px / var(--cam-s, 1)) calc(14px / var(--cam-s, 1))
+    calc(2px / var(--cam-s, 1)) color-mix(in srgb, var(--active-edge) 55%, transparent);
+  animation: u-turn-wave 3s linear infinite;
+  /* Above the other mats: a mat drawn after it would cover its glow on that side. */
+  z-index: 2;
+}
+
+@keyframes u-turn-wave {
+  to {
+    --mat-wave: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root .u-mat.is-active-mat {
+    animation: none;
+  }
+}

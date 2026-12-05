@@ -1,7 +1,8 @@
 /**
  * The camera over the table (`Universe.tsx`). All mats lie on one ground larger than the screen when the boards are full. The player moves it:
- * a drag on the ground (on a card too, when the press moves) or a two-finger scroll pans it; the
- * mouse wheel, a pinch or the keys - and + zoom freely, and Z switches between the cards' own size
+ * a drag on the ground (on a card too, when the press moves) or Shift with the wheel pans it; the
+ * wheel (a mouse wheel or a trackpad's scroll), a pinch or the keys - and + zoom freely around the
+ * pointer, up to four times the cards' own size, and Z switches between the cards' own size
  * and the whole table. The game never moves it by itself.
  *
  * What it promises the rest of the page: overlays that measure tiles (block arrows, stack arrows, a
@@ -51,11 +52,10 @@ const START_WHOLE_MIN = 0.8;
 /** How long the ground keeps its size before the camera takes its start place, in milliseconds. */
 const START_SETTLE_MS = 250;
 /** The free zoom goes from the whole table (or half size, when the whole table is larger) to this. */
-const MAX_SCALE = 1.5;
+const MAX_SCALE = 4;
 const MIN_SCALE_AT_MOST = 0.5;
-/** One step of a key or a button, and of one notch of a mouse wheel. */
+/** One step of a key or a button. */
 const KEY_STEP = 1.25;
-const WHEEL_NOTCH = 1.15;
 /** One move of a button or a key, in milliseconds. */
 const MOVE_MS = 220;
 
@@ -97,12 +97,6 @@ export interface UniverseCamera {
   /** Zooms in (factor above 1) or out around the middle of the view. */
   readonly zoomBy: (factor: number) => void;
   readonly toMyMat: () => void;
-}
-
-/** A wheel event from a mouse wheel (notches), not from a trackpad (a smooth scroll in both directions). */
-function isMouseWheel(e: WheelEvent): boolean {
-  if (e.deltaMode !== 0) return true;
-  return e.deltaX === 0 && Number.isInteger(e.deltaY) && Math.abs(e.deltaY) >= 50;
 }
 
 /**
@@ -181,6 +175,8 @@ export function useUniverseCamera(
       }
       ground.style.transition = animate ? `transform ${MOVE_MS}ms ease` : 'none';
       ground.style.transform = `translate(${placed.x}px, ${placed.y}px) scale(${placed.s})`;
+      // The camera's scale, so a mark that must keep its size on screen (the active mat's glow) can undo it.
+      ground.style.setProperty('--cam-s', String(placed.s));
       announce(animate ? MOVE_MS : 0);
     },
     [groundRef, viewRef, sizes, announce],
@@ -305,7 +301,8 @@ export function useUniverseCamera(
     };
   }, [viewRef, groundRef, fitScale, wholeCam, apply, myMatCam, setZoom]);
 
-  // Pan: a drag with the mouse on the ground (a press that does not move is still a click), or the wheel.
+  // Pan: a drag with the mouse on the ground (a press that does not move is still a click), or Shift
+  // with the wheel. The wheel without Shift zooms.
   useEffect(() => {
     const view = viewRef.current;
     if (view === null) return;
@@ -345,20 +342,18 @@ export function useUniverseCamera(
     };
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      // A pinch on a trackpad (the browser sends it with Ctrl) and a mouse wheel zoom around the
-      // pointer; a two-finger scroll on a trackpad pans.
-      if (e.ctrlKey || isMouseWheel(e)) {
+      // The wheel always zooms around the pointer (a mouse wheel, a smooth wheel, a
+      // trackpad scroll or pinch); Shift + wheel pans. A drag on the ground pans too.
+      if (!e.shiftKey) {
         const r = view.getBoundingClientRect();
-        const factor = e.ctrlKey
-          ? Math.exp(-e.deltaY * 0.01)
-          : e.deltaY < 0
-            ? WHEEL_NOTCH
-            : 1 / WHEEL_NOTCH;
+        const lines = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
+        const dy = clamp(e.deltaY * lines, -120, 120);
+        const factor = e.ctrlKey ? Math.exp(-dy * 0.01) : Math.exp(-dy * 0.0015);
         zoomAt(factor, e.clientX - r.left, e.clientY - r.top, false);
         return;
       }
-      const dx = e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX;
-      const dy = e.shiftKey && e.deltaX === 0 ? 0 : e.deltaY;
+      const dx = e.deltaX === 0 ? e.deltaY : e.deltaX;
+      const dy = e.deltaX === 0 ? 0 : e.deltaY;
       apply({ x: cam.current.x - dx, y: cam.current.y - dy, s: cam.current.s }, false);
     };
     view.addEventListener('pointerdown', onDown);

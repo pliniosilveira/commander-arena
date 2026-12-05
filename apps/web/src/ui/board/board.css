@@ -561,6 +561,13 @@
   border-radius: 12px;
 }
 
+/* Issue 786: the creatures and lands zones are always shown; empty, they keep room for a few cards. */
+.board-zone.board-zone-creatures,
+.board-zone.board-back-lands {
+  min-width: calc(600px * var(--text-scale, 1));
+  min-height: calc(280px * var(--text-scale, 1));
+}
+
 /* The name on the outline, as printed on a playmat: the legend of the zone's fieldset (`Zone.tsx`),
    which breaks the outline by itself, so it has no ground of its own. */
 .board-zone-name {
@@ -1211,7 +1218,7 @@
   border-color: var(--bad);
 }
 
-/* The art fills the card; the printed top of the card (`card-top.ts`) is trimmed as on a tile. */
+/* The art fills the card; once the printed card has loaded (`card-image.ts`), it shows whole. */
 .board-attach-art {
   position: absolute;
   inset: 0;
@@ -1223,11 +1230,8 @@
   pointer-events: none;
 }
 
-.board-attach-art.board-attach-top {
-  inset: 0 auto auto -3.65%;
-  width: 107.3%;
+.board-attach-art.board-attach-card {
   height: auto;
-  margin-top: -3.65%;
   object-fit: fill;
 }
 
@@ -1253,7 +1257,7 @@
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.9);
 }
 
-.board-attach:has(> .board-attach-top.is-loaded) > :is(.board-attach-band, .board-attach-name) {
+.board-attach:has(> .board-attach-card.is-loaded) > :is(.board-attach-band, .board-attach-name) {
   visibility: hidden;
 }
 
@@ -1283,8 +1287,8 @@
   display: inline-flex;
 }
 
-/* A stack of equal permanents (stack-shape.ts): the front card is a little smaller than its tile (in the same shape, so its
-   picture is cut where a single card's is) and one card stands behind it for each other copy, each a step to the right and a
+/* A stack of equal permanents (stack-shape.ts): the front card is a little smaller than its tile (in the same shape, the whole
+   card) and one card stands behind it for each other copy, each a step to the right and a
    little higher. Each is drawn with the card's own picture, darker the further back, so what shows of it is the edge of a real
    card. Tile.tsx places each one; the group keeps the room beside the tile clear (Row.tsx). */
 .board-tile.is-group .board-tile-inner {
@@ -2071,18 +2075,13 @@
   z-index: 1;
 }
 
-/* The top of the printed card (card-top.ts): the image is as wide as the tile and the tile cuts it
-   under the type line. Once it has loaded, the printed title and type line replace the drawn band,
-   name and token line, and the marks keep clear of the title bar and the type line. */
-/* The printed black border is trimmed off the sides and the top (3.4 percent of the card's width,
-   `BORDER` in card-top.ts): the picture is that much wider than its frame and starts that much
-   above it. A margin in percent is of the frame's width, which is what the trim is a share of. */
-.board-tile-top,
-.board-card-image.board-card-top {
-  inset: 0 auto auto -3.65%;
-  width: 107.3%;
-  height: auto;
-  margin-top: -3.65%;
+/* The whole printed card (card-image.ts) fills the tile. Once it has loaded, the printed title and
+   type line replace the drawn band, name and token line, and the marks keep clear of the title bar. */
+.board-tile-card,
+.board-card-image.board-card-printed {
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: fill;
 }
 
@@ -2090,24 +2089,24 @@
    border says something: it can be clicked, it is selected, it attacks or blocks, or the engine does
    not support it. */
 .board-tile:not(.is-clickable, .is-selected, .is-attacking, .is-blocking, .is-unsupported)
-.board-tile-inner:has(> .board-tile-top.is-loaded) {
+.board-tile-inner:has(> .board-tile-card.is-loaded) {
   border-width: 0;
 }
 
-.board-tile-inner:has(> .board-tile-top.is-loaded)
+.board-tile-inner:has(> .board-tile-card.is-loaded)
   > :is(.board-tile-band, .board-tile-name, .board-tile-token) {
   display: none;
 }
 
-.board-tile-inner:has(> .board-tile-top.is-loaded) > .board-tile-kw {
+.board-tile-inner:has(> .board-tile-card.is-loaded) > .board-tile-kw {
   margin-top: calc(var(--h) * 0.18);
 }
 
-.board-tile:not(.is-compact) .board-tile-inner:has(> .board-tile-top.is-loaded) .board-tile-chips {
+.board-tile:not(.is-compact) .board-tile-inner:has(> .board-tile-card.is-loaded) .board-tile-chips {
   margin-bottom: calc(var(--h) * 0.13);
 }
 
-/* "Token": a thin blue band across the top left corner of a token drawn as a card top (the drawn
+/* "Token": a thin blue band across the top left corner of a token drawn as its card (the drawn
    frame says it in its second line). A tapped token has its tapped mark under the band. */
 .board-tile-inner > .board-tile-token-mark {
   position: absolute;
@@ -2127,25 +2126,12 @@
   transform: rotate(-45deg);
 }
 
-.board-tile-inner:has(> .board-tile-top.is-loaded) > .board-tile-token-mark {
+.board-tile-inner:has(> .board-tile-card.is-loaded) > .board-tile-token-mark {
   display: block;
 }
 
 .board-tile.is-token.is-tapped::after {
   top: calc(22px * var(--text-scale));
-}
-
-.board-tile-inner > .board-tile-under {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  display: none;
-  background: var(--bg-raised);
-}
-
-.board-tile-inner:has(> .board-tile-top.is-loaded) > .board-tile-under {
-  display: block;
 }
 
 /* The same picture on a card in a hand, a zone viewer or a decision (CardFace.tsx, the hand
@@ -2155,16 +2141,18 @@
   position: relative;
 }
 
-.board-card-hand:has(> .board-card-top.is-loaded) {
+.board-card-hand:has(> .board-card-printed.is-loaded) {
   border-width: 0;
 }
 
-.board-hand-card:is(.is-clickable, .is-selected) .board-card-hand:has(> .board-card-top.is-loaded),
-.board-zone-card:is(.is-clickable, .is-selected) .board-card-hand:has(> .board-card-top.is-loaded) {
+.board-hand-card:is(.is-clickable, .is-selected)
+  .board-card-hand:has(> .board-card-printed.is-loaded),
+.board-zone-card:is(.is-clickable, .is-selected)
+  .board-card-hand:has(> .board-card-printed.is-loaded) {
   border-width: 2px;
 }
 
-.board-card-hand:has(> .board-card-top.is-loaded) > .board-card-foot {
+.board-card-hand:has(> .board-card-printed.is-loaded) > .board-card-foot {
   position: absolute;
   right: 0;
   bottom: 0;
@@ -2173,11 +2161,11 @@
   padding: 0 3px 3px;
 }
 
-.board-card-hand:has(> .board-card-top.is-loaded) > .board-card-head {
+.board-card-hand:has(> .board-card-printed.is-loaded) > .board-card-head {
   display: none;
 }
 
-.board-card-hand:has(> .board-card-top.is-loaded) > .board-card-head:has(.board-cost-now) {
+.board-card-hand:has(> .board-card-printed.is-loaded) > .board-card-head:has(.board-cost-now) {
   position: absolute;
   top: 17%;
   right: 3px;
@@ -2187,48 +2175,25 @@
   padding: 0;
 }
 
-.board-card-hand:has(> .board-card-top.is-loaded) > .board-card-head .board-card-name {
+.board-card-hand:has(> .board-card-printed.is-loaded) > .board-card-head .board-card-name {
   display: none;
 }
 
-.board-card-hand:has(> .board-card-top.is-loaded) > .board-card-head .mana-cost {
+.board-card-hand:has(> .board-card-printed.is-loaded) > .board-card-head .mana-cost {
   padding: 0 2px;
   background: var(--bg-sunken);
   border-radius: 8px;
 }
 
-/* In the hand the card is whole: the picture fills the card with its printed border, the printed
-   power and toughness stand for the corner number, and nothing under the type line is covered. */
-.board-hand-card .board-card-image.board-card-top {
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin-top: 0;
-}
-
-.board-hand-card .board-card-hand:has(> .board-card-top.is-loaded) .board-stat,
-.board-hand-card .board-card-hand:has(> .board-card-top.is-loaded) > .board-card-under {
+/* In the hand the printed power and toughness stand for the corner number. */
+.board-hand-card .board-card-hand:has(> .board-card-printed.is-loaded) .board-stat {
   display: none;
 }
 
 .board-hand-card
-  .board-card-hand:has(> .board-card-top.is-loaded)
+  .board-card-hand:has(> .board-card-printed.is-loaded)
   > .board-card-head:has(.board-cost-now) {
   top: 12%;
-}
-
-.board-card-under {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 3;
-  display: none;
-  background: var(--bg-raised);
-}
-
-.board-card-hand:has(> .board-card-top.is-loaded) > .board-card-under {
-  display: block;
 }
 
 .board-tile-name,
@@ -2732,4 +2697,127 @@ button.board-pile:focus-visible {
 .u-col-2 .board-command.board-zone {
   margin-left: 0;
   margin-right: auto;
+}
+
+/*
+ * On a tile drawn as the whole printed card, the current power and toughness
+ * replace the printed ones inside the box printed on the card. The card's own frame of the box stays;
+ * the badge covers only its pale inside, in one light colour, with digits in Spectral, a free font
+ * close to the printed one (which only Wizards may use). Measured on Scryfall's `normal` images of
+ * the modern frame (488 by 680 pixels): the inside runs from 383 to 452 across and 612 to 641 down. Older
+ * frames put the box a few pixels to the left. Numbers that are the printed ones, with no damage, are
+ * not drawn: the card already shows them. The foot stops being a positioned box, so the badge is
+ * placed on the whole card rather than on the foot's strip; the chips keep their own layer above the
+ * picture.
+ */
+.board-tile-inner:has(> .board-tile-card.is-loaded) > .board-tile-foot {
+  position: static;
+}
+
+.board-tile-inner:has(> .board-tile-card.is-loaded)
+  > .board-tile-foot
+  > :is(.board-tile-chips, .board-stat-defense) {
+  position: relative;
+  z-index: 1;
+}
+
+.board-tile-inner:has(> .board-tile-card.is-loaded) :is(.board-stat-pt, .board-stat-printed) {
+  position: absolute;
+  left: 78.5%;
+  top: 90%;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 14.3%;
+  height: 4.4%;
+  margin: 0;
+  padding: 0 0 calc(var(--h) * 0.002);
+  font-family: Spectral, Georgia, "Times New Roman", serif;
+  font-size: calc(var(--h) * 0.043);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: #121212;
+  text-shadow: none;
+  background: linear-gradient(#efefed, #dadad6);
+  border: 0;
+  border-radius: calc(var(--h) * 0.004);
+}
+
+/* Longer numbers step down so they stay inside the printed box ("13/13", a loyalty of 10). */
+.board-tile-inner:has(> .board-tile-card.is-loaded) .board-stat-pt[data-chars="4"] {
+  font-size: calc(var(--h) * 0.037);
+}
+
+.board-tile-inner:has(> .board-tile-card.is-loaded)
+  .board-stat-pt:not([data-chars="1"], [data-chars="2"], [data-chars="3"], [data-chars="4"]) {
+  font-size: calc(var(--h) * 0.037);
+  letter-spacing: 0;
+}
+
+.board-tile-inner:has(> .board-tile-card.is-loaded)
+  > .board-tile-foot
+  > .board-stat-loyalty:not([data-chars="1"]) {
+  font-size: calc(var(--h) * 0.034);
+}
+
+.board-tile-inner:has(> .board-tile-card.is-loaded) [data-as-printed] {
+  display: none;
+}
+
+.board-tile-inner:has(> .board-tile-card.is-loaded) .board-stat-pt [data-pt="up"] {
+  color: #0a6a24;
+}
+
+.board-tile-inner:has(> .board-tile-card.is-loaded) .board-stat-pt [data-pt="down"] {
+  color: #a3170f;
+}
+
+.board-tile.is-damaged .board-tile-inner:has(> .board-tile-card.is-loaded) .board-stat-pt {
+  color: #a3170f;
+}
+
+/*
+ * A planeswalker's loyalty sits on the loyalty shield printed in the bottom
+ * right corner, black with white digits like the printed one, cut to the shield's shape a little
+ * inside its printed outline. Measured on Scryfall's `normal` image of a modern planeswalker (488 by
+ * 680 pixels): the shield runs from 398 to 460 across and from 603 to 643 down, two points on top and
+ * one at the bottom; the badge takes 400 to 458 and 605 to 641.
+ */
+.board-tile-inner:has(> .board-tile-card.is-loaded) > .board-tile-foot > .board-stat-loyalty {
+  position: absolute;
+  left: 81.97%;
+  top: 88.97%;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 11.89%;
+  height: 5.29%;
+  margin: 0;
+  padding: calc(var(--h) * 0.004) 0 calc(var(--h) * 0.002);
+  font-family: Spectral, Georgia, "Times New Roman", serif;
+  font-size: calc(var(--h) * 0.04);
+  font-weight: 600;
+  line-height: 1;
+  color: #f5f5f3;
+  text-shadow: none;
+  background: linear-gradient(#2c2c2c, #080808);
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(
+    0 13.9%,
+    29.3% 0,
+    50% 13.9%,
+    70.7% 0,
+    100% 16.7%,
+    96.6% 69.4%,
+    79.3% 83.3%,
+    50% 100%,
+    20.7% 83.3%,
+    1.7% 69.4%
+  );
 }
