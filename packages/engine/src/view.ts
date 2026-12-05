@@ -20,7 +20,7 @@ import { activatedAbilitiesOf } from './rules/activate-legality';
 import { flashbackCostOf } from './rules/alt-costs';
 import { alternativeCostsOf, castCostOf } from './rules/cast-cost';
 import { type ControlEnd, controlEndOf, controllerOf } from './rules/control';
-import { copiableValues } from './rules/copiable';
+import { copiableValues, isCopying } from './rules/copiable';
 import { derive, oracleTextOf } from './rules/derive';
 import { DUNGEONS, roomData } from './rules/dungeon-data';
 import { faceDownBy, faceDownLabel, withoutFaceDown } from './rules/face-down';
@@ -161,6 +161,12 @@ export interface ObjectView {
    * otherwise.
    */
   readonly copy?: true;
+  /**
+   * True for a permanent that is a copy (CR 707.2): a token created as a copy of a permanent or of a spell (CR 111.4, 707.10f), or a permanent a
+   * copy effect gives the values of another object (Clone, "becomes a copy of"; it ends with the effect). Absent otherwise. A token that is a copy has
+   * `isToken` too.
+   */
+  readonly permanentCopy?: true;
   /** Keyword abilities the object currently has (CR 702). */
   readonly keywords: readonly string[];
   /**
@@ -912,6 +918,10 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
       ? { loyaltyUsed: true as const }
       : {}),
     ...(obj.copyOf === undefined ? {} : { copy: true as const }),
+    // CR 707.2: a token made as a copy, or a permanent a copy effect gives the values of another object.
+    ...(obj.zone === 'battlefield' && (obj.token?.copy === true || isCopying(state, obj))
+      ? { permanentCopy: true as const }
+      : {}),
     keywords: keywordsOf(state, obj),
     ...(d.restrictions.length === 0 ? {} : { restrictions: d.restrictions }),
     ...(landwalks.length === 0 ? {} : { landwalks }),

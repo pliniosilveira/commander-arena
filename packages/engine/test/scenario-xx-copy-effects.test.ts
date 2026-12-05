@@ -224,6 +224,15 @@ describe('a token that is a copy of a permanent (CR 707.2, 111.4)', () => {
     expect(g.view(0).battlefield.find((o) => o.id === t.id)?.isToken).toBe(true);
   });
 
+  test('the view marks the token as a copy, and not the original (permanentCopy)', () => {
+    const g = board((b) => b.seat(1).battlefield(BEARS, { label: 'bears' }));
+    cast(g, 'mirror', ['bears']);
+    const [token] = tokensNamed(g, BEARS);
+    const view = g.view(0).battlefield;
+    expect(view.find((o) => o.id === (token as GameObject).id)?.permanentCopy).toBe(true);
+    expect(view.find((o) => o.id === g.object('bears').id)?.permanentCopy).toBeUndefined();
+  });
+
   test('counters, damage, tapped status, pumps and granted keywords are not copied (CR 707.2)', () => {
     const g = board((b) =>
       b
@@ -375,6 +384,18 @@ describe('becomes a copy (CR 707.2, 613.2a)', () => {
     expect([d.power, d.toughness]).toEqual([3, 3]);
     expect(d.abilities.map((a) => a.kind)).toEqual(['triggered']);
     g.expect.pending('choosePermanent', 0);
+  });
+
+  test('the view marks a permanent under a copy effect as a copy until the effect ends (permanentCopy)', () => {
+    const g = twoShifts();
+    const mark = () =>
+      g.view(0).battlefield.find((o) => o.id === g.object('bears').id)?.permanentCopy;
+    expect(mark()).toBeUndefined();
+    g.act(0).cast('shift1', { targets: ['bears', 'cloner'], pay: true });
+    g.passAll();
+    expect(mark()).toBe(true);
+    g.advanceTo('upkeep', { turn: 4 });
+    expect(mark()).toBeUndefined();
   });
 
   test('counters stay on it, and the copy dies as the Knight it was: the dies ability triggers (CR 603.10a)', () => {

@@ -50,6 +50,31 @@ const render = (node: React.ReactNode) =>
     <StoreProvider store={{ ...store, getInitialState: store.getState }}>{node}</StoreProvider>,
   );
 
+describe('the copy stripe', () => {
+  const marks = (html: string) => ({
+    token: html.includes('data-token-mark'),
+    copy: html.includes('data-copy-mark'),
+  });
+
+  test('a copy has the copy stripe, a token has the token stripe, a token copy has both', () => {
+    const copy = render(
+      <Tile object={zombie('a', { isToken: false, permanentCopy: true })} w={90} h={120} />,
+    );
+    expect(marks(copy)).toEqual({ token: false, copy: true });
+    expect(marks(render(<Tile object={zombie('b')} w={90} h={120} />))).toEqual({
+      token: true,
+      copy: false,
+    });
+    const both = render(<Tile object={zombie('c', { permanentCopy: true })} w={90} h={120} />);
+    expect(marks(both)).toEqual({ token: true, copy: true });
+  });
+
+  test('a card that is not a copy has no stripe', () => {
+    const plain = render(<Tile object={zombie('d', { isToken: false })} w={90} h={120} />);
+    expect(marks(plain)).toEqual({ token: false, copy: false });
+  });
+});
+
 describe('the generic token frame', () => {
   test('the second line says token, then the types and subtypes', () => {
     expect(tokenLine(zombie('a'))).toBe('Token creature — Zombie');

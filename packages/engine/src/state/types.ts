@@ -437,6 +437,8 @@ export interface TokenData {
    * prepare spell are part of the copiable values, D-225). Absent for every other token.
    */
   readonly prepareOf?: CardId;
+  /** True for a token that is a copy of a permanent or of a spell (CR 707.2, 707.10f): the view marks it as a copy. Absent for every other token. */
+  readonly copy?: true;
 }
 
 /** A triggered ability of the AST (CR 603). */

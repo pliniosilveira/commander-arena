@@ -239,6 +239,12 @@ export function Tile({ object: o, w, h, role, count = 1, onActivate }: TileProps
             Token
           </span>
         )}
+        {o.permanentCopy === true && !isFaceDownPermanent(o) && (
+          // A copy of a permanent (a token copy, or a permanent under a copy effect): a stripe in the other top corner. A token copy has both stripes.
+          <span className="board-tile-copy-mark" data-copy-mark>
+            Copy
+          </span>
+        )}
         <span className="board-tile-name">{o.name}</span>
         {o.isToken && h >= 64 && (
           <span className="board-tile-token" data-token-line>
