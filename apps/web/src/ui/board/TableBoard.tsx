@@ -182,6 +182,7 @@ export function TableBoard({ flow }: { flow?: ReactNode }) {
             objects={open.objects}
             {...(open.others === undefined ? {} : { others: open.others })}
             {...(open.othersMark === undefined ? {} : { othersMark: open.othersMark })}
+            {...(open.markOwners === true ? { markOwners: true } : {})}
             onClose={() => setZone(null)}
           />
         )}
