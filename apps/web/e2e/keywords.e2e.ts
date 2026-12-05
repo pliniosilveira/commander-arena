@@ -120,12 +120,13 @@ test('Infect: after an infect creature connects, the opponent strip shows poison
   await page.goto(game(SEED_POISON));
   await poisonOpponent(page);
 
-  const flag = page.locator('.board-strip-opp .board-flag-poison');
-  await expect(flag).toHaveCount(1);
-  await expect(flag).toHaveText(/^\d+ poison$/);
-  await expect(flag).toHaveAttribute('title', /ten or more poison counters loses the game/);
-  // The human's own strip has none: the flag is only for a total above 0.
-  await expect(page.locator('.board-strip-me .board-flag-poison')).toHaveCount(0);
+  // Poison is a card of the player's strip (issue 783), in the group of counters.
+  const card = page.locator('.board-strip-opp [data-pcards-group="counters"] .board-pcard-poison');
+  await expect(card).toHaveCount(1);
+  await expect(card).toHaveAttribute('aria-label', /^\d+ poison counters?$/);
+  await expect(card).toHaveAttribute('title', /ten or more poison counters loses the game/);
+  // The human's own strip has none: the card is only for a total above 0.
+  await expect(page.locator('.board-strip-me .board-pcard-poison')).toHaveCount(0);
   await expect(logText(page)).toContainText(/Opponent gets \d+ poison counters? \(\d+ of 10\)\./);
   // Poison is not life loss: the opponent's life is still 40.
   await expect(life(page, 1)).toHaveText('40');

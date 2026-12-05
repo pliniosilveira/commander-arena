@@ -1,11 +1,10 @@
 /**
- * The small cards of the emblem strip (issue 84, D-243): the monarch (CR 725), the Ring (CR 701.54c)
- * and the emblems that effects made (CR 114, D-201), of one player. Pure: a function of the view.
+ * The designation and emblem cards of a player (issue 84, D-243, issue 783): the monarch (CR 725), the Ring
+ * (CR 701.54c) and the emblems that effects made (CR 114, D-201). Pure: a function of the view.
  */
 import type { GameView, ObjectView, SeatId } from '@commander-arena/engine';
 import { monarchObject, ringObject } from '../../game/designations';
 import { bareMidPossessiveOf, possessiveOf } from '../../game/seat-name';
-import { seatLabel } from './resolve';
 
 export type EmblemKind = 'monarch' | 'ring' | 'emblem';
 
@@ -19,7 +18,7 @@ export interface EmblemCard {
 
 /**
  * The cards of one player in the order they are laid out: the monarch, the Ring, then the emblems in
- * the order of their command zone. Empty when the player has none of them, and then the board draws no strip.
+ * the order of their command zone. Empty when the player has none of them.
  */
 export function emblemCards(view: GameView, seat: SeatId): EmblemCard[] {
   const cards: EmblemCard[] = [];
@@ -34,18 +33,11 @@ export function emblemCards(view: GameView, seat: SeatId): EmblemCard[] {
   return cards;
 }
 
-/** The name of a strip for a screen reader and its caption: "Your emblems", "Opponent's emblems". */
-export function emblemStripLabel(view: GameView, seat: SeatId): string {
+/** The name of a player's cards for a screen reader (issue 783): "Your player cards", "Opponent 2's player cards". */
+export function playerCardsLabel(view: GameView, seat: SeatId): string {
   return seat === view.viewer
-    ? 'Your emblems and designations'
-    : `${possessiveOf(seat, view.viewer, view.seats.length)} emblems and designations`;
-}
-
-/** The short caption on the strip: whose cards these are. */
-export function emblemCaption(view: GameView, seat: SeatId): string {
-  return seatLabel(view, seat) === 'You'
-    ? 'Yours'
-    : possessiveOf(seat, view.viewer, view.seats.length);
+    ? 'Your player cards'
+    : `${possessiveOf(seat, view.viewer, view.seats.length)} player cards`;
 }
 
 /** The accessible name of one card: what it is, whose it is, and what it says. */

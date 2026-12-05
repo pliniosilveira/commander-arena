@@ -299,7 +299,7 @@ export function CardFace({
   // A face-down permanent (D-315) is drawn with the picture of the Manifest token, the same for every card; until it loads, or when it can't, the drawn card stays: a card back
   // with its label, "Creature" and the 2/2 in the corner.
   const down = isFaceDownPermanent(object);
-  // D-243: the monarch and the Ring (small cards of the emblem strip) have a type line of their own.
+  // D-243: the monarch and the Ring (cards of the player's strip) have a type line of their own.
   const designation = designationKind(object.id);
   const ringTempted = useAppIfPresent(
     (s) =>

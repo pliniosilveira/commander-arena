@@ -24,12 +24,16 @@ export function emblemsOf(state: GameState): ObjectId[] {
   return out.sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
 }
 
-/** `seat` gets an emblem with `abilities` (CR 114.1, 114.2): a new object in their command zone. `text` is what it shows as its rules text. */
+/**
+ * `seat` gets an emblem with `abilities` (CR 114.1, 114.2): a new object in their command zone. `text` is what it shows as its rules text; `source` the name
+ * of what made it (`GameObject.emblemOf`), when something did.
+ */
 export function createEmblem(
   input: GameState,
   seat: SeatId,
   abilities: readonly Ability[],
   text: string,
+  source?: string,
 ): { state: GameState; events: GameEvent[] } {
   const [id, s1] = allocateObjectId(input);
   const [timestamp, s2] = allocateTimestamp(s1);
@@ -66,6 +70,7 @@ export function createEmblem(
     protector: null,
     stack: null,
     emblem: true,
+    ...(source === undefined ? {} : { emblemOf: source }),
   };
   const state = addToZone(setObject(s2, emblem), 'command', seat, id);
   return { state, events: [{ kind: 'emblemCreated', seat, object: id }] };

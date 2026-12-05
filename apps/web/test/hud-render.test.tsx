@@ -8,7 +8,7 @@ import { expect, test } from 'vitest';
 import { GameHost } from '../src/game/host';
 import { createAppStore } from '../src/store';
 import { Board } from '../src/ui/board/Board';
-import { commanderDamageTitle } from '../src/ui/board/PlayerStrip';
+import { commanderDamageCardTitle } from '../src/ui/board/player-cards';
 import { TurnTracker } from '../src/ui/panels/TurnTracker';
 import { StoreProvider } from '../src/ui/store-context';
 
@@ -48,38 +48,48 @@ test('the top bar says day or night once the game has one, and nothing before', 
   expect(render(night, <TurnTracker />)).toContain('data-day-night="night"');
 });
 
-test('commander damage taken shows beside the life total as damage out of 21, named when it is clear', async () => {
+test('commander damage taken is a card of the player who took it, out of 21, naming the commander (issue 783)', async () => {
   const store = await gameWith((v) => {
     const commander = v.seats[1]?.command[0];
     if (commander === undefined) throw new Error('the opponent has a commander');
-    return { ...v, commanderDamage: { '0:card1': 7 } };
+    return {
+      ...v,
+      commanderDamage: { '0:card1': 7 },
+      commanderDamageSources: { '0:card1': 1 },
+      commanderDamageNames: { '0:card1': commander.name },
+    };
   });
+  const commander = store.getState().snapshot?.view.seats[1]?.command[0]?.name ?? '';
   const html = render(store, <Board />);
   expect(html.match(/data-cmdr-damage="7"/g)).toHaveLength(1);
-  expect(html).toContain('Cmdr 7/21');
-  // Only the player who took it has the chip.
+  expect(html).toContain(`aria-label="Commander damage dealt by ${commander}: 7/21"`);
+  expect(html).toContain(`data-cmdr-damage-by="${commander}"`);
+  // Only the player who took it has the card, in the group of commander damage.
   const mine = html.slice(html.indexOf('board-strip-me'));
+  expect(mine).toContain('data-pcards-group="cmdr-damage"');
   expect(mine).toContain('data-cmdr-damage="7"');
   expect(html.slice(0, html.indexOf('board-strip-me'))).not.toContain('data-cmdr-damage');
+  // The commander's chip keeps only the tax.
+  expect(html).not.toContain('data-cmdr-dealt');
 });
 
-test('no chip while no commander damage was dealt', async () => {
+test('no card while no commander damage was dealt', async () => {
   const store = await gameWith((v) => v);
   expect(render(store, <Board />)).not.toContain('data-cmdr-damage');
 });
 
 test('the tooltip says whose commander and the rule', () => {
   const twoSeats = { viewer: 0, seats: [{ id: 0 }, { id: 1 }] } as unknown as GameView;
-  expect(
-    commanderDamageTitle('You', { from: 1, name: 'Ghoulcaller Gisa', amount: 7 }, twoSeats),
-  ).toBe(
+  const card = (from: number | null, commander: string | null, amount: number) =>
+    ({ kind: 'cmdr-damage', key: '0:c1', seat: 0, from, commander, amount }) as const;
+  expect(commanderDamageCardTitle('You', twoSeats, card(1, 'Ghoulcaller Gisa', 7))).toBe(
     'You have taken 7 combat damage from Ghoulcaller Gisa. 21 from one commander loses the game (CR 704.6c).',
   );
-  expect(
-    commanderDamageTitle('Opponent', { from: null, name: null, amount: 3 }, twoSeats),
-  ).toContain('Opponent has taken 3');
+  expect(commanderDamageCardTitle('Opponent', twoSeats, card(null, null, 3))).toContain(
+    'Opponent has taken 3 combat damage from a commander.',
+  );
   const three = { viewer: 0, seats: [{ id: 0 }, { id: 1 }, { id: 2 }] } as unknown as GameView;
-  expect(commanderDamageTitle('You', { from: 2, name: null, amount: 5 }, three)).toContain(
-    "from Opponent 2's commander",
+  expect(commanderDamageCardTitle('You', three, card(2, 'Yargle', 5))).toContain(
+    "from Yargle (Opponent 2's)",
   );
 });
