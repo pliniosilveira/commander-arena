@@ -7,6 +7,7 @@
  * killing a blocker early, deathtouch on the blockers' side, prevention, damage-doubling and spells
  * are not simulated, and the panel says so. The engine stays the judge of what really happens.
  */
+
 import type {
   AttackTarget,
   DeclareBlockersDecision,
@@ -14,6 +15,7 @@ import type {
   ObjectId,
   ObjectView,
 } from '@commander-arena/engine';
+import { seatNameOf } from '../../game/seat-name';
 import type { BlockPick } from './block';
 import { type Index, nameOf, objectIndex } from './lookup';
 
@@ -124,7 +126,7 @@ export function passingDamage(
     if (target.kind === 'player') {
       const seat = view.seats[target.seat];
       const current = seat?.life ?? null;
-      const label = target.seat === view.viewer ? 'You' : 'Opponent';
+      const label = seatNameOf(target.seat, view.viewer, view.seats.length);
       const lethal =
         (current !== null && damage >= current && damage > 0) ||
         (poison > 0 && (seat?.poison ?? 0) + poison >= 10);
@@ -162,9 +164,9 @@ export function passingHeadline(t: PassingTarget): string {
   if (t.target.kind === 'player') {
     const parts: string[] = [];
     if (t.damage > 0)
-      parts.push(`${t.label === 'You' ? 'You take' : 'Opponent takes'} ${t.damage}`);
+      parts.push(`${t.label === 'You' ? 'You take' : `${t.label} takes`} ${t.damage}`);
     if (t.poison > 0)
-      parts.push(`${t.label === 'You' ? 'you get' : 'Opponent gets'} ${t.poison} poison`);
+      parts.push(`${t.label === 'You' ? 'you get' : `${t.label} gets`} ${t.poison} poison`);
     const text = parts.join(', ');
     return text.charAt(0).toUpperCase() + text.slice(1);
   }

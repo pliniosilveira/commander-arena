@@ -93,10 +93,11 @@ export function Universe({
         data-zoomed-out={camera.zoomedOut}
       >
         {mats.map((m) => {
-          // While an opponent can be chosen (a target, the player an attack goes to), a click on
-          // their ground where there is no card chooses them, as a click on their life does.
-          const pickable = m.seat !== mySeat && ix.clickableSeats.has(m.seat);
-          const picked = m.seat !== mySeat && ix.selectedSeats.has(m.seat);
+          // While a player can be chosen (a target, the player an attack goes to), a click on
+          // their ground where there is no card chooses them, as a click on their life does. Your
+          // own mat too: "target player draws a card" is aimed at yourself by clicking your mat (#784).
+          const pickable = ix.clickableSeats.has(m.seat);
+          const picked = ix.selectedSeats.has(m.seat);
           return (
             // biome-ignore lint/a11y/useKeyWithClickEvents: the life button of the strip is the keyboard's way to choose the player
             // biome-ignore lint/a11y/noStaticElementInteractions: as above, the mat is a larger target for the pointer only

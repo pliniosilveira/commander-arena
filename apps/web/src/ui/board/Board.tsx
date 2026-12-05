@@ -122,6 +122,8 @@ export interface ZoneContents {
   readonly others?: readonly LookedCard[];
   /** What the cards of `others` are marked with (default: "Cannot be taken"). */
   readonly othersMark?: string;
+  /** Mark each card with its owner (the list holds the cards of several players). */
+  readonly markOwners?: boolean;
 }
 
 export function zoneContents(
@@ -149,6 +151,21 @@ export function zoneContents(
       objects,
       others: looked,
     };
+  }
+  // #467: the graveyards that hold a legal target of the targets question, in seat order.
+  if (zone.kind === 'graveyards') {
+    const pending = view.pending;
+    const legal = new Set(
+      pending?.kind === 'targets'
+        ? pending.specs.flatMap((sp) =>
+            sp.legal.flatMap((t) => (t.kind === 'object' ? [t.id] : [])),
+          )
+        : [],
+    );
+    const objects = view.seats
+      .filter((s) => s.graveyard.some((o) => legal.has(o.id)))
+      .flatMap((s) => [...s.graveyard]);
+    return { title: 'Graveyards', objects, markOwners: true };
   }
   if (zone.kind === 'exile') {
     // Exile is one shared zone in the engine; the board lists it per owner.
@@ -284,6 +301,7 @@ export function Board() {
             objects={open.objects}
             {...(open.others === undefined ? {} : { others: open.others })}
             {...(open.othersMark === undefined ? {} : { othersMark: open.othersMark })}
+            {...(open.markOwners === true ? { markOwners: true } : {})}
             onClose={() => setZone(null)}
           />
         )}

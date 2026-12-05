@@ -24,13 +24,8 @@ import { isExtortAbility } from '../../game/describe-keywords2';
 import { beholdQuality, beholdReminder } from '../../game/dragons-text';
 import { castNowButtons, castNowPrompt, miracleRevealPrompt } from '../../game/later-text';
 import { giftPrompt } from '../../game/recursion-text';
-import {
-  findUnless,
-  inSentence,
-  payerOf,
-  unlessResultText,
-  type Who,
-} from '../../game/unless-text';
+import { seatNameOf } from '../../game/seat-name';
+import { findUnless, inSentence, payerOf, unlessResultText } from '../../game/unless-text';
 import { triggerGist } from './ability-label';
 import { type Index, plural, stackName } from './lookup';
 
@@ -92,8 +87,6 @@ export function counterUnlessPaysPrompt(
 }
 
 /** The seat's name relative to the viewer: the questions are asked of the human, who is "you". */
-const relative = (seat: number, question: { readonly seat: number }): Who =>
-  seat === question.seat ? 'you' : 'opp';
 
 /**
  * The "[do something] unless [that player] pays" question (CR 118.12a, D-111), asked of the payer:
@@ -105,6 +98,7 @@ export function unlessPaysPrompt(
   cost: readonly Cost[],
   d: Pick<ConfirmOptionalDecision, 'seat' | 'source' | 'sourceName' | 'upkeep'>,
   index: Index,
+  seatCount = 2,
 ): string {
   const ability = index.get(d.source);
   // The upkeep keywords always sacrifice the permanent itself; Cumulative upkeep's effect is not an
@@ -115,7 +109,7 @@ export function unlessPaysPrompt(
   const result =
     unless === null || ability === undefined
       ? null
-      : unlessResultText(unless, relative(ability.controller, d), 'you');
+      : unlessResultText(unless, ability.controller, d.seat, { viewer: d.seat, seatCount });
   return result === null
     ? `${unlessCostAsk(cost)} or ${d.sourceName}'s ability has its effect?`
     : `${unlessCostAsk(cost)} or ${inSentence(result.text)}?`;
@@ -238,7 +232,11 @@ export function cascadeDecline(d: Pick<ConfirmOptionalDecision, 'source'>, index
  * may" by what the ability on the stack says: an `optional` effect of an `unlessPays` and no
  * ability-level `optional`. Null for every other plain question.
  */
-export function mayEffectPrompt(d: ConfirmOptionalDecision, index: Index): string | null {
+export function mayEffectPrompt(
+  d: ConfirmOptionalDecision,
+  index: Index,
+  seatCount = 2,
+): string | null {
   if (d.purpose !== undefined || d.cost !== undefined) return null;
   const object = index.get(d.source);
   const ability = object?.ability;
@@ -247,15 +245,17 @@ export function mayEffectPrompt(d: ConfirmOptionalDecision, index: Index): strin
   }
   const unless = findUnless(ability.effect);
   if (unless === null || unless.optional !== true) return null;
-  const controller = relative(object?.controller ?? d.seat, d);
-  const payer = payerOf(unless, controller, null);
-  const result = unlessResultText(unless, controller, payer);
+  const seats = { viewer: d.seat, seatCount };
+  const controller = object?.controller ?? d.seat;
+  const payer = payerOf(unless, controller, null, seats);
+  const result = unlessResultText(unless, controller, payer, seats);
   if (result === null) return null;
-  const did = payer === 'you' ? 'You' : 'Opponent';
+  // At a table of three or more the words may not know which opponent did not pay: "An opponent".
+  const did = payer === null ? 'An opponent' : seatNameOf(payer, d.seat, seatCount);
   const doIt =
     result.subject === 'You'
       ? `${result.base.charAt(0).toUpperCase()}${result.base.slice(1)}`
-      : `Have ${result.subject === 'Opponent' ? 'Opponent' : 'each player'} ${result.base}`;
+      : `Have ${/^(Each|An) /.test(result.subject) ? result.subject.toLowerCase() : result.subject} ${result.base}`;
   return `${did} didn't ${unlessCostPhrase(unless.cost)}. ${doIt}?`;
 }
 
@@ -384,7 +384,7 @@ function unlessButtons(
 /** The decline button of a payment whose alternative is sacrificing the permanent (Echo, Cumulative upkeep). */
 export const SACRIFICE_IT = 'Sacrifice it';
 
-export function optionalAsk(d: ConfirmOptionalDecision, index: Index): OptionalAsk {
+export function optionalAsk(d: ConfirmOptionalDecision, index: Index, seatCount = 2): OptionalAsk {
   // "As this land enters, you may reveal a Mountain or Plains card from your hand. If you don't, it enters tapped" (D-208, CR 701.20, 701.4).
   if (d.reveal !== undefined) {
     return {
@@ -417,7 +417,7 @@ export function optionalAsk(d: ConfirmOptionalDecision, index: Index): OptionalA
   if (d.purpose === 'unlessPays') {
     // Declining lets the effect happen; nothing is rewound, so there is no Cancel.
     return {
-      prompt: unlessPaysPrompt(d.cost ?? [], d, index),
+      prompt: unlessPaysPrompt(d.cost ?? [], d, index, seatCount),
       ...unlessButtons(d.cost ?? [], d.upkeep !== undefined || sacrificesIt(d, index)),
       cancellable: false,
     };
@@ -539,6 +539,7 @@ export function optionalAsk(d: ConfirmOptionalDecision, index: Index): OptionalA
         spell?.types ?? [],
         d.sourceName,
         d.gift,
+        d.giftTo === undefined ? 'Opponent' : seatNameOf(d.giftTo, d.seat, seatCount),
       ),
       yes: 'Gift',
       no: 'No gift',
@@ -653,7 +654,7 @@ export function optionalAsk(d: ConfirmOptionalDecision, index: Index): OptionalA
       cancellable: false,
     };
   }
-  const mayEffect = mayEffectPrompt(d, index);
+  const mayEffect = mayEffectPrompt(d, index, seatCount);
   if (mayEffect !== null) {
     return { prompt: mayEffect, yes: 'Yes', no: 'No', cancellable: false };
   }

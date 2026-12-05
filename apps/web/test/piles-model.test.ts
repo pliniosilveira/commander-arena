@@ -118,12 +118,16 @@ describe('the question which cards form pile 1', () => {
 
   test('the player who waits is told what the other is doing, and no card', () => {
     const waiting = {
+      viewer: 0,
+      seats: [{}, {}],
       waitingOn: { seat: 1, purpose: 'separate', sourceName: 'Fact or Fiction' },
     } as unknown as GameView;
     expect(waitingText(waiting)).toBe(
       'Opponent is separating the revealed cards into two piles (Fact or Fiction).',
     );
     const choosing = {
+      viewer: 0,
+      seats: [{}, {}],
       waitingOn: { seat: 1, purpose: 'pile', sourceName: 'Fact or Fiction' },
     } as unknown as GameView;
     expect(waitingText(choosing)).toBe(

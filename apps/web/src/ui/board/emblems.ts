@@ -4,7 +4,7 @@
  */
 import type { GameView, ObjectView, SeatId } from '@commander-arena/engine';
 import { monarchObject, ringObject } from '../../game/designations';
-import { possessiveOf } from '../../game/seat-name';
+import { bareMidPossessiveOf, possessiveOf } from '../../game/seat-name';
 import { seatLabel } from './resolve';
 
 export type EmblemKind = 'monarch' | 'ring' | 'emblem';
@@ -50,6 +50,9 @@ export function emblemCaption(view: GameView, seat: SeatId): string {
 
 /** The accessible name of one card: what it is, whose it is, and what it says. */
 export function emblemCardLabel(view: GameView, card: EmblemCard): string {
-  const owner = card.seat === view.viewer ? '' : " (opponent's)";
+  const owner =
+    card.seat === view.viewer
+      ? ''
+      : ` (${bareMidPossessiveOf(card.seat, view.viewer, view.seats.length)})`;
   return `${card.object.name}${owner}: ${card.object.oracleText.split('\n').join(' ')}`;
 }

@@ -4,6 +4,7 @@
  * destinations in that order (the first card found goes to the first destination), so selection
  * keeps the order of the clicks. Pure functions, unit tested without a DOM.
  */
+
 import type {
   ChooseCardsDecision,
   Cost,
@@ -22,6 +23,7 @@ import {
 } from '../../game/artifacts-text';
 import { castFreeText } from '../../game/dinosaurs-text';
 import { beholdQuality, beholdReminder } from '../../game/dragons-text';
+import { seatNameOf } from '../../game/seat-name';
 import { findUnless } from '../../game/unless-text';
 import { type Index, myHand, nameOf, plural, stackName } from './lookup';
 import { unlessPaysPrompt, wardPrompt } from './optional';
@@ -561,7 +563,10 @@ export function waitingText(view: GameView): string | null {
   const w = view.waitingOn;
   if (w === undefined) return null;
   const what = WAITING_WORDS[w.purpose];
-  return `Opponent is ${what}${w.sourceName === '' ? '' : ` (${w.sourceName})`}.`;
+  // The one who chooses is never the viewer; a view that says so anyway keeps the plain word.
+  const who =
+    w.seat === view.viewer ? 'Opponent' : seatNameOf(w.seat, view.viewer, view.seats.length);
+  return `${who} is ${what}${w.sourceName === '' ? '' : ` (${w.sourceName})`}.`;
 }
 
 /**
@@ -605,6 +610,7 @@ function wardDiscard(
 function unlessDiscardPrompt(
   decision: Pick<ChooseCardsDecision, 'purpose' | 'source' | 'forCost' | 'seat'>,
   index: Index,
+  seatCount = 2,
 ): string | null {
   if (decision.purpose !== 'discard' || decision.forCost === true) return null;
   const source = index.get(decision.source);
@@ -613,7 +619,7 @@ function unlessDiscardPrompt(
   if (!unless.cost.some((c) => c.kind === 'discard') || unless.effect.kind === 'discard') {
     return null;
   }
-  return unlessPaysPrompt(unless.cost, { ...decision, sourceName: source.name }, index);
+  return unlessPaysPrompt(unless.cost, { ...decision, sourceName: source.name }, index, seatCount);
 }
 
 /**
@@ -623,7 +629,7 @@ function unlessDiscardPrompt(
  * takes the whole cast back), and Ward's discard is worded like its payment, "Discard a card or X is
  * countered?". Anything else keeps the engine's prompt.
  */
-export function cardsPrompt(decision: ChooseCardsDecision, index: Index): string {
+export function cardsPrompt(decision: ChooseCardsDecision, index: Index, seatCount = 2): string {
   if (decision.purpose === 'exile') return exilePrompt(decision, index);
   if (decision.purpose === 'behold') return beholdPrompt(decision, index);
   if (decision.purpose === 'move') return movePrompt(decision, index);
@@ -633,7 +639,7 @@ export function cardsPrompt(decision: ChooseCardsDecision, index: Index): string
   if (decision.purpose !== 'discard') return decision.prompt;
   const ward = wardDiscard(decision, index);
   if (ward !== null) return wardPrompt(ward.cost, ward.subject);
-  const unless = unlessDiscardPrompt(decision, index);
+  const unless = unlessDiscardPrompt(decision, index, seatCount);
   if (unless !== null) return unless;
   // D-151 (CR 701.9): "Discard any number of cards", none is an answer.
   if (decision.forCost !== true) return anyNumberPrompt(decision, index) ?? decision.prompt;
