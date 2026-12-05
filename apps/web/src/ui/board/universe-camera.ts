@@ -113,8 +113,11 @@ export function useUniverseCamera(
   const started = useRef(false);
   const outRef = useRef(false);
   const [zoomedOut, setZoomedOut] = useState(false);
+  // Every move of the camera goes through here (the start's too): once the player has moved it, the
+  // start place, which waits for the ground to keep its size, no longer replaces where they went.
   const setZoom = useCallback((z: Zoom) => {
     zoomRef.current = z;
+    started.current = true;
   }, []);
 
   const sizes = useCallback(() => {
@@ -182,12 +185,22 @@ export function useUniverseCamera(
     [groundRef, viewRef, sizes, announce],
   );
 
-  // Your mat at the cards' own size: whole when it fits, else its inner corner (where its cards lie).
+  // Your mat whole: at the cards' own size when it fits, else drawn smaller, down to half size; a mat
+  // still larger than the view then shows its inner corner (where its cards lie).
   const myMatCam = useCallback((): Cam | null => {
     const ground = groundRef.current;
     const m = sizes();
     const mat = ground?.querySelector<HTMLElement>(`[data-mat-seat="${mySeat}"]`);
-    if (m === null || mat === null || mat === undefined) return null;
+    if (m === null || mat === null || mat === undefined || mat.offsetWidth === 0) return null;
+    const s = clamp(
+      Math.min(m.vw / mat.offsetWidth, m.vh / mat.offsetHeight),
+      MIN_SCALE_AT_MOST,
+      1,
+    );
+    const left = mat.offsetLeft * s;
+    const top = mat.offsetTop * s;
+    const w = mat.offsetWidth * s;
+    const h = mat.offsetHeight * s;
     // The inner edge of a mat on the left is its right edge, of one on the right its left edge; a
     // mat alone in its row holds its cards in the middle.
     const inner = mat.classList.contains('u-col-1')
@@ -197,22 +210,17 @@ export function useUniverseCamera(
         : 'middle';
     const innerBottom = mat.classList.contains('u-row-1');
     const x =
-      mat.offsetWidth <= m.vw || inner === 'middle'
-        ? m.vw / 2 - (mat.offsetLeft + mat.offsetWidth / 2)
+      w <= m.vw || inner === 'middle'
+        ? m.vw / 2 - (left + w / 2)
         : inner === 'right'
-          ? m.vw - (mat.offsetLeft + mat.offsetWidth)
-          : -mat.offsetLeft;
-    const y =
-      mat.offsetHeight <= m.vh
-        ? m.vh / 2 - (mat.offsetTop + mat.offsetHeight / 2)
-        : innerBottom
-          ? m.vh - (mat.offsetTop + mat.offsetHeight)
-          : -mat.offsetTop;
+          ? m.vw - (left + w)
+          : -left;
+    const y = h <= m.vh ? m.vh / 2 - (top + h / 2) : innerBottom ? m.vh - (top + h) : -top;
     // On an axis where the whole ground fits, it stays in the middle (a pan may still move it).
     return {
-      x: m.gw <= m.vw ? (m.vw - m.gw) / 2 : x,
-      y: m.gh <= m.vh ? (m.vh - m.gh) / 2 : y,
-      s: 1,
+      x: m.gw * s <= m.vw ? (m.vw - m.gw * s) / 2 : x,
+      y: m.gh * s <= m.vh ? (m.vh - m.gh * s) / 2 : y,
+      s,
     };
   }, [groundRef, sizes, mySeat]);
 
@@ -323,6 +331,7 @@ export function useUniverseCamera(
       if (!moved) {
         if (Math.hypot(dx, dy) < DRAG_SLOP) return;
         moved = true;
+        started.current = true;
         view.setPointerCapture(e.pointerId);
         view.classList.add('u-dragging');
       }
@@ -354,6 +363,7 @@ export function useUniverseCamera(
       }
       const dx = e.deltaX === 0 ? e.deltaY : e.deltaX;
       const dy = e.deltaX === 0 ? 0 : e.deltaY;
+      started.current = true;
       apply({ x: cam.current.x - dx, y: cam.current.y - dy, s: cam.current.s }, false);
     };
     view.addEventListener('pointerdown', onDown);
