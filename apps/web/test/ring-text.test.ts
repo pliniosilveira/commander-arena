@@ -173,3 +173,29 @@ test('the tooltip of the Ring chip says what each level does and which are on', 
   expect(four).toContain('tempted this player 4 times.');
   expect(four).not.toContain('[from');
 });
+
+test('with several opponents the words name the numbered opponent whose ability it is (#641)', () => {
+  const attacks: Trigger = { kind: 'attacks', what: { kind: 'this' } };
+  const damage: Trigger = { kind: 'dealsCombatDamage', what: { kind: 'this' }, to: 'player' };
+  const monarchHit: Trigger = {
+    kind: 'dealsCombatDamage',
+    what: { types: ['creature'] },
+    to: 'player',
+  };
+  // Opponent 2 is seat 2 for the viewer in seat 0 at a table of three.
+  const who = { seat: 2, viewer: 0, seatCount: 3 };
+  expect(inherentTriggerWording(attacks, false, who)).toBe(
+    "Whenever Opponent 2's Ring-bearer attacks, they draw a card, then discard a card.",
+  );
+  expect(inherentTriggerWording({ kind: 'endStep' } as Trigger, false, who)).toBe(
+    "At the beginning of Opponent 2's end step, they draw a card.",
+  );
+  expect(inherentTriggerWording(monarchHit, false, who)).toBe(
+    'Whenever a creature deals combat damage to Opponent 2, its controller becomes the monarch.',
+  );
+  expect(inherentTriggerWording(damage, false, who)).toContain("Opponent 2's Ring-bearer");
+  // two seats keep the words of the 1v1 game
+  expect(inherentTriggerWording(attacks, false, { seat: 1, viewer: 0, seatCount: 2 })).toBe(
+    "Whenever the opponent's Ring-bearer attacks, they draw a card, then discard a card.",
+  );
+});

@@ -48,7 +48,11 @@ export function stackWording(
     inherent && item.ability !== undefined
       ? showsRuleText(item.name)
         ? item.oracleText
-        : inherentWording(item.ability, item.controller === viewer)
+        : inherentWording(item.ability, item.controller === viewer, {
+            seat: item.controller,
+            viewer,
+            seatCount,
+          })
       : null;
   // Suspend's and Madness's abilities are the engine's own (D-128): "Remove a time counter from Name."
   // A delayed trigger of an effect says "the next turn's upkeep" (CR 603.7).

@@ -184,6 +184,7 @@ function PreviewDetails({ object }: { object: ObjectView }) {
     const taken = controlFact(object, {
       viewer: view.viewer,
       activeSeat: view.activeSeat,
+      seatCount: view.seats.length,
       nameOf: (id) => findObject(view, id)?.name ?? null,
     });
     if (taken !== null) facts.push(taken);
