@@ -59,7 +59,11 @@ export function stackWording(
   const later =
     inherent || item.ability === undefined
       ? null
-      : laterAbilityWords(item.ability, item.name, mine);
+      : laterAbilityWords(item.ability, item.name, mine, {
+          seat: item.controller,
+          viewer,
+          seatCount,
+        });
   // Storm's and Replicate's triggers say what they copy (D-129).
   const copies =
     inherent || item.ability === undefined ? null : copyAbilityWords(item.ability, source);

@@ -241,7 +241,7 @@ function PreviewDetails({ object }: { object: ObjectView }) {
   }
   // CR 709.5c (Room): which halves are unlocked and which are locked, and what unlocking a locked half costs.
   facts.push(...roomFacts(object));
-  if (view !== null) facts.push(...laterFacts(object, view.viewer));
+  if (view !== null) facts.push(...laterFacts(object, view.viewer, view.seats.length));
   const kicked = kickedWords(object);
   if (kicked !== null) facts.push(`${kicked.charAt(0).toUpperCase()}${kicked.slice(1)}`);
   const replicated = replicatedWords(object);

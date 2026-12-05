@@ -10,6 +10,8 @@
  * than the view has, so the other player's page cannot show what the card is.
  */
 import type { ObjectView, StackAbility, TriggerStep } from '@commander-arena/engine';
+import type { AbilityOwner } from './monarch-text';
+import { midPossessiveOf } from './seat-name';
 
 export type SpecialAction = NonNullable<ObjectView['specialActions']>[number];
 
@@ -145,11 +147,13 @@ export function laterAbilityWords(
   ability: StackAbility,
   name: string,
   mine: boolean,
+  /** Whose ability it is when it is not the viewer's: named by number at a table of several (issue 642). */
+  owner?: AbilityOwner,
 ): { readonly when: string; readonly does: string } | null {
   const { effect } = ability;
   if (effect.kind === 'removeTimeCounter') {
     return {
-      when: `At the beginning of ${mine ? 'your' : "the opponent's"} upkeep`,
+      when: `At the beginning of ${mine ? 'your' : midPossessiveOf(owner?.seat ?? 1, owner?.viewer ?? 0, owner?.seatCount ?? 2)} upkeep`,
       does: `Remove a time counter from ${name}.`,
     };
   }
@@ -290,17 +294,17 @@ export function exileMarks(o: ObjectView): readonly string[] {
 }
 
 /** The facts the preview panel lists for such a card; empty for any other. */
-export function laterFacts(o: ObjectView, viewer: number): readonly string[] {
+export function laterFacts(o: ObjectView, viewer: number, seatCount = 2): readonly string[] {
   if (o.zone !== 'exile') return [];
   if (isHiddenFaceDown(o)) {
     return [
       // The view cannot tell a foretold card from one Hideaway exiled, and says neither (D-145).
-      `A face-down card in exile: ${o.owner === viewer ? 'yours' : "the opponent's"}. You cannot look at it`,
+      `A face-down card in exile: ${o.owner === viewer ? 'yours' : midPossessiveOf(o.owner, viewer, seatCount)}. You cannot look at it`,
     ];
   }
   if (isLookedAtFaceDown(o)) {
     return [
-      `Exiled face down: only you can look at it, for as long as it stays in exile. You may play it from exile${o.owner === viewer ? '' : " (it is the opponent's card)"}`,
+      `Exiled face down: only you can look at it, for as long as it stays in exile. You may play it from exile${o.owner === viewer ? '' : ` (it is ${midPossessiveOf(o.owner, viewer, seatCount)} card)`}`,
     ];
   }
   if (isOwnHideaway(o)) {
