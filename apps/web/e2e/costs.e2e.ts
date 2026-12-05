@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { handCard, mine } from './harness/locators';
+import { leaveHand } from './harness/pointer';
 import { toggleSetting } from './harness/settings';
 import { settled } from './harness/settle';
 
@@ -60,6 +61,8 @@ async function playUntil(
       if ((await cards.count()) > 0) {
         await cards.first().click();
       } else if (commander && (await cmdr.count()) > 0) {
+        // The commander chip is in the strip just above the hand, where a lifted hand card reaches.
+        await leaveHand(page);
         await cmdr.first().click();
       } else if ((await primary(page).count()) > 0 && (await primary(page).isEnabled())) {
         await primary(page).click();

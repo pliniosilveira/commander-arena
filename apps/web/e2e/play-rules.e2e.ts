@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { handCard, handLand, mine } from './harness/locators';
+import { leaveHand } from './harness/pointer';
 import { toggleSetting } from './harness/settings';
 import { settled } from './harness/settle';
 
@@ -98,6 +99,8 @@ test('the top card shows for you, never for the opponent, and hovers like any ca
   const whole = page.getByRole('button', { name: /^Whole table/ });
   if ((await whole.count()) > 0) await whole.click();
   await settled(page);
+  // The pile is in the strip just above the hand, where a lifted hand card reaches.
+  await leaveHand(page);
   await topCard(page).hover();
   await expect(page.locator('.board-preview-card')).toHaveAttribute('data-preview-id', id ?? '');
   await page.mouse.move(0, 0);

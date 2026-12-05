@@ -47,8 +47,6 @@ const DRAG_SLOP = 5;
 const INTERACTIVE = 'a, input, select, textarea, [draggable="true"], .u-controls';
 /** The ground may be pulled this far past its edges (a share of the view), so what a panel covers can be brought out. */
 const SLACK = 0.3;
-/** The game starts on the whole table when it shows the cards at least this large; else on your mat. */
-const START_WHOLE_MIN = 0.8;
 /** How long the ground keeps its size before the camera takes its start place, in milliseconds. */
 const START_SETTLE_MS = 250;
 /** The free zoom goes from the whole table (or half size, when the whole table is larger) to this. */
@@ -270,7 +268,7 @@ export function useUniverseCamera(
   );
 
   // The minimum size of a mat follows the view; a change of the view or the ground keeps the ground
-  // in reach (and whole, at the whole stop). The first measure picks where the game starts.
+  // in reach (and whole, at the whole stop). The game starts on the whole table once the ground keeps its size.
   useLayoutEffect(() => {
     const view = viewRef.current;
     const ground = groundRef.current;
@@ -285,14 +283,10 @@ export function useUniverseCamera(
         window.clearTimeout(startTimer);
         startTimer = window.setTimeout(() => {
           if (started.current || view.clientWidth === 0 || ground.offsetWidth === 0) return;
-          started.current = true;
-          if (fitScale() >= START_WHOLE_MIN) {
-            setZoom('whole');
-            apply(wholeCam(), false);
-          } else {
-            setZoom('normal');
-            apply(myMatCam() ?? { x: 0, y: 0, s: 1 }, false);
-          }
+          // The game starts on the whole table, every board in view, however small that draws the
+          // cards: the wheel, Z or H brings them close enough to read.
+          setZoom('whole');
+          apply(wholeCam(), false);
         }, START_SETTLE_MS);
         return;
       }
@@ -307,7 +301,7 @@ export function useUniverseCamera(
       window.clearTimeout(startTimer);
       observer.disconnect();
     };
-  }, [viewRef, groundRef, fitScale, wholeCam, apply, myMatCam, setZoom]);
+  }, [viewRef, groundRef, wholeCam, apply, setZoom]);
 
   // Pan: a drag with the mouse on the ground (a press that does not move is still a click), or Shift
   // with the wheel. The wheel without Shift zooms.
