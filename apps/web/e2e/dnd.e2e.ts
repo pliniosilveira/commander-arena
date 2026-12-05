@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { leaveHand } from './harness/pointer';
 import { untilHandPlayable } from './harness/resolve';
 import { dragToStack } from './harness/settings';
 import { settled } from './harness/settle';
@@ -175,8 +176,14 @@ test('hovering still previews a card after a card was dragged out of the hand, a
   await settled(page);
   const preview = page.getByRole('complementary', { name: 'Card preview' });
   const other = hand(page).first();
-  await other.hover();
-  await expect(preview.locator('[data-preview-id]')).toBeVisible();
+  // The drag scrolled the hand's fan (Playwright's scroll into view, `leaveHand`), so the card is
+  // not where the pointer goes: the fan is put back to rest, and the hover made again from outside
+  // the card until the panel shows.
+  await expect(async () => {
+    await leaveHand(page);
+    await other.hover();
+    await expect(preview.locator('[data-preview-id]')).toBeVisible({ timeout: 1500 });
+  }).toPass();
   await page.keyboard.press('Escape');
   await mine(page).locator('[data-object-id]', { hasText: 'Plains' }).hover();
   await expect(preview.locator('[data-preview-id]')).toContainText('Plains');

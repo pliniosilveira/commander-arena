@@ -385,7 +385,7 @@ export function PlayerStrip({
     .join(' ');
   // The piles and the commander's card are as wide as a land on the battlefield (`rowSpec`), and show
   // the whole card (488:680).
-  const pileW = rowSpec('land', textScale).tileW;
+  const pileW = rowSpec(textScale).tileW;
   const sizes = {
     '--pile-w': `${pileW}px`,
     '--pile-h': `${Math.round((pileW * 680) / 488)}px`,

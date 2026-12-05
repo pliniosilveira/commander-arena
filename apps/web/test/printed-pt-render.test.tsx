@@ -76,10 +76,12 @@ describe('power and toughness against the printed ones, on the tile', () => {
     expect(html).toContain('aria-label="SYNTHETIC Bear, 1/1, printed 2/2, tapped"');
   });
 
-  test('the printed values draw the badge as before, with nothing added', () => {
+  test('the printed values are marked as printed, so the whole card shows its own box', () => {
     setGameImages([[bear], []]);
     const html = tile(creature());
-    expect(badge(html)).toBe('<span class="board-stat board-stat-pt">2/2</span>');
+    expect(badge(html)).toBe(
+      '<span class="board-stat board-stat-pt" data-as-printed="" data-chars="3">2/2</span>',
+    );
     expect(html).toContain('aria-label="SYNTHETIC Bear, 2/2"');
     expect(html).not.toContain('data-pt');
   });
@@ -87,8 +89,29 @@ describe('power and toughness against the printed ones, on the tile', () => {
   test('a card whose printed values the app does not know is never marked', () => {
     setGameImages([[], []]);
     const html = tile(creature({ power: 9, toughness: 9 }));
-    expect(badge(html)).toBe('<span class="board-stat board-stat-pt">9/9</span>');
+    expect(badge(html)).toBe('<span class="board-stat board-stat-pt" data-chars="3">9/9</span>');
     expect(html).toContain('aria-label="SYNTHETIC Bear, 9/9"');
+  });
+
+  test('a printed star is never the same as a number', () => {
+    const star = {
+      name: 'SYNTHETIC Bear',
+      faces: [{ name: 'SYNTHETIC Bear', power: '*', toughness: '*', imageUris: null }],
+    } as unknown as StoredCard;
+    setGameImages([[star], []]);
+    const html = tile(creature({ power: 29, toughness: 29 }));
+    expect(badge(html)).toBe('<span class="board-stat board-stat-pt" data-chars="5">29/29</span>');
+  });
+
+  test('damage on a creature with its printed values keeps the badge drawn', () => {
+    setGameImages([[bear], []]);
+    expect(badge(tile(creature({ damage: 1 })))).not.toContain('data-as-printed');
+  });
+
+  test('the badge says how many characters it holds, so a long number steps down a size', () => {
+    setGameImages([[bear], []]);
+    expect(badge(tile(creature({ power: 13, toughness: 13 })))).toContain('data-chars="5"');
+    expect(badge(tile(creature({ power: 10, toughness: 2 })))).toContain('data-chars="4"');
   });
 
   test('a pile of equal permanents says it once, for all of them', () => {

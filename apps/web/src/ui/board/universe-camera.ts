@@ -1,7 +1,8 @@
 /**
  * The camera over the table (`Universe.tsx`). All mats lie on one ground larger than the screen when the boards are full. The player moves it:
- * a drag on the ground (on a card too, when the press moves) or a two-finger scroll pans it; the
- * mouse wheel, a pinch or the keys - and + zoom freely, and Z switches between the cards' own size
+ * a drag on the ground (on a card too, when the press moves) or Shift with the wheel pans it; the
+ * wheel (a mouse wheel or a trackpad's scroll), a pinch or the keys - and + zoom freely around the
+ * pointer, up to four times the cards' own size, and Z switches between the cards' own size
  * and the whole table. The game never moves it by itself.
  *
  * What it promises the rest of the page: overlays that measure tiles (block arrows, stack arrows, a
@@ -46,16 +47,13 @@ const DRAG_SLOP = 5;
 const INTERACTIVE = 'a, input, select, textarea, [draggable="true"], .u-controls';
 /** The ground may be pulled this far past its edges (a share of the view), so what a panel covers can be brought out. */
 const SLACK = 0.3;
-/** The game starts on the whole table when it shows the cards at least this large; else on your mat. */
-const START_WHOLE_MIN = 0.8;
 /** How long the ground keeps its size before the camera takes its start place, in milliseconds. */
 const START_SETTLE_MS = 250;
 /** The free zoom goes from the whole table (or half size, when the whole table is larger) to this. */
-const MAX_SCALE = 1.5;
+const MAX_SCALE = 4;
 const MIN_SCALE_AT_MOST = 0.5;
-/** One step of a key or a button, and of one notch of a mouse wheel. */
+/** One step of a key or a button. */
 const KEY_STEP = 1.25;
-const WHEEL_NOTCH = 1.15;
 /** One move of a button or a key, in milliseconds. */
 const MOVE_MS = 220;
 
@@ -99,12 +97,6 @@ export interface UniverseCamera {
   readonly toMyMat: () => void;
 }
 
-/** A wheel event from a mouse wheel (notches), not from a trackpad (a smooth scroll in both directions). */
-function isMouseWheel(e: WheelEvent): boolean {
-  if (e.deltaMode !== 0) return true;
-  return e.deltaX === 0 && Number.isInteger(e.deltaY) && Math.abs(e.deltaY) >= 50;
-}
-
 /**
  * The camera of one universe: `view` clips, `ground` holds the mats and is moved. `mySeat` is the mat
  * "My mat" brings back. The minimum size of a mat follows the view (`--u-view-w`, `--u-view-h`).
@@ -119,8 +111,11 @@ export function useUniverseCamera(
   const started = useRef(false);
   const outRef = useRef(false);
   const [zoomedOut, setZoomedOut] = useState(false);
+  // Every move of the camera goes through here (the start's too): once the player has moved it, the
+  // start place, which waits for the ground to keep its size, no longer replaces where they went.
   const setZoom = useCallback((z: Zoom) => {
     zoomRef.current = z;
+    started.current = true;
   }, []);
 
   const sizes = useCallback(() => {
@@ -181,17 +176,29 @@ export function useUniverseCamera(
       }
       ground.style.transition = animate ? `transform ${MOVE_MS}ms ease` : 'none';
       ground.style.transform = `translate(${placed.x}px, ${placed.y}px) scale(${placed.s})`;
+      // The camera's scale, so a mark that must keep its size on screen (the active mat's glow) can undo it.
+      ground.style.setProperty('--cam-s', String(placed.s));
       announce(animate ? MOVE_MS : 0);
     },
     [groundRef, viewRef, sizes, announce],
   );
 
-  // Your mat at the cards' own size: whole when it fits, else its inner corner (where its cards lie).
+  // Your mat whole: at the cards' own size when it fits, else drawn smaller, down to half size; a mat
+  // still larger than the view then shows its inner corner (where its cards lie).
   const myMatCam = useCallback((): Cam | null => {
     const ground = groundRef.current;
     const m = sizes();
     const mat = ground?.querySelector<HTMLElement>(`[data-mat-seat="${mySeat}"]`);
-    if (m === null || mat === null || mat === undefined) return null;
+    if (m === null || mat === null || mat === undefined || mat.offsetWidth === 0) return null;
+    const s = clamp(
+      Math.min(m.vw / mat.offsetWidth, m.vh / mat.offsetHeight),
+      MIN_SCALE_AT_MOST,
+      1,
+    );
+    const left = mat.offsetLeft * s;
+    const top = mat.offsetTop * s;
+    const w = mat.offsetWidth * s;
+    const h = mat.offsetHeight * s;
     // The inner edge of a mat on the left is its right edge, of one on the right its left edge; a
     // mat alone in its row holds its cards in the middle.
     const inner = mat.classList.contains('u-col-1')
@@ -201,22 +208,17 @@ export function useUniverseCamera(
         : 'middle';
     const innerBottom = mat.classList.contains('u-row-1');
     const x =
-      mat.offsetWidth <= m.vw || inner === 'middle'
-        ? m.vw / 2 - (mat.offsetLeft + mat.offsetWidth / 2)
+      w <= m.vw || inner === 'middle'
+        ? m.vw / 2 - (left + w / 2)
         : inner === 'right'
-          ? m.vw - (mat.offsetLeft + mat.offsetWidth)
-          : -mat.offsetLeft;
-    const y =
-      mat.offsetHeight <= m.vh
-        ? m.vh / 2 - (mat.offsetTop + mat.offsetHeight / 2)
-        : innerBottom
-          ? m.vh - (mat.offsetTop + mat.offsetHeight)
-          : -mat.offsetTop;
+          ? m.vw - (left + w)
+          : -left;
+    const y = h <= m.vh ? m.vh / 2 - (top + h / 2) : innerBottom ? m.vh - (top + h) : -top;
     // On an axis where the whole ground fits, it stays in the middle (a pan may still move it).
     return {
-      x: m.gw <= m.vw ? (m.vw - m.gw) / 2 : x,
-      y: m.gh <= m.vh ? (m.vh - m.gh) / 2 : y,
-      s: 1,
+      x: m.gw * s <= m.vw ? (m.vw - m.gw * s) / 2 : x,
+      y: m.gh * s <= m.vh ? (m.vh - m.gh * s) / 2 : y,
+      s,
     };
   }, [groundRef, sizes, mySeat]);
 
@@ -266,7 +268,7 @@ export function useUniverseCamera(
   );
 
   // The minimum size of a mat follows the view; a change of the view or the ground keeps the ground
-  // in reach (and whole, at the whole stop). The first measure picks where the game starts.
+  // in reach (and whole, at the whole stop). The game starts on the whole table once the ground keeps its size.
   useLayoutEffect(() => {
     const view = viewRef.current;
     const ground = groundRef.current;
@@ -281,14 +283,10 @@ export function useUniverseCamera(
         window.clearTimeout(startTimer);
         startTimer = window.setTimeout(() => {
           if (started.current || view.clientWidth === 0 || ground.offsetWidth === 0) return;
-          started.current = true;
-          if (fitScale() >= START_WHOLE_MIN) {
-            setZoom('whole');
-            apply(wholeCam(), false);
-          } else {
-            setZoom('normal');
-            apply(myMatCam() ?? { x: 0, y: 0, s: 1 }, false);
-          }
+          // The game starts on the whole table, every board in view, however small that draws the
+          // cards: the wheel, Z or H brings them close enough to read.
+          setZoom('whole');
+          apply(wholeCam(), false);
         }, START_SETTLE_MS);
         return;
       }
@@ -303,9 +301,10 @@ export function useUniverseCamera(
       window.clearTimeout(startTimer);
       observer.disconnect();
     };
-  }, [viewRef, groundRef, fitScale, wholeCam, apply, myMatCam, setZoom]);
+  }, [viewRef, groundRef, wholeCam, apply, setZoom]);
 
-  // Pan: a drag with the mouse on the ground (a press that does not move is still a click), or the wheel.
+  // Pan: a drag with the mouse on the ground (a press that does not move is still a click), or Shift
+  // with the wheel. The wheel without Shift zooms.
   useEffect(() => {
     const view = viewRef.current;
     if (view === null) return;
@@ -326,6 +325,7 @@ export function useUniverseCamera(
       if (!moved) {
         if (Math.hypot(dx, dy) < DRAG_SLOP) return;
         moved = true;
+        started.current = true;
         view.setPointerCapture(e.pointerId);
         view.classList.add('u-dragging');
       }
@@ -345,20 +345,19 @@ export function useUniverseCamera(
     };
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      // A pinch on a trackpad (the browser sends it with Ctrl) and a mouse wheel zoom around the
-      // pointer; a two-finger scroll on a trackpad pans.
-      if (e.ctrlKey || isMouseWheel(e)) {
+      // The wheel always zooms around the pointer (a mouse wheel, a smooth wheel, a
+      // trackpad scroll or pinch); Shift + wheel pans. A drag on the ground pans too.
+      if (!e.shiftKey) {
         const r = view.getBoundingClientRect();
-        const factor = e.ctrlKey
-          ? Math.exp(-e.deltaY * 0.01)
-          : e.deltaY < 0
-            ? WHEEL_NOTCH
-            : 1 / WHEEL_NOTCH;
+        const lines = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
+        const dy = clamp(e.deltaY * lines, -120, 120);
+        const factor = e.ctrlKey ? Math.exp(-dy * 0.01) : Math.exp(-dy * 0.0015);
         zoomAt(factor, e.clientX - r.left, e.clientY - r.top, false);
         return;
       }
-      const dx = e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX;
-      const dy = e.shiftKey && e.deltaX === 0 ? 0 : e.deltaY;
+      const dx = e.deltaX === 0 ? e.deltaY : e.deltaX;
+      const dy = e.deltaX === 0 ? 0 : e.deltaY;
+      started.current = true;
       apply({ x: cam.current.x - dx, y: cam.current.y - dy, s: cam.current.s }, false);
     };
     view.addEventListener('pointerdown', onDown);

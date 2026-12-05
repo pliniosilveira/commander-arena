@@ -8,16 +8,16 @@ import { type CSSProperties, useMemo } from 'react';
 import { useTextScale } from '../panels/text-size';
 import { HostStack } from './Attached';
 import { pileHeight } from './attach';
-import { CARD_TOP_ASPECT } from './card-top';
+import { CARD_ASPECT, TILE_HEIGHT } from './card-image';
 import { clusterWidth, groupLands, type LandColumn, type LandSpec, layoutLands } from './lands';
 import type { RowProps } from './row-shape';
 import { Tile } from './Tile';
 
-/** The sizes of the land row for a text size scale: tiles in the shape of a card's top (`card-top.ts`). */
+/** The sizes of the land row for a text size scale: whole cards as tall as every other row's. */
 export function landSpec(scale: number): LandSpec {
   return {
-    maxTile: Math.round(88 * scale),
-    aspect: CARD_TOP_ASPECT,
+    maxTile: Math.round(TILE_HEIGHT * scale),
+    aspect: CARD_ASPECT,
   };
 }
 

@@ -392,20 +392,13 @@ describe('attachments are drawn under their host (CR 301.5, 303.4)', () => {
     expect(pileHeight(163, 0)).toBe(163);
     expect(pileHeight(163, 1)).toBe(163 + 65);
     expect(pileHeight(163, 3)).toBe(163 + 3 * 65);
-    // A tile has the shape of a card's top: wider than tall.
-    const plain = rowSpec('creature');
-    expect(plain.tileW).toBeGreaterThan(plain.tileH);
+    // A tile has the shape of a whole card: taller than wide.
+    const plain = rowSpec();
+    expect(plain.tileW).toBeLessThan(plain.tileH);
   });
 
-  test('the biggest tiles are a quarter bigger than before issue 137 (108, 84 and 70)', () => {
-    // Every tile at the full size of its kind. Before D-240 these were 108, 84 and 70.
-    expect(rowSpec('creature').tileH).toBe(136);
-    expect(rowSpec('other').tileH).toBe(88);
-    expect(rowSpec('land').tileH).toBe(88);
-    expect(136 / 108).toBeGreaterThan(1.2);
-    expect(136 / 108).toBeLessThan(1.3);
-    expect(105 / 84).toBeCloseTo(1.25, 2);
-    expect(88 / 70).toBeGreaterThan(1.25);
+  test('every row draws its cards at one size, large enough to read', () => {
+    expect(rowSpec()).toEqual({ tileH: 260, tileW: 187 });
   });
 
   test('tokens that differ in their attachments never group', () => {

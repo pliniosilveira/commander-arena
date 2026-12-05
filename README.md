@@ -139,7 +139,7 @@ Your imported decks are saved in your browser and appear on the **My decks** pag
 ## Controls
 
 - **Click or drag** a card to play it.
-- **Move the table** by dragging it (on a card too) or with a two-finger scroll on a trackpad. The mouse wheel or a pinch zooms; **Z** switches between the cards at full size and the whole table, **H** brings your own mat back, and **-** and **+** zoom out and in.
+- **Move the table** (the game opens on the whole table) by dragging it (on a card too) or with **Shift** and the mouse wheel. The mouse wheel, a two-finger scroll or a pinch zooms around the pointer, close enough to read every card; **Z** switches between the cards at full size and the whole table, **H** brings your own mat back, and **-** and **+** zoom out and in.
 - **Double-click an opponent's name** to give them a name of your own. This browser remembers it.
 - **Hover** over a card to see it larger. Any action you take closes it. A double-faced card in your hand, graveyard or exile has a button in the preview, and the key **T**, that turn it to its other face.
 - **Space** passes or confirms. The button always says where it takes you.
@@ -151,7 +151,7 @@ If the opponent makes a move you think is a mistake, press **That was a dumb mov
 
 Every finished game is kept on your device only, in this browser (the last 200 games, up to 10 MB). **Help us improve the AI**, at the foot of the menu, can delete them or share them all: it downloads one file and opens a GitHub issue to drag it into. The file holds every move and every decklist of those games, and it becomes public once the issue is submitted; GitHub needs an account.
 
-The game passes for you when there is nothing to decide, and it always stops to show you an opponent's spell before it happens. **Settings** has the theme, text size, animation speed, where the game stops, and Concede.
+The game passes for you when there is nothing to decide, and it always stops to show you an opponent's spell before it happens. **Settings** has the theme, text size, animation speed, the turn sound (a short chime when a turn starts, on by default), where the game stops, and Concede.
 
 ## Playing against Claude (bring your own key)
 

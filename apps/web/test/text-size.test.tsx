@@ -65,8 +65,8 @@ describe('the text size setting', () => {
 
 describe('tile sizes follow the text size', () => {
   test('a row grows its tiles by the scale, in both directions', () => {
-    const normal = rowSpec('creature');
-    const large = rowSpec('creature', TEXT_SCALES.large);
+    const normal = rowSpec();
+    const large = rowSpec(TEXT_SCALES.large);
     expect(large.tileH).toBe(Math.round(normal.tileH * TEXT_SCALES.large));
     expect(large.tileW).toBeGreaterThan(normal.tileW);
   });

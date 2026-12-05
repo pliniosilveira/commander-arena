@@ -129,13 +129,19 @@ export function fitMats(
       mat.style.setProperty(LINE, `${line}px`);
       return measureMat(mat, cellWidth);
     };
-    // Every row on one line: the widest the lines need to be.
-    const single = measure(100000).width - padX;
+    // Every row on one line: the widest the lines need to be. A zone's line is 24px narrower than
+    // the mat's line (`.board-zone > .board-row > .board-row-scroll`) and the zone's own padding and
+    // border are counted in its width, so the line needs those 24px back, or its last card wraps
+    // (issue 787: a mat grew upward by one card while it had room sideways).
+    const single = measure(100000).width - padX + 24;
     const line = fitWidth(
       { min: Math.max(160, cellWidth - padX - 4), max: single, aspect: cellHeight / cellWidth },
       measure,
     );
-    mat.dataset.fitLine = String(line);
+    // Issue 787: the table moves, so a mat grows sideways before its lines wrap: a line wraps only
+    // once it would be wider than two views.
+    const wide = Math.min(Math.max(single, line), Math.max(line, 2 * view.width));
+    mat.dataset.fitLine = String(Math.round(wide));
   }
   // Each mat at its own fit first, so a column is as wide as its widest mat needs now.
   for (const mat of all) {

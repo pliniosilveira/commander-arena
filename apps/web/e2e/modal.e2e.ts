@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { handCard, permanentTarget } from './harness/locators';
+import { leaveHand } from './harness/pointer';
 import { showAllLogLines, toggleSetting } from './harness/settings';
 import { settled } from './harness/settle';
 
@@ -262,6 +263,8 @@ test('one legal set is chosen without a dialog: "choose two" with only two modes
   await expect(
     page.getByText('Mode 2: Target player gains 3 life. Choose a target for SYNTHETIC Twin Charm.'),
   ).toBeVisible();
+  // The life box is in the strip just above the hand, where the lifted card clicked above reaches.
+  await leaveHand(page);
   await page.locator('.board-life[data-seat="0"]').click();
   await primary(page).click();
   // The log says the choice was made for the player (a detail line).

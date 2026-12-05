@@ -195,10 +195,19 @@ test('issue 58: the active player is marked by the border alone, on all four sid
   const ring = (selector: string): Promise<string> =>
     page.locator(selector).evaluate((el) => getComputedStyle(el).boxShadow);
   expect(active.strip.borderLeft).toBe(edge);
-  // A computed shadow reads "..., rgb(217, 164, 65) 0px 0px 0px 2px, ...": the ring is 2px of spread.
-  expect(await ring('.tbl-mat[data-mat-tone="me"].is-active-mat')).toContain(
-    `${edge} 0px 0px 0px 2px`,
+  // A computed shadow reads "..., rgb(217, 164, 65) 0px 0px 0px 2px, ...": the ring is 2px of spread
+  // on the screen, so on the mat 2px divided by the camera's scale (`--cam-s`, universe.css).
+  const meRing = await ring('.tbl-mat[data-mat-tone="me"].is-active-mat');
+  const camScale = Number(
+    await page
+      .locator('[data-table-cam]')
+      .evaluate((el) => getComputedStyle(el).getPropertyValue('--cam-s') || '1'),
   );
+  const spread = new RegExp(`${edge.replace(/[()]/g, '\\$&')} 0px 0px 0px ([\\d.]+)px`).exec(
+    meRing,
+  );
+  expect(spread, meRing).not.toBeNull();
+  expect(Number(spread?.[1]) * camScale).toBeCloseTo(2, 1);
   for (const part of [active.strip, active.field, active.hand]) {
     expect(part.shadow).toBe('none');
   }
