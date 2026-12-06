@@ -190,7 +190,7 @@ pnpm dev
 
 ## Support the project
 
-Commander Arena is free and stays free: every card, deck and feature is open to everyone. If you enjoy it, you can help pay for its upkeep through [GitHub Sponsors](https://github.com/sponsors/pliniosilveira). Sponsoring is a thank-you, not a purchase: it unlocks nothing in the game. The start screen has the same link.
+Enjoying Commander Arena? I build it in my spare time and keep it free for everyone, always: every card, deck and feature is open to all. If it has earned a spot in your playgroup, [tap a little mana for the project](https://github.com/sponsors/pliniosilveira) on GitHub Sponsors. Sponsoring unlocks nothing in the game; the start screen has the same link.
 
 ## Credits
 

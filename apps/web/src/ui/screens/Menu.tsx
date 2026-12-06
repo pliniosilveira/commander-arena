@@ -314,11 +314,12 @@ export function Menu() {
       <GameHistoryCard />
 
       <p className="scr-help scr-support" data-testid="support-line">
-        Commander Arena is free for everyone. If you enjoy it, you can{' '}
+        Enjoying Commander Arena? I build it in my spare time and keep it free for everyone, always.
+        If it has earned a spot in your playgroup,{' '}
         <a href={SPONSOR_URL} target="_blank" rel="noopener noreferrer">
-          support the project on GitHub Sponsors
+          tap a little mana for the project
         </a>
-        . Sponsoring is a thank-you: it unlocks nothing in the game.
+        .
       </p>
 
       {step === 'challenge-pick' && (
