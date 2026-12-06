@@ -1312,6 +1312,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.enters-and-cast': permanent((e) => `When ${e}, you gain 1 life.`),
   // Sauron deck (March from the Black Gate): one ability that two events cause.
   'trigger.enters-and-attacks': permanent((e) => `When ${e}, you gain 1 life.`),
+  'trigger.enters-and-first-main': permanent((e) => `When ${e}, you gain 1 life.`),
   // Issue 115 (Titans' Vanguard): a cast trigger and an attack trigger in one ability.
   'trigger.cast-self-and-attacks': permanent((e) => `When ${e}, you gain 1 life.`),
   // Desert Warfare: a sacrifice and a card put into a graveyard in one ability.

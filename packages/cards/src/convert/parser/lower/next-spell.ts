@@ -6,6 +6,7 @@ import type { CardType, Effect, ObjectFilter } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { amountArg, arg, type Effects } from './clauses';
 import { missingFeatures } from './features';
+import { lowerFilter } from './nouns';
 import type { Lowering } from './types';
 
 const NEXT_SPELL_MODIFIER: Lowering<IrClause, Effects> = {
@@ -25,6 +26,24 @@ const NEXT_SPELL_MODIFIER: Lowering<IrClause, Effects> = {
       };
     }
     const types = arg(clause, 'spells');
+    // Võx, Child of the Collective (CR 702.125a): "the next artifact creature spell and the next Spacecraft spell you cast this turn have undaunted": the spell is a noun, read as
+    // any filter of a spell (no zone and no kind of object on the stack: the effect describes a spell being cast).
+    if (types?.kind === 'noun') {
+      const keyword = arg(clause, 'keyword');
+      if (keyword?.kind !== 'keywordName' || keyword.name !== 'undaunted') {
+        return { ok: false, needs: [], at: clause.span, rule: clause.rule };
+      }
+      const lowered = lowerFilter(types);
+      if (!lowered.ok) return lowered;
+      const { zone, stackKind, ...spells } = lowered.value;
+      void zone;
+      void stackKind;
+      return {
+        ok: true,
+        value: [{ kind: 'nextSpellModifier', spells, grants: 'undaunted' }],
+        rule: clause.rule,
+      };
+    }
     // Mutated Cultist (issue 115): "the next spell you cast this turn": no type list, any spell (an empty filter).
     if (types !== undefined && (types.kind !== 'typeList' || types.cardTypes === undefined)) {
       return { ok: false, needs: [], at: clause.span, rule: clause.rule };

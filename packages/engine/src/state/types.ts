@@ -3174,7 +3174,7 @@ export type ContinuousChange =
       readonly seat: SeatId;
       readonly spells: ObjectFilter;
       readonly lessGeneric: number;
-      readonly grants?: 'storm' | 'cascade';
+      readonly grants?: 'storm' | 'cascade' | 'undaunted';
       /** "Can be cast as though it had flash" (Progenitor's Icon, CR 601.3b): the spell may be cast at the timing of an instant (`rules/legality.ts`). */
       readonly flash?: true;
       /** What the source of the effect had chosen as the effect was made, for `chosenType` in `spells` (CR 607.2d). */
