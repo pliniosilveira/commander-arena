@@ -121,6 +121,20 @@ export function checkManaProduction(mp: ManaProduction, path: string, out: Out):
         issue(out, `${path}.counter`, 'counter name must be non-empty');
       }
       break;
+    case 'perCounterRemovedCombination': // paired with the cost that removes any number of counters (validate-mana-ability.ts)
+      if (
+        !Array.isArray(mp.colors) ||
+        mp.colors.length < 2 ||
+        mp.colors.length > 5 ||
+        new Set(mp.colors).size !== mp.colors.length ||
+        !mp.colors.every((c) => isOneOf(c, ['W', 'U', 'B', 'R', 'G']))
+      ) {
+        issue(out, `${path}.colors`, 'two to five different colors of the five');
+      }
+      if (typeof mp.counter !== 'string' || mp.counter === '') {
+        issue(out, `${path}.counter`, 'counter name must be non-empty');
+      }
+      break;
     case 'commanderIdentity':
       break;
     case 'eachColorAmong': // the filter is checked with the mana ability (validate-mana-ability.ts)

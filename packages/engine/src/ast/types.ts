@@ -4012,7 +4012,15 @@ export type Effect =
    * count as `thisWay` `exiledNonland`, for the `reflexive` that follows ("When one or more nonland cards are exiled this way"). Only the cards that went to exile count (a
    * commander the owner puts into the command zone instead was not exiled).
    */
-  | { readonly kind: 'exileOwnGraveyardCard'; readonly players: PlayerSelector }
+  | {
+      readonly kind: 'exileOwnGraveyardCard';
+      readonly players: PlayerSelector;
+      /**
+       * "That player exiles an instant or sorcery card from their graveyard" (Wildfire Devils, CR 701.13): only the cards this filter matches are offered (`zone` is the graveyard, no controller
+       * or owner: the cards are the chooser's own). A player with no such card exiles nothing.
+       */
+      readonly filter?: ObjectFilter;
+    }
   /**
    * "Starting with the next opponent in turn order, each opponent chooses a creature card in your graveyard that hasn't been chosen. Return each card chosen this way to the
    * battlefield under your control." (Rejoin the Fight; CR 101.4, 608.2d, 404.1, 110.2a): each opponent of the controller still in the game, in turn order beginning with the one
@@ -4836,9 +4844,10 @@ export type Effect =
    * resolving ability that has a target, from the top of the stack down, the controller of the resolving ability may choose new targets for it (a `targets` decision with `forCopy`
    * and `subject`), leaving any number of its targets unchanged even if illegal; each new target must be legal for its slot as the spell or ability could have chosen it (for its
    * own controller, as it is now) and the whole final set is checked together. What it divides stays divided. An object with nothing to change is not asked about. Takes no
-   * arguments: the objects are every other spell and ability on the stack when it resolves.
+   * arguments: the objects are every other spell and ability on the stack when it resolves. With `spell` (Wild Ricochet, "You may choose new targets for target instant or
+   * sorcery spell"): only the spell that `target` slot names, if it is still on the stack as this resolves (CR 608.2b).
    */
-  | { readonly kind: 'chooseNewTargets' }
+  | { readonly kind: 'chooseNewTargets'; readonly spell?: ObjectRef }
   /**
    * CR 702.40a (Storm, D-129): "copy it for each other spell that was cast before it this turn. If the spell has any
    * targets, you may choose new targets for any of the copies." The effect of "When you cast this spell" and nothing
@@ -6948,8 +6957,8 @@ export type Effect =
   | {
       readonly kind: 'choosePlayer';
       /** `mostLife`: "Choose a player with the most life or tied for most life" (CR 608.2d, 119.1): the controller of the effect chooses among the players with the greatest life total; one candidate is chosen without asking. */
-      readonly among: 'mostLife' | 'opponent';
-      /** "Choose an opponent at random" (Vial Smasher the Fierce; CR 701.13, 102.2): one opponent still in the game, picked by the seeded generator, nobody is asked. Only with `among` "opponent". */
+      readonly among: 'mostLife' | 'opponent' | 'player';
+      /** "Choose an opponent at random" (Vial Smasher the Fierce; CR 701.13, 102.2): one opponent still in the game, picked by the seeded generator, nobody is asked. Only with `among` "opponent" or "player" ("choose a player at random", Wildfire Devils: any player still in the game, the controller too). */
       readonly random?: true;
       /**
        * "When this creature enters, secretly choose an opponent" (Stalking Leonin; CR 102.2: an opponent; the CR has no rule for choosing a player secretly): the controller of the effect chooses an opponent still in the game
@@ -7285,6 +7294,17 @@ export type ManaProduction =
    * many counters as the mana it needs from this source.
    */
   | { readonly kind: 'perCounterRemoved'; readonly mana: ManaColor; readonly counter: string }
+  /**
+   * "{1}, Remove X storage counters from this artifact: Add X mana in any combination of {B} and/or {R}." (Molten Slagheap; CR 106.1b, 118.3, 122.1, 605.3b): as `perCounterRemoved`, but
+   * each mana is one of the `colors` (two to five different ones) chosen on its own, so the activation names the combination (`Action.combination`) and its size is the number of counters
+   * removed (`Action.removed`, which may be left out then). Only a mana ability that has the `removeCountersAnyNumber` cost of the same kind, and the other way round (`validateCard`).
+   * X = 0 is not modelled: it would pay the rest of the cost for no mana.
+   */
+  | {
+      readonly kind: 'perCounterRemovedCombination';
+      readonly colors: readonly ManaColor[];
+      readonly counter: string;
+    }
   /**
    * "{T}: For each color among permanents you control, add one mana of that color." (Faeburrow Elder; CR 105.2, 106.1b, 605.3b): one mana of each of the colors the permanents
    * `filter` matches on the battlefield have between them (the `colorsAmong` count, colorless is no color), read as the ability is activated for its controller with its permanent as

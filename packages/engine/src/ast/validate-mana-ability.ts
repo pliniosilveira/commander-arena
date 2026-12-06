@@ -176,7 +176,10 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
   if (removesAny.length > 1) {
     issue(out, `${path}.cost`, 'a mana ability removes any number of counters in one cost only');
   }
-  if (removesAny.length === 1 && a.production?.kind !== 'perCounterRemoved') {
+  const perCounter =
+    a.production?.kind === 'perCounterRemoved' ||
+    a.production?.kind === 'perCounterRemovedCombination';
+  if (removesAny.length === 1 && !perCounter) {
     issue(
       out,
       `${path}.production`,
@@ -184,7 +187,8 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
     );
   }
   if (
-    a.production?.kind === 'perCounterRemoved' &&
+    (a.production?.kind === 'perCounterRemoved' ||
+      a.production?.kind === 'perCounterRemovedCombination') &&
     removesAny.length === 1 &&
     removesAny[0]?.kind === 'removeCountersAnyNumber' &&
     removesAny[0].counter !== a.production.counter
@@ -195,7 +199,7 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
       'the mana is made for each counter of the kind the cost removes',
     );
   }
-  if (a.production?.kind === 'perCounterRemoved' && removesAny.length !== 1) {
+  if (perCounter && removesAny.length !== 1) {
     issue(
       out,
       `${path}.cost`,

@@ -105,6 +105,23 @@ const LISTED_COMBINATION = satisfy(
   (r) => r.colors.length <= 4 && new Set(r.colors).size === r.colors.length,
 );
 
+/**
+ * "X mana in any combination of {B} and/or {R}" (Molten Slagheap, CR 106.1b, 107.3, 605.3b): X what the cost of the same mana ability names ("Remove X storage counters from ~"), each mana
+ * one of two to four different listed colors. The lowering reads it only in a mana ability that has that cost.
+ */
+const X_LISTED_COMBINATION = satisfy(
+  map(
+    pattern(
+      /x mana in any combination of (\{[WUBRG]\}(?:(?:, and\/or |, or |, | and\/or | or )\{[WUBRG]\})+)(?![\p{L}\p{N}{])/iu,
+    ),
+    (m) =>
+      [...(m[1] ?? '').matchAll(/\{([WUBRG])\}/gi)].map(
+        (s) => (s[1] ?? '').toUpperCase() as 'W' | 'U' | 'B' | 'R' | 'G',
+      ),
+  ),
+  (colors) => colors.length <= 4 && new Set(colors).size === colors.length,
+);
+
 /** The symbols of a combination as a multiset, for telling two combinations apart. */
 const multiset = (symbols: readonly string[]): string => [...symbols].sort().join('');
 
@@ -212,6 +229,9 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
     // Kami of Whispered Hopes, Astral Cornucopia: a mana ability's count of mana of one chosen color.
     'add x mana of any one color',
     'add x mana in any combination of colors',
+    // Molten Slagheap (CR 106.1b, 107.3): X what the cost "Remove X storage counters from ~" of the mana ability names.
+    'add x mana in any combination of {b} and/or {r}',
+    'add x mana in any combination of {w}, {u}, and/or {g}',
     'add one mana of that color for each charge counter on ~',
     // Issue 144 (Throne of Eldraine): a count of mana of the chosen color.
     'add four mana of the chosen color',
@@ -272,6 +292,11 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
     'add one mana of that color',
     'add x mana of any one color for each creature you control',
     'add x mana of any color',
+    'add x mana in any combination of {b}',
+    'add x mana in any combination of {b} and/or {b}',
+    'add x mana in any combination of {b} and/or {c}',
+    'add x mana in any combination of {b}{r}',
+    'add x mana in any combination of {b} and/or {r} for each creature you control',
     'add two mana of that color for each charge counter on ~',
   ],
   parse: single(
@@ -346,6 +371,11 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
             // Selvala, Heart of the Wilds (CR 106.1b, 107.3c): "X mana in any combination of colors", X what the sentence's ", where X is ..." says; lowered only by a mana ability that has it.
             map(pattern(/x mana in any combination of colors(?![\p{L}\p{N}])/iu), () => ({
               kind: 'anyCombinationX' as const,
+            })),
+            // Molten Slagheap (CR 106.1b, 107.3, 605.3b): "X mana in any combination of {B} and/or {R}", X what the cost of the same mana ability names.
+            map(X_LISTED_COMBINATION, (colors) => ({
+              kind: 'anyCombinationRemoved' as const,
+              colors,
             })),
             // Astral Cornucopia (CR 605.3b, 106.1b): after "Choose a color.", one mana of that color for each of a count; lowered only after that sentence.
             map(pattern(/one mana of that color(?![\p{L}\p{N}])/iu), () => ({

@@ -299,7 +299,9 @@ export function runInstruction(
                 playerStatOf(state, seat, instruction.moreThanYou) >
                   playerStatOf(state, res.controller, instruction.moreThanYou),
             )
-        : alive.filter((seat) => getSeat(state, seat).life === top);
+        : instruction.among === 'player'
+          ? alive // "choose a player at random" (Wildfire Devils): any player still in the game, the controller too
+          : alive.filter((seat) => getSeat(state, seat).life === top);
     // No opponent qualifies: nobody is chosen and the instruction is over (what reads "that player" reads nobody).
     if (candidates.length === 0) return done(state);
     const [only] = candidates;
@@ -2453,12 +2455,19 @@ function runEffect(
 
     case 'chooseNewTargets': {
       // CR 115.7d (Boltbender): one question for each other spell or ability on the stack that has a target, from the top down, run by the stack (`rules/retarget.ts`).
-      const objects = state.stack
-        .slice()
-        .reverse()
-        .filter(
-          (id) => id !== res.object && (state.objects[id]?.stack?.chosenTargets.length ?? 0) > 0,
-        );
+      const named =
+        effect.spell === undefined
+          ? null
+          : resolveObjects(state, effect.spell, ctx, targets).filter((id) =>
+              state.stack.includes(id),
+            );
+      const objects = (
+        named ??
+        state.stack
+          .slice()
+          .reverse()
+          .filter((id) => id !== res.object)
+      ).filter((id) => (state.objects[id]?.stack?.chosenTargets.length ?? 0) > 0);
       return done(
         state,
         [],
@@ -4985,7 +4994,7 @@ function runEffect(
       // CR 101.4: with several players they choose in APNAP order and the cards go together once the last has chosen.
       const exile = (seat: SeatId) => ({
         kind: 'chooseMove' as const,
-        filter: { zone: 'graveyard' as const },
+        filter: { ...effect.filter, zone: 'graveyard' as const },
         count: 1,
         to: 'exile' as const,
         position: 'top' as const,

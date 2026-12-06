@@ -412,11 +412,23 @@ const BECOMES_CREATURE_WITH_END =
 const BECOMES_CREATURE_WHERE_X_END =
   /\bbecomes an X\/X [^.]* creature with [^.]* until end of turn, where X is [^.]*\.$/i;
 
+/**
+ * "You may choose new targets for target instant or sorcery spell. Then copy that spell. You may choose new targets for the copy." (Wild Ricochet, CR 115.7d, 707.10c): the second sentence
+ * goes with the first, the third (the sentence about the copy's new targets) then joins as always; `effect.retarget-then-copy-spell` reads the three.
+ */
+const THEN_COPY_THAT_SPELL_SENTENCE = /^then copy that spell\.$/i;
+/** "Copy that card. You may cast the copy without paying its mana cost." (Wildfire Devils, CR 707.12, 608.2g): the second sentence is the other half of the copy instruction (`effect.copy-that-card-and-cast`). */
+const MAY_CAST_THE_COPY_SENTENCE = /^you may cast the copy without paying its mana cost\.$/i;
+const COPY_THAT_CARD_END = /(?:^|, )copy that card\.$/i;
+const RETARGET_TARGET_SPELL_END = /^you may choose new targets for target [^.]* spell\.$/i;
+
 /** Whether `text` at `span` is a sentence about the new targets that goes with the sentence `before` it (stage P27, D-337). */
 function newTargetsOf(text: string, before: Span | undefined, span: Span): boolean {
   if (before === undefined) return false;
   const said = text.slice(span.start, span.end);
   const beforeText = text.slice(before.start, before.end);
+  if (THEN_COPY_THAT_SPELL_SENTENCE.test(said)) return RETARGET_TARGET_SPELL_END.test(beforeText);
+  if (MAY_CAST_THE_COPY_SENTENCE.test(said)) return COPY_THAT_CARD_END.test(beforeText);
   if (EXILE_INSTEAD_SENTENCE.test(said)) return MAY_CAST_ANY_TYPE_END.test(beforeText);
   if (COPY_EACH_SENTENCE.test(said)) return COPY_FOR_EACH_OTHER.test(beforeText);
   if (RETURN_EXILED_SENTENCE.test(said)) return EXILE_ON_RESOLVE.test(beforeText);

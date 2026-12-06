@@ -224,6 +224,19 @@ function pickOutcome(
   return { chosen: [...found] };
 }
 
+/** The combination of mana a player named for "Add X mana in any combination of {B} and/or {R}" (X the counters removed): one of the outcomes on offer, of that size. */
+function pickRemovedCombination(
+  name: string,
+  outcomes: readonly (readonly ManaColor[])[],
+  combination: readonly ManaColor[] | null,
+): { chosen: ManaColor[] } | { error: string } {
+  const found =
+    combination === null ? undefined : outcomes.find((o) => sameCombination(o, combination));
+  return found === undefined
+    ? refuse(`${name} cannot make that combination from the counters it has`)
+    : { chosen: [...found] };
+}
+
 /**
  * Whether a mana activation names a combination of an ability that lists only a few of its many (`acceptedCombination`, issue 632): it is not among the priority
  * options, which hold the few, but `activateManaAbility` takes it, and refuses it for any other reason (the cost, the timing) as it does a listed one.
@@ -345,7 +358,9 @@ export function activateManaAbility(
   if (!removesAny && removed !== undefined) {
     return refuse(`${name} removes no number of counters`);
   }
-  const removing = removed ?? 1;
+  // Molten Slagheap: "Add X mana in any combination of {B} and/or {R}": the combination the player names is X mana, so it says how many counters come off when `removed` is left out.
+  const asksCombination = found.ability.production.kind === 'perCounterRemovedCombination';
+  const removing = removed ?? (asksCombination && combination !== null ? combination.length : 1);
   if (removesAny) {
     const most = removableCounters(obj, found.ability);
     if (!Number.isSafeInteger(removing) || removing < 1 || removing > most) {
@@ -353,8 +368,13 @@ export function activateManaAbility(
         `${name} removes from 1 to ${most} ${removeAnyCounterOf(found.ability)} counters, not ${removing}`,
       );
     }
-    if (color !== null || combination !== null) {
+    if (color !== null || (combination !== null && !asksCombination)) {
       return refuse(`${name} makes one mana for each counter removed: no color to choose`);
+    }
+    if (asksCombination && (combination === null || combination.length !== removing)) {
+      return refuse(
+        `${name} makes one mana of the listed colors for each counter removed: say which ${removing} mana`,
+      );
     }
   }
   // CR 107.3, 601.2b, 605.3b (Hazel of the Rootbloom): "Tap X untapped tokens you control: Add X mana in any combination of colors": the player chooses X as the ability is
@@ -387,19 +407,21 @@ export function activateManaAbility(
     : xChosen !== null
       ? // CR 614.1a (Mana Reflection): the mana the permanents tapped as the cost name is made twice as much too.
         { chosen: doubledOutcome(xChosen, manaDoublings(state, obj, found.ability)) }
-      : removesAny
-        ? // CR 614.1a (Mana Reflection): the outcome of this many counters, doubled as every mana the permanent makes is.
-          { chosen: [...(productionOutcomes(state, obj, found.ability)[removing - 1] ?? [])] }
-        : pickOutcome(
-            name,
-            found.ability,
-            productionOutcomes(state, obj, found.ability),
-            color,
-            combination,
-            combination === null
-              ? null
-              : acceptedCombination(state, obj, found.ability, combination),
-          );
+      : removesAny && asksCombination
+        ? pickRemovedCombination(name, productionOutcomes(state, obj, found.ability), combination)
+        : removesAny
+          ? // CR 614.1a (Mana Reflection): the outcome of this many counters, doubled as every mana the permanent makes is.
+            { chosen: [...(productionOutcomes(state, obj, found.ability)[removing - 1] ?? [])] }
+          : pickOutcome(
+              name,
+              found.ability,
+              productionOutcomes(state, obj, found.ability),
+              color,
+              combination,
+              combination === null
+                ? null
+                : acceptedCombination(state, obj, found.ability, combination),
+            );
   if ('error' in picked) return picked;
   const chosen = picked.chosen;
   const snow = derive(state, obj).supertypes.includes('snow');
@@ -555,6 +577,14 @@ export function applyPaymentPlan(
       ? manaAbilitiesOf(next, obj).find((m) => m.abilityIndex === tap.abilityIndex)?.ability
       : undefined;
     if (!ability) continue;
+    // CR 118.3: the counters removed are as many as the mana of the outcome tapped (Mage-Ring Network: outcome number plus one; Molten Slagheap: the size of the combination).
+    const removedByPlan =
+      removeAnyCounterOf(ability) === null || obj === undefined
+        ? undefined
+        : Math.max(
+            1,
+            productionOutcomes(next, obj, ability)[tap.outcome]?.length ?? tap.outcome + 1,
+          );
     // D-625: a cost "Tap an untapped creature you control" leaves alone the other sources of the plan, which are tapped for their mana.
     const paid = payManaAbilityCosts(
       next,
@@ -567,7 +597,7 @@ export function applyPaymentPlan(
       undefined,
       undefined,
       // CR 118.3 (Mage-Ring Network): the outcome the plan tapped is the number of counters removed minus one, so the source gives up only the counters of the mana the plan asked of it.
-      removeAnyCounterOf(ability) === null ? undefined : tap.outcome + 1,
+      removedByPlan,
     );
     next = recordManaActivation(paid.state, tap.object, tap.abilityIndex, ability, seat);
     events.push(...paid.events);
