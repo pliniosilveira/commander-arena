@@ -267,6 +267,17 @@ export const SYNTHETIC_KEYWORD_LIST: readonly CardDefinition[] = [
     abilities: [kw('splitSecond')],
     spell: { effect: gain(3) },
   }),
+  // Transmute (CR 702.53a): "You gain 1 life. Transmute {1}" on a card of mana value 2.
+  singleFace({
+    name: 'SYNTHETIC Transmuter',
+    manaCost: ['1', 'U'],
+    types: ['instant'],
+    colors: ['U'],
+    colorIdentity: ['U'],
+    oracleText: 'You gain 1 life.\nTransmute {1}',
+    abilities: [{ kind: 'keyword', keyword: { kind: 'transmute', cost: [mana('1')] } }],
+    spell: { effect: gain(1) },
+  }),
   // Typecycling: "Basic landcycling {1}" and "Islandcycling {2}".
   singleFace({
     name: 'SYNTHETIC Landcycler Beast',

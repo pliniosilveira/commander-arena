@@ -8780,6 +8780,12 @@ export type Keyword =
    */
   | { readonly kind: 'typecycling'; readonly filter: ObjectFilter; readonly cost: readonly Cost[] }
   /**
+   * CR 702.53a (Transmute): "Transmute [cost]" means "[Cost], Discard this card: Search your library for a card with the same mana value as the discarded card, reveal it, put it into
+   * your hand, then shuffle. Activate only as a sorcery." An activated ability that functions only from the hand, expanded by the engine (`rules/derive-keywords.ts`). Finding nothing
+   * is allowed (CR 701.23b). Only `mana` and `payLife` costs are supported.
+   */
+  | { readonly kind: 'transmute'; readonly cost: readonly Cost[] }
+  /**
    * Ninjutsu (CR 702.49a, UNVERIFIED: the CR text is not in the repository): "Ninjutsu [cost]" means "[Cost], Return an unblocked attacker you control to hand: Put this card onto the
    * battlefield from your hand tapped and attacking." An activated ability that functions only from the hand, expanded by the engine (`rules/derive-keywords.ts`); it can be activated
    * only while an unblocked attacker you control exists (the declare blockers step and later). The card enters attacking the same player, planeswalker or battle the returned creature

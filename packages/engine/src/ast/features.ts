@@ -1094,6 +1094,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'toxic',
     'splitSecond',
     'typecycling',
+    // CR 702.53a: Transmute.
+    'transmute',
     'ninjutsu',
     'multikicker',
     // CR 702.33b, 702.33f: "Kicker {G} and/or {1}{U}", two kicker costs (Eldrazi Incursion deck, issue 115).
@@ -4776,6 +4778,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   toxic: true,
   splitSecond: true,
   typecycling: true,
+  transmute: true,
   ninjutsu: true,
   multikicker: true,
   kickerAndOr: true,

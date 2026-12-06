@@ -88,6 +88,7 @@ export function kw(
     | 'afflict'
     | 'toxic'
     | 'typecycling'
+    | 'transmute'
     | 'multikicker'
     | 'bushido'
     | 'affinity'

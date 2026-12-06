@@ -71,6 +71,7 @@ const EXECUTABLE_KEYWORDS = [
   'splitSecond', // scenario-xx-split-second
   'startYourEngines', // scenario-xx-speed-s144
   'typecycling', // scenario-xx-typecycling
+  'transmute', // scenario-xx-transmute
   'ninjutsu', // scenario-xx-ninjutsu (CR 702.49a, unverified)
   'multikicker', // scenario-xx-multikicker
   'kickerAndOr', // scenario-kicker-and-or
@@ -220,6 +221,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
     cost: [{ kind: 'mana', symbols: ['2'] }],
   },
   ninjutsu: { kind: 'ninjutsu', cost: [{ kind: 'mana', symbols: ['1', 'R'] }] },
+  transmute: { kind: 'transmute', cost: [{ kind: 'mana', symbols: ['1'] }] },
   multikicker: { kind: 'multikicker', cost: [{ kind: 'mana', symbols: ['2'] }] },
   kickerAndOr: {
     kind: 'kickerAndOr',

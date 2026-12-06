@@ -546,6 +546,32 @@ function typecyclingAbility(filter: ObjectFilter, cost: readonly Cost[]): Abilit
 }
 
 /**
+ * CR 702.53a: "Transmute [cost]" means "[Cost], Discard this card: Search your library for a card with the same mana value as the discarded card, reveal it, put it into your hand,
+ * then shuffle. Activate only as a sorcery." It functions only from the hand. The mana value is the one the card had in the hand (the discard is a cost, so the ability reads it
+ * as it last was, CR 400.7, 608.2h); finding nothing is allowed (CR 701.23b) and the library is shuffled anyway. Not cycling (CR 702.29): nothing triggers "when you cycle".
+ */
+function transmuteAbility(cost: readonly Cost[]): Ability {
+  return {
+    kind: 'activated',
+    cost: [...cost, { kind: 'discardThis' }],
+    effect: {
+      kind: 'search',
+      player: { kind: 'you' },
+      filter: {
+        manaValueAtMost: { kind: 'manaValueOf', of: { kind: 'this' } },
+        manaValueExact: true,
+      },
+      max: 1,
+      destinations: [{ zone: 'hand', count: 1 }],
+      reveal: true,
+      shuffle: true,
+    },
+    timing: 'sorcery',
+    functionsIn: 'hand',
+  };
+}
+
+/**
  * CR 702.91a: "Battle cry" means "Whenever this creature attacks, each other attacking creature gets +1/+0
  * until end of turn." The set of creatures is read as the ability resolves (CR 608.2c) and is then fixed
  * (CR 611.2c): a creature that is put onto the battlefield attacking later is not affected.
@@ -1124,6 +1150,8 @@ export function expansionOf(ability: Ability): Ability[] {
       return [ninjutsuAbility(ability.keyword.cost)];
     case 'typecycling':
       return [typecyclingAbility(ability.keyword.filter, ability.keyword.cost)];
+    case 'transmute':
+      return [transmuteAbility(ability.keyword.cost)];
     case 'battleCry':
       return [BATTLE_CRY_ABILITY];
     case 'mentor':

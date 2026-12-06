@@ -30,6 +30,7 @@ import { protectionKeyword } from './protection';
 import { simpleKeyword } from './simple';
 import { SPEED_KEYWORD_RULES } from './speed';
 import { STATION_KEYWORD_RULES } from './station';
+import { TRANSMUTE_KEYWORD_RULES } from './transmute';
 import { TYPECYCLING_RULES } from './typecycling';
 import { UPKEEP_KEYWORD_RULES } from './upkeep';
 import { plainWard, WARD_CREW_RULES } from './ward-crew';
@@ -501,6 +502,7 @@ export const KEYWORD_RULES = [
   ...PLOT_KEYWORD_RULES,
   // CR 702.49a (Ninjutsu, unverified): "Ninjutsu {1}{R}".
   ...NINJUTSU_KEYWORD_RULES,
+  ...TRANSMUTE_KEYWORD_RULES,
   // CR 702.179a (Start your engines!), issue 144.
   ...SPEED_KEYWORD_RULES,
 ];

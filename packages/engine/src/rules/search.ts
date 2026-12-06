@@ -30,7 +30,7 @@ import { landCardsToGraveyard } from './graveyard-lands';
 import { discardOne } from './madness';
 import { manaValueOfCost } from './mana-value';
 import { describeSearch } from './search-prompt';
-import { matchesFilter } from './select';
+import { manaValueLimitOf, matchesFilter } from './select';
 import { sourceInfo } from './source-info';
 import { done, type StepOutcome } from './step-outcome';
 
@@ -72,6 +72,10 @@ export function searchCandidates(
   zones: readonly SearchZone[] = ['library'],
 ): ObjectId[] {
   const found: { id: ObjectId; name: string }[] = [];
+  const limit =
+    filter.manaValueAtMost === undefined
+      ? undefined
+      : manaValueLimitOf(state, filter.manaValueAtMost, { controller: seat, source });
   // CR 701.23, 614.1a (Aven Mindcensor): an opponent of the controller of such a permanent searches only the top cards of the library.
   const topOnly = searchTopLimit(state, seat);
   // CR 701.23a: the cards of every zone searched ("your graveyard, hand, and/or library") that match, in one list.
@@ -80,7 +84,15 @@ export function searchCandidates(
     const cards = getSeat(state, seat)[zone];
     for (const id of zone === 'library' && topOnly !== null ? cards.slice(0, topOnly) : cards) {
       const obj = state.objects[id];
-      if (obj !== undefined && matchesFilter(state, obj, scoped, { controller: seat, source })) {
+      if (
+        obj !== undefined &&
+        matchesFilter(state, obj, scoped, {
+          controller: seat,
+          source,
+          // CR 202.3, 702.53a (Transmute): "with the same mana value as this card" is worked out as the search begins.
+          ...(limit === undefined ? {} : { manaValueLimit: limit }),
+        })
+      ) {
         found.push({ id, name: derive(state, obj).name });
       }
     }
