@@ -121,6 +121,21 @@ export function checkManaProduction(mp: ManaProduction, path: string, out: Out):
       if (typeof mp.counter !== 'string' || mp.counter === '') {
         issue(out, `${path}.counter`, 'counter name must be non-empty');
       }
+      // "in any combination of {B} and/or {R}": two to four different colors of the five.
+      if (mp.kind === 'anyCombinationRemoved' && mp.colors !== undefined) {
+        if (!Array.isArray(mp.colors) || mp.colors.length < 2 || mp.colors.length > 4) {
+          issue(out, `${path}.colors`, 'colors lists two to four colors');
+        } else {
+          for (const c of mp.colors) {
+            if (!isOneOf(c, ['W', 'U', 'B', 'R', 'G'])) {
+              issue(out, `${path}.colors`, `unknown mana color ${JSON.stringify(c)}`);
+            }
+          }
+          if (new Set(mp.colors).size !== mp.colors.length) {
+            issue(out, `${path}.colors`, 'colors lists a color twice');
+          }
+        }
+      }
       break;
     case 'commanderIdentity':
       break;

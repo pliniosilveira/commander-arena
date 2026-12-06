@@ -188,7 +188,11 @@ export const isTooManyCombinations = (count: number): boolean =>
  * The combinations of `count` mana a player is shown when there are too many to list: all of one color, then every pair of colors split as evenly as
  * possible (the first of the pair has the odd mana) and all five colors as evenly as possible, in the order W, U, B, R, G.
  */
-export function representativeCombinations(count: number): ManaColor[][] {
+export function representativeCombinations(
+  count: number,
+  allowed: readonly ManaColor[] = COLORS,
+): ManaColor[][] {
+  const pool = COLORS.filter((c) => allowed.includes(c));
   const split = (colors: readonly ManaColor[]): ManaColor[] => {
     const each = Math.floor(count / colors.length);
     const extra = count % colors.length;
@@ -203,12 +207,11 @@ export function representativeCombinations(count: number): ManaColor[][] {
     seen.add(key);
     out.push(combination);
   };
-  for (const c of COLORS) add([c]);
-  for (let i = 0; i < COLORS.length; i += 1) {
-    for (let j = i + 1; j < COLORS.length; j += 1)
-      add([COLORS[i] as ManaColor, COLORS[j] as ManaColor]);
+  for (const c of pool) add([c]);
+  for (let i = 0; i < pool.length; i += 1) {
+    for (let j = i + 1; j < pool.length; j += 1) add([pool[i] as ManaColor, pool[j] as ManaColor]);
   }
-  add(COLORS);
+  add(pool);
   return out;
 }
 
@@ -376,6 +379,10 @@ function plainTypes(
     return new Set(n > 0 ? COLORS : []);
   }
   // Hazel of the Rootbloom: any of the five colors, as many mana as permanents the player taps.
+  if (p.kind === 'anyCombinationRemoved' && p.colors !== undefined) {
+    const listed = p.colors;
+    return new Set(COLORS.filter((c) => listed.includes(c)));
+  }
   if (p.kind === 'anyCombinationTapped' || p.kind === 'anyCombinationRemoved') {
     return new Set(COLORS);
   }

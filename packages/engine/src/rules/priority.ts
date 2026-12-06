@@ -158,7 +158,10 @@ export function priorityOptions(state: GameState, seat: SeatId): PriorityOption[
       // to the ones it has, the representative combinations of that many mana (`activateManaAbility` takes any other combination that is named).
       if (ability.production.kind === 'anyCombinationRemoved') {
         for (let removed = 1; removed <= removableCounters(obj, ability); removed += 1) {
-          for (const combination of representativeCombinations(removed)) {
+          for (const combination of representativeCombinations(
+            removed,
+            ability.production.colors,
+          )) {
             options.push({
               kind: 'activateAbility',
               source: id,

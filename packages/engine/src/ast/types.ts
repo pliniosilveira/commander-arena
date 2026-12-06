@@ -7324,8 +7324,14 @@ export type ManaProduction =
    * X of 0 would only tap the land), and each mana is a color of the five chosen on its own (`Action.combination`, as many colors as counters removed). No outcome can be listed from
    * the game alone, so the priority options hold a few representative combinations for each number and the engine accepts any other the activation names; never part of the payment
    * planner's sources (the player activates it at priority or names it in a `payManual`). Only a mana ability that has that cost, and the other way round (`validateCard`).
+   * `colors` ("{1}, Remove X storage counters from this land: Add X mana in any combination of {B} and/or {R}.", Molten Slagheap): each mana is one of these colors (two to four
+   * different ones) rather than any of the five, as for `anyCombination`. Left out: any of the five colors.
    */
-  | { readonly kind: 'anyCombinationRemoved'; readonly counter: string }
+  | {
+      readonly kind: 'anyCombinationRemoved';
+      readonly counter: string;
+      readonly colors?: readonly ('W' | 'U' | 'B' | 'R' | 'G')[];
+    }
   /**
    * "{T}, Remove any number of storage counters from this land: Add {C} for each storage counter removed this way." (Mage-Ring Network; CR 106.1, 118.3, 122.1, 605.3b): `mana` once for
    * each `counter` the `removeCountersAnyNumber` cost of the same ability (the same kind of counter) removed, so the activation names the number (`Action.removed`, at least 1 and at most the counters the permanent
