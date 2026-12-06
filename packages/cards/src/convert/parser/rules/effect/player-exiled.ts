@@ -43,6 +43,17 @@ export const exileGraveyardCardsAction: Action = (subject, you, rule) =>
           ),
       );
 
+/**
+ * "Target player exiles a card from their graveyard" (Relic of Progenitus; CR 701.13, 404.1, 101.4): each player the subject names chooses a card in their own graveyard as the
+ * instruction resolves and exiles it. Said of players other than "you" (the verb has an "s"); "all", a count, another zone and a kind of card are other instructions and stay unread.
+ */
+export const exileOwnGraveyardCardAction: Action = (subject, you, rule) =>
+  you
+    ? (ctx, pos) => fail(ctx, pos)
+    : map(spanned(pattern(/exiles a card from their graveyard(?![\p{L}\p{N}])/iu)), ({ span }) =>
+        makeClause(rule, 'exileOwnGraveyardCard', { player: subject }, span),
+      );
+
 /** "puts all cards they exiled this way onto the battlefield": each of those cards goes under the control of its owner, the player who exiled it from their own graveyard. */
 export const putExiledCardsAction: Action = (subject, you, rule) =>
   you || !eachPlayer(subject)

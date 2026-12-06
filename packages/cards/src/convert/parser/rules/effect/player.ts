@@ -25,7 +25,11 @@ import { CARD_TYPES, typeWords } from '../noun/phrases';
 import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { defineRule, family, spanned } from '../registry';
 import { type Clauses, connectorOf, listWithJoins, makeClause, VERB_LIST_JOIN } from './operands';
-import { exileGraveyardCardsAction, putExiledCardsAction } from './player-exiled';
+import {
+  exileGraveyardCardsAction,
+  exileOwnGraveyardCardAction,
+  putExiledCardsAction,
+} from './player-exiled';
 import { playerSearchAction } from './player-search';
 import { tokenWithEach } from './token';
 
@@ -881,6 +885,9 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'each opponent sacrifices all creatures they control',
     // Living Death (CR 404.1, 608.2c): each player's own graveyard, then what they exiled this way.
     'each player exiles all creature cards from their graveyard',
+    // Relic of Progenitus (CR 701.13): the player chooses the card.
+    'target player exiles a card from their graveyard',
+    'each opponent exiles a card from their graveyard',
     'each player puts all cards they exiled this way onto the battlefield',
     'each player exiles all creature cards from their graveyard, then sacrifices all creatures they control, then puts all cards they exiled this way onto the battlefield',
     'target player mills two cards',
@@ -986,6 +993,9 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'you investigates',
     'you sacrifice a creature of their choice',
     'you exile all creature cards from your graveyard',
+    'you exile a card from your graveyard',
+    'target player exiles a card from your graveyard',
+    'target player exiles two cards from their graveyard',
     'each opponent exiles all creature cards from their graveyard',
     'each player exiles a creature card from their graveyard',
     'each player exiles all creature cards from your graveyard',
@@ -1094,6 +1104,8 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
         part('effect.player.sacrifice', sacrificeAction),
         alone('effect.player.exile-graveyard', exileGraveyardCardsAction),
         alone('effect.player.put-exiled', putExiledCardsAction),
+        // Relic of Progenitus (CR 701.13): "target player exiles a card from their graveyard".
+        alone('effect.player.exile-own-card', exileOwnGraveyardCardAction),
         alone('effect.player.investigate', investigateAction),
         alone('effect.player.shuffle', shuffleAction),
         part('effect.player.create-token', createAction),
