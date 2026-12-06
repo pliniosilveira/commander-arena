@@ -1411,6 +1411,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.group-is-equipment': asIs,
   'static.graveyard-cards-have-flashback': asIs,
   'static.cards-have-keyword-from-mana-cost': asIs,
+  'static.graveyard-cards-have-encore-mana-cost': asIs,
   'static.subtype-cards-have-retrace': asIs,
   'condition.resolved-times': permanent(
     (e) => `Whenever a creature you control enters, scry 1. If ${e}, you gain 1 life.`,

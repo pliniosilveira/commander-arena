@@ -560,7 +560,7 @@ export const STATIC_ATTACHED = defineRule<IrStatic>({
     'Enchanted creature has ward 2.',
     // Stage P70 (D-259): protection from a quality that is not a color, a list that is not Oracle's, and the identity wording changed.
     'Enchanted creature has protection from everything.',
-    'Enchanted creature has protection from each color.',
+    'Enchanted creature has protection from each colors.',
     'Enchanted creature has protection from red and blue.',
     'Enchanted creature has protection from red and from red.',
     'Enchanted creature has protection from red',

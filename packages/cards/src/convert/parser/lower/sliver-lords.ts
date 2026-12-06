@@ -87,7 +87,14 @@ export function lowerSliverLordStatic(ability: Static): LowerResult<readonly Abi
     return {
       ok: true,
       value: [
-        { kind: 'static', static: { kind: 'grantEncoreToGraveyardCards', what: what.value } },
+        {
+          kind: 'static',
+          static: {
+            kind: 'grantEncoreToGraveyardCards',
+            what: what.value,
+            ...(effect.cost === undefined ? {} : { cost: effect.cost }),
+          },
+        },
       ],
       rule: ability.rule,
     };

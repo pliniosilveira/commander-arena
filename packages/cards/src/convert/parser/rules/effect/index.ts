@@ -189,6 +189,7 @@ import { GRELL_EFFECT_RULES } from './grell';
 import { GROUP_BASE_PT_RULES } from './group-base-pt';
 import { GROUP_BASE_PT_SOURCE_RULES } from './group-base-pt-source';
 import { GROUP_BECOMES_COPY_EFFECT_RULES } from './group-becomes-copy';
+import { GROUP_LOSES_ABILITIES_EFFECT_RULES } from './group-loses-abilities';
 import { GYCAST_EFFECT_RULES } from './gycast';
 import { HALDIR_EFFECT_RULES } from './haldir';
 import { HASHATON_G5_EFFECT_RULES } from './hashaton-g5';
@@ -1980,6 +1981,8 @@ export const EFFECT_RULES = [
   // Elven Council deck: 'each opponent reveals the top card of their library. If any of those cards shares a card type ...' starts like the plain player rules, so it is tried first.
   ...ELVEN_COUNCIL_REVEAL_EFFECT_RULES,
   ...HEXPROOF_LOSS_EFFECT_RULES,
+  // Urza's Iron Alliance deck (Vedalken Humiliator): a group of creatures loses all abilities and has base power and toughness.
+  ...GROUP_LOSES_ABILITIES_EFFECT_RULES,
   ...CHANGE_TEXT_EFFECT_RULES,
   ...GOAD_EFFECT_RULES,
   // Blame Game deck: suspect, goad for as long as the permanent remains, goad for each opponent, the draw of Nelly Borca.

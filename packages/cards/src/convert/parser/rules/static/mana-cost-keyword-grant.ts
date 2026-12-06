@@ -6,7 +6,7 @@
 import { fail, literal, type Parser, pattern, sequence } from '../../combinators';
 import type { IrFilter, IrNoun, IrStatic } from '../../ir/types';
 import { CREATURE_TYPES } from '../noun/creature-types';
-import { BOUNDARY, CARD_TYPES, typeChoice } from '../noun/phrases';
+import { BOUNDARY, CARD_TYPES, PERMANENT_CARD_TYPES, typeChoice } from '../noun/phrases';
 import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { defineRule } from '../registry';
 
@@ -266,7 +266,93 @@ export const STATIC_SUBTYPE_CARDS_HAVE_RETRACE = defineRule<IrStatic>({
   },
 });
 
+const ENCORE_FROM_MANA_COST = 'static.graveyard-cards-have-encore-mana-cost';
+
+/** The card types a graveyard group is named by, said one after the other as an adjective ("artifact creature"): the cards that are all of them. */
+const TYPE_ADJECTIVES = new RegExp(
+  `((?:(?:${PERMANENT_CARD_TYPES.join('|')}) )*(?:${PERMANENT_CARD_TYPES.join('|')})) cards? in your graveyard${BOUNDARY}`,
+  'iu',
+);
+
+/**
+ * `static.graveyard-cards-have-encore-mana-cost`: "Each artifact creature card in your graveyard has encore. Its encore cost is equal to its mana cost." (Wire Surgeons; CR 702.141a: Encore;
+ * CR 118.9, 613.1f, 604.3). The cards of the graveyard of the controller of the permanent that are every type named have an Encore ability whose cost is the card's own mana cost, for as long as
+ * the permanent is on the battlefield. The two sentences are one statement: the second says the cost of what the first gives. The engine's `grantEncoreToGraveyardCards` with the cost
+ * `manaCost`. Not read: another zone, another keyword, another cost, a quality of the cards beyond their card types, the first sentence alone, cards of another player.
+ */
+export const STATIC_GRAVEYARD_CARDS_HAVE_ENCORE_MANA_COST = defineRule<IrStatic>({
+  id: ENCORE_FROM_MANA_COST,
+  family: 'static',
+  leading: ['each'],
+  cites: [
+    'CR 702.141a (Encore)',
+    'CR 118.9 (Alternative Costs)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 604.3 (Handling Static Abilities)',
+  ],
+  examples: [
+    'Each artifact creature card in your graveyard has encore. Its encore cost is equal to its mana cost.',
+    "Each creature card in your graveyard has encore. The encore cost is equal to the card's mana cost.",
+  ],
+  rejects: [
+    'Each artifact creature card in your graveyard has encore.',
+    'Each artifact creature card in your graveyard has encore. Its encore cost is equal to its mana cost',
+    'Each artifact creature card in your graveyard has encore. Its encore cost is equal to its mana value.',
+    'Each artifact creature card in your graveyard has encore. Its encore cost is equal to {2}.',
+    'Each artifact creature card in your hand has encore. Its encore cost is equal to its mana cost.',
+    'Each artifact creature card in your graveyard has unearth. Its unearth cost is equal to its mana cost.',
+    "Each artifact creature card in an opponent's graveyard has encore. Its encore cost is equal to its mana cost.",
+    'Each artifact creature card in your graveyard has encore until end of turn. Its encore cost is equal to its mana cost.',
+    'Each artifact creature card in your graveyard has encore and flying. Its encore cost is equal to its mana cost.',
+  ],
+  parse: (ctx, pos) => {
+    const lead = literal('each ')(ctx, pos);
+    if (!lead.ok) return lead;
+    const cards = pattern(TYPE_ADJECTIVES)(ctx, lead.pos);
+    if (!cards.ok) return cards;
+    const tail = pattern(
+      new RegExp(
+        ` has encore\\. (?:its|the) encore cost is equal to ${OWN_MANA_COST.source}\\.`,
+        'iu',
+      ),
+    )(ctx, cards.pos);
+    if (!tail.ok) return tail;
+    const types = (cards.value[1] ?? '').toLowerCase().split(' ');
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: { types, card: true, raw: ctx.text.slice(lead.pos, cards.pos) },
+      upTo: false,
+      plural: true,
+      other: false,
+      span: { start: lead.pos, end: cards.pos },
+      rule: ENCORE_FROM_MANA_COST,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject: {
+          kind: 'noun',
+          det: 'you',
+          filter: { raw: 'You' },
+          upTo: false,
+          plural: false,
+          other: false,
+          span: { start: pos, end: pos + 4 },
+          rule: ENCORE_FROM_MANA_COST,
+        },
+        effects: [{ kind: 'graveyardEncore', cards: noun, cost: 'manaCost' }],
+        span: { start: pos, end: tail.pos },
+        rule: ENCORE_FROM_MANA_COST,
+      },
+      pos: tail.pos,
+    };
+  },
+});
+
 export const MANA_COST_KEYWORD_GRANT_STATIC_RULES = [
   STATIC_CARDS_HAVE_KEYWORD_FROM_MANA_COST,
   STATIC_SUBTYPE_CARDS_HAVE_RETRACE,
+  STATIC_GRAVEYARD_CARDS_HAVE_ENCORE_MANA_COST,
 ];
