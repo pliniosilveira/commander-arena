@@ -112,14 +112,14 @@ test('a spell kicked once says just "kicked"', async () => {
 
 test('poison shows on a strip only when it is more than 0, with the rule in its title', async () => {
   const store = await must(asksMultikicker('SYNTHETIC Volley Barrage'));
-  expect(renderWith(store, <Board />)).not.toContain('board-flag-poison');
+  expect(renderWith(store, <Board />)).not.toContain('board-pcard-poison');
   withView(store, (v) => ({
     ...v,
     seats: v.seats.map((s) => (s.id === v.viewer ? s : { ...s, poison: 3 })),
   }));
   const html = renderWith(store, <Board />);
-  expect(html).toContain('board-flag-poison');
-  expect(html).toContain('3 poison');
+  expect(html).toContain('board-pcard-poison');
+  expect(html).toContain('aria-label="3 poison counters"');
   expect(html).toContain('data-poison="3"');
   expect(html).toContain('ten or more poison counters loses the game (CR 704.5c)'.slice(4));
   expect(POISON_TITLE).toContain('CR 704.5c');

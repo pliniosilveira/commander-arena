@@ -90,3 +90,24 @@ test('a chosen art is remembered and can be forgotten; foreign links are ignored
   chooseTokenArt('k', null);
   expect(chosenTokenArt('k')).toBeNull();
 });
+
+test('the printings of a Role are its flip cards, marked turned where it is the lower half; the choice keeps the mark (issue 783)', () => {
+  // SYNTHETIC answer in the shape of Scryfall's flip token cards.
+  const text = 'Enchant creature';
+  const card = (id: string, halves: readonly string[]) => ({
+    id,
+    layout: 'flip',
+    set: 'twoc',
+    collector_number: id,
+    image_uris: { normal: `https://cards.scryfall.io/normal/${id}.jpg` },
+    card_faces: halves.map((name) => ({ name, oracle_text: text })),
+  });
+  const answer = { data: [card('1', ['Royal', 'Virtuous']), card('2', ['Virtuous', 'Monster'])] };
+  const prints = parseTokenPrints(answer, text, 'Virtuous');
+  expect(prints.map((p) => [p.id, p.turned ?? false])).toEqual([
+    ['1', true],
+    ['2', false],
+  ]);
+  chooseTokenArt('role-key', { normal: prints[0]?.normal ?? '', turned: true });
+  expect(chosenTokenArt('role-key')?.turned).toBe(true);
+});

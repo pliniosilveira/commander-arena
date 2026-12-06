@@ -3193,8 +3193,10 @@ function runEffect(
         effect.player === undefined
           ? [res.controller]
           : resolvePlayers(state, effect.player, ctx, targets);
+      // What made it names its printed card ("Elspeth, Knight-Errant Emblem"), for the board.
+      const source = sourceInfo(state, res.source)?.name;
       for (const seat of getting) {
-        const r = createEmblem(withEmblems, seat, effect.abilities, effect.text);
+        const r = createEmblem(withEmblems, seat, effect.abilities, effect.text, source);
         withEmblems = r.state;
         emblemEvents.push(...r.events);
       }

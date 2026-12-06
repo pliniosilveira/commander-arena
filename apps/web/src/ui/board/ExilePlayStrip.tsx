@@ -1,7 +1,7 @@
 /**
  * The cards the player may cast or play from another zone: exile (impulse draw such as Stella Lee, Wild Card; an
  * Adventure; a card another player's effect lets them play), as tiles in a column at the left of their
- * battlefield, where the emblem strip is (issue 49). A tile does what a click on the card does: the
+ * battlefield (issue 49). A tile does what a click on the card does: the
  * decision layer sends the cast with its `alternative` or `face`.
  */
 import type { GameView, ObjectId, ObjectView } from '@commander-arena/engine';
@@ -53,7 +53,7 @@ const graveyardTileLabel = (labels: string): string =>
 /**
  * `playable` is the list the board already computed; without it the strip computes its own. The strip sits
  * in a zero-width anchor at the right end of the field row and floats over the right side of the rows, so
- * it never meets the emblem strip at the left and the permanents stay centred. Every tile names its zone in
+ * the permanents stay centred. Every tile names its zone in
  * its label, because the cards come from three places: exile, the graveyard and the top of the library.
  * Cards that are only a status (suspended, foretold, face down) are not listed here: they are not playable now.
  */

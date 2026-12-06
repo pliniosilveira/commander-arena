@@ -89,6 +89,13 @@ describe('getting an emblem (CR 114.1, 114.2, 114.3)', () => {
     expect(getView(g.state, 0).battlefield.some((o) => o.name === 'Emblem')).toBe(false);
   });
 
+  test('the emblem names what made it, for the board to find its card (emblemOf)', () => {
+    const g = scenario().seat(0).hand(ANTHEM).battlefield('Plains', 'Plains', 'Plains').build();
+    g.act(0).cast(ANTHEM, { pay: true });
+    g.passAll();
+    expect(emblems(g, 0)[0]?.emblemOf).toBe(ANTHEM);
+  });
+
   test('the emblems of two rites are two objects, and both abilities apply', () => {
     const g = scenario()
       .seat(0)

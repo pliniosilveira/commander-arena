@@ -31,6 +31,8 @@ export interface CardPrint {
   readonly large: string;
   /** The cropped art, which the board draws on a small tile; null when Scryfall gives none. */
   readonly artCrop: string | null;
+  /** The card is drawn upside down: the token asked for is the lower half of a flip card (a Role, issue 783). */
+  readonly turned?: true;
 }
 
 export function cardPrintsUrl(name: string): string {

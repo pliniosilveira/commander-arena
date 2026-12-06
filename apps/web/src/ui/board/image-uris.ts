@@ -1,5 +1,8 @@
 export type ArtVersion = 'art_crop' | 'normal' | 'small';
-export type CardArt = Readonly<Partial<Record<ArtVersion, string>>>;
+export type CardArt = Readonly<Partial<Record<ArtVersion, string>>> & {
+  /** The picture is drawn upside down: the token is the lower half of a flip card (a Role, issue 783). */
+  readonly turned?: true;
+};
 
 /** Accept only HTTPS image files hosted by Scryfall. */
 export function parseCardArt(answer: unknown): CardArt | null {

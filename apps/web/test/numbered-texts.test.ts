@@ -14,7 +14,7 @@ import {
   startNameOf,
   startPossessiveOf,
 } from '../src/game/seat-name';
-import { emblemCaption, emblemCardLabel, emblemStripLabel } from '../src/ui/board/emblems';
+import { emblemCardLabel, playerCardsLabel } from '../src/ui/board/emblems';
 import { waitingText } from '../src/ui/decisions/cards-picker';
 import { passingDamage, passingHeadline } from '../src/ui/decisions/combat-damage-preview';
 import { shareLabel } from '../src/ui/decisions/copy-division';
@@ -164,12 +164,9 @@ describe('the labels of the decisions', () => {
 describe('the strips and the prompt of the board', () => {
   test('emblem labels and captions name the numbered opponent', () => {
     const view3 = getView(table(3).state, 0);
-    expect(emblemStripLabel(view3, 2)).toBe("Opponent 2's emblems and designations");
-    expect(emblemCaption(view3, 1)).toBe("Opponent 1's");
-    expect(emblemCaption(view3, 0)).toBe('Yours');
+    expect(playerCardsLabel(view3, 2)).toBe("Opponent 2's player cards");
     const view2 = getView(table(2).state, 0);
-    expect(emblemStripLabel(view2, 1)).toBe("Opponent's emblems and designations");
-    expect(emblemCaption(view2, 1)).toBe("Opponent's");
+    expect(playerCardsLabel(view2, 1)).toBe("Opponent's player cards");
   });
 
   test('the priority prompt names whose turn it is', () => {

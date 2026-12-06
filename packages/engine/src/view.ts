@@ -14,7 +14,7 @@ import type {
 } from './ast/types';
 import type { CardLayout } from './cards/definition';
 import type { CardType, Characteristics, Color, Subtype, Supertype } from './characteristics';
-import type { ObjectId, SeatId } from './ids';
+import type { CardId, ObjectId, SeatId } from './ids';
 import type { ManaColor, ManaObject } from './mana/types';
 import { activatedAbilitiesOf } from './rules/activate-legality';
 import { flashbackCostOf } from './rules/alt-costs';
@@ -154,6 +154,8 @@ export interface ObjectView {
    * of its abilities; it is not a token (`isToken` is false) and not a permanent. Absent for everything else.
    */
   readonly emblem?: true;
+  /** On an emblem: the name of what made it (`GameObject.emblemOf`), which names its printed card. Absent otherwise. */
+  readonly emblemOf?: string;
   /**
    * True for a copy of a spell on the stack (CR 707.10, D-129): a spell with no card of its own, which ceases to
    * exist when it leaves the stack (CR 707.10a) and becomes a token if it is a permanent spell and resolves (CR
@@ -668,6 +670,11 @@ export interface GameView {
    * 704.6c): "who is close to 21" in a game with several opponents.
    */
   readonly commanderDamageSources: Readonly<Record<string, SeatId>>;
+  /**
+   * The name of the commander that dealt each `commanderDamage` entry, by the same key: its card's name (the front face of a double-faced card). Public, as the
+   * commander is (CR 903.3). The board draws the damage as a card of that commander.
+   */
+  readonly commanderDamageNames: Readonly<Record<string, string>>;
   readonly result: GameResult | null;
 }
 
@@ -679,6 +686,20 @@ function commanderDamageSources(state: GameState): Record<string, SeatId> {
   for (const key of Object.keys(state.commanderDamage)) {
     const owner = owners.get(key.slice(key.indexOf(':') + 1));
     if (owner !== undefined) out[key] = owner;
+  }
+  return out;
+}
+
+const isCardId = (id: string): id is CardId => /^c\d+$/.test(id);
+
+/** The card name of the commander behind each commander damage key (`"<victim>:<cardId>"`): the front face's. */
+function commanderDamageNames(state: GameState): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const key of Object.keys(state.commanderDamage)) {
+    const card = key.slice(key.indexOf(':') + 1);
+    if (!isCardId(card) || state.cards[card] === undefined) continue;
+    const name = definitionOf(state, card).faces[0]?.name;
+    if (name !== undefined) out[key] = name;
   }
   return out;
 }
@@ -911,6 +932,7 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
       ? {}
       : { tokenDefinition: { ...token.characteristics, abilities: token.abilities } }),
     ...(obj.emblem === true ? { emblem: true as const } : {}),
+    ...(obj.emblemOf === undefined ? {} : { emblemOf: obj.emblemOf }),
     ...(d.loyalty !== null && d.types.includes('planeswalker')
       ? { printedLoyalty: d.loyalty }
       : {}),
@@ -1227,6 +1249,7 @@ export function getView(state: GameState, viewer: SeatId): GameView {
       : {}),
     commanderDamage: state.commanderDamage,
     commanderDamageSources: commanderDamageSources(state),
+    commanderDamageNames: commanderDamageNames(state),
     result: state.result,
   };
 }

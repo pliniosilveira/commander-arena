@@ -120,6 +120,7 @@ function view(spec: ViewSpec = {}): GameView {
     decidingSeat: 0,
     commanderDamage: {},
     commanderDamageSources: {},
+    commanderDamageNames: {},
     result: null,
   };
 }
