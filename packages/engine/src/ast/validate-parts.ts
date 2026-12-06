@@ -8940,8 +8940,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'spellGainsKeyword names the spell that was cast (triggerSubject)',
         );
       }
-      if (e.keyword?.kind !== 'sunburst') {
-        issue(out, `${path}.keyword`, 'only sunburst can be gained by a spell');
+      if (e.keyword?.kind === 'bloodthirst') {
+        // CR 702.54a: "Bloodthirst N", N a whole number of 1 or more.
+        if (!Number.isInteger(e.keyword.count) || e.keyword.count < 1) {
+          issue(out, `${path}.keyword.count`, 'bloodthirst needs a positive integer');
+        }
+      } else if (e.keyword?.kind !== 'sunburst') {
+        issue(out, `${path}.keyword`, 'only sunburst or bloodthirst can be gained by a spell');
       }
       break;
     case 'loseLifeManaValue':
