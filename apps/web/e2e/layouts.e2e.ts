@@ -202,9 +202,12 @@ test('the preview of a modal double-faced card in the hand turns to its back fac
   const flip = preview.locator('[data-preview-flip]');
   // A hand card that moves under the pointer as the hand settles (a card drawn, the layout shifting) can miss the first hover: it is
   // made again, from outside the card, until the panel shows.
+  // Every hand card but the last shows only its left edge (the next one covers the rest), so the pointer goes to that edge.
   const hoverCard = async () => {
     await page.mouse.move(0, 0);
-    await handCard(page, 'Ridge Drake').first().hover();
+    await handCard(page, 'Ridge Drake')
+      .first()
+      .hover({ position: { x: 6, y: 30 } });
   };
   await expect(async () => {
     await hoverCard();
@@ -246,13 +249,25 @@ test('the preview of a modal double-faced card in the hand turns to its back fac
       await flip.dispatchEvent('click', undefined, { timeout: 1000 });
     }
     await expect(cardName).toHaveText('Ridge Pass', { timeout: 1000 });
+    // A tap on the button does not close the panel (checked in the same attempt, so a lift of the hand card in between cannot hide it).
+    await expect(preview).toBeVisible({ timeout: 1000 });
   }).toPass();
-  await expect(preview).toBeVisible();
 
   // Another card of the hand takes the panel; the double-faced card is face up again when it comes back.
-  await page.locator('.board-hand-card').filter({ hasNotText: 'Ridge Drake' }).first().hover();
-  await expect(cardName).not.toHaveText(/Ridge/);
-  await handCard(page, 'Ridge Drake').first().hover();
-  await expect(cardName).toHaveText('Ridge Drake');
+  // Each hover is made again from outside the hand until the panel answers (see above).
+  await expect(async () => {
+    await page.mouse.move(0, 0);
+    await page
+      .locator('.board-hand-card')
+      .filter({ hasNotText: 'Ridge Drake' })
+      .first()
+      .hover({ position: { x: 6, y: 30 } });
+    await expect(cardName).toBeVisible({ timeout: 1500 });
+    await expect(cardName).not.toHaveText(/Ridge/, { timeout: 1500 });
+  }).toPass();
+  await expect(async () => {
+    await hoverCard();
+    await expect(cardName).toHaveText('Ridge Drake', { timeout: 1500 });
+  }).toPass();
   expect(errors).toEqual([]);
 });

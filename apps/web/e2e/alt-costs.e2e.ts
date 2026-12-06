@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { handCard, mine } from './harness/locators';
+import { leaveHand } from './harness/pointer';
 import { clickUndo, toggleSetting, undoEnabled } from './harness/settings';
 import { settled } from './harness/settle';
 
@@ -211,6 +212,8 @@ test('Dash on a commander: Undo takes the cast back; at the end step the owner i
 
   // With Full Control the spell stays on the stack, so the cast can still be taken back.
   await toggleSetting(page, 'Full Control');
+  // A hand card lifted under the pointer covers the chip: the pointer leaves the hand first.
+  await leaveHand(page);
   await commander.first().click();
   await expect(chooser(page).getByRole('button', { name: 'Dash {1}{R}' })).toBeVisible();
   await chooser(page).getByRole('button', { name: 'Dash {1}{R}' }).click();
