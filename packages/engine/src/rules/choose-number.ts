@@ -40,8 +40,10 @@ export function runChooseNumber(
       color,
       snow: false,
       source,
-      restriction: null,
+      restriction: ins.restriction ?? null,
       ...(sourceTypes.length === 0 ? {} : { sourceTypes }),
+      // CR 500.5, 106.4 (Klauth): "you don't lose this mana as steps and phases end" until end of turn.
+      ...(ins.stays === true ? { stays: true as const } : {}),
     }));
     const next: Instruction[] = more
       ? [{ ...ins, min: 0, max: left, amount: null, manaSplit: others }]

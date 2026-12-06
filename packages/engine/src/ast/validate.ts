@@ -472,6 +472,8 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
         if (times !== undefined && (!isCount(times) || times < 2)) {
           issue(out, `${path}.count.times`, 'the multiple of X is an integer of 2 or more');
         }
+      } else if (kindOf(r.count) === 'diceTotalAsEntered') {
+        // Neverwinter Hydra: the total of the dice rolled as it entered; the face must roll them (below).
       } else if (kindOf(r.count) === 'countersRemovedAsEntered') {
         // Sin, Unending Cataclysm: the counters removed as it entered, times 1 (absent) or an integer of 2 or more; the face must remove them (below).
         const times = (r.count as { times?: unknown }).times;
@@ -499,6 +501,12 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       }
       if (r.ifEscaped !== undefined && r.ifEscaped !== true) {
         issue(out, `${path}.ifEscaped`, 'ifEscaped is true or absent');
+      }
+      break;
+    case 'asEntersRollDice':
+      // CR 706.1a, 614.12 (Neverwinter Hydra): a die has at least two sides; how many are rolled is the X of the spell, which the face's cost must have (below).
+      if (!isCount(r.sides) || r.sides < 2) {
+        issue(out, `${path}.sides`, 'a die has a whole number of sides, two or more');
       }
       break;
     case 'asEntersRemoveCounters': {
@@ -1598,7 +1606,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       break;
     case 'castSpell':
       checkFilter(t.filter, `${path}.filter`, out);
-      if (!isOneOf(t.by, ['you', 'opponent', 'any', 'chosenPlayer']))
+      if (!isOneOf(t.by, ['you', 'opponent', 'any', 'chosenPlayer', 'enchantedPlayer']))
         issue(out, `${path}.by`, `unknown caster ${String(t.by)}`);
       // D-120: "When you cast this spell" (CR 702.85a): the spell's own ability, for itself only.
       if (t.self !== undefined) {
@@ -1733,6 +1741,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'scries':
     case 'surveils':
     case 'rollsHighest':
+    case 'rollsDice':
     case 'winsCoinFlip':
     case 'winsClash':
     case 'losesGame':
@@ -2235,6 +2244,12 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       }
       if (!isOneOf(t.to, ['opponent', 'player'])) {
         issue(out, `${path}.to`, `unknown recipient ${String(t.to)}`);
+      }
+      if (t.anyDamage !== undefined && t.anyDamage !== true) {
+        issue(out, `${path}.anyDamage`, 'anyDamage is true when present');
+      }
+      if (t.atLeast !== undefined && (!Number.isSafeInteger(t.atLeast) || t.atLeast < 1)) {
+        issue(out, `${path}.atLeast`, 'atLeast is a whole number from 1');
       }
       break;
     case 'leavesBattlefield':
@@ -3931,6 +3946,33 @@ function checkFace(face: CardFace, path: string, supported: boolean, out: AstIss
         out,
         `${path}.abilities[${i}].replacement.count`,
         'it counts the counters removed as it enters, but the face removes none (asEntersRemoveCounters)',
+      );
+    }
+    // Neverwinter Hydra: the total of the dice rolled as it enters can only be read where the face rolls them.
+    if (
+      a?.kind === 'replacement' &&
+      a.replacement?.kind === 'entersWithCounters' &&
+      kindOf(a.replacement.count) === 'diceTotalAsEntered' &&
+      !face.abilities.some(
+        (b) => b?.kind === 'replacement' && b.replacement?.kind === 'asEntersRollDice',
+      )
+    ) {
+      issue(
+        out,
+        `${path}.abilities[${i}].replacement.count`,
+        'it counts the dice rolled as it enters, but the face rolls none (asEntersRollDice)',
+      );
+    }
+    // CR 107.3m: "roll X dice" as it enters reads the X of the spell's mana cost.
+    if (
+      a?.kind === 'replacement' &&
+      a.replacement?.kind === 'asEntersRollDice' &&
+      !(face.manaCost ?? []).includes('X')
+    ) {
+      issue(
+        out,
+        `${path}.abilities[${i}].replacement`,
+        'it rolls X dice as it enters, but the mana cost has no {X}',
       );
     }
     if (

@@ -101,11 +101,24 @@ function causedBy(
   cause: NonNullable<DoubleTriggers['cause']>,
 ): boolean {
   if (cause.kind === 'creatureAttacks') {
-    // CR 603.2d (issue 81): the event is a creature attacking, whoever controls it.
-    return (
-      trigger.ability.kind === 'triggered' &&
-      (trigger.ability.trigger.kind === 'attacks' || trigger.ability.trigger.kind === 'attackBatch')
-    );
+    // CR 603.2d (issue 81): the event is a creature attacking, whoever controls it. With `byYou` (Wulfgar of Icewind Dale) the attacker is a creature the doubler's controller controls.
+    if (trigger.ability.kind !== 'triggered') return false;
+    const kind = trigger.ability.trigger.kind;
+    if (kind === 'attackBatch') {
+      if (cause.byYou !== true) return true;
+      // One declaration is made by one player: its creatures are the attackers of the batch (or, without the list, the declaring player is the trigger's player).
+      const attackers = trigger.attackers ?? [];
+      if (attackers.length === 0) return trigger.player === doubler.controller;
+      return attackers.some((id) => {
+        const attacker = objectOrLki(state, id);
+        return attacker !== null && controllerOf(state, attacker) === doubler.controller;
+      });
+    }
+    if (kind !== 'attacks') return false;
+    if (cause.byYou !== true) return true;
+    if (trigger.subject === null) return false;
+    const attacker = objectOrLki(state, trigger.subject);
+    return attacker !== null && controllerOf(state, attacker) === doubler.controller;
   }
   if (cause.kind === 'permanentTurnedFaceUp') {
     // CR 603.2d, 701.40b (Panoptic Projektor): the event is a face-down permanent turned face up, by any player.

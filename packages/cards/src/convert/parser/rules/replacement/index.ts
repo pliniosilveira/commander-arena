@@ -33,6 +33,7 @@ import { KICKED_REPLACEMENT_RULES } from './kicked';
 import { MANA_DOUBLE_REPLACEMENT_RULES } from './mana-double';
 import { PAY_LIFE_REPLACEMENT_RULES } from './pay-life';
 import { REVEAL_REPLACEMENT_RULES } from './reveal';
+import { ROLL_DICE_REPLACEMENT_RULES } from './roll-dice';
 import { countersTail, ENTERS, replacement } from './shared';
 import { SKIP_DRAW_REPLACEMENT_RULES } from './skip-draw';
 import { SQUIRREL_G1_REPLACEMENT_RULES } from './squirrel-g1';
@@ -485,6 +486,8 @@ export const REPLACEMENT_RULES = [
   // Stage P33 (D-150): "If you would gain life, you gain that much life plus 1 instead."
   ...ANGEL_REPLACEMENT_RULES,
   ...ENERGY_GAIN_REPLACEMENT_RULES,
+  // Barbarian Class: "If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll."
+  ...ROLL_DICE_REPLACEMENT_RULES,
   ...COUNTER_INTELLIGENCE_G2_REPLACEMENT_RULES,
   // Mana Reflection: "If you tap a permanent for mana, it produces twice as much of that mana instead."
   ...MANA_DOUBLE_REPLACEMENT_RULES,

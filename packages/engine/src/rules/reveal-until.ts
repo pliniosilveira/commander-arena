@@ -30,6 +30,11 @@ export function runRevealUntil(
   const seat = revealer;
   const revealed: ObjectId[] = [];
   const found: ObjectId[] = [];
+  const dieLimit = effect.filter.manaValueAtMost;
+  const limit =
+    typeof dieLimit === 'object' && dieLimit.kind === 'dieResult'
+      ? Math.max(0, res.dieResult ?? 0)
+      : undefined;
   // Issue 103 (CR 701.20): "until you reveal a creature card for each wild vote": none are revealed when the number is 0 or less.
   for (const id of getSeat(state, seat).library) {
     if (found.length >= wanted) break;
@@ -40,7 +45,12 @@ export function runRevealUntil(
       matchesFilter(
         state,
         card,
-        { ...effect.filter, zone: 'library' },
+        {
+          ...effect.filter,
+          zone: 'library',
+          // CR 706.2, 202.3 (Bag of Tricks): "a creature card with mana value equal to the result": the die rolled earlier in this resolution, as the exact value of `manaValueExact`.
+          ...(limit === undefined ? {} : { manaValueAtMost: limit }),
+        },
         {
           controller: seat,
           source: res.source,

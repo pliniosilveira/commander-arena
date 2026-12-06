@@ -176,7 +176,13 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
   if (removesAny.length > 1) {
     issue(out, `${path}.cost`, 'a mana ability removes any number of counters in one cost only');
   }
-  if (removesAny.length === 1 && a.production?.kind !== 'perCounterRemoved') {
+  // Crucible of the Spirit Dragon: "Remove X storage counters ...: Add X mana in any combination of colors" pairs the same cost with `anyCombinationRemoved`.
+  const production = a.production;
+  const countedKind =
+    production?.kind === 'perCounterRemoved' || production?.kind === 'anyCombinationRemoved'
+      ? production
+      : null;
+  if (removesAny.length === 1 && countedKind === null) {
     issue(
       out,
       `${path}.production`,
@@ -184,10 +190,10 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
     );
   }
   if (
-    a.production?.kind === 'perCounterRemoved' &&
+    countedKind !== null &&
     removesAny.length === 1 &&
     removesAny[0]?.kind === 'removeCountersAnyNumber' &&
-    removesAny[0].counter !== a.production.counter
+    removesAny[0].counter !== countedKind.counter
   ) {
     issue(
       out,
@@ -195,7 +201,7 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
       'the mana is made for each counter of the kind the cost removes',
     );
   }
-  if (a.production?.kind === 'perCounterRemoved' && removesAny.length !== 1) {
+  if (countedKind !== null && removesAny.length !== 1) {
     issue(
       out,
       `${path}.cost`,
@@ -654,10 +660,18 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
           issue(out, `${path}.spendOnly`, 'spendOnly noSpellsWithout names nothing else');
         }
       }
+      if (only.anySpell !== undefined) {
+        if (only.anySpell !== true) {
+          issue(out, `${path}.spendOnly.anySpell`, 'anySpell must be true when present');
+        } else if (Object.keys(only).some((k) => k !== 'anySpell')) {
+          issue(out, `${path}.spendOnly`, 'spendOnly anySpell names nothing else');
+        }
+      }
       if (
         only.types === undefined &&
         only.subtypes === undefined &&
         only.noSpellsWithout === undefined &&
+        only.anySpell !== true &&
         only.turnFaceUp !== true &&
         only.fromGraveyard !== true &&
         only.notOwned !== true &&

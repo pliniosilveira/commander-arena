@@ -49,6 +49,7 @@ import { BECOMES_RULES } from './becomes';
 import { BECOMES_COPY_GRAVEYARD_EFFECT_RULES } from './becomes-copy-graveyard';
 import { BECOMES_LEGENDARY_CREATURE_EFFECT_RULES } from './becomes-legendary-creature';
 import { BECOMES_PERMANENTLY_EFFECT_RULES } from './becomes-permanently';
+import { BERSERKER_EFFECT_RULES } from './berserker';
 import { BITE_RULES, DAMAGE_AMOUNT } from './bite';
 import { BLACK_GATE_EFFECT_RULES } from './black-gate';
 import { BLIGHT_EFFECT_RULES } from './blight';
@@ -2168,6 +2169,8 @@ export const EFFECT_RULES = [
   ...ARDEN_EFFECT_RULES,
   // Revivify (CR 706.3): "return those cards ..." in a row of a results table.
   ...DICE_TABLE_EFFECT_RULES,
+  // Berserker's Frenzy (CR 509.1): the rows of its table.
+  ...BERSERKER_EFFECT_RULES,
   ...CLASH_DEFENDING_EFFECT_RULES,
   // Locke, Treasure Hunter (issue 97): "you may cast a spell from among those cards".
   ...LOCKE_EFFECT_RULES,

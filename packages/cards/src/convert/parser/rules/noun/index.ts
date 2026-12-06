@@ -74,6 +74,7 @@ import {
 import { HYLDA_G3_NOUN_RULES } from './hylda-g3';
 import { KORVOLD_EARLY_NOUN_RULES, KORVOLD_NOUN_RULES } from './korvold';
 import { LIBRARY_NOUN_RULES } from './library';
+import { NOUN_LIBRARY_CARD_MANA_VALUE_RESULT } from './library-mv-result';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_X } from './library-mv-x';
 import { LIMIT_BREAK_G4_EARLY_NOUN_RULES } from './limit-break-g4';
 import { LOREHOLD_G1_NOUN_RULES } from './lorehold-g1';
@@ -1573,6 +1574,8 @@ export const NOUN_RULES = [
   ...LIBRARY_NOUN_RULES,
   // Finale of Devastation: "a creature card with mana value X or less" in a search.
   NOUN_LIBRARY_CARD_MANA_VALUE_X,
+  // Bag of Tricks: "a creature card with mana value equal to the result" in a reveal.
+  NOUN_LIBRARY_CARD_MANA_VALUE_RESULT,
 ];
 
 export const NOUN_IDS = ID;

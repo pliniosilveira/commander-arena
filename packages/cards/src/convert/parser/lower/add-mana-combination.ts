@@ -15,6 +15,29 @@ export const ADD_MANA_COMBINATION: Lowering<IrClause, Effects> = {
   needs: ['effect:addManaCombination'],
   lower(clause, ctx) {
     const mana = arg(clause, 'mana');
+    // Klauth, Unrivaled Ancient (CR 106.1b, 106.6, 500.5): "X mana in any combination of colors", all five, that can be spent only on spells and stays until the turn ends.
+    if (mana?.kind === 'manaSpec' && mana.what.kind === 'anyCombinationX') {
+      const spends = arg(clause, 'spendOnly');
+      const stays = arg(clause, 'stays');
+      if (spends?.kind !== 'flag' || !spends.value || stays?.kind !== 'flag' || !stays.value) {
+        return failure(clause);
+      }
+      const total = amountArg(clause, 'amount', ctx);
+      if (!total.ok) return total;
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'addManaCombination',
+            colors: ['W', 'U', 'B', 'R', 'G'],
+            amount: total.value,
+            spendOnly: { anySpell: true },
+            staysUntilEndOfTurn: true,
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     if (mana?.kind !== 'manaSpec' || mana.what.kind !== 'symbols') return failure(clause);
     const [first, second, ...more] = mana.what.symbols;
     if (

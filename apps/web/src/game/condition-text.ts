@@ -504,6 +504,9 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
     case 'yourCombatPhase':
       // Issue 144 (CR 506.1): "if it's your combat phase".
       return `it's ${negate ? 'not ' : ''}${condition.first === true ? 'the first' : 'your'} combat phase${condition.first === true ? ' of your turn' : ''}`;
+    case 'beforeBlockers':
+      // CR 509.1 (Berserker's Frenzy): "if it's before combat or during combat before blockers are declared".
+      return `it's ${negate ? 'not ' : ''}before combat or during combat before blockers are declared`;
     case 'yourMainPhase':
       // D-187 (CR 505.1): "if it's your main phase".
       return `it's ${negate ? 'not ' : ''}your main phase`;

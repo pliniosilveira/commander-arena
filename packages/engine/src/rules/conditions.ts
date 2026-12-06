@@ -102,6 +102,8 @@ export interface ConditionContext {
   readonly performed?: number;
   /** The result of the latest die the resolution rolled, for `dieResult` (D-271). Absent where none was rolled, which fails that condition closed. */
   readonly dieResult?: number;
+  /** The damage that caused the trigger of this resolution, for `dieResultAbove` ("the damage dealt", D-133). */
+  readonly triggerDamage?: number;
   /** Whether the controller won the latest clash of the resolution, for `clashWon` (CR 701.30d). Absent where none happened, which fails that condition closed. */
   readonly clashWon?: boolean;
   /** The tally of the latest vote of the resolution (CR 701.38a), for `voteMost` and `voteTied`: the votes for each option, an option nobody chose left out. Absent where no vote finished, which fails those conditions closed. */
@@ -725,12 +727,25 @@ export function evaluateCondition(
     case 'yourUpkeep':
       // CR 503.1 (Eternal Dragon): the upkeep step of a turn of the controller.
       return state.turn.step === 'upkeep' && state.turn.activeSeat === ctx.controller;
+    case 'endOfCombatStep':
+      // CR 511.1 (End of Combat Step), 602.5b (Desert): the end of combat step of any turn.
+      return state.turn.step === 'endOfCombat';
     case 'opponentsEndStep':
       // CR 513.1: the end step of a turn of another player (an opponent of the controller, in any seat count).
       return state.turn.step === 'end' && state.turn.activeSeat !== ctx.controller;
     case 'sacrificedThisTurn':
       // CR 701.21a (Evendo Brushrazer): the controller sacrificed a permanent like this one this turn.
       return sacrificedThisTurnHolds(state, ctx.controller, condition);
+    case 'beforeBlockers':
+      // CR 500.1, 506.1, 509.1 (Berserker's Frenzy): "before combat or during combat before blockers are declared": every step ahead of the declare blockers step of the turn's combat.
+      return (
+        state.turn.step === 'untap' ||
+        state.turn.step === 'upkeep' ||
+        state.turn.step === 'draw' ||
+        state.turn.step === 'precombatMain' ||
+        state.turn.step === 'beginningOfCombat' ||
+        state.turn.step === 'declareAttackers'
+      );
     case 'yourMainPhase':
       // CR 505.1 (D-187): the precombat main phase or the postcombat main phase, of a turn of the controller.
       return (
@@ -851,6 +866,21 @@ export function evaluateCondition(
       if (cmp === 'atLeast') return ctx.dieResult >= value;
       if (cmp === 'atMost') return ctx.dieResult <= value;
       return ctx.dieResult === value;
+    }
+    case 'dieResultAbove': {
+      // CR 706.2, 706.3b (Sword of Hours): "the result is greater than the damage dealt": the result of the die rolled earlier in this resolution against an amount, strictly.
+      if (ctx.dieResult === undefined) return false;
+      const than = amountOf(
+        state,
+        condition.than,
+        {
+          controller: ctx.controller,
+          source: ctx.source,
+          ...(ctx.triggerDamage === undefined ? {} : { triggerDamage: ctx.triggerDamage }),
+        },
+        [],
+      );
+      return ctx.dieResult > than;
     }
     case 'thisInYourGraveyard': {
       // CR 113.6b, 603.4, 400.7 (D-271): the card itself is in its owner's graveyard, and the owner is the controller of the ability (the card has no

@@ -204,6 +204,10 @@ const STEP_NAMES: Readonly<Record<string, string>> = {
  * on a turn of an opponent when the condition also says `not yourTurn`. Null for any other condition.
  */
 function castOnlyDuringWording(term: Condition): string | null {
+  // Berserker's Frenzy (CR 509.1): every step before blockers are declared.
+  if (term.kind === 'beforeBlockers') {
+    return 'Cast this spell only before combat or during combat before blockers are declared';
+  }
   const terms = term.kind === 'and' ? term.terms : [term];
   const step = terms.find((t) => t.kind === 'duringStep');
   const name = step?.kind === 'duringStep' ? STEP_NAMES[step.step] : undefined;

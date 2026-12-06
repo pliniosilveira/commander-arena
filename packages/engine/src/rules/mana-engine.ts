@@ -241,6 +241,8 @@ export function namesUnlistedCombination(
   // CR 107.3, 605.3b (Hazel of the Rootbloom): "Tap X untapped tokens you control: Add X mana in any combination of colors" has a play for every X, set of permanents and
   // combination: the options hold a few, and any activation of it is taken to `activateManaAbility`, which checks it against the game as it is now.
   if (tapXFilterOf(found.ability) !== null) return true;
+  // CR 106.1b, 122.1 (Crucible of the Spirit Dragon): the same for "Remove X storage counters: Add X mana in any combination of colors": a play for every X and combination.
+  if (found.ability.production.kind === 'anyCombinationRemoved') return true;
   return (
     combination !== undefined &&
     acceptedCombination(state, obj, found.ability, combination) !== null
@@ -353,7 +355,19 @@ export function activateManaAbility(
         `${name} removes from 1 to ${most} ${removeAnyCounterOf(found.ability)} counters, not ${removing}`,
       );
     }
-    if (color !== null || combination !== null) {
+    if (color !== null) {
+      return refuse(`${name} makes one mana for each counter removed: no color to choose`);
+    }
+    // CR 106.1b, 107.3, 605.3b (Crucible of the Spirit Dragon): "Add X mana in any combination of colors": X is the number of counters removed, and the activation names the color of each mana.
+    if (found.ability.production.kind === 'anyCombinationRemoved') {
+      const colors: readonly ManaColor[] = COLORS;
+      const named = combination ?? [];
+      if (named.length !== removing || !named.every((c) => colors.includes(c))) {
+        return refuse(
+          `${name} adds as much mana as the counters you remove (${removing}), each of one of the five colors`,
+        );
+      }
+    } else if (combination !== null) {
       return refuse(`${name} makes one mana for each counter removed: no color to choose`);
     }
   }
@@ -387,19 +401,27 @@ export function activateManaAbility(
     : xChosen !== null
       ? // CR 614.1a (Mana Reflection): the mana the permanents tapped as the cost name is made twice as much too.
         { chosen: doubledOutcome(xChosen, manaDoublings(state, obj, found.ability)) }
-      : removesAny
-        ? // CR 614.1a (Mana Reflection): the outcome of this many counters, doubled as every mana the permanent makes is.
-          { chosen: [...(productionOutcomes(state, obj, found.ability)[removing - 1] ?? [])] }
-        : pickOutcome(
-            name,
-            found.ability,
-            productionOutcomes(state, obj, found.ability),
-            color,
-            combination,
-            combination === null
-              ? null
-              : acceptedCombination(state, obj, found.ability, combination),
-          );
+      : removesAny && found.ability.production.kind === 'anyCombinationRemoved'
+        ? // CR 614.1a (Mana Reflection): the mana the counters removed as the cost name is made twice as much too.
+          {
+            chosen: doubledOutcome(
+              canonicalCombination(combination ?? []),
+              manaDoublings(state, obj, found.ability),
+            ),
+          }
+        : removesAny
+          ? // CR 614.1a (Mana Reflection): the outcome of this many counters, doubled as every mana the permanent makes is.
+            { chosen: [...(productionOutcomes(state, obj, found.ability)[removing - 1] ?? [])] }
+          : pickOutcome(
+              name,
+              found.ability,
+              productionOutcomes(state, obj, found.ability),
+              color,
+              combination,
+              combination === null
+                ? null
+                : acceptedCombination(state, obj, found.ability, combination),
+            );
   if ('error' in picked) return picked;
   const chosen = picked.chosen;
   const snow = derive(state, obj).supertypes.includes('snow');

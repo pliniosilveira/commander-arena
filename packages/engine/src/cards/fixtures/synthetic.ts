@@ -50,6 +50,7 @@ import { SYNTHETIC_COUNCIL_LIST } from './synthetic-council';
 import { SYNTHETIC_COUNTER_DOUBLING_LIST } from './synthetic-counter-doubling';
 import { SYNTHETIC_COUNTERS_PLUS_LIST } from './synthetic-counters-plus';
 import { SYNTHETIC_CROSS_ZONE_LIST } from './synthetic-cross-zone';
+import { SYNTHETIC_CRUCIBLE_G4_LIST } from './synthetic-crucible-g4';
 import { SYNTHETIC_CURSE_LIST } from './synthetic-curse';
 import { SYNTHETIC_D1_LIST } from './synthetic-d1';
 import { SYNTHETIC_DAMAGE_BONUS_LIST } from './synthetic-damage-bonus';
@@ -522,6 +523,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_COMMANDER_TRIGGER_LIST,
   ...SYNTHETIC_COUNTER_DOUBLING_LIST,
   ...SYNTHETIC_REMOVE_COUNTERS_MANA_LIST,
+  ...SYNTHETIC_CRUCIBLE_G4_LIST,
   ...SYNTHETIC_MANA_RESTRICTED_LIST,
   ...SYNTHETIC_MANA_NOT_GENERIC_LIST,
   ...SYNTHETIC_MANA_TURN_UP_LIST,

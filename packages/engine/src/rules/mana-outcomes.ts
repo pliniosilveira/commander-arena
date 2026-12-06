@@ -65,6 +65,8 @@ export function spendRestrictionOf(
     const color = source?.chosen?.color;
     return { kind: 'spellMatch', monocolored: color === undefined ? [] : [color] };
   }
+  // CR 106.6 (Klauth, Unrivaled Ancient): "Spend this mana only to cast spells": any spell, never an ability.
+  if (only.anySpell === true) return { kind: 'spellMatch' };
   // Issue 102 (Lord of the Forsaken, CR 106.6, 601.2a): "Spend this mana only to cast a spell from your graveyard".
   if (only.fromGraveyard === true) return { kind: 'spellMatch', fromGraveyard: true };
   // CR 106.6, 108.3 (Thieving Varmint): "Spend this mana only to cast spells you don't own".
@@ -164,7 +166,8 @@ export function isCombinationProduction(production: ManaProduction): boolean {
     production.kind === 'combination' ||
     production.kind === 'anyCombination' ||
     production.kind === 'anyCombinationAmount' ||
-    production.kind === 'anyCombinationTapped'
+    production.kind === 'anyCombinationTapped' ||
+    production.kind === 'anyCombinationRemoved'
   );
 }
 
@@ -279,8 +282,9 @@ function plainOutcomes(
       return isTooManyCombinations(n) ? representativeCombinations(n) : colorMultisets(n, false);
     }
     case 'anyCombinationTapped':
+    case 'anyCombinationRemoved':
       // CR 106.1b, 605.3b (Hazel of the Rootbloom): X is the number of permanents the player taps as the ability is activated, so no outcome can be listed from the game alone: the
-      // activation names the combination (`activateManaAbility`), and the priority options list a few (`representativeCombinations`).
+      // activation names the combination (`activateManaAbility`), and the priority options list a few (`representativeCombinations`). Crucible of the Spirit Dragon is the same, with X the counters the activation removes.
       return [];
     case 'perCounterRemoved': {
       // CR 106.1, 118.3, 122.1, 605.3b (Mage-Ring Network): "Add {C} for each storage counter removed this way": one outcome for each number of counters the cost may remove, 1 up to the
@@ -376,7 +380,9 @@ function plainTypes(
     return new Set(n > 0 ? COLORS : []);
   }
   // Hazel of the Rootbloom: any of the five colors, as many mana as permanents the player taps.
-  if (p.kind === 'anyCombinationTapped') return new Set(COLORS);
+  if (p.kind === 'anyCombinationTapped' || p.kind === 'anyCombinationRemoved') {
+    return new Set(COLORS);
+  }
   const types = new Set<ManaColor>();
   for (const outcome of plainOutcomes(state, obj, p)) for (const m of outcome) types.add(m);
   return types;
