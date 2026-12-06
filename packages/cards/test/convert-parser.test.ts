@@ -1300,6 +1300,7 @@ describe('unmatched abilities', () => {
       'effect.spend-only-from-graveyard',
       'effect.spend-only-not-owned',
       'effect.spend-only-colorless',
+      'effect.spend-only-commander',
       'effect.spend-only-colorless-kind',
       'effect.spend-only-devoid',
       'effect.mana-rider-copy',
