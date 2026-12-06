@@ -188,7 +188,9 @@ export function lowerPlayRule(
                 what:
                   effect.permanents === true
                     ? { controller: 'you' }
-                    : { types: ['creature'], controller: 'you' },
+                    : effect.artifacts === true
+                      ? { types: ['artifact'], controller: 'you' }
+                      : { types: ['creature'], controller: 'you' },
               },
       });
     case 'attackTax': {

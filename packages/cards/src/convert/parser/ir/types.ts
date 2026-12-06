@@ -2552,6 +2552,8 @@ export type IrStaticEffect =
       readonly self?: true;
       /** "Untap all permanents you control during each other player's untap step." (Seedborn Muse): every permanent of the controller, not only the creatures. */
       readonly permanents?: true;
+      /** "Untap all artifacts you control during each other player's untap step." (Unwinding Clock): the artifacts of the controller. */
+      readonly artifacts?: true;
     }
   /** "You may cast this card from your graveyard." (stage P29, D-133, CR 113.6b). The subject is `~`; a condition makes it "as long as ...". */
   | {
