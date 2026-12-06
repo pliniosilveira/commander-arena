@@ -9309,6 +9309,12 @@ export type Condition =
       readonly compare: NumberComparison;
     }
   /**
+   * "Unless they control a commander" (Crimson Honor Guard; CR 903.3d, 608.2c; `not` of this): the player the event of the trigger is about (`triggerPlayer`) controls a permanent on the
+   * battlefield that is a commander (whose commander it is does not matter), as the instruction comes up. False when there is no such player. Only in a `conditional` effect of a triggered
+   * ability whose event is about a player, as `triggerPlayerIsOpponent`.
+   */
+  | { readonly kind: 'triggerPlayerControlsCommander' }
+  /**
    * "As long as there are fewer than eight cards in your graveyard" (D-229, CR 404.1): the number of cards in the graveyard of the controller of the thing
    * that asks meets the comparison (`atMost` 7 is "fewer than eight"). It reads no characteristic, so a static ability that works in layer 4 may have it.
    */

@@ -1859,6 +1859,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Fevered Visions: "if the player is your opponent and has four or more cards in hand" in the effect of a trigger about a player.
     'triggerPlayerIsOpponent',
     'triggerPlayerStat',
+    // Crimson Honor Guard: "unless they control a commander" in the effect of a trigger about a player.
+    'triggerPlayerControlsCommander',
     // Overclocked Electromancer (CR 120.10): "if that creature was dealt excess damage this turn" in a trigger about combat damage to a creature.
     'damagedDealtExcessThisTurn',
     // Kianne, Corrupted Memory: "as long as ~'s power is even", read as a permission to cast is used.
@@ -3463,6 +3465,8 @@ export const CONDITION_KINDS = [
   'triggerPlayerIsOpponent',
   /** "If the player has four or more cards in hand", the player being the one of the event (CR 402.1, 608.2c): the engine's `triggerPlayerStat`. */
   'triggerPlayerStat',
+  /** "Unless they control a commander", the player being the one of the event (CR 903.3d, 608.2c, Crimson Honor Guard): the engine's `triggerPlayerControlsCommander`. */
+  'triggerPlayerControlsCommander',
   /** "If that creature was dealt excess damage this turn" (CR 120.10, 603.4, Overclocked Electromancer): the engine's `damagedDealtExcessThisTurn`. */
   'damagedDealtExcessThisTurn',
   /** "If it escaped", "unless it escaped" (CR 702.138b, D-124): the engine's `escaped`. */

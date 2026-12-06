@@ -2100,6 +2100,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `At the beginning of each player's end step, that player draws a card. If ${e}, ~ deals 2 damage to that player.`,
   ),
+  // Vampiric Bloodline deck, group D (Crimson Honor Guard): the damage to the player of a step is stopped when they control a commander.
+  'condition.the-player-controls-commander': permanent(
+    (e) =>
+      `At the beginning of each player's end step, ~ deals 4 damage to that player unless ${e}.`,
+  ),
   'noun.any-number-target-graveyard-cards': permanent(
     (e) => `{2}, Exile ~: Shuffle ${e} into your library.`,
   ),

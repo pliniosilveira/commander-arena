@@ -481,6 +481,13 @@ export function lowerCondition(
         const { cmp, value } = test.cardsInHand;
         terms.push({ kind: 'triggerPlayerStat', stat: 'cardsInHand', compare: { cmp, value } });
       }
+      if (test.controlsCommander === true) {
+        // CR 903.3d, 608.2c (Crimson Honor Guard): the player the event is about controls a commander, as the instruction comes up (never as the intervening "if" of the trigger).
+        if (ctx.interveningCondition === true) return failure(c, []);
+        const blocked = missingFeatures(['condition:triggerPlayerControlsCommander']);
+        if (blocked.length > 0) return failure(c, blocked);
+        terms.push({ kind: 'triggerPlayerControlsCommander' });
+      }
       const [only, ...more] = terms;
       if (only === undefined) return failure(c, []);
       return ok(more.length === 0 ? only : { kind: 'and', terms });
@@ -1330,6 +1337,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:damagedDealtExcessThisTurn',
   'condition:triggerPlayerIsOpponent',
   'condition:triggerPlayerStat',
+  'condition:triggerPlayerControlsCommander',
   'condition:thisMatches',
   'condition:escaped',
   'condition:and',

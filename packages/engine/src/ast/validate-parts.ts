@@ -5286,6 +5286,7 @@ export function checkCondition(
       );
       break;
     case 'triggerPlayerIsOpponent':
+    case 'triggerPlayerControlsCommander':
       // CR 603.2b, 608.2c: read as the instruction comes up, from the player the event is about: only in a conditional effect of a trigger about a player (`checkEffectCondition`).
       issue(
         out,
@@ -7254,6 +7255,7 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
       }
       break;
     case 'triggerPlayerIsOpponent':
+    case 'triggerPlayerControlsCommander':
     case 'triggerPlayerStat':
       // CR 603.2b, 402.1, 608.2c (Fevered Visions): "if the player is your opponent and has four or more cards in hand": the player the event is about.
       if (scope.triggerPlayer !== true) {

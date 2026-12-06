@@ -1144,6 +1144,8 @@ export interface IrCondition extends IrNode {
         readonly kind: 'thePlayerIs';
         readonly opponent?: true;
         readonly cardsInHand?: IrComparison;
+        /** "they control a commander" (Crimson Honor Guard, CR 903.3d): the player controls a permanent that is a commander. */
+        readonly controlsCommander?: true;
       }
     // "that player controls more lands than you" (stage P68, D-229, CR 603.4): the controller of the permanent the event is about has more of the stat; with a
     // trigger about a player (a step of an opponent's turn) the lowering reads it of that player instead (`triggerPlayerHasMore`)
