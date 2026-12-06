@@ -81,6 +81,7 @@ import { CONTROLLERS_MAY_EXILE_EFFECT_RULES } from './controllers-may-exile';
 import { COPY_ABILITY_COLORLESS_EFFECT_RULES } from './copy-ability-colorless';
 import { COPY_CAST_PAYING_EFFECT_RULES } from './copy-cast-paying';
 import { COPY_CHOSEN_TOKEN_EFFECT_RULES } from './copy-chosen-token';
+import { COPY_EACH_CHOSEN_EFFECT_RULES } from './copy-each-chosen';
 import { COPY_ONE_OF_THEM_EFFECT_RULES } from './copy-one-of-them';
 import { EFFECT_COPY_SPELL } from './copy-spell';
 import { COPY_SPELL_TWICE_EFFECT_RULES } from './copy-spell-twice';
@@ -2062,6 +2063,8 @@ export const EFFECT_RULES = [
   ...RAMP_LANDS_EFFECT_RULES,
   // Enduring Enchantments deck, group A (issue 131): "for each creature card exiled this way, you gain 1 life".
   ...ENDURING_SAGAS_EFFECT_RULES,
+  // March of Progress: "For each creature chosen this way, create a token that's a copy of it."
+  ...COPY_EACH_CHOSEN_EFFECT_RULES,
   ...MOVE_COUNTERS_EFFECT_RULES,
   ...COUNTER_CHOICE_RULES,
   ...SEARCH_PAIR_RULES,
