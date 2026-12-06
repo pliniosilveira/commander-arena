@@ -9059,7 +9059,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'chooseNewTargets':
-      // CR 115.7d: no arguments; the objects are those on the stack as it resolves.
+      // CR 115.7d: the objects are those on the stack as it resolves, or the target spell `spell` names.
+      if (e.spell !== undefined) checkRef(e.spell, 'object', `${path}.spell`, scope, out);
       break;
     case 'copySpell':
       // CR 707.10 (D-129): a target spell, or the spell whose casting caused the trigger.

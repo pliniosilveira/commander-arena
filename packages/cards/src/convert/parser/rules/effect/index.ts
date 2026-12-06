@@ -198,6 +198,7 @@ import { HASHATON_G8_EFFECT_RULES } from './hashaton-g8';
 import { HASHATON_G9_EFFECT_RULES } from './hashaton-g9';
 import { HASHATON_GROUP_4_EFFECT_RULES } from './hashaton-group-4';
 import { HATE_MIRAGE_EFFECT_RULES } from './hate-mirage';
+import { WILD_RICOCHET_EFFECT_RULES } from './wild-ricochet';
 import { HAVE_DAMAGE_EFFECT_RULES } from './have-damage';
 import { HAVE_GROUP_BECOMES_RULES } from './have-group-becomes';
 import { HAVE_PUMP_OTHERS_EFFECT_RULES } from './have-pump-others';
@@ -1792,6 +1793,7 @@ export const EFFECT_RULES = [
   // choose and gain rules, and are tried first.
   ...PRISMARI_G1_EFFECT_RULES,
   ...HATE_MIRAGE_EFFECT_RULES,
+  ...WILD_RICOCHET_EFFECT_RULES,
   // Kimahri, Valiant Guardian (CR 707.9b): "have ~ become a copy of that creature, except its name is ~ and it has vigilance and this ability".
   ...KIMAHRI_EFFECT_RULES,
   // Prismari deck, group 2 (issue 87, D-647 and later): "for each opponent, create ... tokens that attack that opponent ...", "add ... Until end of turn, you don't lose this mana ...",

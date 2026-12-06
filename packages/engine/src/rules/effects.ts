@@ -2448,12 +2448,19 @@ function runEffect(
 
     case 'chooseNewTargets': {
       // CR 115.7d (Boltbender): one question for each other spell or ability on the stack that has a target, from the top down, run by the stack (`rules/retarget.ts`).
-      const objects = state.stack
-        .slice()
-        .reverse()
-        .filter(
-          (id) => id !== res.object && (state.objects[id]?.stack?.chosenTargets.length ?? 0) > 0,
-        );
+      const named =
+        effect.spell === undefined
+          ? null
+          : resolveObjects(state, effect.spell, ctx, targets).filter((id) =>
+              state.stack.includes(id),
+            );
+      const objects = (
+        named ??
+        state.stack
+          .slice()
+          .reverse()
+          .filter((id) => id !== res.object)
+      ).filter((id) => (state.objects[id]?.stack?.chosenTargets.length ?? 0) > 0);
       return done(
         state,
         [],
