@@ -401,10 +401,7 @@ export function payableSources(
           ? { exileCandidates: [...exiles], exileCount: exileCost.count }
           : {}),
         // CR 118.3, 122.1 (Mage-Ring Network): the most counters a cost "Remove any number of storage counters" may remove, which a manual tap names as `removed`.
-        // Not for "X mana in any combination of {B} and/or {R}" (Molten Slagheap): the combination the player names is X mana, so it says the counters too.
-        ...(obj !== undefined &&
-        removeAnyCounterOf(ability) !== null &&
-        ability.production.kind !== 'perCounterRemovedCombination'
+        ...(obj !== undefined && removeAnyCounterOf(ability) !== null
           ? { removeUpTo: removableCounters(obj, ability) }
           : {}),
         ...(extras.length > 1 ? { extraColors: extras } : {}),

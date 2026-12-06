@@ -160,8 +160,7 @@ export function isCombinationProduction(production: ManaProduction): boolean {
     production.kind === 'combination' ||
     production.kind === 'anyCombination' ||
     production.kind === 'anyCombinationAmount' ||
-    production.kind === 'anyCombinationTapped' ||
-    production.kind === 'perCounterRemovedCombination'
+    production.kind === 'anyCombinationTapped'
   );
 }
 
@@ -284,12 +283,6 @@ function plainOutcomes(
       // counters of that kind on the permanent now, with as many mana as counters. Whether the permanent has the kind is the cost's business (`removeCountersAnyNumber`); none, no outcome.
       const have = Math.max(0, obj.counters[p.counter] ?? 0);
       return Array.from({ length: have }, (_, i) => Array.from({ length: i + 1 }, () => p.mana));
-    }
-    case 'perCounterRemovedCombination': {
-      // CR 106.1b, 118.3, 122.1, 605.3b (Molten Slagheap): "Add X mana in any combination of {B} and/or {R}", X the counters removed: for each number of counters from 1 up to the
-      // counters of that kind on the permanent now, every multiset of that many mana of the listed colors, smallest number first. Whether the permanent has the kind is the cost's business.
-      const have = Math.max(0, obj.counters[p.counter] ?? 0);
-      return Array.from({ length: have }, (_, i) => colorMultisets(i + 1, false, p.colors)).flat();
     }
     case 'anyColor':
       // D-145: "two mana of any one color": `count` mana of the one color chosen.

@@ -45,30 +45,6 @@ export const SYNTHETIC_REMOVE_COUNTERS_MANA_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
-  // "{1}, Remove X storage counters from this artifact: Add X mana in any combination of {B} and/or {R}." (a combination of two colors, one mana for each counter removed)
-  singleFace({
-    name: 'SYNTHETIC Slag Pile',
-    manaCost: ['2'],
-    types: ['artifact'],
-    colors: [],
-    colorIdentity: ['B', 'R'],
-    oracleText:
-      '{1}, Remove X storage counters from this artifact: Add X mana in any combination of {B} and/or {R}.',
-    abilities: [
-      {
-        kind: 'mana',
-        cost: [
-          { kind: 'mana', symbols: ['1'] },
-          { kind: 'removeCountersAnyNumber', counter: 'storage' },
-        ],
-        production: {
-          kind: 'perCounterRemovedCombination',
-          colors: ['B', 'R'],
-          counter: 'storage',
-        },
-      },
-    ],
-  }),
   // "You gain 2 life." for {4}: a spell that colorless mana pays
   singleFace({
     name: 'SYNTHETIC Heavy Tonic',

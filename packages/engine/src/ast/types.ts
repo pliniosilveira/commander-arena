@@ -7295,17 +7295,6 @@ export type ManaProduction =
    */
   | { readonly kind: 'perCounterRemoved'; readonly mana: ManaColor; readonly counter: string }
   /**
-   * "{1}, Remove X storage counters from this artifact: Add X mana in any combination of {B} and/or {R}." (Molten Slagheap; CR 106.1b, 118.3, 122.1, 605.3b): as `perCounterRemoved`, but
-   * each mana is one of the `colors` (two to five different ones) chosen on its own, so the activation names the combination (`Action.combination`) and its size is the number of counters
-   * removed (`Action.removed`, which may be left out then). Only a mana ability that has the `removeCountersAnyNumber` cost of the same kind, and the other way round (`validateCard`).
-   * X = 0 is not modelled: it would pay the rest of the cost for no mana.
-   */
-  | {
-      readonly kind: 'perCounterRemovedCombination';
-      readonly colors: readonly ManaColor[];
-      readonly counter: string;
-    }
-  /**
    * "{T}: For each color among permanents you control, add one mana of that color." (Faeburrow Elder; CR 105.2, 106.1b, 605.3b): one mana of each of the colors the permanents
    * `filter` matches on the battlefield have between them (the `colorsAmong` count, colorless is no color), read as the ability is activated for its controller with its permanent as
    * "this" (a mana ability resolves at once). Nothing is chosen: the mana is one fixed list, empty when no permanent has a color. Only a mana ability (`validateCard`), and not with

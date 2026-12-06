@@ -1293,8 +1293,6 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'anyCombinationTapped',
     // CR 106.1, 122.1 (Mage-Ring Network): the mana once for each counter the cost of the same ability removed (`perCounterRemoved`).
     'perCounterRemoved',
-    // CR 106.1b, 122.1 (Molten Slagheap): X mana in any combination of two or more listed colors, X the counters the cost of the same ability removed (`perCounterRemovedCombination`).
-    'perCounterRemovedCombination',
     // "For each color among permanents you control, add one mana of that color." (`eachColorAmong`)
     'eachColorAmong',
     // "Add one mana of any type that land produced." (`producedType`, a triggered mana ability)
@@ -4887,7 +4885,6 @@ const MANA_PRODUCTION_TABLE: KindTable<ManaProduction['kind']> = {
   anyCombinationAmount: true,
   anyCombinationTapped: true,
   perCounterRemoved: true,
-  perCounterRemovedCombination: true,
   eachColorAmong: true,
   producedType: true,
 };

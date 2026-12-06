@@ -405,8 +405,6 @@ function lowerManaAbility(
   if (spec?.kind !== 'manaSpec' || !plainClause(add)) {
     return failure(ability);
   }
-  // CR 107.3 (Molten Slagheap): the costs that name X ("Remove X storage counters from ~"), which only `anyCombinationRemoved` mana reads.
-  const xCosts = ability.costs.filter((c) => c.kind === 'removeCounters' && c.amount.kind === 'x');
   // A trial context: a target found here means this is not a mana ability, and must not leak.
   const trial = newContext('ability', faceTypes);
   const effects: Effect[] = [];
@@ -459,23 +457,6 @@ function lowerManaAbility(
       spec.what.kind === 'anyCombinationX'
         ? { kind: 'anyCombinationAmount', amount: amount.value }
         : { kind: 'anyColorAmount', amount: amount.value };
-  } else if (spec.what.kind === 'anyCombinationRemoved') {
-    // "{1}, Remove X storage counters from ~: Add X mana in any combination of {B} and/or {R}." (Molten Slagheap, CR 106.1b, 107.3, 118.3, 122.1, 605.3b): X is the number the one cost
-    // "Remove X ... counters from ~" of the same ability removes, so the player names it as the ability is activated and the mana is that many, each of a listed color.
-    const [cost, ...others] = costs.value.filter((c) => c.kind === 'removeCountersAnyNumber');
-    if (
-      cost?.kind !== 'removeCountersAnyNumber' ||
-      others.length > 0 ||
-      xCosts.length !== 1 ||
-      add.args.times !== undefined
-    ) {
-      return failure(ability);
-    }
-    production = {
-      kind: 'perCounterRemovedCombination',
-      colors: spec.what.colors,
-      counter: cost.counter,
-    };
   } else if (spec.what.kind === 'colorsAmongCards') {
     // "Add one mana of any color among legendary creature cards in your graveyard." (CR 106.1b, 105.2, 605.3b): the colors the cards have between them, read as the ability is
     // activated. Cards of a zone outside the battlefield and the library (hidden information) only.
@@ -495,25 +476,7 @@ function lowerManaAbility(
   // from ~" of the same ability removed, so the number the player chooses as it is activated; only with that one cost, of the kind the text names, and one mana symbol.
   const removing = costs.value.filter((c) => c.kind === 'removeCountersAnyNumber');
   const eachRemoved = removedEach(add.args.times);
-  const removedAsX = production.kind === 'perCounterRemovedCombination';
-  // Only the mana that counts X reads the cost "Remove X storage counters from ~" (the count "for each ... removed this way" is read with "any number" alone).
-  if (!removedAsX && xCosts.length > 0) return failure(ability);
-  if (removedAsX) {
-    // No other choice to make, and no cost that gives up a permanent or puts or takes other counters (`validateCard` refuses them too); a "Remove any number" cost does not name X.
-    if (
-      costs.value.some(
-        (c) =>
-          c.kind === 'sacrifice' ||
-          c.kind === 'tapPermanents' ||
-          c.kind === 'tapPermanentsX' ||
-          c.kind === 'removeCounters' ||
-          c.kind === 'putCounters',
-      ) ||
-      eachRemoved !== null
-    ) {
-      return failure(ability);
-    }
-  } else if (removing.length > 0 || eachRemoved !== null) {
+  if (removing.length > 0 || eachRemoved !== null) {
     const [cost] = removing;
     if (
       removing.length !== 1 ||
@@ -672,8 +635,6 @@ function lowerManaAbility(
     (taps === 1 ||
       sacrifices.length === 1 ||
       removals === 1 ||
-      // Molten Slagheap: "{1}, Remove X storage counters from ~" needs no {T}.
-      removing.length === 1 ||
       additions === 1 ||
       lives === 1 ||
       energies === 1 ||

@@ -663,15 +663,11 @@ export function activationChoices(
     // Selvala (issue 128): a `byEffects` ability makes its mana as its effects run, so its one outcome is empty and is still an activation.
     if (outcome.length === 0 && ability.production.kind !== 'byEffects') continue;
     // CR 118.3, 122.1 (Mage-Ring Network): one activation for each number of counters removed, which is also the mana (a doubling effect doubles the mana, not the counters).
-    // Molten Slagheap: the combination of X mana in any combination of two colors names the counters too (as many as the mana).
-    const base =
-      ability.production.kind === 'perCounterRemovedCombination'
-        ? { color: null, combination: outcome, removed: outcome.length }
-        : isCombinationProduction(ability.production)
-          ? { color: null, combination: outcome }
-          : ability.production.kind === 'perCounterRemoved'
-            ? { color: null, removed: index + 1 }
-            : { color: isColorChoice(ability.production) ? outcomeColor(outcome) : null };
+    const base = isCombinationProduction(ability.production)
+      ? { color: null, combination: outcome }
+      : ability.production.kind === 'perCounterRemoved'
+        ? { color: null, removed: index + 1 }
+        : { color: isColorChoice(ability.production) ? outcomeColor(outcome) : null };
     // CR 605.1b, 106.1b: a land with "adds an additional one mana of any color" on it offers one activation for each color of that mana.
     const extras = additionalManaOptions(state, obj, ability, outcome);
     if (extras.length === 1) out.push(base);
