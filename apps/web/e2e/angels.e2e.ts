@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { handCard, mine } from './harness/locators';
+import { clickClear } from './harness/pointer';
 import { toggleSetting } from './harness/settings';
 import { settled } from './harness/settle';
 
@@ -111,8 +112,8 @@ test('Cost of blocking: the dock says what a block costs, Confirm waits for bloc
 
   // One blocker on one attacker: the total is said, and the block is paid for once the declaration is made.
   const blockers = page.locator('[data-field-seat="0"] .board-tile.is-clickable');
-  await blockers.first().click();
-  await page.locator('[data-field-seat="1"] .board-tile.is-clickable').first().click();
+  await clickClear(page, blockers.first());
+  await clickClear(page, page.locator('[data-field-seat="1"] .board-tile.is-clickable').first());
   await expect(primary(page)).toHaveText('Block (1)');
   await expect(cost.locator('[data-block-cost]')).toContainText('1 chosen:');
   await expect(page.locator('.dec-bar')).toContainText('These blocks cost {');
