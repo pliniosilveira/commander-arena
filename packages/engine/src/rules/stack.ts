@@ -345,6 +345,9 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                 destroyedNontokenCreatures:
                   (res.thisWay?.destroyedNontokenCreatures ?? 0) +
                   (out.thisWay.destroyedNontokenCreatures ?? 0),
+                destroyedNonartifactCreatures:
+                  (res.thisWay?.destroyedNonartifactCreatures ?? 0) +
+                  (out.thisWay.destroyedNonartifactCreatures ?? 0),
                 destroyedValue:
                   (res.thisWay?.destroyedValue ?? 0) + (out.thisWay.destroyedValue ?? 0),
                 playersDrew: (res.thisWay?.playersDrew ?? 0) + (out.thisWay.playersDrew ?? 0),

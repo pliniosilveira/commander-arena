@@ -238,6 +238,9 @@ function thisWayPhrase(what: ThisWayKind): string {
     case 'destroyedNontokenCreatures':
       // Blood Money: "for each nontoken creature destroyed this way".
       return 'the number of nontoken creatures destroyed this way';
+    case 'destroyedNonartifactCreatures':
+      // Join the Collective: "the number of nonartifact creatures destroyed this way".
+      return 'the number of nonartifact creatures destroyed this way';
     case 'playersDrew':
       return 'the number of players who drew a card this way';
     case 'cardsDrawn':

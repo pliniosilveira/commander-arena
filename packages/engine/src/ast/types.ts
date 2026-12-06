@@ -681,6 +681,8 @@ export type ThisWayKind =
   | 'destroyedOwnNontoken'
   // CR 701.8, 608.2h (Blood Money): "for each nontoken creature destroyed this way": the nontoken creatures a `destroy` destroyed, whoever controlled them.
   | 'destroyedNontokenCreatures'
+  // CR 701.8, 608.2h (Join the Collective): "the number of nonartifact creatures destroyed this way": the creatures a `destroy` destroyed that were not artifacts as they were destroyed, tokens included, whoever controlled them.
+  | 'destroyedNonartifactCreatures'
   // CR 202.3, 608.2h: "the total mana value of permanents destroyed this way" (Convert to Slime): the mana values the permanents a `destroy` destroyed had on the battlefield, added.
   | 'destroyedValue'
   // D-231: "When one or more nonland cards are exiled this way, put that many +1/+1 counters" (Augusta): the nonland cards `exileOwnGraveyardCard` exiled (CR 603.12).

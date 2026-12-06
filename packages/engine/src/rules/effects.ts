@@ -1526,6 +1526,13 @@ function runEffect(
               derive(state, obj).types.includes('creature')
             );
           }).length,
+          // CR 701.8, 608.2h (Join the Collective): the creatures destroyed that were not artifacts as they were destroyed, tokens included.
+          destroyedNonartifactCreatures: [...destroyed].filter((id) => {
+            const obj = state.objects[id];
+            if (obj === undefined) return false;
+            const types = derive(state, obj).types;
+            return types.includes('creature') && !types.includes('artifact');
+          }).length,
           destroyedOwnNontoken: [...destroyed].filter((id) => {
             const obj = state.objects[id];
             return (
