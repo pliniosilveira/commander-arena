@@ -2532,6 +2532,16 @@ button.board-pile:focus-visible {
   background: none;
 }
 
+/* The ring of a commander that can be cast is as thick as a tile's (issue 802): the border colour
+   the rule above clears comes back, so the 1px border adds to the 2px ring as it does on a tile. */
+.board-command .board-cmdr.is-clickable {
+  border-color: var(--accent);
+}
+
+.board-command .board-cmdr.is-selected {
+  border-color: var(--selected);
+}
+
 .board-command .cmdr-chip-main {
   padding: 0;
 }
