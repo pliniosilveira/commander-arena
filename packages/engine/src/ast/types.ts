@@ -11778,7 +11778,15 @@ export type StaticEffect =
    * a graveyard has it at once, a card that leaves does not), and is not given to a card that has an Encore of its own (it keeps that one). A permanent that lost all its abilities
    * gives nothing (CR 613.1f).
    */
-  | { readonly kind: 'grantEncoreToGraveyardCards'; readonly what: ObjectFilter }
+  | {
+      readonly kind: 'grantEncoreToGraveyardCards';
+      readonly what: ObjectFilter;
+      /**
+       * `manaCost` (Wire Surgeons, "Its encore cost is equal to its mana cost", CR 702.141a, 118.9): the cost is the card's own mana cost, symbol by symbol, instead of the generic mana of its
+       * mana value. An {X} in it counts as 0 away from the stack (CR 202.3), so it is left out; a card with no mana cost gets no Encore (its cost could not be paid, CR 118.6).
+       */
+      readonly cost?: 'manaCost';
+    }
   /**
    * "Each creature card in your graveyard that's a Cleric, Rogue, Warrior, and/or Wizard has unearth {1}{B}." (Solemn Doomguide, CR 702.84a, 613.1f, 604.3): as `grantEncoreToGraveyardCards`, a static
    * ability of a permanent on the battlefield that gives the cards of its controller's graveyard that `what` matches an Unearth ability with the fixed cost `cost`. It works from the graveyard only,

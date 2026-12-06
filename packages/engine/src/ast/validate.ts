@@ -981,6 +981,13 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           'the cards of a graveyard are named by what they are: no zone, controller, owner, stackKind or combat',
         );
       }
+      if (
+        s.kind === 'grantEncoreToGraveyardCards' &&
+        s.cost !== undefined &&
+        s.cost !== 'manaCost'
+      ) {
+        issue(out, `${path}.cost`, "grantEncoreToGraveyardCards cost is 'manaCost' or left out");
+      }
       // CR 702.84a: the Unearth it gives is checked as a printed one is.
       if (s.kind === 'grantUnearthToGraveyardCards') {
         checkKeyword({ kind: 'unearth', cost: s.cost }, `${path}.cost`, out);
