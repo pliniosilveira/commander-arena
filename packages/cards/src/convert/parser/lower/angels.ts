@@ -70,6 +70,7 @@ export type AngelStaticEffect = Extract<
       | 'damageAsThoughWither'
       | 'roomAbilitiesTriggerAgain'
       | 'cantActivateChosenName'
+      | 'cantActivateLoyaltyAbilities'
       | 'opponentSearchTopOnly'
       | 'preventDamageToThis'
       | 'preventDamageAround'
@@ -91,6 +92,7 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'damageAsThoughWither' ||
     effect.kind === 'roomAbilitiesTriggerAgain' ||
     effect.kind === 'cantActivateChosenName' ||
+    effect.kind === 'cantActivateLoyaltyAbilities' ||
     effect.kind === 'opponentSearchTopOnly' ||
     effect.kind === 'preventDamageToThis' ||
     effect.kind === 'preventDamageAround' ||
@@ -312,6 +314,7 @@ export function lowerAngelStatic(
       case 'damageCantBePrevented':
       case 'damageAsThoughWither':
       case 'roomAbilitiesTriggerAgain':
+      case 'cantActivateLoyaltyAbilities':
       case 'cantActivateChosenName': {
         // CR 615.12, 702.80a: a rule of the game, whoever controls the permanent; the line is its own statement. CR 603.2d (Hama Pashar): about the dungeon of the controller.
         if (effects.length !== 1) return failure(ability);
@@ -492,6 +495,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:damageAsThoughWither',
   'static:roomAbilitiesTriggerAgain',
   'static:cantActivateChosenName',
+  'static:cantActivateLoyaltyAbilities',
   'static:opponentSearchTopOnly',
   'static:preventDamageToThis',
   'static:preventDamageAround',

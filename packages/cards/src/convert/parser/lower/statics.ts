@@ -883,6 +883,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:damageAsThoughWither'];
     case 'cantActivateChosenName':
       return ['static:cantActivateChosenName'];
+    case 'cantActivateLoyaltyAbilities':
+      return ['static:cantActivateLoyaltyAbilities'];
     case 'opponentSearchTopOnly':
       return ['static:opponentSearchTopOnly'];
     case 'cantHaveCounters':

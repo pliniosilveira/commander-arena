@@ -2783,6 +2783,7 @@ export type IrStaticEffect =
   | { readonly kind: 'damageAsThoughWither' }
   /** "Activated abilities of sources with the chosen name can't be activated." (Phyrexian Revoker, CR 602.5, 607.2d): the permanent changes a rule of the game, for the name it chose as it entered. */
   | { readonly kind: 'cantActivateChosenName' }
+  | { readonly kind: 'cantActivateLoyaltyAbilities' }
   /** "If an opponent would search a library, that player searches the top four cards of that library instead." (Aven Mindcensor, CR 701.23): the number of cards. */
   | { readonly kind: 'opponentSearchTopOnly'; readonly count: number }
   /**

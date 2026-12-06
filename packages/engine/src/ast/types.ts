@@ -11388,6 +11388,12 @@ export type StaticEffect =
    */
   | { readonly kind: 'cantActivateChosenName' }
   /**
+   * "Players can't activate planeswalkers' loyalty abilities." (The Immortal Sun, CR 606.1, 606.2, 101.2): while a permanent has the ability, no player can activate a loyalty ability (an
+   * activated ability with a loyalty symbol in its cost) of a permanent that is a planeswalker as the layers leave it, whoever controls the permanent. Other activated abilities of
+   * planeswalkers, and the abilities of permanents that are not planeswalkers, are not stopped. Read where abilities are activated (`rules/loyalty-lock.ts`); a permanent that lost its abilities locks nothing.
+   */
+  | { readonly kind: 'cantActivateLoyaltyAbilities' }
+  /**
    * "As long as there are fewer than eight cards in your graveyard, ~ isn't a creature" (D-229, CR 613.1d, 205.1a): in layer 4 the subject loses these card types
    * (with the permanent's timestamp). The subtypes correlated with a type that is removed go with it unless the object still has another type they belong to
    * (CR 205.1a: a creature that stops being a creature is no longer a God). Only the permanent itself (`this`).
