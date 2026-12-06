@@ -8577,6 +8577,35 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           checkEnumList(out, `${path}.addSupertypes`, e.addSupertypes, SUPERTYPES, 'supertype');
         }
       }
+      if (e.removeSupertypes !== undefined) {
+        if (!Array.isArray(e.removeSupertypes) || e.removeSupertypes.length === 0) {
+          issue(
+            out,
+            `${path}.removeSupertypes`,
+            'removeSupertypes is a non-empty list when present',
+          );
+        } else {
+          checkEnumList(
+            out,
+            `${path}.removeSupertypes`,
+            e.removeSupertypes,
+            SUPERTYPES,
+            'supertype',
+          );
+        }
+      }
+      if (
+        e.addSubtypes !== undefined &&
+        (!Array.isArray(e.addSubtypes) ||
+          e.addSubtypes.length === 0 ||
+          e.addSubtypes.some((t) => typeof t !== 'string' || t === ''))
+      ) {
+        issue(
+          out,
+          `${path}.addSubtypes`,
+          'addSubtypes is a non-empty list of subtypes when present',
+        );
+      }
       // CR 707.9b (Kimahri, Valiant Guardian): "... and this ability": the ability that resolves is one of the copy's.
       if (e.withThisAbility !== undefined) {
         if (e.withThisAbility !== true)
