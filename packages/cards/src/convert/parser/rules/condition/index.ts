@@ -97,6 +97,7 @@ import { RECURSION_CONDITION_RULES } from './recursion';
 import { REVOLT_CONDITION_RULES } from './revolt';
 import { RING_TEMPTED_CONDITION_RULES } from './ring-tempted';
 import { SACRIFICED_THIS_TURN_CONDITION_RULES } from './sacrificed-this-turn';
+import { SELF_ON_BATTLEFIELD_CONDITION_RULES } from './self-on-battlefield';
 import { SELF_STATE_CONDITION_RULES } from './self-state';
 import { SPELLS_CAST_CONDITION_RULES } from './spells-cast';
 import { SUBJECT_GREATER_CONDITION_RULES } from './subject-greater';
@@ -613,6 +614,7 @@ export const CONDITION_RULES = [
   ...MIND_FLAYARRRS_G8_CONDITION_RULES,
   // Issue 89 (Animate Dead): "it's on the battlefield", the intervening "if" of an Aura's enters ability.
   ...IT_ON_BATTLEFIELD_CONDITION_RULES,
+  ...SELF_ON_BATTLEFIELD_CONDITION_RULES,
   // Valakut Exploration: "there are cards exiled with ~", before the plain count whose phrase ("there are") is a prefix of it.
   ...EXILED_WITH_CONDITION_RULES,
   // Issue 26 (the Danitha deck, D-412): "you control a Squirrel or returned a Squirrel card to your hand this way", before the plain count whose phrase is a prefix of it.

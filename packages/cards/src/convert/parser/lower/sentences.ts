@@ -113,7 +113,12 @@ function noteMoved(effects: readonly Effect[], ctx: LowerContext): void {
     // Lorehold group 1: "that card" of "you may play that card this turn" after "exile that card from your graveyard": the card the exile moved.
     if (effect.kind === 'exile') ctx.exiled = 'cards';
     ctx.exiledRef =
-      effect.kind === 'exile' && effect.objects.kind === 'target' ? effect.objects.id : null;
+      effect.kind === 'exile' && effect.objects.kind === 'target'
+        ? effect.objects.id
+        : // CR 400.7j (Frenetic Sliver): "Exile ~. Return it ...": the permanent with the ability is what "it" names after it was exiled.
+          effect.kind === 'exile' && effect.objects.kind === 'this'
+          ? 'self'
+          : null;
     // `'*'` (issue 159): the instruction put objects onto the battlefield that no target names ("Put all creature cards from all graveyards onto the battlefield"): "they"
     // are `moved`, as no target id can be '*'.
     ctx.movedOnto =

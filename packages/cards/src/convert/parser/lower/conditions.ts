@@ -329,6 +329,13 @@ export function lowerCondition(
       if (!itIsSelf || ctx?.interveningCondition !== true) return failure(c, []);
       return ok({ kind: 'thisOnBattlefield' });
     }
+    case 'selfOnBattlefield': {
+      // CR 400.7, 608.2c (Frenetic Sliver): "if ~ is on the battlefield" as a leading condition of an effect, read as the ability resolves.
+      const blocked = missingFeatures(['condition:thisOnBattlefield']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.interveningCondition === true) return failure(c, []);
+      return ok({ kind: 'thisOnBattlefield' });
+    }
     case 'subjectControllerHasMore': {
       // CR 603.4, 109.4 (stage P68, D-229): "that player", the controller of the permanent the trigger is about, has more lands than the controller.
       // "That player" of a trigger about a player (the active player of an opponent's end step, CR 102.1, 603.2b) is that player, not the controller of a

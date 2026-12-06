@@ -7815,11 +7815,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           // CR 701.30d: after a clash, the condition `clashWon` can read who won it.
           if (child?.kind === 'clash') after = { ...after, clashed: true };
           // CR 705.2: after "flip a coin" (a choice of one `coinFlip` for each call), the condition `coinFlipWon` can read whether the flip was won.
+          // A conditional whose branch is the flip ("If ~ is on the battlefield, flip a coin.", Frenetic Sliver) also counts: the flip happens in the branch that runs.
+          const flipChild = child?.kind === 'conditional' ? child.effect : child;
           if (
-            child?.kind === 'chooseOne' &&
-            Array.isArray(child.options) &&
-            child.options.length > 0 &&
-            child.options.every(
+            flipChild?.kind === 'chooseOne' &&
+            Array.isArray(flipChild.options) &&
+            flipChild.options.length > 0 &&
+            flipChild.options.every(
               (o: { readonly effect?: { readonly kind?: string } }) =>
                 o?.effect?.kind === 'coinFlip',
             )
