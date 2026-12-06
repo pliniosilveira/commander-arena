@@ -407,6 +407,8 @@ export interface LowerContext {
    * (`tk1`), which the engine's `moved` names for the instructions that follow, until another instruction moves or makes objects. Null before one token and after.
    */
   madeToken: string | null;
+  /** The mention of the last "tap any number of untapped ..." lowered (Urge to Feed, CR 608.2c): "each of those Vampires" of that mention names the permanents the tap tapped (the engine's `tappedThisWay`). Null before one. */
+  tappedRef: string | null;
   /**
    * True right after a clause that was the exile of a card the player chose from their graveyard (issue 104, "you may exile a creature card from your graveyard. If you do, create a token
    * that's a copy of that card"): "that card" names the card that exile put into exile, which the engine's `moved` holds until another instruction moves, destroys or exiles something.
@@ -631,6 +633,7 @@ export function newContext(
     sacrificedRef: null,
     eachRef: null,
     madeToken: null,
+    tappedRef: null,
     chosenExiled: false,
     milled: false,
     milledEach: false,

@@ -1691,6 +1691,11 @@ export type ObjectRef =
    */
   | { readonly kind: 'removedFromCombat' }
   /**
+   * "Put a +1/+1 counter on each of those Vampires" after "You may tap any number of untapped Vampire creatures you control" (Urge to Feed, CR 701.26a, 608.2c): the permanents the `tap` effects
+   * earlier in the same resolution really tapped (one already tapped is not), each once, still on the battlefield. Empty when none were. Valid only after a `tap` in the same sequence (`validateCard`).
+   */
+  | { readonly kind: 'tappedThisWay' }
+  /**
    * "For each permanent put into a graveyard this way, its controller creates ..." (Terastodon, CR 608.2c, 608.2h, 400.7): the permanents the `destroy` effects before it in the resolution
    * really put into a graveyard, each once, by the id they had on the battlefield, so that `controllerOf` reads the player who controlled each as it left (last-known information).
    * A permanent that was not destroyed (indestructible, regenerated, gone before the effect resolved) or that went to another zone instead (a replacement effect exiled it) is not in it.

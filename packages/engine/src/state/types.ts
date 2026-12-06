@@ -2987,6 +2987,8 @@ export interface ThisWayCounts {
   readonly chosenStillOnBattlefield?: number;
   /** The permanents `destroy` effects destroyed, by the id they had on the battlefield (Terastodon: "for each permanent put into a graveyard this way, its controller creates ..."); left out until some are. */
   readonly destroyedObjects?: readonly ObjectId[];
+  /** The permanents `tap` effects tapped (Urge to Feed: "put a +1/+1 counter on each of those Vampires", CR 608.2c), by id; left out until some are. */
+  readonly tappedObjects?: readonly ObjectId[];
   /** The permanents `removeFromCombat` effects took out of combat (Illusionist's Gambit: "remove all attacking creatures from combat and untap them"), by id; left out until some are. */
   readonly removedFromCombat?: readonly ObjectId[];
   /** Not kept by a resolution: set for the one object an `addCounters` with `perController` reads, to the total of the player who controls it (`exiledPowerBy`). */

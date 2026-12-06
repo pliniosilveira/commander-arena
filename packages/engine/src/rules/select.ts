@@ -1104,6 +1104,11 @@ export function resolveObjects(
       const kinds = selector.counter === undefined ? Object.keys(byKind) : [selector.counter];
       return [...new Set(kinds.flatMap((kind) => byKind[kind] ?? []))];
     }
+    case 'tappedThisWay':
+      // CR 608.2c, 701.26a (Urge to Feed): the permanents the `tap` effects of this resolution tapped, still the same objects on the battlefield.
+      return (ctx.thisWay?.tappedObjects ?? []).filter(
+        (id) => state.objects[id]?.zone === 'battlefield',
+      );
     case 'removedFromCombat':
       // CR 608.2c, 400.7 (Illusionist's Gambit): the creatures the `removeFromCombat` effects of this resolution took out of combat, still the same objects on the battlefield.
       return (ctx.thisWay?.removedFromCombat ?? []).filter(

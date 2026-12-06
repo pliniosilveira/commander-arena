@@ -1667,6 +1667,16 @@ export function objectRefOf(
       gate(noun, ['selector:moved']) ?? { ok: true, value: { kind: 'moved' }, rule: noun.rule }
     );
   }
+  // Urge to Feed (CR 608.2c, 701.26a): "each of those Vampires" after "tap any number of untapped Vampire creatures you control": the permanents that tap tapped, the engine's `tappedThisWay`.
+  if (noun.det === 'anaphor' && ctx.tappedRef !== null && noun.ref === ctx.tappedRef) {
+    return (
+      gate(noun, ['selector:tappedThisWay']) ?? {
+        ok: true,
+        value: { kind: 'tappedThisWay' },
+        rule: noun.rule,
+      }
+    );
+  }
   // Terastodon (CR 608.2c, 400.7): "each permanent put into a graveyard this way", the permanents the destroy effects before it put there.
   if (noun.det === 'graveyardedThisWay') {
     return (

@@ -21,15 +21,22 @@ type ChooseTapInstruction = Extract<Instruction, { kind: 'chooseTap' }>;
 function tapAll(state: GameState, objects: readonly ObjectId[], by: SeatId): StepOutcome {
   let next = state;
   const events: GameEvent[] = [];
-  let tapped = 0;
+  const tappedIds: ObjectId[] = [];
   for (const id of objects) {
     const obj = next.objects[id];
     if (obj?.zone !== 'battlefield' || obj.tapped) continue;
     next = patchObject(next, id, { tapped: true });
     events.push({ kind: 'tapped', object: id, by });
-    tapped += 1;
+    tappedIds.push(id);
   }
-  return { ...done(next, events), thisWay: { tapped }, performed: tapped };
+  return {
+    ...done(next, events),
+    thisWay: {
+      tapped: tappedIds.length,
+      ...(tappedIds.length === 0 ? {} : { tappedObjects: tappedIds }),
+    },
+    performed: tappedIds.length,
+  };
 }
 
 /**
