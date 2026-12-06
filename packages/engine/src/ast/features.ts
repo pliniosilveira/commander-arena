@@ -2422,7 +2422,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'otherDieResult',
   ],
   // D-405: 'library' is "then shuffle and put that card on top".
-  searchDestinationKinds: ['battlefield', 'hand', 'graveyard', 'library', 'exile'],
+  searchDestinationKinds: ['battlefield', 'hand', 'graveyard', 'library', 'libraryNth', 'exile'],
   // D-121, D-124: the named alternative costs (Overload, Evoke, Dash, Spectacle, Escape).
   castAlternatives: [
     // Issue 105: energy rather than the mana cost, granted by a static ability of a permanent (`grantEnergyAlternative`).
@@ -4120,6 +4120,8 @@ export const SEARCH_DESTINATION_KINDS = [
   'hand',
   'graveyard',
   'library',
+  // CR 701.24b, 401.7: the card found stays in the library and is put Nth from the top once the rest is shuffled (`SearchDestination.position`).
+  'libraryNth',
   'exile',
 ] as const;
 export type SearchDestinationKind = (typeof SEARCH_DESTINATION_KINDS)[number];

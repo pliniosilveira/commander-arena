@@ -101,8 +101,9 @@ function moveInstruction(
   object: ObjectId,
   to: 'battlefield' | 'hand' | 'graveyard' | 'library' | 'exile',
   tapped: boolean,
+  position: number | 'top' = 'top',
 ): Instruction {
-  return { kind: 'move', object, to, position: 'top', tapped, commanderChoice: null };
+  return { kind: 'move', object, to, position, tapped, commanderChoice: null };
 }
 
 /**
@@ -114,19 +115,22 @@ function moveInstruction(
 function placeFound(
   search: SearchInstruction['search'],
   found: readonly ObjectId[],
-): { now: Instruction[]; onTop: ObjectId[] } {
+): { now: Instruction[]; onTop: ObjectId[]; positions: Map<ObjectId, number> } {
   const now: Instruction[] = [];
   const onTop: ObjectId[] = [];
+  const positions = new Map<ObjectId, number>();
   let next = 0;
   for (const d of search.destinations) {
     const n = d.count === 'rest' ? found.length - next : d.count;
     for (const id of found.slice(next, next + n)) {
-      if (d.zone === 'library') onTop.push(id);
-      else now.push(moveInstruction(id, d.zone, d.tapped === true));
+      if (d.zone === 'library') {
+        onTop.push(id);
+        if (d.position !== undefined) positions.set(id, d.position);
+      } else now.push(moveInstruction(id, d.zone, d.tapped === true));
     }
     next += n;
   }
-  return { now, onTop };
+  return { now, onTop, positions };
 }
 
 /**
@@ -343,7 +347,9 @@ export function runSearch(
         },
       ]
     : [];
-  const top = [...placed.onTop].reverse().map((id) => moveInstruction(id, 'library', false));
+  const top = [...placed.onTop]
+    .reverse()
+    .map((id) => moveInstruction(id, 'library', false, placed.positions.get(id) ?? 'top'));
   return {
     // CR 303.4f: an Aura found for the battlefield chooses what it enchants as it enters.
     ...done(state, events, [...withAuraEntries(state, placed.now), ...shuffled, ...top]),

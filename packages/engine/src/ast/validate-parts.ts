@@ -6921,6 +6921,20 @@ function checkSearch(
     if (d?.tapped !== undefined && (d.zone !== 'battlefield' || typeof d.tapped !== 'boolean')) {
       issue(out, `${p}.tapped`, 'tapped is only valid, as a boolean, for the battlefield');
     }
+    // CR 401.7, 701.24b (Long-Term Plans): "third from the top" is a number of 2 or more, and only for a card that stays in the library.
+    if (
+      d?.position !== undefined &&
+      (d.zone !== 'library' ||
+        typeof d.position !== 'number' ||
+        !Number.isSafeInteger(d.position) ||
+        d.position < 2)
+    ) {
+      issue(
+        out,
+        `${p}.position`,
+        'position is only valid, as a number of 2 or more, for the library (Nth from the top)',
+      );
+    }
     if (d?.count === 'rest') {
       if (i !== e.destinations.length - 1) {
         issue(out, `${p}.count`, "'rest' is only valid on the last destination");

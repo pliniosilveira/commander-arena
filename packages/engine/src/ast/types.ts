@@ -3211,6 +3211,11 @@ export interface SearchDestination {
   readonly zone: 'battlefield' | 'hand' | 'graveyard' | 'library' | 'exile';
   readonly tapped?: boolean;
   readonly count: number | 'rest';
+  /**
+   * "Shuffle and put that card third from the top" (CR 701.24b, 401.7; Long-Term Plans): with `zone` `library`, the place the card found takes once the rest is shuffled, counted from
+   * the top: 2 or more (without it the card goes on top). Only with `zone` `library`.
+   */
+  readonly position?: number;
 }
 
 /**

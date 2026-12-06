@@ -190,8 +190,16 @@ export const SEARCH: Lowering<IrClause, Effects> = {
         xCount && places.items.length === 2 && places.items[1]?.rest === true && place.rest !== true
           ? place.count === 1
           : false;
+      // CR 401.7, 701.24b (Long-Term Plans): "third from the top", a number of 2 or more, for a card that stays in the library.
+      const nth = typeof place.position === 'number' && place.zone === 'library';
+      if (nth) {
+        const blocked = missingFeatures(['searchDestination:libraryNth']);
+        if (blocked.length > 0)
+          return { ok: false, needs: blocked, at: place.span, rule: place.rule };
+      }
       destinations.push({
         zone: place.zone,
+        ...(nth ? { position: place.position as number } : {}),
         ...(place.tapped === true ? { tapped: true } : {}),
         count:
           place.rest === true || (rest && !oneAndRest)
@@ -239,5 +247,6 @@ export const SEARCH_NEEDS = [
   'searchDestination:hand',
   'searchDestination:graveyard',
   'searchDestination:library',
+  'searchDestination:libraryNth',
   'searchDestination:exile',
 ] as const;
