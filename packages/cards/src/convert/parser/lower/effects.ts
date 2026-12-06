@@ -1552,6 +1552,8 @@ function putFromZoneLowering(clause: IrClause, ctx: LowerContext): LowerResult<E
     if (to.attacking === true) {
       const blocked = missingFeatures(['effect:enterAttacking']);
       if (blocked.length > 0) return failure(clause, blocked);
+      // Strefan, Maurer Progenitor (CR 608.2c): "It gains indestructible until end of turn." after the put: "it" is the one card put, the engine's `moved`, as with a put that does not attack.
+      if (count === undefined) ctx.searched = named.ref ?? null;
       return {
         ok: true,
         value: [move, { kind: 'enterAttacking', objects: { kind: 'moved' } }],
