@@ -818,15 +818,21 @@ export function permanentPhrase(
           // the singular and the word "tokens" makes it a group of tokens.
           ...(plural
             ? [
-                map(
-                  sequence(
-                    choice(
-                      ...(subtypes === false ? [] : [subtyped(false, subtypes)]),
-                      map(permanentNoun(false), (types) => ({ subtypes: [] as string[], types })),
+                // Quiet: when the word "tokens" does not follow, the phrase stops where it did before (the diagnostics of "target creature." do not move).
+                quiet(
+                  map(
+                    sequence(
+                      choice(
+                        ...(subtypes === false ? [] : [subtyped(false, subtypes)]),
+                        map(permanentNoun(false), (types) => ({
+                          subtypes: [] as string[],
+                          types,
+                        })),
+                      ),
+                      pattern(new RegExp(` tokens${BOUNDARY}`, 'iu')),
                     ),
-                    pattern(new RegExp(` tokens${BOUNDARY}`, 'iu')),
+                    ([n]): [NounParts, boolean] => [n, true],
                   ),
-                  ([n]): [NounParts, boolean] => [n, true],
                 ),
               ]
             : []),
