@@ -243,6 +243,25 @@ export function attachEnteredToPlayer(
   };
 }
 
+/**
+ * CR 701.3, 303.4m, 701.3c (Maddening Hex): moves an Aura on the battlefield that enchants players onto the player `seat`. Does nothing when it could not enchant them
+ * (CR 303.4c, 702.16c) or already does. It gets a new timestamp (CR 701.3c).
+ */
+export function attachToPlayer(
+  state: GameState,
+  auraId: ObjectId,
+  seat: SeatId,
+): { state: GameState; events: GameEvent[] } {
+  const aura = state.objects[auraId];
+  if (aura === undefined || !canEnchantPlayer(state, aura, seat)) return { state, events: [] };
+  if (aura.attachedToPlayer === seat) return { state, events: [] };
+  const [timestamp, stamped] = allocateTimestamp(state);
+  return {
+    state: patchObject(stamped, auraId, { attachedToPlayer: seat, attachedTo: null, timestamp }),
+    events: [{ kind: 'attachedToPlayer', object: auraId, seat }],
+  };
+}
+
 /** CR 704.5m: Auras on the battlefield attached to an illegal object, or to nothing. */
 export function illegalAuras(state: GameState): GameObject[] {
   const out: GameObject[] = [];

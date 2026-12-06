@@ -1597,7 +1597,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       break;
     case 'castSpell':
       checkFilter(t.filter, `${path}.filter`, out);
-      if (!isOneOf(t.by, ['you', 'opponent', 'any', 'chosenPlayer']))
+      if (!isOneOf(t.by, ['you', 'opponent', 'any', 'chosenPlayer', 'enchantedPlayer']))
         issue(out, `${path}.by`, `unknown caster ${String(t.by)}`);
       // D-120: "When you cast this spell" (CR 702.85a): the spell's own ability, for itself only.
       if (t.self !== undefined) {

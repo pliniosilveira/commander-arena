@@ -738,6 +738,8 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       if (trigger.self === true) return 'When you cast this spell';
       // CR 607.2d (Sewer Nemesis): "the chosen player" is a choice the card made as it entered; the card's own text says it.
       if (trigger.by === 'chosenPlayer') return null;
+      // CR 303.4m (Maddening Hex): "enchanted player" is the player the Aura is attached to; the card's own text says it.
+      if (trigger.by === 'enchantedPlayer') return null;
       // Quandrix Unlimited group E (CR 601.2i): "your first spell with {X} in its mana cost each turn" says nothing else about the spell; with more words it cannot be said here.
       if (trigger.filter.firstXSpellThisTurn === true) {
         const { firstXSpellThisTurn: _first, ...rest } = trigger.filter;

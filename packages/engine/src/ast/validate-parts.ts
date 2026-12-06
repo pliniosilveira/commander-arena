@@ -11797,6 +11797,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         checkSubjectRef(e.to, 'permanent', `${path}.to`, scope, out);
       else checkRef(e.to, 'object', `${path}.to`, scope, out);
       break;
+    case 'attachToRandomOpponent':
+      // CR 701.3, 303.4m (Maddening Hex): the Aura is named by reference ("this"); `other` is true when present.
+      checkRef(e.object, 'object', `${path}.object`, scope, out);
+      if (e.other !== undefined && e.other !== true)
+        issue(out, `${path}.other`, 'other is true when present');
+      break;
     case 'unattach':
       // CR 701.3d: the permanent to unattach is named by reference ("this").
       checkRef(e.object, 'object', `${path}.object`, scope, out);

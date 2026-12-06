@@ -1115,7 +1115,7 @@ function aimedFilter(aimed: Aimed): IrFilter {
 export const TRIGGER_CAST = defineRule<IrTrigger>({
   id: 'trigger.cast',
   family: 'trigger',
-  leading: ['you', 'a', 'an', 'the', 'another'],
+  leading: ['you', 'a', 'an', 'the', 'another', 'enchanted'],
   cites: [
     'CR 601.2i (Casting Spells)',
     'CR 603.2 (Handling Triggered Abilities)',
@@ -1126,6 +1126,9 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
     // Sewer Nemesis (CR 603.2, 607.2d): the player this permanent chose as it entered.
     'the chosen player casts a spell',
     'the chosen player casts a creature spell',
+    // Maddening Hex (CR 303.4m, 603.2): the player the Aura is attached to.
+    'enchanted player casts a noncreature spell',
+    'enchanted player casts a spell',
     'you cast a creature spell',
     'you cast a noncreature spell',
     'you cast an instant or sorcery spell',
@@ -1177,6 +1180,10 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
     'the chosen players casts a spell',
     'the chosen opponent casts a spell',
     'the chosen player casts spells',
+    'enchanted player cast a spell',
+    'enchanted players casts a spell',
+    'enchanted opponent casts a spell',
+    'enchanted player casts spells',
     "an opponent casts a spell with mana value less than ~'s",
     "an opponent casts a spell with mana value less than or equal to ~'s power",
     "an opponent casts a spell with mana value 3 or less with mana value less than ~'s power",
@@ -1246,6 +1253,15 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
             { start: span.start, end: span.start + 'the chosen player'.length },
             'eachPlayer',
             { raw: 'the chosen player', chosenPlayer: true },
+          ),
+        ),
+        // Maddening Hex (CR 303.4m, 603.2): the engine's `by: 'enchantedPlayer'`, the player the Aura is attached to.
+        map(spanned(literal('enchanted player casts ')), ({ span }) =>
+          makeNoun(
+            'trigger.cast',
+            { start: span.start, end: span.start + 'enchanted player'.length },
+            'eachPlayer',
+            { raw: 'enchanted player', enchantedPlayer: true },
           ),
         ),
         // D-111: the engine's `by: 'opponent'`, a player the controller of the ability does not control.

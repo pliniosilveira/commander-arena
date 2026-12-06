@@ -44,7 +44,7 @@ import { runAmass } from './amass';
 import { playerStatOf } from './amounts';
 import { runArrange, runArrangeMoved, runPutOnTop } from './arrange';
 import { runAssignControl } from './assign-control';
-import { attachEntered, attachObject, unattach } from './attach';
+import { attachEntered, attachObject, attachToPlayer, canEnchantPlayer, unattach } from './attach';
 import { pickRandom, runAttackRandomOpponent } from './attack-random-opponent';
 import { entryAttachment, runAuraEntry, withAuraEntries } from './aura-entry';
 import { runBecomeAura } from './become-aura';
@@ -5352,6 +5352,23 @@ function runEffect(
       }
       // D-206 (CR 701.3b): "you may attach it to target creature you control. If you do, ...": it was done when something was attached.
       return { ...done(next, events), performed: attached };
+    }
+
+    case 'attachToRandomOpponent': {
+      // CR 701.3, 303.4m, 101.4 (Maddening Hex): the Aura goes to one opponent of the controller picked by the seeded generator among those it could enchant, other than the player
+      // it enchants now when `other`. With none, nothing happens and it stays attached where it is.
+      const auraId = resolveObjects(state, effect.object, ctx, targets)[0];
+      const aura = auraId === undefined ? undefined : state.objects[auraId];
+      if (aura?.zone !== 'battlefield') return done(state);
+      const candidates = opponentsOf(state, res.controller).filter(
+        (seat) =>
+          canEnchantPlayer(state, aura, seat) &&
+          !(effect.other === true && aura.attachedToPlayer === seat),
+      );
+      if (candidates.length === 0) return done(state);
+      const [seat, rng] = pickRandom(candidates, state.rng);
+      const moved = attachToPlayer({ ...next, rng }, aura.id, seat);
+      return { ...done(moved.state, moved.events), performed: moved.events.length };
     }
 
     case 'unattach': {
