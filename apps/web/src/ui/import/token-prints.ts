@@ -2,7 +2,7 @@
  * The printings of one token, for the token picker of the deck screen: every paper token card that matches the token's search
  * (`tokenSearchQuery`), newest first, narrowed to the ones whose rules text says what the token says. Nothing is stored here.
  */
-import { createRequestQueue, tokenSearchQuery } from '@commander-arena/cards';
+import { createRequestQueue, roleHalfName, tokenSearchQuery } from '@commander-arena/cards';
 import type { TokenDefinition } from '@commander-arena/engine';
 import { useEffect, useState } from 'react';
 import { plainText } from '../board/token-art';
@@ -15,10 +15,41 @@ export function tokenPrintsUrl(token: TokenDefinition): string | null {
     : `https://api.scryfall.com/cards/search?q=${encodeURIComponent(query)}&order=released&dir=desc`;
 }
 
+/**
+ * The printings of a Role (`roleHalfName`): the flip cards with a half of that name whose rules text is the token's, each marked
+ * `turned` when the Role is the lower half.
+ */
+function rolePrints(
+  data: readonly unknown[],
+  half: string,
+  oracleText: string,
+): readonly CardPrint[] {
+  const wanted = plainText(oracleText);
+  const prints: CardPrint[] = [];
+  for (const raw of data) {
+    const card = raw as { layout?: unknown; card_faces?: unknown } | null;
+    if (card?.layout !== 'flip' || !Array.isArray(card.card_faces)) continue;
+    const index = (card.card_faces as readonly unknown[]).findIndex((face) => {
+      const f = face as { name?: unknown; oracle_text?: unknown } | null;
+      return f?.name === half && plainText(f.oracle_text) === wanted;
+    });
+    if (index !== 0 && index !== 1) continue;
+    for (const print of parseCardPrints({ data: [card] })) {
+      prints.push(index === 1 ? { ...print, turned: true } : print);
+    }
+  }
+  return prints;
+}
+
 /** The printings of a search answer: when some cards say the token's rules text, only those (two tokens of one name can differ). */
-export function parseTokenPrints(answer: unknown, oracleText: string): readonly CardPrint[] {
+export function parseTokenPrints(
+  answer: unknown,
+  oracleText: string,
+  half: string | null = null,
+): readonly CardPrint[] {
   const data = (answer as { data?: unknown } | null)?.data;
   if (!Array.isArray(data)) return [];
+  if (half !== null) return rolePrints(data, half, oracleText);
   const wanted = plainText(oracleText);
   const same = data.filter(
     (card) =>
@@ -46,7 +77,9 @@ function loadTokenPrints(token: TokenDefinition): Promise<readonly CardPrint[]> 
     result = queue
       .request({ url })
       .then((r) =>
-        r.kind === 'response' && r.ok ? parseTokenPrints(r.json, token.oracleText) : [],
+        r.kind === 'response' && r.ok
+          ? parseTokenPrints(r.json, token.oracleText, roleHalfName(token))
+          : [],
       )
       .catch(() => []);
     cache.set(key, result);

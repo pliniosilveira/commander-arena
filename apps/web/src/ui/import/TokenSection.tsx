@@ -16,7 +16,7 @@ const describe = (token: DeckToken['definition']): string =>
     .join(' ');
 
 function TokenTile({ token, onOpen }: { token: DeckToken; onOpen: () => void }) {
-  const url = useTokenArt(token.definition, 'normal');
+  const picture = useTokenArt(token.definition, 'normal');
   return (
     <li>
       <button
@@ -25,10 +25,15 @@ function TokenTile({ token, onOpen }: { token: DeckToken; onOpen: () => void }) 
         onClick={onOpen}
         aria-label={describe(token.definition)}
       >
-        {url === null ? (
+        {picture === null ? (
           <span className="deck-card-name">{describe(token.definition)}</span>
         ) : (
-          <img src={url} alt={describe(token.definition)} loading="lazy" />
+          <img
+            src={picture.url}
+            alt={describe(token.definition)}
+            loading="lazy"
+            className={picture.turned ? 'is-turned' : undefined}
+          />
         )}
       </button>
     </li>
@@ -52,13 +57,19 @@ function TokenDialog({
   const selected = prints.find((p) => p.id === chosen) ?? current;
   // With no art chosen yet, `art` is null: fall back to the default art the tile already shows.
   const defaultArt = useTokenArt(token.definition, 'normal');
-  const picture = selected?.large ?? art?.normal ?? defaultArt;
+  const picture =
+    selected !== undefined
+      ? { url: selected.large, turned: selected.turned === true }
+      : art?.normal !== undefined
+        ? { url: art.normal, turned: art.turned === true }
+        : defaultArt;
 
   const use = (print: CardPrint) => {
     chooseTokenArt(token.key, {
       normal: print.normal,
       ...(print.small === null ? {} : { small: print.small }),
       ...(print.artCrop === null ? {} : { art_crop: print.artCrop }),
+      ...(print.turned === true ? { turned: true as const } : {}),
     });
     onChanged();
     onClose();
@@ -69,7 +80,11 @@ function TokenDialog({
       <div className="deck-prints" data-testid="token-dialog">
         <div className="deck-prints-picture">
           {picture !== null && (
-            <img className="deck-card-large" src={picture} alt={describe(token.definition)} />
+            <img
+              className={`deck-card-large${picture.turned ? ' is-turned' : ''}`}
+              src={picture.url}
+              alt={describe(token.definition)}
+            />
           )}
           <p className="scr-help">Made by {token.cards.join(', ')}.</p>
           <div className="deck-prints-use">

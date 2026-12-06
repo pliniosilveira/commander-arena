@@ -15,7 +15,6 @@ import { BackRow } from './BackRow';
 import { BlockArrows } from './BlockArrows';
 import { CommanderPopup } from './CommanderPopup';
 import { combatOrder, keptOrder } from './combat-order';
-import { EmblemStrip } from './EmblemStrip';
 import { ExilePlayStrip } from './ExilePlayStrip';
 import { type ExilePlayable, exilePlayable } from './exile-play';
 import { Hand } from './Hand';
@@ -80,8 +79,6 @@ export function Field({
       aria-label={battlefieldLabel(view, seat)}
       {...(seat === view.viewer ? zone.props : {})}
     >
-      {/* The monarch, the Ring and the emblems of this player: a strip of small cards of their own (D-243). */}
-      <EmblemStrip view={view} seat={seat} />
       {/* The two lines of cards, toward the middle of the table (`board.css`). */}
       <div className="board-field-track">
         {order.map((line) =>

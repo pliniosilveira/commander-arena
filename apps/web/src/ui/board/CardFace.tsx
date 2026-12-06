@@ -283,6 +283,13 @@ export function CommanderMark({ object }: { object: ObjectView }) {
   );
 }
 
+/** An effect's emblem is drawn from the emblem card of what made it, matched by its text (issue 783). */
+function emblemArtProps(object: ObjectView): { emblemOf?: string; emblemText?: string } {
+  return object.emblem === true && object.emblemOf !== undefined
+    ? { emblemOf: object.emblemOf, emblemText: object.oracleText }
+    : {};
+}
+
 export function CardFace({
   object,
   variant,
@@ -299,7 +306,7 @@ export function CardFace({
   // A face-down permanent (D-315) is drawn with the picture of the Manifest token, the same for every card; until it loads, or when it can't, the drawn card stays: a card back
   // with its label, "Creature" and the 2/2 in the corner.
   const down = isFaceDownPermanent(object);
-  // D-243: the monarch and the Ring (small cards of the emblem strip) have a type line of their own.
+  // D-243: the monarch and the Ring (cards of the player's strip) have a type line of their own.
   const designation = designationKind(object.id);
   const ringTempted = useAppIfPresent(
     (s) =>
@@ -349,6 +356,7 @@ export function CardFace({
             back={art.back}
             isToken={object.isToken || object.emblem === true}
             emblem={object.emblem === true}
+            {...emblemArtProps(object)}
             owner={object.owner}
             {...(object.tokenDefinition === undefined
               ? {}
@@ -383,6 +391,7 @@ export function CardFace({
             back={art.back}
             isToken={object.isToken || object.emblem === true}
             emblem={object.emblem === true}
+            {...emblemArtProps(object)}
             owner={object.owner}
             {...(object.tokenDefinition === undefined
               ? {}

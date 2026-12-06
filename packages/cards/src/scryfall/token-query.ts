@@ -13,6 +13,17 @@ export function tokenKeywordWords(token: TokenDefinition): string[] {
   ];
 }
 
+/**
+ * The half of a Scryfall card that is a Role token: "Virtuous" for the Virtuous Role. Scryfall prints every Role as one half of a
+ * flip card (Royal // Virtuous, the other half upside down) and names each half without the word "Role" (issue 783). Null for a
+ * token that is not a Role.
+ */
+export function roleHalfName(token: TokenDefinition): string | null {
+  return token.subtypes.includes('Role') && token.name.endsWith(' Role') && token.name.length > 5
+    ? token.name.slice(0, -' Role'.length)
+    : null;
+}
+
 /** Search printed token characteristics, never a permanent's counters or continuous effects. */
 export function tokenSearchQuery(
   token: TokenDefinition,
@@ -23,6 +34,11 @@ export function tokenSearchQuery(
     return null;
   }
   const quote = JSON.stringify;
+  // A Role is half of a flip card: every card that has a half of that name, each printing, so the half can be picked (`token-art.ts`).
+  const half = roleHalfName(token);
+  if (half !== null) {
+    return `t:token t:role layout:flip name:${quote(half)} game:paper unique:prints`;
+  }
   const typeLine = [
     ['token', ...token.supertypes, ...token.types].join(' '),
     ...(token.subtypes.length === 0 ? [] : [token.subtypes.join(' ')]),

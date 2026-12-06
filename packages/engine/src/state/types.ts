@@ -233,6 +233,11 @@ export interface GameObject {
    */
   readonly emblem?: true;
   /**
+   * On an emblem: the name of the object whose spell or ability made it, as it was then (CR 114.1). Only the board reads it, to find the emblem's printed
+   * card ("Elspeth, Knight-Errant Emblem"); no rule does. Absent on an emblem of the game's setup and on everything else.
+   */
+  readonly emblemOf?: string;
+  /**
    * Present on a permanent that entered from a spell cast for its evoke cost (CR 702.74a, D-121): the
    * fact "its evoke cost was paid", which gives it the sacrifice trigger (`rules/derive-alt.ts`). A new
    * object after any zone change (CR 400.7) has none. Absent otherwise.

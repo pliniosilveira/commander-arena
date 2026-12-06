@@ -216,6 +216,25 @@ describe('commander damage with three seats (CR 903.10a, 704.6c)', () => {
       [2, 2],
     ]);
   });
+
+  test('the view names the commander card behind each commander damage entry, for the board to draw it', () => {
+    const g = scenario({ seats: 3 })
+      .seat(0)
+      .battlefield(YARGLE, { commander: true, label: 'y' })
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).attack('y', { player: 1 });
+    g.advanceTo('postcombatMain');
+    const view = getView(g.state, 2);
+    const keys = Object.keys(view.commanderDamage).filter((k) => k.startsWith('1:'));
+    expect(keys.map((k) => view.commanderDamageNames[k])).toEqual([YARGLE]);
+  });
 });
 
 describe('"whenever another player attacks with two or more creatures, they draw if none attacked you" with three seats', () => {

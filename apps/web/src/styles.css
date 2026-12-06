@@ -491,3 +491,9 @@ button {
 [data-seat-tone="opp3"] {
   --opponent: var(--opp3);
 }
+
+/* A Role drawn from the lower half of its flip card (Royal // Virtuous): the picture is turned so the Role reads upright (issue 783).
+   `rotate` adds to any `transform` the picture already has. */
+img.is-turned {
+  rotate: 180deg;
+}

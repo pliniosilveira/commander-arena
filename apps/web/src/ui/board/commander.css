@@ -37,13 +37,6 @@
   border-radius: 6px;
   cursor: pointer;
 }
-.board-cmdr-dealt {
-  color: var(--text);
-  font-weight: 600;
-}
-.board-cmdr-dealt.is-near {
-  color: var(--bad);
-}
 .board-cmdr-tax:hover,
 .board-cmdr-tax:focus-visible {
   border-color: var(--line);

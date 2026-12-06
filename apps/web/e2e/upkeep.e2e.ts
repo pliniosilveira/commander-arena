@@ -179,11 +179,17 @@ test('the monarch: the crown, the end-step draw on the stack as "The monarch"', 
   const herald = 'SYNTHETIC Court Herald';
   const draw = 'At the beginning of your end step, draw a card.';
   await start(page, 'synthetic-monarch', 'synthetic-hasty-goblins', 1);
-  await playUntil(page, async () => (await page.locator('[data-monarch]').count()) > 0, herald);
+  await playUntil(
+    page,
+    async () => (await page.locator('[data-emblem-kind="monarch"]').count()) > 0,
+    herald,
+  );
 
   // The crown is on our strip only, and the log says so.
-  await expect(page.locator('.board-strip-me [data-monarch="0"]')).toHaveText(/Monarch/);
-  await expect(page.locator('.board-strip-opp [data-monarch]')).toHaveCount(0);
+  await expect(page.locator('.board-strip-me [data-emblem-kind="monarch"]')).toContainText(
+    'The Monarch',
+  );
+  await expect(page.locator('.board-strip-opp [data-emblem-kind="monarch"]')).toHaveCount(0);
   await expect(logText(page)).toContainText('You become the monarch.');
   // And the top bar says so (issue 34).
   await expect(page.locator('[data-monarch-hud="0"]')).toHaveText(/You are the monarch/);
@@ -217,8 +223,12 @@ test('the monarch: a creature that deals combat damage to us takes the crown', a
   const steal =
     'Whenever a creature deals combat damage to you, its controller becomes the monarch.';
   await start(page, 'synthetic-monarch', 'synthetic-hasty-goblins', 1);
-  await playUntil(page, async () => (await page.locator('[data-monarch]').count()) > 0, claim);
-  await expect(page.locator('.board-strip-me [data-monarch="0"]')).toHaveCount(1);
+  await playUntil(
+    page,
+    async () => (await page.locator('[data-emblem-kind="monarch"]').count()) > 0,
+    claim,
+  );
+  await expect(page.locator('.board-strip-me [data-emblem-kind="monarch"]')).toHaveCount(1);
 
   // The opponent's hasty goblins attack; we do not block. The steal goes on the stack.
   const item = stack(page).locator('.pnl-stack-item', { hasText: 'The monarch' });
@@ -226,7 +236,9 @@ test('the monarch: a creature that deals combat damage to us takes the crown', a
   await primary(page).click();
   await settled(page);
   await expect(logText(page)).toContainText('Opponent becomes the monarch.');
-  await expect(page.locator('.board-strip-opp [data-monarch="1"]')).toHaveText(/Monarch/);
-  await expect(page.locator('.board-strip-me [data-monarch]')).toHaveCount(0);
+  await expect(page.locator('.board-strip-opp [data-emblem-kind="monarch"]')).toContainText(
+    'The Monarch',
+  );
+  await expect(page.locator('.board-strip-me [data-emblem-kind="monarch"]')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

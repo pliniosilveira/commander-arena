@@ -46,4 +46,4 @@ export {
   scryfallCollectionSchema,
   toStoredCard,
 } from './schema';
-export { tokenKeywordWords, tokenSearchQuery } from './token-query';
+export { roleHalfName, tokenKeywordWords, tokenSearchQuery } from './token-query';

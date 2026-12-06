@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { handLand } from './harness/locators';
+import { leaveHand } from './harness/pointer';
 import { untilHandPlayable } from './harness/resolve';
 import { scrollProblems } from './harness/scroll';
 import { settled } from './harness/settle';
@@ -217,7 +218,7 @@ test('issue 58: the active player is marked by the border alone, on all four sid
   expect(errors).toEqual([]);
 });
 
-test('issue 84: the monarch is a small card in a strip over the left of the battlefield, not a permanent', async ({
+test("issues 84 and 783: the monarch is a card of the player's strip, beside their name, not a permanent", async ({
   page,
 }) => {
   test.setTimeout(240_000);
@@ -225,49 +226,39 @@ test('issue 84: the monarch is a small card in a strip over the left of the batt
   page.on('pageerror', (e) => errors.push(e.message));
   // The hidden SYNTHETIC deck with Court Herald, a creature that makes its controller the monarch.
   await page.goto('/?autostart=synthetic-monarch,synthetic-hasty-goblins&seed=1');
-  // No strip before anyone is the monarch.
-  await expect(page.locator('.board-emblems')).toHaveCount(0);
-  await playUntil(page, async () => (await page.locator('[data-monarch]').count()) > 0);
+  // No cards before anyone is the monarch.
+  await expect(page.locator('.board-pcards [data-emblem-kind]')).toHaveCount(0);
+  await playUntil(
+    page,
+    async () => (await page.locator('[data-emblem-kind="monarch"]').count()) > 0,
+  );
   await settled(page);
 
-  const strip = page.locator('.board-emblems[data-emblems-seat="0"]');
-  await expect(strip).toHaveCount(1);
-  await expect(page.locator('.board-emblems')).toHaveCount(1);
-  const card = strip.locator('[data-emblem-kind="monarch"]');
+  const zone = page.locator('.board-strip-me [data-player-cards="0"]');
+  await expect(zone).toHaveCount(1);
+  const card = zone.locator('[data-pcards-group="designations"] [data-emblem-kind="monarch"]');
   await expect(card).toHaveCount(1);
   await expect(card).toContainText('The Monarch');
   await expect(card).toContainText('draws a card');
-  // It is no permanent: no tile, not draggable, and the strip floats over the left side of the rows without moving them (D-609):
-  // the rows take the whole width of the field inside its padding, so the permanents keep their place.
+  // It is no permanent: no tile, not draggable, and nothing of it is on the battlefield.
   await expect(card).not.toHaveClass(/board-tile/);
   await expect(card).not.toHaveAttribute('draggable', 'true');
-  const field = page.locator('[data-field-seat="0"]');
-  const rows = field.locator('.board-field-track');
-  const [s, r, f, pad] = await Promise.all([
-    strip.boundingBox(),
-    rows.boundingBox(),
-    field.boundingBox(),
-    // In screen pixels: the table may be zoomed out to show all of it.
-    field.evaluate((el) => {
-      const style = getComputedStyle(el);
-      const scale = el.getBoundingClientRect().width / (el as HTMLElement).offsetWidth;
-      return {
-        left: Number.parseFloat(style.paddingLeft) * scale,
-        right: Number.parseFloat(style.paddingRight) * scale,
-      };
-    }),
+  await expect(page.locator('[data-field-seat="0"] [data-emblem-kind]')).toHaveCount(0);
+  // It stands on the strip's row, after the player's name and before the command zone.
+  const [life, c, command] = await Promise.all([
+    page.locator('.board-strip-me .board-life').boundingBox(),
+    card.boundingBox(),
+    page.locator('.board-strip-me [data-zone="command"]').boundingBox(),
   ]);
-  if (s === null || r === null || f === null) throw new Error('no box');
-  expect(Math.abs(r.x - (f.x + pad.left))).toBeLessThanOrEqual(1);
-  expect(Math.abs(r.width - (f.width - pad.left - pad.right))).toBeLessThanOrEqual(1);
-  expect(s.x).toBeGreaterThanOrEqual(f.x - 1);
-  expect(s.y).toBeGreaterThanOrEqual(r.y - 1);
-  // A short battlefield (few cards) may end above the strip's bottom: the strip stays inside the field.
-  expect(s.y + s.height).toBeLessThanOrEqual(f.y + f.height + 1);
-  // The crown on the strip of the player stays too.
-  await expect(page.locator('.board-strip-me [data-monarch="0"]')).toHaveText(/Monarch/);
+  if (life === null || c === null || command === null) throw new Error('no box');
+  expect(c.x).toBeGreaterThan(life.x);
+  expect(c.x + c.width).toBeLessThanOrEqual(command.x + 1);
+  // No label by the life total: the card is the monarch's mark on the strip.
+  await expect(page.locator('.board-strip-me .board-life .board-flag-monarch')).toHaveCount(0);
 
-  // Hovering the card shows it, with its words, in the preview panel.
+  // Hovering the card shows it, with its words, in the preview panel. The pointer leaves the hand first: a hand card the
+  // last click lifted covers the strip, as it covers the zone buttons (`leaveHand`).
+  await leaveHand(page);
   await card.hover();
   const preview = page.locator('.board-preview-card');
   await expect(preview).toContainText('The Monarch');

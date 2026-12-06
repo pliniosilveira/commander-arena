@@ -15,6 +15,9 @@ import { parseCardArt } from '../src/ui/board/image-uris';
 import {
   createTokenArtLookup,
   emblemSearchQuery,
+  helperCardQuery,
+  parseHelperSearch,
+  parseRoleSearch,
   parseTokenSearch,
   tokenWantedText,
 } from '../src/ui/board/token-art';
@@ -305,5 +308,109 @@ describe('double-faced token cards and emblems', () => {
     expect(emblemSearchQuery('The Ring')).toBe('!"The Ring" t:emblem game:paper');
     expect(emblemSearchQuery('Emblem')).toBeNull();
     expect(emblemSearchQuery('')).toBeNull();
+  });
+
+  test("an effect's emblem is asked for by what made it: Scryfall names emblem cards '<card> Emblem' (issue 783)", () => {
+    expect(emblemSearchQuery('Emblem', 'Elspeth, Knight-Errant')).toBe(
+      '!"Elspeth, Knight-Errant Emblem" t:emblem game:paper',
+    );
+    expect(emblemSearchQuery('Emblem', '')).toBeNull();
+    // A named emblem keeps its own name.
+    expect(emblemSearchQuery('The Ring', 'Call of the Ring')).toBe(
+      '!"The Ring" t:emblem game:paper',
+    );
+  });
+
+  test("a player's counters are drawn from Scryfall's helper cards, found by exact name among the extras (issue 783)", () => {
+    expect(helperCardQuery('Poison Counter')).toBe(
+      '!"Poison Counter" game:paper include:extras (t:card or t:dungeon) -layout:art_series',
+    );
+  });
+
+  test('a helper card is found by its own name first, else by the face of that name (issue 783)', () => {
+    // SYNTHETIC answers in the shape of Scryfall's: image addresses are made up.
+    const img = (id: string) => ({ normal: `https://cards.scryfall.io/normal/${id}.jpg` });
+    const both = {
+      has_more: false,
+      data: [
+        { name: "City's Blessing", image_uris: img('a') },
+        {
+          name: "City's Blessing // Elemental",
+          card_faces: [
+            { name: "City's Blessing", image_uris: img('b') },
+            { name: 'Elemental', image_uris: img('c') },
+          ],
+        },
+      ],
+    };
+    expect(parseHelperSearch(both, "City's Blessing")?.normal).toContain('/a.jpg');
+    const dfc = {
+      has_more: false,
+      data: [
+        {
+          name: 'Undercity // The Initiative',
+          card_faces: [
+            { name: 'Undercity', image_uris: img('u') },
+            { name: 'The Initiative', image_uris: img('i') },
+          ],
+        },
+      ],
+    };
+    expect(parseHelperSearch(dfc, 'The Initiative')?.normal).toContain('/i.jpg');
+    expect(parseHelperSearch(dfc, 'Undercity')?.normal).toContain('/u.jpg');
+    expect(parseHelperSearch(dfc, 'Day')).toBeNull();
+    expect(parseHelperSearch({ has_more: true, data: [] }, 'Day')).toBeNull();
+  });
+});
+
+describe('Roles: halves of flip cards (issue 783)', () => {
+  const virtuous = TOKEN_PRESETS['Virtuous Role'];
+  const royal = TOKEN_PRESETS['Royal Role'];
+  // SYNTHETIC answers in the shape of Scryfall's flip token cards: one picture for the card, two named halves.
+  const flip = (set: string, number: string, upper: TokenDefinition, lower: TokenDefinition) => ({
+    layout: 'flip',
+    set,
+    collector_number: number,
+    image_uris: {
+      normal: `https://cards.scryfall.io/normal/${set}-${number}.jpg`,
+    },
+    card_faces: [upper, lower].map((t) => ({
+      name: t.name.replace(/ Role$/, ''),
+      oracle_text: t.oracleText,
+    })),
+  });
+  const monster = TOKEN_PRESETS['Monster Role'];
+  const answer = (...data: unknown[]) => ({ total_cards: data.length, has_more: false, data });
+
+  test('a Role is searched among flip cards by its half, without the word Role', () => {
+    expect(tokenQuery(virtuous)).toBe(
+      't:token t:role layout:flip name:"Virtuous" game:paper unique:prints',
+    );
+    expect(tokenQuery(TOKEN_PRESETS.Treasure)).toContain('layout:token');
+  });
+
+  test('a Role found only as a lower half is drawn turned, from the card the owner chose', () => {
+    const art = parseRoleSearch(
+      answer(flip('twoc', '1', monster, virtuous), flip('twoc', '2', royal, virtuous)),
+      'Virtuous',
+      virtuous.oracleText,
+    );
+    expect(art).toEqual({ normal: 'https://cards.scryfall.io/normal/twoc-2.jpg', turned: true });
+  });
+
+  test('an upper half comes first and is drawn as it is', () => {
+    const art = parseRoleSearch(
+      answer(flip('twoc', '1', monster, virtuous), flip('twoe', '15', royal, monster)),
+      'Royal',
+      royal.oracleText,
+    );
+    expect(art).toEqual({ normal: 'https://cards.scryfall.io/normal/twoe-15.jpg' });
+  });
+
+  test('a half with another rules text, an incomplete answer or no flip card gives no picture', () => {
+    const card = flip('twoc', '2', royal, virtuous);
+    expect(parseRoleSearch(answer(card), 'Virtuous', 'Enchant creature')).toBeNull();
+    expect(parseRoleSearch({ ...answer(card), has_more: true }, 'Virtuous')).toBeNull();
+    expect(parseRoleSearch(answer({ ...card, layout: 'token' }), 'Virtuous')).toBeNull();
   });
 });
