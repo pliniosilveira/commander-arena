@@ -188,6 +188,8 @@ describe('the dimensions', () => {
       // D-139: "if you control the artifact with the greatest mana value or tied".
       'controlsGreatest',
       'duringStep',
+      // Berserker's Frenzy: "Cast this spell only before combat or during combat before blockers are declared".
+      'beforeBlockers',
       'yourMainPhase',
       'yourCombatPhase',
       // D-206: during your turn, a card left your graveyard this turn, mana spent, cast from a zone.
@@ -195,6 +197,8 @@ describe('the dimensions', () => {
       'opponentsEndStep',
       // Eternal Dragon (CR 503.1): "Activate only during your upkeep".
       'yourUpkeep',
+      // CR 511.1, 602.5b (Desert): "Activate only during the end of combat step".
+      'endOfCombatStep',
       'cardLeftYourGraveyard',
       'descendedThisTurn',
       'playedLandThisTurn',
@@ -240,6 +244,8 @@ describe('the dimensions', () => {
       'loyaltyAbilityActivatedThisTurn',
       'thisAttackedThisTurn',
       'dieResult',
+      // Sword of Hours: "if the result is greater than the damage dealt".
+      'dieResultAbove',
       // CR 701.30d: "If you win" after a clash.
       'clashWon',
       'voteMost',

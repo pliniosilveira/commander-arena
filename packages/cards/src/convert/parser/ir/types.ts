@@ -393,6 +393,8 @@ export interface IrFilter {
   readonly manaValueX?: true;
   /** "with mana value X or less" (stage P68, D-230, CR 202.3): at most the X the sentence defines ("..., where X is this creature's power"). Only a target reads it. */
   readonly manaValueAtMostX?: true;
+  /** "with mana value equal to the result" (Bag of Tricks, CR 706.2, 202.3): exactly the result of the die the text rolled before. Only the cards a reveal looks for read it. */
+  readonly manaValueIsDieResult?: true;
   /**
    * "a spell with lesser mana value that shares a card type with it" (issue 100, Baral and Kari Zev, CR 202.3, 205.2a, 603.3d): the spell a cast trigger is about is "it": the card
    * has a mana value less than its and a card type it has. Read in the filter of a `castFree` from the hand in the effect of such a trigger only.
@@ -503,6 +505,8 @@ export interface IrFilter {
   readonly player?: 'any' | 'opponent' | 'opponentWhoseTurn' | 'otherThanTriggerPlayer';
   /** "the chosen player casts a spell" (Sewer Nemesis, CR 607.2d): the player noun of a cast trigger is the player the permanent chose as it entered (the engine's `by: 'chosenPlayer'`). */
   readonly chosenPlayer?: true;
+  /** "enchanted player casts a noncreature spell" (Maddening Hex, CR 303.4m): the player noun of a cast trigger is the player the Aura is attached to (the engine's `by: 'enchantedPlayer'`). */
+  readonly enchantedPlayer?: true;
   /**
    * "target player or planeswalker" (stage P37, D-180, CR 306.1; stage P47, D-200): the words "or planeswalker" of a player noun, which the engine's
    * target `playerOrObject` reads: a player, or a planeswalker (`noun.player-or-planeswalker`).
@@ -1140,6 +1144,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'attackedWithCreaturesThisTurn'; readonly atLeast: number }
     // D-271 (CR 706.2, 706.3a): "the result is 1", "the result is 4 or more": the die the roll before it in the same text rolled
     | { readonly kind: 'dieResult'; readonly compare: IrComparison }
+    // CR 706.2 (Sword of Hours): "the result is greater than the damage dealt": the die the roll before it rolled, against an amount
+    | { readonly kind: 'dieResultAbove'; readonly than: IrAmount }
     // CR 701.30d: "you win", the controller won the clash the text made before it
     | { readonly kind: 'clashWon' }
     // "If X is 10 or more" (CR 107.3, 608.2c): the X announced for the spell, against a number
@@ -1333,6 +1339,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'opponentsEndStep' }
     // Eternal Dragon (CR 503.1): "during your upkeep"
     | { readonly kind: 'yourUpkeep' }
+    // Desert (CR 511.1): "during the end of combat step"
+    | { readonly kind: 'endOfCombatStep' }
     // Evendo Brushrazer (CR 701.21a): "you've sacrificed a nontoken permanent this turn": `types` the card types the permanent had, `token` false for "nontoken"
     | {
         readonly kind: 'sacrificedThisTurn';
@@ -2223,6 +2231,9 @@ export interface IrTrigger extends IrNode {
    */
   readonly counter?: string;
   readonly by?: 'you' | 'opponent' | 'any';
+  /** 'noncombatDamageDealt' (Dragonborn Champion): damage of any kind, combat too, of at least `damageAtLeast` from one source in one event. */
+  readonly anyDamage?: true;
+  readonly damageAtLeast?: number;
   /** 'countersAdded' "an opponent puts one or more counters on a creature they control" (Bold Plagiarist, CR 122.6, 109.4): the creature is controlled by the player who put them. */
   readonly byControls?: true;
   /** 'countersAdded' "the twelfth hour counter is put on ~" (Midnight Clock, issue 121): the number of counters of the kind the putting reaches. */
@@ -2753,6 +2764,8 @@ export type IrStaticEffect =
       readonly cause?: IrNoun;
       /** Issue 81 (Windcrag Siege): "If a creature attacking causes a triggered ability ... to trigger". */
       readonly causeAttacks?: true;
+      /** Wulfgar of Icewind Dale, with `causeAttacks`: "If a creature you control attacking causes ...". */
+      readonly causeAttacksYou?: true;
       /** Felix Five-Boots: "If a creature you control dealing combat damage to a player causes a triggered ability ... to trigger". */
       readonly causeCombatDamage?: true;
       /** Wayta, Trainer Prodigy: "If a creature you control being dealt damage causes a triggered ability ... to trigger". */
@@ -2850,7 +2863,7 @@ export type IrStaticEffect =
        * only on a turn of an opponent.
        */
       readonly onlyDuring?: {
-        readonly step: 'declareAttackers' | 'declareBlockers' | 'combat';
+        readonly step: 'declareAttackers' | 'declareBlockers' | 'combat' | 'beforeBlockers';
         readonly opponentsTurn?: true;
       };
     }

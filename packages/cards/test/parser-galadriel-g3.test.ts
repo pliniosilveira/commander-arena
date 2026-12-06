@@ -141,7 +141,6 @@ describe('"Roll a d4. Scry X, where X is the result." and "Whenever you roll a d
       'Whenever you roll a die’s highest result, draw a card.',
       'Whenever you rolled a die’s highest natural result, draw a card.',
       'Whenever an opponent roll a die’s highest natural result, draw a card.',
-      'Whenever you roll one or more dice, draw a card.',
     ]) {
       NOT_READ(line, 'enchantment');
     }

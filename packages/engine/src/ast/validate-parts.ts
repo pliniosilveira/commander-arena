@@ -5037,9 +5037,11 @@ export function checkCondition(
     case 'descendedThisTurn':
     case 'playedLandThisTurn':
     case 'yourMainPhase':
+    case 'beforeBlockers':
     case 'yourTurn':
     case 'opponentsEndStep':
     case 'yourUpkeep':
+    case 'endOfCombatStep':
       // D-187, D-206: no parameters.
       break;
     case 'sacrificedThisTurn':
@@ -5533,12 +5535,13 @@ export function checkCondition(
         `${c.kind} reads the vote earlier in the same resolution: it is only valid in a conditional effect after a vote of the same sequence`,
       );
       break;
+    case 'dieResultAbove':
     case 'dieResult':
       // D-271, CR 706.2: the result of a die is read in the `conditional` effect after the roll (`checkEffectCondition`), nowhere else.
       issue(
         out,
         path,
-        'dieResult reads the die rolled earlier in the same resolution: it is only valid in a conditional effect after a rollDie of the same sequence',
+        `${c.kind} reads the die rolled earlier in the same resolution: it is only valid in a conditional effect after a rollDie of the same sequence`,
       );
       break;
     case 'thisAttackedThisTurn':
@@ -7318,6 +7321,17 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
       }
       break;
     }
+    case 'dieResultAbove':
+      // CR 706.2, 706.3b (Sword of Hours): "if the result is greater than the damage dealt": the die rolled earlier in the same sequence against an amount.
+      if (scope.dieSides === undefined) {
+        issue(
+          out,
+          path,
+          'dieResultAbove needs a rollDie before it in the same sequence (the result of the roll is what it reads)',
+        );
+      }
+      checkAmount(c.than, `${path}.than`, scope, out);
+      break;
     case 'paired':
       // D-286 (CR 702.95b): the permanent the ability belongs to is paired; a spell is not a permanent, so it never is.
       if (scope.owner !== 'ability') {
@@ -7711,6 +7725,33 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         );
       }
       checkAmount(e.amount, `${path}.amount`, scope, out);
+      // Klauth, Unrivaled Ancient (CR 106.6): "Spend this mana only to cast spells": a spell of any kind, or the card types it must not have, and nothing else.
+      if (e.spendOnly !== undefined) {
+        const only = e.spendOnly;
+        const anySpell = Object.keys(only).length === 1 && only.anySpell === true;
+        const notTypes =
+          Object.keys(only).length === 1 &&
+          Array.isArray(only.notTypes) &&
+          only.notTypes.length > 0;
+        if (!anySpell && !notTypes) {
+          issue(
+            out,
+            `${path}.spendOnly`,
+            'an effect restricts its mana to spells (anySpell) or by the card types the spell must not have (notTypes)',
+          );
+        } else if (notTypes) {
+          checkEnumList(
+            out,
+            `${path}.spendOnly.notTypes`,
+            only.notTypes ?? [],
+            CARD_TYPES,
+            'card type',
+          );
+        }
+      }
+      if (e.staysUntilEndOfTurn !== undefined && e.staysUntilEndOfTurn !== true) {
+        issue(out, `${path}.staysUntilEndOfTurn`, 'staysUntilEndOfTurn is true or absent');
+      }
       break;
     case 'chooseNumber':
       // CR 608.2d (Expel the Interlopers): "Choose a number between 0 and 10": whole numbers, the least first.
@@ -11073,6 +11114,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'the cards are in the library: no zone, controller, owner, stackKind, other, or anything read from the game',
         );
       }
+      // Bag of Tricks (CR 706.2, 202.3): "a creature card with mana value equal to the result": the die rolled earlier in the same sequence.
+      if (kindOf(e.filter?.manaValueAtMost) === 'dieResult' && scope.dieSides === undefined) {
+        issue(
+          out,
+          `${path}.filter.manaValueAtMost`,
+          'dieResult needs a rollDie before it in the same sequence (the result of the roll is what it reads)',
+        );
+      }
       if (!isOneOf(e.put, ['battlefield', 'hand', 'exile', 'graveyard', 'none'])) {
         issue(
           out,
@@ -11899,6 +11948,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         checkSubjectRef(e.to, 'permanent', `${path}.to`, scope, out);
       else checkRef(e.to, 'object', `${path}.to`, scope, out);
       break;
+    case 'attachToRandomOpponent':
+      // CR 701.3, 303.4m (Maddening Hex): the Aura is named by reference ("this"); `other` is true when present.
+      checkRef(e.object, 'object', `${path}.object`, scope, out);
+      if (e.other !== undefined && e.other !== true)
+        issue(out, `${path}.other`, 'other is true when present');
+      break;
     case 'unattach':
       // CR 701.3d: the permanent to unattach is named by reference ("this").
       checkRef(e.object, 'object', `${path}.object`, scope, out);
@@ -12500,6 +12555,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.count !== undefined && e.count !== 2) {
         issue(out, `${path}.count`, 'count is 2 (two dice, one result chosen) when present');
       }
+      // CR 706.1, 706.6 (Berserker's Frenzy): "roll two d20 and ignore the lower roll": the instruction itself fixes the two dice, so it has neither a modifier nor a choice.
+      if (
+        e.ignoreLowest !== undefined &&
+        (e.ignoreLowest !== true || e.count !== undefined || e.plus !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.ignoreLowest`,
+          'ignoreLowest is true and goes with neither count nor plus',
+        );
+      }
+      break;
+    case 'controlBlocks':
+      // CR 509.1 (Berserker's Frenzy): no parameters; the controller of the effect declares the blockers of the turn.
       break;
     case 'pickDieResult':
       // The choice of one of two dice belongs to the engine (`rollDie` with `count` 2); a card writes the roll.

@@ -411,12 +411,14 @@ export function lowerAngelStatic(
           ...(effect.unlessOpponentLostLife === true
             ? (['condition:aPlayerLostLifeThisTurn', 'condition:not'] as const)
             : effect.onlyDuring !== undefined
-              ? ([
-                  'condition:duringStep',
-                  'condition:yourTurn',
-                  'condition:not',
-                  ...(effect.onlyDuring.step === 'combat' ? (['condition:or'] as const) : []),
-                ] as const)
+              ? effect.onlyDuring.step === 'beforeBlockers'
+                ? (['condition:beforeBlockers', 'condition:not'] as const)
+                : ([
+                    'condition:duringStep',
+                    'condition:yourTurn',
+                    'condition:not',
+                    ...(effect.onlyDuring.step === 'combat' ? (['condition:or'] as const) : []),
+                  ] as const)
               : (['condition:ownTurnNumber'] as const)),
         ]);
         if (blocked.length > 0) return failure(ability, blocked);
@@ -445,9 +447,11 @@ export function lowerAngelStatic(
  * `opponentsTurn`, the active player is not the player who would cast it (every other player is an opponent in a free-for-all game, CR 102.2): `cantCastThis` while that is not so.
  */
 function castOnlyDuring(only: {
-  readonly step: 'declareAttackers' | 'declareBlockers' | 'combat';
+  readonly step: 'declareAttackers' | 'declareBlockers' | 'combat' | 'beforeBlockers';
   readonly opponentsTurn?: true;
 }): Condition {
+  // "Only before combat or during combat before blockers are declared" (Berserker's Frenzy, CR 509.1): not while it is a step ahead of the declare blockers step.
+  if (only.step === 'beforeBlockers') return { kind: 'not', term: { kind: 'beforeBlockers' } };
   // "Only during combat" (Take the Bait, CR 506.1): any step of the combat phase.
   const during: Condition =
     only.step === 'combat'
@@ -494,6 +498,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:cantCastThis',
   'condition:ownTurnNumber',
   'condition:duringStep',
+  'condition:beforeBlockers',
   'condition:or',
   'condition:yourTurn',
   'replacement:othersEnterWithCounters',
@@ -501,6 +506,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'replacement:lifeGainDouble',
   'replacement:energyGainDouble',
   'replacement:energyGainBonus',
+  'replacement:rollDiceExtraIgnoreLowest',
   'replacement:proliferateDouble',
   'replacement:manaDouble',
   'replacement:exploreAgain',

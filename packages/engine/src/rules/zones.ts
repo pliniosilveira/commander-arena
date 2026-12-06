@@ -75,6 +75,7 @@ import {
   entersOptions,
   entersPayment,
   entersReveal,
+  entersRollSides,
   entersTapped,
   entersWithCounters,
   lifeOf,
@@ -123,6 +124,7 @@ import { commanderCardOf, isCommanderCardId, meldPairIssue } from './melded';
 import { isModified } from './modified';
 import { lifeTotalIsLocked } from './player-lock';
 import { becomePrepared, dropPrepareCopy } from './prepare';
+import { rollDie } from './roll-die';
 import { recordSacrificed } from './sacrifice-log';
 import { cantBeSacrificed } from './sacrifice-prevention';
 import { countMatching } from './select';
@@ -994,6 +996,18 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     // controls it, looking at the game without it (the card has already left its old zone).
     // D-254, CR 702.33c: "for each time it was kicked" reads the kicks of the spell it resolved from (0 for a card put onto the battlefield by an effect).
     const kicks = old.zone === 'stack' && old.stack?.kind === 'spell' ? timesKickedOf(old) : 0;
+    // CR 614.12, 706.1, 706.2 (Neverwinter Hydra): "As this enters, roll X d6": the dice are rolled before it is on the battlefield, one after the other, X being the X of its spell
+    // (0 for a permanent that was not cast, CR 107.3g); the total of the results is what its counters read.
+    const rollSides = entersRollSides(abilities);
+    let diceTotal = 0;
+    if (rollSides !== null) {
+      for (let i = 0; i < castX; i += 1) {
+        const rolled = rollDie(next, enterController, rollSides);
+        next = rolled.state;
+        events.push(...rolled.events);
+        diceTotal += rolled.result;
+      }
+    }
     counters = entersWithCounters(
       abilities,
       counters,
@@ -1011,6 +1025,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
               : countMatching(nextBefore, a.filter, { controller: enterController, source: newId }),
       kicks,
       request.countersRemoved ?? 0,
+      diceTotal,
     );
     // CR 614.1c, 122.6 (Yuna, Grand Summoner): "that creature enters with two additional +1/+1 counters on it", from the effect the spell used up as it was cast.
     if (old.zone === 'stack' && old.stack?.entersWithCounters !== undefined) {

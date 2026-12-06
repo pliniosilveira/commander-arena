@@ -352,6 +352,13 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const blocked = missingFeatures(['trigger:rollsHighest']);
       return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'rollsHighest', who });
     }
+    case 'rollsDice': {
+      // "Whenever you roll one or more dice" (Vrondiss, Barbarian Class, CR 706.1, 603.2): the player is relative to the controller of the ability.
+      const who = whoOf(t.actor);
+      if (who === null) return failure(t);
+      const blocked = missingFeatures(['trigger:rollsDice']);
+      return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'rollsDice', who });
+    }
     case 'votingFinished': {
       // "Whenever players finish voting" (Erestor of the Council, CR 701.38a): any vote of any spell or ability; the record of the votes goes to the ability.
       const blocked = missingFeatures(['trigger:votingFinished']);
@@ -491,7 +498,13 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       }
       const missing = missingFeatures(['trigger:noncombatDamageDealt']);
       if (missing.length > 0) return failure(t, missing);
-      return ok({ kind: 'noncombatDamageDealt', by: t.by, to: t.damaged });
+      return ok({
+        kind: 'noncombatDamageDealt',
+        by: t.by,
+        to: t.damaged,
+        ...(t.anyDamage === true ? { anyDamage: true as const } : {}),
+        ...(t.damageAtLeast === undefined ? {} : { atLeast: t.damageAtLeast }),
+      });
     }
     case 'combatDamageBatch': {
       // "Whenever one or more artifact creatures you control deal combat damage to a player" (stage P31, D-140, CR 603.2c): one trigger
@@ -977,7 +990,8 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       // CR 601.2i: "you cast" is the controller of this ability, "an opponent casts" a player it does not
       // control (D-111), "a player casts" any player.
       const chosen = t.actor?.filter.chosenPlayer === true;
-      const by = chosen ? 'chosenPlayer' : whoOf(t.actor);
+      const enchantedBy = t.actor?.filter.enchantedPlayer === true;
+      const by = enchantedBy ? 'enchantedPlayer' : chosen ? 'chosenPlayer' : whoOf(t.actor);
       if (by === null || t.subject === undefined) return failure(t);
       const filter = lowerFilter(t.subject);
       if (!filter.ok) return filter;
@@ -987,6 +1001,15 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
           return failure(t);
         }
         const missing = missingFeatures(['selector:castByChosenPlayer']);
+        if (missing.length > 0) return failure(t, missing);
+        return ok({ kind: 'castSpell', filter: filter.value, by });
+      }
+      // CR 303.4m, 603.2 (Maddening Hex): "enchanted player casts a noncreature spell" is the plain cast trigger of the player the Aura is attached to.
+      if (by === 'enchantedPlayer') {
+        if (t.nth !== undefined || t.firstOfKind === true || t.duringTurn !== undefined) {
+          return failure(t);
+        }
+        const missing = missingFeatures(['trigger:castEnchantedPlayer']);
         if (missing.length > 0) return failure(t, missing);
         return ok({ kind: 'castSpell', filter: filter.value, by });
       }
@@ -1221,6 +1244,7 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
       'surveils',
       'milled',
       'rollsHighest',
+      'rollsDice',
       'winsCoinFlip',
       'winsClash',
       'losesGame',
@@ -2836,6 +2860,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:surveilsFirstEachTurn',
   'trigger:removesCounterWhileExiled',
   'trigger:rollsHighest',
+  'trigger:rollsDice',
   'trigger:winsCoinFlip',
   'trigger:winsClash',
   'trigger:losesGame',

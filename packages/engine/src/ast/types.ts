@@ -3380,6 +3380,15 @@ export type Effect =
       readonly kind: 'addManaCombination';
       readonly colors: readonly ManaColor[];
       readonly amount: Amount;
+      /**
+       * "Spend this mana only to cast spells." (Klauth, Unrivaled Ancient; CR 106.6): the mana the effect adds can be spent only as the restriction says: `anySpell` alone (a spell of
+       * any kind, never an ability's cost) or `notTypes`.
+       */
+      readonly spendOnly?: NonNullable<ManaAbility['spendOnly']>;
+      /**
+       * "Until end of turn, you don't lose this mana as steps and phases end." (Klauth, CR 500.5, 106.4): the mana stays in the pool until the turn ends, as `addMana` of `fixed` mana has it.
+       */
+      readonly staysUntilEndOfTurn?: true;
     }
   /**
    * `effect` is done once for each player `players` names, by the controller of the ability (a "for each opponent" that repeats an effect). With `runsAs: 'each'` (Sail into the West:
@@ -6450,8 +6459,7 @@ export type Effect =
    * equally likely outcomes, numbered 1 to N). The natural result (CR 706.2: the engine has no modifiers of a roll) is drawn from the seeded generator of the
    * game state (`nextInt`, one draw), emitted as the `dieRolled` event and kept for the rest of the resolution of this spell or ability: the condition
    * `dieResult` of a later `conditional` reads it ("If the result is 1, ..."; CR 706.3b: the roll, what is done with its result and a results table are
-   * one ability). A later roll of the same resolution replaces it. Only one die, rolled by the controller; "roll two dice", "each player rolls", modifiers,
-   * rerolls and triggers on a roll are not built (`docs/ROADMAP.md`).
+   * one ability). A later roll of the same resolution replaces it. Only one die, rolled by the controller; rerolls are not built (`docs/ROADMAP.md`). Replacements of the roll (`rollDiceExtraIgnoreLowest`) apply to it, and every roll ends in a `diceRolled` event.
    */
   | {
       readonly kind: 'rollDie';
@@ -6467,6 +6475,11 @@ export type Effect =
        * ("the higher", "the lower": the other result is the one the text calls "the other result"); `dieResult` is then the result chosen and `otherDieResult` the other. Not with `plus`.
        */
       readonly count?: 2;
+      /**
+       * "Roll two d20 and ignore the lower roll" (Berserker's Frenzy, CR 706.1, 706.6): the controller rolls two dice of `sides` sides and ignores the lowest roll, which is considered never to
+       * have happened (no event, nothing triggers); `dieResult` is the one roll that is kept (alike dice that tie keep one result either way). Not with `plus` or `count`.
+       */
+      readonly ignoreLowest?: true;
     }
   /**
    * What the engine itself puts in the choice of one of two dice (`rollDie` with `count` 2): the result chosen is the higher or the lower of `results`, the other one is the other result.
@@ -6477,6 +6490,13 @@ export type Effect =
       readonly pick: 'higher' | 'lower';
       readonly results: readonly [number, number];
     }
+  /**
+   * "You choose which creatures block this turn and how those creatures block." (Berserker's Frenzy, CR 509.1, 509.1a): from the resolution of the effect to the end of the turn the
+   * controller of the effect, not the defending player, answers each declare blockers decision of the turn (that of every defending player, in turn order): they choose which creatures
+   * block and which attacker each blocks, within what the rules allow (the restrictions and requirements of CR 509.1b and 509.1c apply as ever, and a cost to block is paid by the player
+   * who controls the creature, CR 509.1d: when they do not pay it the declaration is asked for again). With several such effects in one turn the latest decides. No parameters.
+   */
+  | { readonly kind: 'controlBlocks' }
   /**
    * "Each player rolls a d20. If one or more opponents had the highest result, this creature can't attack those players or planeswalkers they control this combat." (CR 706.1, 706.2,
    * 508.1a, 506.1): every player still in the game rolls one die of `sides` sides in turn order from the active player (`dieRolled` for each); the opponents of the controller whose
@@ -7155,6 +7175,17 @@ export type Effect =
    */
   | { readonly kind: 'unattach'; readonly object: ObjectRef }
   /**
+   * "Attach this Aura to another one of your opponents chosen at random" (Maddening Hex, CR 303.4m, 701.3, 101.4): `object`, an Aura that enchants a player, becomes attached to one opponent of
+   * the controller of the effect, picked by the game's seeded generator as the effect runs, among the opponents still in the game that it could enchant (CR 303.4c, 702.16c). With
+   * `other`, the player it enchants now is left out; with none left (one opponent, who already is the player enchanted) nothing happens and it stays attached where it is. Only for an Aura
+   * that enchants a player (`validateCard`); an object that is not one on the battlefield, or enchants objects, is not moved.
+   */
+  | {
+      readonly kind: 'attachToRandomOpponent';
+      readonly object: ObjectRef;
+      readonly other?: true;
+    }
+  /**
    * An instruction that depends on the game as it is when the instruction runs (CR 608.2c: "If
    * [condition], [effect]. Otherwise, [else]"): `condition` is checked at that moment, not when the
    * spell or ability was put on the stack, and `effect` runs if it holds, else `else` (when there is
@@ -7287,6 +7318,14 @@ export type ManaProduction =
    * other way round (`validateCard`); never part of the payment planner's sources (the player activates it at priority, or names it in a `payManual`).
    */
   | { readonly kind: 'anyCombinationTapped' }
+  /**
+   * "{T}, Remove X storage counters from this land: Add X mana in any combination of colors." (Crucible of the Spirit Dragon; CR 106.1b, 118.3, 122.1, 107.3, 605.3b): X is the number
+   * of counters the `removeCountersAnyNumber` cost of the same ability removes, which the activation names (`Action.removed`, at least 1 and at most the counters the permanent has: an
+   * X of 0 would only tap the land), and each mana is a color of the five chosen on its own (`Action.combination`, as many colors as counters removed). No outcome can be listed from
+   * the game alone, so the priority options hold a few representative combinations for each number and the engine accepts any other the activation names; never part of the payment
+   * planner's sources (the player activates it at priority or names it in a `payManual`). Only a mana ability that has that cost, and the other way round (`validateCard`).
+   */
+  | { readonly kind: 'anyCombinationRemoved'; readonly counter: string }
   /**
    * "{T}, Remove any number of storage counters from this land: Add {C} for each storage counter removed this way." (Mage-Ring Network; CR 106.1, 118.3, 122.1, 605.3b): `mana` once for
    * each `counter` the `removeCountersAnyNumber` cost of the same ability (the same kind of counter) removed, so the activation names the number (`Action.removed`, at least 1 and at most the counters the permanent
@@ -7448,7 +7487,11 @@ export type Trigger =
       readonly kind: 'castSpell';
       readonly filter: ObjectFilter;
       /** `chosenPlayer` (CR 603.2, 607.2d): only a spell the player this permanent chose as it entered casts (`asEntersChoose` of `player`). */
-      readonly by: 'you' | 'opponent' | 'any' | 'chosenPlayer';
+      /**
+       * `enchantedPlayer` (Maddening Hex, CR 303.4m, 601.2i, 603.2): only a spell the player the Aura with this ability is attached to casts; an Aura that enchants no player never triggers.
+       * Only in an Aura that enchants a player (`validateCard`).
+       */
+      readonly by: 'you' | 'opponent' | 'any' | 'chosenPlayer' | 'enchantedPlayer';
       /**
        * "Whenever an opponent casts their second spell each turn" (CR 601.2i, 603.2, D-229): only the spell the caster casts as their `nth` of the turn
        * (a spell cast this turn counts, whoever it was cast by, whatever it is: the filter reads the spell that triggers, not the count). Not with `self`.
@@ -7731,6 +7774,13 @@ export type Trigger =
       readonly kind: 'noncombatDamageDealt';
       readonly by: 'you' | 'any';
       readonly to: 'opponent' | 'player';
+      /**
+       * Dragonborn Champion (CR 120.2, 120.2a, 603.2c): "Whenever a source you control deals 5 or more damage to a player": damage of any kind, combat too, counts. Still one occurrence for
+       * each source and each player in one damage event (a double striker's two steps are two events).
+       */
+      readonly anyDamage?: true;
+      /** "5 or more damage" (Dragonborn Champion): the source dealt at least this much to the player in the one event; smaller amounts do not add up across events (the official ruling). */
+      readonly atLeast?: number;
     }
   /**
    * "Whenever you're dealt damage" (CR 120.2, 120.3, 603.2, 603.2c, 603.2g; Sun Droplet): damage of any kind, from any source, that a player `who` names is dealt (`you`: the controller of
@@ -7869,6 +7919,12 @@ export type Trigger =
    * Every die of a roll counts apart. The roll that triggers it is the roll of `rollDie` (the event `dieRolled`).
    */
   | { readonly kind: 'rollsHighest'; readonly who: 'you' | 'opponent' | 'any' }
+  /**
+   * "Whenever you roll one or more dice" (CR 706.1, 706.6, 603.2; Vrondiss, Barbarian Class): once each time the player `who` names (relative to the controller of this ability)
+   * rolls dice, however many: a roll of two dice is one occurrence (the event `diceRolled`), and a die ignored by a replacement of the roll (`rollDiceExtraIgnoreLowest`) was never
+   * rolled and does not count. A roll-off is one roll for each player.
+   */
+  | { readonly kind: 'rollsDice'; readonly who: 'you' | 'opponent' | 'any' }
   /**
    * "Whenever you win a coin flip" (CR 705.2, 705.3, 603.2; Setzer, Wandering Gambler): once each time the player `who` names (relative to the controller of this ability) wins a coin
    * flip, which is the flip of a `coinFlip` whose call matched the result. A flip that nobody wins or loses (CR 705.2: an effect that only cares about heads or tails) is not run.
@@ -9671,6 +9727,12 @@ export type Condition =
    */
   | { readonly kind: 'duringStep'; readonly step: CombatStep }
   /**
+   * "Cast this spell only before combat or during combat before blockers are declared." (Berserker's Frenzy, CR 500.1, 506.1, 509.1): true in the untap, upkeep, draw and precombat main
+   * steps, the beginning of combat step and the declare attackers step of any turn: every step before the declare blockers step. In a later step (a postcombat main phase, or the
+   * declare blockers step on) it is false, so a `cantCastThis` with its negation is the restriction.
+   */
+  | { readonly kind: 'beforeBlockers' }
+  /**
    * "Whenever a land you control enters, if it's your main phase, ..." (D-187, CR 505.1): true while the game is in the precombat or the postcombat
    * main phase of a turn of the condition's controller. Read where the condition is read, so as an `interveningIf` it holds when the event happens and
    * again as the ability resolves (CR 603.4); the stack empties before a phase ends (CR 117.4), so that is the same phase.
@@ -9699,6 +9761,11 @@ export type Condition =
    * condition is read (an activation restriction as the ability is activated).
    */
   | { readonly kind: 'yourUpkeep' }
+  /**
+   * "Activate only during the end of combat step." (Desert; CR 511.1, 602.5b): true while the game is in the end of combat step of any turn. Read where the condition is read (an
+   * activation restriction as the ability is activated).
+   */
+  | { readonly kind: 'endOfCombatStep' }
   /**
    * "As long as you've sacrificed a nontoken permanent this turn" (Evendo Brushrazer, CR 701.21a, 603.4, 611.3a): the controller of the ability has sacrificed at least one permanent this turn
    * that `types` (each of them) and `token` describe, as it was as it was sacrificed (a permanent that has left since still counts), read from the turn log
@@ -9908,6 +9975,12 @@ export type Condition =
    */
   | { readonly kind: 'dieResult'; readonly compare: NumberComparison }
   /**
+   * "If the result is greater than the damage dealt" (Sword of Hours, CR 706.2, 706.3b): the result of the latest `rollDie` of this resolution is strictly more than the amount `than`
+   * (an amount read as the condition is: `triggerDamage` in a trigger about damage dealt, or a number). Only in a `conditional` after a `rollDie` of the same sequence (`validateCard`
+   * checks it); false if no die was rolled.
+   */
+  | { readonly kind: 'dieResultAbove'; readonly than: Amount }
+  /**
    * "If you win" after "clash with an opponent" (CR 701.30d): the controller won the latest `clash` of this resolution. Only in a `conditional` or a `repeatWhile` after a `clash` of the
    * same sequence (`validateCard` checks it); false if no clash happened.
    */
@@ -10086,7 +10159,12 @@ export type Replacement =
          * "... where X is twice the number of counters removed this way" (Sin, Unending Cataclysm, CR 614.12, 122.1): the counters the controller took off permanents as it entered
          * (`asEntersRemoveCounters` on the same face), multiplied by `times` (2 or more; 1 when absent). 0 for a permanent that removed none.
          */
-        | { readonly kind: 'countersRemovedAsEntered'; readonly times?: number };
+        | { readonly kind: 'countersRemovedAsEntered'; readonly times?: number }
+        /**
+         * "... a number of +1/+1 counters on it equal to the total of those results" (Neverwinter Hydra, CR 614.12, 706.2): the total of the dice the permanent rolled as it entered
+         * (`asEntersRollDice` on the same face), 0 for one that rolled none.
+         */
+        | { readonly kind: 'diceTotalAsEntered' };
       /**
        * "This permanent escapes with a +1/+1 counter" (CR 702.138c, D-124): the counters are put on it only if it
        * escaped, i.e. its spell was cast from a graveyard for its escape cost. Only on a face with an escape cost.
@@ -10148,6 +10226,12 @@ export type Replacement =
        */
       readonly except?: Color;
     }
+  /**
+   * "As this creature enters, roll X d6" (Neverwinter Hydra, CR 614.12, 706.1, 706.2, 107.3m): as the permanent enters, its controller rolls X dice of `sides` sides, X being the X of the
+   * spell it came from (no dice for a permanent that was not cast, CR 107.3g). The dice are rolled one after the other (`dieRolled` events) and the total of the results is what an
+   * `entersWithCounters` of `diceTotalAsEntered` reads. Only on a face whose mana cost has an {X}.
+   */
+  | { readonly kind: 'asEntersRollDice'; readonly sides: number }
   /**
    * "As this creature enters, remove all counters from any number of artifacts, creatures, and enchantments" (Sin, Unending Cataclysm, CR 614.12, 122.1): before the permanent
    * enters, its controller chooses any number (none included) of the permanents on the battlefield that `filter` matches, those of every player; every counter of every kind on each
@@ -10390,6 +10474,14 @@ export type Replacement =
    */
   | { readonly kind: 'energyGainDouble' }
   | { readonly kind: 'energyGainBonus'; readonly amount: number }
+  /**
+   * "If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll." (Barbarian Class; CR 614.1a, 706.1, 706.6): a replacement effect of a
+   * permanent on the battlefield for every roll of one or more dice by its controller, whatever rolls it (an effect, a cost, a roll-off). The player rolls one die more than asked
+   * and ignores the lowest roll: the ignored roll never happened (CR 706.6), so it is no `dieRolled` event, triggers nothing and is not a result. Each such effect applies once
+   * (CR 614.5), so with two of them the player rolls two more and ignores the two lowest (the rulings of Barbarian Class). It is the ability of the permanent (lost with "loses all
+   * abilities") and applies to its controller only.
+   */
+  | { readonly kind: 'rollDiceExtraIgnoreLowest' }
   /**
    * "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead." (CR 614.1a, 122.6,
    * 616.1): a replacement effect of a permanent on the battlefield for every putting of counters of the kind `counter` on a permanent that `what` matches
@@ -11567,7 +11659,11 @@ export type StaticEffect =
       readonly cause?:
         | { readonly kind: 'castOrCopySpell'; readonly spell: ObjectFilter }
         // Issue 81 (Windcrag Siege, CR 603.2d, 508.1m): "If a creature attacking causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a creature attacking (`attacks`, `attackBatch`) counts.
-        | { readonly kind: 'creatureAttacks' }
+        | {
+            readonly kind: 'creatureAttacks';
+            /** Wulfgar of Icewind Dale (CR 603.2d): "If a creature you control attacking causes": the attacking creature is one the doubler's controller controls. */
+            readonly byYou?: true;
+          }
         // Felix Five-Boots (CR 603.2d, 510.2): "If a creature you control dealing combat damage to a player causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a creature the doubler's controller controls dealing combat damage to a player (`dealsCombatDamage` to a player, or a `combatDamageBatch` of creatures you control) counts.
         | { readonly kind: 'creatureDealsCombatDamageToPlayer' }
         // Panoptic Projektor (CR 603.2d, 701.40b, 708.8): "If turning a face-down permanent face up causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a permanent turned face up (`turnedFaceUp`, the permanent's own "When this creature is turned face up" included), whoever turned it, counts. A replacement effect ("As this is turned face up") is not a trigger and is not doubled.
@@ -12160,6 +12256,10 @@ export interface ManaAbility {
      * card types OR of one of the creature types, not of both as it is without this flag. Needs both lists. Not with `notTypes`, `chosenType`, `qualities` or `alsoAbilities`.
      */
     readonly typesOrSubtypes?: true;
+    /**
+     * "Spend this mana only to cast spells." (Klauth, Unrivaled Ancient; CR 106.6): the mana can pay for a spell of any kind, never for an ability. Alone: no other `spendOnly` field.
+     */
+    readonly anySpell?: true;
     /**
      * "Spend this mana only to cast spells with mana value 5 or greater or spells with {X} in their mana costs." (CR 106.6, 202.3, 107.3): the spell has at least one of
      * these qualities, as it is cast: `manaValueAtLeast` its mana value (an {X} in the cost counts as the value announced for it on the stack, 0 in a hand, CR 202.3e) is at
