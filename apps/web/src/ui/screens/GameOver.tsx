@@ -1,8 +1,9 @@
-/** The game-over overlay: result, reason, back to the menu. */
+/** The game-over overlay: result, reason, back to the menu, and the request for support. */
 import { useEffect, useRef, useState } from 'react';
 import { HUMAN } from '../../game/protocol';
 import { useActions, useApp } from '../store-context';
 import { eliminationNote, lossReason, OUTCOME_TITLE, outcomeFor } from './game-over-model';
+import { SupportLine } from './SupportBox';
 import './screens.css';
 
 export function GameOver() {
@@ -61,6 +62,7 @@ export function GameOver() {
             Keep looking at the board
           </button>
         </div>
+        <SupportLine />
       </div>
     </div>
   );

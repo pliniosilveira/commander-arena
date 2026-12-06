@@ -30,6 +30,7 @@ import {
   readStoredOpponentCount,
   storeOpponentCount,
 } from './opponent-count';
+import { SupportBox } from './SupportBox';
 import './screens.css';
 
 export const HOW_TO_PLAY: readonly string[] = [
@@ -41,9 +42,6 @@ export const HOW_TO_PLAY: readonly string[] = [
   'Attack and block by clicking creatures and then confirming. Only legal choices can be clicked.',
   'Arrows on the screen point from a spell on the stack to its targets.',
 ];
-
-/** The owner's GitHub Sponsors page. Sponsoring unlocks nothing: the game is free for everyone (Fan Content Policy). */
-export const SPONSOR_URL = 'https://github.com/sponsors/pliniosilveira';
 
 export function Menu() {
   const actions = useActions();
@@ -313,14 +311,7 @@ export function Menu() {
 
       <GameHistoryCard />
 
-      <p className="scr-help scr-support" data-testid="support-line">
-        Enjoying Commander Arena? I build it in my spare time and it is free for everyone. If it has
-        earned a spot in your playgroup, please{' '}
-        <a href={SPONSOR_URL} target="_blank" rel="noopener noreferrer">
-          tap for a little mana for the project
-        </a>
-        .
-      </p>
+      <SupportBox />
 
       {step === 'challenge-pick' && (
         <ChallengeDialog
