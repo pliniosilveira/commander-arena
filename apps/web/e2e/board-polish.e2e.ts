@@ -228,7 +228,10 @@ test("issues 84 and 783: the monarch is a card of the player's strip, beside the
   await page.goto('/?autostart=synthetic-monarch,synthetic-hasty-goblins&seed=1');
   // No cards before anyone is the monarch.
   await expect(page.locator('.board-pcards [data-emblem-kind]')).toHaveCount(0);
-  await playUntil(page, async () => (await page.locator('[data-monarch]').count()) > 0);
+  await playUntil(
+    page,
+    async () => (await page.locator('[data-emblem-kind="monarch"]').count()) > 0,
+  );
   await settled(page);
 
   const zone = page.locator('.board-strip-me [data-player-cards="0"]');
@@ -250,8 +253,8 @@ test("issues 84 and 783: the monarch is a card of the player's strip, beside the
   if (life === null || c === null || command === null) throw new Error('no box');
   expect(c.x).toBeGreaterThan(life.x);
   expect(c.x + c.width).toBeLessThanOrEqual(command.x + 1);
-  // The crown on the strip of the player stays too.
-  await expect(page.locator('.board-strip-me [data-monarch="0"]')).toHaveText(/Monarch/);
+  // No label by the life total: the card is the monarch's mark on the strip.
+  await expect(page.locator('.board-strip-me .board-life .board-flag-monarch')).toHaveCount(0);
 
   // Hovering the card shows it, with its words, in the preview panel. The pointer leaves the hand first: a hand card the
   // last click lifted covers the strip, as it covers the zone buttons (`leaveHand`).

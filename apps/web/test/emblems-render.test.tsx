@@ -14,6 +14,7 @@ import { createAppStore } from '../src/store';
 import { Board } from '../src/ui/board/Board';
 import { emblemCards } from '../src/ui/board/emblems';
 import { PreviewPanel } from '../src/ui/board/PreviewPanel';
+import type { PlayerCard } from '../src/ui/board/player-cards';
 import { playerCardGroups } from '../src/ui/board/player-cards';
 import { StoreProvider } from '../src/ui/store-context';
 
@@ -173,6 +174,71 @@ describe('the emblem strip', () => {
 });
 
 describe('the cards of the strip as data', () => {
+  test('the initiative, the blessing, speed, the dungeon and day or night are cards of their own (issue 783)', async () => {
+    const store = await started();
+    give(store, { monarch: 0, ring: { 0: 3 } });
+    const snap = store.getState().snapshot;
+    if (snap === null) throw new Error('no view');
+    const dungeon = {
+      dungeon: 'tomb-of-annihilation',
+      name: 'Tomb of Annihilation',
+      room: 0,
+      roomName: 'Trapped Entry',
+      roomText: 'Each player loses 1 life.',
+      bottom: false,
+    } as unknown as NonNullable<GameView['seats'][number]['dungeon']>;
+    const base: GameView = {
+      ...snap.view,
+      initiative: 0,
+      dayNight: 'night',
+      activeSeat: 0,
+      seats: snap.view.seats.map((s) =>
+        s.id === 0 ? { ...s, citysBlessing: true, speed: 4, dungeon } : { ...s, speed: 2 },
+      ),
+    };
+    const faces = (cards: readonly PlayerCard[]) =>
+      cards.map((c) => (c.kind === 'marker' ? c.face : c.kind));
+    const mine = playerCardGroups(base, 0);
+    expect(mine.map((g) => [g.id, faces(g.cards)])).toEqual([
+      ['designations', ['monarch', 'The Initiative', "City's Blessing", 'Max Speed', 'ring']],
+      ['dungeon', ['Tomb of Annihilation']],
+      ['day-night', ['Night']],
+    ]);
+    expect(mine[1]?.cards[0]).toMatchObject({ note: 'Trapped Entry' });
+    // Below max speed the card is the other face; day or night lies only on the active player's strip.
+    const theirs = playerCardGroups(base, 1);
+    expect(theirs.map((g) => [g.id, faces(g.cards)])).toEqual([
+      ['designations', ['Start Your Engines!']],
+    ]);
+    expect(theirs[0]?.cards[0]).toMatchObject({ amount: 2 });
+    // The Max Speed face prints its 4: no number over it.
+    expect(mine[0]?.cards[3]).toMatchObject({ face: 'Max Speed', amount: null });
+  });
+
+  test('the Ring card says how many times it has tempted its player', async () => {
+    const store = await started();
+    give(store, { ring: { 0: 3 } });
+    const html = render(store, <Board />);
+    expect(html).toContain('data-ring-tempted="3"');
+  });
+
+  test('no marker label is left by the life total', async () => {
+    const store = await started();
+    give(store, { monarch: 0, ring: { 0: 2 } });
+    const html = render(store, <Board />);
+    for (const flag of [
+      'board-flag-monarch',
+      'board-flag-initiative',
+      'board-flag-speed',
+      'board-flag-dungeon',
+    ]) {
+      expect(html).not.toContain(flag);
+    }
+    // The Ring's flag of a Ring-bearer tile stays; the strip's life box has none.
+    const life = html.slice(html.indexOf('board-life'), html.indexOf('board-life-total'));
+    expect(life).not.toContain('board-flag-ring');
+  });
+
   test('similar cards are grouped: commander damage, counters, designations, then emblems (issue 783)', async () => {
     const store = await started();
     give(store, { monarch: 0, ring: { 0: 1 }, emblems: { 0: ['A.'] } });

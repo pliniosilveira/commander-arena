@@ -1,7 +1,8 @@
 /**
  * The cards of a player that are not game objects on the battlefield (issue 783): the commander damage they took, their
- * counters, their designations and their emblems, laid side by side in their strip. Similar cards are grouped: all
- * commander damage together, then the counters, then the designations (monarch, the Ring), then the emblems.
+ * counters, their designations, their dungeon, their emblems, and day or night on the active player's strip, laid side by
+ * side in their strip. Similar cards are grouped: all commander damage together, then the counters, then the designations
+ * (monarch, initiative, city's blessing, speed, the Ring), then the dungeon, then the emblems, then day or night.
  * Pure: a function of the view.
  */
 import type { GameView, SeatId } from '@commander-arena/engine';
@@ -34,9 +35,36 @@ export interface CounterCard {
   readonly amount: number;
 }
 
-export type PlayerCard = CommanderDamageCard | CounterCard | EmblemCard;
+export type MarkerKind = 'initiative' | 'blessing' | 'speed' | 'dungeon' | 'day-night';
 
-export type PlayerCardGroupId = 'cmdr-damage' | 'counters' | 'designations' | 'emblems';
+/**
+ * A designation or state of a player that is no object, drawn from Scryfall's helper card (or its face) of that name:
+ * the initiative (CR 726), the city's blessing (CR 702.131), speed (CR 702.179), the dungeon with its venture marker
+ * (CR 309), day or night (CR 731).
+ */
+export interface MarkerCard {
+  readonly kind: 'marker';
+  readonly marker: MarkerKind;
+  readonly seat: SeatId;
+  /** The name of the helper card, or of its face, that draws it ("The Initiative", "Max Speed", "Tomb of Annihilation"). */
+  readonly face: string;
+  /** The name the drawn card shows while the picture loads, or when it cannot. */
+  readonly label: string;
+  /** A number over the card (speed); null for none. */
+  readonly amount: number | null;
+  /** A line over the bottom of the card (the dungeon's room); null for none. */
+  readonly note: string | null;
+}
+
+export type PlayerCard = CommanderDamageCard | CounterCard | EmblemCard | MarkerCard;
+
+export type PlayerCardGroupId =
+  | 'cmdr-damage'
+  | 'counters'
+  | 'designations'
+  | 'dungeon'
+  | 'emblems'
+  | 'day-night';
 
 export interface PlayerCardGroup {
   readonly id: PlayerCardGroupId;
@@ -78,14 +106,63 @@ export function counterCards(view: GameView, seat: SeatId): CounterCard[] {
     .map(([counter, amount]) => ({ kind: 'counter', counter, seat, amount }));
 }
 
+/** Speed at which a player has max speed (CR 702.179). */
+export const MAX_SPEED = 4;
+
+const marker = (
+  m: MarkerKind,
+  seat: SeatId,
+  face: string,
+  label: string,
+  amount: number | null = null,
+  note: string | null = null,
+): MarkerCard => ({ kind: 'marker', marker: m, seat, face, label, amount, note });
+
+/** The designation cards of a player that are no objects: the initiative, the city's blessing, speed. */
+export function markerCards(view: GameView, seat: SeatId): MarkerCard[] {
+  const s = view.seats.find((x) => x.id === seat);
+  if (s === undefined) return [];
+  const cards: MarkerCard[] = [];
+  if (view.initiative === seat)
+    cards.push(marker('initiative', seat, 'The Initiative', 'The Initiative'));
+  if (s.citysBlessing === true) {
+    cards.push(marker('blessing', seat, "City's Blessing", "City's Blessing"));
+  }
+  if (s.speed !== undefined) {
+    // The card is two-faced: Start Your Engines! until the player has max speed, Max Speed from then on. The Max Speed face
+    // prints its 4, so only the other face carries the number.
+    const max = s.speed >= MAX_SPEED;
+    const face = max ? 'Max Speed' : 'Start Your Engines!';
+    cards.push(marker('speed', seat, face, face, max ? null : s.speed));
+  }
+  return cards;
+}
+
+/** The dungeon card of a player, with the room the venture marker is on (CR 309.4); none outside a dungeon. */
+export function dungeonCards(view: GameView, seat: SeatId): MarkerCard[] {
+  const d = view.seats.find((x) => x.id === seat)?.dungeon;
+  return d === undefined ? [] : [marker('dungeon', seat, d.name, d.name, null, d.roomName)];
+}
+
+/** Day or night (CR 731) is the game's, not a player's: its card lies on the strip of the player whose turn it is. */
+export function dayNightCards(view: GameView, seat: SeatId): MarkerCard[] {
+  if (view.dayNight === null || view.activeSeat !== seat) return [];
+  const face = view.dayNight === 'day' ? 'Day' : 'Night';
+  return [marker('day-night', seat, face, face)];
+}
+
 /** The groups of a player's cards in the order they are laid out; a group with no card is left out. */
 export function playerCardGroups(view: GameView, seat: SeatId): PlayerCardGroup[] {
   const emblems = emblemCards(view, seat);
+  const monarch = emblems.filter((c) => c.kind === 'monarch');
+  const ring = emblems.filter((c) => c.kind === 'ring');
   const groups: PlayerCardGroup[] = [
     { id: 'cmdr-damage', cards: commanderDamageCards(view, seat) },
     { id: 'counters', cards: counterCards(view, seat) },
-    { id: 'designations', cards: emblems.filter((c) => c.kind !== 'emblem') },
+    { id: 'designations', cards: [...monarch, ...markerCards(view, seat), ...ring] },
+    { id: 'dungeon', cards: dungeonCards(view, seat) },
     { id: 'emblems', cards: emblems.filter((c) => c.kind === 'emblem') },
+    { id: 'day-night', cards: dayNightCards(view, seat) },
   ];
   return groups.filter((g) => g.cards.length > 0);
 }

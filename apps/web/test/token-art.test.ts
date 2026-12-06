@@ -16,6 +16,7 @@ import {
   createTokenArtLookup,
   emblemSearchQuery,
   helperCardQuery,
+  parseHelperSearch,
   parseRoleSearch,
   parseTokenSearch,
   tokenWantedText,
@@ -322,8 +323,43 @@ describe('double-faced token cards and emblems', () => {
 
   test("a player's counters are drawn from Scryfall's helper cards, found by exact name among the extras (issue 783)", () => {
     expect(helperCardQuery('Poison Counter')).toBe(
-      '!"Poison Counter" t:card game:paper include:extras -layout:double_faced_token',
+      '!"Poison Counter" game:paper include:extras (t:card or t:dungeon) -layout:art_series',
     );
+  });
+
+  test('a helper card is found by its own name first, else by the face of that name (issue 783)', () => {
+    // SYNTHETIC answers in the shape of Scryfall's: image addresses are made up.
+    const img = (id: string) => ({ normal: `https://cards.scryfall.io/normal/${id}.jpg` });
+    const both = {
+      has_more: false,
+      data: [
+        { name: "City's Blessing", image_uris: img('a') },
+        {
+          name: "City's Blessing // Elemental",
+          card_faces: [
+            { name: "City's Blessing", image_uris: img('b') },
+            { name: 'Elemental', image_uris: img('c') },
+          ],
+        },
+      ],
+    };
+    expect(parseHelperSearch(both, "City's Blessing")?.normal).toContain('/a.jpg');
+    const dfc = {
+      has_more: false,
+      data: [
+        {
+          name: 'Undercity // The Initiative',
+          card_faces: [
+            { name: 'Undercity', image_uris: img('u') },
+            { name: 'The Initiative', image_uris: img('i') },
+          ],
+        },
+      ],
+    };
+    expect(parseHelperSearch(dfc, 'The Initiative')?.normal).toContain('/i.jpg');
+    expect(parseHelperSearch(dfc, 'Undercity')?.normal).toContain('/u.jpg');
+    expect(parseHelperSearch(dfc, 'Day')).toBeNull();
+    expect(parseHelperSearch({ has_more: true, data: [] }, 'Day')).toBeNull();
   });
 });
 

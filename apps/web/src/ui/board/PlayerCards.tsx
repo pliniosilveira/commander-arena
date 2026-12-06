@@ -5,7 +5,8 @@
  * to show it whole in the preview panel when it is an object (an emblem, the monarch, the Ring); the others say what they
  * are in their tooltip.
  */
-import type { GameView, SeatId } from '@commander-arena/engine';
+import type { DungeonView, GameView, SeatId } from '@commander-arena/engine';
+import { ringTemptedOf } from '../../game/designations';
 import { Art } from './art';
 import { type EmblemCard, emblemCardLabel, playerCardsLabel } from './emblems';
 import { useHoverPreview } from './hover';
@@ -16,6 +17,8 @@ import {
   type CounterCard,
   commanderDamageCardTitle,
   commanderDamageLine,
+  MAX_SPEED,
+  type MarkerCard,
   playerCardGroups,
 } from './player-cards';
 
@@ -30,6 +33,54 @@ export const EXPERIENCE_TITLE =
 /** Energy counters (CR 107.14, 122.1): paid as {E}; a player keeps them for the rest of the game. */
 export const ENERGY_TITLE =
   'Energy counters. {E} is paid by removing one energy counter from yourself; you keep them for the rest of the game (CR 107.14).';
+
+/** Speed (CR 702.179, 702.178): what raises it and what max speed is, for the chip's tooltip. */
+export const SPEED_TITLE =
+  'Speed. A player with a permanent with start your engines! has speed 1. Once each of their turns, when an opponent loses life, it goes up by 1, to at most 4. At 4 the player has max speed (CR 702.179).';
+
+/** The monarch designation (CR 725.2): what it does, for the chip's tooltip. */
+export const MONARCH_TITLE =
+  'The monarch. Draws a card at the beginning of their own end step. A creature that deals combat damage to the monarch makes its controller the monarch (CR 725.2).';
+
+/** The initiative (CR 726.2): what it does, for the chip's tooltip. */
+export const INITIATIVE_TITLE =
+  'The initiative. Its player ventures into Undercity when they take it and at the beginning of their upkeep. A player whose creatures deal combat damage to the player with the initiative takes it (CR 726.2).';
+
+/** A player's dungeon (CR 309, 701.49): the room their venture marker is on and what it does, for the chip's tooltip. */
+export const dungeonTitle = (d: DungeonView): string =>
+  `${d.name}: the venture marker is on ${d.roomName}. ${d.roomText}${d.bottom ? ' The next venture completes the dungeon.' : ''} (CR 309.4)`;
+
+/** The city's blessing (CR 702.131c, D-264): a designation with no effect of its own; what reads it, for the chip's tooltip. */
+export const BLESSING_TITLE =
+  'The city’s blessing. Ascend gave it for the rest of the game; it does nothing by itself, other abilities ask whether a player has it (CR 702.131).';
+
+/**
+ * The Ring (CR 701.54c, D-196): how many times it has tempted a player, and the abilities of their emblem that are on at that level, for the chip's
+ * tooltip. The four lines are the rule's own words; the ones not on yet say from how many temptations they are.
+ */
+export function ringTitle(tempted: number): string {
+  const line = (from: number, text: string) =>
+    `${tempted >= from ? '[on]' : `[from ${from}]`} ${text}`;
+  return [
+    `The Ring has tempted this player ${tempted} ${tempted === 1 ? 'time' : 'times'}.`,
+    line(1, "Their Ring-bearer is legendary and can't be blocked by creatures with greater power."),
+    line(2, 'Whenever their Ring-bearer attacks, they draw a card, then discard a card.'),
+    line(
+      3,
+      "Whenever their Ring-bearer becomes blocked by a creature, the blocking creature's controller sacrifices it at end of combat.",
+    ),
+    line(
+      4,
+      'Whenever their Ring-bearer deals combat damage to a player, each opponent loses 3 life.',
+    ),
+  ].join('\n');
+}
+
+/** Day or night (CR 731.2): what turns it, for the card's tooltip. */
+export const dayNightTitle = (dayNight: 'day' | 'night'): string =>
+  dayNight === 'day'
+    ? 'It is day. It becomes night at the next untap step if the previous turn’s active player cast no spells (CR 731.2).'
+    : 'It is night. It becomes day at the next untap step if the previous turn’s active player cast two or more spells (CR 731.2).';
 
 /** The names of Scryfall's helper cards for each kind of counter (cards of type "Card" printed to keep them on). */
 const COUNTER_CARDS = {
@@ -69,6 +120,16 @@ function EmblemTile({ view, card }: { view: GameView; card: EmblemCard }) {
         // The Ring is an emblem named "The Ring" (CR 701.54c) and Scryfall has its card.
         <Art name={card.object.name} isToken emblem version="normal" className="board-pcard-art" />
       )}
+      {card.kind === 'ring' && (
+        // How many times the Ring has tempted this player: what its abilities read (CR 701.54c).
+        <span
+          className="board-pcard-badge"
+          data-ring-tempted={ringTemptedOf(view, card.seat)}
+          title={ringTitle(ringTemptedOf(view, card.seat))}
+        >
+          {ringTemptedOf(view, card.seat)}
+        </span>
+      )}
       {card.kind === 'emblem' && card.object.emblemOf !== undefined && (
         // An effect's emblem is drawn from the emblem card of what made it ("<card> Emblem"), when Scryfall has one with its text.
         <Art
@@ -82,6 +143,60 @@ function EmblemTile({ view, card }: { view: GameView; card: EmblemCard }) {
         />
       )}
     </button>
+  );
+}
+
+/** The titles of the marker cards: what each is, by the rule. */
+function markerTitle(view: GameView, card: MarkerCard): string {
+  const seat = view.seats.find((s) => s.id === card.seat);
+  switch (card.marker) {
+    case 'initiative':
+      return INITIATIVE_TITLE;
+    case 'blessing':
+      return BLESSING_TITLE;
+    case 'speed':
+      return SPEED_TITLE;
+    case 'dungeon':
+      return seat?.dungeon === undefined ? card.label : dungeonTitle(seat.dungeon);
+    case 'day-night':
+      return dayNightTitle(card.face === 'Day' ? 'day' : 'night');
+  }
+}
+
+/** The accessible name of a marker card. */
+function markerLabel(card: MarkerCard): string {
+  switch (card.marker) {
+    case 'speed':
+      return card.amount === null
+        ? `Max speed, ${MAX_SPEED} of ${MAX_SPEED}`
+        : `Speed ${card.amount} of ${MAX_SPEED}`;
+    case 'dungeon':
+      return `${card.label}, venture marker on ${card.note ?? ''}`;
+    default:
+      return card.label;
+  }
+}
+
+function MarkerTile({ view, card }: { view: GameView; card: MarkerCard }) {
+  return (
+    <div
+      className={`board-pcard board-pcard-marker board-pcard-${card.marker}`}
+      data-marker={card.marker}
+      data-marker-face={card.face}
+      role="img"
+      aria-label={markerLabel(card)}
+      title={markerTitle(view, card)}
+    >
+      <span className="board-pcard-name">{card.label}</span>
+      <Art name={card.face} isToken helperCard version="normal" className="board-pcard-art" />
+      {card.amount !== null && (
+        // In a corner: the Start Your Engines! picture prints its own track of speeds in the middle.
+        <span className="board-pcard-badge is-corner" data-speed={card.amount}>
+          {card.amount}
+        </span>
+      )}
+      {card.note !== null && <span className="board-pcard-note">{card.note}</span>}
+    </div>
   );
 }
 
@@ -168,13 +283,17 @@ export function PlayerCards({ view, seat, who }: { view: GameView; seat: SeatId;
                   ? card.key
                   : card.kind === 'counter'
                     ? card.counter
-                    : card.object.id
+                    : card.kind === 'marker'
+                      ? card.marker
+                      : card.object.id
               }
             >
               {card.kind === 'cmdr-damage' ? (
                 <CommanderDamageTile view={view} who={who} card={card} />
               ) : card.kind === 'counter' ? (
                 <CounterTile card={card} />
+              ) : card.kind === 'marker' ? (
+                <MarkerTile view={view} card={card} />
               ) : (
                 <EmblemTile view={view} card={card} />
               )}

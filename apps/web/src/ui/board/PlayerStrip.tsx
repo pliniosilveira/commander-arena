@@ -3,7 +3,7 @@
  * command zone with the commander tax, then the library, graveyard and exile piles: the zones that are not the battlefield.
  */
 import './commander.css';
-import type { DungeonView, GameView, ObjectView, SeatId, SeatView } from '@commander-arena/engine';
+import type { GameView, ObjectView, SeatId, SeatView } from '@commander-arena/engine';
 import { type CSSProperties, type MouseEvent, useState, useSyncExternalStore } from 'react';
 import { restrictionWords, riderWords } from '../../game/angels-text';
 import { companionId, companionState } from '../../game/companion';
@@ -33,50 +33,18 @@ import type { ZoneRef } from './zone-ref';
 /** The public data of a revealed companion (the engine's `CompanionView` is not exported by name). */
 type CompanionView = NonNullable<SeatView['companion']>;
 
-export { ENERGY_TITLE, EXPERIENCE_TITLE, POISON_TITLE } from './PlayerCards';
+export {
+  BLESSING_TITLE,
+  dungeonTitle,
+  ENERGY_TITLE,
+  EXPERIENCE_TITLE,
+  INITIATIVE_TITLE,
+  MONARCH_TITLE,
+  POISON_TITLE,
+  ringTitle,
+  SPEED_TITLE,
+} from './PlayerCards';
 export type { ZoneRef } from './zone-ref';
-
-/** Speed (CR 702.179, 702.178): what raises it and what max speed is, for the chip's tooltip. */
-export const SPEED_TITLE =
-  'Speed. A player with a permanent with start your engines! has speed 1. Once each of their turns, when an opponent loses life, it goes up by 1, to at most 4. At 4 the player has max speed (CR 702.179).';
-
-/** The monarch designation (CR 725.2): what it does, for the chip's tooltip. */
-export const MONARCH_TITLE =
-  'The monarch. Draws a card at the beginning of their own end step. A creature that deals combat damage to the monarch makes its controller the monarch (CR 725.2).';
-
-/** The initiative (CR 726.2): what it does, for the chip's tooltip. */
-export const INITIATIVE_TITLE =
-  'The initiative. Its player ventures into Undercity when they take it and at the beginning of their upkeep. A player whose creatures deal combat damage to the player with the initiative takes it (CR 726.2).';
-
-/** A player's dungeon (CR 309, 701.49): the room their venture marker is on and what it does, for the chip's tooltip. */
-export const dungeonTitle = (d: DungeonView): string =>
-  `${d.name}: the venture marker is on ${d.roomName}. ${d.roomText}${d.bottom ? ' The next venture completes the dungeon.' : ''} (CR 309.4)`;
-
-/** The city's blessing (CR 702.131c, D-264): a designation with no effect of its own; what reads it, for the chip's tooltip. */
-export const BLESSING_TITLE =
-  'The city’s blessing. Ascend gave it for the rest of the game; it does nothing by itself, other abilities ask whether a player has it (CR 702.131).';
-
-/**
- * The Ring (CR 701.54c, D-196): how many times it has tempted a player, and the abilities of their emblem that are on at that level, for the chip's
- * tooltip. The four lines are the rule's own words; the ones not on yet say from how many temptations they are.
- */
-export function ringTitle(tempted: number): string {
-  const line = (from: number, text: string) =>
-    `${tempted >= from ? '[on]' : `[from ${from}]`} ${text}`;
-  return [
-    `The Ring has tempted this player ${tempted} ${tempted === 1 ? 'time' : 'times'}.`,
-    line(1, "Their Ring-bearer is legendary and can't be blocked by creatures with greater power."),
-    line(2, 'Whenever their Ring-bearer attacks, they draw a card, then discard a card.'),
-    line(
-      3,
-      "Whenever their Ring-bearer becomes blocked by a creature, the blocking creature's controller sacrifices it at end of combat.",
-    ),
-    line(
-      4,
-      'Whenever their Ring-bearer deals combat damage to a player, each opponent loses 3 life.',
-    ),
-  ].join('\n');
-}
 
 const POOL_ORDER = ['W', 'U', 'B', 'R', 'G', 'C'] as const;
 
@@ -374,60 +342,6 @@ export function PlayerStrip({
         </span>
         <span className="board-life-total">{seat.life}</span>
         <span className="board-seat-flags">
-          {view.monarch === seat.id && (
-            <span
-              className="board-flag board-flag-monarch"
-              title={MONARCH_TITLE}
-              data-monarch={seat.id}
-            >
-              <span aria-hidden="true">{'♛ '}</span>Monarch
-            </span>
-          )}
-          {view.initiative === seat.id && (
-            <span
-              className="board-flag board-flag-initiative"
-              title={INITIATIVE_TITLE}
-              data-initiative={seat.id}
-            >
-              <span aria-hidden="true">{'⚑ '}</span>Initiative
-            </span>
-          )}
-          {seat.dungeon !== undefined && (
-            <span
-              className="board-flag board-flag-dungeon"
-              title={dungeonTitle(seat.dungeon)}
-              data-dungeon-room={seat.dungeon.room}
-            >
-              {seat.dungeon.name}: {seat.dungeon.roomName}
-            </span>
-          )}
-          {seat.citysBlessing === true && (
-            <span
-              className="board-flag board-flag-blessing"
-              title={BLESSING_TITLE}
-              data-citys-blessing={seat.id}
-            >
-              <span aria-hidden="true">{'✦ '}</span>City&rsquo;s blessing
-            </span>
-          )}
-          {seat.speed !== undefined && (
-            <span
-              className={`board-flag board-flag-speed${seat.speed >= 4 ? ' is-max' : ''}`}
-              title={SPEED_TITLE}
-              data-speed={seat.speed}
-            >
-              Speed {seat.speed}/4
-            </span>
-          )}
-          {seat.ringTempted !== undefined && (
-            <span
-              className="board-flag board-flag-ring"
-              title={ringTitle(seat.ringTempted)}
-              data-ring={seat.ringTempted}
-            >
-              <span aria-hidden="true">{'◎ '}</span>Ring {seat.ringTempted}
-            </span>
-          )}
           {active && <span className="board-flag board-flag-turn">Turn</span>}
           {priority && <span className="board-flag board-flag-priority">Priority</span>}
           {seat.hasLost && <span className="board-flag board-flag-warn">Lost</span>}

@@ -169,14 +169,14 @@ export function emblemSearchQuery(name: string, source?: string): string | null 
     : `!${JSON.stringify(`${source} Emblem`)} t:emblem game:paper`;
 }
 
-const lookup = createTokenArtLookup(
-  createRequestQueue({
-    fetch: (url, init) => fetch(url, init),
-    now: () => performance.now(),
-    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-    maxErrorRetries: 0,
-  }),
-);
+const queue = createRequestQueue({
+  fetch: (url, init) => fetch(url, init),
+  now: () => performance.now(),
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  maxErrorRetries: 0,
+});
+const lookup = createTokenArtLookup(queue);
+const helperLookup = createHelperArtLookup(queue);
 
 /** A token's picture: its address, and whether it is drawn upside down (the lower half of a flip card, `CardArt.turned`). */
 export interface TokenPicture {
@@ -214,11 +214,54 @@ export function useTokenArt(
 }
 
 /**
- * The search for one of Scryfall's helper cards by its exact name: "Poison Counter", "Energy Reserve", "Experience", the cards of
- * type "Card" printed to keep a player's counters on (issue 783). A double-faced token with that name on one face is left out.
+ * The search for one of Scryfall's helper cards by the exact name of the card or of one of its faces: "Poison Counter", "Energy
+ * Reserve", "Experience", "The Initiative", "Day", a dungeon card (issue 783). The printed extras that keep a player's counters,
+ * designations and dungeon; art-series cards are left out.
  */
 export function helperCardQuery(name: string): string {
-  return `!${JSON.stringify(name)} t:card game:paper include:extras -layout:double_faced_token`;
+  return `!${JSON.stringify(name)} game:paper include:extras (t:card or t:dungeon) -layout:art_series`;
+}
+
+/**
+ * The picture of the helper card or face named `face` in a search answer: a card of exactly that name first (the City's Blessing
+ * token over City's Blessing // Elemental), else the face of that name of a two-faced card (The Initiative of Undercity // The
+ * Initiative). Null when none has a picture, or the answer is incomplete.
+ */
+export function parseHelperSearch(answer: unknown, face: string): CardArt | null {
+  if (typeof answer !== 'object' || answer === null) return null;
+  const list = answer as { has_more?: unknown; data?: unknown };
+  if (list.has_more !== false || !Array.isArray(list.data)) return null;
+  const cards = (list.data as readonly unknown[]).filter(
+    (c): c is Record<string, unknown> => typeof c === 'object' && c !== null,
+  );
+  for (const card of cards) {
+    if (card.name !== face || card.image_uris === undefined) continue;
+    const art = parseCardArt(card);
+    if (art !== null) return art;
+  }
+  for (const card of cards) {
+    if (!Array.isArray(card.card_faces)) continue;
+    const named = (card.card_faces as readonly unknown[]).find(
+      (f) => typeof f === 'object' && f !== null && (f as { name?: unknown }).name === face,
+    );
+    const art = named === undefined ? null : parseCardArt(named);
+    if (art !== null) return art;
+  }
+  return null;
+}
+
+/** Caches the helper cards' pictures by face name, as `createTokenArtLookup` does for tokens. */
+export function createHelperArtLookup(queue: RequestQueue, now?: () => number) {
+  const cache = createLookupCache<CardArt>(now);
+  return (face: string): Promise<CardArt | null> =>
+    cache(face, async () =>
+      outcomeOf(
+        await queue.request({
+          url: `https://api.scryfall.com/cards/search?q=${encodeURIComponent(helperCardQuery(face))}`,
+        }),
+        (json) => parseHelperSearch(json, face),
+      ),
+    );
 }
 
 /** The picture of the one card a search finds (with `text`, the one whose text it is): null while it is asked for or when there is none. */
@@ -254,7 +297,21 @@ export function useEmblemArt(
   );
 }
 
-/** The picture of the helper card named `name` ("Poison Counter"); null for `name` null, while asked for, or when Scryfall has none. */
+/**
+ * The picture of the helper card or face named `name` ("Poison Counter", "Max Speed", "Tomb of Annihilation"); null for `name`
+ * null, while it is asked for, or when Scryfall has none.
+ */
 export function useHelperCardArt(name: string | null, version: ArtVersion): string | null {
-  return useSearchedArt(name === null ? null : helperCardQuery(name), version);
+  const [found, setFound] = useState<{ name: string; art: CardArt | null } | null>(null);
+  useEffect(() => {
+    if (name === null) return;
+    let alive = true;
+    void helperLookup(name).then((art) => {
+      if (alive) setFound({ name, art });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [name]);
+  return found?.name === name ? (found?.art?.[version] ?? null) : null;
 }

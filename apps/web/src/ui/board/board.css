@@ -845,41 +845,9 @@
   border-color: var(--bad);
 }
 
-.board-flag-monarch {
-  color: var(--accent-text);
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-.board-flag-initiative {
-  color: var(--accent-text);
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-.board-flag-dungeon {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-
-.board-flag-blessing {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-
 .board-flag-ring {
   color: var(--accent);
   border-color: var(--accent);
-}
-
-.board-flag-speed {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-
-.board-flag-speed.is-max {
-  color: var(--accent-text);
-  background: var(--accent);
 }
 
 .board-flag-soulbond {
@@ -2811,6 +2779,56 @@ button.board-pile:focus-visible {
 .board-pcard-cmdrdmg > :not(.board-pcard-art),
 .board-pcard-counter > :not(.board-pcard-art) {
   position: relative;
+}
+
+/* A number over a card drawn from its picture (the Ring's temptations, speed): a disc in the middle. */
+.board-pcard-badge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  z-index: 1;
+  min-width: 1.8em;
+  padding: 2px 8px;
+  color: var(--text);
+  font-size: calc(22px * var(--text-scale, 1));
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--bg-sunken) 85%, transparent);
+  border: 2px solid var(--accent);
+  border-radius: 999px;
+  box-shadow: 0 2px 6px color-mix(in srgb, black 60%, transparent);
+}
+
+/* Speed sits in the top right corner, clear of the picture's own track of speeds. */
+.board-pcard-badge.is-corner {
+  top: 22%;
+  left: auto;
+  right: 4px;
+  translate: 0 0;
+  font-size: calc(16px * var(--text-scale, 1));
+}
+
+/* The dungeon's room under the venture marker, over the bottom of the dungeon card. */
+.board-pcard-note {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  padding: 3px 4px;
+  color: var(--text);
+  font-size: calc(10px * var(--text-scale, 1));
+  font-weight: 700;
+  line-height: 1.2;
+  background: color-mix(in srgb, var(--bg-sunken) 88%, transparent);
+  border-top: 2px solid var(--accent);
+}
+
+.board-pcard-marker {
+  border-color: var(--accent);
 }
 
 /* A counter card drawn from its helper card: the picture says what it is, so the count alone stands over it, on a disc. */
