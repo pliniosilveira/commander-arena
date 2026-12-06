@@ -181,6 +181,7 @@ test('the cost of attacking: the cost per target, the payment, Choose other atta
     hasText: goblin,
   });
   await attackers.nth(0).click();
+  await page.mouse.move(0, 0);
   await attackers.nth(1).click();
   await expect(primary(page)).toHaveText('Declare attackers (2)');
   await expect(bar).toContainText('This attack costs {4}.');
@@ -206,7 +207,9 @@ test('the cost of attacking: the cost per target, the payment, Choose other atta
   await expect(primary(page)).toHaveText('No Attack');
 
   // Again, and this time pay it.
+  // The pop-up of a group of tiles opens under the pointer and covers the next one: the pointer leaves between the clicks.
   await attackers.nth(0).click();
+  await page.mouse.move(0, 0);
   await attackers.nth(1).click();
   await primary(page).click();
   await settled(page);

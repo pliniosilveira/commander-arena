@@ -35,7 +35,25 @@ async function targetOpponent(page: Page): Promise<void> {
   await settled(page);
   const mat = page.locator('.u-mat[data-mat-seat="1"]');
   await expect(mat).toHaveClass(/is-pickable/);
-  await mat.click({ position: { x: 12, y: 12 } });
+  // The zoom controls sit at the top centre of the table and can cover one corner of the mat on a
+  // narrow window: the first corner they leave free is clicked.
+  const size = await mat.boundingBox();
+  const corners = [
+    { x: 12, y: 12 },
+    { x: Math.max(12, (size?.width ?? 0) - 12), y: 12 },
+    { x: 12, y: Math.max(12, (size?.height ?? 0) - 12) },
+  ];
+  let position = { x: 12, y: 12 };
+  for (const corner of corners) {
+    try {
+      await mat.click({ position: corner, trial: true, timeout: 1000 });
+      position = corner;
+      break;
+    } catch {
+      // covered: try the next corner
+    }
+  }
+  await mat.click({ position });
   await expect(mat).toHaveClass(/is-picked/);
   await expect(page.locator('.board-life[data-seat="1"]')).toHaveAttribute('aria-pressed', 'true');
   await primary(page).click();
