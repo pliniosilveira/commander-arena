@@ -67,7 +67,14 @@ export const EFFECT_RETARGET_THEN_COPY_SPELL = defineRule<Clauses>({
     if (!rest.ok) return fail(ctx, pos);
     return {
       ok: true,
-      value: [makeClause(ID, 'retargetThenCopySpell', { spell: spell.value }, { start: pos, end: rest.pos })],
+      value: [
+        makeClause(
+          ID,
+          'retargetThenCopySpell',
+          { spell: spell.value },
+          { start: pos, end: rest.pos },
+        ),
+      ],
       pos: rest.pos,
     };
   },

@@ -5673,6 +5673,8 @@ function movesObjects(e: Effect): boolean {
     e?.kind === 'createToken' ||
     // D-639: the tokens `createCopies` and `populate` made are "they" / "it" / "those tokens" ("Exile those tokens at the beginning of the next end step").
     e?.kind === 'createCopies' ||
+    // Wildfire Devils (CR 701.13): the card a player exiled from their graveyard is "that card" (`copyCardAndCast` of `moved`).
+    e?.kind === 'exileOwnGraveyardCard' ||
     e?.kind === 'populate' ||
     // CR 701.47a (Grishnákh): the Army an `amass` chose is "the amassed Army" of the reflexive ability that follows it.
     e?.kind === 'amass' ||
@@ -11281,6 +11283,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'exileOwnGraveyardCard':
       // D-231: "each player exiles a card from their graveyard": the players of the selector, each choosing among their own cards.
       checkPlayerSelector(e.players, `${path}.players`, scope, out);
+      if (
+        e.filter !== undefined &&
+        (e.filter.zone !== 'graveyard' ||
+          e.filter.controller !== undefined ||
+          e.filter.owner !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.filter`,
+          'the cards a player exiles are their own in the graveyard: zone "graveyard", no controller or owner',
+        );
+      }
       break;
     case 'draw':
     case 'discard':
@@ -12553,11 +12567,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'choosePlayer':
       // CR 608.2d: the players to choose among are those with the most life (The Black Gate) or the opponents (Slithermuse).
-      if (e.among !== 'mostLife' && e.among !== 'opponent') {
+      if (e.among !== 'mostLife' && e.among !== 'opponent' && e.among !== 'player') {
         issue(out, `${path}.among`, `unknown rule for choosing a player ${String(e.among)}`);
       }
-      if (e.random !== undefined && (e.random !== true || e.among !== 'opponent')) {
-        issue(out, `${path}.random`, 'random is true and only for choosing among the opponents');
+      if (
+        e.random !== undefined &&
+        (e.random !== true || (e.among !== 'opponent' && e.among !== 'player'))
+      ) {
+        issue(
+          out,
+          `${path}.random`,
+          'random is true and only for choosing among the opponents or the players',
+        );
       }
       // Stalking Leonin: a secret choice is of an opponent, made by the controller (nobody is picked at random).
       if (

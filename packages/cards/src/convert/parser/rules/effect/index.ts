@@ -198,7 +198,6 @@ import { HASHATON_G8_EFFECT_RULES } from './hashaton-g8';
 import { HASHATON_G9_EFFECT_RULES } from './hashaton-g9';
 import { HASHATON_GROUP_4_EFFECT_RULES } from './hashaton-group-4';
 import { HATE_MIRAGE_EFFECT_RULES } from './hate-mirage';
-import { WILD_RICOCHET_EFFECT_RULES } from './wild-ricochet';
 import { HAVE_DAMAGE_EFFECT_RULES } from './have-damage';
 import { HAVE_GROUP_BECOMES_RULES } from './have-group-becomes';
 import { HAVE_PUMP_OTHERS_EFFECT_RULES } from './have-pump-others';
@@ -379,6 +378,8 @@ import { EFFECT_VENTURE } from './venture';
 import { VOTE_EFFECT_RULES } from './vote';
 import { VOTE_PERMANENTS_EFFECT_RULES } from './vote-permanents';
 import { VRASKA_EFFECT_RULES } from './vraska';
+import { WILD_RICOCHET_EFFECT_RULES } from './wild-ricochet';
+import { WILDFIRE_DEVILS_EFFECT_RULES } from './wildfire-devils';
 import { WIN_GAME_EFFECT_RULES } from './win-game';
 import { WITHERBLOOM_A_EFFECT_RULES } from './witherbloom-a';
 import { WITHERBLOOM_C_EARLY_EFFECT_RULES, WITHERBLOOM_C_EFFECT_RULES } from './witherbloom-c';
@@ -2295,6 +2296,8 @@ export const EFFECT_RULES = [
   // Vial Smasher the Fierce: "choose an opponent at random" and damage to that player or a planeswalker they control; after the rules that read longer sentences starting the same way
   // ("Choose an opponent at random that ~ didn't attack ...").
   ...RANDOM_OPPONENT_EFFECT_RULES,
+  // Wildfire Devils: a player chosen at random exiles an instant or sorcery card from their graveyard; a copy of it may be cast.
+  ...WILDFIRE_DEVILS_EFFECT_RULES,
   // Florian, Voldaren Scion: the look at the top cards by the life the opponents lost, one exiled and played this turn.
   ...FLORIAN_EFFECT_RULES,
   // Sadistic Shell Game: each player chooses a creature the controller doesn't control, then those creatures are destroyed.

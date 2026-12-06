@@ -258,6 +258,7 @@ import { SYNTHETIC_VEHICLE_LIST } from './synthetic-vehicles';
 import { SYNTHETIC_VOTE_LIST } from './synthetic-vote';
 import { SYNTHETIC_VRASKA_LIST } from './synthetic-vraska';
 import { SYNTHETIC_WARD_LIST } from './synthetic-ward';
+import { SYNTHETIC_WILDFIRE_DEVILS_LIST } from './synthetic-wildfire-devils';
 import { SYNTHETIC_X_LIST } from './synthetic-x';
 import { SYNTHETIC_YAROK_LIST } from './synthetic-yarok';
 
@@ -691,6 +692,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_BLIGHT_CURSE_LIST,
   ...SYNTHETIC_TROYAN_G4_LIST,
   ...SYNTHETIC_HATE_MIRAGE_LIST,
+  ...SYNTHETIC_WILDFIRE_DEVILS_LIST,
   ...SYNTHETIC_PRISMARI_G1_LIST,
   ...SYNTHETIC_PRISMARI_G2_LIST,
   ...SYNTHETIC_PRISMARI_G3_LIST,

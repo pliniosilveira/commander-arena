@@ -1464,7 +1464,7 @@ export type Instruction =
    */
   | {
       readonly kind: 'choosePlayer';
-      readonly among: 'mostLife' | 'opponent';
+      readonly among: 'mostLife' | 'opponent' | 'player';
       /** "Choose an opponent at random": picked by the seeded generator, nobody asked. */
       readonly random?: true;
       /** "Secretly choose an opponent": the answer is kept on the source permanent (`GameObject.secretChoice`), not logged, and read by nothing else. */
