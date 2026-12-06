@@ -7,6 +7,7 @@ import type { StepId } from '@commander-arena/engine';
 import { STOP_STEPS } from '../../policy/should-stop';
 import { STEP_LABELS } from '../format';
 import { useActions, useApp } from '../store-context';
+import { useStepBarVisible } from './step-bar-visibility';
 import { stopSide, stopSteps } from './TurnTracker';
 import './panels.css';
 
@@ -34,7 +35,8 @@ export function StepBar() {
   const view = useApp((s) => s.snapshot?.view ?? null);
   const settings = useApp((s) => s.settings);
   const { toggleStop } = useActions();
-  if (view === null) return null;
+  const visible = useStepBarVisible();
+  if (view === null || !visible) return null;
   const side = stopSide(view);
   const stops = stopSteps(view, settings);
   const whose =

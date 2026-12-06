@@ -322,14 +322,13 @@
 }
 
 /* The zones of the battlefield (creatures, the other permanents, lands), one under the other in a
-   column as wide as the widest of them: every zone stretches to it. The column leans toward the
+   column as wide as the mat: every zone stretches to all the horizontal space. The column leans toward the
    middle of the table: sideways to the inner edge of the mat, up or down to the edge that faces the
    other row of mats (`--u-justify`, `--u-vjust`: universe.css). */
 .board-field-track {
   flex: 1 1 auto;
   display: grid;
-  grid-template-columns: max-content;
-  justify-content: var(--u-justify, center);
+  grid-template-columns: minmax(0, 1fr);
   align-content: var(--u-vjust, center);
   gap: 14px;
 }
@@ -457,9 +456,10 @@
   position: relative;
   flex: none;
   display: flex;
-  justify-content: var(--u-justify, center);
+  justify-content: center;
   align-items: center;
   min-width: 0;
+  align-self: stretch;
   min-height: calc(44px * var(--text-scale, 1));
   margin: 0;
   /* The legend above the content takes the room the name needs. */
@@ -2530,6 +2530,16 @@ button.board-pile:focus-visible {
   border-color: transparent;
   border-radius: 5px;
   background: none;
+}
+
+/* The ring of a commander that can be cast is as thick as a tile's (issue 802): the border colour
+   the rule above clears comes back, so the 1px border adds to the 2px ring as it does on a tile. */
+.board-command .board-cmdr.is-clickable {
+  border-color: var(--accent);
+}
+
+.board-command .board-cmdr.is-selected {
+  border-color: var(--selected);
 }
 
 .board-command .cmdr-chip-main {

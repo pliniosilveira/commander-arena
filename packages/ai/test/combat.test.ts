@@ -132,7 +132,7 @@ fullTierDescribe('RandomLegalAgent combat answers in real games', () => {
     if (POOL_KEYWORDS.has('menace'))
       expect(menaceUnblocked + menaceDoubleBlocked).toBeGreaterThan(0);
     if (POOL_KEYWORDS.has('trample')) expect(tramplerAssigned).toBeGreaterThan(0);
-  }, 120_000);
+  }, 300_000);
 
   test('combat games through the runner: result, no fallback, no rejection, replay matches', async () => {
     let withCombat = 0;

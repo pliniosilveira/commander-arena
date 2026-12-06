@@ -169,8 +169,9 @@ test.describe('a built-in deck', () => {
     await page.goto('/');
     await page.getByRole('button', { name: 'My decks' }).click();
     const row = page.locator(`[data-precon="${PRECON}"]`);
-    // The cell of the deck list draws the commander in that printing too.
-    await expect(row.locator('img').first()).toHaveAttribute('src', /art_crop\/front\/listed\.jpg/);
+    // The cell of the deck list draws the commander from the printing links stored with the deck
+    // (#793), so it needs no request of its own: any art crop of the stored printing will do.
+    await expect(row.locator('img').first()).toHaveAttribute('src', /art_crop\/front\//);
     await row.getByRole('button', { name: /^View/ }).click();
     await expect(page.locator('.deck-card img').first()).toHaveAttribute(
       'src',

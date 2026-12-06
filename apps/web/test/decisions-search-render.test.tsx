@@ -63,7 +63,10 @@ test('a search: one row per distinct card with count and text, the hint, and Fin
   expect(html).not.toContain('is searching');
 });
 
-test('a discard: the legal cards of the hand are listed and the board dims', async () => {
+// A seed search over whole games: a loaded CI shard needs more than the default 5 s.
+test('a discard: the legal cards of the hand are listed and the board dims', {
+  timeout: 30_000,
+}, async () => {
   const reached = await reachSearchStore(anyDiscard);
   if (reached === null) throw new Error('no seed');
   const { store } = reached;

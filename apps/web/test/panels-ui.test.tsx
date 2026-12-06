@@ -8,6 +8,7 @@ import { LogPanel } from '../src/ui/panels/LogPanel';
 import { ConcedeControl, SettingsPanel } from '../src/ui/panels/SettingsPanel';
 import { StackPanel } from '../src/ui/panels/StackPanel';
 import { StepBar, TURN_PHASES } from '../src/ui/panels/StepBar';
+import { setStepBarVisible } from '../src/ui/panels/step-bar-visibility';
 import { STEP_ORDER, stopSide, TurnTracker } from '../src/ui/panels/TurnTracker';
 import { StoreProvider } from '../src/ui/store-context';
 import { chooseAction } from './bot';
@@ -204,6 +205,23 @@ describe('LogPanel', () => {
   });
 });
 
+describe('Phase bar setting', () => {
+  test('hiding the phase bar removes the step bar and showing it brings it back', async () => {
+    const store = await startedStore();
+    expect(html(store, <StepBar />)).toContain('pnl-phase');
+    setStepBarVisible(false);
+    try {
+      expect(html(store, <StepBar />)).toBe('');
+      expect(html(store, <SettingsPanel startOpen />)).toMatch(
+        /<input type="checkbox"\/>Phase bar/,
+      );
+    } finally {
+      setStepBarVisible(true);
+    }
+    expect(html(store, <StepBar />)).toContain('pnl-phase');
+  });
+});
+
 describe('SettingsPanel through a real store', () => {
   test('collapsed by default with a summary; open shows every control', async () => {
     const store = await startedStore();
@@ -223,6 +241,8 @@ describe('SettingsPanel through a real store', () => {
     expect(open).toContain('Animation speed');
     // The chime when a turn starts, on by default.
     expect(open).toMatch(/<input type="checkbox" checked=""\/>Turn sound/);
+    // The phase bar is shown by default and has a switch to hide it.
+    expect(open).toMatch(/<input type="checkbox" checked=""\/>Phase bar/);
     expect(open).toMatch(/aria-pressed="false"[^>]*>Fast</);
     expect(open).toMatch(/aria-pressed="true"[^>]*>Normal</);
     expect(open).toMatch(/aria-pressed="false"[^>]*>Slow</);

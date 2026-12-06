@@ -83,15 +83,14 @@
   flex-wrap: wrap-reverse;
 }
 
-/* The two buttons of the camera, at the top in the middle of the view. */
+/* The buttons of the camera, at the top left of the view, off the board. */
 .u-controls {
   position: absolute;
   top: 6px;
-  left: 50%;
+  left: 6px;
   z-index: 5;
   display: flex;
   gap: 6px;
-  transform: translateX(-50%);
   cursor: default;
 }
 .u-controls button {
@@ -149,11 +148,6 @@
 /* The command box has room for the whole name, the cost and the info button of a commander. */
 :root .u-mat .board-cmdr {
   max-width: 280px;
-}
-
-/* The crowded board page has its step bar at the top in the middle: the camera's buttons go under it. */
-:root[data-crowded] .u-controls {
-  top: 40px;
 }
 
 /* Renaming an opponent: the box lies over the strip, at its left. */

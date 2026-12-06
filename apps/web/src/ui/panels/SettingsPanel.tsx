@@ -12,6 +12,7 @@ import {
 } from './animations';
 import { ClaudeUsage } from './ClaudeUsage';
 import { Segmented } from './Segmented';
+import { setStepBarVisible, useStepBarVisible } from './step-bar-visibility';
 import { ThemeToggle } from './ThemeToggle';
 import { setTextSize, type TextSize, useTextSize } from './text-size';
 import { setTurnSound, useTurnSound } from './turn-sound';
@@ -67,6 +68,7 @@ export function SettingsPanel({ startOpen = false }: { startOpen?: boolean }) {
   const textSize = useTextSize();
   const combatAnimations = useCombatAnimations();
   const turnSound = useTurnSound();
+  const stepBarVisible = useStepBarVisible();
   const animationSpeed = useAnimationSpeed();
   const turn = useApp((s) => s.snapshot?.view.turn ?? 0);
   const undoDepth = useApp((s) => s.snapshot?.undoDepth ?? 0);
@@ -226,6 +228,17 @@ export function SettingsPanel({ startOpen = false }: { startOpen?: boolean }) {
               onChange={(e) => setTurnSound(e.target.checked)}
             />
             Turn sound
+          </label>
+          <label
+            className="pnl-check"
+            title="Show the bar of turn steps above your hand. Hiding it frees the space; your stops still apply."
+          >
+            <input
+              type="checkbox"
+              checked={stepBarVisible}
+              onChange={(e) => setStepBarVisible(e.target.checked)}
+            />
+            Phase bar
           </label>
           <div className="pnl-row">
             <span className="pnl-row-label">Animation speed</span>
