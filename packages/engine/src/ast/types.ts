@@ -277,6 +277,12 @@ export type Amount =
    */
   | { readonly kind: 'attackersGreatestPower' }
   /**
+   * "You gain life equal to the greatest power among creatures sacrificed this way" (Shadowgrange Archfiend, CR 701.21a, 608.2h, 113.7a): over every permanent that the `sacrifice` effects
+   * earlier in this resolution made any player sacrifice (each opponent, with several players), the largest `stat`, as the permanent last was on the battlefield. Nothing sacrificed is 0; a
+   * negative result is read as 0 (CR 107.1b). Valid only in the sequence after a `sacrifice` effect, or in the reflexive ability after one (`validateCard`).
+   */
+  | { readonly kind: 'greatestAmongSacrificed'; readonly stat: 'power' | 'toughness' }
+  /**
    * "The number of card types among cards in your graveyard" (CR 205.2a, Delirium, an ability word: CR 207.2c, D-518): how many of the card types (artifact, battle, creature, enchantment,
    * instant, kindred, land, planeswalker, sorcery) the objects `filter` matches have between them, each counted once however many have it; supertypes and subtypes are not
    * card types. The filter names a zone other than the battlefield and the stack ("cards in your graveyard": `zone: 'graveyard'`, `controller: 'you'` for the graveyard of the

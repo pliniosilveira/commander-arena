@@ -110,6 +110,59 @@ export const KEYWORD_MADNESS = defineRule<readonly IrKeyword[]>({
 });
 
 /**
+ * `keyword.madness-life`: "Madness—{2}{B}, Pay 8 life." (CR 702.35a, 118.9, 119.4: the madness cost is mana and a payment of life; the real line of Shadowgrange Archfiend, golden corpus). The line
+ * is the mana, a comma and one payment of a fixed number of life, and ends with a period (the reminder text in parentheses is dropped before the line is read); the replacement, the
+ * cast from exile and the payment of the life as the card is cast are the engine's (`rules/cast-cost.ts`). Not read: a cost without mana, another cost beside the mana (a discard), two
+ * payments of life, "Pay X life", a hybrid symbol or an {X} with it, a line without the period.
+ */
+export const KEYWORD_MADNESS_LIFE = defineRule<readonly IrKeyword[]>({
+  id: 'keyword.madness-life',
+  family: 'keyword',
+  // The keyword glued to the em dash of its cost ("Madness—Pay 2 life.").
+  leading: ['madness—'],
+  cites: [
+    'CR 702.35a (Madness)',
+    'CR 118.9 (Alternative Costs)',
+    'CR 119.4 (Life)',
+    'CR 601.2b (Casting Spells)',
+  ],
+  examples: [
+    'Madness—{2}{B}, Pay 8 life.',
+    'Madness—{R}, Pay 2 life.',
+    'madness—{1}{B}{B}, pay 3 life.',
+  ],
+  rejects: [
+    'Madness—Pay 2 life.',
+    'Madness—{2}{B}, Pay 8 life',
+    'Madness—{2}{B}, Pay X life.',
+    'Madness—{2}{B}, Pay 0 life.',
+    'Madness—{2}{B}, Discard a card.',
+    'Madness—{2}{B}, Pay 8 life, Pay 2 life.',
+    'Madness—{X}{B/R}, Pay 8 life.',
+    'Madness {2}{B}, Pay 8 life.',
+    'Madness—{2}{B}, Pay 8 life. Flying',
+    'Foretell—{2}{B}, Pay 8 life.',
+  ],
+  parse: map(
+    node<readonly IrCost[], IrKeyword>(
+      'keyword.madness-life',
+      map(
+        sequence(
+          literal('madness—'),
+          MANA_COST,
+          literal(', '),
+          family<IrCost>('cost', { only: ['cost.pay-life'] }),
+          literal('.'),
+        ),
+        ([, mana, , life]): readonly IrCost[] => [mana, life],
+      ),
+      (cost) => ({ kind: 'keyword', name: 'madness', params: [], cost }),
+    ),
+    (keyword): readonly IrKeyword[] => [keyword],
+  ),
+});
+
+/**
  * `keyword.foretell`: "Foretell {4}{R}{R}" (CR 702.143a: a special action that pays {2} and exiles the card face
  * down, and a cast from exile after that turn for the foretell cost). The cost on the line is the foretell cost,
  * what the cast from exile costs; the {2} and the special action are the engine's. 50 cards of the owner's run.
@@ -324,6 +377,7 @@ export const KEYWORD_DISGUISE = defineRule<readonly IrKeyword[]>({
 export const LATER_KEYWORD_RULES = [
   KEYWORD_SUSPEND,
   KEYWORD_MADNESS,
+  KEYWORD_MADNESS_LIFE,
   KEYWORD_FORETELL,
   KEYWORD_MORPH,
   KEYWORD_MEGAMORPH,

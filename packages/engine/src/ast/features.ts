@@ -2284,6 +2284,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'aggregate',
     // "The greatest power among those creatures" of an attack batch trigger (CR 508.1).
     'attackersGreatestPower',
+    // Shadowgrange Archfiend: "the greatest power among creatures sacrificed this way" (CR 701.21a).
+    'greatestAmongSacrificed',
     'devotion',
     'commanderColors',
     // D-145: "the greatest mana value among your commanders", "double its power" (`affected`, a power or toughness of the creature affected).
@@ -3945,6 +3947,8 @@ export const AMOUNT_KINDS = [
   'aggregate',
   /** "The greatest power among those creatures" of an attack batch trigger (CR 508.1): the engine's `attackersGreatestPower`. */
   'attackersGreatestPower',
+  /** "The greatest power among creatures sacrificed this way" (CR 701.21a, Shadowgrange Archfiend): the engine's `greatestAmongSacrificed`. */
+  'greatestAmongSacrificed',
   /** "Your devotion to black" (CR 700.5, D-131): the engine's `devotion`. */
   'devotion',
   /** "The number of colors in your commander's color identity" (CR 903.4, D-131): the engine's `commanderColors`. */

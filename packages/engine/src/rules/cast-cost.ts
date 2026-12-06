@@ -632,6 +632,8 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     (alternative === 'lifeForMana' ? manaValue(withX(face?.manaCost ?? [], x)) : 0) +
     // CR 118.9, 118.4 (Snuff Out): "You may pay 4 life rather than pay this spell's mana cost": the life of the alternative cost.
     (alternative === 'payLife' ? (alternativeOf(face, 'payLife')?.life ?? 0) : 0) +
+    // CR 702.35a, 118.9 ("Madness—{2}{B}, Pay 8 life."): the life of a madness cost is part of the alternative cost.
+    (alternative === 'madness' ? lifeOf(namedAlternativeCostOf(face, 'madness') ?? []) : 0) +
     // CR 118.9, 119.4 (Bismuth Mindrender: "by paying life equal to the spell's mana value rather than paying its mana cost"): the life of a free cast's alternative cost.
     lifeOf(payInstead ?? []) +
     perX.life * x;

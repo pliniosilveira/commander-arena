@@ -322,6 +322,7 @@ describe('unmatched abilities', () => {
       'keyword.cumulative-upkeep',
       'keyword.suspend',
       'keyword.madness',
+      'keyword.madness-life',
       'keyword.foretell',
       'keyword.morph',
       'keyword.megamorph',

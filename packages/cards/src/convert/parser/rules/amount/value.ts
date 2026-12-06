@@ -350,6 +350,25 @@ const ATTACKERS_GREATEST_POWER: Parser<IrAmount> = (ctx, pos) => {
     : r;
 };
 
+/**
+ * "the greatest power among creatures sacrificed this way" (Shadowgrange Archfiend, CR 701.21a, 608.2h): the creatures the `sacrifice` instructions earlier in the same text made players
+ * sacrifice, as they last were. Only after a sacrifice: whether one came before is the engine's check (`validateCard`). Power or toughness; "creatures" and "this way" are the words.
+ */
+const GREATEST_AMONG_SACRIFICED: Parser<IrAmount> = (ctx, pos) => {
+  const r = spanned(
+    pattern(
+      /the greatest (power|toughness) among creatures sacrificed this way(?![\p{L}\p{N}'’])/iu,
+    ),
+  )(ctx, pos);
+  if (!r.ok) return r;
+  const stat = (r.value.value[1] ?? '').toLowerCase() === 'toughness' ? 'toughness' : 'power';
+  return {
+    ok: true,
+    value: { kind: 'greatestAmongSacrificed', stat, span: r.value.span },
+    pos: r.pos,
+  };
+};
+
 /** "the number of opponents you have" (CR 102.2, 102.3: the opponents still in the game; Rot Hulk's "where X is the number of opponents you have"). */
 const OPPONENT_COUNT: Parser<IrAmount> = (ctx, pos) => {
   const r = spanned(pattern(/the number of opponents you have(?![\p{L}\p{N}'’])/iu))(ctx, pos);
@@ -744,6 +763,7 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     NUMBER_OF(rule),
     GREATEST_SHARED_CREATURE_TYPE(rule),
     GREATEST_COUNT_OF_AN_OPPONENT(rule),
+    GREATEST_AMONG_SACRIFICED,
     AGGREGATE(rule),
     ATTACKERS_GREATEST_POWER,
     DEVOTION,

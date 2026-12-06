@@ -783,6 +783,12 @@ export type IrAmount =
     }
   // "the greatest power among those creatures" of an attack batch trigger (CR 508.1): the creatures the declaration of the trigger held
   | { readonly kind: 'attackersGreatestPower'; readonly span: Span }
+  // "the greatest power among creatures sacrificed this way" (Shadowgrange Archfiend, CR 701.21a): over everything the sacrifices earlier in the text sacrificed
+  | {
+      readonly kind: 'greatestAmongSacrificed';
+      readonly stat: 'power' | 'toughness';
+      readonly span: Span;
+    }
   // "the greatest mana value among your commanders" (stage P32, D-147, CR 903.3, 202.3)
   /** `zones`: "a commander you own on the battlefield or in the command zone" (Visions of Glory, CR 903.3, 108.3): only the commanders in these zones. */
   | {
@@ -3183,6 +3189,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'countersOnGroup',
   'aggregate',
   'attackersGreatestPower',
+  'greatestAmongSacrificed',
   'devotion',
   'commanderColors',
   'opponentCount',

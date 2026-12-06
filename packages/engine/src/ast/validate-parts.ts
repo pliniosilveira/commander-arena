@@ -3021,6 +3021,19 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         );
       }
       break;
+    case 'greatestAmongSacrificed':
+      // CR 701.21a: the permanents an earlier `sacrifice` of the same resolution made players sacrifice.
+      if (a.stat !== 'power' && a.stat !== 'toughness') {
+        issue(out, `${path}.stat`, "greatestAmongSacrificed reads 'power' or 'toughness'");
+      }
+      if (scope.sacrificedEarlier !== true) {
+        issue(
+          out,
+          path,
+          "'greatestAmongSacrificed' needs a sacrifice effect before it in the sequence, or before the reflexive trigger it is in",
+        );
+      }
+      break;
     case 'manaValueOf':
     case 'colorsOf':
       checkAmountObject(a.of, `${path}.of`, scope, out, true);

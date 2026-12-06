@@ -476,9 +476,14 @@ export function optionalAsk(d: ConfirmOptionalDecision, index: Index, seatCount 
     // its miracle cost" (D-128, D-274). Declining leaves the card in exile, puts it into the graveyard or leaves it in the hand; nothing is rewound.
     const card = (d.subject === undefined ? undefined : index.get(d.subject)?.name) ?? d.sourceName;
     const cost = d.cost?.flatMap((c) => (c.kind === 'mana' ? [...c.symbols] : []));
+    // CR 702.35a: the life a madness cost pays besides its mana is part of what the player agrees to.
+    const life = (d.cost ?? []).reduce(
+      (n, c) => n + (c.kind === 'payLife' && typeof c.amount === 'number' ? c.amount : 0),
+      0,
+    );
     return {
-      prompt: castNowPrompt(d.purpose, card, cost),
-      ...castNowButtons(d.purpose, cost),
+      prompt: castNowPrompt(d.purpose, card, cost, life),
+      ...castNowButtons(d.purpose, cost, life),
       cancellable: false,
     };
   }

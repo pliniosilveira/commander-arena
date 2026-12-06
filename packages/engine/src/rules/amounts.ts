@@ -45,6 +45,7 @@ type StateAmount = Extract<
       | 'countersOn'
       | 'aggregate'
       | 'attackersGreatestPower'
+      | 'greatestAmongSacrificed'
       | 'devotion'
       | 'commanderColors'
       | 'commanderManaValue'
@@ -115,6 +116,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'countersOn' ||
     amount.kind === 'aggregate' ||
     amount.kind === 'attackersGreatestPower' ||
+    amount.kind === 'greatestAmongSacrificed' ||
     amount.kind === 'devotion' ||
     amount.kind === 'commanderColors' ||
     amount.kind === 'commanderManaValue' ||
@@ -681,6 +683,15 @@ export function stateAmountOf(
       let best = 0;
       for (const id of ctx.triggerAttackers ?? []) {
         best = Math.max(best, statOf(state, id, 'power') ?? state.lki[id]?.power ?? 0);
+      }
+      return best;
+    }
+    case 'greatestAmongSacrificed': {
+      // CR 701.21a, 608.2h, 113.7a: the stat each permanent sacrificed earlier in this resolution had as it last existed; CR 107.1b: not below 0.
+      let best = 0;
+      for (const id of ctx.sacrificed ?? []) {
+        const known = state.lki[id]?.[amount.stat] ?? statOf(state, id, amount.stat) ?? 0;
+        best = Math.max(best, known);
       }
       return best;
     }

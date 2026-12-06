@@ -325,7 +325,7 @@ describe('validation and support', () => {
     ],
     [
       'a cost that is not mana',
-      { kind: 'madness', cost: [{ kind: 'payLife', amount: 2 }] },
+      { kind: 'madness', cost: [{ kind: 'discard', count: 1 }] },
       'mana only',
     ],
     [
@@ -335,6 +335,38 @@ describe('validation and support', () => {
     ],
   ])('%s is refused with a reason', (_name, alt, reason) => {
     expect(JSON.stringify(validateCard(withMadness(alt)))).toContain(reason);
+  });
+
+  // CR 702.35a, 119.4 ("Madness—{2}{B}, Pay 8 life."): one payment of a fixed number of life may follow the mana.
+  test('a madness cost may pay life once', () => {
+    const mana = { kind: 'mana', symbols: ['2', 'B'] };
+    expect(
+      validateCard(withMadness({ kind: 'madness', cost: [mana, { kind: 'payLife', amount: 8 }] })),
+    ).toEqual([]);
+    const twice = {
+      kind: 'madness',
+      cost: [mana, { kind: 'payLife', amount: 8 }, { kind: 'payLife', amount: 1 }],
+    };
+    expect(JSON.stringify(validateCard(withMadness(twice)))).toContain('pays life once');
+    const none = { kind: 'madness', cost: [mana, { kind: 'payLife', amount: 0 }] };
+    expect(JSON.stringify(validateCard(withMadness(none)))).toContain('pays life once');
+    // No other kind of alternative cost takes life: its cost is mana only.
+    const foretell = { kind: 'foretell', cost: [mana, { kind: 'payLife', amount: 8 }] };
+    expect(JSON.stringify(validateCard(withMadness(foretell)))).toContain('mana only');
+  });
+
+  // CR 701.21a, 608.2h (Shadowgrange Archfiend): "the greatest power among creatures sacrificed this way" needs a sacrifice before it in the same text.
+  test('the greatest power among creatures sacrificed this way is refused without a sacrifice before it', () => {
+    const base = syntheticCard(NIBBLE);
+    const face = base.faces[0];
+    if (face === undefined) throw new Error('no face');
+    const gain = {
+      kind: 'gainLife',
+      player: { kind: 'you' },
+      amount: { kind: 'greatestAmongSacrificed', stat: 'power' },
+    };
+    const card = { ...base, faces: [{ ...face, spell: { effect: gain } }] } as never;
+    expect(JSON.stringify(validateCard(card))).toContain('needs a sacrifice effect before it');
   });
 
   test('a land cannot have madness', () => {

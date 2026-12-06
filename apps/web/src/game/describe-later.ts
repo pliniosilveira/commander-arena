@@ -4,7 +4,7 @@
  * from the decision that was pending before the answer, as `describe-keywords2.ts` is. Pure functions.
  */
 import type { GameEvent, GameState, ObjectId, SeatId } from '@commander-arena/engine';
-import { manaText } from './later-text';
+import { costWithLife, manaText } from './later-text';
 import { seatNameOf } from './seat-name';
 
 export interface LaterLine {
@@ -57,6 +57,10 @@ export function castNowAnswerLine(
     };
   }
   const cost = asked.cost?.flatMap((c) => (c.kind === 'mana' ? [...c.symbols] : [])) ?? [];
+  const life = (asked.cost ?? []).reduce(
+    (n, c) => n + (c.kind === 'payLife' && typeof c.amount === 'number' ? c.amount : 0),
+    0,
+  );
   if (asked.purpose === 'miracle') {
     return {
       text: event.accepted
@@ -69,7 +73,7 @@ export function castNowAnswerLine(
   }
   return {
     text: event.accepted
-      ? `${subject} choose${you ? '' : 's'} to cast ${name} for its madness cost${cost.length === 0 ? '' : ` ${manaText(cost)}`}.`
+      ? `${subject} choose${you ? '' : 's'} to cast ${name} for its madness cost${cost.length === 0 ? '' : ` ${costWithLife(cost, life)}`}.`
       : `${subject} ${you ? "don't" : "doesn't"} cast ${name}; it goes to the graveyard.`,
     seat: event.seat,
     objects,
