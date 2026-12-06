@@ -1662,6 +1662,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.token-permanents': permanent((e) => `${cap(e)} have haste.`),
   // D-369: "Zombie tokens you control".
   'noun.subtype-token-permanents': permanent((e) => `${cap(e)} have haste.`),
+  // Arterial Alchemy: "Blood tokens you control" is the group of the Equipment kit.
+  'noun.artifact-subtype-token-permanents': permanent(
+    (e) =>
+      `${cap(e)} are Equipment in addition to their other types and have "Equipped creature gets +2/+0" and equip {2}.`,
+  ),
   // Stage P63 (D-216): the Vraska EDHREC deck.
   'condition.created-token': permanent(
     (e) => `At the beginning of each end step, if ${e}, you gain 1 life.`,
@@ -2253,6 +2258,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of your end step, ${e} loses 1 life.`,
   ),
   'amount.for-each-player-who': permanent(
+    (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
+  ),
+  // Arterial Alchemy: "for each opponent you have".
+  'amount.for-each-opponent-you-have': permanent(
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
   ),
   // Counter Blitz deck, group C.

@@ -19,7 +19,7 @@ const PLAIN_MANA = /^(\d+|[WUBRGC])$/u;
 export const STATIC_GROUP_IS_EQUIPMENT = defineRule<IrStatic>({
   id: 'static.group-is-equipment',
   family: 'static',
-  leading: ['treasures', 'clues', 'foods', 'artifacts'],
+  leading: ['treasures', 'clues', 'foods', 'artifacts', 'blood', 'treasure', 'clue', 'food'],
   cites: [
     'CR 613.1d (Interaction of Continuous Effects)',
     'CR 613.1f (Interaction of Continuous Effects)',
@@ -33,8 +33,13 @@ export const STATIC_GROUP_IS_EQUIPMENT = defineRule<IrStatic>({
     'Treasures you control are Equipment in addition to their other types and have "Equipped creature gets +1/+1," and equip {2}.',
     // Issue 128 (Armed with Proof): the comma may come after the quotation or not at all.
     'Clues you control are Equipment in addition to their other types and have "Equipped creature gets +2/+0" and equip {2}.',
+    // Arterial Alchemy (CR 111.1, 205.3g): the tokens of one artifact type.
+    'Blood tokens you control are Equipment in addition to their other types and have "Equipped creature gets +2/+0" and equip {2}.',
   ],
   rejects: [
+    'Blood tokens you control are Equipment in addition to their other types.',
+    'Blood token you control are Equipment in addition to their other types and have "Equipped creature gets +2/+0" and equip {2}.',
+    'Blood tokens your opponents control are Equipment in addition to their other types and have "Equipped creature gets +2/+0" and equip {2}.',
     'Treasures you control are Equipment in addition to their other types.',
     'Treasures you control are Equipment in addition to their other types and have "Equipped creature gets +2/+0."',
     'Treasures you control are Equipment in addition to their other types and have "Equipped creature gets +2/+0," equip Pirate {1}, and equip {3}',
@@ -48,7 +53,9 @@ export const STATIC_GROUP_IS_EQUIPMENT = defineRule<IrStatic>({
   ],
   parse: (ctx, pos) => {
     const rule = 'static.group-is-equipment';
-    const subject = family<IrNoun>('noun', { only: ['noun.plain-permanents'] })(ctx, pos);
+    const subject = family<IrNoun>('noun', {
+      only: ['noun.plain-permanents', 'noun.artifact-subtype-token-permanents'],
+    })(ctx, pos);
     if (!subject.ok) return subject;
     const lead = pattern(
       / are Equipment in addition to their other types and have ["“]Equipped creature gets ([+\-−]\d+)\/([+\-−]\d+),?["”]/iu,

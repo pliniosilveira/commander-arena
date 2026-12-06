@@ -151,6 +151,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - `changeText` (CR 612) replaces creature types only, in the type line and the printed abilities; the rules text shown for the card is not rewritten, and other words (colors, land types) are not changed.
 - "Pay {1} and exile it. If you do" (Timothar) checks that the card can be exiled before the offer; a replacement that moves it elsewhere after payment still counts as done.
 - Rod of Absorption: with several "exile it as it resolves" effects on one spell (two Rods), the last trigger to resolve exiles it; the spell's controller is not asked which one (ruling 2021-07-23).
+- Counts of tokens read only in the plural ("the number of Blood tokens you control"); "for each Blood token you control" and a bare "for each opponent" are unread.
 - Oubliette (Tomb of Annihilation) sacrifices the creature, the artifact and the land one after the other, not at once, so each leaves the battlefield separately and abilities that look back see them apart.
 - Auras returned together (Retether) enter one after another, so a later Aura's legal hosts see the earlier ones; the ruling checks every host before any returns.
 - An opponent's ability cost increase by target (Kopala) is applied after the activation's other reductions, not before them (CR 601.2f): they differ only when a reduction exceeds the generic mana of the cost.

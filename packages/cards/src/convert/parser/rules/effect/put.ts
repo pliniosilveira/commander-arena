@@ -29,6 +29,7 @@ import type {
   IrZoneSpec,
 } from '../../ir/types';
 import { VALUE } from '../amount/value';
+import { CREATURE_TYPES } from '../noun/creature-types';
 import { PERMANENT_CARD_TYPES, PERMANENT_TYPES, typeWords } from '../noun/phrases';
 import { OTHER_SUBTYPES, SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { defineRule, family, spanned } from '../registry';
@@ -291,6 +292,9 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
     'you may put a Dragon creature card from your hand onto the battlefield',
     // Issue 103 (Broodcaller Scourge): the limit is the damage of the trigger.
     'you may put a permanent card with mana value less than or equal to that damage from your hand onto the battlefield',
+    // Strefan, Maurer Progenitor (CR 205.3m): a card named by a creature type alone.
+    'you may put a Vampire card from your hand onto the battlefield tapped and attacking',
+    'you may put a Dragon card from your hand onto the battlefield',
     // Stage P34 (D-152, CR 508.4): it enters attacking.
     'you may put a Dragon creature card from your hand onto the battlefield tapped and attacking',
     // D-544: a card of the hand or of the graveyard.
@@ -338,7 +342,6 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
     'you may put a permanent card with mana value less than or equal to that damage from your library onto the battlefield',
     'you may put a permanent card from your hand onto the battlefield for each vote',
     'you may put a permanent card from your hand onto the battlefield for each free votes',
-    'you may put a Dragon card from your hand onto the battlefield',
     'you may put a Spacecraft Dragon card from your hand onto the battlefield',
     'you may put a card from your hand onto the battlefield',
     'you may put a permanent card with equal or lesser mana value from your library onto the battlefield',
@@ -381,7 +384,7 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
                     (m): string[] => [`${EITHER_MARK}${m[0].toLowerCase().replace(' or ', ',')}`],
                   ),
                   typeWords(PERMANENT_TYPES, false),
-                  // Federation Fleet deck, group E (Unification): "a Spacecraft card", a card named by one of the artifact-only subtypes alone (never a creature type: "a Dragon card").
+                  // Federation Fleet deck, group E (Unification): "a Spacecraft card", a card named by one of the artifact-only subtypes alone (a creature type alone is read above, Strefan).
                   map(pattern(/(?=card(?![\p{L}\p{N}]))/u), (): string[] => []),
                 ),
                 // The space before "card" is the one the subtype words read when there is no type word ("a Spacecraft card").
@@ -453,14 +456,21 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
       };
       const [, basic, subtypes, typeWordsRead, , limit, , zone] = card.value;
       // No type word: only the subtypes that belong to no creature ("a Spacecraft card"); otherwise the card words stop where they did before.
+      // Strefan, Maurer Progenitor (CR 205.3m, 608.2d): "a Vampire card", a card named by creature types alone, is a card of any permanent type with those types (a Kindred instant of the type
+      // could not be put onto the battlefield, so it is never offered).
+      const creatureTypesOnly =
+        typeWordsRead.length === 0 &&
+        subtypes.length > 0 &&
+        subtypes.every((name) => CREATURE_TYPES.has(name));
       if (
         typeWordsRead.length === 0 &&
+        !creatureTypesOnly &&
         !(subtypes.length > 0 && subtypes.every((name) => OTHER_SUBTYPES.has(name)))
       ) {
         return fail(ctx, pos);
       }
       // "a permanent card" (CR 110.1, 400.1): a card of any permanent type, never an instant or a sorcery.
-      const anyPermanent = typeWordsRead.includes(PERMANENT_MARK);
+      const anyPermanent = creatureTypesOnly || typeWordsRead.includes(PERMANENT_MARK);
       const stat =
         limit !== null && typeof limit === 'object' && 'powerLimit' in limit
           ? limit.powerLimit

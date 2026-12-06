@@ -1741,7 +1741,16 @@ function lowerMay(
     return refuse(next);
   }
   // Barrowgoyf (CR 608.2d): "If you do, you may put a creature card from among them into your hand": the choice of none or one card is the offer of the sentence (`lower.put-from-among`).
-  if (next.clauses.some((c) => c.optional && c.verb !== 'putFromAmong')) return refuse(next);
+  // Strefan, Maurer Progenitor (CR 608.2d): "If you do, you may put a Vampire card from your hand onto the battlefield tapped and attacking": the engine's choice of none or one card (the
+  // `moveToZone` of a `choose` with `optional`) is the offer itself, so a put after "if you do" is not wrapped in a `may` of its own.
+  if (
+    next.clauses.some((c) => c.optional && c.verb !== 'putFromAmong' && c.verb !== 'putFromZone')
+  ) {
+    return refuse(next);
+  }
+  if (reflexive && next.clauses.some((c) => c.verb === 'putFromZone' && c.optional)) {
+    return refuse(next);
+  }
   // A reflexive ability is the last effect of its sequence (`validateCard`).
   if (reflexive && i + 2 < sentences.length) return refuse(next);
   const offered = lowerClauses(
@@ -1821,7 +1830,21 @@ function lowerMay(
     }
     // Barrowgoyf (CR 701.17a, 608.2c): "you may mill that many cards. If you do, you may put a creature card from among them into your hand": "them" are the cards of the offered mill.
     ctx.milled = only.kind === 'mill' && only.player.kind === 'you';
-    const after = lowerClauses(next.clauses, ctx);
+    const after = lowerClauses(
+      next.clauses.map((c) =>
+        c.verb === 'putFromZone' && c.optional
+          ? {
+              ...c,
+              optional: false,
+              args: {
+                ...c.args,
+                may: { kind: 'flag' as const, value: true, span: c.span, rule: c.rule },
+              },
+            }
+          : c,
+      ),
+      ctx,
+    );
     ctx.milled = false;
     ctx.xIs = outer;
     if (!after.ok) return after;

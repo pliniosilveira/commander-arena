@@ -117,4 +117,37 @@ export const AMOUNT_FOR_EACH_PLAYER_WHO = defineRule<IrAmount>({
   ]),
 });
 
-export const PLAYERS_WHO_AMOUNT_RULES = [AMOUNT_FOR_EACH_PLAYER_WHO];
+/**
+ * `amount.for-each-opponent-you-have`: "for each opponent you have" (Arterial Alchemy, CR 102.2, 102.3, 608.2c: the opponents still in the game; with 3 or 4 seats, as many as are left). The
+ * engine's `opponentCount`, the same amount as "the number of opponents you have". Not read: "for each opponent" alone, "for each opponent who ...", "for each opponents you have", "for
+ * each player you have".
+ */
+export const AMOUNT_FOR_EACH_OPPONENT_YOU_HAVE = defineRule<IrAmount>({
+  id: 'amount.for-each-opponent-you-have',
+  family: 'amount',
+  leading: ['for'],
+  cites: ['CR 102.2 (Players)', 'CR 102.3 (Players)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: ['for each opponent you have'],
+  rejects: [
+    'for each opponent',
+    'for each opponent you have left',
+    'for each opponents you have',
+    'for each player you have',
+    'for each opponent who lost life this turn',
+    'each opponent you have',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/for each opponent you have(?![\p{L}\p{N}'’])/iu)(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: { kind: 'opponentCount', span: { start: pos, end: r.pos } },
+      pos: r.pos,
+    };
+  },
+});
+
+export const PLAYERS_WHO_AMOUNT_RULES = [
+  AMOUNT_FOR_EACH_PLAYER_WHO,
+  AMOUNT_FOR_EACH_OPPONENT_YOU_HAVE,
+];
