@@ -36,6 +36,8 @@ const STATIC_CONDITIONS = [
   'condition.life-below-half-starting',
   'condition.opponent-poison-at-least',
   'condition.this-tapped',
+  // Sanwell, Avenger Ace (CR 506.4, 615.1): "an artifact creature you control is attacking", read where the damage would be dealt.
+  'condition.your-permanent-is-attacking',
   'condition.designation',
   // Stage P34 (D-152): the permanents that entered this turn.
   'condition.entered-this-turn',

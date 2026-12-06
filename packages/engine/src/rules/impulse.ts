@@ -161,6 +161,8 @@ export function runMayPlay(
   const cards = inPlace.filter((id) => {
     const card = state.objects[id];
     if (card === undefined) return false;
+    // Kayla's Music Box (CR 108.3): "cards you own exiled with ~": a card another player owns gets no permission.
+    if (effect.ownedOnly === true && card.owner !== res.controller) return false;
     // Narset, Enlightened Master: only the cards the filter describes get the permission.
     return (
       effect.cards === undefined ||

@@ -10640,7 +10640,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           (e.paying !== undefined && e.paying !== true) ||
           (e.anyManaType !== undefined && (e.anyManaType !== true || e.paying !== true)) ||
           e.paying !== true ||
-          kindOf(e.objects) !== 'linkedExile' ||
+          (kindOf(e.objects) !== 'linkedExile' && kindOf(e.objects) !== 'moved') ||
           e.play !== undefined ||
           e.max !== undefined ||
           e.perOwner !== undefined ||
@@ -10651,7 +10651,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           issue(
             out,
             `${path}.paying`,
-            "paying is true, on the cards exiled with this permanent ('linkedExile'), with no play, max, perOwner, player, remember or exileInstead; anyManaType needs paying",
+            "paying is true, on the cards exiled with this permanent ('linkedExile') or the cards an effect before moved ('moved'), with no play, max, perOwner, player, remember or exileInstead; anyManaType needs paying",
           );
         }
       }

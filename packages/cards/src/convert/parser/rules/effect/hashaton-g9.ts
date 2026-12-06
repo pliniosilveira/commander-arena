@@ -7,6 +7,7 @@ import { fail, literal, pattern, sequence } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
 import { spellPhrase } from '../noun/phrases';
 import { defineRule, family, quietly } from '../registry';
+import { flag } from './dragons';
 import { type Clauses, single } from './operands';
 
 /**
@@ -134,7 +135,8 @@ export const EFFECT_CAST_IT_FREE = defineRule<Clauses>({
 /**
  * `effect.cast-kind-from-among`: "cast an Aura spell from among them without paying its mana cost" (CR 608.2g, 118.9, 601.2; D-655, Herald of Amity): the engine's `castFree` of the cards
  * an instruction before it exiled (`moved`), only those a kind of spell describes ("an Aura spell"); the "you may" before it is the controller's question, as for `effect.cast-it-free`.
- * Not read: "it", "one of them", a number of spells, "from your hand", "this turn", another cost.
+ * Without "without paying its mana cost" (Sanwell, Avenger Ace: "You may cast a Vehicle or artifact creature spell from among them."; CR 608.2g, 601.2) the spell is cast as the effect
+ * resolves paying its mana cost, the engine's `castFree` with `paying`. Not read: "it", "one of them", a number of spells, "from your hand", "this turn", another cost.
  */
 export const EFFECT_CAST_KIND_FROM_AMONG = defineRule<Clauses>({
   id: 'effect.cast-kind-from-among',
@@ -148,11 +150,16 @@ export const EFFECT_CAST_KIND_FROM_AMONG = defineRule<Clauses>({
   examples: [
     'cast an Aura spell from among them without paying its mana cost',
     'cast a creature spell from among them without paying its mana cost',
+    'cast an Aura spell from among them',
+    'cast a Vehicle or artifact creature spell from among them',
   ],
   rejects: [
     // A plain "a spell" is `effect.cast-from-among` (it also reads "up to two spells").
     'cast a spell from among them without paying its mana cost',
-    'cast an Aura spell from among them',
+    'cast a spell from among them',
+    'cast an Aura spell from among them by paying its mana cost',
+    'cast an Aura spell from among them and draw a card',
+    'cast an Aura spell from among them this turn',
     'cast two Aura spells from among them without paying their mana costs',
     'cast an Aura spell from among those cards without paying its mana cost',
     'cast an Aura spell from your hand without paying its mana cost',
@@ -168,7 +175,7 @@ export const EFFECT_CAST_KIND_FROM_AMONG = defineRule<Clauses>({
       const phrase = spellPhrase(false)(ctx, head.pos);
       if (!phrase.ok) return phrase;
       const tail = pattern(
-        / from among them without paying its mana cost(?![\p{L}\p{N}])(?!\s+(?:and|then|this)(?![\p{L}\p{N}]))/iu,
+        / from among them( without paying its mana cost)?(?![\p{L}\p{N}])(?!\s+(?:and|then|this|by)(?![\p{L}\p{N}]))/iu,
       )(ctx, phrase.pos);
       if (!tail.ok) return tail;
       const { stackKind: _kind, zone: _zone, ...rest } = phrase.value;
@@ -189,9 +196,14 @@ export const EFFECT_CAST_KIND_FROM_AMONG = defineRule<Clauses>({
         span: { start: head.pos, end: phrase.pos },
         rule: 'effect.cast-kind-from-among',
       };
-      return { ok: true, value: { spell, span }, pos: tail.pos };
+      // Sanwell, Avenger Ace: no "without paying its mana cost": the mana cost is paid.
+      const paying = tail.value[1] === undefined;
+      return { ok: true, value: { spell, span, paying }, pos: tail.pos };
     },
-    ({ spell }) => ({ verb: 'castMovedFree', args: { spell } }),
+    ({ spell, span, paying }) => ({
+      verb: 'castMovedFree',
+      args: paying ? { spell, paying: flag('effect.cast-kind-from-among', true, span) } : { spell },
+    }),
   ),
 });
 
