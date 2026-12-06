@@ -242,6 +242,7 @@ describe('the dimensions', () => {
       'dieResult',
       // CR 701.30d: "If you win" after a clash.
       'clashWon',
+      'coinFlipWon',
       'voteMost',
       'voteTied',
       'allChose',
