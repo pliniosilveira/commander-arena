@@ -8228,6 +8228,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 608.2c, 608.2d (Insatiable Frugivore): or a process that ends with "you may exile three cards from your graveyard", repeated while the player did: each pass takes a fixed number of
       // cards out of the graveyard, and what comes before it (a token, life, cards drawn) puts none into it, so the repeat ends when the graveyard has too few cards (the offer is not made).
       const last = e.effects[e.effects.length - 1];
+      // CR 705.2 (Okaun, Eye of Chaos): or "flip a coin until you lose a flip": the flip (a choice of one `coinFlip` for each call) repeated while it is won. It ends when a flip is lost, which
+      // happens with probability 1 (each flip is a fair coin of the seeded generator) and is the same on every replay of the same seed.
+      const flipsUntilLose =
+        e.effects.length === 1 &&
+        e.condition?.kind === 'coinFlipWon' &&
+        last?.kind === 'chooseOne' &&
+        Array.isArray(last.options) &&
+        last.options.length > 0 &&
+        last.options.every(
+          (o: { readonly effect?: { readonly kind?: string } }) => o?.effect?.kind === 'coinFlip',
+        );
       const exileOffer =
         last?.kind === 'may' &&
         last.effect?.kind === 'moveToZone' &&
@@ -8240,11 +8251,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         typeof last.effect.objects.count === 'number' &&
         last.effect.objects.count >= 1 &&
         e.effects.slice(0, -1).every((child) => REPEATABLE_BEFORE_OFFER.includes(child?.kind));
-      if (last?.kind !== 'mill' && !clashes && !exileOffer) {
+      if (last?.kind !== 'mill' && !clashes && !exileOffer && !flipsUntilLose) {
         issue(
           out,
           `${path}.effects`,
-          'the repeated process ends with a mill (each pass takes cards out of a library, so the repeat ends), or draws cards and ends with a clash',
+          'the repeated process ends with a mill (each pass takes cards out of a library, so the repeat ends), or draws cards and ends with a clash, or is a coin flip repeated while it is won',
         );
       }
       checkEffect({ kind: 'sequence', effects: e.effects }, `${path}.effects`, scope, out);
@@ -8252,6 +8263,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         ...scope,
         movedAvailable: true,
         ...(clashes ? { clashed: true } : {}),
+        ...(flipsUntilLose ? { flipped: true } : {}),
         ...(exileOffer ? { mayAvailable: true } : {}),
       };
       checkEffectCondition(e.condition, `${path}.condition`, after, out);
@@ -8263,6 +8275,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             'the test of a repeated offer reads whether the offer was taken (didPrevious)',
           );
         }
+      } else if (flipsUntilLose) {
+        // The test was checked with the flip in `flipsUntilLose`: nothing more to read.
       } else if (clashes) {
         if (e.condition?.kind !== 'clashWon') {
           issue(

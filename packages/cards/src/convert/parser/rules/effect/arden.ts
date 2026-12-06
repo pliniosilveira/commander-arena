@@ -171,6 +171,36 @@ export const EFFECT_FLIP_COIN = defineRule<Clauses>({
 });
 
 /**
+ * `effect.flip-coin-until-lose`: "flip a coin until you lose a flip" (CR 705.2: each flip is called and won or lost; the controller flips again after every flip they win). The engine's
+ * `repeatWhile` of one flip while it is won. Not read: a number of coins, another player, "or choose to stop flipping" and the rest of a sentence.
+ */
+export const EFFECT_FLIP_COIN_UNTIL_LOSE = defineRule<Clauses>({
+  id: 'effect.flip-coin-until-lose',
+  family: 'effect',
+  leading: ['flip'],
+  cites: ['CR 705.2 (Flipping a Coin)'],
+  examples: ['flip a coin until you lose a flip'],
+  rejects: [
+    'flip a coin',
+    'flip a coin until you win a flip',
+    'flip a coin until you lose a flip or choose to stop flipping',
+    'flips a coin until they lose a flip',
+    'flip two coins until you lose a flip',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(new RegExp(`flip a coin until you lose a flip${BOUNDARY}(?! or\\b)`, 'iu')),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [makeClause('effect.flip-coin-until-lose', 'flipCoinUntilLose', {}, r.value.span)],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `effect.each-player-rolls-bar-highest`: "each player rolls a d20. If one or more opponents had the highest result, ~ can't attack those players or planeswalkers they control this
  * combat." (CR 706.1, 706.2, 508.1a, 511.3: Chaos Dragon). Two sentences that `segment.ts` keeps together; the creature is the card itself. The engine's `eachPlayerRollsBarHighest`.
  * Not read: another creature, another duration than this combat, "each opponent rolls", a roll without a size, "a die".
@@ -391,6 +421,7 @@ export const ARDEN_EFFECT_RULES = [
   EFFECT_ROLL_DIE_ADD_NUMBER,
   EFFECT_ROLL_DIE,
   EFFECT_CLASH,
+  EFFECT_FLIP_COIN_UNTIL_LOSE,
   EFFECT_FLIP_COIN,
   EFFECT_EACH_PLAYER_ROLLS_BAR_HIGHEST,
 ].map(quietly);

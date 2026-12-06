@@ -40,3 +40,41 @@ describe('the flip result in a conditional', () => {
     expect(withoutFeature('condition:coinFlipWon', TEXT, 'artifact').reason).toBeDefined();
   });
 });
+
+describe('flip a coin until you lose a flip', () => {
+  const UNTIL = 'At the beginning of combat on your turn, flip a coin until you lose a flip.';
+
+  test('the engine repeats the flip while it is won', () => {
+    const [ability] = readAll(UNTIL, 'creature', ['Human']).abilities;
+    expect(ability?.kind).toBe('triggered');
+    if (ability?.kind !== 'triggered') return;
+    expect(ability.effect).toEqual({
+      kind: 'repeatWhile',
+      effects: [
+        {
+          kind: 'chooseOne',
+          options: [
+            { label: 'Heads', effect: { kind: 'coinFlip', call: 'heads' } },
+            { label: 'Tails', effect: { kind: 'coinFlip', call: 'tails' } },
+          ],
+        },
+      ],
+      condition: { kind: 'coinFlipWon' },
+    });
+  });
+
+  test.each([
+    UNTIL.replace('lose a flip', 'win a flip'),
+    UNTIL.replace('lose a flip', 'lose a flip or choose to stop flipping'),
+    UNTIL.replace('flip a coin', 'flip two coins'),
+  ])('another wording is dropped, never half read (SYNTHETIC): %s', (text) => {
+    expect(read(text, 'creature').unparsed.length).toBeGreaterThan(0);
+  });
+
+  test.each(['effect:repeatWhile', 'condition:coinFlipWon'] as const)(
+    'without %s in the engine the ability is not read',
+    (feature) => {
+      expect(withoutFeature(feature, UNTIL, 'creature', ['Human']).reason).toBeDefined();
+    },
+  );
+});

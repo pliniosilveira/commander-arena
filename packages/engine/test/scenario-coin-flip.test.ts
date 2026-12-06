@@ -128,3 +128,50 @@ describe('"If you win the flip" and "if you lose the flip" (CR 705.2, 608.2c)', 
     }
   });
 });
+
+describe('"Flip a coin until you lose a flip" (CR 705.2, 608.2c)', () => {
+  const STREAKER = 'SYNTHETIC Coin Streaker'; // flip a coin until you lose a flip; whenever you win a coin flip, gain 1 life
+
+  /** Seat 0 casts the Streaker and calls heads every time; returns the life gained (one for each flip won) and the number of flips. */
+  function streak(seed: number): { gained: number; flips: number } {
+    const g = scenario()
+      .seed(seed)
+      .seat(0)
+      .life(20)
+      .library(...PLAINS)
+      .hand(STREAKER)
+      .battlefield('Mountain')
+      .seat(1)
+      .life(20)
+      .library(...PLAINS)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(STREAKER, { pay: true });
+    g.passAll();
+    let flips = 0;
+    while (g.state.pending?.kind === 'chooseOption' && flips < 200) {
+      g.act(0).chooseOption('Heads');
+      flips += 1;
+      g.passAll();
+    }
+    g.expect.invariants();
+    return { gained: (g.state.seats[0]?.life ?? Number.NaN) - 20, flips };
+  }
+
+  test('the card is valid', () => {
+    expect(validateCard(syntheticCard(STREAKER))).toEqual([]);
+  });
+
+  test('the flips go on while they are won and stop after the first lost flip', () => {
+    const lengths = new Set<number>();
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const { gained, flips } = streak(seed);
+      // Each won flip gains 1 life and the last flip was lost.
+      expect(flips).toBe(gained + 1);
+      lengths.add(flips);
+    }
+    // Both a first flip lost and a longer streak happen across seeds.
+    expect(lengths.has(1)).toBe(true);
+    expect([...lengths].some((n) => n > 1)).toBe(true);
+  });
+});

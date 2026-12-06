@@ -103,4 +103,33 @@ export const SYNTHETIC_COIN_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "When this creature enters, flip a coin until you lose a flip. / Whenever you win a coin flip, you gain 1 life."
+  singleFace({
+    name: 'SYNTHETIC Coin Streaker',
+    manaCost: ['R'],
+    types: ['creature'],
+    subtypes: ['Human'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    power: 1,
+    toughness: 1,
+    oracleText:
+      'When this creature enters, flip a coin until you lose a flip.\nWhenever you win a coin flip, you gain 1 life.',
+    abilities: [
+      {
+        kind: 'triggered',
+        trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
+        effect: {
+          kind: 'repeatWhile',
+          effects: [FLIP_A_COIN],
+          condition: { kind: 'coinFlipWon' },
+        },
+      },
+      {
+        kind: 'triggered',
+        trigger: { kind: 'winsCoinFlip', who: 'you' },
+        effect: { kind: 'gainLife', player: { kind: 'you' }, amount: 1 },
+      },
+    ],
+  }),
 ];

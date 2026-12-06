@@ -87,6 +87,37 @@ export const CLASH: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * `flipCoinUntilLose`: "flip a coin until you lose a flip" (CR 705.2): the flip of `flipCoin`, done again while the controller wins it. The engine's `repeatWhile` of the flip.
+ */
+export const FLIP_COIN_UNTIL_LOSE: Lowering<IrClause, Effects> = {
+  head: 'flipCoinUntilLose',
+  id: 'lower.flip-coin-until-lose',
+  needs: ['effect:chooseOne', 'effect:coinFlip', 'effect:repeatWhile', 'condition:coinFlipWon'],
+  lower: (clause, ctx) => {
+    ctx.flipped = true;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'repeatWhile',
+          effects: [
+            {
+              kind: 'chooseOne',
+              options: [
+                { label: 'Heads', effect: { kind: 'coinFlip', call: 'heads' } },
+                { label: 'Tails', effect: { kind: 'coinFlip', call: 'tails' } },
+              ],
+            },
+          ],
+          condition: { kind: 'coinFlipWon' },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * `flipCoin`: "flip a coin" (CR 705.2): the controller calls heads or tails as it resolves, then the coin is flipped, and they win the flip when the call matches. The engine's
  * `chooseOne` of one `coinFlip` for each call, so the player is asked with the ordinary choice of an instruction.
  */
@@ -146,6 +177,7 @@ export const ARDEN_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EACH_PLAYER_ROLLS_BAR_HIGHEST,
   CLASH,
   FLIP_COIN,
+  FLIP_COIN_UNTIL_LOSE,
 ];
 
 /** The features the lowerings of this file and its conditions name, for the dimension test. */
@@ -154,6 +186,7 @@ export const ARDEN_NEEDS = [
   'effect:eachPlayerRollsBarHighest',
   'effect:clash',
   'effect:coinFlip',
+  'effect:repeatWhile',
   'effect:chooseOne',
   'trigger:winsCoinFlip',
   'condition:clashWon',
