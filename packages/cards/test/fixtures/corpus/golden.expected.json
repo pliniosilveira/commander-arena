@@ -1,5 +1,5 @@
 {
-  "parserVersion": 254,
+  "parserVersion": 255,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -853,6 +853,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "3942760a"
+    },
+    "08dcda8e-704d-444e-a7ca-34586a7f42a7": {
+      "name": "Wreck Hunter",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d39fcd70"
     },
     "0903b941-82f1-4d3e-9717-29ab7d0c8cef": {
       "name": "Weathered Sentinels",
@@ -1943,6 +1951,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "bb55ad41"
+    },
+    "17c3a888-84d2-4c21-8fa3-d2d825dd7601": {
+      "name": "Vedalken Humiliator",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "fb57f6f4"
     },
     "17da3654-7517-473b-89e7-0303f6f030cb": {
       "name": "Deathgorge Scavenger",
@@ -5839,6 +5855,14 @@
       "reasons": [],
       "ast": "33c176b2"
     },
+    "4884ad6c-2290-44fc-ab9e-6e6b75b2d69a": {
+      "name": "Sanwell, Avenger Ace",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "cc7f7d31"
+    },
     "488ff0d9-a74c-4ba9-9c10-3aa88230c2bd": {
       "name": "Captain Janeway, Endgame",
       "group": "acceptance",
@@ -8807,6 +8831,14 @@
       "reasons": [],
       "ast": "566a0e91"
     },
+    "6a9c3401-570c-41cb-a605-75dfa57d6ab7": {
+      "name": "Relic of Progenitus",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "af515d3c"
+    },
     "6a9cc11b-a223-46f0-bf58-c1e08ad1253d": {
       "name": "Forum Filibuster",
       "group": "acceptance",
@@ -9158,6 +9190,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "4ccfb8da"
+    },
+    "6ef3c75d-6af2-4ea0-b98d-96c5d7d3af58": {
+      "name": "Phyrexian Rebirth",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ad0b30a8"
     },
     "6f16c3ac-a9b8-47e6-b18b-ae37c74d44a0": {
       "name": "Nether Traitor",
@@ -10288,6 +10328,14 @@
       "reasons": [],
       "ast": "7016284b"
     },
+    "7cd7102d-6413-4f46-9434-9130aefa2f88": {
+      "name": "Etched Champion",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "521bc514"
+    },
     "7cec9021-6f25-4fd8-b40e-adf4ffd3a7b8": {
       "name": "Garruk Relentless // Garruk, the Veil-Cursed",
       "group": "acceptance",
@@ -10636,6 +10684,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "59367556"
+    },
+    "8110f15d-82db-4299-a959-09c22475daec": {
+      "name": "Kayla's Music Box",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "65643e72"
     },
     "8134f3fd-197a-4b44-a370-311cc955dea3": {
       "name": "Ainok Wayfarer",
@@ -11100,6 +11156,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "b50a16ee"
+    },
+    "871fbbd6-76a0-4f79-b89f-afee6ebe5a59": {
+      "name": "Tawnos, Solemn Survivor",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "55d4077f"
     },
     "872bebff-720d-459b-8f86-fb9129a8d1fb": {
       "name": "Svyelun of Sea and Sky",
@@ -12119,6 +12183,14 @@
       "reasons": [],
       "ast": "d88b7550"
     },
+    "936ae5dc-9838-47f3-ba1f-66523a7f5b76": {
+      "name": "Alela, Artful Provocateur",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "6f38bd6c"
+    },
     "9381b4a5-a8e0-412d-bc7f-ae15afa0f135": {
       "name": "Teferi's Reproach",
       "group": "acceptance",
@@ -13063,6 +13135,14 @@
       "reasons": [],
       "ast": "7a1b5788"
     },
+    "9deced63-80d0-419e-a5ac-71b06ba1459e": {
+      "name": "Urza, Chief Artificer",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "6803f058"
+    },
     "9df2e909-ed13-456a-9636-7398732009a9": {
       "name": "Professor Onyx",
       "group": "acceptance",
@@ -13351,6 +13431,14 @@
       "reasons": [],
       "ast": "d1d09495"
     },
+    "a07ceaca-9964-4c24-937e-090b6643b327": {
+      "name": "Chrome Courier",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "0b86e5d2"
+    },
     "a08393b5-603b-41c4-aa03-2ae9c74884a7": {
       "name": "Rampant Frogantua",
       "group": "acceptance",
@@ -13414,6 +13502,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "2118878e"
+    },
+    "a1464164-fbda-43b5-988e-6e1da9bd9eef": {
+      "name": "Armix, Filigree Thrasher",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "126611ef"
     },
     "a1602bd0-f346-43cf-86ec-1dd300a7f2ed": {
       "name": "Thundermane Dragon",
@@ -15436,6 +15532,14 @@
       "reasons": [],
       "ast": "b03a6296"
     },
+    "ba48a1a6-a53f-4e7e-881a-472637a3a007": {
+      "name": "Hexavus",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "499dbb27"
+    },
     "ba72d4a9-6f36-4796-bd71-2342fa9b4a30": {
       "name": "Yuna, Grand Summoner",
       "group": "acceptance",
@@ -16179,6 +16283,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "938a5384"
+    },
+    "c51078d9-a53a-49ae-9658-2bc00cce2b81": {
+      "name": "Wire Surgeons",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "10f39e1e"
     },
     "c5126d6e-969c-4034-98e3-f8653163346f": {
       "name": "Folk Hero",
@@ -18275,6 +18387,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "a7433434"
+    },
+    "dd45c284-c34c-4085-8066-dbeee223fb6e": {
+      "name": "March of Progress",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "3e367585"
     },
     "dd6601c6-810d-4883-89d2-5d31419fb1cc": {
       "name": "Relm's Sketching",
@@ -21004,8 +21124,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2333,
-      "total": 2349
+      "supported": 2348,
+      "total": 2364
     }
   }
 }
