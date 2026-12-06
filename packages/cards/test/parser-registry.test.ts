@@ -718,6 +718,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.life-total': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.life-below-half-starting': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.this-tapped': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
+  'condition.your-permanent-is-attacking': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   // Azula deck (issue 597): "~ is attacking", the "while" of a cast trigger.
   'condition.this-attacking': permanent(
     (e) => `Whenever you cast a spell while ${e}, you gain 1 life.`,
@@ -879,6 +880,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cant-lose-win': asIs,
   'static.prevent-damage-to-attached': asIs,
   'static.prevent-damage-to-self': asIs,
+  'static.prevent-damage-to-self-while': asIs,
   'static.prevent-damage-around': asIs,
   'static.draw-limit': asIs,
   'static.combat-creature-limit': asIs,
