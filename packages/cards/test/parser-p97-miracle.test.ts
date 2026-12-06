@@ -90,7 +90,7 @@ describe('keyword.miracle: "Miracle {X}{W}{W}" (CR 702.94a; backlog: 14 cards)',
   });
 
   test('the same words with an X are not read for the other named alternative costs (SYNTHETIC)', () => {
-    for (const word of ['Madness', 'Foretell', 'Evoke', 'Dash', 'Overload', 'Spectacle']) {
+    for (const word of ['Foretell', 'Evoke', 'Dash', 'Overload', 'Spectacle']) {
       expect(dropped(`${word} {X}{W}`, 'sorcery').reason, word).toBeDefined();
     }
   });

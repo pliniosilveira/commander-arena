@@ -469,6 +469,12 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'attackersGreatestPower' }, rule };
     }
+    case 'greatestAmongSacrificed': {
+      // CR 701.21a, 608.2h: what the sacrifices earlier in the sequence sacrificed, as they last were; `validateCard` refuses it where no sacrifice comes before.
+      const blocked = needs('greatestAmongSacrificed');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'greatestAmongSacrificed', stat: amount.stat }, rule };
+    }
     case 'cardsDrawnThisTurn': {
       // CR 121.1 (D-450): the cards the controller has drawn so far this turn, counted as the instruction runs; `validateCard` refuses it in a static ability.
       const blocked = needs('cardsDrawnThisTurn');
@@ -1529,6 +1535,7 @@ export const AMOUNT_NEEDS = [
   'amount:countersOn',
   'amount:aggregate',
   'amount:attackersGreatestPower',
+  'amount:greatestAmongSacrificed',
   'amount:devotion',
   'amount:commanderColors',
   'amount:commanderManaValue',

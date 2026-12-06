@@ -116,6 +116,7 @@ import { DELAYED_RULES } from './delayed';
 import { DESTROY_COUNTERED_SOURCE_EFFECT_RULES } from './destroy-countered-source';
 import { DICE_TABLE_EFFECT_RULES } from './dice-table';
 import { DINOSAUR_EFFECT_RULES } from './dinosaurs';
+import { DIVIDED_INSTEAD_EFFECT_RULES } from './divided-instead';
 import { DOD_STATICS_EFFECT_RULES } from './dod-statics';
 import { DRAGON_EFFECT_RULES } from './dragons';
 import { DRAGON_LIBRARY_EFFECT_RULES } from './dragons-more';
@@ -2055,6 +2056,8 @@ export const EFFECT_RULES = [
   ...PUT_THAT_CARD_EFFECT_RULES,
   // Burning Curiosity: "exile the top three cards instead".
   ...EXILE_TOP_INSTEAD_EFFECT_RULES,
+  // Avacyn's Judgment: "it deals X damage divided as you choose among those permanents and/or players instead".
+  ...DIVIDED_INSTEAD_EFFECT_RULES,
   // Twilight Diviner (Meren deck): "create a token that's a copy of one of them".
   ...COPY_ONE_OF_THEM_EFFECT_RULES,
   // Sliver Swarm deck, group D (issue 133): "Each player chooses a creature type."

@@ -189,6 +189,28 @@ export const SYNTHETIC_LATER_LIST: readonly CardDefinition[] = [
     alternativeCosts: [{ kind: 'madness', cost: [mana('R')] }],
     spell: { targets: [CREATURE_TARGET], effect: { kind: 'dealDamage', amount: 3, to: T1 } },
   }),
+  // "Deals 2 damage divided as you choose among any number of targets. If its madness cost was paid, it deals X damage divided as you choose among those targets instead." Madness {X}{R}.
+  singleFace({
+    name: 'SYNTHETIC Madness Volley',
+    manaCost: ['1', 'R'],
+    types: ['sorcery'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    oracleText:
+      'SYNTHETIC Madness Volley deals 2 damage divided as you choose among any number of targets. If its madness cost was paid, it deals X damage divided as you choose among those targets instead.\nMadness {X}{R}',
+    alternativeCosts: [{ kind: 'madness', cost: [mana('X', 'R')] }],
+    spell: {
+      x: true,
+      targets: [
+        {
+          id: 't1',
+          what: { kind: 'anyTarget' },
+          divide: { total: 2, ifCastFor: { alternative: 'madness', total: { kind: 'x' } } },
+        },
+      ],
+      effect: { kind: 'dealDividedDamage', to: T1 },
+    },
+  }),
   singleFace({
     name: 'SYNTHETIC Madness Cycler',
     manaCost: ['4', 'B'],

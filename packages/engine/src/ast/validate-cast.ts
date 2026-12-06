@@ -164,13 +164,13 @@ function mentionsEscaped(node: unknown): boolean {
   return Object.values(record).some(mentionsEscaped);
 }
 
-/** True when `node` (any JSON) holds a condition node of kind `castForAlternative`. */
-function mentionsCastForAlternative(node: unknown): boolean {
-  if (Array.isArray(node)) return node.some(mentionsCastForAlternative);
+/** True when `node` (any JSON) holds a condition node of kind `castForAlternative` for `alternative`. */
+function mentionsCastForAlternative(node: unknown, alternative: string): boolean {
+  if (Array.isArray(node)) return node.some((n) => mentionsCastForAlternative(n, alternative));
   if (node === null || typeof node !== 'object') return false;
   const record = node as Record<string, unknown>;
-  if (record.kind === 'castForAlternative') return true;
-  return Object.values(record).some(mentionsCastForAlternative);
+  if (record.kind === 'castForAlternative' && record.alternative === alternative) return true;
+  return Object.values(record).some((n) => mentionsCastForAlternative(n, alternative));
 }
 
 /** True when `node` (any JSON) holds a condition node of kind `foretold`. */
@@ -299,12 +299,25 @@ export function checkCastFace(
   // CR 118.9: without the alternative cost no spell can have been cast for it; the condition would never hold.
   if (
     !alternatives.some((a) => a?.kind === 'payMana') &&
-    (mentionsCastForAlternative(abilities) || mentionsCastForAlternative(spell))
+    (mentionsCastForAlternative(abilities, 'payMana') ||
+      mentionsCastForAlternative(spell, 'payMana'))
   ) {
     issue(
       out,
       path,
       'the castForAlternative condition needs a payMana alternative cost (CR 118.9)',
+    );
+  }
+  // CR 702.35a: likewise "if its madness cost was paid" needs a madness cost.
+  if (
+    !alternatives.some((a) => a?.kind === 'madness') &&
+    (mentionsCastForAlternative(abilities, 'madness') ||
+      mentionsCastForAlternative(spell, 'madness'))
+  ) {
+    issue(
+      out,
+      path,
+      'the castForAlternative condition for madness needs a madness cost (CR 702.35a)',
     );
   }
   // CR 702.143a: without a foretell cost no spell can have been foretold; the condition would never hold.

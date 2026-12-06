@@ -367,6 +367,12 @@ export function beginCast(
       namedAlternativeCostOf(definitionOf(state, obj.card).faces[face] ?? null, 'miracle') === null
         ? { miracleGrant: obj.miracleGrant }
         : {}),
+      // CR 702.35a, 613.1f: the madness a permanent gave the card (its cost is the card's mana cost), kept for the spell on the stack, which is a new object (CR 400.7).
+      ...(alternative === 'madness' &&
+      obj.card !== null &&
+      namedAlternativeCostOf(definitionOf(state, obj.card).faces[face] ?? null, 'madness') === null
+        ? { madnessGrant: true as const }
+        : {}),
       // CR 702.74a, 118.9: the evoke cost a static ability gave the spell as it was cast (`grantAlternativeCostToSpells`), kept so the permanent still has it when the source has left.
       ...(alternative === 'evoke'
         ? evokeGrantData(state, seat, castAs(obj, seat, face), zone)

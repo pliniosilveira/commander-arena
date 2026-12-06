@@ -228,7 +228,7 @@ export function checkInvariants(state: GameState): string[] {
         obj.stack.kind === 'spell'
           ? spellXCost(
               face,
-              obj.stack.flashback ? 'flashback' : obj.stack.free ? 'free' : undefined,
+              obj.stack.flashback ? 'flashback' : obj.stack.free ? 'free' : obj.stack.alt,
               obj.stack.kicked === true,
             )
           : obj.stack.ability?.kind === 'activated'
@@ -533,6 +533,7 @@ export function checkInvariants(state: GameState): string[] {
         face?.alternativeCosts?.some((a) => a.kind === obj.stack?.alt) !== true &&
         !(obj.stack.alt === 'escape' && obj.stack.escapeGrant !== undefined) &&
         !(obj.stack.alt === 'miracle' && obj.stack.miracleGrant !== undefined) &&
+        !(obj.stack.alt === 'madness' && obj.stack.madnessGrant === true) &&
         !(obj.stack.alt === 'evoke' && obj.stack.evokeGrant !== undefined)
       ) {
         problems.push(

@@ -237,6 +237,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P26: Suspend, Madness and Foretell are lines of their own.
   'keyword.suspend': asIs,
   'keyword.madness': asIs,
+  'keyword.madness-life': asIs,
   'keyword.miracle': asIs,
   'keyword.harmonize': asIs,
   'keyword.foretell': asIs,
@@ -543,6 +544,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.opponents-at-least': permanent((e) => `~ enters tapped unless ${e}.`),
   // An intervening "if" (CR 603.4): the condition follows the trigger, after "if".
   'condition.control-none': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
+  'condition.madness-cost-paid': spell((e) => `Draw a card. If ${e}, you gain 1 life.`),
   'condition.kicked': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   // Stage P23: "unless it escaped" ends the sacrifice of a permanent in its own enters trigger.
   'condition.unless-escaped': permanent((e) => `When ~ enters, sacrifice it ${e}.`),
@@ -1417,6 +1419,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.graveyard-cards-have-flashback': asIs,
   'static.cards-have-keyword-from-mana-cost': asIs,
   'static.subtype-cards-have-retrace': asIs,
+  'static.subtype-cards-have-madness': asIs,
   'condition.resolved-times': permanent(
     (e) => `Whenever a creature you control enters, scry 1. If ${e}, you gain 1 life.`,
   ),

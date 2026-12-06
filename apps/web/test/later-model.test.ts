@@ -118,6 +118,14 @@ describe('the questions', () => {
     expect(castNowButtons('suspend', undefined).no).toBe("Don't cast it (it stays in exile)");
   });
 
+  // CR 702.35a, 119.4 ("Madness—{2}{B}, Pay 8 life."): the life is said with the mana.
+  test('a madness cost that pays life says so', () => {
+    expect(castNowPrompt('madness', 'Archfiend', ['2', 'B'], 8)).toBe(
+      'Cast Archfiend for its madness cost {2}{B} and 8 life?',
+    );
+    expect(castNowButtons('madness', ['2', 'B'], 8).yes).toBe('Cast it for {2}{B} and 8 life');
+  });
+
   test('miracle: the reveal, then the cast with the cost as the card prints it (D-274)', () => {
     expect(miracleRevealPrompt('Angels', ['X', 'W', 'W'])).toBe(
       'Reveal Angels, the first card you drew this turn, for its miracle trigger (miracle {X}{W}{W})?',

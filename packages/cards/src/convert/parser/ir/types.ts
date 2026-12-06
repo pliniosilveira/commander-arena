@@ -787,6 +787,12 @@ export type IrAmount =
     }
   // "the greatest power among those creatures" of an attack batch trigger (CR 508.1): the creatures the declaration of the trigger held
   | { readonly kind: 'attackersGreatestPower'; readonly span: Span }
+  // "the greatest power among creatures sacrificed this way" (Shadowgrange Archfiend, CR 701.21a): over everything the sacrifices earlier in the text sacrificed
+  | {
+      readonly kind: 'greatestAmongSacrificed';
+      readonly stat: 'power' | 'toughness';
+      readonly span: Span;
+    }
   // "the greatest mana value among your commanders" (stage P32, D-147, CR 903.3, 202.3)
   /** `zones`: "a commander you own on the battlefield or in the command zone" (Visions of Glory, CR 903.3, 108.3): only the commanders in these zones. */
   | {
@@ -1051,6 +1057,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'foretold' }
     // "the {1}{B} cost was paid" (Baleful Mastery, CR 118.9): the spell was cast for its alternative cost of mana `cost`
     | { readonly kind: 'altCostPaid'; readonly cost: readonly string[] }
+    // "~'s madness cost was paid" (Avacyn's Judgment, CR 702.35a): the spell was cast for its madness cost
+    | { readonly kind: 'madnessCostPaid' }
     // "you cast ~ during your main phase" (issue 244, CR 601.2, 505.1)
     | { readonly kind: 'castInOwnMainPhase' }
     | { readonly kind: 'additionalCostPaid' }
@@ -2687,7 +2695,7 @@ export type IrStaticEffect =
   | {
       readonly kind: 'manaCostKeywordGrant';
       readonly cards: IrNoun;
-      readonly keyword: 'miracle' | 'escape' | 'retrace';
+      readonly keyword: 'miracle' | 'escape' | 'retrace' | 'madness';
       readonly reduce: number;
       readonly exile: number;
     }
@@ -3189,6 +3197,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'countersOnGroup',
   'aggregate',
   'attackersGreatestPower',
+  'greatestAmongSacrificed',
   'devotion',
   'commanderColors',
   'opponentCount',
