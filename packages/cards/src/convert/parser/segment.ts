@@ -632,6 +632,13 @@ const MAY_HAVE_THAT_PLAYER_SHUFFLE = /^you may have that player shuffle\.$/i;
  * says what happens to the mana the first adds, so the two are read as one instruction (`effect.add-mana-stays`).
  */
 const ADD_MANA_SENTENCE = /^add [^.]*\.$/i;
+/**
+ * "Whenever ~ attacks, add X mana in any combination of colors, where X is the total power of attacking creatures. Spend this mana only to cast spells. Until end of turn, you don't lose this
+ * mana as steps and phases end." (Klauth, Unrivaled Ancient, CR 106.6, 500.5): the three sentences are one instruction (`effect.add-mana-combination-spells-stays`); the first may follow the comma of a trigger.
+ */
+const ADD_X_COMBINATION_SENTENCE =
+  /^(?:(?:when|whenever|at) [^,.]*, )?add x mana in any combination of colors, where x is [^.]*\.$/i;
+const SPEND_ONLY_SPELLS_SENTENCE = /^spend this mana only to cast spells\.$/i;
 const MANA_STAYS_SENTENCE =
   /^until end of turn, you don['’]t lose this mana as steps and phases end\.$/i;
 
@@ -2153,6 +2160,16 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, EXILE_ANY_NUMBER_OWN) &&
       said(b, RETURN_EACH_OF_THEM_NEXT_END) &&
       said(c, EACH_OF_THEM_ENTERS_WITH)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      b !== undefined &&
+      c !== undefined &&
+      said(a, ADD_X_COMBINATION_SENTENCE) &&
+      said(b, SPEND_ONLY_SPELLS_SENTENCE) &&
+      said(c, MANA_STAYS_SENTENCE)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;

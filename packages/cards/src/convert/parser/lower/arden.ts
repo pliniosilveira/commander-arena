@@ -24,6 +24,15 @@ export const ROLL: Lowering<IrClause, Effects> = {
     const dice = clause.args.dice;
     if (dice !== undefined) {
       if (dice.kind !== 'number' || dice.value !== 2) return failure(clause);
+      // "Roll two d20 and ignore the lower roll" (Berserker's Frenzy, CR 706.6): the one roll kept is the result; there is no choice to make.
+      if (clause.args.ignoreLower !== undefined) {
+        ctx.dieSides = sides.value;
+        return {
+          ok: true,
+          value: [{ kind: 'rollDie', sides: sides.value, ignoreLowest: true }],
+          rule: clause.rule,
+        };
+      }
       ctx.dieSides = sides.value;
       ctx.twoDice = true;
       return {

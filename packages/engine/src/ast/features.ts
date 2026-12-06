@@ -544,6 +544,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Reckless Endeavor (CR 706.3): the choice of one of two dice is the engine's own `pickDieResult`.
     'pickDieResult',
     'eachPlayerRollsBarHighest',
+    // Berserker's Frenzy (CR 509.1): "You choose which creatures block this turn and how those creatures block."
+    'controlBlocks',
     // CR 705.2: "flip a coin" (`coinFlip`, one for each call under a `chooseOne`) and "whenever you win a coin flip" (`winsCoinFlip`).
     'coinFlip',
     // CR 701.30: "clash with an opponent" and, read by `clashWon`, "if you win".
@@ -576,6 +578,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attach',
     // CR 701.3d, 702.151a (Reconfigure): `unattach`.
     'unattach',
+    // Maddening Hex (CR 303.4m, 701.3): `attachToRandomOpponent`, "attach this Aura to another one of your opponents chosen at random".
+    'attachToRandomOpponent',
     'transform',
     'conditional',
     'counterUnlessPays',
@@ -928,6 +932,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'milled',
     // Galadriel group 3: "Whenever you roll a die's highest natural result" (CR 706.1a, 706.2).
     'rollsHighest',
+    // Vrondiss, Barbarian Class: "Whenever you roll one or more dice" (CR 706.1, 603.2).
+    'rollsDice',
     // CR 705.2 (Setzer): "Whenever you win a coin flip".
     'winsCoinFlip',
     // Watcher of Hours: "Whenever you remove a time counter from this card while it's exiled" (CR 702.62a).
@@ -998,6 +1004,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'stepMonarch',
     // Tenuous Truce: "At the beginning of enchanted opponent's end step" (`step` with `whose: 'enchantedPlayer'`).
     'stepEnchantedPlayer',
+    // Maddening Hex: "Whenever enchanted player casts a noncreature spell" (`castSpell` with `by: 'enchantedPlayer'`).
+    'castEnchantedPlayer',
     // Tenuous Truce: "When you attack enchanted opponent or a planeswalker they control or when they attack you or a planeswalker you control" (`attackBatch` with
     // `attackedEnchantedPlayerOrPlaneswalkers`, or with `byEnchantedPlayer` and `attackedYouOrPlaneswalkers`).
     'attackBatchEnchantedPlayer',
@@ -1190,6 +1198,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'asEntersChoose',
     // Sin, Unending Cataclysm: "As this enters, remove all counters from any number of artifacts, creatures, and enchantments".
     'asEntersRemoveCounters',
+    // Neverwinter Hydra: "As this creature enters, roll X d6".
+    'asEntersRollDice',
     // D-133: "If a nontoken creature an opponent controls would die, instead exile it and create a token".
     'wouldDie',
     // Issue 102 (Dauthi Voidwalker): "If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it".
@@ -1201,6 +1211,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // "If you would get one or more {E}, you get twice that many {E} instead" (Aether Refinery), "... that many plus one {E} instead" (Izzet Generatorium).
     'energyGainDouble',
     'energyGainBonus',
+    // "If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll" (Barbarian Class, CR 706.6).
+    'rollDiceExtraIgnoreLowest',
     // "If you would proliferate, proliferate twice instead" (Tekuthal, CR 614.1a).
     'proliferateDouble',
     // "If you tap a permanent for mana, it produces twice as much of that mana instead" (Mana Reflection, CR 106.12, 614.1a).
@@ -1289,6 +1301,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'anyCombinationAmount',
     // CR 106.1b, 107.3 (Hazel of the Rootbloom): "Add X mana in any combination of colors", X the number of permanents tapped for the cost.
     'anyCombinationTapped',
+    // CR 106.1b, 122.1 (Crucible of the Spirit Dragon): "Add X mana in any combination of colors", X the number of counters removed for the cost.
+    'anyCombinationRemoved',
     // CR 106.1, 122.1 (Mage-Ring Network): the mana once for each counter the cost of the same ability removed (`perCounterRemoved`).
     'perCounterRemoved',
     // "For each color among permanents you control, add one mana of that color." (`eachColorAmong`)
@@ -1938,6 +1952,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'controlsGreatest',
     // D-139: "when this artifact enters during the declare attackers step" (`duringStep`).
     'duringStep',
+    // Berserker's Frenzy: "Cast this spell only before combat or during combat before blockers are declared" (`beforeBlockers`).
+    'beforeBlockers',
     // D-187: "if it's your main phase" (`yourMainPhase`).
     'yourMainPhase',
     // Issue 144: "If it's your combat phase" (`yourCombatPhase`).
@@ -1948,6 +1964,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'opponentsEndStep',
     // CR 503.1 (Eternal Dragon): "Activate only during your upkeep" (`yourUpkeep`).
     'yourUpkeep',
+    // CR 511.1, 602.5b (Desert): "Activate only during the end of combat step" (`endOfCombatStep`).
+    'endOfCombatStep',
     'cardLeftYourGraveyard',
     'descendedThisTurn',
     'playedLandThisTurn',
@@ -1997,6 +2015,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'thisAttackedThisTurn',
     // D-271: "if the result is 1" (after a die roll), "if this card is in your graveyard".
     'dieResult',
+    // Sword of Hours (CR 706.2): "if the result is greater than the damage dealt".
+    'dieResultAbove',
     // CR 701.30d: "If you win" after a clash.
     'clashWon',
     // CR 701.38a: "If time gets more votes", "if the vote is tied" after a vote.
@@ -2959,6 +2979,8 @@ export const TRIGGER_FEATURES = [
   'stepMonarch',
   /** "At the beginning of enchanted opponent's end step" (CR 303.4m, 603.2b): the engine's `step` with `whose: 'enchantedPlayer'`. */
   'stepEnchantedPlayer',
+  /** "Whenever enchanted player casts a spell" (CR 303.4m, 601.2i, 603.2): the engine's `castSpell` trigger with `by: 'enchantedPlayer'`. */
+  'castEnchantedPlayer',
   /** "When you attack enchanted opponent or a planeswalker they control", "when they attack you or a planeswalker you control" (CR 303.4m, 508.1b, 508.6): the engine's `attackBatch` with `attackedEnchantedPlayerOrPlaneswalkers` or `byEnchantedPlayer`. */
   'attackBatchEnchantedPlayer',
   /** "Whenever you attack with creatures with total power 6 or greater" (CR 508.1, 208.1, 603.2c): the engine's `attackBatch` with `totalPowerAtLeast`. */
@@ -3550,6 +3572,8 @@ export const CONDITION_KINDS = [
   'opponentsEndStep',
   /** "During your upkeep" (CR 503.1, Eternal Dragon): the engine's `yourUpkeep`. */
   'yourUpkeep',
+  /** "During the end of combat step" (CR 511.1, 602.5b, Desert): the engine's `endOfCombatStep`. */
+  'endOfCombatStep',
   /** "If a card left your graveyard this turn" (D-206): the engine's `cardLeftYourGraveyard`. */
   'cardLeftYourGraveyard',
   /** "If you descended this turn": the engine's `descendedThisTurn`. */
@@ -3572,6 +3596,8 @@ export const CONDITION_KINDS = [
   'spellTargets',
   /** "During the declare attackers step" (CR 506.1, D-139): the engine's `duringStep`. */
   'duringStep',
+  /** "Cast this spell only before combat or during combat before blockers are declared" (CR 509.1, Berserker's Frenzy): the engine's `beforeBlockers`. */
+  'beforeBlockers',
   /** "None of those creatures attacked you" (CR 508.1b, D-149): the engine's `attackersAttackedYou`. */
   'attackersAttackedYou',
   /** "If two or more of those creatures are attacking you and/or planeswalkers you control" (CR 508.1b, 603.4, D-643): the engine's `attackersAtYouAtLeast`. */
@@ -3614,6 +3640,8 @@ export const CONDITION_KINDS = [
   'thisAttackedThisTurn',
   /** "If the result is 1" after a die roll (CR 706.2, D-271): the engine's `dieResult`. */
   'dieResult',
+  /** "If the result is greater than the damage dealt" (Sword of Hours, CR 706.2): the engine's `dieResultAbove`. */
+  'dieResultAbove',
   /** "If you win" after a clash (CR 701.30d): the engine's `clashWon`. */
   'clashWon',
   /** "If time gets more votes" after a vote (CR 701.38a): the engine's `voteMost`. */
@@ -4443,6 +4471,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   rollDie: true,
   pickDieResult: true,
   eachPlayerRollsBarHighest: true,
+  controlBlocks: true,
   coinFlip: true,
   clash: true,
   scry: true,
@@ -4464,6 +4493,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   search: true,
   attach: true,
   unattach: true,
+  attachToRandomOpponent: true,
   transform: true,
   conditional: true,
   counterUnlessPays: true,
@@ -4663,6 +4693,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   surveils: true,
   milled: true,
   rollsHighest: true,
+  rollsDice: true,
   winsCoinFlip: true,
   removesCounterWhileExiled: true,
   winsClash: true,
@@ -4699,6 +4730,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   votingFinished: true,
   stepMonarch: true,
   stepEnchantedPlayer: true,
+  castEnchantedPlayer: true,
   attackBatchEnchantedPlayer: true,
   attackBatchTotalPower: true,
   dealtDamageNoncombat: true,
@@ -4830,12 +4862,14 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   asTurnedFaceUp: true,
   asEntersChoose: true,
   asEntersRemoveCounters: true,
+  asEntersRollDice: true,
   wouldDie: true,
   exileInsteadOfOpponentGraveyard: true,
   lifeGainBonus: true,
   lifeGainDouble: true,
   energyGainDouble: true,
   energyGainBonus: true,
+  rollDiceExtraIgnoreLowest: true,
   proliferateDouble: true,
   manaDouble: true,
   exploreAgain: true,
@@ -4871,6 +4905,7 @@ const MANA_PRODUCTION_TABLE: KindTable<ManaProduction['kind']> = {
   anyColorAmong: true,
   anyCombinationAmount: true,
   anyCombinationTapped: true,
+  anyCombinationRemoved: true,
   perCounterRemoved: true,
   eachColorAmong: true,
   producedType: true,

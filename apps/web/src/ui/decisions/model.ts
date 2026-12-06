@@ -921,7 +921,12 @@ function handlers(
           },
         }),
         bar: bar(
-          d.candidates.length === 0 ? 'You have no creature that can block.' : 'Declare blockers.',
+          // CR 509.1a (Berserker's Frenzy): another player's creatures are the ones declared, and this player chooses how they block.
+          d.defender !== undefined
+            ? `Choose how the creatures of player ${d.defender + 1} block.`
+            : d.candidates.length === 0
+              ? 'You have no creature that can block.'
+              : 'Declare blockers.',
           [
             button(
               'block',

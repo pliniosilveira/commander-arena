@@ -61,6 +61,7 @@ import { chooseSecretRevealTarget } from './casual-secret-player';
 import { chooseSoulbondPartner } from './casual-soulbond';
 import { chooseCrewCreatures } from './casual-vehicles';
 import { chooseXAnswer, chooseXDamageTarget } from './casual-x';
+import { chooseBlocksForDefender } from './forced-blocks';
 import { firstSafeAction } from './legal';
 import { MIN_KEEP_SIZE } from './random-agent';
 
@@ -134,7 +135,9 @@ export function createCasualHandlers(
     discard: (d) => chooseCardsToLose(view, d),
     commanderZone: () => ({ kind: 'moveToCommandZone' }),
     declareAttackers: (d) => chooseAttackers(view, d),
-    declareBlockers: (d) => chooseBlockers(view, d),
+    // CR 509.1a: when another player's creatures are the ones declared (`defender`), the blocks are chosen against them.
+    declareBlockers: (d) =>
+      d.defender === undefined ? chooseBlockers(view, d) : chooseBlocksForDefender(view, d),
     assignDamage: (d) => ({ kind: 'assignDamage', assignments: divideDamage(d.choices) }),
     choosePermanent: (d) =>
       d.purpose === 'fight'

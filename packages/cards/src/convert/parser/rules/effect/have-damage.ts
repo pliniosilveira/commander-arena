@@ -2,10 +2,10 @@
  * Effect rules of issue 144 (Boggart Shenanigans, Gempalm Incinerator): "have ~ deal 1 damage to target player or planeswalker", "have it deal X damage to target creature", the
  * words after "you may" of "you may have ~ deal ...".
  */
-import { literal, optional, satisfy, sequence } from '../../combinators';
-import type { IrNoun } from '../../ir/types';
+import { literal, optional, pattern, satisfy, sequence } from '../../combinators';
+import type { IrArg, IrNoun } from '../../ir/types';
 import { FOR_EACH_TAIL, scaled } from '../amount/scaled';
-import { defineRule, family } from '../registry';
+import { defineRule, family, spanned } from '../registry';
 import { DAMAGE_AMOUNT } from './bite';
 import { type Clauses, DAMAGE_RECIPIENTS, operands, single } from './operands';
 
@@ -63,4 +63,51 @@ export const EFFECT_HAVE_DAMAGE = defineRule<Clauses>({
   ),
 });
 
-export const HAVE_DAMAGE_EFFECT_RULES = [EFFECT_HAVE_DAMAGE];
+/**
+ * `effect.have-damage-itself`: "have ~ deal 1 damage to itself" (CR 120.2, 120.3, 603.5; Vrondiss, Rage of Ancients): the causative of `effect.damage-itself`, the permanent with the
+ * ability is the source and the recipient of the damage, the engine's `dealDamage` to `this`; the "you may" before it is the sentence's. Not read: an amount that is not a number or X,
+ * another recipient with it ("to itself and you"), "it" for the source, "himself".
+ */
+export const EFFECT_HAVE_DAMAGE_ITSELF = defineRule<Clauses>({
+  id: 'effect.have-damage-itself',
+  family: 'effect',
+  leading: ['have'],
+  cites: ['CR 120.2 (Damage)', 'CR 120.3 (Damage)', 'CR 603.5 (Handling Triggered Abilities)'],
+  examples: ['have ~ deal 1 damage to itself', 'have ~ deal 2 damage to itself'],
+  rejects: [
+    'have ~ deals 1 damage to itself',
+    'have ~ deal 1 damage to itself and you',
+    'have ~ deal damage to itself',
+    'have ~ deal 1 damage to himself',
+    'have ~ deal 1 damage to itselfs',
+    'have target creature deal 1 damage to itself',
+    'have ~ deal 1 damage to',
+  ],
+  parse: single(
+    'effect.have-damage-itself',
+    sequence(
+      literal('have ~ deal '),
+      DAMAGE_AMOUNT,
+      literal(' to '),
+      spanned(pattern(/itself(?![\p{L}\p{N}])/iu)),
+    ),
+    ([, amount, , itself]): { verb: string; args: Record<string, IrArg> } => ({
+      verb: 'dealDamage',
+      args: {
+        amount,
+        to: {
+          kind: 'noun',
+          det: 'self',
+          filter: { raw: 'itself' },
+          upTo: false,
+          plural: false,
+          other: false,
+          span: itself.span,
+          rule: 'effect.have-damage-itself',
+        },
+      },
+    }),
+  ),
+});
+
+export const HAVE_DAMAGE_EFFECT_RULES = [EFFECT_HAVE_DAMAGE, EFFECT_HAVE_DAMAGE_ITSELF];

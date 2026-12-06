@@ -28,6 +28,7 @@ import {
   manaExileCandidates,
   manaSacrificeCandidates,
   manaTapCandidates,
+  removableCounters,
   tapXFilterOf,
 } from './mana-abilities';
 import { canActivateManaAbility, manaAbilitiesOf } from './mana-engine';
@@ -150,6 +151,23 @@ export function priorityOptions(state: GameState, seat: SeatId): PriorityOption[
             combination,
             tappedMany: [...taps],
           });
+        }
+        continue;
+      }
+      // CR 106.1b, 118.3, 122.1 (Crucible of the Spirit Dragon): "Remove X storage counters from this land: Add X mana in any combination of colors": for each number of counters from 1 up
+      // to the ones it has, the representative combinations of that many mana (`activateManaAbility` takes any other combination that is named).
+      if (ability.production.kind === 'anyCombinationRemoved') {
+        for (let removed = 1; removed <= removableCounters(obj, ability); removed += 1) {
+          for (const combination of representativeCombinations(removed)) {
+            options.push({
+              kind: 'activateAbility',
+              source: id,
+              abilityIndex,
+              color: null,
+              combination,
+              removed,
+            });
+          }
         }
         continue;
       }

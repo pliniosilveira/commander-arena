@@ -36,6 +36,7 @@ import { AURA_GRAVEYARD_LOWERINGS } from './aura-graveyard';
 import { lowerAuraToken } from './aura-token';
 import { BECOME_COPY_GRAVEYARD_LOWERINGS } from './become-copy-graveyard';
 import { BECOMES_PERMANENTLY_LOWERINGS } from './becomes-permanently';
+import { BERSERKER_LOWERINGS } from './berserker';
 import { BLIGHT_LOWERINGS } from './blight';
 import { BOLSTER_LOWERINGS } from './bolster';
 import { BOTTOM_GRAVEYARD_LOWERINGS } from './bottom-graveyard';
@@ -3847,6 +3848,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...COUNTER_GROUP_A_LOWERINGS,
   ...COUNTER_INTELLIGENCE_G2_LOWERINGS,
   ...COUNTER_INTELLIGENCE_G3_LOWERINGS,
+  ...BERSERKER_LOWERINGS,
   ...QUANDRIX_LOWERINGS,
   ...BOTTOM_GRAVEYARD_LOWERINGS,
   ...ELVEN_COUNCIL_LOWERINGS,

@@ -440,6 +440,8 @@ export const EFFECT_REVEAL_UNTIL = defineRule<Clauses>({
     'reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield and the rest on the bottom of your library in a random order',
     'reveal cards from the top of your library until you reveal a nonland card. Put that card into your hand and the rest on the bottom of your library in a random order',
     'reveal cards from the top of your library until you reveal a creature card. Put that card into your hand and the rest on the bottom of your library in a random order',
+    // Bag of Tricks (CR 706.2, 202.3): the mana value is the result of the die rolled before.
+    'reveal cards from the top of your library until you reveal a creature card with mana value equal to the result. Put that card onto the battlefield and the rest on the bottom of your library in a random order',
   ],
   rejects: [
     'reveal cards from the top of your library until you reveal a land card',
@@ -449,6 +451,7 @@ export const EFFECT_REVEAL_UNTIL = defineRule<Clauses>({
     'reveal cards from the top of your library until you reveal two land cards. Put that card onto the battlefield tapped and the rest on the bottom of your library in a random order',
     'reveal cards from the top of your library until you reveal a creature card with mana value 3 or less. Put that card into your hand and the rest on the bottom of your library in a random order',
     'reveal cards from the top of target player’s library until you reveal a land card. Put that card onto the battlefield tapped and the rest on the bottom of your library in a random order',
+    'reveal cards from the top of your library until you reveal a creature card with mana value equal to the other result. Put that card onto the battlefield and the rest on the bottom of your library in a random order',
     'reveal the top card of your library',
     'reveal cards from the top of your library until you reveal a land card. Put that card into your graveyard and the rest on the bottom of your library in a random order',
   ],
@@ -456,7 +459,10 @@ export const EFFECT_REVEAL_UNTIL = defineRule<Clauses>({
     'effect.reveal-until',
     sequence(
       literal('reveal cards from the top of your library until you reveal '),
-      family<IrNoun>('noun', { only: ['noun.library-card'] }),
+      choice(
+        quiet(family<IrNoun>('noun', { only: ['noun.library-card-mana-value-result'] })),
+        family<IrNoun>('noun', { only: ['noun.library-card'] }),
+      ),
       literal('. put that card '),
       spanned(
         choice<{ zone: 'battlefield' | 'hand'; tapped: boolean }>(

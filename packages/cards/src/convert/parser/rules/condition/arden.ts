@@ -207,9 +207,74 @@ export const CONDITION_DIE_RESULT_RANGE = defineRule<IrCondition>({
   },
 });
 
+/**
+ * `condition.die-result-above-damage`: "the result is greater than the damage dealt", "the result is greater than the damage dealt or the result is 12" (Sword of Hours, CR 706.2, 706.3b):
+ * the result of the latest roll of this resolution is more than the damage of the event that caused the trigger, or (with the second part) is that number. The engine's `dieResultAbove`
+ * (and an `or` with `dieResult`). Where it may stand (after the roll of the same text, in a trigger about damage) is checked by the lowering and `validateCard`. Not read: another
+ * amount, "at least", a different last number, a number of 0.
+ */
+export const CONDITION_DIE_RESULT_ABOVE_DAMAGE = defineRule<IrCondition>({
+  id: 'condition.die-result-above-damage',
+  family: 'condition',
+  leading: ['the'],
+  cites: ['CR 706.2 (Rolling a Die)', 'CR 706.3b (Rolling a Die)'],
+  examples: [
+    'the result is greater than the damage dealt',
+    'the result is greater than the damage dealt or the result is 12',
+    'the result is greater than the damage dealt or the result is 20',
+  ],
+  rejects: [
+    'the result is greater than',
+    'the result is greater than the damage',
+    'the result is greater than the damage dealt or',
+    'the result is greater than the damage dealt or the result is',
+    'the result is greater than the damage dealt or the result is 0',
+    'the result is greater than the damage dealt or the result is 12 or more',
+    'the result is less than the damage dealt',
+    'the result is at least the damage dealt',
+    'the result is greater than the damage dealt this turn',
+    'the results are greater than the damage dealt',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        /the result is greater than the damage dealt(?![\p{L}\p{N}])(?: or the result is (\d+)(?![\p{L}\p{N}])(?! or ))?(?! this turn)/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const { value: match, span } = r.value;
+    const above: IrCondition = {
+      kind: 'condition',
+      test: { kind: 'dieResultAbove', than: { kind: 'triggerDamage', span } },
+      span,
+      rule: 'condition.die-result-above-damage',
+    };
+    if (match[1] === undefined) return { ok: true, value: above, pos: r.pos };
+    const value = Number(match[1]);
+    if (!Number.isSafeInteger(value) || value < 1) return fail(ctx, pos);
+    const exactly: IrCondition = {
+      kind: 'condition',
+      test: { kind: 'dieResult', compare: { cmp: 'equal', value } },
+      span,
+      rule: 'condition.die-result-above-damage',
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'or', terms: [above, exactly] },
+        span,
+        rule: 'condition.die-result-above-damage',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const ARDEN_CONDITION_RULES = [
   CONDITION_DIE_RESULT,
   CONDITION_THIS_IN_YOUR_GRAVEYARD,
   CONDITION_YOU_WIN_CLASH,
   CONDITION_DIE_RESULT_RANGE,
+  CONDITION_DIE_RESULT_ABOVE_DAMAGE,
 ];

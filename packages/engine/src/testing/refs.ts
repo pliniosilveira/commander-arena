@@ -201,6 +201,7 @@ export function tapAction(
       abilityIndex,
       color: null,
       removed: options.removed,
+      ...(options.combination === undefined ? {} : { combination: manaList(options.combination) }),
       ...sacrifice,
       ...tapped,
       ...exiled,

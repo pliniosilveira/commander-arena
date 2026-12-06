@@ -14,6 +14,7 @@ import {
 import { describe, expect, test } from 'vitest';
 import { amountPhrase } from '../src/game/amount-text';
 import { staticWording } from '../src/game/play-rule-text';
+import { replacementWording } from '../src/game/static-text';
 import { triggerWording } from '../src/game/trigger-text';
 import { activationLabel, triggerGist } from '../src/ui/decisions/ability-label';
 import { buybackPrompt } from '../src/ui/decisions/optional';
@@ -48,6 +49,17 @@ describe('the die', () => {
     );
     expect(say({ kind: 'rollsHighest', who: 'any' })).toBe(
       "Whenever a player rolls a die's highest natural result",
+    );
+  });
+
+  test('"Whenever you roll one or more dice", for each player (Vrondiss, Barbarian Class)', () => {
+    expect(say({ kind: 'rollsDice', who: 'you' })).toBe('Whenever you roll one or more dice');
+    expect(say({ kind: 'rollsDice', who: 'opponent' })).toBe(
+      'Whenever an opponent rolls one or more dice',
+    );
+    expect(say({ kind: 'rollsDice', who: 'any' })).toBe('Whenever a player rolls one or more dice');
+    expect(replacementWording({ kind: 'rollDiceExtraIgnoreLowest' })).toBe(
+      'If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll',
     );
   });
 

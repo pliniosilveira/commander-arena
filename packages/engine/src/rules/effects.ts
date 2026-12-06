@@ -44,7 +44,7 @@ import { runAmass } from './amass';
 import { playerStatOf } from './amounts';
 import { runArrange, runArrangeMoved, runPutOnTop } from './arrange';
 import { runAssignControl } from './assign-control';
-import { attachEntered, attachObject, unattach } from './attach';
+import { attachEntered, attachObject, attachToPlayer, canEnchantPlayer, unattach } from './attach';
 import { pickRandom, runAttackRandomOpponent } from './attack-random-opponent';
 import { entryAttachment, runAuraEntry, withAuraEntries } from './aura-entry';
 import { runBecomeAura } from './become-aura';
@@ -207,7 +207,7 @@ import { runRevealTopCard } from './reveal-top-card';
 import { runRevealTopDuel } from './reveal-top-duel';
 import { runRevealUntil } from './reveal-until';
 import { runRingTempts } from './ring';
-import { rollDie } from './roll-die';
+import { rollDice, rollDie } from './roll-die';
 import { runEachPlayerRollsBarHighest } from './roll-off';
 import { controlledCandidates, sacrificeCandidates, sacrificePermanent } from './sacrifice';
 import { runChooseSacrifice, sacrificeInstructions } from './sacrifice-choice';
@@ -1392,6 +1392,10 @@ function runEffect(
       // CR 106.1b, 608.2d (Xenagos, the Reveler): the controller chooses how many of the first color; the rest are the second (rules/choose-number.ts).
       const total = amountOf(state, effect.amount, ctx, targets);
       if (total <= 0) return done(state);
+      const restriction =
+        effect.spendOnly === undefined
+          ? null
+          : spendRestrictionOf({ spendOnly: effect.spendOnly } as ManaAbility);
       return done(
         state,
         [],
@@ -1403,6 +1407,9 @@ function runEffect(
             max: total,
             amount: null,
             manaSplit: effect.colors,
+            // CR 106.6 (Klauth): "Spend this mana only to cast spells".
+            ...(restriction === null ? {} : { restriction }),
+            ...(effect.staysUntilEndOfTurn === true ? { stays: true as const } : {}),
           },
         ],
       );
@@ -4484,31 +4491,31 @@ function runEffect(
       // CR 706.1, 706.2 (D-271): the controller rolls one die; the result stays for the rest of this resolution, which `dieResult` reads.
       // CR 706.1, 706.3 (Reckless Endeavor): two dice and the controller chooses one result: the choice is the next instruction (a `chooseOne` of the higher or the lower).
       if (effect.count === 2) {
-        const first = rollDie(next, res.controller, effect.sides);
-        const second = rollDie(first.state, res.controller, effect.sides);
-        const results: readonly [number, number] = [first.result, second.result];
+        const rolled = rollDice(next, res.controller, effect.sides, 2);
+        const results: readonly [number, number] = [rolled.results[0] ?? 0, rolled.results[1] ?? 0];
         const high = Math.max(...results);
         const low = Math.min(...results);
-        return done(
-          second.state,
-          [...first.events, ...second.events],
-          [
-            {
-              kind: 'chooseOne',
-              options: [
-                {
-                  label: `Choose the higher result (${high}; the other result is ${low})`,
-                  effect: { kind: 'pickDieResult', pick: 'higher', results },
-                },
-                {
-                  label: `Choose the lower result (${low}; the other result is ${high})`,
-                  effect: { kind: 'pickDieResult', pick: 'lower', results },
-                },
-              ],
-              chosen: null,
-            },
-          ],
-        );
+        return done(rolled.state, rolled.events, [
+          {
+            kind: 'chooseOne',
+            options: [
+              {
+                label: `Choose the higher result (${high}; the other result is ${low})`,
+                effect: { kind: 'pickDieResult', pick: 'higher', results },
+              },
+              {
+                label: `Choose the lower result (${low}; the other result is ${high})`,
+                effect: { kind: 'pickDieResult', pick: 'lower', results },
+              },
+            ],
+            chosen: null,
+          },
+        ]);
+      }
+      // CR 706.1, 706.6 (Berserker's Frenzy): two dice are rolled and the lower roll is ignored, as if it never happened: the one roll kept is the result.
+      if (effect.ignoreLowest === true) {
+        const rolled = rollDice(next, res.controller, effect.sides, 2, 0, 1);
+        return { ...done(rolled.state, rolled.events), dieResult: rolled.results[0] ?? 0 };
       }
       // CR 706.2 (Danse Macabre): the modifier is read as the die is rolled; the result is the natural one plus it.
       const modifier = effect.plus === undefined ? 0 : amountOf(next, effect.plus, ctx, targets);
@@ -4522,6 +4529,13 @@ function runEffect(
       const chosen = effect.pick === 'higher' ? Math.max(a, b) : Math.min(a, b);
       return { ...done(next), dieResult: chosen, otherDieResult: a + b - chosen };
     }
+
+    case 'controlBlocks':
+      // CR 509.1 (Berserker's Frenzy): this turn the controller of the effect declares the blockers (`turnLog.blocksChosenBy`, read as the declare blockers step asks).
+      return done({
+        ...next,
+        turnLog: { ...next.turnLog, blocksChosenBy: res.controller },
+      });
 
     case 'eachPlayerRollsBarHighest':
       // CR 706.1, 706.2, 508.1a (`rules/roll-off.ts`): everyone rolls; the creature can't attack the opponents with the highest result this combat.
@@ -5375,6 +5389,23 @@ function runEffect(
       }
       // D-206 (CR 701.3b): "you may attach it to target creature you control. If you do, ...": it was done when something was attached.
       return { ...done(next, events), performed: attached };
+    }
+
+    case 'attachToRandomOpponent': {
+      // CR 701.3, 303.4m, 101.4 (Maddening Hex): the Aura goes to one opponent of the controller picked by the seeded generator among those it could enchant, other than the player
+      // it enchants now when `other`. With none, nothing happens and it stays attached where it is.
+      const auraId = resolveObjects(state, effect.object, ctx, targets)[0];
+      const aura = auraId === undefined ? undefined : state.objects[auraId];
+      if (aura?.zone !== 'battlefield') return done(state);
+      const candidates = opponentsOf(state, res.controller).filter(
+        (seat) =>
+          canEnchantPlayer(state, aura, seat) &&
+          !(effect.other === true && aura.attachedToPlayer === seat),
+      );
+      if (candidates.length === 0) return done(state);
+      const [seat, rng] = pickRandom(candidates, state.rng);
+      const moved = attachToPlayer({ ...next, rng }, aura.id, seat);
+      return { ...done(moved.state, moved.events), performed: moved.events.length };
     }
 
     case 'unattach': {

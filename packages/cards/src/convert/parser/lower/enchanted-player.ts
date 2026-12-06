@@ -4,8 +4,9 @@
  * control untap; when the attacking player is the controller of the Aura, who is not their own opponent, it untaps the same permanents the sentence before it did.
  */
 import type { IrClause } from '../ir/types';
-import { type Effects, failure } from './clauses';
+import { arg, type Effects, failure } from './clauses';
 import { missingFeatures } from './features';
+import { objectRefOf } from './nouns';
 import type { Lowering } from './types';
 
 export const UNTAP_ATTACKING_OPPONENTS: Lowering<IrClause, Effects> = {
@@ -34,6 +35,33 @@ export const UNTAP_ATTACKING_OPPONENTS: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Attach ~ to another one of your opponents chosen at random" (Maddening Hex, CR 303.4m, 701.3, 101.4): the Aura of the ability itself, which is on the battlefield when the
+ * ability resolves (an ability of the permanent that has left, or a spell, is not lowered). The engine's `attachToRandomOpponent` with `other`; `validateCard` wants an Aura
+ * that enchants a player.
+ */
+export const ATTACH_RANDOM_OPPONENT: Lowering<IrClause, Effects> = {
+  head: 'attachToRandomOpponent',
+  id: 'lower.attach-random-opponent',
+  needs: ['effect:attachToRandomOpponent'],
+  lower(clause, ctx) {
+    const object = arg(clause, 'object');
+    if (object?.kind !== 'noun' || ctx.selfGone || ctx.owner === 'spell') return failure(clause);
+    const what = objectRefOf(object, ctx, {});
+    if (!what.ok) return what;
+    if (what.value.kind !== 'this') return failure(clause);
+    const missing = missingFeatures(['effect:attachToRandomOpponent']);
+    if (missing.length > 0)
+      return { ok: false, needs: missing, at: clause.span, rule: clause.rule };
+    return {
+      ok: true,
+      value: [{ kind: 'attachToRandomOpponent', object: what.value, other: true }],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const ENCHANTED_PLAYER_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   UNTAP_ATTACKING_OPPONENTS,
+  ATTACH_RANDOM_OPPONENT,
 ];

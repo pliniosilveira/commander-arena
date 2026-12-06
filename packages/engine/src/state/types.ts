@@ -35,7 +35,7 @@ import type {
   Supertype,
 } from '../characteristics';
 import type { CardId, ObjectId, SeatId } from '../ids';
-import type { ManaColor, ManaObject } from '../mana/types';
+import type { ManaColor, ManaObject, ManaRestriction } from '../mana/types';
 import type { RngState } from '../rng/types';
 import type { ChosenTarget } from './chosen';
 import type { AttackTarget } from './combat-types';
@@ -2181,6 +2181,10 @@ export type Instruction =
        * with more colors listed, is asked again for the second, and so on, the last color taking what is left.
        */
       readonly manaSplit?: readonly ManaColor[];
+      /** `addManaCombination.spendOnly` (Klauth, CR 106.6): the restriction the mana of the combination carries. */
+      readonly restriction?: ManaRestriction;
+      /** `addManaCombination.staysUntilEndOfTurn` (Klauth, CR 500.5): the mana does not empty as steps and phases end. */
+      readonly stays?: true;
     }
   /**
    * "Behold a Dragon" (`behold`, CR 701.4, D-151): `seat` chooses a card in their hand or a permanent they control that `filter` matches
@@ -3544,6 +3548,11 @@ export type EffectEnd =
  * players ("whose controller was dealt combat damage by this creature this turn").
  */
 export interface TurnLog {
+  /**
+   * The player who declares the blockers this turn (Berserker's Frenzy, `controlBlocks`, CR 509.1): they answer the declare blockers decision of every defending player, the latest effect
+   * deciding. Absent unless an effect set it, so the state of a game without one hashes as before. The turn log starts afresh each turn, which ends the effect.
+   */
+  readonly blocksChosenBy?: SeatId;
   /** The permanents whose "once during each of your turns, you may ... from your graveyard" has been used this turn (D-232, `playFromGraveyardOnceEachTurn`). */
   readonly graveyardPlays?: readonly ObjectId[];
   /** The permanents whose `playFromLinkedExile` permission of the player whose turn it is (`turnPlayer`, Share the Spoils) has been used this turn: one land or spell for each (CR 305.1, 601.2a). */

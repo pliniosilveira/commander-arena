@@ -933,6 +933,8 @@ export class PlannedAgent implements Agent {
         return { action, from: step };
       }
       case 'declareBlockers': {
+        // CR 509.1a: another player's creatures are declared (`defender`): the plan names the agent's own blockers, so the executor answers.
+        if (d.defender !== undefined) return null;
         const action = planBlocks(d, view, plan.blocks);
         return action === null ? null : { action, from: plan.blocks };
       }

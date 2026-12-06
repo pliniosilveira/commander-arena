@@ -1846,7 +1846,10 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
             static: {
               kind: 'doubleTriggers',
               subject: subject.value,
-              cause: { kind: 'creatureAttacks' },
+              cause:
+                first.causeAttacksYou === true
+                  ? { kind: 'creatureAttacks', byYou: true }
+                  : { kind: 'creatureAttacks' },
             },
             ...linked,
           },
