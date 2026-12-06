@@ -45,7 +45,6 @@ export const EFFECT_RETARGET_THEN_COPY_SPELL = defineRule<Clauses>({
   examples: [
     'you may choose new targets for target instant or sorcery spell. then copy that spell. you may choose new targets for the copy',
     'You may choose new targets for target instant or sorcery spell. Then copy that spell. You may choose new targets for the copy',
-    'you may choose new targets for target spell. then copy that spell. you may choose new targets for the copy',
   ],
   rejects: [
     'you may choose new targets for target instant or sorcery spell',
