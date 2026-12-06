@@ -511,6 +511,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.enters-under-your-control-opponent-owned': whenever,
   'trigger.attack-with-opponent-owned': whenever,
   'trigger.creature-not-owned-dies': whenever,
+  'trigger.creature-dealt-damage-by-self-dies': whenever,
   'trigger.sacrifice': whenever,
   'trigger.or-subjects': whenever,
   'trigger.dies-or-subjects': whenever,

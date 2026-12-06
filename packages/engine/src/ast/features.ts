@@ -1501,6 +1501,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'enteredThisTurn',
     // Bitter Downfall: "a creature that was dealt damage this turn" (`ObjectFilter.dealtDamageThisTurn`).
     'dealtDamageThisTurn',
+    // Vampiric Dragon: "a creature dealt damage by this creature this turn dies" (`ObjectFilter.dealtDamageBySourceThisTurn`).
+    'dealtDamageBySourceThisTurn',
     // Kaust: "a creature you control that was turned face up this turn" (`ObjectFilter.turnedFaceUpThisTurn`).
     'turnedFaceUpThisTurn',
     // Otherworldly Escort: "target creature that dealt damage to you this turn" (`ObjectFilter.dealtDamageToYouThisTurn`).
@@ -3042,6 +3044,8 @@ export const SELECTOR_KINDS = [
   'enteredThisTurn',
   /** "A creature that was dealt damage this turn" (CR 120.3, Bitter Downfall): the engine's `ObjectFilter.dealtDamageThisTurn`. */
   'dealtDamageThisTurn',
+  /** "A creature dealt damage by this creature this turn" (CR 120.3, Vampiric Dragon): the engine's `ObjectFilter.dealtDamageBySourceThisTurn`. */
+  'dealtDamageBySourceThisTurn',
   /** "A creature that was turned face up this turn" (CR 701.40b, Kaust): the engine's `ObjectFilter.turnedFaceUpThisTurn`. */
   'turnedFaceUpThisTurn',
   /** "Target creature that dealt damage to you this turn" (CR 120.3, Otherworldly Escort): the engine's `ObjectFilter.dealtDamageToYouThisTurn`. */

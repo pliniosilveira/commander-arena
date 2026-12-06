@@ -203,6 +203,8 @@ export interface FilterContext {
   readonly damagedObjects?: readonly ObjectId[];
   /** The permanents turned face up this turn (`turnedFaceUpThisTurn`, CR 701.40b): the turn log, read by the caller; absent fails the flag closed. */
   readonly turnedUp?: readonly ObjectId[];
+  /** The permanents the source of the ability dealt damage to this turn (`dealtDamageBySourceThisTurn`, CR 120.3): the turn log, read by the caller; absent fails the flag closed. */
+  readonly damagedBySource?: readonly ObjectId[];
   /** The sources that dealt damage to the controller this turn (`dealtDamageToYouThisTurn`, CR 120.3): the turn log, read by the caller; absent fails the flag closed. */
   readonly damagedYouBy?: readonly ObjectId[];
   /** The cards the source exiled with its linked ability (`exiledWithSource`, Lorehold group 2, CR 607.2a): read from the source by the caller; absent fails the flag closed. */
@@ -703,6 +705,13 @@ export function matchesFilterWith(
   // CR 701.40b, 400.7: "that was turned face up this turn": the same object was turned face up during this turn.
   if (filter.turnedFaceUpThisTurn === true && !(ctx.turnedUp ?? []).includes(obj.id)) return false;
   if (filter.dealtDamageThisTurn === true && !(ctx.damagedObjects ?? []).includes(obj.id)) {
+    return false;
+  }
+  // CR 120.3, 400.7: "that was dealt damage by this creature this turn": the same object was dealt damage by the source of the ability.
+  if (
+    filter.dealtDamageBySourceThisTurn === true &&
+    !(ctx.damagedBySource ?? []).includes(obj.id)
+  ) {
     return false;
   }
   // CR 120.3, 400.7: "that dealt damage to you this turn": the same object dealt damage to the controller.

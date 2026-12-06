@@ -160,6 +160,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:commander',
   'selector:enteredThisTurn',
   'selector:dealtDamageThisTurn',
+  'selector:dealtDamageBySourceThisTurn',
   'selector:turnedFaceUpThisTurn',
   'selector:dealtDamageToYouThisTurn',
   'selector:controllerDealtCombatDamageByAtLeast',
@@ -469,6 +470,11 @@ function lowerFilterAt(
   if (filter.dealtDamageThisTurn === true) {
     if (inner) return bad([]);
     parts.push('selector:dealtDamageThisTurn');
+  }
+  // Vampiric Dragon: "dealt damage by ~ this turn" (CR 120.3), read where the filter is matched against the game with the source; never a member of a choice.
+  if (filter.dealtDamageBySourceThisTurn === true) {
+    if (inner) return bad([]);
+    parts.push('selector:dealtDamageBySourceThisTurn');
   }
   // Kaust: "that was turned face up this turn" (CR 701.40b), read from the turn log; never a member of a choice.
   if (filter.turnedFaceUpThisTurn === true) {
@@ -848,6 +854,9 @@ function lowerFilterAt(
     ...(filter.firstOfTypeThisTurn === true ? { firstOfTypeThisTurn: true as const } : {}),
     ...(filter.enteredThisTurn === true ? { enteredThisTurn: true as const } : {}),
     ...(filter.dealtDamageThisTurn === true ? { dealtDamageThisTurn: true as const } : {}),
+    ...(filter.dealtDamageBySourceThisTurn === true
+      ? { dealtDamageBySourceThisTurn: true as const }
+      : {}),
     ...(filter.manaValueParity === undefined ? {} : { manaValueParity: filter.manaValueParity }),
     ...(filter.turnedFaceUpThisTurn === true ? { turnedFaceUpThisTurn: true as const } : {}),
     ...(filter.dealtDamageToYouThisTurn === true
