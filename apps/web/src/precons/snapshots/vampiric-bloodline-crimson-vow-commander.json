@@ -1,0 +1,3082 @@
+{
+  "id": "vampiric-bloodline-crimson-vow-commander",
+  "name": "Vampiric Bloodline",
+  "blurb": "A Commander precon led by Strefan, Maurer Progenitor.",
+  "source": "oracle_cards-2026-11-24T22-02-02-009-00-00.jsonl.gz",
+  "decklist": "Commander\n1x Strefan, Maurer Progenitor\n\nMainboard\n11x Mountain\n14x Swamp\n1x Ancient Craving\n1x Anje's Ravager\n1x Anowon, the Ruin Sage\n1x Arcane Signet\n1x Arterial Alchemy\n1x Avacyn's Judgment\n1x Blasphemous Act\n1x Blood Artist\n1x Bloodline Necromancer\n1x Bloodlord of Vaasgoth\n1x Bloodsworn Steward\n1x Bloodtithe Harvester\n1x Bloodtracker\n1x Butcher of Malakir\n1x Champion of Dusk\n1x Charcoal Diamond\n1x Command Tower\n1x Commander's Sphere\n1x Cordial Vampire\n1x Crimson Honor Guard\n1x Crossway Troublemakers\n1x Damnable Pact\n1x Dark Impostor\n1x Exotic Orchard\n1x Falkenrath Gorger\n1x Falkenrath Noble\n1x Feed the Swarm\n1x Fire Diamond\n1x Foreboding Ruins\n1x Glass-Cast Heart\n1x Imposing Grandeur\n1x Indulgent Aristocrat\n1x Kamber, the Plunderer\n1x Laurine, the Diversion\n1x Malakir Bloodwitch\n1x Markov Enforcer\n1x Midnight Arsonist\n1x Mob Rule\n1x Molten Echoes\n1x Myriad Landscape\n1x Necropolis Regent\n1x Night's Whisper\n1x Nirkana Revenant\n1x Olivia's Wrath\n1x Path of Ancestry\n1x Patron of the Vein\n1x Predators' Hour\n1x Rakdos Carnarium\n1x Rakdos Charm\n1x Rakdos Signet\n1x Rakish Heir\n1x Sanctum Seeker\n1x Scion of Opulence\n1x Shadowblood Ridge\n1x Shadowgrange Archfiend\n1x Sinister Waltz\n1x Smoldering Marsh\n1x Sol Ring\n1x Stensia Masquerade\n1x Stromkirk Captain\n1x Stromkirk Condemned\n1x Stromkirk Occultist\n1x Swiftfoot Boots\n1x Tainted Peak\n1x Temple of Malice\n1x Temple of the False God\n1x Timothar, Baron of Bats\n1x Unclaimed Territory\n1x Underworld Connections\n1x Unstable Obelisk\n1x Urge to Feed\n1x Vampire Nighthawk\n1x Vampiric Dragon\n1x Vandalblast\n",
+  "set": "Crimson Vow Commander",
+  "year": 2021,
+  "cards": [
+    {
+      "oracleId": "78725353-9274-420a-b722-add0f43c444e",
+      "scryfallId": "f9b3ad9c-ef51-4ba6-a126-ec25d8f25b78",
+      "name": "Ancient Craving",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Ancient Craving",
+          "manaCost": "{3}{B}",
+          "typeLine": "Sorcery",
+          "oracleText": "You draw three cards and you lose 3 life.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/9/f9b3ad9c-ef51-4ba6-a126-ec25d8f25b78.jpg?1783924961",
+            "large": "https://cards.scryfall.io/large/front/f/9/f9b3ad9c-ef51-4ba6-a126-ec25d8f25b78.jpg?1783924961",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/9/f9b3ad9c-ef51-4ba6-a126-ec25d8f25b78.jpg?1783924961"
+          },
+          "artist": "Rob Alexander"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 6114,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "8f1016c7-0551-4813-987d-36abf3b2ffeb",
+      "scryfallId": "80694558-175c-42b2-935d-ddac16966601",
+      "name": "Anje's Ravager",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Anje's Ravager",
+          "manaCost": "{2}{R}",
+          "typeLine": "Creature — Vampire Berserker",
+          "oracleText": "This creature attacks each combat if able.\nWhenever this creature attacks, discard your hand, then draw three cards.\nMadness {1}{R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)",
+          "power": "3",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/0/80694558-175c-42b2-935d-ddac16966601.jpg?1783908700",
+            "large": "https://cards.scryfall.io/large/front/8/0/80694558-175c-42b2-935d-ddac16966601.jpg?1783908700",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/0/80694558-175c-42b2-935d-ddac16966601.jpg?1783908700"
+          },
+          "artist": "Antonio José Manzanedo"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "R"
+      ],
+      "keywords": [
+        "Madness"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 7761,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0c201f79-9eca-48c8-88ba-a20fa6918a07",
+      "scryfallId": "b8630ae1-8fe9-4d6e-899b-a28d86d4d729",
+      "name": "Anowon, the Ruin Sage",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Anowon, the Ruin Sage",
+          "manaCost": "{3}{B}{B}",
+          "typeLine": "Legendary Creature — Vampire Shaman",
+          "oracleText": "At the beginning of your upkeep, each player sacrifices a non-Vampire creature of their choice.",
+          "power": "4",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/8/b8630ae1-8fe9-4d6e-899b-a28d86d4d729.jpg?1783924960",
+            "large": "https://cards.scryfall.io/large/front/b/8/b8630ae1-8fe9-4d6e-899b-a28d86d4d729.jpg?1783924960",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/8/b8630ae1-8fe9-4d6e-899b-a28d86d4d729.jpg?1783924960"
+          },
+          "artist": "Dan Murayama Scott"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 5346,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+      "scryfallId": "795df2ee-fbfc-4961-852c-e3ec50cc52da",
+      "name": "Arcane Signet",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Arcane Signet",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add one mana of any color in your commander's color identity.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.jpg?1793021117",
+            "large": "https://cards.scryfall.io/large/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.jpg?1793021117",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.jpg?1793021117"
+          },
+          "artist": "Tomáš Honz"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 3,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "dfc982a2-9ae8-4206-a2d7-4dcfcde02451",
+      "scryfallId": "afe2dba0-55f4-460c-aa89-3921414e7ea1",
+      "name": "Arterial Alchemy",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Arterial Alchemy",
+          "manaCost": "{2}{R}",
+          "typeLine": "Enchantment",
+          "oracleText": "When this enchantment enters, create a Blood token for each opponent you have. (It's an artifact with \"{1}, {T}, Discard a card, Sacrifice this token: Draw a card.\")\nBlood tokens you control are Equipment in addition to their other types and have \"Equipped creature gets +2/+0\" and equip {2}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/f/afe2dba0-55f4-460c-aa89-3921414e7ea1.jpg?1783925000",
+            "large": "https://cards.scryfall.io/large/front/a/f/afe2dba0-55f4-460c-aa89-3921414e7ea1.jpg?1783925000",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/f/afe2dba0-55f4-460c-aa89-3921414e7ea1.jpg?1783925000"
+          },
+          "artist": "Caio Monteiro"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "R"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 10589,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Blood",
+          "component": "token"
+        },
+        {
+          "name": "Arterial Alchemy",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "f3ae58ed-8ef7-4e0a-945f-1f622157236b",
+      "scryfallId": "2642eb44-becf-4e99-934f-7241fcc32dee",
+      "name": "Avacyn's Judgment",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Avacyn's Judgment",
+          "manaCost": "{1}{R}",
+          "typeLine": "Sorcery",
+          "oracleText": "Madness {X}{R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)\nAvacyn's Judgment deals 2 damage divided as you choose among any number of targets. If this spell's madness cost was paid, it deals X damage divided as you choose among those permanents and/or players instead.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/6/2642eb44-becf-4e99-934f-7241fcc32dee.jpg?1783924949",
+            "large": "https://cards.scryfall.io/large/front/2/6/2642eb44-becf-4e99-934f-7241fcc32dee.jpg?1783924949",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/6/2642eb44-becf-4e99-934f-7241fcc32dee.jpg?1783924949"
+          },
+          "artist": "Victor Adame Minguez"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "R"
+      ],
+      "keywords": [
+        "Madness"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 11330,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "7a2484a9-04fd-41a0-8224-610c1c07ed10",
+      "scryfallId": "7d4b1d44-126e-4987-9a9f-f0f9627a09cb",
+      "name": "Blasphemous Act",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Blasphemous Act",
+          "manaCost": "{8}{R}",
+          "typeLine": "Sorcery",
+          "oracleText": "This spell costs {1} less to cast for each creature on the battlefield.\nBlasphemous Act deals 13 damage to each creature.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/7/d/7d4b1d44-126e-4987-9a9f-f0f9627a09cb.jpg?1783903234",
+            "large": "https://cards.scryfall.io/large/front/7/d/7d4b1d44-126e-4987-9a9f-f0f9627a09cb.jpg?1783903234",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/7/d/7d4b1d44-126e-4987-9a9f-f0f9627a09cb.jpg?1783903234"
+          },
+          "artist": "Immanuela Crovius"
+        }
+      ],
+      "cmc": 9,
+      "colorIdentity": [
+        "R"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 22,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "310f141c-7f37-4729-aed6-dd9c09db448d",
+      "scryfallId": "b5275d76-2947-4219-be21-614c7421614a",
+      "name": "Blood Artist",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Blood Artist",
+          "manaCost": "{1}{B}",
+          "typeLine": "Creature — Vampire",
+          "oracleText": "Whenever this creature or another creature dies, target player loses 1 life and you gain 1 life.",
+          "power": "0",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/5/b5275d76-2947-4219-be21-614c7421614a.jpg?1783903786",
+            "large": "https://cards.scryfall.io/large/front/b/5/b5275d76-2947-4219-be21-614c7421614a.jpg?1783903786",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/5/b5275d76-2947-4219-be21-614c7421614a.jpg?1783903786"
+          },
+          "artist": "L.A. Draws"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 145,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Blood Artist",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Sanguine Brushstroke",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "f2a54e85-dd8b-462c-a811-c9553dc349a5",
+      "scryfallId": "6b1e719c-4679-4cf0-8ca4-ae740eb0ba92",
+      "name": "Bloodline Necromancer",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Bloodline Necromancer",
+          "manaCost": "{4}{B}",
+          "typeLine": "Creature — Vampire Wizard",
+          "oracleText": "Lifelink\nWhen this creature enters, you may return target Vampire or Wizard creature card from your graveyard to the battlefield.",
+          "power": "3",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/6/b/6b1e719c-4679-4cf0-8ca4-ae740eb0ba92.jpg?1783913877",
+            "large": "https://cards.scryfall.io/large/front/6/b/6b1e719c-4679-4cf0-8ca4-ae740eb0ba92.jpg?1783913877",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/6/b/6b1e719c-4679-4cf0-8ca4-ae740eb0ba92.jpg?1783913877"
+          },
+          "artist": "J.P. Targete"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Lifelink"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 4175,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "d8560ee9-8cbb-440b-a132-e102a1eb3e89",
+      "scryfallId": "510c65ea-7c9f-461f-b038-ef119db1ca30",
+      "name": "Bloodlord of Vaasgoth",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Bloodlord of Vaasgoth",
+          "manaCost": "{3}{B}{B}",
+          "typeLine": "Creature — Vampire Warrior",
+          "oracleText": "Bloodthirst 3 (If an opponent was dealt damage this turn, this creature enters with three +1/+1 counters on it.)\nFlying\nWhenever you cast a Vampire creature spell, it gains bloodthirst 3.",
+          "power": "3",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/1/510c65ea-7c9f-461f-b038-ef119db1ca30.jpg?1783924959",
+            "large": "https://cards.scryfall.io/large/front/5/1/510c65ea-7c9f-461f-b038-ef119db1ca30.jpg?1783924959",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/1/510c65ea-7c9f-461f-b038-ef119db1ca30.jpg?1783924959"
+          },
+          "artist": "Greg Staples"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Flying",
+        "Bloodthirst"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 9139,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "a5ec7ccd-d1fe-4ca6-b019-d4616c233771",
+      "scryfallId": "4023f86a-91af-439b-b591-8bb621255eee",
+      "name": "Bloodsworn Steward",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Bloodsworn Steward",
+          "manaCost": "{2}{R}{R}",
+          "typeLine": "Creature — Vampire Knight",
+          "oracleText": "Flying\nCommander creatures you control get +2/+2 and have haste.",
+          "power": "4",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/0/4023f86a-91af-439b-b591-8bb621255eee.jpg?1783924948",
+            "large": "https://cards.scryfall.io/large/front/4/0/4023f86a-91af-439b-b591-8bb621255eee.jpg?1783924948",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/0/4023f86a-91af-439b-b591-8bb621255eee.jpg?1783924948"
+          },
+          "artist": "Daarken"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "R"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 8646,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "419a8ab2-cff6-4811-a559-8791c9bb3d8e",
+      "scryfallId": "ae4aec0d-c853-44e6-9f51-cbecf413ea14",
+      "name": "Bloodtithe Harvester",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Bloodtithe Harvester",
+          "manaCost": "{B}{R}",
+          "typeLine": "Creature — Vampire",
+          "oracleText": "When this creature enters, create a Blood token. (It's an artifact with \"{1}, {T}, Discard a card, Sacrifice this token: Draw a card.\")\n{T}, Sacrifice this creature: Target creature gets -X/-X until end of turn, where X is twice the number of Blood tokens you control. Activate only as a sorcery.",
+          "power": "3",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/e/ae4aec0d-c853-44e6-9f51-cbecf413ea14.jpg?1783908081",
+            "large": "https://cards.scryfall.io/large/front/a/e/ae4aec0d-c853-44e6-9f51-cbecf413ea14.jpg?1783908081",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/e/ae4aec0d-c853-44e6-9f51-cbecf413ea14.jpg?1783908081"
+          },
+          "artist": "Lucas Graciano"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "B",
+        "R"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 7994,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Blood",
+          "component": "token"
+        },
+        {
+          "name": "Bloodtithe Harvester",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "fcf9ced2-867d-4bc5-b7b6-6153ed2cac97",
+      "scryfallId": "d654462f-5346-454f-9905-41218cf6b29e",
+      "name": "Bloodtracker",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Bloodtracker",
+          "manaCost": "{3}{B}",
+          "typeLine": "Creature — Vampire Wizard",
+          "oracleText": "Flying\n{B}, Pay 2 life: Put a +1/+1 counter on this creature.\nWhen this creature leaves the battlefield, draw a card for each +1/+1 counter on it.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/d/6/d654462f-5346-454f-9905-41218cf6b29e.jpg?1783913877",
+            "large": "https://cards.scryfall.io/large/front/d/6/d654462f-5346-454f-9905-41218cf6b29e.jpg?1783913877",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/d/6/d654462f-5346-454f-9905-41218cf6b29e.jpg?1783913877"
+          },
+          "artist": "Magali Villeneuve"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 6642,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "a85197ab-dc94-4b72-9716-8dbdbbe90ff8",
+      "scryfallId": "9d805499-0739-403e-8447-ed2707dc9eb2",
+      "name": "Butcher of Malakir",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Butcher of Malakir",
+          "manaCost": "{5}{B}{B}",
+          "typeLine": "Creature — Vampire Warrior",
+          "oracleText": "Flying\nWhenever this creature or another creature you control dies, each opponent sacrifices a creature of their choice.",
+          "power": "5",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/d/9d805499-0739-403e-8447-ed2707dc9eb2.jpg?1783913878",
+            "large": "https://cards.scryfall.io/large/front/9/d/9d805499-0739-403e-8447-ed2707dc9eb2.jpg?1783913878",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/d/9d805499-0739-403e-8447-ed2707dc9eb2.jpg?1783913878"
+          },
+          "artist": "Jason Chan"
+        }
+      ],
+      "cmc": 7,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 1421,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "5f7f0a38-fb7e-4ee8-a712-9aa911f17dae",
+      "scryfallId": "5fa1674a-86cc-4fdf-8671-860b2bf5043d",
+      "name": "Champion of Dusk",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Champion of Dusk",
+          "manaCost": "{3}{B}{B}",
+          "typeLine": "Creature — Vampire Knight",
+          "oracleText": "When this creature enters, you draw X cards and you lose X life, where X is the number of Vampires you control.",
+          "power": "4",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/f/5fa1674a-86cc-4fdf-8671-860b2bf5043d.jpg?1783913877",
+            "large": "https://cards.scryfall.io/large/front/5/f/5fa1674a-86cc-4fdf-8671-860b2bf5043d.jpg?1783913877",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/f/5fa1674a-86cc-4fdf-8671-860b2bf5043d.jpg?1783913877"
+          },
+          "artist": "Josh Hass"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 3634,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "1386d111-a2a7-4df1-91d7-947664126989",
+      "scryfallId": "f0475c79-bc7f-4de8-a020-226bc658d303",
+      "name": "Charcoal Diamond",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Charcoal Diamond",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "oracleText": "This artifact enters tapped.\n{T}: Add {B}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/0/f0475c79-bc7f-4de8-a020-226bc658d303.jpg?1783922679",
+            "large": "https://cards.scryfall.io/large/front/f/0/f0475c79-bc7f-4de8-a020-226bc658d303.jpg?1783922679",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/0/f0475c79-bc7f-4de8-a020-226bc658d303.jpg?1783922679"
+          },
+          "artist": "Gaboleps"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 703,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+      "scryfallId": "a73297d2-580c-4174-a427-265f6916d09f",
+      "name": "Command Tower",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Command Tower",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add one mana of any color in your commander's color identity.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/7/a73297d2-580c-4174-a427-265f6916d09f.jpg?1793021256",
+            "large": "https://cards.scryfall.io/large/front/a/7/a73297d2-580c-4174-a427-265f6916d09f.jpg?1793021256",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/7/a73297d2-580c-4174-a427-265f6916d09f.jpg?1793021256"
+          },
+          "artist": "Arthur Yuan"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 2,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Command Tower",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Tower Winder",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "0b67c4e2-f88b-4e01-85a1-9d5f5b8db13b",
+      "scryfallId": "a145fe99-1cca-45c6-aa7e-ec5d8a7bcd13",
+      "name": "Commander's Sphere",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Commander's Sphere",
+          "manaCost": "{3}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add one mana of any color in your commander's color identity.\nSacrifice this artifact: Draw a card.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/1/a145fe99-1cca-45c6-aa7e-ec5d8a7bcd13.jpg?1793021131",
+            "large": "https://cards.scryfall.io/large/front/a/1/a145fe99-1cca-45c6-aa7e-ec5d8a7bcd13.jpg?1793021131",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/1/a145fe99-1cca-45c6-aa7e-ec5d8a7bcd13.jpg?1793021131"
+          },
+          "artist": "Eric Wilkerson"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 57,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "d61fb9e8-d05a-481a-a90f-5def300c9abb",
+      "scryfallId": "0d91e61d-e3bf-4ddc-9f01-18b1abe35a61",
+      "name": "Cordial Vampire",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Cordial Vampire",
+          "manaCost": "{B}{B}",
+          "typeLine": "Creature — Vampire",
+          "oracleText": "Whenever this creature or another creature dies, put a +1/+1 counter on each Vampire you control.",
+          "power": "1",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/d/0d91e61d-e3bf-4ddc-9f01-18b1abe35a61.jpg?1783913876",
+            "large": "https://cards.scryfall.io/large/front/0/d/0d91e61d-e3bf-4ddc-9f01-18b1abe35a61.jpg?1783913876",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/d/0d91e61d-e3bf-4ddc-9f01-18b1abe35a61.jpg?1783913876"
+          },
+          "artist": "Winona Nelson"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 1908,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "3e638aa1-31ff-4e57-9e4e-444211031eb5",
+      "scryfallId": "7ac7b366-a967-4efb-9254-a4ec423d63a7",
+      "name": "Crimson Honor Guard",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Crimson Honor Guard",
+          "manaCost": "{3}{R}{R}",
+          "typeLine": "Creature — Vampire Knight",
+          "oracleText": "Trample\nAt the beginning of each player's end step, this creature deals 4 damage to that player unless they control a commander.",
+          "power": "4",
+          "toughness": "5",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/7/a/7ac7b366-a967-4efb-9254-a4ec423d63a7.jpg?1783924947",
+            "large": "https://cards.scryfall.io/large/front/7/a/7ac7b366-a967-4efb-9254-a4ec423d63a7.jpg?1783924947",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/7/a/7ac7b366-a967-4efb-9254-a4ec423d63a7.jpg?1783924947"
+          },
+          "artist": "Kieran Yanner"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "R"
+      ],
+      "keywords": [
+        "Trample"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 17762,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "1a362e4d-6c02-4b67-ab63-c6622e505195",
+      "scryfallId": "38a61199-7471-4568-bc86-b8cc48b91c2c",
+      "name": "Crossway Troublemakers",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Crossway Troublemakers",
+          "manaCost": "{5}{B}",
+          "typeLine": "Creature — Vampire",
+          "oracleText": "Attacking Vampires you control have deathtouch and lifelink. (Any amount of damage they deal to a creature is enough to destroy it. Damage dealt by those creatures also causes their controller to gain that much life.)\nWhenever a Vampire you control dies, you may pay 2 life. If you do, draw a card.",
+          "power": "5",
+          "toughness": "5",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/8/38a61199-7471-4568-bc86-b8cc48b91c2c.jpg?1783908735",
+            "large": "https://cards.scryfall.io/large/front/3/8/38a61199-7471-4568-bc86-b8cc48b91c2c.jpg?1783908735",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/8/38a61199-7471-4568-bc86-b8cc48b91c2c.jpg?1783908735"
+          },
+          "artist": "Aaron J. Riley"
+        }
+      ],
+      "cmc": 6,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 3706,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "28dd0ae4-fc56-4abf-af24-6c6c8d0a10cd",
+      "scryfallId": "17fa6dc2-5a2e-4758-9ca4-e020eb032d74",
+      "name": "Damnable Pact",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Damnable Pact",
+          "manaCost": "{X}{B}{B}",
+          "typeLine": "Sorcery",
+          "oracleText": "Target player draws X cards and loses X life.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/7/17fa6dc2-5a2e-4758-9ca4-e020eb032d74.jpg?1783923269",
+            "large": "https://cards.scryfall.io/large/front/1/7/17fa6dc2-5a2e-4758-9ca4-e020eb032d74.jpg?1783923269",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/7/17fa6dc2-5a2e-4758-9ca4-e020eb032d74.jpg?1783923269"
+          },
+          "artist": "Zack Stella"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 3255,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "96e25887-e556-423a-8a69-0cd148216f6a",
+      "scryfallId": "bd9384c2-1b55-4da3-91f1-db3d65e98a85",
+      "name": "Dark Impostor",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Dark Impostor",
+          "manaCost": "{2}{B}",
+          "typeLine": "Creature — Vampire Assassin",
+          "oracleText": "{4}{B}{B}: Exile target creature and put a +1/+1 counter on this creature.\nThis creature has all activated abilities of all creature cards exiled with it.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/d/bd9384c2-1b55-4da3-91f1-db3d65e98a85.jpg?1783924955",
+            "large": "https://cards.scryfall.io/large/front/b/d/bd9384c2-1b55-4da3-91f1-db3d65e98a85.jpg?1783924955",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/d/bd9384c2-1b55-4da3-91f1-db3d65e98a85.jpg?1783924955"
+          },
+          "artist": "Johannes Voss"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 11371,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "27b047e3-0d41-45e2-98e9-9391d7923a1e",
+      "scryfallId": "0a4a51a3-fb8b-4611-8f94-fbcab547423c",
+      "name": "Exotic Orchard",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Exotic Orchard",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add one mana of any color that a land an opponent controls could produce.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/a/0a4a51a3-fb8b-4611-8f94-fbcab547423c.jpg?1793021293",
+            "large": "https://cards.scryfall.io/large/front/0/a/0a4a51a3-fb8b-4611-8f94-fbcab547423c.jpg?1793021293",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/a/0a4a51a3-fb8b-4611-8f94-fbcab547423c.jpg?1793021293"
+          },
+          "artist": "Leon Tukker"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 9,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "26aba6fa-830f-4a7f-8618-488d8e00215a",
+      "scryfallId": "16c376f5-f69b-49d4-95f4-92bdd68c564c",
+      "name": "Falkenrath Gorger",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Falkenrath Gorger",
+          "manaCost": "{R}",
+          "typeLine": "Creature — Vampire Berserker",
+          "oracleText": "Each Vampire creature card you own that isn't on the battlefield has madness. The madness cost is equal to its mana cost. (If you discard a card with madness, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)",
+          "power": "2",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/6/16c376f5-f69b-49d4-95f4-92bdd68c564c.jpg?1783908121",
+            "large": "https://cards.scryfall.io/large/front/1/6/16c376f5-f69b-49d4-95f4-92bdd68c564c.jpg?1783908121",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/6/16c376f5-f69b-49d4-95f4-92bdd68c564c.jpg?1783908121"
+          },
+          "artist": "Anna Steinbauer"
+        }
+      ],
+      "cmc": 1,
+      "colorIdentity": [
+        "R"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 11591,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "3739b179-bc81-4737-8376-66a57e16b942",
+      "scryfallId": "2d97757e-f1fb-4ce6-9e14-3deedda7a03a",
+      "name": "Falkenrath Noble",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Falkenrath Noble",
+          "manaCost": "{3}{B}",
+          "typeLine": "Creature — Vampire Noble",
+          "oracleText": "Flying\nWhenever this creature or another creature dies, target player loses 1 life and you gain 1 life.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/d/2d97757e-f1fb-4ce6-9e14-3deedda7a03a.jpg?1783908726",
+            "large": "https://cards.scryfall.io/large/front/2/d/2d97757e-f1fb-4ce6-9e14-3deedda7a03a.jpg?1783908726",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/d/2d97757e-f1fb-4ce6-9e14-3deedda7a03a.jpg?1783908726"
+          },
+          "artist": "Slawomir Maniak"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 2102,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "5825997b-10d7-4a36-972c-a80ddd90b8ed",
+      "scryfallId": "2246c098-1071-4cc3-a60a-802406e2827b",
+      "name": "Feed the Swarm",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Feed the Swarm",
+          "manaCost": "{1}{B}",
+          "typeLine": "Sorcery",
+          "oracleText": "Destroy target creature or enchantment an opponent controls. You lose life equal to that permanent's mana value.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/2/2246c098-1071-4cc3-a60a-802406e2827b.jpg?1783904770",
+            "large": "https://cards.scryfall.io/large/front/2/2/2246c098-1071-4cc3-a60a-802406e2827b.jpg?1783904770",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/2/2246c098-1071-4cc3-a60a-802406e2827b.jpg?1783904770"
+          },
+          "artist": "Kotakan"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 94,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "97b477d8-2e05-475e-8ed6-7d680cb21cd9",
+      "scryfallId": "5a561484-438b-4ce9-911e-97078ac5b0fa",
+      "name": "Fire Diamond",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Fire Diamond",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "oracleText": "This artifact enters tapped.\n{T}: Add {R}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/a/5a561484-438b-4ce9-911e-97078ac5b0fa.jpg?1783922676",
+            "large": "https://cards.scryfall.io/large/front/5/a/5a561484-438b-4ce9-911e-97078ac5b0fa.jpg?1783922676",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/a/5a561484-438b-4ce9-911e-97078ac5b0fa.jpg?1783922676"
+          },
+          "artist": "Gaboleps"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "R"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "R"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 748,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "5c87e2fa-77f1-4978-b25f-f14d227301d1",
+      "scryfallId": "5b2047ac-1e87-4b25-b0ff-c8ef51a7d06f",
+      "name": "Foreboding Ruins",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Foreboding Ruins",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "As this land enters, you may reveal a Swamp or Mountain card from your hand. If you don't, this land enters tapped.\n{T}: Add {B} or {R}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/b/5b2047ac-1e87-4b25-b0ff-c8ef51a7d06f.jpg?1793197597",
+            "large": "https://cards.scryfall.io/large/front/5/b/5b2047ac-1e87-4b25-b0ff-c8ef51a7d06f.jpg?1793197597",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/b/5b2047ac-1e87-4b25-b0ff-c8ef51a7d06f.jpg?1793197597"
+          },
+          "artist": "Dofresh"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B",
+        "R"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "R"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 317,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "3edd6272-20fa-4c3a-bf34-2f253cc8ac9e",
+      "scryfallId": "f36a4054-903c-468a-877b-0ba43a403cc1",
+      "name": "Glass-Cast Heart",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Glass-Cast Heart",
+          "manaCost": "{2}{B}",
+          "typeLine": "Artifact",
+          "oracleText": "Whenever one or more Vampires you control attack, create a Blood token. (It's an artifact with \"{1}, {T}, Discard a card, Sacrifice this token: Draw a card.\")\n{B}, {T}, Pay 1 life: Create a 1/1 white and black Vampire creature token with lifelink.\n{B}{B}, {T}, Sacrifice this artifact and thirteen Blood tokens: Each opponent loses 13 life and you gain 13 life.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/3/f36a4054-903c-468a-877b-0ba43a403cc1.jpg?1783913873",
+            "large": "https://cards.scryfall.io/large/front/f/3/f36a4054-903c-468a-877b-0ba43a403cc1.jpg?1783913873",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/3/f36a4054-903c-468a-877b-0ba43a403cc1.jpg?1783913873"
+          },
+          "artist": "Alayna Danner"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 5008,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Blood",
+          "component": "token"
+        },
+        {
+          "name": "Glass-Cast Heart",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Vampire",
+          "component": "token"
+        }
+      ]
+    },
+    {
+      "oracleId": "c9ef02d6-717d-4f2a-aa10-0af717d6360f",
+      "scryfallId": "8d236055-d524-4312-9c6f-eddb34703e3e",
+      "name": "Imposing Grandeur",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Imposing Grandeur",
+          "manaCost": "{4}{R}",
+          "typeLine": "Sorcery",
+          "oracleText": "Each player may discard their hand and draw cards equal to the greatest mana value of a commander they own on the battlefield or in the command zone.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/d/8d236055-d524-4312-9c6f-eddb34703e3e.jpg?1783925000",
+            "large": "https://cards.scryfall.io/large/front/8/d/8d236055-d524-4312-9c6f-eddb34703e3e.jpg?1783925000",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/d/8d236055-d524-4312-9c6f-eddb34703e3e.jpg?1783925000"
+          },
+          "artist": "Mila Pesic"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "R"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 6909,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "c7054a2d-2e7b-4487-8fc3-f6a47a716fd3",
+      "scryfallId": "07015524-874f-4856-a5c1-3148bd126886",
+      "name": "Indulgent Aristocrat",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Indulgent Aristocrat",
+          "manaCost": "{B}",
+          "typeLine": "Creature — Vampire Noble",
+          "oracleText": "Lifelink\n{2}, Sacrifice a creature: Put a +1/+1 counter on each Vampire you control.",
+          "power": "1",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/7/07015524-874f-4856-a5c1-3148bd126886.jpg?1783908141",
+            "large": "https://cards.scryfall.io/large/front/0/7/07015524-874f-4856-a5c1-3148bd126886.jpg?1783908141",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/7/07015524-874f-4856-a5c1-3148bd126886.jpg?1783908141"
+          },
+          "artist": "Anna Steinbauer"
+        }
+      ],
+      "cmc": 1,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Lifelink"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 2612,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0b620775-70a5-4423-8453-e403a5b79554",
+      "scryfallId": "fc7714b3-bcbd-4a63-b517-53166e3facb1",
+      "name": "Kamber, the Plunderer",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Kamber, the Plunderer",
+          "manaCost": "{3}{B}",
+          "typeLine": "Legendary Creature — Vampire Rogue",
+          "oracleText": "Partner with Laurine, the Diversion (When this creature enters, target player may put Laurine into their hand from their library, then shuffle.)\nLifelink\nWhenever a creature an opponent controls dies, you gain 1 life and create a Blood token. (It's an artifact with \"{1}, {T}, Discard a card, Sacrifice this token: Draw a card.\")",
+          "power": "3",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/c/fc7714b3-bcbd-4a63-b517-53166e3facb1.jpg?1783911929",
+            "large": "https://cards.scryfall.io/large/front/f/c/fc7714b3-bcbd-4a63-b517-53166e3facb1.jpg?1783911929",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/c/fc7714b3-bcbd-4a63-b517-53166e3facb1.jpg?1783911929"
+          },
+          "artist": "Andrey Kuzinskiy"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Lifelink",
+        "Partner with",
+        "Partner"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 8630,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Blood",
+          "component": "token"
+        },
+        {
+          "name": "Kamber, the Plunderer",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Laurine, the Diversion",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "f2f8847d-17a8-4c26-8a7a-1bb6c02f2b39",
+      "scryfallId": "ca2b008e-e144-45b1-9bc7-eb49e03a8a8f",
+      "name": "Laurine, the Diversion",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Laurine, the Diversion",
+          "manaCost": "{2}{R}",
+          "typeLine": "Legendary Creature — Human Rogue",
+          "oracleText": "Partner with Kamber, the Plunderer (When this creature enters, target player may put Kamber into their hand from their library, then shuffle.)\nFirst strike\n{2}, Sacrifice an artifact or creature: Goad target creature. (Until your next turn, that creature attacks each combat if able and attacks a player other than you if able.)",
+          "power": "3",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/c/a/ca2b008e-e144-45b1-9bc7-eb49e03a8a8f.jpg?1783911917",
+            "large": "https://cards.scryfall.io/large/front/c/a/ca2b008e-e144-45b1-9bc7-eb49e03a8a8f.jpg?1783911917",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/c/a/ca2b008e-e144-45b1-9bc7-eb49e03a8a8f.jpg?1783911917"
+          },
+          "artist": "Andrey Kuzinskiy"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "R"
+      ],
+      "keywords": [
+        "Partner with",
+        "Goad",
+        "First strike",
+        "Partner"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 12749,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Kamber, the Plunderer",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Laurine, the Diversion",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "870e199e-1d54-44ec-8e24-f24af93ae9c5",
+      "scryfallId": "b91ceead-5071-43e8-bf90-f379d683acdf",
+      "name": "Malakir Bloodwitch",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Malakir Bloodwitch",
+          "manaCost": "{3}{B}{B}",
+          "typeLine": "Creature — Vampire Shaman",
+          "oracleText": "Flying, protection from white\nWhen this creature enters, each opponent loses life equal to the number of Vampires you control. You gain life equal to the life lost this way.",
+          "power": "4",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/9/b91ceead-5071-43e8-bf90-f379d683acdf.jpg?1783924954",
+            "large": "https://cards.scryfall.io/large/front/b/9/b91ceead-5071-43e8-bf90-f379d683acdf.jpg?1783924954",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/9/b91ceead-5071-43e8-bf90-f379d683acdf.jpg?1783924954"
+          },
+          "artist": "Shelly Wan"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Flying",
+        "Protection"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 3618,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "e262ea6f-c8c7-45c7-a9a6-29dcbe6300a4",
+      "scryfallId": "768e4488-1c3b-4ccb-abf8-fd168655d7de",
+      "name": "Markov Enforcer",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Markov Enforcer",
+          "manaCost": "{4}{R}{R}",
+          "typeLine": "Creature — Vampire Soldier",
+          "oracleText": "Whenever this creature or another Vampire you control enters, this creature fights up to one target creature an opponent controls.\nWhenever a creature dealt damage by this creature this turn dies, create a Blood token. (It's an artifact with \"{1}, {T}, Discard a card, Sacrifice this token: Draw a card.\")",
+          "power": "6",
+          "toughness": "6",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/7/6/768e4488-1c3b-4ccb-abf8-fd168655d7de.jpg?1783908677",
+            "large": "https://cards.scryfall.io/large/front/7/6/768e4488-1c3b-4ccb-abf8-fd168655d7de.jpg?1783908677",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/7/6/768e4488-1c3b-4ccb-abf8-fd168655d7de.jpg?1783908677"
+          },
+          "artist": "Wisnu Tan"
+        }
+      ],
+      "cmc": 6,
+      "colorIdentity": [
+        "R"
+      ],
+      "keywords": [
+        "Fight"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 8996,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Blood",
+          "component": "token"
+        },
+        {
+          "name": "Markov Enforcer",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "d9ee7916-2c9d-4489-8dd8-86929b09c6ea",
+      "scryfallId": "4d322638-9775-42f4-b75e-d2e1a08bd75d",
+      "name": "Midnight Arsonist",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Midnight Arsonist",
+          "manaCost": "{3}{R}",
+          "typeLine": "Creature — Vampire",
+          "oracleText": "When this creature enters, destroy up to X target artifacts without mana abilities, where X is the number of Vampires you control.",
+          "power": "3",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/d/4d322638-9775-42f4-b75e-d2e1a08bd75d.jpg?1783924997",
+            "large": "https://cards.scryfall.io/large/front/4/d/4d322638-9775-42f4-b75e-d2e1a08bd75d.jpg?1783924997",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/d/4d322638-9775-42f4-b75e-d2e1a08bd75d.jpg?1783924997"
+          },
+          "artist": "Campbell White"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "R"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 15142,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "acca2128-6ebb-48a5-a6a2-1bc5e4aa86ce",
+      "scryfallId": "8b04c928-9ee5-4e39-962e-4686e25b5c33",
+      "name": "Mob Rule",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Mob Rule",
+          "manaCost": "{4}{R}{R}",
+          "typeLine": "Sorcery",
+          "oracleText": "Choose one —\n• Gain control of all creatures with power 4 or greater until end of turn. Untap those creatures. They gain haste until end of turn.\n• Gain control of all creatures with power 3 or less until end of turn. Untap those creatures. They gain haste until end of turn.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/b/8b04c928-9ee5-4e39-962e-4686e25b5c33.jpg?1783924947",
+            "large": "https://cards.scryfall.io/large/front/8/b/8b04c928-9ee5-4e39-962e-4686e25b5c33.jpg?1783924947",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/b/8b04c928-9ee5-4e39-962e-4686e25b5c33.jpg?1783924947"
+          },
+          "artist": "Jakub Kasper"
+        }
+      ],
+      "cmc": 6,
+      "colorIdentity": [
+        "R"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 3468,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "26486a42-4dc6-472b-9a9b-3c3ca78cc3b5",
+      "scryfallId": "461d9f1c-53a4-48a6-bafb-0e70099f276c",
+      "name": "Molten Echoes",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Molten Echoes",
+          "manaCost": "{2}{R}{R}",
+          "typeLine": "Enchantment",
+          "oracleText": "As this enchantment enters, choose a creature type.\nWhenever a nontoken creature you control of the chosen type enters, create a token that's a copy of that creature. That token gains haste. Exile it at the beginning of the next end step.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/6/461d9f1c-53a4-48a6-bafb-0e70099f276c.jpg?1783924947",
+            "large": "https://cards.scryfall.io/large/front/4/6/461d9f1c-53a4-48a6-bafb-0e70099f276c.jpg?1783924947",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/6/461d9f1c-53a4-48a6-bafb-0e70099f276c.jpg?1783924947"
+          },
+          "artist": "Zoltan Boros"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "R"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 2492,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Molten Echoes",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Copy",
+          "component": "token"
+        }
+      ]
+    },
+    {
+      "oracleId": "a3fb7228-e76b-4e96-a40e-20b5fed75685",
+      "scryfallId": "85177bd7-6c50-48da-b692-ae5fe7bd357c",
+      "name": "Mountain",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Mountain",
+          "manaCost": "",
+          "typeLine": "Basic Land — Mountain",
+          "oracleText": "({T}: Add {R}.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/5/85177bd7-6c50-48da-b692-ae5fe7bd357c.jpg?1791578439",
+            "large": "https://cards.scryfall.io/large/front/8/5/85177bd7-6c50-48da-b692-ae5fe7bd357c.jpg?1791578439",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/5/85177bd7-6c50-48da-b692-ae5fe7bd357c.jpg?1791578439"
+          },
+          "artist": "VEN"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "R"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "R"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": null,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "2549bc57-9ffb-4053-9f10-f2a5f792b845",
+      "scryfallId": "a0e2098f-1d94-491a-a7e9-a45a9f69e3a8",
+      "name": "Myriad Landscape",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Myriad Landscape",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\n{T}: Add {C}.\n{2}, {T}, Sacrifice this land: Search your library for up to two basic land cards that share a land type, put them onto the battlefield tapped, then shuffle.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/0/a0e2098f-1d94-491a-a7e9-a45a9f69e3a8.jpg?1783906009",
+            "large": "https://cards.scryfall.io/large/front/a/0/a0e2098f-1d94-491a-a7e9-a45a9f69e3a8.jpg?1783906009",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/0/a0e2098f-1d94-491a-a7e9-a45a9f69e3a8.jpg?1783906009"
+          },
+          "artist": "Richard Wright"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "C"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 31,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "33c3a6be-8cae-4de8-9d9b-43216d727e93",
+      "scryfallId": "42291a2c-9127-4cf1-8474-6c0353f4ccbd",
+      "name": "Necropolis Regent",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Necropolis Regent",
+          "manaCost": "{3}{B}{B}{B}",
+          "typeLine": "Creature — Vampire",
+          "oracleText": "Flying\nWhenever a creature you control deals combat damage to a player, put that many +1/+1 counters on it.",
+          "power": "6",
+          "toughness": "5",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/2/42291a2c-9127-4cf1-8474-6c0353f4ccbd.jpg?1783908718",
+            "large": "https://cards.scryfall.io/large/front/4/2/42291a2c-9127-4cf1-8474-6c0353f4ccbd.jpg?1783908718",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/2/42291a2c-9127-4cf1-8474-6c0353f4ccbd.jpg?1783908718"
+          },
+          "artist": "Winona Nelson"
+        }
+      ],
+      "cmc": 6,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 4203,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "7ffae8f8-3006-4969-a339-6d30678f87ea",
+      "scryfallId": "8c8f954b-0da2-412c-ad7a-86225bb330ea",
+      "name": "Night's Whisper",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Night's Whisper",
+          "manaCost": "{1}{B}",
+          "typeLine": "Sorcery",
+          "oracleText": "You draw two cards and lose 2 life.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/c/8c8f954b-0da2-412c-ad7a-86225bb330ea.jpg?1793197480",
+            "large": "https://cards.scryfall.io/large/front/8/c/8c8f954b-0da2-412c-ad7a-86225bb330ea.jpg?1793197480",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/c/8c8f954b-0da2-412c-ad7a-86225bb330ea.jpg?1793197480"
+          },
+          "artist": "Runa I. Rosenberger"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 175,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "6dff1def-5b94-40c8-a942-dea8743ab47c",
+      "scryfallId": "96da0a4c-2865-4383-875a-9f5d6503baee",
+      "name": "Nirkana Revenant",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Nirkana Revenant",
+          "manaCost": "{4}{B}{B}",
+          "typeLine": "Creature — Vampire Shade",
+          "oracleText": "Whenever you tap a Swamp for mana, add an additional {B}.\n{B}: This creature gets +1/+1 until end of turn.",
+          "power": "4",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/6/96da0a4c-2865-4383-875a-9f5d6503baee.jpg?1783924955",
+            "large": "https://cards.scryfall.io/large/front/9/6/96da0a4c-2865-4383-875a-9f5d6503baee.jpg?1783924955",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/6/96da0a4c-2865-4383-875a-9f5d6503baee.jpg?1783924955"
+          },
+          "artist": "Livia Prima"
+        }
+      ],
+      "cmc": 6,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 2998,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "9aebd891-c8c5-4309-a07b-6cab1b204172",
+      "scryfallId": "3eb5cc8d-a198-43cd-a2bd-9c9414d815b2",
+      "name": "Olivia's Wrath",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Olivia's Wrath",
+          "manaCost": "{4}{B}",
+          "typeLine": "Sorcery",
+          "oracleText": "Each non-Vampire creature gets -X/-X until end of turn, where X is the number of Vampires you control.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/e/3eb5cc8d-a198-43cd-a2bd-9c9414d815b2.jpg?1783913871",
+            "large": "https://cards.scryfall.io/large/front/3/e/3eb5cc8d-a198-43cd-a2bd-9c9414d815b2.jpg?1783913871",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/e/3eb5cc8d-a198-43cd-a2bd-9c9414d815b2.jpg?1783913871"
+          },
+          "artist": "Néstor Ossandón Leal"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 2931,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "b473e293-59e3-4e04-acf2-622604aeb25f",
+      "scryfallId": "4ac05a29-0722-4d8b-80e9-a46c38491c14",
+      "name": "Path of Ancestry",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Path of Ancestry",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\n{T}: Add one mana of any color in your commander's color identity. When that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1. (Look at the top card of your library. You may put that card on the bottom.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/a/4ac05a29-0722-4d8b-80e9-a46c38491c14.jpg?1793021342",
+            "large": "https://cards.scryfall.io/large/front/4/a/4ac05a29-0722-4d8b-80e9-a46c38491c14.jpg?1793021342",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/a/4ac05a29-0722-4d8b-80e9-a46c38491c14.jpg?1793021342"
+          },
+          "artist": "Arthur Yuan"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [
+        "Scry"
+      ],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 15,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "8dbc8fdb-36ce-4f30-b679-9c2029fcd9c6",
+      "scryfallId": "a70d7b65-77d0-41d3-9735-d64b9288fde1",
+      "name": "Patron of the Vein",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Patron of the Vein",
+          "manaCost": "{4}{B}{B}",
+          "typeLine": "Creature — Vampire Shaman",
+          "oracleText": "Flying\nWhen this creature enters, destroy target creature an opponent controls.\nWhenever a creature an opponent controls dies, exile it and put a +1/+1 counter on each Vampire you control.",
+          "power": "4",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/7/a70d7b65-77d0-41d3-9735-d64b9288fde1.jpg?1783913870",
+            "large": "https://cards.scryfall.io/large/front/a/7/a70d7b65-77d0-41d3-9735-d64b9288fde1.jpg?1783913870",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/7/a70d7b65-77d0-41d3-9735-d64b9288fde1.jpg?1783913870"
+          },
+          "artist": "Tommy Arnold"
+        }
+      ],
+      "cmc": 6,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 3636,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "4d504d5f-02a4-4104-89b7-88884483f53a",
+      "scryfallId": "55ddf977-de2c-4850-8ad1-b8adab1d24ee",
+      "name": "Predators' Hour",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Predators' Hour",
+          "manaCost": "{1}{B}",
+          "typeLine": "Sorcery",
+          "oracleText": "Until end of turn, creatures you control gain menace and \"Whenever this creature deals combat damage to a player, exile the top card of that player's library face down. You may look at and play that card for as long as it remains exiled, and you may spend mana as though it were mana of any color to cast that spell.\"",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/5/55ddf977-de2c-4850-8ad1-b8adab1d24ee.jpg?1783911927",
+            "large": "https://cards.scryfall.io/large/front/5/5/55ddf977-de2c-4850-8ad1-b8adab1d24ee.jpg?1783911927",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/5/55ddf977-de2c-4850-8ad1-b8adab1d24ee.jpg?1783911927"
+          },
+          "artist": "Tomas Duchek"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 7823,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0a023964-2905-4928-9c3e-dc63e6ebd218",
+      "scryfallId": "20c799a9-ab94-46e6-9111-00505e071c41",
+      "name": "Rakdos Carnarium",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Rakdos Carnarium",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {B}{R}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/0/20c799a9-ab94-46e6-9111-00505e071c41.jpg?1783904522",
+            "large": "https://cards.scryfall.io/large/front/2/0/20c799a9-ab94-46e6-9111-00505e071c41.jpg?1783904522",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/0/20c799a9-ab94-46e6-9111-00505e071c41.jpg?1783904522"
+          },
+          "artist": "John Avon"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B",
+        "R"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "R"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 533,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "5e62b51d-faec-4aa0-9504-cf2c282d08ea",
+      "scryfallId": "64b67170-1602-4050-80c0-ade2a6cac211",
+      "name": "Rakdos Charm",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Rakdos Charm",
+          "manaCost": "{B}{R}",
+          "typeLine": "Instant",
+          "oracleText": "Choose one —\n• Exile target player's graveyard.\n• Destroy target artifact.\n• Each creature deals 1 damage to its controller.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/6/4/64b67170-1602-4050-80c0-ade2a6cac211.jpg?1783906024",
+            "large": "https://cards.scryfall.io/large/front/6/4/64b67170-1602-4050-80c0-ade2a6cac211.jpg?1783906024",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/6/4/64b67170-1602-4050-80c0-ade2a6cac211.jpg?1783906024"
+          },
+          "artist": "Zoltan Boros"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "B",
+        "R"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 322,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "3adb7681-977f-4a32-9ec8-51481b958268",
+      "scryfallId": "a263e71d-953f-4648-b326-33133cfa7e00",
+      "name": "Rakdos Signet",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Rakdos Signet",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "oracleText": "{1}, {T}: Add {B}{R}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/2/a263e71d-953f-4648-b326-33133cfa7e00.jpg?1789599847",
+            "large": "https://cards.scryfall.io/large/front/a/2/a263e71d-953f-4648-b326-33133cfa7e00.jpg?1789599847",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/2/a263e71d-953f-4648-b326-33133cfa7e00.jpg?1789599847"
+          },
+          "artist": "Martina Pilcerova"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "B",
+        "R"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "R"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 170,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "3318c391-7aa1-4550-88a0-b29d8dca28b7",
+      "scryfallId": "0da15652-8207-4be1-b821-3fb3dad66e37",
+      "name": "Rakish Heir",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Rakish Heir",
+          "manaCost": "{2}{R}",
+          "typeLine": "Creature — Vampire",
+          "oracleText": "Whenever a Vampire you control deals combat damage to a player, put a +1/+1 counter on it.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/d/0da15652-8207-4be1-b821-3fb3dad66e37.jpg?1783924947",
+            "large": "https://cards.scryfall.io/large/front/0/d/0da15652-8207-4be1-b821-3fb3dad66e37.jpg?1783924947",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/d/0da15652-8207-4be1-b821-3fb3dad66e37.jpg?1783924947"
+          },
+          "artist": "Winona Nelson"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "R"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 6693,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "afb71560-0fc9-4ea5-9d52-d93c17d72519",
+      "scryfallId": "fef94159-c0ad-4731-bff8-dd33439db8c3",
+      "name": "Sanctum Seeker",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sanctum Seeker",
+          "manaCost": "{2}{B}{B}",
+          "typeLine": "Creature — Vampire Knight",
+          "oracleText": "Whenever a Vampire you control attacks, each opponent loses 1 life and you gain 1 life.",
+          "power": "3",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/e/fef94159-c0ad-4731-bff8-dd33439db8c3.jpg?1783908712",
+            "large": "https://cards.scryfall.io/large/front/f/e/fef94159-c0ad-4731-bff8-dd33439db8c3.jpg?1783908712",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/e/fef94159-c0ad-4731-bff8-dd33439db8c3.jpg?1783908712"
+          },
+          "artist": "Volkan Baǵa"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 2380,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "5818b31e-2e86-4230-937e-478e14534f91",
+      "scryfallId": "d5af4995-f29f-4c4a-a2ed-a0e6ba94f334",
+      "name": "Scion of Opulence",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Scion of Opulence",
+          "manaCost": "{2}{R}",
+          "typeLine": "Creature — Vampire Noble",
+          "oracleText": "Whenever this creature or another nontoken Vampire you control dies, create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")\n{R}, Sacrifice two artifacts: Exile the top card of your library. You may play that card this turn.",
+          "power": "3",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/d/5/d5af4995-f29f-4c4a-a2ed-a0e6ba94f334.jpg?1783908668",
+            "large": "https://cards.scryfall.io/large/front/d/5/d5af4995-f29f-4c4a-a2ed-a0e6ba94f334.jpg?1783908668",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/d/5/d5af4995-f29f-4c4a-a2ed-a0e6ba94f334.jpg?1783908668"
+          },
+          "artist": "Chris Rallis"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "R"
+      ],
+      "keywords": [
+        "Treasure"
+      ],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 11109,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Treasure",
+          "component": "token"
+        },
+        {
+          "name": "Scion of Opulence",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "15687ee3-3cdb-4a8f-a726-46b73bceb792",
+      "scryfallId": "d7af1d6b-ff13-4886-a212-4a6e09153475",
+      "name": "Shadowblood Ridge",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Shadowblood Ridge",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{1}, {T}: Add {B}{R}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/d/7/d7af1d6b-ff13-4886-a212-4a6e09153475.jpg?1783909568",
+            "large": "https://cards.scryfall.io/large/front/d/7/d7af1d6b-ff13-4886-a212-4a6e09153475.jpg?1783909568",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/d/7/d7af1d6b-ff13-4886-a212-4a6e09153475.jpg?1783909568"
+          },
+          "artist": "Sam White"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B",
+        "R"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "R"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 443,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "8f3705ff-e8e5-48e7-ab68-df6849d78867",
+      "scryfallId": "de4e445f-4d54-44a8-a5f5-ef02b3d57251",
+      "name": "Shadowgrange Archfiend",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Shadowgrange Archfiend",
+          "manaCost": "{6}{B}",
+          "typeLine": "Creature — Demon",
+          "oracleText": "When this creature enters, each opponent sacrifices a creature with the greatest power among creatures they control. You gain life equal to the greatest power among creatures sacrificed this way.\nMadness—{2}{B}, Pay 8 life. (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)",
+          "power": "8",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/d/e/de4e445f-4d54-44a8-a5f5-ef02b3d57251.jpg?1783925001",
+            "large": "https://cards.scryfall.io/large/front/d/e/de4e445f-4d54-44a8-a5f5-ef02b3d57251.jpg?1783925001",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/d/e/de4e445f-4d54-44a8-a5f5-ef02b3d57251.jpg?1783925001"
+          },
+          "artist": "Oleksandr Kozachenko"
+        }
+      ],
+      "cmc": 7,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Madness"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 4489,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "36a7d1a6-4eb8-4ddc-942c-00fd2acbf2ee",
+      "scryfallId": "e44f81b2-768f-4874-99e3-2f87b73b0159",
+      "name": "Sinister Waltz",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sinister Waltz",
+          "manaCost": "{3}{B}{R}",
+          "typeLine": "Sorcery",
+          "oracleText": "Choose three target creature cards in your graveyard. Return two of them at random to the battlefield and put the other on the bottom of your library.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/e/4/e44f81b2-768f-4874-99e3-2f87b73b0159.jpg?1783924997",
+            "large": "https://cards.scryfall.io/large/front/e/4/e44f81b2-768f-4874-99e3-2f87b73b0159.jpg?1783924997",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/e/4/e44f81b2-768f-4874-99e3-2f87b73b0159.jpg?1783924997"
+          },
+          "artist": "Jason Rainville"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "B",
+        "R"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 12425,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "390f1b56-264e-4336-83be-dc1fe79bfdcf",
+      "scryfallId": "efcacf88-b6f2-4acd-948e-04dad8ea472d",
+      "name": "Smoldering Marsh",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Smoldering Marsh",
+          "manaCost": "",
+          "typeLine": "Land — Swamp Mountain",
+          "oracleText": "({T}: Add {B} or {R}.)\nThis land enters tapped unless you control two or more basic lands.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/e/f/efcacf88-b6f2-4acd-948e-04dad8ea472d.jpg?1793197613",
+            "large": "https://cards.scryfall.io/large/front/e/f/efcacf88-b6f2-4acd-948e-04dad8ea472d.jpg?1793197613",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/e/f/efcacf88-b6f2-4acd-948e-04dad8ea472d.jpg?1793197613"
+          },
+          "artist": "Enora Mercier"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B",
+        "R"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "R"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 95,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "6ad8011d-3471-4369-9d68-b264cc027487",
+      "scryfallId": "fc817e07-c1f3-469f-9cf7-0945dea7400f",
+      "name": "Sol Ring",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sol Ring",
+          "manaCost": "{1}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add {C}{C}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.jpg?1793021181",
+            "large": "https://cards.scryfall.io/large/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.jpg?1793021181",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.jpg?1793021181"
+          },
+          "artist": "Hector Ortiz"
+        }
+      ],
+      "cmc": 1,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "C"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 1,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "88f5d146-420b-417c-bcf1-fe0e78312a74",
+      "scryfallId": "faaf031f-2c77-4248-8a29-f47e64773cfd",
+      "name": "Stensia Masquerade",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Stensia Masquerade",
+          "manaCost": "{2}{R}",
+          "typeLine": "Enchantment",
+          "oracleText": "Attacking creatures you control have first strike.\nWhenever a Vampire you control deals combat damage to a player, put a +1/+1 counter on it.\nMadness {2}{R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/a/faaf031f-2c77-4248-8a29-f47e64773cfd.jpg?1783908112",
+            "large": "https://cards.scryfall.io/large/front/f/a/faaf031f-2c77-4248-8a29-f47e64773cfd.jpg?1783908112",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/a/faaf031f-2c77-4248-8a29-f47e64773cfd.jpg?1783908112"
+          },
+          "artist": "Willian Murai"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "R"
+      ],
+      "keywords": [
+        "Madness"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 5721,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "3cc745d2-5021-43ff-ace8-35011011e62a",
+      "scryfallId": "8f54c6ce-fde4-47ef-a106-5c68b4397f99",
+      "name": "Strefan, Maurer Progenitor",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Strefan, Maurer Progenitor",
+          "manaCost": "{2}{B}{R}",
+          "typeLine": "Legendary Creature — Vampire Noble",
+          "oracleText": "Flying\nAt the beginning of your end step, create a Blood token for each player who lost life this turn.\nWhenever Strefan attacks, you may sacrifice two Blood tokens. If you do, you may put a Vampire card from your hand onto the battlefield tapped and attacking. It gains indestructible until end of turn.",
+          "power": "3",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/f/8f54c6ce-fde4-47ef-a106-5c68b4397f99.jpg?1783925008",
+            "large": "https://cards.scryfall.io/large/front/8/f/8f54c6ce-fde4-47ef-a106-5c68b4397f99.jpg?1783925008",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/f/8f54c6ce-fde4-47ef-a106-5c68b4397f99.jpg?1783925008"
+          },
+          "artist": "Chris Rallis"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "B",
+        "R"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 7447,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Blood",
+          "component": "token"
+        },
+        {
+          "name": "Strefan, Maurer Progenitor",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "599c3fd6-3309-4b5d-adec-9c4062848ad5",
+      "scryfallId": "2f053406-d2e4-4443-81f1-025e3b27c65a",
+      "name": "Stromkirk Captain",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Stromkirk Captain",
+          "manaCost": "{1}{B}{R}",
+          "typeLine": "Creature — Vampire Soldier",
+          "oracleText": "First strike\nOther Vampire creatures you control get +1/+1 and have first strike.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/f/2f053406-d2e4-4443-81f1-025e3b27c65a.jpg?1783924943",
+            "large": "https://cards.scryfall.io/large/front/2/f/2f053406-d2e4-4443-81f1-025e3b27c65a.jpg?1783924943",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/f/2f053406-d2e4-4443-81f1-025e3b27c65a.jpg?1783924943"
+          },
+          "artist": "Jana Schirmer & Johannes Voss"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "B",
+        "R"
+      ],
+      "keywords": [
+        "First strike"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 3099,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "67b87332-44e1-4948-9269-5fc8f6107d0e",
+      "scryfallId": "b0e0cecb-4f14-438e-a9d0-c6b19a4126c5",
+      "name": "Stromkirk Condemned",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Stromkirk Condemned",
+          "manaCost": "{B}{B}",
+          "typeLine": "Creature — Vampire Horror",
+          "oracleText": "Discard a card: Vampires you control get +1/+1 until end of turn. Activate only once each turn.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/0/b0e0cecb-4f14-438e-a9d0-c6b19a4126c5.jpg?1783924953",
+            "large": "https://cards.scryfall.io/large/front/b/0/b0e0cecb-4f14-438e-a9d0-c6b19a4126c5.jpg?1783924953",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/0/b0e0cecb-4f14-438e-a9d0-c6b19a4126c5.jpg?1783924953"
+          },
+          "artist": "Magali Villeneuve"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 18114,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "3bdd140b-1406-4d07-8f35-78f2ba92de64",
+      "scryfallId": "b11fa9f0-82d1-4dd6-8f2d-45d73f908277",
+      "name": "Stromkirk Occultist",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Stromkirk Occultist",
+          "manaCost": "{2}{R}",
+          "typeLine": "Creature — Vampire Horror",
+          "oracleText": "Trample\nWhenever this creature deals combat damage to a player, exile the top card of your library. Until end of turn, you may play that card.\nMadness {1}{R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)",
+          "power": "3",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/1/b11fa9f0-82d1-4dd6-8f2d-45d73f908277.jpg?1783908112",
+            "large": "https://cards.scryfall.io/large/front/b/1/b11fa9f0-82d1-4dd6-8f2d-45d73f908277.jpg?1783908112",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/1/b11fa9f0-82d1-4dd6-8f2d-45d73f908277.jpg?1783908112"
+          },
+          "artist": "Magali Villeneuve"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "R"
+      ],
+      "keywords": [
+        "Madness",
+        "Trample"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 10338,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68",
+      "scryfallId": "b233b117-9369-45c1-80c5-cc857386b6be",
+      "name": "Swamp",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Swamp",
+          "manaCost": "",
+          "typeLine": "Basic Land — Swamp",
+          "oracleText": "({T}: Add {B}.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/2/b233b117-9369-45c1-80c5-cc857386b6be.jpg?1791578437",
+            "large": "https://cards.scryfall.io/large/front/b/2/b233b117-9369-45c1-80c5-cc857386b6be.jpg?1791578437",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/2/b233b117-9369-45c1-80c5-cc857386b6be.jpg?1791578437"
+          },
+          "artist": "Maojin Lee"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": null,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "c8b143ad-43ec-4e0d-a440-e348daa31391",
+      "scryfallId": "3b69b12e-ef29-455c-8939-eacf44c6c3f6",
+      "name": "Swiftfoot Boots",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Swiftfoot Boots",
+          "manaCost": "{2}",
+          "typeLine": "Artifact — Equipment",
+          "oracleText": "Equipped creature has hexproof and haste. (It can't be the target of spells or abilities your opponents control. It can attack and {T} no matter when it came under your control.)\nEquip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/b/3b69b12e-ef29-455c-8939-eacf44c6c3f6.jpg?1793021194",
+            "large": "https://cards.scryfall.io/large/front/3/b/3b69b12e-ef29-455c-8939-eacf44c6c3f6.jpg?1793021194",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/b/3b69b12e-ef29-455c-8939-eacf44c6c3f6.jpg?1793021194"
+          },
+          "artist": "Arthur Yuan"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [],
+      "keywords": [
+        "Equip"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 12,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "b2bae7fc-0668-4b34-9cd6-0d80aea52275",
+      "scryfallId": "7e6f1a55-0fec-4b94-9640-9110ca8d0212",
+      "name": "Tainted Peak",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Tainted Peak",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add {C}.\n{T}: Add {B} or {R}. Activate only if you control a Swamp.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/7/e/7e6f1a55-0fec-4b94-9640-9110ca8d0212.jpg?1783909566",
+            "large": "https://cards.scryfall.io/large/front/7/e/7e6f1a55-0fec-4b94-9640-9110ca8d0212.jpg?1783909566",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/7/e/7e6f1a55-0fec-4b94-9640-9110ca8d0212.jpg?1783909566"
+          },
+          "artist": "Tony Szczudlo"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B",
+        "R"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "C",
+        "R"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 502,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "7c439c18-31dc-41fe-b03d-3fca06e6fc0b",
+      "scryfallId": "33d15edb-8d85-4fb4-a9e8-957105ca4511",
+      "name": "Temple of Malice",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Temple of Malice",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\nWhen this land enters, scry 1. (Look at the top card of your library. You may put that card on the bottom.)\n{T}: Add {B} or {R}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/3/33d15edb-8d85-4fb4-a9e8-957105ca4511.jpg?1793197619",
+            "large": "https://cards.scryfall.io/large/front/3/3/33d15edb-8d85-4fb4-a9e8-957105ca4511.jpg?1793197619",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/3/33d15edb-8d85-4fb4-a9e8-957105ca4511.jpg?1793197619"
+          },
+          "artist": "John Di Giovanni"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B",
+        "R"
+      ],
+      "keywords": [
+        "Scry"
+      ],
+      "producedMana": [
+        "B",
+        "R"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 478,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "cfdd5dc6-593e-495a-8cfe-3a56b3c4c7df",
+      "scryfallId": "cd5e9799-00e1-41a9-b5b9-5d5164c71561",
+      "name": "Temple of the False God",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Temple of the False God",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add {C}{C}. Activate only if you control five or more lands.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/c/d/cd5e9799-00e1-41a9-b5b9-5d5164c71561.jpg?1793281644",
+            "large": "https://cards.scryfall.io/large/front/c/d/cd5e9799-00e1-41a9-b5b9-5d5164c71561.jpg?1793281644",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/c/d/cd5e9799-00e1-41a9-b5b9-5d5164c71561.jpg?1793281644"
+          },
+          "artist": "Raphael Lacoste"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "C"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 85,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "82e03151-3990-451c-99cc-c7d386872df2",
+      "scryfallId": "7b01ecb8-02e2-4da2-8bf3-9c3753b23ba4",
+      "name": "Timothar, Baron of Bats",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Timothar, Baron of Bats",
+          "manaCost": "{4}{B}{B}",
+          "typeLine": "Legendary Creature — Vampire Noble",
+          "oracleText": "Ward—Discard a card.\nWhenever another nontoken Vampire you control dies, you may pay {1} and exile it. If you do, create a 1/1 black Bat creature token with flying. It gains \"When this token deals combat damage to a player, sacrifice it and return the exiled card to the battlefield tapped.\"",
+          "power": "4",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/7/b/7b01ecb8-02e2-4da2-8bf3-9c3753b23ba4.jpg?1783913869",
+            "large": "https://cards.scryfall.io/large/front/7/b/7b01ecb8-02e2-4da2-8bf3-9c3753b23ba4.jpg?1783913869",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/7/b/7b01ecb8-02e2-4da2-8bf3-9c3753b23ba4.jpg?1783913869"
+          },
+          "artist": "Jason A. Engle"
+        }
+      ],
+      "cmc": 6,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Ward"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 10089,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Timothar, Baron of Bats",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Bat",
+          "component": "token"
+        }
+      ]
+    },
+    {
+      "oracleId": "584b15f2-6ae9-413a-8b8d-9244dbea4878",
+      "scryfallId": "d3782952-3839-4a94-95bc-716611d3ece6",
+      "name": "Unclaimed Territory",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Unclaimed Territory",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "As this land enters, choose a creature type.\n{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/d/3/d3782952-3839-4a94-95bc-716611d3ece6.jpg?1783903190",
+            "large": "https://cards.scryfall.io/large/front/d/3/d3782952-3839-4a94-95bc-716611d3ece6.jpg?1783903190",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/d/3/d3782952-3839-4a94-95bc-716611d3ece6.jpg?1783903190"
+          },
+          "artist": "Pavel Kolomeyets"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "C",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 251,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "39c10798-9dfc-47a2-9da3-b4038509aebe",
+      "scryfallId": "1df71add-7bb6-4687-bb69-cf4450adb7dc",
+      "name": "Underworld Connections",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Underworld Connections",
+          "manaCost": "{1}{B}{B}",
+          "typeLine": "Enchantment — Aura",
+          "oracleText": "Enchant land\nEnchanted land has \"{T}, Pay 1 life: Draw a card.\"",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/d/1df71add-7bb6-4687-bb69-cf4450adb7dc.jpg?1783924951",
+            "large": "https://cards.scryfall.io/large/front/1/d/1df71add-7bb6-4687-bb69-cf4450adb7dc.jpg?1783924951",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/d/1df71add-7bb6-4687-bb69-cf4450adb7dc.jpg?1783924951"
+          },
+          "artist": "Yeong-Hao Han"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Enchant"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 5362,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "060ae1bb-956a-4264-b405-a33151f31493",
+      "scryfallId": "94eba26e-7c9e-46f3-ad13-aa684f3365cb",
+      "name": "Unstable Obelisk",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Unstable Obelisk",
+          "manaCost": "{3}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add {C}.\n{7}, {T}, Sacrifice this artifact: Destroy target permanent.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/4/94eba26e-7c9e-46f3-ad13-aa684f3365cb.jpg?1783915587",
+            "large": "https://cards.scryfall.io/large/front/9/4/94eba26e-7c9e-46f3-ad13-aa684f3365cb.jpg?1783915587",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/4/94eba26e-7c9e-46f3-ad13-aa684f3365cb.jpg?1783915587"
+          },
+          "artist": "William Wu"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "C"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 5150,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "c9f2f0ae-5869-43dc-a225-4dfe3d37c166",
+      "scryfallId": "6f56b179-dedf-44fc-952a-dec22f30af49",
+      "name": "Urge to Feed",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Urge to Feed",
+          "manaCost": "{B}{B}",
+          "typeLine": "Instant",
+          "oracleText": "Target creature gets -3/-3 until end of turn. You may tap any number of untapped Vampire creatures you control. If you do, put a +1/+1 counter on each of those Vampires.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/6/f/6f56b179-dedf-44fc-952a-dec22f30af49.jpg?1783908706",
+            "large": "https://cards.scryfall.io/large/front/6/f/6f56b179-dedf-44fc-952a-dec22f30af49.jpg?1783908706",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/6/f/6f56b179-dedf-44fc-952a-dec22f30af49.jpg?1783908706"
+          },
+          "artist": "Johann Bodin"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 12045,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "feb244f8-bcb1-44cf-9940-2719221a7309",
+      "scryfallId": "7aff07f9-9528-4149-9af0-f4e3c66c9dc5",
+      "name": "Vampire Nighthawk",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Vampire Nighthawk",
+          "manaCost": "{1}{B}{B}",
+          "typeLine": "Creature — Vampire Shaman",
+          "oracleText": "Flying\nDeathtouch (Any amount of damage this deals to a creature is enough to destroy it.)\nLifelink (Damage dealt by this creature also causes you to gain that much life.)",
+          "power": "2",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/7/a/7aff07f9-9528-4149-9af0-f4e3c66c9dc5.jpg?1787562825",
+            "large": "https://cards.scryfall.io/large/front/7/a/7aff07f9-9528-4149-9af0-f4e3c66c9dc5.jpg?1787562825",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/7/a/7aff07f9-9528-4149-9af0-f4e3c66c9dc5.jpg?1787562825"
+          },
+          "artist": "Jason Chan"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Deathtouch",
+        "Flying",
+        "Lifelink"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 1767,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "e8941499-2b31-417b-b2d2-10a144826703",
+      "scryfallId": "6bf8eff8-6b39-4e5e-b8a9-1da53e837809",
+      "name": "Vampiric Dragon",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Vampiric Dragon",
+          "manaCost": "{6}{B}{R}",
+          "typeLine": "Creature — Vampire Dragon",
+          "oracleText": "Flying\nWhenever a creature dealt damage by this creature this turn dies, put a +1/+1 counter on this creature.\n{1}{R}: This creature deals 1 damage to target creature.",
+          "power": "5",
+          "toughness": "5",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/6/b/6bf8eff8-6b39-4e5e-b8a9-1da53e837809.jpg?1783924944",
+            "large": "https://cards.scryfall.io/large/front/6/b/6bf8eff8-6b39-4e5e-b8a9-1da53e837809.jpg?1783924944",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/6/b/6bf8eff8-6b39-4e5e-b8a9-1da53e837809.jpg?1783924944"
+          },
+          "artist": "Gary Ruddell"
+        }
+      ],
+      "cmc": 8,
+      "colorIdentity": [
+        "B",
+        "R"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 20336,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "3567c3c8-b3c7-45b7-935b-b1fdbc973720",
+      "scryfallId": "71067239-d46f-4201-a91c-6aa4c41fa8b1",
+      "name": "Vandalblast",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Vandalblast",
+          "manaCost": "{R}",
+          "typeLine": "Sorcery",
+          "oracleText": "Destroy target artifact you don't control.\nOverload {4}{R} (You may cast this spell for its overload cost. If you do, change \"target\" in its text to \"each.\")",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/7/1/71067239-d46f-4201-a91c-6aa4c41fa8b1.jpg?1783903232",
+            "large": "https://cards.scryfall.io/large/front/7/1/71067239-d46f-4201-a91c-6aa4c41fa8b1.jpg?1783903232",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/7/1/71067239-d46f-4201-a91c-6aa4c41fa8b1.jpg?1783903232"
+          },
+          "artist": "Javier Charro"
+        }
+      ],
+      "cmc": 1,
+      "colorIdentity": [
+        "R"
+      ],
+      "keywords": [
+        "Overload"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 102,
+      "gameChanger": false,
+      "relatedParts": []
+    }
+  ]
+}
