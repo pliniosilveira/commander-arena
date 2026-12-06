@@ -609,6 +609,15 @@ export const NO_ABILITIES_SUFFIX: Parser<boolean> = map(
   () => true,
 );
 
+/**
+ * " without mana abilities" (Midnight Arsonist, CR 605.1): the object has no mana ability, activated or triggered, printed or given; the engine's `ObjectFilter.noManaAbilities`. Plural
+ * only: the singular is "without a mana ability", which is not read.
+ */
+export const NO_MANA_ABILITIES_SUFFIX: Parser<boolean> = map(
+  pattern(new RegExp(` without mana abilities${BOUNDARY}`, 'iu')),
+  () => true,
+);
+
 /** What " with flying" and " without flying" say (stage P29, D-133): the keyword, and whether it is had or not. */
 export interface KeywordSuffix {
   readonly has: boolean;
@@ -700,6 +709,7 @@ export function permanentPhrase(
     compared: Comparison | undefined;
     keyword: KeywordSuffix | undefined;
     noAbilities: boolean;
+    noManaAbilities: boolean;
     manaValueX: boolean;
     damaged: boolean;
     counter: true | string | undefined;
@@ -739,8 +749,11 @@ export function permanentPhrase(
     // "creatures you control with no abilities" (Ruxa, Patient Professor, CR 113.12).
     const noAbilities = optional(quiet(NO_ABILITIES_SUFFIX), false)(ctx, keyword.pos);
     if (!noAbilities.ok) return noAbilities;
+    // "artifacts without mana abilities" (Midnight Arsonist, CR 605.1).
+    const noManaAbilities = optional(quiet(NO_MANA_ABILITIES_SUFFIX), false)(ctx, noAbilities.pos);
+    if (!noManaAbilities.ok) return noManaAbilities;
     // "whose controller was dealt combat damage by ~ this turn" (stage P31).
-    const damaged = optional(quiet(DAMAGED_BY_SOURCE), false)(ctx, noAbilities.pos);
+    const damaged = optional(quiet(DAMAGED_BY_SOURCE), false)(ctx, noManaAbilities.pos);
     if (!damaged.ok) return damaged;
     // "creatures you control with a counter on it" (stage P32).
     const counter = optional(quiet(counterSuffix(plural)), undefined)(ctx, damaged.pos);
@@ -766,6 +779,7 @@ export function permanentPhrase(
         compared.value !== undefined ||
         keyword.value !== undefined ||
         noAbilities.value ||
+        noManaAbilities.value ||
         counter.value !== undefined ||
         noCounter.value !== undefined ||
         aboveBase.value ||
@@ -786,6 +800,7 @@ export function permanentPhrase(
         compared: compared.value,
         keyword: keyword.value,
         noAbilities: noAbilities.value,
+        noManaAbilities: noManaAbilities.value,
         manaValueX: manaValueX.value,
         damaged: damaged.value,
         counter: counter.value,
@@ -832,6 +847,7 @@ export function permanentPhrase(
         compared,
         keyword,
         noAbilities,
+        noManaAbilities,
         manaValueX,
         damaged,
         counter,
@@ -864,6 +880,7 @@ export function permanentPhrase(
           ...(chosen === undefined ? {} : { chosen }),
           ...(notChosenType ? { notChosenType: true as const } : {}),
           ...(manaValueX ? { manaValueX: true as const } : {}),
+          ...(noManaAbilities ? { noManaAbilities: true as const } : {}),
           ...(damaged ? { controllerDamagedBySource: true as const } : {}),
           ...(counter === undefined ? {} : { hasCounter: counter }),
           ...(noCounter === undefined ? {} : { noCounter }),

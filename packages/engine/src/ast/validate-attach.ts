@@ -142,6 +142,13 @@ export function checkStaticSubject(
       }
       // CR 113.12, 613.8 (Ruxa): "with no abilities" is read after layer 6, so only an effect that gives no ability may name it: a "+N/+N" or a rule about combat. One that gave an ability
       // would take its own subject out of the group as it applied.
+      if (filterSome(s.filter, (f) => f.noManaAbilities !== undefined)) {
+        issue(
+          out,
+          `${path}.filter`,
+          'a static ability cannot name "without mana abilities" in its subject: it is read after layer 6 (CR 605.1, 613.8)',
+        );
+      }
       if (!allowNoAbilities && filterSome(s.filter, (f) => f.noAbilities !== undefined)) {
         issue(
           out,

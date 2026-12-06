@@ -43,7 +43,7 @@ import { abilitiesHaveKeyword } from './keywords';
 import { manaValueOfCost } from './mana-value';
 import { commanderCardOf, successorsOf } from './melded';
 import { isModified } from './modified';
-import { hasNoAbilities } from './no-abilities';
+import { hasNoAbilities, hasNoManaAbilities } from './no-abilities';
 import { playerCanBeTargetedBy } from './player-protection';
 import { playerStatOf } from './player-stat';
 import { hasProtectionFrom } from './protection';
@@ -181,6 +181,9 @@ function describeObject(state: GameState, obj: GameObject): FilterSubject {
         get noAbilities() {
           return hasNoAbilities(state, lki.object, lki.abilities);
         },
+        get noManaAbilities() {
+          return hasNoManaAbilities(lki.abilities);
+        },
         get commander() {
           return isCommanderObject(state, lki.object);
         },
@@ -214,6 +217,10 @@ function describeObject(state: GameState, obj: GameObject): FilterSubject {
     // CR 113.12: only a filter that says "with no abilities" reads it.
     get noAbilities() {
       return hasNoAbilities(state, obj, d.abilities);
+    },
+    // CR 605.1: only a filter that says "without mana abilities" reads it.
+    get noManaAbilities() {
+      return hasNoManaAbilities(d.abilities);
     },
     get commander() {
       return isCommanderObject(state, obj);

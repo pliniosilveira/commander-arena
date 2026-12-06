@@ -307,6 +307,8 @@ export interface IrFilter {
   readonly notKeywords?: readonly string[];
   /** "with no abilities" (Ruxa, Patient Professor, CR 113.12): the object has no rules text at all; the engine's `ObjectFilter.noAbilities`. */
   readonly noAbilities?: true;
+  /** "without mana abilities" (Midnight Arsonist, CR 605.1): the object has no mana ability; the engine's `ObjectFilter.noManaAbilities`. */
+  readonly noManaAbilities?: true;
   /** For cards outside the battlefield this reads as the owner (CR 400.3, 404.1). */
   readonly controller?:
     | 'you'
@@ -1146,6 +1148,8 @@ export interface IrCondition extends IrNode {
         readonly kind: 'thePlayerIs';
         readonly opponent?: true;
         readonly cardsInHand?: IrComparison;
+        /** "they control a commander" (Crimson Honor Guard, CR 903.3d): the player controls a permanent that is a commander. */
+        readonly controlsCommander?: true;
       }
     // "that player controls more lands than you" (stage P68, D-229, CR 603.4): the controller of the permanent the event is about has more of the stat; with a
     // trigger about a player (a step of an opponent's turn) the lowering reads it of that player instead (`triggerPlayerHasMore`)

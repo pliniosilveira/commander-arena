@@ -550,6 +550,9 @@ export function checkFilter(
   if (f.noAbilities !== undefined && f.noAbilities !== true) {
     issue(out, `${path}.noAbilities`, 'noAbilities must be true when present');
   }
+  if (f.noManaAbilities !== undefined && f.noManaAbilities !== true) {
+    issue(out, `${path}.noManaAbilities`, 'noManaAbilities must be true when present');
+  }
   if (f.hasMadness !== undefined && f.hasMadness !== true) {
     issue(out, `${path}.hasMadness`, 'hasMadness must be true when present');
   }
@@ -1257,7 +1260,10 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
  * count in a static ability counts, before the abilities are settled (layer 6 itself would depend on them, CR 613.8).
  */
 export const readsKeywords = (f: ObjectFilter): boolean =>
-  f.keywords !== undefined || f.notKeywords !== undefined || f.noAbilities !== undefined;
+  f.keywords !== undefined ||
+  f.notKeywords !== undefined ||
+  f.noAbilities !== undefined ||
+  f.noManaAbilities !== undefined;
 
 export function filterSome(f: ObjectFilter, test: (f: ObjectFilter) => boolean): boolean {
   return test(f) || (Array.isArray(f.anyOf) && f.anyOf.some((m) => filterSome(m, test)));
@@ -5295,6 +5301,7 @@ export function checkCondition(
       );
       break;
     case 'triggerPlayerIsOpponent':
+    case 'triggerPlayerControlsCommander':
       // CR 603.2b, 608.2c: read as the instruction comes up, from the player the event is about: only in a conditional effect of a trigger about a player (`checkEffectCondition`).
       issue(
         out,
@@ -7263,6 +7270,7 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
       }
       break;
     case 'triggerPlayerIsOpponent':
+    case 'triggerPlayerControlsCommander':
     case 'triggerPlayerStat':
       // CR 603.2b, 402.1, 608.2c (Fevered Visions): "if the player is your opponent and has four or more cards in hand": the player the event is about.
       if (scope.triggerPlayer !== true) {

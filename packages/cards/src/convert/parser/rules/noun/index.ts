@@ -1065,6 +1065,8 @@ export const NOUN_TARGET_PERMANENT = defineRule<IrNoun>({
     'target creature token you control',
     'up to one target creature token you control',
     'target creature without flying',
+    // Midnight Arsonist (CR 605.1): an artifact with no mana ability.
+    'up to two target artifacts without mana abilities',
     'up to three target nonattacking creatures',
     'target creature an opponent controls with mana value 3 or greater',
     'target nonland permanent with mana value 2 or less',

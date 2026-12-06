@@ -121,6 +121,8 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:keywords',
   // Quantum Quandrix deck (Ruxa, Patient Professor): "with no abilities", the engine's `ObjectFilter.noAbilities`.
   'selector:noAbilities',
+  // Vampiric Bloodline deck (Midnight Arsonist): "without mana abilities", the engine's `ObjectFilter.noManaAbilities`.
+  'selector:noManaAbilities',
   'selector:triggerPlayer',
   'selector:triggerAttackedPlayer',
   'selector:triggerDamagedPlayers',
@@ -345,6 +347,8 @@ function lowerFilterAt(
   if (keywords.length > 0 || notKeywords.length > 0) parts.push('selector:keywords');
   // CR 113.12 (Ruxa, Patient Professor): "with no abilities".
   if (filter.noAbilities === true) parts.push('selector:noAbilities');
+  // CR 605.1 (Midnight Arsonist): "without mana abilities".
+  if (filter.noManaAbilities === true) parts.push('selector:noManaAbilities');
   // D-139 (stage P31): "attacking creatures" (CR 508.1k), a number of colors (CR 105.2).
   if (filter.attacking === true) parts.push('selector:attacking');
   if (filter.notAttacking === true) parts.push('selector:notAttacking');
@@ -784,6 +788,7 @@ function lowerFilterAt(
     ...(keywords.length > 0 ? { keywords } : {}),
     ...(notKeywords.length > 0 ? { notKeywords } : {}),
     ...(filter.noAbilities === true ? { noAbilities: true as const } : {}),
+    ...(filter.noManaAbilities === true ? { noManaAbilities: true as const } : {}),
     // "another creature": not the source itself (CR 109.1); the noun says it, not the filter.
     ...(noun.other && !inner ? { other: true } : {}),
     // A member of an `anyOf` may leave the source out on its own ("... and other Zombies you control", stage P29).
@@ -1042,7 +1047,9 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
     noun.det === 'target' &&
     noun.count?.kind === 'x' &&
     noun.upTo === true &&
-    noun.rule === 'noun.up-to-x-target-graveyard-cards' &&
+    // Midnight Arsonist (CR 107.3c, 603.3d): "destroy up to X target artifacts without mana abilities, where X is the number of Vampires you control", targets on the battlefield too.
+    (noun.rule === 'noun.up-to-x-target-graveyard-cards' ||
+      noun.rule === 'noun.target-permanent') &&
     ctx.xIs !== null &&
     ctx.owner === 'ability' &&
     ctx.triggeredBody;
