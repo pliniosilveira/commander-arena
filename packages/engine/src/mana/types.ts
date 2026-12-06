@@ -20,6 +20,10 @@ export type ManaRestriction =
   /** May be spent only on activated abilities. */
   | { readonly kind: 'abilitiesOnly' }
   /**
+   * "This mana can't be spent to cast a nonartifact spell" (CR 106.6; Powerstone): a spell must have one of these card types; any ability and any special action may take it.
+   */
+  | { readonly kind: 'noSpellsWithout'; readonly types: readonly string[] }
+  /**
    * May be spent only on a cost that contains {X} (CR 106.6, 107.3; "Spend this mana only on costs that contain {X}", Elementalist's Palette): the mana cost of a spell or the
    * activation cost of an ability with an {X} in it.
    */

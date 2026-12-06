@@ -649,6 +649,7 @@ export const NOUN_A_TOKEN = defineRule<IrNoun>({
     'a token',
     'another token',
     'two tokens',
+    'two artifact tokens',
     'an artifact token',
     'a creature token',
     // Glass-Cast Heart (CR 111.1, 205.3m): a token of a subtype, one or a count of two or more.
@@ -658,6 +659,10 @@ export const NOUN_A_TOKEN = defineRule<IrNoun>({
   ],
   rejects: [
     'a Blood tokens',
+    'two artifact token',
+    'two artifacts tokens',
+    'two nonartifact tokens',
+    'one artifact tokens',
     'one Blood token',
     'two Blood token',
     'a Bloodtoken',
@@ -683,6 +688,22 @@ export const NOUN_A_TOKEN = defineRule<IrNoun>({
           bare(
             'a',
             { token: true, raw: 'tokens' },
+            {
+              count: { kind: 'number', value: count.value, span: count.span },
+              plural: true,
+            },
+          ),
+      ),
+      // Tawnos, Solemn Survivor (CR 111.1, 205.2a, 701.21a): "two artifact tokens": a count of tokens with that card type.
+      map(
+        sequence(
+          spanned(satisfy(quantity, (n) => n >= 2)),
+          pattern(new RegExp(` (artifact|creature|enchantment|land) tokens${BOUNDARY}`, 'iu')),
+        ),
+        ([count, m]) =>
+          bare(
+            'a',
+            { token: true, types: [(m[1] ?? '').toLowerCase()], raw: 'tokens' },
             {
               count: { kind: 'number', value: count.value, span: count.span },
               plural: true,
