@@ -10477,6 +10477,8 @@ export type Replacement =
    * With `recipients`, only damage dealt to the opponents of the controller (every opponent, at any number of seats, CR 102.2): `opponentPlayers` "to an opponent" (Fiendish Duo:
    * players only), `opponents` "to an opponent or a permanent an opponent controls" (Gisela, Blade of Goldnight: also a creature, planeswalker or battle such an opponent
    * controls). Then `sources` names no controller: the source is any source, whoever controls it, and the doubled damage is still dealt by it (CR 120.3).
+   * With no `recipients` and no controller in `sources` ("If a source would deal damage to a permanent or player, it deals double that damage ... instead", Dictate of the Twin Gods): any
+   * source, whoever controls it, to any player or permanent, the controller's own included; two of them quadruple the damage (CR 614.5, 616.1).
    * `chosenPlayer` (Sawhorn Nemesis, CR 607.2d, 614.1a): "to the chosen player or a permanent they control": only the player the permanent with the ability chose as it entered
    * (`asEntersChoose` of `player`) and the creatures, planeswalkers and battles that player controls; nothing applies when no player was chosen.
    */

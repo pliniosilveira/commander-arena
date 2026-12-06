@@ -40,6 +40,9 @@ function checkDamageBonus(
         'with recipients the source is any source: no controller',
       );
     }
+  } else if (r.kind === 'damageDouble' && r.sources.controller === undefined) {
+    // "If a source would deal damage to a permanent or player, it deals double that damage ... instead" (Dictate of the Twin Gods, CR 614.1a, 120.3): any source, whoever
+    // controls it, to any recipient. A filter of a color or type without a controller is read the same way (`damageSourceMatches` with no controller test).
   } else if (r.sources.controller !== 'you') {
     issue(
       out,

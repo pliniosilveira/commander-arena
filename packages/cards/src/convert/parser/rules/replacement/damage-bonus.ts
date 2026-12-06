@@ -293,6 +293,51 @@ export const REPLACEMENT_DAMAGE_DOUBLE = defineRule<IrAbility>({
 });
 
 /**
+ * `replacement.damage-double-any`: "If a source would deal damage to a permanent or player, it deals double that damage to that permanent or player instead." (Dictate of the Twin Gods;
+ * CR 614.1a, 120.3, 616.1). The engine's `damageDouble` of any source, whoever controls it, to any permanent or player (no recipients, no controller). Not read: a source of a controller,
+ * color or type, other recipients, other multipliers, only combat damage, and a missing period.
+ */
+export const REPLACEMENT_DAMAGE_DOUBLE_ANY = defineRule<IrAbility>({
+  id: 'replacement.damage-double-any',
+  family: 'replacement',
+  leading: ['if'],
+  cites: [
+    'CR 614.1a (Replacement Effects)',
+    'CR 120.3 (Damage)',
+    'CR 616.1 (Interaction of Replacement and/or Prevention Effects)',
+  ],
+  examples: [
+    'If a source would deal damage to a permanent or player, it deals double that damage to that permanent or player instead.',
+  ],
+  rejects: [
+    'If a source would deal damage to a permanent or player, it deals double that damage to that permanent or player instead',
+    'If a source you control would deal damage to a permanent or player, it deals double that damage to that permanent or player instead.',
+    'If a red source would deal damage to a permanent or player, it deals double that damage to that permanent or player instead.',
+    'If a source would deal damage to a player, it deals double that damage to that player instead.',
+    'If a source would deal combat damage to a permanent or player, it deals double that damage to that permanent or player instead.',
+    'If a source would deal damage to a permanent or player, it deals triple that damage to that permanent or player instead.',
+    'If a source would deal damage to a permanent or player, it deals double that damage to that permanent or player instead. Draw a card.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'replacement.damage-double-any';
+    const body = literal(
+      'if a source would deal damage to a permanent or player, it deals double that damage to that permanent or player instead.',
+    )(ctx, pos);
+    if (!body.ok) return body;
+    const span = { start: pos, end: body.pos };
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'damageDouble',
+      args: { sources: damageSources({ raw: 'source' }, span, id) },
+      optional: false,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: body.pos };
+  },
+});
+
+/**
  * `replacement.damage-double-opponents`: "If a source would deal damage to an opponent, it deals double that damage to that player instead." (Fiendish Duo) and "If a source would deal
  * damage to an opponent or a permanent an opponent controls, that source deals double that damage to that player or permanent instead." (Gisela, Blade of Goldnight; CR 614.1a, 102.2,
  * 120.3, 616.1). The engine's `damageDouble` with `recipients`: any source, whoever controls it, doubled for every opponent of the controller (and, in the second form, for the
@@ -396,5 +441,6 @@ export const DAMAGE_BONUS_REPLACEMENT_RULES = [
   REPLACEMENT_DAMAGE_BONUS,
   REPLACEMENT_DAMAGE_BONUS_NONCOMBAT,
   REPLACEMENT_DAMAGE_DOUBLE,
+  REPLACEMENT_DAMAGE_DOUBLE_ANY,
   REPLACEMENT_DAMAGE_DOUBLE_OPPONENTS,
 ].map(quietly);
