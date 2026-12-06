@@ -246,8 +246,9 @@ test('the preview of a modal double-faced card in the hand turns to its back fac
       await flip.dispatchEvent('click', undefined, { timeout: 1000 });
     }
     await expect(cardName).toHaveText('Ridge Pass', { timeout: 1000 });
+    // A tap on the button does not close the panel (checked in the same attempt, so a lift of the hand card in between cannot hide it).
+    await expect(preview).toBeVisible({ timeout: 1000 });
   }).toPass();
-  await expect(preview).toBeVisible();
 
   // Another card of the hand takes the panel; the double-faced card is face up again when it comes back.
   await page.locator('.board-hand-card').filter({ hasNotText: 'Ridge Drake' }).first().hover();

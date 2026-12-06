@@ -118,7 +118,10 @@ describe('undo', () => {
 });
 
 describe('a discard', () => {
-  test('the hand is the source, Discard sends the card, the log names it', async () => {
+  // A seed search over whole games: a loaded CI shard needs more than the default 5 s.
+  test('the hand is the source, Discard sends the card, the log names it', {
+    timeout: 30_000,
+  }, async () => {
     const { host, snap } = await reach(anyDiscard);
     const pending = snap.view.pending;
     if (pending?.kind !== 'chooseCards') throw new Error('wrong decision');

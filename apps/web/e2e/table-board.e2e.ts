@@ -195,18 +195,26 @@ test('an opponent who lost is taken off the board and the others share the room'
   await expect(page.getByText('Opponent 3', { exact: true }).first()).toBeVisible();
   // Side by side in the top row, each at least half the table wide (a mat grows with its cards, so
   // the two need not be equally wide).
-  const [a, b] = await opponentMats(page).evaluateAll((els) =>
-    els.map((el) => {
-      const r = el.getBoundingClientRect();
-      return { top: r.top, left: r.left, width: r.width };
-    }),
-  );
-  const board = await page.locator('.table-board').boundingBox();
-  const half = (board?.width ?? 0) / 2;
+  const read = async () => {
+    const [a, b] = await opponentMats(page).evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { top: r.top, left: r.left, width: r.width };
+      }),
+    );
+    const board = await page.locator('.table-board').boundingBox();
+    return { a, b, half: (board?.width ?? 0) / 2 };
+  };
+  // The layout settles after the first paint (a loaded runner measures it earlier): read until it has.
+  await expect
+    .poll(async () => {
+      const { a, b, half } = await read();
+      return (a?.width ?? 0) >= half * 0.95 && (b?.width ?? 0) >= half * 0.95;
+    })
+    .toBe(true);
+  const { a, b } = await read();
   expect(a?.top).toBeCloseTo(b?.top ?? Number.NaN, 0);
   expect(b?.left ?? 0).toBeGreaterThan(a?.left ?? 0);
-  expect(a?.width ?? 0).toBeGreaterThanOrEqual(half * 0.95);
-  expect(b?.width ?? 0).toBeGreaterThanOrEqual(half * 0.95);
   await page.screenshot({ path: 'test-results/table-eliminated.png' });
 });
 

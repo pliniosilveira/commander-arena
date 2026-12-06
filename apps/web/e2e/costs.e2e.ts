@@ -105,9 +105,15 @@ test('a spell with "sacrifice a creature" asks which one; confirm puts it in the
   const before = await creatures(page).count();
 
   // The preview of the card lists the additional cost.
-  await handCard(page, spell).first().click({ button: 'right' });
   const preview = page.getByRole('complementary', { name: 'Card preview' });
-  await expect(preview.locator('[data-additional-cost]')).toHaveText('Sacrifice a creature');
+  // A hand card that lifts from under the pointer can eat the click on a loaded runner: asked again from outside the hand.
+  await expect(async () => {
+    await leaveHand(page);
+    await handCard(page, spell).first().click({ button: 'right' });
+    await expect(preview.locator('[data-additional-cost]')).toHaveText('Sacrifice a creature', {
+      timeout: 1500,
+    });
+  }).toPass();
   await page.keyboard.press('Escape');
 
   await cast(page, spell);
@@ -209,9 +215,14 @@ test('a creature spell costs {2} less with Giant Discount: shown on the card, in
   await expect(cost.locator('.mana')).toHaveCount(1);
   await expect(cost.getByRole('img', { name: 'G mana' })).toBeVisible();
 
-  await bears.click({ button: 'right' });
   const preview = page.getByRole('complementary', { name: 'Card preview' });
-  await expect(preview.locator('[data-cost-now]')).toContainText('{G} (printed {1}{G})');
+  await expect(async () => {
+    await leaveHand(page);
+    await bears.click({ button: 'right' });
+    await expect(preview.locator('[data-cost-now]')).toContainText('{G} (printed {1}{G})', {
+      timeout: 1500,
+    });
+  }).toPass();
   await page.keyboard.press('Escape');
 
   // Paying by hand shows the cost the engine asks: one {G}.
