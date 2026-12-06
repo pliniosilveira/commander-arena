@@ -198,8 +198,10 @@ test('an opponent who lost is taken off the board and the others share the room'
   const read = async () => {
     const [a, b] = await opponentMats(page).evaluateAll((els) =>
       els.map((el) => {
+        // The camera may zoom the table out to show every board whole (`universe-camera.ts`, on a runner whose fonts make
+        // the mats taller than here): the layout width is read, which the zoom does not scale.
         const r = el.getBoundingClientRect();
-        return { top: r.top, left: r.left, width: r.width };
+        return { top: r.top, left: r.left, width: (el as HTMLElement).offsetWidth };
       }),
     );
     const board = await page.locator('.table-board').boundingBox();
@@ -221,9 +223,10 @@ test('an opponent who lost is taken off the board and the others share the room'
 test('the last opponent left takes the whole top row', async ({ page }) => {
   await show(page, 3, 1440, 900, [1, 3]);
   await expect(opponentMats(page)).toHaveCount(1);
-  const opp = await opponentMats(page).boundingBox();
+  const opp = await opponentMats(page).evaluate((el) => (el as HTMLElement).offsetWidth);
   const board = await page.locator('.table-board').boundingBox();
-  expect((opp?.width ?? 0) / (board?.width ?? 1)).toBeCloseTo(1, 1);
+  // The layout width: the camera may have zoomed the table out, which scales the drawn width but not this one.
+  expect(opp / (board?.width ?? 1)).toBeCloseTo(1, 1);
 });
 
 test('the strip shows the command zone: the commander card, and the tax that opens the popup', async ({
