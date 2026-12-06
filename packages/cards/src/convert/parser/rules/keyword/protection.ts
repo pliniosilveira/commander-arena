@@ -1,7 +1,7 @@
 /**
  * "Protection from black", "protection from red and from blue" (CR 702.16: protection from a color; stage P68, D-229). One keyword with the colors it names,
  * read by `keyword.line` in a list with the keywords without a parameter ("Flying, protection from black"). Protection from a quality that is not a color
- * (a card type, a player, everything, monocolored) is not read.
+ * (a player, everything, monocolored) is not read. A card type in the plural ("protection from creatures") is read as a printed keyword too.
  */
 import { choice, fail, type Parser, pattern } from '../../combinators';
 import type { IrKeyword } from '../../ir/types';
@@ -103,6 +103,13 @@ export function protectionKeyword(rule: string): Parser<IrKeyword> {
       name: 'protection',
       params: [],
       colors,
+    })),
+    // Teysa, Envoy of Ghosts (CR 702.16a, 205.2a): "protection from creatures", a card type said in the plural.
+    node<string[], IrKeyword>(rule, PROTECTION_CARD_TYPES, (cardTypes) => ({
+      kind: 'keyword',
+      name: 'protection',
+      params: [],
+      cardTypes,
     })),
     node<RegExpExecArray, IrKeyword>(rule, PROTECTION_MULTICOLORED, () => ({
       kind: 'keyword',

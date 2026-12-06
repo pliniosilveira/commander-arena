@@ -1,8 +1,8 @@
 /**
  * Effect rule of the Multiverse Reforged deck (issue 81, Plan for All Outcomes): the owner of a permanent puts it on the top or the bottom of their library.
  */
-import { literal, sequence } from '../../combinators';
-import type { IrNoun } from '../../ir/types';
+import { literal, pattern, sequence } from '../../combinators';
+import type { IrAmount, IrNoun } from '../../ir/types';
 import { defineRule, family } from '../registry';
 import { type Clauses, single } from './operands';
 
@@ -46,4 +46,50 @@ export const EFFECT_OWNER_PUTS_ON_LIBRARY = defineRule<Clauses>({
   ),
 });
 
-export const OWNER_LIBRARY_EFFECT_RULES = [EFFECT_OWNER_PUTS_ON_LIBRARY];
+const SHUFFLE_DRAW_ID = 'effect.owner-shuffles-draws';
+
+/**
+ * `effect.owner-shuffles-draws`: "the owner of target nonland permanent shuffles it into their library, then draws two cards" (Oblation; CR 108.3, 701.24, 121.1, 111.7: the owner of the
+ * permanent, not its controller, shuffles it into their own library, which is shuffled even when it was a token and nothing went in, and then draws). The engine's `moveToZone` to the
+ * library, `shuffle` and `draw` of the owner of the target. Not read: the controller, another place, no "then draws", a count that is not a number of cards, a group, text after it.
+ */
+export const EFFECT_OWNER_SHUFFLES_DRAWS = defineRule<Clauses>({
+  id: SHUFFLE_DRAW_ID,
+  family: 'effect',
+  leading: ['the'],
+  cites: [
+    'CR 108.3 (Objects)',
+    'CR 701.24 (Shuffle)',
+    'CR 121.1 (Drawing a Card)',
+    'CR 111.7 (Tokens)',
+  ],
+  examples: [
+    'the owner of target nonland permanent shuffles it into their library, then draws two cards',
+    'the owner of target creature shuffles it into their library, then draws a card',
+  ],
+  rejects: [
+    'the owner of target creature shuffles it into their library',
+    'the owner of target creature shuffles it into their library, then draws',
+    'the owner of target creature puts it on their choice of the top or bottom of their library',
+    'the controller of target creature shuffles it into their library, then draws two cards',
+    'the owner of each creature shuffles it into their library, then draws two cards',
+    'the owner of target creature shuffles it into their library, then draws two cards and loses 2 life',
+    'the owner of target creature shuffles it into your library, then draws two cards',
+  ],
+  parse: single(
+    SHUFFLE_DRAW_ID,
+    sequence(
+      literal('the owner of '),
+      family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+      literal(' shuffles it into their library, then draws '),
+      family<IrAmount>('amount', { only: ['amount.number', 'amount.article'] }),
+      pattern(/ cards?(?![\p{L}\p{N}])/iu),
+    ),
+    ([, objects, , amount]) => ({ verb: 'ownerShufflesDraws', args: { objects, amount } }),
+  ),
+});
+
+export const OWNER_LIBRARY_EFFECT_RULES = [
+  EFFECT_OWNER_PUTS_ON_LIBRARY,
+  EFFECT_OWNER_SHUFFLES_DRAWS,
+];

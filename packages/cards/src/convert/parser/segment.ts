@@ -680,13 +680,16 @@ const MAY_CAST_THE_COPIES = /^you may cast the copies without paying their mana 
  * (`effect.opponents-may-create-tokens`).
  */
 const EACH_OPPONENT_MAY_CREATE = /^each opponent may create [^.]*\.$/i;
+/** "At the beginning of your upkeep, each opponent may create a Treasure token. For each opponent who does, you create a Treasure token." (Tempting Contract): the same offer in a triggered ability. */
+const TRIGGER_EACH_OPPONENT_MAY_CREATE =
+  /^(?:at|when|whenever) [^,.]*, each opponent may create [^.]*\.$/i;
 /**
  * "Its controller may pay 1 life. If they do, they draw a card." (Gix, Yawgmoth Praetor, issue 101, CR 118.3, 608.2c): the offer to another player than the controller of the ability and what
  * the payment buys, one instruction (`effect.its-controller-may-pay-draw`).
  */
 const ITS_CONTROLLER_MAY_PAY = /^its controller may pay [^.]*\.$/i;
 const IF_THEY_DO_THEY_DRAW = /^if they do, they draw [^.]*\.$/i;
-const FOR_EACH_OPPONENT_WHO_DOES_CREATE = /^for each opponent who does, create [^.]*\.$/i;
+const FOR_EACH_OPPONENT_WHO_DOES_CREATE = /^for each opponent who does, (?:you )?create [^.]*\.$/i;
 const MAY_CAST_THE_COPY = /^you may cast the copy without paying its mana cost\.$/i;
 /**
  * "Exile up to one target instant or sorcery card from defending player's graveyard. If you do, copy it. You may cast the copy by paying {3} rather than paying its mana cost." (Blue Mage's
@@ -1262,6 +1265,13 @@ const MAY_HAVE_TARGET_LAND_BECOME =
 const BECOMES_LAND_CREATURE =
   /(?:^|: )until end of turn, ~ becomes an? (?:\d+|X)\/(?:\d+|X) [^.]*\.$/i;
 const ITS_STILL_A_LAND = /^it['’]s still a land\.$/i;
+/**
+ * "Until end of turn, ~ becomes a Human Soldier creature with power and toughness each equal to the number of loyalty counters on him and gains indestructible. He's still a planeswalker."
+ * (Gideon, Champion of Justice, CR 205.1b): the second sentence says the types are added to, so the two are read as one (`effect.lead-becomes-creature-counters`).
+ */
+const BECOMES_CREATURE_COUNTERS =
+  /(?:^|: )until end of turn, ~ becomes an? [^.]* creature with power and toughness each equal to the number of loyalty counters on (?:~|him|her|it) and gains [^.]*\.$/i;
+const HES_STILL_A_PLANESWALKER = /^(?:he|she|it)['’]s still a planeswalker\.$/i;
 /** "Whenever ~ or another enchantment you control enters, until end of turn, ~ becomes a legendary 6/6 Nightmare God creature with menace and deathtouch. It's still an enchantment." (Cacophony Unleashed, issue 131, CR 205.1b): the second sentence keeps the type. */
 const BECOMES_LEGENDARY_CREATURE =
   /(?:^|, )until end of turn, ~ becomes a legendary \d+\/\d+ [^.]* creature with [^.]*\.$/i;
@@ -2041,6 +2051,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, ALL_LANDS_BECOME) && said(b, THEY_ARE_STILL)) ||
         (said(a, MAY_HAVE_TARGET_LAND_BECOME) && said(b, ITS_STILL_A_LAND)) ||
         (said(a, BECOMES_LAND_CREATURE) && said(b, ITS_STILL_A_LAND)) ||
+        (said(a, BECOMES_CREATURE_COUNTERS) && said(b, HES_STILL_A_PLANESWALKER)) ||
         (said(a, BECOMES_LEGENDARY_CREATURE) && said(b, ITS_STILL_AN_ARTIFACT_OR_ENCHANTMENT)) ||
         (said(a, IT_BECOMES_LAND_CREATURE) && said(b, ITS_STILL_A_LAND)) ||
         (said(a, RETURN_IT_FACE_DOWN) && said(b, ITS_A_FOREST_LAND)) ||
@@ -2089,7 +2100,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, PREVENT_ALL_SENTENCE) && said(b, FOR_EACH_PREVENTED_SENTENCE)) ||
         (said(a, EXILE_AND_COPY_IT) && said(b, MAY_CAST_THE_COPY)) ||
         (said(a, ITS_CONTROLLER_MAY_PAY) && said(b, IF_THEY_DO_THEY_DRAW)) ||
-        (said(a, EACH_OPPONENT_MAY_CREATE) && said(b, FOR_EACH_OPPONENT_WHO_DOES_CREATE)) ||
+        ((said(a, EACH_OPPONENT_MAY_CREATE) || said(a, TRIGGER_EACH_OPPONENT_MAY_CREATE)) &&
+          said(b, FOR_EACH_OPPONENT_WHO_DOES_CREATE)) ||
         (said(a, EXILE_CARD_SENTENCE) && said(b, FOR_EACH_EXILED_COPY_IT)) ||
         (said(a, COPY_EACH_EXILED_WITH) && said(b, MAY_CAST_ANY_COPIES)) ||
         (said(a, PAY_REFLEXIVE_AND_COPY_THEM) && said(b, MAY_CAST_ANY_COPIES)) ||

@@ -29,6 +29,8 @@ export function optionText(
     | 'lifePaid'
     | 'player'
     | 'cardName'
+    | 'secretOpponent'
+    | 'opponentControl'
     | 'attackTarget'
     | 'assignOpponent'
     | 'clashOpponent'
@@ -44,13 +46,20 @@ export function optionText(
     | 'vote'
     | 'protectionColor'
     | 'resolvingColor'
+    | 'manaColor'
+    | 'resolvingValue'
     | 'protectionCardType'
     | 'counterPick'
     | 'drawRevealKind',
   option: string,
 ): string {
   // D-451: "gains protection from the color of your choice", answered with a color letter.
-  if (purpose === 'color' || purpose === 'protectionColor' || purpose === 'resolvingColor') {
+  if (
+    purpose === 'color' ||
+    purpose === 'protectionColor' ||
+    purpose === 'resolvingColor' ||
+    purpose === 'manaColor'
+  ) {
     return colorName(option);
   }
   if (purpose === 'riot') return riotAnswerText(option);
@@ -61,6 +70,8 @@ export function optionText(
     purpose === 'clashOpponent' ||
     purpose === 'playerChoice' ||
     purpose === 'player' ||
+    purpose === 'secretOpponent' ||
+    purpose === 'opponentControl' ||
     purpose === 'protector' ||
     purpose === 'chooseOpponent'
   ) {
@@ -85,6 +96,8 @@ export function purposeNoun(
     | 'lifePaid'
     | 'player'
     | 'cardName'
+    | 'secretOpponent'
+    | 'opponentControl'
     | 'attackTarget'
     | 'assignOpponent'
     | 'clashOpponent'
@@ -102,6 +115,8 @@ export function purposeNoun(
     | 'meldOrder'
     | 'protectionColor'
     | 'resolvingColor'
+    | 'manaColor'
+    | 'resolvingValue'
     | 'protectionCardType'
     | 'counterPick'
     | 'drawRevealKind',
@@ -109,8 +124,10 @@ export function purposeNoun(
   if (purpose === 'drawRevealKind') return 'land or nonland';
   if (purpose === 'counterPick') return 'counter';
   if (purpose === 'meldOrder') return 'order of the two cards';
-  if (purpose === 'protectionColor' || purpose === 'resolvingColor') return 'color';
+  if (purpose === 'protectionColor' || purpose === 'resolvingColor' || purpose === 'manaColor')
+    return 'color';
   if (purpose === 'protectionCardType') return 'card type';
+  if (purpose === 'resolvingValue') return 'mana value';
   if (purpose === 'riot') return 'riot choice';
   if (purpose === 'unleash') return 'unleash choice';
   if (purpose === 'vote') return 'vote';
@@ -119,6 +136,8 @@ export function purposeNoun(
   if (purpose === 'assignOpponent') return 'opponent to gain control';
   if (purpose === 'clashOpponent') return 'opponent to clash with';
   if (purpose === 'playerChoice' || purpose === 'player') return 'player';
+  if (purpose === 'secretOpponent') return 'opponent';
+  if (purpose === 'opponentControl') return 'opponent to control it';
   if (purpose === 'cardName') return 'nonland card name';
   if (purpose === 'protector') return 'protector';
   if (purpose === 'chooseOpponent') return 'opponent';

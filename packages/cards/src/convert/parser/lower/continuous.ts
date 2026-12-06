@@ -960,7 +960,16 @@ export const CHOOSE_OPPONENT: Lowering<IrClause, Effects> = {
   head: 'chooseOpponent',
   id: 'lower.choose-opponent',
   needs: ['effect:choosePlayer'],
-  lower(clause) {
+  lower(clause, ctx) {
+    // Boreas Charger (CR 608.2d): "who controls more lands than you": the candidates are the opponents with more lands, and "the difference" after it counts lands.
+    if (clause.args.moreThanYou !== undefined) {
+      ctx.comparedStat = 'lands';
+      return {
+        ok: true,
+        value: [{ kind: 'choosePlayer', among: 'opponent', moreThanYou: 'lands' }],
+        rule: clause.rule,
+      };
+    }
     return { ok: true, value: [{ kind: 'choosePlayer', among: 'opponent' }], rule: clause.rule };
   },
 };

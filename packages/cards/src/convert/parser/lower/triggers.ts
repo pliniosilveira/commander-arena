@@ -435,8 +435,8 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     }
     case 'dealsCombatDamage': {
       const what = whatOf(t, ctx);
-      // `you` and `opponents` are recipients of the batch trigger only (`combatDamageBatch`).
-      if (t.damaged === 'you' || t.damaged === 'opponents' || t.damaged === 'spellCaster') {
+      // `opponents` is a recipient of the batch trigger only (`combatDamageBatch`); `you` is read here too (Teysa, Envoy of Ghosts: "deals combat damage to you").
+      if (t.damaged === 'opponents' || t.damaged === 'spellCaster') {
         return failure(t);
       }
       return what.ok
@@ -482,7 +482,11 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     }
     case 'noncombatDamageDealt': {
       // "Whenever a source you control deals noncombat damage to an opponent" (issue 25, D-333, CR 120.2b, 603.2c): whose source it is and which player it damaged.
-      if (t.by === undefined || (t.damaged !== 'player' && t.damaged !== 'opponent')) {
+      if (
+        t.by === undefined ||
+        t.by === 'opponent' ||
+        (t.damaged !== 'player' && t.damaged !== 'opponent')
+      ) {
         return failure(t);
       }
       const missing = missingFeatures(['trigger:noncombatDamageDealt']);
@@ -874,13 +878,17 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const what = whatOf(t, ctx);
       if (!what.ok) return what;
       if (t.by === undefined) return failure(t);
-      const blocked = t.perCounter === true ? missingFeatures(['trigger:countersAddedEach']) : [];
+      const blocked = [
+        ...(t.perCounter === true ? missingFeatures(['trigger:countersAddedEach']) : []),
+        ...(t.by === 'opponent' ? missingFeatures(['trigger:countersAddedByOpponent']) : []),
+      ];
       if (blocked.length > 0) return failure(t, blocked);
       return ok({
         kind: 'countersAdded',
         what: what.value,
         ...(t.counter === undefined ? {} : { counter: t.counter }),
         by: t.by,
+        ...(t.byControls === true ? { byControls: true as const } : {}),
         ...(t.reaches === undefined ? {} : { reaches: t.reaches }),
         ...(t.perCounter === true ? { each: true as const } : {}),
       });
@@ -2375,6 +2383,12 @@ function lowerTriggeredAbility(
   const optional = sentences.some((s, i) => ownMay(s, i) && s.clauses.some((c) => c.optional));
   // The engine's `optional` covers the whole effect, so it cannot sit beside a condition.
   const conditional = sentences.some((s) => s.condition !== undefined && !boughtSentence(s));
+  // Deathbringer Liege (CR 603.5, 608.2c): "you may destroy target creature if it's tapped" is one instruction with a test of its target, read as the ability resolves; the ability's
+  // own `optional` asks the one question and the `conditional` inside it does nothing for an untapped creature, so the two sit together when that is the whole body.
+  const optionalTest =
+    sentences.length === 1 &&
+    sentences[0]?.clauses.length === 1 &&
+    sentences[0].condition?.test.kind === 'objectMatches';
   const others = sentences.filter(ownMay).flatMap((s) => s.clauses);
   // Ahoy Mateys deck, Admiral Brass (CR 608.2d, 608.2c): "you may return target ... to the battlefield. It has base power and toughness 4/4. It gains haste until end of turn.": the one
   // "you may" is of the return, and every sentence after it is about the card it returned ("it"), which does nothing when the player does not return it; so the ability's own `optional`
@@ -2467,7 +2481,7 @@ function lowerTriggeredAbility(
     !mayFirst &&
     !mayAnd &&
     !mayWholeSentence &&
-    ((others.length !== 1 && !chain) || conditional)
+    ((others.length !== 1 && !chain) || (conditional && !optionalTest))
   ) {
     return failure(ability);
   }

@@ -514,11 +514,65 @@ export const CONDITION_COMPLETED_DUNGEON = defineRule<IrCondition>({
   },
 });
 
+/**
+ * `condition.amount-count-battlefield`: "there are five or more other creatures on the battlefield" (Deathbringer Regent, CR 603.4, 608.2c, 109.4): the permanents of every player that match
+ * the phrase, compared with a number, "other" leaving out the permanent with the ability. The count of `condition.amount-count` said of the battlefield. The engine's `amountIs` of a
+ * `countOf`. Not read: a phrase naming a controller ("you control"), cards in a zone (the other rule), one permanent ("is"), a number with no "or more", no "on the battlefield".
+ */
+export const CONDITION_AMOUNT_COUNT_BATTLEFIELD = defineRule<IrCondition>({
+  id: 'condition.amount-count-battlefield',
+  family: 'condition',
+  leading: ['there'],
+  cites: [
+    'CR 603.4 (Handling Triggered Abilities)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 109.4 (Controllers and Owners)',
+  ],
+  examples: [
+    'there are five or more other creatures on the battlefield',
+    'there are 3 or more creatures on the battlefield',
+    'there are two or fewer artifacts on the battlefield',
+  ],
+  rejects: [
+    'there are five or more other creatures',
+    'there are five other creatures on the battlefield',
+    'there are five or more creatures you control',
+    'there are five or more creature cards in your graveyard',
+    'there are five or more other creatures on the battlefield.',
+    'there is one or more creature on the battlefield',
+    'you have five or more creatures on the battlefield',
+    'there are zero or more creatures on the battlefield',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('there are '),
+      numberCompare(),
+      literal(' '),
+      counted('condition.amount-count-battlefield', true),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, compare, , of] = r.value;
+    if (of.filter.card === true || of.filter.controller !== undefined) return fail(ctx, pos);
+    if (!/ on the battlefield$/iu.test(of.filter.raw)) return fail(ctx, pos);
+    const amount: IrAmount = { kind: 'countOf', of, span: of.span };
+    return {
+      ok: true,
+      value: condition('condition.amount-count-battlefield', pos, r.pos, {
+        kind: 'amountIs',
+        amount,
+        compare,
+      }),
+      pos: r.pos,
+    };
+  },
+});
+
 export const GAME_STATE_CONDITION_RULES = [
   CONDITION_COMPLETED_DUNGEON,
   CONDITION_DESIGNATION,
   CONDITION_AMOUNT_COUNT,
   CONDITION_AMOUNT_COUNT_ARE,
+  CONDITION_AMOUNT_COUNT_BATTLEFIELD,
   CONDITION_OPPONENT_CARDS_IN_GRAVEYARD,
   CONDITION_TOTAL_STAT,
   CONDITION_COUNTERS_AMONG,

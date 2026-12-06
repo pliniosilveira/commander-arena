@@ -174,6 +174,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaSpentRiderCounters',
     // Issue 121: "When you spend this mana to cast an instant or sorcery spell with mana value 3 or less, you may exile that spell instead" (`spentRider.grants.exileLinked`).
     'manaSpentRiderExile',
+    // CR 605.1a, 608.2d: "{T}: A player of your choice adds {C}." (`ManaAbility.toChosenPlayer`).
+    'manaToChosenPlayer',
     // Sunken Palace: "When you spend this mana to cast a spell or activate an ability, copy that spell or ability" (`spentRider.orAbility`, CR 707.10).
     'manaSpentRiderCopyAbility',
     // D-327: "Mill a card. You may play that card this turn." (`mayPlay` of the cards a `mill` put into the graveyard).
@@ -378,6 +380,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseCreatureType',
     // Oona, Queen of the Fae: "Choose a color" as an effect resolves (`chooseColor`, CR 105.1, 608.2d).
     'chooseColor',
+    // Stinging Study: "the mana value of a commander you own on the battlefield or in the command zone" chosen as an effect resolves (`chooseCommanderValue`, CR 903.3, 608.2d).
+    'chooseCommanderValue',
     // Expel the Interlopers: "Choose a number between 0 and 10" (`chooseNumber`, CR 608.2d).
     'chooseNumber',
     // Exit from Exile deck (Xenagos, the Reveler): "Add X mana in any combination of {R} and/or {G}" as an effect (`addManaCombination`).
@@ -503,6 +507,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 506.4 (Observed Stasis): "Remove enchanted creature from combat."
     'removeFromCombat',
     'grantPlayerProtectionEverything',
+    // Guardian Archon: "You ... gain protection from the chosen player until end of turn" (`grantPlayerProtectionFromChosenPlayer`, CR 702.16k).
+    'grantPlayerProtectionFromChosenPlayer',
     'preventPlayerLifeTotalChange',
     // CR 101.2: "You can't cast additional spells this turn."
     'playerCantCastSpells',
@@ -707,6 +713,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'amass',
     // D-627: "Populate" (CR 701.36).
     'populate',
+    // CR 701.39a: "bolster 2".
+    'bolster',
     // "Blight 1" as an instruction (CR 701.68a).
     'blight',
     // Issue 208: "You may play an additional land this turn." (CR 305.2).
@@ -977,6 +985,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activatesAbilityOfSource',
     // Flourishing Defenses: "Whenever a -1/-1 counter is put on a creature" (`countersAdded` with `each`).
     'countersAddedEach',
+    // Bold Plagiarist: "Whenever an opponent puts one or more counters on a creature they control" (`countersAdded` with `by` "opponent" and `byControls`),
+    'countersAddedByOpponent',
     // "Whenever one or more opponents lose life" (`lifeLost` with `batch`).
     'lifeLostBatch',
     // "Whenever an opponent loses life for the first time during each of their turns" (`lifeLost` with `duringTheirTurn`).
@@ -1429,6 +1439,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'eachPlayerControlling',
     // Planeswalker Party deck: "the number of players who control more lands than you".
     'eachPlayerControllingMore',
+    // Scholarship Sponsor: "each player who controls fewer lands than the player who controls the most lands" (`eachPlayerWithFewerThanMost`, CR 102.1).
+    'eachPlayerWithFewerThanMost',
     // D-269: "each player this creature attacked this turn" (`attackedPlayers`, CR 508.6).
     'attackedPlayers',
     // "Each opponent dealt combat damage this game by a creature named X" (`combatDamagedByNamed`, CR 120.2a).
@@ -1755,6 +1767,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'discardedThisWay',
     // CR 701.21a (Plaguecrafter): "each player who can't" (`PlayerSelector` `couldntSacrificeThisWay`) and `discard.together`.
     'couldntSacrificeThisWay',
+    // CR 701.21a (Infernal Offering): "each player who sacrificed a creature this way" (`PlayerSelector` `sacrificedThisWay`).
+    'sacrificedThisWay',
     // Kwain, Itinerant Meddler; Tempt with Discovery (CR 121.1, 701.23): "each player who drew a card this way", "who searched a library this way" (`PlayerSelector` `actedThisWay`).
     'actedThisWay',
     // CR 608.2c, 122.6 (Orzhov Advokist): "if a player does" after counters were put on creatures they control (`PlayerSelector` `putCountersThisWay`).
@@ -2330,6 +2344,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'opponentsWithMore',
     // Slithermuse: "draw cards equal to the difference" with the player chosen before it (`chosenPlayerLead`).
     'chosenPlayerLead',
+    // Scholarship Sponsor: "the difference" between the player with the most of a stat and the searching player (`statGapToMost`).
+    'statGapToMost',
+    // Stinging Study: the value `chooseCommanderValue` chose (`chosenValue`).
+    'chosenValue',
     'thisWay',
     // D-133: "that much" for the damage that caused a trigger.
     'triggerDamage',
@@ -2668,6 +2686,8 @@ export const ABILITY_FEATURES = [
   'manaSpentRiderCounters',
   /** Issue 121: `spentRider.grants.exileLinked`: a spell cast with the mana may be exiled as it resolves and is remembered by the permanent (Forger's Foundry). */
   'manaSpentRiderExile',
+  /** "{T}: A player of your choice adds {C}." (Victory Chimes, CR 605.1a, 608.2d): `ManaAbility.toChosenPlayer`, the mana goes to a player the controller names as the ability is activated. */
+  'manaToChosenPlayer',
   /** Sunken Palace (CR 707.10): `spentRider.orAbility`: the rider also triggers when the mana pays for an activated ability, and copies that ability. */
   'manaSpentRiderCopyAbility',
   /** "Mill a card. You may play that card this turn" (D-327, CR 601.2, 305.1): the engine's `mayPlay` of a card a `mill` put into its owner's graveyard. */
@@ -2916,6 +2936,8 @@ export const TRIGGER_FEATURES = [
   'activatesAbilityOfSource',
   /** "Whenever a -1/-1 counter is put on a creature" (CR 122.6, 603.2): the engine's `countersAdded` with `each`, once for each counter. */
   'countersAddedEach',
+  /** "Whenever an opponent puts one or more counters on a creature they control" (CR 122.6, 109.4): the engine's `countersAdded` with `by` "opponent" and `byControls`. */
+  'countersAddedByOpponent',
   /** "Whenever one or more opponents lose life" (CR 603.2c, 119.3): the engine's `lifeLost` with `batch`, once for the simultaneous losses of several players. */
   'lifeLostBatch',
   /** "Whenever an opponent loses life for the first time during each of their turns" (CR 119.3, 603.2): the engine's `lifeLost` with `duringTheirTurn`. */
@@ -2965,6 +2987,8 @@ export const SELECTOR_KINDS = [
   'eachPlayerControlling',
   /** "The number of players who control more lands than you" (CR 102.1, Oreskos Explorer): the engine's `PlayerSelector` `eachPlayerControllingMore`. */
   'eachPlayerControllingMore',
+  /** "Each player who controls fewer lands than the player who controls the most lands" (CR 102.1, Scholarship Sponsor): the engine's `PlayerSelector` `eachPlayerWithFewerThanMost`. */
+  'eachPlayerWithFewerThanMost',
   /** "Each player this creature attacked this turn" (D-269, CR 508.6): the players the permanent of the ability was declared attacking this turn. */
   'attackedPlayers',
   /** "Each opponent dealt combat damage this game by a creature named X" (CR 120.2a, 510.2): the opponents the game history says a creature with the name dealt combat damage to. */
@@ -3333,6 +3357,8 @@ export const SELECTOR_KINDS = [
   'discardedThisWay',
   /** "Each player who can't" after a sacrifice (CR 701.21a, Plaguecrafter): the engine's `PlayerSelector` `couldntSacrificeThisWay`. */
   'couldntSacrificeThisWay',
+  /** "Each player who sacrificed a creature this way" (CR 701.21a, Infernal Offering): the engine's `PlayerSelector` `sacrificedThisWay`. */
+  'sacrificedThisWay',
   /** "Each player who drew a card this way", "each player who searched a library this way" (CR 121.1, 701.23): the engine's `PlayerSelector` `actedThisWay`. */
   'actedThisWay',
   /** "If a player does" after each player may put counters on a creature they control (CR 608.2c, 122.6): the engine's `PlayerSelector` `putCountersThisWay`. */
@@ -3993,6 +4019,10 @@ export const AMOUNT_KINDS = [
   'opponentsWithMore',
   /** "If that player has more cards in hand than you, draw cards equal to the difference" (Slithermuse, CR 608.2c): the engine's `chosenPlayerLead`. */
   'chosenPlayerLead',
+  /** "A number of basic land cards less than or equal to the difference" (Scholarship Sponsor, CR 608.2c): the engine's `statGapToMost`. */
+  'statGapToMost',
+  /** "X is the mana value of a commander you own on the battlefield or in the command zone" (Stinging Study, CR 903.3, 608.2d): the engine's `chosenValue`. */
+  'chosenValue',
   /** "That much" for the damage that caused a trigger (D-133): the engine's `triggerDamage`. */
   'triggerDamage',
   /** Number of targets chosen for a spell in a cast trigger (D-574). */
@@ -4180,6 +4210,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   manaSpentRiderCopyAbility: true,
   manaSpentRiderCounters: true,
   manaSpentRiderExile: true,
+  manaToChosenPlayer: true,
   mayPlayFromGraveyard: true,
   chooseAmongMoved: true,
   chooseAmongSacrificed: true,
@@ -4295,6 +4326,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   grantCastAsThoughFlash: true,
   grantPlayerManaAbility: true,
   grantPlayerProtectionEverything: true,
+  grantPlayerProtectionFromChosenPlayer: true,
   preventPlayerLifeTotalChange: true,
   playerCantCastSpells: true,
   mill: true,
@@ -4490,6 +4522,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   chooseOne: true,
   chooseCreatureType: true,
   chooseColor: true,
+  chooseCommanderValue: true,
   chooseNumber: true,
   addManaCombination: true,
   vote: true,
@@ -4500,6 +4533,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   empowerJace: true,
   amass: true,
   populate: true,
+  bolster: true,
   blight: true,
   additionalLandDropThisTurn: true,
   damageCantBePreventedThisTurn: true,
@@ -4636,6 +4670,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   activatesAbilityX: true,
   activatesAbilityOfSource: true,
   countersAddedEach: true,
+  countersAddedByOpponent: true,
   lifeLostBatch: true,
   lifeLostDuringTheirTurn: true,
   surveilsFirstEachTurn: true,

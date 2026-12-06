@@ -53,9 +53,37 @@ const EXILE_IF_CHOSEN_PLAYER_CONTROLS: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "You and target permanent you control each gain protection from the chosen player until end of turn." (CR 702.16k, 115.1): protection from the player the permanent chose secretly,
+ * for the controller (`grantPlayerProtectionFromChosenPlayer`) and for the target permanent (a `grantKeyword` of `protection` from `chosenPlayer`).
+ */
+const PROTECTION_FROM_CHOSEN_PLAYER: Lowering<IrClause, Effects> = {
+  head: 'protectionFromChosenPlayer',
+  id: 'lower.protection-from-chosen-player',
+  needs: ['effect:grantPlayerProtectionFromChosenPlayer', 'effect:grantKeyword', 'selector:target'],
+  lower(clause, ctx) {
+    const lowered = eachObject(clause, ctx, (objects) => ({
+      kind: 'grantKeyword',
+      objects,
+      keyword: { kind: 'protection', from: 'chosenPlayer' },
+      duration: 'untilEndOfTurn',
+    }));
+    if (!lowered.ok) return lowered;
+    if (lowered.value.length !== 1) return failure(clause);
+    const player: Effect = {
+      kind: 'grantPlayerProtectionFromChosenPlayer',
+      player: { kind: 'you' },
+      duration: 'untilEndOfTurn',
+    };
+    return { ok: true, value: [player, ...lowered.value], rule: clause.rule };
+  },
+};
+
 /** Features the lowerings of this file can name, for the dimension test. */
 export const SECRET_PLAYER_NEEDS: readonly FeatureRef[] = [
   'effect:choosePlayer',
+  'effect:grantPlayerProtectionFromChosenPlayer',
+  'effect:grantKeyword',
   'effect:conditional',
   'effect:exile',
   'condition:objectMatches',
@@ -66,5 +94,6 @@ export const SECRET_PLAYER_NEEDS: readonly FeatureRef[] = [
 
 export const SECRET_PLAYER_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   SECRETLY_CHOOSE_OPPONENT,
+  PROTECTION_FROM_CHOSEN_PLAYER,
   EXILE_IF_CHOSEN_PLAYER_CONTROLS,
 ];

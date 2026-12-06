@@ -2,8 +2,9 @@
  * Effect rules of the council cards of the Elven Council deck (issue 17): "For each Redhorn Pass vote, search your library for a basic land card ..." (Travel Through Caradhras) and
  * "Each player returns up to two cards from their graveyard to their hand" (Sail into the West). The vote itself is `effect.vote`; the votes counted are `amount.for-each-vote`.
  */
-import { fail, literal, map, optional, pattern, sequence } from '../../combinators';
-import type { IrAmount, IrCounterSpec } from '../../ir/types';
+import { choice, fail, literal, map, optional, pattern, sequence } from '../../combinators';
+import type { IrAmount, IrCounterSpec, IrFilter } from '../../ir/types';
+import { graveyardPhrase } from '../noun/phrases';
 import { defineRule, family, spanned } from '../registry';
 import { type Clauses, makeClause, single } from './operands';
 
@@ -128,6 +129,72 @@ export const EFFECT_EACH_PLAYER_RETURNS = defineRule<Clauses>({
         ),
       ],
       pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `effect.each-player-returns-all`: "each player returns each creature card from their graveyard to the battlefield" (Magister of Worth; CR 101.4, 400.3, 110.2a): every player, in turn
+ * order, puts every card of the kind from their own graveyard onto the battlefield under their own control. The engine's `forEachPlayer` that runs as each player, around a `moveToZone` of
+ * every such card. Not read: "up to", a count, "target", another graveyard, the hand, "may", other words after the kind.
+ */
+export const EFFECT_EACH_PLAYER_RETURNS_ALL = defineRule<Clauses>({
+  id: 'effect.each-player-returns-all',
+  family: 'effect',
+  leading: ['each'],
+  cites: [
+    'CR 101.4 (Handling Simultaneous Decisions)',
+    'CR 400.3 (General)',
+    'CR 110.2a (Permanents)',
+  ],
+  examples: [
+    'each player returns each creature card from their graveyard to the battlefield',
+    'each player returns all creature cards from their graveyard to the battlefield',
+    'each player returns each land card from their graveyard to the battlefield',
+  ],
+  rejects: [
+    'each player returns each creature card from their graveyard to their hand',
+    'each player returns each creature card from a graveyard to the battlefield',
+    'each opponent returns each creature card from their graveyard to the battlefield',
+    'each player returns up to two creature cards from their graveyard to the battlefield',
+    'each player may return each creature card from their graveyard to the battlefield',
+    'each player returns each creature card from their graveyard to the battlefield tapped',
+    'each player returns each creature from their graveyard to the battlefield',
+  ],
+  parse: (ctx, pos) => {
+    const head = sequence(
+      literal('each player returns '),
+      choice<IrFilter>(
+        map(sequence(literal('each '), graveyardPhrase(false, 'fromTheirs')), ([, f]) => f),
+        map(sequence(literal('all '), graveyardPhrase(true, 'fromTheirs')), ([, f]) => f),
+      ),
+      spanned(literal(' to the battlefield')),
+    )(ctx, pos);
+    if (!head.ok) return head;
+    const [, filter, to] = head.value;
+    if (/^ (?:tapped|and|under)/iu.test(ctx.text.slice(head.pos))) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.each-player-returns-all',
+          'eachPlayerReturnsAll',
+          {
+            objects: {
+              kind: 'noun',
+              det: 'each',
+              filter: { ...filter, controller: 'you', card: true },
+              upTo: false,
+              plural: true,
+              other: false,
+              span: to.span,
+              rule: 'effect.each-player-returns-all',
+            },
+          },
+          { start: pos, end: head.pos },
+        ),
+      ],
+      pos: head.pos,
     };
   },
 });
@@ -269,5 +336,6 @@ export const COUNCIL_VOTES_EFFECT_RULES = [
   EFFECT_ADD_COUNTERS_RING_BEARER,
   EFFECT_FOR_EACH_VOTE,
   EFFECT_EACH_PLAYER_RETURNS,
+  EFFECT_EACH_PLAYER_RETURNS_ALL,
   EFFECT_YOU_EXILE,
 ];

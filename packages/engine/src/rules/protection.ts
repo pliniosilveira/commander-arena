@@ -8,7 +8,7 @@
  * them is protected from. Protection from something else (a player, everything) is not read: the keyword names colors and card types only.
  */
 import type { CardType, Color } from '../characteristics';
-import type { ObjectId } from '../ids';
+import type { ObjectId, SeatId } from '../ids';
 import type { GameObject, GameState } from '../state/types';
 import { colorsNotInCommanderIdentity } from './commander-colors';
 import { controllerOf } from './control';
@@ -88,12 +88,38 @@ export function protectedTypes(state: GameState, obj: GameObject): readonly Card
   return types;
 }
 
+/**
+ * CR 702.16k: whether the source is an object `seat` controls, or one they own that no other player controls (a card in a hand, a library, a graveyard or exile). The object is read as it
+ * is, or as it last was once it has left (CR 113.7a); a source the engine knows nothing about is nobody's.
+ */
+export function sourceBelongsTo(state: GameState, source: ObjectId | null, seat: SeatId): boolean {
+  if (source === null) return false;
+  const obj = state.objects[source] ?? state.lki[source]?.object;
+  if (obj === undefined) return false;
+  return obj.zone === 'battlefield' || obj.zone === 'stack'
+    ? controllerOf(state, obj) === seat
+    : obj.owner === seat;
+}
+
 /** Whether `obj` has protection from a color or a card type the source has (CR 702.16). */
 export function hasProtectionFrom(
   state: GameState,
   obj: GameObject,
   source: ObjectId | null,
 ): boolean {
+  // CR 702.16k: protection from a player (Guardian Archon) stops every object that player controls.
+  if (
+    obj.zone === 'battlefield' &&
+    derive(state, obj).abilities.some(
+      (a) =>
+        a.kind === 'keyword' &&
+        a.keyword.kind === 'protection' &&
+        a.keyword.from === 'player' &&
+        sourceBelongsTo(state, source, a.keyword.player),
+    )
+  ) {
+    return true;
+  }
   const colors = protectedColors(state, obj, source);
   const types = protectedTypes(state, obj);
   const fromRingBearer =

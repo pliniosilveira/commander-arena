@@ -166,6 +166,8 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
     // Stuffy Doll (CR 614.12a, 607.2d): a player.
     'As ~ enters, choose a player.',
     'As ~ enters the battlefield, choose a player.',
+    // Guardian Archon (CR 614.12a): a secret choice of an opponent.
+    'As ~ enters, secretly choose an opponent.',
   ],
   rejects: [
     'As ~ enters, choose Khans, Dragons or Wolves.',
@@ -188,6 +190,9 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
     'As ~ enters, choose a nonland card name',
     'As ~ enters, choose a nonland card.',
     'As ~ enters, choose an opponent.',
+    'As ~ enters, secretly choose a player.',
+    'As ~ enters, you may secretly choose an opponent.',
+    'As ~ enters, secretly choose an opponent',
     'As ~ enters, choose two players.',
     'As ~ enters, you may choose a player.',
     'As ~ enters, choose a player other than you.',
@@ -224,6 +229,8 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
         ),
         // Issue 184 (Thriving Isle, CR 614.12): "choose a color other than blue".
         pattern(/, choose a (color) other than (white|blue|black|red|green)\./i),
+        // Guardian Archon (CR 614.12a, 102.2): the choice is kept secret; the engine keeps it as the permanent's secret choice.
+        pattern(/, secretly choose an (opponent)\./i),
         // Stage P34 (D-152, CR 614.12, 607.2d): "As ~ enters, choose Khans or Dragons." The names are the card's own, capitalized.
         pattern(/, choose (\p{Lu}[^.,—•\n]*(?:(?:, or | or |, )\p{Lu}[^.,—•\n]*)+)\./u),
         // CR 205.2a (Cloud Key): "choose artifact, creature, enchantment, instant, or sorcery": some of the card types, in lowercase.
@@ -241,6 +248,7 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
       kind === 'card type' ||
       kind === 'planeswalker type' ||
       kind === 'player' ||
+      kind === 'opponent' ||
       kind === 'nonland card name';
     // Cloud Key: a choice among card types listed in lowercase (the capitalized names of Khans or Dragons are the card's own).
     const types = plain ? null : cardTypeNames(tail[1] ?? '');
@@ -260,11 +268,13 @@ export const REPLACEMENT_AS_ENTERS_CHOOSE = defineRule<IrAbility>({
                     ? 'cardType'
                     : kind === 'planeswalker type'
                       ? 'planeswalkerType'
-                      : kind === 'player'
-                        ? 'player'
-                        : kind === 'nonland card name'
-                          ? 'cardName'
-                          : 'creatureType',
+                      : kind === 'opponent'
+                        ? 'secretOpponent'
+                        : kind === 'player'
+                          ? 'player'
+                          : kind === 'nonland card name'
+                            ? 'cardName'
+                            : 'creatureType',
               ...(excluded === undefined ? {} : { except: excluded }),
               span,
               rule: id,
@@ -414,10 +424,58 @@ export const REPLACEMENT_ENTERS_TAPPED_WITH_COUNTERS = defineRule<IrAbility>({
   },
 });
 
+/**
+ * `replacement.enters-under-opponent-control`: "~ enters under the control of an opponent of your choice." (Pendant of Prosperity; CR 614.1c, 614.12a, 110.2: the permanent's controller is the
+ * player a replacement effect names as it enters). The controller chooses one of their opponents still in the game as it enters and it enters under that player's control. The engine's
+ * `asEntersChoose` of `opponentControl`. Not read: "a player of your choice", "an opponent at random", "target opponent", "tapped", a permanent that is not the card itself, no period.
+ */
+export const REPLACEMENT_ENTERS_UNDER_OPPONENT_CONTROL = defineRule<IrAbility>({
+  id: 'replacement.enters-under-opponent-control',
+  family: 'replacement',
+  leading: ['~'],
+  cites: [
+    'CR 614.1c (Replacement Effects)',
+    'CR 614.12a (Replacement Effects)',
+    'CR 110.2 (Permanents)',
+  ],
+  examples: [
+    '~ enters under the control of an opponent of your choice.',
+    '~ enters the battlefield under the control of an opponent of your choice.',
+  ],
+  rejects: [
+    '~ enters under the control of a player of your choice.',
+    '~ enters under the control of an opponent of your choice',
+    '~ enters under the control of target opponent.',
+    '~ enters under the control of an opponent at random.',
+    '~ enters tapped under the control of an opponent of your choice.',
+    '~ enters under your control.',
+    'Another creature enters under the control of an opponent of your choice.',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(ENTERS, pattern(/ under the control of an opponent of your choice\./i))(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const id = 'replacement.enters-under-opponent-control';
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'entersChoose',
+      args: { what: { kind: 'choiceKind', what: 'opponentControl', span, rule: id } },
+      optional: false,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: r.pos };
+  },
+});
+
 export const REPLACEMENT_RULES = [
   REPLACEMENT_ENTERS_TAPPED,
   REPLACEMENT_ENTERS_TAPPED_WITH_COUNTERS,
   REPLACEMENT_AS_ENTERS_CHOOSE,
+  REPLACEMENT_ENTERS_UNDER_OPPONENT_CONTROL,
   REPLACEMENT_ENTERS_WITH_COUNTERS,
   ...UNLESS_RULES,
   // Stage P51 (D-208): "As ~ enters, you may reveal a Mountain or Plains card from your hand. If you don't, ~ enters tapped."

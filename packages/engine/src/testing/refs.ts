@@ -207,6 +207,16 @@ export function tapAction(
     };
   }
   const extra = options.extraColors === undefined ? {} : { extraColors: options.extraColors };
+  // CR 605.1a, 608.2d (Victory Chimes, Spectral Searchlight): the player the mana is for, when it is not the one who taps.
+  if (options.forPlayer !== undefined) {
+    return {
+      kind: 'activateAbility',
+      source: obj.id,
+      abilityIndex,
+      color: options.color ?? null,
+      forPlayer: options.forPlayer,
+    };
+  }
   if (options.color !== undefined) {
     return {
       kind: 'activateAbility',
@@ -242,6 +252,7 @@ export function tapAction(
             o.kind === 'activateAbility' &&
             o.source === obj.id &&
             o.abilityIndex === abilityIndex &&
+            o.forPlayer === undefined &&
             // D-222: with a sacrifice named, the options that give up that permanent; with none named, all of them (a choice to make is refused by the engine).
             (options.sacrifice === undefined ||
               o.sacrifice === undefined ||

@@ -60,6 +60,11 @@ export type Action =
        */
       readonly tappedMany?: readonly ObjectId[];
       /**
+       * For a mana ability that gives its mana to a player of the controller's choice ("{T}: A player of your choice adds {C}.", "{T}: Choose a player. That player adds one mana of any color
+       * they choose.", CR 605.1a, 106.4, 608.2d): the player who gets it, when it is not the activating player. Absent when the mana is the activator's own.
+       */
+      readonly forPlayer?: SeatId;
+      /**
        * The cards a cost "Exile seven cards from your graveyard" exiles (Sunken Palace, CR 118.3, 601.2b, 605.3b): exactly as many as the cost says, distinct and among the cards of the
        * player's graveyard the cost can exile (`PriorityOption.exileCandidates`). Left out, the engine exiles the oldest cards of the graveyard. Not listed in full among the priority options:
        * any choice that is valid when it is made is accepted.

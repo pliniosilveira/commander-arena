@@ -3,6 +3,7 @@ import type { Effect } from '../ast/types';
 import type { SeatId } from '../ids';
 import { allocateTimestamp } from '../state/ops';
 import type { ChosenTarget, ContinuousEffect, GameState } from '../state/types';
+import { secretChoiceOf } from './secret-choice';
 import { resolvePlayers, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
 
@@ -51,6 +52,31 @@ export function runPlayerCantCast(
           }
         : 'endOfTurn',
     change: { kind: 'playerCantCastSpells' },
+  };
+  return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, made] });
+}
+
+/**
+ * "You ... gain protection from the chosen player until end of turn" (Guardian Archon, CR 702.16k): the players named have protection from the player the ability's source chose
+ * secretly, read from the source as it is or as it last was (CR 113.7a). Nothing happens when it chose no player.
+ */
+export function runPlayerProtectionFromChosen(
+  state: GameState,
+  node: Extract<Effect, { kind: 'grantPlayerProtectionFromChosenPlayer' }>,
+  ctx: SelectContext,
+  targets: readonly ChosenTarget[],
+): StepOutcome {
+  const from = secretChoiceOf(state, ctx.source)?.player;
+  const players = resolvePlayers(state, node.player, ctx, targets);
+  if (from === undefined || players.length === 0) return done(state);
+  const [timestamp, stamped] = allocateTimestamp(state);
+  const made: ContinuousEffect = {
+    id: `ce${timestamp}`,
+    timestamp,
+    objects: [],
+    players: [...players],
+    until: 'endOfTurn',
+    change: { kind: 'playerProtectionFromPlayer', from },
   };
   return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, made] });
 }

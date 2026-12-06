@@ -346,6 +346,8 @@ export type Amount =
    * power or toughness.
    */
   | { readonly kind: 'commanderManaValue'; readonly zones?: readonly ('battlefield' | 'command')[] }
+  /** The value a `chooseCommanderValue` effect earlier in the same sequence had its controller choose (Stinging Study, CR 608.2d). */
+  | { readonly kind: 'chosenValue' }
   /**
    * "The number of times you've cast your commander from the command zone this game" (CR 903.8, D-229): the sum, over the commanders of the
    * controller (`SeatState.commanders`), of the times each was cast from the command zone (the count the commander tax is made from, `GameState.commanderCasts`).
@@ -496,6 +498,11 @@ export type Amount =
    * condition (`amountIs` at least 1) it is "has more ... than you".
    */
   | { readonly kind: 'chosenPlayerLead'; readonly stat: PlayerStat }
+  /**
+   * "Searches their library for a number of basic land cards less than or equal to the difference" (Scholarship Sponsor; CR 608.2c, 102.1): how much more of `stat` the player who has the
+   * most of it has than the controller, now (0 for the player who has the most). In a `search` `maxAmount` it is read for each searching player, as that player.
+   */
+  | { readonly kind: 'statGapToMost'; readonly stat: PlayerStat }
   /**
    * "The number of opponents you have" (CR 102.2, 102.3): the opponents of the controller still in the game, now. Not for a static ability's power or toughness.
    */
@@ -1865,6 +1872,11 @@ export type PlayerSelector =
    */
   | { readonly kind: 'eachPlayerControllingMore'; readonly filter: ObjectFilter }
   /**
+   * "Each player who controls fewer lands than the player who controls the most lands" (Scholarship Sponsor; CR 102.1, 101.4): the players still in the game whose `stat` is less than the
+   * greatest `stat` among the players still in the game, read as the effect resolves, in the order of CR 101.4. With nobody ahead, no one.
+   */
+  | { readonly kind: 'eachPlayerWithFewerThanMost'; readonly stat: PlayerStat }
+  /**
    * Several selectors at once (D-131): "you and target opponent" is `all` of `you` and a `target` player. The players
    * they name together, each once (a player named twice acts once), in the order CR 101.4 gives (the active player
    * first, then in turn order): the order in which each acts in a draw, a life change, a sacrifice or a token
@@ -1984,6 +1996,11 @@ export type PlayerSelector =
    * ("any number") is not one of them. Valid after a `sacrifice` effect in the same sequence.
    */
   | { readonly kind: 'couldntSacrificeThisWay' }
+  /**
+   * "Each player who sacrificed a creature this way" (Infernal Offering; CR 701.21a, 101.4): the players who really sacrificed a permanent to a `sacrifice` effect of this same resolution
+   * so far, still in the game, in the order of CR 101.4. A player with nothing to sacrifice is not one. Valid after such an effect in the same sequence.
+   */
+  | { readonly kind: 'sacrificedThisWay' }
   /**
    * "Each player who drew a card this way" (Kwain, Itinerant Meddler; CR 121.1, 101.4) and "each player who searched a library this way" (Tempt with Discovery; CR 701.23, 101.4): the
    * players who drew at least one card to a `draw` effect (`drew`), or who searched a library to a `search` effect (`searched`, a search that found nothing included, CR 701.23c), of this
@@ -3267,6 +3284,15 @@ export type Effect =
    * when nothing chose one while resolving).
    */
   | { readonly kind: 'chooseColor' }
+  /**
+   * "The mana value of a commander you own on the battlefield or in the command zone" (Stinging Study, CR 903.3, 108.3, 202.3, 608.2d): the controller chooses one of the mana values
+   * their commanders in those zones have (a `chooseOption` decision of purpose `resolvingValue`, the options the distinct values, least first); nothing is asked with one value, and with
+   * no commander the value is 0. The value is what the amount `chosenValue` reads in the effects after it, in the same sequence, so that "draw X cards and lose X life" shares one X.
+   */
+  | {
+      readonly kind: 'chooseCommanderValue';
+      readonly zones: readonly ('battlefield' | 'command')[];
+    }
   /**
    * "Choose a creature type" as the effect resolves (CR 205.3m, 608.2d): the controller chooses. With `players` (Harsh Mercy: "Each player chooses a creature type", CR 101.4): each player the
    * selector names chooses one, one after the other in turn order (the active player first), and the creature types chosen are what `notChosenType` and `chosenType` read afterwards (an
@@ -5529,6 +5555,11 @@ export type Effect =
       readonly counter: string;
       readonly count: Amount;
       /**
+       * "They put the same number and kind of counters on this creature" (Bold Plagiarist, CR 122.6, 603.3d): the kind is the one the `countersAdded` event of the trigger put on, written
+       * into the ability as it goes on the stack. `counter` is then the empty string in the card and `count` is `triggerDamage`. Only in a triggered ability of `countersAdded`.
+       */
+      readonly counterOfTrigger?: true;
+      /**
        * "Each player creates a 0/0 ... token and puts a number of +1/+1 counters on it equal to the total power of creatures they controlled that were exiled this way" (Oversimplify,
        * CR 122.6, 608.2c, 608.2h): `count` is read once for each object, for the player who controls that object, so the `thisWay` count `exiledPowerOwn` is that player's own total.
        * The only amount that reads the player this way is `exiledPowerOwn` (`validateCard` refuses it elsewhere).
@@ -5799,6 +5830,16 @@ export type Effect =
       readonly mana: ManaColor;
       readonly duration: 'untilEndOfTurn';
     }
+  /**
+   * "You and target permanent you control each gain protection from the chosen player until end of turn", the part about the player (Guardian Archon, CR 702.16k, 702.16b, 702.16e): the
+   * players `player` names have protection from the player the permanent with the ability chose secretly, as the effect resolves (last-known information, CR 113.7a), until end of turn:
+   * spells and abilities that player controls can't target them and damage from objects that player controls is prevented. Nothing happens when the permanent chose no player.
+   */
+  | {
+      readonly kind: 'grantPlayerProtectionFromChosenPlayer';
+      readonly player: PlayerSelector;
+      readonly duration: 'untilEndOfTurn';
+    }
   /** "Target player gains protection from everything until their next turn" (D-607, CR 702.16). */
   | {
       readonly kind: 'grantPlayerProtectionEverything';
@@ -5877,6 +5918,12 @@ export type Effect =
    * is created (CR 701.36b). With two or more creature tokens the controller is asked which (a `choosePermanent` decision of purpose 'populate'); with one it is chosen.
    */
   | { readonly kind: 'populate' }
+  /**
+   * "Bolster N." (CR 701.39a): the controller chooses a creature they control with the least toughness, or tied for it, among the creatures they control and puts `count`
+   * +1/+1 counters on it. With a tie the controller is asked which (a `choosePermanent` decision of purpose 'bolster'); with one candidate it is chosen; with no creature
+   * nothing happens. `count` is N, read as the effect runs (CR 608.2h).
+   */
+  | { readonly kind: 'bolster'; readonly count: Amount }
   /**
    * "Blight 1." as an instruction (CR 701.68a, 701.68b): the controller puts `count` -1/-1 counters on a creature they control (a whole number of at least 1). They choose it with a
    * `choosePermanent` decision of purpose `blight` (not asked with one candidate, and said by `permanentsChosen` with `automatic`); a creature that can't have -1/-1 counters put on it
@@ -6827,6 +6874,11 @@ export type Effect =
        * has left the battlefield keeps nothing (CR 400.7). It is not the player "that player" means afterwards.
        */
       readonly secret?: true;
+      /**
+       * "Choose an opponent who controls more lands than you" (Boreas Charger, CR 608.2d, 102.2): only the opponents with more of `stat` than the controller of the effect are candidates;
+       * with none, nobody is chosen (and `chosenPlayerLead` reads 0). Only with `among` "opponent", without `random` or `secret`.
+       */
+      readonly moreThanYou?: PlayerStat;
     }
   /**
    * "~ deals damage equal to that spell's mana value to that player or a planeswalker that player controls" (Vial Smasher the Fierce; CR 120.2, 608.2d): the damage of `amount`, read as
@@ -7540,7 +7592,7 @@ export type Trigger =
    * D-111). `what` is the source of the damage, the trigger's subject (`triggerSubject`, last-known
    * information is not needed: the source is on the battlefield as the damage is dealt). `to` says what it
    * damaged: a player (`player`, or only a player the controller of this ability does not control,
-   * `opponent`), a creature (`creature`, narrowed by `filter` when present), or anything (`any`: a player, a
+   * `opponent`), the controller of this ability (`you`, Teysa, Envoy of Ghosts: "deals combat damage to you"), a creature (`creature`, narrowed by `filter` when present), or anything (`any`: a player, a
    * creature, a planeswalker or a battle). It triggers once for each object or player a source damages, in
    * the step that damage is dealt: a double striker deals damage in two steps and triggers twice, and
    * damage that is entirely prevented triggers nothing (CR 603.2g). `filter` only goes with `to: 'creature'`. `playerOrPlaneswalker` (D-373,
@@ -7550,7 +7602,7 @@ export type Trigger =
   | {
       readonly kind: 'dealsCombatDamage';
       readonly what: TriggerSubject;
-      readonly to: 'player' | 'opponent' | 'creature' | 'any' | 'playerOrPlaneswalker';
+      readonly to: 'player' | 'opponent' | 'you' | 'creature' | 'any' | 'playerOrPlaneswalker';
       readonly filter?: ObjectFilter;
     }
   /**
@@ -8016,7 +8068,13 @@ export type Trigger =
       readonly kind: 'countersAdded';
       readonly what: TriggerSubject;
       readonly counter?: string;
-      readonly by: 'you' | 'any';
+      /** `opponent` (Bold Plagiarist, CR 122.6): a player other than the controller of this ability put them. */
+      readonly by: 'you' | 'opponent' | 'any';
+      /**
+       * "Whenever an opponent puts one or more counters on a creature they control" (Bold Plagiarist, CR 122.6, 109.4): only when the player who put the counters controls the
+       * permanent they were put on. Needs `by` "opponent".
+       */
+      readonly byControls?: true;
       /**
        * "When the twelfth hour counter is put on this artifact" (Midnight Clock, issue 121, CR 122.6, 603.2): only the instance of putting that makes the number of `counter` counters on
        * the permanent reach this number or go past it (from fewer than `reaches` to `reaches` or more). Needs `counter`; a whole number of 2 or more.
@@ -8474,6 +8532,14 @@ export type Keyword =
    * grant affects gain protection from that card type. Only a `grantKeyword` effect may carry it.
    */
   | { readonly kind: 'protection'; readonly from: 'cardTypeOfChoice' }
+  /**
+   * "You and target permanent you control each gain protection from the chosen player until end of turn" (CR 702.16k, 607.2d; Guardian Archon): protection from the player the permanent
+   * with the ability chose secretly (`GameObject.secretChoice`), read as the effect resolves, from last-known information when the permanent is gone (CR 113.7a); nothing is given when it chose none.
+   * Only a `grantKeyword` effect may carry it, and it is replaced by `from: 'player'` before the continuous effect is made.
+   */
+  | { readonly kind: 'protection'; readonly from: 'chosenPlayer' }
+  /** What `from: 'chosenPlayer'` becomes once applied (CR 702.16k), never written in a card: protection from each object `player` controls, and each object they own that nobody else controls. */
+  | { readonly kind: 'protection'; readonly from: 'player'; readonly player: SeatId }
   /**
    * CR 702.73a (Changeling): a characteristic-defining ability, "This object is every creature type"
    * (CR 604.3), in layer 4 first (CR 613.3), working in every zone, also in a hand or a library. The
@@ -9962,8 +10028,15 @@ export type Replacement =
         | 'planeswalkerType'
         | 'lifePaid'
         | 'player'
-        | 'cardName';
+        | 'cardName'
+        | 'secretOpponent'
+        | 'opponentControl';
       /**
+       * `secretOpponent` ("As this creature enters, secretly choose an opponent", Guardian Archon, CR 614.12a, 102.2): the controller chooses one of their opponents still in the game as the permanent
+       * enters; the answer is kept as the permanent's secret choice (`GameObject.secretChoice`, shown only to the player who chose it until it is revealed) and read by what reads that choice
+       * ("Reveal the player you chose", `chosenPlayer`), never as `GameObject.chosen`.
+       * `opponentControl` ("This artifact enters under the control of an opponent of your choice", Pendant of Prosperity, CR 614.12a, 110.2): the controller chooses one of their opponents still in the game and the
+       * permanent enters under that player's control; the answer decides the controller only and is kept nowhere else.
        * For `what: 'option'` (D-151, "As this enchantment enters, choose Khans or Dragons"): the names the controller chooses among, at least two
        * different ones, as the card writes them. The answer is kept on the permanent (`GameObject.chosen.option`) and read by the condition
        * `chosenOption` of the abilities that are linked to it ("Khans — ...", CR 607.2d). With `what: 'cardType'` (Cloud Key, CR 205.2a: "choose artifact, creature, enchantment,
@@ -11943,6 +12016,14 @@ export interface ManaAbility {
    * (CR 122.6) and an effect that adds to the number put on applies (`countersPlus`, CR 614.1a). Only an ordinary mana ability of a permanent on the battlefield (`validateCard`).
    */
   readonly putCounter?: { readonly counter: string; readonly count: number };
+  /**
+   * "{T}: A player of your choice adds {C}." (Victory Chimes), "{T}: Choose a player. That player adds one mana of any color they choose." (Spectral Searchlight; CR 605.1a, 106.4, 608.2d): the mana
+   * goes to the pool of a player the controller chooses as the ability is activated (the activation names them, `Action.forPlayer`; none means the controller). When the player is another one and
+   * the production is a choice of color, that player chooses the color (a `chooseOption` decision of purpose `manaColor`). The payment planner counts the source for its controller only, which is
+   * the choice of the controller as the player. Only an ordinary mana ability of a permanent on the battlefield with a fixed production or one mana of any color: no `also`, `putCounter`, `instead`,
+   * `spendOnly` or `spentRider` (`validateCard`).
+   */
+  readonly toChosenPlayer?: true;
   /**
    * Other effects of the same ability (CR 605.1a allows them): "~ deals 1 damage to you." They
    * run right after the mana is added, in the same resolution (CR 605.3b). Only effects with

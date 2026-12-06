@@ -671,5 +671,8 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - AI play-out pool: tried in Chromium only; memory per worker is not measured, and the player has no setting to turn the pool off.
 - AI searches act on no board past 200 permanents (`MAX_BOARD`): making many permanents at once takes engine time growing with the board (token creation, entering attacking), so a real board that large gets no search.
 - Selvala, Explorer Returned: a commander drawn by its mana ability goes to the hand without the owner's choice of the command zone (CR 903.9a); the ability cannot wait for an answer.
+- Mana given to another player (Victory Chimes, Spectral Searchlight) does not feed "additional mana" triggers of a land, and the auto-payer counts such a source for its controller only.
+- Bold Plagiarist records the counters it copies as put by its controller, so a trigger about who put counters sees the controller, not the opponent who put them.
+- Boreas Charger with no opponent who controls more lands still does a search of zero cards and shuffles the library, which shows in the log.
 - Morophon, the Boundless (`colorCostReduction`): hybrid halves are chosen to remove the most symbols; when two such choices leave different hybrid symbols, the engine picks one and does not ask the caster (CR 118.7e).
 - Tile power and toughness colours: a card that is a copy made "except" with another power and toughness is compared with the printed card of that name when its owner's deck stores one (the view has no base values).

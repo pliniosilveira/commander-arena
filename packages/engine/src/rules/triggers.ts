@@ -221,6 +221,14 @@ function withTriggerAmount(
   };
 }
 
+/** CR 122.6 (Bold Plagiarist): the `addCounters` of the ability that takes "the same kind of counters" gets the kind the event put on. */
+function withCounterKind(ability: TriggeredAbility, counter: string): TriggeredAbility {
+  const e = ability.effect;
+  return e.kind === 'addCounters' && e.counterOfTrigger === true
+    ? { ...ability, effect: { ...e, counter } }
+    : ability;
+}
+
 /**
  * Whether the loss of life that `events[index]` (a `lifeChanged` downward) tells of is the first of its player in the turn (CR 603.2: "for the first time each turn"
  * counts the player's losses). `state` already holds every loss of these events, so the life lost before them is what it records less their total; the losses
@@ -1372,6 +1380,17 @@ function matches(
     case 'countersAdded':
       if (trigger.counter !== undefined && occ.counter !== trigger.counter) return false;
       if (trigger.by === 'you' && occ.seat !== candidate.controller) return false;
+      // CR 122.6 (Bold Plagiarist): "an opponent puts": a player other than the controller of the ability put them.
+      if (trigger.by === 'opponent' && (occ.seat === null || occ.seat === candidate.controller)) {
+        return false;
+      }
+      // CR 109.4 (Bold Plagiarist): "on a creature they control": the permanent is controlled by the player who put the counters.
+      if (
+        trigger.byControls === true &&
+        (subject === null || occ.seat === null || controllerOf(state, subject) !== occ.seat)
+      ) {
+        return false;
+      }
       // CR 122.6 (Midnight Clock): "When the twelfth hour counter is put on this artifact": the putting that takes the number from below `reaches` to `reaches` or more.
       if (trigger.reaches !== undefined) {
         const now = subject?.counters[trigger.counter ?? ''] ?? 0;
@@ -1581,6 +1600,8 @@ function matches(
       }
       if (trigger.to === 'opponent')
         return to.kind === 'player' && to.seat !== candidate.controller;
+      // CR 113.7a (Teysa, Envoy of Ghosts): "deals combat damage to you": the player damaged is the controller of the ability.
+      if (trigger.to === 'you') return to.kind === 'player' && to.seat === candidate.controller;
       // A creature: the filter, when there is one, narrows it. It has not left yet (state-based
       // actions come after the damage), so it is read as it is, or as it last was if it already has.
       if (to.kind !== 'object') return false;
@@ -2133,12 +2154,17 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
             controller: candidate.controller,
             source: id,
           });
-          if (fixed === null) continue;
+          // CR 122.6, 603.3d (Bold Plagiarist): "the same kind of counters" is written into the ability as it goes on the stack.
+          const withKind =
+            fixed === null || occ.counter === undefined
+              ? fixed
+              : withCounterKind(fixed, occ.counter);
+          if (withKind === null) continue;
           found.push({
             source: id,
             controller: candidate.controller,
             abilityIndex: index,
-            ability: fixed,
+            ability: withKind,
             subject: occ.subject,
             ...eventPlayer(ability, occ),
             ...(occ.damage === undefined ? {} : { damage: occ.damage }),

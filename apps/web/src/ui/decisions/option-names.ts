@@ -67,7 +67,9 @@ export function isChapterChoice(d: Asked): boolean {
 
 /** True for "As this creature enters, choose a player" (CR 614.12a, 607.2d): the options are `seat:<n>`, the players still in the game. */
 export function isPlayerChoice(d: Asked): boolean {
-  return d.purpose === 'player';
+  return (
+    d.purpose === 'player' || d.purpose === 'secretOpponent' || d.purpose === 'opponentControl'
+  );
 }
 
 /** True for "As this creature enters, choose a card type" (CR 614.12a, 205.2a, D-376): the options are the card types of the engine. */
@@ -77,7 +79,12 @@ export function isCardTypeChoice(d: Asked): boolean {
 
 /** True for "Choose a color" as an effect resolves (CR 105.1, 608.2d; Oona, Queen of the Fae): the options are the five color letters, and the color is read by what comes after it. */
 export function isResolvingColorChoice(d: Asked): boolean {
-  return d.purpose === 'resolvingColor';
+  return d.purpose === 'resolvingColor' || d.purpose === 'manaColor';
+}
+
+/** True for "the mana value of a commander you own" chosen as an effect resolves (CR 903.3, 608.2d; Stinging Study): the options are the mana values. */
+export function isResolvingValueChoice(d: Asked): boolean {
+  return d.purpose === 'resolvingValue';
 }
 
 /** True for "gains protection from the color of your choice" (CR 702.16, 608.2d, D-451): the options are the five color letters, chosen as the effect resolves. */
@@ -153,9 +160,17 @@ export function namedOptionPrompt(
   if (d.purpose === 'drawRevealKind')
     return `Choose land or nonland for ${d.sourceName}: cards are revealed until one of that kind.`;
   if (isCardTypeChoice(d)) return `As ${d.sourceName} enters, choose a card type.`;
+  // CR 614.12a (Guardian Archon): the other players are not told which opponent it is.
+  if (d.purpose === 'secretOpponent')
+    return `As ${d.sourceName} enters, secretly choose an opponent.`;
+  // CR 614.12a, 110.2 (Pendant of Prosperity).
+  if (d.purpose === 'opponentControl')
+    return `${d.sourceName} enters under the control of an opponent of your choice. Choose one.`;
   if (isPlayerChoice(d)) return `As ${d.sourceName} enters, choose a player.`;
   // CR 105.1, 608.2d (Oona): asked as the ability resolves, so there is no "enters".
   if (isResolvingColorChoice(d)) return `Choose a color for ${d.sourceName}.`;
+  // CR 903.3, 608.2d (Stinging Study): asked as the spell resolves.
+  if (isResolvingValueChoice(d)) return `Choose the mana value of a commander for ${d.sourceName}.`;
   // D-451 (CR 702.16, 608.2d): asked as the spell resolves, so there is no "enters".
   if (isProtectionColorChoice(d)) {
     return `Choose a color for ${d.sourceName}: protection from it until end of turn.`;

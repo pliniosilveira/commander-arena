@@ -52,6 +52,7 @@ import { BECOMES_PERMANENTLY_EFFECT_RULES } from './becomes-permanently';
 import { BITE_RULES, DAMAGE_AMOUNT } from './bite';
 import { BLACK_GATE_EFFECT_RULES } from './black-gate';
 import { BLIGHT_EFFECT_RULES } from './blight';
+import { BOLSTER_EFFECT_RULES } from './bolster';
 import { BOTTOM_GRAVEYARD_EFFECT_RULES } from './bottom-graveyard';
 import { BRAINSTEALER_G9_EFFECT_RULES } from './brainstealer-g9';
 import { BRUNA_EFFECT_RULES } from './bruna';
@@ -236,6 +237,7 @@ import {
   EFFECT_CHOOSE_CREATURE_TYPE,
   EFFECT_CONTROLLER_ADDS_ADDITIONAL_MANA,
 } from './mana';
+import { MANA_CHOSEN_PLAYER_EFFECT_RULES } from './mana-chosen-player';
 import { MANA_NOT_GENERIC_EFFECT_RULES } from './mana-not-generic';
 import { MANIFEST_COUNTERS_EFFECT_RULES } from './manifest-counters';
 import { MANIFEST_DREAD_EFFECT_RULES } from './manifest-dread';
@@ -338,6 +340,7 @@ import { REVIVAL_TRANCE_EFFECT_RULES } from './revival-trance';
 import { RIDERS_B_EFFECT_RULES } from './riders-b';
 import { RING_EFFECT_RULES } from './ring';
 import { SACRIFICE_RULES } from './sacrifice';
+import { SAME_COUNTERS_EFFECT_RULES } from './same-counters';
 import { SEARCH_RULES } from './search';
 import { SEARCH_PAIR_RULES } from './search-pair';
 import { SECRET_CHOICES_EFFECT_RULES } from './secret-choices';
@@ -692,9 +695,13 @@ export const EFFECT_DESTROY = defineRule<Clauses>({
     "destroy target creature with power less than ~'s power",
     // Otherworldly Escort (CR 120.3): a creature that dealt damage to you.
     'destroy target creature that dealt damage to you this turn',
+    // Teysa, Envoy of Ghosts (CR 608.2c): the creature of the trigger, or the object an earlier instruction named.
+    'destroy that creature',
+    'destroy it',
   ],
   rejects: [
-    'destroy it',
+    'destroy them',
+    'destroy that card',
     'destroy up to two target creature',
     'destroy target card from a graveyard',
   ],
@@ -713,6 +720,9 @@ export const EFFECT_DESTROY = defineRule<Clauses>({
           'noun.target-permanent-of-that-players-choice',
           // Otherworldly Escort (CR 120.3): "destroy target creature that dealt damage to you this turn".
           'noun.target-creature-dealt-damage-to-you',
+          // Teysa, Envoy of Ghosts (CR 608.2c): "destroy that creature" / "destroy it", the object the binding pass names (the creature that dealt the damage, a target of the text).
+          'noun.it',
+          'noun.that-object',
         ],
         'effect.destroy',
       ),
@@ -1955,6 +1965,8 @@ export const EFFECT_RULES = [
   ...DRAGON_EFFECT_RULES,
   ...DRAGON_LIBRARY_EFFECT_RULES,
   ...KORVOLD_EFFECT_RULES,
+  // Victory Chimes, Spectral Searchlight: the mana a player of the controller's choice gets.
+  ...MANA_CHOSEN_PLAYER_EFFECT_RULES,
   ...MEREN_2_EFFECT_RULES,
   // Baldin, Century Herdmaster: "up to one hundred target creatures each get +0/+X until end of turn".
   ...PUMP_TARGETS_EFFECT_RULES,
@@ -2022,6 +2034,8 @@ export const EFFECT_RULES = [
   ...HASHATON_G7_EFFECT_RULES,
   // D-367: "amass Zombies 1".
   ...HASHATON_GROUP_4_EFFECT_RULES,
+  ...BOLSTER_EFFECT_RULES,
+  ...SAME_COUNTERS_EFFECT_RULES,
   // Issue 160 (D-627): "Populate".
   ...POPULATE_EFFECT_RULES,
   ...CLOAK_EFFECT_RULES,

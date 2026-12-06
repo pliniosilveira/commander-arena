@@ -37,6 +37,7 @@ import { lowerAuraToken } from './aura-token';
 import { BECOME_COPY_GRAVEYARD_LOWERINGS } from './become-copy-graveyard';
 import { BECOMES_PERMANENTLY_LOWERINGS } from './becomes-permanently';
 import { BLIGHT_LOWERINGS } from './blight';
+import { BOLSTER_LOWERINGS } from './bolster';
 import { BOTTOM_GRAVEYARD_LOWERINGS } from './bottom-graveyard';
 import { CASE_LOWERINGS } from './case-solved';
 import { CHANGE_TARGET } from './change-target';
@@ -244,6 +245,7 @@ import { REVEAL_TOP_DUEL_LOWERINGS } from './reveal-top-duel';
 import { REVEAL_TOP_MAY_PUT_LOWERINGS } from './reveal-top-may-put';
 import { REVIVAL_TRANCE_LOWERINGS } from './revival-trance';
 import { RIDERS_B_LOWERINGS } from './riders-b';
+import { SAME_COUNTERS_LOWERINGS } from './same-counters';
 import { SEARCH_PAIR_LOWERINGS } from './search-pair';
 import { SECRET_CHOICES_LOWERINGS } from './secret-choices';
 import { SECRET_PLAYER_LOWERINGS } from './secret-player';
@@ -577,10 +579,13 @@ function simple(
               { moved: true, triggerSubject: true }
             : verb === 'untap'
               ? { moved: true }
-              : verb === 'explore'
-                ? // "Whenever a creature you control enters, it explores." (Path of Discovery, CR 701.44a): the creature whose entering caused the trigger.
+              : verb === 'destroy'
+                ? // Teysa, Envoy of Ghosts (CR 603.7c, 608.2c): "destroy that creature" names the creature whose combat damage caused the trigger.
                   { triggerSubject: true }
-                : {},
+                : verb === 'explore'
+                  ? // "Whenever a creature you control enters, it explores." (Path of Discovery, CR 701.44a): the creature whose entering caused the trigger.
+                    { triggerSubject: true }
+                  : {},
       ),
   };
 }
@@ -1319,9 +1324,43 @@ const PUT_FROM_ZONE: Lowering<IrClause, Effects> = {
     'selector:choose',
     'ability:chooseAlsoGraveyard',
     'amount:votesFor',
+    'effect:forEachPlayer',
+    'selector:chosenPlayer',
     'ability:moveWithCountersAmount',
   ],
   lower(clause, ctx) {
+    // Infernal Offering (CR 608.2d, 110.2a): "that player returns a creature card from their graveyard to the battlefield": the player chosen before does it as themselves ("you" in it).
+    if (arg(clause, 'thatPlayer') !== undefined) {
+      // Pendant of Prosperity: with no player chosen before, "that player" is the one the sentence before it was said of ("its owner draws a card. That player may ...").
+      const who: PlayerSelector | null = ctx.choseAPlayer
+        ? { kind: 'chosenPlayer' }
+        : ctx.lastPlayer?.kind === 'ownerOf' || ctx.lastPlayer?.kind === 'controllerOf'
+          ? ctx.lastPlayer
+          : null;
+      if (who === null) return failure(clause);
+      const { thatPlayer: _that, ...args } = clause.args;
+      void _that;
+      const inner = putFromZoneLowering({ ...clause, args }, ctx);
+      if (!inner.ok) return inner;
+      return {
+        ok: true,
+        value: inner.value.map(
+          (effect): Effect => ({
+            kind: 'forEachPlayer',
+            players: who,
+            effect,
+            runsAs: 'each',
+          }),
+        ),
+        rule: clause.rule,
+      };
+    }
+    return putFromZoneLowering(clause, ctx);
+  },
+};
+
+function putFromZoneLowering(clause: IrClause, ctx: LowerContext): LowerResult<Effects> {
+  {
     const named = arg(clause, 'objects');
     const to = zoneOf(clause);
     const may = arg(clause, 'may');
@@ -1523,8 +1562,8 @@ const PUT_FROM_ZONE: Lowering<IrClause, Effects> = {
     // battlefield": the one card put (the engine's `moved`, nothing when the player puts none) is what the next sentences name, so the pronoun is let through (`ctx.searched`).
     if (count === undefined) ctx.searched = named.ref ?? null;
     return { ok: true, value: [move], rule: clause.rule };
-  },
-};
+  }
+}
 
 /**
  * "You may cast target Zombie creature card from your graveyard this turn" (stage P30, D-135, CR 601.2, 611.2a): the engine's
@@ -1762,6 +1801,8 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
     }
     const spec = arg(clause, 'mana');
     if (spec?.kind !== 'manaSpec') return failure(clause);
+    // Victory Chimes, Spectral Searchlight: the mana of a player of the controller's choice is only a mana ability's (`lower/activated.ts`); said anywhere else it would give the mana to the controller.
+    if (arg(clause, 'forChosenPlayer') !== undefined) return failure(clause);
     // "Until end of turn, you don't lose this mana as steps and phases end." (Prismari deck group 2, D-650, CR 500.5): the fixed mana the effect adds stays in the pool until the turn
     // ends. A choice of mana would be chosen later than the sentence says, so only fixed mana.
     const staysFlag = arg(clause, 'stays');
@@ -3863,6 +3904,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...GRAVEYARD_CAST_LOWERINGS,
   ...HASHATON_G7_LOWERINGS,
   ...HASHATON_GROUP_4_LOWERINGS,
+  ...BOLSTER_LOWERINGS,
+  ...SAME_COUNTERS_LOWERINGS,
   ...TROYAN_G4_LOWERINGS,
   ...TRICKY_TERRAIN_MISC_LOWERINGS,
   ...POPULATE_LOWERINGS,

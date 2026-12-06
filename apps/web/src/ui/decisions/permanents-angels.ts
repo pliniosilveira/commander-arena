@@ -16,6 +16,7 @@ import { type Index, nameOf, plural, seatLabel, stackName } from './lookup';
 import { legalNoun } from './permanents';
 import { AMASS_BADGE, amassPrompt, isAmass } from './permanents-amass';
 import { BLIGHT_BADGE, blightPrompt, isBlight } from './permanents-blight';
+import { BOLSTER_BADGE, bolsterPrompt, isBolster } from './permanents-bolster';
 import { conniveOrderPrompt, isConniveOrder } from './permanents-connive';
 import {
   cipherPrompt,
@@ -224,6 +225,8 @@ export function angelsPermanentPrompt(
   if (isRingBearer(decision)) return ringBearerPrompt(decision, index);
   // D-370 (CR 701.47a): "Choose an Army creature you control".
   if (isAmass(decision)) return amassPrompt(decision, index);
+  // CR 701.39a: "Choose a creature you control with the least toughness".
+  if (isBolster(decision)) return bolsterPrompt(decision, index);
   // D-627 (CR 701.36a): "Choose a creature token you control".
   if (isPopulate(decision)) return populatePrompt(decision, index);
   // Issue 230 (CR 122.1): "Move any number of +1/+1 counters from this creature onto other creatures".
@@ -253,6 +256,7 @@ export function angelsBadge(
   if (isEntersCopy(decision)) return 'Copy';
   if (isRingBearer(decision)) return RING_BEARER_BADGE;
   if (isAmass(decision)) return AMASS_BADGE;
+  if (isBolster(decision)) return BOLSTER_BADGE;
   if (isPopulate(decision)) return POPULATE_BADGE;
   if (isMoveCounters(decision)) return MOVE_COUNTERS_BADGE;
   if (isBlight(decision)) return BLIGHT_BADGE;
