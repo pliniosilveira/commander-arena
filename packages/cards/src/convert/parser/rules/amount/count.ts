@@ -545,6 +545,11 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
     const r = sequence(
       colors,
       supertypes,
+      // Wreck Hunter (CR 205.2a): "for each nonland card in that player's graveyard": a card that is not a land card.
+      optional(
+        map(literal('nonland '), () => true as const),
+        false as const,
+      ),
       words,
       pattern(new RegExp(`card${plural ? 's' : ''}${BOUNDARY}`, 'iu')),
       zoneOf,
@@ -566,7 +571,8 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
       ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [colorWords, supertypeWords, { subtypes, types }, , place, , putThere] = r.value;
+    const [colorWords, supertypeWords, nonland, { subtypes, types }, , place, , putThere] = r.value;
+    if (nonland && types.length > 0) return fail(ctx, pos);
     if (putThere && place.zone !== 'graveyard') return fail(ctx, pos);
     const raw = ctx.text.slice(pos, r.pos);
     const simpleController =
@@ -578,6 +584,7 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
       {
         ...NO_PARTS,
         types,
+        notTypes: nonland ? ['land'] : [],
         colors: colorWords,
         supertypes: supertypeWords,
         controller: simpleController,
@@ -718,6 +725,8 @@ export const AMOUNT_FOR_EACH = defineRule<IrAmount>({
     'for each black card in your graveyard',
     // Revivify (CR 700.4): a card of your graveyard that went there from the battlefield this turn.
     'for each creature card in your graveyard that was put there from the battlefield this turn',
+    // Wreck Hunter (CR 205.2a, 700.4): a card that is not a land, of the graveyard of the player an earlier instruction targeted.
+    "for each nonland card in that player's graveyard that was put there from the battlefield this turn",
   ],
   rejects: [
     'for each',

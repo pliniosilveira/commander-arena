@@ -77,6 +77,10 @@ export function spendRestrictionOf(
   if (only.turnFaceUp === true) return { kind: 'turnFaceUp' };
   // CR 106.6 (Jegantha, the Wellspring): "This mana can't be spent to pay generic mana costs."
   if (only.notGeneric === true) return { kind: 'notGeneric' };
+  // CR 106.6 (Powerstone): "This mana can't be spent to cast a nonartifact spell."
+  if (only.noSpellsWithout !== undefined) {
+    return { kind: 'noSpellsWithout', types: [...only.noSpellsWithout] };
+  }
   // CR 106.6 (issue 345): "Spend this mana only to activate abilities".
   if (only.abilitiesOnly === true) return { kind: 'abilitiesOnly' };
   // Issue 199 (CR 106.6, 607.2d): "of the chosen type" is the creature type the source chose as it entered; none chosen, an empty list (no spell matches it).

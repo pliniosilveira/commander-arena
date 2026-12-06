@@ -3,7 +3,7 @@
  * "Exile ~" (CR 118.1, 406.1: the permanent exiles itself as a cost).
  */
 import { fail, pattern } from '../../combinators';
-import type { IrAmount, IrCost, IrNoun } from '../../ir/types';
+import type { IrAmount, IrCost, IrFilter, IrNoun } from '../../ir/types';
 import { defineRule, spanned } from '../registry';
 
 /**
@@ -119,6 +119,8 @@ export const COST_EXILE_GRAVEYARD_CARDS = defineRule<IrCost>({
     // CR 107.3a, 202.3 (Osgir, the Reconstructor): the card's mana value is the X announced for the ability.
     'Exile an artifact card with mana value X from your graveyard',
     'exile a creature card with mana value x from your graveyard',
+    // Tawnos, Solemn Survivor (CR 205.2a): a card of either of two types.
+    'Exile an artifact or creature card from your graveyard',
   ],
   rejects: [
     'Exile two creature cards from an opponent’s graveyard',
@@ -131,12 +133,14 @@ export const COST_EXILE_GRAVEYARD_CARDS = defineRule<IrCost>({
     'Exile two creature cards',
     'Exile an artifact card with mana value Y from your graveyard',
     'Exile an artifact card with mana value 3 from your graveyard',
+    'Exile an artifact or creature or land card from your graveyard',
+    'Exile an artifact or card from your graveyard',
   ],
   parse: (ctx, pos) => {
     // One pattern, so that a line that is not this cost ("Exile a card from your hand") records nothing of it.
     const r = spanned(
       pattern(
-        /exile (an?|one|two|three|four|five|six|seven|eight|nine|x|[1-9]\d*) (artifact |creature |land |enchantment |planeswalker |instant |sorcery |battle )?cards?( with mana value x)? from your graveyard(?![\p{L}\p{N}'’])(?!\s+and)/iu,
+        /exile (an?|one|two|three|four|five|six|seven|eight|nine|x|[1-9]\d*) ((?:artifact |creature |land |enchantment |planeswalker |instant |sorcery |battle )(?:or (?:artifact |creature |land |enchantment |planeswalker |instant |sorcery |battle ))?)?cards?( with mana value x)? from your graveyard(?![\p{L}\p{N}'’])(?!\s+and)/iu,
       ),
     )(ctx, pos);
     if (!r.ok) return r;
@@ -157,7 +161,14 @@ export const COST_EXILE_GRAVEYARD_CARDS = defineRule<IrCost>({
     const isX = said === 'x';
     const value = isX ? 1 : (words[said] ?? Number(said));
     if (!(value >= 1)) return fail(ctx, pos);
-    const type = (r.value.value[2] ?? '').trim().toLowerCase();
+    // "Exile an artifact or creature card from your graveyard" (Tawnos, Solemn Survivor; CR 205.2a): a card of either type, the filter's `anyOf`.
+    const types = (r.value.value[2] ?? '')
+      .trim()
+      .toLowerCase()
+      .split(/ or /)
+      .filter((t) => t !== '');
+    const type = types.length === 1 ? (types[0] ?? '') : '';
+    const either = types.length === 2;
     // "with mana value X" reads the X announced for the ability: one card, so not with "X cards" (CR 107.3a, 202.3).
     const valueIsX = r.value.value[3] !== undefined;
     if (valueIsX && (isX || value !== 1)) return fail(ctx, pos);
@@ -169,6 +180,7 @@ export const COST_EXILE_GRAVEYARD_CARDS = defineRule<IrCost>({
       det: 'a',
       filter: {
         ...(type === '' ? {} : { types: [type] }),
+        ...(either ? { anyOf: types.map((t): IrFilter => ({ types: [t], raw: t })) } : {}),
         ...(valueIsX ? { manaValueX: true as const } : {}),
         raw: ctx.text.slice(pos, r.pos),
       },
