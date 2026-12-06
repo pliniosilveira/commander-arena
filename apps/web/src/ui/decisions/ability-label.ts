@@ -1288,6 +1288,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       return `${playerVerb(effect.player, ability, 'exile')} a card from ${
         effect.player.kind === 'you' ? 'your' : 'their'
       } hand at random`;
+    case 'randomSplit':
+      // CR 608.2c (Sinister Waltz): "Return two of them at random to the battlefield and put the other on the bottom of your library".
+      return `Return ${effect.count} of ${object(effect.objects)} at random to the battlefield and put the rest on the bottom of your library`;
     case 'chooseRandomFromGraveyard': {
       // CR 608.2c (Death Toll deck group B): "Choose a card at random in your graveyard", "Choose two creature cards at random in your graveyard".
       const kind = effect.filter?.types?.length === 1 ? `${effect.filter.types[0]} ` : '';

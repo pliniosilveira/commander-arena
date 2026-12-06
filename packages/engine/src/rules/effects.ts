@@ -4787,6 +4787,25 @@ function runEffect(
       return { ...done({ ...state, rng }), lastMoved: shuffled.slice(0, effect.count) };
     }
 
+    case 'randomSplit': {
+      // CR 608.2b, 608.2c (Sinister Waltz): the targets still in a graveyard; `count` of them, picked by the game's random number generator, enter the battlefield together under the
+      // controller's control (CR 110.2a); the others go to the bottom of their owner's library (CR 401.4).
+      const pool = resolveObjects(state, effect.objects, ctx, targets).filter(
+        (id) => state.objects[id]?.zone === 'graveyard',
+      );
+      const [shuffled, rng] = shuffle(pool, state.rng);
+      const picked = shuffled.slice(0, effect.count);
+      const rest = pool.filter((id) => !picked.includes(id));
+      return done(
+        { ...state, rng },
+        [],
+        [
+          ...moveInstructions(picked, 'battlefield', 'top', false, 'you'),
+          ...moveInstructions(rest, 'library', 'bottom'),
+        ],
+      );
+    }
+
     case 'exileRandomFromHand':
       // CR 701.13 (D-393): one card of the hand of the player named, chosen by the game's random number generator (rules/exile-random-hand.ts).
       return runExileRandomFromHand(state, effect, ctx, targets);

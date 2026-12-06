@@ -442,7 +442,8 @@ function effectOf(
     }
     case 'grantActivatedAbilitiesOfLinkedExile': {
       // CR 613.1f, 607.2a (issue 102, Steward of the Harvest): the abilities of the cards the permanent exiled, given to the group; the cards are read as printed (no zone or controller).
-      if (subject.kind !== 'filter') return failure(at);
+      // Dark Impostor: "~ has all activated abilities of all creature cards exiled with it" gives them to the permanent itself.
+      if (subject.kind !== 'filter' && subject.kind !== 'this') return failure(at);
       const from = lowerFilter({
         kind: 'noun',
         det: 'a',
