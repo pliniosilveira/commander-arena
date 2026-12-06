@@ -1935,6 +1935,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'static.top-card-abilities': asIs,
   'static.linked-exile-abilities': asIs,
+  'static.self-linked-exile-abilities': asIs,
   // Group 7 (D-356): the additional beginning phase is said in the body of a trigger of the postcombat main phase.
   'effect.extra-beginning-phase': permanent(
     (e) => `At the beginning of each of your postcombat main phases, ${e}.`,

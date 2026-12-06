@@ -140,6 +140,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
+- `randomSplit` (Sinister Waltz): if several cards are left over (fewer than all targets picked), they go to the library bottom in target order, not in the order their owner chooses (CR 401.4 unverified here).
 - Narci, Fable Singer: a final chapter ability that resolves after its Saga left the battlefield does not trigger it (read as no longer a Saga you control; CR 714 unverified here).
 - Mana Reflection (`manaDouble`): mana a mana ability makes through its effects (`byEffects`) is not doubled, and an "X mana in any combination" ability too large to list offers only its few listed combinations, each doubled.
 - A layer 4 static ability's count by card type (Starfield of Nyx, "five or more enchantments") reads types after layer 1 and resolved effects only, not other permanents' static type effects (no dependency order, CR 613.8).

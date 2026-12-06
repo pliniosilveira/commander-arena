@@ -7,7 +7,7 @@ import { type CardDefinition, validateCard } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
-import { NO_OVERRIDES } from './convert-grammar-helpers';
+import { NO_OVERRIDES, parsed } from './convert-grammar-helpers';
 
 const GOLDEN = parseGolden(
   readFileSync(new URL('./fixtures/corpus/golden.jsonl', import.meta.url), 'utf8'),
@@ -95,5 +95,87 @@ describe('Sinister Waltz: "Choose three target creature cards in your graveyard.
   test('two cards in the graveyard are not enough: the spell needs three targets', () => {
     const g = start(1, [BEARS, ELVES]);
     expect(() => g.act(0).cast(WALTZ, { targets: [BEARS, ELVES], pay: true })).toThrow();
+  });
+});
+
+describe('Dark Impostor: "This creature has all activated abilities of all creature cards exiled with it."', () => {
+  const impostor = real('Dark Impostor');
+  const IMPOSTOR = impostor.name;
+  const PUMPER = 'SYNTHETIC Parsed Pumper';
+  const pumper = parsed(PUMPER, 'Creature — Wizard', '{1}: ~ gets +1/+0 until end of turn.', {
+    manaCost: '{1}',
+    power: '1',
+    toughness: '1',
+  });
+
+  const start = (theirs: readonly string[], opponents = 1) => {
+    let b = scenario({ seats: opponents + 1 })
+      .define(impostor)
+      .define(pumper)
+      .seat(0)
+      .battlefield(IMPOSTOR)
+      .battlefield('Swamp', { count: 2 })
+      .battlefield('Mountain', { count: 6 })
+      .library(...FILLER);
+    for (let seat = 1; seat <= opponents; seat++) {
+      b = b
+        .seat(seat)
+        .battlefield(...(seat === 1 ? theirs : []))
+        .library(...FILLER);
+    }
+    return b.at('precombatMain', { active: 0, turn: 3 }).build();
+  };
+
+  /** Whether the Impostor has an ability after its own two (the one it was given). */
+  const grants = (g: ReturnType<typeof start>): boolean => {
+    try {
+      g.expect.legal(0, { activate: IMPOSTOR, ability: 2 });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  test('the card is valid and links its exile ability to the static one', () => {
+    expect(validateCard(impostor)).toEqual([]);
+    const [exiler, reader] = impostor.faces[0]?.abilities ?? [];
+    expect(JSON.stringify(exiler)).toContain('"linked":true');
+    expect(reader).toMatchObject({
+      kind: 'static',
+      static: { kind: 'grantActivatedAbilitiesOfLinkedExile', subject: { kind: 'this' } },
+    });
+  });
+
+  test('exiling a creature with a mana ability gives the Impostor that ability', () => {
+    const g = start([ELVES]);
+    expect(grants(g)).toBe(false);
+    g.act(0).activate(IMPOSTOR, { targets: [ELVES], pay: true });
+    g.passAll();
+    g.expect.zone(ELVES, 'exile', { seat: 1 });
+    g.expect.counters(IMPOSTOR, { '+1/+1': 1 });
+    g.act(0).tapForMana(IMPOSTOR);
+    g.expect.pool(0, 'G');
+    g.expect.invariants();
+  });
+
+  test('a non-mana activated ability of the exiled creature can be activated by the Impostor', () => {
+    const g = start([PUMPER]);
+    g.act(0).activate(IMPOSTOR, { targets: [PUMPER], pay: true });
+    g.passAll();
+    g.expect.zone(PUMPER, 'exile', { seat: 1 });
+    g.expect.pt(IMPOSTOR, 3, 3);
+    g.act(0).activate(IMPOSTOR, { ability: 2, pay: true });
+    g.passAll();
+    g.expect.pt(IMPOSTOR, 4, 3);
+    g.expect.invariants();
+  });
+
+  test('a creature with no activated ability gives nothing, and the Impostor has no more abilities (3 opponents)', () => {
+    const g = start([BEARS], 3);
+    g.act(0).activate(IMPOSTOR, { targets: [BEARS], pay: true });
+    g.passAll();
+    g.expect.zone(BEARS, 'exile', { seat: 1 });
+    expect(grants(g)).toBe(false);
+    g.expect.invariants();
   });
 });
