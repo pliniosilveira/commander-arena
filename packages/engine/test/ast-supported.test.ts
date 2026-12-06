@@ -459,6 +459,8 @@ describe('supported feature gate', () => {
         // Watcher of Hours: "Whenever you remove a time counter from this card while it's exiled".
         'removesCounterWhileExiled',
         'ringTempted',
+        // Vrondiss, Barbarian Class: "Whenever you roll one or more dice".
+        'rollsDice',
         // Galadriel group 3: "Whenever you roll a die's highest natural result".
         'rollsHighest',
         'roomFullyUnlocked',
