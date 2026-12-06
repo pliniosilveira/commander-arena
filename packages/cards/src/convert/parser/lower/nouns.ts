@@ -1328,13 +1328,20 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         subject = { ...noun, filter: rest };
       } else if (noun.filter.manaValueAtMostX === true) {
         const defined = ctx.xIs;
-        if (defined === null) return failure(noun, []);
         const missing = missingFeatures(['selector:manaValueAtMost']);
         if (missing.length > 0) return failure(noun, missing);
-        defined.used = true;
-        const amount = defined.lower === undefined ? failure(noun, []) : defined.lower();
-        if (!amount.ok) return amount;
-        atMost = amount.value;
+        if (defined === null) {
+          // "return target creature card with mana value X or less from your graveyard" (Profane Command, CR 107.3a, 202.3, 601.2b-c): no sentence defines X, so it is the X
+          // announced for the spell (or activated ability) before its targets are chosen; a triggered ability announces none.
+          if (ctx.triggeredBody) return failure(noun, []);
+          ctx.usesX = true;
+          atMost = { kind: 'x' };
+        } else {
+          defined.used = true;
+          const amount = defined.lower === undefined ? failure(noun, []) : defined.lower();
+          if (!amount.ok) return amount;
+          atMost = amount.value;
+        }
         const { manaValueAtMostX: _x, ...rest } = noun.filter;
         void _x;
         subject = { ...noun, filter: rest };
