@@ -6,6 +6,8 @@
  * are in their tooltip.
  */
 import type { DungeonView, GameView, SeatId } from '@commander-arena/engine';
+import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ringTemptedOf } from '../../game/designations';
 import { Art } from './art';
 import { type EmblemCard, emblemCardLabel, playerCardsLabel } from './emblems';
@@ -177,7 +179,31 @@ function markerLabel(card: MarkerCard): string {
   }
 }
 
+/**
+ * The whole dungeon card, large, at the left edge while its small card is hovered or focused (issue 744): the dungeon is not an
+ * object, so the preview panel has nothing to show for it. The room the marker is on is named under the card.
+ */
+function DungeonZoom({ card }: { card: MarkerCard }) {
+  return createPortal(
+    <aside className="board-dungeon-zoom" data-dungeon-zoom={card.face} aria-hidden="true">
+      <Art
+        name={card.face}
+        isToken
+        helperCard
+        version="normal"
+        className="board-dungeon-zoom-art"
+      />
+      <p className="board-dungeon-zoom-room">
+        Venture marker: <b>{card.note}</b>
+      </p>
+    </aside>,
+    document.body,
+  );
+}
+
 function MarkerTile({ view, card }: { view: GameView; card: MarkerCard }) {
+  const [zoomed, setZoomed] = useState(false);
+  const zoomable = card.marker === 'dungeon';
   return (
     <div
       className={`board-pcard board-pcard-marker board-pcard-${card.marker}`}
@@ -186,6 +212,15 @@ function MarkerTile({ view, card }: { view: GameView; card: MarkerCard }) {
       role="img"
       aria-label={markerLabel(card)}
       title={markerTitle(view, card)}
+      {...(zoomable
+        ? {
+            tabIndex: 0,
+            onMouseEnter: () => setZoomed(true),
+            onMouseLeave: () => setZoomed(false),
+            onFocus: () => setZoomed(true),
+            onBlur: () => setZoomed(false),
+          }
+        : {})}
     >
       <span className="board-pcard-name">{card.label}</span>
       <Art name={card.face} isToken helperCard version="normal" className="board-pcard-art" />
@@ -196,6 +231,7 @@ function MarkerTile({ view, card }: { view: GameView; card: MarkerCard }) {
         </span>
       )}
       {card.note !== null && <span className="board-pcard-note">{card.note}</span>}
+      {zoomed && <DungeonZoom card={card} />}
     </div>
   );
 }

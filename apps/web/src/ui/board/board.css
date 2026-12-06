@@ -2903,3 +2903,33 @@ button.board-pcard:focus-visible {
 .board-pcard-cmdrdmg.is-near .board-pcard-amount {
   color: var(--bad);
 }
+
+/* The whole dungeon card at the left edge while its small card is hovered (issue 744); clicks pass through it. */
+.board-dungeon-zoom {
+  position: fixed;
+  top: 50%;
+  left: 12px;
+  z-index: 60;
+  width: min(300px, 22vw);
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.board-dungeon-zoom-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 8px 28px color-mix(in srgb, black 70%, transparent);
+}
+
+.board-dungeon-zoom-room {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  color: var(--text);
+  font-size: 13px;
+  text-align: center;
+  background: var(--bg-raised);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+}
