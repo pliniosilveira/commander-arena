@@ -980,6 +980,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.opponent-attacks': whenever,
   'trigger.player-attacks-opponent': whenever,
   'trigger.unblocked-opponent-attackers': whenever,
+  'trigger.creature-blocks-self': whenever,
   'trigger.enchanted-tapped-for-mana': whenever,
   // Lorwyn Eclipsed (Blight Curse deck): the conditions and the noun of the counter group.
   'condition.control-that-creature': permanent(

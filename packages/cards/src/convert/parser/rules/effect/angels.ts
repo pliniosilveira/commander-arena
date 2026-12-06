@@ -401,6 +401,9 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
     'spend this mana only to cast a Dinosaur spell or activate an ability of a Dinosaur source',
     // Discreet Retreat (CR 700.12, 106.6): the outlaws, the five creature types.
     'spend this mana only to cast outlaw spells or activate abilities of outlaw sources',
+    // Ambulatory Reactor (CR 106.6): one card type and the abilities of the sources of that type.
+    'spend this mana only to cast an artifact spell or activate an ability of an artifact source',
+    'spend this mana only to cast artifact spells or activate abilities of artifact sources',
     'spend this mana only to cast an outlaw spell',
     // Master of Dark Rites: creature types joined by "and/or".
     'spend this mana only to cast Vampire, Cleric, and/or Demon spells',
@@ -442,6 +445,9 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
     'spend this mana only to cast an Elemental spell or activate an ability of an Elemental you control',
     'spend this mana only to cast outlaw spells or activate abilities of Dragon sources',
     'spend this mana only to cast non-outlaw spells',
+    'spend this mana only to cast an artifact spell or activate an ability of a creature source',
+    'spend this mana only to cast an artifact spell or activate an ability of an artifact',
+    'spend this mana only to cast an artifact or creature spell or activate an ability of an artifact source',
   ],
   parse: (ctx, pos) => {
     const id = 'effect.spend-only';
@@ -518,10 +524,17 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
         )(ctx, phrase.pos);
         return o.ok ? o.pos : null;
       }
-      const only = filter.subtypes;
-      if (filter.types !== undefined || only === undefined || only.length !== 1) return null;
+      // CR 106.6, 109.2 (Ambulatory Reactor): "an artifact spell or activate an ability of an artifact source": one card type, the ability of any source of that type (a card in
+      // another zone too: "source" is not "permanent"), so no `abilitiesOfPermanents`.
+      const onlyTypes = filter.subtypes === undefined && filter.types?.length === 1;
+      const only = onlyTypes ? filter.types : filter.subtypes;
+      if ((filter.types !== undefined && !onlyTypes) || only === undefined || only.length !== 1) {
+        return null;
+      }
       const m = pattern(
-        /(?: or activate abilities of ([\p{L}]+) sources| or activate an ability of an? ([\p{L}]+)(?: source)?)(?![\p{L}\p{N}])/iu,
+        onlyTypes
+          ? /(?: or activate abilities of ([\p{L}]+) sources| or activate an ability of an? ([\p{L}]+) source)(?![\p{L}\p{N}])/iu
+          : /(?: or activate abilities of ([\p{L}]+) sources| or activate an ability of an? ([\p{L}]+)(?: source)?)(?![\p{L}\p{N}])/iu,
       )(ctx, phrase.pos);
       if (!m.ok) return null;
       const word = (m.value[1] ?? m.value[2] ?? '').toLowerCase();
