@@ -1773,6 +1773,8 @@ export const EFFECT_RULES = [
   ...COUNTER_TRIGGER_EFFECT_RULES,
   // Gisa deck, group 4 (issue 41, D-459, D-460): "Exile it at the beginning of the next end step." and "Put each creature card exiled with ~ onto the battlefield ..." start like a plain
   // exile and a plain put, and "It gains haste." like a gain: tried first.
+  // CR 702.44a, 702.54a (Sunburst, Bloodthirst): "it gains sunburst" of the spell of a cast trigger; before the "it gains <keyword>" of a permanent, which reads "bloodthirst 3" too.
+  ...SPELL_GAINS_EFFECT_RULES,
   ...GISA_G4_EFFECT_RULES,
   // Veloci-Ramp-Tor deck, group B (issue 137): "Put target card ... exiled with ~ into its owner's graveyard." starts like the plain put rules and is tried first.
   ...VELOCI_B_EFFECT_RULES,
@@ -1877,8 +1879,6 @@ export const EFFECT_RULES = [
   ...REVEAL_X_CARDS_EFFECT_RULES,
   ...REVEAL_THAT_MANY_EFFECT_RULES,
   ...COPY_SPELL_TWICE_EFFECT_RULES,
-  // CR 702.44a (Sunburst): "it gains sunburst" of the spell of a cast trigger.
-  ...SPELL_GAINS_EFFECT_RULES,
   ...DAMAGE_BATCH_EFFECT_RULES,
   // CR 701.46a (Adapt): "Adapt 4".
   ...ADAPT_EFFECT_RULES,

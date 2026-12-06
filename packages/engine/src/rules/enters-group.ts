@@ -220,6 +220,12 @@ function bloodthirstOf(state: GameState, entering: GameObject, sources: EntrySou
       total += ability.keyword.count;
     }
   }
+  // CR 702.54a, 702.54c, 400.7: the bloodthirst the spell gained as it was cast ("it gains bloodthirst 3", `StackData.gainedKeywords`) is one more instance as the permanent enters.
+  if (entering.stack?.kind === 'spell') {
+    for (const gained of entering.stack.gainedKeywords ?? []) {
+      if (gained.kind === 'bloodthirst') total += gained.count;
+    }
+  }
   for (const permanent of sources.battlefield) {
     if (permanent.id === entering.id) continue;
     for (const grant of permanent.thirst) {
