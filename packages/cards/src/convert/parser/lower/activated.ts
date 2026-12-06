@@ -111,6 +111,11 @@ function spendOnlyOf(clause: IrClause): ManaAbility['spendOnly'] | null {
   // "Spend this mana only to cast a spell with devoid." (issue 115, Corrupted Crossroads, CR 106.6, 702.114a).
   const devoid = clause.args.devoid;
   if (devoid?.kind === 'flag' && devoid.value) return plainClause(clause) ? { devoid: true } : null;
+  // "Spend this mana only to cast your commander." (Queen's Diamond, CR 106.6, 903.3, 903.8).
+  const commander = clause.args.commander;
+  if (commander?.kind === 'flag' && commander.value) {
+    return plainClause(clause) ? { commander: true } : null;
+  }
   const notOwned = clause.args.notOwned;
   if (notOwned?.kind === 'flag' && notOwned.value) {
     return plainClause(clause) ? { notOwned: true } : null;
@@ -602,6 +607,7 @@ function lowerManaAbility(
       ? (['ability:manaSpendOnlyColorlessKind'] as const)
       : []),
     ...(spendOnly?.notOwned === true ? (['ability:manaSpendOnlyNotOwned'] as const) : []),
+    ...(spendOnly?.commander === true ? (['ability:manaSpendOnlyCommander'] as const) : []),
     ...(spendOnly?.turnFaceUp === true ? (['ability:manaSpendOnlyTurnFaceUp'] as const) : []),
     ...(riderClause === undefined ? [] : (['ability:manaSpentRider'] as const)),
     // D-328: the rider copies the spell the mana is spent on.
@@ -813,7 +819,15 @@ function lowerChosenColorDevotion(
   faceTypes: readonly string[],
 ): LowerResult<readonly Ability[]> | null {
   const [first, second, ...more] = ability.body.sentences;
-  if (first === undefined || second === undefined || more.length > 0) return null;
+  if (first === undefined || second === undefined || more.length > 1) return null;
+  // Queen's Diamond (CR 106.6): a third sentence "Spend this mana only to ..." is about the mana the second one adds; the ordinary lowering reads it.
+  const [third] = more;
+  if (
+    third !== undefined &&
+    (third.clauses.length !== 1 || third.clauses[0]?.verb !== 'spendOnly')
+  ) {
+    return null;
+  }
   const [choose, ...firstMore] = first.clauses;
   const [add, ...secondMore] = second.clauses;
   if (
@@ -835,8 +849,11 @@ function lowerChosenColorDevotion(
     return null;
   }
   return lowerManaAbility(
-    { ...ability, body: { ...ability.body, sentences: [second] } },
-    [add],
+    {
+      ...ability,
+      body: { ...ability.body, sentences: third === undefined ? [second] : [second, third] },
+    },
+    third === undefined ? [add] : [add, ...third.clauses],
     faceTypes,
     true,
   );
@@ -1528,6 +1545,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:manaSpendOnlyTypesOrSubtypes',
   'ability:manaSpendOnlyFromGraveyard',
   'ability:manaSpendOnlyNotOwned',
+  'ability:manaSpendOnlyCommander',
   'ability:manaSpendOnlyColorlessKind',
   'ability:manaSpendOnlyDevoid',
   'ability:manaSpendOnlyTurnFaceUp',
