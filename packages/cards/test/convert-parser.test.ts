@@ -2195,6 +2195,7 @@ describe('unmatched abilities', () => {
       'static.opponents-tax-during-your-turn',
       'static.crew-saddle-bonus',
       'static.spells-you-cast-gain-offspring',
+      'static.spells-you-cast-have-replicate',
       'static.spells-you-cast-have-keyword',
       'static.each-spell-you-cast-has-replicate',
       'static.permanent-spells-from-hand-gain-evoke',

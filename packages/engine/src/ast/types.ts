@@ -10741,6 +10741,9 @@ export type StaticEffect =
    * `offspring` ("Creature spells you cast gain offspring {2} as you cast them.", Zinnia, Valley's Voice, CR 702.175a, 601.2b, 613.1f): the spell has an Offspring ability with that cost, which the
    * caster is asked about as it is cast (`rules/cast-offspring.ts`). A spell with an offspring cost of its own is asked about that one only. The permanent a spell that paid the granted cost
    * becomes still has the trigger that makes the token (`StackData.offspringGranted`, `GameObject.offspringGranted`), whether or not the permanent that gave the cost is still there.
+   *
+   * `replicate` with a cost ("Artifact spells you cast have replicate {2}{U}.", CR 702.56a, 601.2b, 613.1f): the spell has that Replicate ability as it is cast, asked as a printed one is
+   * (`replicateCostFor` reads it from `derive`); a spell with a replicate cost of its own keeps that one (CR 702.56b).
    */
   | {
       readonly kind: 'grantKeywordToSpells';
@@ -10749,7 +10752,13 @@ export type StaticEffect =
         | Extract<
             Keyword,
             {
-              readonly kind: 'demonstrate' | 'convoke' | 'improvise' | 'cascade' | 'offspring';
+              readonly kind:
+                | 'demonstrate'
+                | 'convoke'
+                | 'improvise'
+                | 'cascade'
+                | 'offspring'
+                | 'replicate';
             }
           >
         | { readonly kind: 'replicateAtManaCost' };
