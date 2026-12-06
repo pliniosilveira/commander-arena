@@ -202,9 +202,10 @@ test('the preview of a modal double-faced card in the hand turns to its back fac
   const flip = preview.locator('[data-preview-flip]');
   // A hand card that moves under the pointer as the hand settles (a card drawn, the layout shifting) can miss the first hover: it is
   // made again, from outside the card, until the panel shows.
+  // Every hand card but the last shows only its left edge (the next one covers the rest), so the pointer goes to that edge.
   const hoverCard = async () => {
     await page.mouse.move(0, 0);
-    await handCard(page, 'Ridge Drake').first().hover();
+    await handCard(page, 'Ridge Drake').first().hover({ position: { x: 6, y: 30 } });
   };
   await expect(async () => {
     await hoverCard();
