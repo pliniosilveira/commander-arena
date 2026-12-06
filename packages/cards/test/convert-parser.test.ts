@@ -795,6 +795,7 @@ describe('unmatched abilities', () => {
       'condition.you-have-few-cards-in-hand',
       'condition.you-have-many-cards-in-hand',
       'condition.the-player-is-opponent-with-cards',
+      'condition.the-player-controls-commander',
       'condition.resolved-times',
       'condition.chose-ring-bearer',
       'condition.kicked',
