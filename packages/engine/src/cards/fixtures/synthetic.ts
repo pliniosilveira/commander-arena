@@ -127,6 +127,7 @@ import { SYNTHETIC_HASHATON_G8_LIST } from './synthetic-hashaton-g8';
 import { SYNTHETIC_HASHATON_G9_LIST } from './synthetic-hashaton-g9';
 import { SYNTHETIC_HASHATON_G10_LIST } from './synthetic-hashaton-g10';
 import { SYNTHETIC_HASHATON_GROUP_4_LIST } from './synthetic-hashaton-group-4';
+import { SYNTHETIC_HATE_MIRAGE_LIST } from './synthetic-hate-mirage';
 import { SYNTHETIC_HOFRI_LIST } from './synthetic-hofri';
 import { SYNTHETIC_HOSTS_MISC_LIST } from './synthetic-hosts-misc';
 import { SYNTHETIC_HULK_SEARCH_LIST } from './synthetic-hulk-search';
@@ -689,6 +690,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_HASHATON_G2_LIST,
   ...SYNTHETIC_BLIGHT_CURSE_LIST,
   ...SYNTHETIC_TROYAN_G4_LIST,
+  ...SYNTHETIC_HATE_MIRAGE_LIST,
   ...SYNTHETIC_PRISMARI_G1_LIST,
   ...SYNTHETIC_PRISMARI_G2_LIST,
   ...SYNTHETIC_PRISMARI_G3_LIST,
