@@ -214,6 +214,30 @@ export function useTokenArt(
 }
 
 /**
+ * The search for one of Scryfall's helper cards by its exact name: "Poison Counter", "Energy Reserve", "Experience", the cards of
+ * type "Card" printed to keep a player's counters on (issue 783). A double-faced token with that name on one face is left out.
+ */
+export function helperCardQuery(name: string): string {
+  return `!${JSON.stringify(name)} t:card game:paper include:extras -layout:double_faced_token`;
+}
+
+/** The picture of the one card a search finds (with `text`, the one whose text it is): null while it is asked for or when there is none. */
+function useSearchedArt(query: string | null, version: ArtVersion, text?: string): string | null {
+  const [found, setFound] = useState<{ query: string; art: CardArt | null } | null>(null);
+  useEffect(() => {
+    if (query === null) return;
+    let alive = true;
+    void lookup(query, text).then((art) => {
+      if (alive) setFound({ query, art });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [query, text]);
+  return found?.query === query ? (found?.art?.[version] ?? null) : null;
+}
+
+/**
  * The picture of the emblem card named `name` (the Ring), or of the emblem card of `source` with the emblem's `text`: null
  * while it is asked for, when Scryfall has no such card (or none with that text), or for `name` null.
  */
@@ -223,18 +247,14 @@ export function useEmblemArt(
   source?: string,
   text?: string,
 ): string | null {
-  const query = name === null ? null : emblemSearchQuery(name, source);
-  const wanted = source === undefined ? undefined : text;
-  const [found, setFound] = useState<{ query: string; art: CardArt | null } | null>(null);
-  useEffect(() => {
-    if (query === null) return;
-    let alive = true;
-    void lookup(query, wanted).then((art) => {
-      if (alive) setFound({ query, art });
-    });
-    return () => {
-      alive = false;
-    };
-  }, [query, wanted]);
-  return found?.query === query ? (found?.art?.[version] ?? null) : null;
+  return useSearchedArt(
+    name === null ? null : emblemSearchQuery(name, source),
+    version,
+    source === undefined ? undefined : text,
+  );
+}
+
+/** The picture of the helper card named `name` ("Poison Counter"); null for `name` null, while asked for, or when Scryfall has none. */
+export function useHelperCardArt(name: string | null, version: ArtVersion): string | null {
+  return useSearchedArt(name === null ? null : helperCardQuery(name), version);
 }

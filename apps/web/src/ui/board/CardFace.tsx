@@ -283,6 +283,13 @@ export function CommanderMark({ object }: { object: ObjectView }) {
   );
 }
 
+/** An effect's emblem is drawn from the emblem card of what made it, matched by its text (issue 783). */
+function emblemArtProps(object: ObjectView): { emblemOf?: string; emblemText?: string } {
+  return object.emblem === true && object.emblemOf !== undefined
+    ? { emblemOf: object.emblemOf, emblemText: object.oracleText }
+    : {};
+}
+
 export function CardFace({
   object,
   variant,
@@ -349,6 +356,7 @@ export function CardFace({
             back={art.back}
             isToken={object.isToken || object.emblem === true}
             emblem={object.emblem === true}
+            {...emblemArtProps(object)}
             owner={object.owner}
             {...(object.tokenDefinition === undefined
               ? {}
@@ -383,6 +391,7 @@ export function CardFace({
             back={art.back}
             isToken={object.isToken || object.emblem === true}
             emblem={object.emblem === true}
+            {...emblemArtProps(object)}
             owner={object.owner}
             {...(object.tokenDefinition === undefined
               ? {}

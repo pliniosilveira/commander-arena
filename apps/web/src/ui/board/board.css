@@ -2808,8 +2808,24 @@ button.board-pile:focus-visible {
   filter: brightness(0.3) saturate(0.6);
 }
 
-.board-pcard-cmdrdmg > :not(.board-pcard-art) {
+.board-pcard-cmdrdmg > :not(.board-pcard-art),
+.board-pcard-counter > :not(.board-pcard-art) {
   position: relative;
+}
+
+/* A counter card drawn from its helper card: the picture says what it is, so the count alone stands over it, on a disc. */
+.board-pcard-counter:has(.board-pcard-art.is-loaded) .board-pcard-caption {
+  visibility: hidden;
+}
+
+.board-pcard-counter:has(.board-pcard-art.is-loaded) .board-pcard-count {
+  min-width: 1.8em;
+  padding: 2px 8px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--bg-sunken) 85%, transparent);
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  box-shadow: 0 2px 6px color-mix(in srgb, black 60%, transparent);
 }
 
 .board-pcard-cmdrdmg {
@@ -2822,6 +2838,11 @@ button.board-pile:focus-visible {
 
 .board-pcard-poison .board-pcard-amount {
   color: var(--good);
+}
+
+.board-pcard-energy,
+.board-pcard-experience {
+  border-color: var(--accent);
 }
 
 .board-pcard-energy .board-pcard-amount,

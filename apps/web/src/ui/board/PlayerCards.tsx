@@ -31,6 +31,13 @@ export const EXPERIENCE_TITLE =
 export const ENERGY_TITLE =
   'Energy counters. {E} is paid by removing one energy counter from yourself; you keep them for the rest of the game (CR 107.14).';
 
+/** The names of Scryfall's helper cards for each kind of counter (cards of type "Card" printed to keep them on). */
+const COUNTER_CARDS = {
+  poison: 'Poison Counter',
+  energy: 'Energy Reserve',
+  experience: 'Experience',
+} as const;
+
 const COUNTER_TITLES = {
   poison: POISON_TITLE,
   energy: ENERGY_TITLE,
@@ -128,8 +135,16 @@ function CounterTile({ card }: { card: CounterCard }) {
       aria-label={`${card.amount} ${name.toLowerCase()} ${card.amount === 1 ? 'counter' : 'counters'}`}
       title={COUNTER_TITLES[card.counter]}
     >
+      {/* Scryfall's helper card for these counters, when it loads; the drawn card stays under it. */}
+      <Art
+        name={COUNTER_CARDS[card.counter]}
+        isToken
+        helperCard
+        version="normal"
+        className="board-pcard-art"
+      />
       <span className="board-pcard-caption">{name}</span>
-      <span className="board-pcard-amount">{card.amount}</span>
+      <span className="board-pcard-amount board-pcard-count">{card.amount}</span>
       <span className="board-pcard-caption">{card.amount === 1 ? 'counter' : 'counters'}</span>
     </div>
   );

@@ -14,7 +14,7 @@ import { storedImage } from './deck-images';
 import { isGameCard } from './deck-printings';
 import type { ArtVersion } from './image-uris';
 import { createFailureMemory, retryDelayMs } from './lookup-cache';
-import { useEmblemArt, useTokenArt } from './token-art';
+import { useEmblemArt, useHelperCardArt, useTokenArt } from './token-art';
 
 export type { ArtVersion } from './image-uris';
 
@@ -72,6 +72,8 @@ interface ArtProps {
   readonly emblemOf?: string;
   /** The emblem's text, to tell the right emblem card when what made it has more than one. */
   readonly emblemText?: string;
+  /** One of Scryfall's helper cards ("Poison Counter"), found by its exact name among the extras (issue 783). */
+  readonly helperCard?: boolean;
   /** The seat whose deck the card is from: the card is drawn in the printing that deck's list names. None: drawn by name. */
   readonly owner?: number;
   /** Load at once instead of when scrolled near (a battlefield tile: Safari never loads those it deems offscreen, issue 474). */
@@ -90,15 +92,17 @@ export function Art({
   emblem = false,
   emblemOf,
   emblemText,
+  helperCard = false,
   owner,
   eager = false,
 }: ArtProps) {
   const tokenPicture = useTokenArt(tokenDefinition, version);
   const emblemUrl = useEmblemArt(emblem ? name : null, version, emblemOf, emblemText);
+  const helperUrl = useHelperCardArt(helperCard ? name : null, version);
   // The printing the deck's list names (a precon from Archidekt, or the one the player chose): the front face only, as the lookup
   // answers it. A commander is drawn like any other card, never in a special printing searched for.
   const listed = useListedArt(
-    !isToken && tokenDefinition === undefined && !back ? name : null,
+    !isToken && !helperCard && tokenDefinition === undefined && !back ? name : null,
     version,
     owner,
   );
@@ -108,17 +112,19 @@ export function Art({
   // (CR 702.128a, 702.129a) but still the card's name, which a deck of the game lists.
   const copiesACard =
     tokenDefinition !== undefined && (tokenDefinition.manaCost !== null || isGameCard(name));
-  const url = emblem
-    ? emblemUrl
-    : copiesACard
-      ? imageUrl(name, false, version, back)
-      : tokenDefinition === undefined
-        ? (listed.url ??
-          // The picture stored with the card in its owner's deck: no request to Scryfall's API, which limits them. A card the decks
-          // do not store, or that has no owner, is asked for by name.
-          (!isToken && owner !== undefined ? storedImage(name, owner, back, version) : null) ??
-          imageUrl(name, isToken, version, back))
-        : (tokenPicture?.url ?? null);
+  const url = helperCard
+    ? helperUrl
+    : emblem
+      ? emblemUrl
+      : copiesACard
+        ? imageUrl(name, false, version, back)
+        : tokenDefinition === undefined
+          ? (listed.url ??
+            // The picture stored with the card in its owner's deck: no request to Scryfall's API, which limits them. A card the decks
+            // do not store, or that has no owner, is asked for by name.
+            (!isToken && owner !== undefined ? storedImage(name, owner, back, version) : null) ??
+            imageUrl(name, isToken, version, back))
+          : (tokenPicture?.url ?? null);
   if (url === null) return null;
   // A Role drawn from the lower half of its flip card is turned, so it reads upright (issue 783).
   const turned =

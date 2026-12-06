@@ -15,6 +15,7 @@ import { parseCardArt } from '../src/ui/board/image-uris';
 import {
   createTokenArtLookup,
   emblemSearchQuery,
+  helperCardQuery,
   parseRoleSearch,
   parseTokenSearch,
   tokenWantedText,
@@ -316,6 +317,12 @@ describe('double-faced token cards and emblems', () => {
     // A named emblem keeps its own name.
     expect(emblemSearchQuery('The Ring', 'Call of the Ring')).toBe(
       '!"The Ring" t:emblem game:paper',
+    );
+  });
+
+  test("a player's counters are drawn from Scryfall's helper cards, found by exact name among the extras (issue 783)", () => {
+    expect(helperCardQuery('Poison Counter')).toBe(
+      '!"Poison Counter" t:card game:paper include:extras -layout:double_faced_token',
     );
   });
 });
