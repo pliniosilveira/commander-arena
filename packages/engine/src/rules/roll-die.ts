@@ -44,6 +44,7 @@ export function rollDice(
   sides: number,
   count = 1,
   modifier = 0,
+  ignoreLowest = 0,
 ): {
   readonly state: GameState;
   readonly events: readonly GameEvent[];
@@ -57,12 +58,13 @@ export function rollDice(
     rng = next;
     naturals.push(index + 1);
   }
-  // CR 706.6: ignore the `extra` lowest rolls (the earliest of equal ones, which cannot be told apart).
+  // CR 706.6: ignore the `extra` lowest rolls (the earliest of equal ones, which cannot be told apart), and the `ignoreLowest` more the instruction itself says to ignore ("Roll two d20
+  // and ignore the lower roll", Berserker's Frenzy: the rolls kept are the highest, `count` less `ignoreLowest` of them).
   const ignored = new Set<number>();
   const order = naturals
     .map((value, at) => ({ value, at }))
     .sort((a, b) => a.value - b.value || a.at - b.at);
-  for (const { at } of order.slice(0, extra)) ignored.add(at);
+  for (const { at } of order.slice(0, extra + ignoreLowest)) ignored.add(at);
   const kept = naturals.filter((_, at) => !ignored.has(at));
   const events: GameEvent[] = kept.map((natural) => ({
     kind: 'dieRolled',

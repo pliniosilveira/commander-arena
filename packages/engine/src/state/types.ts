@@ -3538,6 +3538,11 @@ export type EffectEnd =
  * players ("whose controller was dealt combat damage by this creature this turn").
  */
 export interface TurnLog {
+  /**
+   * The player who declares the blockers this turn (Berserker's Frenzy, `controlBlocks`, CR 509.1): they answer the declare blockers decision of every defending player, the latest effect
+   * deciding. Absent unless an effect set it, so the state of a game without one hashes as before. The turn log starts afresh each turn, which ends the effect.
+   */
+  readonly blocksChosenBy?: SeatId;
   /** The permanents whose "once during each of your turns, you may ... from your graveyard" has been used this turn (D-232, `playFromGraveyardOnceEachTurn`). */
   readonly graveyardPlays?: readonly ObjectId[];
   /** The permanents whose `playFromLinkedExile` permission of the player whose turn it is (`turnPlayer`, Share the Spoils) has been used this turn: one land or spell for each (CR 305.1, 601.2a). */

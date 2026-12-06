@@ -4960,6 +4960,7 @@ export function checkCondition(
     case 'descendedThisTurn':
     case 'playedLandThisTurn':
     case 'yourMainPhase':
+    case 'beforeBlockers':
     case 'yourTurn':
     case 'opponentsEndStep':
     case 'yourUpkeep':
@@ -12382,6 +12383,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.count !== undefined && e.count !== 2) {
         issue(out, `${path}.count`, 'count is 2 (two dice, one result chosen) when present');
       }
+      // CR 706.1, 706.6 (Berserker's Frenzy): "roll two d20 and ignore the lower roll": the instruction itself fixes the two dice, so it has neither a modifier nor a choice.
+      if (
+        e.ignoreLowest !== undefined &&
+        (e.ignoreLowest !== true || e.count !== undefined || e.plus !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.ignoreLowest`,
+          'ignoreLowest is true and goes with neither count nor plus',
+        );
+      }
+      break;
+    case 'controlBlocks':
+      // CR 509.1 (Berserker's Frenzy): no parameters; the controller of the effect declares the blockers of the turn.
       break;
     case 'pickDieResult':
       // The choice of one of two dice belongs to the engine (`rollDie` with `count` 2); a card writes the roll.

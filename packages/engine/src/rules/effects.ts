@@ -4506,6 +4506,11 @@ function runEffect(
           },
         ]);
       }
+      // CR 706.1, 706.6 (Berserker's Frenzy): two dice are rolled and the lower roll is ignored, as if it never happened: the one roll kept is the result.
+      if (effect.ignoreLowest === true) {
+        const rolled = rollDice(next, res.controller, effect.sides, 2, 0, 1);
+        return { ...done(rolled.state, rolled.events), dieResult: rolled.results[0] ?? 0 };
+      }
       // CR 706.2 (Danse Macabre): the modifier is read as the die is rolled; the result is the natural one plus it.
       const modifier = effect.plus === undefined ? 0 : amountOf(next, effect.plus, ctx, targets);
       const rolled = rollDie(next, res.controller, effect.sides, modifier);
@@ -4518,6 +4523,13 @@ function runEffect(
       const chosen = effect.pick === 'higher' ? Math.max(a, b) : Math.min(a, b);
       return { ...done(next), dieResult: chosen, otherDieResult: a + b - chosen };
     }
+
+    case 'controlBlocks':
+      // CR 509.1 (Berserker's Frenzy): this turn the controller of the effect declares the blockers (`turnLog.blocksChosenBy`, read as the declare blockers step asks).
+      return done({
+        ...next,
+        turnLog: { ...next.turnLog, blocksChosenBy: res.controller },
+      });
 
     case 'eachPlayerRollsBarHighest':
       // CR 706.1, 706.2, 508.1a (`rules/roll-off.ts`): everyone rolls; the creature can't attack the opponents with the highest result this combat.

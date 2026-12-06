@@ -163,6 +163,8 @@ export function createRandomHandlers(draw: (n: number) => number): DecisionHandl
       return { kind: 'declareAttackers', attacks: withinAttackBudget(d, attacks) };
     },
     declareBlockers: (d) => {
+      // CR 509.1a: another player's creatures are declared: a legal declaration the engine lists, as a random agent has no view to judge by.
+      if (d.defender !== undefined) return firstSafeAction(d);
       const wanted = d.candidates.flatMap((c) =>
         draw(2) === 0 ? [{ blocker: c.blocker, attacker: pick(c.canBlock, draw) }] : [],
       );

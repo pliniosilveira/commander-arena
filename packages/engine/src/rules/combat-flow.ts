@@ -252,9 +252,14 @@ function blockDecision(
     }));
   // D-149, CR 509.1d: what blocking costs, when something taxes it.
   const tax = blockTax(state);
+  // CR 509.1a (Berserker's Frenzy, `controlBlocks`): another player chooses the blocks of this defender's creatures, so that player is the one asked.
+  const chooser = state.turnLog.blocksChosenBy;
+  const asked =
+    chooser !== undefined && state.seats[chooser]?.hasLost !== true ? chooser : defender;
   return {
     kind: 'declareBlockers',
-    seat: defender,
+    seat: asked,
+    ...(asked === defender ? {} : { defender }),
     attackers,
     candidates,
     ...(blockersLeft(state) === null ? {} : { maxBlockers: blockersLeft(state) as number }),
