@@ -583,7 +583,14 @@ export function endStep(input: GameState): Outcome {
       // CR 500.8, 500.10 (D-356): an added beginning phase has all of its steps, from the untap step; an added combat phase begins with its first step.
       return join(
         { state, events },
-        beginStep(state, next.phase === 'beginning' ? 'untap' : 'beginningOfCombat'),
+        beginStep(
+          state,
+          next.phase === 'beginning'
+            ? 'untap'
+            : next.phase === 'main'
+              ? 'postcombatMain' // CR 505.1a: an additional main phase is a postcombat main phase
+              : 'beginningOfCombat',
+        ),
       );
     }
     const resumeAfter = state.turn.addedAfter;

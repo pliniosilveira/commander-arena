@@ -16,6 +16,26 @@ const UNTAP_ATTACKERS: Effect = {
 };
 
 export const SYNTHETIC_DRAGONS_COMBAT_LIST: readonly CardDefinition[] = [
+  // "Gain 1 life. After this main phase, there is an additional combat phase followed by an additional main phase." (CR 500.8, 505.1a)
+  singleFace({
+    name: 'SYNTHETIC Second Wind',
+    manaCost: ['2', 'R'],
+    types: ['sorcery'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    oracleText:
+      'You gain 1 life. After this main phase, there is an additional combat phase followed by an additional main phase.',
+    abilities: [],
+    spell: {
+      effect: {
+        kind: 'sequence',
+        effects: [
+          { kind: 'gainLife', amount: 1, player: { kind: 'you' } },
+          { kind: 'extraCombat', thenMain: true },
+        ],
+      },
+    },
+  }),
   // "Flying, haste. Whenever this creature attacks, you may pay {2}{R}. If you do, untap all attacking creatures and after this phase, there is an
   //  additional combat phase."
   singleFace({

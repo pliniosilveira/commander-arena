@@ -3568,9 +3568,13 @@ function checkSpellText(
   path: string,
   out: AstIssue[],
   combatStepSpell = false,
+  sorcery = false,
 ): void {
   const xAllowed = s.x === true;
-  const combat = combatStepSpell ? { combatStepSpell: true } : {};
+  const combat = {
+    ...(combatStepSpell ? { combatStepSpell: true } : {}),
+    ...(sorcery ? { mainPhaseSpell: true } : {}),
+  };
   const hasModes = s.modes !== undefined;
   if (s.x !== undefined && typeof s.x !== 'boolean') issue(out, `${path}.x`, 'x must be a boolean');
 
@@ -3873,7 +3877,13 @@ function checkFace(face: CardFace, path: string, supported: boolean, out: AstIss
   }
 
   if (face.spell !== null) {
-    checkSpellText(face.spell, `${path}.spell`, out, castOnlyDuringCombatStep(face));
+    checkSpellText(
+      face.spell,
+      `${path}.spell`,
+      out,
+      castOnlyDuringCombatStep(face),
+      face.types.includes('sorcery'),
+    );
     // D-135: a gift-conditioned target is used only in the matching promised or unpromised branch.
     for (const id of giftTargetsUsedUnguarded(face.spell)) {
       issue(

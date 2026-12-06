@@ -234,6 +234,7 @@ export function nextStepLabel(
     view.step === 'postcombatMain';
   if (ends && view.nextAddedPhase === 'beginning') return 'To Extra Beginning Phase';
   if (ends && view.nextAddedPhase === 'combat') return 'To Extra Combat';
+  if (ends && view.nextAddedPhase === 'main') return 'To Extra Main';
   // The draw step of an additional beginning phase is followed by what follows the phase it was added after, the end step.
   if (view.step === 'draw' && view.addedPhase === true) return 'To End Step';
   switch (view.step) {

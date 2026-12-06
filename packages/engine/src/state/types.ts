@@ -1043,7 +1043,7 @@ export interface TurnState {
  * ("there is an additional beginning phase after this phase", D-356: untap, upkeep and draw steps, CR 500.1).
  */
 export interface AddedPhase {
-  readonly phase: 'combat' | 'beginning';
+  readonly phase: 'combat' | 'beginning' | 'main';
   /** The phase of the turn's own sequence it follows (what `TurnState.addedAfter` becomes as it begins). */
   readonly after: PhaseId;
   /**

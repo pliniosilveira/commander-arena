@@ -3615,6 +3615,14 @@ function runEffect(
     case 'extraCombat':
       // CR 500.8 (D-151, D-187): one more combat phase directly after the phase that is going on (or after the one of the turn's own sequence an added
       // phase follows); the most recently created one occurs first.
+      // Seize the Day (CR 505.1a): "followed by an additional main phase": a postcombat main phase after that combat, only when the phase going on is a main phase.
+      if (
+        effect.thenMain === true &&
+        state.turn.phase !== 'precombatMain' &&
+        state.turn.phase !== 'postcombatMain'
+      ) {
+        return done(state);
+      }
       return done({
         ...state,
         turn: {
@@ -3648,6 +3656,9 @@ function runEffect(
                     },
                   }),
             },
+            ...(effect.thenMain === true
+              ? [{ phase: 'main' as const, after: state.turn.addedAfter ?? state.turn.phase }]
+              : []),
             ...(state.turn.addedPhases ?? []),
           ],
         },

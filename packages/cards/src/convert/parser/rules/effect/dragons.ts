@@ -292,6 +292,42 @@ export const EFFECT_EXTRA_COMBAT = defineRule<Clauses>({
 });
 
 /**
+ * `effect.extra-combat-then-main`: "After this main phase, there is an additional combat phase followed by an additional main phase." (Seize the Day; CR 500.8, 505.1a: the
+ * added main phase is a postcombat main phase). Said in the text of a sorcery, which resolves in a main phase (`validateCard`).
+ */
+export const EFFECT_EXTRA_COMBAT_THEN_MAIN = defineRule<Clauses>({
+  id: 'effect.extra-combat-then-main',
+  family: 'effect',
+  leading: ['after'],
+  cites: ['CR 500.8 (General)', 'CR 505.1a (Main Phase)'],
+  examples: [
+    'after this main phase, there is an additional combat phase followed by an additional main phase',
+  ],
+  rejects: [
+    'after this phase, there is an additional combat phase followed by an additional main phase',
+    'after this main phase, there is an additional combat phase',
+    'after this main phase, there is an additional combat phase followed by two additional main phases',
+    'after this main phase, there is an additional combat phase followed by an additional main phase and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `after this main phase, there is an additional combat phase followed by an additional main phase${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [makeClause('effect.extra-combat-then-main', 'extraCombatThenMain', {}, r.value.span)],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `effect.discover`: "Discover 10." (CR 701.57a: exile cards from the top of your library until you exile a nonland card with mana value N or
  * less; cast it without paying its mana cost or put it into your hand; put the rest on the bottom in a random order). The number is the most
  * the card's mana value may be.
@@ -433,6 +469,7 @@ export const DRAGON_EFFECT_RULES = [
   EFFECT_EXILE_TOP,
   EFFECT_MAY_PLAY,
   EFFECT_EXTRA_COMBAT,
+  EFFECT_EXTRA_COMBAT_THEN_MAIN,
   EFFECT_DISCOVER,
   EFFECT_DISCOVER_TOKENS,
   EFFECT_EXILE_UNTIL_CAST,

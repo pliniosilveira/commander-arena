@@ -741,12 +741,23 @@ export function checkDragonsEffect(
         scope.combatDamageTrigger !== true &&
         scope.mainPhaseTrigger !== true &&
         scope.combatPhaseCondition !== true &&
-        scope.combatStepSpell !== true
+        scope.combatStepSpell !== true &&
+        !(e.thenMain === true && scope.mainPhaseSpell === true)
       ) {
         issue(
           out,
           path,
           'an additional combat phase is added by a triggered ability of an attack or of combat damage, one that checks that it is your main phase, an effect that checks that it is your combat phase, or a spell cast only during a step of combat',
+        );
+      }
+      if (e.thenMain !== undefined && e.thenMain !== true) {
+        issue(out, `${path}.thenMain`, 'thenMain must be true when present');
+      }
+      if (e.thenMain === true && scope.mainPhaseSpell !== true) {
+        issue(
+          out,
+          `${path}.thenMain`,
+          'an additional main phase is added by the text of a sorcery',
         );
       }
       // Illusionist's Gambit (CR 508.1c, 508.1d): what binds "those creatures" in that combat: a set of permanents, and at least one of the requirement and the restriction.
