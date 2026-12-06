@@ -67,4 +67,74 @@ export const NOUN_SUBTYPE_TOKEN_PERMANENTS = defineRule<IrNoun>({
   ),
 });
 
-export const HASHATON_GROUP_4_NOUN_RULES = [NOUN_SUBTYPE_TOKEN_PERMANENTS];
+/** The artifact types a token has (CR 205.3g), in the singular as Oracle text writes them. */
+const ARTIFACT_TOKEN_SUBTYPES: ReadonlySet<string> = new Set([
+  'Blood',
+  'Clue',
+  'Food',
+  'Gold',
+  'Junk',
+  'Map',
+  'Powerstone',
+  'Treasure',
+]);
+
+/**
+ * `noun.artifact-subtype-token-permanents`: "Blood tokens you control", "Treasure tokens you control" (Arterial Alchemy, CR 111.1, 205.3g, 110.1, 611.3a): a plural group of the
+ * controller's tokens that have an artifact type, said in the singular as an adjective. As for `noun.subtype-token-permanents` the group is whatever matches at any moment, and
+ * the type is what names it, so a Blood token that has gained other types is still one (the Gatherer ruling). Not read: the plural of the type, a type that is no artifact type
+ * a token has, a creature type (`noun.subtype-token-permanents`), "other", the singular, "target", a controller other than "you", no controller, a second type.
+ */
+export const NOUN_ARTIFACT_SUBTYPE_TOKEN_PERMANENTS = defineRule<IrNoun>({
+  id: 'noun.artifact-subtype-token-permanents',
+  family: 'noun',
+  leading: [],
+  cites: [
+    'CR 111.1 (Tokens)',
+    'CR 205.3g (Subtypes)',
+    'CR 110.1 (Permanents)',
+    'CR 611.3a (Continuous Effects)',
+  ],
+  examples: ['Blood tokens you control', 'Treasure tokens you control', 'Clue tokens you control'],
+  rejects: [
+    'Blood token you control',
+    'Bloods tokens you control',
+    'Zombie tokens you control',
+    'Other Blood tokens you control',
+    'Blood tokens your opponents control',
+    'Blood tokens',
+    'Target Blood tokens you control',
+    'Blood Clue tokens you control',
+    'tokens you control',
+    'Aura tokens you control',
+  ],
+  parse: node<IrFilter, IrNoun>(
+    'noun.artifact-subtype-token-permanents',
+    (ctx, pos) => {
+      const r = sequence(
+        SUBTYPE_WORD_NUMBERED,
+        literal(' '),
+        pattern(/tokens you control(?![\p{L}\p{N}'’])/iu),
+      )(ctx, pos);
+      if (!r.ok) return r;
+      const [word] = r.value;
+      if (!ARTIFACT_TOKEN_SUBTYPES.has(word.subtype) || word.plural === true) return fail(ctx, pos);
+      const raw = ctx.text.slice(pos, r.pos);
+      const base = toFilter('battlefield', { ...NO_PARTS, token: true, controller: 'you' }, raw);
+      return { ok: true, value: { ...base, subtypes: [word.subtype] }, pos: r.pos };
+    },
+    (filter) => ({
+      kind: 'noun',
+      det: 'each',
+      filter,
+      upTo: false,
+      plural: true,
+      other: false,
+    }),
+  ),
+});
+
+export const HASHATON_GROUP_4_NOUN_RULES = [
+  NOUN_SUBTYPE_TOKEN_PERMANENTS,
+  NOUN_ARTIFACT_SUBTYPE_TOKEN_PERMANENTS,
+];

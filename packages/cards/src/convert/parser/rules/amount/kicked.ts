@@ -101,6 +101,8 @@ export const FOR_EACH_AMOUNTS = [
   'amount.for-each-opponent-dealt-damage',
   // Scions & Spellcraft deck, group A: the players who lost life, or were dealt combat damage by a source, this turn.
   'amount.for-each-player-who',
+  // Arterial Alchemy (CR 102.2): "for each opponent you have", the opponents still in the game.
+  'amount.for-each-opponent-you-have',
   // Counter Blitz deck, group C: the opponents who control a permanent of a kind.
   'amount.for-each-opponent-who-controls',
   // Blame Game deck, counting group: the opponents with a count of cards drawn or lands entered this turn.
