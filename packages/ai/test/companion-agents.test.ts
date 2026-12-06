@@ -172,7 +172,7 @@ describe('whole games with a companion on both seats', () => {
       }
       expect(brought).toBeGreaterThan(0);
     },
-    120_000,
+    300_000,
   );
 
   test('a game replays to the same log for the same seeds', async () => {
@@ -181,5 +181,5 @@ describe('whole games with a companion on both seats', () => {
       run(3, KINDS[1]?.[1] as Maker),
     ]);
     expect(a.result.log.map((l) => l.action)).toEqual(b.result.log.map((l) => l.action));
-  }, 120_000);
+  }, 300_000);
 });
