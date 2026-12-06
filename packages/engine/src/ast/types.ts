@@ -3329,6 +3329,15 @@ export type Effect =
       readonly kind: 'addManaCombination';
       readonly colors: readonly ManaColor[];
       readonly amount: Amount;
+      /**
+       * "Spend this mana only to cast spells." (Klauth, Unrivaled Ancient; CR 106.6): the mana the effect adds can be spent only as the restriction says: `anySpell` alone (a spell of
+       * any kind, never an ability's cost) or `notTypes`.
+       */
+      readonly spendOnly?: NonNullable<ManaAbility['spendOnly']>;
+      /**
+       * "Until end of turn, you don't lose this mana as steps and phases end." (Klauth, CR 500.5, 106.4): the mana stays in the pool until the turn ends, as `addMana` of `fixed` mana has it.
+       */
+      readonly staysUntilEndOfTurn?: true;
     }
   /**
    * `effect` is done once for each player `players` names, by the controller of the ability (a "for each opponent" that repeats an effect). With `runsAs: 'each'` (Sail into the West:
@@ -7194,6 +7203,14 @@ export type ManaProduction =
    * other way round (`validateCard`); never part of the payment planner's sources (the player activates it at priority, or names it in a `payManual`).
    */
   | { readonly kind: 'anyCombinationTapped' }
+  /**
+   * "{T}, Remove X storage counters from this land: Add X mana in any combination of colors." (Crucible of the Spirit Dragon; CR 106.1b, 118.3, 122.1, 107.3, 605.3b): X is the number
+   * of counters the `removeCountersAnyNumber` cost of the same ability removes, which the activation names (`Action.removed`, at least 1 and at most the counters the permanent has: an
+   * X of 0 would only tap the land), and each mana is a color of the five chosen on its own (`Action.combination`, as many colors as counters removed). No outcome can be listed from
+   * the game alone, so the priority options hold a few representative combinations for each number and the engine accepts any other the activation names; never part of the payment
+   * planner's sources (the player activates it at priority or names it in a `payManual`). Only a mana ability that has that cost, and the other way round (`validateCard`).
+   */
+  | { readonly kind: 'anyCombinationRemoved'; readonly counter: string }
   /**
    * "{T}, Remove any number of storage counters from this land: Add {C} for each storage counter removed this way." (Mage-Ring Network; CR 106.1, 118.3, 122.1, 605.3b): `mana` once for
    * each `counter` the `removeCountersAnyNumber` cost of the same ability (the same kind of counter) removed, so the activation names the number (`Action.removed`, at least 1 and at most the counters the permanent
@@ -12055,6 +12072,10 @@ export interface ManaAbility {
      * card types OR of one of the creature types, not of both as it is without this flag. Needs both lists. Not with `notTypes`, `chosenType`, `qualities` or `alsoAbilities`.
      */
     readonly typesOrSubtypes?: true;
+    /**
+     * "Spend this mana only to cast spells." (Klauth, Unrivaled Ancient; CR 106.6): the mana can pay for a spell of any kind, never for an ability. Alone: no other `spendOnly` field.
+     */
+    readonly anySpell?: true;
     /**
      * "Spend this mana only to cast spells with mana value 5 or greater or spells with {X} in their mana costs." (CR 106.6, 202.3, 107.3): the spell has at least one of
      * these qualities, as it is cast: `manaValueAtLeast` its mana value (an {X} in the cost counts as the value announced for it on the stack, 0 in a hand, CR 202.3e) is at

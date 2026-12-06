@@ -7626,6 +7626,33 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         );
       }
       checkAmount(e.amount, `${path}.amount`, scope, out);
+      // Klauth, Unrivaled Ancient (CR 106.6): "Spend this mana only to cast spells": a spell of any kind, or the card types it must not have, and nothing else.
+      if (e.spendOnly !== undefined) {
+        const only = e.spendOnly;
+        const anySpell = Object.keys(only).length === 1 && only.anySpell === true;
+        const notTypes =
+          Object.keys(only).length === 1 &&
+          Array.isArray(only.notTypes) &&
+          only.notTypes.length > 0;
+        if (!anySpell && !notTypes) {
+          issue(
+            out,
+            `${path}.spendOnly`,
+            'an effect restricts its mana to spells (anySpell) or by the card types the spell must not have (notTypes)',
+          );
+        } else if (notTypes) {
+          checkEnumList(
+            out,
+            `${path}.spendOnly.notTypes`,
+            only.notTypes ?? [],
+            CARD_TYPES,
+            'card type',
+          );
+        }
+      }
+      if (e.staysUntilEndOfTurn !== undefined && e.staysUntilEndOfTurn !== true) {
+        issue(out, `${path}.staysUntilEndOfTurn`, 'staysUntilEndOfTurn is true or absent');
+      }
       break;
     case 'chooseNumber':
       // CR 608.2d (Expel the Interlopers): "Choose a number between 0 and 10": whole numbers, the least first.

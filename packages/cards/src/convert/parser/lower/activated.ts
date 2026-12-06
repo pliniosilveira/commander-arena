@@ -396,7 +396,16 @@ function lowerManaAbility(
     spec.what.kind === 'anyCombinationX' &&
     whereOf === undefined;
   if (tapsX && !xFromCost) return failure(ability);
-  if (defines && whereOf === undefined && !xFromCost) return failure(ability);
+  // CR 107.3, 118.3, 122.1, 605.3b (Crucible of the Spirit Dragon): "Remove X storage counters from ~: Add X mana in any combination of colors": X is the number of counters the activation
+  // removes, so no ", where X is" defines it; the cost and the mana need each other.
+  const removesX = ability.costs.some((c) => c.kind === 'removeCounters' && c.amount.kind === 'x');
+  const xFromRemoved =
+    removesX &&
+    spec?.kind === 'manaSpec' &&
+    spec.what.kind === 'anyCombinationX' &&
+    whereOf === undefined;
+  if (removesX && !xFromRemoved) return failure(ability);
+  if (defines && whereOf === undefined && !xFromCost && !xFromRemoved) return failure(ability);
   if (ability.body.sentences.some((s) => s.condition !== undefined || s.instead === true)) {
     return failure(ability);
   }
@@ -426,6 +435,24 @@ function lowerManaAbility(
   let production: ManaProduction;
   if (xFromCost) {
     production = { kind: 'anyCombinationTapped' };
+  } else if (xFromRemoved) {
+    const removed = costs.value.find((c) => c.kind === 'removeCountersAnyNumber');
+    if (removed?.kind !== 'removeCountersAnyNumber') return failure(ability);
+    // No other choice to make, and no cost that gives up a permanent or puts or takes other counters (`validateCard` refuses them too).
+    if (
+      costs.value.filter((c) => c.kind === 'removeCountersAnyNumber').length !== 1 ||
+      costs.value.some(
+        (c) =>
+          c.kind === 'sacrifice' ||
+          c.kind === 'tapPermanents' ||
+          c.kind === 'tapPermanentsX' ||
+          c.kind === 'removeCounters' ||
+          c.kind === 'putCounters',
+      )
+    ) {
+      return failure(ability);
+    }
+    production = { kind: 'anyCombinationRemoved', counter: removed.counter };
   } else if (
     spec.what.kind === 'thatColor' ||
     spec.what.kind === 'anyOneColorX' ||
@@ -476,7 +503,7 @@ function lowerManaAbility(
   // from ~" of the same ability removed, so the number the player chooses as it is activated; only with that one cost, of the kind the text names, and one mana symbol.
   const removing = costs.value.filter((c) => c.kind === 'removeCountersAnyNumber');
   const eachRemoved = removedEach(add.args.times);
-  if (removing.length > 0 || eachRemoved !== null) {
+  if (!xFromRemoved && (removing.length > 0 || eachRemoved !== null)) {
     const [cost] = removing;
     if (
       removing.length !== 1 ||
@@ -1537,6 +1564,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'manaProduction:anyColorAmong',
   'manaProduction:anyCombinationAmount',
   'manaProduction:anyCombinationTapped',
+  'manaProduction:anyCombinationRemoved',
   'ability:activateOnlyIf',
   'ability:costReducedIf',
   'ability:costReducedBy',

@@ -120,6 +120,11 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
       if (cost.amount.kind === 'x' && options.ordinary === true) {
         return ok({ kind: 'removeCounters', counter: cost.counter, count: 1, countX: true });
       }
+      // CR 107.3, 118.3, 122.1, 605.3b (Crucible of the Spirit Dragon): "Remove X storage counters from ~" in a mana ability, which uses no stack to announce an X: the number the activation
+      // removes, the engine's `removeCountersAnyNumber`; only a mana ability whose mana is "X mana in any combination of colors" keeps it (`lowerManaAbility`).
+      if (cost.amount.kind === 'x' && options.mana === true && options.ordinary !== true) {
+        return ok({ kind: 'removeCountersAnyNumber', counter: cost.counter });
+      }
       return cost.amount.kind === 'number' && cost.amount.value >= 1
         ? ok({ kind: 'removeCounters', counter: cost.counter, count: cost.amount.value })
         : failure(cost);
