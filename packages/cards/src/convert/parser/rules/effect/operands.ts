@@ -100,6 +100,8 @@ export const GRAVEYARD_OPERANDS = [
 /** The nouns an instruction that deals damage can name as the recipient: a target, any target, a player, a group. */
 export const DAMAGE_RECIPIENTS = [
   'noun.any-target',
+  // Explosion of Riches (CR 115.1, 603.3d): "target opponent chosen at random from among your opponents", before `noun.player` would stop at "target opponent".
+  'noun.target-opponent-at-random',
   // D-295: "each of one or two targets".
   'noun.one-or-two-targets',
   'noun.player',

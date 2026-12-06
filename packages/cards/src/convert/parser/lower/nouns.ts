@@ -139,6 +139,8 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:sameControllerAs',
   // Bladegriff Prototype: "target nonland permanent of that player's choice" (`TargetSpec.chosenBy`).
   'selector:targetChosenBy',
+  // Explosion of Riches: "target opponent chosen at random from among your opponents" (`TargetSpec.random`).
+  'selector:targetRandom',
   'selector:atLeastOne',
   'selector:upToThatMany',
   // D-513: "tap up to X target nonland permanents, where X is the number of cards looked at while scrying this way" (`TargetSpec.upToTriggerAmount`).
@@ -1176,9 +1178,20 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         const blocked = missingFeatures(['selector:anyNumber']);
         if (blocked.length > 0) return failure(noun, blocked);
       }
+      // Explosion of Riches (CR 115.1, 603.3d): "target opponent chosen at random from among your opponents": the engine picks the one target as the ability goes on the stack.
+      if (noun.randomTarget === true) {
+        const blocked = missingFeatures(['selector:targetRandom']);
+        if (blocked.length > 0) return failure(noun, blocked);
+        if (anyNumberTarget || noun.filter.player !== 'opponent') return failure(noun, []);
+      }
       spec = anyNumberTarget
         ? { id, what: { kind: 'player', filter: noun.filter.player }, anyNumber: true }
-        : { id, what: { kind: 'player', filter: noun.filter.player }, ...boundsOf(noun) };
+        : {
+            id,
+            what: { kind: 'player', filter: noun.filter.player },
+            ...boundsOf(noun),
+            ...(noun.randomTarget === true ? { random: true as const } : {}),
+          };
     } else if (noun.orSpell !== undefined) {
       // "target spell or creature" (issue 81, Fatehold Charm, CR 115.1): the engine's slot of a permanent or a spell; one target, nothing else about the noun.
       if (
@@ -2116,12 +2129,18 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       return blocked ?? ok({ kind: 'enteredChosenPlayer' });
     }
     case 'discardedThisWay': {
-      const blocked = gate(noun, need === undefined ? [] : [need]);
+      const blocked = gate(
+        noun,
+        [...(need === undefined ? [] : [need])].concat(
+          noun.discardedGreatest === true ? ['selector:discardedThisWayGreatest' as const] : [],
+        ),
+      );
       return (
         blocked ??
         ok({
           kind: 'discardedThisWay',
           ...(noun.discardedHand === true ? { hand: true as const } : {}),
+          ...(noun.discardedGreatest === true ? { greatest: true as const } : {}),
           ...(noun.whoGroup === undefined ? {} : { of: { kind: noun.whoGroup } }),
         })
       );

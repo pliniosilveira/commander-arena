@@ -1488,13 +1488,19 @@ export function resolvePlayers(
       // CR 701.9a (Snort): with `hand`, the players whose discard of their hand ran, an empty hand included; `of` narrows them to every player or every opponent.
       const named =
         selector.of === undefined ? undefined : resolvePlayers(state, selector.of, ctx, targets);
+      // CR 202.3, 608.2c (Scythe Specter): with `greatest`, only the players who discarded a card of the greatest mana value among the cards discarded this way.
+      const greatest = ctx.thisWay?.discardedGreatest;
       return apnapOrder(
         state,
         (selector.hand === true
           ? (ctx.thisWay?.discardedHandBy ?? [])
           : (ctx.thisWay?.discardedBy ?? [])
         ).filter(
-          (seat) => !getSeat(state, seat).hasLost && (named === undefined || named.includes(seat)),
+          (seat) =>
+            !getSeat(state, seat).hasLost &&
+            (named === undefined || named.includes(seat)) &&
+            (selector.greatest !== true ||
+              (greatest !== undefined && ctx.thisWay?.discardedGreatestBy?.[seat] === greatest)),
         ),
       );
     }

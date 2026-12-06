@@ -2954,6 +2954,10 @@ export interface ThisWayCounts {
   readonly discardedInstantOrSorcery?: number;
   /** The most cards one player discarded to a `discard` effect of this resolution (issue 279: "draws cards equal to the greatest number of cards a player discarded this way"). */
   readonly discardedMost?: number;
+  /** The greatest mana value of a card discarded by a `discard` effect of this resolution, each read in the hand (Scythe Specter: "the greatest mana value among cards discarded this way", CR 202.3); left out until a card is discarded. */
+  readonly discardedGreatest?: number;
+  /** The greatest mana value of the cards each player discarded, by seat (Scythe Specter: "each player who discarded a card with the greatest mana value ..."); left out until a card is discarded. */
+  readonly discardedGreatestBy?: Readonly<Record<number, number>>;
   /** The damage dealt by `dealDamage` effects, after prevention, for "equal to the damage dealt this way" (issue 159). */
   readonly damageDealt?: number;
   /** The excess damage (CR 120.10) `dealDamage` effects dealt to creatures and planeswalkers, for "the amount of excess damage dealt to that creature this way" (issue 144). */
