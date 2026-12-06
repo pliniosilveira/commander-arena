@@ -6372,6 +6372,15 @@ export type Effect =
        */
       readonly addSupertypes?: readonly Supertype[];
       /**
+       * "..., except it isn't legendary" (Shore Leave Planet, CR 707.9b, 205.4a): the copiable values the permanent gets lack these supertypes. Never empty.
+       */
+      readonly removeSupertypes?: readonly Supertype[];
+      /**
+       * "..., except it's a Robot artifact in addition to its other types" (Shore Leave Planet, CR 707.9b, 205.3): the copiable values the permanent gets have these subtypes in
+       * addition to the original's. Never empty.
+       */
+      readonly addSubtypes?: readonly Subtype[];
+      /**
        * "..., except it has myriad" (D-640, CR 707.9b): the abilities the copy has besides the ones it copies; they are part of the copiable values the
        * copy effect gives (a keyword is a `keyword` ability). Never empty.
        */
