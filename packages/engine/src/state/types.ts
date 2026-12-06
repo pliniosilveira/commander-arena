@@ -612,6 +612,11 @@ export interface StackData {
    */
   readonly miracleGrant?: { readonly reduce: number };
   /**
+   * Present on a spell cast for its madness cost when a permanent gave the card madness (`grantKeywordFromManaCost`, CR 702.35a): the cost is the card's mana cost, which the card lists no
+   * madness cost for. Absent for a card with a printed madness cost and for every other spell.
+   */
+  readonly madnessGrant?: true;
+  /**
    * The evoke cost a card was cast for when a static ability gave its spell evoke as it was cast (`grantAlternativeCostToSpells`, CR 702.74a, 118.9): kept on the spell, so the permanent
    * it becomes has the evoke sacrifice trigger even when the permanent that gave the cost has left the battlefield before the spell resolves. A copy of the spell has none (CR 707.10).
    * Absent for a card with a printed evoke cost and for every other spell.

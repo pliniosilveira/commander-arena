@@ -10635,7 +10635,11 @@ export type StaticEffect =
         | { readonly kind: 'miracle'; readonly reduce: number }
         | { readonly kind: 'escape'; readonly exile: number }
         // "Merfolk and Druid cards in your graveyard have retrace." (CR 702.81a): the cards of the graveyard `what` names have retrace; the cost is the card's own mana cost plus discarding a land card.
-        | { readonly kind: 'retrace' };
+        | { readonly kind: 'retrace' }
+        // "Each Vampire creature card you own that isn't on the battlefield has madness. The madness cost is equal to its mana cost." (Falkenrath Gorger, CR 702.35a, 118.9): the cards `what` names
+        // that the controller owns have madness while in their hand (a discard exiles them instead, CR 702.35a) and in exile (the cast that follows is for the mana cost); a card with no mana
+        // cost has a madness cost that cannot be paid (CR 118.6); a card that prints madness is cast for its printed cost. Cards in other zones never meet a madness rule, so only those two are read.
+        | { readonly kind: 'madness' };
     }
   /**
    * "Elemental permanent spells you cast from your hand gain evoke {4} as you cast them." (Ashling, the Limitless; CR 702.74a, 118.9, 613.1f, 601.2b): a static ability of a permanent

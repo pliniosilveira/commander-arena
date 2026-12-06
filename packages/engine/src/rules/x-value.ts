@@ -13,7 +13,13 @@
 import type { CastAlternativeKind } from '../ast/features';
 import type { Cost } from '../ast/types';
 import type { CardFace } from '../cards/definition';
-import { flashbackCostOf, kickerCostOf, manaSymbolsOf, namedAlternativeCostOf } from './alt-costs';
+import {
+  flashbackCostOf,
+  kickerCostOf,
+  madnessCostOfFace,
+  manaSymbolsOf,
+  namedAlternativeCostOf,
+} from './alt-costs';
 
 /** How much each point of X costs: generic mana (one per {X} symbol) and life ("pay X life"). */
 export interface XCost {
@@ -159,7 +165,7 @@ function spellXCostOfMana(
   if (alternative === 'madness') {
     // CR 702.35a, 107.3a (Avacyn's Judgment, "Madness {X}{R}"): the {X} of a madness cost is announced as the card is cast from exile.
     return {
-      mana: xSymbolCount(manaSymbolsOf(namedAlternativeCostOf(face, 'madness') ?? [])),
+      mana: xSymbolCount(manaSymbolsOf(madnessCostOfFace(face) ?? [])),
       life,
       ...extra,
     };

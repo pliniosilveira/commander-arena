@@ -2687,7 +2687,7 @@ export type IrStaticEffect =
   | {
       readonly kind: 'manaCostKeywordGrant';
       readonly cards: IrNoun;
-      readonly keyword: 'miracle' | 'escape' | 'retrace';
+      readonly keyword: 'miracle' | 'escape' | 'retrace' | 'madness';
       readonly reduce: number;
       readonly exile: number;
     }

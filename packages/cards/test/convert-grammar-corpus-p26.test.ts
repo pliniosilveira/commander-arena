@@ -179,7 +179,7 @@ const UNREAD: readonly Line[] = [
   {
     kind: 'creature',
     text: 'Madness—Discard a card.',
-    expect: no('Madness—Discard a card.', NONE),
+    expect: no('Discard a card.', 'keyword.madness-life'),
     note: 'SYNTHETIC: a cost that is not mana',
   },
   {

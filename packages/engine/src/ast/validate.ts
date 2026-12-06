@@ -727,8 +727,8 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         if (!Number.isSafeInteger(s.grant.reduce) || s.grant.reduce < 0) {
           issue(out, `${path}.grant.reduce`, 'the reduction is a whole number of generic mana');
         }
-      } else if (s.grant.kind === 'retrace') {
-        // CR 702.81a: retrace has no number to check; the cards are those of the graveyard.
+      } else if (s.grant.kind === 'retrace' || s.grant.kind === 'madness') {
+        // CR 702.81a, 702.35a: retrace and madness have no number to check (the cards are those of the graveyard, or of the hand and exile).
       } else if (!Number.isSafeInteger(s.grant.exile) || s.grant.exile < 0) {
         issue(out, `${path}.grant.exile`, 'the number of other cards exiled is a whole number');
       }

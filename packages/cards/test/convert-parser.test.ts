@@ -2007,6 +2007,7 @@ describe('unmatched abilities', () => {
       'static.graveyard-cards-have-flashback',
       'static.cards-have-keyword-from-mana-cost',
       'static.subtype-cards-have-retrace',
+      'static.subtype-cards-have-madness',
       'static.group-then-conditional-also',
       'static.attached',
       'static.permanents',

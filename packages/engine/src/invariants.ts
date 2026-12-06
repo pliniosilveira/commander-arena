@@ -533,6 +533,7 @@ export function checkInvariants(state: GameState): string[] {
         face?.alternativeCosts?.some((a) => a.kind === obj.stack?.alt) !== true &&
         !(obj.stack.alt === 'escape' && obj.stack.escapeGrant !== undefined) &&
         !(obj.stack.alt === 'miracle' && obj.stack.miracleGrant !== undefined) &&
+        !(obj.stack.alt === 'madness' && obj.stack.madnessGrant === true) &&
         !(obj.stack.alt === 'evoke' && obj.stack.evokeGrant !== undefined)
       ) {
         problems.push(

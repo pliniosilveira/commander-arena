@@ -53,6 +53,7 @@ import { hasKeyword } from './keywords';
 import { asFace, castableFaces, choosesFace, isOmenFace } from './layouts';
 import { libraryLandPermission } from './library-play';
 import { linkedExilePlayPermitted } from './linked-exile-play';
+import { madnessCostOf } from './madness';
 import { hasGrantedRetrace, staticEscapeOf } from './mana-cost-keyword-grant';
 import { isCommanderCardId, isCommanderObject } from './melded';
 import { legalModeSets, modalOfSpellText } from './modes';
@@ -1081,6 +1082,8 @@ export function canCastDuringResolution(
   if (
     (alternative === 'madness' || alternative === 'miracle') &&
     alternativeOf(faceOf(state, obj), alternative) === null &&
+    // CR 702.35a, 613.1f: or the madness a permanent gave the card (its cost is its mana cost, which a card with none cannot pay, CR 118.6).
+    !(alternative === 'madness' && madnessCostOf(state, obj) !== null) &&
     // CR 702.94a: or the miracle a permanent gave the card, which it was revealed for (`GameObject.miracleGrant`); a card with no mana cost has a cost that cannot be paid (CR 118.6).
     !(
       alternative === 'miracle' &&
