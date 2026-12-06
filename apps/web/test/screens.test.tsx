@@ -104,8 +104,8 @@ describe('Menu', () => {
     expect(out).not.toContain('<details open');
     // The support line opens the sponsors page in a new tab and says the game is free for everyone.
     expect(out).toContain(`href="${SPONSOR_URL}" target="_blank" rel="noopener noreferrer"`);
-    expect(out).toContain('keep it free for everyone, always');
-    expect(out).toContain('tap a little mana for the project');
+    expect(out).toContain('it is free for everyone');
+    expect(out).toContain('tap for a little mana for the project');
     expect(out).not.toMatch(/<button[^>]*disabled=""[^>]*>Start game/);
   });
 

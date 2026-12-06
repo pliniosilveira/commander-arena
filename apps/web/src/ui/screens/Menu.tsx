@@ -314,10 +314,10 @@ export function Menu() {
       <GameHistoryCard />
 
       <p className="scr-help scr-support" data-testid="support-line">
-        Enjoying Commander Arena? I build it in my spare time and keep it free for everyone, always.
-        If it has earned a spot in your playgroup,{' '}
+        Enjoying Commander Arena? I build it in my spare time and it is free for everyone. If it has
+        earned a spot in your playgroup, please{' '}
         <a href={SPONSOR_URL} target="_blank" rel="noopener noreferrer">
-          tap a little mana for the project
+          tap for a little mana for the project
         </a>
         .
       </p>

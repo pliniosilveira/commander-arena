@@ -190,7 +190,7 @@ pnpm dev
 
 ## Support the project
 
-Enjoying Commander Arena? I build it in my spare time and keep it free for everyone, always: every card, deck and feature is open to all. If it has earned a spot in your playgroup, [tap a little mana for the project](https://github.com/sponsors/pliniosilveira) on GitHub Sponsors. Sponsoring unlocks nothing in the game; the start screen has the same link.
+Enjoying Commander Arena? I build it in my spare time and it is free for everyone: every card, deck and feature is open to all. If it has earned a spot in your playgroup, please [tap for a little mana for the project](https://github.com/sponsors/pliniosilveira) on GitHub Sponsors. Sponsoring unlocks nothing in the game; the start screen has the same link.
 
 ## Credits
 
