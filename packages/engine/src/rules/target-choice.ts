@@ -26,9 +26,14 @@ import { objectOrLki } from './source-info';
  * nothing. A negative amount is nothing to divide (CR 107.1b).
  */
 export function divideTotal(state: GameState, spec: TargetSpec, ctx: SelectContext): number | null {
-  return spec.divide === undefined
-    ? null
-    : Math.max(0, amountOf(state, spec.divide.total, ctx, []));
+  if (spec.divide === undefined) return null;
+  // CR 702.35a, 601.2d (Avacyn's Judgment): "If this spell's madness cost was paid, it deals X damage divided ... instead": the spell carries the alternative cost it was cast for.
+  const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+  const total =
+    spec.divide.ifCastFor !== undefined && source?.stack?.alt === spec.divide.ifCastFor.alternative
+      ? spec.divide.ifCastFor.total
+      : spec.divide.total;
+  return Math.max(0, amountOf(state, total, ctx, []));
 }
 
 /**

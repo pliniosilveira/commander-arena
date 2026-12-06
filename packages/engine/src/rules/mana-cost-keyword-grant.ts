@@ -33,7 +33,7 @@ function grantsFor<K extends Grant['kind']>(
   seat: SeatId,
   card: GameObject,
   kind: K,
-  zone: 'hand' | 'graveyard',
+  zone: 'hand' | 'graveyard' | 'exile',
 ): Extract<Grant, { kind: K }>[] {
   const out: Extract<Grant, { kind: K }>[] = [];
   if (card.card === null || card.zone !== zone || card.owner !== seat) return out;
@@ -67,6 +67,16 @@ function grantsFor<K extends Grant['kind']>(
  */
 export function hasGrantedRetrace(state: GameState, card: GameObject): boolean {
   return grantsFor(state, card.owner, card, 'retrace', 'graveyard').length > 0;
+}
+
+/**
+ * Whether a permanent gives `card`, a card in its owner's hand or in exile, madness (CR 702.35a, 613.1f; "Each Vampire creature card you own that isn't on the battlefield has madness"). The
+ * cost is the card's mana cost (`madnessCostOf`). The card has the ability whether or not the cost can be paid (a card with no mana cost cannot be cast for it, CR 118.6).
+ */
+export function hasGrantedMadness(state: GameState, card: GameObject): boolean {
+  const zone = card.zone;
+  if (zone !== 'hand' && zone !== 'exile') return false;
+  return grantsFor(state, card.owner, card, 'madness', zone).length > 0;
 }
 
 /** The mana cost of the face, or null when it has none (CR 118.6, 202.1b: a cost based on the mana cost of an object with none cannot be paid). */

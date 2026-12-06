@@ -266,6 +266,7 @@ import { TRICKY_TERRAIN_MISC_LOWERINGS } from './tricky-terrain-misc';
 import { TROYAN_G4_LOWERINGS } from './troyan-g4';
 import type { LowerContext, LowerFailure, Lowering, LowerResult } from './types';
 import { UNBOUND_I_LOWERINGS } from './unbound-i';
+import { VAMPIRIC_BLOODLINE_F_LOWERINGS } from './vampiric-bloodline-f';
 import { VELOCI_B_LOWERINGS } from './veloci-b';
 import { VOTE_PERMANENTS_LOWERINGS } from './vote-permanents';
 import { VRASKA_LOWERINGS } from './vraska';
@@ -1241,7 +1242,7 @@ const TAP_CHOSEN: Lowering<IrClause, Effects> = {
   head: 'tapChosen',
   id: 'lower.tap-chosen',
   needs: ['effect:tap', 'selector:choose'],
-  lower(clause) {
+  lower(clause, ctx) {
     const objects = arg(clause, 'objects');
     if (objects?.kind !== 'noun' || objects.det !== 'a') return failure(clause);
     const anyNumber = objects.anyNumber === true;
@@ -1260,6 +1261,8 @@ const TAP_CHOSEN: Lowering<IrClause, Effects> = {
       filter: filter.value,
       ...(anyNumber ? { anyNumber: true as const } : count > 1 ? { count } : {}),
     };
+    // Urge to Feed (CR 608.2c): "each of those Vampires" after this instruction names what it tapped.
+    ctx.tappedRef = objects.ref ?? null;
     return { ok: true, value: [{ kind: 'tap', objects: chosen }], rule: clause.rule };
   },
 };
@@ -1552,6 +1555,8 @@ function putFromZoneLowering(clause: IrClause, ctx: LowerContext): LowerResult<E
     if (to.attacking === true) {
       const blocked = missingFeatures(['effect:enterAttacking']);
       if (blocked.length > 0) return failure(clause, blocked);
+      // Strefan, Maurer Progenitor (CR 608.2c): "It gains indestructible until end of turn." after the put: "it" is the one card put, the engine's `moved`, as with a put that does not attack.
+      if (count === undefined) ctx.searched = named.ref ?? null;
       return {
         ok: true,
         value: [move, { kind: 'enterAttacking', objects: { kind: 'moved' } }],
@@ -3747,6 +3752,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...EXILECAST1_LOWERINGS,
   ...DANITHA_G1B_LOWERINGS,
   ...DEATH_TOLL_B_LOWERINGS,
+  ...VAMPIRIC_BLOODLINE_F_LOWERINGS,
   // D-411: "you may put a land card from among them into your hand" after a mill.
   ...DANITHA_G2_LOWERINGS,
   // Death Toll deck (Winter): "you may exile any number of cards from your graveyard with four or more card types among them. If you do, put a permanent card from among them onto the battlefield".
@@ -4023,7 +4029,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
                                   ? 'subjectControlledByYou'
                                   : test === 'thatPlayersTurn'
                                     ? 'triggerPlayerTurn'
-                                    : test === 'altCostPaid'
+                                    : test === 'altCostPaid' || test === 'madnessCostPaid'
                                       ? 'castForAlternative'
                                       : test;
     return failure(

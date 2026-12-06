@@ -469,6 +469,12 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'attackersGreatestPower' }, rule };
     }
+    case 'greatestAmongSacrificed': {
+      // CR 701.21a, 608.2h: what the sacrifices earlier in the sequence sacrificed, as they last were; `validateCard` refuses it where no sacrifice comes before.
+      const blocked = needs('greatestAmongSacrificed');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'greatestAmongSacrificed', stat: amount.stat }, rule };
+    }
     case 'cardsDrawnThisTurn': {
       // CR 121.1 (D-450): the cards the controller has drawn so far this turn, counted as the instruction runs; `validateCard` refuses it in a static ability.
       const blocked = needs('cardsDrawnThisTurn');
@@ -793,6 +799,9 @@ export function lowerAmount(
       // CR 903.3, 202.3 (stage P32, D-147): the greatest mana value among the controller's commanders, in any zone, as printed.
       const blocked = needs('commanderManaValue');
       if (blocked !== null) return blocked;
+      // Imposing Grandeur (CR 101.4, 903.3): "they" is the player a "may" sentence asked, who acts as "you" in it (`playersMay` `runsAs`); with another "they" the controller's commanders would be read.
+      if (amount.theirs === true && !ctx.askedActs)
+        return { ok: false, needs: [], at: amount.span, rule };
       // Visions of Glory (CR 903.3, 108.3): "a commander you own on the battlefield or in the command zone": only the commanders in those zones.
       if (amount.chosen === true) {
         // CR 903.3, 608.2d (Stinging Study): the controller chooses one commander's mana value as the sentence resolves; `lowerClauses` puts the choice ahead of the first clause that reads it.
@@ -1526,6 +1535,7 @@ export const AMOUNT_NEEDS = [
   'amount:countersOn',
   'amount:aggregate',
   'amount:attackersGreatestPower',
+  'amount:greatestAmongSacrificed',
   'amount:devotion',
   'amount:commanderColors',
   'amount:commanderManaValue',

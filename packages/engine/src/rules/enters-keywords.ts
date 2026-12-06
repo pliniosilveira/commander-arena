@@ -262,7 +262,7 @@ export function sunburstCounters(
   if (spell.zone !== 'stack' || spell.stack?.kind !== 'spell') return {};
   const instances =
     abilities.filter((a) => a.kind === 'keyword' && a.keyword.kind === 'sunburst').length +
-    (spell.stack.gainedKeywords?.length ?? 0);
+    (spell.stack.gainedKeywords?.filter((k) => k.kind === 'sunburst').length ?? 0);
   const count = instances * manaSpentOf(spell, undefined, false, true);
   return count > 0 ? { [isCreature ? PLUS_COUNTER : CHARGE_COUNTER]: count } : {};
 }

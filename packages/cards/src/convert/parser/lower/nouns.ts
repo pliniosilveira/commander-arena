@@ -121,6 +121,8 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:keywords',
   // Quantum Quandrix deck (Ruxa, Patient Professor): "with no abilities", the engine's `ObjectFilter.noAbilities`.
   'selector:noAbilities',
+  // Vampiric Bloodline deck (Midnight Arsonist): "without mana abilities", the engine's `ObjectFilter.noManaAbilities`.
+  'selector:noManaAbilities',
   'selector:triggerPlayer',
   'selector:triggerAttackedPlayer',
   'selector:triggerDamagedPlayers',
@@ -160,6 +162,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:commander',
   'selector:enteredThisTurn',
   'selector:dealtDamageThisTurn',
+  'selector:dealtDamageBySourceThisTurn',
   'selector:turnedFaceUpThisTurn',
   'selector:dealtDamageToYouThisTurn',
   'selector:controllerDealtCombatDamageByAtLeast',
@@ -344,6 +347,8 @@ function lowerFilterAt(
   if (keywords.length > 0 || notKeywords.length > 0) parts.push('selector:keywords');
   // CR 113.12 (Ruxa, Patient Professor): "with no abilities".
   if (filter.noAbilities === true) parts.push('selector:noAbilities');
+  // CR 605.1 (Midnight Arsonist): "without mana abilities".
+  if (filter.noManaAbilities === true) parts.push('selector:noManaAbilities');
   // D-139 (stage P31): "attacking creatures" (CR 508.1k), a number of colors (CR 105.2).
   if (filter.attacking === true) parts.push('selector:attacking');
   if (filter.notAttacking === true) parts.push('selector:notAttacking');
@@ -469,6 +474,11 @@ function lowerFilterAt(
   if (filter.dealtDamageThisTurn === true) {
     if (inner) return bad([]);
     parts.push('selector:dealtDamageThisTurn');
+  }
+  // Vampiric Dragon: "dealt damage by ~ this turn" (CR 120.3), read where the filter is matched against the game with the source; never a member of a choice.
+  if (filter.dealtDamageBySourceThisTurn === true) {
+    if (inner) return bad([]);
+    parts.push('selector:dealtDamageBySourceThisTurn');
   }
   // Kaust: "that was turned face up this turn" (CR 701.40b), read from the turn log; never a member of a choice.
   if (filter.turnedFaceUpThisTurn === true) {
@@ -778,6 +788,7 @@ function lowerFilterAt(
     ...(keywords.length > 0 ? { keywords } : {}),
     ...(notKeywords.length > 0 ? { notKeywords } : {}),
     ...(filter.noAbilities === true ? { noAbilities: true as const } : {}),
+    ...(filter.noManaAbilities === true ? { noManaAbilities: true as const } : {}),
     // "another creature": not the source itself (CR 109.1); the noun says it, not the filter.
     ...(noun.other && !inner ? { other: true } : {}),
     // A member of an `anyOf` may leave the source out on its own ("... and other Zombies you control", stage P29).
@@ -848,6 +859,9 @@ function lowerFilterAt(
     ...(filter.firstOfTypeThisTurn === true ? { firstOfTypeThisTurn: true as const } : {}),
     ...(filter.enteredThisTurn === true ? { enteredThisTurn: true as const } : {}),
     ...(filter.dealtDamageThisTurn === true ? { dealtDamageThisTurn: true as const } : {}),
+    ...(filter.dealtDamageBySourceThisTurn === true
+      ? { dealtDamageBySourceThisTurn: true as const }
+      : {}),
     ...(filter.manaValueParity === undefined ? {} : { manaValueParity: filter.manaValueParity }),
     ...(filter.turnedFaceUpThisTurn === true ? { turnedFaceUpThisTurn: true as const } : {}),
     ...(filter.dealtDamageToYouThisTurn === true
@@ -1033,7 +1047,9 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
     noun.det === 'target' &&
     noun.count?.kind === 'x' &&
     noun.upTo === true &&
-    noun.rule === 'noun.up-to-x-target-graveyard-cards' &&
+    // Midnight Arsonist (CR 107.3c, 603.3d): "destroy up to X target artifacts without mana abilities, where X is the number of Vampires you control", targets on the battlefield too.
+    (noun.rule === 'noun.up-to-x-target-graveyard-cards' ||
+      noun.rule === 'noun.target-permanent') &&
     ctx.xIs !== null &&
     ctx.owner === 'ability' &&
     ctx.triggeredBody;
@@ -1649,6 +1665,16 @@ export function objectRefOf(
   ) {
     return (
       gate(noun, ['selector:moved']) ?? { ok: true, value: { kind: 'moved' }, rule: noun.rule }
+    );
+  }
+  // Urge to Feed (CR 608.2c, 701.26a): "each of those Vampires" after "tap any number of untapped Vampire creatures you control": the permanents that tap tapped, the engine's `tappedThisWay`.
+  if (noun.det === 'anaphor' && ctx.tappedRef !== null && noun.ref === ctx.tappedRef) {
+    return (
+      gate(noun, ['selector:tappedThisWay']) ?? {
+        ok: true,
+        value: { kind: 'tappedThisWay' },
+        rule: noun.rule,
+      }
     );
   }
   // Terastodon (CR 608.2c, 400.7): "each permanent put into a graveyard this way", the permanents the destroy effects before it put there.

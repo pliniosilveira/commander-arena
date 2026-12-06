@@ -21,6 +21,7 @@ import type { GameObject, GameState, Instruction, ResolutionContext } from '../s
 import { namedAlternativeCostOf } from './alt-costs';
 import { moveInstructions } from './effect-support';
 import { canCastDuringResolution, faceOf } from './legality';
+import { madnessCostOf } from './madness';
 import { miracleCostOf, miracleFaces } from './miracle';
 import { sourceInfo } from './source-info';
 import { done, type StepOutcome } from './step-outcome';
@@ -60,7 +61,9 @@ export function runCastExiled(
         ? ins.mode === 'miracle'
           ? // The printed cost, or the one a permanent gave the card it was revealed for (of the half asked about).
             miracleCostOf(state, card, ins.face ?? 0)
-          : namedAlternativeCostOf(faceOf(state, card), ins.mode)
+          : ins.mode === 'madness'
+            ? madnessCostOf(state, card)
+            : namedAlternativeCostOf(faceOf(state, card), ins.mode)
         : null;
     return {
       state,

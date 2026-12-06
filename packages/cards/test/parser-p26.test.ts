@@ -219,7 +219,7 @@ describe('what stays unread (never half-executed)', () => {
     ['Suspended 2—{1}{B}', 'another word'],
     // Madness.
     ['Madness', 'no cost'],
-    ['Madness {X}{B}', 'X in the cost'],
+    ['Madness {X}{B/R}', 'a hybrid symbol with an X'],
     ['Madness {B/R}', 'a hybrid symbol'],
     ['Madness—Discard a card.', 'a cost that is not mana'],
     ['Madness—Pay 2 life.', 'a cost that is not mana'],

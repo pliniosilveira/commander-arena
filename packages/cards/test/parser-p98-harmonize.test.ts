@@ -68,7 +68,7 @@ describe('keyword.harmonize: "Harmonize {X}{R}{R}" (CR 702.180a)', () => {
   });
 
   test('the same words with an X are not read for the other named alternative costs (SYNTHETIC)', () => {
-    for (const word of ['Madness', 'Foretell', 'Evoke', 'Dash', 'Overload', 'Spectacle']) {
+    for (const word of ['Foretell', 'Evoke', 'Dash', 'Overload', 'Spectacle']) {
       expect(dropped(`${word} {X}{W}`, 'sorcery').reason, word).toBeDefined();
     }
   });

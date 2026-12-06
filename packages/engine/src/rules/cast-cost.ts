@@ -42,6 +42,7 @@ import {
   graveyardCostOf,
   kickerAndOrCostsOf,
   kickerLikeCostOf,
+  madnessCostOfFace,
   manaCostAsFlashbackCost,
   manaSymbolsOf,
   mayCastBlitzFromGraveyard,
@@ -450,7 +451,9 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
         ? // The mana cost as printed: its {X} is announced before the generic mana is reduced (below).
           grantedMiracleCost(face, 0, reduceGeneric)
         : isNamedAlternative(alternative)
-          ? (namedAlternativeCostOf(face, alternative) ??
+          ? ((alternative === 'madness'
+              ? madnessCostOfFace(face)
+              : namedAlternativeCostOf(face, alternative)) ??
             // CR 702.74a, 118.9: the evoke cost a static ability gave the spell as it was cast (rules/alt-cost-grant.ts).
             (alternative === 'evoke'
               ? (grantedEvokeOf(state, seat, spell, zone)?.cost ?? null)
@@ -632,6 +635,8 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     (alternative === 'lifeForMana' ? manaValue(withX(face?.manaCost ?? [], x)) : 0) +
     // CR 118.9, 118.4 (Snuff Out): "You may pay 4 life rather than pay this spell's mana cost": the life of the alternative cost.
     (alternative === 'payLife' ? (alternativeOf(face, 'payLife')?.life ?? 0) : 0) +
+    // CR 702.35a, 118.9 ("Madness—{2}{B}, Pay 8 life."): the life of a madness cost is part of the alternative cost.
+    (alternative === 'madness' ? lifeOf(madnessCostOfFace(face) ?? []) : 0) +
     // CR 118.9, 119.4 (Bismuth Mindrender: "by paying life equal to the spell's mana value rather than paying its mana cost"): the life of a free cast's alternative cost.
     lifeOf(payInstead ?? []) +
     perX.life * x;

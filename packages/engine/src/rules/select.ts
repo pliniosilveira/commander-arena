@@ -43,7 +43,7 @@ import { abilitiesHaveKeyword } from './keywords';
 import { manaValueOfCost } from './mana-value';
 import { commanderCardOf, successorsOf } from './melded';
 import { isModified } from './modified';
-import { hasNoAbilities } from './no-abilities';
+import { hasNoAbilities, hasNoManaAbilities } from './no-abilities';
 import { playerCanBeTargetedBy } from './player-protection';
 import { playerStatOf } from './player-stat';
 import { hasProtectionFrom } from './protection';
@@ -181,6 +181,9 @@ function describeObject(state: GameState, obj: GameObject): FilterSubject {
         get noAbilities() {
           return hasNoAbilities(state, lki.object, lki.abilities);
         },
+        get noManaAbilities() {
+          return hasNoManaAbilities(lki.abilities);
+        },
         get commander() {
           return isCommanderObject(state, lki.object);
         },
@@ -214,6 +217,10 @@ function describeObject(state: GameState, obj: GameObject): FilterSubject {
     // CR 113.12: only a filter that says "with no abilities" reads it.
     get noAbilities() {
       return hasNoAbilities(state, obj, d.abilities);
+    },
+    // CR 605.1: only a filter that says "without mana abilities" reads it.
+    get noManaAbilities() {
+      return hasNoManaAbilities(d.abilities);
     },
     get commander() {
       return isCommanderObject(state, obj);
@@ -434,6 +441,10 @@ export function matchesFilter(
     ...(filter.dealtDamageThisTurn === true
       ? { damagedObjects: state.turnLog.damagedObjects ?? [] }
       : {}),
+    // CR 120.3 (Vampiric Dragon): the permanents the source of the ability dealt damage to this turn.
+    ...(filter.dealtDamageBySourceThisTurn === true
+      ? { damagedBySource: damagedBySource(state, ctx.source) }
+      : {}),
     // CR 120.3 (Otherworldly Escort): the sources that dealt damage to the controller of the ability this turn.
     ...(filter.dealtDamageToYouThisTurn === true
       ? {
@@ -508,6 +519,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.putFromLibraryThisTurn === true ||
     f.enteredThisTurn === true ||
     f.dealtDamageThisTurn === true ||
+    f.dealtDamageBySourceThisTurn === true ||
     f.turnedFaceUpThisTurn === true ||
     f.dealtDamageToYouThisTurn === true ||
     f.exiledWithSource === true ||
@@ -612,6 +624,14 @@ function xFilterContext(state: GameState, ctx: SelectContext): { x?: number; xUn
 }
 
 /** The players the source dealt combat damage to this turn (D-139, CR 510.2). */
+/** The permanents `source` dealt damage to this turn (CR 120.3), by the id they had then. */
+export function damagedBySource(state: GameState, source: ObjectId | null): readonly ObjectId[] {
+  if (source === null) return [];
+  return (state.turnLog.damagedObjectsBy ?? [])
+    .filter((d) => d.source === source)
+    .map((d) => d.object);
+}
+
 function damagedBy(state: GameState, source: ObjectId | null): readonly SeatId[] {
   if (source === null) return [];
   return state.turnLog.combatDamaged.filter((d) => d.source === source).map((d) => d.player);
@@ -1084,6 +1104,11 @@ export function resolveObjects(
       const kinds = selector.counter === undefined ? Object.keys(byKind) : [selector.counter];
       return [...new Set(kinds.flatMap((kind) => byKind[kind] ?? []))];
     }
+    case 'tappedThisWay':
+      // CR 608.2c, 701.26a (Urge to Feed): the permanents the `tap` effects of this resolution tapped, still the same objects on the battlefield.
+      return (ctx.thisWay?.tappedObjects ?? []).filter(
+        (id) => state.objects[id]?.zone === 'battlefield',
+      );
     case 'removedFromCombat':
       // CR 608.2c, 400.7 (Illusionist's Gambit): the creatures the `removeFromCombat` effects of this resolution took out of combat, still the same objects on the battlefield.
       return (ctx.thisWay?.removedFromCombat ?? []).filter(

@@ -228,7 +228,14 @@ export function checkInvariants(state: GameState): string[] {
         obj.stack.kind === 'spell'
           ? spellXCost(
               face,
-              obj.stack.flashback ? 'flashback' : obj.stack.free ? 'free' : undefined,
+              obj.stack.flashback
+                ? 'flashback'
+                : obj.stack.free
+                  ? 'free'
+                  : // CR 118.9: an alternative cost the card lists is read as it is; one a permanent granted (escape, madness) is the mana cost, which the face lists no entry for.
+                    face?.alternativeCosts?.some((a) => a.kind === obj.stack?.alt) === true
+                    ? obj.stack.alt
+                    : undefined,
               obj.stack.kicked === true,
             )
           : obj.stack.ability?.kind === 'activated'
@@ -533,6 +540,7 @@ export function checkInvariants(state: GameState): string[] {
         face?.alternativeCosts?.some((a) => a.kind === obj.stack?.alt) !== true &&
         !(obj.stack.alt === 'escape' && obj.stack.escapeGrant !== undefined) &&
         !(obj.stack.alt === 'miracle' && obj.stack.miracleGrant !== undefined) &&
+        !(obj.stack.alt === 'madness' && obj.stack.madnessGrant === true) &&
         !(obj.stack.alt === 'evoke' && obj.stack.evokeGrant !== undefined)
       ) {
         problems.push(
