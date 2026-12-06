@@ -814,6 +814,22 @@ export function permanentPhrase(
             (): [NounParts, boolean] => [{ subtypes: [], types: [] }, true],
           ),
           map(sequence(nouns, tokenWord), ([n, t]) => [n, t]),
+          // CR 111.1 (Blood tokens, Zombie tokens, artifact tokens): in the plural the words before "tokens" stay singular ("the number of Blood tokens you control"), so the type or subtype is read in
+          // the singular and the word "tokens" makes it a group of tokens.
+          ...(plural
+            ? [
+                map(
+                  sequence(
+                    choice(
+                      ...(subtypes === false ? [] : [subtyped(false, subtypes)]),
+                      map(permanentNoun(false), (types) => ({ subtypes: [] as string[], types })),
+                    ),
+                    pattern(new RegExp(` tokens${BOUNDARY}`, 'iu')),
+                  ),
+                  ([n]): [NounParts, boolean] => [n, true],
+                ),
+              ]
+            : []),
         )
       : map(sequence(nouns, tokenWord), ([n, t]) => [n, t]);
     const r = sequence(
