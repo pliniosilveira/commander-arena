@@ -24,13 +24,15 @@ const logText = (page: Page) => page.getByRole('log');
 const discardDialog = (page: Page) => page.getByRole('dialog', { name: /^Discard/ });
 const handSize = (page: Page) => page.locator('.board-hand-card').count();
 const foeLibrary = (page: Page) =>
-  page.locator('.board-strip-opp [title="Cards in library"] b').textContent();
+  page.locator('.board-strip-opp [aria-label^="Library, "] .board-pile-count').textContent();
 const life = (page: Page, seat: 0 | 1) =>
   page.locator(`.board-life[data-seat="${seat}"] .board-life-total`);
 const graveyardButton = (page: Page) =>
   page.getByRole('button', { name: /^Open You.* graveyard/i });
 
 async function graveyardCount(page: Page): Promise<number> {
+  // An empty graveyard is not shown.
+  if ((await graveyardButton(page).count()) === 0) return 0;
   const label = (await graveyardButton(page).getAttribute('aria-label')) ?? '';
   return Number(label.match(/(\d+) cards?/)?.[1] ?? 0);
 }

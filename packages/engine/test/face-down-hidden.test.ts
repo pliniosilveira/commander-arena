@@ -298,6 +298,7 @@ const OBJECT_VIEW_FIELDS: Readonly<Record<keyof ObjectView, FieldClass>> = {
   loyaltyUsed: 'public',
   emblem: 'public',
   copy: 'public',
+  permanentCopy: 'public',
   keywords: 'public',
   restrictions: 'public',
   landwalks: 'public',

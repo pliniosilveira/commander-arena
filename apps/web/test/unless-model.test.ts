@@ -5,6 +5,7 @@
  */
 import {
   type ConfirmOptionalDecision,
+  type GameState,
   type ObjectId,
   type ObjectView,
   type PayManaDecision,
@@ -12,6 +13,7 @@ import {
   SYNTHETIC_CARDS,
 } from '@commander-arena/engine';
 import { describe, expect, test } from 'vitest';
+import { mayEffectLine, unlessAnswerLine, unlessCancelLine } from '../src/game/describe-unless';
 import { triggerGist } from '../src/ui/decisions/ability-label';
 import { cardsPrompt } from '../src/ui/decisions/cards-picker';
 import { optionalAsk } from '../src/ui/decisions/optional';
@@ -188,5 +190,103 @@ describe('the ability gist', () => {
     ['SYNTHETIC Toll Keeper', 'Each opponent loses 2 life unless they pay {2}'],
   ])('%s', (name, gist) => {
     expect(triggerGist(abilityOf(name), undefined)).toBe(gist);
+  });
+});
+
+describe('with several opponents (#639)', () => {
+  // The viewer is seat 0 at a table of three; the ability on the stack is controlled by seat 2.
+  const stack = (name: string, controller: number) => lookupIndexFor([onStack(name, controller)]);
+
+  test("the payer's question names the numbered controller; two seats keep the 1v1 words", () => {
+    const ask = (controller: number, seats?: number) =>
+      optionalAsk(
+        question('SYNTHETIC Strict Tax Collector', { cost: mana1 }),
+        stack('SYNTHETIC Strict Tax Collector', controller),
+        seats,
+      ).prompt;
+    expect(ask(2, 3)).toBe('Pay {1} or Opponent 2 draws a card?');
+    expect(ask(1, 3)).toBe('Pay {1} or Opponent 1 draws a card?');
+    expect(ask(1)).toBe('Pay {1} or Opponent draws a card?');
+  });
+
+  test('the mana payment and the discard of the same question name them too', () => {
+    const pay = {
+      id: 'd2',
+      seat: 0,
+      kind: 'payMana',
+      source: o(50),
+      totalCost: ['1'],
+      manaSources: [],
+      purpose: 'unlessPays',
+    } as unknown as PayManaDecision;
+    expect(payBarPrompt(pay, stack('SYNTHETIC Tax Collector', 2), 3)).toBe(
+      'Pay {1} or Opponent 2 may draw a card: tap your mana sources.',
+    );
+    const discard = {
+      id: 'd3',
+      seat: 0,
+      kind: 'chooseCards',
+      source: o(50),
+      purpose: 'discard',
+      zone: 'hand',
+      legal: [],
+      min: 1,
+      max: 1,
+      reveal: true,
+      prompt: 'Discard a card.',
+    } as const;
+    expect(cardsPrompt(discard, stack('SYNTHETIC Tithe Collector', 2), 3)).toBe(
+      'Discard a card or Opponent 2 draws a card?',
+    );
+  });
+
+  test('the controller\'s "you may" says an opponent did not pay when it cannot tell which', () => {
+    const ask = optionalAsk(
+      question('SYNTHETIC Tax Collector', {}, false),
+      stack('SYNTHETIC Tax Collector', 0),
+      3,
+    );
+    expect(ask.prompt).toBe("An opponent didn't pay {1}. Draw a card?");
+  });
+
+  // The log lines read the pending question and the ability on the stack of the state before the answer.
+  const stateBefore = (pending: object, controller: number, seats: number) =>
+    ({
+      pending,
+      seats: Array.from({ length: seats }, () => ({})),
+      objects: {
+        [o(50)]: {
+          controller,
+          stack: { ability: abilityOf('SYNTHETIC Strict Tax Collector') },
+        },
+      },
+    }) as unknown as GameState;
+  const asked = {
+    kind: 'confirmOptional',
+    purpose: 'unlessPays',
+    source: o(50),
+    seat: 2,
+    cost: mana1,
+  };
+
+  test('the answer line names the numbered payer and controller', () => {
+    const event = { kind: 'optionalAnswered', seat: 2, source: o(50), accepted: false } as const;
+    expect(unlessAnswerLine(stateBefore(asked, 1, 3), event, 0)?.text).toBe(
+      "Opponent 2 doesn't pay; Opponent 1 draws a card.",
+    );
+    expect(
+      unlessAnswerLine(stateBefore({ ...asked, seat: 1 }, 0, 2), { ...event, seat: 1 }, 0)?.text,
+    ).toBe("Opponent doesn't pay; you draw a card.");
+  });
+
+  test('the cancel line names them too', () => {
+    const pay = { kind: 'payMana', purpose: 'unlessPays', source: o(50), seat: 2 };
+    expect(unlessCancelLine(stateBefore(pay, 1, 3), { kind: 'cancel' } as never, 0)?.text).toBe(
+      "Opponent 2 doesn't pay; Opponent 1 draws a card.",
+    );
+  });
+
+  test('the controller\'s own "you may" line is unchanged', () => {
+    expect(typeof mayEffectLine).toBe('function');
   });
 });

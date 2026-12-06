@@ -75,6 +75,25 @@ test('mulligan: the opening hand, Keep and Mulligan', async () => {
   for (const card of hand) expect(html).toContain(card.name.replace(/'/g, '&#x27;'));
 });
 
+test('mulligan: once Keep is sent, the buttons lock and the dialog says who the game waits for', async () => {
+  const store = createAppStore({ client: new GameHost({ clock: () => 0 }) });
+  await store.getState().startGame({ seed: 7, humanDeck: 'white-knights', aiDeck: 'swamp-forest' });
+  // The answer is in flight (`busy`) and the host reported the AI seat deciding: the dialog is the
+  // one just answered, its buttons locked, and the line names the seat at once.
+  store.setState({ busy: true, deciding: 1 });
+  const html = render(store);
+  expect(html).toContain('Your opening hand');
+  expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Keep</);
+  expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Mulligan</);
+  expect(html).toContain('role="status"');
+  expect(html).toContain('Waiting for the opponent');
+  // Answered: nothing locked, no line.
+  store.setState({ busy: false, deciding: null });
+  const idle = render(store);
+  expect(idle).not.toMatch(/<button[^>]*disabled=""[^>]*>Keep</);
+  expect(idle).not.toContain('Waiting for the opponent');
+});
+
 test('priority: playable cards are clickable and, with nothing able to attack, the button reads Pass Turn', async () => {
   const store = await reach('priority', ['white-knights', 'swamp-forest']);
   expect(store).not.toBeNull();

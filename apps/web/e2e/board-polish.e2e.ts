@@ -189,23 +189,30 @@ test('issue 58: the active player is marked by the border alone, on all four sid
   expect(active.strip.background).toBe(idle.strip.background);
   expect(active.field.background).toBe(idle.field.background);
   expect(active.hand.background).toBe('rgba(0, 0, 0, 0)');
-  // The edge: left and right on every part, the top on the first (the battlefield of the viewer)
-  // and the bottom on the last (the hand); the strip's own left border takes the colour too.
-  // A computed shadow reads "rgb(217, 164, 65) 4px 0px 0px 0px inset, ...": the offsets of its inset lines.
-  const insets = (shadow: string): string[] =>
-    [...shadow.matchAll(/(rgba?\([^)]*\)) (-?\d+)px (-?\d+)px 0px 0px inset/g)]
-      .filter((m) => m[1] === edge)
-      .map((m) => `${m[2]},${m[3]}`);
-  const has = (shadow: string, x: number, y: number) => insets(shadow).includes(`${x},${y}`);
+  // The edge: the ring of the active player's mat (`table-mats.css`), a shadow around the whole mat
+  // and so on all four sides; the strip's own left border takes the colour too. No part inside the
+  // mat has an edge of its own, and neither has the hand.
+  const ring = (selector: string): Promise<string> =>
+    page.locator(selector).evaluate((el) => getComputedStyle(el).boxShadow);
   expect(active.strip.borderLeft).toBe(edge);
-  expect(active.strip.shadow).toContain(edge);
-  for (const part of [active.field, active.hand]) {
-    expect(has(part.shadow, 4, 0)).toBe(true); // the left edge
-    expect(has(part.shadow, -4, 0)).toBe(true); // the right edge
+  // A computed shadow reads "..., rgb(217, 164, 65) 0px 0px 0px 2px, ...": the ring is 2px of spread
+  // on the screen, so on the mat 2px divided by the camera's scale (`--cam-s`, universe.css).
+  const meRing = await ring('.tbl-mat[data-mat-tone="me"].is-active-mat');
+  const camScale = Number(
+    await page
+      .locator('[data-table-cam]')
+      .evaluate((el) => getComputedStyle(el).getPropertyValue('--cam-s') || '1'),
+  );
+  const spread = new RegExp(`${edge.replace(/[()]/g, '\\$&')} 0px 0px 0px ([\\d.]+)px`).exec(
+    meRing,
+  );
+  expect(spread, meRing).not.toBeNull();
+  expect(Number(spread?.[1]) * camScale).toBeCloseTo(2, 1);
+  for (const part of [active.strip, active.field, active.hand]) {
+    expect(part.shadow).toBe('none');
   }
-  expect(has(active.field.shadow, 0, 3)).toBe(true); // the top of the area
-  expect(has(active.hand.shadow, 0, -3)).toBe(true); // the bottom of the area
-  // The idle area has no edge.
+  // The idle mat has no ring, and its battlefield no edge.
+  expect(await ring('.tbl-mat[data-mat-tone="opp1"]')).not.toContain(edge);
   expect(idle.field.shadow).toBe('none');
   expect(errors).toEqual([]);
 });
@@ -231,22 +238,32 @@ test('issue 84: the monarch is a small card in a strip over the left of the batt
   await expect(card).toContainText('The Monarch');
   await expect(card).toContainText('draws a card');
   // It is no permanent: no tile, not draggable, and the strip floats over the left side of the rows without moving them (D-609):
-  // the rows start at the left edge of the field and keep its whole width, so the permanents stay centred.
+  // the rows take the whole width of the field inside its padding, so the permanents keep their place.
   await expect(card).not.toHaveClass(/board-tile/);
   await expect(card).not.toHaveAttribute('draggable', 'true');
   const field = page.locator('[data-field-seat="0"]');
-  const rows = field.locator('.board-field-rows');
-  const [s, r, f] = await Promise.all([
+  const rows = field.locator('.board-field-track');
+  const [s, r, f, pad] = await Promise.all([
     strip.boundingBox(),
     rows.boundingBox(),
     field.boundingBox(),
+    // In screen pixels: the table may be zoomed out to show all of it.
+    field.evaluate((el) => {
+      const style = getComputedStyle(el);
+      const scale = el.getBoundingClientRect().width / (el as HTMLElement).offsetWidth;
+      return {
+        left: Number.parseFloat(style.paddingLeft) * scale,
+        right: Number.parseFloat(style.paddingRight) * scale,
+      };
+    }),
   ]);
   if (s === null || r === null || f === null) throw new Error('no box');
-  expect(Math.abs(r.x - f.x)).toBeLessThanOrEqual(1);
-  expect(Math.abs(r.width - f.width)).toBeLessThanOrEqual(1);
+  expect(Math.abs(r.x - (f.x + pad.left))).toBeLessThanOrEqual(1);
+  expect(Math.abs(r.width - (f.width - pad.left - pad.right))).toBeLessThanOrEqual(1);
   expect(s.x).toBeGreaterThanOrEqual(f.x - 1);
   expect(s.y).toBeGreaterThanOrEqual(r.y - 1);
-  expect(s.y + s.height).toBeLessThanOrEqual(r.y + r.height + 1);
+  // A short battlefield (few cards) may end above the strip's bottom: the strip stays inside the field.
+  expect(s.y + s.height).toBeLessThanOrEqual(f.y + f.height + 1);
   // The crown on the strip of the player stays too.
   await expect(page.locator('.board-strip-me [data-monarch="0"]')).toHaveText(/Monarch/);
 

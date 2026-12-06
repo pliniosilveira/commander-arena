@@ -29,7 +29,7 @@ interface ActionBarProps {
  * polite live region from the start, so the line appears and goes without moving anything in the dock
  * and a screen reader announces it. The dots stand still under `prefers-reduced-motion`.
  */
-function ThinkingStatus({
+export function ThinkingStatus({
   status,
   planning,
 }: {

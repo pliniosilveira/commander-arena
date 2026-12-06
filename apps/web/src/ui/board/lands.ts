@@ -117,17 +117,10 @@ export function groupLands(
 // ------------------------------------------------------------------------------------- sizes
 
 export interface LandSpec {
-  /** Tile height when the row has all the room it wants. */
+  /** The height of a tile. */
   readonly maxTile: number;
   /** Width of a tile over its height (1, a square, when left out). */
   readonly aspect?: number;
-  /** The smallest tile whose name stays legible. */
-  readonly minTile: number;
-  /** The least of a card that shows when another lies over it, in pixels. */
-  readonly minStep: number;
-  readonly gap: number;
-  /** Width the row spends on attachment strips beside its lands, whatever the tile size. */
-  readonly extraW?: number;
 }
 
 export interface LandLayout {
@@ -137,47 +130,17 @@ export interface LandLayout {
   readonly width: number;
   /** Distance between the left edges of neighbouring cards of a cluster. */
   readonly step: number;
-  /** Still wider than the row at the smallest tile: the row scrolls sideways. */
-  readonly overflow: boolean;
 }
-
-/** The most of a card that shows when the row has room: a third of its width. */
-const roomyStepOf = (width: number): number => Math.round(width * 0.34);
 
 /** The width a cluster of `count` cards takes. */
 export const clusterWidth = (count: number, width: number, step: number): number =>
   width + Math.max(0, count - 1) * step;
 
 /**
- * The size of the clusters of a one-line land row: the tile is as tall as the row allows (at most
- * `maxTile`), then the overlap tightens down to `minStep`, and past that the row scrolls; the tile
- * keeps its size. `width` null means not measured yet: no limit.
+ * The size of the clusters of the land row: every tile at its full size, and each card behind the
+ * front one of a cluster showing a third of its width. The row never runs out of room: it wraps.
  */
-export function layoutLands(
-  columns: readonly LandColumn[],
-  width: number | null,
-  height: number,
-  spec: LandSpec,
-): LandLayout {
-  const widthOf = (t: number) => Math.round(t * (spec.aspect ?? 1));
-  let tile = Math.max(spec.minTile, Math.min(spec.maxTile, Math.floor(height)));
-  // The tile never shrinks to fit: past the tightest overlap the row scrolls.
-  const floor = tile;
-  const overlaps = columns.reduce((n, c) => n + Math.max(0, c.objects.length - 1), 0);
-  if (width === null || columns.length === 0) {
-    return { tile, width: widthOf(tile), step: roomyStepOf(widthOf(tile)), overflow: false };
-  }
-  for (;;) {
-    const w = widthOf(tile);
-    const base = columns.length * w + (columns.length - 1) * spec.gap + (spec.extraW ?? 0);
-    const room = overlaps === 0 ? Infinity : Math.floor((width + 0.5 - base) / overlaps);
-    const step = Math.min(roomyStepOf(w), room);
-    if (base <= width + 0.5 && (overlaps === 0 || step >= spec.minStep)) {
-      return { tile, width: w, step: Math.max(step, spec.minStep), overflow: false };
-    }
-    if (tile <= floor) {
-      return { tile, width: w, step: spec.minStep, overflow: true };
-    }
-    tile -= 1;
-  }
+export function layoutLands(spec: LandSpec): LandLayout {
+  const width = Math.round(spec.maxTile * (spec.aspect ?? 1));
+  return { tile: spec.maxTile, width, step: Math.round(width * 0.34) };
 }

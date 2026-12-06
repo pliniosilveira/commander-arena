@@ -106,6 +106,8 @@ export interface FilterContext {
   readonly controllers?: readonly SeatId[];
   /** The player the event of the trigger is about, for `controller: 'triggerPlayer'` (D-151). */
   readonly triggerPlayer?: SeatId;
+  /** The players the attack event of the trigger attacked, for `controller: 'triggerAttackedPlayer'` (CR 508.6): the first, the one an occurrence for each attacked player is about. */
+  readonly triggerAttacked?: readonly SeatId[];
   /** The player the source creature is attacking, for `controller: 'defendingPlayer'` (D-151): read from the combat by the caller. */
   readonly defendingPlayer?: SeatId;
   /**
@@ -318,6 +320,18 @@ export function matchesFilterWith(
   // D-151: "that opponent": the player the event that triggered the ability is about; no such player, nothing matches.
   if (filter.controller === 'triggerPlayer' && controllerOf(state, obj) !== ctx.triggerPlayer)
     return false;
+  // CR 508.6 (Karazikar, the Eye Tyrant): "target creature that player controls" of "whenever you attack a player": the player this occurrence attacked; nothing matches
+  // without one or once that player has left the game.
+  if (filter.controller === 'triggerAttackedPlayer') {
+    const attacked = ctx.triggerAttacked?.[0];
+    if (
+      attacked === undefined ||
+      state.seats[attacked]?.hasLost !== false ||
+      controllerOf(state, obj) !== attacked
+    ) {
+      return false;
+    }
+  }
   // CR 508.5 (D-151): "creature defending player controls": the player the source is attacking; nothing matches when it is not attacking.
   if (filter.controller === 'defendingPlayer' && controllerOf(state, obj) !== ctx.defendingPlayer)
     return false;

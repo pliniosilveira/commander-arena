@@ -1,6 +1,6 @@
 /**
- * One battlefield row (A19): tiles at a preferred size, equal permanents grouped, the tiles shrunk
- * as the row fills, horizontal scrolling with arrows when it still overflows.
+ * One battlefield row (A19): tiles at their own size and three or more equal permanents grouped.
+ * A row never shrinks its cards: it wraps into more lines, and the mat grows (`universe-fit.ts`).
  */
 import type { ObjectView } from '@commander-arena/engine';
 import {
@@ -14,45 +14,19 @@ import {
 import { useInteraction } from '../interaction';
 import { useTextScale } from '../panels/text-size';
 import { HostStack } from './Attached';
-import { stripWidth } from './attach';
-import { CARD_TOP_ASPECT, cardTopHeight } from './card-top';
-import { useCreatureScale } from './creature-scale';
+import { CARD_ASPECT, cardHeight, TILE_HEIGHT } from './card-image';
 import { LandRow } from './LandRow';
 import { layoutRow, type RowSpec } from './layout';
-import { useMeasure } from './measure';
-import { type CombatRole, type RowKind, roleKey } from './resolve';
-import { GAP, PAD_Y, type RowProps } from './row-shape';
+import { type CombatRole, roleKey } from './resolve';
+import type { RowProps } from './row-shape';
 import { stackShape } from './stack-shape';
 import { Tile } from './Tile';
+import { fixedFrame } from './universe-camera';
 
-/**
- * Tile proportions per row: how tall at most and how wide relative to height. Every tile has the
- * shape of the top of a card cut under its type line (`card-top.ts`), wider than tall.
- */
-const ROW_SHAPE: Readonly<Record<RowKind, { maxH: number; aspect: number }>> = {
-  // D-240 (issue 137): the largest tiles are a quarter bigger than they were (108, 84 and 70 before).
-  creature: { maxH: 136, aspect: CARD_TOP_ASPECT },
-  other: { maxH: 88, aspect: CARD_TOP_ASPECT },
-  land: { maxH: 88, aspect: CARD_TOP_ASPECT },
-};
-
-/**
- * `extraW` is the width the row spends on attachment strips beside its tiles (`stripWidth` of each
- * host); a row that cannot hold them scrolls.
- */
-export function rowSpec(kind: RowKind, availableH: number, extraW = 0, scale = 1): RowSpec {
-  const shape = ROW_SHAPE[kind];
-  // The text size setting grows the tiles where the row has room for it (never past what is free).
-  const tileH = Math.max(40, Math.min(Math.round(shape.maxH * scale), availableH - 2 * PAD_Y));
-  const preferredW = Math.round(tileH * shape.aspect);
-  return {
-    tileH,
-    preferredW,
-    // A card never shrinks to fit: a full row scrolls sideways (the three rows together).
-    minW: preferredW,
-    gap: GAP,
-    extraW,
-  };
+/** The size of the tiles of a row; the text size setting (`scale`) grows them. */
+export function rowSpec(scale = 1): RowSpec {
+  const tileH = Math.round(TILE_HEIGHT * scale);
+  return { tileH, tileW: Math.round(tileH * CARD_ASPECT) };
 }
 
 function GroupTile({
@@ -83,11 +57,20 @@ function GroupTile({
     const el = ref.current;
     if (!open || el === null) return;
     const rect = el.getBoundingClientRect();
-    const left = Math.max(8, Math.min(rect.left, window.innerWidth - 392));
+    // While the camera has moved the table, a fixed box is placed from the table and drawn at its
+    // scale (`universe-camera.ts`). At home `frame` is the window and `scale` 1.
+    const frame = fixedFrame(el);
+    const left = Math.max(8, Math.min(rect.left, window.innerWidth - 8 - 384 * frame.scale));
     setPos(
       rect.top > window.innerHeight / 2
-        ? { left, bottom: window.innerHeight - rect.top - 4 }
-        : { left, top: rect.bottom - 4 },
+        ? {
+            left: (left - frame.left) / frame.scale,
+            bottom: (frame.bottom - rect.top - 4) / frame.scale,
+          }
+        : {
+            left: (left - frame.left) / frame.scale,
+            top: (rect.bottom - 4 - frame.top) / frame.scale,
+          },
     );
   }, [open]);
 
@@ -126,7 +109,7 @@ function GroupTile({
           aria-label={first.isToken ? `${first.name} tokens` : `Every ${first.name}`}
         >
           {objects.map((o) => (
-            <Tile key={o.id} object={o} w={popW} h={cardTopHeight(popW)} role={roles.get(o.id)} />
+            <Tile key={o.id} object={o} w={popW} h={cardHeight(popW)} role={roles.get(o.id)} />
           ))}
         </fieldset>
       )}
@@ -134,14 +117,9 @@ function GroupTile({
   );
 }
 
-function PlainRow({ kind, objects, roles, attachments, inline }: RowProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const size = useMeasure(ref);
+function PlainRow({ kind, objects, roles, attachments }: RowProps) {
   const ix = useInteraction();
-  const extraW = objects.reduce((n, o) => n + stripWidth(attachments.get(o.id)?.length ?? 0), 0);
-  const creatureScale = useCreatureScale();
-  const scale = useTextScale() * (kind === 'creature' ? creatureScale : 1);
-  const spec = rowSpec(kind, size?.height ?? 100, extraW, scale);
+  const spec = rowSpec(useTextScale());
   // Permanents that differ in what the player acts on must not hide inside one group.
   const extraKey = useCallback(
     (o: ObjectView) =>
@@ -150,29 +128,21 @@ function PlainRow({ kind, objects, roles, attachments, inline }: RowProps) {
       )}`,
     [ix, roles],
   );
-  const layout = layoutRow(objects, size === null ? null : size.width, spec, extraKey);
-  // A tile narrower than the preferred width keeps its shape, so the card's top is cut at the same line.
-  const tileH = Math.min(spec.tileH, cardTopHeight(layout.tileW));
+  const layout = layoutRow(objects, extraKey);
+  const tileH = spec.tileH;
   const style = { '--row-h': `${spec.tileH}px` } as CSSProperties;
 
   return (
     <div
-      className={`board-row board-row-${kind}${objects.length === 0 ? ' is-empty' : ''}${inline ? ' board-row-inline' : ''}`}
-      ref={ref}
+      className={`board-row board-row-${kind}${objects.length === 0 ? ' is-empty' : ''}`}
       style={style}
       data-row={kind}
     >
-      {/* Measures the visible width of the field (not the wide row): the layout fits the cards to it. */}
-      <div className="board-row-view" ref={ref} aria-hidden="true" />
-      <div
-        className="board-row-scroll"
-        data-overflow={layout.overflow}
-        data-grouped={layout.grouped}
-      >
+      <div className="board-row-scroll" data-grouped={layout.grouped}>
         {layout.entries.map((e) => {
           if (e.kind === 'group') {
             return (
-              <GroupTile key={e.key} objects={e.objects} w={layout.tileW} h={tileH} roles={roles} />
+              <GroupTile key={e.key} objects={e.objects} w={spec.tileW} h={tileH} roles={roles} />
             );
           }
           const under = attachments.get(e.object.id);
@@ -180,7 +150,7 @@ function PlainRow({ kind, objects, roles, attachments, inline }: RowProps) {
             <Tile
               key={e.object.id}
               object={e.object}
-              w={layout.tileW}
+              w={spec.tileW}
               h={tileH}
               role={roles.get(e.object.id)}
             />
@@ -189,7 +159,7 @@ function PlainRow({ kind, objects, roles, attachments, inline }: RowProps) {
               key={e.object.id}
               host={e.object}
               attachments={under}
-              w={layout.tileW}
+              w={spec.tileW}
               h={tileH}
               role={roles.get(e.object.id)}
             />

@@ -226,7 +226,13 @@ test('the preview of a modal double-faced card in the hand turns to its back fac
     }).toPass();
   };
   await turnTo('Ridge Pass');
-  await expect(preview.locator('.board-preview-card .board-card-type')).toHaveText('Land');
+  // The panel can hide for a moment as above: the face is turned to again until its type line shows.
+  await expect(async () => {
+    await turnTo('Ridge Pass');
+    await expect(preview.locator('.board-preview-card .board-card-type')).toHaveText('Land', {
+      timeout: 1000,
+    });
+  }).toPass();
   await expect(flip).toHaveText('Show front face (T)');
   await turnTo('Ridge Drake');
 

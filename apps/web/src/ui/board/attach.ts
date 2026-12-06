@@ -1,8 +1,8 @@
 /**
  * Auras and Equipment on the board (CR 301.5, 303.4): an attachment is drawn with the permanent it
- * is attached to, as name strips under that permanent's tile, not as a tile of its own. The view
+ * is attached to, as a card behind that permanent's tile, not as a tile of its own. The view
  * says who is attached to whom (`ObjectView.attachedTo`, `ObjectView.attachments`); this file only
- * turns that into "which tiles stand alone" and "which strips hang under which tile". Pure, so the
+ * turns that into "which tiles stand alone" and "which cards lie behind which tile". Pure, so the
  * grouping is unit tested without a DOM.
  */
 import type { ObjectId, ObjectView } from '@commander-arena/engine';
@@ -10,20 +10,25 @@ import type { ObjectId, ObjectView } from '@commander-arena/engine';
 export interface Attachments {
   /** Host id to its attachments, oldest first. An attachment of an attachment is flattened under the root host. */
   readonly byHost: ReadonlyMap<ObjectId, readonly ObjectView[]>;
-  /** Every object that is drawn as a strip, so the rows leave it out. */
+  /** Every object that is drawn behind its host, so the rows leave it out. */
   readonly attached: ReadonlySet<ObjectId>;
 }
 
 /**
- * Width of one strip. The strips lie behind the host's tile and show a vertical sliver of their
- * right side, the way equal basic lands overlap in the land row (`lands.ts`). Every strip keeps
- * this width however many there are: the row makes room for them.
+ * How much of each attachment shows above its host: the card lies behind the host, higher by this
+ * share of the tile's height, so its printed title and the top of its art show (`Attached.tsx`).
+ * Each attachment makes its host's pile taller by this much; the row grows to hold it.
  */
-export const STRIP_W = 30;
+const PEEK = 0.4;
 
-/** Room a tile needs beside it for `count` strips, in pixels. */
-export function stripWidth(count: number): number {
-  return count <= 0 ? 0 : count * STRIP_W;
+/** The height of the part of an attachment that shows above its host, for a tile `h` tall. */
+export function peekHeight(h: number): number {
+  return Math.round(h * PEEK);
+}
+
+/** The height of a host's pile: its tile and the top of each attachment above it. */
+export function pileHeight(h: number, count: number): number {
+  return h + Math.max(0, count) * peekHeight(h);
 }
 
 /**

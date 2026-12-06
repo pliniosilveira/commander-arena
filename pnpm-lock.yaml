@@ -196,6 +196,9 @@ importers:
       '@commander-arena/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@fontsource/spectral':
+        specifier: 5.3.0
+        version: 5.3.0
       comlink:
         specifier: 4.4.2
         version: 4.4.2
@@ -351,6 +354,9 @@ packages:
     engines: {node: '>=14.21.3'}
     cpu: [x64]
     os: [win32]
+
+  '@fontsource/spectral@5.3.0':
+    resolution: {integrity: sha512-2TL5WWGOZj4SIsBmPFEzKeA60tXXd1Qp1OqaaVEWkJL8IfSGLk6YmiusmC441iFkdJDIuFelu1r8lhCmQUU3mw==}
 
   '@jridgewell/resolve-uri@3.1.2':
     resolution: {integrity: sha512-bRISgCIjP20/tbWSPWMEi54QVPRZExkuD9lJL+UIxUKtwVJA8wW1Trb1jMs1RFXo1CBTNZ/5hpC9QvmKWdopKw==}
@@ -1067,6 +1073,8 @@ snapshots:
 
   '@biomejs/cli-win32-x64@2.5.15':
     optional: true
+
+  '@fontsource/spectral@5.3.0': {}
 
   '@jridgewell/resolve-uri@3.1.2': {}
 

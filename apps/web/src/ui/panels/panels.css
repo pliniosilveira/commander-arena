@@ -591,3 +591,55 @@ button.pnl-step:hover {
 .pnl-row-label {
   color: var(--text-dim);
 }
+
+/* The steps of the turn (`StepBar.tsx`): one bar above the hand, each phase a group with its name over
+   its steps, the groups apart. */
+.pnl-stepbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  min-width: 0;
+  padding: 2px 8px 4px;
+  pointer-events: auto;
+}
+/* One row always: in a narrow window the steps shrink and their names are cut (the title says it). */
+.pnl-phase {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.pnl-phase-name {
+  padding-left: 2px;
+  overflow: hidden;
+  color: var(--text-dim);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.pnl-stepbar .pnl-step-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A narrow window: smaller steps, so less of each name is cut. */
+@media (max-width: 1100px) {
+  .pnl-stepbar {
+    gap: 2px 6px;
+  }
+  .pnl-stepbar .pnl-steps {
+    gap: 2px;
+  }
+  .pnl-stepbar .pnl-step {
+    padding: 2px 3px;
+    font-size: 9.5px;
+  }
+  .pnl-phase-name {
+    font-size: 8.5px;
+  }
+}

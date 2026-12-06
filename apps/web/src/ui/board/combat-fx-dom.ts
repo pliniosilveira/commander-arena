@@ -116,6 +116,28 @@ export function cloneTile(tile: HTMLElement, box: Rect): HTMLElement {
   }
   copy.setAttribute('inert', '');
   copy.tabIndex = -1;
+  // A tile on a table the camera has zoomed (`universe-camera.ts`) is drawn at another size than it
+  // is laid out. Its copy keeps the tile's own size and is scaled the same, inside a box of the size
+  // the player sees; the box is what the effects move.
+  const zoom = tile.offsetWidth > 0 ? box.width / tile.offsetWidth : 1;
+  if (Math.abs(zoom - 1) > 0.01) {
+    const holder = document.createElement('div');
+    holder.classList.add('fx-sprite');
+    holder.style.left = `${box.left}px`;
+    holder.style.top = `${box.top}px`;
+    holder.style.width = `${box.width}px`;
+    holder.style.height = `${box.height}px`;
+    copy.style.position = 'absolute';
+    copy.style.left = '0';
+    copy.style.top = '0';
+    copy.style.width = `${tile.offsetWidth}px`;
+    copy.style.height = `${tile.offsetHeight}px`;
+    copy.style.margin = '0';
+    copy.style.transformOrigin = '0 0';
+    copy.style.transform = `scale(${zoom})`;
+    holder.appendChild(copy);
+    return holder;
+  }
   copy.classList.add('fx-sprite');
   copy.style.left = `${box.left}px`;
   copy.style.top = `${box.top}px`;

@@ -428,6 +428,7 @@ export function checkFilter(
       'defendingPlayer',
       'monarch',
       'chosenPlayer',
+      'triggerAttackedPlayer',
     ])
   ) {
     issue(out, `${path}.controller`, `unknown controller filter ${JSON.stringify(f.controller)}`);

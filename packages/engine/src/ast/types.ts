@@ -954,7 +954,10 @@ export type ControllerFilter =
   | 'defendingPlayer'
   | 'monarch'
   // CR 607.2d ("the chosen player's graveyard", Sewer Nemesis): the player the permanent with the ability chose as it entered (`asEntersChoose` of `player`), or, in an `objectMatches` of an ability the permanent itself carries (Stalking Leonin), the player it chose secretly (`GameObject.secretChoice`); with no choice nothing matches.
-  | 'chosenPlayer';
+  | 'chosenPlayer'
+  // CR 508.6, 603.2c (Karazikar, the Eye Tyrant): "target creature that player controls" after "whenever you attack a player": controlled by the one player this occurrence of
+  // the trigger attacked (the selector `triggerAttackedPlayer`), not the attacking player; nothing matches once that player has left the game. Valid where that selector is.
+  | 'triggerAttackedPlayer';
 
 /**
  * A comparison with a whole number (D-111): "power 4 or greater" is `{ cmp: 'atLeast', value: 4 }`,
@@ -2877,6 +2880,8 @@ export interface TokenDefinition extends Characteristics {
   readonly doors?: readonly [DoorValues, DoorValues];
   /** The card whose prepare spell a token copy of a preparation card has (CR 722.2b, D-225). Only the engine sets it, when it copies. */
   readonly prepareOf?: CardId;
+  /** Set by the engine on a token that is a copy (CR 707.2): the view marks the permanent as a copy. */
+  readonly copy?: true;
 }
 
 /** Predefined tokens (CR 111.10) the engine knows by name. See `cards/tokens.ts`. */

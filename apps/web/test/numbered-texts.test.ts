@@ -5,6 +5,7 @@ import { type GameEvent, type GameState, getView } from '@commander-arena/engine
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { describeEvent } from '../src/game/describe';
+import { bottomedText } from '../src/game/describe-keywords2';
 import { giftedText } from '../src/game/recursion-text';
 import {
   bareMidPossessiveOf,
@@ -13,7 +14,9 @@ import {
   startNameOf,
   startPossessiveOf,
 } from '../src/game/seat-name';
-import { emblemCaption, emblemStripLabel } from '../src/ui/board/emblems';
+import { emblemCaption, emblemCardLabel, emblemStripLabel } from '../src/ui/board/emblems';
+import { waitingText } from '../src/ui/decisions/cards-picker';
+import { passingDamage, passingHeadline } from '../src/ui/decisions/combat-damage-preview';
 import { shareLabel } from '../src/ui/decisions/copy-division';
 import { attackTargetLabel, recipientLabel, seatLabel } from '../src/ui/decisions/lookup';
 import { poisonChipLabel } from '../src/ui/decisions/permanents-angels';
@@ -186,5 +189,83 @@ describe('the gift promised in the log line of a cast', () => {
     expect(giftedText(0, 0)).toBe(', promising you a gift');
     expect(giftedText(2, 0, 3)).toBe(', promising Opponent 2 a gift');
     expect(giftedText(undefined, 0, 3)).toBe('');
+  });
+});
+
+describe('the loose log lines of an opponent (#642)', () => {
+  const three = () => table(3).state;
+  const two = () => table(2).state;
+
+  test('a draw, a search, a foretell and cards put on the bottom name the numbered opponent', () => {
+    const s = three();
+    expect(
+      describeEvent({ kind: 'cardDrawn', seat: 2, object: 'o1', nth: 1 } as GameEvent, s, s, 0)
+        ?.text,
+    ).toBe('Opponent 2 draws a card.');
+    expect(
+      describeEvent({ kind: 'librarySearched', seat: 1, found: 1 } as unknown as GameEvent, s, s, 0)
+        ?.text,
+    ).toBe('Opponent 1 searches their library.');
+    expect(
+      describeEvent({ kind: 'foretold', seat: 2, object: 'o1' } as unknown as GameEvent, s, s, 0)
+        ?.text,
+    ).toBe('Opponent 2 foretold a card.');
+    expect(bottomedText(2, 3, 0, false, 3)).toBe(
+      'Opponent 2 puts 3 cards on the bottom of their library in a random order.',
+    );
+  });
+
+  test('two seats keep the 1v1 words', () => {
+    const s = two();
+    expect(
+      describeEvent({ kind: 'cardDrawn', seat: 1, object: 'o1', nth: 1 } as GameEvent, s, s, 0)
+        ?.text,
+    ).toBe('Opponent draws a card.');
+    expect(
+      describeEvent({ kind: 'foretold', seat: 1, object: 'o1' } as unknown as GameEvent, s, s, 0)
+        ?.text,
+    ).toBe('Opponent foretold a card.');
+    expect(bottomedText(1, 1, 0, false)).toBe(
+      'Opponent puts 1 card on the bottom of their library in a random order.',
+    );
+  });
+});
+
+describe('the waiting, emblem and combat-preview texts of an opponent (#642)', () => {
+  test('the waiting line names the numbered opponent who is choosing', () => {
+    const waiting = (seats: 2 | 3, seat: number) => ({
+      ...getView(table(seats).state, 0),
+      waitingOn: { seat, purpose: 'search', sourceName: '' },
+    });
+    expect(waitingText(waiting(3, 2) as never)).toBe('Opponent 2 is searching their library.');
+    expect(waitingText(waiting(2, 1) as never)).toBe('Opponent is searching their library.');
+  });
+
+  test('the accessible name of an emblem card says whose it is', () => {
+    const card = (seat: number) =>
+      ({ seat, object: { name: 'Emblem', oracleText: 'Text' } }) as never;
+    const view3 = getView(table(3).state, 0);
+    expect(emblemCardLabel(view3, card(2))).toBe("Emblem (Opponent 2's): Text");
+    expect(emblemCardLabel(view3, card(0))).toBe('Emblem: Text');
+    expect(emblemCardLabel(getView(table(2).state, 0), card(1))).toBe("Emblem (opponent's): Text");
+  });
+
+  test('the passing damage of a combat names the numbered defender', () => {
+    const attack = (seat: number) =>
+      [{ attacker: 'o1', target: { kind: 'player', seat } }] as never;
+    const attacker = {
+      id: 'o1',
+      name: 'Bear',
+      controller: 0,
+      types: ['creature'],
+      keywords: [],
+      damage: 0,
+      counters: {},
+      power: 2,
+      toughness: 2,
+    };
+    const view3 = { ...getView(table(3).state, 0), battlefield: [attacker] } as never;
+    const [hit] = passingDamage(view3, { attackers: attack(2) }, []);
+    expect(hit && passingHeadline(hit)).toBe('Opponent 2 takes 2');
   });
 });

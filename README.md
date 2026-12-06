@@ -32,7 +32,7 @@ What exists today:
 - **The rules.** The stack, the turn structure and combat, triggered, activated and static abilities, replacement and prevention effects, tokens, copies, the common keywords, commander tax and commander damage, and split, Adventure, double-faced, meld and Saga cards.
 - **The opponents.** The built-in AI plans its attacks and blocks by looking ahead, plans its mana and holds instants for a good moment. If you have an Anthropic API key, Claude can plan the opponents' turns instead (see below).
 - **Challenges.** Face a prepared opponent at Easy, Medium or Hard; at the harder levels the opponent starts the game with emblems that help it.
-- **The table.** The board, your hand, a large card preview, the stack with arrows to what each spell targets, a game log, and a question on screen for every decision the rules ask of you. Cards and tokens show their real pictures, and every card is framed in its colours (a land in the colours of its mana).
+- **The table.** Every player's battlefield is a mat in their colour on one table that you move over, so cards always keep their full size: a full mat grows instead. Its battlefield is outlined in zones (creatures, artifacts and enchantments, lands), and its strip holds the command zone, with the commander's card, its tax and the commander damage it dealt, and the library, graveyard and exile as piles of cards; an empty zone is not shown. While you choose an opponent (a target, the player an attack goes to), a click anywhere on their ground chooses them. Every step of the turn is in a bar above your hand. Your hand, a large card preview, the stack with arrows to what each spell targets, red arrows from each attacker to the player it attacks, a game log, and a question on screen for every decision the rules ask of you. Auras and Equipment lie behind the card they are attached to, their top showing above it. Cards and tokens show their real pictures, and every card is framed in its colours (a land in the colours of its mana).
 - **Seventy-nine ready-made decks**, listed below. You can switch off the ones you don't want offered.
 
 What does not exist yet: play against other people online, games with more than four players, an opponent that plans several turns ahead, and animation beyond combat damage and deaths. `docs/ROADMAP.md` has the full list.
@@ -140,6 +140,8 @@ Your imported decks are saved in your browser and appear on the **My decks** pag
 ## Controls
 
 - **Click or drag** a card to play it.
+- **Move the table** (the game opens on the whole table) by dragging it (on a card too) or with **Shift** and the mouse wheel. The mouse wheel, a two-finger scroll or a pinch zooms around the pointer, close enough to read every card; **Z** switches between the cards at full size and the whole table, **H** brings your own mat back, and **-** and **+** zoom out and in.
+- **Double-click an opponent's name** to give them a name of your own. This browser remembers it.
 - **Hover** over a card to see it larger. Any action you take closes it. A double-faced card in your hand, graveyard or exile has a button in the preview, and the key **T**, that turn it to its other face.
 - **Space** passes or confirms. The button always says where it takes you.
 - **P** passes the rest of your turn. **Esc** cancels.
@@ -150,7 +152,7 @@ If the opponent makes a move you think is a mistake, press **That was a dumb mov
 
 Every finished game is kept on your device only, in this browser (the last 200 games, up to 10 MB). **Help us improve the AI**, at the foot of the menu, can delete them or share them all: it downloads one file and opens a GitHub issue to drag it into. The file holds every move and every decklist of those games, and it becomes public once the issue is submitted; GitHub needs an account.
 
-The game passes for you when there is nothing to decide, and it always stops to show you an opponent's spell before it happens. **Settings** has the theme, text size, animation speed, where the game stops, and Concede.
+The game passes for you when there is nothing to decide, and it always stops to show you an opponent's spell before it happens. **Settings** has the theme, text size, animation speed, the turn sound (a short chime when a turn starts, on by default), where the game stops, and Concede.
 
 ## Playing against Claude (bring your own key)
 

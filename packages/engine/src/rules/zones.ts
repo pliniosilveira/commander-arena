@@ -1176,7 +1176,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     damagedByDeathtouch: false,
     timestamp,
     // CR 707.10f: the token has the copiable values of the spell it was a copy of; it is no longer a copy of a spell.
-    token: becomesToken ? valuesToCopy(state, old) : old.token,
+    token: becomesToken ? { ...valuesToCopy(state, old), copy: true as const } : old.token,
     attachedTo: null,
     protector:
       to === 'battlefield' && !entersDown

@@ -436,7 +436,7 @@ function handlers(
           badge: (id) => badges.get(id) ?? null,
         }),
         bar: bar(
-          payBarPrompt(d, index),
+          payBarPrompt(d, index, view.seats.length),
           [
             button(
               'pay',
@@ -577,7 +577,7 @@ function handlers(
           badge: (id) => foundBadge(d, ui.found, id, to),
         }),
         bar: bar(
-          cardsPrompt(d, index),
+          cardsPrompt(d, index, view.seats.length),
           [
             button('confirm', label, () => act({ kind: 'chooseCards', objects: ui.found }), {
               primary: true,
@@ -633,7 +633,7 @@ function handlers(
     confirmOptional: (d) => {
       // Four questions share this decision (optional.ts): "you may", a shock land's "pay or enter
       // tapped", kicker (its Cancel rewinds the cast) and ward's "pay or it is countered".
-      const ask = optionalAsk(d, index);
+      const ask = optionalAsk(d, index, view.seats.length);
       return {
         interaction: interaction({}),
         bar: bar(
@@ -797,6 +797,7 @@ function handlers(
           clickableSeats: seats,
           selectedSeats: attackedSeats(ui.attacks),
           dimOthers: true,
+          pendingAttacks: ui.attacks,
           onObject: (id) => {
             // CR 508.1d: a creature that attacks each combat if able stays in the attack.
             if (picked.has(id) && isRequiredAttacker(d, id)) {

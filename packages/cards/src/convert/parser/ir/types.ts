@@ -320,6 +320,8 @@ export interface IrFilter {
     | 'monarch'
     // "cards in the chosen player's graveyard" (Sewer Nemesis, CR 607.2d): the player the permanent chose as it entered, as owner of the cards
     | 'chosenPlayer'
+    // "target creature that player controls" after "whenever you attack a player" (Karazikar, CR 508.6): the player this occurrence of the trigger attacked
+    | 'triggerAttackedPlayer'
     // `orPlaneswalkerController`: "that player or that planeswalker's controller controls" (stage P47, D-200): the controller of the planeswalker the target is, too
     | { readonly noun: IrNoun; readonly orPlaneswalkerController?: true };
   readonly zone?: 'battlefield' | 'graveyard' | 'library' | 'hand' | 'exile' | 'stack';

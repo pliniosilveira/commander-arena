@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { leaveHand } from './harness/pointer';
 import { untilHandPlayable } from './harness/resolve';
 import { dragToStack } from './harness/settings';
 import { settled } from './harness/settle';
@@ -99,8 +100,15 @@ test('valid zones are outlined with their label while a card is held, and only t
   await expect(page.locator('html')).toHaveAttribute('data-dnd-stack', 'valid');
   // The preview stays quiet and nothing else is dimmed.
   await expect(page.locator('.is-dimmed')).toHaveCount(0);
-  await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 6 });
-  await expect(field).toHaveAttribute('data-drop-state', 'over');
+  const centre = { x: target.x + target.width / 2, y: target.y + target.height / 2 };
+  await page.mouse.move(centre.x, centre.y, { steps: 6 });
+  // The browser sends the first dragover of a new zone only with the next move of the pointer, so the
+  // pointer is nudged until the zone says it is over (a drag held still waits for it).
+  await expect(async () => {
+    await page.mouse.move(centre.x + 2, centre.y + 2, { steps: 2 });
+    await page.mouse.move(centre.x, centre.y, { steps: 2 });
+    await expect(field).toHaveAttribute('data-drop-state', 'over', { timeout: 500 });
+  }).toPass();
   await page.mouse.up();
 
   await expect(page.getByRole('log')).toContainText('You play Plains');
@@ -175,8 +183,16 @@ test('hovering still previews a card after a card was dragged out of the hand, a
   await settled(page);
   const preview = page.getByRole('complementary', { name: 'Card preview' });
   const other = hand(page).first();
-  await other.hover();
-  await expect(preview.locator('[data-preview-id]')).toBeVisible();
+  // A hand card lifts under the pointer. Playwright's hover would scroll the fan to show the whole card
+  // and point at its centre, which the lifted card leaves (a mouseout that clears the preview), so the
+  // pointer goes, as a player's does, to the top of the card that shows above the hand's edge.
+  await expect(async () => {
+    await leaveHand(page);
+    const box = await other.boundingBox();
+    if (box === null) throw new Error('no box for the hand card');
+    await page.mouse.move(box.x + box.width / 2, box.y + 15, { steps: 3 });
+    await expect(preview.locator('[data-preview-id]')).toBeVisible({ timeout: 1500 });
+  }).toPass();
   await page.keyboard.press('Escape');
   await mine(page).locator('[data-object-id]', { hasText: 'Plains' }).hover();
   await expect(preview.locator('[data-preview-id]')).toContainText('Plains');

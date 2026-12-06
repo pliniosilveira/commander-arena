@@ -1,8 +1,10 @@
 /**
  * #23: when the player must pick a target and every legal one is a card in one graveyard, that
  * graveyard is opened for them in the Zone Picker (the targets panel keeps a button to open it again),
- * so they can read the cards (hover shows each in the preview) and pick them. Targets elsewhere (the
- * battlefield, a player, two graveyards) would be hidden by the list, so nothing is opened for them.
+ * so they can read the cards (hover shows each in the preview) and pick them. #467: when the legal
+ * targets are cards of several graveyards ("exile target card from a graveyard"), one picker lists
+ * those graveyards together. Targets elsewhere (the battlefield, a player) would be hidden by the
+ * list, so nothing is opened for them.
  */
 import type { ChooseCardsDecision, GameView } from '@commander-arena/engine';
 import { allLegalTargets } from '../decisions/targeting';
@@ -13,14 +15,16 @@ export function targetZoneToOpen(view: GameView): ZoneRef | null {
   if (pending?.kind !== 'targets' || pending.seat !== view.viewer) return null;
   const legal = allLegalTargets(pending.specs);
   if (legal.length === 0) return null;
-  let found: number | null = null;
+  const owners = new Set<number>();
   for (const t of legal) {
     if (t.kind !== 'object') return null;
     const owner = view.seats.find((s) => s.graveyard.some((o) => o.id === t.id))?.id;
-    if (owner === undefined || (found !== null && found !== owner)) return null;
-    found = owner;
+    if (owner === undefined) return null;
+    owners.add(owner);
   }
-  return found === null ? null : { kind: 'graveyard', seat: found };
+  const [first] = owners;
+  if (first === undefined) return null;
+  return owners.size === 1 ? { kind: 'graveyard', seat: first } : { kind: 'graveyards' };
 }
 
 /** The zone a question opens by itself, and what the player calls it ("Open graveyard"). */
@@ -56,7 +60,9 @@ const PICKER_PURPOSES: ReadonlySet<ChooseCardsDecision['purpose']> = new Set([
  */
 export function questionZoneToOpen(view: GameView): QuestionZone | null {
   const graveyard = targetZoneToOpen(view);
-  if (graveyard !== null) return { zone: graveyard, name: 'graveyard' };
+  if (graveyard !== null) {
+    return { zone: graveyard, name: graveyard.kind === 'graveyards' ? 'graveyards' : 'graveyard' };
+  }
   const pending = view.pending;
   if (pending?.kind !== 'chooseCards' || pending.seat !== view.viewer) return null;
   if (pending.legal.length === 0 || !PICKER_PURPOSES.has(pending.purpose)) return null;

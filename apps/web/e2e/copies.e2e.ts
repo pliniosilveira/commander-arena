@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { handCard, seatTarget } from './harness/locators';
+import { leaveHand } from './harness/pointer';
 import { toggleSetting } from './harness/settings';
 import { settled } from './harness/settle';
 
@@ -91,6 +92,8 @@ test('Storm: the third spell copies twice; the copies are on the stack and ask f
     await expect(stackItems(page).first()).toContainText(bolt);
   }
   await expect(page.locator('[data-spells-cast]')).toHaveAttribute('data-spells-cast', '2');
+  // The arrows of the stack are drawn at the root of the page, over the table (issue 785).
+  await expect(page.locator('body > svg.pnl-arrows path.pnl-arrow-shaft').first()).toBeAttached();
 
   // The third spell: its storm trigger goes on the stack above it.
   await castAtOpponent(page, bolt);
@@ -112,6 +115,8 @@ test('Storm: the third spell copies twice; the copies are on the stack and ask f
   // Second copy: change the target to yourself.
   await expect(bar(page)).toContainText('Choose new targets for the copy of');
   await seatTarget(page, 1).click();
+  // A lifted card of the hand covers your own life box where the pointer passes: move off it first.
+  await leaveHand(page);
   await seatTarget(page, 0).click();
   await bar(page).getByRole('button', { name: 'Confirm' }).click();
   await settled(page);

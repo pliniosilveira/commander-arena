@@ -152,49 +152,11 @@ describe('the clusters', () => {
 describe('the size of the row', () => {
   const spec = landSpec(1);
 
-  test('a roomy row takes the full tile and a generous overlap', () => {
-    const columns = groupLands([...many('Forest', 5), ...many('Plains', 5)]);
-    const layout = layoutLands(columns, 900, 100, spec);
-    expect(layout.tile).toBe(88);
-    expect(layout.step).toBeGreaterThanOrEqual(spec.minStep);
-    expect(layout.step).toBeLessThan(layout.width);
-    expect(layout.overflow).toBe(false);
-  });
-
-  test('a tight row tightens the overlap before it shrinks the tiles', () => {
-    const columns = groupLands([...many('Forest', 8), ...many('Plains', 8)]);
-    const roomy = layoutLands(columns, 2000, 100, spec);
-    const tight = layoutLands(columns, 560, 100, spec);
-    expect(tight.tile).toBe(88);
-    expect(tight.step).toBeLessThan(roomy.step);
-    expect(tight.step).toBeGreaterThanOrEqual(spec.minStep);
-    const total = columns.reduce(
-      (n, c) => n + clusterWidth(c.objects.length, tight.width, tight.step),
-      spec.gap,
-    );
-    expect(total).toBeLessThanOrEqual(560 + 0.5 + spec.gap);
-  });
-
-  test('the tile is no taller than the row, but never below the smallest', () => {
-    expect(layoutLands(groupLands(many('Forest', 3)), 900, 60, spec).tile).toBe(60);
-    expect(layoutLands(groupLands(many('Forest', 3)), 900, 20, spec).tile).toBe(spec.minTile);
-  });
-
-  test('a lot of different lands keep their tile size and scroll when the row is full', () => {
-    const lands = Array.from({ length: 14 }, (_, i) =>
-      land(`Nonbasic ${String(i).padStart(2, '0')}`),
-    );
-    const roomy = layoutLands(groupLands(lands), 2000, 80, spec);
-    expect(roomy.overflow).toBe(false);
-    const scroll = layoutLands(groupLands(lands), 300, 80, spec);
-    expect(scroll.tile).toBe(roomy.tile);
-    expect(scroll.overflow).toBe(true);
-  });
-
-  test('before the row is measured the tiles are drawn at full size with no width limit', () => {
-    const layout = layoutLands(groupLands(many('Forest', 2)), null, 100, spec);
-    expect(layout.overflow).toBe(false);
-    expect(layout.tile).toBeGreaterThan(40);
+  test('every land at its full size, each card behind the front one showing a third of it', () => {
+    const layout = layoutLands(spec);
+    expect(layout.tile).toBe(260);
+    expect(layout.step).toBe(Math.round(layout.width * 0.34));
+    expect(clusterWidth(3, layout.width, layout.step)).toBe(layout.width + 2 * layout.step);
   });
 
   test('the text size scales the tile', () => {

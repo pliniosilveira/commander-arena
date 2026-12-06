@@ -195,12 +195,23 @@ export function DecisionLayer({ children }: { children: ReactNode }) {
           view,
           pending,
           ui,
-          model,
+          // A dialog's buttons lock as the bar's do while the answer is in flight, and the dialog says
+          // who the game waits for at once (the bar's line waits `THINKING_DELAY_MS`, but a dialog
+          // that stays up with nothing new looks like a click that was lost).
+          model: awaiting ? { ...model, bar: lockedBar(model.bar) } : model,
           update,
           act,
           error,
           intro,
           orderDialog: { closed: orderClosed, close: () => setOrderClosedFor(pending.id) },
+          waiting: awaiting
+            ? {
+                status:
+                  waitingStatus({ view, thinking: true, planning, deciding }) ??
+                  'Waiting for the game',
+                planning,
+              }
+            : null,
         }
       : null;
   const showToast = error !== null && !(pending !== null && INLINE_ERROR.has(pending.kind));

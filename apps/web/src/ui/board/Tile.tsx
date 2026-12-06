@@ -1,9 +1,9 @@
 /**
- * One permanent on the battlefield: the top of its printed card (title, cost, art and type line,
- * `card-top.ts`) under the marks the card does not carry: current power and toughness, counters,
- * keyword chips and the state marks of A19. Until the image has loaded, and for a card with none
- * or with a frame that has no top to cut, it is a drawn frame in the card's colours with the name
- * over the art alone. Tapped is a tilt of the inner frame and a small mark in the corner; ribbons stay upright
+ * One permanent on the battlefield: its whole printed card (`card-image.ts`) under the marks the card
+ * does not carry: counters, keyword chips and the state marks of A19; the current power and toughness
+ * and a planeswalker's loyalty are drawn on the boxes the card prints. Until the image has loaded,
+ * for a card with none and for a face-down permanent, it is a drawn frame in the card's colours with
+ * the name over the art alone. Tapped is a tilt of the inner frame and a small mark in the corner; ribbons stay upright
  * on the slot so they remain readable.
  */
 import type { ObjectView } from '@commander-arena/engine';
@@ -18,7 +18,6 @@ import { EVERY_CREATURE_TYPE, hasEveryCreatureType, kickedWords } from '../forma
 import { useInteraction } from '../interaction';
 import { useDefinedPt } from '../store-context';
 import { Art, artOf } from './art';
-import { cardTopOf } from './card-top';
 import { FaceDownArt } from './face-down-art';
 import { useHoverPreview } from './hover';
 import { chipsOf, restrictionName } from './keywords';
@@ -121,7 +120,6 @@ export function Tile({ object: o, w, h, role, count = 1, onActivate }: TileProps
   const lore = loreBadge(o);
   const alternative = alternativeBadge(o);
   const chosen = chosenLabel(o);
-  const top = cardTopOf(o);
   const framed = !isFaceDownPermanent(o) && o.support !== 'unsupported';
   const style = {
     '--w': `${w}px`,
@@ -165,8 +163,8 @@ export function Tile({ object: o, w, h, role, count = 1, onActivate }: TileProps
       eager
       owner={o.owner}
       {...(o.tokenDefinition === undefined ? {} : { tokenDefinition: o.tokenDefinition })}
-      version={top === null ? 'art_crop' : 'normal'}
-      className={top === null ? 'board-tile-art' : 'board-tile-art board-tile-top'}
+      version="normal"
+      className="board-tile-art board-tile-card"
     />
   );
   return (
@@ -235,18 +233,16 @@ export function Tile({ object: o, w, h, role, count = 1, onActivate }: TileProps
           style={{ background: bandBackground(framed ? frameColors(o) : o.colors) }}
         />
         {picture}
-        {top !== null && top.cover < 1 && (
-          // A frame whose type line stands higher (a planeswalker): what the cut would show under it is covered.
-          <span
-            className="board-tile-under"
-            style={{ top: `${(top.cover * 100).toFixed(1)}%` }}
-            aria-hidden="true"
-          />
-        )}
-        {o.isToken && top !== null && (
+        {o.isToken && !isFaceDownPermanent(o) && (
           // The printed frame of a token looks like a card's at this size: a stripe in the corner says it is one.
           <span className="board-tile-token-mark" data-token-mark>
             Token
+          </span>
+        )}
+        {o.permanentCopy === true && !isFaceDownPermanent(o) && (
+          // A copy of a permanent (a token copy, or a permanent under a copy effect): a stripe in the other top corner. A token copy has both stripes.
+          <span className="board-tile-copy-mark" data-copy-mark>
+            Copy
           </span>
         )}
         <span className="board-tile-name">{o.name}</span>

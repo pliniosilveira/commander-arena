@@ -9,7 +9,7 @@
 import type { DamageChoice, GameView, ObjectView } from '@commander-arena/engine';
 import type { CSSProperties } from 'react';
 import { CardFace } from '../board/CardFace';
-import { cardTopHeight } from '../board/card-top';
+import { cardHeight } from '../board/card-image';
 import { useRowFocus } from './board-highlight';
 import { amountTo, bump, divisionHints, recipientsOf, remainingFor } from './damage';
 import { nameOf, objectIndex, recipientLabel } from './lookup';
@@ -30,7 +30,7 @@ export function creatureLine(o: ObjectView | undefined): string {
 function Thumb({ object }: { object: ObjectView }) {
   const size = {
     '--hand-w': `${THUMB_WIDTH}px`,
-    '--hand-h': `${cardTopHeight(THUMB_WIDTH)}px`,
+    '--hand-h': `${cardHeight(THUMB_WIDTH)}px`,
   } as CSSProperties;
   return (
     <div className="dec-card dec-damage-thumb" style={size} aria-hidden="true">

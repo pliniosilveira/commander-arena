@@ -1,4 +1,5 @@
 import { type RefObject, useLayoutEffect } from 'react';
+import { CAMERA_MOVE_EVENT } from '../board/universe-camera';
 import { type PopoverRect, placePopover } from './popover-place';
 
 /**
@@ -41,9 +42,12 @@ export function usePopoverPlace(
     place(anchor);
     target?.addEventListener('transitionend', live);
     window.addEventListener('resize', live);
+    // A tile on the table moves with it (`universe-camera.ts`).
+    window.addEventListener(CAMERA_MOVE_EVENT, live);
     return () => {
       target?.removeEventListener('transitionend', live);
       window.removeEventListener('resize', live);
+      window.removeEventListener(CAMERA_MOVE_EVENT, live);
     };
   });
 }

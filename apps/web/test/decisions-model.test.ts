@@ -251,6 +251,10 @@ describe('model: declareAttackers', () => {
     let m = h.model();
     expect(m.interaction.badge(o(1))).toBe('Attacking');
     expect(m.interaction.badge(o(2))).toBeNull();
+    // The board draws a faint arrow for each attack picked and not declared yet.
+    expect(m.interaction.pendingAttacks).toEqual([
+      { attacker: o(1), target: { kind: 'player', seat: 1 } },
+    ]);
     expect(m.bar.buttons[1]?.label).toBe('Declare attackers (1)');
     m.bar.buttons[0]?.run();
     m = h.model();

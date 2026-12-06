@@ -1,5 +1,5 @@
 /**
- * Attached Auras and Equipment on the board: drawn as strips beside their host, not as tiles; an
+ * Attached Auras and Equipment on the board: drawn as cards behind their host, not as tiles; an
  * unattached Equipment is an ordinary tile; the host's power and toughness is the view's number.
  * The first tests use hand-made views (the shapes are the engine's), the last two a real game of the
  * hidden SYNTHETIC deck `synthetic-attachments`.
@@ -10,7 +10,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 import { GameHost } from '../src/game/host';
 import { createAppStore } from '../src/store';
-import { splitAttachments } from '../src/ui/board/attach';
+import { pileHeight, splitAttachments } from '../src/ui/board/attach';
 import { Board } from '../src/ui/board/Board';
 import { PreviewPanel } from '../src/ui/board/PreviewPanel';
 import { BattlefieldRow } from '../src/ui/board/Row';
@@ -102,17 +102,17 @@ describe('a battlefield row with attachments', () => {
     );
   }
 
-  test('the Aura and the Equipment are strips under the host, each named and linked to it', () => {
+  test('the Aura and the Equipment are cards behind the host, each named and linked to it', () => {
     const html = row('creature', [hostView], [hostView, aura, boots]);
-    const strip = (o: ObjectView) => button(html, o.id);
-    expect(strip(aura)).toContain('board-attach');
-    expect(strip(aura)).not.toContain('board-tile');
-    expect(strip(aura)).toContain(`data-attached-to="${host.id}"`);
-    expect(strip(aura)).toContain('aria-label="Might Aura, attached to Bear"');
-    expect(strip(aura)).toContain('board-attach-aura');
-    expect(strip(boots)).toContain('board-attach-gear');
+    const card = (o: ObjectView) => button(html, o.id);
+    expect(card(aura)).toContain('board-attach');
+    expect(card(aura)).not.toContain('board-tile');
+    expect(card(aura)).toContain(`data-attached-to="${host.id}"`);
+    expect(card(aura)).toContain('aria-label="Might Aura, attached to Bear"');
+    expect(card(aura)).toContain('board-attach-aura');
+    expect(card(boots)).toContain('board-attach-gear');
     expect(html).toContain(`data-host-id="${host.id}"`);
-    // The host is still a tile, drawn first, with the strips after it in oldest-first order.
+    // The host is still a tile, drawn first, with the attachments after it in oldest-first order.
     expect(button(html, host.id)).toContain('board-tile');
     expect(html.indexOf(`data-object-id="${aura.id}"`)).toBeGreaterThan(
       html.indexOf(`data-object-id="${host.id}"`),
@@ -125,7 +125,7 @@ describe('a battlefield row with attachments', () => {
   test('the tile shows the power and toughness of the view once, and the granted keyword', () => {
     const html = row('creature', [hostView], [hostView, aura, boots]);
     const tile = button(html, host.id);
-    expect(tile).toContain('<span class="board-stat board-stat-pt">4/4</span>');
+    expect(tile).toMatch(/<span class="board-stat board-stat-pt"[^>]*>4\/4<\/span>/);
     expect(tile).not.toMatch(/6\/6|7\/7/);
     // Keywords come from `view.keywords` as before: flying is on the tile.
     expect(tile).toContain('title="Flying"');
@@ -133,7 +133,7 @@ describe('a battlefield row with attachments', () => {
     expect(button(html, aura.id)).not.toContain('board-stat');
   });
 
-  test('an unattached Equipment is an ordinary tile in its own row, with no strip', () => {
+  test('an unattached Equipment is an ordinary tile in its own row, behind no host', () => {
     const html = row('other', [idle], [hostView, aura, boots, idle]);
     expect(button(html, idle.id)).toContain('board-tile');
     expect(html).not.toContain('board-attach');
@@ -145,12 +145,15 @@ describe('a battlefield row with attachments', () => {
     expect(html).not.toContain('board-stack');
   });
 
-  test('a host with attachments is wider by the strips beside its tile', () => {
+  test('a host with attachments is taller by the top of each one, and no wider', () => {
     const html = row('creature', [hostView], [hostView, aura, boots]);
-    expect(html).toMatch(/board-stack[^>]*style="[^"]*width:/);
+    const [, w, h, width, height] =
+      html.match(/board-stack" style="--w:(\d+)px;--h:(\d+)px;width:(\d+)px;height:(\d+)px/) ?? [];
+    expect(width).toBe(w);
+    expect(Number(height)).toBe(pileHeight(Number(h), 2));
   });
 
-  test('clicking the host and a strip are separate: each reads the interaction for its own id', () => {
+  test('clicking the host and an attachment are separate: each reads the interaction for its own id', () => {
     const { byHost } = splitAttachments([hostView, aura, boots]);
     const html = renderWith(
       store(),
@@ -176,15 +179,18 @@ describe('a battlefield row with attachments', () => {
     expect(button(html, aura.id)).toContain('is-dimmed');
   });
 
-  test('a tapped host puts the strips under its turned card, which is shorter and wider', () => {
+  test('a tapped host keeps its attachments above it, and the pile keeps the width of the tile', () => {
     const tapped = { ...hostView, tapped: true };
     const { byHost } = splitAttachments([tapped, aura, boots]);
     const html = renderWith(
       store(),
       <BattlefieldRow kind="creature" objects={[tapped]} roles={new Map()} attachments={byHost} />,
     );
-    expect(html).toContain('board-attach-list');
     expect(button(html, host.id)).toContain('is-tapped');
+    // The tile is tilted, not turned: the pile is as wide as a tile and as tall as the tile and
+    // the two tops above it.
+    expect(html).toMatch(/class="board-stack" style="--w:(\d+)px;--h:(\d+)px;width:\1px;height:/);
+    expect(button(html, aura.id)).toContain('top:0');
   });
 });
 
@@ -197,7 +203,7 @@ describe('a real game with an Aura on a creature', () => {
     return s;
   }
 
-  test('the Board draws the attachment as a strip and its host tile shows the derived P/T', async () => {
+  test('the Board draws the attachment behind its host, whose tile shows the derived P/T', async () => {
     const s = await attachedGame();
     const view = s.getState().snapshot?.view;
     const attachment = view?.battlefield.find((o) => o.attachedTo !== undefined);
@@ -208,8 +214,8 @@ describe('a real game with an Aura on a creature', () => {
     expect(button(html, attachment.id)).not.toContain('board-tile');
     const tile = button(html, host.id);
     expect(tile).toContain('board-tile');
-    expect(tile).toContain(`board-stat-pt">${host.power}/${host.toughness}<`);
-    // Drawn exactly once: as a strip, never also as a tile.
+    expect(tile).toMatch(new RegExp(`board-stat-pt"[^>]*>${host.power}/${host.toughness}<`));
+    // Drawn exactly once: behind its host, never also as a tile.
     expect(html.split(`data-object-id="${attachment.id}"`)).toHaveLength(2);
   });
 

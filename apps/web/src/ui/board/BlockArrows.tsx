@@ -8,6 +8,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { type Arrow, arrowBetween, type Box } from '../panels/arrows';
 import { pairClass } from './pairing';
 import type { CombatRole } from './resolve';
+import { CAMERA_MOVE_EVENT } from './universe-camera';
 
 interface Pair {
   readonly key: string;
@@ -99,12 +100,15 @@ export function BlockArrows({ roles }: { roles: ReadonlyMap<string, CombatRole> 
     };
     window.addEventListener('resize', schedule);
     window.addEventListener('scroll', schedule, true);
+    // The tiles move with the table (`universe-camera.ts`), frame by frame.
+    window.addEventListener(CAMERA_MOVE_EVENT, update);
     const resize = new ResizeObserver(schedule);
     resize.observe(document.body);
     return () => {
       cancelAnimationFrame(frame.current);
       window.removeEventListener('resize', schedule);
       window.removeEventListener('scroll', schedule, true);
+      window.removeEventListener(CAMERA_MOVE_EVENT, update);
       resize.disconnect();
     };
   }, [key, update]);

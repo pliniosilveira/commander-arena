@@ -82,7 +82,11 @@ test('a discard: the legal cards of the hand are listed and the board dims', asy
 });
 
 test('the other seat sees a status, never the cards', () => {
-  const view = { waitingOn: { seat: 1, purpose: 'search', sourceName: 'Twin Fetch' } } as GameView;
+  const view = {
+    viewer: 0,
+    seats: [{}, {}],
+    waitingOn: { seat: 1, purpose: 'search', sourceName: 'Twin Fetch' },
+  } as unknown as GameView;
   const text = waitingText(view);
   const html = (waiting: string | null) =>
     renderToStaticMarkup(

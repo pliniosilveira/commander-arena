@@ -4260,6 +4260,7 @@ function runEffect(
             abilities: [...values.abilities, ...(effect.abilities ?? [])],
             ...(prepareOf === null ? {} : { prepareOf }),
             ...(values.doors === undefined ? {} : { doors: values.doors }),
+            copy: true as const,
           },
           count: 1,
           original: true,

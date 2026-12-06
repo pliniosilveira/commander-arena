@@ -65,12 +65,6 @@
   clip-path: inset(50%);
 }
 
-/* The sideways scroll buttons of the battlefield rows are left out here: the rows still scroll
-   (wheel, trackpad, touch), and the narrow cells would be crowded by them. */
-.table-board .board-scroll {
-  display: none;
-}
-
 /* The hand sits lower than on the 1v1 board: a shorter area, so less of each card shows at rest and
    the battlefield above gets the room (Hand.tsx reads the area's height as the part that shows). */
 .table-board .board-hand {

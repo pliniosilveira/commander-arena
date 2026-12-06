@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { handCard, handLand, mine } from './harness/locators';
+import { leaveHand } from './harness/pointer';
 import { toggleSetting } from './harness/settings';
 import { settled } from './harness/settle';
 
@@ -80,7 +81,6 @@ test('the top card shows for you, never for the opponent, and hovers like any ca
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const lens = 'SYNTHETIC Seer Lens';
-  // At this width the first card of the hand starts right on the top card chip of the strip: the chip must still take the pointer.
   await page.setViewportSize({ width: 1280, height: 720 });
   // Both decks hold the Lens: the opponent will have its own, and still none of its top card is shown.
   await page.goto(game('synthetic-top-card', 'synthetic-top-card', 1));
@@ -94,7 +94,13 @@ test('the top card shows for you, never for the opponent, and hovers like any ca
   const label = (await topCard(page).getAttribute('aria-label')) ?? '';
   expect(label).toMatch(/^Top card of your library: /);
 
-  // Hovering it shows the card in the preview panel.
+  // Hovering it shows the card in the preview panel. The library is a pile in the strip, at the outer
+  // edge of the mat: with the whole table in view it is on screen, whatever the camera showed before.
+  const whole = page.getByRole('button', { name: /^Whole table/ });
+  if ((await whole.count()) > 0) await whole.click();
+  await settled(page);
+  // The pile is in the strip just above the hand, where a lifted hand card reaches.
+  await leaveHand(page);
   await topCard(page).hover();
   await expect(page.locator('.board-preview-card')).toHaveAttribute('data-preview-id', id ?? '');
   await page.mouse.move(0, 0);

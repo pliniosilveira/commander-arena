@@ -38,8 +38,10 @@ export function giftPrompt(
   types: readonly string[],
   spellName: string,
   gift: GiftKind = 'card',
+  /** The recipient's name when it is not "you": "Opponent", or "Opponent 2" at a table of several (#640). */
+  opponent = 'Opponent',
 ): string {
-  const who = whom === 'you' ? 'you' : 'Opponent';
+  const who = whom === 'you' ? 'you' : opponent;
   const head = `Promise ${who} a gift?`;
   const timing =
     types.length === 0

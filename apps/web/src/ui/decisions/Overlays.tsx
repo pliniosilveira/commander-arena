@@ -10,11 +10,12 @@ import {
   type ObjectId,
   type PendingDecision,
 } from '@commander-arena/engine';
-import { type ReactNode, useLayoutEffect, useRef } from 'react';
+import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from 'react';
 import { turnUpPayDetail } from '../../game/face-down-text';
 import { specialPayDetail } from '../../game/later-text';
 import { unlockPayDetail } from '../../game/room-text';
 import { ManaCost } from '../mana';
+import { ThinkingStatus } from './ActionBar';
 import { ArrangePanel } from './ArrangePanel';
 import { AttackTargetDialog } from './AttackTargetDialog';
 import { setAttackTarget } from './attack';
@@ -66,6 +67,19 @@ export interface OverlayProps {
   readonly intro?: { readonly onStart: () => void } | null;
   /** The trigger order dialog can be closed to look at the board; the layer owns whether it is. */
   readonly orderDialog?: { readonly closed: boolean; readonly close: () => void };
+  /**
+   * While the player's answer is sent and the game has not replied (the AI may be deciding a long
+   * time, Claude above all): who it waits for ("Waiting for Opponent 2"), shown under the buttons,
+   * which `model` has locked. Null otherwise.
+   */
+  readonly waiting?: { readonly status: string; readonly planning: boolean } | null;
+}
+
+/** The waiting line of a dialog whose answer is in flight. */
+function DialogWaiting({ waiting }: { waiting: OverlayProps['waiting'] }) {
+  return waiting == null ? null : (
+    <ThinkingStatus status={waiting.status} planning={waiting.planning} />
+  );
 }
 
 const none = () => null;
@@ -82,8 +96,8 @@ function Hand({
   onPick?: (id: ObjectId) => void;
 }) {
   const cards = myHand(view).filter((o) => ids.includes(o.id));
-  // Issue 48: whole cards in one row that scrolls sideways (`.dec-hand-grid` sizes them). When the
-  // row is wider than the dialog it opens centred on the middle card (the 4th of 7), so a card is
+  // Issue 48: whole cards in one row (`.dec-hand-grid` sizes them to fit, down to a smallest size, then
+  // the row scrolls sideways). When the row is wider than the dialog it opens centred on the middle card (the 4th of 7), so a card is
   // cut off at each end and none is hidden. It centres again when the hand changes, not when a
   // card is picked.
   const row = useRef<HTMLDivElement>(null);
@@ -98,7 +112,11 @@ function Hand({
     box.scrollLeft += card.left + card.width / 2 - (at.left + at.width / 2);
   }, [hand]);
   return (
-    <div className="dec-hand dec-hand-grid" ref={row}>
+    <div
+      className="dec-hand dec-hand-grid"
+      ref={row}
+      style={{ '--dec-hand-n': Math.max(1, cards.length) } as CSSProperties}
+    >
       {cards.map((card) => (
         <MiniCard
           key={card.id}
@@ -177,6 +195,7 @@ export function ModalOverlay(props: OverlayProps): ReactNode {
           </p>
           <Hand view={view} ids={d.hand} selected={[]} />
           <BarButtons buttons={model.bar.buttons} />
+          <DialogWaiting waiting={props.waiting} />
           {d.canMulligan ? null : <p className="dec-sub">No more mulligans are possible.</p>}
         </Dialog>
       );
@@ -199,6 +218,7 @@ export function ModalOverlay(props: OverlayProps): ReactNode {
         />
         <p className="dec-sub">{model.bar.detail}</p>
         <BarButtons buttons={model.bar.buttons} />
+        <DialogWaiting waiting={props.waiting} />
       </Dialog>
     ),
 

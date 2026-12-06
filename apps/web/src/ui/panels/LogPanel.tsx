@@ -3,6 +3,7 @@ import type { ObjectId } from '@commander-arena/engine';
 import { type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { LogEntry } from '../../game/protocol';
 import { type HoverHandlers, useHoverPreview } from '../board/hover';
+import { seatTone } from '../board/seat-tone';
 import { useApp } from '../store-context';
 import { DumbMoveForm } from './DumbMove';
 import { aiMoves, firstLinesOfAiMoves } from './dumb-move-model';
@@ -82,8 +83,13 @@ function EntryRow({
   children,
 }: EntryProps & { hover?: HoverHandlers; children?: ReactNode }) {
   const side = entry.seat === null ? 'none' : entry.seat === 0 ? 'me' : 'opp';
+  const view = useApp((s) => s.snapshot?.view ?? null);
+  // An opponent's line has the colour of their mat.
+  const tone =
+    side === 'opp' && view !== null && entry.seat !== null ? seatTone(view, entry.seat) : undefined;
   return (
     <li
+      data-seat-tone={tone}
       className={`pnl-log-entry pnl-log-${side}${entry.level === 'detail' ? ' pnl-log-detail' : ''}${hover === undefined ? '' : ' pnl-log-link'}`}
       onMouseEnter={hover?.onMouseEnter}
       onMouseLeave={hover?.onMouseLeave}

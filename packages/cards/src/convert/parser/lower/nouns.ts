@@ -925,10 +925,17 @@ function lowerFilterAt(
   return { ok: true, value, rule };
 }
 
-/** An IR filter as the engine's ObjectFilter. */
-export function lowerFilter(noun: IrNoun): LowerResult<ObjectFilter> {
+/**
+ * An IR filter as the engine's ObjectFilter. `thatPlayer` is what "that player" of the ability means (`LowerContext.thatPlayer`), given where a target slot is declared.
+ */
+export function lowerFilter(
+  noun: IrNoun,
+  thatPlayer?: PlayerSelector['kind'],
+): LowerResult<ObjectFilter> {
   // D-521 (CR 603.2, 102.1): "target creature that player controls" in a trigger about a player (the active player of a step): the player the binding pass found for "that
   // player" is the player of the event (`trigActor`), which a target slot names as the engine's `controller: 'triggerPlayer'`. Any other player is not read.
+  // CR 508.6, 603.2c (Karazikar, the Eye Tyrant): after "whenever you attack a player", "that player" is the player this occurrence attacked, not the attacking player
+  // (the engine's `triggerPlayer`): `controller: 'triggerAttackedPlayer'`.
   const bound = noun.filter.controller;
   if (noun.det === 'target' && typeof bound === 'object') {
     if (bound.noun.ref !== 'trigActor' || bound.orPlaneswalkerController === true) {
@@ -936,7 +943,9 @@ export function lowerFilter(noun: IrNoun): LowerResult<ObjectFilter> {
     }
     const { controller: _player, ...rest } = noun.filter;
     void _player;
-    return lowerFilterAt({ ...rest, controller: 'triggerPlayer' }, noun, false);
+    const controller =
+      thatPlayer === 'triggerAttackedPlayer' ? 'triggerAttackedPlayer' : 'triggerPlayer';
+    return lowerFilterAt({ ...rest, controller }, noun, false);
   }
   return lowerFilterAt(noun.filter, noun, false);
 }
@@ -983,7 +992,7 @@ export function declareDividedTarget(
     }
     return { ok: true, value: id, rule: noun.rule };
   }
-  const filter = lowerFilter(noun);
+  const filter = lowerFilter(noun, ctx.thatPlayer?.selector.kind);
   if (!filter.ok) return filter;
   const bounds = noun.anyNumber === true ? {} : boundsOf(noun);
   ctx.targets.push({
@@ -1173,7 +1182,7 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         ...(noun.orCard === undefined ? [] : (['ability:spellPermanentOrCard'] as const)),
       ]);
       if (blocked.length > 0) return failure(noun, blocked);
-      const permanents = lowerFilter(noun);
+      const permanents = lowerFilter(noun, ctx.thatPlayer?.selector.kind);
       if (!permanents.ok) return permanents;
       const spells = lowerFilterAt(noun.orSpell, { ...noun, other: false }, false);
       if (!spells.ok) return spells;
@@ -1213,7 +1222,7 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
       }
       const blocked = missingFeatures(['selector:objectOrGraveyardCard']);
       if (blocked.length > 0) return failure(noun, blocked);
-      const permanents = lowerFilter(noun);
+      const permanents = lowerFilter(noun, ctx.thatPlayer?.selector.kind);
       if (!permanents.ok) return permanents;
       const cards = lowerFilterAt(noun.orCard, { ...noun, other: false }, false);
       if (!cards.ok) return cards;
@@ -1355,7 +1364,7 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         void _limit;
         subject = { ...subject, filter: rest };
       }
-      const lowered = lowerFilter(subject);
+      const lowered = lowerFilter(subject, ctx.thatPlayer?.selector.kind);
       if (!lowered.ok) return lowered;
       const withExcept = exceptDying
         ? { ...lowered, value: { ...lowered.value, notTriggerCard: true as const } }

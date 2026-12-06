@@ -1,8 +1,8 @@
 /*
- * The commander chip of a strip (it casts the commander; its info button opens the popup) and the popup itself
+ * The commander chip of a strip's command box (it casts the commander; the tax beside it opens the popup) and the popup itself
  * (`CommanderPopup.tsx`), on the table board and on the 1v1 board.
  */
-/* The chip casts the commander (as on the 1v1 board always); its info button opens the popup. */
+/* The chip casts the commander (as on the 1v1 board always). */
 .cmdr-chip {
   gap: 0;
   padding: 0;
@@ -25,43 +25,29 @@
 .cmdr-chip.is-clickable .cmdr-chip-main {
   cursor: pointer;
 }
-/* Where the cost circles were: a round "i" that opens the popup. */
-.cmdr-info {
-  flex: none;
-  align-self: center;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  margin: 0 6px 0 2px;
-  padding: 0;
-  font:
-    italic 700 0.8rem / 1 Georgia,
-    "Times New Roman",
-    serif;
-  color: var(--text-dim);
-  background: transparent;
-  border: 1.5px solid var(--text-dim);
-  border-radius: 50%;
+/* The tax and the commander damage dealt: a button that opens the commander popup. */
+.board-cmdr-tax {
+  text-align: left;
+  padding: 2px 4px;
+  color: inherit;
+  font: inherit;
+  font-size: calc(11px * var(--text-scale));
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
   cursor: pointer;
-  transition:
-    color 0.12s ease,
-    border-color 0.12s ease,
-    background-color 0.12s ease;
 }
-.cmdr-info:hover,
-.cmdr-info:focus-visible {
-  color: var(--accent-text, var(--bg));
-  background: var(--accent, var(--text));
-  border-color: var(--accent, var(--text));
+.board-cmdr-dealt {
+  color: var(--text);
+  font-weight: 600;
 }
-.cmdr-info:focus-visible {
-  outline: 2px solid var(--accent, var(--text));
-  outline-offset: 2px;
+.board-cmdr-dealt.is-near {
+  color: var(--bad);
 }
-.cmdr-strip {
-  flex: 0 1 auto;
-  margin-left: auto;
+.board-cmdr-tax:hover,
+.board-cmdr-tax:focus-visible {
+  border-color: var(--line);
+  background: var(--bg-sunken);
 }
 
 /* The commander popup: the card large with its tax, the damage taken and the other players. */

@@ -4,6 +4,7 @@
  */
 import type { Effect, ObjectView, SeatId } from '@commander-arena/engine';
 import { thingsPhrase } from './filter-text';
+import { midPossessiveOf } from './seat-name';
 
 /**
  * "Until your next turn, creatures your opponents control attack each combat if able and attack a player other than you if able", "Creatures your
@@ -46,6 +47,8 @@ export function requireAttackText(
 export interface ControlContext {
   readonly viewer: SeatId;
   readonly activeSeat: SeatId;
+  /** How many seats the table has: with more than two the other players are numbered (default 2). */
+  readonly seatCount?: number;
   readonly nameOf: (id: ObjectView['id']) => string | null;
 }
 
@@ -59,13 +62,14 @@ export function controlFact(
 ): string | null {
   const ends = o.controlEnds;
   if (ends === undefined) return null;
-  const owner = o.owner === ctx.viewer ? 'yours' : "the opponent's";
+  const seats = ctx.seatCount ?? 2;
+  const owner = o.owner === ctx.viewer ? 'yours' : midPossessiveOf(o.owner, ctx.viewer, seats);
   let until: string;
   if (ends === 'endOfTurn') until = 'until end of turn';
   else if (ends === 'never') until = 'with no end stated';
   else if ('endOfTurnOf' in ends) {
     // "Until the end of your next turn": the turn of that player that comes next, or the one that is going on when it has begun.
-    const whose = ends.endOfTurnOf === ctx.viewer ? 'your' : "the opponent's";
+    const whose = midPossessiveOf(ends.endOfTurnOf, ctx.viewer, seats);
     until = `until the end of ${whose} ${ends.endOfTurnOf === ctx.activeSeat ? '' : 'next '}turn`;
   } else {
     const by = ctx.nameOf(ends.whileControlling);

@@ -1,0 +1,180 @@
+/*
+ * The table and the mats (`Universe.tsx`): each player's battlefield is a mat with a border and a
+ * fading ground of that player's colour, lying on a darker table. Class names start with `tbl-`.
+ * Colours are the tokens of styles.css and mixes of them: no texture, no picture.
+ *
+ * The rules start with `:root` so they win over the plain rules of board.css and table.css whatever
+ * the order the style sheets load in.
+ */
+
+/* ---- The table ------------------------------------------------------------------------- */
+
+/* Your hand and the chips above it, under the table at the bottom left of the table board. It and the
+   turn cell are above the attack and block arrows (z-index 19 and 20), as the panels of the 1v1 board are. */
+.table-me-fixed {
+  position: relative;
+  z-index: 25;
+  align-self: end;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.table-board > .table-flow {
+  position: relative;
+  z-index: 25;
+}
+
+/* ---- Table mats -------------------------------------------------------------------------------- */
+
+:root {
+  /* The table: darker than the sunken ground, so a mat reads as lying on it. */
+  --tbl-surface: #06080c;
+  --tbl-weave: rgb(255 255 255 / 0.028);
+  --tbl-glow: rgb(120 140 180 / 0.07);
+  --tbl-edge: #3b4659;
+  --tbl-lip: rgb(0 0 0 / 0.7);
+  --tbl-shadow: rgb(0 0 0 / 0.55);
+  /* The room between two mats (the dark line that parts them) and around all of them (the room of
+     the active player's ring at the edges of the table). */
+  --tbl-gap: 2px;
+  --tbl-pad: 2px 4px;
+  --tbl-radius: 12px;
+  /* The fade of a mat's colour from its border toward its centre: how far it reaches, and how
+     strong it is over that reach and close to the border. */
+  --tbl-fade: 130px;
+  --tbl-fade-far: 30%;
+  --tbl-fade-near: 26%;
+}
+
+:root[data-theme="light"] {
+  --tbl-surface: #b9c1cf;
+  --tbl-weave: rgb(20 30 50 / 0.045);
+  --tbl-glow: rgb(255 255 255 / 0.35);
+  --tbl-edge: #8f9bb0;
+  --tbl-lip: rgb(60 72 96 / 0.55);
+  --tbl-shadow: rgb(40 52 76 / 0.3);
+  --tbl-fade-far: 26%;
+  --tbl-fade-near: 22%;
+}
+
+:root :is(.board, .table-board) {
+  background: var(--tbl-surface);
+}
+
+:root .table-board {
+  gap: var(--tbl-gap);
+  padding: var(--tbl-pad);
+}
+
+/* One colour per player: yours, and one for each opponent in the order they sit (`seat-tone.ts`);
+   inside an opponent's mat, --opponent is that opponent's colour. */
+:root [data-mat-tone="me"] {
+  /* Your blue, a step lighter than the accent: the owner found the full one too dark on a mat. */
+  --mat-tone: color-mix(in srgb, var(--me) 62%, white);
+}
+:root [data-mat-tone="opp1"] {
+  --mat-tone: var(--opponent);
+}
+:root [data-mat-tone="opp2"] {
+  --opponent: var(--opp2);
+  --mat-tone: var(--opp2);
+}
+:root [data-mat-tone="opp3"] {
+  --opponent: var(--opp3);
+  --mat-tone: var(--opp3);
+}
+
+/* A mat: a rounded slab with a border of its player's colour, a dark lip under it and a shadow on
+   the table. Its ground is the player's colour too, lightest at the border and fading to the plain
+   ground at the centre (two inset shadows, drawn under the cards): the fade shows where the mat ends
+   and how large it is. The border is a frame drawn over the mat. */
+:root .tbl-mat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: clip;
+  background: color-mix(in srgb, var(--mat-tone, var(--line)) 5%, var(--bg));
+  border-radius: var(--tbl-radius);
+  box-shadow:
+    inset 0 0 var(--tbl-fade)
+    color-mix(in srgb, var(--mat-tone, var(--line)) var(--tbl-fade-far), transparent),
+    inset 0 0 28px
+    color-mix(in srgb, var(--mat-tone, var(--line)) var(--tbl-fade-near), transparent),
+    var(--mat-ring, 0 0 0 0 transparent),
+    var(--mat-ring-glow, 0 0 0 0 transparent),
+    0 2px 0 var(--tbl-lip),
+    0 6px 16px var(--tbl-shadow);
+}
+
+:root .tbl-mat::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  border: 2px solid color-mix(in srgb, var(--mat-tone, var(--tbl-edge)) 72%, var(--tbl-edge));
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* The active player's mat: a ring of the accent around the border; the lines around the active
+   player's area are left out, the mat is the area. The ring is a shadow of the mat itself (a mat
+   clips what is drawn inside it). */
+:root .tbl-mat.is-active-mat {
+  --mat-ring: 0 0 0 2px var(--active-edge);
+  --mat-ring-glow: 0 0 10px 2px color-mix(in srgb, var(--active-edge) 55%, transparent);
+}
+
+:root .tbl-mat :is(.board-strip, .board-field).is-active-area,
+:root .board-hand.is-active-area {
+  box-shadow: none;
+}
+
+/* The strip is part of its mat: no line or ground of its own against the battlefield's, so the names
+   on the outlines of its zones lie on the mat's colour, as the battlefield's do. */
+:root .tbl-mat .board-strip {
+  /* Nor the coloured bar at its left: the mat's border and colour say whose it is. */
+  border-width: 0;
+  padding-block: 3px;
+  background: none;
+}
+
+/* Your hand is held over the table, not on a ground of its own. */
+:root .board-hand {
+  background: none;
+}
+
+/* The flow cell of the table board is a panel lying on the table, like the mats. */
+:root .table-board > .table-flow {
+  border: 1px solid var(--tbl-edge);
+  border-radius: var(--tbl-radius);
+  box-shadow:
+    0 2px 0 var(--tbl-lip),
+    0 6px 16px var(--tbl-shadow);
+}
+
+/* The line under the table of the 1v1 board (the phased out button) lies on the table's colour. */
+:root .board > .board-mid {
+  background: none;
+  border: 0;
+}
+
+/* Each name in the colour of its mat. */
+:root .tbl-mat .board-seat-name {
+  color: var(--mat-tone);
+}
+
+/* The zones of the strip line up with the zones of the battlefield: the same room to the sides of the
+   mat and to its outer edge as the battlefield's padding (`.u-mat .board-field`). The battlefield's own
+   padding parts the two. */
+:root .u-mat .board-strip {
+  padding-inline: 36px;
+}
+:root .u-mat.u-row-1 .board-strip {
+  padding-block: 24px 0;
+}
+:root .u-mat.u-row-2 .board-strip {
+  padding-block: 0 24px;
+}

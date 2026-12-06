@@ -38,20 +38,19 @@ for (const [width, height] of [
     expect(board.width).toBeCloseTo(width, 0);
     expect(board.y).toBe(0);
 
-    // The turn panel is at the right edge, level with the top of the opponent's battlefield, and
-    // the turn box is at the left edge at the same height.
+    // The turn panel is at the right edge near the top of the table, and the turn box is at the left
+    // edge at the same height (the opponent's strip, with its piles, lies between them).
     const panel = await box(page, '[data-testid="turn-panel"]');
     const turnBox = await box(page, '.game > .pnl-tracker');
-    const oppField = await box(page, '[data-field-seat="1"]');
     expect(panel.x + panel.width).toBeCloseTo(width - 8, 0);
-    expect(Math.abs(panel.y - oppField.y)).toBeLessThanOrEqual(16);
+    expect(panel.y).toBeLessThan(height / 4);
     expect(panel.y + panel.height).toBeLessThanOrEqual(height);
     expect(turnBox.x).toBeLessThanOrEqual(16);
-    expect(Math.abs(turnBox.y - oppField.y)).toBeLessThanOrEqual(16);
+    expect(Math.abs(turnBox.y - panel.y)).toBeLessThanOrEqual(16);
 
-    // The turn box shows the turn, priority and three steps (the previous, the current, the next).
+    // The turn box shows the turn and priority; the bar above the hand shows every step of the turn.
     await expect(page.locator('.game > .pnl-tracker .pnl-priority')).toContainText('Priority');
-    expect(await page.locator('.pnl-step').count()).toBe(3);
+    expect(await page.locator('.pnl-stepbar .pnl-step').count()).toBe(13);
     await expect(page.locator('.pnl-step-current')).toHaveCount(1);
 
     // The turn panel holds the action buttons; the empty stack is out of sight (1px) but in the page.

@@ -23,6 +23,10 @@
   --selected: #6cb6ff;
   --me: #4f8ff0;
   --opponent: #d35f5f;
+  /* The second and third opponents' colours (`board/seat-tone.ts`); the first is --opponent. The
+     third is a violet, because amber is the accent that marks the active player. */
+  --opp2: #3fae84;
+  --opp3: #9a7be0;
   /* The edge of the active player's area (D-153): the accent, strong enough against the dark ground. */
   --active-edge: var(--accent);
 
@@ -278,6 +282,11 @@ button {
   pointer-events: none;
   box-shadow: var(--shadow);
 }
+/* The pointer is at the left, under where the panel would stand: it stands at the right edge. */
+.game > .board-preview[data-side="right"] {
+  left: auto;
+  right: 8px;
+}
 .game > .board-preview[data-dismissable="true"] {
   pointer-events: auto;
 }
@@ -472,4 +481,13 @@ button {
   background: var(--accent);
   color: #1a1a1a;
   font-weight: 600;
+}
+
+/* An element of the second or third opponent (`board/seat-tone.ts`): every rule inside it that reads
+   --opponent gets that opponent's colour, so the panels match the mats. */
+[data-seat-tone="opp2"] {
+  --opponent: var(--opp2);
+}
+[data-seat-tone="opp3"] {
+  --opponent: var(--opp3);
 }
