@@ -7638,6 +7638,13 @@ export type Trigger =
       readonly kind: 'noncombatDamageDealt';
       readonly by: 'you' | 'any';
       readonly to: 'opponent' | 'player';
+      /**
+       * Dragonborn Champion (CR 120.2, 120.2a, 603.2c): "Whenever a source you control deals 5 or more damage to a player": damage of any kind, combat too, counts. Still one occurrence for
+       * each source and each player in one damage event (a double striker's two steps are two events).
+       */
+      readonly anyDamage?: true;
+      /** "5 or more damage" (Dragonborn Champion): the source dealt at least this much to the player in the one event; smaller amounts do not add up across events (the official ruling). */
+      readonly atLeast?: number;
     }
   /**
    * "Whenever you're dealt damage" (CR 120.2, 120.3, 603.2, 603.2c, 603.2g; Sun Droplet): damage of any kind, from any source, that a player `who` names is dealt (`you`: the controller of
@@ -9601,6 +9608,11 @@ export type Condition =
    */
   | { readonly kind: 'yourUpkeep' }
   /**
+   * "Activate only during the end of combat step." (Desert; CR 511.1, 602.5b): true while the game is in the end of combat step of any turn. Read where the condition is read (an
+   * activation restriction as the ability is activated).
+   */
+  | { readonly kind: 'endOfCombatStep' }
+  /**
    * "As long as you've sacrificed a nontoken permanent this turn" (Evendo Brushrazer, CR 701.21a, 603.4, 611.3a): the controller of the ability has sacrificed at least one permanent this turn
    * that `types` (each of them) and `token` describe, as it was as it was sacrificed (a permanent that has left since still counts), read from the turn log
    * (`TurnLog.sacrificed`). With neither, any permanent. A token is a permanent too (CR 111.1), so `token: false` is "nontoken". No layer changes it, so a static ability may read it.
@@ -11462,7 +11474,11 @@ export type StaticEffect =
       readonly cause?:
         | { readonly kind: 'castOrCopySpell'; readonly spell: ObjectFilter }
         // Issue 81 (Windcrag Siege, CR 603.2d, 508.1m): "If a creature attacking causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a creature attacking (`attacks`, `attackBatch`) counts.
-        | { readonly kind: 'creatureAttacks' }
+        | {
+            readonly kind: 'creatureAttacks';
+            /** Wulfgar of Icewind Dale (CR 603.2d): "If a creature you control attacking causes": the attacking creature is one the doubler's controller controls. */
+            readonly byYou?: true;
+          }
         // Felix Five-Boots (CR 603.2d, 510.2): "If a creature you control dealing combat damage to a player causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a creature the doubler's controller controls dealing combat damage to a player (`dealsCombatDamage` to a player, or a `combatDamageBatch` of creatures you control) counts.
         | { readonly kind: 'creatureDealsCombatDamageToPlayer' }
         // Panoptic Projektor (CR 603.2d, 701.40b, 708.8): "If turning a face-down permanent face up causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a permanent turned face up (`turnedFaceUp`, the permanent's own "When this creature is turned face up" included), whoever turned it, counts. A replacement effect ("As this is turned face up") is not a trigger and is not doubled.

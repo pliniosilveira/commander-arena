@@ -2227,6 +2227,12 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (!isOneOf(t.to, ['opponent', 'player'])) {
         issue(out, `${path}.to`, `unknown recipient ${String(t.to)}`);
       }
+      if (t.anyDamage !== undefined && t.anyDamage !== true) {
+        issue(out, `${path}.anyDamage`, 'anyDamage is true when present');
+      }
+      if (t.atLeast !== undefined && (!Number.isSafeInteger(t.atLeast) || t.atLeast < 1)) {
+        issue(out, `${path}.atLeast`, 'atLeast is a whole number from 1');
+      }
       break;
     case 'leavesBattlefield':
       checkTriggerSubject(t.what, true, `${path}.what`, out);

@@ -4963,6 +4963,7 @@ export function checkCondition(
     case 'yourTurn':
     case 'opponentsEndStep':
     case 'yourUpkeep':
+    case 'endOfCombatStep':
       // D-187, D-206: no parameters.
       break;
     case 'sacrificedThisTurn':

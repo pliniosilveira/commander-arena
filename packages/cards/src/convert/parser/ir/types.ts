@@ -1301,6 +1301,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'opponentsEndStep' }
     // Eternal Dragon (CR 503.1): "during your upkeep"
     | { readonly kind: 'yourUpkeep' }
+    // Desert (CR 511.1): "during the end of combat step"
+    | { readonly kind: 'endOfCombatStep' }
     // Evendo Brushrazer (CR 701.21a): "you've sacrificed a nontoken permanent this turn": `types` the card types the permanent had, `token` false for "nontoken"
     | {
         readonly kind: 'sacrificedThisTurn';
@@ -2186,6 +2188,9 @@ export interface IrTrigger extends IrNode {
    */
   readonly counter?: string;
   readonly by?: 'you' | 'opponent' | 'any';
+  /** 'noncombatDamageDealt' (Dragonborn Champion): damage of any kind, combat too, of at least `damageAtLeast` from one source in one event. */
+  readonly anyDamage?: true;
+  readonly damageAtLeast?: number;
   /** 'countersAdded' "an opponent puts one or more counters on a creature they control" (Bold Plagiarist, CR 122.6, 109.4): the creature is controlled by the player who put them. */
   readonly byControls?: true;
   /** 'countersAdded' "the twelfth hour counter is put on ~" (Midnight Clock, issue 121): the number of counters of the kind the putting reaches. */
@@ -2716,6 +2721,8 @@ export type IrStaticEffect =
       readonly cause?: IrNoun;
       /** Issue 81 (Windcrag Siege): "If a creature attacking causes a triggered ability ... to trigger". */
       readonly causeAttacks?: true;
+      /** Wulfgar of Icewind Dale, with `causeAttacks`: "If a creature you control attacking causes ...". */
+      readonly causeAttacksYou?: true;
       /** Felix Five-Boots: "If a creature you control dealing combat damage to a player causes a triggered ability ... to trigger". */
       readonly causeCombatDamage?: true;
       /** Wayta, Trainer Prodigy: "If a creature you control being dealt damage causes a triggered ability ... to trigger". */

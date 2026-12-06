@@ -513,9 +513,10 @@ function occurrences(
       // CR 120.2b, 603.2c (D-333): one occurrence for each source and each player it damages. Damage that was prevented entirely, or is 0, has no
       // `damageDealt` event (CR 603.2g); the controller of the source is read as it is or as it last was (CR 113.7a).
       return event.kind === 'damageDealt' &&
-        !event.combat &&
+        (!event.combat || trigger.anyDamage === true) &&
         event.to.kind === 'player' &&
-        event.amount > 0
+        event.amount > 0 &&
+        event.amount >= (trigger.atLeast ?? 0)
         ? [
             {
               subject: event.source,

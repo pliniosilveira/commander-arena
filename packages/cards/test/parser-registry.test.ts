@@ -410,6 +410,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'restriction.during-your-turn-and-if': permanent((e) => `{1}: Draw a card. ${e}`),
   // Dungeons of Death deck (issue 184, Eternal Dragon): the restriction of the upkeep.
   'restriction.during-your-upkeep': permanent((e) => `{1}: Draw a card. ${e}`),
+  'restriction.during-end-of-combat-step': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.opponents-only': permanent((e) => `{1}: Draw a card. ${e}`),
   'cost.reveal-this': permanent((e) => `{B}, ${e}: Draw a card.`),
   // Stalking Leonin: the cost of the ability that reveals the player the permanent chose secretly.
@@ -1593,6 +1594,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.same-name-goaded': asIs,
   'static.power-less-goaded': asIs,
   'trigger.noncombat-damage': whenever,
+  'trigger.source-deals-damage-at-least': whenever,
   'trigger.player-dealt-damage': whenever,
   'trigger.damage-to-player-prevented': whenever,
   'trigger.enchanted-player-attacked': whenever,

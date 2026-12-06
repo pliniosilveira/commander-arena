@@ -725,6 +725,9 @@ export function evaluateCondition(
     case 'yourUpkeep':
       // CR 503.1 (Eternal Dragon): the upkeep step of a turn of the controller.
       return state.turn.step === 'upkeep' && state.turn.activeSeat === ctx.controller;
+    case 'endOfCombatStep':
+      // CR 511.1 (End of Combat Step), 602.5b (Desert): the end of combat step of any turn.
+      return state.turn.step === 'endOfCombat';
     case 'opponentsEndStep':
       // CR 513.1: the end step of a turn of another player (an opponent of the controller, in any seat count).
       return state.turn.step === 'end' && state.turn.activeSeat !== ctx.controller;

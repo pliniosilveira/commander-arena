@@ -723,6 +723,11 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'noncombatDamageDealt': {
       // D-333 (CR 120.2b, 603.2c): "Whenever a source you control deals noncombat damage to an opponent".
       const source = trigger.by === 'you' ? 'a source you control' : 'a source';
+      // Dragonborn Champion: "deals 5 or more damage to a player".
+      if (trigger.anyDamage === true) {
+        const amount = trigger.atLeast === undefined ? '' : `${trigger.atLeast} or more `;
+        return `Whenever ${source} deals ${amount}damage to ${trigger.to === 'opponent' ? 'an opponent' : 'a player'}`;
+      }
       return `Whenever ${source} deals noncombat damage to ${trigger.to === 'opponent' ? 'an opponent' : 'a player'}`;
     }
     case 'castSpell': {
