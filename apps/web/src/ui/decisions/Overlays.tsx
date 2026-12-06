@@ -29,6 +29,7 @@ import { commanderZoneDetail } from './commander-zone';
 import { DamagePanel } from './DamagePanel';
 import { Dialog } from './Dialog';
 import { DrawOrderDialog } from './DrawOrderDialog';
+import { DungeonDialog } from './DungeonDialog';
 import { type DrawQuestion, drawQuestionOf } from './draw-order';
 import { IntroScreen } from './IntroScreen';
 import { LifePaidDialog } from './LifePaidDialog';
@@ -263,6 +264,9 @@ export function ModalOverlay(props: OverlayProps): ReactNode {
       // D-139 (CR 508.7): the attack target of a creature has its own dialog, not the creature-type picker.
       d.purpose === 'attackTarget' ? (
         <AttackTargetDialog key={d.id} d={d} view={view} act={act} />
+      ) : d.purpose === 'dungeonRoom' || d.purpose === 'dungeon' ? (
+        // CR 701.49: the room or the dungeon of a venture, each answer with its words and the dungeon card (issue 744).
+        <DungeonDialog key={d.id} d={d} view={view} act={act} />
       ) : d.purpose === 'lifePaid' ? (
         // CR 119.4, 614.12: "As this artifact enters, pay any amount of life": a number from 0 to the life total, not a list of buttons.
         <LifePaidDialog key={d.id} d={d} act={act} />

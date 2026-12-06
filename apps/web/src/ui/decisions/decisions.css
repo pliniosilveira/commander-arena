@@ -1662,3 +1662,50 @@
 .dec-intro .dec-buttons {
   justify-content: center;
 }
+
+/* The dungeon questions (issue 744): the dungeon card beside the rooms to choose, or a card for each dungeon to choose. */
+.dec-dungeon-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.dec-dungeon-card {
+  flex: none;
+  width: min(240px, 30vw);
+}
+
+.dec-dungeon-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+.dec-dungeon-btn {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: center;
+  align-items: center;
+  row-gap: 2px;
+  column-gap: 12px;
+  text-align: left;
+}
+
+.dec-dungeon-btn .dec-named-label,
+.dec-dungeon-btn .dec-named-detail {
+  grid-column: 2;
+}
+
+.dec-dungeon-btn:not(:has(.dec-dungeon-thumb)) .dec-named-label,
+.dec-dungeon-btn:not(:has(.dec-dungeon-thumb)) .dec-named-detail {
+  grid-column: 1 / -1;
+}
+
+.dec-dungeon-thumb {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 76px;
+  height: auto;
+  border-radius: 6px;
+}
