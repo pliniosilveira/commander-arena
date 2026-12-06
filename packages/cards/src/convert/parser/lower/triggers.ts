@@ -491,7 +491,13 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       }
       const missing = missingFeatures(['trigger:noncombatDamageDealt']);
       if (missing.length > 0) return failure(t, missing);
-      return ok({ kind: 'noncombatDamageDealt', by: t.by, to: t.damaged });
+      return ok({
+        kind: 'noncombatDamageDealt',
+        by: t.by,
+        to: t.damaged,
+        ...(t.anyDamage === true ? { anyDamage: true as const } : {}),
+        ...(t.damageAtLeast === undefined ? {} : { atLeast: t.damageAtLeast }),
+      });
     }
     case 'combatDamageBatch': {
       // "Whenever one or more artifact creatures you control deal combat damage to a player" (stage P31, D-140, CR 603.2c): one trigger

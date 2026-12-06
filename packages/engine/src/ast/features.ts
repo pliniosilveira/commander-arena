@@ -1939,6 +1939,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'opponentsEndStep',
     // CR 503.1 (Eternal Dragon): "Activate only during your upkeep" (`yourUpkeep`).
     'yourUpkeep',
+    // CR 511.1, 602.5b (Desert): "Activate only during the end of combat step" (`endOfCombatStep`).
+    'endOfCombatStep',
     'cardLeftYourGraveyard',
     'descendedThisTurn',
     'playedLandThisTurn',
@@ -3531,6 +3533,8 @@ export const CONDITION_KINDS = [
   'opponentsEndStep',
   /** "During your upkeep" (CR 503.1, Eternal Dragon): the engine's `yourUpkeep`. */
   'yourUpkeep',
+  /** "During the end of combat step" (CR 511.1, 602.5b, Desert): the engine's `endOfCombatStep`. */
+  'endOfCombatStep',
   /** "If a card left your graveyard this turn" (D-206): the engine's `cardLeftYourGraveyard`. */
   'cardLeftYourGraveyard',
   /** "If you descended this turn": the engine's `descendedThisTurn`. */

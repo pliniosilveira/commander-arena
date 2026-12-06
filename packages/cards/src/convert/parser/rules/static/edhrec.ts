@@ -175,8 +175,11 @@ export const STATIC_TRIGGERS_ADDITIONAL_TIME_ATTACKING = defineRule<IrStatic>({
   ],
   examples: [
     'If a creature attacking causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.',
+    'If a creature you control attacking causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.',
   ],
   rejects: [
+    'If a creature you control attacking causes a triggered ability of a creature you control to trigger, that ability triggers an additional time.',
+    'If a creature an opponent controls attacking causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.',
     'If a creature attacking causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time',
     'If a creature attacking causes a triggered ability of a creature you control to trigger, that ability triggers an additional time.',
     'If a creature attacking causes a triggered ability of a permanent to trigger, that ability triggers an additional time.',
@@ -188,9 +191,13 @@ export const STATIC_TRIGGERS_ADDITIONAL_TIME_ATTACKING = defineRule<IrStatic>({
   ],
   parse: (ctx, pos) => {
     const id = 'static.triggers-additional-time-attacking';
+    // Wulfgar of Icewind Dale: "a creature you control attacking" names only the attackers of the doubler's controller.
+    const byYou = literal('if a creature you control attacking causes')(ctx, pos).ok;
     const r = sequence(
       literal(
-        'if a creature attacking causes a triggered ability of a permanent you control to trigger',
+        byYou
+          ? 'if a creature you control attacking causes a triggered ability of a permanent you control to trigger'
+          : 'if a creature attacking causes a triggered ability of a permanent you control to trigger',
       ),
       literal(TAIL),
     )(ctx, pos);
@@ -207,7 +214,19 @@ export const STATIC_TRIGGERS_ADDITIONAL_TIME_ATTACKING = defineRule<IrStatic>({
     };
     return {
       ok: true,
-      value: staticOf(id, subject, [{ kind: 'doubleTriggers', causeAttacks: true }], pos, r.pos),
+      value: staticOf(
+        id,
+        subject,
+        [
+          {
+            kind: 'doubleTriggers',
+            causeAttacks: true,
+            ...(byYou ? { causeAttacksYou: true as const } : {}),
+          },
+        ],
+        pos,
+        r.pos,
+      ),
       pos: r.pos,
     };
   },
