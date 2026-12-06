@@ -11100,6 +11100,27 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         }
       }
       break;
+    case 'randomSplit':
+      // CR 608.2c (Sinister Waltz): `count` of the objects named come back at random, the others go to the bottom of the library.
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      if (e.objects?.kind !== 'target') {
+        issue(
+          out,
+          `${path}.objects`,
+          'randomSplit picks among the targets of the spell or ability',
+        );
+      }
+      if (!Number.isSafeInteger(e.count) || e.count < 1) {
+        issue(out, `${path}.count`, 'count is a whole number of one or more');
+      }
+      if (e.picked !== 'battlefield' || e.rest !== 'libraryBottom') {
+        issue(
+          out,
+          path,
+          'randomSplit puts the picked cards onto the battlefield and the rest on the bottom of the library',
+        );
+      }
+      break;
     case 'exileRandomFromHand':
       // CR 701.13 (D-393): one player exiles one card of their own hand at random, and `moved` names it, so the selector names one player.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);

@@ -1301,6 +1301,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.sacrifice-and-graveyard': whenever,
   'trigger.enters-causes-trigger': permanent((e) => `Whenever ${e}, you gain 1 life.`),
   'noun.each-of-them': spell((e) => `Tap up to two target creatures. Put a stun counter on ${e}.`),
+  'noun.them': spell(
+    (e) =>
+      `Choose three target creature cards in your graveyard. Return two of ${e} at random to the battlefield and put the other on the bottom of your library.`,
+  ),
   // Stage P49 (D-206): the Vraska deck's triggers, conditions and statics. A trigger follows "Whenever"; a condition follows the trigger it conditions or
   // "Then if" in a spell; the static is a line of its own.
   'keyword.job-select': asIs,

@@ -109,6 +109,7 @@ import { NOUN_SELF_AND_GROUP, NOUN_SUBTYPE_UNION, SUBJECT_NOUN_RULES } from './s
 import { withSubtypeClause } from './subtype-clause';
 import { TARGET_ISNT_SUBTYPE_NOUN_RULES } from './target-isnt-subtype';
 import { UNBOUND_B_NOUN_RULES } from './unbound-b';
+import { VAMPIRIC_BLOODLINE_F_NOUN_RULES } from './vampiric-bloodline-f';
 import { VIRTUE_AURA_NOUN_RULES } from './virtue-auras';
 import { VRASKA_EARLY_NOUN_RULES, VRASKA_NOUN_RULES } from './vraska';
 
@@ -1553,6 +1554,7 @@ export const NOUN_RULES = [
   ...ANGEL_NOUN_RULES,
   // D-362 (Hashaton, group 8): "the chosen cards".
   ...HASHATON_G8_NOUN_RULES,
+  ...VAMPIRIC_BLOODLINE_F_NOUN_RULES,
   // Federation Fleet deck, group F: "any number of target players' graveyards".
   ...FEDERATION_F_NOUN_RULES,
   // D-392 (Hashaton, group 9): "that source's controller".

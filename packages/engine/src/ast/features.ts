@@ -420,6 +420,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'monstrosity',
     'exileRandomFromGraveyard',
     'chooseRandomFromGraveyard',
+    'randomSplit',
     // D-393 (provisional): "that source's controller exiles a card from their hand at random" (CR 701.13).
     'exileRandomFromHand',
     // D-232: Spirit of Resilience's "become a copy of an artifact or creature card from among those cards".
@@ -4367,6 +4368,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   monstrosity: true,
   exileRandomFromGraveyard: true,
   chooseRandomFromGraveyard: true,
+  randomSplit: true,
   exileRandomFromHand: true,
   becomeCopyOfCard: true,
   gainLife: true,

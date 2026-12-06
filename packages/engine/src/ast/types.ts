@@ -4078,6 +4078,19 @@ export type Effect =
       readonly filter?: ObjectFilter;
     }
   /**
+   * "Return two of them at random to the battlefield and put the other on the bottom of your library" (CR 608.2c, 608.2b, 401.4; Sinister Waltz): of the objects `objects` names (the
+   * legal targets of the spell, the cards of a graveyard), `count` are picked by the game's seeded generator (nobody chooses; all of them when fewer are named) and put onto the
+   * battlefield under the control of the effect's controller together (CR 110.2a), and the others go to the bottom of their owner's library. With several others they go in the order the
+   * objects are named, which only the card with a single one in the rest relies on (a pool of `count` plus one). Only for cards in a graveyard.
+   */
+  | {
+      readonly kind: 'randomSplit';
+      readonly objects: ObjectRef;
+      readonly count: number;
+      readonly picked: 'battlefield';
+      readonly rest: 'libraryBottom';
+    }
+  /**
    * "That source's controller exiles a card from their hand at random" (CR 701.13, 406.3, 400.7, D-393 provisional): the player `player` names exiles one card of their own hand chosen at
    * random by the game's generator (none when the hand is empty, and nobody is asked), face up and public: the card is named by the exile, and nothing is revealed before it. It is what
    * `moved` names afterwards ("If it's a land card, you may put it onto the battlefield under your control. Otherwise, you may cast it without paying its mana cost"). `moved` is empty
