@@ -1935,6 +1935,7 @@ describe('unmatched abilities', () => {
       'amount.for-each-card-put-into-your-graveyard',
       'amount.for-each-card-type-discarded',
       'amount.where-x-exiled-creatures',
+      'amount.where-x-destroyed-creatures',
       'amount.for-each-creature-card-among-those-cards',
       'amount.where-x-energy-paid',
       'amount.for-each-energy-paid-or-lost',

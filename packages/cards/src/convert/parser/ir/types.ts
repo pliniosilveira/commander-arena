@@ -1719,7 +1719,8 @@ export interface IrToken extends IrNode {
     | 'Royal Role'
     | 'Sorcerer Role'
     | 'Junk'
-    | 'Blood';
+    | 'Blood'
+    | 'Powerstone';
   /** The Clue is made by the keyword action "investigate" (CR 701.16a, issue 128), not by "create a Clue token": the engine's `createToken` `investigate`. */
   readonly investigate?: true;
   readonly power?: number;
