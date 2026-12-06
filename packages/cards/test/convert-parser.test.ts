@@ -455,6 +455,7 @@ describe('unmatched abilities', () => {
       'trigger.enters-under-your-control-opponent-owned',
       'trigger.attack-with-opponent-owned',
       'trigger.creature-not-owned-dies',
+      'trigger.creature-dealt-damage-by-self-dies',
       'trigger.enters-and-cast',
       'trigger.enters-and-upkeep',
       'trigger.unlock-this-door',
