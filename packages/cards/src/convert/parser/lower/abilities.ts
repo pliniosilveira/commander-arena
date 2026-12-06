@@ -1072,6 +1072,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'energyGainBonus', amount: amount.value });
   }
+  if (event.verb === 'rollDiceExtraIgnoreLowest') {
+    // CR 614.1a, 706.6 (Barbarian Class): every roll of dice of the controller has one die more, and the lowest roll is ignored.
+    if (event.condition !== undefined || Object.keys(event.args).length > 0)
+      return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:rollDiceExtraIgnoreLowest']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'rollDiceExtraIgnoreLowest' });
+  }
   if (event.verb === 'skipDraw') {
     // CR 614.11, 121.6 (issue 25, D-332): every draw of the controller is skipped, or only while the plain condition holds.
     const blocked = gate(ability, ['ability:replacement', 'replacement:skipDraw']);

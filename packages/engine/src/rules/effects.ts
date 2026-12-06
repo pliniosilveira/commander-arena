@@ -207,7 +207,7 @@ import { runRevealTopCard } from './reveal-top-card';
 import { runRevealTopDuel } from './reveal-top-duel';
 import { runRevealUntil } from './reveal-until';
 import { runRingTempts } from './ring';
-import { rollDie } from './roll-die';
+import { rollDice, rollDie } from './roll-die';
 import { runEachPlayerRollsBarHighest } from './roll-off';
 import { controlledCandidates, sacrificeCandidates, sacrificePermanent } from './sacrifice';
 import { runChooseSacrifice, sacrificeInstructions } from './sacrifice-choice';
@@ -4485,31 +4485,26 @@ function runEffect(
       // CR 706.1, 706.2 (D-271): the controller rolls one die; the result stays for the rest of this resolution, which `dieResult` reads.
       // CR 706.1, 706.3 (Reckless Endeavor): two dice and the controller chooses one result: the choice is the next instruction (a `chooseOne` of the higher or the lower).
       if (effect.count === 2) {
-        const first = rollDie(next, res.controller, effect.sides);
-        const second = rollDie(first.state, res.controller, effect.sides);
-        const results: readonly [number, number] = [first.result, second.result];
+        const rolled = rollDice(next, res.controller, effect.sides, 2);
+        const results: readonly [number, number] = [rolled.results[0] ?? 0, rolled.results[1] ?? 0];
         const high = Math.max(...results);
         const low = Math.min(...results);
-        return done(
-          second.state,
-          [...first.events, ...second.events],
-          [
-            {
-              kind: 'chooseOne',
-              options: [
-                {
-                  label: `Choose the higher result (${high}; the other result is ${low})`,
-                  effect: { kind: 'pickDieResult', pick: 'higher', results },
-                },
-                {
-                  label: `Choose the lower result (${low}; the other result is ${high})`,
-                  effect: { kind: 'pickDieResult', pick: 'lower', results },
-                },
-              ],
-              chosen: null,
-            },
-          ],
-        );
+        return done(rolled.state, rolled.events, [
+          {
+            kind: 'chooseOne',
+            options: [
+              {
+                label: `Choose the higher result (${high}; the other result is ${low})`,
+                effect: { kind: 'pickDieResult', pick: 'higher', results },
+              },
+              {
+                label: `Choose the lower result (${low}; the other result is ${high})`,
+                effect: { kind: 'pickDieResult', pick: 'lower', results },
+              },
+            ],
+            chosen: null,
+          },
+        ]);
       }
       // CR 706.2 (Danse Macabre): the modifier is read as the die is rolled; the result is the natural one plus it.
       const modifier = effect.plus === undefined ? 0 : amountOf(next, effect.plus, ctx, targets);

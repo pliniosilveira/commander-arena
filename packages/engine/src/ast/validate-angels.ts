@@ -331,6 +331,7 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
     case 'manaDouble':
     case 'exploreAgain':
     case 'energyGainDouble':
+    case 'rollDiceExtraIgnoreLowest':
       return true;
     case 'countersDouble':
       // CR 614.1a, 122.6: the permanents whose counters of one kind are doubled.

@@ -467,6 +467,9 @@ export function describeEvent(
         [],
         'CR 706.2',
       );
+    case 'diceRolled':
+      // CR 706.1: the roll as a whole, for the triggers of "whenever you roll one or more dice"; the `dieRolled` lines already say every die that counts.
+      return null;
     case 'libraryShuffled':
       return line(
         'detail',

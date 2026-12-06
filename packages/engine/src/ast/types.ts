@@ -6366,8 +6366,7 @@ export type Effect =
    * equally likely outcomes, numbered 1 to N). The natural result (CR 706.2: the engine has no modifiers of a roll) is drawn from the seeded generator of the
    * game state (`nextInt`, one draw), emitted as the `dieRolled` event and kept for the rest of the resolution of this spell or ability: the condition
    * `dieResult` of a later `conditional` reads it ("If the result is 1, ..."; CR 706.3b: the roll, what is done with its result and a results table are
-   * one ability). A later roll of the same resolution replaces it. Only one die, rolled by the controller; "roll two dice", "each player rolls", modifiers,
-   * rerolls and triggers on a roll are not built (`docs/ROADMAP.md`).
+   * one ability). A later roll of the same resolution replaces it. Only one die, rolled by the controller; rerolls are not built (`docs/ROADMAP.md`). Replacements of the roll (`rollDiceExtraIgnoreLowest`) apply to it, and every roll ends in a `diceRolled` event.
    */
   | {
       readonly kind: 'rollDie';
@@ -7800,6 +7799,12 @@ export type Trigger =
    * Every die of a roll counts apart. The roll that triggers it is the roll of `rollDie` (the event `dieRolled`).
    */
   | { readonly kind: 'rollsHighest'; readonly who: 'you' | 'opponent' | 'any' }
+  /**
+   * "Whenever you roll one or more dice" (CR 706.1, 706.6, 603.2; Vrondiss, Barbarian Class): once each time the player `who` names (relative to the controller of this ability)
+   * rolls dice, however many: a roll of two dice is one occurrence (the event `diceRolled`), and a die ignored by a replacement of the roll (`rollDiceExtraIgnoreLowest`) was never
+   * rolled and does not count. A roll-off is one roll for each player.
+   */
+  | { readonly kind: 'rollsDice'; readonly who: 'you' | 'opponent' | 'any' }
   /**
    * "Whenever you win a coin flip" (CR 705.2, 705.3, 603.2; Setzer, Wandering Gambler): once each time the player `who` names (relative to the controller of this ability) wins a coin
    * flip, which is the flip of a `coinFlip` whose call matched the result. A flip that nobody wins or loses (CR 705.2: an effect that only cares about heads or tails) is not run.
@@ -10337,6 +10342,14 @@ export type Replacement =
    */
   | { readonly kind: 'energyGainDouble' }
   | { readonly kind: 'energyGainBonus'; readonly amount: number }
+  /**
+   * "If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll." (Barbarian Class; CR 614.1a, 706.1, 706.6): a replacement effect of a
+   * permanent on the battlefield for every roll of one or more dice by its controller, whatever rolls it (an effect, a cost, a roll-off). The player rolls one die more than asked
+   * and ignores the lowest roll: the ignored roll never happened (CR 706.6), so it is no `dieRolled` event, triggers nothing and is not a result. Each such effect applies once
+   * (CR 614.5), so with two of them the player rolls two more and ignores the two lowest (the rulings of Barbarian Class). It is the ability of the permanent (lost with "loses all
+   * abilities") and applies to its controller only.
+   */
+  | { readonly kind: 'rollDiceExtraIgnoreLowest' }
   /**
    * "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead." (CR 614.1a, 122.6,
    * 616.1): a replacement effect of a permanent on the battlefield for every putting of counters of the kind `counter` on a permanent that `what` matches
