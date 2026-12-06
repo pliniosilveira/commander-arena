@@ -1162,6 +1162,22 @@ const PUT_FROM_AMONG_REVEALED =
  * where the rest go), kept together for `effect.reveal-put-shuffle`. The first may follow the comma of a trigger.
  */
 const REVEAL_TOP_LEAD = /(?:^|, )reveal the top [^.]* cards of your library\.$/i;
+/**
+ * "Whenever ~ deals combat damage to a player, you may reveal that many cards from the top of your library. Put an artifact card revealed this way into your hand and the rest into your
+ * graveyard." (Glint Raker, CR 701.20a, 608.2c): the second sentence says what is done with the cards the first one reveals, so the two are read as one instruction
+ * (`effect.reveal-that-many-take-hand`; the first may follow the comma of a trigger).
+ */
+const REVEAL_THAT_MANY =
+  /(?:^|, )(?:you may )?reveal that many cards from the top of your library\.$/i;
+const PUT_ONE_REVEALED_HAND_REST_GRAVEYARD =
+  /^put an? [^.]* card revealed this way into your hand and the rest into your graveyard\.$/i;
+/**
+ * "{3}{U}, {T}: Look at the top X cards of your library, where X is the greatest mana value among artifacts you control. You may put an artifact card from among them onto the battlefield.
+ * Put the rest on the bottom of your library in any order." (Muzzio, Visionary Architect, CR 401.2, 401.4): three sentences that are one instruction
+ * (`effect.look-top-x-may-put-battlefield-rest-bottom`); the first may follow the colon of a cost as well as the comma of a trigger.
+ */
+const LOOK_TOP_X_WHERE_ANYWHERE =
+  /(?:^|, |: )(?:you may )?look at the top X cards of your library, where X is [^.]*\.$/i;
 const THEN_SHUFFLE_THE_REST = /^then shuffle the rest into your library\.$/i;
 /**
  * "Choose creature or land. Reveal the top four cards of your library. Put all cards of the chosen type revealed this way into your hand and the rest into your graveyard." (Winding Way,
@@ -2045,6 +2061,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       ((said(a, REVEAL_THE_TOP) && said(b, PUT_ONE_AMONG_REST_GRAVEYARD)) ||
         (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ONE_OTHER_GRAVEYARD)) ||
         (said(a, LOOK_TOP_X_WHERE) && said(b, IF_YOU_DO_ONE_ON_TOP_REST_BOTTOM)) ||
+        (said(a, REVEAL_THAT_MANY) && said(b, PUT_ONE_REVEALED_HAND_REST_GRAVEYARD)) ||
         (said(a, SHUFFLE_THEN_REVEAL) && said(b, IF_ITS_CARD_PUT_ONTO)) ||
         (said(a, CREATE_TOKENS) && said(b, TOKENS_HAVE_QUOTED_ABILITY)) ||
         (said(a, CREATE_NAMED_TOKEN) && said(b, NAMED_TOKEN_ENTERS_TAPPED_ATTACKING)) ||
@@ -2149,6 +2166,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, REVEAL_TOP_X_WHERE) && said(b, CAST_FROM_AMONG_REVEALED))) &&
       (said(c, PUT_THE_REST) ||
         (said(a, LOOK_AT_TOP) && said(b, TAKE_FROM_AMONG) && said(c, THEN_PUT_THE_REST)))
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, LOOK_TOP_X_WHERE_ANYWHERE) &&
+      said(b, PUT_FROM_AMONG_ONTO) &&
+      said(c, PUT_THE_REST)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;

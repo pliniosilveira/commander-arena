@@ -370,6 +370,8 @@ export interface LowerContext {
    * after "if that creature was dealt excess damage this turn" is the excess it was dealt this turn.
    */
   combatDamageToCreatureTrigger: boolean;
+  /** Every trigger of the ability is "~ deals combat damage to a player" (CR 510.2, Glint Raker): "that many" is the damage its event carries (`triggerDamage`). */
+  combatDamageToPlayerTrigger: boolean;
   /** True while the reflexive ability of a payment made any number of times is lowered (issue 121, CR 603.12): the number of times paid is the number its event carries. */
   payReflexive: boolean;
   /** True while the reflexive ability of "you may pay {X}. When you do, ..." is lowered (Rose Room Treasurer, CR 107.3f, 603.12): X is the number paid, which its event carries (`triggerDamage`). */
@@ -617,6 +619,7 @@ export function newContext(
     scryTrigger: false,
     excessDamageTrigger: false,
     combatDamageToCreatureTrigger: false,
+    combatDamageToPlayerTrigger: false,
     payReflexive: false,
     payXReflexive: false,
     payEnergyX: false,
