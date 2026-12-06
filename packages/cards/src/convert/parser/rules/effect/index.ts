@@ -268,6 +268,7 @@ import {
 } from './operands';
 import { OPPONENT_GRAVEYARD_CAST_EFFECT_RULES } from './opponent-graveyard-cast';
 import { OPPONENT_REVEALS_PUT_EFFECT_RULES } from './opponent-reveals-put';
+import { OPPONENTS_MAY_DRAW_EFFECT_RULES } from './opponents-may-draw';
 import { OWN_GRAVEYARD_CAST_EFFECT_RULES } from './own-graveyard-cast';
 import { OWNER_LIBRARY_EFFECT_RULES } from './owner-library';
 import { PARLEY_EFFECT_RULES } from './parley';
@@ -342,6 +343,7 @@ import { RIDERS_B_EFFECT_RULES } from './riders-b';
 import { RING_EFFECT_RULES } from './ring';
 import { SACRIFICE_RULES } from './sacrifice';
 import { SAME_COUNTERS_EFFECT_RULES } from './same-counters';
+import { SCYTHE_SPECTER_EFFECT_RULES } from './scythe-specter';
 import { SEARCH_RULES } from './search';
 import { SEARCH_PAIR_RULES } from './search-pair';
 import { SECRET_CHOICES_EFFECT_RULES } from './secret-choices';
@@ -1873,6 +1875,9 @@ export const EFFECT_RULES = [
   ...GAIN_KEYWORD_ABILITY_EFFECT_RULES,
   // Quandrix Unlimited deck, group D2: "you gain life and draw cards equal to its power".
   ...GAIN_LIFE_AND_DRAW_EFFECT_RULES,
+  ...SCYTHE_SPECTER_EFFECT_RULES,
+  // Explosion of Riches: "each other player may draw a card".
+  ...OPPONENTS_MAY_DRAW_EFFECT_RULES,
   // Quandrix Unlimited deck, group D2: "target player draws X cards plus an additional card for each time they've cast a commander from the command zone this game".
   ...DRAW_COMMANDER_CASTS_EFFECT_RULES,
   // Quandrix Unlimited deck, group D2: "reveal the top X cards ... put all land cards from among them onto the battlefield tapped", "reveal cards until you reveal X land cards".

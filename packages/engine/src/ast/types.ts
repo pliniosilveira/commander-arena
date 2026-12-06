@@ -726,6 +726,9 @@ export type ThisWayKind =
   | 'discardedInstantOrSorcery'
   // Issue 279 (Windfall): "the greatest number of cards a player discarded this way": the most cards one player discarded to the `discard` effects of this resolution (CR 608.2c).
   | 'discardedMost'
+  // Scythe Specter (CR 202.3, 608.2c): "equal to that mana value" of "a card with the greatest mana value among cards discarded this way": the greatest mana value any card the `discard` effects
+  // of this resolution discarded had in the hand (an {X} in a cost counts 0).
+  | 'discardedGreatest'
   // Lorehold group 1: "If you search your library this way, shuffle." (CR 701.23): the `search` instructions of this resolution the player went through with (a "may" search they accepted).
   | 'searched'
   // Tempt with Bunnies (CR 101.4, 608.2d): "For each opponent who does": the players who accepted the offer of a `playersMay` effect of this resolution.
@@ -2012,6 +2015,11 @@ export type PlayerSelector =
        * who discards an empty hand has discarded their hand), instead of those who discarded at least one card.
        */
       readonly hand?: true;
+      /**
+       * "Each player who discarded a card with the greatest mana value among cards discarded this way" (Scythe Specter; CR 202.3, 701.9, 608.2c): of the players who discarded a card, only
+       * those who discarded one whose mana value equals the greatest mana value among all the cards the `discard` effects of this resolution discarded. Never with `hand`.
+       */
+      readonly greatest?: true;
       /** Only the players this selector (`eachPlayer` or `eachOpponent`) names, as the effect resolves; every player when left out. */
       readonly of?: PlayerSelector;
     }
@@ -2251,6 +2259,12 @@ export interface TargetSpec {
    * controller in turn order who is still in the game chooses. Only a triggered ability with no modes whose event is about a player, and it is the only target slot.
    */
   readonly chosenBy?: 'triggerPlayer';
+  /**
+   * "~ deals 5 damage to target opponent chosen at random from among your opponents" (Explosion of Riches, CR 115.1, 603.3d; ruling 2020-11-10: "put on the stack with random targets
+   * chosen"): nobody chooses the one target of this slot; as the ability goes on the stack the game picks it from the targets that are legal, with the seeded generator. The slot is a
+   * player of the one slot of a `reflexive` ability, with `min` and `max` left out; a player that cannot be targeted is not picked, and with none the ability is removed.
+   */
+  readonly random?: true;
   /**
    * "Put a -1/-1 counter on target creature, two -1/-1 counters on another target creature, and three -1/-1 counters on a third target creature" (CR 115.3): also none of the
    * targets of these earlier slots of the same ability (`differentFrom` names the nearest one; a third target differs from both). Only with `differentFrom`.
@@ -3786,6 +3800,11 @@ export type Effect =
        * not when it merely did something, and `thisWay` of that kind in its effect is the number counted (fixed as the ability is created).
        */
       readonly ifThisWay?: ThisWayKind;
+      /**
+       * "Draw a card, then each other player may draw a card. Whenever a card is drawn this way, ..." (Explosion of Riches, CR 603.12; ruling 2020-11-10: it triggers for each card drawn
+       * while the spell was resolving): with `ifThisWay`, one ability is created for each the count has, not one for them all. Only with `ifThisWay` `cardsDrawn`.
+       */
+      readonly perThisWay?: true;
       /**
        * "You may pay {1}. When you do, choose one —" (D-511, CR 603.12, 700.2b, 603.3c): the reflexive ability is modal, as a triggered ability with `modes` is: its `effect` is
        * then the empty sequence and `targets` is absent, the modes (two to eight, each with its own targets) are chosen as the ability goes on the stack, and the

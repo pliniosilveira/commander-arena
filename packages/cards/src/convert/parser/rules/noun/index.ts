@@ -100,6 +100,7 @@ import { NOUN_EACH_OF_THEM, NOUN_IT, NOUN_THAT_TOKEN, NOUN_THE_TOKEN } from './p
 import { QUANDRIX_NOUN_RULES } from './quandrix';
 import { QUANDRIX_D1_NOUN_RULES } from './quandrix-d1';
 import { QUANDRIX_G_NOUN_RULES, QUANDRIX_G_TARGET_NOUN_RULES } from './quandrix-g';
+import { RANDOM_OPPONENT_NOUN_RULES } from './random-opponent';
 import { SAME_CONTROLLER_TARGET_NOUN_RULES } from './same-controller-target';
 import { SAME_NAME_NOUN_RULES, SAME_NAME_TOKENS_NOUN_RULES } from './same-name';
 import { SPELL_OR_CREATURE_NOUN_RULES } from './spell-or-creature';
@@ -568,6 +569,8 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
     // Kirri, Talented Sprout (CR 205.2a, 205.3m): creature types and a card type in one list.
     'target Plant or land card from your graveyard',
     'target Plant, Treefolk, or land card from your graveyard',
+    // Profane Command (CR 107.3a, 202.3): the X announced for the spell is the limit.
+    'target creature card with mana value X or less from your graveyard',
     // Betor, Ancestor's Voice (CR 119.3, 202.3): a limit of the life the controller lost this turn.
     'target creature card with mana value less than or equal to the amount of life you lost this turn from your graveyard',
     // Mirko, Obsessive Theorist (CR 208.1): less than the power of the permanent with the ability.
@@ -1410,6 +1413,8 @@ export const NOUN_RULES = [
   ...PAIR_NOUN_RULES,
   // Issue 110: "each Fungus and Saproling you control", "each non-Equipment artifact and non-Aura enchantment you control": before `noun.each-permanent`, which would stop at "and".
   ...EACH_PAIR_NOUN_RULES,
+  // Explosion of Riches: "target opponent chosen at random from among your opponents", whose first words are those of `noun.player`.
+  ...RANDOM_OPPONENT_NOUN_RULES,
   NOUN_PLAYER,
   // Ahoy Mateys deck, group 10 (Siren Stormtamer): "target spell or ability that targets you or a creature you control" starts like "target spell", which reads a prefix of it: tried first.
   ...AHOY_G10_NOUN_RULES,

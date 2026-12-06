@@ -498,6 +498,11 @@ interface SentenceOptions {
    */
   readonly afterReveal?: boolean;
   /**
+   * "Whenever a card is drawn this way, ..." may start the sentence (Explosion of Riches, CR 603.12): the reflexive ability the "may draw" before it creates for each card drawn. The text of a
+   * spell asks for it.
+   */
+  readonly afterDraw?: boolean;
+  /**
    * "When you do, if it has four or more quest counters on it, ..." may start the sentence (Earthbender Ascension, CR 603.12, 603.4): the reflexive ability of the counter put by the sentence
    * before it. Only the body of a triggered ability asks for it, where the lowering joins the two.
    */
@@ -780,6 +785,7 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
     let afterDiscard: IrSentence['afterDiscard'];
     let afterExile = false;
     let afterReveal: string | undefined;
+    let afterDraw = false;
     let afterCounters: IrSentence['afterCounters'];
     if (options.afterCounters === true) {
       const lead = sequence(
@@ -805,6 +811,14 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
       if (lead.ok) {
         reflexive = true;
         afterReveal = (lead.value[1] ?? '').toLowerCase();
+        at = lead.pos;
+      }
+    }
+    if (options.afterDraw === true) {
+      const lead = literal('whenever a card is drawn this way, ')(ctx, start);
+      if (lead.ok) {
+        reflexive = true;
+        afterDraw = true;
         at = lead.pos;
       }
     }
@@ -999,10 +1013,12 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
         afterDiscard === undefined &&
         !afterExile &&
         afterReveal === undefined &&
+        !afterDraw &&
         afterCounters === undefined
           ? { reflexive: true as const }
           : {}),
         ...(afterReveal === undefined ? {} : { afterReveal }),
+        ...(afterDraw ? { afterDraw: true as const } : {}),
         ...(afterCounters === undefined ? {} : { afterCounters }),
         ...(afterExile ? { afterExile: true as const } : {}),
         ...(afterDiscard === undefined ? {} : { afterDiscard }),
@@ -1035,6 +1051,8 @@ export const SPELL_SENTENCE: Parser<IrSentence> = sentenceParser({
   reflexive: true,
   // Yuna's Whistle: "When you reveal a creature card this way, put X +1/+1 counters on target creature you control, where X is the mana value of that card."
   afterReveal: true,
+  // Explosion of Riches: "Whenever a card is drawn this way, ~ deals 5 damage to target opponent chosen at random from among your opponents."
+  afterDraw: true,
 });
 
 /**

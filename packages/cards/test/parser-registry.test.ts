@@ -2044,6 +2044,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Return ${e} to the battlefield.`,
   ),
   'noun.any-number-target-opponents': spell((e) => `${cap(e)} lose 2 life.`),
+  // Explosion of Riches: only a reflexive ability after a "may draw" takes a random target.
+  'noun.target-opponent-at-random': spell(
+    (e) =>
+      `Draw a card, then each other player may draw a card. Whenever a card is drawn this way, ~ deals 5 damage to ${e}.`,
+  ),
   'noun.each-permanent-of-target-player': spell((e) => `Goad ${e}.`),
   'noun.group-of-target-player': spell((e) => `${cap(e)} get +1/+1 until end of turn.`),
   'noun.all-nonland-they-control': spell(() => `All nonland permanents they control phase out.`),

@@ -1325,11 +1325,31 @@ export function declareTargets(
   upToMonstrousX = false,
   /** Bladegriff Prototype (CR 603.3d): only the one target slot of a triggered ability with no modes whose event is about a player can be chosen by that player. */
   chosenByAllowed = false,
+  /** Explosion of Riches (CR 115.1, 603.3d): only the one player slot of a reflexive ability can be filled at random as the ability goes on the stack. */
+  randomAllowed = false,
 ): Map<string, TargetKind> {
   const declared = new Map<string, TargetKind>();
   if (specs === undefined) return declared;
   specs.forEach((spec, i) => {
     const p = `${path}[${i}]`;
+    if (spec.random !== undefined) {
+      if (
+        spec.random !== true ||
+        !randomAllowed ||
+        specs.length !== 1 ||
+        spec.what?.kind !== 'player' ||
+        spec.what.filter !== 'opponent' ||
+        spec.min !== undefined ||
+        spec.max !== undefined ||
+        spec.chosenBy !== undefined
+      ) {
+        issue(
+          out,
+          `${p}.random`,
+          'random is true, for the one "target opponent" slot of a reflexive ability, with no min or max',
+        );
+      }
+    }
     if (spec.chosenBy !== undefined) {
       if (
         spec.chosenBy !== 'triggerPlayer' ||
@@ -2436,6 +2456,10 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
           "'discardedThisWay' needs a discard effect before it in the same sequence",
         );
       }
+      // CR 202.3 (Scythe Specter): the greatest mana value is among cards, which a discarded hand with no card does not give.
+      if (sel.greatest !== undefined && (sel.greatest !== true || sel.hand === true)) {
+        issue(out, `${path}.greatest`, "'greatest' is true and does not go with 'hand'");
+      }
       // CR 101.4, 102.2 (Snort): `of` names the group the players are of.
       if (
         sel.of !== undefined &&
@@ -2691,6 +2715,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   countersPut: 'an addCounters effect',
   discardedInstantOrSorcery: 'a discard effect',
   discardedMost: 'a discard effect',
+  discardedGreatest: 'a discard effect',
   damageDealt: 'a dealDamage effect',
   excessDamageDealt: 'a dealDamage effect',
   countersRemoved: 'a removeAllCounters, removeChosenCounters or removeCounters effect',
@@ -2743,6 +2768,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
       'discardedValue',
       'discardedInstantOrSorcery',
       'discardedMost',
+      'discardedGreatest',
       'discardedTypeCount',
       'landCardsToGraveyard',
     ];
@@ -12033,7 +12059,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         if (e.ifMovedMatches !== undefined) {
           checkFilter(e.ifMovedMatches, `${path}.ifMovedMatches`, out);
         }
-      } else if (scope.mayAvailable !== true) {
+      } else if (scope.mayAvailable !== true && e.perThisWay !== true) {
         issue(
           out,
           path,
@@ -12057,7 +12083,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           e.ifThisWay !== 'exiledNonland' &&
           e.ifThisWay !== 'discardedNonland' &&
           e.ifThisWay !== 'discarded' &&
-          e.ifThisWay !== 'countersPut'
+          e.ifThisWay !== 'countersPut' &&
+          e.ifThisWay !== 'cardsDrawn'
         ) {
           issue(out, `${path}.ifThisWay`, `unknown count ${JSON.stringify(e.ifThisWay)}`);
         } else if (!(scope.thisWay ?? []).includes(e.ifThisWay)) {
@@ -12065,6 +12092,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             out,
             `${path}.ifThisWay`,
             'ifThisWay needs the effect that counts it before the reflexive trigger in the same sequence',
+          );
+        }
+      }
+      // CR 603.12 (Explosion of Riches): one ability for each card drawn this way, so it counts the cards drawn.
+      if (e.perThisWay !== undefined) {
+        if (e.perThisWay !== true)
+          issue(out, `${path}.perThisWay`, 'perThisWay must be true when present');
+        if (e.ifThisWay !== 'cardsDrawn') {
+          issue(
+            out,
+            `${path}.perThisWay`,
+            'one ability for each card drawn this way counts the cards drawn (ifThisWay cardsDrawn)',
           );
         }
       }
@@ -12078,6 +12117,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         out,
         true,
         scope.sacrificedEarlier === true ? true : e.ifThisWay === 'discarded' ? 'discarded' : false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        e.perThisWay === true,
       );
       // Issue 89 (CR 603.12, 400.7j): "Create a token. When you do, return ... attached to that token": the ability carries the objects the resolution before it made.
       if (e.carriesMoved !== undefined) {

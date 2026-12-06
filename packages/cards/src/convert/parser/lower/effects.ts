@@ -2128,8 +2128,14 @@ function playerVerb(
           rule: clause.rule,
         };
       }
-      // CR 701.9, 101.4 (Plaguecrafter): "each player who can't discards a card": the players choose in turn and the cards go together.
-      if (verb === 'discard' && player.value.kind === 'couldntSacrificeThisWay') {
+      // CR 701.9, 101.4 (Plaguecrafter): "each player who can't discards a card": the players choose in turn and the cards go together. Scythe Specter: "each opponent discards a card.
+      // Each player who discarded a card with the greatest mana value among cards discarded this way ...": nobody sees what the others chose before choosing (ruling 2011-09-22).
+      if (
+        verb === 'discard' &&
+        (player.value.kind === 'couldntSacrificeThisWay' ||
+          (ctx.discardTogether &&
+            (player.value.kind === 'eachOpponent' || player.value.kind === 'eachPlayer')))
+      ) {
         const blocked = missingFeatures(['selector:discardTogether']);
         if (blocked.length > 0) return failure(clause, blocked);
         return {
@@ -3613,6 +3619,25 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
         rule: clause.rule,
       };
     },
+  },
+  {
+    // "Each other player may draw a card." (Explosion of Riches, CR 608.2d, 101.4, 121.1): each opponent, in turn order, is asked; the answers come first and the draws after the last
+    // one. The engine's `playersMay` of a `draw` the player asked does as "you".
+    head: 'opponentsMayDraw',
+    id: 'lower.opponents-may-draw',
+    needs: ['effect:playersMay', 'effect:draw'],
+    lower: (clause) => ({
+      ok: true,
+      value: [
+        {
+          kind: 'playersMay',
+          players: { kind: 'eachOpponent' },
+          effect: { kind: 'draw', player: { kind: 'you' }, count: 1 },
+          runsAs: 'chooser',
+        },
+      ],
+      rule: clause.rule,
+    }),
   },
   DAMAGE,
   simple('destroy'),
