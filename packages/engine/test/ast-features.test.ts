@@ -352,6 +352,7 @@ describe('the dimensions', () => {
       'opponentsCantWin',
       'cantAttackItsOwner',
       'cantGainLife',
+      'cantActivateLoyaltyAbilities',
       // CR 614.10: "If an opponent would begin an extra turn, that player skips that turn instead."
       'opponentsSkipExtraTurns',
       'drawLimit',

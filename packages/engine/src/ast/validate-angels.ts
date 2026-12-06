@@ -669,6 +669,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
         );
       }
       return true;
+    case 'cantActivateLoyaltyAbilities':
     case 'damageCantBePrevented':
     case 'damageAsThoughWither':
       return true;
