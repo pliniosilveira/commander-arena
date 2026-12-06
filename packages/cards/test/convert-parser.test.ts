@@ -1573,6 +1573,8 @@ describe('unmatched abilities', () => {
       'effect.choose-reveal-put-all-hand',
       'effect.look-put-attacking-return',
       'effect.reveal-put-one-battlefield',
+      'effect.reveal-that-many-take-hand',
+      'effect.look-top-x-may-put-battlefield-rest-bottom',
       'effect.look-top-x-one-on-top',
       'effect.look-top-land-else-hand',
       'effect.look-top-land-may-battlefield',
