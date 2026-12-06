@@ -45,6 +45,7 @@ import { SYNTHETIC_COMMANDER_TRIGGER_LIST } from './synthetic-commander-triggers
 import { SYNTHETIC_COMMANDER_LIST } from './synthetic-commanders';
 import { SYNTHETIC_CONTROL_LIST } from './synthetic-control';
 import { SYNTHETIC_COPY_LIST } from './synthetic-copies';
+import { SYNTHETIC_COPY_ABILITY_LIST } from './synthetic-copy-ability';
 import { SYNTHETIC_COST_LIST } from './synthetic-costs';
 import { SYNTHETIC_COUNCIL_LIST } from './synthetic-council';
 import { SYNTHETIC_COUNTER_DOUBLING_LIST } from './synthetic-counter-doubling';
@@ -698,6 +699,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_QUICK_DRAW_LIST,
   ...SYNTHETIC_DAYNIGHT_LIST,
   ...SYNTHETIC_LIFE_COST_LIST,
+  ...SYNTHETIC_COPY_ABILITY_LIST,
 ];
 
 export const SYNTHETIC_CARDS: Readonly<Record<string, CardDefinition>> = Object.fromEntries(

@@ -990,6 +990,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activatesAbilityX',
     // Avalanche of Sector 7: "an opponent activates an ability of an artifact they control" (`activatesAbility` with `ofSource`).
     'activatesAbilityOfSource',
+    // Ashnod the Uncaring: "if one or more permanents were sacrificed to activate it" (`activatesAbility` with `sacrificedAsCost`).
+    'activatesAbilitySacrificed',
     // Flourishing Defenses: "Whenever a -1/-1 counter is put on a creature" (`countersAdded` with `each`).
     'countersAddedEach',
     // Bold Plagiarist: "Whenever an opponent puts one or more counters on a creature they control" (`countersAdded` with `by` "opponent" and `byControls`),
@@ -2968,6 +2970,8 @@ export const TRIGGER_FEATURES = [
   'activatesAbilityX',
   /** "Whenever an opponent activates an ability of an artifact they control" (CR 602.2, 603.2): the engine's `activatesAbility` with `ofSource`. */
   'activatesAbilityOfSource',
+  /** "Whenever you activate an ability, if one or more permanents were sacrificed to activate it" (CR 602.2b, 603.4): the engine's `activatesAbility` with `sacrificedAsCost`. */
+  'activatesAbilitySacrificed',
   /** "Whenever a -1/-1 counter is put on a creature" (CR 122.6, 603.2): the engine's `countersAdded` with `each`, once for each counter. */
   'countersAddedEach',
   /** "Whenever an opponent puts one or more counters on a creature they control" (CR 122.6, 109.4): the engine's `countersAdded` with `by` "opponent" and `byControls`. */
@@ -4726,6 +4730,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   entersFromGraveyard: true,
   activatesAbilityX: true,
   activatesAbilityOfSource: true,
+  activatesAbilitySacrificed: true,
   countersAddedEach: true,
   countersAddedByOpponent: true,
   lifeLostBatch: true,

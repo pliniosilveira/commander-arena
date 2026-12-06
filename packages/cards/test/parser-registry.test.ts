@@ -1903,6 +1903,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Whenever you cast an instant or sorcery spell or activate an ability, if ${e}, copy that spell or ability.`,
   ),
+  // Ashnod the Uncaring: the intervening "if" of the activation trigger.
+  'condition.sacrificed-to-activate': permanent(
+    (e) =>
+      `Whenever you activate an ability of an artifact or creature that isn't a mana ability, if ${e}, you may copy that ability. You may choose new targets for the copy.`,
+  ),
   // Issue 100 (Baral and Kari Zev): "you cast your first instant or sorcery spell each turn".
   'trigger.cast-first-of-kind': whenever,
   'trigger.enters-one-or-more-creatures': whenever,

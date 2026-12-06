@@ -97,6 +97,7 @@ import { RECURSION_CONDITION_RULES } from './recursion';
 import { REVOLT_CONDITION_RULES } from './revolt';
 import { RING_TEMPTED_CONDITION_RULES } from './ring-tempted';
 import { SACRIFICED_THIS_TURN_CONDITION_RULES } from './sacrificed-this-turn';
+import { SACRIFICED_TO_ACTIVATE_CONDITION_RULES } from './sacrificed-to-activate';
 import { SELF_STATE_CONDITION_RULES } from './self-state';
 import { SPELLS_CAST_CONDITION_RULES } from './spells-cast';
 import { SUBJECT_GREATER_CONDITION_RULES } from './subject-greater';
@@ -732,6 +733,8 @@ export const CONDITION_RULES = [
   ...NOT_CAST_CONDITION_RULES,
   // Quandrix Unlimited deck, group I: "if that spell's mana cost or that ability's activation cost contains {X}".
   ...UNBOUND_I_CONDITION_RULES,
+  // Ashnod the Uncaring: "if one or more permanents were sacrificed to activate it".
+  ...SACRIFICED_TO_ACTIVATE_CONDITION_RULES,
   // D-518, D-520 (Hylda deck, group 2): "there are four or more card types among cards in your graveyard", "enchanted creature is untapped".
   ...HYLDA_G2_CONDITION_RULES,
   // Lorehold Spirit deck, group 1 (issue 86): "you search your library this way".

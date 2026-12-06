@@ -1184,6 +1184,7 @@ export function lowerCondition(
         : ok({ kind: 'ringBearerChosen', other: true });
     }
     case 'costContainsX':
+    case 'sacrificedToActivate':
     case 'notDeclaredAttacker':
     case 'youAreDefendingPlayer':
     case 'damageDealtByType':
