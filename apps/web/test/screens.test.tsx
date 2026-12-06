@@ -17,7 +17,7 @@ import { GameOver } from '../src/ui/screens/GameOver';
 import { lossReason, outcomeFor } from '../src/ui/screens/game-over-model';
 import { HonestyBanner } from '../src/ui/screens/HonestyBanner';
 import { honestyLines } from '../src/ui/screens/honesty-model';
-import { Menu } from '../src/ui/screens/Menu';
+import { Menu, SPONSOR_URL } from '../src/ui/screens/Menu';
 import {
   defaultDecks,
   matchesColorFilter,
@@ -102,6 +102,9 @@ describe('Menu', () => {
     expect(out).not.toContain(snapshot.name);
     expect(out).toContain('How to play this build');
     expect(out).not.toContain('<details open');
+    // The support line opens the sponsors page in a new tab and says it unlocks nothing.
+    expect(out).toContain(`href="${SPONSOR_URL}" target="_blank" rel="noopener noreferrer"`);
+    expect(out).toContain('it unlocks nothing in the game');
     expect(out).not.toMatch(/<button[^>]*disabled=""[^>]*>Start game/);
   });
 

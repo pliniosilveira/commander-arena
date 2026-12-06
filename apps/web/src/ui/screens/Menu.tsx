@@ -42,6 +42,9 @@ export const HOW_TO_PLAY: readonly string[] = [
   'Arrows on the screen point from a spell on the stack to its targets.',
 ];
 
+/** The owner's GitHub Sponsors page. Sponsoring unlocks nothing: the game is free for everyone (Fan Content Policy). */
+export const SPONSOR_URL = 'https://github.com/sponsors/pliniosilveira';
+
 export function Menu() {
   const actions = useActions();
   const precons = usePrecons();
@@ -309,6 +312,14 @@ export function Menu() {
       </details>
 
       <GameHistoryCard />
+
+      <p className="scr-help scr-support" data-testid="support-line">
+        Commander Arena is free for everyone. If you enjoy it, you can{' '}
+        <a href={SPONSOR_URL} target="_blank" rel="noopener noreferrer">
+          support the project on GitHub Sponsors
+        </a>
+        . Sponsoring is a thank-you: it unlocks nothing in the game.
+      </p>
 
       {step === 'challenge-pick' && (
         <ChallengeDialog
