@@ -2977,7 +2977,7 @@ export type IrStaticEffect =
    * "Each Sliver creature card in your graveyard has encore {X}, where X is its mana value." (issue 133, CR 702.141a, 613.1f): the creature cards of `cards` in the graveyard of the controller
    * (the statement's subject, `you`) have Encore with the cost the mana value of the card.
    */
-  | { readonly kind: 'graveyardEncore'; readonly cards: IrNoun }
+  | { readonly kind: 'graveyardEncore'; readonly cards: IrNoun; readonly cost?: 'manaCost' }
   /**
    * "Each creature card in your graveyard that's a Cleric, Rogue, Warrior, and/or Wizard has unearth {1}{B}." (Solemn Doomguide, CR 702.84a, 613.1f): the cards of `cards` in the graveyard of
    * the controller (the statement's subject, `you`) have Unearth with the plain mana cost `cost`.
