@@ -4052,6 +4052,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'notCast' ||
         kind === 'discardedCardHasKeyword' ||
         kind === 'costContainsX' ||
+        kind === 'sacrificedToActivate' ||
         kind === 'unlessReturn' ||
         kind === 'diesThisWay' ||
         kind === 'thePlayerIs' ||

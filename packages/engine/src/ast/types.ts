@@ -7625,6 +7625,13 @@ export type Trigger =
        * "Copy the next loyalty ability you activate this turn" (CR 606.2, 602.2, Jaya's Phoenix): only a loyalty ability, an activated ability with a loyalty symbol in its cost.
        */
       readonly loyalty?: true;
+      /**
+       * "Whenever you activate an ability of an artifact or creature that isn't a mana ability, if one or more permanents were sacrificed to activate it" (Ashnod the Uncaring, CR 602.2b,
+       * 118.3, 701.21a, 603.4): only an ability whose activation cost had a sacrifice that was paid (`StackData.sacrificedAsCost` of the ability on the stack is not empty). A permanent
+       * sacrificed to pay a mana ability's cost (a Treasure for mana, CR 605.3a) is no cost of this ability and does not count. The condition is about the event itself, so it is read as
+       * the ability is activated.
+       */
+      readonly sacrificedAsCost?: true;
     }
   | { readonly kind: 'upkeep'; readonly whose: 'you' | 'each' }
   | { readonly kind: 'endStep'; readonly whose: 'you' | 'each' }

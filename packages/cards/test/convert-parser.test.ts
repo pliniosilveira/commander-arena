@@ -793,6 +793,7 @@ describe('unmatched abilities', () => {
       'condition.not-put-with-this-ability',
       'condition.not-cast',
       'condition.cost-contains-x',
+      'condition.sacrificed-to-activate',
       'condition.card-types-among',
       'condition.host-is-tapped',
       'condition.searched-this-way',

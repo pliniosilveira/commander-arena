@@ -1760,7 +1760,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         }
       }
       if (t.kind === 'activatesAbility') {
-        for (const flag of ['xCost', 'anySource'] as const) {
+        for (const flag of ['xCost', 'anySource', 'sacrificedAsCost'] as const) {
           if (t[flag] !== undefined && t[flag] !== true) {
             issue(out, `${path}.${flag}`, 'must be true when present');
           }

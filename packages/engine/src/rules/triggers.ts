@@ -1337,6 +1337,15 @@ function matches(
       ) {
         return false;
       }
+      // CR 602.2b, 118.3, 701.21a, 603.4 (Ashnod the Uncaring): "if one or more permanents were sacrificed to activate it": a sacrifice paid as a cost of the ability itself (a permanent
+      // sacrificed for the mana of a mana ability, such as a Treasure, is a cost of that mana ability, CR 605.3a, and is not recorded here).
+      if (
+        trigger.kind === 'activatesAbility' &&
+        trigger.sacrificedAsCost === true &&
+        (subject?.stack?.sacrificedAsCost?.length ?? 0) === 0
+      ) {
+        return false;
+      }
       // CR 606.2, 602.2 (Jaya's Phoenix): "the next loyalty ability you activate": an activated ability with a loyalty symbol in its cost.
       if (
         trigger.kind === 'activatesAbility' &&
