@@ -254,9 +254,20 @@ test('the preview of a modal double-faced card in the hand turns to its back fac
   }).toPass();
 
   // Another card of the hand takes the panel; the double-faced card is face up again when it comes back.
-  await page.locator('.board-hand-card').filter({ hasNotText: 'Ridge Drake' }).first().hover();
-  await expect(cardName).not.toHaveText(/Ridge/);
-  await handCard(page, 'Ridge Drake').first().hover();
-  await expect(cardName).toHaveText('Ridge Drake');
+  // Each hover is made again from outside the hand until the panel answers (see above).
+  await expect(async () => {
+    await page.mouse.move(0, 0);
+    await page
+      .locator('.board-hand-card')
+      .filter({ hasNotText: 'Ridge Drake' })
+      .first()
+      .hover({ position: { x: 6, y: 30 } });
+    await expect(cardName).toBeVisible({ timeout: 1500 });
+    await expect(cardName).not.toHaveText(/Ridge/, { timeout: 1500 });
+  }).toPass();
+  await expect(async () => {
+    await hoverCard();
+    await expect(cardName).toHaveText('Ridge Drake', { timeout: 1500 });
+  }).toPass();
   expect(errors).toEqual([]);
 });
