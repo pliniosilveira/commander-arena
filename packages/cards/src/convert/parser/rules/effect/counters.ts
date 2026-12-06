@@ -270,6 +270,30 @@ const DOUBLE_COUNTER_OPERANDS = [
 ] as const;
 
 /**
+ * "that creature" (Sword of Hours: "whenever equipped creature deals combat damage, ... double the number of +1/+1 counters on that creature", CR 608.2c): the creature the trigger is about,
+ * bound like "it". Read only here, where nothing else a "that creature" could mean follows "counters on".
+ */
+const THAT_CREATURE: Parser<IrNoun> = (ctx, pos) => {
+  const r = spanned(pattern(/that creature(?![\p{L}\p{N}'’])/iu))(ctx, pos);
+  return r.ok
+    ? {
+        ok: true,
+        value: {
+          kind: 'noun',
+          det: 'anaphor',
+          filter: { raw: 'that creature' },
+          upTo: false,
+          plural: false,
+          other: false,
+          span: r.value.span,
+          rule: 'effect.double-counters',
+        },
+        pos: r.pos,
+      }
+    : r;
+};
+
+/**
  * `effect.double-counters`: "double the number of +1/+1 counters on target creature you control" (CR 701.10 Double, 122.6): each object gets as
  * many more counters of the kind as it has as the effect resolves. The counters are put by the controller of the spell or ability, so they go
  * through the same placement as "put a +1/+1 counter on" does. Not read: a doubling of a quantity that is not a counter kind ("double the
@@ -284,6 +308,7 @@ export const EFFECT_DOUBLE_COUNTERS = defineRule<Clauses>({
     'double the number of +1/+1 counters on target creature you control',
     'double the number of +1/+1 counters on ~',
     'double the number of +1/+1 counters on it',
+    'double the number of +1/+1 counters on that creature',
     'double the number of -1/-1 counters on target creature',
     'double the number of charge counters on ~',
     'double the number of +1/+1 counters on each creature you control',
@@ -300,6 +325,8 @@ export const EFFECT_DOUBLE_COUNTERS = defineRule<Clauses>({
     'double the number of +1/+1 counters',
     'double the +1/+1 counters on ~',
     'double the number of +1/+1 counters on ~ until end of turn',
+    'double the number of +1/+1 counters on that creatures',
+    'double the number of +1/+1 counters on that creature you control',
     'double the power and toughness of ~ until end of turn',
   ],
   parse: single(
@@ -325,7 +352,7 @@ export const EFFECT_DOUBLE_COUNTERS = defineRule<Clauses>({
         // "each kind of counter on target creature" (Ferrafor, CR 701.10, 122.1): every kind the object has, so no counter kind is named.
         map(pattern(/each kind of counter on /i), () => null),
       ),
-      operands(DOUBLE_COUNTER_OPERANDS, 'effect.double-counters'),
+      choice(operands(DOUBLE_COUNTER_OPERANDS, 'effect.double-counters'), THAT_CREATURE),
     ),
     ([, counter, objects]) => ({
       verb: 'doubleCounters',

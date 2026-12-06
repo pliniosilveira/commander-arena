@@ -155,7 +155,62 @@ export const REPLACEMENT_AS_ENTERS_REMOVE_ALL_COUNTERS = defineRule<IrAbility>({
   },
 });
 
+const ROLL_ID = 'replacement.as-enters-roll-dice';
+
+/**
+ * `replacement.as-enters-roll-dice`: "As ~ enters, roll X d6. ~ enters with a number of +1/+1 counters on it equal to the total of those results." (Neverwinter Hydra; CR 614.12, 706.1,
+ * 706.2, 107.3m, 122.6: as the permanent enters its controller rolls as many dice as the X of the spell it came from, and it enters with a +1/+1 counter for each point of the total.)
+ * The engine's `asEntersRollDice` and an `entersWithCounters` of `diceTotalAsEntered`. Not read: a number of dice other than X, a modifier, another counter than +1/+1, one sentence
+ * without the other, a die of fewer than two sides, "it" for "~" in the first sentence.
+ */
+export const REPLACEMENT_AS_ENTERS_ROLL_DICE = defineRule<IrAbility>({
+  id: ROLL_ID,
+  family: 'replacement',
+  leading: ['as'],
+  cites: [
+    'CR 614.12 (Replacement Effects)',
+    'CR 706.1 (Rolling a Die)',
+    'CR 706.2 (Rolling a Die)',
+    'CR 107.3m (Numbers and Symbols)',
+    'CR 122.6 (Counters)',
+  ],
+  examples: [
+    'As ~ enters, roll X d6. It enters with a number of +1/+1 counters on it equal to the total of those results.',
+    'As ~ enters the battlefield, roll X d6. ~ enters with a number of +1/+1 counters on it equal to the total of those results.',
+    'As ~ enters, roll X d20. It enters with a number of +1/+1 counters on it equal to the total of those results.',
+  ],
+  rejects: [
+    'As ~ enters, roll X d6.',
+    'As ~ enters, roll X d6. It enters with a number of +1/+1 counters on it equal to the total of those results',
+    'As ~ enters, roll two d6. It enters with a number of +1/+1 counters on it equal to the total of those results.',
+    'As ~ enters, roll X d1. It enters with a number of +1/+1 counters on it equal to the total of those results.',
+    'As ~ enters, roll X d6. It enters with a number of -1/-1 counters on it equal to the total of those results.',
+    'As ~ enters, roll X d6. It enters with a number of +1/+1 counters on it equal to the highest of those results.',
+    'As ~ enters, roll X d6 and add 2. It enters with a number of +1/+1 counters on it equal to the total of those results.',
+    'As ~ enters, roll X d6. Draw a card.',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /as ~ enters(?: the battlefield)?, roll X d(\d+)\. (?:it|~) enters with a number of \+1\/\+1 counters on it equal to the total of those results\./iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const sides = Number(r.value[1]);
+    if (!Number.isSafeInteger(sides) || sides < 2) return fail(ctx, pos);
+    const span = { start: pos, end: r.pos };
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'entersRollDice',
+      args: { sides: { kind: 'number', value: sides, span } },
+      optional: false,
+      span,
+      rule: ROLL_ID,
+    };
+    return { ok: true, value: replacement(ROLL_ID, span, event), pos: r.pos };
+  },
+});
+
 export const COUNTER_BLITZ_G_REPLACEMENT_RULES = [
   REPLACEMENT_AS_ENTERS_REMOVE_COUNTERS,
   REPLACEMENT_AS_ENTERS_REMOVE_ALL_COUNTERS,
+  REPLACEMENT_AS_ENTERS_ROLL_DICE,
 ].map(quietly);

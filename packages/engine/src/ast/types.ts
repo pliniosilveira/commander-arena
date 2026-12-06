@@ -9809,6 +9809,12 @@ export type Condition =
    */
   | { readonly kind: 'dieResult'; readonly compare: NumberComparison }
   /**
+   * "If the result is greater than the damage dealt" (Sword of Hours, CR 706.2, 706.3b): the result of the latest `rollDie` of this resolution is strictly more than the amount `than`
+   * (an amount read as the condition is: `triggerDamage` in a trigger about damage dealt, or a number). Only in a `conditional` after a `rollDie` of the same sequence (`validateCard`
+   * checks it); false if no die was rolled.
+   */
+  | { readonly kind: 'dieResultAbove'; readonly than: Amount }
+  /**
    * "If you win" after "clash with an opponent" (CR 701.30d): the controller won the latest `clash` of this resolution. Only in a `conditional` or a `repeatWhile` after a `clash` of the
    * same sequence (`validateCard` checks it); false if no clash happened.
    */
@@ -9987,7 +9993,12 @@ export type Replacement =
          * "... where X is twice the number of counters removed this way" (Sin, Unending Cataclysm, CR 614.12, 122.1): the counters the controller took off permanents as it entered
          * (`asEntersRemoveCounters` on the same face), multiplied by `times` (2 or more; 1 when absent). 0 for a permanent that removed none.
          */
-        | { readonly kind: 'countersRemovedAsEntered'; readonly times?: number };
+        | { readonly kind: 'countersRemovedAsEntered'; readonly times?: number }
+        /**
+         * "... a number of +1/+1 counters on it equal to the total of those results" (Neverwinter Hydra, CR 614.12, 706.2): the total of the dice the permanent rolled as it entered
+         * (`asEntersRollDice` on the same face), 0 for one that rolled none.
+         */
+        | { readonly kind: 'diceTotalAsEntered' };
       /**
        * "This permanent escapes with a +1/+1 counter" (CR 702.138c, D-124): the counters are put on it only if it
        * escaped, i.e. its spell was cast from a graveyard for its escape cost. Only on a face with an escape cost.
@@ -10049,6 +10060,12 @@ export type Replacement =
        */
       readonly except?: Color;
     }
+  /**
+   * "As this creature enters, roll X d6" (Neverwinter Hydra, CR 614.12, 706.1, 706.2, 107.3m): as the permanent enters, its controller rolls X dice of `sides` sides, X being the X of the
+   * spell it came from (no dice for a permanent that was not cast, CR 107.3g). The dice are rolled one after the other (`dieRolled` events) and the total of the results is what an
+   * `entersWithCounters` of `diceTotalAsEntered` reads. Only on a face whose mana cost has an {X}.
+   */
+  | { readonly kind: 'asEntersRollDice'; readonly sides: number }
   /**
    * "As this creature enters, remove all counters from any number of artifacts, creatures, and enchantments" (Sin, Unending Cataclysm, CR 614.12, 122.1): before the permanent
    * enters, its controller chooses any number (none included) of the permanents on the battlefield that `filter` matches, those of every player; every counter of every kind on each

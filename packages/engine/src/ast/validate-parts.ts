@@ -5455,12 +5455,13 @@ export function checkCondition(
         `${c.kind} reads the vote earlier in the same resolution: it is only valid in a conditional effect after a vote of the same sequence`,
       );
       break;
+    case 'dieResultAbove':
     case 'dieResult':
       // D-271, CR 706.2: the result of a die is read in the `conditional` effect after the roll (`checkEffectCondition`), nowhere else.
       issue(
         out,
         path,
-        'dieResult reads the die rolled earlier in the same resolution: it is only valid in a conditional effect after a rollDie of the same sequence',
+        `${c.kind} reads the die rolled earlier in the same resolution: it is only valid in a conditional effect after a rollDie of the same sequence`,
       );
       break;
     case 'thisAttackedThisTurn':
@@ -7234,6 +7235,17 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
       }
       break;
     }
+    case 'dieResultAbove':
+      // CR 706.2, 706.3b (Sword of Hours): "if the result is greater than the damage dealt": the die rolled earlier in the same sequence against an amount.
+      if (scope.dieSides === undefined) {
+        issue(
+          out,
+          path,
+          'dieResultAbove needs a rollDie before it in the same sequence (the result of the roll is what it reads)',
+        );
+      }
+      checkAmount(c.than, `${path}.than`, scope, out);
+      break;
     case 'paired':
       // D-286 (CR 702.95b): the permanent the ability belongs to is paired; a spell is not a permanent, so it never is.
       if (scope.owner !== 'ability') {
@@ -10956,6 +10968,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           out,
           `${path}.filter`,
           'the cards are in the library: no zone, controller, owner, stackKind, other, or anything read from the game',
+        );
+      }
+      // Bag of Tricks (CR 706.2, 202.3): "a creature card with mana value equal to the result": the die rolled earlier in the same sequence.
+      if (kindOf(e.filter?.manaValueAtMost) === 'dieResult' && scope.dieSides === undefined) {
+        issue(
+          out,
+          `${path}.filter.manaValueAtMost`,
+          'dieResult needs a rollDie before it in the same sequence (the result of the roll is what it reads)',
         );
       }
       if (!isOneOf(e.put, ['battlefield', 'hand', 'exile', 'graveyard', 'none'])) {

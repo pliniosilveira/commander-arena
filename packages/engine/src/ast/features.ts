@@ -1189,6 +1189,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'asEntersChoose',
     // Sin, Unending Cataclysm: "As this enters, remove all counters from any number of artifacts, creatures, and enchantments".
     'asEntersRemoveCounters',
+    // Neverwinter Hydra: "As this creature enters, roll X d6".
+    'asEntersRollDice',
     // D-133: "If a nontoken creature an opponent controls would die, instead exile it and create a token".
     'wouldDie',
     // Issue 102 (Dauthi Voidwalker): "If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it".
@@ -1988,6 +1990,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'thisAttackedThisTurn',
     // D-271: "if the result is 1" (after a die roll), "if this card is in your graveyard".
     'dieResult',
+    // Sword of Hours (CR 706.2): "if the result is greater than the damage dealt".
+    'dieResultAbove',
     // CR 701.30d: "If you win" after a clash.
     'clashWon',
     // CR 701.38a: "If time gets more votes", "if the vote is tied" after a vote.
@@ -3595,6 +3599,8 @@ export const CONDITION_KINDS = [
   'thisAttackedThisTurn',
   /** "If the result is 1" after a die roll (CR 706.2, D-271): the engine's `dieResult`. */
   'dieResult',
+  /** "If the result is greater than the damage dealt" (Sword of Hours, CR 706.2): the engine's `dieResultAbove`. */
+  'dieResultAbove',
   /** "If you win" after a clash (CR 701.30d): the engine's `clashWon`. */
   'clashWon',
   /** "If time gets more votes" after a vote (CR 701.38a): the engine's `voteMost`. */
@@ -4808,6 +4814,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   asTurnedFaceUp: true,
   asEntersChoose: true,
   asEntersRemoveCounters: true,
+  asEntersRollDice: true,
   wouldDie: true,
   exileInsteadOfOpponentGraveyard: true,
   lifeGainBonus: true,

@@ -151,19 +151,39 @@ export const REVEAL_UNTIL: Lowering<IrClause, Effects> = {
   head: 'revealUntil',
   id: 'lower.reveal-until',
   needs: ['effect:revealUntil'],
-  lower(clause) {
+  lower(clause, ctx) {
     const card = arg(clause, 'card');
     const to = arg(clause, 'to');
     if (card?.kind !== 'noun' || to?.kind !== 'zoneSpec') return failure(clause);
     if (to.zone !== 'battlefield' && to.zone !== 'hand') return failure(clause);
-    const filter = lowerFilter({ ...card, filter: withoutZone(card.filter) });
-    if (!filter.ok) return filter;
+    // Bag of Tricks (CR 706.2, 202.3): "with mana value equal to the result": exactly the result of the die the text rolled before; without a roll before it it is no card of the text.
+    const { manaValueIsDieResult, ...plain } = card.filter;
+    const byResult = manaValueIsDieResult === true;
+    if (byResult) {
+      const blocked = missingFeatures([
+        'amount:dieResult',
+        'selector:manaValueAtMost',
+        'selector:manaValueExact',
+      ]);
+      if (blocked.length > 0)
+        return { ok: false, needs: blocked, at: card.span, rule: clause.rule };
+      if (ctx.dieSides === null) return failure(clause);
+    }
+    const lowered = lowerFilter({ ...card, filter: withoutZone(plain) });
+    if (!lowered.ok) return lowered;
+    const filter = byResult
+      ? {
+          ...lowered.value,
+          manaValueAtMost: { kind: 'dieResult' as const },
+          manaValueExact: true as const,
+        }
+      : lowered.value;
     return {
       ok: true,
       value: [
         {
           kind: 'revealUntil',
-          filter: filter.value,
+          filter,
           put: to.zone,
           ...(to.tapped === true && to.zone === 'battlefield' ? { tapped: true as const } : {}),
         },

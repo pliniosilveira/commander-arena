@@ -255,6 +255,16 @@ export function lowerCondition(
         compare: { cmp: test.compare.cmp, value: test.compare.value },
       });
     }
+    case 'dieResultAbove': {
+      // CR 706.2, 706.3b (Sword of Hours): "the result is greater than the damage dealt": the die the text rolled before this condition against the amount `than` (the damage of the
+      // trigger's event, which `validateCard` checks the trigger carries). No roll before it in the text, no condition.
+      const blocked = missingFeatures(['condition:dieResultAbove']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.dieSides === null || ctx?.dieSides === undefined) return failure(c, []);
+      const than = lowerAmount(test.than, ctx, c.rule);
+      if (!than.ok) return than;
+      return ok({ kind: 'dieResultAbove', than: than.value });
+    }
     case 'ownsAndControlsNamed': {
       // CR 701.42a, 603.4 (D-278): "if you both own and control ~ and a creature named X" is read only as the intervening "if" of a triggered ability, and
       // leaves the name for the "exile them, then meld them" that follows (which is the only instruction it is read with).
@@ -1365,6 +1375,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:spellsCastLastTurn',
   'condition:attackedWithCreaturesThisTurn',
   'condition:dieResult',
+  'condition:dieResultAbove',
   'condition:thisInYourGraveyard',
   'condition:thisSuspended',
   'condition:thisOnBattlefield',

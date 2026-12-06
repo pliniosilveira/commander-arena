@@ -298,6 +298,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.as-enters-pay-life': asIs,
   'replacement.as-enters-remove-counters': asIs,
   'replacement.as-enters-remove-all-counters': asIs,
+  'replacement.as-enters-roll-dice': asIs,
   'static.self-chosen-type': asIs,
   'static.attached': asIs,
   'static.attached-keywords-if': asIs,
@@ -492,6 +493,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.library-cards-counted': spell(
     (e) => `Search your library for ${e}, put them into your hand, then shuffle.`,
+  ),
+  // Bag of Tricks: the mana value is the result of the die rolled before the reveal.
+  'noun.library-card-mana-value-result': spell(
+    (e) =>
+      `Roll a d8. Reveal cards from the top of your library until you reveal ${e}. Put that card onto the battlefield and the rest on the bottom of your library in a random order.`,
   ),
   'noun.library-card-mana-value-x': spell(
     (e) => `Search your library for ${e} and put it onto the battlefield.`,
@@ -1104,6 +1110,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'condition.die-result': spell((e) => `Roll a twenty-sided die. If ${e}, you gain 1 life.`),
   'condition.die-result-range': spell((e) => `Roll a twenty-sided die. If ${e}, you gain 1 life.`),
+  // Sword of Hours: the damage dealt is the damage of the trigger that rolled the die.
+  'condition.die-result-above-damage': permanent(
+    (e) => `Whenever ~ deals combat damage, roll a d12. If ${e}, you gain 1 life.`,
+  ),
   'condition.this-in-your-graveyard': permanent(
     (e) =>
       `At the beginning of your upkeep, if ${e}, roll a four-sided die. If the result is 1, return ~ from your graveyard to the battlefield.`,
