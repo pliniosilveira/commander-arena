@@ -4505,14 +4505,14 @@ export type Effect =
    * "The next instant or sorcery spell you cast this turn costs {X} less to cast" and "the next instant or sorcery spell you cast this turn has storm" (Kaza, Roil Chaser, Crackling
    * Spellslinger, Smoldering Stagecoach, issue 121, CR 601.2f, 118.7a, 702.40a, 702.85a, 611.2a): until end of turn, the first spell the controller of this effect casts that `spells`
    * describes (a spell being cast, as `costReduction`'s filter does: no zone) is changed. `lessGeneric` is read as this resolves (Kaza: "the number of Wizards you control as this ability
-   * resolves") and takes that much off the generic part of the spell's cost (CR 601.2f, 118.7a: never below zero); `grants` gives the spell the keyword (only storm and cascade, which
-   * work as the spell is cast: CR 702.40a, 702.85a). The effect is used up by the cast that matches (a spell that does not match leaves it for a later one) and ends with the turn.
+   * resolves") and takes that much off the generic part of the spell's cost (CR 601.2f, 118.7a: never below zero); `grants` gives the spell the keyword (storm and cascade, which
+   * work as the spell is cast: CR 702.40a, 702.85a; and undaunted, CR 702.125a: it takes {1} off for each opponent of the caster still in the game as the cost is determined). The effect is used up by the cast that matches (a spell that does not match leaves it for a later one) and ends with the turn.
    */
   | {
       readonly kind: 'nextSpellModifier';
       readonly spells: ObjectFilter;
       readonly lessGeneric?: Amount;
-      readonly grants?: 'storm' | 'cascade';
+      readonly grants?: 'storm' | 'cascade' | 'undaunted';
       /**
        * "The next spell of the chosen type you cast this turn can be cast as though it had flash" (Progenitor's Icon, CR 601.3b, 702.8a): the spell `spells` describes may be cast at
        * the timing of an instant (it gets no flash keyword). `chosenType` in `spells` reads the choice of the source as this resolves (CR 607.2d); the cast that matches uses it up.

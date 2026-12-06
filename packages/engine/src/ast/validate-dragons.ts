@@ -391,11 +391,16 @@ export function checkDragonsEffect(
       }
       if (e.lessGeneric !== undefined)
         checkAmount(e.lessGeneric, `${path}.lessGeneric`, scope, out);
-      if (e.grants !== undefined && e.grants !== 'storm' && e.grants !== 'cascade') {
+      if (
+        e.grants !== undefined &&
+        e.grants !== 'storm' &&
+        e.grants !== 'cascade' &&
+        e.grants !== 'undaunted'
+      ) {
         issue(
           out,
           `${path}.grants`,
-          'a spell is given storm or cascade only: the keywords that work as it is cast',
+          'a spell is given storm, cascade or undaunted only: the keywords that work as it is cast',
         );
       }
       return true;
