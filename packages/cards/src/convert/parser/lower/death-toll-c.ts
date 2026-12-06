@@ -68,6 +68,29 @@ const LOOK_TAKE_ONE_GRAVEYARD: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Reveal the top two cards of your library. Put one of them into your hand and the other into your graveyard." (Chrome Courier, CR 701.20a, 608.2c): the engine's `lookAtTop` of a
+ * reveal (both cards shown), exactly one card of any kind into the hand, the other into the graveyard.
+ */
+const REVEAL_TAKE_ONE_GRAVEYARD: Lowering<IrClause, Effects> = {
+  head: 'revealTakeOneGraveyard',
+  id: 'lower.reveal-take-one-graveyard',
+  needs: ['effect:lookAtTop'],
+  lower: (clause) => ({
+    ok: true,
+    value: [
+      {
+        kind: 'lookAtTop',
+        count: 2,
+        revealAll: true,
+        take: { filter: {}, max: 1, min: 1 },
+        rest: 'graveyard',
+      },
+    ],
+    rule: clause.rule,
+  }),
+};
+
+/**
  * "Put any number of land cards from your hand onto the battlefield tapped." (Wrenn and Seven, CR 608.2d, 110.2a): the engine's `moveToZone` of a `choose` selector of the cards of the
  * kind in the controller's hand, optional, with as many as the hand holds of that kind as the most (the amount is read as the effect runs); they enter under their control.
  */
@@ -104,5 +127,6 @@ const PUT_ANY_NUMBER_FROM_HAND: Lowering<IrClause, Effects> = {
 export const DEATH_TOLL_C_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_PUT_ALL_HAND,
   LOOK_TAKE_ONE_GRAVEYARD,
+  REVEAL_TAKE_ONE_GRAVEYARD,
   PUT_ANY_NUMBER_FROM_HAND,
 ];

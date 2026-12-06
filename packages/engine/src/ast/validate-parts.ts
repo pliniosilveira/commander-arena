@@ -5655,6 +5655,12 @@ function movesObjects(e: Effect): boolean {
     (e?.kind === 'lookAndSplit' && e.exile > 0) ||
     // D-658: the card a `lookAtTop` put onto the battlefield is "it" ("If an Equipment is put onto the battlefield this way, you may attach it to a creature you control").
     (e?.kind === 'lookAtTop' && e.take?.to === 'battlefield') ||
+    // Chrome Courier (CR 608.2c): "If you put an artifact card into your hand this way" after "Put one of them into your hand and the other into your graveyard": the card taken (one,
+    // `min` and `max` of 1) and the one that went to the graveyard are what `moved` names, read with `objectMatches` `inZone` `hand`.
+    (e?.kind === 'lookAtTop' &&
+      (e.take?.to === undefined || e.take.to === 'hand') &&
+      e.take?.min === 1 &&
+      e.take.max === 1) ||
     // D-327: the cards a `mill` put into a graveyard are "that card" ("Mill a card. You may play that card this turn.").
     e?.kind === 'mill' ||
     // Lorehold group 1: the card `exileFromTriggerCards` exiled is "it" ("If you do, you may cast it this turn").
