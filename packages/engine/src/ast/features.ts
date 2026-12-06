@@ -1288,6 +1288,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'anyCombinationAmount',
     // CR 106.1b, 107.3 (Hazel of the Rootbloom): "Add X mana in any combination of colors", X the number of permanents tapped for the cost.
     'anyCombinationTapped',
+    // CR 106.1b, 122.1 (Crucible of the Spirit Dragon): "Add X mana in any combination of colors", X the number of counters removed for the cost.
+    'anyCombinationRemoved',
     // CR 106.1, 122.1 (Mage-Ring Network): the mana once for each counter the cost of the same ability removed (`perCounterRemoved`).
     'perCounterRemoved',
     // "For each color among permanents you control, add one mana of that color." (`eachColorAmong`)
@@ -4853,6 +4855,7 @@ const MANA_PRODUCTION_TABLE: KindTable<ManaProduction['kind']> = {
   anyColorAmong: true,
   anyCombinationAmount: true,
   anyCombinationTapped: true,
+  anyCombinationRemoved: true,
   perCounterRemoved: true,
   eachColorAmong: true,
   producedType: true,

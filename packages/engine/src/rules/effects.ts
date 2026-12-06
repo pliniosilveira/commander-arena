@@ -1392,6 +1392,10 @@ function runEffect(
       // CR 106.1b, 608.2d (Xenagos, the Reveler): the controller chooses how many of the first color; the rest are the second (rules/choose-number.ts).
       const total = amountOf(state, effect.amount, ctx, targets);
       if (total <= 0) return done(state);
+      const restriction =
+        effect.spendOnly === undefined
+          ? null
+          : spendRestrictionOf({ spendOnly: effect.spendOnly } as ManaAbility);
       return done(
         state,
         [],
@@ -1403,6 +1407,9 @@ function runEffect(
             max: total,
             amount: null,
             manaSplit: effect.colors,
+            // CR 106.6 (Klauth): "Spend this mana only to cast spells".
+            ...(restriction === null ? {} : { restriction }),
+            ...(effect.staysUntilEndOfTurn === true ? { stays: true as const } : {}),
           },
         ],
       );

@@ -35,7 +35,7 @@ import type {
   Supertype,
 } from '../characteristics';
 import type { CardId, ObjectId, SeatId } from '../ids';
-import type { ManaColor, ManaObject } from '../mana/types';
+import type { ManaColor, ManaObject, ManaRestriction } from '../mana/types';
 import type { RngState } from '../rng/types';
 import type { ChosenTarget } from './chosen';
 import type { AttackTarget } from './combat-types';
@@ -2173,6 +2173,10 @@ export type Instruction =
        * with more colors listed, is asked again for the second, and so on, the last color taking what is left.
        */
       readonly manaSplit?: readonly ManaColor[];
+      /** `addManaCombination.spendOnly` (Klauth, CR 106.6): the restriction the mana of the combination carries. */
+      readonly restriction?: ManaRestriction;
+      /** `addManaCombination.staysUntilEndOfTurn` (Klauth, CR 500.5): the mana does not empty as steps and phases end. */
+      readonly stays?: true;
     }
   /**
    * "Behold a Dragon" (`behold`, CR 701.4, D-151): `seat` chooses a card in their hand or a permanent they control that `filter` matches
