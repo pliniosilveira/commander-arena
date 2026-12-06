@@ -30,6 +30,7 @@ import {
   readStoredOpponentCount,
   storeOpponentCount,
 } from './opponent-count';
+import { SupportBox } from './SupportBox';
 import './screens.css';
 
 export const HOW_TO_PLAY: readonly string[] = [
@@ -309,6 +310,8 @@ export function Menu() {
       </details>
 
       <GameHistoryCard />
+
+      <SupportBox />
 
       {step === 'challenge-pick' && (
         <ChallengeDialog

@@ -188,6 +188,10 @@ pnpm dev
 
 `CONTRIBUTING.md` explains how to contribute, `AGENTS.md` lists every command and the rules of the codebase, and the `docs/` folder holds the specification, the architecture, the roadmap and the rules coverage.
 
+## Support the project
+
+Enjoying Commander Arena? I build it in my spare time and it is free for everyone: every card, deck and feature is open to all. If it has earned a spot in your playgroup, please [tap for a little mana for the project](https://github.com/sponsors/pliniosilveira) on GitHub Sponsors. Sponsoring unlocks nothing in the game; the start screen has the same link.
+
 ## Credits
 
 - Card data and images: [Scryfall](https://scryfall.com).

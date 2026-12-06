@@ -26,6 +26,7 @@ import {
   pickRandomDeck,
   toggleColorFilter,
 } from '../src/ui/screens/menu-model';
+import { SPONSOR_URL } from '../src/ui/screens/SupportBox';
 import { StoreProvider } from '../src/ui/store-context';
 import { playableSnapshot, preconsOf } from './precons-helpers';
 
@@ -102,6 +103,11 @@ describe('Menu', () => {
     expect(out).not.toContain(snapshot.name);
     expect(out).toContain('How to play this build');
     expect(out).not.toContain('<details open');
+    // The support box opens the sponsors page in a new tab and says the game is free for everyone.
+    expect(out).toContain(`href="${SPONSOR_URL}" target="_blank" rel="noopener noreferrer"`);
+    expect(out).toContain('it is free for everyone');
+    expect(out).toContain('tap for a little mana for the project');
+    expect(out).toContain('data-testid="support-box"');
     expect(out).not.toMatch(/<button[^>]*disabled=""[^>]*>Start game/);
   });
 
@@ -239,6 +245,9 @@ describe('GameOver', () => {
     expect(out).not.toContain('Download replay');
     expect(out).toContain('Back to menu');
     expect(out).toContain('Keep looking at the board');
+    // The request for support, with the link to the sponsors page.
+    expect(out).toContain('data-testid="support-line"');
+    expect(out).toContain(`href="${SPONSOR_URL}" target="_blank" rel="noopener noreferrer"`);
   });
 
   test('a loss with the reason from the log', async () => {
