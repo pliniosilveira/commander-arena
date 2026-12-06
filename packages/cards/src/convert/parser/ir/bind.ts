@@ -426,7 +426,16 @@ class Binder {
                 this.ownerIsThatPlayer ||
                 // Thieving Amalgam (CR 701.40a): "you manifest the top card of that player's library": the library is another player's, never the subject's.
                 this.clauseVerb === 'manifest' ||
-                (this.inAmount && this.antecedents.some((x) => x.noun.ref === 'trigActor'))) &&
+                (this.inAmount && this.antecedents.some((x) => x.noun.ref === 'trigActor')) ||
+                // Wreck Hunter (CR 115.1, 608.2c): "choose target player. You create a Powerstone token for each card in that player's graveyard ...": in a counting phrase, "that player" is the
+                // player a sentence before chose as a target, and never the "you" that says who creates the tokens.
+                (this.inAmount &&
+                  this.antecedents.some(
+                    (x) =>
+                      x.kind === 'player' &&
+                      x.noun.det === 'target' &&
+                      x.noun.rule === 'noun.player',
+                  ))) &&
               a.noun.det === 'you' &&
               /^that (?:player|opponent)$/iu.test(noun.filter.raw.trim())
             ),

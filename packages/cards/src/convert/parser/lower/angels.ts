@@ -223,7 +223,9 @@ function lowerConditionalPrevention(
   ctx: LowerContext,
 ): LowerResult<readonly Ability[]> {
   const { subject } = ability.statement;
-  if (subject.det !== 'enchanted' && subject.det !== 'equipped') return failure(ability);
+  // Sanwell, Avenger Ace: "As long as an artifact creature you control is attacking, prevent all damage that would be dealt to ~.": the permanent itself.
+  const self = subject.det === 'self';
+  if (subject.det !== 'enchanted' && subject.det !== 'equipped' && !self) return failure(ability);
   if (effect.removeCounter !== undefined) return failure(ability);
   const blocked = missingFeatures([
     'ability:static',
@@ -232,7 +234,7 @@ function lowerConditionalPrevention(
   ]);
   if (blocked.length > 0) return failure(ability, blocked);
   ctx.staticCondition = true;
-  ctx.staticSubjectIsSelf = false;
+  ctx.staticSubjectIsSelf = self;
   const lowered = lowerCondition(condition, true, ctx);
   ctx.staticCondition = false;
   if (!lowered.ok) return lowered;
@@ -243,7 +245,7 @@ function lowerConditionalPrevention(
         kind: 'static',
         static: {
           kind: 'preventDamageToThis',
-          subject: { kind: 'attached' },
+          subject: self ? { kind: 'this' } : { kind: 'attached' },
           scope: effect.scope,
         },
         condition: lowered.value,

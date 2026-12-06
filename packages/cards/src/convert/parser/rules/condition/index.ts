@@ -118,6 +118,7 @@ import { VIRTUE_AURA_CONDITION_RULES } from './virtue-auras';
 import { VOTE_RESULT_CONDITION_RULES } from './vote-results';
 import { VRASKA_CONDITION_RULES } from './vraska';
 import { CONDITION_X_AT_LEAST } from './x-at-least';
+import { YOUR_PERMANENT_ATTACKING_CONDITION_RULES } from './your-creature-attacking';
 
 function amountOf(count: { value: number; span: Span }): IrAmount {
   return { kind: 'number', value: count.value, span: count.span };
@@ -630,6 +631,8 @@ export const CONDITION_RULES = [
   CONDITION_CONTROL_AT_LEAST,
   // Stage P31 (D-140): "you control the artifact with the greatest mana value or tied for the greatest mana value"; Primal Empathy: "you control a creature with the greatest power among creatures on the battlefield", before the plain "you control a creature" whose phrase is a prefix of it.
   ...ARTIFACT_CONDITION_RULES,
+  // Sanwell, Avenger Ace: "an artifact creature you control is attacking".
+  ...YOUR_PERMANENT_ATTACKING_CONDITION_RULES,
   CONDITION_CONTROL_A,
   CONDITION_CONTROL_AT_MOST,
   CONDITION_CONTROL_NONE,

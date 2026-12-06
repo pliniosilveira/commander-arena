@@ -78,7 +78,49 @@ export const AMOUNT_WHERE_X_EXILED_CREATURES = defineRule<IrAmount>({
   },
 });
 
+/**
+ * `amount.where-x-destroyed-creatures` (Phyrexian Rebirth): "where X is the number of creatures destroyed this way" (CR 107.3c, 608.2c, 701.8a): the creatures a destroy before it really
+ * destroyed (one that regenerated or was indestructible is not counted, CR 701.8b), tokens included. The engine's `thisWay` `destroyed`, read only where the lowering finds a `destroy` of
+ * creatures of the same text before it. Not read: another kind of permanent, another verb, "the number of creatures destroyed".
+ */
+export const AMOUNT_WHERE_X_DESTROYED_CREATURES = defineRule<IrAmount>({
+  id: 'amount.where-x-destroyed-creatures',
+  family: 'amount',
+  leading: ['where'],
+  cites: [
+    'CR 107.3c (Numbers and Symbols)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 701.8a (Destroy)',
+  ],
+  examples: ['where X is the number of creatures destroyed this way'],
+  rejects: [
+    'where X is the number of creatures destroyed',
+    'where X is the number of lands destroyed this way',
+    'where X is the number of creatures exiled this way',
+    'where X is the number of creature destroyed this way',
+    'X is the number of creatures destroyed this way',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/where X is the number of creatures destroyed this way(?![\p{L}\p{N}])/u)(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'thisWay',
+        what: 'destroyed',
+        words: ['creature'],
+        span: { start: pos, end: r.pos },
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const DISCARDED_TYPES_AMOUNT_RULES = [
   AMOUNT_FOR_EACH_CARD_TYPE_DISCARDED,
   AMOUNT_WHERE_X_EXILED_CREATURES,
+  AMOUNT_WHERE_X_DESTROYED_CREATURES,
 ];

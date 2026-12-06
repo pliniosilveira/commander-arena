@@ -266,6 +266,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     'token:Sorcerer Role',
     'token:Junk',
     'token:Blood',
+    'token:Powerstone',
     'token:custom',
     'token:copyOf',
     'token:copyExceptions',

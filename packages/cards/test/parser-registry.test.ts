@@ -729,6 +729,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.life-total': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.life-below-half-starting': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.this-tapped': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
+  'condition.your-permanent-is-attacking': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   // Azula deck (issue 597): "~ is attacking", the "while" of a cast trigger.
   'condition.this-attacking': permanent(
     (e) => `Whenever you cast a spell while ${e}, you gain 1 life.`,
@@ -890,6 +891,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cant-lose-win': asIs,
   'static.prevent-damage-to-attached': asIs,
   'static.prevent-damage-to-self': asIs,
+  'static.prevent-damage-to-self-while': asIs,
   'static.prevent-damage-around': asIs,
   'static.draw-limit': asIs,
   'static.combat-creature-limit': asIs,
@@ -1432,6 +1434,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.group-is-equipment': asIs,
   'static.graveyard-cards-have-flashback': asIs,
   'static.cards-have-keyword-from-mana-cost': asIs,
+  'static.graveyard-cards-have-encore-mana-cost': asIs,
   'static.subtype-cards-have-retrace': asIs,
   'static.subtype-cards-have-madness': asIs,
   'condition.resolved-times': permanent(
@@ -2227,6 +2230,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Put target creature on the bottom of its owner's library. ${cap(e)}.`,
   ),
   'amount.where-x-exiled-creatures': spell((e) => `Exile all creatures. Incubate X, ${e}.`),
+  'amount.where-x-destroyed-creatures': spell(
+    (e) =>
+      `Destroy all creatures, then create an X/X colorless Phyrexian Horror artifact creature token, ${e}.`,
+  ),
   'effect.incubate': spell((e) => `Exile all creatures. ${cap(e)}.`),
   // Adapt (issue 121): the keyword action stands as an instruction.
   'effect.adapt': permanent((e) => `When ~ enters, ${e}.`),

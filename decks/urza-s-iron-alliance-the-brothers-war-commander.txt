@@ -1,0 +1,95 @@
+Commander
+1x Urza, Chief Artificer
+
+Mainboard
+1x Alela, Artful Provocateur
+1x Ancient Den
+1x Angel of the Ruins
+1x Arcane Sanctum
+1x Arcane Signet
+1x Armix, Filigree Thrasher
+1x Ash Barrens
+1x Austere Command
+1x Azorius Chancery
+1x Azorius Signet
+1x Baleful Strix
+1x Bident of Thassa
+1x Bojuka Bog
+1x Bronze Guardian
+1x Chief of the Foundry
+1x Chrome Courier
+1x Command Tower
+1x Cranial Plating
+1x Darksteel Citadel
+1x Darksteel Juggernaut
+1x Despark
+1x Digsite Engineer
+1x Dimir Aqueduct
+1x Dimir Signet
+1x Etched Champion
+1x Etherium Sculptor
+1x Ethersworn Adjudicator
+1x Evolving Wilds
+1x Exotic Orchard
+1x Filigree Attendant
+1x Goldmire Bridge
+1x Hexavus
+1x Indomitable Archangel
+1x Kayla's Music Box
+1x Liquimetal Torque
+1x Losheel, Clockwork Scholar
+1x March of Progress
+1x Marionette Master
+1x Master of Etherium
+1x Mistvault Bridge
+1x Myr Battlesphere
+1x Noxious Gearhulk
+1x One with the Machine
+1x Orzhov Basilica
+1x Orzhov Signet
+1x Path of Ancestry
+1x Phyrexian Rebirth
+1x Prairie Stream
+1x Preordain
+1x Razortide Bridge
+1x Relic of Progenitus
+1x River of Tears
+1x Sai, Master Thopterist
+1x Sanwell, Avenger Ace
+1x Scholar of New Horizons
+1x Seat of the Synod
+1x Sharding Sphinx
+1x Sharuum the Hegemon
+1x Shimmer Dragon
+1x Skullclamp
+1x Skycloud Expanse
+1x Sol Ring
+1x Solemn Simulacrum
+1x Sphinx's Revelation
+1x Spire of Industry
+1x Steel Hellkite
+1x Steel Overseer
+1x Sunken Hollow
+1x Swiftfoot Boots
+1x Swords to Plowshares
+1x Tawnos, Solemn Survivor
+1x Tempered Steel
+1x Temple of Deceit
+1x Temple of Enlightenment
+1x Temple of Silence
+1x Teshar, Ancestor's Apostle
+1x Thopter Shop
+1x Thopter Spy Network
+1x Thought Monitor
+1x Thought Vessel
+1x Unbreakable Formation
+1x Urza's Ruinous Blast
+1x Vault of Whispers
+1x Vedalken Humiliator
+1x Vindicate
+1x Whirler Rogue
+1x Wire Surgeons
+1x Wreck Hunter
+3x Swamp
+4x Island
+4x Plains

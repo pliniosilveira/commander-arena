@@ -510,6 +510,7 @@ describe('supported feature gate', () => {
       'Sorcerer Role',
       'Junk',
       'Blood',
+      'Powerstone',
     ]);
     expect(SUPPORTED_FEATURES.triggerFeatures).toEqual([
       'interveningIf',

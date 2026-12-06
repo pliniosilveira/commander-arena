@@ -161,8 +161,9 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
   // D-324: "Put two of them into your hand" with only two cards that can be taken: the whole answer is forced, so nobody is asked.
   // Gonti (CR 406.3, 608.2d): "look at the top card of that player's library, then exile it face down": the one card is the whole answer, so nobody is asked; the permission to play it
   // lets the controller look at it (`mayPlay.lookAt`).
+  // Kayla's Music Box (CR 406.3, 607.2a): "look at the top card of your library, then exile it face down": one card that must be exiled is the whole answer too.
   const forced =
-    (ins.hidden === true || ins.unlinked === true) &&
+    (ins.hidden === true || ins.unlinked === true || to === 'exileFaceDown') &&
     (ins.min ?? 0) >= legal.length &&
     legal.length > 0;
   // `take.all`: "put all land cards from among them": every card that matches goes, with no question.

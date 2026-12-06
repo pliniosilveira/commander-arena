@@ -1115,6 +1115,12 @@ const PUT_ALL_REVEALED_HAND =
  */
 const PUT_HAND_REST_GRAVEYARD =
   /^put one of (?:them into your hand and the rest|those cards into your hand and the other) into your graveyard\.$/i;
+/**
+ * "When this creature enters, reveal the top two cards of your library. Put one of them into your hand and the other into your graveyard." (Chrome Courier, CR 701.20a, 608.2c): the
+ * second sentence says what is done with the two cards the first one reveals, so the two are one instruction (`effect.reveal-take-one-graveyard`).
+ */
+const PUT_ONE_OTHER_GRAVEYARD =
+  /^put one of them into your hand and the other into your graveyard\.$/i;
 const PUT_ONE_PILE =
   /^put one pile into your hand and the other (?:into your graveyard|on the bottom of your library in any order)\.$/i;
 /**
@@ -2037,6 +2043,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       a !== undefined &&
       b !== undefined &&
       ((said(a, REVEAL_THE_TOP) && said(b, PUT_ONE_AMONG_REST_GRAVEYARD)) ||
+        (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ONE_OTHER_GRAVEYARD)) ||
         (said(a, LOOK_TOP_X_WHERE) && said(b, IF_YOU_DO_ONE_ON_TOP_REST_BOTTOM)) ||
         (said(a, SHUFFLE_THEN_REVEAL) && said(b, IF_ITS_CARD_PUT_ONTO)) ||
         (said(a, CREATE_TOKENS) && said(b, TOKENS_HAVE_QUOTED_ABILITY)) ||

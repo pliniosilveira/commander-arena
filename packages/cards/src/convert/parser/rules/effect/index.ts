@@ -82,6 +82,7 @@ import { CONTROLLERS_MAY_EXILE_EFFECT_RULES } from './controllers-may-exile';
 import { COPY_ABILITY_COLORLESS_EFFECT_RULES } from './copy-ability-colorless';
 import { COPY_CAST_PAYING_EFFECT_RULES } from './copy-cast-paying';
 import { COPY_CHOSEN_TOKEN_EFFECT_RULES } from './copy-chosen-token';
+import { COPY_EACH_CHOSEN_EFFECT_RULES } from './copy-each-chosen';
 import { COPY_ONE_OF_THEM_EFFECT_RULES } from './copy-one-of-them';
 import { EFFECT_COPY_SPELL } from './copy-spell';
 import { COPY_SPELL_TWICE_EFFECT_RULES } from './copy-spell-twice';
@@ -191,6 +192,7 @@ import { GRELL_EFFECT_RULES } from './grell';
 import { GROUP_BASE_PT_RULES } from './group-base-pt';
 import { GROUP_BASE_PT_SOURCE_RULES } from './group-base-pt-source';
 import { GROUP_BECOMES_COPY_EFFECT_RULES } from './group-becomes-copy';
+import { GROUP_LOSES_ABILITIES_EFFECT_RULES } from './group-loses-abilities';
 import { GYCAST_EFFECT_RULES } from './gycast';
 import { HALDIR_EFFECT_RULES } from './haldir';
 import { HASHATON_G5_EFFECT_RULES } from './hashaton-g5';
@@ -1983,6 +1985,8 @@ export const EFFECT_RULES = [
   // Elven Council deck: 'each opponent reveals the top card of their library. If any of those cards shares a card type ...' starts like the plain player rules, so it is tried first.
   ...ELVEN_COUNCIL_REVEAL_EFFECT_RULES,
   ...HEXPROOF_LOSS_EFFECT_RULES,
+  // Urza's Iron Alliance deck (Vedalken Humiliator): a group of creatures loses all abilities and has base power and toughness.
+  ...GROUP_LOSES_ABILITIES_EFFECT_RULES,
   ...CHANGE_TEXT_EFFECT_RULES,
   ...GOAD_EFFECT_RULES,
   // Blame Game deck: suspect, goad for as long as the permanent remains, goad for each opponent, the draw of Nelly Borca.
@@ -2067,6 +2071,8 @@ export const EFFECT_RULES = [
   ...RAMP_LANDS_EFFECT_RULES,
   // Enduring Enchantments deck, group A (issue 131): "for each creature card exiled this way, you gain 1 life".
   ...ENDURING_SAGAS_EFFECT_RULES,
+  // March of Progress: "For each creature chosen this way, create a token that's a copy of it."
+  ...COPY_EACH_CHOSEN_EFFECT_RULES,
   ...MOVE_COUNTERS_EFFECT_RULES,
   ...COUNTER_CHOICE_RULES,
   ...SEARCH_PAIR_RULES,
