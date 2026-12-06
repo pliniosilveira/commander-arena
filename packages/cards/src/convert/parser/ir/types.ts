@@ -791,6 +791,8 @@ export type IrAmount =
   | {
       readonly kind: 'greatestAmongSacrificed';
       readonly stat: 'power' | 'toughness';
+      /** "the total power of the creatures sacrificed this way": the sum, not the greatest (Reign of the Pit). */
+      readonly total?: true;
       readonly span: Span;
     }
   // "the greatest mana value among your commanders" (stage P32, D-147, CR 903.3, 202.3)
@@ -1038,7 +1040,13 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'destroyedThisWay' }
     // "If that creature dies this way" (Saw in Half, CR 700.4, 608.2c): the creature a destroy before it in the same text named went to a graveyard; `who` is that creature
     | { readonly kind: 'diesThisWay'; readonly who: IrNoun }
-    | { readonly kind: 'unlessPays'; readonly who: IrNoun; readonly cost: readonly IrCost[] }
+    | {
+        readonly kind: 'unlessPays';
+        readonly who: IrNoun;
+        readonly cost: readonly IrCost[];
+        /** "... or pays 3 life" (Indulgent Tormentor, CR 118.12a): the other cost the player may pay instead of `cost`. */
+        readonly orCost?: readonly IrCost[];
+      }
     // D-258 (the Bruna deck, CR 118.12a): "unless you return an untapped Plains you control to its owner's hand": the `return` clause of one permanent the controller chooses
     | { readonly kind: 'unlessReturn'; readonly clause: IrClause }
     // "you have two or more opponents" (CR 102.1: the players you play against)

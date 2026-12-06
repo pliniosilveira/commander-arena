@@ -82,11 +82,22 @@ export const CONDITION_UNLESS_PAYS = defineRule<IrCondition>({
     'unless they sacrifice a creature',
     'unless that player sacrifices a creature',
     'unless that player sacrifices a land of their choice',
+    // Indulgent Tormentor (CR 118.12a, 115.1): a target player or opponent, who may pay life instead.
+    'unless target opponent sacrifices a creature of their choice or pays 3 life',
+    'unless target player sacrifices a creature',
+    'unless they sacrifice a creature or pay 2 life',
+    'unless that player sacrifices a land or pays 1 life',
     // Enchanter's Bane: the permanent the instruction named.
     'unless that player sacrifices it',
   ],
   rejects: [
     'unless they sacrifice it',
+    'unless target opponent sacrifices it',
+    'unless target opponent sacrifices a creature or pays 0 life',
+    'unless target opponent sacrifices a creature or pay 3 life',
+    'unless they sacrifice a creature or pays 3 life',
+    'unless target opponents sacrifice a creature',
+    'unless another target player sacrifices a creature',
     'unless that player sacrifices its',
     'unless that player sacrifice it',
     'unless you sacrifice it',
@@ -125,13 +136,31 @@ export const CONDITION_UNLESS_PAYS = defineRule<IrCondition>({
     // asks Ward—Sacrifice. One permanent of a kind, never the permanent itself, another permanent or several.
     // Mogis, God of Slaughter (CR 701.21a, 118.12a, 608.2d): "unless they sacrifice a creature of their choice", "unless that player sacrifices a creature": the same payment by the player the
     // text names, who chooses the permanent (the engine asks them as it asks Ward—Sacrifice). One permanent of a kind, never the permanent itself, another permanent or several.
-    const theirs = sequence(
-      choice(
-        map(spanned(literal('unless they sacrifice ')), ({ span }) => anaphor(span, 'they')),
-        map(spanned(literal('unless that player sacrifices ')), ({ span }) =>
-          anaphor(span, 'that player'),
+    // Indulgent Tormentor (CR 118.12a, 115.1): "unless target opponent sacrifices a creature of their choice or pays 3 life": the player may also be a target of the ability, and may
+    // stop the instruction with a payment of life instead (the engine's `orCosts`).
+    const payer = choice(
+      map(spanned(literal('unless they sacrifice ')), ({ span }) => ({
+        who: anaphor(span, 'they'),
+        orPays: ' or pay ',
+      })),
+      map(spanned(literal('unless that player sacrifices ')), ({ span }) => ({
+        who: anaphor(span, 'that player'),
+        orPays: ' or pays ',
+      })),
+      map(
+        sequence(
+          literal('unless '),
+          satisfy(
+            family<IrNoun>('noun', { only: ['noun.player'] }),
+            (who) => who.det === 'target' && who.filter.player !== 'otherThanTriggerPlayer',
+          ),
+          literal(' sacrifices '),
         ),
+        ([, who]) => ({ who, orPays: ' or pays ' }),
       ),
+    );
+    const theirs = sequence(
+      payer,
       satisfy(
         family<IrNoun>('noun', { only: ['noun.a-permanent'] }),
         (what) =>
@@ -140,22 +169,47 @@ export const CONDITION_UNLESS_PAYS = defineRule<IrCondition>({
       optional(literal(' of their choice'), null),
     )(ctx, pos);
     if (theirs.ok) {
-      const [who, what] = theirs.value;
+      const [{ who, orPays }, what] = theirs.value;
       const cost: IrCost = {
         kind: 'sacrifice',
         what,
         span: what.span,
         rule: 'condition.unless-pays',
       };
+      // "... or pays 3 life": the other cost the player may pay.
+      const life = sequence(
+        literal(orPays),
+        satisfy(
+          family<IrAmount>('amount', { only: ['amount.number'] }),
+          (amount) => amount.kind === 'number' && amount.value >= 1,
+        ),
+        literal(' life'),
+      )(ctx, theirs.pos);
+      const orCost: IrCost[] = life.ok
+        ? [
+            {
+              kind: 'payLife',
+              amount: life.value[1],
+              span: life.value[1].span,
+              rule: 'condition.unless-pays',
+            },
+          ]
+        : [];
+      const end = life.ok ? life.pos : theirs.pos;
       return {
         ok: true,
         value: {
           kind: 'condition',
-          test: { kind: 'unlessPays', who: { ...who, span: who.span }, cost: [cost] },
-          span: { start: pos, end: theirs.pos },
+          test: {
+            kind: 'unlessPays',
+            who: { ...who, span: who.span },
+            cost: [cost],
+            ...(orCost.length === 0 ? {} : { orCost }),
+          },
+          span: { start: pos, end },
           rule: 'condition.unless-pays',
         },
-        pos: theirs.pos,
+        pos: end,
       };
     }
     // Enchanter's Bane (CR 701.21a, 118.12a): "unless that player sacrifices it", the permanent the instruction before it named, which the lowering reads as the target of the ability.

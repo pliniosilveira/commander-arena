@@ -281,7 +281,15 @@ export type Amount =
    * earlier in this resolution made any player sacrifice (each opponent, with several players), the largest `stat`, as the permanent last was on the battlefield. Nothing sacrificed is 0; a
    * negative result is read as 0 (CR 107.1b). Valid only in the sequence after a `sacrifice` effect, or in the reflexive ability after one (`validateCard`).
    */
-  | { readonly kind: 'greatestAmongSacrificed'; readonly stat: 'power' | 'toughness' }
+  | {
+      readonly kind: 'greatestAmongSacrificed';
+      readonly stat: 'power' | 'toughness';
+      /**
+       * "X is the total power of the creatures sacrificed this way" (Reign of the Pit, CR 701.21a, 608.2h): the `stat` of every permanent sacrificed added, each as it last was (a
+       * negative one counts as it is), instead of the largest; a negative total is read as 0 (CR 107.1b).
+       */
+      readonly total?: true;
+    }
   /**
    * "The number of card types among cards in your graveyard" (CR 205.2a, Delirium, an ability word: CR 207.2c, D-518): how many of the card types (artifact, battle, creature, enchantment,
    * instant, kindred, land, planeswalker, sorcery) the objects `filter` matches have between them, each counted once however many have it; supertypes and subtypes are not
@@ -3993,7 +4001,16 @@ export type Effect =
    * asked when exactly one card is left, nothing chosen when none is). Once the last has chosen, all the cards chosen enter the battlefield together under the controller's control.
    * `filter` has `zone` `graveyard`, no controller or owner.
    */
-  | { readonly kind: 'eachOpponentChoosesGraveyardCard'; readonly filter: ObjectFilter }
+  | {
+      readonly kind: 'eachOpponentChoosesGraveyardCard';
+      readonly filter: ObjectFilter;
+      /**
+       * "Each opponent chooses a creature card in their graveyard. Put those cards onto the battlefield under your control." (Dredge the Mire, CR 101.4, 608.2d, 404.1, 110.2a): each
+       * opponent still in the game chooses a card of their own graveyard instead of the controller's, in APNAP order (the opponent whose turn it is first, CR 101.4), and the cards
+       * chosen enter together under the controller's control. A player with no matching card chooses nothing and lets the next one choose.
+       */
+      readonly own?: true;
+    }
   /**
    * "You may exile one of them from your graveyard" (CR 603.2c, 608.2d, 400.7, Lorehold group 1): of the cards that triggered this ability (`triggerCards`: the cards a batch
    * `discarded` trigger saw discarded, as the objects they became) the ones still in the graveyard of the controller, the controller chooses none or one and the card is exiled
@@ -5283,6 +5300,12 @@ export type Effect =
       readonly kind: 'unlessPays';
       readonly player: PlayerSelector;
       readonly cost: readonly Cost[];
+      /**
+       * "... unless target opponent sacrifices a creature of their choice or pays 3 life" (Indulgent Tormentor, CR 118.12a, 608.2d): the other ways the player may stop the effect, each a whole
+       * cost as `cost` is. The player is asked about `cost` first and, when they do not pay it (decline it, or cannot pay it), about each of these in turn; `effect` runs only when they pay none of them.
+       * A player who can pay none is asked nothing (CR 118.3). Never with `xIsHandSize`, and no cost of these is the sacrifice of a target (`validateCard`).
+       */
+      readonly orCosts?: readonly (readonly Cost[])[];
       readonly effect: Effect;
       readonly optional?: true;
       /**

@@ -688,12 +688,15 @@ export function stateAmountOf(
     }
     case 'greatestAmongSacrificed': {
       // CR 701.21a, 608.2h, 113.7a: the stat each permanent sacrificed earlier in this resolution had as it last existed; CR 107.1b: not below 0.
+      // "The total power of the creatures sacrificed this way" (Reign of the Pit) adds them, a negative power as it is; the sum is not below 0 either.
       let best = 0;
+      let sum = 0;
       for (const id of ctx.sacrificed ?? []) {
         const known = state.lki[id]?.[amount.stat] ?? statOf(state, id, amount.stat) ?? 0;
         best = Math.max(best, known);
+        sum += known;
       }
-      return best;
+      return amount.total === true ? Math.max(0, sum) : best;
     }
     case 'cardTypesAmong':
       return cardTypesAmongOf(state, amount.filter, ctx);

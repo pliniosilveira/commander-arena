@@ -8284,6 +8284,30 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 118.12a: "[do something] unless [a player] pays [cost]".
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       checkCosts(e.cost, `${path}.cost`, out, true);
+      if (e.orCosts !== undefined) {
+        // Indulgent Tormentor (CR 118.12a): the other costs the payer may pay; each is a whole cost, none the sacrifice of a target.
+        if (!Array.isArray(e.orCosts) || e.orCosts.length === 0 || e.xIsHandSize !== undefined) {
+          issue(
+            out,
+            `${path}.orCosts`,
+            'orCosts is a non-empty list of costs, and not with xIsHandSize',
+          );
+        } else {
+          e.orCosts.forEach((alt, i) => {
+            checkCosts(alt, `${path}.orCosts[${i}]`, out, true);
+            if (
+              Array.isArray(alt) &&
+              alt.some((c) => c?.kind === 'sacrifice' && kindOf(c.what) === 'target')
+            ) {
+              issue(
+                out,
+                `${path}.orCosts[${i}]`,
+                'an alternative cost does not sacrifice a target',
+              );
+            }
+          });
+        }
+      }
       // Enchanter's Bane (CR 701.21a): a sacrifice of a target names a target of this ability, and is the only cost.
       e.cost.forEach((c, i) => {
         if (c?.kind === 'sacrifice' && kindOf(c.what) === 'target') {
@@ -11263,7 +11287,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'eachOpponentChoosesGraveyardCard':
-      // CR 404.1: the cards are in the controller's graveyard: a filter of that zone with no owner or controller of its own.
+      if (e.own !== undefined && e.own !== true)
+        issue(out, `${path}.own`, 'own is true when present');
+      // CR 404.1: the cards are in the controller's graveyard (with `own`, each opponent's): a filter of that zone with no owner or controller of its own.
       checkFilter(e.filter, `${path}.filter`, out, scope);
       if (
         e.filter.zone !== 'graveyard' ||

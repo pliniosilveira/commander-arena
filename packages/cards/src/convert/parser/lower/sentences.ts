@@ -391,10 +391,18 @@ function lowerUnless(sentence: IrSentence, ctx: LowerContext): LowerResult<Effec
     if (!lowered.ok) return lowered;
     cost.push(lowered.value);
   }
+  // Indulgent Tormentor (CR 118.12a): "... or pays 3 life", the other cost the player may pay.
+  const orCost: Cost[] = [];
+  for (const item of test.orCost ?? []) {
+    const lowered = lowerCost(item, { unless: true });
+    if (!lowered.ok) return lowered;
+    orCost.push(lowered.value);
+  }
   const effect: Effect = {
     kind: 'unlessPays',
     player: player.value,
     cost,
+    ...(orCost.length === 0 ? {} : { orCosts: [orCost] }),
     effect: oneEffect(body.value),
     ...(clause.optional ? { optional: true as const } : {}),
   };
