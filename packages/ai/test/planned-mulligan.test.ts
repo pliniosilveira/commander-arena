@@ -126,6 +126,38 @@ describe("Claude's mulligan", () => {
     expect(requests).toHaveLength(1);
   });
 
+  test('prepare starts the call before the decision is asked and decide reuses its answer', async () => {
+    const { state, seat } = newGame();
+    const { advisor, requests } = mulliganAdvisor([keep()]);
+    const agent = new PlannedAgent({ executor: new StubExecutor(), advisor });
+    agent.prepare(getView(state, seat), decisionOf(state, seat), CTX);
+    expect(requests).toHaveLength(1);
+    expect(await ask(agent, state, seat)).toEqual({ kind: 'keepHand' });
+    expect(requests).toHaveLength(1);
+    expect(calls(agent.drainNotes())).toMatchObject([{ kind: 'mulligan', outcome: 'ok' }]);
+  });
+
+  test('a prepared answer is used once: the next mulligan decision calls the advisor again', async () => {
+    const { state, seat } = newGame();
+    const { advisor, requests } = mulliganAdvisor([mull, keep()]);
+    const agent = new PlannedAgent({ executor: new StubExecutor(), advisor });
+    agent.prepare(getView(state, seat), decisionOf(state, seat), CTX);
+    expect(await ask(agent, state, seat)).toEqual({ kind: 'takeMulligan' });
+    const again = act(state, seat, { kind: 'takeMulligan' });
+    expect(await ask(agent, again, seat)).toEqual({ kind: 'keepHand' });
+    expect(requests).toHaveLength(2);
+  });
+
+  test('a prepared call that fails falls back to the executor like an unprepared one', async () => {
+    const { state, seat } = newGame();
+    const { advisor } = mulliganAdvisor([new Error('offline')]);
+    const executor = new StubExecutor();
+    const agent = new PlannedAgent({ executor, advisor });
+    agent.prepare(getView(state, seat), decisionOf(state, seat), CTX);
+    await ask(agent, state, seat);
+    expect(executor.asked).toEqual(['mulligan']);
+  });
+
   test('the request says when the first mulligan is free', async () => {
     const { state, seat } = newGame();
     const { advisor, requests } = mulliganAdvisor([keep()]);
