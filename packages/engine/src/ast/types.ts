@@ -578,6 +578,13 @@ export type Amount =
    */
   | { readonly kind: 'creaturesAttackedThisTurn' }
   /**
+   * "The number of opponents you attacked this turn" (Korok, Liberated Rage's battlefront; CR 508.1b, 508.6, 506.2): the different opponents of the controller that creatures the controller
+   * declared as attackers this turn attacked as players, in any combat phase, each once however many creatures attacked them. An attack on a planeswalker or a battle an opponent controls or
+   * protects does not count the opponent (only an attack on the player does); an opponent that has since left the game still counts. Read from `TurnLog.attackedPlayers`. Not for a static
+   * ability's power or toughness.
+   */
+  | { readonly kind: 'opponentsAttackedThisTurn' }
+  /**
    * "For each {E} you've paid or lost this turn" (Blaster Hulk, Izzet Generatorium; CR 107.14, 601.2f): the energy counters the controller of the spell or ability (the caster, for a
    * cost reduction) paid or otherwise lost this turn, on any player's turn (`TurnLog.energyPaidOrLost`): a cost paid with {E}, a "you may pay {E}" and counters an effect removes all
    * count. Read as the amount is evaluated (a cost reduction reads it as the cost is determined, so no energy paid while casting the spell counts). Not for a static ability's power or

@@ -385,6 +385,17 @@ const CARDS_DRAWN_THIS_TURN: Parser<IrAmount> = (ctx, pos) => {
     : r;
 };
 
+/** "the number of opponents you attacked this turn" (CR 508.1b, 508.6: each opponent attacked as a player once; Korok, Liberated Rage's "where X is ..."). */
+const OPPONENTS_ATTACKED_THIS_TURN: Parser<IrAmount> = (ctx, pos) => {
+  const r = spanned(pattern(/the number of opponents you attacked this turn(?![\p{L}\p{N}'’])/iu))(
+    ctx,
+    pos,
+  );
+  return r.ok
+    ? { ok: true, value: { kind: 'opponentsAttackedThisTurn', span: r.value.span }, pos: r.pos }
+    : r;
+};
+
 /**
  * "the number of times ~ was kicked" (Marshal's Anthem: "return up to X target creature cards ..., where X is the number of times ~ was kicked", CR 702.33c, 702.33d): the kicks of the
  * spell the permanent came from, read as `timesKicked` is for "for each time it was kicked". The lowering decides which object "it" is.
@@ -772,6 +783,7 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     COMMANDER_COLORS,
     OPPONENT_COUNT,
     CARDS_DRAWN_THIS_TURN,
+    OPPONENTS_ATTACKED_THIS_TURN,
     NUMBER_OF_TIMES_KICKED,
     // Limit Break deck, group 4 (Heidegger, Shinra Executive): "the number of opponents who control more creatures than you".
     NUMBER_OF_OPPONENTS_WITH_MORE,
