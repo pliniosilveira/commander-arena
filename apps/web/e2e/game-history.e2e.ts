@@ -5,13 +5,20 @@ import { expect, type Page, test } from '@playwright/test';
  * my games" says what becomes public before it downloads the file and builds GitHub's "new issue" address (captured instead of
  * opening GitHub). "Delete them" deletes them.
  */
-async function playAndConcede(page: Page, seed: number): Promise<void> {
+async function playAndConcede(page: Page, seed: number, kept: number): Promise<void> {
   await page.goto(`/?autostart=white-knights,swamp-forest&seed=${seed}`);
   await page.getByRole('button', { name: 'Keep', exact: true }).click();
   await page.locator('.settings-toggle').click();
   await page.getByRole('button', { name: 'Concede game', exact: true }).click();
   await page.getByRole('button', { name: 'Yes, concede', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Back to menu' })).toBeVisible();
+  // The game is written to IndexedDB after it ends: the menu is asked until it counts it, so a page load does not cut the write.
+  await page.getByRole('button', { name: 'Back to menu' }).click();
+  const card = page.getByTestId('game-history');
+  await card.getByText('Help us improve the AI').click();
+  await expect(page.getByTestId('game-history-count')).toHaveText(
+    new RegExp(`^${kept} games? kept`),
+  );
 }
 
 test('finished games are kept on the device, submitted as one file, and cleared', async ({
@@ -24,8 +31,8 @@ test('finished games are kept on the device, submitted as one file, and cleared'
       return null;
     };
   });
-  await playAndConcede(page, 3);
-  await playAndConcede(page, 4);
+  await playAndConcede(page, 3, 1);
+  await playAndConcede(page, 4, 2);
 
   await page.goto('/');
   const card = page.getByTestId('game-history');

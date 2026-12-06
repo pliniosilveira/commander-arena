@@ -155,13 +155,19 @@ test('Cycling: the Cast / Cycling bubble opens above a card at the foot of the h
     await page.keyboard.press('ArrowDown');
     await expect(items.nth(1)).toBeFocused();
     for (const item of await items.all()) {
-      const at = await item.boundingBox();
-      if (at === null) throw new Error('no item box');
-      const top = await page.evaluate(
-        ([x, y]) => document.elementFromPoint(x ?? 0, y ?? 0)?.closest('button')?.textContent ?? '',
-        [at.x + at.width / 2, at.y + at.height / 2],
-      );
-      expect(top).toBe(await item.textContent());
+      const wanted = await item.textContent();
+      // The bubble follows the lifted card and may still be moving: the item is read where it is now, until it is the one on top.
+      await expect
+        .poll(async () => {
+          const at = await item.boundingBox();
+          if (at === null) return null;
+          return page.evaluate(
+            ([x, y]) =>
+              document.elementFromPoint(x ?? 0, y ?? 0)?.closest('button')?.textContent ?? '',
+            [at.x + at.width / 2, at.y + at.height / 2],
+          );
+        })
+        .toBe(wanted);
     }
     await page.keyboard.press('Escape');
     await expect(chooser(page)).toBeHidden();

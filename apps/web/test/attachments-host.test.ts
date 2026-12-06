@@ -168,9 +168,9 @@ describe('Equip', () => {
 
 describe('static bonuses in the numbers the tile reads', () => {
   // A seed search over whole games: slow when the suite runs in parallel under load, so it gets
-  // more than the default 5 s.
+  // more than the default 5 s (a CI shard has run it past 30 s).
   test('an anthem raises the view power and toughness once, and an Aura adds on top of it', {
-    timeout: 30_000,
+    timeout: 90_000,
   }, async () => {
     const { host, snap } = await mustReach(
       (s) =>
