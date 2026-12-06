@@ -107,6 +107,7 @@ const PREDEFINED = [
   'Sorcerer Role',
   'Junk',
   'Blood',
+  'Powerstone',
 ] as const;
 type Predefined = (typeof PREDEFINED)[number];
 
@@ -181,6 +182,9 @@ export const TOKEN_PREDEFINED = defineRule<IrToken>({
     'a Junk token',
     // CR 111.10 (Moonstone Eulogist): a Blood token.
     'a Blood token',
+    // Wreck Hunter (CR 111.10): a Powerstone token, created tapped.
+    'a Powerstone token',
+    'a tapped Powerstone token',
     'X Treasure tokens',
     'X Food tokens',
     'a tapped Treasure token',
@@ -197,6 +201,8 @@ export const TOKEN_PREDEFINED = defineRule<IrToken>({
     'a tapped tapped Treasure token',
     'a Wicked token',
     'a Role token',
+    'a Powerstone',
+    'a Powerstones token',
   ],
   parse: node<Bare, IrToken>('token.predefined', predefinedToken(COUNT), (b) => b),
 });

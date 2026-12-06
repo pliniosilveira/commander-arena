@@ -34,6 +34,7 @@ export const TOKEN_COPY_EXILED_CARD = defineRule<IrToken>({
     'three tokens that are copies of the exiled card',
     'a token that’s a copy of the exiled card',
     "a token that's a copy of the exiled card",
+    'a token that’s a copy of the exiled card, except it’s an artifact in addition to its other types',
   ],
   rejects: [
     'two tokens that are copies of the exiled cards',
@@ -43,10 +44,30 @@ export const TOKEN_COPY_EXILED_CARD = defineRule<IrToken>({
     'two tokens that’s a copy of the exiled card',
     'two tokens that are copies of exiled card',
     'a token that’s a copy of the exiled card and',
+    'a token that’s a copy of the exiled card, except it’s a land in addition to its other types',
+    'a token that’s a copy of the exiled card, except it’s an artifact in addition to its other types and has haste',
+    'two tokens that are copies of the exiled card, except they’re artifacts in addition to their other types',
   ],
   parse: node<Bare, IrToken>(
     'token.copy-exiled-card',
     choice<Bare>(
+      // "..., except it's an artifact in addition to its other types" (Tawnos, Solemn Survivor; CR 707.9b, 205.1b): a card type added to the exiled card's own, part of the copiable values.
+      map(
+        sequence(
+          map(spanned(article), ({ value, span }): IrAmount => ({ kind: 'number', value, span })),
+          pattern(/ token that['’]s a copy of /i),
+          EXILED_CARD,
+          pattern(
+            /, except it['’]s an? (artifact|enchantment) in addition to its other types(?![\p{L}\p{N}])(?!\s+and(?![\p{L}\p{N}]))/iu,
+          ),
+        ),
+        ([count, , copyOf, type]): Bare => ({
+          kind: 'token',
+          copyOf,
+          count,
+          copyAddsTypes: { subtypes: [], cardTypes: [(type[1] ?? '').toLowerCase()], keywords: [] },
+        }),
+      ),
       map(
         sequence(
           map(spanned(article), ({ value, span }): IrAmount => ({ kind: 'number', value, span })),

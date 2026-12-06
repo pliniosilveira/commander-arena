@@ -5691,6 +5691,7 @@ const TOKEN_PRESET_NAMES: readonly TokenPreset[] = [
   'Sorcerer Role',
   'Junk',
   'Blood',
+  'Powerstone',
 ];
 
 /** The player selectors that name one player: what an effect with a single "it" (`exileRandomFromHand`) takes. */

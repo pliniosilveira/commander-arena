@@ -2196,6 +2196,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Put target creature on the bottom of its owner's library. ${cap(e)}.`,
   ),
   'amount.where-x-exiled-creatures': spell((e) => `Exile all creatures. Incubate X, ${e}.`),
+  'amount.where-x-destroyed-creatures': spell(
+    (e) =>
+      `Destroy all creatures, then create an X/X colorless Phyrexian Horror artifact creature token, ${e}.`,
+  ),
   'effect.incubate': spell((e) => `Exile all creatures. ${cap(e)}.`),
   // Adapt (issue 121): the keyword action stands as an instruction.
   'effect.adapt': permanent((e) => `When ~ enters, ${e}.`),
