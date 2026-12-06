@@ -494,6 +494,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.library-cards-counted': spell(
     (e) => `Search your library for ${e}, put them into your hand, then shuffle.`,
   ),
+  'noun.library-card-mana-value-n': spell(
+    (e) => `Search your library for ${e} and put it onto the battlefield.`,
+  ),
   'noun.library-card-mana-value-x': spell(
     (e) => `Search your library for ${e} and put it onto the battlefield.`,
   ),
@@ -1105,6 +1108,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.you-win-clash': spell(
     (e) => `You lose 1 life, then clash with an opponent. If ${e}, you gain 1 life.`,
   ),
+  'condition.you-win-the-flip': spell((e) => `Flip a coin. If ${e}, you gain 1 life.`),
   'condition.die-result': spell((e) => `Roll a twenty-sided die. If ${e}, you gain 1 life.`),
   'condition.die-result-range': spell((e) => `Roll a twenty-sided die. If ${e}, you gain 1 life.`),
   'condition.this-in-your-graveyard': permanent(
@@ -1387,6 +1391,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.plot': asIs,
   // Ninjutsu (CR 702.49a): the keyword line stands alone.
   'keyword.ninjutsu': asIs,
+  'keyword.transmute': asIs,
   'token.copy-not-legendary': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-types': permanent((e) => `When ~ enters, create ${e}.`),
   'noun.target-activated-or-triggered-ability': spell((e) => `Counter ${e}.`),
@@ -2146,6 +2151,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.put-onto-with-self': permanent(
     (e) =>
       `When ~ enters, it loses "enchant creature card in a graveyard" and gains "enchant ${e}."`,
+  ),
+  'condition.self-on-battlefield': permanent(
+    (e) => `{1}: If ${e}, flip a coin. If you win the flip, you gain 1 life.`,
   ),
   'condition.it-on-battlefield': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   // Grand Larceny deck, group D1 (Smirking Spelljacker).
