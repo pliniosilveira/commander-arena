@@ -98,6 +98,20 @@ describe('where the player of the event is not named', () => {
     ).toContain('needs a triggered ability whose event is about a player');
   });
 
+  test('triggerPlayerControlsCommander (Crimson Honor Guard) needs a trigger about a player and is no intervening "if"', () => {
+    const enters = { kind: 'entersBattlefield', what: { kind: 'this' } };
+    expect(
+      messages(withCondition({ kind: 'triggerPlayerControlsCommander' }, enters)).join(),
+    ).toContain('needs a triggered ability whose event is about a player');
+    const intervening = {
+      kind: 'triggered',
+      trigger: END_STEP,
+      interveningIf: { kind: 'triggerPlayerControlsCommander' },
+      effect: { kind: 'draw', player: { kind: 'triggerPlayer' }, count: 1 },
+    } as unknown as Ability;
+    expect(messages(intervening).join()).toContain('only valid in a conditional effect');
+  });
+
   test('an intervening "if" of triggerPlayerIsOpponent is refused: the player is read as the instruction comes up', () => {
     const ability = {
       kind: 'triggered',

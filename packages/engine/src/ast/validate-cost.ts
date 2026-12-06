@@ -300,7 +300,8 @@ export function checkAlternativeCosts(
         alt.cost,
         `${p}.cost`,
         out,
-        alt.kind === 'miracle' || alt.kind === 'harmonize',
+        alt.kind === 'miracle' || alt.kind === 'harmonize' || alt.kind === 'madness',
+        alt.kind === 'madness',
       );
     }
     // CR 702.176a (issue 81): an impending cost says how many time counters the permanent enters with; no other kind has the field.
@@ -400,18 +401,26 @@ export function checkAlternativeCosts(
 
 /**
  * The cost of a named alternative cost: a mana cost, with no {X} (the engine pays no other kind, D-121). Miracle may have an {X}
- * (D-274, CR 107.3a: it is announced as the spell is cast): the one named alternative that is cast with a choice of its own.
+ * (D-274, CR 107.3a: it is announced as the spell is cast), and so may Harmonize and Madness (Avacyn's Judgment, "Madness {X}{R}"): the alternatives that are cast with a choice of their own.
  */
 export function checkNamedAlternativeCost(
   cost: readonly Cost[],
   path: string,
   out: Out,
   allowX = false,
+  /** Madness (CR 702.35a, "Madness—{2}{B}, Pay 8 life."): one `payLife` of a fixed amount may follow the mana. */
+  allowLife = false,
 ): void {
   checkCosts(cost, path, out);
   if (!Array.isArray(cost)) return;
+  let lifeCosts = 0;
   cost.forEach((c, i) => {
-    if (c?.kind !== 'mana') {
+    if (allowLife && c?.kind === 'payLife') {
+      lifeCosts += 1;
+      if (lifeCosts > 1 || typeof c.amount !== 'number' || !(c.amount >= 1)) {
+        issue(out, `${path}[${i}]`, 'a madness cost pays life once, a whole number of at least 1');
+      }
+    } else if (c?.kind !== 'mana') {
       issue(out, `${path}[${i}]`, 'an alternative cost may be mana only in this engine');
     } else if (!allowX && c.symbols?.includes('X')) {
       issue(out, `${path}[${i}]`, 'X in an alternative cost is not supported');

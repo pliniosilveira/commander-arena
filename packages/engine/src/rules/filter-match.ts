@@ -59,6 +59,8 @@ export interface FilterSubject {
    * layer 6 is settled are refused it by `validateCard`).
    */
   readonly noAbilities?: boolean;
+  /** Whether the object has no mana ability (`noManaAbilities`, CR 605.1); left out where the caller does not know, which fails the test closed, as `noAbilities`. */
+  readonly noManaAbilities?: boolean;
   /**
    * Whether the object is a commander card (`commander`, D-145). Left out where the caller does not know it: the test then reads it from the object (CR 903.3: a card its owner
    * designated, which no layer changes, D-443), so a static ability's subject ("commander creatures you control") finds it without the view a caller built for the layers.
@@ -203,6 +205,8 @@ export interface FilterContext {
   readonly damagedObjects?: readonly ObjectId[];
   /** The permanents turned face up this turn (`turnedFaceUpThisTurn`, CR 701.40b): the turn log, read by the caller; absent fails the flag closed. */
   readonly turnedUp?: readonly ObjectId[];
+  /** The permanents the source of the ability dealt damage to this turn (`dealtDamageBySourceThisTurn`, CR 120.3): the turn log, read by the caller; absent fails the flag closed. */
+  readonly damagedBySource?: readonly ObjectId[];
   /** The sources that dealt damage to the controller this turn (`dealtDamageToYouThisTurn`, CR 120.3): the turn log, read by the caller; absent fails the flag closed. */
   readonly damagedYouBy?: readonly ObjectId[];
   /** The cards the source exiled with its linked ability (`exiledWithSource`, Lorehold group 2, CR 607.2a): read from the source by the caller; absent fails the flag closed. */
@@ -514,6 +518,8 @@ export function matchesFilterWith(
   if (filter.notKeywords?.some((k) => d.keywords?.includes(k) === true)) return false;
   // CR 113.12 (Ruxa, Patient Professor): "with no abilities": no rules text at all, as the caller worked it out.
   if (filter.noAbilities === true && d.noAbilities !== true) return false;
+  // CR 605.1 (Midnight Arsonist): "without mana abilities", as the caller worked it out.
+  if (filter.noManaAbilities === true && d.noManaAbilities !== true) return false;
   if (filter.colors && !filter.colors.every((c) => d.colors.includes(c))) return false;
   if (!compares(filter.power, d.power)) return false;
   // "Each creature with power of the chosen quality" (Zimone's Hypothesis): the power now is odd or even; 0 is even and so is any multiple of 2, negative or not.
@@ -703,6 +709,13 @@ export function matchesFilterWith(
   // CR 701.40b, 400.7: "that was turned face up this turn": the same object was turned face up during this turn.
   if (filter.turnedFaceUpThisTurn === true && !(ctx.turnedUp ?? []).includes(obj.id)) return false;
   if (filter.dealtDamageThisTurn === true && !(ctx.damagedObjects ?? []).includes(obj.id)) {
+    return false;
+  }
+  // CR 120.3, 400.7: "that was dealt damage by this creature this turn": the same object was dealt damage by the source of the ability.
+  if (
+    filter.dealtDamageBySourceThisTurn === true &&
+    !(ctx.damagedBySource ?? []).includes(obj.id)
+  ) {
     return false;
   }
   // CR 120.3, 400.7: "that dealt damage to you this turn": the same object dealt damage to the controller.

@@ -426,7 +426,7 @@ export function lowerSpellCosts(ability: Static): SpellCostLowering | null {
 
 /**
  * The keywords that are alternative costs of the engine (stage P22, D-121; Spectacle and Escape: P23, D-124;
- * Madness and Foretell: P26, D-128; Miracle, with an {X} allowed in its cost: D-274; Harmonize, likewise).
+ * Madness and Foretell: P26, D-128; Miracle, with an {X} allowed in its cost: D-274; Harmonize and Madness, likewise).
  */
 const NAMED_ALTERNATIVES = [
   'overload',
@@ -477,7 +477,10 @@ export function lowerAlternativeKeyword(ability: IrKeyword): SpellCostLowering |
       ? failure(ability)
       : lowerEvokeExile(ability, only);
   }
-  if (only?.kind !== 'mana' || more.length > 0) return failure(ability);
+  // CR 702.35a, 119.4 ("Madness—{2}{B}, Pay 8 life."): a madness cost may pay a fixed number of life besides the mana.
+  const [life, ...afterLife] = more;
+  const madnessLife = kind === 'madness' && life?.kind === 'payLife' && afterLife.length === 0;
+  if (only?.kind !== 'mana' || (more.length > 0 && !madnessLife)) return failure(ability);
   // Escape has the number of cards as its one parameter; the others have none.
   const [count, ...rest] = ability.params;
   let exile = 0;
@@ -503,12 +506,18 @@ export function lowerAlternativeKeyword(ability: IrKeyword): SpellCostLowering |
   } else if (count !== undefined) {
     return failure(ability);
   }
-  // A hybrid symbol or an {X} is refused here, as the engine's own check would; Miracle's cost may have an {X} (D-274, CR 107.3a).
-  const cost = lowerCost(only, { x: kind === 'miracle' || kind === 'harmonize' });
+  // A hybrid symbol or an {X} is refused here, as the engine's own check would; Miracle's, Harmonize's and Madness's costs may have an {X} (D-274, CR 107.3a).
+  const cost = lowerCost(only, {
+    x: kind === 'miracle' || kind === 'harmonize' || kind === 'madness',
+  });
   if (!cost.ok) return cost;
+  // CR 119.4: the life of a madness cost, as the engine pays it with the mana.
+  const lifeCost = madnessLife && life !== undefined ? lowerCost(life) : null;
+  if (lifeCost !== null && !lifeCost.ok) return lifeCost;
   const blocked = missingFeatures([
     `castAlternative:${kind}`,
     `cost:${cost.value.kind}`,
+    ...(lifeCost === null ? [] : ([`cost:${lifeCost.value.kind}`] as const)),
     ...(megamorph ? (['ability:megamorph'] as const) : []),
   ]);
   if (blocked.length > 0) return failure(ability, blocked);
@@ -521,11 +530,16 @@ export function lowerAlternativeKeyword(ability: IrKeyword): SpellCostLowering |
           ? { kind, cost: [cost.value], ...(exile > 0 ? { discard: exile } : {}) }
           : kind === 'morph' && megamorph
             ? { kind, cost: [cost.value], megamorph: true as const }
-            : { kind, cost: [cost.value] };
+            : { kind, cost: lifeCost === null ? [cost.value] : [cost.value, lifeCost.value] };
   return {
     ok: true,
     value: { ...NONE, alternativeCosts: [entry] },
-    rule: megamorph ? 'keyword.megamorph' : `keyword.${kind}`,
+    rule:
+      lifeCost !== null
+        ? 'keyword.madness-life'
+        : megamorph
+          ? 'keyword.megamorph'
+          : `keyword.${kind}`,
   };
 }
 

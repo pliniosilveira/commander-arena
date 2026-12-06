@@ -112,6 +112,13 @@ export function lowerCondition(
       if (ctx?.owner !== 'spell') return failure(c, []);
       return ok({ kind: 'castForAlternative', alternative: 'payMana' });
     }
+    case 'madnessCostPaid': {
+      // CR 702.35a, 608.2c (Avacyn's Judgment): the engine reads the alternative cost from the spell; the lowering of a spell's sentence only (`validateCard` checks the face lists a madness cost).
+      const blocked = missingFeatures(['condition:castForAlternative']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.owner !== 'spell') return failure(c, []);
+      return ok({ kind: 'castForAlternative', alternative: 'madness' });
+    }
     case 'xAtLeast': {
       // CR 107.3a, 608.2c (issue 233): the X announced for the spell; only a spell with an {X} in its cost has one (`validateCard` checks it).
       const blocked = missingFeatures(['condition:xAtLeast']);
@@ -480,6 +487,13 @@ export function lowerCondition(
         if (blocked.length > 0) return failure(c, blocked);
         const { cmp, value } = test.cardsInHand;
         terms.push({ kind: 'triggerPlayerStat', stat: 'cardsInHand', compare: { cmp, value } });
+      }
+      if (test.controlsCommander === true) {
+        // CR 903.3d, 608.2c (Crimson Honor Guard): the player the event is about controls a commander, as the instruction comes up (never as the intervening "if" of the trigger).
+        if (ctx.interveningCondition === true) return failure(c, []);
+        const blocked = missingFeatures(['condition:triggerPlayerControlsCommander']);
+        if (blocked.length > 0) return failure(c, blocked);
+        terms.push({ kind: 'triggerPlayerControlsCommander' });
       }
       const [only, ...more] = terms;
       if (only === undefined) return failure(c, []);
@@ -1330,6 +1344,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:damagedDealtExcessThisTurn',
   'condition:triggerPlayerIsOpponent',
   'condition:triggerPlayerStat',
+  'condition:triggerPlayerControlsCommander',
   'condition:thisMatches',
   'condition:escaped',
   'condition:and',

@@ -84,6 +84,8 @@ const SAYABLE: ReadonlySet<string> = new Set([
   'powerGreaterThanSource',
   // D-431: "with power greater than its base power".
   'powerAboveBase',
+  // CR 120.3 (Vampiric Dragon): "dealt damage by this creature this turn", said by `withText`.
+  'dealtDamageBySourceThisTurn',
   // D-638 (CR 601.2a): "from your hand", said by `withText`.
   'castFromHand',
   // D-133: nontoken, non-Zombie, colorless, with and without a keyword.
@@ -214,7 +216,10 @@ export function withText(filter: ObjectFilter): string {
       : '';
   // CR 601.2a (D-638): "an instant or sorcery spell with mana value 5 or greater from your hand".
   const hand = filter.castFromHand === true ? ' from your hand' : '';
-  return `${parts.length === 0 ? '' : ` with ${parts.join(' and ')}`}${without === '' ? '' : ` without ${without}`}${whose}${hand}`;
+  // CR 120.3: "a creature dealt damage by this creature this turn".
+  const damagedBy =
+    filter.dealtDamageBySourceThisTurn === true ? ' dealt damage by this creature this turn' : '';
+  return `${parts.length === 0 ? '' : ` with ${parts.join(' and ')}`}${without === '' ? '' : ` without ${without}`}${whose}${hand}${damagedBy}`;
 }
 
 /** "a counter on it" for any counter, "a stun counter on it" for a named kind (D-145, CR 122.1). */

@@ -175,6 +175,77 @@ export const STATIC_LINKED_EXILE_ABILITIES = defineRule<IrStatic>({
   },
 });
 
-export const F144_STATIC_RULES = [STATIC_TOP_CARD_ABILITIES, STATIC_LINKED_EXILE_ABILITIES].map(
-  quietly,
-);
+/**
+ * `static.self-linked-exile-abilities`: "~ has all activated abilities of all creature cards exiled with it." (Dark Impostor; CR 613.1f, 607.2a: the abilities of the cards the permanent
+ * exiled with its linked ability are given to it in layer 6; CR 113.6: the ability works as long as the permanent is on the battlefield). The engine's
+ * `grantActivatedAbilitiesOfLinkedExile` with the permanent itself as the subject. Not read: another subject, "all abilities", another kind of card than "land cards", "creature cards" or
+ * "cards", "that card", "exiled with" another permanent than "it" or `~`, a rider after it.
+ */
+export const STATIC_SELF_LINKED_EXILE_ABILITIES = defineRule<IrStatic>({
+  id: 'static.self-linked-exile-abilities',
+  family: 'static',
+  leading: ['~'],
+  cites: [
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 607.2a (Linked Abilities)',
+    'CR 113.6 (Abilities)',
+  ],
+  examples: [
+    '~ has all activated abilities of all creature cards exiled with it.',
+    '~ has all activated abilities of all land cards exiled with it.',
+    '~ has all activated abilities of all cards exiled with ~.',
+  ],
+  rejects: [
+    '~ has all activated abilities of all creature cards exiled with it',
+    '~ has all abilities of all creature cards exiled with it.',
+    '~ has all activated abilities of all artifact cards exiled with it.',
+    '~ has all activated abilities of that card.',
+    '~ has the activated abilities of all creature cards exiled with it.',
+    '~ has all activated abilities of all creature cards exiled with it and flying.',
+    '~ has all activated abilities of all creature cards exiled with them.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.self-linked-exile-abilities';
+    const r = sequence(
+      spanned(literal('~')),
+      pattern(
+        / has all activated abilities of all (land |creature )?cards exiled with (?:it|~)\./u,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [who, tail] = r.value;
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'self',
+      filter: { raw: '~' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: who.span,
+      rule: id,
+    };
+    const kind = tail[1]?.trim();
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [
+          {
+            kind: 'grantActivatedAbilitiesOfLinkedExile',
+            from: { ...(kind === undefined ? {} : { types: [kind] }), raw: 'cards' },
+          },
+        ],
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const F144_STATIC_RULES = [
+  STATIC_TOP_CARD_ABILITIES,
+  STATIC_LINKED_EXILE_ABILITIES,
+  STATIC_SELF_LINKED_EXILE_ABILITIES,
+].map(quietly);

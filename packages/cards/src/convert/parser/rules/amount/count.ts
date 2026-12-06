@@ -157,7 +157,7 @@ function battlefield(plural: boolean): Parser<{ filter: IrFilter; other: boolean
     );
     return { ok: true, value: { ...base, anyOf: list.value }, pos: control.pos };
   };
-  const phrase = choice(kinds, withSubtypeClause(permanentPhrase(plural, 'all')));
+  const phrase = choice(kinds, withSubtypeClause(permanentPhrase(plural, 'all', plural)));
   return (ctx, pos) => {
     const other = optional(
       map(literal('other '), () => true),
@@ -784,6 +784,10 @@ export const AMOUNT_NUMBER_OF = defineRule<IrAmount>({
     'equal to the number of artifacts you control',
     'equal to the number of Elves you control',
     'equal to the number of Treasures you control',
+    // Bloodtithe Harvester (CR 111.1, 205.3g): the tokens of a subtype or a type, the type word in the singular before "tokens".
+    'the number of Blood tokens you control',
+    'equal to the number of artifact tokens you control',
+    'equal to the number of tokens you control',
     'equal to the number of creatures you control of the chosen type',
     'equal to the number of creatures you control of that type',
     // Pact of the Serpent (CR 109.4, 205.3m): the controller named by "they", the player a target before names.
@@ -807,6 +811,8 @@ export const AMOUNT_NUMBER_OF = defineRule<IrAmount>({
     'equal to the number of',
     'equal to the number of creatures',
     'equal to the number of creature you control',
+    'the number of Blood tokens',
+    'the number of Blood token you control',
     'equal to the number of cards in all players’ hand',
     'the total number of',
     'equal to the number of colors in your commanders’ color identity',

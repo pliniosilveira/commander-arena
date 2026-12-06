@@ -60,7 +60,7 @@ export {
 } from './rules/party';
 export { distinctAssignments } from './rules/sacrifice-groups';
 export type { DeckConfig, GameConfig, StartingEmblem } from './rules/setup';
-export { createGame, firstMulliganFree } from './rules/setup';
+export { createGame, firstMulliganFree, mulliganDecisionOf } from './rules/setup';
 export { sharesLandType } from './rules/share-type';
 export type * from './state/actions';
 export type * from './state/combat-types';

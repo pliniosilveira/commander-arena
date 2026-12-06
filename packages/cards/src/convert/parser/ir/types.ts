@@ -307,6 +307,8 @@ export interface IrFilter {
   readonly notKeywords?: readonly string[];
   /** "with no abilities" (Ruxa, Patient Professor, CR 113.12): the object has no rules text at all; the engine's `ObjectFilter.noAbilities`. */
   readonly noAbilities?: true;
+  /** "without mana abilities" (Midnight Arsonist, CR 605.1): the object has no mana ability; the engine's `ObjectFilter.noManaAbilities`. */
+  readonly noManaAbilities?: true;
   /** For cards outside the battlefield this reads as the owner (CR 400.3, 404.1). */
   readonly controller?:
     | 'you'
@@ -549,6 +551,8 @@ export interface IrFilter {
   readonly enteredThisTurn?: true;
   /** "that was dealt damage this turn" (Bitter Downfall, CR 120.3): the permanent has been dealt damage this turn (the engine's `dealtDamageThisTurn`). */
   readonly dealtDamageThisTurn?: true;
+  /** "a creature dealt damage by ~ this turn" (Vampiric Dragon, CR 120.3): the permanent was dealt damage this turn by the source of the ability (the engine's `dealtDamageBySourceThisTurn`). */
+  readonly dealtDamageBySourceThisTurn?: true;
   /** "that was turned face up this turn" (Kaust, Eyes of the Glade, CR 701.40b): the permanent was turned face up this turn (the engine's `turnedFaceUpThisTurn`). */
   readonly turnedFaceUpThisTurn?: true;
   /** "target creature that dealt damage to you this turn" (Otherworldly Escort, CR 120.3): the permanent dealt damage to the controller this turn (the engine's `dealtDamageToYouThisTurn`). */
@@ -783,6 +787,12 @@ export type IrAmount =
     }
   // "the greatest power among those creatures" of an attack batch trigger (CR 508.1): the creatures the declaration of the trigger held
   | { readonly kind: 'attackersGreatestPower'; readonly span: Span }
+  // "the greatest power among creatures sacrificed this way" (Shadowgrange Archfiend, CR 701.21a): over everything the sacrifices earlier in the text sacrificed
+  | {
+      readonly kind: 'greatestAmongSacrificed';
+      readonly stat: 'power' | 'toughness';
+      readonly span: Span;
+    }
   // "the greatest mana value among your commanders" (stage P32, D-147, CR 903.3, 202.3)
   /** `zones`: "a commander you own on the battlefield or in the command zone" (Visions of Glory, CR 903.3, 108.3): only the commanders in these zones. */
   | {
@@ -790,6 +800,8 @@ export type IrAmount =
       readonly zones?: readonly ('battlefield' | 'command')[];
       /** "the mana value of a commander you own on ..." (Stinging Study, CR 903.3, 608.2d): the controller chooses one commander's value, not the greatest. */
       readonly chosen?: true;
+      /** "a commander they own on ..." (Imposing Grandeur, CR 101.4): the player a "may" sentence asked, who acts as "you"; refused anywhere else. */
+      readonly theirs?: true;
       readonly span: Span;
     }
   // "for each time you've cast your commander from the command zone this game" (stage P68, D-229, CR 903.8)
@@ -1045,6 +1057,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'foretold' }
     // "the {1}{B} cost was paid" (Baleful Mastery, CR 118.9): the spell was cast for its alternative cost of mana `cost`
     | { readonly kind: 'altCostPaid'; readonly cost: readonly string[] }
+    // "~'s madness cost was paid" (Avacyn's Judgment, CR 702.35a): the spell was cast for its madness cost
+    | { readonly kind: 'madnessCostPaid' }
     // "you cast ~ during your main phase" (issue 244, CR 601.2, 505.1)
     | { readonly kind: 'castInOwnMainPhase' }
     | { readonly kind: 'additionalCostPaid' }
@@ -1144,6 +1158,8 @@ export interface IrCondition extends IrNode {
         readonly kind: 'thePlayerIs';
         readonly opponent?: true;
         readonly cardsInHand?: IrComparison;
+        /** "they control a commander" (Crimson Honor Guard, CR 903.3d): the player controls a permanent that is a commander. */
+        readonly controlsCommander?: true;
       }
     // "that player controls more lands than you" (stage P68, D-229, CR 603.4): the controller of the permanent the event is about has more of the stat; with a
     // trigger about a player (a step of an opponent's turn) the lowering reads it of that player instead (`triggerPlayerHasMore`)
@@ -2680,7 +2696,7 @@ export type IrStaticEffect =
   | {
       readonly kind: 'manaCostKeywordGrant';
       readonly cards: IrNoun;
-      readonly keyword: 'miracle' | 'escape' | 'retrace';
+      readonly keyword: 'miracle' | 'escape' | 'retrace' | 'madness';
       readonly reduce: number;
       readonly exile: number;
     }
@@ -3182,6 +3198,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'countersOnGroup',
   'aggregate',
   'attackersGreatestPower',
+  'greatestAmongSacrificed',
   'devotion',
   'commanderColors',
   'opponentCount',

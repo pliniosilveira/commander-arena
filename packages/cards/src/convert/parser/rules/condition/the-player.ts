@@ -93,4 +93,53 @@ export const CONDITION_THE_PLAYER_OPPONENT_WITH_CARDS = defineRule<IrCondition>(
   },
 });
 
-export const THE_PLAYER_CONDITION_RULES = [CONDITION_THE_PLAYER_OPPONENT_WITH_CARDS];
+/**
+ * `condition.the-player-controls-commander`: "they control a commander", "that player controls a commander" (Crimson Honor Guard: "~ deals 4 damage to that player unless they control a
+ * commander"; CR 903.3d, 608.2c): the player the event of the trigger is about controls a permanent that is a commander, as the instruction comes up. Whose commander it is does not matter. The
+ * engine's `triggerPlayerControlsCommander`, which only a lowering that has such a player reads. Not read: "you control", "an opponent controls", "their commander", "two commanders".
+ */
+export const CONDITION_THE_PLAYER_CONTROLS_COMMANDER = defineRule<IrCondition>({
+  id: 'condition.the-player-controls-commander',
+  family: 'condition',
+  leading: ['they', 'that'],
+  cites: [
+    'CR 903.3 (Commander)',
+    'CR 903.3d (Commander)',
+    'CR 603.2b (Triggered Abilities)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
+  examples: ['they control a commander', 'that player controls a commander'],
+  rejects: [
+    'they controls a commander',
+    'that player control a commander',
+    'they control commander',
+    'they control their commander',
+    'they control two commanders',
+    'they control a commander or a creature',
+    'that player controls a commander an opponent owns',
+    'you control a commander',
+    'an opponent controls a commander',
+    'they control a',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      new RegExp(`(?:they control|that player controls) a commander${BOUNDARY}`, 'iu'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'thePlayerIs', controlsCommander: true },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.the-player-controls-commander',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const THE_PLAYER_CONDITION_RULES = [
+  CONDITION_THE_PLAYER_OPPONENT_WITH_CARDS,
+  CONDITION_THE_PLAYER_CONTROLS_COMMANDER,
+];

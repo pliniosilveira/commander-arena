@@ -277,6 +277,12 @@ export type Amount =
    */
   | { readonly kind: 'attackersGreatestPower' }
   /**
+   * "You gain life equal to the greatest power among creatures sacrificed this way" (Shadowgrange Archfiend, CR 701.21a, 608.2h, 113.7a): over every permanent that the `sacrifice` effects
+   * earlier in this resolution made any player sacrifice (each opponent, with several players), the largest `stat`, as the permanent last was on the battlefield. Nothing sacrificed is 0; a
+   * negative result is read as 0 (CR 107.1b). Valid only in the sequence after a `sacrifice` effect, or in the reflexive ability after one (`validateCard`).
+   */
+  | { readonly kind: 'greatestAmongSacrificed'; readonly stat: 'power' | 'toughness' }
+  /**
    * "The number of card types among cards in your graveyard" (CR 205.2a, Delirium, an ability word: CR 207.2c, D-518): how many of the card types (artifact, battle, creature, enchantment,
    * instant, kindred, land, planeswalker, sorcery) the objects `filter` matches have between them, each counted once however many have it; supertypes and subtypes are not
    * card types. The filter names a zone other than the battlefield and the stack ("cards in your graveyard": `zone: 'graveyard'`, `controller: 'you'` for the graveyard of the
@@ -1133,6 +1139,12 @@ export interface ObjectFilter {
    */
   readonly dealtDamageThisTurn?: true;
   /**
+   * "Whenever a creature dealt damage by this creature this turn dies" (Vampiric Dragon, CR 120.3, 400.7, 603.10a): the permanent has been dealt damage this turn (combat or not, damage that was
+   * prevented excluded) by the source of the ability, as the same object. Read from the turn log where the filter is matched against the game with the source (the subject of a trigger, a target
+   * slot, an `each` selector), through the id it had on the battlefield once it has died; refused in a static ability, as `enteredThisTurn` is, and for a zone other than the battlefield.
+   */
+  readonly dealtDamageBySourceThisTurn?: true;
+  /**
    * "A creature you control that was turned face up this turn" (Kaust, Eyes of the Glade, CR 701.40b, 708.8, 400.7): the permanent was turned face up during this turn, by the special
    * action or by an effect, and is still the same object (it stays one when it is turned up; one that left and came back is a new one). Read from the turn log where the filter is matched
    * against the game (a target slot, an `each` selector, the subject of a trigger); refused in a static ability, as `enteredThisTurn` is, and for a zone other than the battlefield.
@@ -1202,6 +1214,12 @@ export interface ObjectFilter {
    * places that read filters without abilities (a count in a static ability, a condition of one) and in a static ability that gives an ability or a keyword (the set would change as it applied).
    */
   readonly noAbilities?: true;
+  /**
+   * "Destroy up to X target artifacts without mana abilities" (Midnight Arsonist; CR 605.1, 605.1a, 605.1b, 113.12): the object has no mana ability, neither an activated one (an ability of
+   * kind `mana`) nor a triggered one (a trigger of `tappedForMana`, which is always a triggered mana ability), printed or given. Read like `noAbilities`, from the abilities `derive` gives it now (or those it last had when it has
+   * left, CR 113.7a), and a permanent that lost its abilities has none; like it, it depends on layer 6, so `validateCard` refuses it in a static ability's subject and in a count a static ability reads.
+   */
+  readonly noManaAbilities?: true;
   readonly controller?: ControllerFilter;
   /**
    * Only cards whose owner the selector names ("target player's graveyard" is
@@ -1678,6 +1696,11 @@ export type ObjectRef =
    * not found by the effects that read permanents. Empty when nothing was removed. Valid only after a `removeFromCombat` in the same sequence (`validateCard`).
    */
   | { readonly kind: 'removedFromCombat' }
+  /**
+   * "Put a +1/+1 counter on each of those Vampires" after "You may tap any number of untapped Vampire creatures you control" (Urge to Feed, CR 701.26a, 608.2c): the permanents the `tap` effects
+   * earlier in the same resolution really tapped (one already tapped is not), each once, still on the battlefield. Empty when none were. Valid only after a `tap` in the same sequence (`validateCard`).
+   */
+  | { readonly kind: 'tappedThisWay' }
   /**
    * "For each permanent put into a graveyard this way, its controller creates ..." (Terastodon, CR 608.2c, 608.2h, 400.7): the permanents the `destroy` effects before it in the resolution
    * really put into a graveyard, each once, by the id they had on the battlefield, so that `controllerOf` reads the player who controlled each as it left (last-known information).
@@ -2160,6 +2183,12 @@ export interface TargetSpec {
      * still gets at least 1, and none may be chosen); the shares add up to at most `total`, not exactly it.
      */
     readonly upTo?: true;
+    /**
+     * "If this spell's madness cost was paid, it deals X damage divided as you choose among those permanents and/or players instead" (Avacyn's Judgment, CR 601.2d, 702.35a, 608.2c): when the
+     * spell was cast for the alternative cost `alternative` names, the caster divides `total` instead of the slot's own total. Read as the spell is cast, from the alternative cost the spell
+     * was cast for (its X, when it has one, is announced before the targets are chosen). A spell of the face that lists that alternative cost only.
+     */
+    readonly ifCastFor?: { readonly alternative: 'madness'; readonly total: Amount };
   };
   /**
    * "For each opponent, exile up to one target nonland permanent that player controls" (CR 115.1, 601.2c, 603.3d, D-149): the slot takes at most
@@ -2713,7 +2742,7 @@ export type PermanentAlternativeKind =
  * - `harmonize`: CR 702.180a, the card is cast from its owner's graveyard by paying `cost` (mana, an {X} allowed, CR 107.3a) instead of its mana cost,
  *   and the caster may tap one untapped creature they control to reduce the total cost by that creature's power in generic mana (chosen as the cost is
  *   announced, `StackData.harmonizeTap`); the spell is exiled instead of going anywhere else as it leaves the stack. Only on an instant or a sorcery.
- * - `madness` (D-128, CR 702.35): the `cost` (mana only, no X) is paid instead of the mana cost, but only when the
+ * - `madness` (D-128, CR 702.35): the `cost` (mana only; an {X} is allowed, CR 107.3a, announced as the card is cast) is paid instead of the mana cost, but only when the
  *   card is cast as its madness trigger resolves: a card with it that would be discarded is exiled instead (a
  *   replacement the engine applies to every discard), and its owner may then cast it from exile for this cost
  *   or put it into the graveyard. It is never offered as a cast from a hand. On a card that is not a land.
@@ -4067,6 +4096,19 @@ export type Effect =
       readonly filter?: ObjectFilter;
     }
   /**
+   * "Return two of them at random to the battlefield and put the other on the bottom of your library" (CR 608.2c, 608.2b, 401.4; Sinister Waltz): of the objects `objects` names (the
+   * legal targets of the spell, the cards of a graveyard), `count` are picked by the game's seeded generator (nobody chooses; all of them when fewer are named) and put onto the
+   * battlefield under the control of the effect's controller together (CR 110.2a), and the others go to the bottom of their owner's library. With several others they go in the order the
+   * objects are named, which only the card with a single one in the rest relies on (a pool of `count` plus one). Only for cards in a graveyard.
+   */
+  | {
+      readonly kind: 'randomSplit';
+      readonly objects: ObjectRef;
+      readonly count: number;
+      readonly picked: 'battlefield';
+      readonly rest: 'libraryBottom';
+    }
+  /**
    * "That source's controller exiles a card from their hand at random" (CR 701.13, 406.3, 400.7, D-393 provisional): the player `player` names exiles one card of their own hand chosen at
    * random by the game's generator (none when the hand is empty, and nobody is asked), face up and public: the card is named by the exile, and nothing is revealed before it. It is what
    * `moved` names afterwards ("If it's a land card, you may put it onto the battlefield under your control. Otherwise, you may cast it without paying its mana cost"). `moved` is empty
@@ -4899,14 +4941,14 @@ export type Effect =
   /**
    * "Whenever you cast an artifact creature spell, it gains sunburst." (CR 702.44a, 702.44d, 400.7, 611.2): the spell `spell` names, a spell on the stack (the `triggerSubject` of a cast
    * trigger or of a `delayedCast`), gains the keyword for as long as it is a spell: it is kept in its stack data (`StackData.gainedKeywords`), and the permanent the spell becomes reads it as
-   * it enters (a new object, CR 400.7, so no continuous effect of the stack lasts, but Sunburst works as the object enters). Only Sunburst, the keyword whose counters the entering permanent
-   * gets from the spell it came from; each time it is gained is one more instance (CR 702.44d). Does nothing when the spell is no longer on the stack as this resolves, and for a copy of a
+   * it enters (a new object, CR 400.7, so no continuous effect of the stack lasts, but Sunburst works as the object enters). Only Sunburst and Bloodthirst (CR 702.54a: "Whenever you cast a Vampire creature spell, it gains bloodthirst 3"), the keywords that put counters on the permanent as it
+   * enters, read from the spell it came from; each time it is gained is one more instance (CR 702.44d). Does nothing when the spell is no longer on the stack as this resolves, and for a copy of a
    * spell or an ability (CR 707.10: not cast, so no mana was spent).
    */
   | {
       readonly kind: 'spellGainsKeyword';
       readonly spell: ObjectRef;
-      readonly keyword: Extract<Keyword, { readonly kind: 'sunburst' }>;
+      readonly keyword: Extract<Keyword, { readonly kind: 'sunburst' | 'bloodthirst' }>;
     }
   /**
    * CR 702.62a (Suspend, D-128): "remove a time counter from it", where "it" is the source: a card in exile that is
@@ -9132,7 +9174,7 @@ export type Condition =
    * "You may pay {1}{B} rather than pay this spell's mana cost"). Read from the spell, or from its last-known information once it has left (CR 113.7a); a copy of the spell was cast the
    * same way (CR 707.10c). Only on a face that lists that alternative cost.
    */
-  | { readonly kind: 'castForAlternative'; readonly alternative: 'payMana' }
+  | { readonly kind: 'castForAlternative'; readonly alternative: 'payMana' | 'madness' }
   /**
    * "If this spell was foretold" (CR 702.143a, 702.143c: a spell is foretold when it is cast from exile for its foretell cost): the spell that is resolving was cast for its
    * foretell cost. Read from the spell, or from its last-known information once it has left (CR 113.7a). Only on a face that lists a foretell cost.
@@ -9314,6 +9356,12 @@ export type Condition =
       readonly stat: PlayerStat;
       readonly compare: NumberComparison;
     }
+  /**
+   * "Unless they control a commander" (Crimson Honor Guard; CR 903.3d, 608.2c; `not` of this): the player the event of the trigger is about (`triggerPlayer`) controls a permanent on the
+   * battlefield that is a commander (whose commander it is does not matter), as the instruction comes up. False when there is no such player. Only in a `conditional` effect of a triggered
+   * ability whose event is about a player, as `triggerPlayerIsOpponent`.
+   */
+  | { readonly kind: 'triggerPlayerControlsCommander' }
   /**
    * "As long as there are fewer than eight cards in your graveyard" (D-229, CR 404.1): the number of cards in the graveyard of the controller of the thing
    * that asks meets the comparison (`atMost` 7 is "fewer than eight"). It reads no characteristic, so a static ability that works in layer 4 may have it.
@@ -10629,7 +10677,11 @@ export type StaticEffect =
         | { readonly kind: 'miracle'; readonly reduce: number }
         | { readonly kind: 'escape'; readonly exile: number }
         // "Merfolk and Druid cards in your graveyard have retrace." (CR 702.81a): the cards of the graveyard `what` names have retrace; the cost is the card's own mana cost plus discarding a land card.
-        | { readonly kind: 'retrace' };
+        | { readonly kind: 'retrace' }
+        // "Each Vampire creature card you own that isn't on the battlefield has madness. The madness cost is equal to its mana cost." (Falkenrath Gorger, CR 702.35a, 118.9): the cards `what` names
+        // that the controller owns have madness while in their hand (a discard exiles them instead, CR 702.35a) and in exile (the cast that follows is for the mana cost); a card with no mana
+        // cost has a madness cost that cannot be paid (CR 118.6); a card that prints madness is cast for its printed cost. Cards in other zones never meet a madness rule, so only those two are read.
+        | { readonly kind: 'madness' };
     }
   /**
    * "Elemental permanent spells you cast from your hand gain evoke {4} as you cast them." (Ashling, the Limitless; CR 702.74a, 118.9, 613.1f, 601.2b): a static ability of a permanent

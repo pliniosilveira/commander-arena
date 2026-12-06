@@ -54,10 +54,27 @@ describe('"it gains sunburst" in a cast trigger', () => {
     expect(messages(withAbility(castTrigger(gains({ kind: 'triggerSubject' }))))).toEqual([]);
   });
 
-  test('only Sunburst can be gained by a spell', () => {
+  test('only Sunburst and Bloodthirst can be gained by a spell', () => {
     expect(
       messages(withAbility(castTrigger(gains({ kind: 'triggerSubject' }, { kind: 'flying' })))),
-    ).toContain('only sunburst can be gained by a spell');
+    ).toContain('only sunburst or bloodthirst can be gained by a spell');
+  });
+
+  test('Bloodthirst N (CR 702.54a) is gained with a positive whole number', () => {
+    expect(
+      messages(
+        withAbility(
+          castTrigger(gains({ kind: 'triggerSubject' }, { kind: 'bloodthirst', count: 3 })),
+        ),
+      ),
+    ).toEqual([]);
+    expect(
+      messages(
+        withAbility(
+          castTrigger(gains({ kind: 'triggerSubject' }, { kind: 'bloodthirst', count: 0 })),
+        ),
+      ),
+    ).toContain('bloodthirst needs a positive integer');
   });
 
   test('the spell must be the spell of the trigger, not the source or a target', () => {

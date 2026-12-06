@@ -237,6 +237,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P26: Suspend, Madness and Foretell are lines of their own.
   'keyword.suspend': asIs,
   'keyword.madness': asIs,
+  'keyword.madness-life': asIs,
   'keyword.miracle': asIs,
   'keyword.harmonize': asIs,
   'keyword.foretell': asIs,
@@ -511,6 +512,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.enters-under-your-control-opponent-owned': whenever,
   'trigger.attack-with-opponent-owned': whenever,
   'trigger.creature-not-owned-dies': whenever,
+  'trigger.creature-dealt-damage-by-self-dies': whenever,
   'trigger.sacrifice': whenever,
   'trigger.or-subjects': whenever,
   'trigger.dies-or-subjects': whenever,
@@ -542,6 +544,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.opponents-at-least': permanent((e) => `~ enters tapped unless ${e}.`),
   // An intervening "if" (CR 603.4): the condition follows the trigger, after "if".
   'condition.control-none': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
+  'condition.madness-cost-paid': spell((e) => `Draw a card. If ${e}, you gain 1 life.`),
   'condition.kicked': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   // Stage P23: "unless it escaped" ends the sacrifice of a permanent in its own enters trigger.
   'condition.unless-escaped': permanent((e) => `When ~ enters, sacrifice it ${e}.`),
@@ -1302,6 +1305,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.sacrifice-and-graveyard': whenever,
   'trigger.enters-causes-trigger': permanent((e) => `Whenever ${e}, you gain 1 life.`),
   'noun.each-of-them': spell((e) => `Tap up to two target creatures. Put a stun counter on ${e}.`),
+  'noun.them': spell(
+    (e) =>
+      `Choose three target creature cards in your graveyard. Return two of ${e} at random to the battlefield and put the other on the bottom of your library.`,
+  ),
   // Stage P49 (D-206): the Vraska deck's triggers, conditions and statics. A trigger follows "Whenever"; a condition follows the trigger it conditions or
   // "Then if" in a spell; the static is a line of its own.
   'keyword.job-select': asIs,
@@ -1415,6 +1422,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cards-have-keyword-from-mana-cost': asIs,
   'static.graveyard-cards-have-encore-mana-cost': asIs,
   'static.subtype-cards-have-retrace': asIs,
+  'static.subtype-cards-have-madness': asIs,
   'condition.resolved-times': permanent(
     (e) => `Whenever a creature you control enters, scry 1. If ${e}, you gain 1 life.`,
   ),
@@ -1657,6 +1665,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.token-permanents': permanent((e) => `${cap(e)} have haste.`),
   // D-369: "Zombie tokens you control".
   'noun.subtype-token-permanents': permanent((e) => `${cap(e)} have haste.`),
+  // Arterial Alchemy: "Blood tokens you control" is the group of the Equipment kit.
+  'noun.artifact-subtype-token-permanents': permanent(
+    (e) =>
+      `${cap(e)} are Equipment in addition to their other types and have "Equipped creature gets +2/+0" and equip {2}.`,
+  ),
   // Stage P63 (D-216): the Vraska EDHREC deck.
   'condition.created-token': permanent(
     (e) => `At the beginning of each end step, if ${e}, you gain 1 life.`,
@@ -1933,6 +1946,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'static.top-card-abilities': asIs,
   'static.linked-exile-abilities': asIs,
+  'static.self-linked-exile-abilities': asIs,
   // Group 7 (D-356): the additional beginning phase is said in the body of a trigger of the postcombat main phase.
   'effect.extra-beginning-phase': permanent(
     (e) => `At the beginning of each of your postcombat main phases, ${e}.`,
@@ -2103,6 +2117,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `At the beginning of each player's end step, that player draws a card. If ${e}, ~ deals 2 damage to that player.`,
   ),
+  // Vampiric Bloodline deck, group D (Crimson Honor Guard): the damage to the player of a step is stopped when they control a commander.
+  'condition.the-player-controls-commander': permanent(
+    (e) =>
+      `At the beginning of each player's end step, ~ deals 4 damage to that player unless ${e}.`,
+  ),
   'noun.any-number-target-graveyard-cards': permanent(
     (e) => `{2}, Exile ~: Shuffle ${e} into your library.`,
   ),
@@ -2246,6 +2265,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of your end step, ${e} loses 1 life.`,
   ),
   'amount.for-each-player-who': permanent(
+    (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
+  ),
+  // Arterial Alchemy: "for each opponent you have".
+  'amount.for-each-opponent-you-have': permanent(
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
   ),
   // Counter Blitz deck, group C.

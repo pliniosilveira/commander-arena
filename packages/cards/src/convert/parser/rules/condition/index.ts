@@ -79,6 +79,7 @@ import { LIFE_BELOW_HALF_CONDITION_RULES } from './life-below-half';
 import { LIMIT_BREAK_G4_CONDITION_RULES } from './limit-break-g4';
 import { LOREHOLD_G1_CONDITION_RULES } from './lorehold-g1';
 import { LOREHOLD_G3_CONDITION_RULES } from './lorehold-g3';
+import { CONDITION_MADNESS_COST_PAID } from './madness-cost-paid';
 import { MANA_VALUE_AT_LEAST_CONDITION_RULES } from './mana-value-at-least';
 import { MARDU_SURGE_CONDITION_RULES } from './mardu-surge';
 import { MELD_CONDITION_RULES } from './meld';
@@ -752,6 +753,7 @@ export const CONDITION_RULES = [
   ...GRAND_LARCENY_C_CONDITION_RULES,
   CONDITION_CAST_IN_OWN_MAIN_PHASE,
   CONDITION_ADDITIONAL_COST_PAID,
+  CONDITION_MADNESS_COST_PAID,
   CONDITION_X_AT_LEAST,
   CONDITION_THAT_OBJECT_POWER,
   CONDITION_THAT_OBJECT_GREATER_POWER_THAN_SELF,

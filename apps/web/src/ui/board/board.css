@@ -322,14 +322,13 @@
 }
 
 /* The zones of the battlefield (creatures, the other permanents, lands), one under the other in a
-   column as wide as the widest of them: every zone stretches to it. The column leans toward the
+   column as wide as the mat: every zone stretches to all the horizontal space. The column leans toward the
    middle of the table: sideways to the inner edge of the mat, up or down to the edge that faces the
    other row of mats (`--u-justify`, `--u-vjust`: universe.css). */
 .board-field-track {
   flex: 1 1 auto;
   display: grid;
-  grid-template-columns: max-content;
-  justify-content: var(--u-justify, center);
+  grid-template-columns: minmax(0, 1fr);
   align-content: var(--u-vjust, center);
   gap: 14px;
 }
@@ -457,9 +456,10 @@
   position: relative;
   flex: none;
   display: flex;
-  justify-content: var(--u-justify, center);
+  justify-content: center;
   align-items: center;
   min-width: 0;
+  align-self: stretch;
   min-height: calc(44px * var(--text-scale, 1));
   margin: 0;
   /* The legend above the content takes the room the name needs. */
@@ -468,8 +468,10 @@
   border-radius: 12px;
 }
 
-/* Issue 786: the creatures and lands zones are always shown; empty, they keep room for a few cards. */
+/* Issue 786: the creatures, other-permanents and lands zones are always shown; empty, they keep room
+   for a few cards. All three share one floor, so the zones of neighbouring mats line up. */
 .board-zone.board-zone-creatures,
+.board-zone.board-back-others,
 .board-zone.board-back-lands {
   min-width: calc(600px * var(--text-scale, 1));
   min-height: calc(280px * var(--text-scale, 1));

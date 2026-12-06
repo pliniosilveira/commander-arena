@@ -194,11 +194,49 @@ describe('"Whenever you scry" and "up to X target nonland permanents" (D-513, CR
     'Whenever you surveil, tap up to X target nonland permanents, where X is the number of cards looked at while scrying this way.',
     // The number is the event's of a scry: any other trigger has none to read.
     'Whenever ~ attacks, tap up to X target nonland permanents, where X is the number of cards looked at while scrying this way.',
-    'Whenever you scry, tap up to X target creatures you control, where X is the number of cards looked at while scrying this way.',
     'Whenever you scry, tap up to X target nonland permanents.',
-    'Whenever you scry, tap up to X target nonland permanents, where X is the number of cards in your hand.',
   ])('near misses are not read, never half read: %s', (text) => {
     NOT_READ(text);
+  });
+
+  // Vampiric Bloodline (Midnight Arsonist): "up to X target ..., where X is ..." is read for any battlefield noun, so these two wordings, once near misses, are read as the sentence says.
+  test('"up to X" targets of another battlefield noun with the defined X (SYNTHETIC)', () => {
+    expect(
+      readAll(
+        'Whenever you scry, tap up to X target creatures you control, where X is the number of cards looked at while scrying this way.',
+      ).abilities,
+    ).toMatchObject([
+      {
+        kind: 'triggered',
+        trigger: { kind: 'scries', who: 'you' },
+        targets: [
+          {
+            id: 't1',
+            what: {
+              kind: 'object',
+              filter: { zone: 'battlefield', types: ['creature'], controller: 'you' },
+            },
+            upToAmount: { kind: 'triggerDamage' },
+          },
+        ],
+        effect: { kind: 'tap', objects: { kind: 'target', id: 't1' } },
+      },
+    ]);
+    expect(
+      readAll(
+        'Whenever you scry, tap up to X target nonland permanents, where X is the number of cards in your hand.',
+      ).abilities,
+    ).toMatchObject([
+      {
+        kind: 'triggered',
+        targets: [
+          {
+            id: 't1',
+            upToAmount: { kind: 'countOf', filter: { zone: 'hand', controller: 'you' } },
+          },
+        ],
+      },
+    ]);
   });
 
   test('without the engine features the line is dropped and says what it needs', () => {
