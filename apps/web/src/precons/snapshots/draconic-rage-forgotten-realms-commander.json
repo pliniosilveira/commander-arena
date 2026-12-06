@@ -3,7 +3,7 @@
   "name": "Draconic Rage",
   "blurb": "A Commander precon led by Vrondiss, Rage of Ancients.",
   "source": "oracle_cards-2026-11-24T22-02-02-009-00-00.jsonl.gz",
-  "decklist": "Commander\n1x Vrondiss, Rage of Ancients\n\nMainboard\n12x Mountain\n15x Forest\n1x Anger\n1x Arcane Signet\n1x Atarka, World Render\n1x Bag of Tricks\n1x Barbarian Class\n1x Beast Within\n1x Berserker's Frenzy\n1x Bogardan Hellkite\n1x Chain Reaction\n1x Chameleon Colossus\n1x Chaos Dragon\n1x Cinder Glade\n1x Colossal Majesty\n1x Command Tower\n1x Commander's Sphere\n1x Component Pouch\n1x Crucible of the Spirit Dragon\n1x Cultivate\n1x Decree of Savagery\n1x Demanding Dragon\n1x Desert\n1x Dragon's Hoard\n1x Dragonborn Champion\n1x Dragonlord's Servant\n1x Dragonmaster Outcast\n1x Dragonspeaker Shaman\n1x Druid of Purification\n1x Earth-Cult Elemental\n1x Exotic Orchard\n1x Explore\n1x Game Trail\n1x Garruk's Uprising\n1x Gratuitous Violence\n1x Gruul Signet\n1x Gruul Turf\n1x Haven of the Spirit Dragon\n1x Heirloom Blade\n1x Hoard-Smelter Dragon\n1x Indomitable Might\n1x Kindred Summons\n1x Klauth's Will\n1x Klauth, Unrivaled Ancient\n1x Maddening Hex\n1x Magmaquake\n1x Mossfire Valley\n1x Mosswort Bridge\n1x Neverwinter Hydra\n1x Opportunistic Dragon\n1x Outpost Siege\n1x Path of Ancestry\n1x Rampant Growth\n1x Return of the Wildspeaker\n1x Return to Nature\n1x Rile\n1x Rishkar's Expertise\n1x Savage Ventmaw\n1x Scourge of Valkas\n1x Shamanic Revelation\n1x Shivan Hellkite\n1x Skyline Despot\n1x Skyship Stalker\n1x Sol Ring\n1x Spit Flame\n1x Sword of Hours\n1x Taurean Mauler\n1x Terror of Mount Velus\n1x Thunderbreak Regent\n1x Underdark Rift\n1x Vengeful Ancestor\n1x Warstorm Surge\n1x Wild Endeavor\n1x Wulfgar of Icewind Dale\n",
+  "decklist": "Commander\n1x Vrondiss, Rage of Ancients (afc) 328\n\nMainboard\n12x Mountain (afr) 277\n15x Forest (afr) 281\n1x Anger (afc) 113\n1x Arcane Signet (afc) 197\n1x Atarka, World Render (afc) 176\n1x Bag of Tricks (afc) 37\n1x Barbarian Class (afr) 131\n1x Beast Within (afc) 152\n1x Berserker's Frenzy (afc) 29\n1x Bogardan Hellkite (afc) 115\n1x Chain Reaction (afc) 116\n1x Chameleon Colossus (afc) 153\n1x Chaos Dragon (afc) 30\n1x Cinder Glade (afc) 229\n1x Colossal Majesty (afc) 154\n1x Command Tower (afc) 230\n1x Commander's Sphere (afc) 203\n1x Component Pouch (afc) 59\n1x Crucible of the Spirit Dragon (afc) 231\n1x Cultivate (afc) 155\n1x Decree of Savagery (afc) 156\n1x Demanding Dragon (afc) 120\n1x Desert (afc) 233\n1x Dragon's Hoard (afc) 204\n1x Dragonborn Champion (afc) 45\n1x Dragonlord's Servant (afc) 123\n1x Dragonmaster Outcast (afc) 124\n1x Dragonspeaker Shaman (afc) 330\n1x Druid of Purification (afc) 39\n1x Earth-Cult Elemental (afr) 141\n1x Exotic Orchard (afc) 236\n1x Explore (afc) 157\n1x Game Trail (afc) 240\n1x Garruk's Uprising (afc) 159\n1x Gratuitous Violence (afc) 127\n1x Gruul Signet (afc) 207\n1x Gruul Turf (afc) 243\n1x Haven of the Spirit Dragon (afc) 245\n1x Heirloom Blade (afc) 208\n1x Hoard-Smelter Dragon (afc) 128\n1x Indomitable Might (afc) 40\n1x Kindred Summons (afc) 163\n1x Klauth's Will (afc) 51\n1x Klauth, Unrivaled Ancient (afc) 320\n1x Maddening Hex (afc) 32\n1x Magmaquake (afc) 133\n1x Mossfire Valley (afc) 250\n1x Mosswort Bridge (afc) 251\n1x Neverwinter Hydra (afc) 41\n1x Opportunistic Dragon (afc) 134\n1x Outpost Siege (afc) 135\n1x Path of Ancestry (afc) 254\n1x Rampant Growth (afc) 166\n1x Return of the Wildspeaker (afc) 168\n1x Return to Nature (afc) 169\n1x Rile (afc) 136\n1x Rishkar's Expertise (afc) 170\n1x Savage Ventmaw (afc) 191\n1x Scourge of Valkas (afc) 137\n1x Shamanic Revelation (afc) 171\n1x Shivan Hellkite (afc) 139\n1x Skyline Despot (afc) 140\n1x Skyship Stalker (afc) 141\n1x Sol Ring (afc) 215\n1x Spit Flame (afc) 142\n1x Sword of Hours (afc) 61\n1x Taurean Mauler (afc) 143\n1x Terror of Mount Velus (afc) 145\n1x Thunderbreak Regent (afc) 147\n1x Underdark Rift (afc) 62\n1x Vengeful Ancestor (afc) 35\n1x Warstorm Surge (afc) 149\n1x Wild Endeavor (afc) 43\n1x Wulfgar of Icewind Dale (afc) 56",
   "set": "Forgotten Realms Commander",
   "year": 2021,
   "cards": [
@@ -2960,5 +2960,382 @@
       "gameChanger": false,
       "relatedParts": []
     }
-  ]
+  ],
+  "printingArt": {
+    "afc/113": {
+      "name": "Anger",
+      "normal": "https://cards.scryfall.io/normal/front/0/c/0c7ce363-3f57-49ed-b89a-f12bb5227ab4.jpg?1783926211",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/c/0c7ce363-3f57-49ed-b89a-f12bb5227ab4.jpg?1783926211"
+    },
+    "afc/115": {
+      "name": "Bogardan Hellkite",
+      "normal": "https://cards.scryfall.io/normal/front/2/2/22dd2242-2fd8-4752-886c-fc6dbabcf89a.jpg?1783926211",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/2/22dd2242-2fd8-4752-886c-fc6dbabcf89a.jpg?1783926211"
+    },
+    "afc/116": {
+      "name": "Chain Reaction",
+      "normal": "https://cards.scryfall.io/normal/front/e/6/e631b484-37a2-4532-b4da-f24ee03152f6.jpg?1783926211",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/6/e631b484-37a2-4532-b4da-f24ee03152f6.jpg?1783926211"
+    },
+    "afc/120": {
+      "name": "Demanding Dragon",
+      "normal": "https://cards.scryfall.io/normal/front/4/d/4d8a5bab-813a-488a-ab65-3286582ef595.jpg?1783926210",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/d/4d8a5bab-813a-488a-ab65-3286582ef595.jpg?1783926210"
+    },
+    "afc/123": {
+      "name": "Dragonlord's Servant",
+      "normal": "https://cards.scryfall.io/normal/front/0/3/03a4e477-22d4-49b4-8e36-160bb4810e2b.jpg?1783926209",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/3/03a4e477-22d4-49b4-8e36-160bb4810e2b.jpg?1783926209"
+    },
+    "afc/124": {
+      "name": "Dragonmaster Outcast",
+      "normal": "https://cards.scryfall.io/normal/front/2/d/2dfc4cfe-d1f7-43e4-a543-35c050d01a8f.jpg?1783926209",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/d/2dfc4cfe-d1f7-43e4-a543-35c050d01a8f.jpg?1783926209"
+    },
+    "afc/127": {
+      "name": "Gratuitous Violence",
+      "normal": "https://cards.scryfall.io/normal/front/7/3/73a5760c-e412-4bb4-b176-cfd0e8fc8f95.jpg?1783926204",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/3/73a5760c-e412-4bb4-b176-cfd0e8fc8f95.jpg?1783926204"
+    },
+    "afc/128": {
+      "name": "Hoard-Smelter Dragon",
+      "normal": "https://cards.scryfall.io/normal/front/2/f/2f4c5867-73c4-4e10-bbf5-6a69df879547.jpg?1783926205",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/f/2f4c5867-73c4-4e10-bbf5-6a69df879547.jpg?1783926205"
+    },
+    "afc/133": {
+      "name": "Magmaquake",
+      "normal": "https://cards.scryfall.io/normal/front/8/a/8a8945b4-d2e1-4779-9c33-a8b062637fa6.jpg?1783926204",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/a/8a8945b4-d2e1-4779-9c33-a8b062637fa6.jpg?1783926204"
+    },
+    "afc/134": {
+      "name": "Opportunistic Dragon",
+      "normal": "https://cards.scryfall.io/normal/front/c/e/cecf0f75-db79-4000-85cb-8344ac0f91c5.jpg?1783926202",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/e/cecf0f75-db79-4000-85cb-8344ac0f91c5.jpg?1783926202"
+    },
+    "afc/135": {
+      "name": "Outpost Siege",
+      "normal": "https://cards.scryfall.io/normal/front/a/8/a8645f34-b830-4429-8fca-9458d1e3dccc.jpg?1783926202",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/8/a8645f34-b830-4429-8fca-9458d1e3dccc.jpg?1783926202"
+    },
+    "afc/136": {
+      "name": "Rile",
+      "normal": "https://cards.scryfall.io/normal/front/8/9/89f51602-0ab8-4acd-9734-16ef05953970.jpg?1783926202",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/9/89f51602-0ab8-4acd-9734-16ef05953970.jpg?1783926202"
+    },
+    "afc/137": {
+      "name": "Scourge of Valkas",
+      "normal": "https://cards.scryfall.io/normal/front/e/6/e6bd7225-b39f-4b3b-8c36-dbc2c09f6e50.jpg?1783926202",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/6/e6bd7225-b39f-4b3b-8c36-dbc2c09f6e50.jpg?1783926202"
+    },
+    "afc/139": {
+      "name": "Shivan Hellkite",
+      "normal": "https://cards.scryfall.io/normal/front/d/3/d33cfe2d-150d-4ab7-990a-c8b0b6ff4d37.jpg?1783926201",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/3/d33cfe2d-150d-4ab7-990a-c8b0b6ff4d37.jpg?1783926201"
+    },
+    "afc/140": {
+      "name": "Skyline Despot",
+      "normal": "https://cards.scryfall.io/normal/front/f/a/fabdbd03-6f1e-4ada-ad90-5c72d7e305b6.jpg?1783926200",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/a/fabdbd03-6f1e-4ada-ad90-5c72d7e305b6.jpg?1783926200"
+    },
+    "afc/141": {
+      "name": "Skyship Stalker",
+      "normal": "https://cards.scryfall.io/normal/front/6/e/6ea1dbf2-f3fb-40c4-86df-cd2511d27088.jpg?1783926203",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/e/6ea1dbf2-f3fb-40c4-86df-cd2511d27088.jpg?1783926203"
+    },
+    "afc/142": {
+      "name": "Spit Flame",
+      "normal": "https://cards.scryfall.io/normal/front/b/5/b5bf8493-2592-48e0-9c45-bb7974c30aed.jpg?1783926201",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/5/b5bf8493-2592-48e0-9c45-bb7974c30aed.jpg?1783926201"
+    },
+    "afc/143": {
+      "name": "Taurean Mauler",
+      "normal": "https://cards.scryfall.io/normal/front/e/d/ed75b280-c7c5-404f-bbad-c19dff3e6975.jpg?1783926198",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/d/ed75b280-c7c5-404f-bbad-c19dff3e6975.jpg?1783926198"
+    },
+    "afc/145": {
+      "name": "Terror of Mount Velus",
+      "normal": "https://cards.scryfall.io/normal/front/7/b/7bed9dbb-6a1d-411f-9139-3dc20258020a.jpg?1783926198",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/b/7bed9dbb-6a1d-411f-9139-3dc20258020a.jpg?1783926198"
+    },
+    "afc/147": {
+      "name": "Thunderbreak Regent",
+      "normal": "https://cards.scryfall.io/normal/front/f/b/fbc60f6f-da15-4109-acf6-34ac9e4de9f9.jpg?1783926198",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/b/fbc60f6f-da15-4109-acf6-34ac9e4de9f9.jpg?1783926198"
+    },
+    "afc/149": {
+      "name": "Warstorm Surge",
+      "normal": "https://cards.scryfall.io/normal/front/5/9/596ebc25-b55c-45e7-8aba-97f4ba0c766a.jpg?1783926197",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/9/596ebc25-b55c-45e7-8aba-97f4ba0c766a.jpg?1783926197"
+    },
+    "afc/152": {
+      "name": "Beast Within",
+      "normal": "https://cards.scryfall.io/normal/front/6/d/6dc4dfa3-527f-4401-bc76-32d81e9f6ef1.jpg?1783926195",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/d/6dc4dfa3-527f-4401-bc76-32d81e9f6ef1.jpg?1783926195"
+    },
+    "afc/153": {
+      "name": "Chameleon Colossus",
+      "normal": "https://cards.scryfall.io/normal/front/1/5/15401ca4-f6cd-400e-8e5e-ea47493b56a4.jpg?1783926196",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/5/15401ca4-f6cd-400e-8e5e-ea47493b56a4.jpg?1783926196"
+    },
+    "afc/154": {
+      "name": "Colossal Majesty",
+      "normal": "https://cards.scryfall.io/normal/front/5/d/5db24df1-580f-4ff5-91a7-9a64a8352883.jpg?1783926195",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/d/5db24df1-580f-4ff5-91a7-9a64a8352883.jpg?1783926195"
+    },
+    "afc/155": {
+      "name": "Cultivate",
+      "normal": "https://cards.scryfall.io/normal/front/2/c/2c7b84c8-b79d-4d05-8d2e-23657bd6ca7c.jpg?1783926195",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/c/2c7b84c8-b79d-4d05-8d2e-23657bd6ca7c.jpg?1783926195"
+    },
+    "afc/156": {
+      "name": "Decree of Savagery",
+      "normal": "https://cards.scryfall.io/normal/front/e/c/ec6d7db1-eeb2-4e9e-9a4f-488595bbcf1c.jpg?1783926194",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/c/ec6d7db1-eeb2-4e9e-9a4f-488595bbcf1c.jpg?1783926194"
+    },
+    "afc/157": {
+      "name": "Explore",
+      "normal": "https://cards.scryfall.io/normal/front/5/9/59c33065-1bdd-4257-9e74-1f2aacf063c5.jpg?1783926194",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/9/59c33065-1bdd-4257-9e74-1f2aacf063c5.jpg?1783926194"
+    },
+    "afc/159": {
+      "name": "Garruk's Uprising",
+      "normal": "https://cards.scryfall.io/normal/front/7/d/7de1015f-8371-4fa6-817f-d10d11d50093.jpg?1783926191",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/d/7de1015f-8371-4fa6-817f-d10d11d50093.jpg?1783926191"
+    },
+    "afc/163": {
+      "name": "Kindred Summons",
+      "normal": "https://cards.scryfall.io/normal/front/5/4/54c0cc74-0a5c-40ee-961b-ade71719937a.jpg?1783926191",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/4/54c0cc74-0a5c-40ee-961b-ade71719937a.jpg?1783926191"
+    },
+    "afc/166": {
+      "name": "Rampant Growth",
+      "normal": "https://cards.scryfall.io/normal/front/1/8/18992876-740a-4c30-b2fd-b6a5afd467b4.jpg?1783926189",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/8/18992876-740a-4c30-b2fd-b6a5afd467b4.jpg?1783926189"
+    },
+    "afc/168": {
+      "name": "Return of the Wildspeaker",
+      "normal": "https://cards.scryfall.io/normal/front/2/b/2b809f30-5ea5-4b09-92ee-13cb4404b095.jpg?1783926188",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/b/2b809f30-5ea5-4b09-92ee-13cb4404b095.jpg?1783926188"
+    },
+    "afc/169": {
+      "name": "Return to Nature",
+      "normal": "https://cards.scryfall.io/normal/front/4/b/4bebe9fa-1697-48fc-9044-cd58a3eab836.jpg?1783926188",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/b/4bebe9fa-1697-48fc-9044-cd58a3eab836.jpg?1783926188"
+    },
+    "afc/170": {
+      "name": "Rishkar's Expertise",
+      "normal": "https://cards.scryfall.io/normal/front/5/2/525e605c-5579-4524-9d7b-f7edac4e4d96.jpg?1783926189",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/2/525e605c-5579-4524-9d7b-f7edac4e4d96.jpg?1783926189"
+    },
+    "afc/171": {
+      "name": "Shamanic Revelation",
+      "normal": "https://cards.scryfall.io/normal/front/2/2/22d99567-8b8a-45cf-85f9-233e97256194.jpg?1783926188",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/2/22d99567-8b8a-45cf-85f9-233e97256194.jpg?1783926188"
+    },
+    "afc/176": {
+      "name": "Atarka, World Render",
+      "normal": "https://cards.scryfall.io/normal/front/3/5/35ad1ce5-6054-4f0c-8fbe-636be576d408.jpg?1783926185",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/5/35ad1ce5-6054-4f0c-8fbe-636be576d408.jpg?1783926185"
+    },
+    "afc/191": {
+      "name": "Savage Ventmaw",
+      "normal": "https://cards.scryfall.io/normal/front/1/7/1779ab27-f0fc-4dc7-9a0f-01cd70776a31.jpg?1783926179",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/7/1779ab27-f0fc-4dc7-9a0f-01cd70776a31.jpg?1783926179"
+    },
+    "afc/197": {
+      "name": "Arcane Signet",
+      "normal": "https://cards.scryfall.io/normal/front/5/5/552be01e-cd54-46ba-b38a-96883a48d985.jpg?1783926176",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/5/552be01e-cd54-46ba-b38a-96883a48d985.jpg?1783926176"
+    },
+    "afc/203": {
+      "name": "Commander's Sphere",
+      "normal": "https://cards.scryfall.io/normal/front/0/8/08e8b5a4-ea2b-42fe-880c-f6a4f5456b66.jpg?1783926173",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/8/08e8b5a4-ea2b-42fe-880c-f6a4f5456b66.jpg?1783926173"
+    },
+    "afc/204": {
+      "name": "Dragon's Hoard",
+      "normal": "https://cards.scryfall.io/normal/front/8/8/8845aa0f-f52d-4d9e-a4e2-1cadad84f948.jpg?1783926172",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/8/8845aa0f-f52d-4d9e-a4e2-1cadad84f948.jpg?1783926172"
+    },
+    "afc/207": {
+      "name": "Gruul Signet",
+      "normal": "https://cards.scryfall.io/normal/front/7/2/72e34c48-8721-4603-a2de-2bbf17ceee11.jpg?1783926169",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/2/72e34c48-8721-4603-a2de-2bbf17ceee11.jpg?1783926169"
+    },
+    "afc/208": {
+      "name": "Heirloom Blade",
+      "normal": "https://cards.scryfall.io/normal/front/7/f/7fcda1a2-87e0-4b9e-acb9-0bab521792fe.jpg?1783926173",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/f/7fcda1a2-87e0-4b9e-acb9-0bab521792fe.jpg?1783926173"
+    },
+    "afc/215": {
+      "name": "Sol Ring",
+      "normal": "https://cards.scryfall.io/normal/front/2/c/2c52c96d-e20f-4025-b759-674b36cf0db3.jpg?1783926169",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/c/2c52c96d-e20f-4025-b759-674b36cf0db3.jpg?1783926169"
+    },
+    "afc/229": {
+      "name": "Cinder Glade",
+      "normal": "https://cards.scryfall.io/normal/front/e/7/e755e021-b725-4a5f-bfd7-7406fa945111.jpg?1783926161",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/7/e755e021-b725-4a5f-bfd7-7406fa945111.jpg?1783926161"
+    },
+    "afc/230": {
+      "name": "Command Tower",
+      "normal": "https://cards.scryfall.io/normal/front/3/e/3edb78c2-0a3c-46e1-a7ff-97dbd8402495.jpg?1783926163",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/e/3edb78c2-0a3c-46e1-a7ff-97dbd8402495.jpg?1783926163"
+    },
+    "afc/231": {
+      "name": "Crucible of the Spirit Dragon",
+      "normal": "https://cards.scryfall.io/normal/front/2/5/257a5ae9-f754-4c45-a47d-5196f1b625b7.jpg?1783926160",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/5/257a5ae9-f754-4c45-a47d-5196f1b625b7.jpg?1783926160"
+    },
+    "afc/233": {
+      "name": "Desert",
+      "normal": "https://cards.scryfall.io/normal/front/c/7/c74e13eb-6f82-4db1-9d0d-8310f48d9f6d.jpg?1783926159",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/7/c74e13eb-6f82-4db1-9d0d-8310f48d9f6d.jpg?1783926159"
+    },
+    "afc/236": {
+      "name": "Exotic Orchard",
+      "normal": "https://cards.scryfall.io/normal/front/c/5/c5a8de0f-726a-4ea3-9215-5188f7181951.jpg?1783926158",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/5/c5a8de0f-726a-4ea3-9215-5188f7181951.jpg?1783926158"
+    },
+    "afc/240": {
+      "name": "Game Trail",
+      "normal": "https://cards.scryfall.io/normal/front/7/7/77b532ea-f170-4b04-970c-2128978941a4.jpg?1783926156",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/7/77b532ea-f170-4b04-970c-2128978941a4.jpg?1783926156"
+    },
+    "afc/243": {
+      "name": "Gruul Turf",
+      "normal": "https://cards.scryfall.io/normal/front/c/3/c3543b96-43de-4abc-a1be-39a5224778f7.jpg?1783926154",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/3/c3543b96-43de-4abc-a1be-39a5224778f7.jpg?1783926154"
+    },
+    "afc/245": {
+      "name": "Haven of the Spirit Dragon",
+      "normal": "https://cards.scryfall.io/normal/front/6/3/637ea3f0-d3ec-4cd4-8725-b845c50a6b96.jpg?1783926153",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/3/637ea3f0-d3ec-4cd4-8725-b845c50a6b96.jpg?1783926153"
+    },
+    "afc/250": {
+      "name": "Mossfire Valley",
+      "normal": "https://cards.scryfall.io/normal/front/6/e/6e25404c-52ed-4553-a09a-a28a3b17c37f.jpg?1783926151",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/e/6e25404c-52ed-4553-a09a-a28a3b17c37f.jpg?1783926151"
+    },
+    "afc/251": {
+      "name": "Mosswort Bridge",
+      "normal": "https://cards.scryfall.io/normal/front/c/b/cbc74505-4d75-4bae-bf43-ec08731dfdd9.jpg?1783926152",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/b/cbc74505-4d75-4bae-bf43-ec08731dfdd9.jpg?1783926152"
+    },
+    "afc/254": {
+      "name": "Path of Ancestry",
+      "normal": "https://cards.scryfall.io/normal/front/4/a/4ae7a4a1-0da6-44a9-b7e8-a28733580d0c.jpg?1783926150",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/a/4ae7a4a1-0da6-44a9-b7e8-a28733580d0c.jpg?1783926150"
+    },
+    "afc/29": {
+      "name": "Berserker's Frenzy",
+      "normal": "https://cards.scryfall.io/normal/front/3/6/36b50ed5-321f-4840-82d7-54fec200984d.jpg?1783926246",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/6/36b50ed5-321f-4840-82d7-54fec200984d.jpg?1783926246"
+    },
+    "afc/30": {
+      "name": "Chaos Dragon",
+      "normal": "https://cards.scryfall.io/normal/front/2/7/27aee582-0d32-428c-8ffa-4122e92a810d.jpg?1783926246",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/7/27aee582-0d32-428c-8ffa-4122e92a810d.jpg?1783926246"
+    },
+    "afc/32": {
+      "name": "Maddening Hex",
+      "normal": "https://cards.scryfall.io/normal/front/c/8/c8dd3a8d-5434-4405-8d17-e419a20f074a.jpg?1783926247",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/8/c8dd3a8d-5434-4405-8d17-e419a20f074a.jpg?1783926247"
+    },
+    "afc/320": {
+      "name": "Klauth, Unrivaled Ancient",
+      "normal": "https://cards.scryfall.io/normal/front/5/8/58698134-8e01-462b-93b7-3cf7357f3c7e.jpg?1783926117",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/8/58698134-8e01-462b-93b7-3cf7357f3c7e.jpg?1783926117"
+    },
+    "afc/328": {
+      "name": "Vrondiss, Rage of Ancients",
+      "normal": "https://cards.scryfall.io/normal/front/a/6/a6c0a9cf-314e-4c23-9e43-2485414fc3d1.jpg?1783926113",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/6/a6c0a9cf-314e-4c23-9e43-2485414fc3d1.jpg?1783926113"
+    },
+    "afc/330": {
+      "name": "Dragonspeaker Shaman",
+      "normal": "https://cards.scryfall.io/normal/front/7/b/7b0a2799-197e-4d61-ab23-67d974458a05.jpg?1783926111",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/b/7b0a2799-197e-4d61-ab23-67d974458a05.jpg?1783926111"
+    },
+    "afc/35": {
+      "name": "Vengeful Ancestor",
+      "normal": "https://cards.scryfall.io/normal/front/b/a/badc03ae-b04a-4612-a95f-27865d2d09df.jpg?1783926248",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/a/badc03ae-b04a-4612-a95f-27865d2d09df.jpg?1783926248"
+    },
+    "afc/37": {
+      "name": "Bag of Tricks",
+      "normal": "https://cards.scryfall.io/normal/front/f/0/f0b22a3e-90b0-4dde-8a63-789bab92ba01.jpg?1783926244",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/0/f0b22a3e-90b0-4dde-8a63-789bab92ba01.jpg?1783926244"
+    },
+    "afc/39": {
+      "name": "Druid of Purification",
+      "normal": "https://cards.scryfall.io/normal/front/0/9/096c2b28-3e29-4c27-998d-51bff0ba96c5.jpg?1783926244",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/9/096c2b28-3e29-4c27-998d-51bff0ba96c5.jpg?1783926244"
+    },
+    "afc/40": {
+      "name": "Indomitable Might",
+      "normal": "https://cards.scryfall.io/normal/front/0/6/063b156b-7e05-4b49-a40a-54d713004ebf.jpg?1783926244",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/6/063b156b-7e05-4b49-a40a-54d713004ebf.jpg?1783926244"
+    },
+    "afc/41": {
+      "name": "Neverwinter Hydra",
+      "normal": "https://cards.scryfall.io/normal/front/e/5/e57338ac-e794-41a0-8c3c-61df9c099cfb.jpg?1783926244",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/5/e57338ac-e794-41a0-8c3c-61df9c099cfb.jpg?1783926244"
+    },
+    "afc/43": {
+      "name": "Wild Endeavor",
+      "normal": "https://cards.scryfall.io/normal/front/3/4/349d0255-52b9-4998-ad4b-909a593c3071.jpg?1783926242",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/4/349d0255-52b9-4998-ad4b-909a593c3071.jpg?1783926242"
+    },
+    "afc/45": {
+      "name": "Dragonborn Champion",
+      "normal": "https://cards.scryfall.io/normal/front/9/f/9f6e43a7-84b9-4e89-bfe1-442d08df34d8.jpg?1783926240",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/f/9f6e43a7-84b9-4e89-bfe1-442d08df34d8.jpg?1783926240"
+    },
+    "afc/51": {
+      "name": "Klauth's Will",
+      "normal": "https://cards.scryfall.io/normal/front/7/6/761e1f77-5231-4008-829f-99650b429fb3.jpg?1783926238",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/6/761e1f77-5231-4008-829f-99650b429fb3.jpg?1783926238"
+    },
+    "afc/56": {
+      "name": "Wulfgar of Icewind Dale",
+      "normal": "https://cards.scryfall.io/normal/front/8/0/80665af6-fd66-4684-94ec-1f04eb898c2a.jpg?1783926236",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/0/80665af6-fd66-4684-94ec-1f04eb898c2a.jpg?1783926236"
+    },
+    "afc/59": {
+      "name": "Component Pouch",
+      "normal": "https://cards.scryfall.io/normal/front/8/a/8aa4eacb-48d8-49a1-90dd-042f3f1f75bb.jpg?1783926235",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/a/8aa4eacb-48d8-49a1-90dd-042f3f1f75bb.jpg?1783926235"
+    },
+    "afc/61": {
+      "name": "Sword of Hours",
+      "normal": "https://cards.scryfall.io/normal/front/e/a/eaedf482-9f2c-497a-bf1c-bebb4168c52f.jpg?1783926235",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/a/eaedf482-9f2c-497a-bf1c-bebb4168c52f.jpg?1783926235"
+    },
+    "afc/62": {
+      "name": "Underdark Rift",
+      "normal": "https://cards.scryfall.io/normal/front/d/a/da7b5c5b-fba1-4993-9779-bef96bcb0064.jpg?1783926233",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/a/da7b5c5b-fba1-4993-9779-bef96bcb0064.jpg?1783926233"
+    },
+    "afr/131": {
+      "name": "Barbarian Class",
+      "normal": "https://cards.scryfall.io/normal/front/6/4/647c2269-bdc7-4455-9158-73abbff6e50e.jpg?1783926485",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/4/647c2269-bdc7-4455-9158-73abbff6e50e.jpg?1783926485"
+    },
+    "afr/141": {
+      "name": "Earth-Cult Elemental",
+      "normal": "https://cards.scryfall.io/normal/front/f/a/fa05f317-b2f8-4eea-951b-0c374774764b.jpg?1783926480",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/a/fa05f317-b2f8-4eea-951b-0c374774764b.jpg?1783926480"
+    },
+    "afr/277": {
+      "name": "Mountain",
+      "normal": "https://cards.scryfall.io/normal/front/c/f/cf9095db-44ad-444b-bd9d-4a06102fe230.jpg?1783926425",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/f/cf9095db-44ad-444b-bd9d-4a06102fe230.jpg?1783926425"
+    },
+    "afr/281": {
+      "name": "Forest",
+      "normal": "https://cards.scryfall.io/normal/front/e/e/ee856e7a-37ee-435c-80e8-d0ac6f15892f.jpg?1783926425",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/e/ee856e7a-37ee-435c-80e8-d0ac6f15892f.jpg?1783926425"
+    }
+  }
 }
