@@ -163,6 +163,8 @@ describe('Võx, Child of the Collective (the next artifact creature spell and th
       .at('upkeep', { active: 0, turn: 3 })
       .build();
     g.advanceTo('precombatMain');
+    // Two triggers of its controller at once: they are ordered (CR 603.3b).
+    g.act(0).orderTriggers(VOX.name, VOX_TWIN.name);
     g.passAll();
     // One Island: Ship {5} less {4} is {1} (one grant alone would leave {3}); Golem {4} less {4} is free.
     expect(castable(g, SHIP.name)).toBe(true);
