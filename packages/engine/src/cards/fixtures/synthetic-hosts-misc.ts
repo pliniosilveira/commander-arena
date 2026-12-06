@@ -240,4 +240,43 @@ export const SYNTHETIC_HOSTS_MISC_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "Whenever a creature dealt damage by this creature this turn dies, put a +1/+1 counter on this creature. {R}: This creature deals 1 damage to target creature." (CR 120.3, 603.10a)
+  singleFace({
+    name: 'SYNTHETIC Sanguine Drake',
+    manaCost: ['3', 'R'],
+    types: ['creature'],
+    subtypes: ['Drake'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    power: 2,
+    toughness: 2,
+    oracleText:
+      'Whenever a creature dealt damage by this creature this turn dies, put a +1/+1 counter on this creature. {R}: This creature deals 1 damage to target creature.',
+    abilities: [
+      {
+        kind: 'triggered',
+        trigger: {
+          kind: 'dies',
+          what: { types: ['creature'], dealtDamageBySourceThisTurn: true },
+        },
+        effect: {
+          kind: 'addCounters',
+          objects: { kind: 'this' },
+          counter: '+1/+1',
+          count: 1,
+        },
+      },
+      {
+        kind: 'activated',
+        cost: [{ kind: 'mana', symbols: ['R'] }],
+        targets: [
+          {
+            id: 't1',
+            what: { kind: 'object', filter: { zone: 'battlefield', types: ['creature'] } },
+          },
+        ],
+        effect: { kind: 'dealDamage', amount: 1, to: { kind: 'target', id: 't1' } },
+      },
+    ],
+  }),
 ];

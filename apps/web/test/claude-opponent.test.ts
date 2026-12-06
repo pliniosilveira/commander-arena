@@ -119,6 +119,36 @@ describe('a game against the Claude opponent', () => {
     });
   }, 60_000);
 
+  test("asks Claude for the AI seat's mulligan while the player still looks at the opening hand", async () => {
+    const base = fakeAdvisor('ok', 0);
+    let mulliganCalls = 0;
+    const counting: PlanAdvisor = {
+      plan: (r) => base.plan(r),
+      check: (r) => base.check(r),
+      mulligan: (r) => {
+        mulliganCalls += 1;
+        if (base.mulligan === undefined) throw new Error('the fake has a mulligan');
+        return base.mulligan(r);
+      },
+    };
+    // A game where the player is the starting seat: the AI seat has not been asked, and its call is already out.
+    let checked = false;
+    for (let seed = 1; seed <= 12 && !checked; seed++) {
+      mulliganCalls = 0;
+      const session = new ClaudeSession({ readKey: () => KEY, makeAdvisor: () => counting });
+      const client = withClaudeAdvisor(new GameHost({ clock }), session);
+      const first = (await client.newGame({ ...options, seed })).snapshot;
+      if (first.steps.some((step) => step.seat !== 0 && step.action.kind === 'keepHand')) continue;
+      checked = true;
+      expect(first.view.pending?.kind).toBe('mulligan');
+      expect(mulliganCalls).toBe(1);
+      // The player's answer does not ask Claude again for the same hand.
+      await client.act({ kind: 'keepHand' });
+      expect(mulliganCalls).toBe(1);
+    }
+    expect(checked).toBe(true);
+  }, 60_000);
+
   test('a failing advisor switches to the offline AI, says so, and records the switch', async () => {
     const { client, snaps, log } = await play(fakeAdvisor('fail', 0), 20);
     expect(snaps.at(-1)?.claudeStatus?.[1]).toMatchObject({ mode: 'offline', failure: 'error' });

@@ -14,17 +14,36 @@
  * A commander discarded this way is a commander in exile: its owner may put it into the command zone with the
  * state-based action (CR 903.9a) before the ability goes on the stack, and then there is nothing to cast.
  */
+import type { Cost } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { definitionOf } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
-import { alternativeOf } from './alt-costs';
+import { alternativeOf, madnessCostOfFace } from './alt-costs';
+import { hasGrantedMadness } from './mana-cost-keyword-grant';
 import { moveObject } from './zones';
 
-/** Whether the card has madness (its front face lists a madness cost, CR 702.35a). */
+/**
+ * Whether the card has madness (its front face lists a madness cost, or a permanent gives the card madness, CR 702.35a, 613.1f): a card in the hand that is discarded, or in exile after
+ * it was.
+ */
 export function hasMadness(state: GameState, obj: GameObject): boolean {
   if (obj.card === null) return false;
-  return alternativeOf(definitionOf(state, obj.card).faces[0] ?? null, 'madness') !== null;
+  return (
+    alternativeOf(definitionOf(state, obj.card).faces[0] ?? null, 'madness') !== null ||
+    hasGrantedMadness(state, obj)
+  );
+}
+
+/**
+ * The madness cost of the card as it is cast from exile (CR 702.35a, 118.9): the one its front face lists, or, for a card a permanent gave madness, its mana cost ("The madness cost is equal
+ * to its mana cost", CR 118.6: a card with no mana cost has none that can be paid). Null for a card with neither.
+ */
+export function madnessCostOf(state: GameState, obj: GameObject): readonly Cost[] | null {
+  if (obj.card === null) return null;
+  const face = definitionOf(state, obj.card).faces[0] ?? null;
+  if (alternativeOf(face, 'madness') === null && !hasGrantedMadness(state, obj)) return null;
+  return madnessCostOfFace(face);
 }
 
 /**

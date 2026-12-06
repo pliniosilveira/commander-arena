@@ -8,6 +8,7 @@
 import { fail, literal, map, optional, pattern, sequence } from '../../combinators';
 import type { IrArg, IrNoun } from '../../ir/types';
 import { KEYWORD_WORDS } from '../keyword/list';
+import { BLOODTHIRST_WORD } from '../keyword/vocabulary';
 import { defineRule, family, quietly, spanned } from '../registry';
 import { type Clauses, makeClause } from './operands';
 
@@ -53,6 +54,8 @@ export const EFFECT_GAIN_KEYWORD_FOR_GOOD = defineRule<Clauses>({
     if (!r.ok) return r;
     if (!endsSentence()(ctx, r.pos)) return fail(ctx, pos);
     const [subject, gains] = r.value;
+    // CR 702.54a: "it gains bloodthirst 3" is a spell's (`effect.spell-gains-sunburst`): a permanent gaining it would do nothing as it is already on the battlefield.
+    if (gains.value.some((name) => BLOODTHIRST_WORD.test(name))) return fail(ctx, pos);
     const clauses = gains.value.map((name, i): Clauses[number] => {
       const keyword: IrArg = { kind: 'keywordName', name, span: gains.span, rule: id };
       const clause = makeClause(

@@ -140,6 +140,8 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
+- `randomSplit` (Sinister Waltz): if several cards are left over (fewer than all targets picked), they go to the library bottom in target order, not in the order their owner chooses (CR 401.4 unverified here).
+- "Put a counter on each of those Vampires" after tapping a chosen set reads only a regular plural creature type (not Elves or Merfolk); the words are refused for those, never guessed.
 - Narci, Fable Singer: a final chapter ability that resolves after its Saga left the battlefield does not trigger it (read as no longer a Saga you control; CR 714 unverified here).
 - Mana Reflection (`manaDouble`): mana a mana ability makes through its effects (`byEffects`) is not doubled, and an "X mana in any combination" ability too large to list offers only its few listed combinations, each doubled.
 - Crucible of the Spirit Dragon: the payment planner does not use its "Remove X counters" mana ability (activate it first, then cast); X is at least 1 (an X of 0 would only tap it).
@@ -150,6 +152,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - `changeText` (CR 612) replaces creature types only, in the type line and the printed abilities; the rules text shown for the card is not rewritten, and other words (colors, land types) are not changed.
 - "Pay {1} and exile it. If you do" (Timothar) checks that the card can be exiled before the offer; a replacement that moves it elsewhere after payment still counts as done.
 - Rod of Absorption: with several "exile it as it resolves" effects on one spell (two Rods), the last trigger to resolve exiles it; the spell's controller is not asked which one (ruling 2021-07-23).
+- Counts of tokens read only in the plural ("the number of Blood tokens you control"); "for each Blood token you control" and a bare "for each opponent" are unread.
 - Oubliette (Tomb of Annihilation) sacrifices the creature, the artifact and the land one after the other, not at once, so each leaves the battlefield separately and abilities that look back see them apart.
 - Auras returned together (Retether) enter one after another, so a later Aura's legal hosts see the earlier ones; the ruling checks every host before any returns.
 - An opponent's ability cost increase by target (Kopala) is applied after the activation's other reductions, not before them (CR 601.2f): they differ only when a reduction exceeds the generic mana of the cost.
@@ -384,6 +387,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - "Enters as a copy, except it has \"...\"" (`addStatics`) reads one quoted static ability. The plural token copy "except they're 3/3 Dragon creatures ... and they have flying" needs the keyword clause. `sameNameAsSource` matches only in a static subject.
 - `setCreatureTypes` keeps the original's other subtypes and card types (a copy of an artifact creature card is an artifact creature Zombie); read from CR 205.3d and 707.9b alone, unverified against Hashaton's rulings.
 - `trigger.discarded` reads one card kind ("a creature card", "a nonland card"), not "a creature or land card", a creature type or a color; the filter is read against the card where it went, not the hand it left.
+- Madness given by a permanent (Falkenrath Gorger) is lost when that permanent leaves before the madness trigger resolves; and the filter "if it has madness" (Anje Falkenrath) reads printed madness only.
 - A copy of a card discarded with madness: when the card is cast with madness before the ability resolves, the copy is made from its last-known information.
 - `effect.copy-each-token` reads "for each token you control[ of the chosen type][ that entered this turn], create a token that's a copy of it" only; "each creature token" and "each nonland permanent" are not read.
 - `effect.copy-each-token`: a token group with no creature type and no card kind is refused because it could be an Aura token (a Role).

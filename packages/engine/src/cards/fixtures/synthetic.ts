@@ -204,6 +204,7 @@ import { SYNTHETIC_PRISMARI_G3_LIST } from './synthetic-prismari-g3';
 import { SYNTHETIC_PT_LIST } from './synthetic-pt';
 import { SYNTHETIC_QUICK_DRAW_LIST } from './synthetic-quick-draw';
 import { SYNTHETIC_RANDOM_MODE_LIST } from './synthetic-random-mode';
+import { SYNTHETIC_RANDOM_SPLIT_LIST } from './synthetic-random-split';
 import { SYNTHETIC_RECURSION_LIST } from './synthetic-recursion';
 import { SYNTHETIC_REFERENCE_LIST } from './synthetic-references';
 import { SYNTHETIC_REMOVE_COUNTERS_MANA_LIST } from './synthetic-remove-counters-mana';
@@ -553,6 +554,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_COUNTERS_PLUS_LIST,
   ...SYNTHETIC_MANA_GROUP_F_LIST,
   ...SYNTHETIC_HASHATON_G8_LIST,
+  ...SYNTHETIC_RANDOM_SPLIT_LIST,
   ...SYNTHETIC_HASHATON_GROUP_4_LIST,
   ...SYNTHETIC_DANITHA_G4_LIST,
   ...SYNTHETIC_DANITHA_G5_LIST,

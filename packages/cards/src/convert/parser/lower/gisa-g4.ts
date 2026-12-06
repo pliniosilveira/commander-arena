@@ -77,6 +77,22 @@ const EXILE_AT_END_STEP: Lowering<IrClause, Effects> = {
   id: 'lower.exile-at-end-step',
   needs: ['effect:delayedTrigger', 'effect:exile', 'selector:moved'],
   lower(clause, ctx) {
+    // CR 603.7, 603.7c (Molten Echoes: "create a token that's a copy of that creature. ... Exile it at the beginning of the next end step."): "it" of the sentence after a token was
+    // made is that token (the engine's `moved`). If an instruction also put an object onto the battlefield, which of the two "it" is would be a guess.
+    if (ctx.tokensMade) {
+      if (ctx.movedOnto !== null) return failure(clause);
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'delayedTrigger',
+            at: { step: 'endStep', whose: 'each' },
+            effect: { kind: 'exile', objects: { kind: 'moved' } },
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     const lowered = eachObject(
       clause,
       ctx,

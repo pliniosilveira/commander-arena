@@ -131,6 +131,8 @@ const RECURSION_LEAD_CONDITIONS = [
   'condition.additional-cost-paid',
   // Baleful Mastery (CR 118.9): "If the {1}{B} cost was paid, an opponent draws a card."
   'condition.alt-cost-paid',
+  // Avacyn's Judgment (CR 702.35a): "If this spell's madness cost was paid, it deals X damage divided as you choose among those permanents and/or players instead."
+  'condition.madness-cost-paid',
   // Issue 233 (Martial Coup): "If X is 5 or more, destroy all other creatures."
   'condition.x-at-least',
   // Yavimaya Bloomsage: "Then if that creature has power 7 or greater, ~ becomes prepared."
@@ -400,6 +402,8 @@ const TRAILING_UNLESS_CONDITIONS = [
   'condition.attacked-with-creatures',
   // Wonderscape Sage (CR 602.2b, 205.3i): "Then discard a card unless that land had a nonbasic land type." in the body of an activated ability whose cost returns a land.
   'condition.returned-land-had-nonbasic-land-type',
+  // Crimson Honor Guard: "~ deals 4 damage to that player unless they control a commander." (CR 903.3d, 608.2c).
+  'condition.the-player-controls-commander',
 ] as const;
 
 /**
@@ -882,8 +886,9 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
                 (c, p) => {
                   const ahead = pattern(
                     // Issue 244 (Return to Dust): "you may exile up to one other target ..." after a test of how the spell was cast.
+                    // Urge to Feed (CR 701.26a, 608.2d): "You may tap any number of untapped Vampire creatures you control. If you do, ...".
                     // Jolted Awake (issue 114): "Then you may pay an amount of {E} equal to that card's mana value.", the offer of energy as a sentence of its own.
-                    /(?=you may (?:sacrifice |discard |mill |shuffle\.|put it onto the battlefield|put (?:an? [+-]\d+\/[+-]\d+ counter|two [+-]\d+\/[+-]\d+ counters) on a creature(?: you control)?\.|exile up to one other target |pay an amount of \{E\} ))/iu,
+                    /(?=you may (?:sacrifice |discard |mill |shuffle\.|put it onto the battlefield|put (?:an? [+-]\d+\/[+-]\d+ counter|two [+-]\d+\/[+-]\d+ counters) on a creature(?: you control)?\.|exile up to one other target |pay an amount of \{E\} |tap (?:X|any number of) untapped ))/iu,
                   )(c, p);
                   return ahead.ok ? literal('you may ')(c, p) : ahead;
                 },

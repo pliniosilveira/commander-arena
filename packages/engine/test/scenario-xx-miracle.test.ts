@@ -568,10 +568,10 @@ describe('validation and support', () => {
     expect(isFeatureSupported('castAlternative:miracle')).toBe(true);
   });
 
-  test('an X is allowed in a miracle cost, and in no other named alternative cost', () => {
+  test('an X is allowed in a miracle, madness or harmonize cost, and in no other named alternative cost', () => {
     const cost = [{ kind: 'mana', symbols: ['X', 'W'] }];
     expect(validateCard(withAlt({ kind: 'miracle', cost }))).toEqual([]);
-    expect(JSON.stringify(validateCard(withAlt({ kind: 'madness', cost })))).toContain(
+    expect(JSON.stringify(validateCard(withAlt({ kind: 'foretell', cost })))).toContain(
       'X in an alternative cost',
     );
   });

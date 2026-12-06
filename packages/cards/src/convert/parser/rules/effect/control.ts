@@ -64,7 +64,11 @@ const GAIN_CONTROL_OBJECT = // One permanent: a target, or "that artifact" and "
         n.rule === 'noun.all-permanents-of-that-player' ||
         n.rule === 'noun.all-permanents-of-target-player' ||
         n.rule === 'noun.each-permanent' ||
-        (n.rule === 'noun.all-permanents' && n.filter.goadedOrSuspected === true)) &&
+        (n.rule === 'noun.all-permanents' &&
+          // Mob Rule (CR 208.1, 613.1b): "all creatures with power 4 or greater", a group the comparison names, whoever controls it.
+          (n.filter.goadedOrSuspected === true ||
+            n.filter.power !== undefined ||
+            n.filter.toughness !== undefined))) &&
       // CR 601.2c, 115.1 (Pyreswipe Hawk): "up to one target artifact", a single target that may be left unchosen; then the effect names nothing and does nothing. More than one
       // ("up to two target creatures") is a plural and stays unread.
       !n.upTo &&
@@ -127,6 +131,9 @@ export const EFFECT_GAIN_CONTROL = defineRule<Clauses>({
     // Blame Game deck (Hot Pursuit, CR 701.15b, 701.60a, 613.1b): every goaded and/or suspected creature, whoever controls it.
     'gain control of all goaded and/or suspected creatures until end of turn',
     'gain control of target nonland permanent controlled by a player who was dealt combat damage by three or more Pirates this turn',
+    // Vampiric Bloodline deck (Mob Rule, CR 208.1, 613.1b, 611.2c): every creature whose power meets the comparison, whoever controls it, as the effect begins.
+    'gain control of all creatures with power 4 or greater until end of turn',
+    'gain control of all creatures with power 3 or less until end of turn',
   ],
   rejects: [
     'gain control of target creature until your next turn',

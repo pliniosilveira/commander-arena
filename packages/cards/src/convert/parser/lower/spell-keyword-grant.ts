@@ -2,8 +2,9 @@
  * Static lowering of "Creature spells you cast have demonstrate." (issue 145; CR 702.144a, 702.51a, 613.1f): the engine's `grantKeywordToSpells`, a static ability of a permanent that
  * gives a keyword to the spells its controller casts that a filter names.
  */
-import type { Ability } from '@commander-arena/engine';
+import type { Ability, Effect } from '@commander-arena/engine';
 import type { IrAbility, IrClause, IrStaticEffect } from '../ir/types';
+import { BLOODTHIRST_WORD } from '../rules/keyword/vocabulary';
 import { arg, type Effects, failure } from './clauses';
 import { lowerCost } from './costs';
 import { missingFeatures } from './features';
@@ -183,11 +184,22 @@ export function lowerSpellKeywordStatic(ability: Static): LowerResult<readonly A
 export const SPELL_GAINS_KEYWORD: Lowering<IrClause, Effects> = {
   head: 'spellGainsKeyword',
   id: 'lower.spellGainsKeyword',
-  needs: ['effect:spellGainsKeyword', 'keyword:sunburst'],
+  needs: ['effect:spellGainsKeyword'],
   lower(clause) {
     const noun = arg(clause, 'spell');
     if (noun?.kind !== 'noun' || noun.det !== 'triggerSubject') return failure(clause);
-    const missing = missingFeatures(['selector:triggerSubject']);
+    // CR 702.44a, 702.54a: the keyword the spell gains, only one of the two the engine reads as the permanent enters.
+    const word = arg(clause, 'keyword');
+    if (word?.kind !== 'keywordName') return failure(clause);
+    const bloodthirst = BLOODTHIRST_WORD.exec(word.name);
+    const keyword: Extract<Effect, { kind: 'spellGainsKeyword' }>['keyword'] | undefined =
+      word.name === 'sunburst'
+        ? { kind: 'sunburst' }
+        : bloodthirst?.[1] === undefined
+          ? undefined
+          : { kind: 'bloodthirst', count: Number(bloodthirst[1]) };
+    if (keyword === undefined) return failure(clause);
+    const missing = missingFeatures(['selector:triggerSubject', `keyword:${keyword.kind}`]);
     if (missing.length > 0) return failure(clause, missing);
     return {
       ok: true,
@@ -195,7 +207,7 @@ export const SPELL_GAINS_KEYWORD: Lowering<IrClause, Effects> = {
         {
           kind: 'spellGainsKeyword',
           spell: { kind: 'triggerSubject' },
-          keyword: { kind: 'sunburst' },
+          keyword,
         },
       ],
       rule: clause.rule,

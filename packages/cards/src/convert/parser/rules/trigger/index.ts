@@ -44,6 +44,7 @@ import { CONTROL_TRIGGER_RULES } from './control';
 import { DAMAGE_BATCH_TRIGGER_RULES } from './damage-batch';
 import { DAMAGE_PREVENTED_TRIGGER_RULES } from './damage-prevented';
 import { DEALS_DAMAGE_TRIGGER_RULES } from './deals-damage';
+import { DEALT_DAMAGE_BY_DIES_TRIGGER_RULES } from './dealt-damage-by-dies';
 import { DEATH_TOLL_B_TRIGGER_RULES } from './death-toll-b';
 import { DEATH_TOLL_D_TRIGGER_RULES } from './death-toll-d';
 import { DINOSAUR_TRIGGER_RULES } from './dinosaurs';
@@ -1857,6 +1858,7 @@ export const TRIGGER_RULES = [
   ...BRAINSTEALER_G9_TRIGGER_RULES,
   // Thieving Amalgam: "a creature you control but don't own dies".
   ...NOT_OWNED_DIES_TRIGGER_RULES,
+  ...DEALT_DAMAGE_BY_DIES_TRIGGER_RULES,
   TRIGGER_ENTERS_AND_CAST,
   TRIGGER_ENTERS_AND_UPKEEP,
   // CR 709.5h, 709.5i: "you unlock this door", "you fully unlock a Room" (a Room), and "~ or another enchantment enters and whenever you fully unlock a Room", which comes before the

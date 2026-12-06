@@ -1031,6 +1031,12 @@ export function evaluateCondition(
         ctx.triggerPlayer !== undefined &&
         opponentsOf(state, ctx.controller).includes(ctx.triggerPlayer)
       );
+    case 'triggerPlayerControlsCommander':
+      // CR 903.3d, 608.2c: "that player", the player the event is about, controls a commander as the instruction comes up.
+      return (
+        ctx.triggerPlayer !== undefined &&
+        controlsCommander(state, ctx.triggerPlayer, { kind: 'controlCommander' })
+      );
     case 'triggerPlayerStat': {
       // CR 402.1, 119.1, 608.2c: "that player" has so many cards in hand (or life, creatures, lands) as the instruction comes up.
       if (ctx.triggerPlayer === undefined) return false;

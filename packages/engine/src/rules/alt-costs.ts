@@ -192,6 +192,20 @@ export function namedAlternativeCostOf(
   return alternativeOf(face, kind)?.cost ?? null;
 }
 
+/**
+ * The madness cost of the card the face is the front of, as it is cast (CR 702.35a): the one the face lists, else its mana cost ("The madness cost is equal to its mana cost", Falkenrath
+ * Gorger: a card is cast for its madness cost only after the engine has found that it has madness, printed or given, so a face with none of its own is a given one). Null for a face with
+ * no mana cost either (CR 118.6).
+ */
+export function madnessCostOfFace(face: CardFace | null): readonly Cost[] | null {
+  const printed = namedAlternativeCostOf(face, 'madness');
+  if (printed !== null) return printed;
+  const symbols = face?.manaCost;
+  return symbols === undefined || symbols === null || symbols.length === 0
+    ? null
+    : [{ kind: 'mana', symbols }];
+}
+
 /** The mana symbols of the `mana` costs in a list, in order (the planner pays these). */
 export function manaSymbolsOf(costs: readonly Cost[]): string[] {
   return costs.flatMap((c) => (c.kind === 'mana' ? [...c.symbols] : []));

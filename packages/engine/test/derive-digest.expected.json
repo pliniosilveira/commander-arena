@@ -9,7 +9,7 @@
     "label": "soup 2",
     "steps": 400,
     "peak": 14,
-    "digest": "21e4ed63a17de047"
+    "digest": "f185298666ba6a12"
   },
   {
     "label": "soup 3",
@@ -27,25 +27,25 @@
     "label": "board 1",
     "steps": 400,
     "peak": 79,
-    "digest": "f296584654467627"
+    "digest": "5692fc9787f4f060"
   },
   {
     "label": "board 2",
     "steps": 400,
     "peak": 70,
-    "digest": "52a14c890604a126"
+    "digest": "252dd7f10f7be45c"
   },
   {
     "label": "board 3",
     "steps": 155,
     "peak": 70,
-    "digest": "c295c846d61d7fa1"
+    "digest": "a6cc0aa6b1309337"
   },
   {
     "label": "board 4",
     "steps": 253,
     "peak": 70,
-    "digest": "3243bdb2e9496a2a"
+    "digest": "9e653dc4b0103353"
   },
   {
     "label": "board 5",

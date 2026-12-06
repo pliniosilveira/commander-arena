@@ -404,6 +404,18 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                         ]),
                       ],
                     }),
+                // Urge to Feed (CR 608.2c): the permanents tapped; left out until there are some.
+                ...(res.thisWay?.tappedObjects === undefined &&
+                out.thisWay.tappedObjects === undefined
+                  ? {}
+                  : {
+                      tappedObjects: [
+                        ...new Set([
+                          ...(res.thisWay?.tappedObjects ?? []),
+                          ...(out.thisWay.tappedObjects ?? []),
+                        ]),
+                      ],
+                    }),
                 // Illusionist's Gambit (CR 608.2c): the creatures removed from combat; left out until there are some.
                 ...(res.thisWay?.removedFromCombat === undefined &&
                 out.thisWay.removedFromCombat === undefined

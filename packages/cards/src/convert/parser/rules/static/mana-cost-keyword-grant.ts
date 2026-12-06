@@ -266,7 +266,90 @@ export const STATIC_SUBTYPE_CARDS_HAVE_RETRACE = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.subtype-cards-have-madness`: "Each Vampire creature card you own that isn't on the battlefield has madness. The madness cost is equal to its mana cost." The creature cards of
+ * one creature type that the controller owns, anywhere but on the battlefield, have madness (CR 702.35a), for as long as the permanent is on the battlefield (CR 604.3, 613.1f): the engine
+ * reads it where madness matters, a card of the hand being discarded and a card in exile after it was. The cost is the card's mana cost (CR 118.9). The engine's
+ * `grantKeywordFromManaCost` of `madness`. Not read: another type of card, a word that is no creature type, "an opponent owns", "you control", another zone, the first sentence alone, another
+ * cost, "until end of turn".
+ */
+export const STATIC_SUBTYPE_CARDS_HAVE_MADNESS = defineRule<IrStatic>({
+  id: 'static.subtype-cards-have-madness',
+  family: 'static',
+  leading: ['each'],
+  cites: [
+    'CR 702.35a (Madness)',
+    'CR 205.3m (Subtypes)',
+    'CR 118.9 (Alternative Costs)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 604.3 (Handling Static Abilities)',
+  ],
+  examples: [
+    "Each Vampire creature card you own that isn't on the battlefield has madness. The madness cost is equal to its mana cost.",
+    'Each Vampire creature card you own that isn’t on the battlefield has madness. The madness cost is equal to its mana cost.',
+    "Each Zombie creature card you own that isn't on the battlefield has madness. The madness cost is equal to its mana cost.",
+  ],
+  rejects: [
+    "Each Vampire creature card you own that isn't on the battlefield has madness.",
+    "Each Vampire creature card you own that isn't on the battlefield has madness. The madness cost is equal to its mana cost",
+    "Each Vampire creature card you own that isn't on the battlefield has madness. The madness cost is equal to {2}.",
+    "Each Bananas creature card you own that isn't on the battlefield has madness. The madness cost is equal to its mana cost.",
+    "Each Vampire creature card an opponent owns that isn't on the battlefield has madness. The madness cost is equal to its mana cost.",
+    'Each Vampire creature card you own has madness. The madness cost is equal to its mana cost.',
+    "Each Vampire card you own that isn't on the battlefield has madness. The madness cost is equal to its mana cost.",
+    "Each Vampire creature card you own that isn't on the battlefield has madness until end of turn. The madness cost is equal to its mana cost.",
+  ],
+  parse: (ctx, pos) => {
+    const lead = literal('each ')(ctx, pos);
+    if (!lead.ok) return lead;
+    const kind = SUBTYPE_WORD_NUMBERED(ctx, lead.pos);
+    if (!kind.ok) return kind;
+    if (kind.value.plural !== false || !CREATURE_TYPES.has(kind.value.subtype)) {
+      return fail(ctx, pos);
+    }
+    const tail = pattern(
+      new RegExp(
+        ` creature card you own that isn['’]t on the battlefield has madness. the madness cost is equal to ${OWN_MANA_COST.source}.`,
+        'iu',
+      ),
+    )(ctx, kind.pos);
+    if (!tail.ok) return fail(ctx, pos);
+    const raw = ctx.text.slice(pos, tail.pos);
+    const cards: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: { subtypes: [kind.value.subtype], types: ['creature'], card: true, raw },
+      upTo: false,
+      plural: true,
+      other: false,
+      span: { start: pos, end: tail.pos },
+      rule: 'static.subtype-cards-have-madness',
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject: {
+          kind: 'noun',
+          det: 'you',
+          filter: { raw: 'You' },
+          upTo: false,
+          plural: false,
+          other: false,
+          span: { start: pos, end: pos + 4 },
+          rule: 'static.subtype-cards-have-madness',
+        },
+        effects: [{ kind: 'manaCostKeywordGrant', cards, keyword: 'madness', reduce: 0, exile: 0 }],
+        span: { start: pos, end: tail.pos },
+        rule: 'static.subtype-cards-have-madness',
+      },
+      pos: tail.pos,
+    };
+  },
+});
+
 export const MANA_COST_KEYWORD_GRANT_STATIC_RULES = [
   STATIC_CARDS_HAVE_KEYWORD_FROM_MANA_COST,
   STATIC_SUBTYPE_CARDS_HAVE_RETRACE,
+  STATIC_SUBTYPE_CARDS_HAVE_MADNESS,
 ];

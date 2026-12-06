@@ -612,6 +612,11 @@ export interface StackData {
    */
   readonly miracleGrant?: { readonly reduce: number };
   /**
+   * Present on a spell cast for its madness cost when a permanent gave the card madness (`grantKeywordFromManaCost`, CR 702.35a): the cost is the card's mana cost, which the card lists no
+   * madness cost for. Absent for a card with a printed madness cost and for every other spell.
+   */
+  readonly madnessGrant?: true;
+  /**
    * The evoke cost a card was cast for when a static ability gave its spell evoke as it was cast (`grantAlternativeCostToSpells`, CR 702.74a, 118.9): kept on the spell, so the permanent
    * it becomes has the evoke sacrifice trigger even when the permanent that gave the cost has left the battlefield before the spell resolves. A copy of the spell has none (CR 707.10).
    * Absent for a card with a printed evoke cost and for every other spell.
@@ -650,10 +655,13 @@ export interface StackData {
    */
   readonly manaSpent?: ManaSpent;
   /**
-   * The keywords the spell gained while it was on the stack (`spellGainsKeyword`, "it gains sunburst", CR 702.44d), one entry for each time one was gained: the permanent the spell
+   * The keywords the spell gained while it was on the stack (`spellGainsKeyword`, "it gains sunburst" or "it gains bloodthirst 3", CR 702.44d, 702.54a), one entry for each time one was gained: the permanent the spell
    * becomes reads them as it enters (`rules/enters-keywords.ts`). Absent when none, and for an ability.
    */
-  readonly gainedKeywords?: readonly Extract<Keyword, { readonly kind: 'sunburst' }>[];
+  readonly gainedKeywords?: readonly Extract<
+    Keyword,
+    { readonly kind: 'sunburst' | 'bloodthirst' }
+  >[];
   /**
    * The life paid for the Phyrexian mana symbols of the spell's mana cost (CR 107.4f, 601.2h; 2 life for each symbol), written as the cost is paid: Compleated (CR 702.150a) reads it
    * as the permanent enters. Absent when no Phyrexian symbol was paid with life, and for an ability.
@@ -2988,6 +2996,8 @@ export interface ThisWayCounts {
   readonly chosenStillOnBattlefield?: number;
   /** The permanents `destroy` effects destroyed, by the id they had on the battlefield (Terastodon: "for each permanent put into a graveyard this way, its controller creates ..."); left out until some are. */
   readonly destroyedObjects?: readonly ObjectId[];
+  /** The permanents `tap` effects tapped (Urge to Feed: "put a +1/+1 counter on each of those Vampires", CR 608.2c), by id; left out until some are. */
+  readonly tappedObjects?: readonly ObjectId[];
   /** The permanents `removeFromCombat` effects took out of combat (Illusionist's Gambit: "remove all attacking creatures from combat and untap them"), by id; left out until some are. */
   readonly removedFromCombat?: readonly ObjectId[];
   /** Not kept by a resolution: set for the one object an `addCounters` with `perController` reads, to the total of the player who controls it (`exiledPowerBy`). */
@@ -3685,6 +3695,12 @@ export interface TurnLog {
    * (`ObjectFilter.dealtDamageToYouThisTurn`). Absent until some player was dealt damage by a source, so the state of a game without any hashes as before.
    */
   readonly damagedPlayersBy?: readonly { readonly source: ObjectId; readonly player: SeatId }[];
+  /**
+   * Each source that dealt damage to a permanent this turn, combat or not (CR 120.3: damage that was prevented was never dealt), with the permanent dealt it and each pair once, by the ids
+   * they had as the damage was dealt (CR 400.7), for "a creature dealt damage by this creature this turn" (`ObjectFilter.dealtDamageBySourceThisTurn`). The permanent is read through its old id once
+   * it has died (CR 603.10a). Absent until some permanent was dealt damage by a source, so the state of a game without any hashes as before.
+   */
+  readonly damagedObjectsBy?: readonly { readonly source: ObjectId; readonly object: ObjectId }[];
   /**
    * The damage each permanent has been dealt this turn (CR 120.3, after prevention, combat or not), by the id it had as it was dealt the damage and then by the seat of the player who
    * controlled the source as the damage was dealt (CR 608.2h: a source that changes controller or leaves afterwards changes nothing), for "the amount of damage dealt to this creature

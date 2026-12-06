@@ -21,6 +21,7 @@ import {
 } from '../../combinators';
 import type { IrAmount, IrCounterSpec, IrNoun, IrNounList } from '../../ir/types';
 import { EQUAL_AMOUNTS, FOR_EACH_TAIL, scaled } from '../amount/scaled';
+import { readCreatureType } from '../noun/creature-types';
 import { defineRule, family, spanned } from '../registry';
 import { type Clauses, LIST_SEPARATOR, makeClause, operands, single } from './operands';
 import { impliedYou } from './player';
@@ -88,7 +89,13 @@ const ADD_COUNTERS_OPERANDS = [
  * group of the text. Read here, with the one verb that needs it, and not as a noun of its own: the same words say the creature a soulbond pair is with (`noun.paired-creatures`).
  */
 const EACH_OF_THOSE_CREATURES: Parser<IrNoun> = map(
-  spanned(pattern(/each of those creatures(?![\p{L}\p{N}'’])/iu)),
+  // Urge to Feed (CR 608.2c, 205.3m): "each of those Vampires", the same group said by its creature type (a plural form of a type of the rules' table).
+  spanned(
+    satisfy(
+      pattern(/each of those (creatures|[A-Z][a-z]+(?:-[A-Z][a-z]+)?)(?![\p{L}\p{N}'’])/u),
+      (m) => m[1] === 'creatures' || readCreatureType(m[1] ?? '')?.plural === true,
+    ),
+  ),
   ({ span }): IrNoun => ({
     kind: 'noun',
     det: 'anaphor',
@@ -137,6 +144,7 @@ export const EFFECT_ADD_COUNTERS = defineRule<Clauses>({
     'put a +1/+1 counter on that creature',
     // Unbreakable Formation (CR 608.2c): the group the sentence before named.
     'put a +1/+1 counter on each of those creatures',
+    'put a +1/+1 counter on each of those Vampires',
     'put a +1/+1 counter on equipped creature',
     'put two +1/+1 counters on equipped creature',
   ],
@@ -149,6 +157,9 @@ export const EFFECT_ADD_COUNTERS = defineRule<Clauses>({
     'put a +1/+1 counter on each of those',
     'put a +1/+1 counter on each of those creature',
     'put a +1/+1 counter on each of those permanents',
+    'put a +1/+1 counter on each of those Vampire',
+    'put a +1/+1 counter on each of those Vampiress',
+    'put a +1/+1 counter on each of those Wizards you control',
     'put a +1/+1 counter on each of it',
     'put a card from your hand onto the battlefield',
     'put Y +1/+1 counters on ~',

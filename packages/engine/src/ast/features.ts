@@ -420,6 +420,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'monstrosity',
     'exileRandomFromGraveyard',
     'chooseRandomFromGraveyard',
+    'randomSplit',
     // D-393 (provisional): "that source's controller exiles a card from their hand at random" (CR 701.13).
     'exileRandomFromHand',
     // D-232: Spirit of Resilience's "become a copy of an artifact or creature card from among those cards".
@@ -1504,6 +1505,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'hasMadness',
     // Quantum Quandrix deck (Ruxa, Patient Professor): "creatures you control with no abilities" (`ObjectFilter.noAbilities`).
     'noAbilities',
+    // Vampiric Bloodline deck (Midnight Arsonist): "artifacts without mana abilities" (`ObjectFilter.noManaAbilities`).
+    'noManaAbilities',
     'firstManaSpentFromSubtypeThisTurn',
     // Scions of Spellcraft deck: "the second spell you cast each turn" (`ObjectFilter.nthSpellThisTurn`).
     'nthSpellThisTurn',
@@ -1515,6 +1518,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'enteredThisTurn',
     // Bitter Downfall: "a creature that was dealt damage this turn" (`ObjectFilter.dealtDamageThisTurn`).
     'dealtDamageThisTurn',
+    // Vampiric Dragon: "a creature dealt damage by this creature this turn dies" (`ObjectFilter.dealtDamageBySourceThisTurn`).
+    'dealtDamageBySourceThisTurn',
     // Kaust: "a creature you control that was turned face up this turn" (`ObjectFilter.turnedFaceUpThisTurn`).
     'turnedFaceUpThisTurn',
     // Otherworldly Escort: "target creature that dealt damage to you this turn" (`ObjectFilter.dealtDamageToYouThisTurn`).
@@ -1614,6 +1619,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'putCountersOn',
     // CR 608.2c (Illusionist's Gambit): "remove all attacking creatures from combat and untap them" (`ObjectRef` `removedFromCombat`).
     'removedFromCombat',
+    // CR 608.2c, 701.26a (Urge to Feed): "put a +1/+1 counter on each of those Vampires" after a tap of a chosen set (`ObjectRef` `tappedThisWay`).
+    'tappedThisWay',
     // CR 608.2c, 400.7: "for each permanent put into a graveyard this way, its controller creates a token" (`ObjectRef` `putIntoGraveyardThisWay`).
     'putIntoGraveyardThisWay',
     'triggerSubject',
@@ -1873,6 +1880,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Fevered Visions: "if the player is your opponent and has four or more cards in hand" in the effect of a trigger about a player.
     'triggerPlayerIsOpponent',
     'triggerPlayerStat',
+    // Crimson Honor Guard: "unless they control a commander" in the effect of a trigger about a player.
+    'triggerPlayerControlsCommander',
     // Overclocked Electromancer (CR 120.10): "if that creature was dealt excess damage this turn" in a trigger about combat damage to a creature.
     'damagedDealtExcessThisTurn',
     // Kianne, Corrupted Memory: "as long as ~'s power is even", read as a permission to cast is used.
@@ -2304,6 +2313,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'aggregate',
     // "The greatest power among those creatures" of an attack batch trigger (CR 508.1).
     'attackersGreatestPower',
+    // Shadowgrange Archfiend: "the greatest power among creatures sacrificed this way" (CR 701.21a).
+    'greatestAmongSacrificed',
     'devotion',
     'commanderColors',
     // D-145: "the greatest mana value among your commanders", "double its power" (`affected`, a power or toughness of the creature affected).
@@ -3038,6 +3049,8 @@ export const SELECTOR_KINDS = [
   'putCountersOn',
   /** "Remove all attacking creatures from combat and untap them" (CR 608.2c): the engine's `removedFromCombat`. */
   'removedFromCombat',
+  /** "Put a +1/+1 counter on each of those Vampires" after tapping a chosen set (CR 608.2c): the engine's `tappedThisWay`. */
+  'tappedThisWay',
   /** "For each permanent put into a graveyard this way" (CR 608.2c): the engine's `putIntoGraveyardThisWay`. */
   'putIntoGraveyardThisWay',
   /** A choice of color while a spell or ability resolves: the interpreter has none, a mana ability chooses while paying. */
@@ -3064,6 +3077,8 @@ export const SELECTOR_KINDS = [
   'enteredThisTurn',
   /** "A creature that was dealt damage this turn" (CR 120.3, Bitter Downfall): the engine's `ObjectFilter.dealtDamageThisTurn`. */
   'dealtDamageThisTurn',
+  /** "A creature dealt damage by this creature this turn" (CR 120.3, Vampiric Dragon): the engine's `ObjectFilter.dealtDamageBySourceThisTurn`. */
+  'dealtDamageBySourceThisTurn',
   /** "A creature that was turned face up this turn" (CR 701.40b, Kaust): the engine's `ObjectFilter.turnedFaceUpThisTurn`. */
   'turnedFaceUpThisTurn',
   /** "Target creature that dealt damage to you this turn" (CR 120.3, Otherworldly Escort): the engine's `ObjectFilter.dealtDamageToYouThisTurn`. */
@@ -3188,6 +3203,8 @@ export const SELECTOR_KINDS = [
   'hasMadness',
   /** "Creatures with no abilities" (CR 113.12, Ruxa, Patient Professor): the engine's `ObjectFilter.noAbilities`. */
   'noAbilities',
+  /** "Artifacts without mana abilities" (CR 605.1, Midnight Arsonist): the engine's `ObjectFilter.noManaAbilities`. */
+  'noManaAbilities',
   /** "The first spell you cast each turn that mana from a Treasure was spent to cast" (CR 601.2i, Rain of Riches): the engine's `ObjectFilter.firstManaSpentFromSubtypeThisTurn`. */
   'firstManaSpentFromSubtypeThisTurn',
   /** "The second spell you cast each turn" (CR 601.2i, Alisaie Leveilleur): the engine's `ObjectFilter.nthSpellThisTurn`. */
@@ -3485,6 +3502,8 @@ export const CONDITION_KINDS = [
   'triggerPlayerIsOpponent',
   /** "If the player has four or more cards in hand", the player being the one of the event (CR 402.1, 608.2c): the engine's `triggerPlayerStat`. */
   'triggerPlayerStat',
+  /** "Unless they control a commander", the player being the one of the event (CR 903.3d, 608.2c, Crimson Honor Guard): the engine's `triggerPlayerControlsCommander`. */
+  'triggerPlayerControlsCommander',
   /** "If that creature was dealt excess damage this turn" (CR 120.10, 603.4, Overclocked Electromancer): the engine's `damagedDealtExcessThisTurn`. */
   'damagedDealtExcessThisTurn',
   /** "If it escaped", "unless it escaped" (CR 702.138b, D-124): the engine's `escaped`. */
@@ -3973,6 +3992,8 @@ export const AMOUNT_KINDS = [
   'aggregate',
   /** "The greatest power among those creatures" of an attack batch trigger (CR 508.1): the engine's `attackersGreatestPower`. */
   'attackersGreatestPower',
+  /** "The greatest power among creatures sacrificed this way" (CR 701.21a, Shadowgrange Archfiend): the engine's `greatestAmongSacrificed`. */
+  'greatestAmongSacrificed',
   /** "Your devotion to black" (CR 700.5, D-131): the engine's `devotion`. */
   'devotion',
   /** "The number of colors in your commander's color identity" (CR 903.4, D-131): the engine's `commanderColors`. */
@@ -4383,6 +4404,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   monstrosity: true,
   exileRandomFromGraveyard: true,
   chooseRandomFromGraveyard: true,
+  randomSplit: true,
   exileRandomFromHand: true,
   becomeCopyOfCard: true,
   gainLife: true,

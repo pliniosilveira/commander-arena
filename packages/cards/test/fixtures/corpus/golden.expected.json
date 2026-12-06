@@ -381,14 +381,6 @@
       "reasons": [],
       "ast": "98cc2740"
     },
-    "043d8dee-379f-4706-ad47-0bb562717007": {
-      "name": "Earth-Cult Elemental",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "73e9d049"
-    },
     "046add85-952f-46ac-974a-463d2a7d3fd4": {
       "name": "The Book of Exalted Deeds",
       "group": "acceptance",
@@ -2048,14 +2040,6 @@
       "reasons": [],
       "ast": "57da1f4e"
     },
-    "195107ad-879d-4b02-a44a-a3ba70fedf88": {
-      "name": "Desert",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "b03c922e"
-    },
     "199c7604-6b4b-4cec-b6c2-b6b2918b11c8": {
       "name": "Underdark Rift",
       "group": "acceptance",
@@ -2744,14 +2728,6 @@
       "reasons": [],
       "ast": "a5c99eda"
     },
-    "2160c837-342b-409f-a1db-0ec5ac023ccf": {
-      "name": "Vrondiss, Rage of Ancients",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "f1b756b6"
-    },
     "21a86dcd-03e3-409b-b214-5feed07db584": {
       "name": "Radiant Solar",
       "group": "acceptance",
@@ -3127,6 +3103,22 @@
       "unparsed": [],
       "reasons": [],
       "ast": "20b78f46"
+    },
+    "26486a42-4dc6-472b-9a9b-3c3ca78cc3b5": {
+      "name": "Molten Echoes",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "168bc1c9"
+    },
+    "26aba6fa-830f-4a7f-8618-488d8e00215a": {
+      "name": "Falkenrath Gorger",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b90f61a2"
     },
     "26e555f1-e0ed-4b84-8783-1c0c968f462d": {
       "name": "Deathcap Cultivator",
@@ -3568,14 +3560,6 @@
       "unparsed": [],
       "reasons": [],
       "ast": "17a3ed9e"
-    },
-    "2c4ee0df-e720-475b-aa04-e6394f3d708f": {
-      "name": "Wild Endeavor",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "bc7ec63d"
     },
     "2c595ccb-6703-4670-a1e5-0e74d4b8d3c8": {
       "name": "Elvish Mariner",
@@ -4549,6 +4533,14 @@
       "reasons": [],
       "ast": "aa8e6099"
     },
+    "36a7d1a6-4eb8-4ddc-942c-00fd2acbf2ee": {
+      "name": "Sinister Waltz",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b2776887"
+    },
     "36a9de4c-8073-475d-8679-e50844eef09e": {
       "name": "Halo Fountain",
       "group": "acceptance",
@@ -5127,6 +5119,14 @@
       "reasons": [],
       "ast": "1a9130fd"
     },
+    "3cc745d2-5021-43ff-ace8-35011011e62a": {
+      "name": "Strefan, Maurer Progenitor",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ff0f165d"
+    },
     "3cd15225-e9b6-4998-b545-76536c72e948": {
       "name": "Claim the Kingdom",
       "group": "acceptance",
@@ -5246,6 +5246,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "5e379997"
+    },
+    "3e638aa1-31ff-4e57-9e4e-444211031eb5": {
+      "name": "Crimson Honor Guard",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "dc68d22f"
     },
     "3ed14ea7-ee62-4604-af3b-deafb00108c3": {
       "name": "Amped Raptor",
@@ -5398,6 +5406,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "d72ee33d"
+    },
+    "419a8ab2-cff6-4811-a559-8791c9bb3d8e": {
+      "name": "Bloodtithe Harvester",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "6b4a6940"
     },
     "41fb2b0e-d0a0-4e47-a6f3-fc9860ade65a": {
       "name": "Marshal's Anthem",
@@ -7356,14 +7372,6 @@
       "reasons": [],
       "ast": "42f5321c"
     },
-    "59faa1b9-17aa-4f2c-a8f8-17ab50392b36": {
-      "name": "Barbarian Class",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "8c310d9e"
-    },
     "5a040363-dba5-49d2-9756-e14af61cf818": {
       "name": "Kangee's Lieutenant",
       "group": "acceptance",
@@ -7589,14 +7597,6 @@
       "reasons": [],
       "ast": "0bf70894"
     },
-    "5cd51d39-aebc-4367-9157-da70b8d9b1a3": {
-      "name": "Berserker's Frenzy",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "d65f1b61"
-    },
     "5cd96cf2-c1c6-4982-8cf8-70c16704e387": {
       "name": "Zombie Trailblazer",
       "group": "acceptance",
@@ -7652,14 +7652,6 @@
       "unparsed": [],
       "reasons": [],
       "ast": "c11e764e"
-    },
-    "5d96170f-14dd-496e-a485-bd3b9eedfe02": {
-      "name": "Maddening Hex",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "0170b12a"
     },
     "5da5d8a3-009e-4d8a-977e-6ebc73ba2682": {
       "name": "Not of This World",
@@ -8182,14 +8174,6 @@
       "unparsed": [],
       "reasons": [],
       "ast": "37d81abf"
-    },
-    "639926c1-c4b4-4a49-b125-0e1b584c5bb8": {
-      "name": "Klauth's Will",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "e52c6815"
     },
     "63a19c7c-49d7-4b75-aac8-d0ff36c45fb8": {
       "name": "Sowing Mycospawn",
@@ -8758,14 +8742,6 @@
       "unparsed": [],
       "reasons": [],
       "ast": "dc05aed6"
-    },
-    "699bc130-2f1f-4bc8-a25f-9329e40efbb1": {
-      "name": "Bogardan Hellkite",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "5887ef30"
     },
     "69a72414-d02f-4a5c-b5c9-8941bb181f61": {
       "name": "Aven Fisher",
@@ -11583,14 +11559,6 @@
       "reasons": [],
       "ast": "f235a2bd"
     },
-    "8cefa5d6-5151-4e75-8b72-f210a4c751ea": {
-      "name": "Klauth, Unrivaled Ancient",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "e6276d22"
-    },
     "8d0445ef-370b-4f4f-8975-a40cb02c031e": {
       "name": "Ruin Grinder",
       "group": "acceptance",
@@ -11838,6 +11806,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "0d5f781f"
+    },
+    "8f3705ff-e8e5-48e7-ab68-df6849d78867": {
+      "name": "Shadowgrange Archfiend",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "87c63ed7"
     },
     "8f48c43e-fa70-4c4f-bb88-be0526303453": {
       "name": "Hideous Taskmaster",
@@ -12446,6 +12422,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "3b2c212c"
+    },
+    "96e25887-e556-423a-8a69-0cd148216f6a": {
+      "name": "Dark Impostor",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "37e78b03"
     },
     "97024e8e-dfde-4769-bc27-c3d6fad19e7c": {
       "name": "Proteus Staff",
@@ -13190,14 +13174,6 @@
       "unparsed": [],
       "reasons": [],
       "ast": "ec1e109f"
-    },
-    "9e51ccf9-d55d-4231-8ff5-ef3ca1485c8d": {
-      "name": "Dragonborn Champion",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "fdb30f17"
     },
     "9e62f30d-3130-416e-b459-48b5f71f8be9": {
       "name": "Pillar of Origins",
@@ -14296,14 +14272,6 @@
       "reasons": [],
       "ast": "00a36809"
     },
-    "abaddcce-9039-4b4e-baf8-fdab304b5c52": {
-      "name": "Sword of Hours",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "ee75dad3"
-    },
     "abc37d6c-6300-47b5-a679-9db5b83eb54f": {
       "name": "Syphon Mind",
       "group": "acceptance",
@@ -14423,6 +14391,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "a760db47"
+    },
+    "acca2128-6ebb-48a5-a6a2-1bc5e4aa86ce": {
+      "name": "Mob Rule",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "3386e2d2"
     },
     "acd209d1-37e9-4713-b320-ee52854790bb": {
       "name": "Malleable Impostor",
@@ -14912,14 +14888,6 @@
       "unparsed": [],
       "reasons": [],
       "ast": "56bc45e2"
-    },
-    "b19d1459-eb08-4e75-95f4-402d86371a78": {
-      "name": "Wulfgar of Icewind Dale",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "a13a6bcc"
     },
     "b2354092-7a4c-4e69-9c0a-0a2e146dc00c": {
       "name": "Watcher of Hours",
@@ -16620,14 +16588,6 @@
       "reasons": [],
       "ast": "eb9e48cf"
     },
-    "c8f1e3bd-bbf0-4750-b054-03553fc61850": {
-      "name": "Demanding Dragon",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "64a9ae66"
-    },
     "c8f827d7-4740-43c8-b494-c9e0479e0bf7": {
       "name": "Neriv, Crackling Vanguard",
       "group": "acceptance",
@@ -16707,6 +16667,22 @@
       "unparsed": [],
       "reasons": [],
       "ast": "90a1c083"
+    },
+    "c9ef02d6-717d-4f2a-aa10-0af717d6360f": {
+      "name": "Imposing Grandeur",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "1d6d73d7"
+    },
+    "c9f2f0ae-5869-43dc-a225-4dfe3d37c166": {
+      "name": "Urge to Feed",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2d589eec"
     },
     "ca02cb31-9850-48bf-bc8d-ed86a4d4d4f7": {
       "name": "Giggling Skitterspike",
@@ -17972,6 +17948,14 @@
       "reasons": [],
       "ast": "c58f42a8"
     },
+    "d8560ee9-8cbb-440b-a132-e102a1eb3e89": {
+      "name": "Bloodlord of Vaasgoth",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a349eae4"
+    },
     "d8599f06-f030-4575-8497-307a4d7ec182": {
       "name": "Spiral into Solitude",
       "group": "acceptance",
@@ -18163,6 +18147,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "3ffa5f84"
+    },
+    "d9ee7916-2c9d-4489-8dd8-86929b09c6ea": {
+      "name": "Midnight Arsonist",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "87c6ac0f"
     },
     "d9f01177-2237-475e-ad91-114bfae077ce": {
       "name": "Calix, Destiny's Hand",
@@ -18564,6 +18556,14 @@
       "reasons": [],
       "ast": "76ac9b2b"
     },
+    "dfc982a2-9ae8-4206-a2d7-4dcfcde02451": {
+      "name": "Arterial Alchemy",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "33ff248b"
+    },
     "e0445c80-fa53-4c3e-881e-940e9fce7f57": {
       "name": "Braids, Arisen Nightmare",
       "group": "acceptance",
@@ -18747,6 +18747,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "4c1e5bba"
+    },
+    "e262ea6f-c8c7-45c7-a9a6-29dcbe6300a4": {
+      "name": "Markov Enforcer",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d0f2d848"
     },
     "e275cbfb-3d25-4189-84f0-3162eadc7d65": {
       "name": "Diabolic Servitude",
@@ -19020,14 +19028,6 @@
       "reasons": [],
       "ast": "690e6368"
     },
-    "e71e7a68-d96e-4ebb-8d4f-9c45ff8b8b66": {
-      "name": "Neverwinter Hydra",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "3f21b8d7"
-    },
     "e744dbb6-2d56-462a-8d49-d79c73944048": {
       "name": "Portent",
       "group": "acceptance",
@@ -19155,6 +19155,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "71f19d82"
+    },
+    "e8941499-2b31-417b-b2d2-10a144826703": {
+      "name": "Vampiric Dragon",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "7b1708c8"
     },
     "e89e1fae-bac3-4cc0-a233-24b9e08a5290": {
       "name": "Fall from Favor",
@@ -19467,14 +19475,6 @@
       "unparsed": [],
       "reasons": [],
       "ast": "5ef9c253"
-    },
-    "ecfbebc9-7fc7-474e-8c59-8ede800e082e": {
-      "name": "Crucible of the Spirit Dragon",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "8b15a5fc"
     },
     "ed0fc294-de9b-4c64-b97d-e3a41fd2f46a": {
       "name": "O'aka, Traveling Merchant",
@@ -19909,14 +19909,6 @@
       "reasons": [],
       "ast": "9de0530e"
     },
-    "f14ce7d7-6cfa-4f88-a381-d6e912c18b5d": {
-      "name": "Bag of Tricks",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "d71f3d65"
-    },
     "f15b3b76-d38a-48db-bb44-3296183c8641": {
       "name": "Chatterfang, Squirrel General",
       "group": "acceptance",
@@ -20135,6 +20127,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "3852773f"
+    },
+    "f3ae58ed-8ef7-4e0a-945f-1f622157236b": {
+      "name": "Avacyn's Judgment",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "db732ad9"
     },
     "f3b3173b-f7ae-420e-84ec-ea61414674a0": {
       "name": "Vengeful Ancestor",
@@ -20471,14 +20471,6 @@
       "unparsed": [],
       "reasons": [],
       "ast": "94102982"
-    },
-    "f743d85f-754e-4e70-9907-af54acb9e8d4": {
-      "name": "Savage Ventmaw",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "a9975818"
     },
     "f746612a-fbed-44ca-b2cc-5928e10cf4bb": {
       "name": "Grove of the Guardian",
@@ -21148,8 +21140,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2351,
-      "total": 2367
+      "supported": 2350,
+      "total": 2366
     }
   }
 }

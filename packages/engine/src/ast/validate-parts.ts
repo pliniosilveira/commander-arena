@@ -516,6 +516,7 @@ export function checkFilter(
     'firstOfTypeThisTurn',
     'enteredThisTurn',
     'dealtDamageThisTurn',
+    'dealtDamageBySourceThisTurn',
     'turnedFaceUpThisTurn',
     'dealtDamageToYouThisTurn',
     'exiledWithSource',
@@ -548,6 +549,9 @@ export function checkFilter(
   }
   if (f.noAbilities !== undefined && f.noAbilities !== true) {
     issue(out, `${path}.noAbilities`, 'noAbilities must be true when present');
+  }
+  if (f.noManaAbilities !== undefined && f.noManaAbilities !== true) {
+    issue(out, `${path}.noManaAbilities`, 'noManaAbilities must be true when present');
   }
   if (f.hasMadness !== undefined && f.hasMadness !== true) {
     issue(out, `${path}.hasMadness`, 'hasMadness must be true when present');
@@ -848,6 +852,13 @@ export function checkFilter(
       out,
       `${path}.dealtDamageThisTurn`,
       'only a permanent on the battlefield was dealt damage this turn',
+    );
+  }
+  if (f.dealtDamageBySourceThisTurn === true && f.zone !== undefined && f.zone !== 'battlefield') {
+    issue(
+      out,
+      `${path}.dealtDamageBySourceThisTurn`,
+      'only a permanent on the battlefield was dealt damage by a source this turn',
     );
   }
   if (f.turnedFaceUpThisTurn === true && f.zone !== undefined && f.zone !== 'battlefield') {
@@ -1226,6 +1237,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.putFromLibraryThisTurn !== undefined ||
   f.enteredThisTurn !== undefined ||
   f.dealtDamageThisTurn !== undefined ||
+  f.dealtDamageBySourceThisTurn !== undefined ||
   f.turnedFaceUpThisTurn !== undefined ||
   f.dealtDamageToYouThisTurn !== undefined ||
   f.exiledWithSource !== undefined ||
@@ -1248,7 +1260,10 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
  * count in a static ability counts, before the abilities are settled (layer 6 itself would depend on them, CR 613.8).
  */
 export const readsKeywords = (f: ObjectFilter): boolean =>
-  f.keywords !== undefined || f.notKeywords !== undefined || f.noAbilities !== undefined;
+  f.keywords !== undefined ||
+  f.notKeywords !== undefined ||
+  f.noAbilities !== undefined ||
+  f.noManaAbilities !== undefined;
 
 export function filterSome(f: ObjectFilter, test: (f: ObjectFilter) => boolean): boolean {
   return test(f) || (Array.isArray(f.anyOf) && f.anyOf.some((m) => filterSome(m, test)));
@@ -1876,6 +1891,23 @@ export function declareTargets(
       } else {
         checkStateAmount(spec.divide.total, `${p}.divide.total`, out, 'a division');
       }
+      const alt = spec.divide.ifCastFor;
+      if (alt !== undefined) {
+        if (alt.alternative !== 'madness') {
+          issue(out, `${p}.divide.ifCastFor.alternative`, 'ifCastFor names the madness cost');
+        }
+        if (kindOf(alt.total) === 'x') {
+          if (countXAllowed !== true) {
+            issue(
+              out,
+              `${p}.divide.ifCastFor.total`,
+              "only a slot of a spell's own text divides the X announced for the spell",
+            );
+          }
+        } else {
+          checkStateAmount(alt.total, `${p}.divide.ifCastFor.total`, out, 'a division');
+        }
+      }
     }
     if (typeof spec.id === 'string' && spec.id !== '' && what !== undefined) {
       if (!declared.has(spec.id)) declared.set(spec.id, what.kind);
@@ -1957,6 +1989,12 @@ export function checkRef(
           path,
           "'removedFromCombat' needs a removeFromCombat effect before it in the sequence",
         );
+      }
+      break;
+    case 'tappedThisWay':
+      // CR 608.2c, 701.26a (Urge to Feed): the permanents the `tap` effects before it in the sequence tapped; empty when there were none.
+      if (!(scope.thisWay ?? []).includes('tapped')) {
+        issue(out, path, "'tappedThisWay' needs a tap effect before it in the sequence");
       }
       break;
     case 'putIntoGraveyardThisWay':
@@ -3001,6 +3039,19 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           out,
           path,
           'attackersGreatestPower reads the creatures of an attackBatch trigger: it is only valid in the effect of one',
+        );
+      }
+      break;
+    case 'greatestAmongSacrificed':
+      // CR 701.21a: the permanents an earlier `sacrifice` of the same resolution made players sacrifice.
+      if (a.stat !== 'power' && a.stat !== 'toughness') {
+        issue(out, `${path}.stat`, "greatestAmongSacrificed reads 'power' or 'toughness'");
+      }
+      if (scope.sacrificedEarlier !== true) {
+        issue(
+          out,
+          path,
+          "'greatestAmongSacrificed' needs a sacrifice effect before it in the sequence, or before the reflexive trigger it is in",
         );
       }
       break;
@@ -5288,6 +5339,7 @@ export function checkCondition(
       );
       break;
     case 'triggerPlayerIsOpponent':
+    case 'triggerPlayerControlsCommander':
       // CR 603.2b, 608.2c: read as the instruction comes up, from the player the event is about: only in a conditional effect of a trigger about a player (`checkEffectCondition`).
       issue(
         out,
@@ -5506,8 +5558,12 @@ export function checkCondition(
     case 'foretold': // CR 702.143a: the face must list a foretell cost (`checkCastFace`)
       break;
     case 'castForAlternative': // CR 118.9 (Baleful Mastery): the face must list the alternative cost (`checkCastFace`)
-      if (c.alternative !== 'payMana') {
-        issue(out, `${path}.alternative`, 'castForAlternative names the payMana alternative cost');
+      if (c.alternative !== 'payMana' && c.alternative !== 'madness') {
+        issue(
+          out,
+          `${path}.alternative`,
+          'castForAlternative names the payMana or the madness alternative cost',
+        );
       }
       break;
     case 'counterPutOnThisThisTurn': // Wakka (CR 122.6): the permanent with the ability; an optional kind of counter
@@ -7268,6 +7324,7 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
       }
       break;
     case 'triggerPlayerIsOpponent':
+    case 'triggerPlayerControlsCommander':
     case 'triggerPlayerStat':
       // CR 603.2b, 402.1, 608.2c (Fevered Visions): "if the player is your opponent and has four or more cards in hand": the player the event is about.
       if (scope.triggerPlayer !== true) {
@@ -8972,8 +9029,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'spellGainsKeyword names the spell that was cast (triggerSubject)',
         );
       }
-      if (e.keyword?.kind !== 'sunburst') {
-        issue(out, `${path}.keyword`, 'only sunburst can be gained by a spell');
+      if (e.keyword?.kind === 'bloodthirst') {
+        // CR 702.54a: "Bloodthirst N", N a whole number of 1 or more.
+        if (!Number.isInteger(e.keyword.count) || e.keyword.count < 1) {
+          issue(out, `${path}.keyword.count`, 'bloodthirst needs a positive integer');
+        }
+      } else if (e.keyword?.kind !== 'sunburst') {
+        issue(out, `${path}.keyword`, 'only sunburst or bloodthirst can be gained by a spell');
       }
       break;
     case 'loseLifeManaValue':
@@ -11125,6 +11187,27 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             'the cards are in your graveyard: no zone, controller, owner, stackKind, or anything read from the game',
           );
         }
+      }
+      break;
+    case 'randomSplit':
+      // CR 608.2c (Sinister Waltz): `count` of the objects named come back at random, the others go to the bottom of the library.
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      if (e.objects?.kind !== 'target') {
+        issue(
+          out,
+          `${path}.objects`,
+          'randomSplit picks among the targets of the spell or ability',
+        );
+      }
+      if (!Number.isSafeInteger(e.count) || e.count < 1) {
+        issue(out, `${path}.count`, 'count is a whole number of one or more');
+      }
+      if (e.picked !== 'battlefield' || e.rest !== 'libraryBottom') {
+        issue(
+          out,
+          path,
+          'randomSplit puts the picked cards onto the battlefield and the rest on the bottom of the library',
+        );
       }
       break;
     case 'exileRandomFromHand':

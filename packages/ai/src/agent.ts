@@ -49,6 +49,13 @@ export interface Agent {
    * Absent for an agent that cannot fall back.
    */
   readonly fallbacks?: readonly FallbackRecord[];
+  /**
+   * Optional: starts work on a decision of this seat that will be asked later, so that its answer is ready (or
+   * under way) when `decide` gets the same decision. Never changes the game or the agent's choice: `decide` stays
+   * the only way to answer, and ignores prepared work that no longer matches its decision. A host calls it for the
+   * mulligan decisions of the seats that are not asked yet (their opening hands are dealt and cannot change).
+   */
+  prepare?(view: GameView, decision: PendingDecision, ctx: DecideContext): void;
 }
 
 /**

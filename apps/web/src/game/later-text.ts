@@ -102,16 +102,22 @@ export function specialPayDetail(
 /** The label of Cancel at the payment of a special action: nothing has happened, priority comes back. */
 export const SPECIAL_CANCEL = 'Cancel';
 
-/** What a suspend, madness or miracle question is about, for the log and the dialog. */
+/** "{2}{B}" or, for a cost that also pays life (CR 702.35a, "Madness—{2}{B}, Pay 8 life."), "{2}{B} and 8 life". */
+export function costWithLife(cost: readonly string[], life: number): string {
+  return life > 0 ? `${manaText(cost)} and ${life} life` : manaText(cost);
+}
+
+/** What a suspend, madness or miracle question is about, for the log and the dialog. `life` is the life the cost pays besides the mana (madness). */
 export function castNowPrompt(
   purpose: 'suspend' | 'madness' | 'miracle',
   name: string,
   cost: readonly string[] | undefined,
+  life = 0,
 ): string {
   if (purpose === 'suspend') {
     return `Cast ${name} now without paying its mana cost? (its last time counter was removed)`;
   }
-  return `Cast ${name} for its ${purpose} cost${cost === undefined ? '' : ` ${manaText(cost)}`}?`;
+  return `Cast ${name} for its ${purpose} cost${cost === undefined ? '' : ` ${costWithLife(cost, life)}`}?`;
 }
 
 /**
@@ -126,10 +132,11 @@ export function miracleRevealPrompt(name: string, cost: readonly string[] | unde
 export function castNowButtons(
   purpose: 'suspend' | 'madness' | 'miracle',
   cost: readonly string[] | undefined,
+  life = 0,
 ): { readonly yes: string; readonly no: string } {
   if (purpose === 'suspend') return { yes: 'Cast it', no: "Don't cast it (it stays in exile)" };
   return {
-    yes: cost === undefined ? 'Cast it' : `Cast it for ${manaText(cost)}`,
+    yes: cost === undefined ? 'Cast it' : `Cast it for ${costWithLife(cost, life)}`,
     no:
       purpose === 'miracle'
         ? "Don't cast it (it stays in your hand)"

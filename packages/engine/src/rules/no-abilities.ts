@@ -23,6 +23,17 @@ function printsOtherZoneText(state: GameState, obj: GameObject): boolean {
 }
 
 /**
+ * Whether an object whose abilities are `abilities` has no mana ability (`ObjectFilter.noManaAbilities`; CR 605.1a, 605.1b): none of kind `mana`, and no triggered ability that triggers
+ * as a permanent is tapped for mana (`tappedForMana`: `validateCard` allows no such trigger that is not a triggered mana ability). An ability the permanent lost (CR 613.1f) is not in the
+ * list `derive` gives, so it counts as none.
+ */
+export function hasNoManaAbilities(abilities: readonly Ability[]): boolean {
+  return !abilities.some(
+    (a) => a.kind === 'mana' || (a.kind === 'triggered' && a.trigger.kind === 'tappedForMana'),
+  );
+}
+
+/**
  * Whether `obj` has no abilities, given the abilities `derive` computes for it (`abilities`: after layer 6 for a permanent, as printed for a card elsewhere). A face-down permanent and a
  * token with no text have none; neither does a permanent whose abilities were taken away.
  */
