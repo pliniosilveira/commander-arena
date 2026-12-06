@@ -794,6 +794,8 @@ export type IrAmount =
       readonly zones?: readonly ('battlefield' | 'command')[];
       /** "the mana value of a commander you own on ..." (Stinging Study, CR 903.3, 608.2d): the controller chooses one commander's value, not the greatest. */
       readonly chosen?: true;
+      /** "a commander they own on ..." (Imposing Grandeur, CR 101.4): the player a "may" sentence asked, who acts as "you"; refused anywhere else. */
+      readonly theirs?: true;
       readonly span: Span;
     }
   // "for each time you've cast your commander from the command zone this game" (stage P68, D-229, CR 903.8)
