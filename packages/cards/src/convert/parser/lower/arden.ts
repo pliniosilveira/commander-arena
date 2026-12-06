@@ -94,19 +94,22 @@ export const FLIP_COIN: Lowering<IrClause, Effects> = {
   head: 'flipCoin',
   id: 'lower.flip-coin',
   needs: ['effect:chooseOne', 'effect:coinFlip'],
-  lower: (clause) => ({
-    ok: true,
-    value: [
-      {
-        kind: 'chooseOne',
-        options: [
-          { label: 'Heads', effect: { kind: 'coinFlip', call: 'heads' } },
-          { label: 'Tails', effect: { kind: 'coinFlip', call: 'tails' } },
-        ],
-      },
-    ],
-    rule: clause.rule,
-  }),
+  lower: (clause, ctx) => {
+    ctx.flipped = true;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'chooseOne',
+          options: [
+            { label: 'Heads', effect: { kind: 'coinFlip', call: 'heads' } },
+            { label: 'Tails', effect: { kind: 'coinFlip', call: 'tails' } },
+          ],
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
 };
 
 /**
@@ -154,6 +157,7 @@ export const ARDEN_NEEDS = [
   'effect:chooseOne',
   'trigger:winsCoinFlip',
   'condition:clashWon',
+  'condition:coinFlipWon',
   'condition:dieResult',
   'condition:thisInYourGraveyard',
   'ability:functionsInGraveyard',

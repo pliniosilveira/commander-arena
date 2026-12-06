@@ -68,4 +68,39 @@ export const SYNTHETIC_COIN_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "When this creature enters, flip a coin. If you win the flip, you gain 5 life. If you lose the flip, you lose 2 life."
+  singleFace({
+    name: 'SYNTHETIC Coin Burner',
+    manaCost: ['R'],
+    types: ['creature'],
+    subtypes: ['Human'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    power: 1,
+    toughness: 1,
+    oracleText:
+      'When this creature enters, flip a coin. If you win the flip, you gain 5 life. If you lose the flip, you lose 2 life.',
+    abilities: [
+      {
+        kind: 'triggered',
+        trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
+        effect: {
+          kind: 'sequence',
+          effects: [
+            FLIP_A_COIN,
+            {
+              kind: 'conditional',
+              condition: { kind: 'coinFlipWon' },
+              effect: { kind: 'gainLife', player: { kind: 'you' }, amount: 5 },
+            },
+            {
+              kind: 'conditional',
+              condition: { kind: 'not', term: { kind: 'coinFlipWon' } },
+              effect: { kind: 'loseLife', player: { kind: 'you' }, amount: 2 },
+            },
+          ],
+        },
+      },
+    ],
+  }),
 ];

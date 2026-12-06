@@ -38,6 +38,8 @@ export interface StepOutcome {
   readonly otherDieResult?: number;
   /** Whether the controller won the clash this instruction finished, which becomes `ResolutionContext.clashWon` (CR 701.30d). */
   readonly clashWon?: boolean;
+  /** Whether the controller won the coin flip this instruction made, which becomes `ResolutionContext.coinFlipWon` (CR 705.2). */
+  readonly coinFlipWon?: boolean;
   /** Set by a `may` effect as it comes up: `ResolutionContext.performed` starts again at 0 (D-135). */
   readonly resetPerformed?: true;
 }

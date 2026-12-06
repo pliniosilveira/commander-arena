@@ -1126,6 +1126,9 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'dieResult'; readonly compare: IrComparison }
     // CR 701.30d: "you win", the controller won the clash the text made before it
     | { readonly kind: 'clashWon' }
+    // CR 705.2: "you win the flip" / "you lose the flip", the controller's call against the coin the text flipped before it
+    | { readonly kind: 'coinFlipWon' }
+    | { readonly kind: 'coinFlipLost' }
     // "If X is 10 or more" (CR 107.3, 608.2c): the X announced for the spell, against a number
     // D-271 (CR 113.6b, 603.4): "~ is in your graveyard": the card itself, in its owner's graveyard
     | { readonly kind: 'thisInYourGraveyard' }

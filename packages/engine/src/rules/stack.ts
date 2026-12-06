@@ -529,6 +529,7 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
         ...(out.dieResult === undefined ? {} : { dieResult: out.dieResult }),
         ...(out.otherDieResult === undefined ? {} : { otherDieResult: out.otherDieResult }),
         ...(out.clashWon === undefined ? {} : { clashWon: out.clashWon }),
+        ...(out.coinFlipWon === undefined ? {} : { coinFlipWon: out.coinFlipWon }),
         // D-135: what the instruction did, for "if you do" and "when you do"; a `may` effect starts it again.
         ...(out.resetPerformed === true
           ? { performed: 0 }

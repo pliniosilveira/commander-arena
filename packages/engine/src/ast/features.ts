@@ -1999,6 +1999,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'dieResult',
     // CR 701.30d: "If you win" after a clash.
     'clashWon',
+    // CR 705.2: "If you win the flip" after "flip a coin".
+    'coinFlipWon',
     // CR 701.38a: "If time gets more votes", "if the vote is tied" after a vote.
     'voteMost',
     'voteTied',
@@ -3616,6 +3618,8 @@ export const CONDITION_KINDS = [
   'dieResult',
   /** "If you win" after a clash (CR 701.30d): the engine's `clashWon`. */
   'clashWon',
+  /** "If you win the flip" after "flip a coin" (CR 705.2): the engine's `coinFlipWon`. */
+  'coinFlipWon',
   /** "If time gets more votes" after a vote (CR 701.38a): the engine's `voteMost`. */
   'voteMost',
   /** "If the vote is tied" after a vote (CR 701.38a): the engine's `voteTied`. */

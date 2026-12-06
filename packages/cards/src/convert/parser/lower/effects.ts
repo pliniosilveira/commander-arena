@@ -4052,7 +4052,8 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'diesThisWay' ||
         kind === 'thePlayerIs' ||
         kind === 'cardsExiledWithSelf' ||
-        kind === 'loyaltyActivatedThisTurn'
+        kind === 'loyaltyActivatedThisTurn' ||
+        kind === 'coinFlipLost'
         ? []
         : missingFeatures([`condition:${kind}`]),
     );

@@ -92,3 +92,39 @@ describe('the flip of an opponent (CR 705.2: only the player who flips wins or l
     expect([...outcomes].sort()).toEqual([19, 20]);
   });
 });
+
+describe('"If you win the flip" and "if you lose the flip" (CR 705.2, 608.2c)', () => {
+  const BURNER = 'SYNTHETIC Coin Burner'; // flip a coin; win: gain 5 life; lose: lose 2 life
+
+  function burn(seed: number, call: 'Heads' | 'Tails'): number {
+    const g = scenario()
+      .seed(seed)
+      .seat(0)
+      .life(20)
+      .library(...PLAINS)
+      .hand(BURNER)
+      .battlefield('Mountain')
+      .seat(1)
+      .life(20)
+      .library(...PLAINS)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(BURNER, { pay: true });
+    g.passAll();
+    g.act(0).chooseOption(call);
+    g.passAll();
+    g.expect.invariants();
+    return g.state.seats[0]?.life ?? Number.NaN;
+  }
+
+  test('the card is valid', () => {
+    expect(validateCard(syntheticCard(BURNER))).toEqual([]);
+  });
+
+  test('a won flip runs the "win" branch only, a lost flip the "lose" branch only', () => {
+    for (let seed = 1; seed <= 12; seed += 1) {
+      // The same coin: exactly one of the two calls wins.
+      expect([burn(seed, 'Heads'), burn(seed, 'Tails')].sort((a, b) => a - b)).toEqual([18, 25]);
+    }
+  });
+});

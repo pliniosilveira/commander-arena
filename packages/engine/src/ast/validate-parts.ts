@@ -237,6 +237,8 @@ export interface Scope {
   readonly otherDie?: boolean;
   /** True after a `clash` earlier in the same sequence: the condition `clashWon` reads who won it (CR 701.30d). */
   readonly clashed?: boolean;
+  /** True after a coin flip earlier in the same sequence: the condition `coinFlipWon` reads whether the call won (CR 705.2). */
+  readonly flipped?: boolean;
   /** True in the effect of a delayed trigger whose creating sequence exiled cards before it: `exiledStillThere` has cards to count (D-151). */
   readonly exiledStillThere?: boolean;
 }
@@ -5489,6 +5491,14 @@ export function checkCondition(
         issue(out, `${path}.atLeast`, 'atLeast must be a positive integer');
       }
       break;
+    case 'coinFlipWon':
+      // CR 705.2: who won a flip is read in the `conditional` after the flip (`checkEffectCondition`), nowhere else.
+      issue(
+        out,
+        path,
+        'coinFlipWon reads the coin flipped earlier in the same resolution: it is only valid in a conditional effect after a coin flip of the same sequence',
+      );
+      break;
     case 'clashWon':
       // CR 701.30d: who won a clash is read in the `conditional` or `repeatWhile` after the clash (`checkEffectCondition`), nowhere else.
       issue(
@@ -7221,6 +7231,12 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
         issue(out, path, 'diedThisWay needs a destroy before it in the same sequence');
       }
       break;
+    case 'coinFlipWon':
+      // CR 705.2: "If you win the flip": the coin flipped earlier in the same sequence.
+      if (scope.flipped !== true) {
+        issue(out, path, 'coinFlipWon needs a coin flip before it in the same sequence');
+      }
+      break;
     case 'clashWon':
       // CR 701.30d: "If you win": the clash earlier in the same sequence.
       if (scope.clashed !== true) {
@@ -7784,6 +7800,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           }
           // CR 701.30d: after a clash, the condition `clashWon` can read who won it.
           if (child?.kind === 'clash') after = { ...after, clashed: true };
+          // CR 705.2: after "flip a coin" (a choice of one `coinFlip` for each call), the condition `coinFlipWon` can read whether the flip was won.
+          if (
+            child?.kind === 'chooseOne' &&
+            Array.isArray(child.options) &&
+            child.options.length > 0 &&
+            child.options.every(
+              (o: { readonly effect?: { readonly kind?: string } }) =>
+                o?.effect?.kind === 'coinFlip',
+            )
+          ) {
+            after = { ...after, flipped: true };
+          }
           // CR 608.2c (Illusionist's Gambit): after a removal from combat, "them" can name the creatures removed.
           if (child?.kind === 'removeFromCombat') after = { ...after, removedAvailable: true };
           // D-194: after a vote, the amount `votesFor` can read the tally of its options.

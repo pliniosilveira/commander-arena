@@ -4477,7 +4477,7 @@ function runEffect(
     case 'coinFlip': {
       // CR 705.2: the controller flips a coin with the call the option made (the `chooseOne` the player answered); they win the flip when it matches the result.
       const flipped = flipCoin(next, res.controller, effect.call);
-      return done(flipped.state, flipped.events);
+      return { ...done(flipped.state, flipped.events), coinFlipWon: flipped.won };
     }
 
     case 'rollDie': {
@@ -5641,6 +5641,7 @@ function runEffect(
         // D-271: "If the result is 1": the die the earlier instruction rolled.
         ...(res.dieResult === undefined ? {} : { dieResult: res.dieResult }),
         ...(res.clashWon === undefined ? {} : { clashWon: res.clashWon }),
+        ...(res.coinFlipWon === undefined ? {} : { coinFlipWon: res.coinFlipWon }),
       });
       const chosen = holds ? effect.effect : effect.else;
       return chosen === undefined

@@ -104,6 +104,8 @@ export interface ConditionContext {
   readonly dieResult?: number;
   /** Whether the controller won the latest clash of the resolution, for `clashWon` (CR 701.30d). Absent where none happened, which fails that condition closed. */
   readonly clashWon?: boolean;
+  /** Whether the controller won the latest coin flip of the resolution, for `coinFlipWon` (CR 705.2). Absent where none was flipped, which fails that condition closed. */
+  readonly coinFlipWon?: boolean;
   /** The tally of the latest vote of the resolution (CR 701.38a), for `voteMost` and `voteTied`: the votes for each option, an option nobody chose left out. Absent where no vote finished, which fails those conditions closed. */
   readonly votes?: Readonly<Record<string, number>>;
   /** What the earlier instructions of this resolution did, for `thisWayAtLeast` (D-210). */
@@ -841,6 +843,9 @@ export function evaluateCondition(
       const tally = Object.entries(ctx.votes ?? {});
       return tally.length > 0 && tally.every(([option]) => option === condition.option);
     }
+    case 'coinFlipWon':
+      // CR 705.2: the call of the coin flipped earlier in this resolution matched its result.
+      return ctx.coinFlipWon === true;
     case 'clashWon':
       // CR 701.30d: the controller revealed a card with a higher mana value than every other card revealed in the clash earlier in this resolution.
       return ctx.clashWon === true;

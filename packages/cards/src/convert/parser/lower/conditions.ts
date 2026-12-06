@@ -241,6 +241,16 @@ export function lowerCondition(
         ? failure(c, blocked)
         : ok({ kind: 'attackedWithCreaturesThisTurn', atLeast: test.atLeast });
     }
+    case 'coinFlipWon':
+    case 'coinFlipLost': {
+      // CR 705.2: whether the controller won the coin the text flipped before this condition; one with no flip before it in the text is not one of the text.
+      const blocked = missingFeatures(['condition:coinFlipWon', 'condition:not']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.flipped !== true) return failure(c, []);
+      return test.kind === 'coinFlipWon'
+        ? ok({ kind: 'coinFlipWon' })
+        : ok({ kind: 'not', term: { kind: 'coinFlipWon' } });
+    }
     case 'clashWon': {
       // CR 701.30d: who won the clash the text made before this condition; a condition with no clash before it in the text is not one of the text.
       const blocked = missingFeatures(['condition:clashWon']);

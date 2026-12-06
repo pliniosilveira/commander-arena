@@ -9862,6 +9862,11 @@ export type Condition =
    */
   | { readonly kind: 'clashWon' }
   /**
+   * "If you win the flip" after "flip a coin" (CR 705.2): the controller won the latest `coinFlip` of this resolution (the call matched the result). "If you lose the flip" is `not` of it.
+   * Only in a `conditional` after a coin flip of the same sequence (`validateCard` checks it); false if no coin was flipped.
+   */
+  | { readonly kind: 'coinFlipWon' }
+  /**
    * "If time gets more votes" (CR 701.38a, Plea for Power): the option got more votes than each other option of the latest `vote` of this resolution (the tally of that vote,
    * `ResolutionContext.votes`). Only in a `conditional` after a `vote` of the same sequence that offers `option` (`validateCard` checks it); false if nobody voted for it.
    */

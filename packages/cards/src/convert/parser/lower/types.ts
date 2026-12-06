@@ -203,6 +203,8 @@ export interface LowerContext {
   sacrificedEarlier: boolean;
   /** True once the text clashed (CR 701.30b): "If you win" reads who won it. A second clash in one text is refused. */
   clashed: boolean;
+  /** True once the text flipped a coin (CR 705.2): "If you win the flip" reads it. */
+  flipped: boolean;
   /**
    * The groups of "each" a text named so far, by the reference the binding pass gave them (D-517, CR 608.2c): "Tap all creatures target player controls. Those creatures don't
    * untap during that player's next untap step." reads "those creatures" as the same group, which the engine names by the selector again (the group is the same one as the
@@ -674,6 +676,7 @@ export function newContext(
     dieRowGroup: null,
     sacrificedEarlier: false,
     clashed: false,
+    flipped: false,
     eachMentions: new Map(),
     chosenObjectRefs: new Set(),
     staticCondition: false,
