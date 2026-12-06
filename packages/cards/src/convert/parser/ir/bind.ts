@@ -845,7 +845,11 @@ class Binder {
             kind: 'object',
             token: true,
             // "Create a 0/0 ... Fractal creature token. Put X +1/+1 counters on it." (Quandrix Unlimited deck, group G): a 0/0 token dies without counters, so "it" of the next sentence is it.
-            ...(arg.copyExcept === undefined && !(arg.power === 0 && arg.toughness === 0)
+            // Mishra, Eminent One: "..., except its name is ~'s Warform and it's a 4/4 Construct artifact creature in addition to its other types. It gains haste until end of turn.": said of "it", the copy.
+            ...(arg.copyExcept === undefined &&
+            arg.copyExceptAdditive === undefined &&
+            arg.copyName === undefined &&
+            !(arg.power === 0 && arg.toughness === 0)
               ? {}
               : { itToken: true as const }),
             plainToken: true as const,

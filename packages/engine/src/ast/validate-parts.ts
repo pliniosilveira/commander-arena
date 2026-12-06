@@ -6547,6 +6547,10 @@ function checkCopyExceptions(
   if (spec.startingLoyalty !== undefined && !isCount(spec.startingLoyalty)) {
     issue(out, `${path}.startingLoyalty`, 'startingLoyalty is a whole number from 0');
   }
+  // CR 707.9a, 707.9b (Mishra, Eminent One): "except its name is ...".
+  if (spec.setName !== undefined && (typeof spec.setName !== 'string' || spec.setName === '')) {
+    issue(out, `${path}.setName`, 'setName is a non-empty name');
+  }
 }
 
 /**
