@@ -337,10 +337,21 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
       lowered.value[0].objects.kind === 'choose' &&
       lowered.value[0].objects.minCardTypes !== undefined;
     // D-412: "If you put a Town card into your hand this way": the clause before it moved cards to the hand.
+    // Chrome Courier (CR 608.2c): "Put one of them into your hand and the other into your graveyard" is one `lookAtTop` taking exactly one card into the hand; the card taken is the first one
+    // `moved` names, which "If you put an artifact card into your hand this way" reads.
+    const takesOne =
+      only?.kind === 'lookAtTop' &&
+      (only.take.to === undefined || only.take.to === 'hand') &&
+      only.take.min === 1 &&
+      only.take.max === 1 &&
+      only.take.all === undefined &&
+      only.take.kinds === undefined &&
+      only.take.alsoHand === undefined;
     ctx.movedToHand =
-      lowered.value.length === 1 &&
-      lowered.value[0]?.kind === 'moveToZone' &&
-      lowered.value[0].to === 'hand';
+      takesOne ||
+      (lowered.value.length === 1 &&
+        lowered.value[0]?.kind === 'moveToZone' &&
+        lowered.value[0].to === 'hand');
   }
   return { ok: true, value: effects, rule: clauses[0]?.rule ?? 'body.sentence' };
 }
@@ -1745,7 +1756,12 @@ function lowerMay(
   ]);
   if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
   if (sentence.condition !== undefined || sentence.instead === true) return refuse(sentence);
-  if (sentence.where !== undefined || next.where !== undefined || next.instead === true) {
+  // Armix, Filigree Thrasher (CR 107.3c, 603.12): "..., where X is ..." of the reflexive ability defines the X its own clauses read (read below), as it does in `lowerDoneReflexive`.
+  if (
+    sentence.where !== undefined ||
+    (next.where !== undefined && !reflexive) ||
+    next.instead === true
+  ) {
     return refuse(next);
   }
   // Barrowgoyf (CR 608.2d): "If you do, you may put a creature card from among them into your hand": the choice of none or one card is the offer of the sentence (`lower.put-from-among`).
@@ -1871,8 +1887,32 @@ function lowerMay(
       rule: sentence.clauses[0]?.rule ?? sentence.rule,
     };
   }
+  const whereAmount = next.where;
+  const defined =
+    whereAmount === undefined
+      ? null
+      : {
+          amount: whereAmount,
+          used: false,
+          lower: () => {
+            const outerWhere = ctx.xIs;
+            ctx.xIs = null;
+            try {
+              return lowerAmount(whereAmount, ctx, 'body.sentence');
+            } finally {
+              ctx.xIs = outerWhere;
+            }
+          },
+        };
+  const outerX = ctx.xIs;
+  if (defined !== null) ctx.xIs = defined;
   const effect = lowerReflexive(next, ctx);
+  ctx.xIs = outerX;
   if (!effect.ok) return effect;
+  if (defined !== null) {
+    if (!defined.used) return refuse(next);
+    ctx.xDefined = true;
+  }
   return {
     ok: true,
     value: [may, effect.value],
@@ -4160,7 +4200,13 @@ function lowerStep(
   if (asked !== null) {
     if (!asked.ok) return stop(asked);
     steps.push({ effects: asked.value, replaceable: false });
-    return { last: asked.last ?? i + 1 };
+    const askedLast = asked.last ?? i + 1;
+    return {
+      last: askedLast,
+      ...(askedLast > i && sentences[askedLast]?.where !== undefined
+        ? { whereRead: true as const }
+        : {}),
+    };
   }
   // "You may shuffle." (stage P63, D-216, CR 608.2d): an offer nothing follows, so nothing asks whether it was done.
   const lone = lowerLoneMay(sentence, ctx);

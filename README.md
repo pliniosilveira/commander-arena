@@ -128,6 +128,7 @@ The ready-made decks work without any setup:
 | Enduring Enchantments | A Commander precon led by Anikthea, Hand of Erebos. |
 | Tricky Terrain | A Commander precon led by Omo, Queen of Vesuva. |
 | Eldrazi Unbound | A Commander precon led by Zhulodok, Void Gorger. |
+| Urza's Iron Alliance | A Commander precon led by Urza, Chief Artificer. |
 | Draconic Rage | A Commander precon led by Vrondiss, Rage of Ancients. |
 | Vampiric Bloodline | A Commander precon led by Strefan, Maurer Progenitor. |
 | Chaos Incarnate | A Commander precon led by Kardur, Doomscourge. |

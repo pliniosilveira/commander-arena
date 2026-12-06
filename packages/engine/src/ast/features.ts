@@ -1339,6 +1339,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'Junk',
     // CR 111.10g (Kamber, the Plunderer): "{1}, {T}, Discard a card, Sacrifice this token: Draw a card."
     'Blood',
+    // Wreck Hunter (CR 111.10): "{T}: Add {C}. This mana can't be spent to cast a nonartifact spell."
+    'Powerstone',
   ],
   // D-200: a planeswalker token enters with loyalty counters (CR 306.5b).
   tokenTypes: ['artifact', 'creature', 'enchantment', 'land', 'planeswalker'],
@@ -2271,6 +2273,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'Sorcerer Role',
     'Junk',
     'Blood',
+    'Powerstone',
     'custom',
     'copyOf',
     'tapped',
@@ -3942,6 +3945,7 @@ export const TOKEN_KINDS = [
   'Sorcerer Role',
   'Junk',
   'Blood',
+  'Powerstone',
   'custom',
   /** "A token that's a copy of target creature" (CR 707.2): the engine's `copyOf`. */
   'copyOf',

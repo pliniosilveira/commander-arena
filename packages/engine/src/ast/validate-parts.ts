@@ -5742,6 +5742,12 @@ function movesObjects(e: Effect): boolean {
     (e?.kind === 'lookAndSplit' && e.exile > 0) ||
     // D-658: the card a `lookAtTop` put onto the battlefield is "it" ("If an Equipment is put onto the battlefield this way, you may attach it to a creature you control").
     (e?.kind === 'lookAtTop' && e.take?.to === 'battlefield') ||
+    // Chrome Courier (CR 608.2c): "If you put an artifact card into your hand this way" after "Put one of them into your hand and the other into your graveyard": the card taken (one,
+    // `min` and `max` of 1) and the one that went to the graveyard are what `moved` names, read with `objectMatches` `inZone` `hand`.
+    (e?.kind === 'lookAtTop' &&
+      (e.take?.to === undefined || e.take.to === 'hand') &&
+      e.take?.min === 1 &&
+      e.take.max === 1) ||
     // D-327: the cards a `mill` put into a graveyard are "that card" ("Mill a card. You may play that card this turn.").
     e?.kind === 'mill' ||
     // Lorehold group 1: the card `exileFromTriggerCards` exiled is "it" ("If you do, you may cast it this turn").
@@ -5772,6 +5778,7 @@ const TOKEN_PRESET_NAMES: readonly TokenPreset[] = [
   'Sorcerer Role',
   'Junk',
   'Blood',
+  'Powerstone',
 ];
 
 /** The player selectors that name one player: what an effect with a single "it" (`exileRandomFromHand`) takes. */
@@ -10790,7 +10797,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           (e.paying !== undefined && e.paying !== true) ||
           (e.anyManaType !== undefined && (e.anyManaType !== true || e.paying !== true)) ||
           e.paying !== true ||
-          kindOf(e.objects) !== 'linkedExile' ||
+          (kindOf(e.objects) !== 'linkedExile' && kindOf(e.objects) !== 'moved') ||
           e.play !== undefined ||
           e.max !== undefined ||
           e.perOwner !== undefined ||
@@ -10801,7 +10808,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           issue(
             out,
             `${path}.paying`,
-            "paying is true, on the cards exiled with this permanent ('linkedExile'), with no play, max, perOwner, player, remember or exileInstead; anyManaType needs paying",
+            "paying is true, on the cards exiled with this permanent ('linkedExile') or the cards an effect before moved ('moved'), with no play, max, perOwner, player, remember or exileInstead; anyManaType needs paying",
           );
         }
       }

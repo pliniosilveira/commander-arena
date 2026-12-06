@@ -80,6 +80,7 @@ export const COST_REMOVE_ANY_COUNTERS = defineRule<IrCost>({
     'Remove X counters from an artifact or creature you control',
     'Remove two counters from a creature you control',
     'Remove two counters from among artifacts and creatures you control',
+    'Remove a counter from another creature you control',
   ],
   rejects: [
     'Remove a +1/+1 counter from ~',
@@ -101,6 +102,8 @@ export const COST_REMOVE_ANY_COUNTERS = defineRule<IrCost>({
     'Remove X counters from among creatures',
     'Remove two counters from among artifacts, creatures and planeswalkers you control',
     'Remove two counters from among artifacts or creatures you control',
+    'Remove a counter from another creature an opponent controls',
+    'Remove a counter from another creatures you control',
   ],
   parse: (ctx, pos) => {
     const head = pattern(
@@ -129,10 +132,14 @@ export const COST_REMOVE_ANY_COUNTERS = defineRule<IrCost>({
     );
     const one = map(
       sequence(
-        pattern(/an? /iu),
+        // "from another creature you control" (Hexavus, CR 122.1, 109.1): one other permanent, the one with the ability not among them.
+        choice(
+          map(pattern(/an? /iu), () => false),
+          map(pattern(/another /iu), () => true),
+        ),
         satisfy(permanentPhrase(false, 'all'), (filter) => filter.controller === 'you'),
       ),
-      ([, phrase]) => ({ phrase, other: false, plural: false }),
+      ([other, phrase]) => ({ phrase, other, plural: false }),
     );
     const from = choice(self, among, one)(ctx, head.pos);
     if (!from.ok) return from;

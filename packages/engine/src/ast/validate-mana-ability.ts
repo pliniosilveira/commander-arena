@@ -639,6 +639,27 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
       ) {
         issue(out, `${path}.spendOnly`, 'spendOnly turnFaceUp names nothing else');
       }
+      // CR 106.6 (Powerstone): "can't be spent to cast a nonartifact spell" names the card types a spell needs and stands alone.
+      if (only.noSpellsWithout !== undefined) {
+        if (!Array.isArray(only.noSpellsWithout) || only.noSpellsWithout.length === 0) {
+          issue(
+            out,
+            `${path}.spendOnly.noSpellsWithout`,
+            'noSpellsWithout must be a non-empty list of card types',
+          );
+        } else {
+          checkEnumList(
+            out,
+            `${path}.spendOnly.noSpellsWithout`,
+            only.noSpellsWithout,
+            CARD_TYPES,
+            'card type',
+          );
+        }
+        if (Object.keys(only).some((k) => k !== 'noSpellsWithout')) {
+          issue(out, `${path}.spendOnly`, 'spendOnly noSpellsWithout names nothing else');
+        }
+      }
       if (only.anySpell !== undefined) {
         if (only.anySpell !== true) {
           issue(out, `${path}.spendOnly.anySpell`, 'anySpell must be true when present');
@@ -649,6 +670,7 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
       if (
         only.types === undefined &&
         only.subtypes === undefined &&
+        only.noSpellsWithout === undefined &&
         only.anySpell !== true &&
         only.turnFaceUp !== true &&
         only.fromGraveyard !== true &&

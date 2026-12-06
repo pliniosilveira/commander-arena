@@ -2952,7 +2952,8 @@ export type TokenPreset =
   | 'Royal Role'
   | 'Sorcerer Role'
   | 'Junk'
-  | 'Blood';
+  | 'Blood'
+  | 'Powerstone';
 
 export type TokenSpec =
   | { readonly kind: 'preset'; readonly preset: TokenPreset }
@@ -4478,6 +4479,11 @@ export type Effect =
        * the controller of this effect. Needs `castOnly` and `lasts` `whileExiled`.
        */
       readonly byOwner?: true;
+      /**
+       * "Until end of turn, you may play cards you own exiled with ~." (Kayla's Music Box; CR 607.2a, 108.3, 601.2, 305.1): only the cards of `objects` that the controller of this effect owns get the
+       * permission; a card another player owns stays exiled with none (the permanent may have changed hands). Only with `objects` `linkedExile`.
+       */
+      readonly ownedOnly?: true;
       /**
        * "Until end of turn, you may play one of those cards" (Nashi, CR 601.2, 305.1): the permission is for one card among all the cards `objects` names: casting or playing one of them ends
        * the permissions of the others (`rules/play-permission-one.ts`).
@@ -6781,7 +6787,7 @@ export type Effect =
       /**
        * "You may cast an instant or sorcery card exiled with this Saga, and mana of any type can be spent to cast that spell" (Summon: Esper Valigarmanda, issue 97; CR 608.2g, 601.2, 609.4b):
        * the spell is cast as this resolves paying its mana cost (not for free), with the mana the effects before it added to the pool or any other the controller can pay. Only with `objects`
-       * `linkedExile`, and with no `play`, `max`, `perOwner`, `player`, `remember` or `exileInstead`.
+       * `linkedExile`, or (Sanwell, Avenger Ace: "You may cast a Vehicle or artifact creature spell from among them", with `filter`) `moved`, and with no `play`, `max`, `perOwner`, `player`, `remember` or `exileInstead`.
        */
       readonly paying?: true;
       /** "... and mana of any type can be spent to cast that spell" (CR 609.4b): the spell cast with `paying` can be paid with any mana for any symbol of its cost. Needs `paying`. */
@@ -11985,7 +11991,15 @@ export type StaticEffect =
    * a graveyard has it at once, a card that leaves does not), and is not given to a card that has an Encore of its own (it keeps that one). A permanent that lost all its abilities
    * gives nothing (CR 613.1f).
    */
-  | { readonly kind: 'grantEncoreToGraveyardCards'; readonly what: ObjectFilter }
+  | {
+      readonly kind: 'grantEncoreToGraveyardCards';
+      readonly what: ObjectFilter;
+      /**
+       * `manaCost` (Wire Surgeons, "Its encore cost is equal to its mana cost", CR 702.141a, 118.9): the cost is the card's own mana cost, symbol by symbol, instead of the generic mana of its
+       * mana value. An {X} in it counts as 0 away from the stack (CR 202.3), so it is left out; a card with no mana cost gets no Encore (its cost could not be paid, CR 118.6).
+       */
+      readonly cost?: 'manaCost';
+    }
   /**
    * "Each creature card in your graveyard that's a Cleric, Rogue, Warrior, and/or Wizard has unearth {1}{B}." (Solemn Doomguide, CR 702.84a, 613.1f, 604.3): as `grantEncoreToGraveyardCards`, a static
    * ability of a permanent on the battlefield that gives the cards of its controller's graveyard that `what` matches an Unearth ability with the fixed cost `cost`. It works from the graveyard only,
@@ -12341,6 +12355,11 @@ export interface ManaAbility {
      * permanent face up (a morph cost, the mana cost of a manifested creature card), never a spell and never an ability. Alone: no other `spendOnly` field.
      */
     readonly turnFaceUp?: true;
+    /**
+     * "This mana can't be spent to cast a nonartifact spell." (Powerstone; CR 106.6, 111.10): the mana can pay for a spell with at least one of these card types, and for any ability or
+     * special action (a cost of an ability of a nonartifact permanent included), but never for a spell without one of them. Alone: no other `spendOnly` field.
+     */
+    readonly noSpellsWithout?: readonly CardType[];
   };
   /**
    * "{T}: Add {R}. If that mana is spent on a Dragon creature spell, it gains haste until end of turn." (D-151, CR 106.6, 702.10): the mana the ability

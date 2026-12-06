@@ -6,7 +6,9 @@
 import { fail, literal, type Parser, pattern, sequence } from '../../combinators';
 import type { IrCondition, IrNoun, IrStatic, IrStaticEffect } from '../../ir/types';
 import { KEYWORD_WORD } from '../keyword/list';
-import { defineRule, family, quietly } from '../registry';
+import { defineRule, family, quietly, spanned } from '../registry';
+import { scopeOf } from './angels';
+import { subjectNoun } from './angels-words';
 import { STATIC_CONDITION } from './conditional';
 
 const PERIOD = pattern(/\./);
@@ -168,7 +170,67 @@ export const STATIC_PREVENT_DAMAGE_TO_ATTACHED = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.prevent-damage-to-self-while`: "As long as an artifact creature you control is attacking, prevent all damage that would be dealt to ~." (Sanwell, Avenger Ace; CR 615.1,
+ * 615.6, 604.1, 611.3a): the permanent prevents all the damage of the scope that would be dealt to it while the condition holds (read for its controller as the damage would be dealt).
+ * Only all of it, to the permanent itself, with an "as long as" and no duration. Not read: no condition (`static.prevent-damage-to-self`), "the next 3 damage", a source ("by creatures"),
+ * another recipient, "to equipped creature" (`static.prevent-damage-to-attached`) and a duration.
+ */
+export const STATIC_PREVENT_DAMAGE_TO_SELF_WHILE = defineRule<IrStatic>({
+  id: 'static.prevent-damage-to-self-while',
+  family: 'static',
+  leading: ['as'],
+  cites: [
+    'CR 615.1 (Prevention Effects)',
+    'CR 615.6 (Prevention Effects)',
+    'CR 604.1 (Handling Static Abilities)',
+    'CR 611.3a (Continuous Effects)',
+  ],
+  examples: [
+    'As long as an artifact creature you control is attacking, prevent all damage that would be dealt to ~.',
+    'As long as a Vehicle you control is attacking, prevent all combat damage that would be dealt to ~.',
+    'As long as you control a Cleric, prevent all noncombat damage that would be dealt to ~.',
+  ],
+  rejects: [
+    'As long as an artifact creature you control is attacking, prevent all damage that would be dealt to ~',
+    'As long as an artifact creature you control is attacking prevent all damage that would be dealt to ~.',
+    'As long as an artifact creature you control is attacking, prevent all damage that would be dealt to you.',
+    'As long as an artifact creature you control is attacking, prevent all damage that would be dealt to equipped creature.',
+    'As long as an artifact creature you control is attacking, prevent the next 3 damage that would be dealt to ~.',
+    'As long as an artifact creature you control is attacking, prevent all damage that would be dealt to ~ by creatures.',
+    'As long as an artifact creature you control is attacking, prevent all damage that would be dealt to ~ this turn.',
+    'As long as an artifact creature you control is attacking, draw a card.',
+    'Prevent all damage that would be dealt to ~.',
+  ],
+  parse: (ctx, pos) => {
+    if (!/^as long as /iu.test(ctx.text.slice(pos, pos + 11))) return fail(ctx, pos);
+    const lead = sequence(STATIC_CONDITION, literal(', '))(ctx, pos + 'as long as '.length);
+    if (!lead.ok) return lead;
+    const read = sequence(
+      pattern(new RegExp(`prevent ${SCOPE_WORDS} that would be dealt to `, 'iu')),
+      spanned(literal('~')),
+      PERIOD,
+    )(ctx, lead.pos);
+    if (!read.ok) return read;
+    const [head, self] = read.value;
+    const scope = scopeOf(head[1]);
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject: subjectNoun('self', '~', self.span, 'static.prevent-damage-to-self-while'),
+        effects: [{ kind: 'preventDamageToThis', scope }],
+        condition: lead.value[0],
+        span: { start: pos, end: read.pos },
+        rule: 'static.prevent-damage-to-self-while',
+      },
+      pos: read.pos,
+    };
+  },
+});
+
 export const ATTACHED_CONDITION_STATIC_RULES = [
   STATIC_ATTACHED_KEYWORDS_IF,
   STATIC_PREVENT_DAMAGE_TO_ATTACHED,
+  STATIC_PREVENT_DAMAGE_TO_SELF_WHILE,
 ].map(quietly);

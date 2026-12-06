@@ -349,7 +349,12 @@ const WHERE_X: Parser<IrAmount> = quiet(
     sequence(
       literal(', '),
       family<IrAmount>('amount', {
-        only: ['amount.where-x', 'amount.where-x-exiled-creatures', 'amount.where-x-energy-paid'],
+        only: [
+          'amount.where-x',
+          'amount.where-x-exiled-creatures',
+          'amount.where-x-destroyed-creatures',
+          'amount.where-x-energy-paid',
+        ],
       }),
     ),
     ([, amount]) => amount,

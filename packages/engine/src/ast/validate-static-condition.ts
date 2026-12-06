@@ -88,6 +88,14 @@ function onlyCardTypesTest(f: ObjectFilter | undefined): boolean {
   return Object.keys(f).every((k) => k === 'types' || k === 'controller' || k === 'raw');
 }
 
+/** Whether a filter asks for attacking creatures of the card types and subtypes it names, and for nothing else of the combat or the source (`raw` is the words the grammar keeps). */
+function onlyAttackingTest(f: ObjectFilter | undefined): boolean {
+  if (f === undefined || f.attacking !== true) return false;
+  const { attacking: _attacking, ...rest } = f;
+  void _attacking;
+  return !filterSome(rest, (m) => readsCombatOrSource(m) || readsKeywords(m));
+}
+
 function plainOnly(
   c: Condition,
   path: string,
@@ -448,6 +456,16 @@ export function checkStaticCondition(
         'a doubleTriggers static ability takes only the condition chosenOption (a linked ability of a choice made as the permanent entered)',
       );
     }
+    return;
+  }
+  // CR 615.1, 506.4 (Sanwell, Avenger Ace): "As long as an artifact creature you control is attacking, prevent all damage that would be dealt to ~": a prevention is read where the damage
+  // would be dealt (`rules/prevention.ts`), not by `derive`, so its condition may count the attacking creatures its controller controls.
+  if (
+    s?.kind === 'preventDamageToThis' &&
+    condition.kind === 'controlsAtLeast' &&
+    onlyAttackingTest(condition.filter)
+  ) {
+    checkCondition(condition, `${path}.condition`, out);
     return;
   }
   if (!CONDITIONAL_STATICS.includes(s?.kind)) {

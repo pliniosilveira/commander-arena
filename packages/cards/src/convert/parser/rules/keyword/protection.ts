@@ -13,6 +13,11 @@ const COLOR_WORD = /(white|blue|black|red|green)(?![\p{L}\p{N}])/iu;
 export const PROTECTION_COLORS: Parser<string[]> = (ctx, pos) => {
   const head = pattern(/protection from /iu)(ctx, pos);
   if (!head.ok) return head;
+  // Etched Champion (CR 702.16a, 105.1): "protection from each color" is protection from all five colors (not "each color that's not in ...", which is another rule).
+  const each = pattern(/each color(?! that)(?![\p{L}\p{N}])/iu)(ctx, head.pos);
+  if (each.ok) {
+    return { ok: true, value: ['white', 'blue', 'black', 'red', 'green'], pos: each.pos };
+  }
   const colors: string[] = [];
   let at = head.pos;
   for (;;) {

@@ -344,6 +344,19 @@ export const TOKEN_PRESETS: Readonly<Record<TokenPreset, TokenDefinition>> = {
       },
     ],
   ),
+  // CR 111.10 (Wreck Hunter; the letter of the Powerstone subrule is unverified: the CR text is absent here): "{T}: Add {C}. This mana can't be spent to cast a nonartifact spell."
+  Powerstone: artifactToken(
+    'Powerstone',
+    '{T}: Add {C}. This mana can’t be spent to cast a nonartifact spell.',
+    [
+      {
+        kind: 'mana',
+        cost: [{ kind: 'tap' }],
+        production: { kind: 'fixed', mana: ['C'] },
+        spendOnly: { noSpellsWithout: ['artifact'] },
+      },
+    ],
+  ),
   // CR 111.10a: "{T}, Sacrifice this token: Add one mana of any color."
   Treasure: artifactToken('Treasure', '{T}, Sacrifice this token: Add one mana of any color.', [
     {

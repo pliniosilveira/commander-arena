@@ -83,6 +83,10 @@ export function restrictionAllows(
 ): boolean {
   if (restriction === null) return true;
   const isAbility = 'ability' in target;
+  // CR 106.6 (Powerstone): "can't be spent to cast a nonartifact spell": anything that is not a spell may take it, and a spell only with one of the types.
+  if (restriction.kind === 'noSpellsWithout') {
+    return isAbility || target.types.some((t) => restriction.types.includes(t));
+  }
   // CR 106.6, 701.40b: "Spend this mana only to turn permanents face up": the special action's cost and nothing else; that cost, in turn, takes no other restricted mana.
   if (restriction.kind === 'turnFaceUp') return isAbility && target.turnFaceUp === true;
   if (isAbility && target.turnFaceUp === true) return restriction.kind === 'notGeneric';
