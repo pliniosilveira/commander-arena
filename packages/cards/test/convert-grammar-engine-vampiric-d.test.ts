@@ -3,6 +3,7 @@
 // Rules cited are those the repository's own code already cites (CR 903.3d, 603.2b, 608.2c, 120.3); they are not looked up here: the CR text is not in this checkout.
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
+import { real } from './agatha-helpers';
 import { parsed } from './convert-grammar-helpers';
 import { dropped, readAll } from './parser-p5-helpers';
 
@@ -230,5 +231,112 @@ describe('Midnight Arsonist: destroy up to X target artifacts without mana abili
     g.act(0).chooseTargets();
     g.passAll();
     g.expect.zone(relic.name, 'battlefield', { count: 4 });
+  });
+});
+
+const MOB_TEXT =
+  'Choose one —\n• Gain control of all creatures with power 4 or greater until end of turn. Untap those creatures. They gain haste until end of turn.\n• Gain control of all creatures with power 3 or less until end of turn. Untap those creatures. They gain haste until end of turn.';
+const MOB = real('Mob Rule');
+const OGRE = parsed('SYNTHETIC Parsed Ogre', 'Creature — Ogre', '', {
+  manaCost: '{3}',
+  power: '3',
+  toughness: '3',
+});
+const GIANT = parsed('SYNTHETIC Parsed Giant', 'Creature — Giant', '', {
+  manaCost: '{5}',
+  power: '5',
+  toughness: '5',
+});
+const LIBRARY = Array.from({ length: 14 }, () => 'Island');
+
+function mobBoard(seats: 3 | 4) {
+  const b = scenario({ seats });
+  b.define(MOB).define(OGRE).define(GIANT);
+  for (let seat = 0; seat < seats; seat += 1) b.seat(seat).library(...LIBRARY);
+  b.seat(0)
+    .hand(MOB.name)
+    .battlefield('Mountain', { count: 6 })
+    .battlefield(GIANT.name, { label: 'myGiant', tapped: true })
+    .battlefield(OGRE.name, { label: 'myOgre', tapped: true });
+  b.seat(1)
+    .battlefield(GIANT.name, { label: 'giant1', tapped: true })
+    .battlefield(OGRE.name, { label: 'ogre1' });
+  b.seat(2).battlefield(GIANT.name, { label: 'giant2' }).battlefield(OGRE.name, { label: 'ogre2' });
+  if (seats === 4) b.seat(3).battlefield(GIANT.name, { label: 'giant3' });
+  return b.at('precombatMain', { active: 0, turn: seats + 1 }).build();
+}
+
+const controlOf = (g: ReturnType<typeof mobBoard>, label: string) =>
+  g.view(0).battlefield.find((o) => o.id === g.id(label))?.controller;
+const hasHaste = (g: ReturnType<typeof mobBoard>, label: string) =>
+  g
+    .view(0)
+    .battlefield.find((o) => o.id === g.id(label))
+    ?.keywords?.includes('haste') === true;
+
+describe('Mob Rule: gain control of all creatures with power 4 or greater (or 3 or less) until end of turn (CR 613.1b, 611.2c)', () => {
+  test('the real card reads as two modes, each a group control change then the untap and haste of the creatures it named', () => {
+    const { spell } = readAll(MOB_TEXT, 'sorcery');
+    expect(spell?.chooseModes).toEqual({ min: 1, max: 1 });
+    expect(spell?.modes).toHaveLength(2);
+    expect(spell?.modes?.[0]?.effect).toMatchObject({
+      kind: 'sequence',
+      effects: [
+        {
+          kind: 'gainControl',
+          objects: {
+            kind: 'each',
+            filter: { types: ['creature'], power: { cmp: 'atLeast', value: 4 } },
+          },
+          duration: 'untilEndOfTurn',
+        },
+        { kind: 'untap', objects: { kind: 'moved' } },
+        { kind: 'grantKeyword', objects: { kind: 'moved' }, keyword: { kind: 'haste' } },
+      ],
+    });
+  });
+
+  test('the first mode takes the big creatures of every opponent (3 seats), untaps them and gives them haste; the small ones stay', () => {
+    const g = mobBoard(3);
+    g.act(0).cast(MOB.name, { modes: [0], pay: true });
+    g.passAll();
+    expect(controlOf(g, 'giant1')).toBe(0);
+    expect(controlOf(g, 'giant2')).toBe(0);
+    expect(controlOf(g, 'ogre1')).toBe(1);
+    expect(controlOf(g, 'ogre2')).toBe(2);
+    g.expect.tapped('giant1', false);
+    g.expect.tapped('myGiant', false);
+    expect(hasHaste(g, 'giant1')).toBe(true);
+    // Creatures you already control are untapped and given haste too (ruling 2014-11-24); a small one is not.
+    expect(hasHaste(g, 'myGiant')).toBe(true);
+    g.expect.tapped('myOgre', true);
+    expect(hasHaste(g, 'myOgre')).toBe(false);
+    expect(hasHaste(g, 'ogre1')).toBe(false);
+    g.expect.invariants();
+  });
+
+  test('the second mode takes the small creatures of every opponent (4 seats) and leaves the big ones', () => {
+    const g = mobBoard(4);
+    g.act(0).cast(MOB.name, { modes: [1], pay: true });
+    g.passAll();
+    expect(controlOf(g, 'ogre1')).toBe(0);
+    expect(controlOf(g, 'ogre2')).toBe(0);
+    expect(controlOf(g, 'giant1')).toBe(1);
+    expect(controlOf(g, 'giant2')).toBe(2);
+    expect(controlOf(g, 'giant3')).toBe(3);
+    g.expect.tapped('myOgre', false);
+    expect(hasHaste(g, 'ogre2')).toBe(true);
+    expect(hasHaste(g, 'giant2')).toBe(false);
+    g.expect.invariants();
+  });
+
+  test('the creatures go back at the end of the turn', () => {
+    const g = mobBoard(3);
+    g.act(0).cast(MOB.name, { modes: [0], pay: true });
+    g.passAll();
+    expect(controlOf(g, 'giant1')).toBe(0);
+    g.advanceTo('upkeep', { turn: 'next' });
+    expect(controlOf(g, 'giant1')).toBe(1);
+    expect(controlOf(g, 'giant2')).toBe(2);
   });
 });
