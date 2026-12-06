@@ -7,6 +7,7 @@ import type { CardDefinition } from '../cards/definition';
 import type { CardId, ObjectId, SeatId } from '../ids';
 import { cardId, objectId } from '../ids';
 import { createRng, nextInt, shuffle } from '../rng';
+import type { MulliganDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
 import {
   addToZone,
@@ -257,9 +258,15 @@ function bottomCountFor(state: GameState, seat: SeatId): number {
   return Math.max(0, taken - (firstMulliganFree(state) ? 1 : 0));
 }
 
-function askMulligan(state: GameState, seat: SeatId): GameState {
+/**
+ * The mulligan decision `seat` faces with its current hand. Exported so that a host can show an agent the decision of a
+ * seat that is not asked yet (its opening hand is dealt before the first decision and does not change until it is asked).
+ * Its `id` is only the next free one, a preview: the decision gets its own when it is asked.
+ */
+export function mulliganDecisionOf(state: GameState, seat: SeatId): MulliganDecision {
   const s = getSeat(state, seat);
-  return setPending(state, {
+  return {
+    id: `d${state.nextDecisionNumber}`,
     kind: 'mulligan',
     seat,
     hand: s.hand,
@@ -268,7 +275,11 @@ function askMulligan(state: GameState, seat: SeatId): GameState {
     // next mulligan must leave at most seven cards to put on the bottom (CR 103.5c: a free first
     // mulligan puts none and does not count toward that number).
     canMulligan: Math.max(0, s.mulligans + 1 - (firstMulliganFree(state) ? 1 : 0)) <= OPENING_HAND,
-  });
+  };
+}
+
+function askMulligan(state: GameState, seat: SeatId): GameState {
+  return setPending(state, mulliganDecisionOf(state, seat));
 }
 
 /** The seat after `seat` that has not yet kept, in turn order from the starting player; or null. */

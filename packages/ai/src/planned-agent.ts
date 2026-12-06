@@ -69,6 +69,7 @@ import type {
   CheckReply,
   ModelRole,
   MulliganReply,
+  MulliganRequest,
   Plan,
   PlanAdvisor,
   PlanBlock,
@@ -186,6 +187,8 @@ export class PlannedAgent implements Agent {
   private readonly mulliganRules: MulliganRules;
   /** Claude's kept hand: the cards to put on the bottom when the engine asks, from the same answer. */
   private bottomPick: MulliganAnswer | null = null;
+  /** A mulligan call started before its decision was asked (`prepare`), by the request it answers. */
+  private prepared: { readonly key: string; readonly reply: Promise<MulliganReply> } | null = null;
 
   private plan: Plan | null = null;
   private planTurn = -1;
@@ -258,6 +261,16 @@ export class PlannedAgent implements Agent {
 
   get shadowCounts(): ShadowCounts {
     return { agreements: this.agreements, skipped: this.skipped };
+  }
+
+  /** Starts the mulligan call of a decision that is not asked yet; `decide` uses it when its request is the same. */
+  prepare(view: GameView, decision: PendingDecision, ctx: DecideContext): void {
+    const advisor = this.advisor;
+    if (decision.kind !== 'mulligan' || advisor?.mulligan === undefined) return;
+    if (this.calls.failed >= MAX_FAILED_CALLS_PER_TURN || ctx.now() < this.retryAt) return;
+    const request = mulliganRequest(view, decision, this.mulliganRules, this.decklists);
+    // The promise never rejects, so a call nobody waits for yet cannot raise an unhandled rejection.
+    this.prepared = { key: JSON.stringify(request), reply: askMulligan(advisor, request) };
   }
 
   async decide(view: GameView, decision: PendingDecision, ctx: DecideContext): Promise<Action> {
@@ -812,17 +825,12 @@ export class PlannedAgent implements Agent {
     if (this.calls.failed >= MAX_FAILED_CALLS_PER_TURN || ctx.now() < this.retryAt) return null;
     const request = mulliganRequest(view, d, this.mulliganRules, this.decklists);
     const t0 = ctx.now();
-    let reply: MulliganReply;
-    try {
-      reply = await advisor.mulligan(request);
-    } catch (error) {
-      reply = {
-        ok: false,
-        failure: 'error',
-        message: error instanceof Error ? error.message : String(error),
-        model: null,
-      };
-    }
+    const prepared = this.prepared;
+    this.prepared = null;
+    const reply =
+      prepared !== null && prepared.key === JSON.stringify(request)
+        ? await prepared.reply
+        : await askMulligan(advisor, request);
     const latencyMs = ctx.now() - t0;
     this.planningMs += latencyMs;
     this.notes.push({
@@ -1018,5 +1026,20 @@ export class PlannedAgent implements Agent {
       rationale: followed.rationale ?? this.plan?.rationale ?? '',
       names: namesIn(view, [followed.action, heuristic, followed.from]),
     });
+  }
+}
+
+/** The advisor's mulligan answer; a thrown error becomes a failed reply, so the promise never rejects. */
+async function askMulligan(advisor: PlanAdvisor, request: MulliganRequest): Promise<MulliganReply> {
+  try {
+    if (advisor.mulligan === undefined) throw new Error('the advisor has no mulligan call');
+    return await advisor.mulligan(request);
+  } catch (error) {
+    return {
+      ok: false,
+      failure: 'error',
+      message: error instanceof Error ? error.message : String(error),
+      model: null,
+    };
   }
 }

@@ -7,6 +7,7 @@ import {
   type AdvisorStatus,
   type Agent,
   DEFAULT_BUDGET_MS,
+  type DecideContext,
   firstAcceptedAction,
   firstSafeAction,
   type PlanAdvisor,
@@ -27,6 +28,7 @@ import {
   type GameState,
   type GameView,
   getView,
+  mulliganDecisionOf,
   type SeatId,
 } from '@commander-arena/engine';
 import { type AgentExtras, createAgent } from './agents';
@@ -339,6 +341,14 @@ export class GameHost implements GameClient {
     for (let seat = 1; seat <= opponents.length; seat++) {
       this.agents.set(seat, this.makeAgent(agentSeed(options.seed, seat), kind, extras));
     }
+    // The AI seats' first mulligan decisions start now, in parallel, while the player looks at the opening hand:
+    // their hands are dealt and nothing the player does changes them (a later mulligan is asked in turn as usual).
+    for (const [seat, agent] of this.agents) {
+      if (agent.prepare === undefined) continue;
+      const decision = mulliganDecisionOf(created.state, seat);
+      const view = getView({ ...created.state, pending: decision }, seat);
+      agent.prepare(view, decision, this.decideContext(created.state, seat));
+    }
     // The play-out workers load their code while the player looks at the opening hand.
     if (kind === 'normal' || kind === 'claude') this.playOuts?.warm?.();
     this.state = created.state;
@@ -482,6 +492,16 @@ export class GameHost implements GameClient {
     return this.state;
   }
 
+  private decideContext(before: GameState, seat: SeatId): DecideContext {
+    return {
+      budgetMs: this.budgetMs,
+      now: this.clock,
+      // Built only when the agent asks (A31, D-161): the host holds the real state, the agent gets a sample.
+      sample: (seed) => determinize(before, seat, createRng(seed)),
+      ...(this.playOuts === undefined ? {} : { playOuts: this.playOuts }),
+    };
+  }
+
   /** Lets the AI answer while it is the one being asked. */
   private async runAi(): Promise<{ steps: AppliedStep[]; log: LogEntry[] }> {
     const steps: AppliedStep[] = [];
@@ -507,13 +527,7 @@ export class GameHost implements GameClient {
       const started = this.clock();
       let action: Action;
       try {
-        action = await agent.decide(view, decision, {
-          budgetMs: this.budgetMs,
-          now: this.clock,
-          // Built only when the agent asks (A31, D-161): the host holds the real state, the agent gets a sample.
-          sample: (seed) => determinize(before, seat, createRng(seed)),
-          ...(this.playOuts === undefined ? {} : { playOuts: this.playOuts }),
-        });
+        action = await agent.decide(view, decision, this.decideContext(before, seat));
       } catch {
         this.countFallback(seat);
         action = firstSafeAction(decision);
