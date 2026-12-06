@@ -468,8 +468,10 @@
   border-radius: 12px;
 }
 
-/* Issue 786: the creatures and lands zones are always shown; empty, they keep room for a few cards. */
+/* Issue 786: the creatures, other-permanents and lands zones are always shown; empty, they keep room
+   for a few cards. All three share one floor, so the zones of neighbouring mats line up. */
 .board-zone.board-zone-creatures,
+.board-zone.board-back-others,
 .board-zone.board-back-lands {
   min-width: calc(600px * var(--text-scale, 1));
   min-height: calc(280px * var(--text-scale, 1));
