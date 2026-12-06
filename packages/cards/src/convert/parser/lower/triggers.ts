@@ -2048,6 +2048,16 @@ function lowerTriggeredAbility(
     const blocked = missingFeatures(['selector:xInManaCost', 'trigger:activatesAbilityX']);
     if (blocked.length > 0) return failure(ifWritten, blocked);
     triggers.splice(0, triggers.length, ...folded);
+  } else if (ifWritten?.test.kind === 'sacrificedToActivate') {
+    // "Whenever you activate an ability of an artifact or creature that isn't a mana ability, if one or more permanents were sacrificed to activate it, ..." (Ashnod the Uncaring, CR 602.2b,
+    // 118.3, 603.4): about the ability of the event itself, so a part of the one `activatesAbility` event, read as it happens (the engine's `sacrificedAsCost`).
+    const [only] = triggers;
+    if (events.length !== 1 || only?.kind !== 'activatesAbility') {
+      return failure(ifWritten, []);
+    }
+    const blocked = missingFeatures(['trigger:activatesAbilitySacrificed']);
+    if (blocked.length > 0) return failure(ifWritten, blocked);
+    triggers[0] = { ...only, sacrificedAsCost: true };
   } else if (ifWritten?.test.kind === 'youAreDefendingPlayer') {
     // "Whenever a creature an opponent controls attacks, if you're the defending player, ..." (Kazuul, CR 508.5, 603.4): whom the creature was declared as attacking is a part of the
     // event of the one `attacks` trigger, read as the attack is declared (the engine's `at: 'defendingYou'`), not an intervening "if" of its own.
