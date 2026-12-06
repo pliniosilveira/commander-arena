@@ -115,7 +115,11 @@ test('the card preview floats at the left, above the log, and leaving the card c
   let preview = { x: 0, y: 0, width: 0, height: 0 };
   await expect(async () => {
     await page.mouse.move(700, 400);
-    await page.locator('.board-hand .is-clickable').first().hover();
+    // Not the last card of the hand shows only its left edge, where the pointer goes.
+    await page
+      .locator('.board-hand .is-clickable')
+      .first()
+      .hover({ position: { x: 6, y: 30 } });
     await expect(async () => {
       preview = await box(page, '.board-preview');
       // The panel may still be moving into place when it first shows: the box is read until it has.
