@@ -479,6 +479,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'loseAllAbilities',
     // D-649: "creatures your opponents control lose hexproof and shroud and can't have hexproof or shroud" (CR 702.11b, 702.18a).
     'loseHexproofShroud',
+    // CR 613.1f: "Permanents your opponents control lose hexproof and indestructible until end of turn" (`loseKeywordEffect`).
+    'loseKeywordEffect',
     // `setTypes` runs both the replacing form and `additive: true` (CR 205.1b, Crew's "becomes an
     // artifact creature"); `additive` is an option of the node, not a kind, so it has no `FeatureRef`.
     'setTypes',
@@ -4422,6 +4424,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   switchPt: true,
   loseAllAbilities: true,
   loseHexproofShroud: true,
+  loseKeywordEffect: true,
   setTypes: true,
   setColors: true,
   changeText: true,

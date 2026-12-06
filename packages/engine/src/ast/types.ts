@@ -5694,6 +5694,17 @@ export type Effect =
       readonly duration: Duration;
     }
   /**
+   * "Permanents your opponents control lose hexproof and indestructible until end of turn." (Shadowspear, CR 613.1f, 611.2c): each object `objects` names, fixed when the effect
+   * resolves, loses the keyword `keyword` (one without parameters) at the timestamp of the effect: a keyword granted later still applies (CR 613.7). One keyword for each effect;
+   * the other abilities stay.
+   */
+  | {
+      readonly kind: 'loseKeywordEffect';
+      readonly objects: ObjectSelector;
+      readonly keyword: Keyword['kind'];
+      readonly duration: Duration;
+    }
+  /**
    * "Target creature becomes a Frog" (a subtype), "becomes an artifact" (a card type): layer 4
    * (CR 613.1d). The new card types replace the old ones (CR 205.1a; an instant or sorcery keeps
    * its type); the new subtypes replace the creature types (CR 205.3d keeps the others). Either

@@ -79,6 +79,7 @@ export interface Scope {
           | 'switchPt'
           | 'loseAllAbilities'
           | 'loseHexproofShroud'
+          | 'loseKeywordEffect'
           | 'setTypes'
           | 'setColors'
           | 'changeText'
@@ -11660,6 +11661,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'switchPt':
     case 'loseAllAbilities':
     case 'loseHexproofShroud':
+    case 'loseKeywordEffect':
     case 'setTypes':
     case 'setColors':
     case 'changeText':

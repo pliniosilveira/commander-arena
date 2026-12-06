@@ -309,6 +309,9 @@ export function applyAbilityLayer(
       });
     } else if (e.change.kind === 'grantAbility') {
       steps.push({ timestamp: e.timestamp, grant: e.change.ability });
+    } else if (e.change.kind === 'loseKeyword') {
+      // CR 613.1f (Shadowspear): "lose hexproof" takes the keyword away at its timestamp; one granted later still applies (CR 613.7).
+      steps.push({ timestamp: e.timestamp, grant: null, losesKeyword: e.change.keyword });
     } else if (e.change.kind === 'loseAllAbilities') {
       steps.push({ timestamp: e.timestamp, grant: null });
     } else if (e.change.kind === 'replaceEnchant') {

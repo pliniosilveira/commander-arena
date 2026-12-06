@@ -3208,6 +3208,8 @@ export type ContinuousChange =
     }
   /** "Lose hexproof and shroud and can't have them" (`loseHexproofShroud`, D-649, CR 613.1f): layer 6, applied after every grant whatever its timestamp. */
   | { readonly kind: 'loseHexproofShroud' }
+  /** "Lose hexproof" (`loseKeywordEffect`, CR 613.1f): layer 6, at the timestamp of the effect; a keyword granted later applies (CR 613.7). */
+  | { readonly kind: 'loseKeyword'; readonly keyword: Keyword['kind'] }
   /**
    * A regeneration shield (CR 701.19a, D-120): no layer, it is read where a permanent would be destroyed
    * (`rules/regenerate.ts`). One shield protects the one permanent in `objects`, once, until end of turn.

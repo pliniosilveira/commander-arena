@@ -42,6 +42,7 @@ type ContinuousNode = Extract<
       | 'switchPt'
       | 'loseAllAbilities'
       | 'loseHexproofShroud'
+      | 'loseKeywordEffect'
       | 'setTypes'
       | 'setColors'
       | 'changeText'
@@ -443,6 +444,11 @@ export function checkContinuousEffect(
     case 'loseAllAbilities':
     case 'loseHexproofShroud':
     case 'switchPt':
+      break;
+    case 'loseKeywordEffect':
+      if (typeof e.keyword !== 'string' || e.keyword.length === 0) {
+        issue(out, `${path}.keyword`, 'loseKeywordEffect names a keyword');
+      }
       break;
     case 'setTypes':
       checkSetTypes(e, path, out);

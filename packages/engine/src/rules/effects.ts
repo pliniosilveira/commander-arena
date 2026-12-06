@@ -6032,6 +6032,7 @@ function runEffect(
     case 'switchPt':
     case 'loseAllAbilities':
     case 'loseHexproofShroud':
+    case 'loseKeywordEffect':
     case 'setTypes':
     case 'setColors':
     case 'changeText':

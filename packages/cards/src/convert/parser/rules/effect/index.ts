@@ -231,6 +231,7 @@ import { LOCKE_EFFECT_RULES } from './locke';
 import { LOOK_ELSE_EFFECT_RULES } from './look-else';
 import { LOREHOLD_G1_EFFECT_RULES } from './lorehold-g1';
 import { LOREHOLD_G2_EFFECT_RULES } from './lorehold-g2';
+import { LOSE_KEYWORDS_EFFECT_RULES } from './lose-keywords';
 import {
   EFFECT_ADD_ADDITIONAL_MANA,
   EFFECT_ADD_MANA,
@@ -1982,6 +1983,7 @@ export const EFFECT_RULES = [
   // Elven Council deck: 'each opponent reveals the top card of their library. If any of those cards shares a card type ...' starts like the plain player rules, so it is tried first.
   ...ELVEN_COUNCIL_REVEAL_EFFECT_RULES,
   ...HEXPROOF_LOSS_EFFECT_RULES,
+  ...LOSE_KEYWORDS_EFFECT_RULES,
   ...CHANGE_TEXT_EFFECT_RULES,
   ...GOAD_EFFECT_RULES,
   // Blame Game deck: suspect, goad for as long as the permanent remains, goad for each opponent, the draw of Nelly Borca.

@@ -46,6 +46,7 @@ export type ContinuousNode = Extract<
       | 'switchPt'
       | 'loseAllAbilities'
       | 'loseHexproofShroud'
+      | 'loseKeywordEffect'
       | 'setTypes'
       | 'setColors'
       | 'changeText'
@@ -82,6 +83,8 @@ function changeOf(
       return { kind: 'loseAllAbilities' };
     case 'loseHexproofShroud':
       return { kind: 'loseHexproofShroud' };
+    case 'loseKeywordEffect':
+      return { kind: 'loseKeyword', keyword: node.keyword };
     case 'setTypes':
       // CR 205.3m, 613.1d: "gain all creature types" adds every creature type to what the objects have.
       if (node.allCreatureTypes === true) {
