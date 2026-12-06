@@ -320,7 +320,7 @@ describe('validation and support', () => {
   test.each([
     [
       'X in the cost',
-      { kind: 'madness', cost: [{ kind: 'mana', symbols: ['X'] }] },
+      { kind: 'foretell', cost: [{ kind: 'mana', symbols: ['X'] }] },
       'X in an alternative cost',
     ],
     [

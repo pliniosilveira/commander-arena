@@ -4023,7 +4023,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
                                   ? 'subjectControlledByYou'
                                   : test === 'thatPlayersTurn'
                                     ? 'triggerPlayerTurn'
-                                    : test === 'altCostPaid'
+                                    : test === 'altCostPaid' || test === 'madnessCostPaid'
                                       ? 'castForAlternative'
                                       : test;
     return failure(

@@ -3600,7 +3600,12 @@ function checkSpellText(
   if (!xAllowed && (s.targets ?? []).some((t) => t.countX === true)) {
     issue(out, `${path}.x`, 'X targets need x: true (the spell announces an X)');
   }
-  if (!xAllowed && (s.targets ?? []).some((t) => kindOf(t.divide?.total) === 'x')) {
+  if (
+    !xAllowed &&
+    (s.targets ?? []).some(
+      (t) => kindOf(t.divide?.total) === 'x' || kindOf(t.divide?.ifCastFor?.total) === 'x',
+    )
+  ) {
     issue(out, `${path}.x`, 'a division of X needs x: true (the spell announces an X)');
   }
   // CR 107.3a, 601.2b: "X can't be greater than the number of players in the game": a limit on the X announced, read as the spell is cast.
@@ -3891,7 +3896,13 @@ function checkFace(face: CardFace, path: string, supported: boolean, out: AstIss
         `target "${id}" exists only if the spell was kicked (or only if it was not): use it only in the matching branch of a kicked conditional`,
       );
     }
-    if (face.spell.x === true && !hasXCost(spellCosts(face))) {
+    // CR 107.3a, 702.35a (Avacyn's Judgment): the X may be the one of a madness, miracle or harmonize cost the face lists.
+    const altX = (face.alternativeCosts ?? []).some(
+      (a) =>
+        (a?.kind === 'madness' || a?.kind === 'miracle' || a?.kind === 'harmonize') &&
+        hasXCost(a.cost),
+    );
+    if (face.spell.x === true && !hasXCost(spellCosts(face)) && !altX) {
       issue(out, `${path}.spell.x`, 'spell uses X but its cost has no {X} and no "pay X life"');
     }
   }

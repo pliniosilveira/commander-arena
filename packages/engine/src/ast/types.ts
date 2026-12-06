@@ -2160,6 +2160,12 @@ export interface TargetSpec {
      * still gets at least 1, and none may be chosen); the shares add up to at most `total`, not exactly it.
      */
     readonly upTo?: true;
+    /**
+     * "If this spell's madness cost was paid, it deals X damage divided as you choose among those permanents and/or players instead" (Avacyn's Judgment, CR 601.2d, 702.35a, 608.2c): when the
+     * spell was cast for the alternative cost `alternative` names, the caster divides `total` instead of the slot's own total. Read as the spell is cast, from the alternative cost the spell
+     * was cast for (its X, when it has one, is announced before the targets are chosen). A spell of the face that lists that alternative cost only.
+     */
+    readonly ifCastFor?: { readonly alternative: 'madness'; readonly total: Amount };
   };
   /**
    * "For each opponent, exile up to one target nonland permanent that player controls" (CR 115.1, 601.2c, 603.3d, D-149): the slot takes at most
@@ -2713,7 +2719,7 @@ export type PermanentAlternativeKind =
  * - `harmonize`: CR 702.180a, the card is cast from its owner's graveyard by paying `cost` (mana, an {X} allowed, CR 107.3a) instead of its mana cost,
  *   and the caster may tap one untapped creature they control to reduce the total cost by that creature's power in generic mana (chosen as the cost is
  *   announced, `StackData.harmonizeTap`); the spell is exiled instead of going anywhere else as it leaves the stack. Only on an instant or a sorcery.
- * - `madness` (D-128, CR 702.35): the `cost` (mana only, no X) is paid instead of the mana cost, but only when the
+ * - `madness` (D-128, CR 702.35): the `cost` (mana only; an {X} is allowed, CR 107.3a, announced as the card is cast) is paid instead of the mana cost, but only when the
  *   card is cast as its madness trigger resolves: a card with it that would be discarded is exiled instead (a
  *   replacement the engine applies to every discard), and its owner may then cast it from exile for this cost
  *   or put it into the graveyard. It is never offered as a cast from a hand. On a card that is not a land.
@@ -9126,7 +9132,7 @@ export type Condition =
    * "You may pay {1}{B} rather than pay this spell's mana cost"). Read from the spell, or from its last-known information once it has left (CR 113.7a); a copy of the spell was cast the
    * same way (CR 707.10c). Only on a face that lists that alternative cost.
    */
-  | { readonly kind: 'castForAlternative'; readonly alternative: 'payMana' }
+  | { readonly kind: 'castForAlternative'; readonly alternative: 'payMana' | 'madness' }
   /**
    * "If this spell was foretold" (CR 702.143a, 702.143c: a spell is foretold when it is cast from exile for its foretell cost): the spell that is resolving was cast for its
    * foretell cost. Read from the spell, or from its last-known information once it has left (CR 113.7a). Only on a face that lists a foretell cost.

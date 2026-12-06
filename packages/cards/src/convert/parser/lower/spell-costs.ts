@@ -426,7 +426,7 @@ export function lowerSpellCosts(ability: Static): SpellCostLowering | null {
 
 /**
  * The keywords that are alternative costs of the engine (stage P22, D-121; Spectacle and Escape: P23, D-124;
- * Madness and Foretell: P26, D-128; Miracle, with an {X} allowed in its cost: D-274; Harmonize, likewise).
+ * Madness and Foretell: P26, D-128; Miracle, with an {X} allowed in its cost: D-274; Harmonize and Madness, likewise).
  */
 const NAMED_ALTERNATIVES = [
   'overload',
@@ -503,8 +503,10 @@ export function lowerAlternativeKeyword(ability: IrKeyword): SpellCostLowering |
   } else if (count !== undefined) {
     return failure(ability);
   }
-  // A hybrid symbol or an {X} is refused here, as the engine's own check would; Miracle's cost may have an {X} (D-274, CR 107.3a).
-  const cost = lowerCost(only, { x: kind === 'miracle' || kind === 'harmonize' });
+  // A hybrid symbol or an {X} is refused here, as the engine's own check would; Miracle's, Harmonize's and Madness's costs may have an {X} (D-274, CR 107.3a).
+  const cost = lowerCost(only, {
+    x: kind === 'miracle' || kind === 'harmonize' || kind === 'madness',
+  });
   if (!cost.ok) return cost;
   const blocked = missingFeatures([
     `castAlternative:${kind}`,

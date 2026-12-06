@@ -85,10 +85,17 @@ export const KEYWORD_MADNESS = defineRule<readonly IrKeyword[]>({
   family: 'keyword',
   leading: ['madness'],
   cites: ['CR 702.35a (Madness)', 'CR 118.9 (Alternative Costs)', 'CR 601.2b (Casting Spells)'],
-  examples: ['Madness {1}{B}{B}', 'Madness {R}', 'Madness {2}{G}', 'madness {3}{U}'],
+  examples: [
+    'Madness {1}{B}{B}',
+    'Madness {R}',
+    'Madness {2}{G}',
+    'madness {3}{U}',
+    // Avacyn's Judgment (CR 107.3a): an {X} in the cost is announced as the card is cast.
+    'Madness {X}{R}',
+  ],
   rejects: [
     'Madness',
-    'Madness {X}{B}',
+    'Madness {X}{B/R}',
     'Madness {B/R}',
     'Madness—Discard a card.',
     'Madness—Pay 2 life.',
@@ -99,7 +106,7 @@ export const KEYWORD_MADNESS = defineRule<readonly IrKeyword[]>({
     'Madnesses {1}{B}',
     'Foretell {1}{B}',
   ],
-  parse: altCostKeyword('keyword.madness', 'madness'),
+  parse: altCostKeyword('keyword.madness', 'madness', true),
 });
 
 /**

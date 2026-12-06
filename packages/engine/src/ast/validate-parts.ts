@@ -1876,6 +1876,23 @@ export function declareTargets(
       } else {
         checkStateAmount(spec.divide.total, `${p}.divide.total`, out, 'a division');
       }
+      const alt = spec.divide.ifCastFor;
+      if (alt !== undefined) {
+        if (alt.alternative !== 'madness') {
+          issue(out, `${p}.divide.ifCastFor.alternative`, 'ifCastFor names the madness cost');
+        }
+        if (kindOf(alt.total) === 'x') {
+          if (countXAllowed !== true) {
+            issue(
+              out,
+              `${p}.divide.ifCastFor.total`,
+              "only a slot of a spell's own text divides the X announced for the spell",
+            );
+          }
+        } else {
+          checkStateAmount(alt.total, `${p}.divide.ifCastFor.total`, out, 'a division');
+        }
+      }
     }
     if (typeof spec.id === 'string' && spec.id !== '' && what !== undefined) {
       if (!declared.has(spec.id)) declared.set(spec.id, what.kind);
@@ -5503,8 +5520,12 @@ export function checkCondition(
     case 'foretold': // CR 702.143a: the face must list a foretell cost (`checkCastFace`)
       break;
     case 'castForAlternative': // CR 118.9 (Baleful Mastery): the face must list the alternative cost (`checkCastFace`)
-      if (c.alternative !== 'payMana') {
-        issue(out, `${path}.alternative`, 'castForAlternative names the payMana alternative cost');
+      if (c.alternative !== 'payMana' && c.alternative !== 'madness') {
+        issue(
+          out,
+          `${path}.alternative`,
+          'castForAlternative names the payMana or the madness alternative cost',
+        );
       }
       break;
     case 'counterPutOnThisThisTurn': // Wakka (CR 122.6): the permanent with the ability; an optional kind of counter

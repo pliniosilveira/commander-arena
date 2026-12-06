@@ -228,7 +228,7 @@ export function checkInvariants(state: GameState): string[] {
         obj.stack.kind === 'spell'
           ? spellXCost(
               face,
-              obj.stack.flashback ? 'flashback' : obj.stack.free ? 'free' : undefined,
+              obj.stack.flashback ? 'flashback' : obj.stack.free ? 'free' : obj.stack.alt,
               obj.stack.kicked === true,
             )
           : obj.stack.ability?.kind === 'activated'
