@@ -543,6 +543,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Reckless Endeavor (CR 706.3): the choice of one of two dice is the engine's own `pickDieResult`.
     'pickDieResult',
     'eachPlayerRollsBarHighest',
+    // Berserker's Frenzy (CR 509.1): "You choose which creatures block this turn and how those creatures block."
+    'controlBlocks',
     // CR 705.2: "flip a coin" (`coinFlip`, one for each call under a `chooseOne`) and "whenever you win a coin flip" (`winsCoinFlip`).
     'coinFlip',
     // CR 701.30: "clash with an opponent" and, read by `clashWon`, "if you win".
@@ -1937,6 +1939,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'controlsGreatest',
     // D-139: "when this artifact enters during the declare attackers step" (`duringStep`).
     'duringStep',
+    // Berserker's Frenzy: "Cast this spell only before combat or during combat before blockers are declared" (`beforeBlockers`).
+    'beforeBlockers',
     // D-187: "if it's your main phase" (`yourMainPhase`).
     'yourMainPhase',
     // Issue 144: "If it's your combat phase" (`yourCombatPhase`).
@@ -3567,6 +3571,8 @@ export const CONDITION_KINDS = [
   'spellTargets',
   /** "During the declare attackers step" (CR 506.1, D-139): the engine's `duringStep`. */
   'duringStep',
+  /** "Cast this spell only before combat or during combat before blockers are declared" (CR 509.1, Berserker's Frenzy): the engine's `beforeBlockers`. */
+  'beforeBlockers',
   /** "None of those creatures attacked you" (CR 508.1b, D-149): the engine's `attackersAttackedYou`. */
   'attackersAttackedYou',
   /** "If two or more of those creatures are attacking you and/or planeswalkers you control" (CR 508.1b, 603.4, D-643): the engine's `attackersAtYouAtLeast`. */
@@ -4437,6 +4443,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   rollDie: true,
   pickDieResult: true,
   eachPlayerRollsBarHighest: true,
+  controlBlocks: true,
   coinFlip: true,
   clash: true,
   scry: true,

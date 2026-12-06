@@ -2060,8 +2060,15 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       // CR 705.2: the flip after the call.
       return `Flip a coin, calling ${effect.call}`;
     case 'rollDie':
+      // CR 706.6 (Berserker's Frenzy): two dice, the lower roll ignored.
+      if (effect.ignoreLowest === true) {
+        return `Roll two ${effect.sides}-sided dice and ignore the lower roll`;
+      }
       // CR 706.1 (D-271): "Roll a four-sided die".
       return `Roll a ${effect.sides}-sided die`;
+    case 'controlBlocks':
+      // CR 509.1a (Berserker's Frenzy): the controller of the effect declares the blockers this turn.
+      return 'You choose which creatures block this turn and how those creatures block';
     case 'search':
       return searchText(effect);
     case 'dealDamageToSelf':

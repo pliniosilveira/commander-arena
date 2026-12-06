@@ -19,7 +19,8 @@ const STEPS = {
  * `static.cast-only-during-step`: "Cast ~ only during the declare blockers step on an opponent's turn." (Illusionist's Gambit; CR 101.2, 601.3, 506.8c): the card can't be cast unless the
  * game is in that step (of any combat phase of the turn, CR 506.8c) and, with "on an opponent's turn", the active player is an opponent of the player who would cast it. The engine's
  * `cantCastThis` with the negation of that condition (`duringStep`, `not yourTurn`). Not read: another step or a phase ("during your upkeep"), "before"
- * or "after" a point of combat (CR 506.8), "on your turn", a second restriction. "During combat" (Take the Bait) is any step of the combat phase (CR 506.1).
+ * or "after" a point of combat (CR 506.8) except Berserker's Frenzy's whole phrase "before combat or during combat before blockers are declared" (every step ahead of the declare blockers
+ * step, the engine's `beforeBlockers`), "on your turn", a second restriction. "During combat" (Take the Bait) is any step of the combat phase (CR 506.1).
  */
 export const STATIC_CAST_ONLY_DURING_STEP = defineRule<IrStatic>({
   id: ID,
@@ -38,6 +39,8 @@ export const STATIC_CAST_ONLY_DURING_STEP = defineRule<IrStatic>({
     'Cast ~ only during combat.',
     'Cast ~ only during the declare attackers step.',
     'cast ~ only during the declare blockers step.',
+    // Berserker's Frenzy (CR 500.1, 506.1, 509.1): every step before blockers are declared.
+    'Cast ~ only before combat or during combat before blockers are declared.',
   ],
   rejects: [
     "Cast ~ only during the declare blockers step on an opponent's turn",
@@ -45,6 +48,9 @@ export const STATIC_CAST_ONLY_DURING_STEP = defineRule<IrStatic>({
     'Cast ~ only during the combat damage step.',
     'Cast ~ only during the declare blockers step on your turn.',
     'Cast ~ only before blockers are declared.',
+    'Cast ~ only before combat.',
+    'Cast ~ only before combat or during combat before blockers are declared on your turn.',
+    "Cast ~ only before combat or during combat before blockers are declared on an opponent's turn.",
     "Cast ~ only during the declare blockers step on an opponent's turn and only if you control a creature.",
     "Cast creature spells only during the declare blockers step on an opponent's turn.",
   ],
@@ -53,14 +59,16 @@ export const STATIC_CAST_ONLY_DURING_STEP = defineRule<IrStatic>({
       pattern(/cast /iu),
       spanned(literal('~')),
       pattern(
-        / only during (?:the (declare attackers|declare blockers) step|(combat))( on an opponent['’]s turn)?\./iu,
+        / only (?:during (?:the (declare attackers|declare blockers) step|(combat))( on an opponent['’]s turn)?|(before combat or during combat before blockers are declared))\./iu,
       ),
     )(ctx, pos);
     if (!r.ok) return r;
     const [, self, words] = r.value;
     // Take the Bait: "only during combat" is any step of the combat phase (CR 506.1).
     const named = (words[1] ?? '').toLowerCase() as keyof typeof STEPS;
-    const step = words[2] === undefined ? STEPS[named] : 'combat';
+    // Berserker's Frenzy: "before combat or during combat before blockers are declared" is every step ahead of the declare blockers step.
+    const step =
+      words[4] !== undefined ? 'beforeBlockers' : words[2] === undefined ? STEPS[named] : 'combat';
     if (step === undefined) return fail(ctx, pos);
     return {
       ok: true,

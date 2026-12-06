@@ -187,6 +187,8 @@ describe('the dimensions', () => {
       // D-139: "if you control the artifact with the greatest mana value or tied".
       'controlsGreatest',
       'duringStep',
+      // Berserker's Frenzy: "Cast this spell only before combat or during combat before blockers are declared".
+      'beforeBlockers',
       'yourMainPhase',
       'yourCombatPhase',
       // D-206: during your turn, a card left your graveyard this turn, mana spent, cast from a zone.

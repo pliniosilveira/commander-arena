@@ -736,6 +736,16 @@ export function evaluateCondition(
     case 'sacrificedThisTurn':
       // CR 701.21a (Evendo Brushrazer): the controller sacrificed a permanent like this one this turn.
       return sacrificedThisTurnHolds(state, ctx.controller, condition);
+    case 'beforeBlockers':
+      // CR 500.1, 506.1, 509.1 (Berserker's Frenzy): "before combat or during combat before blockers are declared": every step ahead of the declare blockers step of the turn's combat.
+      return (
+        state.turn.step === 'untap' ||
+        state.turn.step === 'upkeep' ||
+        state.turn.step === 'draw' ||
+        state.turn.step === 'precombatMain' ||
+        state.turn.step === 'beginningOfCombat' ||
+        state.turn.step === 'declareAttackers'
+      );
     case 'yourMainPhase':
       // CR 505.1 (D-187): the precombat main phase or the postcombat main phase, of a turn of the controller.
       return (

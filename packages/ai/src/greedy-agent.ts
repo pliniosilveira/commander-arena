@@ -44,6 +44,7 @@ import {
   withType,
 } from './casual-priority';
 import { manaValueOf } from './casual-view';
+import { chooseBlocksForDefender } from './forced-blocks';
 import { chooseGreedyAttack, chooseGreedyBlocks } from './greedy-combat';
 import { firstSafeAction } from './legal';
 import { type ExplainingAgent, type Reason, type ReasonRecord, summarizeAction } from './reasons';
@@ -150,6 +151,10 @@ export class GreedyAgent implements ExplainingAgent {
         return action;
       },
       declareBlockers: (d) => {
+        if (d.defender !== undefined) {
+          // CR 509.1a: another player's creatures are declared, so the blocks are chosen against them.
+          return chooseBlocksForDefender(view, d);
+        }
         const { action, reason } = chooseGreedyBlocks(view, d);
         note(reason);
         return action;

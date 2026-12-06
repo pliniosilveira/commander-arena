@@ -6382,6 +6382,11 @@ export type Effect =
        * ("the higher", "the lower": the other result is the one the text calls "the other result"); `dieResult` is then the result chosen and `otherDieResult` the other. Not with `plus`.
        */
       readonly count?: 2;
+      /**
+       * "Roll two d20 and ignore the lower roll" (Berserker's Frenzy, CR 706.1, 706.6): the controller rolls two dice of `sides` sides and ignores the lowest roll, which is considered never to
+       * have happened (no event, nothing triggers); `dieResult` is the one roll that is kept (alike dice that tie keep one result either way). Not with `plus` or `count`.
+       */
+      readonly ignoreLowest?: true;
     }
   /**
    * What the engine itself puts in the choice of one of two dice (`rollDie` with `count` 2): the result chosen is the higher or the lower of `results`, the other one is the other result.
@@ -6392,6 +6397,13 @@ export type Effect =
       readonly pick: 'higher' | 'lower';
       readonly results: readonly [number, number];
     }
+  /**
+   * "You choose which creatures block this turn and how those creatures block." (Berserker's Frenzy, CR 509.1, 509.1a): from the resolution of the effect to the end of the turn the
+   * controller of the effect, not the defending player, answers each declare blockers decision of the turn (that of every defending player, in turn order): they choose which creatures
+   * block and which attacker each blocks, within what the rules allow (the restrictions and requirements of CR 509.1b and 509.1c apply as ever, and a cost to block is paid by the player
+   * who controls the creature, CR 509.1d: when they do not pay it the declaration is asked for again). With several such effects in one turn the latest decides. No parameters.
+   */
+  | { readonly kind: 'controlBlocks' }
   /**
    * "Each player rolls a d20. If one or more opponents had the highest result, this creature can't attack those players or planeswalkers they control this combat." (CR 706.1, 706.2,
    * 508.1a, 506.1): every player still in the game rolls one die of `sides` sides in turn order from the active player (`dieRolled` for each); the opponents of the controller whose
@@ -9600,6 +9612,12 @@ export type Condition =
    * resolves: the stack empties before a step ends (CR 117.4, 500.2), so that is the same step.
    */
   | { readonly kind: 'duringStep'; readonly step: CombatStep }
+  /**
+   * "Cast this spell only before combat or during combat before blockers are declared." (Berserker's Frenzy, CR 500.1, 506.1, 509.1): true in the untap, upkeep, draw and precombat main
+   * steps, the beginning of combat step and the declare attackers step of any turn: every step before the declare blockers step. In a later step (a postcombat main phase, or the
+   * declare blockers step on) it is false, so a `cantCastThis` with its negation is the restriction.
+   */
+  | { readonly kind: 'beforeBlockers' }
   /**
    * "Whenever a land you control enters, if it's your main phase, ..." (D-187, CR 505.1): true while the game is in the precombat or the postcombat
    * main phase of a turn of the condition's controller. Read where the condition is read, so as an `interveningIf` it holds when the event happens and

@@ -44,6 +44,7 @@ import { hasNoTargetToChoose, noteChoice, withoutTried } from './casual-no-targe
 import { chooseRingBearerWithEvasion } from './casual-ring';
 import { chooseSecretRevealTarget } from './casual-secret-player';
 import { findObject } from './casual-view';
+import { chooseBlocksForDefender } from './forced-blocks';
 import { ownActivations, type RankedActivation, rankActivations } from './heuristic-activations';
 import { chooseHeuristicAttack } from './heuristic-attacks';
 import { chooseHeuristicBlocks } from './heuristic-blocks';
@@ -467,6 +468,8 @@ export class HeuristicAgent implements ExplainingAgent {
         return choice.action;
       },
       declareBlockers: (d) => {
+        // CR 509.1a: another player's creatures are declared (`defender`): the blocks are chosen against them.
+        if (d.defender !== undefined) return chooseBlocksForDefender(view, d);
         const choice = chooseHeuristicBlocks(view, d, {
           ...combatOf(think, inner, this.simAgents),
           weights: this.weights,
