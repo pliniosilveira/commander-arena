@@ -549,6 +549,8 @@ export interface IrFilter {
   readonly enteredThisTurn?: true;
   /** "that was dealt damage this turn" (Bitter Downfall, CR 120.3): the permanent has been dealt damage this turn (the engine's `dealtDamageThisTurn`). */
   readonly dealtDamageThisTurn?: true;
+  /** "a creature dealt damage by ~ this turn" (Vampiric Dragon, CR 120.3): the permanent was dealt damage this turn by the source of the ability (the engine's `dealtDamageBySourceThisTurn`). */
+  readonly dealtDamageBySourceThisTurn?: true;
   /** "that was turned face up this turn" (Kaust, Eyes of the Glade, CR 701.40b): the permanent was turned face up this turn (the engine's `turnedFaceUpThisTurn`). */
   readonly turnedFaceUpThisTurn?: true;
   /** "target creature that dealt damage to you this turn" (Otherworldly Escort, CR 120.3): the permanent dealt damage to the controller this turn (the engine's `dealtDamageToYouThisTurn`). */

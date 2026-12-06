@@ -466,6 +466,23 @@ export function dealDamageAsking(
           },
         };
       }
+      // CR 120.3: this source has dealt damage to this permanent this turn ("a creature dealt damage by this creature this turn").
+      if (
+        !(state.turnLog.damagedObjectsBy ?? []).some(
+          (d) => d.source === source && d.object === to.id,
+        )
+      ) {
+        state = {
+          ...state,
+          turnLog: {
+            ...state.turnLog,
+            damagedObjectsBy: [
+              ...(state.turnLog.damagedObjectsBy ?? []),
+              { source, object: to.id },
+            ],
+          },
+        };
+      }
       if (info !== null) {
         // CR 120.3, 608.2h: how much of it sources of each player dealt, by the controller the source has as it deals the damage.
         const log = state.turnLog.damageToObjects ?? {};

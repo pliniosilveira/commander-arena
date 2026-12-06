@@ -1133,6 +1133,12 @@ export interface ObjectFilter {
    */
   readonly dealtDamageThisTurn?: true;
   /**
+   * "Whenever a creature dealt damage by this creature this turn dies" (Vampiric Dragon, CR 120.3, 400.7, 603.10a): the permanent has been dealt damage this turn (combat or not, damage that was
+   * prevented excluded) by the source of the ability, as the same object. Read from the turn log where the filter is matched against the game with the source (the subject of a trigger, a target
+   * slot, an `each` selector), through the id it had on the battlefield once it has died; refused in a static ability, as `enteredThisTurn` is, and for a zone other than the battlefield.
+   */
+  readonly dealtDamageBySourceThisTurn?: true;
+  /**
    * "A creature you control that was turned face up this turn" (Kaust, Eyes of the Glade, CR 701.40b, 708.8, 400.7): the permanent was turned face up during this turn, by the special
    * action or by an effect, and is still the same object (it stays one when it is turned up; one that left and came back is a new one). Read from the turn log where the filter is matched
    * against the game (a target slot, an `each` selector, the subject of a trigger); refused in a static ability, as `enteredThisTurn` is, and for a zone other than the battlefield.
