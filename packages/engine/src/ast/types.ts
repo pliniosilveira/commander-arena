@@ -4384,6 +4384,11 @@ export type Effect =
        */
       readonly byOwner?: true;
       /**
+       * "Until end of turn, you may play cards you own exiled with ~." (Kayla's Music Box; CR 607.2a, 108.3, 601.2, 305.1): only the cards of `objects` that the controller of this effect owns get the
+       * permission; a card another player owns stays exiled with none (the permanent may have changed hands). Only with `objects` `linkedExile`.
+       */
+      readonly ownedOnly?: true;
+      /**
        * "Until end of turn, you may play one of those cards" (Nashi, CR 601.2, 305.1): the permission is for one card among all the cards `objects` names: casting or playing one of them ends
        * the permissions of the others (`rules/play-permission-one.ts`).
        */
@@ -6668,7 +6673,7 @@ export type Effect =
       /**
        * "You may cast an instant or sorcery card exiled with this Saga, and mana of any type can be spent to cast that spell" (Summon: Esper Valigarmanda, issue 97; CR 608.2g, 601.2, 609.4b):
        * the spell is cast as this resolves paying its mana cost (not for free), with the mana the effects before it added to the pool or any other the controller can pay. Only with `objects`
-       * `linkedExile`, and with no `play`, `max`, `perOwner`, `player`, `remember` or `exileInstead`.
+       * `linkedExile`, or (Sanwell, Avenger Ace: "You may cast a Vehicle or artifact creature spell from among them", with `filter`) `moved`, and with no `play`, `max`, `perOwner`, `player`, `remember` or `exileInstead`.
        */
       readonly paying?: true;
       /** "... and mana of any type can be spent to cast that spell" (CR 609.4b): the spell cast with `paying` can be paid with any mana for any symbol of its cost. Needs `paying`. */

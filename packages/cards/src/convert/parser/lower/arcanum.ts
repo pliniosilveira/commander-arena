@@ -59,7 +59,54 @@ const MAY_PLAY_LINKED_LESS: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Look at the top card of your library, then exile it face down." (Kayla's Music Box; CR 701.20, 406.3, 607.2a): the engine's `lookAtTop` of one card that must be taken (`min` 1) into
+ * exile face down, remembered by the permanent. Only in an ability of a permanent, which the engine's validation asks for.
+ */
+const LOOK_TOP_EXILE_FACE_DOWN: Lowering<IrClause, Effects> = {
+  head: 'lookTopExileFaceDown',
+  id: 'lower.look-top-exile-face-down',
+  needs: ['effect:lookAtTop'],
+  lower(clause) {
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'lookAtTop',
+          count: 1,
+          take: { filter: {}, min: 1, max: 1, to: 'exileFaceDown' },
+          rest: 'top',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
+ * "Until end of turn, you may play cards you own exiled with ~." (Kayla's Music Box; CR 607.2a, 108.3, 611.2a): the engine's `mayPlay` of the `linkedExile` cards of the permanent that
+ * the controller owns, until end of turn.
+ */
+const MAY_PLAY_LINKED_OWNED: Lowering<IrClause, Effects> = {
+  head: 'mayPlayLinkedOwned',
+  id: 'lower.may-play-linked-owned',
+  needs: ['effect:mayPlay', 'duration:untilEndOfTurn'],
+  takesDuration: true,
+  lower(clause) {
+    if (clause.duration?.scope !== 'untilEndOfTurn') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        { kind: 'mayPlay', objects: { kind: 'linkedExile' }, lasts: 'endOfTurn', ownedOnly: true },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const ARCANUM_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   LOOK_TOP_MAY_EXILE_FACE_DOWN,
   MAY_PLAY_LINKED_LESS,
+  LOOK_TOP_EXILE_FACE_DOWN,
+  MAY_PLAY_LINKED_OWNED,
 ];
