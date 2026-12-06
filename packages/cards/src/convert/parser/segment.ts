@@ -495,6 +495,12 @@ const MAY_PLAY_IT_FREE = /^you may play it this turn without paying its mana cos
  */
 const OPPONENTS_CHOOSE_GRAVEYARD_CARD =
   /^(?:then )?starting with the next opponent in turn order, each opponent chooses an? [a-z]+ card in your graveyard that hasn['’]t been chosen\.$/i;
+/**
+ * "Each opponent chooses a creature card in their graveyard. Put those cards onto the battlefield under your control." (Dredge the Mire, CR 101.4, 608.2d): the second sentence says what is
+ * done with the cards the first one has the opponents choose, so the two are one instruction (`effect.opponents-choose-own-graveyard-card`).
+ */
+const OPPONENTS_CHOOSE_OWN_GRAVEYARD_CARD =
+  /^each opponent chooses an? [a-z]+ card in their graveyard\.$/i;
 const RETURN_EACH_CARD_CHOSEN =
   /^return each card chosen this way to the battlefield under your control\.$/i;
 const PUT_THOSE_CARDS_ONTO = /^put those cards onto the battlefield under your control\.$/i;
@@ -2110,6 +2116,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, CHOOSE_PER_PLAYER_GRAVEYARD) && said(b, PUT_THOSE_CARDS_ONTO)) ||
         (said(a, CHOOSE_TARGET_CREATURE) && said(b, WHEN_THAT_CREATURE_DIES_RETURN)) ||
         (said(a, OPPONENTS_CHOOSE_GRAVEYARD_CARD) && said(b, RETURN_EACH_CARD_CHOSEN)) ||
+        (said(a, OPPONENTS_CHOOSE_OWN_GRAVEYARD_CARD) && said(b, PUT_THOSE_CARDS_ONTO)) ||
         (said(a, CHOOSE_EXILED_VOID_CARD) && said(b, MAY_PLAY_IT_FREE)) ||
         (said(a, COUNTER_TARGET_SPELL) && said(b, EXILE_COUNTERED_THEN_CAST)) ||
         (said(a, SHUFFLE_THEN_REVEAL_UNTIL) && said(b, EXILE_THAT_CARD_REST_BOTTOM)) ||
