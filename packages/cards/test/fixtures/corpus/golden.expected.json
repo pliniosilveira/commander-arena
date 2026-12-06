@@ -1,5 +1,5 @@
 {
-  "parserVersion": 257,
+  "parserVersion": 258,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -1462,6 +1462,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "a73ad211"
+    },
+    "10e286b0-7245-4c30-a7a9-6d4a9c49b0a7": {
+      "name": "Dredge the Mire",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "6b4c7fe0"
     },
     "11284767-7095-4e0e-bc60-c69d58098348": {
       "name": "Wakestone Gargoyle",
@@ -3681,6 +3689,14 @@
       "reasons": [],
       "ast": "816c2426"
     },
+    "2db23ceb-448b-45d6-a931-d72e8ccdb541": {
+      "name": "Hate Mirage",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f1d42890"
+    },
     "2dbe8aaa-2e34-4552-8da7-cf8ecbbaa7b6": {
       "name": "Biomass Mutation",
       "group": "acceptance",
@@ -4210,6 +4226,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "852fbf60"
+    },
+    "33587cb2-0fd3-4e4c-bc5e-e7299cc9dab5": {
+      "name": "Molten Slagheap",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "80440fee"
     },
     "335a6c6a-030f-45d4-806c-467a22962eed": {
       "name": "Final Act",
@@ -5231,6 +5255,14 @@
       "reasons": [],
       "ast": "b916a4d2"
     },
+    "3d960d33-623a-4415-ae00-f8cffbc15f5a": {
+      "name": "Dictate of the Twin Gods",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "470710d2"
+    },
     "3da1412e-a72c-4da1-8848-37145ca6614a": {
       "name": "Narcolepsy",
       "group": "acceptance",
@@ -5270,6 +5302,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "75c6ffcd"
+    },
+    "3e1a6337-bb29-450f-bf29-ff71b357a983": {
+      "name": "Reign of the Pit",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4aa4342d"
     },
     "3e2034ee-adc5-4a24-9605-c9722bf813c1": {
       "name": "SOLDIER Military Program",
@@ -6825,6 +6865,14 @@
       "reasons": [],
       "ast": "b79dc4b6"
     },
+    "529ace49-c50e-4d3e-ac29-91e08af57fdc": {
+      "name": "Scythe Specter",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "fb1d5605"
+    },
     "52b3a979-3b93-4441-9237-0c8a754e5523": {
       "name": "Furious Rise",
       "group": "acceptance",
@@ -8053,6 +8101,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "42a23b9a"
+    },
+    "615927c2-3fb0-4e64-a1a7-55fb56de1423": {
+      "name": "Soul Shatter",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "dd95e1b9"
     },
     "615b4189-e800-408b-99e0-71ae7089b937": {
       "name": "Dance with Calamity",
@@ -9342,6 +9398,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "5af1fac6"
+    },
+    "6f9ecfc4-85bd-4171-9031-dbe0e39e0135": {
+      "name": "Profane Command",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "0f562f9a"
     },
     "6fa7229d-18b6-43d8-aa57-a56cdb815767": {
       "name": "Dawnbreak Reclaimer",
@@ -11527,6 +11591,14 @@
       "reasons": [],
       "ast": "6be4906e"
     },
+    "8b202c63-c961-4590-958f-d17e76610ab5": {
+      "name": "Indulgent Tormentor",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2b984c90"
+    },
     "8b388331-eaa7-41aa-99de-4451e51cb221": {
       "name": "Merchant Raiders",
       "group": "acceptance",
@@ -11662,6 +11734,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "2e95d10c"
+    },
+    "8c35fd11-be45-4984-bd83-6e4f3fbc47a9": {
+      "name": "Wild Ricochet",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4876b786"
     },
     "8c45bf9d-a017-43bf-9e32-67810a8a217b": {
       "name": "Talon Gates of Madara",
@@ -14472,6 +14552,14 @@
       "reasons": [],
       "ast": "87b253a7"
     },
+    "abd9ed47-e3ef-40f3-9c18-769228e68792": {
+      "name": "Titan Hunter",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "665302e6"
+    },
     "abe377f8-35f0-4dea-a681-91d31a36815c": {
       "name": "Agitator Ant",
       "group": "acceptance",
@@ -15259,6 +15347,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "14af731c"
+    },
+    "b446b485-c10b-4175-bb49-16ac2f9e7718": {
+      "name": "Wildfire Devils",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c10d77ff"
     },
     "b46da6bd-578c-4040-97c3-0005b78e31be": {
       "name": "Mask of Griselbrand",
@@ -18492,6 +18588,14 @@
       "reasons": [],
       "ast": "01b1f433"
     },
+    "db286eef-f0df-4f7c-8e06-957447166950": {
+      "name": "Rakshasa Debaser",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "afce9106"
+    },
     "db444f9d-4dde-4308-b0f2-7acfe6de871a": {
       "name": "Turbulent Steppe",
       "group": "acceptance",
@@ -21377,6 +21481,14 @@
       "reasons": [],
       "ast": "9feab4e5"
     },
+    "ffd469b4-413d-49f5-a873-e3f654240b31": {
+      "name": "Explosion of Riches",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e787ba99"
+    },
     "ffe13100-99dd-41e3-82ba-eaead6fd0113": {
       "name": "Rootcast Apprenticeship",
       "group": "acceptance",
@@ -21404,8 +21516,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2383,
-      "total": 2399
+      "supported": 2397,
+      "total": 2413
     }
   }
 }
