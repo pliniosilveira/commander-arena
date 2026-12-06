@@ -1541,6 +1541,11 @@ export interface IrManaSpec extends IrNode {
     | { readonly kind: 'anyOneColorX' }
     // "X mana in any combination of colors, where X is the greatest power among creatures you control" (Selvala, CR 106.1b, 107.3c): `count` mana, each of a color chosen on its own, X what the sentence defines
     | { readonly kind: 'anyCombinationX' }
+    // "X mana in any combination of {B} and/or {R}" (Molten Slagheap, CR 106.1b, 107.3, 605.3b): each mana one of the `colors` (two to four different ones), X the counters the cost "Remove X ... counters from ~" of the same ability removes
+    | {
+        readonly kind: 'anyCombinationRemoved';
+        readonly colors: readonly ('W' | 'U' | 'B' | 'R' | 'G')[];
+      }
     // "For each color among permanents you control, add one mana of that color" (Faeburrow Elder, CR 105.2, 605.3b): one mana of each color the permanents `of` names have between them
     | { readonly kind: 'eachColorAmong'; readonly of: IrNoun }
     // "{R}{R}, {R}{W}, or {W}{W}" (stage P14): exactly one of the listed combinations, each a run of

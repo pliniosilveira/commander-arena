@@ -120,6 +120,11 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
       if (cost.amount.kind === 'x' && options.ordinary === true) {
         return ok({ kind: 'removeCounters', counter: cost.counter, count: 1, countX: true });
       }
+      // CR 107.3, 118.3, 122.1, 605.3b (Molten Slagheap): "Remove X storage counters from ~" in a mana ability is the number the player chooses as it is activated, no X announced on the
+      // stack: the engine's `removeCountersAnyNumber` (at least one; X = 0 would pay the rest of the cost for no mana), which only the mana that counts X reads (`lowerManaAbility`).
+      if (cost.amount.kind === 'x' && options.mana === true) {
+        return ok({ kind: 'removeCountersAnyNumber', counter: cost.counter });
+      }
       return cost.amount.kind === 'number' && cost.amount.value >= 1
         ? ok({ kind: 'removeCounters', counter: cost.counter, count: cost.amount.value })
         : failure(cost);

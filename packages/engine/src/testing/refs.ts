@@ -201,6 +201,8 @@ export function tapAction(
       abilityIndex,
       color: null,
       removed: options.removed,
+      // Molten Slagheap: "Add X mana in any combination of {B} and/or {R}" names the combination as well as the counters.
+      ...(options.combination === undefined ? {} : { combination: manaList(options.combination) }),
       ...sacrifice,
       ...tapped,
       ...exiled,
