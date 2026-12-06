@@ -513,6 +513,7 @@ describe('unmatched abilities', () => {
       'trigger.opponents-dealt-combat-damage',
       'trigger.opponents-creatures-damage-opponents',
       'trigger.unblocked-opponent-attackers',
+      'trigger.creature-blocks-self',
       'trigger.you-turn-face-up',
       'trigger.final-chapter-resolves',
       'trigger.explores',

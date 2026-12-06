@@ -2039,6 +2039,17 @@ function selectorOf(
     }
     return { ok: true, value: { kind: 'each', filter: filter.value }, rule: noun.rule };
   }
+  // CR 509.3d (Extraction Integrant): "that creature" of "Whenever a creature blocks ~" is the creature that blocked, the engine's `triggerSources` (its `triggerSubject` is `~`).
+  if (ctx.blockerTrigger && noun.det === 'triggerSubject') {
+    if (options.triggerSubject !== true) return failure(noun, []);
+    return (
+      gate(noun, ['selector:triggerSources']) ?? {
+        ok: true,
+        value: { kind: 'triggerSources' },
+        rule: noun.rule,
+      }
+    );
+  }
   return objectRefOf(noun, ctx, options);
 }
 
