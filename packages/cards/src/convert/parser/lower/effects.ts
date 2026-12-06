@@ -1242,7 +1242,7 @@ const TAP_CHOSEN: Lowering<IrClause, Effects> = {
   head: 'tapChosen',
   id: 'lower.tap-chosen',
   needs: ['effect:tap', 'selector:choose'],
-  lower(clause) {
+  lower(clause, ctx) {
     const objects = arg(clause, 'objects');
     if (objects?.kind !== 'noun' || objects.det !== 'a') return failure(clause);
     const anyNumber = objects.anyNumber === true;
@@ -1261,6 +1261,8 @@ const TAP_CHOSEN: Lowering<IrClause, Effects> = {
       filter: filter.value,
       ...(anyNumber ? { anyNumber: true as const } : count > 1 ? { count } : {}),
     };
+    // Urge to Feed (CR 608.2c): "each of those Vampires" after this instruction names what it tapped.
+    ctx.tappedRef = objects.ref ?? null;
     return { ok: true, value: [{ kind: 'tap', objects: chosen }], rule: clause.rule };
   },
 };

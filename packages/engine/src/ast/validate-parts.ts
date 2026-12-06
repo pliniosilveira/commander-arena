@@ -1974,6 +1974,12 @@ export function checkRef(
         );
       }
       break;
+    case 'tappedThisWay':
+      // CR 608.2c, 701.26a (Urge to Feed): the permanents the `tap` effects before it in the sequence tapped; empty when there were none.
+      if (!(scope.thisWay ?? []).includes('tapped')) {
+        issue(out, path, "'tappedThisWay' needs a tap effect before it in the sequence");
+      }
+      break;
     case 'putIntoGraveyardThisWay':
       // CR 608.2c: the permanents the `destroy` effects before it in the resolution put into graveyards; empty when there were none.
       if (!(scope.thisWay ?? []).includes('destroyed')) {

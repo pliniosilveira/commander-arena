@@ -1605,6 +1605,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'putCountersOn',
     // CR 608.2c (Illusionist's Gambit): "remove all attacking creatures from combat and untap them" (`ObjectRef` `removedFromCombat`).
     'removedFromCombat',
+    // CR 608.2c, 701.26a (Urge to Feed): "put a +1/+1 counter on each of those Vampires" after a tap of a chosen set (`ObjectRef` `tappedThisWay`).
+    'tappedThisWay',
     // CR 608.2c, 400.7: "for each permanent put into a graveyard this way, its controller creates a token" (`ObjectRef` `putIntoGraveyardThisWay`).
     'putIntoGraveyardThisWay',
     'triggerSubject',
@@ -3023,6 +3025,8 @@ export const SELECTOR_KINDS = [
   'putCountersOn',
   /** "Remove all attacking creatures from combat and untap them" (CR 608.2c): the engine's `removedFromCombat`. */
   'removedFromCombat',
+  /** "Put a +1/+1 counter on each of those Vampires" after tapping a chosen set (CR 608.2c): the engine's `tappedThisWay`. */
+  'tappedThisWay',
   /** "For each permanent put into a graveyard this way" (CR 608.2c): the engine's `putIntoGraveyardThisWay`. */
   'putIntoGraveyardThisWay',
   /** A choice of color while a spell or ability resolves: the interpreter has none, a mana ability chooses while paying. */

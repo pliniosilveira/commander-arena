@@ -401,6 +401,9 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
     case 'removedFromCombat':
       // Illusionist's Gambit (CR 608.2c): the creatures the removal from combat before it took out.
       return 'them';
+    case 'tappedThisWay':
+      // Urge to Feed (CR 608.2c): the permanents the tap before it tapped.
+      return 'each of those permanents';
     case 'putCountersOn':
       // Spectacular Showdown (CR 608.2c): the objects the counters of the instruction before it went on.
       return what.counter === undefined
@@ -662,6 +665,7 @@ function recipientText(
     case 'putCountersOn':
     case 'putIntoGraveyardThisWay':
     case 'removedFromCombat':
+    case 'tappedThisWay':
     case 'boundObjects':
     case 'thisCard':
     case 'triggerCard':

@@ -4033,6 +4033,7 @@ function runEffect(
       }
       let changed = 0;
       let applied = 0;
+      const tappedIds: ObjectId[] = [];
       for (const id of resolveObjects(state, what, ctx, targets)) {
         const obj = next.objects[id];
         if (obj?.zone !== 'battlefield') continue;
@@ -4048,10 +4049,15 @@ function runEffect(
         next = patchObject(next, id, { tapped });
         events.push({ kind: 'tapped', object: id, by: res.controller });
         changed += 1;
+        tappedIds.push(id);
       }
       // D-139: "the number tapped this way" and "if you do" read what a `tap` effect did.
       return tapped
-        ? { ...done(next, events), thisWay: { tapped: changed }, performed: changed }
+        ? {
+            ...done(next, events),
+            thisWay: { tapped: changed, ...(changed === 0 ? {} : { tappedObjects: tappedIds }) },
+            performed: changed,
+          }
         : // CR 608.2c (issue 128, Innocuous Researcher): "you may untap all lands you control. If you do, ...": the untap was done when it applied to a permanent (one already untapped counts).
           { ...done(next, events), performed: applied };
     }
