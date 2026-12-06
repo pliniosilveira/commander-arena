@@ -194,6 +194,8 @@ describe('the dimensions', () => {
       'opponentsEndStep',
       // Eternal Dragon (CR 503.1): "Activate only during your upkeep".
       'yourUpkeep',
+      // CR 511.1, 602.5b (Desert): "Activate only during the end of combat step".
+      'endOfCombatStep',
       'cardLeftYourGraveyard',
       'descendedThisTurn',
       'playedLandThisTurn',
