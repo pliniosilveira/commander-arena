@@ -496,6 +496,8 @@ export interface IrFilter {
   readonly player?: 'any' | 'opponent' | 'opponentWhoseTurn' | 'otherThanTriggerPlayer';
   /** "the chosen player casts a spell" (Sewer Nemesis, CR 607.2d): the player noun of a cast trigger is the player the permanent chose as it entered (the engine's `by: 'chosenPlayer'`). */
   readonly chosenPlayer?: true;
+  /** "enchanted player casts a noncreature spell" (Maddening Hex, CR 303.4m): the player noun of a cast trigger is the player the Aura is attached to (the engine's `by: 'enchantedPlayer'`). */
+  readonly enchantedPlayer?: true;
   /**
    * "target player or planeswalker" (stage P37, D-180, CR 306.1; stage P47, D-200): the words "or planeswalker" of a player noun, which the engine's
    * target `playerOrObject` reads: a player, or a planeswalker (`noun.player-or-planeswalker`).

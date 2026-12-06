@@ -1549,6 +1549,11 @@ function matches(
         const chosenSeat = chosenOf(state, candidate.id)?.player;
         if (chosenSeat === undefined || occ.seat !== chosenSeat) return false;
       }
+      // CR 303.4m, 603.2 (Maddening Hex): "Whenever enchanted player casts a spell": the player this Aura is attached to; attached to no player, no trigger.
+      if (trigger.by === 'enchantedPlayer') {
+        if (candidate.attachedToPlayer === undefined || occ.seat !== candidate.attachedToPlayer)
+          return false;
+      }
       // D-229: "their second spell each turn": the caster's nth spell of the turn.
       if (trigger.nth !== undefined && occ.nth !== trigger.nth) return false;
       // CR 601.2i, 603.2: "your first instant or sorcery spell each turn": no other spell of those card types was cast by the caster before it this turn (this one is in the log).

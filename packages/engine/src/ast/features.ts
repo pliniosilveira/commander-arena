@@ -575,6 +575,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attach',
     // CR 701.3d, 702.151a (Reconfigure): `unattach`.
     'unattach',
+    // Maddening Hex (CR 303.4m, 701.3): `attachToRandomOpponent`, "attach this Aura to another one of your opponents chosen at random".
+    'attachToRandomOpponent',
     'transform',
     'conditional',
     'counterUnlessPays',
@@ -999,6 +1001,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'stepMonarch',
     // Tenuous Truce: "At the beginning of enchanted opponent's end step" (`step` with `whose: 'enchantedPlayer'`).
     'stepEnchantedPlayer',
+    // Maddening Hex: "Whenever enchanted player casts a noncreature spell" (`castSpell` with `by: 'enchantedPlayer'`).
+    'castEnchantedPlayer',
     // Tenuous Truce: "When you attack enchanted opponent or a planeswalker they control or when they attack you or a planeswalker you control" (`attackBatch` with
     // `attackedEnchantedPlayerOrPlaneswalkers`, or with `byEnchantedPlayer` and `attackedYouOrPlaneswalkers`).
     'attackBatchEnchantedPlayer',
@@ -2960,6 +2964,8 @@ export const TRIGGER_FEATURES = [
   'stepMonarch',
   /** "At the beginning of enchanted opponent's end step" (CR 303.4m, 603.2b): the engine's `step` with `whose: 'enchantedPlayer'`. */
   'stepEnchantedPlayer',
+  /** "Whenever enchanted player casts a spell" (CR 303.4m, 601.2i, 603.2): the engine's `castSpell` trigger with `by: 'enchantedPlayer'`. */
+  'castEnchantedPlayer',
   /** "When you attack enchanted opponent or a planeswalker they control", "when they attack you or a planeswalker you control" (CR 303.4m, 508.1b, 508.6): the engine's `attackBatch` with `attackedEnchantedPlayerOrPlaneswalkers` or `byEnchantedPlayer`. */
   'attackBatchEnchantedPlayer',
   /** "Whenever you attack with creatures with total power 6 or greater" (CR 508.1, 208.1, 603.2c): the engine's `attackBatch` with `totalPowerAtLeast`. */
@@ -4458,6 +4464,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   search: true,
   attach: true,
   unattach: true,
+  attachToRandomOpponent: true,
   transform: true,
   conditional: true,
   counterUnlessPays: true,
@@ -4694,6 +4701,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   votingFinished: true,
   stepMonarch: true,
   stepEnchantedPlayer: true,
+  castEnchantedPlayer: true,
   attackBatchEnchantedPlayer: true,
   attackBatchTotalPower: true,
   dealtDamageNoncombat: true,

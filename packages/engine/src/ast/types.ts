@@ -7070,6 +7070,17 @@ export type Effect =
    */
   | { readonly kind: 'unattach'; readonly object: ObjectRef }
   /**
+   * "Attach this Aura to another one of your opponents chosen at random" (Maddening Hex, CR 303.4m, 701.3, 101.4): `object`, an Aura that enchants a player, becomes attached to one opponent of
+   * the controller of the effect, picked by the game's seeded generator as the effect runs, among the opponents still in the game that it could enchant (CR 303.4c, 702.16c). With
+   * `other`, the player it enchants now is left out; with none left (one opponent, who already is the player enchanted) nothing happens and it stays attached where it is. Only for an Aura
+   * that enchants a player (`validateCard`); an object that is not one on the battlefield, or enchants objects, is not moved.
+   */
+  | {
+      readonly kind: 'attachToRandomOpponent';
+      readonly object: ObjectRef;
+      readonly other?: true;
+    }
+  /**
    * An instruction that depends on the game as it is when the instruction runs (CR 608.2c: "If
    * [condition], [effect]. Otherwise, [else]"): `condition` is checked at that moment, not when the
    * spell or ability was put on the stack, and `effect` runs if it holds, else `else` (when there is
@@ -7371,7 +7382,11 @@ export type Trigger =
       readonly kind: 'castSpell';
       readonly filter: ObjectFilter;
       /** `chosenPlayer` (CR 603.2, 607.2d): only a spell the player this permanent chose as it entered casts (`asEntersChoose` of `player`). */
-      readonly by: 'you' | 'opponent' | 'any' | 'chosenPlayer';
+      /**
+       * `enchantedPlayer` (Maddening Hex, CR 303.4m, 601.2i, 603.2): only a spell the player the Aura with this ability is attached to casts; an Aura that enchants no player never triggers.
+       * Only in an Aura that enchants a player (`validateCard`).
+       */
+      readonly by: 'you' | 'opponent' | 'any' | 'chosenPlayer' | 'enchantedPlayer';
       /**
        * "Whenever an opponent casts their second spell each turn" (CR 601.2i, 603.2, D-229): only the spell the caster casts as their `nth` of the turn
        * (a spell cast this turn counts, whoever it was cast by, whatever it is: the filter reads the spell that triggers, not the count). Not with `self`.

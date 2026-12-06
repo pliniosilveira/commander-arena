@@ -1349,6 +1349,8 @@ describe('unmatched abilities', () => {
       'effect.move-counter',
       'effect.search-pair',
       'effect.opponent-attacking-untaps',
+      'effect.damage-that-player-result',
+      'effect.attach-random-other-opponent',
       'effect.each-player-gains-control-of-owned',
       'effect.gain-control',
       'effect.gain-control-while-counter',
