@@ -1964,6 +1964,7 @@ describe('unmatched abilities', () => {
       'amount.for-each-card-type-discarded',
       'amount.where-x-exiled-creatures',
       'amount.where-x-destroyed-creatures',
+      'amount.where-x-destroyed-nonartifact-creatures',
       'amount.for-each-creature-card-among-those-cards',
       'amount.where-x-energy-paid',
       'amount.for-each-energy-paid-or-lost',

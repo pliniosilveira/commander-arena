@@ -2234,6 +2234,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Destroy all creatures, then create an X/X colorless Phyrexian Horror artifact creature token, ${e}.`,
   ),
+  'amount.where-x-destroyed-nonartifact-creatures': spell(
+    (e) => `Destroy all creatures. Create X 1/1 colorless Borg artifact creature tokens, ${e}.`,
+  ),
   'effect.incubate': spell((e) => `Exile all creatures. ${cap(e)}.`),
   // Adapt (issue 121): the keyword action stands as an instruction.
   'effect.adapt': permanent((e) => `When ~ enters, ${e}.`),
