@@ -2163,6 +2163,7 @@ describe('unmatched abilities', () => {
       'static.damage-cant-be-prevented',
       'static.all-damage-as-though-wither',
       'static.activated-abilities-of-chosen-name',
+      'static.players-cant-activate-loyalty-abilities',
       'static.room-abilities-trigger-again',
       'static.group-loses-abilities-base-pt',
       'static.you-and-creatures-protection-chosen-type',
