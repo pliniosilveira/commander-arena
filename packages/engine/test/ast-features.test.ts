@@ -241,6 +241,8 @@ describe('the dimensions', () => {
       'loyaltyAbilityActivatedThisTurn',
       'thisAttackedThisTurn',
       'dieResult',
+      // Sword of Hours: "if the result is greater than the damage dealt".
+      'dieResultAbove',
       // CR 701.30d: "If you win" after a clash.
       'clashWon',
       'voteMost',

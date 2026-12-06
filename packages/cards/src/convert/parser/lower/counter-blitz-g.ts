@@ -61,6 +61,33 @@ export function lowerEntersRemoveCounters(ability: Replacement): LowerResult<rea
 }
 
 /**
+ * "As ~ enters, roll X d6. It enters with a number of +1/+1 counters on it equal to the total of those results." (Neverwinter Hydra, CR 614.12, 706.1, 706.2): the engine's
+ * `asEntersRollDice` and an `entersWithCounters` of `diceTotalAsEntered`, two abilities of the face from the one line. `validateCard` checks the cost has an {X}.
+ */
+export function lowerEntersRollDice(ability: Replacement): LowerResult<readonly Ability[]> {
+  const { event } = ability;
+  const sides = arg(event, 'sides');
+  if (sides?.kind !== 'number' || sides.value < 2) return failure(event);
+  const blocked = missingFeatures(['ability:replacement', 'replacement:asEntersRollDice']);
+  if (blocked.length > 0) return failure(event, blocked);
+  return {
+    ok: true,
+    value: [
+      { kind: 'replacement', replacement: { kind: 'asEntersRollDice', sides: sides.value } },
+      {
+        kind: 'replacement',
+        replacement: {
+          kind: 'entersWithCounters',
+          counter: '+1/+1',
+          count: { kind: 'diceTotalAsEntered' },
+        },
+      },
+    ],
+    rule: ability.rule,
+  };
+}
+
+/**
  * "Shuffle this card into its owner's library" (CR 701.24, 701.24c, 400.3, 108.3): the engine's `moveToZone` of the card the permanent with the ability became (`thisCard`) to its owner's
  * library, then `shuffle` of its owner: the library is shuffled whether or not the card got there (CR 701.24c). Read only in an ability of a permanent that has left the battlefield (a
  * "dies" trigger of `~`), where the card is the one object it can still be.
@@ -93,6 +120,7 @@ export const COUNTER_BLITZ_G_LOWERINGS: readonly Lowering<IrClause, Effects>[] =
 export const COUNTER_BLITZ_G_NEEDS: readonly FeatureRef[] = [
   'ability:replacement',
   'replacement:asEntersRemoveCounters',
+  'replacement:asEntersRollDice',
   'effect:moveToZone',
   'effect:shuffle',
   'selector:thisCard',
