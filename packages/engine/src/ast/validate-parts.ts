@@ -549,6 +549,9 @@ export function checkFilter(
   if (f.noAbilities !== undefined && f.noAbilities !== true) {
     issue(out, `${path}.noAbilities`, 'noAbilities must be true when present');
   }
+  if (f.noManaAbilities !== undefined && f.noManaAbilities !== true) {
+    issue(out, `${path}.noManaAbilities`, 'noManaAbilities must be true when present');
+  }
   if (f.hasMadness !== undefined && f.hasMadness !== true) {
     issue(out, `${path}.hasMadness`, 'hasMadness must be true when present');
   }
@@ -1248,7 +1251,10 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
  * count in a static ability counts, before the abilities are settled (layer 6 itself would depend on them, CR 613.8).
  */
 export const readsKeywords = (f: ObjectFilter): boolean =>
-  f.keywords !== undefined || f.notKeywords !== undefined || f.noAbilities !== undefined;
+  f.keywords !== undefined ||
+  f.notKeywords !== undefined ||
+  f.noAbilities !== undefined ||
+  f.noManaAbilities !== undefined;
 
 export function filterSome(f: ObjectFilter, test: (f: ObjectFilter) => boolean): boolean {
   return test(f) || (Array.isArray(f.anyOf) && f.anyOf.some((m) => filterSome(m, test)));

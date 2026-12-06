@@ -1202,6 +1202,12 @@ export interface ObjectFilter {
    * places that read filters without abilities (a count in a static ability, a condition of one) and in a static ability that gives an ability or a keyword (the set would change as it applied).
    */
   readonly noAbilities?: true;
+  /**
+   * "Destroy up to X target artifacts without mana abilities" (Midnight Arsonist; CR 605.1, 605.1a, 605.1b, 113.12): the object has no mana ability, neither an activated one (an ability of
+   * kind `mana`) nor a triggered one (a trigger of `tappedForMana`, which is always a triggered mana ability), printed or given. Read like `noAbilities`, from the abilities `derive` gives it now (or those it last had when it has
+   * left, CR 113.7a), and a permanent that lost its abilities has none; like it, it depends on layer 6, so `validateCard` refuses it in a static ability's subject and in a count a static ability reads.
+   */
+  readonly noManaAbilities?: true;
   readonly controller?: ControllerFilter;
   /**
    * Only cards whose owner the selector names ("target player's graveyard" is
