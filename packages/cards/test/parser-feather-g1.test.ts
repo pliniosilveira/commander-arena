@@ -89,6 +89,26 @@ describe('Gods Willing and Shelter: "gains protection from the color of your cho
     ).toMatchObject({ kind: 'sequence', effects: [{ kind: 'grantKeyword' }, { kind: 'scry' }] });
   });
 
+  test('a group: one grant to every creature you control, the color still chosen once as the spell resolves (Borg Incursion)', () => {
+    expect(
+      spellEffect(
+        'Artifact creatures you control gain protection from the color of your choice until end of turn.',
+      ),
+    ).toEqual({
+      kind: 'grantKeyword',
+      objects: {
+        kind: 'each',
+        filter: {
+          types: ['artifact', 'creature'],
+          controller: 'you',
+          zone: 'battlefield',
+        },
+      },
+      keyword: { kind: 'protection', from: 'colorOfChoice' },
+      duration: END,
+    });
+  });
+
   test('protection from named colors lowers to the same grant with the colors (SYNTHETIC)', () => {
     expect(spellEffect('Target creature gains protection from red until end of turn.')).toEqual({
       kind: 'grantKeyword',
@@ -110,7 +130,6 @@ describe('Gods Willing and Shelter: "gains protection from the color of your cho
     'Target creature gains protection from artifact until end of turn.',
     'Target creature gains protection from the player of your choice until end of turn.',
     'Target creature gains flying and protection from red until end of turn.',
-    'Creatures you control gain protection from the color of your choice until end of turn.',
     // a color word the engine's colors do not include
     'Target creature gains protection from purple until end of turn.',
   ])('is dropped, never half read (SYNTHETIC): %s', (text) => {
