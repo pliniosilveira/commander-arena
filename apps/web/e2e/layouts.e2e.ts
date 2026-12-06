@@ -205,7 +205,9 @@ test('the preview of a modal double-faced card in the hand turns to its back fac
   // Every hand card but the last shows only its left edge (the next one covers the rest), so the pointer goes to that edge.
   const hoverCard = async () => {
     await page.mouse.move(0, 0);
-    await handCard(page, 'Ridge Drake').first().hover({ position: { x: 6, y: 30 } });
+    await handCard(page, 'Ridge Drake')
+      .first()
+      .hover({ position: { x: 6, y: 30 } });
   };
   await expect(async () => {
     await hoverCard();
