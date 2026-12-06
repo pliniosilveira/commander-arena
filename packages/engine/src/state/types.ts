@@ -2921,6 +2921,8 @@ export interface ThisWayCounts {
   readonly destroyedOwnNontoken?: number;
   /** The nontoken creatures a `destroy` destroyed, whoever controlled them (CR 701.8, 608.2h: "for each nontoken creature destroyed this way"). */
   readonly destroyedNontokenCreatures?: number;
+  /** The nonartifact creatures a `destroy` destroyed, tokens included, as they were as they were destroyed (CR 701.8, 608.2h: "the number of nonartifact creatures destroyed this way"). */
+  readonly destroyedNonartifactCreatures?: number;
   /** The total mana value of the permanents a `destroy` destroyed, each as it last existed on the battlefield (CR 202.3, 608.2h): "the total mana value of permanents destroyed this way". */
   readonly destroyedValue?: number;
   readonly playersDrew?: number;

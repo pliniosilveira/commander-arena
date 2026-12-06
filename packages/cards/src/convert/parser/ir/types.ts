@@ -898,6 +898,7 @@ export type IrAmount =
         | 'destroyed'
         | 'destroyedOwnNontoken'
         | 'destroyedNontokenCreatures'
+        | 'destroyedNonartifactCreatures'
         | 'destroyedCreaturesOfAffected'
         | 'destroyedValue'
         | 'goadedPower'

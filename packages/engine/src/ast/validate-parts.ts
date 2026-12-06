@@ -2672,6 +2672,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   destroyed: 'a destroy effect',
   destroyedOwnNontoken: 'a destroy effect',
   destroyedNontokenCreatures: 'a destroy effect',
+  destroyedNonartifactCreatures: 'a destroy effect',
   destroyedValue: 'a destroy effect',
   exiledNonland: 'an exileOwnGraveyardCard effect',
   returned: 'a moveToZone effect that chooses cards of a graveyard',
@@ -2718,6 +2719,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
       'destroyed',
       'destroyedOwnNontoken',
       'destroyedNontokenCreatures',
+      'destroyedNonartifactCreatures',
       'destroyedValue',
       'destroyedCreaturesOfAffected',
     ];
