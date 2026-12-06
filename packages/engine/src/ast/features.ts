@@ -927,6 +927,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'milled',
     // Galadriel group 3: "Whenever you roll a die's highest natural result" (CR 706.1a, 706.2).
     'rollsHighest',
+    // Vrondiss, Barbarian Class: "Whenever you roll one or more dice" (CR 706.1, 603.2).
+    'rollsDice',
     // CR 705.2 (Setzer): "Whenever you win a coin flip".
     'winsCoinFlip',
     // Watcher of Hours: "Whenever you remove a time counter from this card while it's exiled" (CR 702.62a).
@@ -1200,6 +1202,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // "If you would get one or more {E}, you get twice that many {E} instead" (Aether Refinery), "... that many plus one {E} instead" (Izzet Generatorium).
     'energyGainDouble',
     'energyGainBonus',
+    // "If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll" (Barbarian Class, CR 706.6).
+    'rollDiceExtraIgnoreLowest',
     // "If you would proliferate, proliferate twice instead" (Tekuthal, CR 614.1a).
     'proliferateDouble',
     // "If you tap a permanent for mana, it produces twice as much of that mana instead" (Mana Reflection, CR 106.12, 614.1a).
@@ -4641,6 +4645,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   surveils: true,
   milled: true,
   rollsHighest: true,
+  rollsDice: true,
   winsCoinFlip: true,
   removesCounterWhileExiled: true,
   winsClash: true,
@@ -4814,6 +4819,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   lifeGainDouble: true,
   energyGainDouble: true,
   energyGainBonus: true,
+  rollDiceExtraIgnoreLowest: true,
   proliferateDouble: true,
   manaDouble: true,
   exploreAgain: true,

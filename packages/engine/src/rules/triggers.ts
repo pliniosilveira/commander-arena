@@ -617,6 +617,11 @@ function occurrences(
       return event.kind === 'dieRolled' && event.result === event.sides
         ? [{ subject: null, seat: event.seat, player: event.seat }]
         : [];
+    case 'rollsDice':
+      // CR 706.1, 603.2 (Vrondiss): one occurrence for a roll of one or more dice, whatever the number of dice (`diceRolled`; ignored dice, CR 706.6, are not in it).
+      return event.kind === 'diceRolled'
+        ? [{ subject: null, seat: event.seat, player: event.seat }]
+        : [];
     case 'winsCoinFlip':
       // CR 705.2 (Setzer): the player who flipped the coin and whose call matched the result.
       return event.kind === 'coinFlipped' && event.won
@@ -1265,6 +1270,7 @@ function matches(
     case 'scries':
     case 'surveils':
     case 'rollsHighest':
+    case 'rollsDice':
     case 'winsCoinFlip':
     case 'winsClash':
     case 'losesGame':
@@ -1724,6 +1730,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'scried':
     case 'surveiled':
     case 'dieRolled': // CR 706.2 (Galadriel group 3): "whenever you roll a die's highest natural result"
+    case 'diceRolled': // CR 706.1 (Vrondiss): "whenever you roll one or more dice"
     case 'coinFlipped': // CR 705.2 (Setzer): "whenever you win a coin flip"
     case 'clashWon': // CR 701.30d (Marvo, Deep Operative): "whenever you win a clash"
     case 'playerLost': // CR 104.3 (Share the Spoils): "whenever an opponent loses the game"

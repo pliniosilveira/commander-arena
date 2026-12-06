@@ -352,6 +352,13 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const blocked = missingFeatures(['trigger:rollsHighest']);
       return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'rollsHighest', who });
     }
+    case 'rollsDice': {
+      // "Whenever you roll one or more dice" (Vrondiss, Barbarian Class, CR 706.1, 603.2): the player is relative to the controller of the ability.
+      const who = whoOf(t.actor);
+      if (who === null) return failure(t);
+      const blocked = missingFeatures(['trigger:rollsDice']);
+      return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'rollsDice', who });
+    }
     case 'votingFinished': {
       // "Whenever players finish voting" (Erestor of the Council, CR 701.38a): any vote of any spell or ability; the record of the votes goes to the ability.
       const blocked = missingFeatures(['trigger:votingFinished']);
@@ -1221,6 +1228,7 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
       'surveils',
       'milled',
       'rollsHighest',
+      'rollsDice',
       'winsCoinFlip',
       'winsClash',
       'losesGame',
@@ -2836,6 +2844,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:surveilsFirstEachTurn',
   'trigger:removesCounterWhileExiled',
   'trigger:rollsHighest',
+  'trigger:rollsDice',
   'trigger:winsCoinFlip',
   'trigger:winsClash',
   'trigger:losesGame',

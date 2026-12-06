@@ -159,6 +159,11 @@ export type GameEvent =
       readonly modifier?: number;
     }
   /**
+   * CR 706.1, 603.2 (Vrondiss): `seat` rolled `count` dice (one or more) as one roll, after the `dieRolled` events of the dice that count. Dice a replacement had them ignore (CR 706.6) are
+   * not in `count`. "Whenever you roll one or more dice" triggers once from this event.
+   */
+  | { readonly kind: 'diceRolled'; readonly seat: SeatId; readonly count: number }
+  /**
    * CR 701.38a (Vote): every player has voted in a vote of the spell or ability `source` (controlled by `controller`): `cast` is who voted for what, in the order they voted (an option is a word of
    * the card, `seat:<n>` for a player or `object:<id>` for a permanent). With `secret` the votes were hidden until now (the log says nothing about a vote before this event). The trigger
    * `votingFinished` reads it and keeps the record.

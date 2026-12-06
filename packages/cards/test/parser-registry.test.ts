@@ -150,6 +150,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Issue 114 (Aether Refinery, Izzet Generatorium): the energy a player gets.
   'replacement.energy-gain-double': asIs,
   'replacement.energy-gain-bonus': asIs,
+  'replacement.roll-dice-extra-ignore-lowest': asIs,
   // Counter Intelligence deck, group 2 (Tekuthal).
   'replacement.proliferate-twice': asIs,
   'replacement.mana-double': asIs,
@@ -1345,6 +1346,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.scry-or-surveil': whenever,
   // Galadriel deck, group 3 (issue 43): "you roll a die's highest natural result" follows "Whenever"; the copy is the token of an enters trigger; "up to one target spell" is the noun of a counter.
   'trigger.roll-highest': whenever,
+  // Vrondiss, Barbarian Class (CR 706.1): "you roll one or more dice" follows "Whenever".
+  'trigger.roll-dice': whenever,
   // Setzer, Wandering Gambler (CR 705.2): "you win a coin flip" follows "Whenever"; "flip a coin" is an instruction of a spell.
   'trigger.win-coin-flip': whenever,
   // Marvo, Deep Operative (CR 701.30d): "you win a clash" follows "Whenever".

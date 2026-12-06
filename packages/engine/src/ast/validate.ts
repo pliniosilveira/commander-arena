@@ -1724,6 +1724,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'scries':
     case 'surveils':
     case 'rollsHighest':
+    case 'rollsDice':
     case 'winsCoinFlip':
     case 'winsClash':
     case 'losesGame':
