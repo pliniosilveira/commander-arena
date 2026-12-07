@@ -100,6 +100,7 @@ import { SACRIFICED_THIS_TURN_CONDITION_RULES } from './sacrificed-this-turn';
 import { SELF_STATE_CONDITION_RULES } from './self-state';
 import { SPELLS_CAST_CONDITION_RULES } from './spells-cast';
 import { SUBJECT_GREATER_CONDITION_RULES } from './subject-greater';
+import { SUBJECT_NAME_CONDITION_RULES } from './subject-name';
 import { SUSPECT_CONDITION_RULES } from './suspect';
 import {
   CONDITION_THAT_OBJECT_GREATER_POWER_THAN_SELF,
@@ -755,6 +756,8 @@ export const CONDITION_RULES = [
   ...SUBJECT_GREATER_CONDITION_RULES,
   // Final Fantasy X counter group A: "a counter was put on ~ this turn", "its power is less than ~'s power".
   ...COUNTER_GROUP_A_CONDITION_RULES,
+  // Guardian Project: "it doesn't have the same name as another creature you control or a creature card in your graveyard".
+  ...SUBJECT_NAME_CONDITION_RULES,
   // Federation Fleet deck, group D: "it has greater power than ~", "you put two or more +1/+1 counters on creatures this way".
   ...FEDERATION_D_CONDITION_RULES,
   ...DREW_THIS_WAY_CONDITION_RULES,

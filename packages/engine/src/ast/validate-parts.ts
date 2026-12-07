@@ -5613,6 +5613,23 @@ export function checkCondition(
       break;
     case 'subjectPowerLessThanThis': // Shelinda (CR 208.1): where it may stand is checked with the trigger (validate.ts)
       break;
+    case 'subjectSharesNameWith':
+      // CR 201.2 (Guardian Project): a list of filters, each with the zone it looks in; where it may stand is checked with the trigger (validate.ts).
+      if (!Array.isArray(c.among) || c.among.length === 0) {
+        issue(out, `${path}.among`, 'among is a non-empty list of filters');
+        break;
+      }
+      c.among.forEach((filter, i) => {
+        checkFilter(filter, `${path}.among[${i}]`, out);
+        if (filter !== undefined && filter.zone !== 'battlefield' && filter.zone !== 'graveyard') {
+          issue(
+            out,
+            `${path}.among[${i}].zone`,
+            'each filter looks in the battlefield or a graveyard',
+          );
+        }
+      });
+      break;
     case 'subjectGreaterPt': // D-120: where it may stand is checked with the trigger (validate.ts)
       // Federation Fleet group D: "if it has greater power than ~" compares the power alone.
       if (c.onlyPower !== undefined && c.onlyPower !== true) {
@@ -7217,6 +7234,7 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
     case 'subjectMatches':
     case 'subjectStat':
     case 'subjectPowerLessThanThis':
+    case 'subjectSharesNameWith':
     case 'subjectGreaterThanEach':
       // CR 603.10a: "if you control that creature": the permanent whose event caused the trigger.
       if (scope.triggerSubject !== 'permanent') {

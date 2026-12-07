@@ -9441,6 +9441,13 @@ export type Condition =
    */
   | { readonly kind: 'subjectPowerLessThanThis' }
   /**
+   * "If it doesn't have the same name as another creature you control or a creature card in your graveyard" (Guardian Project; CR 201.2, 603.4, 603.10a): the permanent whose event
+   * caused the trigger has the same name (as each is now, after copy effects) as some object other than itself that matches one of the filters in `among`. Each filter names the
+   * zone it looks in (the battlefield or a graveyard) and whose objects (`controller` is relative to the ability's controller, as in a target slot). Read as the ability triggers and
+   * again as it resolves (an intervening "if", or "doesn't" as `not` of it), in a trigger about a permanent; false where there is none.
+   */
+  | { readonly kind: 'subjectSharesNameWith'; readonly among: readonly ObjectFilter[] }
+  /**
    * "If that player controls more creatures than you" (CR 603.4, 110.2; the Bruna deck, Keeper of the Accord): the player the event of the trigger is
    * about (`triggerPlayer`: the active player of a `step`, `upkeep` or `endStep` trigger, the player who drew, who cast, ...) has a greater `stat` than
    * the controller of this ability. Read as the ability triggers and again as it resolves (an intervening "if"), so the player stays on the stack

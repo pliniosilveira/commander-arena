@@ -1031,6 +1031,26 @@ export function evaluateCondition(
       const source = ptNow(state, ctx.source);
       return subject !== null && source !== null && subject.power < source.power;
     }
+    case 'subjectSharesNameWith': {
+      // CR 201.2, 603.4, 603.10a (Guardian Project): the permanent the event is about has the name of another object that one of the filters matches, each as it is now.
+      if (ctx.triggerSubject === undefined) return false;
+      const subject = objectOrLki(state, ctx.triggerSubject);
+      if (subject === null) return false;
+      const name = derive(state, subject).name;
+      return condition.among.some((filter) =>
+        objectsInZone(state, filter.zone ?? 'battlefield').some((id) => {
+          if (id === ctx.triggerSubject) return false;
+          const other = getObject(state, id);
+          return (
+            derive(state, other).name === name &&
+            matchesFilter(state, other, filter, {
+              controller: ctx.controller,
+              source: ctx.source,
+            })
+          );
+        }),
+      );
+    }
     case 'triggerPlayerHasMore':
       // CR 603.4, 110.2: "that player", the player the event is about, has more of the stat than the controller of the ability.
       return (

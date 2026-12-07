@@ -136,6 +136,7 @@ describe('the dimensions', () => {
       'subjectGreaterThanEach',
       'counterPutOnThisThisTurn',
       'subjectPowerLessThanThis',
+      'subjectSharesNameWith',
       'putCountersThisTurn',
       'triggerPlayerHasMore',
       'triggerPlayerTurn',

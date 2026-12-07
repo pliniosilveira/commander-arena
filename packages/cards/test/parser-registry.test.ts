@@ -1000,6 +1000,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.its-power-less-than-self': permanent(
     (e) => `Whenever another creature enters, its controller draws a card if ${e}.`,
   ),
+  // Guardian Project: the names of the permanent the trigger is about, in the intervening "if".
+  'condition.it-shares-name': permanent(
+    (e) => `Whenever a nontoken creature you control enters, if ${e}, you gain 1 life.`,
+  ),
   // Yuna, Grand Summoner: "that number" of the counters a permanent had, in the body of a trigger about it.
   'amount.that-number': permanent(
     (e) =>

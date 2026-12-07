@@ -58,6 +58,8 @@ export function readsTriggerSubject(ability: Ability): boolean {
     condition.includes('"subjectHadToAttack"') ||
     // Endless Evil: the type the creature that died had, read again as the ability resolves.
     condition.includes('"subjectMatches"') ||
+    // Guardian Project: the name of the creature that entered, read again as the ability resolves.
+    condition.includes('"subjectSharesNameWith"') ||
     // Galadriel group 1: the creature the Ring tempted its controller to choose, read again as the ability resolves.
     condition.includes('"ringBearerChosen"') ||
     condition.includes('"manaSpentAtLeast"') ||

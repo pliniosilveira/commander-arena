@@ -442,6 +442,34 @@ export function lowerCondition(
       if (ctx?.interveningCondition === true) return failure(c, []);
       return ok({ kind: 'subjectPowerLessThanThis' });
     }
+    case 'subjectSharesName': {
+      // CR 201.2, 603.4, 603.10a (Guardian Project): the intervening "if" of a trigger about a permanent, read as the ability triggers and again as it resolves.
+      const blocked = missingFeatures(['condition:subjectSharesNameWith']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.interveningCondition !== true) return failure(c, []);
+      const types = [test.onBattlefield, test.inGraveyard].filter((t) => t !== undefined);
+      if (!types.every((t) => (CARD_TYPES as readonly string[]).includes(t))) return failure(c, []);
+      const shares: Condition = {
+        kind: 'subjectSharesNameWith',
+        among: [
+          {
+            zone: 'battlefield',
+            types: [test.onBattlefield as CardType],
+            controller: 'you',
+          },
+          ...(test.inGraveyard === undefined
+            ? []
+            : [
+                {
+                  zone: 'graveyard' as const,
+                  types: [test.inGraveyard as CardType],
+                  controller: 'you' as const,
+                },
+              ]),
+        ],
+      };
+      return ok(test.negated === true ? { kind: 'not', term: shares } : shares);
+    }
     case 'putCountersThisTurn': {
       // CR 122.6, 603.4 (Lasting Tarfire): read from the turn log, for the controller of the ability.
       const blocked = missingFeatures(['condition:putCountersThisTurn']);
@@ -1362,6 +1390,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:putCountersThisTurn',
   'condition:counterPutOnThisThisTurn',
   'condition:subjectPowerLessThanThis',
+  'condition:subjectSharesNameWith',
   'condition:triggerPlayerHasMore',
   'condition:triggerPlayerTurn',
   'condition:damagedDealtExcessThisTurn',

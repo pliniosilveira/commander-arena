@@ -1302,6 +1302,14 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'counterPutOnSelf'; readonly counter?: string }
     // Shelinda, Yevon Acolyte (CR 208.1, 608.2c): "its power is less than ~'s power": the power of the permanent the trigger is about against the permanent with the ability
     | { readonly kind: 'subjectPowerLessThanSelf' }
+    // "it doesn't have the same name as another creature you control or a creature card in your graveyard" (Guardian Project, CR 201.2): the permanent the trigger is about has the name of another
+    // permanent of the type `onBattlefield` its controller controls, or of a card of the type `inGraveyard` in its controller's graveyard
+    | {
+        readonly kind: 'subjectSharesName';
+        readonly onBattlefield: string;
+        readonly inGraveyard?: string;
+        readonly negated?: true;
+      }
     // Lasting Tarfire (CR 122.6, 603.4): "you put a counter on a creature this turn": a counter the controller put on a permanent (of the card type, when named) this turn
     | {
         readonly kind: 'putCountersThisTurn';

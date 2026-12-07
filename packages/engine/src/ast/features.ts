@@ -1880,6 +1880,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Wakka, Shelinda: "if a counter was put on ~ this turn", "if its power is less than ~'s power".
     'counterPutOnThisThisTurn',
     'subjectPowerLessThanThis',
+    // CR 201.2, 603.4 (Guardian Project): "if it doesn't have the same name as another creature you control or a creature card in your graveyard".
+    'subjectSharesNameWith',
     'putCountersThisTurn',
     // Bruna deck: "if that player controls more creatures than you" in a trigger about a player.
     'triggerPlayerHasMore',
@@ -3511,6 +3513,8 @@ export const CONDITION_KINDS = [
   'counterPutOnThisThisTurn',
   /** "If its power is less than ~'s power" (CR 208.1, 608.2c): the engine's `subjectPowerLessThanThis`. */
   'subjectPowerLessThanThis',
+  /** "If it doesn't have the same name as another creature you control" (CR 201.2, 603.4): the engine's `subjectSharesNameWith`. */
+  'subjectSharesNameWith',
   /** "If that player controls more creatures than you", the player being the one of the event (CR 603.4): the engine's `triggerPlayerHasMore`. */
   'triggerPlayerHasMore',
   /** "If it's that player's turn", the player being the one of the event (CR 603.4, 500.1, Tataru Taru): the engine's `triggerPlayerTurn`. */

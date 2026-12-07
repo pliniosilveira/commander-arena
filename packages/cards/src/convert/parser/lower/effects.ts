@@ -4044,30 +4044,32 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
                     ? 'counterPutOnThisThisTurn'
                     : test === 'subjectPowerLessThanSelf'
                       ? 'subjectPowerLessThanThis'
-                      : test === 'discardedThisWay' ||
-                          test === 'putCountersThisWay' ||
-                          test === 'discardedSpellThisWay' ||
-                          test === 'destroyedThisWay' ||
-                          test === 'searchedThisWay' ||
-                          test === 'notDrewThisWay'
-                        ? 'thisWayAtLeast'
-                        : test === 'otherAttachedToHost' ||
-                            test === 'attachedCount' ||
-                            test === 'xAtLeast'
-                          ? 'amountIs'
-                          : test === 'attackersAtYou'
-                            ? 'attackersAtYouAtLeast'
-                            : test === 'attackedHasMoreLife'
-                              ? 'attackedHasMoreLifeThanOtherOpponent'
-                              : test === 'spellCouldTargetOtherOpponent'
-                                ? 'spellCouldTarget'
-                                : test === 'controlsThat'
-                                  ? 'subjectControlledByYou'
-                                  : test === 'thatPlayersTurn'
-                                    ? 'triggerPlayerTurn'
-                                    : test === 'altCostPaid' || test === 'madnessCostPaid'
-                                      ? 'castForAlternative'
-                                      : test;
+                      : test === 'subjectSharesName'
+                        ? 'subjectSharesNameWith'
+                        : test === 'discardedThisWay' ||
+                            test === 'putCountersThisWay' ||
+                            test === 'discardedSpellThisWay' ||
+                            test === 'destroyedThisWay' ||
+                            test === 'searchedThisWay' ||
+                            test === 'notDrewThisWay'
+                          ? 'thisWayAtLeast'
+                          : test === 'otherAttachedToHost' ||
+                              test === 'attachedCount' ||
+                              test === 'xAtLeast'
+                            ? 'amountIs'
+                            : test === 'attackersAtYou'
+                              ? 'attackersAtYouAtLeast'
+                              : test === 'attackedHasMoreLife'
+                                ? 'attackedHasMoreLifeThanOtherOpponent'
+                                : test === 'spellCouldTargetOtherOpponent'
+                                  ? 'spellCouldTarget'
+                                  : test === 'controlsThat'
+                                    ? 'subjectControlledByYou'
+                                    : test === 'thatPlayersTurn'
+                                      ? 'triggerPlayerTurn'
+                                      : test === 'altCostPaid' || test === 'madnessCostPaid'
+                                        ? 'castForAlternative'
+                                        : test;
     return failure(
       clause,
       kind === 'raw' ||

@@ -28,7 +28,7 @@ const MAULING = singleFace({
 });
 
 const costOf = (g: ScenarioGame): readonly string[] | undefined =>
-  getView(g.state, 0).seats[0]?.hand.find((o) => o.name === MAULING.name)?.castCost;
+  (getView(g.state, 0).seats[0]?.hand ?? []).find((o) => o.name === MAULING.name)?.castCost;
 
 describe('an opponent controls no basic lands', () => {
   test('a two-player game: the opponent has none, so the cost is reduced', () => {

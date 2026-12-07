@@ -3153,6 +3153,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           'subjectStat',
           'subjectGreaterThanEach',
           'subjectPowerLessThanThis',
+          'subjectSharesNameWith',
         ]) {
           if (conditionHas(a.interveningIf, kind) && subjectOf(a.trigger) !== 'permanent') {
             issue(
@@ -3297,6 +3298,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           'subjectStat',
           'subjectGreaterThanEach',
           'subjectPowerLessThanThis',
+          'subjectSharesNameWith',
         ]) {
           if (conditionHas(a.triggerCondition, kind)) {
             issue(out, `${path}.triggerCondition`, `${kind} is read as an intervening "if"`);
