@@ -441,6 +441,7 @@ describe('supported feature gate', () => {
         'givesGift',
         'landfall',
         'lastCounterRemoved',
+        'leavesBatch',
         'leavesBattlefield',
         'leftGraveyard',
         'lifeGained',

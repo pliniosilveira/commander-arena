@@ -660,6 +660,14 @@ function occurrences(
     case 'diesBatch':
       // CR 603.10a, 603.2c (D-206): every creature that died in these events is an occurrence; `findTriggers` keeps the first one that the filter names.
       return event.kind === 'died' ? [{ subject: event.object, seat: null }] : [];
+    case 'leavesBatch':
+      // CR 603.2c, 603.6c (Oni-Cult Anvil): every permanent that left the battlefield in these events is an occurrence; `findTriggers` keeps the first one that the filter names.
+      // D-277 (CR 712.21): one melded permanent leaves, however many cards it becomes.
+      return event.kind === 'zoneChanged' &&
+        event.fromZone === 'battlefield' &&
+        event.component !== true
+        ? [{ subject: event.from, seat: null, toZone: event.toZone }]
+        : [];
     case 'leftGraveyard':
       // CR 400.7, 603.2c (D-229): a card that left a graveyard for another zone, by the player who owns it ("your graveyard"); the card as it was there is what a filter reads.
       return event.kind === 'zoneChanged' &&
@@ -1178,6 +1186,12 @@ function matches(
       return matchesWhat(state, trigger.what, subject, candidate);
     case 'diesBatch':
     case 'entersBatch':
+      return subject !== null && matchesFilter(state, subject, trigger.what, ctx);
+    case 'leavesBatch':
+      // CR 603.2 (Oni-Cult Anvil): "during your turn": the active player is the controller of this ability.
+      if (trigger.duringTurn === 'you' && state.turn.activeSeat !== candidate.controller) {
+        return false;
+      }
       return subject !== null && matchesFilter(state, subject, trigger.what, ctx);
     case 'leftGraveyard': {
       if (occ.seat !== candidate.controller) return false;
@@ -2106,6 +2120,7 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
           if (
             (ability.trigger.kind === 'discarded' && ability.trigger.batch === true) ||
             ability.trigger.kind === 'diesBatch' ||
+            ability.trigger.kind === 'leavesBatch' ||
             ability.trigger.kind === 'entersBatch' ||
             (ability.trigger.kind === 'becomesTapped' && ability.trigger.batch === true) ||
             // CR 603.2c: "Whenever one or more opponents lose life": one trigger for the losses of these events, however many players lost life.
