@@ -8,6 +8,7 @@ import type { ImportedCard, StoredCard, SupportReport, UnparsedAbility } from '.
 import { PARSER_VERSION } from '../version';
 import { convertFace } from './face';
 import { resolveLayout } from './layout';
+import { linkTransformExile } from './link-transform-exile';
 import { isMeldLookupError, type MeldLookup, meldRelation, meldReminderPartner } from './meld';
 import { DEFAULT_OVERRIDES, type OverrideRegistry } from './override';
 import { chapterNumbers } from './parser/roman';
@@ -133,6 +134,10 @@ function parseWithGrammar(
     }
     return converted.face;
   });
+  // CR 607.2a, 701.27 (Ludevic, Necrogenius): a back face that copies "a creature card exiled with it" reads the cards the front face's exile cost exiled.
+  const linkedFaces = linkTransformExile(faces);
+  faces.splice(0, faces.length, ...linkedFaces.faces);
+  reasons.push(...linkedFaces.reasons);
   // CR 712.4b (D-280): the melded face of a pair is only the characteristics of a melded permanent; a card that is that face is not a card a game can hold.
   if (meldRelation(stored).role === 'result') {
     reasons.push(

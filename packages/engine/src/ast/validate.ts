@@ -75,6 +75,7 @@ import { checkModalAbilityShell, checkModes } from './validate-modes';
 import {
   type AstIssue,
   checkCondition,
+  checkCopyColorsAndSize,
   checkCosts,
   checkEffect,
   checkEnumList,
@@ -372,6 +373,39 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
   switch (r?.kind) {
     case 'entersTapped':
       if (r.unless !== undefined) checkCondition(r.unless, `${path}.unless`, out);
+      break;
+    case 'asTransforms':
+      // CR 701.27, 712.18, 707.9 (Ludevic, Necrogenius): the card types of the cards it may copy, the exceptions of the copy and the counters; the face must be the back of a transforming card.
+      if (!Array.isArray(r.cardTypes) || r.cardTypes.length === 0) {
+        issue(out, `${path}.cardTypes`, 'the card types of the cards to copy are a non-empty list');
+      } else {
+        checkEnumList(out, `${path}.cardTypes`, r.cardTypes, CARD_TYPES, 'card type');
+      }
+      checkEnumList(out, `${path}.copy.addTypes`, r.copy?.addTypes, CARD_TYPES, 'card type');
+      checkEnumList(
+        out,
+        `${path}.copy.addSupertypes`,
+        r.copy?.addSupertypes,
+        SUPERTYPES,
+        'supertype',
+      );
+      if (r.copy === undefined) issue(out, `${path}.copy`, 'the exceptions of the copy are needed');
+      else checkCopyColorsAndSize(r.copy, `${path}.copy`, out);
+      if (r.counters !== undefined) {
+        if (typeof r.counters.counter !== 'string' || r.counters.counter === '') {
+          issue(out, `${path}.counters.counter`, 'counter name must be non-empty');
+        }
+        checkEnumList(
+          out,
+          `${path}.counters.perLinkedExile`,
+          r.counters.perLinkedExile,
+          CARD_TYPES,
+          'card type',
+        );
+        if (r.counters.perLinkedExile === undefined) {
+          issue(out, `${path}.counters.perLinkedExile`, 'the card types counted are needed');
+        }
+      }
       break;
     case 'asTurnedFaceUp':
       // CR 701.40b, 708.8 (Hooded Hydra): a counter kind and a whole number of them.

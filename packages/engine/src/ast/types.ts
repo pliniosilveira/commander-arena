@@ -2572,6 +2572,12 @@ export type Cost =
        * X = 0). Only in the cost of an activated ability that has {X} in its mana cost; `count` is 1.
        */
       readonly countX?: true;
+      /**
+       * "{X}{U}{U}{B}{B}, Exile X creature cards from your graveyard: Transform ~" read by "a creature card exiled with it" on the other face (Ludevic, Necrogenius; CR 607.2a): the cards
+       * exiled as the cost is paid are remembered by the permanent the ability belongs to, as `exile.linked` does for the cards an effect exiles. Only in the cost of an activated
+       * ability of a permanent.
+       */
+      readonly linked?: true;
     }
   /**
    * "Put a creature card exiled with ~ into its owner's graveyard" (Shelob, Dread Weaver; CR 607.2a, 118.3, 602.2b, 400.7): as the cost of an activated ability of a permanent, the
@@ -6466,6 +6472,16 @@ export type Effect =
        */
       readonly addSubtypes?: readonly Subtype[];
       /**
+       * "..., except it's a legendary blue and black Zombie in addition to its other colors and types" (Ludevic, Necrogenius; CR 707.9b): the copiable values the permanent gets have
+       * these colors in addition to the original's (a color it has already is not added twice). Never empty.
+       */
+      readonly addColors?: readonly Color[];
+      /**
+       * "..., except it's 4/4" (Ludevic, Necrogenius; CR 707.9b, 707.9d): the copiable values the permanent gets have this power and toughness, whatever the original has; a
+       * characteristic-defining ability of the original that defines either is not copied.
+       */
+      readonly setPt?: { readonly power: number; readonly toughness: number };
+      /**
        * "..., except it has myriad" (D-640, CR 707.9b): the abilities the copy has besides the ones it copies; they are part of the copiable values the
        * copy effect gives (a keyword is a `keyword` ability). Never empty.
        */
@@ -10186,6 +10202,28 @@ export const COMBAT_STEPS: readonly CombatStep[] = [
 // ---- Replacement effects (CR 614)
 
 export type Replacement =
+  /**
+   * "As this creature transforms into Olag, Ludevic's Hubris, it becomes a copy of a creature card exiled with it, except its name is Olag, Ludevic's Hubris, it's 4/4, and it's a
+   * legendary blue and black Zombie in addition to its other colors and types. Put a number of +1/+1 counters on Olag equal to the number of creature cards exiled with it." (Ludevic,
+   * Necrogenius; CR 701.27, 712.18, 707.2, 707.9, 613.2a, 607.2a; unchecked: the CR text was not at hand). On the face a permanent is about to turn up: as it transforms into the face, the
+   * permanent becomes a copy, for good (a layer 1 effect with no duration, CR 611.2a), of a card with one of `cardTypes` among the cards it exiled with its linked ability that are still in
+   * exile (its controller chooses when there are several; nothing is copied when there is none). The copiable values the effect gives are the ones of the copied card, except the name,
+   * which stays the new face's own, and the exceptions `copy` names, as `becomeCopy` has them. Then, with `counters`, as many counters as there are cards with one of `perLinkedExile`
+   * card types exiled with it and still in exile (the cards the front face exiled: the link is the permanent's own, so it stays through the transformation). Only on the back face of
+   * a transforming double-faced card (`validateCard`).
+   */
+  | {
+      readonly kind: 'asTransforms';
+      readonly cardTypes: readonly CardType[];
+      readonly copy: Pick<
+        Extract<Effect, { kind: 'becomeCopy' }>,
+        'addTypes' | 'addSupertypes' | 'addSubtypes' | 'addColors' | 'setPt'
+      >;
+      readonly counters?: {
+        readonly counter: string;
+        readonly perLinkedExile: readonly CardType[];
+      };
+    }
   /**
    * "This permanent enters tapped." With `unless`: "enters tapped unless <condition>" (CR 614.1c,
    * 614.12); the condition is checked as it enters, without the permanent on the battlefield.

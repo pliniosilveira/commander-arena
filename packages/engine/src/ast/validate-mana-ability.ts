@@ -35,6 +35,13 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
     }
     // CR 118.3, 406.1, 605.3b (Sunken Palace): "Exile seven cards from your graveyard" is a fixed number of cards, chosen as the ability is activated: no X, no mana value of X, one such cost.
     if (c?.kind === 'exileFromGraveyard') {
+      if (c.linked !== undefined) {
+        issue(
+          out,
+          `${path}.cost[${i}].linked`,
+          'only an activated ability that uses the stack links the cards it exiles',
+        );
+      }
       if (c.countX !== undefined || c.filter?.manaValueX !== undefined) {
         issue(
           out,

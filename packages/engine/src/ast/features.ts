@@ -1213,6 +1213,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'entersPrepared',
     // CR 701.40b, 708.8 (Hooded Hydra): "As ~ is turned face up, put five +1/+1 counters on it."
     'asTurnedFaceUp',
+    // CR 701.27, 712.18 (Ludevic, Necrogenius): "As this creature transforms into ..., it becomes a copy of a creature card exiled with it, except ...".
+    'asTransforms',
     'asEntersChoose',
     // Sin, Unending Cataclysm: "As this enters, remove all counters from any number of artifacts, creatures, and enchantments".
     'asEntersRemoveCounters',
@@ -4955,6 +4957,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   entersTappedUnlessReveals: true,
   entersPrepared: true,
   asTurnedFaceUp: true,
+  asTransforms: true,
   asEntersChoose: true,
   asEntersRemoveCounters: true,
   asEntersRollDice: true,

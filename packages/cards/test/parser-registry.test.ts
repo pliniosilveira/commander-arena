@@ -169,6 +169,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-tapped-unless-reveals-or': asIs,
   'replacement.enters-prepared': asIs,
   'replacement.as-turned-face-up-counters': asIs,
+  'replacement.as-transforms-copy-linked': asIs,
   // Danitha deck, group 4 (D-417): the keyword line of an Aura.
   'replacement.umbra-armor': asIs,
   // Gisa deck, group 5 (D-482).

@@ -788,13 +788,20 @@ function exileCardsChosen(
   const moved = exileChosen(state, chosen);
   if (moved === null) return fail('Those cards cannot be exiled');
   const stack = moved.state.objects[casting.object]?.stack;
-  const next =
+  let next =
     stack == null
       ? moved.state
       : patchObject(moved.state, casting.object, {
           // CR 400.7: the cards as they are in exile are what `exiledAsCost` (the cards "exiled this way") and `moved` ("the exiled card", Osgir) name in the effect.
           stack: { ...stack, exiledAsCost: moved.exiled, movedBefore: moved.exiled },
         });
+  // CR 607.2a (Ludevic, Necrogenius): "a creature card exiled with it" names the cards the cost exiled; the permanent the ability belongs to remembers them.
+  const owner = next.objects[stack?.source ?? casting.object];
+  if (inProgress(state)?.costs.exileCards?.linked === true && owner?.zone === 'battlefield') {
+    next = patchObject(next, owner.id, {
+      linkedExile: [...(owner.linkedExile ?? []), ...moved.exiled],
+    });
+  }
   return payLinkedExile(next, [...events, ...moved.events]);
 }
 

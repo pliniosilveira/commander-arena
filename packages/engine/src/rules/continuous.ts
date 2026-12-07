@@ -30,6 +30,7 @@ import { manaSymbolsOf } from './alt-costs';
 import { controllerOf } from './control';
 import { dropEffects, endOf } from './control-effects';
 import { copiableValues, valuesToCopy } from './copiable';
+import { withCopyExceptions } from './copy-exceptions';
 import { derive } from './derive';
 import { ptAmountOf } from './effect-support';
 import { boundToExiled } from './granted-exiled';
@@ -338,6 +339,8 @@ export function copyEffect(
     | 'addSupertypes'
     | 'removeSupertypes'
     | 'addSubtypes'
+    | 'addColors'
+    | 'setPt'
     | 'abilities'
   >,
   source: GameObject,
@@ -374,11 +377,27 @@ export function copyEffect(
             subtypes: [...original.characteristics.subtypes, ...addedSubtypes],
           },
         };
+  // CR 707.9b, 707.9d (Ludevic, Necrogenius; unchecked): "..., except it's 4/4 ... and a blue and black Zombie in addition to its other colors": the colors the exception adds and the
+  // power and toughness it sets are part of the copiable values; a characteristic-defining power or toughness of the original is not copied (`withCopyExceptions`).
+  const addedColors = (node.addColors ?? []).filter(
+    (c) => !typed.characteristics.colors.includes(c),
+  );
+  const sized = node.setPt === undefined ? typed : withCopyExceptions(typed, { setPt: node.setPt });
+  const colored =
+    addedColors.length === 0
+      ? sized
+      : {
+          ...sized,
+          characteristics: {
+            ...sized.characteristics,
+            colors: [...sized.characteristics.colors, ...addedColors],
+          },
+        };
   // D-640 (CR 707.9b): "..., except it has myriad": the abilities of the exception are part of the copiable values the effect gives, after the ones it copies.
   const copied =
     node.abilities === undefined || node.abilities.length === 0
-      ? typed
-      : { ...typed, abilities: [...typed.abilities, ...node.abilities] };
+      ? colored
+      : { ...colored, abilities: [...colored.abilities, ...node.abilities] };
   // D-212 (CR 707.9a): "except its name is ~": each permanent keeps the name it has, so there is one effect for each.
   const groups: readonly (readonly ObjectId[])[] =
     node.keepName === true ? affected.map((id) => [id]) : [affected];

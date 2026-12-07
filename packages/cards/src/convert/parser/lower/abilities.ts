@@ -1126,6 +1126,30 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'entersPrepared' });
   }
+  if (event.verb === 'asTransformsCopy') {
+    // CR 701.27, 712.18, 707.9 (Ludevic, Necrogenius): the copy a permanent becomes as it transforms, with the exceptions and counters the text names.
+    const { pt, types, counter } = event.args;
+    if (pt?.kind !== 'basePt' || types?.kind !== 'typeList' || counter?.kind !== 'counterSpec') {
+      return failure(ability);
+    }
+    const letters = (types.colors ?? []).map((name) => colorLetter(name));
+    if (letters.some((l) => l === undefined) || (types.subtypes ?? []).length === 0) {
+      return failure(ability);
+    }
+    const blocked = gate(ability, ['ability:replacement', 'replacement:asTransforms']);
+    if (blocked !== null) return blocked;
+    return built({
+      kind: 'asTransforms',
+      cardTypes: ['creature'],
+      copy: {
+        addSupertypes: ['legendary'],
+        addSubtypes: [...types.subtypes],
+        addColors: letters.flatMap((l) => (l === undefined ? [] : [l])),
+        setPt: { power: pt.power, toughness: pt.toughness },
+      },
+      counters: { counter: counter.name, perLinkedExile: ['creature'] },
+    });
+  }
   if (event.verb === 'asTurnedFaceUp') {
     // CR 701.40b, 708.8 (Hooded Hydra): counters put on the permanent as it is turned face up.
     const count = event.args.count;

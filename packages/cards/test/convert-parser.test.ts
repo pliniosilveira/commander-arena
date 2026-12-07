@@ -361,6 +361,7 @@ describe('unmatched abilities', () => {
       'replacement.enters-tapped-unless-reveals-or',
       'replacement.enters-tapped-unless-reveals',
       'replacement.enters-prepared',
+      'replacement.as-transforms-copy-linked',
       'replacement.enters-with-counters-kicked',
       'replacement.would-die',
       'replacement.exile-instead-of-opponent-graveyard',

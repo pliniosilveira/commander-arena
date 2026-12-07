@@ -438,6 +438,19 @@ export function layoutStructureIssues(def: CardDefinition): AstIssue[] {
           '"enters prepared" is an ability of the first face of a card of the layout prepare (CR 722.3a)',
       });
     }
+    // CR 701.27, 712.18 (Ludevic, Necrogenius): "As this creature transforms into ..." is an ability of the back face of a transforming double-faced card.
+    if (
+      face.abilities.some(
+        (a) => a.kind === 'replacement' && a.replacement.kind === 'asTransforms',
+      ) &&
+      (def.layout !== 'transform' || i !== 1)
+    ) {
+      out.push({
+        path: `faces[${i}].abilities`,
+        message:
+          '"as this transforms into ..." is an ability of the back face of a card of the layout transform (CR 701.27)',
+      });
+    }
   }
   return out;
 }

@@ -245,6 +245,31 @@ export interface Scope {
 
 // ---- Filters
 
+/** The exceptions of a copy that give colors and a size (CR 707.9b, Ludevic, Necrogenius): `addColors` and `setPt` of a `becomeCopy` or an `asTransforms`. */
+export function checkCopyColorsAndSize(
+  e: {
+    readonly addColors?: readonly unknown[];
+    readonly setPt?: { readonly power?: unknown; readonly toughness?: unknown };
+  },
+  path: string,
+  out: Out,
+): void {
+  checkEnumList(out, `${path}.addColors`, e.addColors, COLORS, 'color');
+  if (e.setPt !== undefined) {
+    const { power, toughness } = e.setPt;
+    if (
+      typeof power !== 'number' ||
+      typeof toughness !== 'number' ||
+      !Number.isInteger(power) ||
+      !Number.isInteger(toughness) ||
+      power < 0 ||
+      toughness < 0
+    ) {
+      issue(out, `${path}.setPt`, 'setPt is a power and a toughness, whole numbers from 0');
+    }
+  }
+}
+
 export function checkEnumList(
   out: Out,
   path: string,
@@ -4728,6 +4753,10 @@ export function checkCost(
       if (cost.countX !== undefined && (cost.countX !== true || cost.count !== 1)) {
         issue(out, `${path}.countX`, 'countX must be true, with a count of 1');
       }
+      // CR 607.2a (Ludevic, Necrogenius): the cards exiled are remembered by the permanent the ability belongs to.
+      if (cost.linked !== undefined && cost.linked !== true) {
+        issue(out, `${path}.linked`, 'linked must be true when present');
+      }
       break;
     }
     case 'putLinkedExileInGraveyard':
@@ -8730,6 +8759,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'addSubtypes is a non-empty list of subtypes when present',
         );
       }
+      checkCopyColorsAndSize(e, path, out);
       // CR 707.9b (Kimahri, Valiant Guardian): "... and this ability": the ability that resolves is one of the copy's.
       if (e.withThisAbility !== undefined) {
         if (e.withThisAbility !== true)

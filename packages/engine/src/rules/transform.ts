@@ -8,11 +8,12 @@
 import type { Effect } from '../ast/types';
 import type { GameEvent } from '../state/events';
 import { allocateTimestamp, definitionOf, patchObject } from '../state/ops';
-import type { ChosenTarget, GameState, ResolutionContext } from '../state/types';
+import type { ChosenTarget, GameState, Instruction, ResolutionContext } from '../state/types';
 import { hasDayNightKeyword } from './day-night';
 import { transformedFace, turnedOverPatch } from './layouts';
 import { resolveObjects, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
+import { transformCopyInstructions } from './transform-copy';
 
 /** Runs a `transform` effect for the permanents its selector names right now. */
 export function runTransform(
@@ -24,6 +25,8 @@ export function runTransform(
 ): StepOutcome {
   let next = state;
   const events: GameEvent[] = [];
+  // CR 701.27, 712.18 (Ludevic, Necrogenius): "As this creature transforms into ..., it becomes a copy of a creature card exiled with it" runs as the face turns up.
+  const copies: Instruction[] = [];
   // CR 608.2c: "you may transform ~. If you do, ..." reads whether a permanent was turned over (`performed`).
   let transformed = 0;
   // CR 701.27f: this is an ability that was put on the stack at the time its object was created.
@@ -62,6 +65,7 @@ export function runTransform(
     // CR 701.27e: "When this permanent transforms into ..." looks at this event.
     events.push({ kind: 'transformed', object: id });
     transformed += 1;
+    copies.push(...transformCopyInstructions(next, id, face));
   }
-  return { ...done(next, events), performed: transformed };
+  return { ...done(next, events, copies), performed: transformed };
 }

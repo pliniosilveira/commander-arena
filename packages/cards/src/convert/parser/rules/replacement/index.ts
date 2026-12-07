@@ -40,6 +40,7 @@ import { SQUIRREL_G1_REPLACEMENT_RULES } from './squirrel-g1';
 import { TOKEN_COPY_CHOSEN_REPLACEMENT_RULES } from './token-copy-chosen';
 import { TOKEN_EACH_OF_REPLACEMENT_RULES } from './token-each-of';
 import { TOKEN_SWAP_REPLACEMENT_RULES } from './token-swap';
+import { TRANSFORM_COPY_REPLACEMENT_RULES } from './transform-copy';
 import { UNLESS_RULES } from './unless';
 
 /**
@@ -481,6 +482,7 @@ export const REPLACEMENT_RULES = [
   ...UNLESS_RULES,
   // Stage P51 (D-208): "As ~ enters, you may reveal a Mountain or Plains card from your hand. If you don't, ~ enters tapped."
   ...REVEAL_REPLACEMENT_RULES,
+  ...TRANSFORM_COPY_REPLACEMENT_RULES,
   ...KICKED_REPLACEMENT_RULES,
   ...DIE_REPLACEMENT_RULES,
   // Stage P33 (D-150): "If you would gain life, you gain that much life plus 1 instead."

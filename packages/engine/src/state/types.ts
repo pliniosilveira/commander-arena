@@ -19,6 +19,7 @@ import type {
   ObjectFilter,
   PermanentAlternativeKind,
   PlayerStat,
+  Replacement,
   Restriction,
   RoomAbilityKey,
   TokenDefinition,
@@ -1834,6 +1835,11 @@ export type Instruction =
       readonly cards: readonly ObjectId[];
       readonly objects: readonly ObjectId[];
       readonly chosen: readonly ObjectId[] | null;
+      /**
+       * Set by a permanent that transforms into a face with `asTransforms` (CR 701.27, 712.18): the copy is made for good, its name stays the one the new face gives, and `except` and
+       * `counters` are the ones of that replacement (`rules/transform-copy.ts`).
+       */
+      readonly transform?: Extract<Replacement, { kind: 'asTransforms' }>;
     }
   /**
    * "Starting with you, each player may choose an artifact or enchantment you don't control. Destroy each permanent chosen this way." (`eachPlayerChoosesDestroy`, issue 105): the
