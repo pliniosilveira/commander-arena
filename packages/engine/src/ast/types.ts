@@ -4602,7 +4602,11 @@ export type Effect =
    */
   | {
       readonly kind: 'opponentChoosesCard';
-      readonly objects: Extract<ObjectRef, { readonly kind: 'moved' }>;
+      /**
+       * `moved`, or (Assimilation Assessor, CR 607.2a, 608.2d: "assimilate a creature card exiled with it") `linkedExile`: the cards the permanent the ability belongs to exiled with its linked
+       * ability that `filter` matches, chosen by the controller (`byController` and `keepChosen`, in exile).
+       */
+      readonly objects: Extract<ObjectRef, { readonly kind: 'moved' | 'linkedExile' }>;
       readonly filter: ObjectFilter;
       /**
        * "Exile the top two cards of your library. Choose one of them. Until the end of your next turn, you may play that card." (Tectonic Giant, CR 608.2d, 701.13): the controller of the effect

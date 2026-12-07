@@ -5,11 +5,14 @@
  * - `effect.assimilate-per-opponent`: "For each opponent, assimilate up to one target creature card from that player's graveyard that was put there from the battlefield this turn."
  * - `effect.reveal-until-assimilate`: the three sentences of Gift of Perfection, kept together by the segmenter (`segment-assimilate.ts`).
  * - `effect.exile-until-assimilate`: the three sentences of the trigger of The Borg Queen.
+ * - `effect.assimilate`: "assimilate target nonartifact creature an opponent controls" (a target permanent).
+ * - `effect.assimilate-linked-exile`: "assimilate a creature card exiled with ~" (Assimilation Assessor).
+ * - `effect.exile-assimilated-return`: "exile the Borg assimilated with ~, then return it to the battlefield under its owner's control" (The Best of Both Worlds).
  */
-import { fail, literal, pattern, sequence } from '../../combinators';
+import { fail, literal, pattern, satisfy, sequence } from '../../combinators';
 import type { IrFilter, IrNoun } from '../../ir/types';
 import { defineRule, family, quietly } from '../registry';
-import { type Clauses, makeClause } from './operands';
+import { type Clauses, makeClause, operands, PERMANENT_OPERANDS } from './operands';
 
 const BOUNDARY = '(?![\\p{L}\\p{N}])';
 
@@ -177,8 +180,154 @@ export const EFFECT_EXILE_UNTIL_ASSIMILATE = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.assimilate`: "assimilate target nonartifact creature an opponent controls" (The Best of Both Worlds; the reminder text: "Gain control of it and put a +1/+1 counter on it. It's a Borg
+ * artifact creature and loses all other creature types."; CR 115.1, 601.2c): the controller assimilates one target permanent. The engine's `assimilate` of the target. Not read: "each",
+ * "all", a pronoun, a card in a graveyard, no target.
+ */
+export const EFFECT_ASSIMILATE = defineRule<Clauses>({
+  id: 'effect.assimilate',
+  family: 'effect',
+  leading: ['assimilate'],
+  cites: ['CR 115.1 (Targets)', 'CR 601.2c (Casting Spells)', 'CR 110.2 (Permanents)'],
+  examples: [
+    'assimilate target nonartifact creature an opponent controls',
+    'assimilate target creature an opponent controls',
+  ],
+  rejects: [
+    'assimilate each creature an opponent controls',
+    'assimilate all creatures',
+    'assimilate it',
+    'assimilate that card',
+    'assimilate target creature card from a graveyard',
+    'assimilate target nonartifact creature an opponent controls and draw a card',
+    'assimilate',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('assimilate '),
+      satisfy(
+        operands([...PERMANENT_OPERANDS], 'effect.assimilate'),
+        (n) =>
+          n.kind === 'noun' &&
+          n.det === 'target' &&
+          !n.plural &&
+          n.upTo !== true &&
+          n.filter.zone === 'battlefield',
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, objects] = r.value;
+    return {
+      ok: true,
+      value: [
+        makeClause('effect.assimilate', 'assimilate', { objects }, { start: pos, end: r.pos }),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `effect.assimilate-linked-exile`: "assimilate a creature card exiled with ~" (Assimilation Assessor; CR 607.2a, 608.2d, 400.7): the controller chooses one of the creature cards the permanent
+ * exiled with its linked ability that are still in exile (nothing is asked with one) and assimilates it. The engine's `opponentChoosesCard` of the `linkedExile` cards, then `assimilate`.
+ * Not read: another kind of card, a count, "each", another source.
+ */
+export const EFFECT_ASSIMILATE_LINKED_EXILE = defineRule<Clauses>({
+  id: 'effect.assimilate-linked-exile',
+  family: 'effect',
+  leading: ['assimilate'],
+  cites: [
+    'CR 607.2a (Linked Abilities)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 400.7 (General)',
+  ],
+  examples: [
+    'assimilate a creature card exiled with it',
+    'assimilate a creature card exiled with ~',
+  ],
+  rejects: [
+    'assimilate a creature card exiled with them',
+    'assimilate a land card exiled with ~',
+    'assimilate each creature card exiled with ~',
+    'assimilate two creature cards exiled with ~',
+    'assimilate a creature card exiled with ~ and draw a card',
+    'assimilate a creature card',
+    'assimilate target creature card exiled with ~',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/assimilate a creature card exiled with (?:~|it)(?![\p{L}\p{N}])/iu)(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.assimilate-linked-exile',
+          'assimilateLinked',
+          {},
+          { start: pos, end: r.pos },
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `effect.exile-assimilated-return`: "exile the Borg assimilated with ~, then return it to the battlefield under its owner's control" (The Best of Both Worlds; CR 607.2a, 400.7, 400.7j,
+ * 110.2): the permanents the permanent assimilated and that are still on the battlefield, exiled and returned as new objects under their owners' control. The engine's `exile` of
+ * `assimilatedWithThis`, then `moveToZone` of `moved`. Not read: another source, control other than the owner's, another time.
+ */
+export const EFFECT_EXILE_ASSIMILATED_RETURN = defineRule<Clauses>({
+  id: 'effect.exile-assimilated-return',
+  family: 'effect',
+  leading: ['exile'],
+  cites: [
+    'CR 607.2a (Linked Abilities)',
+    'CR 400.7 (General)',
+    'CR 400.7j (General)',
+    'CR 110.2 (Permanents)',
+  ],
+  examples: [
+    "exile the Borg assimilated with ~, then return it to the battlefield under its owner's control",
+    'exile the Borg assimilated with ~, then return it to the battlefield under its owner’s control',
+  ],
+  rejects: [
+    'exile the Borg assimilated with ~, then return it to the battlefield under your control',
+    'exile the Borg assimilated with ~, then return it to the battlefield',
+    'exile the Borg assimilated with ~',
+    "exile the Borg assimilated with it, then return it to the battlefield under its owner's control",
+    "exile the Borg assimilated with ~, then return it to the battlefield under its owner's control at the beginning of the next end step",
+    "exile the creature assimilated with ~, then return it to the battlefield under its owner's control",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /exile the Borg assimilated with ~, then return it to the battlefield under its owner['’]s control(?! at the beginning)(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.exile-assimilated-return',
+          'exileAssimilatedReturn',
+          {},
+          { start: pos, end: r.pos },
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const ASSIMILATE_EFFECT_RULES = [
   EFFECT_ASSIMILATE_PER_OPPONENT,
   EFFECT_REVEAL_UNTIL_ASSIMILATE,
   EFFECT_EXILE_UNTIL_ASSIMILATE,
+  EFFECT_ASSIMILATE,
+  EFFECT_ASSIMILATE_LINKED_EXILE,
+  EFFECT_EXILE_ASSIMILATED_RETURN,
 ].map(quietly);

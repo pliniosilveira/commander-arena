@@ -12,7 +12,7 @@ import type { ObjectId } from '../ids';
 import type { GameEvent } from '../state/events';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { opponentOf } from './choose-opponent';
-import { matchesFilter, type SelectContext } from './select';
+import { matchesFilter, resolveObjects, type SelectContext } from './select';
 import { sourceInfo } from './source-info';
 import { done, type StepOutcome } from './step-outcome';
 
@@ -27,7 +27,12 @@ export function startOpponentChoosesCard(
 ): StepOutcome {
   // CR 701.20a (Gift of Perfection): the cards revealed from libraries are public as well.
   const zone = effect.zone ?? 'exile';
-  const cards = (res.lastMoved ?? []).filter((id) => {
+  // Assimilation Assessor (CR 607.2a): the cards the permanent exiled with its linked ability, which `linkedExile` names (its filter is applied there).
+  const named =
+    effect.objects.kind === 'linkedExile'
+      ? resolveObjects(state, effect.objects, ctx, [])
+      : (res.lastMoved ?? []);
+  const cards = named.filter((id) => {
     const card = state.objects[id];
     return (
       card !== undefined &&

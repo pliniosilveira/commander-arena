@@ -72,8 +72,47 @@ export const EXILE_UNTIL_ASSIMILATE: Lowering<IrClause, Effects> = {
   },
 };
 
+/** Assimilation Assessor: the controller chooses one creature card exiled with the permanent (nothing is asked with one) and assimilates it (CR 607.2a, 608.2d). */
+export const ASSIMILATE_LINKED: Lowering<IrClause, Effects> = {
+  head: 'assimilateLinked',
+  id: 'lower.assimilate-linked',
+  needs: ['effect:opponentChoosesCard', 'effect:assimilate', 'selector:moved'],
+  lower(clause, ctx) {
+    // The link is the permanent's own: a spell has none.
+    if (ctx.owner === 'spell') return failure(clause);
+    const effects: Effect[] = [
+      {
+        kind: 'opponentChoosesCard',
+        objects: { kind: 'linkedExile', filter: CREATURE },
+        filter: CREATURE,
+        byController: true,
+        keepChosen: true,
+      },
+      { kind: 'assimilate', what: { kind: 'moved' } },
+    ];
+    return { ok: true, value: effects, rule: clause.rule };
+  },
+};
+
+/** The Best of Both Worlds: exile the permanents this Saga assimilated, then return them as new objects under their owners' control (CR 400.7, 110.2). */
+export const EXILE_ASSIMILATED_RETURN: Lowering<IrClause, Effects> = {
+  head: 'exileAssimilatedReturn',
+  id: 'lower.exile-assimilated-return',
+  needs: ['effect:exile', 'effect:moveToZone', 'selector:assimilatedWithThis', 'selector:moved'],
+  lower(clause, ctx) {
+    if (ctx.owner === 'spell') return failure(clause);
+    const effects: Effect[] = [
+      { kind: 'exile', objects: { kind: 'assimilatedWithThis' } },
+      { kind: 'moveToZone', objects: { kind: 'moved' }, to: 'battlefield', controller: 'owner' },
+    ];
+    return { ok: true, value: effects, rule: clause.rule };
+  },
+};
+
 export const ASSIMILATE_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ASSIMILATE,
   REVEAL_UNTIL_ASSIMILATE,
   EXILE_UNTIL_ASSIMILATE,
+  ASSIMILATE_LINKED,
+  EXILE_ASSIMILATED_RETURN,
 ];

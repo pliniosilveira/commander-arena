@@ -651,6 +651,9 @@ function movesLinkedExile(effect: Effect, castReads = true): boolean {
       return castReads && effect.objects.kind === 'linkedExile';
     case 'may':
       return movesLinkedExile(effect.effect, castReads);
+    // Assimilation Assessor (CR 607.2a): "assimilate a creature card exiled with ~" chooses among the cards the permanent exiled with its linked ability.
+    case 'opponentChoosesCard':
+      return effect.objects.kind === 'linkedExile';
     case 'sequence':
       return effect.effects.some((e) => movesLinkedExile(e, castReads));
     case 'conditional':
