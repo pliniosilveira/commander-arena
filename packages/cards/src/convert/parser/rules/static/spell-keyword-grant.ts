@@ -385,6 +385,88 @@ export const STATIC_SPELLS_YOU_CAST_GAIN_OFFSPRING = defineRule<IrStatic>({
 });
 
 /**
+ * `static.spells-you-cast-have-replicate`: "Artifact spells you cast have replicate {2}{U}." (Hugh, First of Many; CR 702.56a, 601.2b, 613.1f): a static ability of a permanent that gives
+ * the spells its controller casts that the subject names a Replicate ability with a plain mana cost, as they are cast. The engine's `grantKeywordToSpells` of `replicate`. Not read: spells
+ * of other players or of every player, a zone ("from your hand"), another keyword, a cost that is not mana or has an {X} or a hybrid symbol, a quality of the spell other than its types,
+ * colors and subtypes, "gain" for "have".
+ */
+export const STATIC_SPELLS_YOU_CAST_HAVE_REPLICATE = defineRule<IrStatic>({
+  id: 'static.spells-you-cast-have-replicate',
+  family: 'static',
+  leading: [],
+  cites: [
+    'CR 702.56a (Replicate)',
+    'CR 601.2b (Casting Spells)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 604.2 (Handling Static Abilities)',
+  ],
+  examples: [
+    'Artifact spells you cast have replicate {2}{U}.',
+    'Creature spells you cast have replicate {1}.',
+    'Red instant spells you cast have replicate {R}.',
+  ],
+  rejects: [
+    'Artifact spells you cast have replicate {2}{U}',
+    'Artifact spells you cast have replicate.',
+    'Artifact spells have replicate {2}{U}.',
+    'Artifact spells your opponents cast have replicate {2}{U}.',
+    'Artifact spells you cast from your hand have replicate {2}{U}.',
+    'Artifact spells you cast have replicate {X}.',
+    'Artifact spells you cast have replicate {W/U}.',
+    'Artifact spells you cast have replicate {2}{U} and flying.',
+    'Artifact spells you cast have flashback {2}{U}.',
+    'Artifact spells you cast have replicate {2}{U} until end of turn.',
+    'Artifact spells you cast with flying have replicate {2}{U}.',
+    'Artifact spells you cast gain replicate {2}{U} as you cast them.',
+    'Artifact spell you cast has replicate {2}{U}.',
+  ],
+  parse: (ctx, pos) => {
+    // The words up to the cost decide whether this is the statement at all: their failure is no trace in the diagnostics.
+    const lead = sequence(
+      quiet(
+        sequence(
+          spellSubject(undefined, { supertypes: true }),
+          literal(' you cast have replicate '),
+        ),
+      ),
+      family<IrCost>('cost', { only: ['cost.mana'] }),
+      literal('.'),
+    )(ctx, pos);
+    if (!lead.ok) return lead;
+    const [[spells], cost] = lead.value;
+    // A mana cost with numbers and colored symbols only (an {X} or a hybrid symbol is another cost).
+    if (cost.kind !== 'mana' || cost.symbols.some((symbol) => !/^(\d+|[WUBRGC])$/u.test(symbol))) {
+      return fail(ctx, pos);
+    }
+    if (!Object.keys(spells).every((k) => ALLOWED.has(k) && k !== 'castFromHand')) {
+      return fail(ctx, pos);
+    }
+    const rule = 'static.spells-you-cast-have-replicate';
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: { ...spells, controller: 'you' },
+      upTo: false,
+      plural: true,
+      other: false,
+      span: { start: pos, end: pos + spells.raw.length },
+      rule,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [{ kind: 'spellReplicate', cost }],
+        span: { start: pos, end: lead.pos },
+        rule,
+      },
+      pos: lead.pos,
+    };
+  },
+});
+
+/**
  * `static.colorless-spells-from-hand-have-double-cascade`: "Colorless spells you cast from your hand with mana value 7 or greater have "Cascade, cascade."" (Zhulodok, Void Gorger). A static
  * ability of a permanent that gives two instances of cascade (CR 702.85a, 702.85c: each triggers separately) to the colorless spells its controller casts from the hand whose mana
  * value is at least the number (CR 202.3, 601.2a, 613.1f). The engine's `grantKeywordToSpells` of `cascade`, twice. Not read: another keyword or a different number of them, another
@@ -452,6 +534,7 @@ export const STATIC_COLORLESS_SPELLS_FROM_HAND_HAVE_DOUBLE_CASCADE = defineRule<
 
 export const SPELL_KEYWORD_GRANT_STATIC_RULES = [
   STATIC_SPELLS_YOU_CAST_GAIN_OFFSPRING,
+  STATIC_SPELLS_YOU_CAST_HAVE_REPLICATE,
   STATIC_SPELLS_YOU_CAST_HAVE_KEYWORD,
   STATIC_EACH_SPELL_YOU_CAST_HAS_REPLICATE,
   STATIC_PERMANENT_SPELLS_FROM_HAND_GAIN_EVOKE,

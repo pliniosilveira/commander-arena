@@ -1,5 +1,5 @@
 {
-  "parserVersion": 259,
+  "parserVersion": 260,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -1776,6 +1776,14 @@
       "reasons": [],
       "ast": "5dd824a2"
     },
+    "153fac93-5d2b-4348-a468-a5eef6a12da3": {
+      "name": "Unwinding Clock",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f1276609"
+    },
     "154104b7-4125-4276-8bc7-9a6edfe48cb9": {
       "name": "Ob Nixilis, the Fallen",
       "group": "acceptance",
@@ -2776,6 +2784,14 @@
       "reasons": [],
       "ast": "2312f4ab"
     },
+    "2147101f-d24a-45bb-a141-b69ef7841f53": {
+      "name": "Assimilate the Wounded",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "dc3ff3d3"
+    },
     "2148820c-85b6-4598-adf2-10873001a779": {
       "name": "Summon: Good King Mog XII",
       "group": "acceptance",
@@ -3023,6 +3039,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "83eaa363"
+    },
+    "24964ce8-1eec-49b3-9db1-b895bc686ec5": {
+      "name": "Extraction Integrant",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f92c08fb"
     },
     "24e39d26-6a2b-461e-b194-bda575bcf898": {
       "name": "Legion Loyalty",
@@ -3858,6 +3882,14 @@
       "reasons": [],
       "ast": "05f1e389"
     },
+    "2f0bad22-a3f5-4b2b-96bf-ff1473e2262d": {
+      "name": "Korok, Liberated Rage",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "877b6bdd"
+    },
     "2f1019df-3e76-446c-ba33-f9dfe56b10bf": {
       "name": "Merfolk Cave-Diver",
       "group": "acceptance",
@@ -4548,6 +4580,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "e71e09a8"
+    },
+    "35906166-71d1-4089-bbe4-4055edb81fb0": {
+      "name": "Conquest Mission",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "6af0d982"
     },
     "35922a30-6b84-44dd-a2f0-306554a1ae90": {
       "name": "Heap Gate",
@@ -5663,6 +5703,14 @@
       "reasons": [],
       "ast": "24dd1c15"
     },
+    "4325d4d2-5892-4c20-a994-7396b715e94f": {
+      "name": "Transwarp Hub",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "91abc806"
+    },
     "4345c359-b9d6-43c8-997f-e00746e6e318": {
       "name": "Genesis Hydra",
       "group": "acceptance",
@@ -5774,6 +5822,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "0a2822df"
+    },
+    "44837c9b-971a-44b6-8e55-301cebc3a361": {
+      "name": "Queen's Diamond",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "3c264967"
     },
     "44906d21-83cc-49ec-8505-4f7b020ac05f": {
       "name": "Motivated Pony",
@@ -6038,6 +6094,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "33c176b2"
+    },
+    "48848570-00c4-4a89-a84c-e3df47a8b0d2": {
+      "name": "Assimilation Assessor",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "299112e6"
     },
     "4884ad6c-2290-44fc-ab9e-6e6b75b2d69a": {
       "name": "Sanwell, Avenger Ace",
@@ -6480,6 +6544,14 @@
       "reasons": [],
       "ast": "c4ff9f42"
     },
+    "4cfb6f06-137c-4b41-97ef-6710e899473b": {
+      "name": "Borg Scout Sphere",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2683d1c6"
+    },
     "4d211447-9f18-4d23-8f19-cdf6ad3c68ba": {
       "name": "Soul of Eternity",
       "group": "acceptance",
@@ -6551,6 +6623,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "87322ee1"
+    },
+    "4dc4c8a3-17d6-4c2d-bcbf-9cebf261eda6": {
+      "name": "Jurati, Cordial Queen",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e4fe55cb"
     },
     "4dc5726e-2f7e-4c2b-9616-c3301d212f78": {
       "name": "Thousand-Year Elixir",
@@ -6871,6 +6951,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "44646418"
+    },
+    "52232aad-e4ca-4551-8c8d-c69a3b6b49c7": {
+      "name": "The Immortal Sun",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "648227ea"
     },
     "52244c23-7680-4bed-8ef8-8d10e289d3f7": {
       "name": "Shimmercreep",
@@ -10056,6 +10144,14 @@
       "reasons": [],
       "ast": "ea3c947c"
     },
+    "75af4154-d873-45d0-9ff2-c977169012a3": {
+      "name": "Collective Override",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f6f796ad"
+    },
     "75bf0f27-9df1-4ab4-97a8-94bb3223bdf9": {
       "name": "Zimone, Mystery Unraveler",
       "group": "acceptance",
@@ -10795,6 +10891,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "64c66651"
+    },
+    "7e58ea13-4041-4ef4-bc09-1e4bf79a842a": {
+      "name": "Võx, Child of the Collective",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "097da4e6"
     },
     "7e64b1dc-a238-4bff-98ff-2bea44340568": {
       "name": "Overlord of the Mistmoors",
@@ -13055,6 +13159,14 @@
       "reasons": [],
       "ast": "0258678d"
     },
+    "9964f2fe-b7f4-40f5-8e71-948756d27f0a": {
+      "name": "Hugh, First of Many",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "3ea88f6b"
+    },
     "9965d9c5-2ebf-4a6c-930e-55c5890979be": {
       "name": "Thought Vessel",
       "group": "holdout",
@@ -13334,6 +13446,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "45765c0c"
+    },
+    "9c14e21b-a733-4882-8e09-6dbfc85ac3aa": {
+      "name": "Class-4 Tactical Cube",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "5234e264"
     },
     "9c329f3d-4d0a-4012-8aa6-92afdd120a52": {
       "name": "Blade of Selves",
@@ -13694,6 +13814,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "2608707a"
+    },
+    "9f38914f-7870-44bf-887e-ee893e98989c": {
+      "name": "Optimization Annex",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c4ff4de9"
     },
     "9f48cb32-46be-4c47-b558-2ea359efdd9b": {
       "name": "Wrecking Ball Arm",
@@ -14182,6 +14310,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "f4b129e3"
+    },
+    "a53d9c36-a033-450b-a095-7645876c9ef3": {
+      "name": "The Best of Both Worlds",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c4baf50d"
     },
     "a5458de0-0f61-49a3-a013-d90f92559809": {
       "name": "Archetype of Imagination",
@@ -15233,6 +15369,14 @@
       "reasons": [],
       "ast": "d67c7c09"
     },
+    "b03d6bc2-d9f1-4d03-b1b3-77993bec6547": {
+      "name": "The Borg Queen",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ee99caad"
+    },
     "b06c9a4b-f309-45b3-ae5b-0ce3f067a5cb": {
       "name": "Shelinda, Yevon Acolyte",
       "group": "acceptance",
@@ -15344,6 +15488,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "a13a6bcc"
+    },
+    "b1a6d794-0e48-4bbe-b3a3-d9957ed1bfbf": {
+      "name": "Join the Collective",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "63822836"
     },
     "b2354092-7a4c-4e69-9c0a-0a2e146dc00c": {
       "name": "Watcher of Hours",
@@ -15508,6 +15660,14 @@
       "reasons": [],
       "ast": "13d67517"
     },
+    "b44026ae-eaf1-4daf-99c6-2663db674ff7": {
+      "name": "Gift of Perfection",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "1fcc5edd"
+    },
     "b4429e71-434e-480c-a8d1-2ad11de8b2d9": {
       "name": "Convert to Slime",
       "group": "acceptance",
@@ -15611,6 +15771,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "84a3c993"
+    },
+    "b5f50ad0-a9b3-4bfc-aaf4-55199e489265": {
+      "name": "Shore Leave Planet",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "6e951efc"
     },
     "b61a87e3-dc98-4db9-abed-b47b677d81ab": {
       "name": "Cream of the Crop",
@@ -16763,6 +16931,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "dc095baf"
+    },
+    "c52e4704-6edb-477f-b80c-ea8146d4385f": {
+      "name": "Reconnaissance Partition",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "dabc92e5"
     },
     "c52fc8a1-43c6-41f8-b010-03be7c89ef1d": {
       "name": "Bloodsoaked Insight // Sanguine Morass",
@@ -20261,6 +20437,14 @@
       "reasons": [],
       "ast": "ea59a6f1"
     },
+    "eecdf18b-7a85-4b29-9a8a-26ee40da9e7a": {
+      "name": "One, Borg Evolved",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "432d6543"
+    },
     "eee99fdc-b116-4f06-9f9f-7b7dda5743c1": {
       "name": "Ironwill Forger",
       "group": "acceptance",
@@ -20396,6 +20580,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "f0443af4"
+    },
+    "f00dfc16-c253-4483-94fb-3c2beabd5820": {
+      "name": "Borg Incursion",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "51e95bf7"
     },
     "f0357833-80b5-40ba-874a-bd22ea6e4e46": {
       "name": "Spawning Kraken",
@@ -21625,6 +21817,14 @@
       "reasons": [],
       "ast": "21efc425"
     },
+    "fea853c7-7dc8-45c7-829b-d857c65b6ee8": {
+      "name": "Ambulatory Reactor",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "17fa804b"
+    },
     "feaf9dcb-d845-4cf9-b35d-cd58175162e7": {
       "name": "Glittering Stockpile",
       "group": "acceptance",
@@ -21656,6 +21856,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "6780244a"
+    },
+    "ff2ab17e-185b-4782-a4e2-e8ace40ef1bb": {
+      "name": "Type-03 Borg Vessel",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d352e9b6"
     },
     "ff3de07d-86c3-49e1-9de0-97c85301ff93": {
       "name": "Parasitic Impetus",
@@ -21764,8 +21972,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2428,
-      "total": 2444
+      "supported": 2454,
+      "total": 2470
     }
   }
 }

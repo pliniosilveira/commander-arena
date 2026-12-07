@@ -119,8 +119,50 @@ export const AMOUNT_WHERE_X_DESTROYED_CREATURES = defineRule<IrAmount>({
   },
 });
 
+/**
+ * `amount.where-x-destroyed-nonartifact-creatures` (Join the Collective): "where X is the number of nonartifact creatures destroyed this way" (CR 107.3c, 608.2c, 701.8a): the
+ * creatures a destroy before it really destroyed that were not artifacts as they were destroyed (one that regenerated or was indestructible is not counted, CR 701.8b), tokens
+ * included. The engine's `thisWay` `destroyedNonartifactCreatures`, read only where the lowering finds a `destroy` of creatures of the same text before it. Not read: another
+ * kind of permanent, another verb, "the number of nonartifact creatures destroyed".
+ */
+export const AMOUNT_WHERE_X_DESTROYED_NONARTIFACT_CREATURES = defineRule<IrAmount>({
+  id: 'amount.where-x-destroyed-nonartifact-creatures',
+  family: 'amount',
+  leading: ['where'],
+  cites: [
+    'CR 107.3c (Numbers and Symbols)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 701.8a (Destroy)',
+  ],
+  examples: ['where X is the number of nonartifact creatures destroyed this way'],
+  rejects: [
+    'where X is the number of nonartifact creatures destroyed',
+    'where X is the number of nonartifact lands destroyed this way',
+    'where X is the number of nonartifact creatures exiled this way',
+    'where X is the number of nonartifact creature destroyed this way',
+    'X is the number of nonartifact creatures destroyed this way',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /where X is the number of nonartifact creatures destroyed this way(?![\p{L}\p{N}])/u,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'thisWay',
+        what: 'destroyedNonartifactCreatures',
+        words: ['creature'],
+        span: { start: pos, end: r.pos },
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const DISCARDED_TYPES_AMOUNT_RULES = [
   AMOUNT_FOR_EACH_CARD_TYPE_DISCARDED,
   AMOUNT_WHERE_X_EXILED_CREATURES,
   AMOUNT_WHERE_X_DESTROYED_CREATURES,
+  AMOUNT_WHERE_X_DESTROYED_NONARTIFACT_CREATURES,
 ];

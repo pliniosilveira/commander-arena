@@ -68,6 +68,25 @@ describe('the real wordings', () => {
     }
   });
 
+  test('Optimization Annex: charge counters on an artifact you control', () => {
+    expect(
+      abilities(
+        'If one or more charge counters would be put on an artifact you control, that many plus one charge counters are put on it instead.',
+        'creature',
+      ),
+    ).toEqual([
+      {
+        kind: 'replacement',
+        replacement: {
+          kind: 'countersPlus',
+          what: { types: ['artifact'], controller: 'you' },
+          counter: 'charge',
+          extra: 1,
+        },
+      },
+    ]);
+  });
+
   test('it reads between other abilities of the same card', () => {
     const [flying, scales] = abilities(`Flying\n${REAL[1]?.[2]}`, 'creature');
     expect(flying).toEqual({ kind: 'keyword', keyword: { kind: 'flying' } });
@@ -79,7 +98,8 @@ describe('what is not read', () => {
   test.each([
     'If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead',
     'If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it.',
-    'If one or more charge counters would be put on a creature you control, that many plus one charge counters are put on it instead.',
+    'If one or more charge counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead.',
+    'If one or more counters would be put on a creature you control, that many plus one counters are put on it instead.',
     'If one or more +1/+1 counters would be put on a creature an opponent controls, that many plus one +1/+1 counters are put on it instead.',
     'If one or more +1/+1 counters would be put on a creature, that many plus one +1/+1 counters are put on it instead.',
     'If one or more +1/+1 counters would be put on creatures you control, that many plus one +1/+1 counters are put on them instead.',

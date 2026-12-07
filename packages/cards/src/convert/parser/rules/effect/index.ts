@@ -42,10 +42,12 @@ import { ARCANUM_EFFECT_RULES } from './arcanum';
 import { ARDEN_EFFECT_RULES } from './arden';
 import { ARTIFACT_EFFECT_RULES } from './artifacts';
 import { ARVINOX_EFFECT_RULES } from './arvinox';
+import { ASSIMILATE_EFFECT_RULES } from './assimilate';
 import { ATTACH_RULES } from './attach';
 import { AURA_GRAVEYARD_EFFECT_RULES } from './aura-graveyard';
 import { AURA_PER_TOKEN_EFFECT_RULES } from './aura-per-token';
 import { BECOMES_RULES } from './becomes';
+import { BECOMES_COPY_EXCEPT_TYPES_EFFECT_RULES } from './becomes-copy-except-types';
 import { BECOMES_COPY_GRAVEYARD_EFFECT_RULES } from './becomes-copy-graveyard';
 import { BECOMES_LEGENDARY_CREATURE_EFFECT_RULES } from './becomes-legendary-creature';
 import { BECOMES_PERMANENTLY_EFFECT_RULES } from './becomes-permanently';
@@ -1934,6 +1936,7 @@ export const EFFECT_RULES = [
   ...LAND_CREATURE_COLORLESS_EFFECT_RULES,
   ...TRICKY_TERRAIN_MISC_EFFECT_RULES,
   ...BECOMES_COPY_GRAVEYARD_EFFECT_RULES,
+  ...BECOMES_COPY_EXCEPT_TYPES_EFFECT_RULES,
   ...RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES,
   ...LAND_CREATURE_ABILITY_EFFECT_RULES,
   ...LAND_CREATURE_UNBLOCKABLE_EFFECT_RULES,
@@ -2058,6 +2061,7 @@ export const EFFECT_RULES = [
   // D-367: "amass Zombies 1".
   ...HASHATON_GROUP_4_EFFECT_RULES,
   ...BOLSTER_EFFECT_RULES,
+  ...ASSIMILATE_EFFECT_RULES,
   ...SAME_COUNTERS_EFFECT_RULES,
   // Issue 160 (D-627): "Populate".
   ...POPULATE_EFFECT_RULES,

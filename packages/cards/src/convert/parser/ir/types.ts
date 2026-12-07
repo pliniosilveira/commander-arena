@@ -744,6 +744,8 @@ export type IrAmount =
   | { readonly kind: 'cardsDrawnThisTurn'; readonly span: Span }
   // "for each creature that attacked this turn" (Rowdy Research, CR 508.1): the different creatures declared as attackers this turn
   | { readonly kind: 'creaturesAttackedThisTurn'; readonly span: Span }
+  // "the number of opponents you attacked this turn" (Korok, Liberated Rage, CR 508.1b, 508.6): the different opponents attacked as players this turn
+  | { readonly kind: 'opponentsAttackedThisTurn'; readonly span: Span }
   // "for each {E} you've paid or lost this turn" (Blaster Hulk, CR 107.14): the energy the controller paid or lost this turn
   | { readonly kind: 'energyPaidOrLostThisTurn'; readonly span: Span }
   // "the number of experience counters you have" (Meren of Clan Nel Toth, CR 122.1): the experience counters the controller has now
@@ -913,6 +915,7 @@ export type IrAmount =
         | 'destroyed'
         | 'destroyedOwnNontoken'
         | 'destroyedNontokenCreatures'
+        | 'destroyedNonartifactCreatures'
         | 'destroyedCreaturesOfAffected'
         | 'destroyedValue'
         | 'goadedPower'
@@ -2587,6 +2590,8 @@ export type IrStaticEffect =
       readonly self?: true;
       /** "Untap all permanents you control during each other player's untap step." (Seedborn Muse): every permanent of the controller, not only the creatures. */
       readonly permanents?: true;
+      /** "Untap all artifacts you control during each other player's untap step." (Unwinding Clock): the artifacts of the controller. */
+      readonly artifacts?: true;
     }
   /** "You may cast this card from your graveyard." (stage P29, D-133, CR 113.6b). The subject is `~`; a condition makes it "as long as ...". */
   | {
@@ -2703,6 +2708,11 @@ export type IrStaticEffect =
    */
   | { readonly kind: 'spellOffspring'; readonly cost: IrCost }
   /**
+   * "Artifact spells you cast have replicate {2}{U}." (Hugh, First of Many; CR 702.56a, 601.2b, 613.1f): the spells the subject names (a noun with the controller `you`) have a Replicate
+   * ability with `cost` (a mana cost) as they are cast.
+   */
+  | { readonly kind: 'spellReplicate'; readonly cost: IrCost }
+  /**
    * "Each creature card in your hand has cycling {1}{U}." (issue 104, CR 702.29a, 613.1f): the cards of the card types in the hand of the controller have a cycling ability with
    * `cost` (a mana cost). The subject of the statement is `you`.
    */
@@ -2816,6 +2826,7 @@ export type IrStaticEffect =
   | { readonly kind: 'damageAsThoughWither' }
   /** "Activated abilities of sources with the chosen name can't be activated." (Phyrexian Revoker, CR 602.5, 607.2d): the permanent changes a rule of the game, for the name it chose as it entered. */
   | { readonly kind: 'cantActivateChosenName' }
+  | { readonly kind: 'cantActivateLoyaltyAbilities' }
   /** "If an opponent would search a library, that player searches the top four cards of that library instead." (Aven Mindcensor, CR 701.23): the number of cards. */
   | { readonly kind: 'opponentSearchTopOnly'; readonly count: number }
   /**
@@ -3239,6 +3250,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'diedThisTurn',
   'cardsDrawnThisTurn',
   'creaturesAttackedThisTurn',
+  'opponentsAttackedThisTurn',
   'energyPaidOrLostThisTurn',
   'experienceCounters',
   'energyCounters',

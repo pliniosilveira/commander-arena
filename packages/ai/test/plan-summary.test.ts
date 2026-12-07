@@ -40,3 +40,19 @@ describe('the cost to cast now', () => {
     expect(bears).not.toHaveProperty('castNow');
   });
 });
+
+describe('the mana the seat can make now', () => {
+  test('one entry for each untapped source, none for a tapped one', () => {
+    const g = scenario()
+      .seat(0)
+      .battlefield('Plains', 'Forest')
+      .battlefield('Forest', { tapped: true })
+      .library('Plains', { count: 5 })
+      .seat(1)
+      .library('Plains', { count: 5 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    const view = g.view(0);
+    expect([...summarize(view, view.pending).manaNow].sort()).toEqual(['G', 'W']);
+  });
+});

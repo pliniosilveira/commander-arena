@@ -495,6 +495,12 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'creaturesAttackedThisTurn' }, rule };
     }
+    case 'opponentsAttackedThisTurn': {
+      // CR 508.1b, 508.6 (Korok, Liberated Rage): the different opponents attacked as players this turn, counted as the ability resolves.
+      const blocked = needs('opponentsAttackedThisTurn');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'opponentsAttackedThisTurn' }, rule };
+    }
     case 'energyPaidOrLostThisTurn': {
       // CR 107.14 (Blaster Hulk, Izzet Generatorium): the energy the controller paid or lost this turn, read as the cost is determined or the ability is activated.
       const blocked = needs('energyPaidOrLostThisTurn');
@@ -1552,6 +1558,7 @@ export const AMOUNT_NEEDS = [
   'amount:diedThisTurn',
   'amount:cardsDrawnThisTurn',
   'amount:creaturesAttackedThisTurn',
+  'amount:opponentsAttackedThisTurn',
   'amount:energyPaidOrLostThisTurn',
   'amount:experienceCounters',
   'amount:energyCounters',

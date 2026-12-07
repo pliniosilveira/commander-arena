@@ -15,6 +15,7 @@
  */
 import type { Span } from './ir/types';
 import { CHAPTER_PREFIX } from './roman';
+import { ASSIMILATE_TRIPLE_JOINS } from './segment-assimilate';
 import { COUNTER_BLITZ_C_JOINS } from './segment-counter-blitz-c';
 import { COUNTER_BLITZ_E_SEARCH_JOIN } from './segment-counter-blitz-e';
 import { CHOOSE_TARGET_CREATURE, WHEN_THAT_CREATURE_DIES_RETURN } from './segment-counter-group-a';
@@ -1774,9 +1775,11 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     } else if (
       a !== undefined &&
       c !== undefined &&
-      [...PEACE_OFFERING_TRIPLE_JOINS, ...PREVENT_REFLECT_TRIPLE_JOINS].some(
-        ([first, second, third]) => said(a, first) && said(b, second) && said(c, third),
-      )
+      [
+        ...PEACE_OFFERING_TRIPLE_JOINS,
+        ...PREVENT_REFLECT_TRIPLE_JOINS,
+        ...ASSIMILATE_TRIPLE_JOINS,
+      ].some(([first, second, third]) => said(a, first) && said(b, second) && said(c, third))
     ) {
       // Tempt with Discovery, Selvala, Explorer Returned: three sentences of one instruction (`segment-peace-offering.ts`).
       out.push({ start: a.start, end: c.end });

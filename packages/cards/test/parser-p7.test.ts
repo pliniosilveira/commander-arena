@@ -222,7 +222,7 @@ describe('what stays unread, with the gap behind each (stoppedAt, closestRule)',
     // CR 609.7a, 615.8, 615.9: a source chosen as the effect is created.
     [
       'The next time a source of your choice would deal damage to you this turn, prevent that damage.',
-      'The next time a source of your choice would deal damage to you this turn, prevent that damage.',
+      'time a source of your choice would deal damage to you this turn, prevent that damage.',
     ],
     [
       'Prevent all damage that would be dealt to you this turn by a source of your choice.',

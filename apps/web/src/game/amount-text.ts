@@ -85,6 +85,9 @@ function possessive(ref: ObjectRef, ctx: AmountContext): string {
     case 'putWithThis':
       // Animate Dead: the creature this permanent put onto the battlefield.
       return "that creature's";
+    case 'assimilatedWithThis':
+      // CR 607.2a: the Borg this permanent assimilated.
+      return "the assimilated Borg's";
     case 'eachObject':
     case 'votedObjects':
     case 'mostVotedObjects':
@@ -135,6 +138,7 @@ function objectPronoun(ref: ObjectRef, ctx: AmountContext): string {
     case 'linkedExile':
       return 'the exiled card';
     case 'putWithThis':
+    case 'assimilatedWithThis':
     case 'eachObject':
     case 'votedObjects':
     case 'mostVotedObjects':
@@ -238,6 +242,9 @@ function thisWayPhrase(what: ThisWayKind): string {
     case 'destroyedNontokenCreatures':
       // Blood Money: "for each nontoken creature destroyed this way".
       return 'the number of nontoken creatures destroyed this way';
+    case 'destroyedNonartifactCreatures':
+      // Join the Collective: "the number of nonartifact creatures destroyed this way".
+      return 'the number of nonartifact creatures destroyed this way';
     case 'playersDrew':
       return 'the number of players who drew a card this way';
     case 'playersPut':
@@ -505,6 +512,9 @@ export function amountPhrase(amount: Amount, ctx: AmountContext = {}): string {
     case 'creaturesAttackedThisTurn':
       // CR 508.1 (Rowdy Research): "for each creature that attacked this turn".
       return 'the number of creatures that attacked this turn';
+    case 'opponentsAttackedThisTurn':
+      // CR 508.6 (Korok, Liberated Rage): "the number of opponents you attacked this turn".
+      return 'the number of opponents you attacked this turn';
     case 'energyPaidOrLostThisTurn':
       // CR 107.14 (Blaster Hulk): "for each {E} you've paid or lost this turn".
       return "the amount of {E} you've paid or lost this turn";

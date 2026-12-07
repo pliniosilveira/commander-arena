@@ -317,7 +317,13 @@ export function copyEffect(
   state: GameState,
   node: Pick<
     Extract<Effect, { kind: 'becomeCopy' }>,
-    'duration' | 'keepName' | 'addTypes' | 'addSupertypes' | 'abilities'
+    | 'duration'
+    | 'keepName'
+    | 'addTypes'
+    | 'addSupertypes'
+    | 'removeSupertypes'
+    | 'addSubtypes'
+    | 'abilities'
   >,
   source: GameObject,
   affected: readonly ObjectId[],
@@ -330,15 +336,27 @@ export function copyEffect(
   const addedSupertypes = (node.addSupertypes ?? []).filter(
     (t) => !original.characteristics.supertypes.includes(t),
   );
+  // CR 707.9b, 205.3 (Shore Leave Planet): "it isn't legendary" and "it's a Robot artifact in addition to its other types".
+  const addedSubtypes = (node.addSubtypes ?? []).filter(
+    (t) => !original.characteristics.subtypes.includes(t),
+  );
+  const removed = node.removeSupertypes ?? [];
   const typed =
-    added.length === 0 && addedSupertypes.length === 0
+    added.length === 0 &&
+    addedSupertypes.length === 0 &&
+    addedSubtypes.length === 0 &&
+    removed.length === 0
       ? original
       : {
           ...original,
           characteristics: {
             ...original.characteristics,
             types: [...original.characteristics.types, ...added],
-            supertypes: [...original.characteristics.supertypes, ...addedSupertypes],
+            supertypes: [
+              ...original.characteristics.supertypes.filter((t) => !removed.includes(t)),
+              ...addedSupertypes,
+            ],
+            subtypes: [...original.characteristics.subtypes, ...addedSubtypes],
           },
         };
   // D-640 (CR 707.9b): "..., except it has myriad": the abilities of the exception are part of the copiable values the effect gives, after the ones it copies.
