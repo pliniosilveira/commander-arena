@@ -42,7 +42,7 @@ const resonator = real(
   '{2}, {T}: Copy target triggered ability you control. You may choose new targets for the copy.',
 );
 
-const ALTAR = 'SYNTHETIC Blood Altar';
+const ALTAR = 'SYNTHETIC Copy-Ability Altar';
 const PRICK = 'SYNTHETIC Prick Rod';
 const SCOUT = 'SYNTHETIC Needling Scout';
 const BEARS = 'Grizzly Bears';
