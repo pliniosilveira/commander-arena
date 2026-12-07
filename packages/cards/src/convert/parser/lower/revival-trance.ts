@@ -27,6 +27,27 @@ export const OPPONENTS_CHOOSE_GRAVEYARD_CARD: Lowering<IrClause, Effects> = {
   },
 };
 
+/** Dredge the Mire: the engine's `eachOpponentChoosesGraveyardCard` with `own`, each opponent choosing among the cards of their own graveyard (CR 101.4, 608.2d, 404.1, 110.2a). */
+export const OPPONENTS_CHOOSE_OWN_GRAVEYARD_CARD: Lowering<IrClause, Effects> = {
+  head: 'opponentsChooseOwnGraveyardCard',
+  id: 'lower.opponents-choose-own-graveyard-card',
+  needs: ['effect:eachOpponentChoosesGraveyardCard'],
+  lower(clause) {
+    const what = operand(clause, 'objects');
+    if (what?.kind !== 'noun') return failure(clause);
+    const filter = lowerFilter(what);
+    if (!filter.ok) return filter;
+    if (filter.value.zone !== 'graveyard') return failure(clause);
+    const { controller: _you, ...described } = filter.value;
+    return {
+      ok: true,
+      value: [{ kind: 'eachOpponentChoosesGraveyardCard', filter: described, own: true }],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const REVIVAL_TRANCE_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   OPPONENTS_CHOOSE_GRAVEYARD_CARD,
+  OPPONENTS_CHOOSE_OWN_GRAVEYARD_CARD,
 ];

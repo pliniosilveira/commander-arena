@@ -470,10 +470,10 @@ describe('what the grammar lowers for the three cards, and the near misses it do
         '{T}: Return target Saga card with mana value X from your graveyard to the battlefield with a finality counter on it.',
       ),
     ).not.toBe('supported');
-    // "or less" is another reading
+    // "or greater" is another reading ("or less" is read with the X the ability announces)
     expect(
       rydiaLike(
-        '{X}, {T}: Return target Saga card with mana value X or less from your graveyard to the battlefield.',
+        '{X}, {T}: Return target Saga card with mana value X or greater from your graveyard to the battlefield.',
       ),
     ).not.toBe('supported');
   });

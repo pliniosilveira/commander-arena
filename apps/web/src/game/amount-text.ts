@@ -274,6 +274,9 @@ function thisWayPhrase(what: ThisWayKind): string {
     case 'discardedMost':
       // Issue 279 (Windfall).
       return 'the greatest number of cards a player discarded this way';
+    case 'discardedGreatest':
+      // Scythe Specter (CR 202.3): the greatest mana value among the cards discarded this way.
+      return 'the greatest mana value among the cards discarded this way';
     case 'searched':
       // Lorehold group 1: "If you search your library this way".
       return 'the number of times you searched your library this way';

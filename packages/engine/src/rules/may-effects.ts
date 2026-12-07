@@ -114,7 +114,15 @@ export function runReflexive(
         }
       : {}),
   };
-  return done({ ...state, pendingTriggers: [...state.pendingTriggers, pending] });
+  // CR 603.12 (Explosion of Riches, ruling 2020-11-10): "Whenever a card is drawn this way": a delayed-trigger-like reflexive ability for each card, not one for all of them.
+  const copies =
+    effect.perThisWay === true
+      ? thisWayCount(state, res.thisWay, effect.ifThisWay ?? 'cardsDrawn')
+      : 1;
+  return done({
+    ...state,
+    pendingTriggers: [...state.pendingTriggers, ...Array.from({ length: copies }, () => pending)],
+  });
 }
 
 /**
