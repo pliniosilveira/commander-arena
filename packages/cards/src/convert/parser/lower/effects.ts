@@ -32,6 +32,7 @@ import { lowerAmount } from './amounts';
 import { ANGEL_LOWERINGS } from './angels';
 import { ARCANUM_LOWERINGS } from './arcanum';
 import { ARDEN_LOWERINGS } from './arden';
+import { ASSIMILATE_LOWERINGS } from './assimilate';
 import { AURA_GRAVEYARD_LOWERINGS } from './aura-graveyard';
 import { lowerAuraToken } from './aura-token';
 import { BECOME_COPY_EXCEPT_TYPES_LOWERINGS } from './become-copy-except-types';
@@ -3917,6 +3918,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...HASHATON_G7_LOWERINGS,
   ...HASHATON_GROUP_4_LOWERINGS,
   ...BOLSTER_LOWERINGS,
+  ...ASSIMILATE_LOWERINGS,
   ...SAME_COUNTERS_LOWERINGS,
   ...TROYAN_G4_LOWERINGS,
   ...TRICKY_TERRAIN_MISC_LOWERINGS,

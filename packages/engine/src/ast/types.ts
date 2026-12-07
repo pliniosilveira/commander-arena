@@ -1817,6 +1817,11 @@ export type ObjectRef =
    */
   | { readonly kind: 'putWithThis' }
   /**
+   * "The Borg assimilated with this Saga" (`assimilate`, CR 607.2a, 400.7): the permanents on the battlefield that an `assimilate` effect of the object the ability belongs to assimilated
+   * (`GameObject.assimilatedBy`), as that object is, or as it was when it has left. Nothing when it assimilated none, or when they have left (a permanent that left and came back is a new object).
+   */
+  | { readonly kind: 'assimilatedWithThis' }
+  /**
    * "Your Ring-bearer" (CR 701.54e, Galadriel, Elven-Queen: "put a +1/+1 counter on your Ring-bearer"): the creature that is the Ring-bearer of the controller of the
    * effect, as it is now: on the battlefield under their control with their Ring-bearer designation. Nothing when they have none (the Ring has not tempted them, or the
    * creature has left or changed controller).
@@ -4606,6 +4611,11 @@ export type Effect =
       readonly byController?: true;
       /** With `byController`: afterwards `moved` names the cards chosen, and the others are left out. */
       readonly keepChosen?: true;
+      /**
+       * `library` (Gift of Perfection, CR 701.20a, 608.2d: "Assimilate one of the creature cards revealed this way"): the cards are the ones `moved` names that are still in a library (revealed:
+       * public to everyone, whoever's library), not in exile. Only with `byController` and `keepChosen`.
+       */
+      readonly zone?: 'library';
     }
   /**
    * "Exile the top four cards of your library in a face-down pile, then exile the top four cards of your library in a face-up pile. An opponent chooses one of those piles. Put that
@@ -6885,9 +6895,26 @@ export type Effect =
        * "Each opponent reveals cards from the top of their library until they reveal a land card, then puts those cards into their graveyard" (issue 102, Consuming Aberration; CR 701.20,
        * 101.4): the effect is done for every player `from` names, in the order it names them, each with their own library. Only with `from`, `put` `graveyard` and `rest` `graveyard` (no
        * choice is asked, so each player's cards are moved together).
+       * Gift of Perfection (CR 701.20a, 101.4): or `put: 'none'` with `rest: 'stay'`: nothing is moved; the cards found, of every player, are what `moved` names afterwards and every card
+       * revealed is remembered for `bottomRevealed`.
        */
       readonly perPlayer?: true;
     }
+  /**
+   * "Then each opponent puts the other cards they revealed this way on the bottom of their library in a random order" (Gift of Perfection, CR 401.4, 701.20a, 608.2c): every card the `revealUntil`
+   * effects of this resolution revealed that is still in a library goes on the bottom of its owner's library, each player's cards in a random order from the seeded generator (CR 401.5), the
+   * players in turn order. A card that left its library since (the one that was assimilated) is a new object and is not one of them. Needs a `revealUntil` before it (`validateCard`).
+   */
+  | { readonly kind: 'bottomRevealed' }
+  /**
+   * "Assimilate that card" (keyword action of the Star Trek Borg cards; the reminder text is the rule: "To assimilate a card, put it onto the battlefield under your control with a +1/+1 counter. It's a Borg
+   * artifact creature and loses all other creature types."; for a permanent: "Gain control of it and put a +1/+1 counter on it. ..."): each object `what` names is assimilated by the controller of the
+   * effect, in the order named. A card in a graveyard, exile, hand or library is put onto the battlefield under their control with a +1/+1 counter (CR 110.2a, 122.6, 614.1c); a permanent on the
+   * battlefield is gained control of for good (CR 613.1b, 611.2a) and gets a +1/+1 counter (CR 122.1). Either one is then an artifact in addition to its other types and its creature types are
+   * replaced by Borg, for good (CR 613.1d, 205.1b, 205.3d; the types of other kinds, a land's among them, stay). Each remembers the source of the effect (`GameObject.assimilatedBy`, read by the
+   * `assimilatedWithThis` reference). Afterwards `moved` names the objects assimilated. An object that is no longer where it was is skipped (CR 608.2b); nothing does nothing.
+   */
+  | { readonly kind: 'assimilate'; readonly what: ObjectSelector }
   /**
    * "Look at the top N cards of your library, then put them back in any order": the controller
    * looks at the top `count` cards and puts all of them back on top in the order they choose. It is
