@@ -86,6 +86,18 @@ export function checkRedirectReplacement(r: Replacement, path: string, out: AstI
   }
   if (r?.kind !== 'redirectDamage') return false;
   if (typeof r.you !== 'boolean') issue(out, `${path}.you`, 'you is true or false');
+  if (r.to !== undefined) {
+    if (r.to !== 'attached')
+      issue(out, `${path}.to`, `unknown destination ${JSON.stringify(r.to)}`);
+    if (r.you !== true || r.permanents !== undefined) {
+      issue(
+        out,
+        path,
+        'a redirection to the attached permanent covers "you" alone: you true, no permanents',
+      );
+    }
+    return true;
+  }
   if (r.permanents === undefined) {
     if (r.you !== true) {
       issue(out, path, 'a redirection names at least one recipient: "you" or permanents');
@@ -144,11 +156,18 @@ export function checkRedirectStatic(s: StaticEffect, path: string, out: AstIssue
 /** What a face with a redirection must be (CR 614.9: damage is redirected to a creature, planeswalker or battle; the engine redirects to a creature). */
 export function redirectFaceIssues(face: CardFace, path: string, out: AstIssue[]): void {
   face.abilities.forEach((a, i) => {
-    if (
-      a?.kind === 'replacement' &&
-      a.replacement?.kind === 'redirectDamage' &&
-      !face.types.includes('creature')
-    ) {
+    if (a?.kind === 'replacement' && a.replacement?.kind === 'redirectDamage') {
+      if (a.replacement.to === 'attached') {
+        if (!face.subtypes.includes('Aura')) {
+          issue(
+            out,
+            `${path}.abilities[${i}].replacement`,
+            'a redirection to the attached permanent is the ability of an Aura (CR 303.4)',
+          );
+        }
+        return;
+      }
+      if (face.types.includes('creature')) return;
       issue(
         out,
         `${path}.abilities[${i}].replacement`,

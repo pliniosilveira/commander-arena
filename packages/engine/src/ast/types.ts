@@ -10535,7 +10535,11 @@ export type Replacement =
    * or is no longer a creature when the damage would be redirected (CR 614.9), and does not apply to damage dealt to this creature itself.
    * It gets one opportunity per damage event (CR 614.5), so two such creatures do not redirect forever, and it is one of the effects the
    * affected player orders (CR 616.1, `rules/damage-order.ts`). It is the ability of the permanent: lost with "loses all abilities".
-   * Redirecting to a creature controlled by another player is not covered. Only on a face that is a creature.
+   * Redirecting to a creature controlled by another player is not covered by the form above (only on a face that is a creature).
+   * `to: 'attached'` (Pariah, CR 614.9, 303.4): the ability of an Aura, "All damage that would be dealt to you is dealt to enchanted creature
+   * instead": the damage is dealt to the permanent the Aura is attached to, whoever controls it (the player it was dealt to is the controller of
+   * the Aura; the recipient is "you" alone), while that permanent is on the battlefield and a creature, planeswalker or battle (CR 614.9). Combat
+   * damage stays combat damage (CR 120.3). Several such Auras are ordered by the affected player (CR 616.1); each applies once (CR 614.5).
    */
   | {
       readonly kind: 'redirectDamage';
@@ -10543,6 +10547,8 @@ export type Replacement =
       readonly you: boolean;
       /** The other permanents among the recipients ("other permanents you control"): no zone, `controller: 'you'`. */
       readonly permanents?: ObjectFilter;
+      /** Absent: the damage is dealt to the permanent with the ability. `attached`: to the permanent it is attached to (an Aura; `you` only). */
+      readonly to?: 'attached';
     }
   /**
    * "If a red source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 2 instead."
