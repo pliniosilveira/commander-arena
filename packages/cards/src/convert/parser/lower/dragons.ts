@@ -68,6 +68,23 @@ export const EXILE_TOP: Lowering<IrClause, Effects> = {
       }
       if (blockedBottom.length > 0) return failure(clause, blockedBottom);
     }
+    // Nicol Bolas, the Arisen (CR 701.13, 401.1): "exile all but the bottom card of target player's library": the cards above the bottom one, of a target player's library.
+    const exceptBottom = arg(clause, 'exceptBottom');
+    if (exceptBottom !== undefined) {
+      const blockedExcept = missingFeatures(['ability:exileTopExceptBottom']);
+      if (
+        exceptBottom.kind !== 'flag' ||
+        faceDown !== undefined ||
+        bottom !== undefined ||
+        linked !== undefined ||
+        lookAt !== undefined ||
+        random !== undefined ||
+        from?.kind !== 'target'
+      ) {
+        return failure(clause);
+      }
+      if (blockedExcept.length > 0) return failure(clause, blockedExcept);
+    }
     ctx.exiled = 'top';
     ctx.exiledFaceDown = faceDown?.value === true;
     // Ugin, the Ineffable (CR 406.3): "exile the top card of your library face down and look at it": the controller looked at the card of their own library, with no link.
@@ -84,6 +101,7 @@ export const EXILE_TOP: Lowering<IrClause, Effects> = {
           ...(linked?.value === true ? { linked: true as const } : {}),
           ...(lookAt?.value === true ? { lookAt: true as const } : {}),
           ...(bottom?.value === true ? { bottom: true as const } : {}),
+          ...(exceptBottom?.value === true ? { exceptBottom: true as const } : {}),
         },
       ],
       rule: clause.rule,

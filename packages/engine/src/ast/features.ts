@@ -214,6 +214,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileTopRandomOpponent',
     // Arvinox, the Mind Flail (CR 401.1, 406.3): "Exile the bottom card of each opponent's library face down" (`exileTop.bottom`).
     'exileTopBottom',
+    // Nicol Bolas, the Arisen (CR 701.13, 401.1): "Exile all but the bottom card of target player's library" (`exileTop.exceptBottom`).
+    'exileTopExceptBottom',
     'mayPlayWhenCast',
     // Manifest dread (CR 701.62a): "Look at the top two cards of your library. Manifest one of them, then put the rest into your graveyard" (`lookAtTop` `take.to` `manifest`).
     'lookTakeManifest',
@@ -305,6 +307,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lookTakeAny',
     // "If any of those cards shares a card type with that spell" (`objectMatches` of `moved` with `any` and `sharesCardTypeWith`, CR 205.2a, 608.2c).
     'movedSharesTypeWithSpell',
+    // Liliana, Heretical Healer (CR 608.2c, 400.7j): "Exile ~, then return her to the battlefield transformed. If you do, ..." (`objectMatches.inZone` of `battlefield`).
+    'objectMatchesOnBattlefield',
     // Issue 103: "Return it to the command zone at the beginning of the next end step." (`delayedTrigger` of a `moveToZone` to the command zone).
     'delayedReturnToCommandZone',
     // Ahoy Mateys deck, group 3 (Zara): "Return that creature to its owner's hand at the beginning of the next end step" (a delayed `moveToZone` to the hand of the `moved` objects).
@@ -2805,6 +2809,8 @@ export const ABILITY_FEATURES = [
   'exileTopRandomOpponent',
   /** "Exile the bottom card of each opponent's library face down" (Arvinox, the Mind Flail, CR 401.1, 406.3): the engine's `exileTop.bottom`. */
   'exileTopBottom',
+  /** "Exile all but the bottom card of target player's library" (Nicol Bolas, the Arisen, CR 701.13, 401.1): the engine's `exileTop.exceptBottom`. */
+  'exileTopExceptBottom',
   /** "When you cast a spell this way, its owner loses life equal to its mana value" (The Ruinous Powers, CR 603.7): the engine's `mayPlay.whenCast`. */
   'mayPlayWhenCast',
   /** "Manifest dread" (CR 701.62a): the engine's `lookAtTop` with `take.to` `manifest`, one card of the top two put onto the battlefield face down and the rest into the graveyard. */
@@ -2897,6 +2903,8 @@ export const ABILITY_FEATURES = [
   'lookTakeAny',
   /** "If any of those cards shares a card type with that spell" (CR 205.2a, 608.2c): the engine's `objectMatches` of `moved` with `any`, its filter reading `sharesCardTypeWith` of the spell the trigger is about. */
   'movedSharesTypeWithSpell',
+  /** "Exile ~, then return her to the battlefield transformed. If you do, ..." (Liliana, Heretical Healer, CR 608.2c, 400.7j): the engine's `objectMatches` with `inZone` `battlefield`. */
+  'objectMatchesOnBattlefield',
   /** "Return it to the command zone at the beginning of the next end step" (issue 103, CR 603.7c, 903.9): a `delayedTrigger` of a `moveToZone` to the command zone of the `moved` commander. */
   'delayedReturnToCommandZone',
   /** "Return that creature to its owner's hand at the beginning of the next end step" (Zara, CR 603.7c, 108.3): a `delayedTrigger` of a `moveToZone` to the hand of the `moved` objects. */
@@ -4364,6 +4372,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   chooseRevealedHand: true,
   exileTopRandomOpponent: true,
   exileTopBottom: true,
+  exileTopExceptBottom: true,
   mayPlayWhenCast: true,
   lookTakeManifest: true,
   lookReorderFromPlayer: true,
@@ -4410,6 +4419,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   lookTakeAll: true,
   lookTakeAny: true,
   movedSharesTypeWithSpell: true,
+  objectMatchesOnBattlefield: true,
   delayedReturnToCommandZone: true,
   delayedReturnToHand: true,
   modeCost: true,

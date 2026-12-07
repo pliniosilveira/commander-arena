@@ -1001,6 +1001,8 @@ describe('unmatched abilities', () => {
       'effect.remove-counter-from-owned-exiled-card',
       'effect.deal-damage-to-its-controller',
       'effect.exile-top-each-library',
+      'effect.exile-all-but-bottom-card',
+      'effect.damage-back-to-self',
       'effect.cast-exiled-with-self',
       'effect.look-exile-top-each-opponent',
       'effect.may-play-exiled-with-self-free',

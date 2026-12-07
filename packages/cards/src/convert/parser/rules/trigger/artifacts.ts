@@ -370,9 +370,17 @@ export const TRIGGER_STATE_HAS = defineRule<IrTrigger>({
     '~ has 20 or more charge counters on it',
     // Dark Depths (CR 603.8, 122.1): the state is that the permanent has none.
     '~ has no ice counters on it',
+    // Garruk Relentless (CR 603.8, 122.1): "or fewer", and the pronoun of a person's name.
+    '~ has two or fewer loyalty counters on him',
+    '~ has two or fewer loyalty counters on her',
+    '~ has three or fewer charge counters on it',
   ],
   rejects: [
     '~ has twenty charge counters on it',
+    '~ has two or fewer loyalty counters on them',
+    '~ has two or fewer loyalty counters on him and her',
+    '~ has or fewer loyalty counters on him',
+    '~ has two or fewer loyalty counters on target planeswalker',
     '~ has twenty or more charge counters on target artifact',
     '~ has no charge counters on target artifact',
     '~ has no counters on it',
@@ -397,6 +405,19 @@ export const TRIGGER_STATE_HAS = defineRule<IrTrigger>({
             ([value, , counter]): HasCounters => ({
               counter,
               compare: { cmp: 'atLeast', value },
+            }),
+          ),
+          // Garruk Relentless (CR 603.8, 122.1; rules text unchecked): "~ has two or fewer loyalty counters on him", the pronoun of the card's name, "it" for a thing.
+          map(
+            sequence(
+              satisfy(quantity, (n) => n >= 1),
+              literal(' or fewer '),
+              pattern(/[+-]\d+\/[+-]\d+|[a-z]+/i),
+              pattern(/ counters on (?:it|him|her)(?![\p{L}\p{N}])/iu),
+            ),
+            ([value, , counter]): HasCounters => ({
+              counter,
+              compare: { cmp: 'atMost', value },
             }),
           ),
           // "~ has no ice counters on it" (Dark Depths, CR 603.8): at most none of that kind.

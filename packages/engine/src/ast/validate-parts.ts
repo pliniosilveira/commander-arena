@@ -7174,8 +7174,13 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
         );
       }
       // D-412: "If you put a Town card into your hand this way": the card is where the earlier instruction put it.
-      if (c.inZone !== undefined && c.inZone !== 'hand' && c.inZone !== 'exile') {
-        issue(out, `${path}.inZone`, "inZone is only 'hand' or 'exile'");
+      if (
+        c.inZone !== undefined &&
+        c.inZone !== 'hand' &&
+        c.inZone !== 'exile' &&
+        c.inZone !== 'battlefield'
+      ) {
+        issue(out, `${path}.inZone`, "inZone is only 'hand', 'exile' or 'battlefield'");
       }
       // Issue 159: "If at least one Zombie card is milled this way": any of the objects that were moved.
       if (c.any !== undefined && (c.any !== true || ofKind !== 'moved')) {

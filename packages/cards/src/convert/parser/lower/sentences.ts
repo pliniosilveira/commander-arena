@@ -2988,6 +2988,56 @@ function lowerIfDone(
   if (sentence.condition?.test.kind !== 'didPrevious' || sentence.reflexive === true) return null;
   const [clause, ...more] = before?.clauses ?? [];
   const [effect, ...rest] = previous?.effects ?? [];
+  // Liliana, Heretical Healer (CR 608.2c, 400.7j, 712.14a; rules text unchecked): "Exile ~, then return her to the battlefield transformed under her owner's control. If you do, create a
+  // 2/2 black Zombie creature token.": the flicker is an exile and the return of what it exiled, so "if you do" is whether the permanent is on the battlefield again (the object the return
+  // made, `moved`). Any other offer in either sentence is refused, never guessed.
+  if (
+    before !== undefined &&
+    clause?.verb === 'flicker' &&
+    more.length === 0 &&
+    effect?.kind === 'exile' &&
+    rest.length === 1 &&
+    rest[0]?.kind === 'moveToZone' &&
+    rest[0].objects.kind === 'moved' &&
+    rest[0].to === 'battlefield' &&
+    previous?.effects.length === 2
+  ) {
+    if (
+      clause.optional ||
+      clause.condition !== undefined ||
+      before.condition !== undefined ||
+      before.reflexive === true ||
+      sentence.instead === true ||
+      sentence.where !== undefined ||
+      sentence.clauses.some((c) => c.optional)
+    ) {
+      return refuse(sentence);
+    }
+    const blockedFlicker = missingFeatures([
+      'effect:conditional',
+      'condition:objectMatches',
+      'ability:objectMatchesOnBattlefield',
+    ]);
+    if (blockedFlicker.length > 0) return { ...refuse(sentence), needs: blockedFlicker };
+    const afterFlicker = lowerClauses(sentence.clauses, ctx);
+    if (!afterFlicker.ok) return afterFlicker;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'conditional',
+          condition: {
+            kind: 'objectMatches',
+            of: { kind: 'moved' },
+            filter: {},
+            inZone: 'battlefield',
+          },
+          effect: oneEffect(afterFlicker.value),
+        },
+      ],
+      rule: sentence.clauses[0]?.rule ?? sentence.rule,
+    };
+  }
   if (
     before === undefined ||
     clause === undefined ||

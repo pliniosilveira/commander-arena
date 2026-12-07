@@ -4043,6 +4043,12 @@ export type Effect =
        * (the last cards of it, the one at the very bottom last) and not the top ones. Not with `linked`, `lookAt` or `randomOpponent`.
        */
       readonly bottom?: true;
+      /**
+       * "Exile all but the bottom card of target player's library" (Nicol Bolas, the Arisen, CR 701.13, 401.1; rules text unchecked): the cards exiled are every card of each library `from` names
+       * except its bottom `count` cards (the last of the library), the top one first. A library with no more than `count` cards loses none. Not with `bottom`, `linked`, `lookAt`,
+       * `faceDown` or `randomOpponent`.
+       */
+      readonly exceptBottom?: true;
     }
   /**
    * "Each player exiles a card from their graveyard" (CR 701.13, 101.4, D-231): each player `players` names, in turn order starting with the active player, chooses a card
@@ -9652,12 +9658,13 @@ export type Condition =
    * that was cast, as it is on the stack or as it last was once it has left (its `manaValue` filter counts the X announced).
    * `inZone` (D-412, "If you put a Town card into your hand this way", CR 608.2c, 400.7j): the object must also be in that zone as it is now (or was, once it has
    * left): the card an earlier instruction put into the hand or exiled, not one that went anywhere else. Only in a `conditional` effect (a static ability does not read it).
+   * `battlefield` (Liliana, Heretical Healer, CR 608.2c, 400.7j, 712.14a; rules text unchecked): "Exile ~, then return her to the battlefield transformed. If you do, ...": the permanent the return made, which is on the battlefield.
    */
   | {
       readonly kind: 'objectMatches';
       readonly of: ObjectRef;
       readonly filter: ObjectFilter;
-      readonly inZone?: 'hand' | 'exile';
+      readonly inZone?: 'hand' | 'exile' | 'battlefield';
       /**
        * "If at least one Zombie card is milled this way" (issue 159, CR 608.2c, 400.7j): with `of: moved`, true when any of the objects the instruction before it
        * moved matches the filter, not only the first. Only with the `moved` reference. The filter may say `sharesCardTypeWith: 'triggerSubject'` in the effect of a trigger about a cast

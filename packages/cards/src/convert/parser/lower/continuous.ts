@@ -754,6 +754,27 @@ export const DELAYED_RETURN: Lowering<IrClause, Effects> = {
     const to = arg(clause, 'to');
     if (what?.kind !== 'noun' || to?.kind !== 'zoneSpec') return failure(clause);
     if (to.zone !== 'battlefield' || to.whose === undefined) return failure(clause);
+    // Liliana, Defiant Necromancer (CR 603.7, 603.7c, 603.10a, 400.7, 110.2; rules text unchecked): "Whenever a creature dies, return it to the battlefield under your control at the
+    // beginning of the next end step": "it" is the card the creature of the trigger became, the first and only instruction of a dies trigger (as `delayedReturnToBattlefield` says it of "that card").
+    if (what.det === 'triggerSubject') {
+      if (!ctx.diesTrigger || ctx.lowered > 0 || to.tapped === true) return failure(clause);
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'delayedTrigger',
+            at: { step: 'endStep', whose: 'each' },
+            effect: {
+              kind: 'moveToZone',
+              objects: { kind: 'triggerCard' },
+              to: 'battlefield',
+              controller: to.whose,
+            },
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     if (what.det !== 'anaphor' || what.ref === undefined || what.ref !== ctx.exiledRef) {
       return failure(clause);
     }

@@ -79,6 +79,24 @@ export function checkDragonsEffect(
           );
         }
       }
+      if (e.exceptBottom !== undefined) {
+        if (e.exceptBottom !== true) {
+          issue(out, `${path}.exceptBottom`, 'exceptBottom must be true when present');
+        }
+        if (
+          e.bottom === true ||
+          e.linked === true ||
+          e.lookAt === true ||
+          e.faceDown === true ||
+          e.randomOpponent === true
+        ) {
+          issue(
+            out,
+            `${path}.exceptBottom`,
+            'all but the bottom cards are exiled without bottom, linked, lookAt, faceDown or randomOpponent',
+          );
+        }
+      }
       if (e.lookAt !== undefined) {
         if (e.lookAt !== true) issue(out, `${path}.lookAt`, 'lookAt must be true when present');
         // Ugin, the Ineffable (CR 406.3): "exile the top card of your library face down and look at it": face down, from the controller's own library, with no link.
