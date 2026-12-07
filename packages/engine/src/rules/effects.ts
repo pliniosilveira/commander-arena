@@ -182,7 +182,12 @@ import { runPileSeparate, startPileSeparate } from './pile-separate';
 import { runYouCantAttackPlayers, runYouCantSacrifice } from './player-bans';
 import { runGrantCastAsThoughFlash } from './player-flash';
 import { runGrantPlayerHexproof } from './player-hexproof';
-import { runPlayerCantCast, runPlayerLock, runPlayerProtectionFromChosen } from './player-lock';
+import {
+  runNoMaxHandSizeUntilNextTurn,
+  runPlayerCantCast,
+  runPlayerLock,
+  runPlayerProtectionFromChosen,
+} from './player-lock';
 import { runGrantPlayerManaAbility } from './player-mana';
 import { runPopulate } from './populate';
 import { becomePrepared, prepareCardOf } from './prepare';
@@ -4580,6 +4585,10 @@ function runEffect(
         patchSeat(stamped, res.controller, { noMaximumHandSize: true, noMaximumHandSizeAt: at }),
       );
     }
+
+    case 'noMaxHandSizeUntilYourNextTurn':
+      // CR 402.2, 611.2a, 500.1: no maximum hand size until the controller's next turn begins (`rules/player-lock.ts`).
+      return runNoMaxHandSizeUntilNextTurn(state, res.controller);
 
     case 'gainEnergy': {
       // CR 107.14, 122.1 (D-209): "You get {E}{E}": the player puts that many energy counters on themselves, as replacement effects change the number (`rules/energy.ts`).

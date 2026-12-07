@@ -395,6 +395,8 @@ const TRAILING_UNLESS_CONDITIONS = [
   'condition.attacked-with-creatures',
   // Wonderscape Sage (CR 602.2b, 205.3i): "Then discard a card unless that land had a nonbasic land type." in the body of an activated ability whose cost returns a land.
   'condition.returned-land-had-nonbasic-land-type',
+  // Anthropological Mission (CR 122.1, 608.2c): "Then discard a card unless ~ has three or more quest counters on it." after a draw, in a trigger's body.
+  'condition.this-counter-count',
 ] as const;
 
 /**

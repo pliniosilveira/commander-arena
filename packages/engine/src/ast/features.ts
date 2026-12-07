@@ -463,6 +463,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'increaseSpeed',
     // "You have no maximum hand size for the rest of the game" (CR 402.2).
     'noMaxHandSizeForGame',
+    // "You have no maximum hand size until your next turn" (CR 402.2, 611.2a, 500.1).
+    'noMaxHandSizeUntilYourNextTurn',
     'connive',
     // D-213: "for each creature target player controls, create a token that's a copy of that creature, except ..." (`createCopies`).
     'createCopies',
@@ -4380,6 +4382,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   givePoison: true,
   increaseSpeed: true,
   noMaxHandSizeForGame: true,
+  noMaxHandSizeUntilYourNextTurn: true,
   connive: true,
   createCopies: true,
   playersMay: true,

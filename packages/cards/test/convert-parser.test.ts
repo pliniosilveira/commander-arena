@@ -1237,6 +1237,7 @@ describe('unmatched abilities', () => {
       'effect.return-those-cards-owners-control',
       'effect.return-up-to-x-exiled-with-to-hands',
       'effect.no-max-hand-size-game',
+      'effect.no-max-hand-size-until-next-turn',
       'effect.require-attack-source',
       'effect.require-attack-player',
       'effect.reveal-top-duel',

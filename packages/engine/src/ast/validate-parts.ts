@@ -12293,6 +12293,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'shuffle':
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       break;
+    case 'noMaxHandSizeUntilYourNextTurn':
     case 'noMaxHandSizeForGame':
       // CR 402.2: no parameters; it is the controller's.
       break;

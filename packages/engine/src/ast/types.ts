@@ -5535,6 +5535,12 @@ export type Effect =
    */
   | { readonly kind: 'noMaxHandSizeForGame' }
   /**
+   * "You have no maximum hand size until your next turn" (CR 402.2, 514.1, 611.2a, 500.1): the controller of the effect has no maximum hand size until their next turn begins (the turn
+   * the effect resolves in is not counted), so a cleanup step in between makes them discard nothing. A continuous effect on the player (`playerNoMaxHandSize`), ordered by timestamp
+   * with a permanent's "Your maximum hand size is ..." (CR 613.7, 613.11).
+   */
+  | { readonly kind: 'noMaxHandSizeUntilYourNextTurn' }
+  /**
    * "Up to one target creature you control connives" (CR 701.50a, 701.50b, D-209): each creature the selector names that is still on the battlefield: its
    * controller draws a card, then discards a card (their choice); if the card discarded is a nonland card, they put a +1/+1 counter on it. A creature that left is
    * not conniving (nothing happens: the engine reads no last-known controller of it).
