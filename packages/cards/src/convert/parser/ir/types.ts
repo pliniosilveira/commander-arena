@@ -1565,6 +1565,8 @@ export interface IrManaSpec extends IrNode {
         readonly kind: 'couldProduce';
         readonly whose: 'you' | 'opponent';
         readonly anyType: boolean;
+        /** "a Gate you control could produce": only the lands of this land subtype; left out for "a land". */
+        readonly subtype?: string;
       }
     /**
      * "three mana of that type" (Incubation Druid, CR 106.7, 605.3b): `count` mana of the one type the sentence before chose ("one mana of any type that a land you control could

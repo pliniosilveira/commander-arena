@@ -1701,7 +1701,11 @@ export function lowerMana(spec: IrManaSpec): ManaProduction | null {
       // CR 106.7: the permanents are the lands of one player; "any type" keeps colorless.
       return {
         kind: 'couldProduce',
-        lands: { types: ['land'], controller: spec.what.whose === 'you' ? 'you' : 'opponent' },
+        lands: {
+          types: ['land'],
+          ...(spec.what.subtype === undefined ? {} : { subtypes: [spec.what.subtype] }),
+          controller: spec.what.whose === 'you' ? 'you' : 'opponent',
+        },
         ...(spec.what.anyType ? { anyType: true } : {}),
       };
   }
