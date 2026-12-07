@@ -1,13 +1,7 @@
 // Death Toll deck: the delirium ability of Winter, Cynical Opportunist, read through the whole pipeline: "At the beginning of your end step, you may exile any number of cards from your
 // graveyard with four or more card types among them. If you do, put a permanent card from among them onto the battlefield with a finality counter on it." The line is the real Oracle
 // text; the near misses are what the grammar must not read. The engine runs what is lowered in convert-grammar-engine-death-toll-winter.test.ts (CR 205.2a, 608.2c, 608.2d, 122.6).
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { DECLARED_NEEDS } from '../src/convert/parser/index';
 import { BLOCKED } from './blocked-features';

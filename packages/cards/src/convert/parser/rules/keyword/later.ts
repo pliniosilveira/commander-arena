@@ -275,17 +275,23 @@ export const KEYWORD_HARMONIZE = defineRule<readonly IrKeyword[]>({
 });
 
 /**
- * `keyword.disturb`: "Disturb {2}{W}{U}" (CR 702.146a: "You may cast this card from your graveyard transformed by paying its disturb cost rather than paying its mana cost"; rules text
- * unchecked). The line is the cost and nothing else: the cast from the graveyard as the back face and the exile of the spell as it would be put into a graveyard are the engine's. The
- * cost is a plain mana cost without {X}; a hybrid symbol, a non-mana cost or any other word with it is not read. The reminder text in parentheses is dropped before the line is read.
- * Only the front face of a transforming double-faced card can have it, which `validateCard` checks.
+ * `keyword.disturb`: "Disturb {1}{W}" (CR 702.146a: "You may cast this card transformed from your graveyard by paying [cost] rather than paying its mana cost"; Lunarch Veteran // Luminous
+ * Phantom, issue 839; the rules text was not available to check the number). The line is the cost and nothing else: the cast from the graveyard with the back face up and the transformed
+ * permanent that results are the engine's (`rules/legality.ts`, the alternative cost `disturb`), and the exile of a spell or permanent that would go to a graveyard is the replacement
+ * text of the back face. The cost is a plain mana cost without {X}; a hybrid symbol, a non-mana cost or any other word with it is not read. The reminder text in parentheses is dropped before
+ * the line is read.
  */
 export const KEYWORD_DISTURB = defineRule<readonly IrKeyword[]>({
   id: 'keyword.disturb',
   family: 'keyword',
   leading: ['disturb'],
-  cites: ['CR 702.146a (Disturb)', 'CR 118.9 (Alternative Costs)', 'CR 601.2b (Casting Spells)'],
-  examples: ['Disturb {2}{W}{U}', 'Disturb {1}{W}', 'disturb {3}{B}'],
+  cites: [
+    'CR 702.146a (Disturb)',
+    'CR 118.9 (Alternative Costs)',
+    'CR 712.11 (Double-Faced Cards)',
+    'CR 601.2b (Casting Spells)',
+  ],
+  examples: ['Disturb {1}{W}', 'Disturb {2}{U}{U}', 'Disturb {3}{R}', 'disturb {B}'],
   rejects: [
     'Disturb',
     'Disturb {W/U}',
@@ -295,11 +301,12 @@ export const KEYWORD_DISTURB = defineRule<readonly IrKeyword[]>({
     'Disturb {1}{W}.',
     'Disturb {1}{W}, disturb {W}',
     'Disturb {1}{W}, flying',
+    'Disturb {1}{W} {1}',
     'Disturbs {1}{W}',
     'Disturbed {1}{W}',
     'Flashback {1}{W}',
   ],
-  parse: altCostKeyword('keyword.disturb', 'disturb', false),
+  parse: altCostKeyword('keyword.disturb', 'disturb'),
 });
 
 /**

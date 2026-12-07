@@ -1,13 +1,7 @@
 // Hate Mirage (issue 156): "Choose up to two target creatures you don't control. For each of those creatures, create a token that's a copy of that creature. Those tokens gain haste.
 // Exile them at the beginning of the next end step." The first line is the real Oracle text of the acceptance card of the golden corpus read through the whole pipeline; the others are
 // SYNTHETIC siblings and the near misses the grammar must not read. The engine runs what is lowered in packages/engine/test/scenario-xx-hate-mirage.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { BLOCKED } from './blocked-features';
 import { dropped, read, readAll, withoutFeature } from './parser-p5-helpers';

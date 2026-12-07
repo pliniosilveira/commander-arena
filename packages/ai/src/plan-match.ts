@@ -158,7 +158,8 @@ export function planAttack(
   step: PlanStep,
   cast: ReadonlyMap<string, CastRecord>,
 ): Action | null {
-  if (d.attackCosts !== undefined || d.maxAttackers !== undefined) return null;
+  if (d.attackCosts !== undefined || d.maxAttackers !== undefined || d.attackLimits !== undefined)
+    return null;
   const attacks: { attacker: (typeof d.candidates)[number]['attacker']; target: AttackTarget }[] =
     [];
   for (const a of step.attacks) {

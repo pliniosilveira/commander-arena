@@ -193,12 +193,6 @@ export function alternativeOfStack(
   return stack?.alt;
 }
 
-/** The front face of the card behind a spell object, or null (CR 702.146a: the disturb cost is printed there). */
-function frontFaceOfSpell(state: GameState, spell: GameObject): CardFace | null {
-  const card = printedCard(spell);
-  return card === null ? null : (definitionOf(state, card).faces[0] ?? null);
-}
-
 /** The face of a spell object, or null. */
 function faceOfSpell(state: GameState, spell: GameObject): CardFace | null {
   const card = printedCard(spell);
@@ -451,6 +445,11 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     alternative === 'miracle' && namedAlternativeCostOf(face, 'miracle') === null
       ? (spell.stack?.miracleGrant ?? spell.miracleGrant ?? null)
       : null;
+  // CR 702.146a (Disturb): the cost is on the front face; the spell cast is the back face.
+  const costFace =
+    alternative === 'disturb' && spell.card !== null
+      ? (definitionOf(state, printedCard(spell) ?? spell.card).faces[0] ?? null)
+      : face;
   const named =
     alternative === 'escape'
       ? (escapeCost?.cost ?? null)
@@ -460,11 +459,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
         : isNamedAlternative(alternative)
           ? ((alternative === 'madness'
               ? madnessCostOfFace(face)
-              : namedAlternativeCostOf(
-                  // CR 702.146a (Disturb): the cost is printed on the front face of the card; the spell is its back face.
-                  alternative === 'disturb' ? frontFaceOfSpell(state, spell) : face,
-                  alternative,
-                )) ??
+              : namedAlternativeCostOf(costFace, alternative)) ??
             // CR 702.74a, 118.9: the evoke cost a static ability gave the spell as it was cast (rules/alt-cost-grant.ts).
             (alternative === 'evoke'
               ? (grantedEvokeOf(state, seat, spell, zone)?.cost ?? null)
@@ -1157,7 +1152,10 @@ export function alternativeCostsOf(state: GameState, obj: GameObject): Alternati
     if (!isNamedAlternative(alt.kind) || alt.kind === 'madness' || alt.kind === 'miracle') continue;
     // Where each is cast from: escape from a graveyard, foretell from exile, the others from a hand or a command zone.
     const home =
-      alt.kind === 'escape' || alt.kind === 'harmonize' || alt.kind === 'sacrificeFromGraveyard'
+      alt.kind === 'escape' ||
+      alt.kind === 'harmonize' ||
+      alt.kind === 'disturb' ||
+      alt.kind === 'sacrificeFromGraveyard'
         ? 'graveyard'
         : alt.kind === 'foretell'
           ? 'exile'

@@ -296,8 +296,10 @@ export type Amount =
    * card types. The filter names a zone other than the battlefield and the stack ("cards in your graveyard": `zone: 'graveyard'`, `controller: 'you'` for the graveyard of the
    * controller of the ability) and reads no power, toughness, combat or source: the types are those of the cards as they are there, read as the effect runs or the condition
    * is read (an `amountIs` condition, so as an intervening "if" it is read when the event happens and again as the ability resolves).
+   * `also` (Happily Ever After, "card types among permanents you control and/or cards in your graveyard"): a second filter whose objects, in the zone it names (the battlefield or
+   * another zone, never the stack), add their types to the same set, each type still counted once. Not in a static ability's condition or count (CR 613.8: battlefield types move with layer 4).
    */
-  | { readonly kind: 'cardTypesAmong'; readonly filter: ObjectFilter }
+  | { readonly kind: 'cardTypesAmong'; readonly filter: ObjectFilter; readonly also?: ObjectFilter }
   /**
    * "The number of different mana values among instant and sorcery cards in your graveyard" (Eris, Roar of the Storm, issue 121, CR 202.3): how many distinct mana values the objects
    * `filter` matches have between them, each counted once however many cards have it (a card with no mana cost has mana value 0, CR 202.1b). The filter names a zone other than the
@@ -709,6 +711,8 @@ export type ThisWayKind =
   // Occult Epiphany (CR 205.2a, 608.2c): "for each card type among cards discarded this way": how many different card types the cards `discard` effects discarded have.
   | 'discardedTypeCount'
   | 'playersDrew'
+  // Kynaios and Tiro of Meletis (CR 101.4, 608.2d): the players whose card an `eachPlayerMayPutFromHand` of this resolution put onto the battlefield.
+  | 'playersPut'
   // Communal Brewing (CR 121.1, 608.2c): "for each card drawn this way": the cards the `draw` effects of this resolution really drew, whoever drew them (a card a replacement drew instead of is not counted).
   | 'cardsDrawn'
   // Audacious Reshapers (CR 701.20a, 608.2c): "damage equal to the number of cards revealed this way": the cards the `revealUntil` effects of this resolution revealed, the card found included.
@@ -2077,8 +2081,13 @@ export type PlayerSelector =
    */
   | {
       readonly kind: 'actedThisWay';
-      readonly act: 'drew' | 'searched';
+      readonly act: 'drew' | 'searched' | 'put';
       readonly of?: PlayerSelector;
+      /**
+       * "Each opponent who didn't" (Kynaios and Tiro of Meletis; CR 101.4, 608.2d): instead the players of `of` (required) who did not do `act`, still in the game, in the order CR 101.4
+       * gives. With `act` `put` these are the players who put no card onto the battlefield to the `eachPlayerMayPutFromHand` effects of this resolution, whether they chose none or had none.
+       */
+      readonly didnt?: true;
     }
   /**
    * "Each player this creature attacked this turn" (D-269, CR 508.6): the players the creature the ability belongs to was declared as an attacker
@@ -2740,6 +2749,7 @@ export type NamedAlternativeKind =
   | 'freerunning'
   | 'escape'
   | 'harmonize'
+  // CR 702.146a (Disturb): the card is cast transformed from its owner's graveyard; the cost is read from the front face (the cast face is the back face).
   | 'disturb'
   | 'madness'
   | 'miracle'
@@ -3208,6 +3218,12 @@ export interface ChooseSelector {
    */
   readonly minCardTypes?: number;
   /**
+   * "Return any number of permanent cards with different names from your graveyard to the battlefield" (Eerie Ultimatum, CR 201.2b, 608.2d): no two of the cards chosen have the same name
+   * (the names the cards have in the graveyard). The player chooses none or any number of the candidates (`count` is left out) and the cards chosen move together. Only with `anyNumber` and
+   * `optional`, for a `moveToZone` of cards chosen from the graveyard; not with `minCardTypes`.
+   */
+  readonly differentNames?: true;
+  /**
    * "Look at defending player's hand. You may put a creature card from it onto the battlefield" (CR 608.2d, 400.1, 402.3): the candidates are the matching cards in the hand of the
    * player this selector names (one player), not in the hand of the chooser; the chooser still makes the choice. Only for `moveToZone` onto the battlefield, with `filter.zone` `hand`,
    * and no `fromMoved` or `alsoGraveyard`. The chooser sees only the cards they can choose (`docs/ROADMAP.md`).
@@ -3488,6 +3504,13 @@ export type Effect =
        */
       readonly cost?: readonly Cost[];
     }
+  /**
+   * "You may cast a copy of it from exile without paying its mana cost" for a card that is named by its card, not by an object (Paradigm, `rules/paradigm.ts`; CR 707.12, 608.2g, 704.5e):
+   * the copy of the card `card` is made in exile for the controller of the effect, wherever the card is now (a delayed ability is about the card, and the copy is made even if the card
+   * has left exile since), and the controller may cast it without paying its mana cost, once, as `copyCardAndCast` lets them. A copy that is not cast ceases to exist (CR 704.5e).
+   * Engine-only: `validateCard` refuses it in card data.
+   */
+  | { readonly kind: 'copyCardByIdAndCast'; readonly card: CardId }
   /**
    * "Choose target creature with a counter on it. When that creature dies this turn, return that card to its owner's hand." (CR 603.7, 603.7c, 603.7d, 603.10a, 700.4, 514.2, Together
    * Forever): for each permanent `objects` names as the effect resolves, a delayed triggered ability of the controller of the spell or ability, created as it resolves, that triggers when
@@ -4078,6 +4101,18 @@ export type Effect =
       readonly filter?: ObjectFilter;
     }
   /**
+   * "Each player may put a land card from their hand onto the battlefield" (Kynaios and Tiro of Meletis; CR 101.4, 608.2d, 614.12, 603.6a): each player `players` names, in the order of
+   * CR 101.4, may choose a card of their own hand that `filter` matches (a `chooseCards` decision of purpose `move`, none allowed; nothing is asked of a player with no such card), without
+   * the others seeing it; once the last has chosen, all the cards chosen enter the battlefield together, each under its owner's control (`tapped` when the text says so). The players whose
+   * card entered are what `actedThisWay` `put` reads, and `thisWay` `playersPut` counts them. `filter` has `zone` `hand` and no owner; a controller of `you` only says "their hand".
+   */
+  | {
+      readonly kind: 'eachPlayerMayPutFromHand';
+      readonly players: PlayerSelector;
+      readonly filter: ObjectFilter;
+      readonly tapped?: true;
+    }
+  /**
    * "Starting with the next opponent in turn order, each opponent chooses a creature card in your graveyard that hasn't been chosen. Return each card chosen this way to the
    * battlefield under your control." (Rejoin the Fight; CR 101.4, 608.2d, 404.1, 110.2a): each opponent of the controller still in the game, in turn order beginning with the one
    * after the controller, chooses one card of the controller's graveyard that `filter` matches and no opponent chose before (a `chooseCards` decision of purpose `move`, nothing
@@ -4133,6 +4168,12 @@ export type Effect =
   | {
       readonly kind: 'sparePermanents';
       readonly types: readonly CardType[];
+      /**
+       * "For each player, choose a creature that player controls. Each player sacrifices all creatures they control not chosen this way." (The Eternal Wanderer; CR 608.2d, 701.21a):
+       * the controller of the effect chooses for every player (not with `own`), and only the permanents of the card types `types` names are sacrificed when they are not chosen;
+       * the other permanents, lands included, stay.
+       */
+      readonly typesOnly?: true;
       /**
        * "Each opponent chooses a permanent they control of each permanent type and sacrifices the rest." (Liliana, Dreadhorde General; CR 608.2d, 701.21a, 101.4,
        * D-484): each player `players` names (`eachPlayer` or `eachOpponent`; the active player first) makes the choices for their own permanents, one of each type of
@@ -4989,7 +5030,15 @@ export type Effect =
        * after the ability is created, found as it is created (this turn's postcombat main phase when it is created before it, otherwise the precombat main phase of
        * the controller's next turn); `whose` is then `you`.
        */
-      readonly at: { readonly step: TriggerStep | 'nextMain'; readonly whose: 'you' | 'each' };
+      readonly at: {
+        readonly step: TriggerStep | 'nextMain';
+        /**
+         * `owner` (CR 603.7, 603.7c, The Eternal Wanderer: "Return that card to the battlefield under its owner's control at the beginning of that player's next end step"): only with a
+         * `moveToZone` of `moved` onto the battlefield at the `endStep`; one delayed ability for each card the exile before it moved, waiting for the end step of that card's owner
+         * (`DelayedTrigger.turnOf`, fixed as the ability is created). This turn's end step counts when the owner is the active player (it has not begun, CR 603.7a).
+         */
+        readonly whose: 'you' | 'each' | 'owner';
+      };
       readonly effect: Effect;
     }
   /**
@@ -5703,6 +5752,12 @@ export type Effect =
    * discard nothing. Not a static ability: it works for the player, not a permanent, and does not end when a permanent leaves. No event; it stays in `SeatState.noMaximumHandSize`.
    */
   | { readonly kind: 'noMaxHandSizeForGame' }
+  /**
+   * "You have no maximum hand size until your next turn" (CR 402.2, 514.1, 611.2a, 500.1): the controller of the effect has no maximum hand size until their next turn begins (the turn
+   * the effect resolves in is not counted), so a cleanup step in between makes them discard nothing. A continuous effect on the player (`playerNoMaxHandSize`), ordered by timestamp
+   * with a permanent's "Your maximum hand size is ..." (CR 613.7, 613.11).
+   */
+  | { readonly kind: 'noMaxHandSizeUntilYourNextTurn' }
   /**
    * "Up to one target creature you control connives" (CR 701.50a, 701.50b, D-209): each creature the selector names that is still on the battlefield: its
    * controller draws a card, then discards a card (their choice); if the card discarded is a nonland card, they put a +1/+1 counter on it. A creature that left is
@@ -7020,7 +7075,9 @@ export type Effect =
       /**
        * `stay` ("then shuffle the rest into your library", CR 701.24): the cards revealed that were not put anywhere are not moved by this effect; they stay in the library, for the
        * `shuffle` effect after it to place. `bottomChosen` (issue 81, Proteus Staff: "the rest on the bottom of their library in any order", CR 401.4): the player whose library it is chooses the order
-       * they go on the bottom in (`rules/arrange.ts`). Without it they go to the bottom in a random order (CR 401.5).
+       * they go on the bottom in (`rules/arrange.ts`). Without it they go to the bottom in a random order (CR 401.5). `graveyard` (Consuming Aberration, with `put: 'graveyard'`;
+       * Curse of Unbinding, CR 701.20a, 404.1: "Put that card onto the battlefield under your control. That player puts the rest of the revealed cards into their graveyard", with any `put` but
+       * `none`): every card revealed that was not found goes to its owner's graveyard.
        */
       readonly rest?: 'stay' | 'bottomChosen' | 'graveyard';
       /**
@@ -8392,6 +8449,16 @@ export type Trigger =
       readonly counter: string;
     }
   /**
+   * "Whenever one or more time counters are removed from this enchantment" (Regenerations Restored, CR 122.1, 603.2): once each time an instance of removing counters takes counters of kind
+   * `counter` (any kind when left out) off the permanent the ability belongs to, however many it takes and whoever removes them (the Vanishing upkeep ability included). The permanent is
+   * on the battlefield when the ability is put on the stack; one that has left has no ability to trigger.
+   */
+  | {
+      readonly kind: 'countersRemoved';
+      readonly what: { readonly kind: 'this' };
+      readonly counter?: string;
+    }
+  /**
    * "Whenever you attack" (`atLeast` 1, D-187), "Whenever you attack with two or more creatures", "whenever another player attacks with two or more creatures" (CR 508.1, 603.2, D-149):
    * once when a player declares attackers and at least `atLeast` of the creatures declared match `what` (all of them when it is left
    * out). `who` is the attacking player, relative to the controller of this ability: `you` or `opponent` ("another player"). The creatures
@@ -9172,6 +9239,13 @@ export type Keyword =
    * A copy of the spell is not a card and is not encoded. Multiple instances are redundant.
    */
   | { readonly kind: 'cipher' }
+  /**
+   * Paradigm (CR number unchecked: the CR text was not available): "Then exile this spell. After you first resolve a spell with this name, you may cast a copy of it from exile without
+   * paying its mana cost at the beginning of each of your first main phases." A static ability of an instant or a sorcery that works while the spell is on the stack: as it resolves
+   * (not when it is countered or fizzles) the card is exiled instead of going to the graveyard, and the first time a spell with its name resolves for its controller the engine creates
+   * the delayed triggered ability (`rules/paradigm.ts`), which lasts the rest of the game whatever becomes of the card. Multiple instances are redundant.
+   */
+  | { readonly kind: 'paradigm' }
   /**
    * CR 702.56a (Replicate, D-129): "Replicate [cost]" means "As an additional cost to cast this spell, you may pay
    * [cost] any number of times" and "When you cast this spell, if a replicate cost was paid for it, copy it for each
@@ -9991,6 +10065,12 @@ export type Condition =
    */
   | { readonly kind: 'castFromZone'; readonly zone: Zone }
   /**
+   * "If you've cast another spell named ~ this game" (CR 601.2i, 400.7; Approach of the Second Sun): the controller has cast a spell with the source's name, other than the source itself,
+   * at any time this game (`GameState.spellsCastThisGame`). Another object: the same card cast on a later turn counts, a copy of a spell is not cast and never does (CR 707.10), and a spell
+   * that was countered or has left the stack still counts. Read in the effect of the spell itself.
+   */
+  | { readonly kind: 'castAnotherSameNameThisGame' }
+  /**
    * "When this creature enters, if you cast it, ..." (CR 601.2a, 603.4): the source, a permanent that has just entered (or what it was as it left), came from a spell that
    * was cast (from any zone), not from an effect that put it onto the battlefield and not from a copy of a spell. The intervening "if" of an enters trigger of the permanent itself,
    * or (with `from`) the "if" of an instruction of that trigger's effect, read as it resolves (CR 608.2c).
@@ -10474,17 +10554,17 @@ export type Replacement =
    * a library, the stack): it is exiled instead, with one `counter` counter on it, so a creature never dies. It is the ability of a permanent on the battlefield, lost with "loses all abilities".
    * When several apply to one card the oldest permanent's is used and no choice is offered (CR 616.1, see `docs/ROADMAP.md`).
    */
+  /**
+   * "If ~ would be put into a graveyard from anywhere, exile it instead." (Luminous Phantom, issue 839; CR 614.1a, 614.6, 400.3): the replacement effect of the object itself, which
+   * works in every zone where the object has the face with the ability up (the battlefield, the stack): wherever it would go to a graveyard, it is exiled. A permanent that lost its
+   * abilities no longer has it (CR 614.6: it works only while the object has the ability).
+   */
+  | { readonly kind: 'exileInsteadOfGraveyard' }
   | {
       readonly kind: 'exileInsteadOfOpponentGraveyard';
       /** The counter the card is exiled with ("with a void counter on it"). */
       readonly counter: string;
     }
-  /**
-   * "If ~ would be put into a graveyard from anywhere, exile it instead." (Dennick, Pious Apparition; CR 614.1a, 614.6): a replacement effect of the permanent itself, read as it is put into
-   * a graveyard from the battlefield (whether it dies, is sacrificed or is put there by an effect): it is exiled instead, so it never dies. It works only on the battlefield (the permanent
-   * is the only place a face with it exists, CR 614.6), is lost with "loses all abilities", and applies to the permanent alone.
-   */
-  | { readonly kind: 'exileSelfInsteadOfGraveyard' }
   | {
       readonly kind: 'wouldDie';
       readonly what: ObjectFilter;
@@ -10803,7 +10883,11 @@ export type Replacement =
    * or is no longer a creature when the damage would be redirected (CR 614.9), and does not apply to damage dealt to this creature itself.
    * It gets one opportunity per damage event (CR 614.5), so two such creatures do not redirect forever, and it is one of the effects the
    * affected player orders (CR 616.1, `rules/damage-order.ts`). It is the ability of the permanent: lost with "loses all abilities".
-   * Redirecting to a creature controlled by another player is not covered. Only on a face that is a creature.
+   * Redirecting to a creature controlled by another player is not covered by the form above (only on a face that is a creature).
+   * `to: 'attached'` (Pariah, CR 614.9, 303.4): the ability of an Aura, "All damage that would be dealt to you is dealt to enchanted creature
+   * instead": the damage is dealt to the permanent the Aura is attached to, whoever controls it (the player it was dealt to is the controller of
+   * the Aura; the recipient is "you" alone), while that permanent is on the battlefield and a creature, planeswalker or battle (CR 614.9). Combat
+   * damage stays combat damage (CR 120.3). Several such Auras are ordered by the affected player (CR 616.1); each applies once (CR 614.5).
    */
   | {
       readonly kind: 'redirectDamage';
@@ -10811,6 +10895,8 @@ export type Replacement =
       readonly you: boolean;
       /** The other permanents among the recipients ("other permanents you control"): no zone, `controller: 'you'`. */
       readonly permanents?: ObjectFilter;
+      /** Absent: the damage is dealt to the permanent with the ability. `attached`: to the permanent it is attached to (an Aura; `you` only). */
+      readonly to?: 'attached';
     }
   /**
    * "If a red source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 2 instead."
@@ -11832,11 +11918,14 @@ export type StaticEffect =
    * ability, no more than `max` creatures can be declared as attackers (`attack`: by the attacking player, in one declaration) or as blockers (`block`: by all the defending players
    * together, in one combat) in a combat. It is a restriction: a declaration with more is illegal, and a requirement ("attacks each combat if able") is obeyed as far as the restriction
    * lets it be (CR 508.1d). Several such abilities give the least `max`. Read from the abilities of the permanents on the battlefield after the layers.
+   * With `against: 'this'` ("No more than one creature can attack The Eternal Wanderer each combat", `what` is `attack`) the limit counts only the creatures declared as attacking the
+   * permanent that has the ability, not those attacking a player or another permanent; it is a limit of its own (`attackLimitsAgainst`), several on one permanent give the least.
    */
   | {
       readonly kind: 'combatCreatureLimit';
       readonly what: 'attack' | 'block';
       readonly max: number;
+      readonly against?: 'this';
     }
   | { readonly kind: 'drawLimit'; readonly who: 'opponents' | 'players'; readonly max: number }
   /**

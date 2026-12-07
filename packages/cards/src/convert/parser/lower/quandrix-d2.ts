@@ -220,6 +220,39 @@ const REVEAL_UNTIL_PUTS_OWN: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "That player reveals cards from the top of their library until they reveal a creature card. Put that card onto the battlefield under your control. That player puts the rest of the revealed
+ * cards into their graveyard." (Curse of Unbinding, CR 701.20, 404.1, 110.2a): the engine's `revealUntil` of the library of the player of the event, the card found put onto the battlefield
+ * under the controller's control and the rest into the graveyard of their owner. "That player" must be the player of the trigger (`triggerPlayer`): a text with none to point at is refused.
+ */
+const REVEAL_UNTIL_THAT_PLAYER_PUTS_REST_GRAVEYARD: Lowering<IrClause, Effects> = {
+  head: 'revealUntilThatPlayerPutsRestGraveyard',
+  id: 'lower.reveal-until-that-player-puts-rest-graveyard',
+  needs: ['effect:revealUntil', 'selector:triggerPlayer'],
+  lower(clause, ctx) {
+    const player = operand(clause, 'player');
+    const card = arg(clause, 'card');
+    if (player?.kind !== 'noun' || card?.kind !== 'noun') return failure(clause);
+    const from = playerSelectorOf(player, ctx);
+    if (!from.ok) return from;
+    const filter = lowerFilter({ ...card, filter: withoutZone(card.filter) });
+    if (!filter.ok) return filter;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'revealUntil',
+          filter: filter.value,
+          put: 'battlefield',
+          from: from.value,
+          rest: 'graveyard',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const QUANDRIX_D2_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_UNTIL_X,
   REVEAL_UNTIL_X_GRAVEYARD,
@@ -228,4 +261,5 @@ export const QUANDRIX_D2_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_UNTIL_THAT_MANY,
   REVEAL_UNTIL_TAKE_AND_LOSE_LIFE,
   REVEAL_UNTIL_PUTS_OWN,
+  REVEAL_UNTIL_THAT_PLAYER_PUTS_REST_GRAVEYARD,
 ];

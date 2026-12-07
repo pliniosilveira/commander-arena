@@ -44,6 +44,7 @@ import { BOLSTER_LOWERINGS } from './bolster';
 import { BOTTOM_GRAVEYARD_LOWERINGS } from './bottom-graveyard';
 import { CASE_LOWERINGS } from './case-solved';
 import { CHANGE_TARGET } from './change-target';
+import { CHOOSE_A_PLAYER_LOWERINGS } from './choose-a-player';
 import { CHOOSE_COPY_PAY_LOWERINGS } from './choose-copy-pay';
 import { CHOOSE_NEW_TARGETS_LOWERINGS } from './choose-new-targets';
 import { CHOOSE_ONE_OF_THEM_LOWERINGS } from './choose-one-of-them';
@@ -110,12 +111,14 @@ import { DEFENDING_EXILES_LOWERINGS } from './defending-exiles';
 import { DESTINY_LOWERINGS } from './destiny';
 import { DESTROY_COUNTERED_SOURCE_LOWERINGS } from './destroy-countered-source';
 import { DINOSAUR_LOWERINGS } from './dinosaurs';
+import { DO_ALL_ABOVE } from './do-all-above';
 import { DRAGON_LOWERINGS } from './dragons';
 import { DURNAN_LOWERINGS } from './durnan';
 import { EACH_PLAYER_CHOOSES_EXILE_LOWERINGS } from './each-player-chooses-exile';
 import { EACH_RETURNS_LOWERINGS } from './each-returns';
 import { EARTHBEND_LOWERINGS } from './earthbend';
 import { EDHREC_LOWERINGS } from './edhrec';
+import { EERIE_ULTIMATUM_LOWERINGS } from './eerie-ultimatum';
 import { PUMP, SEARCH } from './effects-more';
 import { ELDRAZI_INCURSION_D_LOWERINGS } from './eldrazi-incursion-d';
 import { ELVEN_COUNCIL_LOWERINGS } from './elven-council';
@@ -224,6 +227,7 @@ import { PLANESWALKER_LOWERINGS } from './planeswalker';
 import { PLAYER_CHOICES_LOWERINGS } from './player-choices';
 import { PLAYER_CHOOSES_ATTACKER_LOWERINGS } from './player-chooses-attacker';
 import { PLAYER_MANA_ABILITY_LOWERINGS } from './player-mana-ability';
+import { PLAYERS_PUT_FROM_HAND_LOWERINGS } from './players-put-from-hand';
 import { POPULATE_LOWERINGS } from './populate';
 import { PREPARE_LOWERINGS } from './prepare';
 import { PREVENT_DAMAGE } from './prevent';
@@ -1319,7 +1323,10 @@ const PUT_LIBRARY: Lowering<IrClause, Effects> = {
         rule: clause.rule,
       };
     }
-    const refused = selfRefusal(clause, ctx);
+    // CR 401.7, 608.2n (Approach of the Second Sun): "put ~ into its owner's library seventh from the top" in the text of an instant or sorcery: the spell moves itself from the stack as it resolves
+    // (it is no longer on the stack to go to the graveyard at the end), a number from the top only.
+    const spellPutsItself = ctx.owner === 'spell' && typeof position === 'number';
+    const refused = spellPutsItself ? null : selfRefusal(clause, ctx);
     if (refused !== null) return refused;
     // "Put all creatures on the bottom of their owners' libraries" (CR 401.4, 108.3): the engine's `moveToZone` with `ownersArrange`: each owner orders the cards that reach
     // the bottom of their library. Only a group of permanents, and only the bottom.
@@ -1824,7 +1831,11 @@ export function lowerMana(spec: IrManaSpec): ManaProduction | null {
       // CR 106.7: the permanents are the lands of one player; "any type" keeps colorless.
       return {
         kind: 'couldProduce',
-        lands: { types: ['land'], controller: spec.what.whose === 'you' ? 'you' : 'opponent' },
+        lands: {
+          types: ['land'],
+          ...(spec.what.subtype === undefined ? {} : { subtypes: [spec.what.subtype] }),
+          controller: spec.what.whose === 'you' ? 'you' : 'opponent',
+        },
         ...(spec.what.anyType ? { anyType: true } : {}),
       };
   }
@@ -3956,6 +3967,10 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...DANITHA_G2_LOWERINGS,
   // Death Toll deck (Winter): "you may exile any number of cards from your graveyard with four or more card types among them. If you do, put a permanent card from among them onto the battlefield".
   ...DEATH_TOLL_WINTER_LOWERINGS,
+  // Eerie Ultimatum (issue 140): "return any number of permanent cards with different names from your graveyard to the battlefield".
+  ...EERIE_ULTIMATUM_LOWERINGS,
+  // Kynaios and Tiro of Meletis (issue 140): each player may put a land card from their hand onto the battlefield, then each opponent who didn't draws a card.
+  ...PLAYERS_PUT_FROM_HAND_LOWERINGS,
   ...PARTY_TIME_LIBRARY_LOWERINGS,
   ...IMPULSE_EXILE_LOWERINGS,
   ...LIBRARY_LOOK_LOWERINGS,
@@ -4125,6 +4140,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...POPULATE_LOWERINGS,
   ...CLOAK_LOWERINGS,
   ...EACH_RETURNS_LOWERINGS,
+  ...CHOOSE_A_PLAYER_LOWERINGS,
+  DO_ALL_ABOVE,
   ...EACH_PLAYER_CHOOSES_EXILE_LOWERINGS,
   ...BLIGHT_LOWERINGS,
   ...COPY_ONE_OF_THEM_LOWERINGS,
@@ -4227,7 +4244,8 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
                           ? 'thisWayAtLeast'
                           : test === 'otherAttachedToHost' ||
                               test === 'attachedCount' ||
-                              test === 'xAtLeast'
+                              test === 'xAtLeast' ||
+                              test === 'xExactly'
                             ? 'amountIs'
                             : test === 'attackersAtYou'
                               ? 'attackersAtYouAtLeast'

@@ -5,6 +5,7 @@
  * resolves and the rest are all covered. A replacement is read from the battlefield as the event begins (CR 614.12); the oldest permanent's applies when several do (CR 616.1, `docs/ROADMAP.md`).
  */
 import type { SeatId } from '../ids';
+import { definitionOf } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
@@ -29,4 +30,24 @@ export function opponentGraveyardReplacement(state: GameState, card: GameObject)
     }
   }
   return null;
+}
+
+/**
+ * "If ~ would be put into a graveyard from anywhere, exile it instead." (Luminous Phantom, issue 839; CR 614.1a, 614.6, 400.3): whether the object has that ability itself, as it is as the
+ * event begins (CR 614.12). The printed face it has up is looked at first, which costs nothing and is false for almost every object; a permanent that lost its abilities no longer has it
+ * (`derive`). A token is no card and is never put into a graveyard as one (CR 111.1).
+ */
+export function exilesItselfInsteadOfGraveyard(state: GameState, obj: GameObject): boolean {
+  if (obj.card === null) return false;
+  const printed = definitionOf(state, obj.card).faces[obj.face];
+  if (
+    printed?.abilities.some(
+      (a) => a.kind === 'replacement' && a.replacement.kind === 'exileInsteadOfGraveyard',
+    ) !== true
+  ) {
+    return false;
+  }
+  return derive(state, obj).abilities.some(
+    (a) => a.kind === 'replacement' && a.replacement.kind === 'exileInsteadOfGraveyard',
+  );
 }

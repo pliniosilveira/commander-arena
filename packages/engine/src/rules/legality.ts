@@ -810,7 +810,7 @@ export function alternativeCostAllowed(
   }
   // CR 702.170d: a plotted card in exile is cast without paying its mana cost, though its face lists no alternative cost.
   if (kind === 'free' && mayCastPlotted(state, seat, obj)) return true;
-  // CR 702.146a (Disturb): the cost is printed on the front face; the spell is the back face.
+  // CR 702.146a (Disturb): the disturb cost is printed on the front face, and the face that is cast is the back face.
   const alt = definitionOf(state, obj.card).faces[
     kind === 'disturb' ? 0 : face
   ]?.alternativeCosts?.find((a) => a.kind === kind);
@@ -894,7 +894,7 @@ export function canCast(
     castCard === null ||
     (obj.prepareOf === undefined &&
       !castableFaces(definitionOf(state, castCard)).includes(face) &&
-      // CR 702.146a (Disturb): the back face of a transforming card, cast from a graveyard.
+      // CR 702.146a (Disturb): the back face of a transforming card is cast from the graveyard for the disturb cost, and only that way.
       !(
         alternative === 'disturb' &&
         face === 1 &&
@@ -1349,7 +1349,7 @@ export function harmonizeObjects(state: GameState, seat: SeatId): ObjectId[] {
   );
 }
 
-/** The cards in the seat's graveyard it could cast now as their back face for their disturb cost (CR 702.146a). */
+/** The cards in the seat's graveyard it could cast now transformed for their disturb cost (CR 702.146a). */
 export function disturbObjects(state: GameState, seat: SeatId): ObjectId[] {
   return zoneList(state, 'graveyard', seat).filter((id) =>
     canCast(state, seat, getObject(state, id), 'disturb', 1),

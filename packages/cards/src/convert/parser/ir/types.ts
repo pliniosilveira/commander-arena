@@ -696,7 +696,13 @@ export type IrAmount =
   // "for each color among permanents you control" (stage P37, D-180, CR 105.2): the colors the permanents have between them, each once
   | { readonly kind: 'colorsAmong'; readonly of: IrNoun; readonly span: Span }
   // "the number of card types among cards in your graveyard" (Hylda deck group 2, D-518, CR 205.2a): the card types the cards of the group have between them, each once
-  | { readonly kind: 'cardTypesAmong'; readonly of: IrNoun; readonly span: Span }
+  // `also` (Happily Ever After): "... among permanents you control and/or cards in your graveyard", the second group whose types are counted with the first
+  | {
+      readonly kind: 'cardTypesAmong';
+      readonly of: IrNoun;
+      readonly also?: IrNoun;
+      readonly span: Span;
+    }
   // "for each creature type among creatures you control" (Valiant Changeling, CR 205.3m): the creature types the permanents of the group have between them, each once
   | { readonly kind: 'creatureTypesAmong'; readonly of: IrNoun; readonly span: Span }
   | { readonly kind: 'greatestSharedCreatureType'; readonly of: IrNoun; readonly span: Span }
@@ -1092,6 +1098,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'additionalCostPaid' }
     // "X is 5 or more" (issue 233, CR 107.3a): the X announced for the spell
     | { readonly kind: 'xAtLeast'; readonly atLeast: number }
+    // "X is 3" (Multiple Choice, CR 107.3a): the X announced for the spell is that number
+    | { readonly kind: 'xExactly'; readonly value: number }
     // "this is the second time this ability has resolved this turn" (Galadriel deck group 1, CR 608.2c): the resolutions of the triggered ability, this one included
     | { readonly kind: 'abilityResolvedTimes'; readonly times: number }
     // "you chose a creature other than ~ as your Ring-bearer" (Galadriel deck group 1, CR 701.54a): the creature the Ring tempted the controller to choose, not the permanent itself
@@ -1400,6 +1408,8 @@ export interface IrCondition extends IrNode {
     // Wayta: `count` is "two creatures you control", at least that many of the targets.
     | { readonly kind: 'spellTargets'; readonly noun: IrNoun; readonly count?: number }
     | { readonly kind: 'castFromZone'; readonly zone: 'graveyard' | 'hand' | 'exile' }
+    // CR 601.2i (Approach of the Second Sun): "you've cast another spell named ~ this game"
+    | { readonly kind: 'castAnotherSameNameThisGame' }
     // Stage P45 (D-197): "you control your Ring-bearer" (CR 701.54e)
     | { readonly kind: 'controlsRingBearer' }
     // Frodo, Adventurous Hobbit (CR 701.54e, 701.54c): "~ is your Ring-bearer", "the Ring has tempted you two or more times this game"
@@ -1612,6 +1622,8 @@ export interface IrManaSpec extends IrNode {
         readonly kind: 'couldProduce';
         readonly whose: 'you' | 'opponent';
         readonly anyType: boolean;
+        /** "a Gate you control could produce": only the lands of this land subtype; left out for "a land". */
+        readonly subtype?: string;
       }
     /**
      * "three mana of that type" (Incubation Druid, CR 106.7, 605.3b): `count` mana of the one type the sentence before chose ("one mana of any type that a land you control could
@@ -1671,6 +1683,8 @@ export interface IrZoneSpec extends IrNode {
    * the text says nothing, which means the player performing the effect.
    */
   readonly whose?: 'you' | 'owner';
+  /** "return it ... under its owner's control at the beginning of that player's next end step" (The Eternal Wanderer, CR 603.7): the delayed return waits for the end step of the card's owner. */
+  readonly endStepOf?: 'owner';
   readonly tapped?: boolean;
   /** "to the battlefield face up or face down" (Deathmist Raptor, CR 708.2a, 708.3): the controller chooses as the effect resolves whether the card enters face up or face down. */
   readonly faceChoice?: true;
@@ -2893,6 +2907,8 @@ export type IrStaticEffect =
       readonly kind: 'combatCreatureLimit';
       readonly what: 'attack' | 'block';
       readonly max: number;
+      /** "No more than one creature can attack ~ each combat" (The Eternal Wanderer): only the attackers of this permanent count. */
+      readonly against?: 'this';
     }
   | { readonly kind: 'drawLimit'; readonly who: 'opponents' | 'players'; readonly max: number }
   /**
@@ -3339,11 +3355,12 @@ export function nounsOfAmount(amount: IrAmount): IrNoun[] {
     case 'countersOnGroup':
     case 'aggregate':
     case 'colorsAmong':
-    case 'cardTypesAmong':
     case 'creatureTypesAmong':
     case 'greatestSharedCreatureType':
     case 'differentPowersAmong':
       return [amount.of];
+    case 'cardTypesAmong':
+      return amount.also === undefined ? [amount.of] : [amount.of, amount.also];
     case 'half':
     case 'multiple':
     case 'minus':

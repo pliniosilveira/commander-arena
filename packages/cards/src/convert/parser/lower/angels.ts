@@ -349,7 +349,12 @@ export function lowerAngelStatic(
         if (blocked.length > 0) return failure(ability, blocked);
         abilities.push({
           kind: 'static',
-          static: { kind: 'combatCreatureLimit', what: effect.what, max: effect.max },
+          static: {
+            kind: 'combatCreatureLimit',
+            what: effect.what,
+            max: effect.max,
+            ...(effect.against === undefined ? {} : { against: effect.against }),
+          },
         });
         break;
       }

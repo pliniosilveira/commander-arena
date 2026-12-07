@@ -3,13 +3,7 @@
 // Equipment spell from your graveyard."), Spirit Mantle ("Enchanted creature gets +1/+1 and has protection from creatures.") and Season of Growth ("Whenever you cast a spell that targets a
 // creature you control, draw a card."). The first line of each describe is the real Oracle text of the acceptance card of the golden corpus read through the whole pipeline; the other lines
 // are SYNTHETIC siblings and the near misses the grammar must not read. The engine runs what is lowered in convert-grammar-engine-danitha-g1b.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { DECLARED_NEEDS } from '../src/convert/parser/index';
 import { BLOCKED } from './blocked-features';

@@ -32,6 +32,11 @@ async function untilFaceDown(page: Page): Promise<void> {
     await button.waitFor({ timeout: 20_000 });
     if (await button.isDisabled()) {
       const cards = page.getByRole('dialog').locator('[aria-pressed]');
+      // Disabled while the opponent decides, too (no dialog is open then): wait and look again.
+      if ((await cards.count()) === 0) {
+        await page.waitForTimeout(200);
+        continue;
+      }
       for (let i = 0; i < 4 && (await button.isDisabled()); i++) await cards.nth(i).click();
     }
     await button.click();

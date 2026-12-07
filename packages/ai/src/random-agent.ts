@@ -215,6 +215,7 @@ export function createRandomHandlers(draw: (n: number) => number): DecisionHandl
         d.orSingle !== undefined ||
         d.shareLandType !== undefined ||
         d.minCardTypes !== undefined ||
+        d.distinctNames !== undefined ||
         d.totalManaValue !== undefined
       ) {
         return pick(preferredActions(d), draw);

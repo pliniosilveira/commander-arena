@@ -1,13 +1,7 @@
 // The Galadriel deck (issue 43), group 1: the lines of Matoya, Archon Elder, Elrond, Lord of Rivendell, Galadriel of Lothlorien, Elven Farsight, Track Down, Nissa, Steward of Elements and
 // Shower of Arrows. The real lines are the Oracle text of the acceptance cards of the golden corpus read through the whole pipeline; the other lines are SYNTHETIC siblings and the near
 // misses the grammar must not read. The engine runs what is lowered in convert-grammar-engine-galadriel-g1.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { readAll as readAllFace, read as readFace, withoutFeature } from './parser-p5-helpers';
 

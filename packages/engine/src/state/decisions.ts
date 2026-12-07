@@ -397,6 +397,8 @@ export interface DeclareAttackersDecision extends DecisionBase {
   readonly mustAttack: readonly ObjectId[];
   /** "No more than one creature can attack each combat" (CR 508.1c, Silent Arbiter): the most creatures that may be declared. Absent with no limit. */
   readonly maxAttackers?: number;
+  /** "No more than one creature can attack ~ each combat" (CR 508.1c, The Eternal Wanderer): the most creatures that may be declared as attacking each listed permanent. Absent with no such limit. */
+  readonly attackLimits?: readonly { readonly target: AttackTarget; readonly max: number }[];
   /**
    * What attacking costs (D-125, CR 508.1h), present only when some target is taxed ("Creatures can't attack you
    * unless their controller pays {2} for each creature they control that's attacking you"): for each taxed
@@ -724,6 +726,11 @@ export interface ChooseCardsDecision extends DecisionBase {
     readonly count: number;
     readonly types: Readonly<Record<ObjectId, readonly string[]>>;
   };
+  /**
+   * For a move "return any number of permanent cards with different names from your graveyard to the battlefield" (CR 201.2b, `ChooseSelector.differentNames`): the name of each card of
+   * `legal` as the engine derives it; no two cards chosen may share a name. The empty answer is always legal. Absent for every other question.
+   */
+  readonly distinctNames?: Readonly<Record<ObjectId, string>>;
   /**
    * For `'reveal'` (D-225, CR 614.12, 701.20a: "As this land enters, you may reveal a Mountain or Plains card from your hand"): the player who accepted chooses which
    * of the cards of `legal` (all in their hand, more than one) to reveal; exactly one (`min` = `max` = 1), and `source` is the land that is entering (or the spell

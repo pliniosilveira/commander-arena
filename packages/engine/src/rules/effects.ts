@@ -53,7 +53,7 @@ import { runBehold } from './behold';
 import { runBlight } from './blight-effect';
 import { runBolster } from './bolster';
 import { runBottomRevealed } from './bottom-revealed';
-import { makeCardCopy } from './card-copy';
+import { copyCardsAndCast } from './card-copy';
 import { changeTargetInstructions } from './change-source';
 import { runOpponentChoosesCard, startOpponentChoosesCard } from './choose-aside';
 import { runChooseEach } from './choose-each';
@@ -187,7 +187,12 @@ import { runPileSeparate, startPileSeparate } from './pile-separate';
 import { runYouCantAttackPlayers, runYouCantSacrifice } from './player-bans';
 import { runGrantCastAsThoughFlash } from './player-flash';
 import { runGrantPlayerHexproof } from './player-hexproof';
-import { runPlayerCantCast, runPlayerLock, runPlayerProtectionFromChosen } from './player-lock';
+import {
+  runNoMaxHandSizeUntilNextTurn,
+  runPlayerCantCast,
+  runPlayerLock,
+  runPlayerProtectionFromChosen,
+} from './player-lock';
 import { runGrantPlayerManaAbility } from './player-mana';
 import { runPopulate } from './populate';
 import { becomePrepared, prepareCardOf } from './prepare';
@@ -2022,6 +2027,8 @@ function runEffect(
               ...(sel.minCardTypes === undefined
                 ? {}
                 : { anyNumber: true as const, minCardTypes: sel.minCardTypes }),
+              // CR 201.2b (Eerie Ultimatum): "with different names": no two of the cards chosen share a name.
+              ...(sel.differentNames === true ? { differentNames: true as const } : {}),
               ...(sel.exceptSacrificed === true
                 ? {
                     among: Object.keys(state.objects).filter(
@@ -2585,34 +2592,17 @@ function runEffect(
         return card === undefined || card.zone !== 'exile' || card.card === null ? [] : [card];
       });
       if (exiled.length === 0) return done(state);
-      let withCopies = state;
-      const copies: ObjectId[] = [];
-      for (const card of exiled) {
-        if (card.card === null) continue;
-        // CR 707.12: "Copy that card three times" makes each copy separately (`times`).
-        for (let n = 0; n < (effect.times ?? 1); n += 1) {
-          const made = makeCardCopy(withCopies, card.card, res.controller);
-          withCopies = made.state;
-          copies.push(made.copy);
-        }
-      }
-      return {
-        ...done(
-          withCopies,
-          [],
-          [
-            {
-              kind: 'castFree',
-              objects: { kind: 'moved' },
-              play: false,
-              chosen: null,
-              ...(copies.length > 1 ? { remaining: 'any' as const } : {}),
-              ...(effect.cost === undefined ? {} : { payInstead: effect.cost }),
-            },
-          ],
-        ),
-        lastMoved: copies,
-      };
+      return copyCardsAndCast(
+        state,
+        exiled.flatMap((card) => (card.card === null ? [] : [card.card])),
+        effect.times ?? 1,
+        effect.cost,
+        res.controller,
+      );
+    }
+    case 'copyCardByIdAndCast': {
+      // Paradigm: the delayed ability is about the card, and its copy is made wherever the card is now (CR 707.12, 608.2g): a card that has left exile does not stop it.
+      return copyCardsAndCast(state, [effect.card], 1, undefined, res.controller);
     }
     case 'prepare': {
       let next = state;
@@ -2889,7 +2879,41 @@ function runEffect(
       // D-217 (CR 603.7a, 500.1): "at the beginning of your next main phase" is the first main phase of the controller's that begins after this.
       const step =
         effect.at.step === 'nextMain' ? nextMainStep(state, res.controller) : effect.at.step;
-      const trigger = { kind: 'step', step, whose: effect.at.whose } as const;
+      const trigger = {
+        kind: 'step',
+        step,
+        whose: effect.at.whose === 'owner' ? ('each' as const) : effect.at.whose,
+      } as const;
+      // CR 603.7, 603.7c, 400.7j (The Eternal Wanderer): "Return that card to the battlefield under its owner's control at the beginning of that player's next end step": one delayed
+      // ability for each card the exile before it moved (one that is a token has ceased to exist, CR 111.8), about that card as it is now, in exile, and waiting for the end step of its owner.
+      if (
+        effect.at.whose === 'owner' &&
+        effect.effect.kind === 'moveToZone' &&
+        effect.effect.objects.kind === 'moved'
+      ) {
+        const back: Effect = { ...effect.effect, objects: { kind: 'triggerSubject' } };
+        const ability: TriggeredAbility = { kind: 'triggered', trigger, effect: back };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            ...(res.lastMoved ?? []).flatMap((card) => {
+              const obj = state.objects[card];
+              return obj === undefined || obj.zone !== 'exile' || obj.token !== null
+                ? []
+                : [
+                    {
+                      source: res.source,
+                      controller: res.controller,
+                      ability,
+                      subject: card,
+                      turnOf: obj.owner,
+                    },
+                  ];
+            }),
+          ],
+        });
+      }
       // D-205 (CR 603.7c, 400.7j): "Exile up to one target creature or land you control. If you do, return it to the battlefield under its owner's
       // control at the beginning of the next end step." The ability names the card the exile moved as it was made: one delayed ability for each card
       // (nothing, when nothing was exiled), whose effect moves its subject. The card is expected in exile; one that left since is a new object and is
@@ -4660,6 +4684,10 @@ function runEffect(
       );
     }
 
+    case 'noMaxHandSizeUntilYourNextTurn':
+      // CR 402.2, 611.2a, 500.1: no maximum hand size until the controller's next turn begins (`rules/player-lock.ts`).
+      return runNoMaxHandSizeUntilNextTurn(state, res.controller);
+
     case 'gainEnergy': {
       // CR 107.14, 122.1 (D-209): "You get {E}{E}": the player puts that many energy counters on themselves, as replacement effects change the number (`rules/energy.ts`).
       const amount = amountOf(state, effect.amount, ctx, targets);
@@ -4927,7 +4955,9 @@ function runEffect(
               ? undefined
               : resolvePlayers(state, effect.own.players, ctx, targets),
             effect.own === undefined
-              ? {}
+              ? effect.typesOnly === true
+                ? { typesOnly: true as const }
+                : {}
               : {
                   ...(effect.own.typesOnly === true ? { typesOnly: true as const } : {}),
                   ...(effect.own.nonland === true ? { nonland: true as const } : {}),
@@ -5067,6 +5097,32 @@ function runEffect(
         state,
         [],
         [later.length === 0 ? exile(first) : { ...exile(first), together: { later, held: [] } }],
+      );
+    }
+
+    case 'eachPlayerMayPutFromHand': {
+      // CR 101.4, 608.2d, 603.6a (Kynaios and Tiro of Meletis): each player named, in order, may choose a matching card of their own hand (nothing is asked of a player with none), and all
+      // the cards chosen enter together, each under its owner's control, once the last has chosen (rules/move-choice.ts, `together` with `distinct`); the players whose card entered are kept.
+      const [first, ...later] = resolvePlayers(state, effect.players, ctx, targets);
+      if (first === undefined) return done(state);
+      const { controller: _own, ...described } = effect.filter;
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'chooseMove' as const,
+            filter: described,
+            count: 1,
+            to: 'battlefield' as const,
+            position: 'top' as const,
+            tapped: effect.tapped === true,
+            optional: true as const,
+            seat: first,
+            together: { distinct: true as const, recordBy: true as const, later, held: [] },
+            chosen: null,
+          },
+        ],
       );
     }
 

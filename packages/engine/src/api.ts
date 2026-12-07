@@ -955,6 +955,13 @@ function validCardsChoice(
   if (d.shareLandType !== undefined && !sharesLandType(chosen, d.shareLandType)) return false;
   // CR 205.2a: "with four or more card types among them": the cards chosen together have that many different card types, or none are chosen.
   if (d.minCardTypes !== undefined && !coversCardTypes(chosen, d.minCardTypes)) return false;
+  // CR 201.2b (Eerie Ultimatum): "with different names": no two cards chosen share a name.
+  if (
+    d.distinctNames !== undefined &&
+    new Set(chosen.map((id) => d.distinctNames?.[id])).size !== chosen.length
+  ) {
+    return false;
+  }
   // CR 202.3 (D-230): "with total mana value 4 or less": the mana values of the cards chosen add up to no more than the limit.
   if (
     d.totalManaValue !== undefined &&

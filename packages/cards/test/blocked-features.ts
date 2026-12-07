@@ -1,6 +1,7 @@
 // Shared by the parser "needs" tests (parser-p*-needs.test.ts): they replace the engine's support
 // check by one that lacks chosen features, to prove that a lowering names the feature it needs
-// (D-068). This module must not import the engine: it runs inside the engine's `vi.mock` factory.
+// (D-068). `setup-engine-mock.ts` mocks the engine with it for every cards test file. This module
+// must not import the engine: it runs inside the engine's `vi.mock` factory.
 import type * as Engine from '@commander-arena/engine';
 
 /** The feature refs the engine is pretended not to list while a test runs. */

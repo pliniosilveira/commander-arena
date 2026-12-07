@@ -576,13 +576,14 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
         issue(out, `${path}.what`, `unknown choice ${JSON.stringify(r.what)}`);
       }
       break;
+    case 'exileInsteadOfGraveyard':
+      // Issue 839 (Luminous Phantom): nothing to check, the object it replaces is the one with the ability.
+      break;
     case 'exileInsteadOfOpponentGraveyard':
       // Issue 102 (Dauthi Voidwalker): the counter the exiled card gets.
       if (typeof r.counter !== 'string' || r.counter === '') {
         issue(out, `${path}.counter`, 'counter names a kind of counter');
       }
-      break;
-    case 'exileSelfInsteadOfGraveyard':
       break;
     case 'wouldDie':
       // D-133: the creatures that would die, what happens instead, and tokens made at the same time.
@@ -1919,7 +1920,8 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (!isOneOf(t.who, ['you', 'opponent', 'any'])) {
         issue(out, `${path}.who`, `unknown player ${JSON.stringify(t.who)}`);
       }
-      checkFilter(t.what, `${path}.what`, out);
+      // "Whenever you tap this land for mana" (Forbidden Orchard): `isSource` is the permanent with the ability.
+      checkFilter(t.what, `${path}.what`, out, undefined, undefined, { sourceOk: true });
       if (
         filterSome(
           t.what,
@@ -2462,6 +2464,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'leavesBattlefield':
     case 'countersAdded':
     case 'lastCounterRemoved':
+    case 'countersRemoved':
     case 'tapsForMana':
     case 'exerted':
       return 'permanent';

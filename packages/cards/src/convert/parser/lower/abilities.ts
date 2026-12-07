@@ -1484,14 +1484,11 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'exileInsteadOfOpponentGraveyard', counter: 'void' });
   }
-  // Dennick, Pious Apparition (CR 614.1a, 614.6): "If ~ would be put into a graveyard from anywhere, exile it instead."
+  // Issue 839 (Luminous Phantom, CR 614.1a, 614.6): "If ~ would be put into a graveyard from anywhere, exile it instead."
   if (event.verb === 'wouldExileSelfInsteadOfGraveyard') {
-    const blocked = gate(ability, [
-      'ability:replacement',
-      'replacement:exileSelfInsteadOfGraveyard',
-    ]);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:exileInsteadOfGraveyard']);
     if (blocked !== null) return blocked;
-    return built({ kind: 'exileSelfInsteadOfGraveyard' });
+    return built({ kind: 'exileInsteadOfGraveyard' });
   }
   if (event.verb === 'wouldDie') {
     // CR 614.1a, 700.4 (stage P29, D-133): a creature that would die is exiled instead; the controller of the permanent
@@ -1789,7 +1786,12 @@ export function lowerSpell(ability: Spell, ctx: LowerContext): LowerResult<Spell
   if (!lowered.ok) return lowered;
   return {
     ok: true,
-    value: { targets: [...ctx.targets], effects: [...lowered.value], x: ctx.usesX },
+    value: {
+      targets: [...ctx.targets],
+      effects: [...lowered.value],
+      x: ctx.usesX,
+      ...(ctx.doesAllAbove ? { allAbove: true as const } : {}),
+    },
     rule: 'spell.effect',
   };
 }
@@ -1874,7 +1876,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:entersWithCounters',
   'replacement:wouldDie',
   'replacement:exileInsteadOfOpponentGraveyard',
-  'replacement:exileSelfInsteadOfGraveyard',
+  'replacement:exileInsteadOfGraveyard',
   'replacement:entersTappedUnlessPays',
   'replacement:entersTappedUnlessReveals',
   'replacement:asEntersChoose',

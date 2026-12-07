@@ -2,13 +2,7 @@
 // manifests ...") and the imperative `effect.manifest` ("Manifest the top card of your library."), read and lowered to the engine's `manifest` effect; and what stays unread:
 // manifest dread, cloak, several cards, another player's library. The wordings are the real one of Reality Shift (the golden corpus, issue 25) and SYNTHETIC variants.
 import { validateCard } from '@commander-arena/engine';
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { BLOCKED } from './blocked-features';
 import { dropped, read, readAll, spellEffect, T1 } from './parser-p5-helpers';

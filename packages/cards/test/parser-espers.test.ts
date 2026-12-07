@@ -1,13 +1,7 @@
 // Espers to Magicite (deck-support issue 97): "Exile each opponent's graveyard. When you do, choose up to one target creature card exiled this way. Create a token that's a copy of that
 // card, except it's an artifact and it loses all other card types." The first line is the real Oracle text of the acceptance card of the golden corpus read through the whole pipeline; the
 // other lines are SYNTHETIC siblings and the near misses the grammar must not read. The engine runs what is lowered in convert-grammar-engine-espers.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { DECLARED_NEEDS } from '../src/convert/parser/index';
 import { BLOCKED } from './blocked-features';

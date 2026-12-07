@@ -6,10 +6,7 @@
 import { getView } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { expect, test, vi } from 'vitest';
-
-// The panel hovers cards through the store, which a render over no store does not have: no hover here.
-vi.mock('../src/ui/decisions/hover', () => ({ useHoverProps: () => () => ({}) }));
+import { expect, test } from 'vitest';
 
 import { PermanentPanel } from '../src/ui/decisions/PermanentPanel';
 import { initialUi } from '../src/ui/decisions/ui-state';

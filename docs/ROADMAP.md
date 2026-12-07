@@ -143,7 +143,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - "~ and at least two other creatures attacked this combat" (Kytheon): a creature removed from combat is no longer counted. CR 508.1 and 506.1 text unchecked (CR file missing).
 - "Attacks ~ during its controller's next turn if able" (Gideon, Battle-Forged): the controller is read as the effect resolves; a creature that changes controller before then still carries the requirement.
 - A planeswalker that "becomes a 5/5 Werewolf creature" without "still a planeswalker" is a creature only while the effect lasts (CR 205.1a unchecked; its real ruling not fetched). "Enters with an additional counter" until a turn reads one counter.
-- Disturb, "exile it instead" self-replacement and graveyard-target lock (group E1): CR 702.146 and 614 text unchecked (CR file missing); the self-exile works only for the permanent on the battlefield.
+- A per-permanent attack limit (The Eternal Wanderer) is not reconciled with "attacks this planeswalker if able" requirements on the same creature; the engine only enforces the limit. The web shows the engine's refusal, not the limit.
 - Assimilate (no CR text held): Borg is not in the creature type table, so a changeling is not made a Borg; one effect that assimilates permanents and cards together shares `moved`.
 - Molten Slagheap: removing X = 0 counters for no mana is not offered (the combination of colors needs at least one counter removed).
 - `randomSplit` (Sinister Waltz): if several cards are left over (fewer than all targets picked), they go to the library bottom in target order, not in the order their owner chooses (CR 401.4 unverified here).

@@ -115,7 +115,10 @@ import { canReveal, revealChoices, revealEvents, revealQuestion } from './enters
 import { withoutRun } from './enters-run';
 import { faceDownEntry } from './face-down';
 import { applyGraveyardRider } from './graveyard-play';
-import { opponentGraveyardReplacement } from './graveyard-replacement';
+import {
+  exilesItselfInsteadOfGraveyard,
+  opponentGraveyardReplacement,
+} from './graveyard-replacement';
 import { timesKickedOf } from './kicks';
 import { isRoomDefinition } from './layouts';
 import { gainLife } from './life-gain';
@@ -555,15 +558,9 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     to = 'exile';
     toSeat = null;
   }
-  // CR 614.1a, 614.6 (Dennick, Pious Apparition): "If ~ would be put into a graveyard from anywhere, exile it instead": the permanent's own replacement, read from its abilities as it is.
-  if (
-    old.zone === 'battlefield' &&
-    to === 'graveyard' &&
-    old.card !== null &&
-    derive(state, old).abilities.some(
-      (a) => a.kind === 'replacement' && a.replacement.kind === 'exileSelfInsteadOfGraveyard',
-    )
-  ) {
+  // CR 614.1a, 614.6 (Luminous Phantom): "If ~ would be put into a graveyard from anywhere, exile it instead": the replacement effect of the object itself, while the face it has up
+  // (the battlefield, the stack) has the ability. It comes before the die replacement and the commander replacement below, whose zones it leaves untouched or removes.
+  if (to === 'graveyard' && exilesItselfInsteadOfGraveyard(state, old)) {
     to = 'exile';
     toSeat = null;
   }

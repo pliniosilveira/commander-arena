@@ -7,6 +7,7 @@ import { roundOf, turnLabel } from '../../game/turn-label';
 import type { StopSettings } from '../../policy/should-stop';
 import { seatTone } from '../board/seat-tone';
 import { useApp } from '../store-context';
+import { ClaudeCacheTimer } from './ClaudeCacheTimer';
 import { seatName } from './objects';
 import './panels.css';
 
@@ -89,6 +90,7 @@ export function TurnTracker() {
         <span className="pnl-priority">
           Priority: <strong>{priority ?? '—'}</strong>
         </span>
+        <ClaudeCacheTimer />
         {view.addedPhase === true && view.phase !== 'ending' && (
           <span
             className="pnl-chip"

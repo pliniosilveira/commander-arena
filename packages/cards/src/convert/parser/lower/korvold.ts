@@ -85,9 +85,8 @@ function staticFailure(node: Static, needs: readonly FeatureRef[] = []): LowerFa
 
 /**
  * "Lands you control enter untapped." (stage P37, D-180, CR 614.12): the engine's `groupEntersUntapped`, a replacement effect of the permanent for
- * the permanents that enter and that the subject's filter describes, as they would be on the battlefield. A permanent that would be one of the
- * group itself is not read (a land with it): the engine reads the effect from the permanents already on the battlefield, so it would not apply to
- * the permanent's own entering, which CR 614.12 says it does.
+ * the permanents that enter and that the subject's filter describes, as they would be on the battlefield. A permanent that is one of the group
+ * itself (Gond Gate, "Gates you control enter untapped") is read too: the engine applies the effect to its own entering as CR 614.12 says.
  * "Your opponents can't cast spells during your turn." (CR 101.2, 604.1): the engine's `opponentsCantCastOnYourTurn`, with the condition of
  * "As long as ~ is attached to a creature" when there is one.
  */
@@ -166,13 +165,6 @@ export function lowerKorvoldStatic(
       rule: ability.rule,
     };
   }
-  const { types = [], subtypes = [], anyOf } = what.value;
-  const itself =
-    anyOf !== undefined ||
-    (types.length === 0 && subtypes.length === 0) ||
-    types.some((t) => ctx.faceTypes.includes(t)) ||
-    subtypes.some((t) => ctx.faceSubtypes.includes(t));
-  if (itself) return staticFailure(ability);
   return {
     ok: true,
     value: [

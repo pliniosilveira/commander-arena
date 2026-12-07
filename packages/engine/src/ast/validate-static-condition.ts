@@ -222,6 +222,13 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
       }
       // CR 205.2a (delirium): the card types among the cards of a graveyard or exile, which no layer changes.
       if (typeof amount !== 'number' && amount?.kind === 'cardTypesAmong') {
+        if (amount.also !== undefined) {
+          issue(
+            out,
+            `${path}.amount.also`,
+            "a static ability's condition cannot add the card types of a second filter (CR 613.8)",
+          );
+        }
         const zone = amount.filter?.zone;
         if (zone === 'battlefield' || zone === 'stack') {
           issue(

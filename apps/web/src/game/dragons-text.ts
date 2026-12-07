@@ -445,14 +445,22 @@ export const MYRIAD_REMINDER =
  */
 export function delayedWords(at: {
   readonly step: TriggerStep | 'nextMain';
-  readonly whose: 'you' | 'each';
+  readonly whose: 'you' | 'each' | 'owner';
 }): string | null {
   // D-217: "At the beginning of your next main phase".
   if (at.step === 'nextMain') return 'At the beginning of your next main phase';
   if (at.step === 'beginCombat' || at.step === 'combatEnd') return null;
-  const words = triggerWording({ kind: 'step', step: at.step, whose: at.whose }, { self: 'it' });
+  // CR 603.7: whose 'owner' is the end step of the exiled card's owner ("at the beginning of its owner's next end step").
+  const words = triggerWording(
+    { kind: 'step', step: at.step, whose: at.whose === 'owner' ? 'each' : at.whose },
+    { self: 'it' },
+  );
   if (words === null) return null;
   return words.replace(/^(At the beginning of) (?:your|each) /, (_all, head: string) =>
-    at.whose === 'you' ? `${head} your next ` : `${head} the next `,
+    at.whose === 'you'
+      ? `${head} your next `
+      : at.whose === 'owner'
+        ? `${head} its owner's next `
+        : `${head} the next `,
   );
 }

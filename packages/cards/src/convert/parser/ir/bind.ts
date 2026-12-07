@@ -768,10 +768,15 @@ class Binder {
       case 'countersOnGroup':
       case 'aggregate':
       case 'colorsAmong':
-      case 'cardTypesAmong':
       case 'differentPowersAmong':
       case 'greatestSharedCreatureType':
         return { ...amount, of: this.noun(amount.of) };
+      case 'cardTypesAmong':
+        return {
+          ...amount,
+          of: this.noun(amount.of),
+          ...(amount.also === undefined ? {} : { also: this.noun(amount.also) }),
+        };
       case 'lifeTotalOf':
       case 'damageDealtToThisTurn':
       case 'greatestCountOfAnOpponent':
@@ -1256,6 +1261,8 @@ const SELF_EVENTS: ReadonlySet<string> = new Set([
   'becomesUntapped',
   // Issue 345 (CR 122.6): counters are put on a permanent on the battlefield, so "it" is still the permanent (Claim the Kingdom: "sacrifice it").
   'countersAdded',
+  // CR 122.1: counters were taken off a permanent on the battlefield (Regenerations Restored: "exile it").
+  'countersTakenOff',
   // CR 701.37: the permanent has just become monstrous, and is on the battlefield.
   'becomesMonstrous',
   // CR 701.27e: the permanent has just transformed and is on the battlefield with its other face up.

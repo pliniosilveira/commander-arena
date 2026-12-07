@@ -10,7 +10,12 @@ import type { ObjectId } from './ids';
 import { arrangementActions, orderedChoices } from './rules/arrange-choices';
 import { cardTypeCovers } from './rules/card-types-choice';
 import { defaultDivision } from './rules/combat-flow';
-import { crewChoices, distinctNameChoices, keepChoices } from './rules/crew-choices';
+import {
+  crewChoices,
+  distinctNameChoices,
+  distinctNameSets,
+  keepChoices,
+} from './rules/crew-choices';
 import { enumerateParties } from './rules/party';
 import { distinctAssignments } from './rules/sacrifice-groups';
 import { sharesLandType } from './rules/share-type';
@@ -353,6 +358,13 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
           { kind: 'concede' },
         ];
       }
+      // CR 201.2b (Eerie Ultimatum): "any number of cards with different names": nothing, the largest legal choice and each card alone; any other legal set is accepted all the same.
+      if (d.distinctNames !== undefined) {
+        return [
+          ...distinctNameSets(d).map((objects) => ({ kind: 'chooseCards' as const, objects })),
+          { kind: 'concede' },
+        ];
+      }
       // Every choice of between `min` and `max` of the legal cards (CR 701.23, 701.9), up to a
       // limit, like choosePermanent. A search lists the empty choice (find nothing) first. Putting
       // cards on top of the library is ordered: the first chosen ends up on top, so the order is
@@ -530,8 +542,11 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
         (d.attackCosts ?? []).every(
           (c) => attacks.filter((a) => same(a.target, c.target)).length <= c.affordable,
         );
-      const roomForAll = (attacks: readonly unknown[]) =>
-        d.maxAttackers === undefined || attacks.length <= d.maxAttackers;
+      const roomForAll = (attacks: readonly { target: AttackTarget }[]) =>
+        (d.maxAttackers === undefined || attacks.length <= d.maxAttackers) &&
+        (d.attackLimits ?? []).every(
+          (l) => attacks.filter((a) => same(a.target, l.target)).length <= l.max,
+        );
       const lists = [...base, ...alone, ...everyone].filter(payable).filter(roomForAll);
       const unique = [...new Map(lists.map((l) => [JSON.stringify(l), l] as const)).values()];
       return [

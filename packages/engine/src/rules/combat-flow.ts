@@ -40,7 +40,7 @@ import {
   validateAttacks,
   validateBlocks,
 } from './combat-legality';
-import { blockersLeft, combatCreatureLimit } from './combat-limits';
+import { attackLimitsAgainst, blockersLeft, combatCreatureLimit } from './combat-limits';
 import { askingFlow } from './damage-order';
 import { attackerDefender } from './defending';
 import { applyExerts, canExert, type ExertAttack } from './exert';
@@ -96,6 +96,7 @@ export function declareAttackersDecision(
   const candidates = attackCandidates(state, seat);
   if (candidates.length === 0) return null;
   const attackCosts = attackCostsFor(state, seat, candidates);
+  const limitsAgainst = attackLimitsAgainst(state);
   return {
     kind: 'declareAttackers',
     seat,
@@ -104,6 +105,14 @@ export function declareAttackersDecision(
     ...(combatCreatureLimit(state, 'attack') === null
       ? {}
       : { maxAttackers: combatCreatureLimit(state, 'attack') as number }),
+    ...(limitsAgainst.length === 0
+      ? {}
+      : {
+          attackLimits: limitsAgainst.map((l) => ({
+            target: { kind: 'permanent' as const, object: l.permanent },
+            max: l.max,
+          })),
+        }),
     ...(attackCosts.length === 0 ? {} : { attackCosts }),
   };
 }

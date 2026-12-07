@@ -904,6 +904,50 @@ export const EFFECT_FOR_EACH_PLAYER_CHOOSE_KEEP = defineRule<Clauses>({
 });
 
 /**
+ * `effect.for-each-player-choose-creature-keep`: "For each player, choose a creature that player controls. Each player sacrifices all creatures they control not chosen this way." (The
+ * Eternal Wanderer; CR 608.2d, 701.21a, 101.4: the controller of the ability makes every choice, one creature of each player, then each player sacrifices the creatures that were not
+ * chosen, all together; the other permanents stay). Two sentences that `splitSentences` keeps together. The engine's `sparePermanents` of the creature type with `typesOnly`. Not read:
+ * another type, "an opponent", "you choose", other permanents sacrificed, another count.
+ */
+export const EFFECT_FOR_EACH_PLAYER_CHOOSE_CREATURE_KEEP = defineRule<Clauses>({
+  id: 'effect.for-each-player-choose-creature-keep',
+  family: 'effect',
+  leading: ['for'],
+  cites: [
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 701.21 (Sacrifice)',
+    'CR 101.4 (Handling Simultaneous Decisions)',
+  ],
+  examples: [
+    'for each player, choose a creature that player controls. Each player sacrifices all creatures they control not chosen this way',
+  ],
+  rejects: [
+    'for each player, choose a creature that player controls',
+    'for each player, choose a creature that player controls. Each player sacrifices all permanents they control not chosen this way',
+    'for each player, choose a creature that player controls. Each opponent sacrifices all creatures they control not chosen this way',
+    'for each opponent, choose a creature that player controls. Each player sacrifices all creatures they control not chosen this way',
+    'for each player, choose an artifact that player controls. Each player sacrifices all creatures they control not chosen this way',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        /[Ff]or each player, choose a creature that player controls\. Each player sacrifices all creatures they control not chosen this way(?![\p{L}\p{N}])/u,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const id = 'effect.for-each-player-choose-creature-keep';
+    const span = r.value.span;
+    const list: IrArg = { kind: 'typeList', subtypes: [], cardTypes: ['creature'], span, rule: id };
+    const only: IrFlag = { kind: 'flag', value: true, span, rule: id };
+    return {
+      ok: true,
+      value: [makeClause(id, 'sparePermanents', { types: list, typesOnly: only }, span)],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `effect.opponent-splits-exiled`: "an opponent chooses one of the exiled cards. You put that card on the bottom of your library and return the other to the battlefield
  * tapped" (Coin of Fate; CR 608.2d, 400.7, 110.2a: an opponent chooses one of the cards the cost of the ability exiled; that card goes to the bottom of the controller's library
  * and the other returns to the battlefield tapped under the controller's control). Two sentences that `splitSentences` keeps together. The engine's `splitCostExiled`. Not
@@ -1119,6 +1163,7 @@ export const HOFRI_EFFECT_RULES = [
   EFFECT_BECOME_COPY_OF_THOSE_CARDS,
   EFFECT_OPPONENT_SPLITS_EXILED,
   EFFECT_FOR_EACH_PLAYER_CHOOSE_KEEP,
+  EFFECT_FOR_EACH_PLAYER_CHOOSE_CREATURE_KEEP,
   EFFECT_EACH_EXILES_THEN_COUNTERS,
   EFFECT_EXILED_OWNER_CREATES_TOKEN,
   EFFECT_LOOK_PUT_TOTAL,

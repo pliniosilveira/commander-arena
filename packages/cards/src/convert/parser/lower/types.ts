@@ -482,6 +482,11 @@ export interface LowerContext {
    */
   exiledRef: string | null;
   /**
+   * True after an instruction that exiled a whole group no target names ("Exile all nontoken creatures you control", Lae'zel's Acrobatics, CR 400.7) and after the exile of `moved` that
+   * follows its return: "those cards" of the next sentences are the cards that exile moved. Any other move, destroy or exile makes it false again.
+   */
+  exiledAll: boolean;
+  /**
    * The object the last instruction dealt damage to (Marauding Raptor, CR 608.2c): "If a Dinosaur is dealt damage this way" is read only after one `dealDamage` to one object that a target
    * of the text or the trigger names. Null before such a `dealDamage` and after any other instruction.
    */
@@ -527,6 +532,8 @@ export interface LowerContext {
    * Set by the lowering of `choosePlayer`, never cleared inside one ability.
    */
   choseAPlayer: boolean;
+  /** True after "do all of the above" (Multiple Choice, CR 608.2c): the line repeats the instructions of the spell lines before it, which `parseFaceText` fills in (`SpellParts.allAbove`). */
+  doesAllAbove: boolean;
   /** The stat "that player has more cards in hand than you" compared (Slithermuse), which "equal to the difference" after it is of. Null before one. */
   /** The zones of a commander whose mana value the controller chooses ("the mana value of a commander you own on the battlefield or in the command zone", Stinging Study); null before one is read. */
   commanderValueZones: readonly ('battlefield' | 'command')[] | null;
@@ -663,6 +670,7 @@ export function newContext(
     exiledAnyCardTypes: false,
     exiledOwnGraveyards: false,
     exiledRef: null,
+    exiledAll: false,
     damagedRef: null,
     lastEffectKind: null,
     lastCastRemembered: false,
@@ -672,6 +680,7 @@ export function newContext(
     randomYardCard: false,
     revealedTopCard: false,
     choseAPlayer: false,
+    doesAllAbove: false,
     commanderValueZones: null,
     commanderValueAsked: false,
     comparedStat: null,
@@ -768,6 +777,11 @@ export interface Lowering<I, A> {
 
 /** The pieces of a spell's text one line yields; the lines of a face are joined by `finishSpell`. */
 export interface SpellParts {
+  /**
+   * "If X is 4 or more, do all of the above." (Multiple Choice, CR 608.2c): the line's effect is a test around an empty instruction, which `parseFaceText` fills with the instructions of the
+   * spell lines before it (read without their own tests); a line with no such lines before it is refused.
+   */
+  readonly allAbove?: true;
   readonly targets: readonly TargetSpec[];
   readonly effects: readonly Effect[];
   readonly x: boolean;

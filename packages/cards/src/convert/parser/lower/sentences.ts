@@ -115,6 +115,15 @@ function noteMoved(effects: readonly Effect[], ctx: LowerContext): void {
     if (effect.kind === 'exile') ctx.exiled = 'cards';
     ctx.exiledRef =
       effect.kind === 'exile' && effect.objects.kind === 'target' ? effect.objects.id : null;
+    // Lae'zel's Acrobatics: "Exile all ...", and the exile of the returned cards, name no target: "those cards" are `moved`.
+    // They stay the group through the return of `moved` to the battlefield that "exile them again" follows.
+    ctx.exiledAll =
+      (effect.kind === 'exile' &&
+        (effect.objects.kind === 'each' || effect.objects.kind === 'moved')) ||
+      (ctx.exiledAll &&
+        effect.kind === 'moveToZone' &&
+        effect.objects.kind === 'moved' &&
+        effect.to === 'battlefield');
     // `'*'` (issue 159): the instruction put objects onto the battlefield that no target names ("Put all creature cards from all graveyards onto the battlefield"): "they"
     // are `moved`, as no target id can be '*'.
     ctx.movedOnto =
@@ -2877,6 +2886,71 @@ function lowerDoneReflexive(
 }
 
 /**
+ * "Then if ~ has no time counters on it, exile it. When you do, take an extra turn after this one." (Regenerations Restored, CR 603.12, 608.2c, 122.1): the exile is under a condition, and the
+ * reflexive ability after it is created when the exile moved the permanent (`ifMoved`, carrying it), so it belongs inside the condition with the exile: nothing is created when the test
+ * fails or the permanent was no longer there to exile. It is the last sentence of the text. Null when the sentences are not of this shape; any other reading is refused, never guessed.
+ */
+function lowerConditionalExileReflexive(
+  sentence: IrSentence,
+  sentences: readonly IrSentence[],
+  i: number,
+  ctx: LowerContext,
+): (LowerResult<Effects> & { readonly last?: number }) | null {
+  const next = sentences[i + 1];
+  if (next?.reflexive !== true || sentence.condition === undefined) return null;
+  const [clause, ...more] = sentence.clauses;
+  if (clause?.verb !== 'exile') return null;
+  if (
+    i + 2 !== sentences.length ||
+    more.length > 0 ||
+    clause.optional ||
+    clause.condition !== undefined ||
+    clause.duration !== undefined ||
+    sentence.where !== undefined ||
+    sentence.instead === true ||
+    sentence.otherwise === true ||
+    sentence.delayed !== undefined ||
+    sentence.mayBy !== undefined ||
+    next.where !== undefined ||
+    next.instead === true ||
+    next.condition !== undefined ||
+    next.clauses.some((c) => c.optional)
+  ) {
+    return refuse(sentence);
+  }
+  const blocked = missingFeatures([
+    'effect:reflexive',
+    'effect:conditional',
+    'ability:reflexiveIfMoved',
+  ]);
+  if (blocked.length > 0) return { ...refuse(next), needs: blocked };
+  const condition = lowerCondition(sentence.condition, false, ctx);
+  if (!condition.ok) return condition;
+  const exiled = lowerClauses(sentence.clauses, ctx);
+  if (!exiled.ok) return exiled;
+  const [only, ...rest] = exiled.value;
+  if (only?.kind !== 'exile' || rest.length > 0) return refuse(sentence);
+  const effect = lowerReflexive(next, ctx);
+  if (!effect.ok) return effect;
+  if (effect.value.kind !== 'reflexive') return refuse(next);
+  return {
+    ok: true,
+    value: [
+      {
+        kind: 'conditional',
+        condition: condition.value,
+        effect: {
+          kind: 'sequence',
+          effects: [only, { ...effect.value, ifMoved: true, carriesMoved: true }],
+        },
+      },
+    ],
+    rule: clause.rule,
+    last: i + 1,
+  };
+}
+
+/**
  * "Exile each opponent's graveyard. When you do, choose up to one target creature card exiled this way. Create a token that's a copy of that card, except ..." (Espers to Magicite, CR 603.12,
  * 400.7j): the engine's `exile` of the cards the first sentence names, and a `reflexive` ability created when that exile moved a card (`ifMoved`), carrying the cards it exiled (`carriesMoved`):
  * the sentence of "When you do" and the sentences after it are the ability's own body, its target the "card exiled this way". Any other shape is refused, never guessed: the body must choose
@@ -4315,6 +4389,13 @@ function lowerStep(
       last: reflexed.last ?? i + 1,
       ...(sentences[i + 1]?.where === undefined ? {} : { whereRead: true as const }),
     };
+  }
+  // "Then if ~ has no time counters on it, exile it. When you do, take an extra turn after this one." (Regenerations Restored, CR 603.12): the reflexive ability of an exile under a condition.
+  const conditionalExile = lowerConditionalExileReflexive(sentence, sentences, i, ctx);
+  if (conditionalExile !== null) {
+    if (!conditionalExile.ok) return stop(conditionalExile);
+    steps.push({ effects: conditionalExile.value, replaceable: false });
+    return { last: conditionalExile.last ?? i + 1 };
   }
   // "creatures you control get +1/+1 until end of turn. Untap those creatures." (stage P64, D-217, CR 611.2c): the group the instruction before it named.
   if (first.verb === 'untapThose' || first.verb === 'pumpThose') {

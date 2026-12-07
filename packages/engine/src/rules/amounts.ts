@@ -221,14 +221,21 @@ function aggregateOf(
  * CR 205.2a, (D-518): "the number of card types among cards in your graveyard": the card types the objects the filter matches have between them, each once.
  * The types are those of the cards where they are (`derive` of an object in a graveyard or exile is its printed types); a supertype or subtype is no card type.
  */
-function cardTypesAmongOf(state: GameState, filter: ObjectFilter, ctx: SelectContext): number {
-  const zone = filter.zone ?? 'graveyard';
+function cardTypesAmongOf(
+  state: GameState,
+  filter: ObjectFilter,
+  ctx: SelectContext,
+  also?: ObjectFilter,
+): number {
   const seen = new Set<string>();
-  for (const id of objectsInZone(state, zone)) {
-    if (id === ctx.excluded) continue;
-    const obj = state.objects[id];
-    if (obj === undefined || !matchesFilter(state, obj, filter, ctx)) continue;
-    for (const type of derive(state, obj).types) seen.add(type);
+  // `also` (Happily Ever After: "among permanents you control and/or cards in your graveyard"): the objects of the second filter add their types to the same set.
+  for (const f of also === undefined ? [filter] : [filter, also]) {
+    for (const id of objectsInZone(state, f.zone ?? 'graveyard')) {
+      if (id === ctx.excluded) continue;
+      const obj = state.objects[id];
+      if (obj === undefined || !matchesFilter(state, obj, f, ctx)) continue;
+      for (const type of derive(state, obj).types) seen.add(type);
+    }
   }
   return seen.size;
 }
@@ -701,7 +708,7 @@ export function stateAmountOf(
       return amount.total === true ? Math.max(0, sum) : best;
     }
     case 'cardTypesAmong':
-      return cardTypesAmongOf(state, amount.filter, ctx);
+      return cardTypesAmongOf(state, amount.filter, ctx, amount.also);
     case 'differentManaValuesAmong':
       return differentManaValuesAmongOf(state, amount.filter, ctx);
     case 'differentNamesAmong':

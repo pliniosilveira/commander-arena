@@ -91,5 +91,7 @@
   "ward-games.test.ts",
   "x-games.test.ts",
   "games-100.test.ts",
-  "properties.test.ts"
+  "properties.test.ts",
+  "hidden-info.test.ts",
+  "heuristic-plan-pool.test.ts"
 ]
