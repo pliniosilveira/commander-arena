@@ -638,6 +638,9 @@ function occurrences(
       return event.kind === 'chapterAbilityResolved' && event.final
         ? [{ subject: event.object, seat: null }]
         : [];
+    case 'transforms':
+      // CR 701.27e: the permanent that transformed (the same object, other face up).
+      return event.kind === 'transformed' ? [{ subject: event.object, seat: null }] : [];
     case 'becomesMonstrous':
       // CR 701.37a, 701.37b: the permanent that became monstrous.
       return event.kind === 'becameMonstrous' ? [{ subject: event.object, seat: null }] : [];
@@ -1286,6 +1289,7 @@ function matches(
     case 'dealtDamage':
     case 'becomesUntapped':
     case 'becomesMonstrous':
+    case 'transforms':
     case 'finalChapterResolves':
     case 'blocks':
     case 'becomesBlocked':
@@ -1756,6 +1760,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'untapped':
     case 'chapterAbilityResolved': // CR 714.2d: "Whenever the final chapter ability of a Saga you control resolves"
     case 'attached': // CR 701.3 (Siona): "whenever an Aura you control becomes attached to ..."
+    case 'transformed': // CR 701.27e
     case 'becameMonstrous': // CR 701.37: "When this creature becomes monstrous"
     case 'explored': // CR 701.44a
     case 'tappedForMana':

@@ -133,6 +133,17 @@ export function checkDelayedTrigger(
     }
     return;
   }
+  // Archangel Avacyn (CR 603.7c, 701.27a): "transform ~ at the beginning of the next upkeep", about the permanent that has the ability.
+  if (kind === 'transform') {
+    if (kindOf((inner as Extract<Effect, { kind: 'transform' }>).objects) !== 'this') {
+      issue(
+        out,
+        `${path}.effect.objects`,
+        'a delayed transform names the permanent with the ability (this)',
+      );
+    }
+    return;
+  }
   // Vronos, Masked Inquisitor (CR 603.7c, 702.26a): "... phase out at the beginning of the next end step", about the targets of the ability as they are when it is created.
   if (kind === 'phaseOut') {
     if (kindOf((inner as Extract<Effect, { kind: 'phaseOut' }>).objects) !== 'target') {

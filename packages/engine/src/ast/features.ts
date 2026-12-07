@@ -836,6 +836,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'becomesUntapped',
     // CR 701.37: "When this creature becomes monstrous".
     'becomesMonstrous',
+    // CR 701.27e: "When this creature transforms into ~".
+    'transforms',
     // CR 714.2d (Narci, Fable Singer): "Whenever the final chapter ability of a Saga you control resolves".
     'finalChapterResolves',
     // CR 701.44a: "Whenever a creature you control explores".
@@ -4654,6 +4656,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   becomesTapped: true,
   becomesUntapped: true,
   becomesMonstrous: true,
+  transforms: true,
   finalChapterResolves: true,
   explores: true,
   turnedFaceUp: true,

@@ -730,6 +730,15 @@ export function describeEvent(
         [event.object],
         'CR 701.60',
       );
+    case 'transformed':
+      // CR 701.27a, 701.27e: the permanent turned over; the other face is up now.
+      return line(
+        'major',
+        `${label(event.object)} transformed.`,
+        null,
+        [event.object],
+        'CR 701.27',
+      );
     case 'becameMonstrous':
       // CR 701.37a, 701.37b (D-445): the monstrosity action finished; the permanent is monstrous until it leaves the battlefield.
       return line(

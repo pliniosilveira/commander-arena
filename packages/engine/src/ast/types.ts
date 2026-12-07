@@ -7964,6 +7964,12 @@ export type Trigger =
    */
   | { readonly kind: 'becomesMonstrous'; readonly what: TriggerSubject }
   /**
+   * "When this creature transforms into ~" (CR 701.27e, 603.2; the rules text was not available to check the letter): a permanent transforms (the event `transformed`, from an effect or
+   * from day and night). It is the same object afterwards (CR 712.18), so `what` is read as the permanent is now, with the face it has turned to: "When this creature transforms into
+   * Avacyn, the Purifier" is the ability of that face and the permanent has it once it is up. It triggers once for each transformation. `triggerSubject` is the permanent.
+   */
+  | { readonly kind: 'transforms'; readonly what: TriggerSubject }
+  /**
    * "Whenever the final chapter ability of a Saga you control resolves" (Narci, Fable Singer; CR 714.2, 714.2d, 603.2): a chapter ability that is the one with the greatest chapter number its
    * Saga has (CR 714.2d) finished resolving (the event `chapterAbilityResolved`; one that was countered or had all its targets illegal did not resolve). `what` is
    * the Saga, read as it is on the battlefield then, and is what `triggerSubject` names ("that Saga's mana value"); a Saga that has left the battlefield triggers nothing.

@@ -536,6 +536,14 @@ function exileSelfFromGraveyard(clause: IrClause, ctx: LowerContext): LowerResul
   return { ok: true, value: [{ kind: 'exile', objects: { kind: 'this' } }], rule: clause.rule };
 }
 
+function transformsSelf(clause: IrClause): boolean {
+  const objects = operand(clause, 'objects');
+  return (
+    objects !== undefined &&
+    itemsOf(objects).every((item) => item.det === 'self' || item.ref === 'self')
+  );
+}
+
 function simple(
   verb: 'destroy' | 'exile' | 'counter' | 'tap' | 'untap' | 'transform' | 'explore',
 ): Lowering<IrClause, Effects> {
@@ -544,6 +552,8 @@ function simple(
     id: `lower.${verb}`,
     needs: [`effect:${verb}`],
     lower: (clause, ctx) =>
+      // CR 701.27a: only the permanent with the ability is transformed; "it" counts only where the binding pass resolved it to `~` (Elbrus: "unattach ~, then transform it").
+      (verb === 'transform' && !transformsSelf(clause) ? failure(clause) : null) ??
       selfRefusal(clause, ctx) ??
       goneRefusal(clause, ctx, verb) ??
       // Kozilek, the Great Distortion (CR 202.3, 602.2b): "target spell with mana value X" is the mana value of the card the cost of the same ability discards; with no such cost it names nothing.
@@ -2254,6 +2264,33 @@ const DELAYED_DRAW: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Transform ~ at the beginning of the next upkeep" (CR 603.7, 603.7c, 701.27a; Archangel Avacyn): the engine's `delayedTrigger` at the upkeep of each turn (`whose: 'each'`, the next one
+ * to begin) whose effect is the `transform` of the permanent with the ability. Refused where `~` is not a permanent on the battlefield (a spell, a creature that has died), as `transform ~` is.
+ */
+const DELAYED_TRANSFORM: Lowering<IrClause, Effects> = {
+  head: 'delayedTransform',
+  id: 'lower.delayedTransform',
+  needs: ['effect:delayedTrigger', 'effect:transform'],
+  lower(clause, ctx) {
+    const refused = selfRefusal(clause, ctx);
+    if (refused !== null) return refused;
+    const objects = arg(clause, 'objects');
+    if (objects?.kind !== 'noun' || objects.det !== 'self') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'delayedTrigger',
+          at: { step: 'upkeep', whose: 'each' },
+          effect: { kind: 'transform', objects: { kind: 'this' } },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 /** "Take an extra turn after this one", "target player takes an extra turn after this one" (CR 500.7): the engine's `extraTurn` for the player named. */
 const EXTRA_TURN: Lowering<IrClause, Effects> = {
   head: 'extraTurn',
@@ -2778,6 +2815,26 @@ const ATTACH: Lowering<IrClause, Effects> = {
     return {
       ok: true,
       value: [{ kind: 'attach', object: what.value, to: onto.value }],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
+ * "Unattach ~" (CR 701.3d; Elbrus, the Binding Blade): the engine's `unattach` of the permanent with the ability, which must be on the battlefield when it runs (a spell, or a permanent that
+ * is gone, has nothing to unattach). Only an Aura, Equipment or Fortification is ever attached, and a permanent attached to nothing does nothing.
+ */
+const UNATTACH: Lowering<IrClause, Effects> = {
+  head: 'unattach',
+  id: 'lower.unattach',
+  needs: ['effect:unattach'],
+  lower(clause, ctx) {
+    const object = arg(clause, 'object');
+    if (object?.kind !== 'noun' || object.det !== 'self') return failure(clause);
+    if (ctx.selfGone || ctx.owner === 'spell') return failure(clause);
+    return {
+      ok: true,
+      value: [{ kind: 'unattach', object: { kind: 'this' } }],
       rule: clause.rule,
     };
   },
@@ -3692,6 +3749,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   VENTURE,
   EXTRA_TURN,
   DELAYED_DRAW,
+  DELAYED_TRANSFORM,
+  UNATTACH,
   COPY_SPELL,
   SPELL_GAINS_KEYWORD,
   EXILE_ON_RESOLVE,

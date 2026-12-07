@@ -1248,6 +1248,8 @@ const SELF_EVENTS: ReadonlySet<string> = new Set([
   'countersAdded',
   // CR 701.37: the permanent has just become monstrous, and is on the battlefield.
   'becomesMonstrous',
+  // CR 701.27e: the permanent has just transformed and is on the battlefield with its other face up.
+  'transforms',
   // CR 701.44a: the permanent has just explored and is still the object "it" names (it may have left; the engine reads it as it was).
   'explores',
   // CR 701.40b, 708.8: the permanent has just been turned face up, and is on the battlefield.

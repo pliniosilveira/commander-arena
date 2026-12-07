@@ -6,6 +6,7 @@
  * A permanent that leaves the battlefield is a new object with its front face up (CR 712.8a, 400.7).
  */
 import type { Effect } from '../ast/types';
+import type { GameEvent } from '../state/events';
 import { allocateTimestamp, definitionOf, patchObject } from '../state/ops';
 import type { ChosenTarget, GameState, ResolutionContext } from '../state/types';
 import { hasDayNightKeyword } from './day-night';
@@ -22,6 +23,7 @@ export function runTransform(
   targets: readonly ChosenTarget[],
 ): StepOutcome {
   let next = state;
+  const events: GameEvent[] = [];
   // CR 701.27f: this is an ability that was put on the stack at the time its object was created.
   const ability = state.objects[res.object];
   const abilityStamp = ability?.stack?.kind === 'ability' ? ability.timestamp : null;
@@ -51,6 +53,8 @@ export function runTransform(
     }
     const [stamp, stamped] = allocateTimestamp(next);
     next = patchObject(stamped, id, { face, transformedAt: stamp });
+    // CR 701.27e: "When this permanent transforms into ..." looks at this event.
+    events.push({ kind: 'transformed', object: id });
   }
-  return done(next);
+  return done(next, events);
 }
