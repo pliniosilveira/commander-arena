@@ -437,6 +437,7 @@ describe('supported feature gate', () => {
         'expend',
         'exiledFromLibraryOrGraveyard',
         'exploits',
+        'gainsControlOfThis',
         // CR 714.2d (Narci, Fable Singer): "the final chapter ability of a Saga you control resolves".
         'finalChapterResolves',
         'explores',
