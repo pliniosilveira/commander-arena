@@ -44,6 +44,7 @@ import { BOLSTER_LOWERINGS } from './bolster';
 import { BOTTOM_GRAVEYARD_LOWERINGS } from './bottom-graveyard';
 import { CASE_LOWERINGS } from './case-solved';
 import { CHANGE_TARGET } from './change-target';
+import { CHOOSE_A_PLAYER_LOWERINGS } from './choose-a-player';
 import { CHOOSE_COPY_PAY_LOWERINGS } from './choose-copy-pay';
 import { CHOOSE_NEW_TARGETS_LOWERINGS } from './choose-new-targets';
 import { CHOOSE_ONE_OF_THEM_LOWERINGS } from './choose-one-of-them';
@@ -110,6 +111,7 @@ import { DEFENDING_EXILES_LOWERINGS } from './defending-exiles';
 import { DESTINY_LOWERINGS } from './destiny';
 import { DESTROY_COUNTERED_SOURCE_LOWERINGS } from './destroy-countered-source';
 import { DINOSAUR_LOWERINGS } from './dinosaurs';
+import { DO_ALL_ABOVE } from './do-all-above';
 import { DRAGON_LOWERINGS } from './dragons';
 import { DURNAN_LOWERINGS } from './durnan';
 import { EACH_PLAYER_CHOOSES_EXILE_LOWERINGS } from './each-player-chooses-exile';
@@ -3970,6 +3972,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...POPULATE_LOWERINGS,
   ...CLOAK_LOWERINGS,
   ...EACH_RETURNS_LOWERINGS,
+  ...CHOOSE_A_PLAYER_LOWERINGS,
+  DO_ALL_ABOVE,
   ...EACH_PLAYER_CHOOSES_EXILE_LOWERINGS,
   ...BLIGHT_LOWERINGS,
   ...COPY_ONE_OF_THEM_LOWERINGS,
@@ -4070,7 +4074,8 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
                         ? 'thisWayAtLeast'
                         : test === 'otherAttachedToHost' ||
                             test === 'attachedCount' ||
-                            test === 'xAtLeast'
+                            test === 'xAtLeast' ||
+                            test === 'xExactly'
                           ? 'amountIs'
                           : test === 'attackersAtYou'
                             ? 'attackersAtYouAtLeast'

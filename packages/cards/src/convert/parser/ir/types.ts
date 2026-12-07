@@ -1093,6 +1093,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'additionalCostPaid' }
     // "X is 5 or more" (issue 233, CR 107.3a): the X announced for the spell
     | { readonly kind: 'xAtLeast'; readonly atLeast: number }
+    // "X is 3" (Multiple Choice, CR 107.3a): the X announced for the spell is that number
+    | { readonly kind: 'xExactly'; readonly value: number }
     // "this is the second time this ability has resolved this turn" (Galadriel deck group 1, CR 608.2c): the resolutions of the triggered ability, this one included
     | { readonly kind: 'abilityResolvedTimes'; readonly times: number }
     // "you chose a creature other than ~ as your Ring-bearer" (Galadriel deck group 1, CR 701.54a): the creature the Ring tempted the controller to choose, not the permanent itself
