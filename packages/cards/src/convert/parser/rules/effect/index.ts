@@ -191,6 +191,7 @@ import { GROUP_BASE_PT_SOURCE_RULES } from './group-base-pt-source';
 import { GROUP_BECOMES_COPY_EFFECT_RULES } from './group-becomes-copy';
 import { GYCAST_EFFECT_RULES } from './gycast';
 import { HALDIR_EFFECT_RULES } from './haldir';
+import { HAND_BOTTOM_ANY_EFFECT_RULES } from './hand-bottom-any';
 import { HASHATON_G5_EFFECT_RULES } from './hashaton-g5';
 import { HASHATON_G7_EFFECT_RULES } from './hashaton-g7';
 import { HASHATON_G8_EFFECT_RULES } from './hashaton-g8';
@@ -334,6 +335,7 @@ import { REVEAL_TAKE_EFFECT_RULES } from './reveal-take';
 import { REVEAL_THAT_MANY_EFFECT_RULES } from './reveal-that-many';
 import { REVEAL_TOP_DUEL_EFFECT_RULES } from './reveal-top-duel';
 import { REVEAL_TOP_MAY_PUT_EFFECT_RULES } from './reveal-top-may-put';
+import { REVEAL_UNTIL_CAST_EFFECT_RULES } from './reveal-until-cast';
 import { REVEAL_UNTIL_OTHER_EFFECT_RULES } from './reveal-until-other';
 import { REVEAL_X_CARDS_EFFECT_RULES } from './reveal-x-cards';
 import { REVIVAL_TRANCE_EFFECT_RULES } from './revival-trance';
@@ -2214,6 +2216,8 @@ export const EFFECT_RULES = [
   // D-396 (CR 701.20a): "Reveal the top five cards of your library. You may put a creature or enchantment card from among them into your hand. Put the rest into your graveyard."
   ...REVEAL_TAKE_EFFECT_RULES,
   ...LOOK_ELSE_EFFECT_RULES,
+  ...REVEAL_UNTIL_CAST_EFFECT_RULES,
+  ...HAND_BOTTOM_ANY_EFFECT_RULES,
   ...FAMILY_MATTERS_C_EFFECT_RULES,
   ...LIBRARY_TOP_EFFECT_RULES,
   // Stage P31 (D-140): before `effect.tap`, which reads "tap" and stops at the count.

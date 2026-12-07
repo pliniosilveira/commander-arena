@@ -2302,8 +2302,10 @@ export type Instruction =
       readonly seat: SeatId;
       readonly count: number;
       readonly chosen: readonly ObjectId[] | null;
-      /** Issue 81 (Jace, Multiverse Architect): the cards go on the bottom of the library, not on top (always one card). */
+      /** Issue 81 (Jace, Multiverse Architect): the cards go on the bottom of the library, not on top (one card, or any number with `anyNumber`). */
       readonly toBottom?: true;
+      /** "Put any number of cards from your hand on the bottom of your library" (CR 401.4, 608.2d): none up to every card of the hand may be chosen, and `count` is not read. Only with `toBottom`. */
+      readonly anyNumber?: true;
     }
   /** CR 603.5: an optional ability asks its controller before anything else happens. */
   | { readonly kind: 'confirmOptional'; readonly answer: boolean | null }

@@ -6947,6 +6947,8 @@ export const MAY_EFFECT_KINDS = [
   'gainLife',
   // Sephiroth, Fallen Hero (CR 608.2d, 122.6): "you may put a cell counter on target creature. Until end of turn, ...": the counters are the one instruction the question is about.
   'addCounters',
+  // Search for Azcanta (CR 701.27, 608.2d): "you may transform ~": a permanent turned over is something done (`performed`).
+  'transform',
 ];
 
 /**
@@ -12466,6 +12468,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       checkAmount(e.count, `${path}.count`, scope, out);
       break;
     case 'putFromHandOnBottom':
+      if (e.anyNumber !== undefined && e.anyNumber !== true) {
+        issue(out, `${path}.anyNumber`, 'anyNumber is true when present');
+      }
       break;
     case 'choosePlayer':
       // CR 608.2d: the players to choose among are those with the most life (The Black Gate) or the opponents (Slithermuse).

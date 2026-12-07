@@ -2141,6 +2141,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     } else if (
       a !== undefined &&
       c !== undefined &&
+      said(a, REVEAL_UNTIL) &&
+      said(b, MAY_CAST_THAT_CARD_FREE) &&
+      said(c, PUT_THE_REST)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
       said(a, COUNTER_TARGET_SPELL) &&
       said(b, EXILE_COUNTERED_INSTEAD) &&
       said(c, MAY_CAST_FREE_WHILE_EXILED)

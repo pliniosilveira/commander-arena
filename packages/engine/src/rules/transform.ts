@@ -22,6 +22,8 @@ export function runTransform(
   targets: readonly ChosenTarget[],
 ): StepOutcome {
   let next = state;
+  // CR 608.2c: "you may transform ~. If you do, ..." reads whether a permanent was turned over (`performed`).
+  let transformed = 0;
   // CR 701.27f: this is an ability that was put on the stack at the time its object was created.
   const ability = state.objects[res.object];
   const abilityStamp = ability?.stack?.kind === 'ability' ? ability.timestamp : null;
@@ -51,6 +53,7 @@ export function runTransform(
     }
     const [stamp, stamped] = allocateTimestamp(next);
     next = patchObject(stamped, id, { face, transformedAt: stamp });
+    transformed += 1;
   }
-  return done(next);
+  return { ...done(next), performed: transformed };
 }

@@ -5319,6 +5319,27 @@ function runEffect(
     }
 
     case 'putFromHandOnBottom':
+      // CR 401.4, 608.2d: "any number of cards from your hand on the bottom of your library": none up to the whole hand, in the order the player chooses; the cards put are what the
+      // effects after it call "that many" (`moved` starts empty and each move adds its card).
+      if (effect.anyNumber === true) {
+        return {
+          ...done(
+            state,
+            [],
+            [
+              {
+                kind: 'putOnTop',
+                seat: res.controller,
+                count: 0,
+                chosen: null,
+                toBottom: true,
+                anyNumber: true,
+              },
+            ],
+          ),
+          lastMoved: [],
+        };
+      }
       // CR 401.4 (issue 81): one card of the hand goes on the bottom of the library (rules/arrange.ts).
       return done(
         state,
