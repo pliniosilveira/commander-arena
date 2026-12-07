@@ -292,6 +292,7 @@ const SAMPLES: Record<Trigger['kind'], Trigger> = {
   becomesTapped: { kind: 'becomesTapped', what: { kind: 'this' } },
   becomesUntapped: { kind: 'becomesUntapped', what: { kind: 'this' } },
   becomesMonstrous: { kind: 'becomesMonstrous', what: { kind: 'this' } },
+  transforms: { kind: 'transforms', what: { kind: 'this' } },
   explores: { kind: 'explores', what: { kind: 'this' } },
   turnedFaceUp: { kind: 'turnedFaceUp', what: { kind: 'this' } },
   discarded: { kind: 'discarded', who: 'you' },

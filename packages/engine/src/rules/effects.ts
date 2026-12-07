@@ -2936,6 +2936,24 @@ function runEffect(
           ],
         });
       }
+      // CR 603.7, 603.7c, 701.27a, 701.27f (Archangel Avacyn): "transform ~ at the beginning of the next upkeep": a delayed ability of the controller about the permanent with the ability, bound
+      // as it is now (once it has left the battlefield it is a new object and nothing happens, CR 400.7). Each such ability transforms it only if it has not transformed since the ability was
+      // put on the stack (`runTransform`, CR 701.27f), so several of them in one upkeep turn it over once.
+      if (effect.effect.kind === 'transform' && effect.effect.objects.kind === 'this') {
+        if (state.objects[res.source]?.zone !== 'battlefield') return done(state);
+        const ability: TriggeredAbility = {
+          kind: 'triggered',
+          trigger,
+          effect: { kind: 'transform', objects: { kind: 'boundObjects', ids: [res.source] } },
+        };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            { source: res.source, controller: res.controller, ability },
+          ],
+        });
+      }
       // CR 603.7c, 701.21a (Depthshaker Titan): "any number of target noncreature artifacts you control become 3/3 artifact creatures. Sacrifice them at the beginning of the next end
       // step.": one delayed ability about the permanents the targets of the effect named as it was created (`boundObjects`), found later only if each is still that object on the
       // battlefield. With no target chosen there is nothing to wait for.

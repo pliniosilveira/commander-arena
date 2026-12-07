@@ -1331,6 +1331,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // CR 701.40b: "is turned face up", and "you turn a permanent face up".
   'trigger.turned-face-up': whenever,
   'trigger.you-turn-face-up': whenever,
+  'trigger.transforms-into-self': whenever,
   // Narci, Fable Singer (issue 131).
   'trigger.final-chapter-resolves': whenever,
   'trigger.explores': whenever,

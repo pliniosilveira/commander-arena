@@ -113,6 +113,7 @@ export function settleDayNight(input: GameState): Outcome | null {
       if (face === null) continue;
       const [stamp, stamped] = allocateTimestamp(state);
       state = patchObject(stamped, obj.id, { face, transformedAt: stamp });
+      events.push({ kind: 'transformed', object: obj.id }); // CR 701.27e
     }
   }
   return state === input ? null : { state, events };

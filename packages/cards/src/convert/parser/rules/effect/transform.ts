@@ -4,8 +4,9 @@
  * whose other face is an instant or sorcery (CR 701.27d), and an ability of the permanent that
  * tries to transform it does so only once (CR 701.27f); the engine's `transform` effect does all
  * of that, so the rule only has to read the sentence. Only "~" is read: the backlog has no line
- * that transforms another permanent, a condition after the effect ("if it's night") is not read,
- * and a pronoun refers to nothing outside a trigger about "~".
+ * that transforms another permanent, a condition after the effect ("if it's night") is not read.
+ * "it" is read as a word and means "~" only where the binding pass says so (Elbrus, the Binding
+ * Blade: "unattach ~, then transform it"); the lowering refuses any other "it".
  */
 import { literal, sequence } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
@@ -17,10 +18,9 @@ export const EFFECT_TRANSFORM = defineRule<Clauses>({
   family: 'effect',
   leading: ['transform'],
   cites: ['CR 701.27 (Transform)', 'CR 701.27f (Transform)', 'CR 712 (Double-Faced Cards)'],
-  examples: ['transform ~'],
+  examples: ['transform ~', 'transform it'],
   rejects: [
     'transform target creature',
-    'transform it',
     'transform',
     'transform ~ if it’s night',
     'transform ~ and ~',
@@ -28,7 +28,7 @@ export const EFFECT_TRANSFORM = defineRule<Clauses>({
   ],
   parse: single(
     'effect.transform',
-    sequence(literal('transform '), family<IrNoun>('noun', { only: ['noun.self'] })),
+    sequence(literal('transform '), family<IrNoun>('noun', { only: ['noun.self', 'noun.it'] })),
     ([, objects]) => ({ verb: 'transform', args: { objects } }),
   ),
 });

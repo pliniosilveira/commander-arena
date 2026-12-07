@@ -473,6 +473,7 @@ describe('supported feature gate', () => {
         'tappedForMana',
         'tapsForMana',
         'tokenCreated',
+        'transforms',
         'turnedFaceUp',
         'playsCard',
         'unblockedAttackBatch',

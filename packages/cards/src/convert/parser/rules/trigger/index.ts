@@ -105,6 +105,7 @@ import {
 } from './subjects';
 import { SUSPECT_TRIGGER_RULES } from './suspect';
 import { TOTAL_POWER_TRIGGER_RULES } from './total-power';
+import { TRANSFORMS_TRIGGER_RULES } from './transforms';
 import { TROYAN2_TRIGGER_RULES } from './troyan2';
 import { TURN_FACE_UP_TRIGGER_RULES } from './turn-face-up';
 import { UNBLOCKED_TRIGGER_RULES } from './unblocked';
@@ -1907,6 +1908,7 @@ export const TRIGGER_RULES = [
   ...SUSPECT_TRIGGER_RULES,
   ...UNBLOCKED_TRIGGER_RULES,
   ...TURN_FACE_UP_TRIGGER_RULES,
+  ...TRANSFORMS_TRIGGER_RULES,
   // Enduring Enchantments deck, group A (Narci, Fable Singer): "the final chapter ability of a Saga you control resolves".
   ...FINAL_CHAPTER_TRIGGER_RULES,
   // CR 701.44a: "a creature you control explores", with the card revealed.
