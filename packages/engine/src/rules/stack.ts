@@ -416,6 +416,18 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                         ]),
                       ],
                     }),
+                // Plargg, Dean of Chaos (CR 608.2c): the cards a reveal revealed; left out until there are some.
+                ...(res.thisWay?.revealedObjects === undefined &&
+                out.thisWay.revealedObjects === undefined
+                  ? {}
+                  : {
+                      revealedObjects: [
+                        ...new Set([
+                          ...(res.thisWay?.revealedObjects ?? []),
+                          ...(out.thisWay.revealedObjects ?? []),
+                        ]),
+                      ],
+                    }),
                 // Illusionist's Gambit (CR 608.2c): the creatures removed from combat; left out until there are some.
                 ...(res.thisWay?.removedFromCombat === undefined &&
                 out.thisWay.removedFromCombat === undefined

@@ -151,7 +151,7 @@ import {
   resolveMayPayCost,
 } from './life-amounts';
 import { runLookSplit } from './look-split';
-import { runLookTake } from './look-take';
+import { bottomInRandomOrder, runLookTake } from './look-take';
 import { loseTheGame } from './lose-game';
 import { runLoseLifeManaValue } from './lose-life-mana-value';
 import { spendRestrictionOf } from './mana-outcomes';
@@ -5404,6 +5404,16 @@ function runEffect(
       const count = amountOf(state, effect.count, ctx, targets);
       if (count <= 0) return done(state);
       return done(state, [], [{ kind: 'putOnTop', seat: res.controller, count, chosen: null }]);
+    }
+
+    case 'bottomRevealed': {
+      // CR 701.20, 608.2c, 401.4, 401.5: the cards the reveal revealed that are still in the library (a card cast left it as another object) go to the bottom together, in a random order.
+      const left = (ctx.thisWay?.revealedObjects ?? []).filter((id) => {
+        const card = state.objects[id];
+        return card?.zone === 'library' && card.owner === res.controller;
+      });
+      if (left.length === 0) return done(state);
+      return bottomInRandomOrder(state, res.controller, left);
     }
 
     case 'putFromHandOnBottom':

@@ -156,7 +156,7 @@ describe('reveal until a nonlegendary, nonland card with mana value 3 or less, t
     golden(
       SEEKER,
       'Legendary Creature — Human Shaman',
-      '{4}{R}, {T}: Reveal cards from the top of your library until you reveal a nonlegendary, nonland card with mana value 3 or less. You may cast that card without paying its mana cost. Put the rest on the bottom of your library in a random order.',
+      '{4}{R}, {T}: Reveal cards from the top of your library until you reveal a nonlegendary, nonland card with mana value 3 or less. You may cast that card without paying its mana cost. Put all revealed cards not cast this way on the bottom of your library in a random order.',
       STATS,
       ['R'],
       '{3}{R}',
@@ -194,6 +194,57 @@ describe('reveal until a nonlegendary, nonland card with mana value 3 or less, t
     g.act(0).chooseCards({ name: SMALL, zone: 'library', seat: 0 });
     g.passAll();
     g.expect.zone(SMALL, 'battlefield', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('played: the cards revealed that were not cast go to the bottom, the card cast does not', () => {
+    const g = scenario()
+      .define(dean)
+      .define(body(SMALL, 'Creature — Bear', '{1}{G}'))
+      .define(body(BIG, 'Creature — Bear', '{4}{G}'))
+      .define(body(LEGEND, 'Legendary Creature — Bear', '{G}'))
+      .seat(0)
+      .library(LEGEND, BIG, SMALL, 'Forest', 'Swamp')
+      .battlefield('Mountain', 'Mountain', 'Mountain', 'Mountain', 'Mountain', SEEKER)
+      .seat(1)
+      .library('Island', 'Island')
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).activate(SEEKER, { pay: true });
+    g.passAll();
+    g.act(0).chooseCards({ name: SMALL, zone: 'library', seat: 0 });
+    g.passAll();
+    const library = g.state.seats[0]?.library ?? [];
+    expect(library).toHaveLength(4);
+    expect(library.slice(0, 2)).toEqual([g.id('Forest'), g.id('Swamp')]);
+    g.expect.eventLog([{ kind: 'cardsBottomed', count: 2 }]);
+    g.expect.zone(LEGEND, 'library', { seat: 0 });
+    g.expect.zone(BIG, 'library', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('played: a card found and not cast goes to the bottom with the rest, not back on top', () => {
+    const g = scenario()
+      .define(dean)
+      .define(body(SMALL, 'Creature — Bear', '{1}{G}'))
+      .define(body(BIG, 'Creature — Bear', '{4}{G}'))
+      .seat(0)
+      .library(BIG, SMALL, 'Forest', 'Swamp')
+      .battlefield('Mountain', 'Mountain', 'Mountain', 'Mountain', 'Mountain', SEEKER)
+      .seat(1)
+      .library('Island', 'Island')
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).activate(SEEKER, { pay: true });
+    g.passAll();
+    g.act(0).chooseCards();
+    g.passAll();
+    g.expect.zone(SMALL, 'library', { seat: 0 });
+    g.expect.zone(BIG, 'library', { seat: 0 });
+    const library = g.state.seats[0]?.library ?? [];
+    expect(library).toHaveLength(4);
+    expect(library.slice(0, 2)).toEqual([g.id('Forest'), g.id('Swamp')]);
+    g.expect.eventLog([{ kind: 'cardsBottomed', count: 2 }]);
     g.expect.invariants();
   });
 });
