@@ -24,6 +24,7 @@ import { EDHREC_REPLACEMENT_RULES } from './edhrec';
 import { EMBALM_REPLACEMENT_RULES } from './embalm';
 import { ENERGY_GAIN_REPLACEMENT_RULES } from './energy-gain';
 import { ENTERS_AS_COPY_COUNTERS_RULES } from './enters-as-copy-counters';
+import { ENTERS_AS_COPY_CREATURE_BONUS_RULES } from './enters-as-copy-creature-bonus';
 import { EXILE_PAIR_COPY_REPLACEMENT_RULES } from './exile-pair-copy';
 import { EXPLORE_AGAIN_REPLACEMENT_RULES } from './explore-again';
 import { GISA_G5_REPLACEMENT_RULES } from './gisa-g5';
@@ -500,6 +501,8 @@ export const REPLACEMENT_RULES = [
   ...EMBALM_REPLACEMENT_RULES,
   // Quandrix Unlimited deck, group D2: "You may have ~ enter as a copy of any creature on the battlefield, except it enters with X additional +1/+1 counters on it."
   ...ENTERS_AS_COPY_COUNTERS_RULES,
+  // Everyone's Invited deck, group G3 (Moritte of the Frost): "... except it's legendary and snow in addition to its other types and, if it's a creature, it enters with two additional +1/+1 counters on it and has changeling."
+  ...ENTERS_AS_COPY_CREATURE_BONUS_RULES,
   // Issue 103: "You may have ~ enter as a copy of a creature you control with power 4 or greater, except it's a Dragon in addition to its other types ...".
   ...COPY_EXCEPT_REPLACEMENT_RULES,
   ...COPY_EXCEPT_QUOTED_REPLACEMENT_RULES,
