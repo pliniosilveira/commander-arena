@@ -17,9 +17,9 @@ Free and unofficial. You against one to three computer opponents. Nothing to ins
 
 <br>
 
-[![Nightly tests: the result of the latest full test run on the main branch (open the runs)](https://github.com/pliniosilveira/commander-arena/actions/workflows/full.yml/badge.svg?branch=main&event=schedule)](https://github.com/pliniosilveira/commander-arena/actions/workflows/full.yml?query=event%3Aschedule)
+[![Full tests: the result of the latest full test run on the main branch (open the runs)](https://github.com/pliniosilveira/commander-arena/actions/workflows/full.yml/badge.svg?branch=main)](https://github.com/pliniosilveira/commander-arena/actions/workflows/full.yml?query=branch%3Amain)
 
-<sub>The full test run, every night when the code has changed. Green: it passed. Red: something failed. <a href="https://github.com/pliniosilveira/commander-arena/actions/workflows/full.yml?query=event%3Aschedule">See the runs</a>.</sub>
+<sub>The latest full test run on the main branch, whether the nightly one (every night when the code has changed) or one started by hand. Green: it passed. Red: something failed. <a href="https://github.com/pliniosilveira/commander-arena/actions/workflows/full.yml?query=branch%3Amain">See the runs</a>.</sub>
 
 </div>
 
