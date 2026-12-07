@@ -11,6 +11,7 @@ import { scenario } from '../src/testing/index';
 
 const LAND = 'SYNTHETIC Station Land'; // station; 3+ | {G}, {T}: Add {G} for each artifact you control
 const SHIP = 'SYNTHETIC Station Spacecraft'; // {T}: Add {C}{C}{C}; station; 5+ | {T}: Add X mana of any one color, X = charge counters
+const CHARGE_SCALES = 'SYNTHETIC Charge Scales'; // charge counters on an artifact you control: that many plus one
 const COUNT = 'SYNTHETIC Count Land'; // {T}: Add {G} for each creature you control
 const BEARS = 'Grizzly Bears'; // 2/2
 const BIG = 'SYNTHETIC Vanilla 3/3';
@@ -149,6 +150,43 @@ describe('paying Station: the creature is tapped and its power is the number of 
     g.expect.legal(0, { activate: LAND });
     const h = scenario().seat(0).battlefield(LAND, BIG).at('beginningOfCombat').seat(1).build();
     h.expect.illegal(0, { activate: LAND });
+  });
+});
+
+describe('CR 614.1a, 122.6: Station under "that many plus one charge counters"', () => {
+  test('the charge counters Station puts on your artifact are one more (a land is not an artifact: no change)', () => {
+    const g = game((b) => b.battlefield(SHIP, BIG, CHARGE_SCALES));
+    g.act(0).activate(SHIP, { ability: stationIndex(g, SHIP) });
+    g.passAll();
+    g.expect.counters(SHIP, { charge: 4 });
+    const h = game((b) => b.battlefield(LAND, BIG, CHARGE_SCALES));
+    h.act(0).activate(LAND, { ability: stationIndex(h, LAND) });
+    h.passAll();
+    h.expect.counters(LAND, { charge: 3 });
+  });
+
+  test('the effect of an opponent does not apply to your artifact: it is not "you" for them (3 seats)', () => {
+    const g = scenario({ seats: 3 })
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(SHIP, BIG)
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield(CHARGE_SCALES)
+      .seat(2)
+      .library(...LIBRARY)
+      .battlefield(CHARGE_SCALES)
+      .build();
+    g.act(0).activate(SHIP, { ability: stationIndex(g, SHIP) });
+    g.passAll();
+    g.expect.counters(SHIP, { charge: 3 });
+  });
+
+  test('two of them each add one (CR 614.5, 616.1)', () => {
+    const g = game((b) => b.battlefield(SHIP, BIG, CHARGE_SCALES, CHARGE_SCALES));
+    g.act(0).activate(SHIP, { ability: stationIndex(g, SHIP) });
+    g.passAll();
+    g.expect.counters(SHIP, { charge: 5 });
   });
 });
 

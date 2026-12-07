@@ -8,6 +8,7 @@ import type { GameObject, GameState } from '../state/types';
 import { derive } from './derive';
 import { abilitiesHaveKeyword } from './keywords';
 import { manaValueOfCost } from './mana-value';
+import { isCommanderObject } from './melded';
 import { xSymbolCount } from './x-value';
 
 export function spellSpendTarget(
@@ -31,6 +32,9 @@ export function spellSpendTarget(
     colors: derived.colors,
     // CR 108.3, 106.6: whether the spell's owner is not the player who casts it (its controller on the stack), which a "spells you don't own" restriction reads.
     notOwnedByCaster: spell.owner !== spell.controller,
+    // CR 903.3, 106.6: whether the spell is a commander, which an "only to cast your commander" restriction reads.
+    // Your commander: one you own (a stolen commander is not).
+    isCommander: isCommanderObject(state, spell) && spell.owner === spell.controller,
     // CR 702.114a, 106.6: whether the spell has devoid, which a "spell with devoid" restriction reads (issue 115).
     devoid: abilitiesHaveKeyword(derived.abilities, 'devoid'),
     // CR 601.2a, 106.6: the zone the spell is cast from, which a "from your graveyard" restriction reads.

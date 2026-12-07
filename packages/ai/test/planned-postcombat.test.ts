@@ -7,6 +7,7 @@ import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import type { PlanNote } from '../src/plan-types';
 import { PlannedAgent } from '../src/planned-agent';
+import { FETCH_LAND } from './blunders/cards';
 import { CTX, FakeAdvisor, plan, planned, StubExecutor } from './planned-helpers';
 
 const BEARS = 'Grizzly Bears';
@@ -21,8 +22,9 @@ const triggers = (notes: readonly PlanNote[]) =>
   notes.flatMap((n) => (n.kind === 'trigger' ? [n.trigger] : []));
 
 /** Seat 0's second main phase, with `hand` and `lands`. */
-function board(hand: string[], lands: string[]): ScenarioGame {
-  let b = scenario().seat(0);
+function board(hand: string[], lands: string[], fetch = false): ScenarioGame {
+  let b = fetch ? scenario().define(FETCH_LAND).seat(0) : scenario().seat(0);
+  if (fetch) b = b.battlefield(FETCH_LAND.name);
   if (hand.length > 0) b = b.hand(...hand);
   if (lands.length > 0) b = b.battlefield(...lands);
   return b
@@ -67,5 +69,15 @@ describe('the scheduled post-combat plan', () => {
   test('with a land drop left: the planner is asked', async () => {
     const { advisor } = await decide(board(['Forest'], []));
     expect(advisor.plans.map((r) => r.reason)).toEqual(['postCombat']);
+  });
+
+  test('with only a free activated ability left (a fetch land): the checker’s model, not the planner', async () => {
+    const { advisor } = await decide(board([], [], true));
+    expect(advisor.plans.map((r) => [r.reason, r.role])).toEqual([['postCombat', 'checker']]);
+  });
+
+  test('with a land drop and an ability left: the planner', async () => {
+    const { advisor } = await decide(board(['Forest'], [], true));
+    expect(advisor.plans.map((r) => [r.reason, r.role])).toEqual([['postCombat', 'planner']]);
   });
 });

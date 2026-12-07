@@ -32,8 +32,10 @@ import { lowerAmount } from './amounts';
 import { ANGEL_LOWERINGS } from './angels';
 import { ARCANUM_LOWERINGS } from './arcanum';
 import { ARDEN_LOWERINGS } from './arden';
+import { ASSIMILATE_LOWERINGS } from './assimilate';
 import { AURA_GRAVEYARD_LOWERINGS } from './aura-graveyard';
 import { lowerAuraToken } from './aura-token';
+import { BECOME_COPY_EXCEPT_TYPES_LOWERINGS } from './become-copy-except-types';
 import { BECOME_COPY_GRAVEYARD_LOWERINGS } from './become-copy-graveyard';
 import { BECOMES_PERMANENTLY_LOWERINGS } from './becomes-permanently';
 import { BERSERKER_LOWERINGS } from './berserker';
@@ -3841,6 +3843,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...GUFF_LOWERINGS,
   ...COPY_LOYALTY_LOWERINGS,
   ...GROUP_BECOMES_COPY_LOWERINGS,
+  ...BECOME_COPY_EXCEPT_TYPES_LOWERINGS,
   ...VRONOS_LOWERINGS,
   // D-517, D-519: "Those creatures don't untap during ... next untap step", "Until your next turn, creatures ... enter tapped".
   ...HYLDA_G2_LOWERINGS,
@@ -3949,6 +3952,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...HASHATON_G7_LOWERINGS,
   ...HASHATON_GROUP_4_LOWERINGS,
   ...BOLSTER_LOWERINGS,
+  ...ASSIMILATE_LOWERINGS,
   ...SAME_COUNTERS_LOWERINGS,
   ...TROYAN_G4_LOWERINGS,
   ...TRICKY_TERRAIN_MISC_LOWERINGS,

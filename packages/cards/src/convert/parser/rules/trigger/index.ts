@@ -33,6 +33,7 @@ import { ANGEL_TRIGGER_RULES } from './angels';
 import { ARTIFACT_TRIGGER_RULES } from './artifacts';
 import { ATTACK_A_PLAYER_TRIGGER_RULES } from './attack-a-player';
 import { ATTACKS_YOU_OR_WALKERS_TRIGGER_RULES } from './attacks-you-or-walkers';
+import { BLOCKED_BY_TRIGGER_RULES } from './blocked-by';
 import { BRAINSTEALER_G9_TRIGGER_RULES } from './brainstealer-g9';
 import { CAST_AND_DRAW_TRIGGER_RULES } from './cast-and-draw';
 import { CAST_DURING_TURN_TRIGGER_RULES } from './cast-during-turn';
@@ -1907,6 +1908,8 @@ export const TRIGGER_RULES = [
   ...MARDU_SURGE_TRIGGER_RULES,
   ...SUSPECT_TRIGGER_RULES,
   ...UNBLOCKED_TRIGGER_RULES,
+  // Extraction Integrant (CR 509.3d): "a creature blocks ~".
+  ...BLOCKED_BY_TRIGGER_RULES,
   ...TURN_FACE_UP_TRIGGER_RULES,
   // Enduring Enchantments deck, group A (Narci, Fable Singer): "the final chapter ability of a Saga you control resolves".
   ...FINAL_CHAPTER_TRIGGER_RULES,

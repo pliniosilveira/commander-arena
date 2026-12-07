@@ -1192,6 +1192,12 @@ export function resolveObjects(
       if (from === null) return [];
       return state.battlefield.filter((id) => state.objects[id]?.putWith === from);
     }
+    case 'assimilatedWithThis': {
+      // CR 607.2a, 400.7 (`assimilate`): the permanents on the battlefield that the object the ability belongs to assimilated, which may have left already (its id is what they remember).
+      const from = ctx.source;
+      if (from === null) return [];
+      return state.battlefield.filter((id) => state.objects[id]?.assimilatedBy === from);
+    }
     case 'linkedExile': {
       // CR 607.2a, 702.75a (D-145): the cards the source exiled with its linked ability that are still in exile, in the order exiled.
       // The link is the permanent's own: a source that left (a new object) has none.

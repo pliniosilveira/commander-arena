@@ -41,7 +41,13 @@ export type {
 } from './heuristic-plan-types';
 export type { PlanWork } from './heuristic-plan-work';
 export { firstAcceptedAction, firstSafeAction, preferredActions } from './legal';
-export { defenseTier, hasRealChoice, instantPlays, responseAvailable } from './plan-batch';
+export {
+  defenseTier,
+  hasRealChoice,
+  instantPlays,
+  postCombatTier,
+  responseAvailable,
+} from './plan-batch';
 export { ESCALATE_AFTER_FAILURES, escalationFor, lethalOnBoard } from './plan-escalation';
 export {
   MULLIGAN_JSON_SCHEMA,

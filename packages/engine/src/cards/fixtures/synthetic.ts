@@ -18,6 +18,7 @@ import { SYNTHETIC_AMOUNT_LIST } from './synthetic-amounts';
 import { SYNTHETIC_ANGELS_SHAPES_LIST } from './synthetic-angels-shapes';
 import { SYNTHETIC_ANGELS_STATICS_LIST } from './synthetic-angels-statics';
 import { SYNTHETIC_ASCEND_LIST } from './synthetic-ascend';
+import { SYNTHETIC_ASSIMILATE_LIST } from './synthetic-assimilate';
 import { SYNTHETIC_ATTACHMENT_LIST } from './synthetic-attachments';
 import { SYNTHETIC_ATTACK_BATCH_LIST } from './synthetic-attack-batch';
 import { SYNTHETIC_ATTACK_LIMIT_LIST } from './synthetic-attack-limits';
@@ -595,6 +596,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_HYLDA_G3_LIST,
   ...SYNTHETIC_UNTIL_LEAVES_LIST,
   ...SYNTHETIC_DESTROY_PER_OPPONENT_LIST,
+  ...SYNTHETIC_ASSIMILATE_LIST,
   ...SYNTHETIC_HOFRI_LIST,
   ...SYNTHETIC_ETERNAL_MIGHT_LIST,
   ...SYNTHETIC_JESKAI_FLASHBACK_LIST,

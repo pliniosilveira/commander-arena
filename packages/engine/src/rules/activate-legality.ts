@@ -21,6 +21,7 @@ import { encoreGrantSources } from './derive-statics';
 import { discardsByTargetManaValue, holdsCardOfManaValueOf } from './discard-cost';
 import { hasSorceryTiming } from './legality';
 import { isLoyaltyAbility, loyaltyLimitReached } from './loyalty';
+import { loyaltyAbilitiesLocked } from './loyalty-lock';
 import { legalModeSets, modalOfAbility } from './modes';
 import { activationLockedByName } from './name-locks';
 import { hasRestriction } from './restrictions';
@@ -129,6 +130,10 @@ export function activationRefusal(
   }
   // CR 606.3: a loyalty ability is activated only any time you could cast a sorcery, ...
   const loyalty = isLoyaltyAbility(ability.cost);
+  // CR 606.1, 101.2 (The Immortal Sun): "Players can't activate planeswalkers' loyalty abilities."
+  if (loyalty && loyaltyAbilitiesLocked(state, obj)) {
+    return "Loyalty abilities of planeswalkers can't be activated (CR 606.1, 101.2)";
+  }
   // CR 606.1, 606.3 (Sarkhan the Masterless, Sparkshaper Visionary): a planeswalker that is no longer a planeswalker (it is a creature for the turn) keeps its loyalty abilities, and
   // they may still be activated, once each turn, as the rulings say: the ability is the permanent's, not the type's.
   if ((ability.timing === 'sorcery' || loyalty) && !hasSorceryTiming(state, seat)) {

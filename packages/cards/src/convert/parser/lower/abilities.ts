@@ -1005,8 +1005,10 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     // leaving the permanent out).
     const objects = event.args.what;
     const amount = event.args.amount;
+    const counter = event.args.counter;
     if (
       objects?.kind !== 'noun' ||
+      counter?.kind !== 'counterSpec' ||
       amount?.kind !== 'number' ||
       amount.value < 1 ||
       event.condition !== undefined
@@ -1022,7 +1024,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     return built({
       kind: 'countersPlus',
       what: objects.other ? { ...filter, other: true } : filter,
-      counter: '+1/+1',
+      counter: counter.name,
       extra: amount.value,
     });
   }

@@ -9,7 +9,9 @@ import type {
 } from '../../ir/types';
 import { positiveCount } from '../amount/index';
 import { FOR_EACH_TAIL, scaled } from '../amount/scaled';
+import { spellPhrase, withoutZone } from '../noun/phrases';
 import { defineRule, family, spanned } from '../registry';
+import { makeNoun } from '../trigger/subjects';
 import { type Clauses, makeClause } from './operands';
 
 const RULE = 'effect.next-spell-modifier';
@@ -144,6 +146,67 @@ export const EFFECT_NEXT_SPELL_MODIFIER = defineRule<Clauses>({
     if ('keyword' in change) args.keyword = keywordArg(change.keyword, span);
     else args.amount = change.amount;
     return { ok: true, value: [makeClause(RULE, 'nextSpellModifier', args, span)], pos: one.pos };
+  },
+});
+
+const GRANT_RULE = 'effect.next-spells-grant-undaunted';
+
+/**
+ * `effect.next-spells-grant-undaunted`: "the next artifact creature spell and the next Spacecraft spell you cast this turn have undaunted" (Võx, Child of the Collective, CR 702.125a,
+ * 702.125b, 601.2f, 611.2a). Two independent engine `nextSpellModifier` effects, one for each kind of spell the sentence names: each is used up by the first spell of its own kind the
+ * controller casts this turn and gives that spell undaunted ({1} less for each opponent still in the game). Not read: one kind of spell (a sentence of one spell is another rule), a
+ * third kind, another keyword, another player's spells, "this turn" left out, "has" for two spells, an ability that is not undaunted.
+ */
+export const EFFECT_NEXT_SPELLS_GRANT_UNDAUNTED = defineRule<Clauses>({
+  id: GRANT_RULE,
+  family: 'effect',
+  leading: ['the'],
+  cites: [
+    'CR 702.125a (Undaunted)',
+    'CR 702.125b (Undaunted)',
+    'CR 601.2f (Casting Spells)',
+    'CR 611.2a (Continuous Effects)',
+  ],
+  examples: [
+    'the next artifact creature spell and the next Spacecraft spell you cast this turn have undaunted',
+    'the next creature spell and the next artifact spell you cast this turn have undaunted',
+    'the next artifact creature spell and the next Spacecraft spell you cast this turn each have undaunted',
+  ],
+  rejects: [
+    'the next artifact creature spell you cast this turn has undaunted',
+    'the next artifact creature spell and the next Spacecraft spell you cast have undaunted',
+    'the next artifact creature spell and the next Spacecraft spell you cast this turn has undaunted',
+    'the next artifact creature spell and the next Spacecraft spell you cast this turn have flying',
+    'the next artifact creature spell and the next Spacecraft spell an opponent casts this turn have undaunted',
+    'the next artifact creature spell, the next Spacecraft spell and the next Vehicle spell you cast this turn have undaunted',
+    'the next artifact creature spell and the next Spacecraft you cast this turn have undaunted',
+  ],
+  parse: (ctx, pos) => {
+    const spell = map(spanned(map(spellPhrase(), withoutZone)), ({ value, span }) =>
+      makeNoun(GRANT_RULE, span, 'a', value),
+    );
+    const r = spanned(
+      sequence(
+        literal('the next '),
+        spell,
+        literal(' and the next '),
+        spell,
+        literal(' you cast this turn '),
+        choice(literal('each have '), literal('have ')),
+        pattern(new RegExp(`undaunted${BOUNDARY}`, 'iu')),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const { span } = r.value;
+    const [, first, , second] = r.value.value;
+    const make = (noun: IrArg): Clauses[number] =>
+      makeClause(
+        GRANT_RULE,
+        'nextSpellModifier',
+        { spells: noun, keyword: keywordArg('undaunted', span) },
+        span,
+      );
+    return { ok: true, value: [make(first), make(second)], pos: r.pos };
   },
 });
 
@@ -456,6 +519,7 @@ export const EFFECT_NEXT_CHOSEN_TYPE_SPELL_FLASH = defineRule<Clauses>({
 
 export const NEXT_SPELL_EFFECT_RULES = [
   EFFECT_NEXT_SPELL_MODIFIER,
+  EFFECT_NEXT_SPELLS_GRANT_UNDAUNTED,
   EFFECT_NEXT_CHOSEN_TYPE_SPELL_FLASH,
   EFFECT_NEXT_FACE_DOWN_SPELL_MODIFIER,
   EFFECT_NEXT_SPELL_PAY_LIFE,

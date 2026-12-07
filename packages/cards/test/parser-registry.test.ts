@@ -928,6 +928,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.all-damage-as-though-wither': asIs,
   // Phyrexian Revoker: the line stands alone.
   'static.activated-abilities-of-chosen-name': asIs,
+  'static.players-cant-activate-loyalty-abilities': asIs,
   // Sludge Monster: the line stands alone.
   'static.group-loses-abilities-base-pt': asIs,
   'static.opponent-search-top-only': asIs,
@@ -985,6 +986,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.opponent-attacks': whenever,
   'trigger.player-attacks-opponent': whenever,
   'trigger.unblocked-opponent-attackers': whenever,
+  'trigger.creature-blocks-self': whenever,
   'trigger.enchanted-tapped-for-mana': whenever,
   // Lorwyn Eclipsed (Blight Curse deck): the conditions and the noun of the counter group.
   'condition.control-that-creature': permanent(
@@ -1320,6 +1322,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.enters-and-cast': permanent((e) => `When ${e}, you gain 1 life.`),
   // Sauron deck (March from the Black Gate): one ability that two events cause.
   'trigger.enters-and-attacks': permanent((e) => `When ${e}, you gain 1 life.`),
+  'trigger.enters-and-first-main': permanent((e) => `When ${e}, you gain 1 life.`),
   // Issue 115 (Titans' Vanguard): a cast trigger and an attack trigger in one ability.
   'trigger.cast-self-and-attacks': permanent((e) => `When ${e}, you gain 1 life.`),
   // Desert Warfare: a sacrifice and a card put into a graveyard in one ability.
@@ -1435,6 +1438,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.permanent-spells-from-hand-gain-evoke': asIs,
   'static.colorless-spells-from-hand-have-double-cascade': asIs,
   'static.spells-you-cast-gain-offspring': asIs,
+  'static.spells-you-cast-have-replicate': asIs,
   'static.legend-rule-doesnt-apply': asIs,
   'static.groups-are-the-chosen-type': asIs,
   'static.graveyard-cards-have-encore': asIs,
@@ -2257,6 +2261,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.where-x-destroyed-creatures': spell(
     (e) =>
       `Destroy all creatures, then create an X/X colorless Phyrexian Horror artifact creature token, ${e}.`,
+  ),
+  'amount.where-x-destroyed-nonartifact-creatures': spell(
+    (e) => `Destroy all creatures. Create X 1/1 colorless Borg artifact creature tokens, ${e}.`,
   ),
   'effect.incubate': spell((e) => `Exile all creatures. ${cap(e)}.`),
   // Adapt (issue 121): the keyword action stands as an instruction.

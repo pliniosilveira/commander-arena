@@ -32,6 +32,7 @@ export const ABILITY_WORDS: readonly string[] = [
   'addendum',
   'alliance',
   'battalion',
+  'battlefront',
   'bloodrush',
   'celebration',
   'channel',

@@ -132,6 +132,7 @@ The ready-made decks work without any setup:
 | Mishra's Burnished Banner | A Commander precon led by Mishra, Eminent One. |
 | Draconic Rage | A Commander precon led by Vrondiss, Rage of Ancients. |
 | Vampiric Bloodline | A Commander precon led by Strefan, Maurer Progenitor. |
+| We Are The Borg | A Commander precon led by The Borg Queen. |
 | Chaos Incarnate | A Commander precon led by Kardur, Doomscourge. |
 
 ## Playing with your own deck

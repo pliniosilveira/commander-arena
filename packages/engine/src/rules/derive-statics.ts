@@ -304,7 +304,15 @@ interface SpellGrantSource {
   readonly keyword:
     | Extract<
         Keyword,
-        { readonly kind: 'demonstrate' | 'convoke' | 'improvise' | 'cascade' | 'offspring' }
+        {
+          readonly kind:
+            | 'demonstrate'
+            | 'convoke'
+            | 'improvise'
+            | 'cascade'
+            | 'offspring'
+            | 'replicate';
+        }
       >
     | { readonly kind: 'replicateAtManaCost' };
   readonly condition?: Condition;
