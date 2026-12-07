@@ -13,6 +13,7 @@ import type {
   PriorityOption,
   SeatId,
 } from '@commander-arena/engine';
+import { ownUnits } from './heuristic-mana';
 
 export interface SummaryObject {
   readonly id: string;
@@ -82,6 +83,12 @@ export interface PlanSummary {
   readonly stack: readonly SummaryStackItem[];
   readonly combat: readonly { attacker: string; target: string; blockedBy: readonly string[] }[];
   readonly commanderDamage: Readonly<Record<string, number>>;
+  /**
+   * The mana the seat can make now from its untapped permanents, one entry a unit: "G", "G/W" for either, "any"
+   * (`ownUnits`, the count the HeuristicAgent pays with). The owner's Claude game: the planner planned a spell
+   * with too few untapped lands, and the replan was the dearest call of the game.
+   */
+  readonly manaNow: readonly string[];
   /** The legal plays of the decision pending now, one line each, with the ids a plan uses. */
   readonly legalNow: readonly string[];
   /** The opponents' initial decklists (A31), card names with counts. */
@@ -242,6 +249,7 @@ export function summarize(
       blockedBy: a.blockedBy,
     })),
     commanderDamage: view.commanderDamage,
+    manaNow: ownUnits(view).map((u) => (u.length >= 5 ? 'any' : u.join('/'))),
     legalNow: legalLines(view, decision),
     decklists: decklists
       .filter((d) => d.seat !== me)
