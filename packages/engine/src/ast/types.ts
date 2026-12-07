@@ -5859,6 +5859,12 @@ export type Effect =
        */
       readonly allCreatureTypes?: true;
       /**
+       * "Target creature loses all creature types until end of turn" (Amoeboid Changeling, CR 205.3m, 613.1d): the objects lose every creature type they have (and a changeling's, which is a
+       * characteristic-defining ability applied first in the layer, CR 613.3, so this effect takes them away), keeping their card types. An effect of a later timestamp can give types
+       * again. Alone, like `allCreatureTypes`: no types, subtypes, additive or basePt.
+       */
+      readonly loseCreatureTypes?: true;
+      /**
        * "Each noncreature artifact you control becomes a 4/4 artifact creature until end of turn" (D-217, CR 613.4b, 611.2c): the same permanents also have
        * these base power and toughness (a `setPt` of the objects the selector named as the effect began: the selector is not read again, so "noncreature" does
        * not stop matching once they are creatures). Applies in the same duration.

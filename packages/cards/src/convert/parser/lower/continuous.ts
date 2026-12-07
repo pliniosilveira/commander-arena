@@ -436,6 +436,24 @@ export const GAIN_ALL_CREATURE_TYPES: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Target creature loses all creature types until end of turn" (Amoeboid Changeling, CR 205.3m, 613.1d): every creature type taken from the objects, in layer 4. */
+export const LOSE_ALL_CREATURE_TYPES: Lowering<IrClause, Effects> = {
+  head: 'loseAllCreatureTypes',
+  id: 'lower.lose-all-creature-types',
+  needs: ['effect:setTypes', 'duration:untilEndOfTurn'],
+  takesDuration: true,
+  lower(clause, ctx) {
+    if (!endsWithTurn(clause)) return failure(clause);
+    return eachObject(
+      clause,
+      ctx,
+      (objects) => ({ kind: 'setTypes', objects, loseCreatureTypes: true, duration: END }),
+      'objects',
+      TRIGGER_SUBJECT,
+    );
+  },
+};
+
 /**
  * "Target creature becomes a blue Frog with base power and toughness 1/1 until end of turn": one
  * effect per layer it touches, in the order types (CR 613.1d), colors (CR 613.1e), then base power
