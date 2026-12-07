@@ -466,6 +466,7 @@ describe('unmatched abilities', () => {
       'trigger.fully-unlock-room',
       'trigger.or-subjects-and-unlock',
       'trigger.remove-counter-exiled',
+      'trigger.counters-removed-self',
       'trigger.cast-turn-and-when',
       'trigger.cast-during-your-turn',
       'trigger.cast-and-draw',

@@ -8360,6 +8360,16 @@ export type Trigger =
       readonly counter: string;
     }
   /**
+   * "Whenever one or more time counters are removed from this enchantment" (Regenerations Restored, CR 122.1, 603.2): once each time an instance of removing counters takes counters of kind
+   * `counter` (any kind when left out) off the permanent the ability belongs to, however many it takes and whoever removes them (the Vanishing upkeep ability included). The permanent is
+   * on the battlefield when the ability is put on the stack; one that has left has no ability to trigger.
+   */
+  | {
+      readonly kind: 'countersRemoved';
+      readonly what: { readonly kind: 'this' };
+      readonly counter?: string;
+    }
+  /**
    * "Whenever you attack" (`atLeast` 1, D-187), "Whenever you attack with two or more creatures", "whenever another player attacks with two or more creatures" (CR 508.1, 603.2, D-149):
    * once when a player declares attackers and at least `atLeast` of the creatures declared match `what` (all of them when it is left
    * out). `who` is the attacking player, relative to the controller of this ability: `you` or `opponent` ("another player"). The creatures
