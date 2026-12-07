@@ -251,6 +251,7 @@ import { MAY_PLAY_ANY_TYPE_EFFECT_RULES } from './may-play-any-type';
 import { MAY_PLAY_THIS_WAY_FREE_EFFECT_RULES } from './may-play-this-way-free';
 import { MELD_EFFECT_RULES } from './meld';
 import { MEREN_2_EFFECT_RULES } from './meren-2';
+import { MISHRA_E2_EFFECT_RULES } from './mishra-e2';
 import { MNEMONIC_DELUGE_EFFECT_RULES } from './mnemonic-deluge';
 import { MOVE_COUNTERS_EFFECT_RULES } from './move-counters';
 import { NEXT_SPELL_EFFECT_RULES } from './next-spell';
@@ -1897,6 +1898,8 @@ export const EFFECT_RULES = [
   ...PUT_MILLED_EFFECT_RULES,
   // Arcane Bombardment (issue 121): exile at random, copy what the permanent exiled.
   ...QUICK_DRAW_EFFECT_RULES,
+  // Wondrous Crucible: the nonland card exiled at random and its free copy.
+  ...MISHRA_E2_EFFECT_RULES,
   ...KEFKA_EFFECT_RULES,
   ...OWNER_LIBRARY_EFFECT_RULES,
   ...INCUBATE_EFFECT_RULES,

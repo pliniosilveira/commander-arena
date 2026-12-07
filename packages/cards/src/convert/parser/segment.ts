@@ -704,6 +704,13 @@ const MAY_CAST_THE_COPY = /^you may cast the copy without paying its mana cost\.
  */
 const EXILE_CARD_THEN_COPY = /^exile [^.]* graveyard\.$/i;
 const IF_YOU_DO_COPY_IT = /^if you do, copy it\.$/i;
+/**
+ * "Exile a nonland card at random from your graveyard. Copy it. You may cast the copy without paying its mana cost." (Wondrous Crucible, CR 701.13, 707.12): the second and third sentences are
+ * what is done with the card the first exiles, read as one instruction (`effect.exile-nonland-at-random-copy-cast`; the first may follow a "mill" and the comma of a trigger).
+ */
+const EXILE_NONLAND_AT_RANDOM =
+  /(?:^|, then )exile a nonland card at random from your graveyard\.$/i;
+const COPY_IT = /^copy it\.$/i;
 const MAY_CAST_THE_COPY_PAYING =
   /^you may cast the copy by paying (?:\{[^}]+\})+ rather than paying its mana cost\.$/i;
 /**
@@ -1101,6 +1108,13 @@ const SEPARATES_INTO_PILES = /^an opponent separates those cards into two piles\
  * Unlimited deck, group D2, Animist's Awakening, CR 701.20): the second sentence says what is done with the cards the first one reveals, so the two are one instruction
  * (`effect.reveal-put-all`).
  */
+/**
+ * "Reveal the top eight cards of your library. Put up to two noncreature artifact cards with total mana value less than or equal to the sacrificed artifact's mana value from among them onto
+ * the battlefield and the rest on the bottom of your library in a random order." (Smelting Vat, CR 701.20a, 202.3): the second sentence is what is done with the cards the first reveals, read as
+ * one instruction (`effect.reveal-put-total-sacrificed`).
+ */
+const PUT_UP_TO_TOTAL_SACRIFICED =
+  /^put up to \w+ noncreature artifact cards with total mana value less than or equal to the sacrificed artifact['’]s mana value from among them onto the battlefield and the rest on the bottom of your library in a random order\.$/i;
 const PUT_ALL_FROM_AMONG =
   /^put all [^.]* cards from among them onto the battlefield tapped and the rest on the bottom of your library in a random order\.$/i;
 /**
@@ -2031,6 +2045,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     } else if (
       a !== undefined &&
       c !== undefined &&
+      said(a, EXILE_NONLAND_AT_RANDOM) &&
+      said(b, COPY_IT) &&
+      said(c, MAY_CAST_THE_COPY)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
       said(a, BECOMES_LAND_CREATURE) &&
       said(b, ITS_STILL_A_LAND) &&
       said(c, IT_CANT_BE_BLOCKED_THIS_TURN)
@@ -2137,6 +2160,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, COPY_EACH_EXILED_WITH) && said(b, MAY_CAST_ANY_COPIES)) ||
         (said(a, PAY_REFLEXIVE_AND_COPY_THEM) && said(b, MAY_CAST_ANY_COPIES)) ||
         (said(a, REVEAL_THE_TOP) && said(b, PUT_ALL_FROM_AMONG)) ||
+        (said(a, REVEAL_THE_TOP) && said(b, PUT_UP_TO_TOTAL_SACRIFICED)) ||
         (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ALL_REVEALED_HAND)) ||
         (said(a, CHOOSE_PER_PLAYER_GRAVEYARD) && said(b, PUT_THOSE_CARDS_ONTO)) ||
         (said(a, CHOOSE_TARGET_CREATURE) && said(b, WHEN_THAT_CREATURE_DIES_RETURN)) ||
