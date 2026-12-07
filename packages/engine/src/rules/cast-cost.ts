@@ -72,6 +72,7 @@ import { grantedMiracleCost } from './mana-cost-keyword-grant';
 import { applyPaymentPlan, planFor } from './mana-engine';
 import type { PlanOptions } from './mana-sources';
 import { nextSpellReduction } from './next-spell';
+import { offeringCostOf, offeringOf, reduceByManaCost } from './offering';
 import { instantSpeedManaOf } from './own-flash';
 import { payMechanismsOf, payOptionSources } from './pay-options';
 import { energyOf } from './pay-unless';
@@ -341,6 +342,8 @@ export interface CostRequest {
    * most any candidate could take off when `optimistic`.
    */
   readonly emergeSacrifice?: ObjectId;
+  /** The permanent sacrificed for the spell's offering (CR 702.48a): left out, what the spell on the stack says (`StackData.offeringSacrifice`). */
+  readonly offeringSacrifice?: ObjectId;
   /** Whether a reduction that depends on the spell's targets is counted although none is chosen yet (D-207): the check that a spell may be cast at all. */
   readonly optimistic?: boolean;
   /**
@@ -656,8 +659,17 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     request.optimistic === true,
     request.zone,
   );
+  // CR 702.48a, 702.48c (Offering): the sacrificed permanent's mana cost comes off the total cost, colored mana from colored mana of its type and the rest from generic mana.
+  const offered = request.offeringSacrifice ?? spell.stack?.offeringSacrifice;
+  const offeringFilter = offered === undefined ? null : offeringOf(face);
+  const offerSymbols =
+    offeringFilter === null ? symbols : reduceByManaCost(symbols, offeringCostOf(state, offered));
+  if (offeringFilter !== null && sacrifice === null) {
+    sacrifice = offeringFilter;
+    sacrificeCount = 1;
+  }
   const reduced = reduceGeneric(
-    colorsOff.length === 0 ? symbols : reduceColored(symbols, colorsOff),
+    colorsOff.length === 0 ? offerSymbols : reduceColored(offerSymbols, colorsOff),
     reductionFor(
       state,
       seat,

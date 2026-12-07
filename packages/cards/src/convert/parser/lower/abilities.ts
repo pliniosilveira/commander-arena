@@ -641,6 +641,25 @@ function lowerAffinity(ability: IrKeyword): LowerResult<readonly Ability[]> {
   };
 }
 
+/** "Artifact offering" (CR 702.48a): the keyword with the card type of the quality of the permanent that may be sacrificed. */
+function lowerOffering(ability: IrKeyword): LowerResult<readonly Ability[]> {
+  if (ability.quality === undefined || ability.params.length > 0 || ability.cost !== undefined) {
+    return failure(ability);
+  }
+  const blocked = gate(ability, ['ability:keyword', 'keyword:offering']);
+  if (blocked !== null) return blocked;
+  return {
+    ok: true,
+    value: [
+      {
+        kind: 'keyword',
+        keyword: { kind: 'offering', filter: { types: [ability.quality as CardType] } },
+      },
+    ],
+    rule: 'keyword.line',
+  };
+}
+
 /**
  * "Basic landcycling {1}", "Islandcycling {2}" (CR 702.29e): the keyword with the filter of the
  * search and the cost of the ability without the discard; the engine expands it into an activated
@@ -799,6 +818,7 @@ export function lowerKeyword(
     return lowerNumbered(ability, ability.name);
   }
   if (ability.name === 'affinity') return lowerAffinity(ability);
+  if (ability.name === 'offering') return lowerOffering(ability);
   // CR 702.124j (D-490): "Partner with [name]": the keyword with the name; the engine builds its enters trigger.
   if (ability.name === 'partnerWith') {
     const [named] = ability.params;
@@ -1758,6 +1778,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:companion',
   'keyword:bushido',
   'keyword:affinity',
+  'keyword:offering',
   'keyword:flashback',
   'keyword:unearth',
   'keyword:encore',

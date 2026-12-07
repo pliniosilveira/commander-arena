@@ -8903,6 +8903,15 @@ export type Keyword =
    */
   | { readonly kind: 'affinity'; readonly filter: ObjectFilter }
   /**
+   * CR 702.48a (Offering): "[Quality] offering" means "As an additional cost to cast this spell, you may sacrifice a [quality] permanent. If you chose to pay the additional cost, this
+   * spell's total cost is reduced by the sacrificed permanent's mana cost, and you may cast this spell any time you could cast an instant." A static ability that functions on the stack
+   * (`rules/offering.ts`): the permanent is chosen as the spell is cast (CR 702.48b, 601.2b, before X and the targets: `StackData.offeringSacrifice`) and sacrificed as the total cost is
+   * paid (CR 601.2h); its mana cost comes off the total cost, generic mana from generic mana and each colored or colorless symbol from a symbol of the same type, any excess from generic
+   * mana (CR 702.48c, 118.7). `filter` describes the quality ("artifact" is `{ types: ['artifact'] }`, "Goblin" is `{ subtypes: ['Goblin'] }`): permanents the caster controls, on the
+   * battlefield. A permanent whose mana cost has a hybrid or Phyrexian symbol is not offered (a known limit). When the spell could not be cast now without it, the choice is not optional.
+   */
+  | { readonly kind: 'offering'; readonly filter: ObjectFilter }
+  /**
    * CR 702.125a (Undaunted): "This spell costs {1} less to cast for each opponent you have." A static ability that functions on the stack: the cost reduction of
    * `rules/cast-cost.ts` by the number of opponents the caster has still in the game (CR 702.125b). Every instance applies (CR 702.125c).
    */

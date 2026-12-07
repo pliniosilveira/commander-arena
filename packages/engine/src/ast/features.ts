@@ -1117,6 +1117,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'flanking',
     'extort',
     'affinity',
+    // CR 702.48a: "Artifact offering" (Blast-Furnace Hellkite).
+    'offering',
     // CR 702.125a: Undaunted.
     'undaunted',
     'convoke',
@@ -4820,6 +4822,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   flanking: true,
   extort: true,
   affinity: true,
+  offering: true,
   undaunted: true,
   convoke: true,
   improvise: true,
