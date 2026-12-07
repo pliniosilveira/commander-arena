@@ -85,12 +85,20 @@ const EACH_COLOR = ['white', 'blue', 'black', 'red', 'green'] as const;
 /** The words a protection of a keyword list is kept as: "protection from " and then the color words joined by " and from ". */
 const PROTECTION_PREFIX = 'protection from ';
 
+/** The words of "protection from the color of your choice" in a keyword list; `keywordArg` reads them as a choice, not as colors. */
+const PROTECTION_OF_CHOICE = `${PROTECTION_PREFIX}the color of your choice`;
+
 /**
  * A protection among the keywords a group gains (issue 114, Akroma's Will, CR 702.16a, 702.16g): "protection from red", "protection from red and from blue", and
  * "protection from each color", which the ruling of the card reads as shorthand for protection from white, from blue, from black, from red and from green (CR 105.1; colorless is
  * not a color). Kept as its words, with the colors written out, so `keywordWordsOf` lists it with the keywords; `clausesOf` makes it the protection of a `keywordName`.
  */
 const PROTECTION_ITEM: Parser<string> = choice(
+  // Borg Incursion (CR 702.16a, 608.2d): the color is the controller's choice, made once as the effect resolves for the whole group.
+  map(
+    pattern(/protection from the color of your choice(?![\p{L}\p{N}])/iu),
+    () => PROTECTION_OF_CHOICE,
+  ),
   map(
     pattern(/protection from each color(?![\p{L}\p{N}'’])/iu),
     () => `${PROTECTION_PREFIX}${EACH_COLOR.join(' and from ')}`,
@@ -106,6 +114,9 @@ const KEYWORDS_WITH_PROTECTION: Parser<string[]> = keywordWordsOf(
 /** The keyword argument of one word of a gain: a protection read by `PROTECTION_ITEM` carries its colors. */
 function keywordArg(rule: string, name: string, span: Span): IrKeywordArg {
   if (!name.startsWith(PROTECTION_PREFIX)) return { kind: 'keywordName', name, span, rule };
+  if (name === PROTECTION_OF_CHOICE) {
+    return { kind: 'keywordName', name: 'protection', protection: { choice: 'color' }, span, rule };
+  }
   const colors = name.slice(PROTECTION_PREFIX.length).split(' and from ');
   return { kind: 'keywordName', name: 'protection', protection: { colors }, span, rule };
 }
@@ -325,12 +336,16 @@ export const EFFECT_GAIN_KEYWORD_ALL = defineRule<Clauses>({
     'creatures you control gain lifelink, indestructible, and protection from each color until end of turn',
     'creatures you control gain protection from each color until end of turn',
     'creatures you control gain flying and protection from red and from blue until end of turn',
+    // Borg Incursion (CR 702.16a, 608.2d): one color chosen as the effect resolves, for the whole group.
+    'artifact creatures you control gain protection from the color of your choice until end of turn',
   ],
   rejects: [
     'creatures you control gain lifelink, indestructible, and protection from each color',
     'creatures you control gain lifelink, indestructible and protection from each color until end of turn',
     "creatures you control gain protection from each color that's not in your commander's color identity until end of turn",
     'creatures you control gain protection from each colors until end of turn',
+    'creatures you control gain protection from the colors of your choice until end of turn',
+    'creatures you control gain protection from the color of your choice',
     'creatures you control gain protection from red and protection from red until end of turn',
     'Goblins and Orcs you control gain flying',
     'Goblins or Orcs you control gain flying until end of turn',

@@ -294,6 +294,11 @@ export interface LowerContext {
   /** True in the body of a trigger about a batch of combat damage (issue 81): "those creatures" are the creatures that dealt it (the engine's `triggerSources`). */
   damageBatchTrigger: boolean;
   /**
+   * True in the body of "Whenever a creature blocks ~" (Extraction Integrant, CR 509.3d): the trigger's subject is the blocker, which the engine names `triggerSources` (its own
+   * `triggerSubject` is the permanent blocked), so "that creature" is read as `triggerSources` and nothing else may name the subject.
+   */
+  blockerTrigger: boolean;
+  /**
    * True in the body of "Whenever you attack with eight or more creatures" (Champions from Beyond, CR 508.1, 603.2): the trigger has no filter on the creatures but "creature", so
    * "those creatures" are every creature of the declaration (the engine's `triggerAttackers`).
    */
@@ -698,6 +703,7 @@ export function newContext(
     diesTrigger: false,
     triggerCardZones: undefined,
     damageBatchTrigger: false,
+    blockerTrigger: false,
     attackBatchThose: false,
     selfAttackTrigger: false,
     youAttackBatchTrigger: false,

@@ -140,9 +140,11 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
+- Assimilate (no CR text held): Borg is not in the creature type table, so a changeling is not made a Borg; one effect that assimilates permanents and cards together shares `moved`.
 - Molten Slagheap: removing X = 0 counters for no mana is not offered (the combination of colors needs at least one counter removed).
 - `randomSplit` (Sinister Waltz): if several cards are left over (fewer than all targets picked), they go to the library bottom in target order, not in the order their owner chooses (CR 401.4 unverified here).
 - "Put a counter on each of those Vampires" after tapping a chosen set reads only a regular plural creature type (not Elves or Merfolk); the words are refused for those, never guessed.
+- "Whenever a creature blocks ~" (CR 509.3d): the blocker ("that creature") is read only by a power and toughness change; any other effect on it, "another creature blocks" and a blocked permanent that is not `~` are refused.
 - Narci, Fable Singer: a final chapter ability that resolves after its Saga left the battlefield does not trigger it (read as no longer a Saga you control; CR 714 unverified here).
 - Mana Reflection (`manaDouble`): mana a mana ability makes through its effects (`byEffects`) is not doubled, and an "X mana in any combination" ability too large to list offers only its few listed combinations, each doubled.
 - Crucible of the Spirit Dragon: the payment planner does not use its "Remove X counters" mana ability (activate it first, then cast); X is at least 1 (an X of 0 would only tap it).

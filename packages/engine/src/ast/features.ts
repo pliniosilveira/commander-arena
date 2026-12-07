@@ -140,6 +140,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaSpendOnlyFromGraveyard',
     // Thieving Varmint: "Spend this mana only to cast spells you don't own." (`ManaAbility.spendOnly.notOwned`)
     'manaSpendOnlyNotOwned',
+    // CR 106.6, 903.3 (Queen's Diamond): "Spend this mana only to cast your commander." (`ManaAbility.spendOnly.commander`)
+    'manaSpendOnlyCommander',
     // CR 106.6, 105.2c (Shrine of the Forsaken Gods): "Spend this mana only to cast colorless spells." (`ManaAbility.spendOnly.colorless`)
     'manaSpendOnlyColorless',
     // Issue 115 (Eldrazi Temple): "Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi." (`spendOnly.colorless` with `subtypes`, `abilitiesOfPermanents`)
@@ -722,6 +724,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'populate',
     // CR 701.39a: "bolster 2".
     'bolster',
+    // Keyword action assimilate (the reminder text of the Star Trek Borg cards is the rule): "Assimilate that card."
+    'assimilate',
+    // CR 401.4, 701.20a (Gift of Perfection): "Then each opponent puts the other cards they revealed this way on the bottom of their library in a random order."
+    'bottomRevealed',
     // "Blight 1" as an instruction (CR 701.68a).
     'blight',
     // Issue 208: "You may play an additional land this turn." (CR 305.2).
@@ -1537,6 +1543,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Animate Dead: "enchant creature put onto the battlefield with this Aura" (`ObjectFilter.putWithSource`), "that creature's controller sacrifices it" (`ObjectRef` `putWithThis`).
     'putWithSource',
     'putWithThis',
+    // "The Borg assimilated with this Saga" (`ObjectRef` `assimilatedWithThis`, `GameObject.assimilatedBy`).
+    'assimilatedWithThis',
     // Rapid Augmenter: "if it wasn't cast" (`ObjectFilter.notCast`).
     'notCast',
     // D-422: "Aura attached to it", "creatures that aren't enchanted", "enchanted creature" (`ObjectFilter.attachedTo`, `enchanted`, `hostOfSource`).
@@ -2181,6 +2189,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cantAttackItsOwner',
     // D-363 (CR 119.7): "Your opponents can't gain life."
     'cantGainLife',
+    // CR 606.1, 101.2 (The Immortal Sun): "Players can't activate planeswalkers' loyalty abilities."
+    'cantActivateLoyaltyAbilities',
     // CR 614.10, 500.7 (Trouble in Pairs): "If an opponent would begin an extra turn, that player skips that turn instead."
     'opponentsSkipExtraTurns',
     // Planeswalker Party deck (CR 121.2b): "Each opponent can't draw more than one card each turn."
@@ -2409,6 +2419,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // D-450: "for each card you've drawn this turn" (CR 121.1).
     'cardsDrawnThisTurn',
     'creaturesAttackedThisTurn',
+    'opponentsAttackedThisTurn',
     // CR 107.14: "for each {E} you've paid or lost this turn" (Blaster Hulk).
     'energyPaidOrLostThisTurn',
     // CR 122.1: "the number of experience counters you have".
@@ -2690,6 +2701,8 @@ export const ABILITY_FEATURES = [
   'manaSpendOnlyFromGraveyard',
   /** "Spend this mana only to cast spells you don't own" (CR 106.6, 108.3, Thieving Varmint): `ManaAbility.spendOnly.notOwned`. */
   'manaSpendOnlyNotOwned',
+  /** "Spend this mana only to cast your commander" (CR 106.6, 903.3, Queen's Diamond): `ManaAbility.spendOnly.commander`. */
+  'manaSpendOnlyCommander',
   /** "Spend this mana only to cast colorless spells" (CR 106.6, 105.2c): `ManaAbility.spendOnly.colorless`. */
   'manaSpendOnlyColorless',
   /** "Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi" (issue 115, CR 106.6, 105.2c, 109.2): `spendOnly.colorless` with `subtypes`, and the abilities of colorless permanents of them (`abilitiesOfPermanents`). */
@@ -3106,6 +3119,8 @@ export const SELECTOR_KINDS = [
   'notCast',
   /** "That creature" for what this permanent put onto the battlefield (CR 400.7, 603.10a, Animate Dead): the engine's `ObjectRef` `putWithThis`. */
   'putWithThis',
+  /** "The Borg assimilated with this Saga" (CR 607.2a, 400.7): the engine's `ObjectRef` `assimilatedWithThis`. */
+  'assimilatedWithThis',
   /** "Aura attached to it", "attached to enchanted creature", "attached to a creature" (CR 303.4, 301.5, 701.3, D-422): the engine's `ObjectFilter.attachedTo`. */
   'attachedTo',
   /** "An Equipment that was attached to ~" after ~ was sacrificed to pay a cost (Zack Fair, CR 113.7a): the engine's `AttachedTo` `sacrificedCost`. */
@@ -3843,6 +3858,8 @@ export const STATIC_KINDS = [
   'cantAttackItsOwner',
   /** "Your opponents can't gain life" (CR 119.7, D-363): the engine's `cantGainLife`. */
   'cantGainLife',
+  /** "Players can't activate planeswalkers' loyalty abilities" (CR 606.1, 101.2): the engine's `cantActivateLoyaltyAbilities`. */
+  'cantActivateLoyaltyAbilities',
   /** "If an opponent would begin an extra turn, that player skips that turn instead" (CR 614.10, 500.7): the engine's `opponentsSkipExtraTurns`. */
   'opponentsSkipExtraTurns',
   /** "Each opponent can't draw more than one card each turn" (CR 121.2b): the engine's `drawLimit`. */
@@ -4112,6 +4129,8 @@ export const AMOUNT_KINDS = [
   'cardsDrawnThisTurn',
   /** "For each creature that attacked this turn" (CR 508.1, Rowdy Research): the engine's `creaturesAttackedThisTurn`. */
   'creaturesAttackedThisTurn',
+  /** "The number of opponents you attacked this turn" (CR 508.1b, 508.6, Korok, Liberated Rage): the engine's `opponentsAttackedThisTurn`. */
+  'opponentsAttackedThisTurn',
   /** "For each {E} you've paid or lost this turn" (CR 107.14, Blaster Hulk): the engine's `energyPaidOrLostThisTurn`. */
   'energyPaidOrLostThisTurn',
   /** "The number of experience counters you have" (CR 122.1): the engine's `experienceCounters`. */
@@ -4256,6 +4275,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   manaSpendOnlyTypesOrSubtypes: true,
   manaSpendOnlyFromGraveyard: true,
   manaSpendOnlyNotOwned: true,
+  manaSpendOnlyCommander: true,
   manaSpendOnlyColorless: true,
   manaSpendOnlyColorlessKind: true,
   manaSpendOnlyDevoid: true,
@@ -4603,6 +4623,8 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   amass: true,
   populate: true,
   bolster: true,
+  assimilate: true,
+  bottomRevealed: true,
   blight: true,
   additionalLandDropThisTurn: true,
   damageCantBePreventedThisTurn: true,

@@ -173,6 +173,8 @@ export interface Scope {
    * reference `sacrificed` has a permanent to read (D-177).
    */
   readonly sacrificedEarlier?: boolean;
+  /** True after a `revealUntil` effect in the same sequence: `bottomRevealed` has revealed cards to put on the bottom (Gift of Perfection). */
+  readonly revealedEarlier?: boolean;
   /** True after a `chooseNumber` effect in the same sequence: `powerAtLeastChosenNumber` has a number to read (Expel the Interlopers). */
   readonly chosenNumber?: boolean;
   /** True after a `chooseCommanderValue` effect in the same sequence: the amount `chosenValue` has a value to read (Stinging Study). */
@@ -2119,6 +2121,14 @@ export function checkRef(
         issue(out, path, "'putWithThis' is only valid in abilities of a permanent");
       }
       break;
+    case 'assimilatedWithThis':
+      // CR 607.2a (`assimilate`): "the Borg assimilated with this Saga", what an ability of this permanent assimilated: the permanent's own, so an ability's.
+      if (scope.owner === 'spell') {
+        issue(out, path, "'assimilatedWithThis' is only valid in abilities of a permanent");
+      }
+      if (expect === 'player')
+        issue(out, path, "'assimilatedWithThis' is a permanent, not a player");
+      break;
     case 'linkedExile':
       // D-145: "the exiled card" of a linked ability: the permanent's own, so an ability's (the face needs the ability that exiles it).
       if (scope.owner === 'spell') {
@@ -2696,6 +2706,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   destroyed: 'a destroy effect',
   destroyedOwnNontoken: 'a destroy effect',
   destroyedNontokenCreatures: 'a destroy effect',
+  destroyedNonartifactCreatures: 'a destroy effect',
   destroyedValue: 'a destroy effect',
   exiledNonland: 'an exileOwnGraveyardCard effect',
   returned: 'a moveToZone effect that chooses cards of a graveyard',
@@ -2743,6 +2754,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
       'destroyed',
       'destroyedOwnNontoken',
       'destroyedNontokenCreatures',
+      'destroyedNonartifactCreatures',
       'destroyedValue',
       'destroyedCreaturesOfAffected',
     ];
@@ -2907,6 +2919,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'opponentCount':
     case 'opponentsAttackedThisCombat':
     case 'creaturesAttackedThisTurn':
+    case 'opponentsAttackedThisTurn':
     case 'energyPaidOrLostThisTurn':
     case 'lifeGainedThisTurn':
     case 'controllerLifeLostThisTurn':
@@ -3619,6 +3632,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
     case 'opponentCount':
     case 'opponentsAttackedThisCombat':
     case 'creaturesAttackedThisTurn':
+    case 'opponentsAttackedThisTurn':
     case 'energyPaidOrLostThisTurn':
       break;
     case 'damageToThisThisTurn':
@@ -5733,6 +5747,8 @@ function movesObjects(e: Effect): boolean {
     // D-660, D-661, D-663: the cards exiled by `exileUntilFound`, `exileTopAnyNumber` and `exilePiles` are "the cards exiled this way" (`opponentChoosesCard` keeps the others).
     e?.kind === 'exileUntilFound' ||
     e?.kind === 'opponentChoosesCard' ||
+    // The objects `assimilate` assimilated are "it" ("Assimilate that card. ...").
+    e?.kind === 'assimilate' ||
     e?.kind === 'handCards' ||
     e?.kind === 'exileTopAnyNumber' ||
     e?.kind === 'exilePiles' ||
@@ -7858,6 +7874,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
               ...(child.count === 2 ? { otherDie: true } : {}),
             };
           }
+          // CR 701.20a: after a reveal until, `bottomRevealed` has revealed cards to move.
+          if (child?.kind === 'revealUntil' && after.revealedEarlier !== true) {
+            after = { ...after, revealedEarlier: true };
+          }
           // CR 701.30d: after a clash, the condition `clashWon` can read who won it.
           if (child?.kind === 'clash') after = { ...after, clashed: true };
           // CR 608.2c (Illusionist's Gambit): after a removal from combat, "them" can name the creatures removed.
@@ -8625,6 +8645,35 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           checkEnumList(out, `${path}.addSupertypes`, e.addSupertypes, SUPERTYPES, 'supertype');
         }
       }
+      if (e.removeSupertypes !== undefined) {
+        if (!Array.isArray(e.removeSupertypes) || e.removeSupertypes.length === 0) {
+          issue(
+            out,
+            `${path}.removeSupertypes`,
+            'removeSupertypes is a non-empty list when present',
+          );
+        } else {
+          checkEnumList(
+            out,
+            `${path}.removeSupertypes`,
+            e.removeSupertypes,
+            SUPERTYPES,
+            'supertype',
+          );
+        }
+      }
+      if (
+        e.addSubtypes !== undefined &&
+        (!Array.isArray(e.addSubtypes) ||
+          e.addSubtypes.length === 0 ||
+          e.addSubtypes.some((t) => typeof t !== 'string' || t === ''))
+      ) {
+        issue(
+          out,
+          `${path}.addSubtypes`,
+          'addSubtypes is a non-empty list of subtypes when present',
+        );
+      }
       // CR 707.9b (Kimahri, Valiant Guardian): "... and this ability": the ability that resolves is one of the copy's.
       if (e.withThisAbility !== undefined) {
         if (e.withThisAbility !== true)
@@ -8885,14 +8934,24 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'opponentChoosesCard':
       // D-660 (CR 608.2d): an opponent chooses among the cards an earlier effect moved, which a filter describes (cards in exile: no zone, controller or owner).
-      if (kindOf(e.objects) !== 'moved') {
+      if (kindOf(e.objects) !== 'moved' && kindOf(e.objects) !== 'linkedExile') {
         issue(
           out,
           `${path}.objects`,
-          "an opponent chooses among the cards an effect before moved ('moved')",
+          "an opponent chooses among the cards an effect before moved ('moved') or the cards exiled with this permanent ('linkedExile')",
         );
       } else {
         checkRef(e.objects as ObjectRef, 'object', `${path}.objects`, scope, out);
+        if (
+          kindOf(e.objects) === 'linkedExile' &&
+          (e.byController !== true || e.zone !== undefined)
+        ) {
+          issue(
+            out,
+            `${path}.objects`,
+            'the cards exiled with this permanent are chosen by the controller (byController, keepChosen), in exile',
+          );
+        }
       }
       checkLibraryFilter(e.filter, `${path}.filter`, out, scope);
       if (e.byController !== undefined && e.byController !== true) {
@@ -8907,6 +8966,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           `${path}.byController`,
           'byController and keepChosen are said together: the controller chooses the card that is kept',
         );
+      }
+      // Gift of Perfection (CR 701.20a): the cards are revealed cards in libraries, chosen by the controller.
+      if (e.zone !== undefined && (e.zone !== 'library' || e.byController !== true)) {
+        issue(out, `${path}.zone`, 'zone is library, and only with byController and keepChosen');
+      }
+      break;
+    case 'assimilate':
+      // The reminder text of the Borg cards is the rule: the objects assimilated, a card in a zone or a permanent.
+      checkRef(e.what as ObjectRef, 'object', `${path}.what`, scope, out);
+      break;
+    case 'bottomRevealed':
+      // CR 701.20a, 608.2c (Gift of Perfection): the cards a `revealUntil` of the same sequence revealed.
+      if (scope.revealedEarlier !== true) {
+        issue(out, path, 'bottomRevealed needs a revealUntil before it in the same sequence');
       }
       break;
     case 'handCards':
@@ -11170,14 +11243,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.perPlayer !== undefined &&
         (e.perPlayer !== true ||
           e.from === undefined ||
-          e.put !== 'graveyard' ||
-          e.rest !== 'graveyard' ||
+          !(
+            (e.put === 'graveyard' && e.rest === 'graveyard') ||
+            // Gift of Perfection (CR 701.20a): each player reveals, nothing is moved; the cards found are `moved` and the cards revealed go on the bottom later (`bottomRevealed`).
+            (e.put === 'none' && e.rest === 'stay')
+          ) ||
           e.count !== undefined)
       ) {
         issue(
           out,
           `${path}.perPlayer`,
-          'perPlayer is true, only with from, put graveyard, rest graveyard and no count',
+          'perPlayer is true, only with from, put graveyard with rest graveyard (or put none with rest stay) and no count',
         );
       }
       // Issue 81 (Jhoira, Proteus Staff): whose library is revealed, and who controls the card put onto the battlefield.

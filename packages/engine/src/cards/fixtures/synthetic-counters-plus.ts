@@ -15,6 +15,11 @@ const plus = (what: ObjectFilter, extra = 1): Ability => ({
   replacement: { kind: 'countersPlus', what, counter: '+1/+1', extra },
 });
 
+const plusKind = (what: ObjectFilter, counter: string): Ability => ({
+  kind: 'replacement',
+  replacement: { kind: 'countersPlus', what, counter, extra: 1 },
+});
+
 const scales = (
   name: string,
   words: string,
@@ -58,5 +63,10 @@ export const SYNTHETIC_COUNTERS_PLUS_LIST: readonly CardDefinition[] = [
     'SYNTHETIC Artifact Scales',
     'If one or more +1/+1 counters would be put on an artifact or creature you control, that many plus one +1/+1 counters are put on it instead.',
     plus({ anyOf: [{ types: ['artifact'] }, { types: ['creature'] }], controller: 'you' }),
+  ),
+  scales(
+    'SYNTHETIC Charge Scales',
+    'If one or more charge counters would be put on an artifact you control, that many plus one charge counters are put on it instead.',
+    plusKind({ types: ['artifact'], controller: 'you' }, 'charge'),
   ),
 ];

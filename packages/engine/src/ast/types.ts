@@ -586,6 +586,13 @@ export type Amount =
    */
   | { readonly kind: 'creaturesAttackedThisTurn' }
   /**
+   * "The number of opponents you attacked this turn" (Korok, Liberated Rage's battlefront; CR 508.1b, 508.6, 506.2): the different opponents of the controller that creatures the controller
+   * declared as attackers this turn attacked as players, in any combat phase, each once however many creatures attacked them. An attack on a planeswalker or a battle an opponent controls or
+   * protects does not count the opponent (only an attack on the player does); an opponent that has since left the game still counts. Read from `TurnLog.attackedPlayers`. Not for a static
+   * ability's power or toughness.
+   */
+  | { readonly kind: 'opponentsAttackedThisTurn' }
+  /**
    * "For each {E} you've paid or lost this turn" (Blaster Hulk, Izzet Generatorium; CR 107.14, 601.2f): the energy counters the controller of the spell or ability (the caster, for a
    * cost reduction) paid or otherwise lost this turn, on any player's turn (`TurnLog.energyPaidOrLost`): a cost paid with {E}, a "you may pay {E}" and counters an effect removes all
    * count. Read as the amount is evaluated (a cost reduction reads it as the cost is determined, so no energy paid while casting the spell counts). Not for a static ability's power or
@@ -689,6 +696,8 @@ export type ThisWayKind =
   | 'destroyedOwnNontoken'
   // CR 701.8, 608.2h (Blood Money): "for each nontoken creature destroyed this way": the nontoken creatures a `destroy` destroyed, whoever controlled them.
   | 'destroyedNontokenCreatures'
+  // CR 701.8, 608.2h (Join the Collective): "the number of nonartifact creatures destroyed this way": the creatures a `destroy` destroyed that were not artifacts as they were destroyed, tokens included, whoever controlled them.
+  | 'destroyedNonartifactCreatures'
   // CR 202.3, 608.2h: "the total mana value of permanents destroyed this way" (Convert to Slime): the mana values the permanents a `destroy` destroyed had on the battlefield, added.
   | 'destroyedValue'
   // D-231: "When one or more nonland cards are exiled this way, put that many +1/+1 counters" (Augusta): the nonland cards `exileOwnGraveyardCard` exiled (CR 603.12).
@@ -1818,6 +1827,11 @@ export type ObjectRef =
    * creature's controller sacrifices it"). Nothing when it put none there, or when they have left (a permanent that left and came back is a new object).
    */
   | { readonly kind: 'putWithThis' }
+  /**
+   * "The Borg assimilated with this Saga" (`assimilate`, CR 607.2a, 400.7): the permanents on the battlefield that an `assimilate` effect of the object the ability belongs to assimilated
+   * (`GameObject.assimilatedBy`), as that object is, or as it was when it has left. Nothing when it assimilated none, or when they have left (a permanent that left and came back is a new object).
+   */
+  | { readonly kind: 'assimilatedWithThis' }
   /**
    * "Your Ring-bearer" (CR 701.54e, Galadriel, Elven-Queen: "put a +1/+1 counter on your Ring-bearer"): the creature that is the Ring-bearer of the controller of the
    * effect, as it is now: on the battlefield under their control with their Ring-bearer designation. Nothing when they have none (the Ring has not tempted them, or the
@@ -4540,14 +4554,14 @@ export type Effect =
    * "The next instant or sorcery spell you cast this turn costs {X} less to cast" and "the next instant or sorcery spell you cast this turn has storm" (Kaza, Roil Chaser, Crackling
    * Spellslinger, Smoldering Stagecoach, issue 121, CR 601.2f, 118.7a, 702.40a, 702.85a, 611.2a): until end of turn, the first spell the controller of this effect casts that `spells`
    * describes (a spell being cast, as `costReduction`'s filter does: no zone) is changed. `lessGeneric` is read as this resolves (Kaza: "the number of Wizards you control as this ability
-   * resolves") and takes that much off the generic part of the spell's cost (CR 601.2f, 118.7a: never below zero); `grants` gives the spell the keyword (only storm and cascade, which
-   * work as the spell is cast: CR 702.40a, 702.85a). The effect is used up by the cast that matches (a spell that does not match leaves it for a later one) and ends with the turn.
+   * resolves") and takes that much off the generic part of the spell's cost (CR 601.2f, 118.7a: never below zero); `grants` gives the spell the keyword (storm and cascade, which
+   * work as the spell is cast: CR 702.40a, 702.85a; and undaunted, CR 702.125a: it takes {1} off for each opponent of the caster still in the game as the cost is determined). The effect is used up by the cast that matches (a spell that does not match leaves it for a later one) and ends with the turn.
    */
   | {
       readonly kind: 'nextSpellModifier';
       readonly spells: ObjectFilter;
       readonly lessGeneric?: Amount;
-      readonly grants?: 'storm' | 'cascade';
+      readonly grants?: 'storm' | 'cascade' | 'undaunted';
       /**
        * "The next spell of the chosen type you cast this turn can be cast as though it had flash" (Progenitor's Icon, CR 601.3b, 702.8a): the spell `spells` describes may be cast at
        * the timing of an instant (it gets no flash keyword). `chosenType` in `spells` reads the choice of the source as this resolves (CR 607.2d); the cast that matches uses it up.
@@ -4632,7 +4646,11 @@ export type Effect =
    */
   | {
       readonly kind: 'opponentChoosesCard';
-      readonly objects: Extract<ObjectRef, { readonly kind: 'moved' }>;
+      /**
+       * `moved`, or (Assimilation Assessor, CR 607.2a, 608.2d: "assimilate a creature card exiled with it") `linkedExile`: the cards the permanent the ability belongs to exiled with its linked
+       * ability that `filter` matches, chosen by the controller (`byController` and `keepChosen`, in exile).
+       */
+      readonly objects: Extract<ObjectRef, { readonly kind: 'moved' | 'linkedExile' }>;
       readonly filter: ObjectFilter;
       /**
        * "Exile the top two cards of your library. Choose one of them. Until the end of your next turn, you may play that card." (Tectonic Giant, CR 608.2d, 701.13): the controller of the effect
@@ -4641,6 +4659,11 @@ export type Effect =
       readonly byController?: true;
       /** With `byController`: afterwards `moved` names the cards chosen, and the others are left out. */
       readonly keepChosen?: true;
+      /**
+       * `library` (Gift of Perfection, CR 701.20a, 608.2d: "Assimilate one of the creature cards revealed this way"): the cards are the ones `moved` names that are still in a library (revealed:
+       * public to everyone, whoever's library), not in exile. Only with `byController` and `keepChosen`.
+       */
+      readonly zone?: 'library';
     }
   /**
    * "Exile the top four cards of your library in a face-down pile, then exile the top four cards of your library in a face-up pile. An opponent chooses one of those piles. Put that
@@ -6414,6 +6437,15 @@ export type Effect =
        */
       readonly addSupertypes?: readonly Supertype[];
       /**
+       * "..., except it isn't legendary" (Shore Leave Planet, CR 707.9b, 205.4a): the copiable values the permanent gets lack these supertypes. Never empty.
+       */
+      readonly removeSupertypes?: readonly Supertype[];
+      /**
+       * "..., except it's a Robot artifact in addition to its other types" (Shore Leave Planet, CR 707.9b, 205.3): the copiable values the permanent gets have these subtypes in
+       * addition to the original's. Never empty.
+       */
+      readonly addSubtypes?: readonly Subtype[];
+      /**
        * "..., except it has myriad" (D-640, CR 707.9b): the abilities the copy has besides the ones it copies; they are part of the copiable values the
        * copy effect gives (a keyword is a `keyword` ability). Never empty.
        */
@@ -6918,9 +6950,26 @@ export type Effect =
        * "Each opponent reveals cards from the top of their library until they reveal a land card, then puts those cards into their graveyard" (issue 102, Consuming Aberration; CR 701.20,
        * 101.4): the effect is done for every player `from` names, in the order it names them, each with their own library. Only with `from`, `put` `graveyard` and `rest` `graveyard` (no
        * choice is asked, so each player's cards are moved together).
+       * Gift of Perfection (CR 701.20a, 101.4): or `put: 'none'` with `rest: 'stay'`: nothing is moved; the cards found, of every player, are what `moved` names afterwards and every card
+       * revealed is remembered for `bottomRevealed`.
        */
       readonly perPlayer?: true;
     }
+  /**
+   * "Then each opponent puts the other cards they revealed this way on the bottom of their library in a random order" (Gift of Perfection, CR 401.4, 701.20a, 608.2c): every card the `revealUntil`
+   * effects of this resolution revealed that is still in a library goes on the bottom of its owner's library, each player's cards in a random order from the seeded generator (CR 401.5), the
+   * players in turn order. A card that left its library since (the one that was assimilated) is a new object and is not one of them. Needs a `revealUntil` before it (`validateCard`).
+   */
+  | { readonly kind: 'bottomRevealed' }
+  /**
+   * "Assimilate that card" (keyword action of the Star Trek Borg cards; the reminder text is the rule: "To assimilate a card, put it onto the battlefield under your control with a +1/+1 counter. It's a Borg
+   * artifact creature and loses all other creature types."; for a permanent: "Gain control of it and put a +1/+1 counter on it. ..."): each object `what` names is assimilated by the controller of the
+   * effect, in the order named. A card in a graveyard, exile, hand or library is put onto the battlefield under their control with a +1/+1 counter (CR 110.2a, 122.6, 614.1c); a permanent on the
+   * battlefield is gained control of for good (CR 613.1b, 611.2a) and gets a +1/+1 counter (CR 122.1). Either one is then an artifact in addition to its other types and its creature types are
+   * replaced by Borg, for good (CR 613.1d, 205.1b, 205.3d; the types of other kinds, a land's among them, stay). Each remembers the source of the effect (`GameObject.assimilatedBy`, read by the
+   * `assimilatedWithThis` reference). Afterwards `moved` names the objects assimilated. An object that is no longer where it was is skipped (CR 608.2b); nothing does nothing.
+   */
+  | { readonly kind: 'assimilate'; readonly what: ObjectSelector }
   /**
    * "Look at the top N cards of your library, then put them back in any order": the controller
    * looks at the top `count` cards and puts all of them back on top in the order they choose. It is
@@ -10791,6 +10840,9 @@ export type StaticEffect =
    * `offspring` ("Creature spells you cast gain offspring {2} as you cast them.", Zinnia, Valley's Voice, CR 702.175a, 601.2b, 613.1f): the spell has an Offspring ability with that cost, which the
    * caster is asked about as it is cast (`rules/cast-offspring.ts`). A spell with an offspring cost of its own is asked about that one only. The permanent a spell that paid the granted cost
    * becomes still has the trigger that makes the token (`StackData.offspringGranted`, `GameObject.offspringGranted`), whether or not the permanent that gave the cost is still there.
+   *
+   * `replicate` with a cost ("Artifact spells you cast have replicate {2}{U}.", CR 702.56a, 601.2b, 613.1f): the spell has that Replicate ability as it is cast, asked as a printed one is
+   * (`replicateCostFor` reads it from `derive`); a spell with a replicate cost of its own keeps that one (CR 702.56b).
    */
   | {
       readonly kind: 'grantKeywordToSpells';
@@ -10799,7 +10851,13 @@ export type StaticEffect =
         | Extract<
             Keyword,
             {
-              readonly kind: 'demonstrate' | 'convoke' | 'improvise' | 'cascade' | 'offspring';
+              readonly kind:
+                | 'demonstrate'
+                | 'convoke'
+                | 'improvise'
+                | 'cascade'
+                | 'offspring'
+                | 'replicate';
             }
           >
         | { readonly kind: 'replicateAtManaCost' };
@@ -11437,6 +11495,12 @@ export type StaticEffect =
    * Abilities that are not activated (triggered, static) are not affected. Needs `asEntersChoose` of `cardName` on the same face; with no name chosen nothing is stopped.
    */
   | { readonly kind: 'cantActivateChosenName' }
+  /**
+   * "Players can't activate planeswalkers' loyalty abilities." (The Immortal Sun, CR 606.1, 606.2, 101.2): while a permanent has the ability, no player can activate a loyalty ability (an
+   * activated ability with a loyalty symbol in its cost) of a permanent that is a planeswalker as the layers leave it, whoever controls the permanent. Other activated abilities of
+   * planeswalkers, and the abilities of permanents that are not planeswalkers, are not stopped. Read where abilities are activated (`rules/loyalty-lock.ts`); a permanent that lost its abilities locks nothing.
+   */
+  | { readonly kind: 'cantActivateLoyaltyAbilities' }
   /**
    * "As long as there are fewer than eight cards in your graveyard, ~ isn't a creature" (D-229, CR 613.1d, 205.1a): in layer 4 the subject loses these card types
    * (with the permanent's timestamp). The subtypes correlated with a type that is removed go with it unless the object still has another type they belong to
@@ -12334,6 +12398,11 @@ export interface ManaAbility {
      * `notGeneric` or `fromGraveyard`.
      */
     readonly notOwned?: true;
+    /**
+     * "Spend this mana only to cast your commander." (Queen's Diamond; CR 106.6, 903.3, 903.8): the mana can pay for a spell that is a commander of the player casting it, from the
+     * command zone or from anywhere else, never for another spell and never for an ability. Alone: no other `spendOnly` field.
+     */
+    readonly commander?: true;
     /**
      * "Spend this mana only to cast colorless spells." (Shrine of the Forsaken Gods; CR 106.6, 105.2c): the mana can pay for a spell that has no color (the colors it has as it is cast), never
      * for a colored spell and never for an ability. Alone, or (issue 115, Eldrazi Temple: "Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless

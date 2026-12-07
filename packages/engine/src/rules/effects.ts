@@ -44,6 +44,7 @@ import { runAmass } from './amass';
 import { playerStatOf } from './amounts';
 import { runArrange, runArrangeMoved, runPutOnTop } from './arrange';
 import { runAssignControl } from './assign-control';
+import { runAssimilate } from './assimilate';
 import { attachEntered, attachObject, attachToPlayer, canEnchantPlayer, unattach } from './attach';
 import { pickRandom, runAttackRandomOpponent } from './attack-random-opponent';
 import { entryAttachment, runAuraEntry, withAuraEntries } from './aura-entry';
@@ -51,6 +52,7 @@ import { runBecomeAura } from './become-aura';
 import { runBehold } from './behold';
 import { runBlight } from './blight-effect';
 import { runBolster } from './bolster';
+import { runBottomRevealed } from './bottom-revealed';
 import { makeCardCopy } from './card-copy';
 import { changeTargetInstructions } from './change-source';
 import { runOpponentChoosesCard, startOpponentChoosesCard } from './choose-aside';
@@ -842,10 +844,15 @@ export function runInstruction(
     // names that permanent (CR 603.7c).
     // CR 303.4f (D-149): an Aura that entered by an effect enters attached to the object its controller chose.
     // CR 400.7 (Animate Dead): the permanent it became remembers the permanent it was put onto the battlefield with.
-    const remembered =
+    const putWithState =
       instruction.putWith !== undefined && result.newObject !== null
         ? patchObject(result.state, result.newObject, { putWith: instruction.putWith })
         : result.state;
+    // `assimilate`: the permanent the card became remembers what assimilated it (`assimilatedWithThis`).
+    const remembered =
+      instruction.assimilatedBy !== undefined && result.newObject !== null
+        ? patchObject(putWithState, result.newObject, { assimilatedBy: instruction.assimilatedBy })
+        : putWithState;
     const attached =
       instruction.attachTo !== undefined && result.newObject !== null
         ? attachEntered(remembered, result.newObject, instruction.attachTo)
@@ -1527,6 +1534,13 @@ function runEffect(
               obj.token === null &&
               derive(state, obj).types.includes('creature')
             );
+          }).length,
+          // CR 701.8, 608.2h (Join the Collective): the creatures destroyed that were not artifacts as they were destroyed, tokens included.
+          destroyedNonartifactCreatures: [...destroyed].filter((id) => {
+            const obj = state.objects[id];
+            if (obj === undefined) return false;
+            const types = derive(state, obj).types;
+            return types.includes('creature') && !types.includes('artifact');
           }).length,
           destroyedOwnNontoken: [...destroyed].filter((id) => {
             const obj = state.objects[id];
@@ -5304,11 +5318,19 @@ function runEffect(
         const outcomes = resolvePlayers(state, effect.from, ctx, targets).map((revealer) =>
           runRevealUntil(state, res, effect, 1, revealer),
         );
-        return done(
+        const together = done(
           state,
           outcomes.flatMap((o) => o.events),
           outcomes.flatMap((o) => o.front),
         );
+        // CR 701.20a (Gift of Perfection): with `put: 'none'` the cards found, of every player, are what `moved` names, and every card revealed is remembered (`bottomRevealed`).
+        return effect.put === 'none'
+          ? {
+              ...together,
+              lastMoved: outcomes.flatMap((o) => o.lastMoved ?? []),
+              revealedCards: outcomes.flatMap((o) => o.revealedCards ?? []),
+            }
+          : together;
       }
       if (effect.from !== undefined) {
         const revealer = resolvePlayers(state, effect.from, ctx, targets)[0];
@@ -5327,6 +5349,15 @@ function runEffect(
         effect,
         effect.count === undefined ? 1 : amountOf(state, effect.count, ctx, targets),
       );
+
+    case 'assimilate':
+      // Keyword action assimilate (the reminder text is the rule): a card is put onto the battlefield under the controller's control with a +1/+1 counter, a permanent is gained control of
+      // and given one; either becomes a Borg artifact creature, losing its other creature types (rules/assimilate.ts).
+      return runAssimilate(state, res, effect, ctx, targets);
+
+    case 'bottomRevealed':
+      // CR 401.4, 701.20a (Gift of Perfection): the other cards revealed this way go on the bottom of their libraries in a random order.
+      return runBottomRevealed(state, res);
 
     case 'exileUntilFound':
       // CR 701.13, 101.4 (D-660): each player exiles from the top of their library until a card matches (rules/exile-until-found.ts).

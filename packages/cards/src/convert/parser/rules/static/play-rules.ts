@@ -589,8 +589,15 @@ export const STATIC_UNTAP_IN_OTHERS_STEP = defineRule<IrStatic>({
     "Untap each creature you control during each other player's untap step.",
     // CR 502.3 (Seedborn Muse): every permanent of its controller untaps in the untap step of each other player.
     "Untap all permanents you control during each other player's untap step.",
+    // Unwinding Clock: all artifacts of its controller.
+    "Untap all artifacts you control during each other player's untap step.",
   ],
   rejects: [
+    "Untap all artifacts you control during each other player's untap step",
+    "Untap all artifacts during each other player's untap step.",
+    "Untap all lands you control during each opponent's untap step.",
+    "Untap all artifacts you control during each other player's untap step if you control a Swamp.",
+    "Untap each artifact you control during each other player's untap step.",
     "Untap all creatures you control during each other player's untap step",
     "Untap ~ during each other player's untap step",
     "Untap ~ during each other player's untap step if you control a Swamp.",
@@ -639,13 +646,18 @@ export const STATIC_UNTAP_IN_OTHERS_STEP = defineRule<IrStatic>({
       };
     }
     const r = pattern(
-      new RegExp(`untap (?:all creatures|each creature|all permanents) you control ${tail}`, 'iu'),
+      new RegExp(
+        `untap (?:all creatures|each creature|all permanents|all artifacts) you control ${tail}`,
+        'iu',
+      ),
     )(ctx, pos);
     if (!r.ok) return r;
     const permanents = /^untap all permanents /iu.test(ctx.text.slice(pos));
+    const artifacts = /^untap all artifacts /iu.test(ctx.text.slice(pos));
     const at =
-      /^untap (?:all creatures|each creature|all permanents) /iu.exec(ctx.text.slice(pos))?.[0]
-        .length ?? 0;
+      /^untap (?:all creatures|each creature|all permanents|all artifacts) /iu.exec(
+        ctx.text.slice(pos),
+      )?.[0].length ?? 0;
     const who = subject(
       'you',
       'you',
@@ -659,7 +671,9 @@ export const STATIC_UNTAP_IN_OTHERS_STEP = defineRule<IrStatic>({
         who,
         permanents
           ? { kind: 'untapInOthersStep', permanents: true }
-          : { kind: 'untapInOthersStep' },
+          : artifacts
+            ? { kind: 'untapInOthersStep', artifacts: true }
+            : { kind: 'untapInOthersStep' },
         { start: pos, end: r.pos },
       ),
       pos: r.pos,
