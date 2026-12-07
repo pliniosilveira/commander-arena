@@ -4226,6 +4226,13 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
+  // CR 205.3m (Coat of Arms): "for each other creature that shares a creature type with it": plain (+N/+N) only, read for the creature each effect affects.
+  if (amount?.kind === 'sharedCreatureTypes') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not shared types');
+    }
+    return;
+  }
   // D-179: "for each color among permanents you control": plain (+N/+N) only, as it is not a count of objects a characteristic-defining ability sets.
   if (amount?.kind === 'colorsAmong') {
     if (!plain) {

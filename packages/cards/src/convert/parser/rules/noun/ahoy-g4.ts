@@ -6,11 +6,12 @@ import { fail, pattern } from '../../combinators';
 import type { IrFilter, IrNoun } from '../../ir/types';
 import { defineRule, node } from '../registry';
 import { CREATURE_TYPES } from './creature-types';
+import { OTHER_SUBTYPES } from './subtypes';
 
 /**
  * `noun.each-creature-that-is-subtype-or-subtype`: "each other creature you control that's a Skeleton or Pirate": the creatures the controller has that have one creature
  * type or the other (CR 205.3m), the engine's `anyOf` of two subtypes under the card type and the controller; "other" leaves out the permanent with the ability. Not read: another
- * controller, one type or three, a word that is no creature type (or one not written with a capital), the same type twice, a card type other than creatures.
+ * controller, one type or three, a word that is neither a creature type nor an artifact, enchantment or land type (or one not written with a capital), the same type twice, a card type other than creatures.
  */
 export const NOUN_EACH_CREATURE_THAT_IS_SUBTYPES = defineRule<IrNoun>({
   id: 'noun.each-creature-that-is-subtype-or-subtype',
@@ -20,6 +21,8 @@ export const NOUN_EACH_CREATURE_THAT_IS_SUBTYPES = defineRule<IrNoun>({
   examples: [
     "each other creature you control that's a Skeleton or Pirate",
     'each creature you control that’s a Zombie or Vampire',
+    // Brenard, Ginger Sculptor (CR 205.3g, 205.3m): each type with its article, one of them an artifact type.
+    "each creature you control that's a Food or a Golem",
   ],
   rejects: [
     "each creature that's a Skeleton or Pirate",
@@ -29,6 +32,8 @@ export const NOUN_EACH_CREATURE_THAT_IS_SUBTYPES = defineRule<IrNoun>({
     "each creature you control that's a Skeleton or Skeleton",
     "each creature you control that's a Skeleton or pirate",
     "each creature you control that's a Skeleton or Banana",
+    "each creature you control that's a Food or a Banana",
+    "each creature you control that's a Food or a food",
     "each artifact you control that's a Skeleton or Pirate",
     "each creatures you control that's a Skeleton or Pirate",
   ],
@@ -36,13 +41,14 @@ export const NOUN_EACH_CREATURE_THAT_IS_SUBTYPES = defineRule<IrNoun>({
     'noun.each-creature-that-is-subtype-or-subtype',
     (ctx, pos) => {
       const r = pattern(
-        /each (other )?creature you control that['’]s an? ([A-Z][\p{L}'’-]*) or ([A-Z][\p{L}'’-]*)(?![\p{L}\p{N}'’-])(?! or )/iu,
+        /each (other )?creature you control that['’]s an? ([A-Z][\p{L}'’-]*) or (?:an? )?([A-Z][\p{L}'’-]*)(?![\p{L}\p{N}'’-])(?! or )/iu,
       )(ctx, pos);
       if (!r.ok) return r;
       const first = r.value[2] ?? '';
       const second = r.value[3] ?? '';
       if (!/^[A-Z]/u.test(first) || !/^[A-Z]/u.test(second)) return fail(ctx, pos);
-      if (first === second || !CREATURE_TYPES.has(first) || !CREATURE_TYPES.has(second)) {
+      const known = (w: string): boolean => CREATURE_TYPES.has(w) || OTHER_SUBTYPES.has(w);
+      if (first === second || !known(first) || !known(second)) {
         return fail(ctx, pos);
       }
       const raw = r.value[0] ?? '';

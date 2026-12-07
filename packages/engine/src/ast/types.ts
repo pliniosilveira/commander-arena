@@ -909,6 +909,12 @@ export type StaticPtAmount =
    */
   | { readonly kind: 'timesAttacked' }
   /**
+   * "Each creature gets +1/+1 for each other creature on the battlefield that shares at least one creature type with it" (Coat of Arms; CR 205.3m, 613.4c, 611.3a): the number of
+   * other creatures on the battlefield, whoever controls them, that have a creature type the creature this static ability affects has, each counted once however many types they
+   * share; read through layers 1, 4 and 5 each time the characteristics are worked out. Plain (+N/+N) only, in a `modifyPt` whose subject is a group of permanents.
+   */
+  | { readonly kind: 'sharedCreatureTypes' }
+  /**
    * "Omnath gets +1/+1 for each unspent mana you have" (issue 81, CR 106.4, 613.4c): the number of mana in the pool of the controller of the ability, read each time the characteristics
    * are worked out. Plain (+N/+N) only, in a `modifyPt` of the permanent itself.
    */
@@ -8775,6 +8781,11 @@ export type Keyword =
    */
   | { readonly kind: 'protection'; readonly from: 'cardType'; readonly types: readonly CardType[] }
   | { readonly kind: 'protection'; readonly from: 'chosenCardType' }
+  /**
+   * "Protection from Dogs" (CR 702.16a, 205.3m; Feline Sovereign): protection from every source that has one of the creature types `subtypes` (the object as it is, or as it
+   * last was, CR 113.7a; a spell has its card's subtypes). Read where protection is read (`rules/protection.ts`). Only a printed keyword or a static `grantKeyword` may carry it.
+   */
+  | { readonly kind: 'protection'; readonly from: 'subtype'; readonly subtypes: readonly Subtype[] }
   /**
    * "Protection from multicolored" (CR 702.16a, 105.2: a multicolored object is two or more colors): protection from every source that has two or more colors. A
    * colorless or monocolored source is not stopped by it. Read where protection is read (`rules/protection.ts`). Only a printed keyword or a static `grantKeyword` may

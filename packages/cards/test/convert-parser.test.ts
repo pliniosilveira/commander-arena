@@ -2175,6 +2175,7 @@ describe('unmatched abilities', () => {
       'static.play-library-graveyards',
       'static.cast-from-top',
       'static.pt-times-attacked',
+      'static.pt-shared-creature-types',
       'static.opponents-cant-cast',
       'static.group-enters-untapped',
       'static.group-enters-tapped',

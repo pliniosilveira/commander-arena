@@ -4,6 +4,7 @@
  * `validate.ts` and `validate-parts.ts` compose these.
  */
 import { CARD_TYPES, type CardType, COLORS, SUPERTYPES, type Subtype } from '../characteristics';
+import { CREATURE_TYPES } from '../data/creature-types';
 import { GRANTABLE_KEYWORDS } from './features';
 import { readsOnlyController } from './filter-shape';
 import type {
@@ -181,6 +182,15 @@ export function checkProtectionTypes(types: unknown, path: string, out: AstIssue
   checkEnumList(out, path, types, CARD_TYPES, 'card type');
 }
 
+/** CR 702.16a, 205.3m: the creature types a protection names (Feline Sovereign): at least one, each a creature type of the rules. */
+export function checkProtectionSubtypes(subtypes: unknown, path: string, out: AstIssue[]): void {
+  if (!Array.isArray(subtypes) || subtypes.length === 0) {
+    issue(out, path, 'protection from a creature type needs at least one creature type');
+    return;
+  }
+  checkEnumList(out, path, subtypes, CREATURE_TYPES, 'creature type');
+}
+
 /**
  * D-472, D-473: the parameter of a keyword that is granted and has one: "afflict 3" (CR 702.130a, a positive whole number) and a landwalk
  * (CR 702.14a, a land type or "nonbasic", as for a printed one).
@@ -235,6 +245,8 @@ export function checkGrantedKeyword(k: Keyword, path: string, out: AstIssue[]): 
   if (k?.kind === 'protection') {
     if (k.from === 'cardType') {
       checkProtectionTypes(k.types, `${path}.types`, out);
+    } else if (k.from === 'subtype') {
+      checkProtectionSubtypes(k.subtypes, `${path}.subtypes`, out);
     } else if (k.from === 'color') {
       if (!Array.isArray(k.colors) || k.colors.length === 0) {
         issue(out, `${path}.colors`, 'protection needs at least one color');

@@ -1303,6 +1303,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.one-or-more-permanents': spell((e) => `Sacrifice ${e}.`),
   'static.pt-times-attacked': asIs,
+  'static.pt-shared-creature-types': asIs,
   // Stage P45 (D-197): the Ring. The trigger follows "Whenever"; the condition follows a landfall trigger's comma; the token is what "create" makes.
   'trigger.ring-tempts': whenever,
   'condition.ring-bearer': permanent(

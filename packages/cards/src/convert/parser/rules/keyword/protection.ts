@@ -5,6 +5,8 @@
  */
 import { choice, fail, type Parser, pattern } from '../../combinators';
 import type { IrKeyword } from '../../ir/types';
+import { creatureTypeOf } from '../noun/creature-types';
+import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { node } from '../registry';
 
 const COLOR_WORD = /(white|blue|black|red|green)(?![\p{L}\p{N}])/iu;
@@ -66,6 +68,33 @@ export const PROTECTION_CARD_TYPES: Parser<string[]> = (ctx, pos) => {
     if (!word.ok) return types.length === 0 ? word : { ok: true, value: types, pos: end };
     const type = CARD_TYPE_PLURALS[(word.value[1] ?? '').toLowerCase()];
     if (type === undefined || types.includes(type)) {
+      return types.length === 0 ? fail(ctx, pos) : { ok: true, value: types, pos: end };
+    }
+    types.push(type);
+    end = word.pos;
+    const more = pattern(/ and from /iu)(ctx, end);
+    if (!more.ok) return { ok: true, value: types, pos: end };
+    at = more.pos;
+  }
+};
+
+/**
+ * "protection from Dogs", "protection from Dogs and from Wolves" (Feline Sovereign; CR 702.16a, 205.3m): protection from one or more creature types named in the plural, each once,
+ * as the engine's creature type words (the singular). The singular ("protection from Dog"), another subtype and a type with a modifier are not read.
+ */
+export const PROTECTION_CREATURE_TYPES: Parser<string[]> = (ctx, pos) => {
+  const head = pattern(/protection from /iu)(ctx, pos);
+  if (!head.ok) return head;
+  const types: string[] = [];
+  let at = head.pos;
+  let end = at;
+  for (;;) {
+    const word = SUBTYPE_WORD_NUMBERED(ctx, at);
+    const type =
+      word.ok && word.value.plural === true && creatureTypeOf(word.value.subtype) !== undefined
+        ? word.value.subtype
+        : undefined;
+    if (!word.ok || type === undefined || types.includes(type)) {
       return types.length === 0 ? fail(ctx, pos) : { ok: true, value: types, pos: end };
     }
     types.push(type);

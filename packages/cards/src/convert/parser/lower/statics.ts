@@ -410,6 +410,16 @@ function effectOf(
           keyword: { kind: 'protection', from: 'cardType', types },
         });
       }
+      // CR 702.16a, 205.3m (Feline Sovereign): "protection from Dogs", from the creature types the text names.
+      if (effect.subtypes !== undefined) {
+        const subtypes = effect.subtypes.filter((t) => CREATURE_TYPES.has(t));
+        if (subtypes.length === 0 || subtypes.length !== effect.subtypes.length) return failure(at);
+        return ok({
+          kind: 'grantKeyword',
+          subject,
+          keyword: { kind: 'protection', from: 'subtype', subtypes },
+        });
+      }
       const colors = (effect.colors ?? []).map((w) => colorLetter(w));
       if (colors.length === 0 || colors.some((c) => c === undefined)) return failure(at);
       return ok({
@@ -551,6 +561,14 @@ function effectOf(
         subject,
         power: effect.power ? countersOnSource(effect.counter) : 0,
         toughness: effect.toughness ? countersOnSource(effect.counter) : 0,
+      });
+    case 'ptSharedCreatureTypes':
+      // CR 205.3m, 613.4c (Coat of Arms): +1 for each other creature that shares a creature type with the creature affected, as the characteristics are worked out.
+      return ok({
+        kind: 'modifyPt',
+        subject,
+        power: effect.power ? { kind: 'sharedCreatureTypes' } : 0,
+        toughness: effect.toughness ? { kind: 'sharedCreatureTypes' } : 0,
       });
     case 'ptTimesAttacked':
       // CR 508.1, 613.4c (stage P41, D-188): +1 for each time the creature affected has attacked this turn, read from the turn log as it is looked at.
@@ -801,6 +819,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:modifyPt', 'amount:commanderManaValue'];
     case 'ptTimesAttacked':
       return ['static:modifyPt', 'amount:timesAttacked'];
+    case 'ptSharedCreatureTypes':
+      return ['static:modifyPt', 'amount:sharedCreatureTypes'];
     case 'ptUnspentMana':
       return ['static:modifyPt', 'amount:unspentMana'];
     case 'ptCountersOnSource':
@@ -1094,6 +1114,7 @@ function takesCondition(effect: IrStaticEffect): boolean {
     case 'pt':
     case 'ptCount':
     case 'ptTimesAttacked':
+    case 'ptSharedCreatureTypes':
     case 'ptCountersOnSource':
     case 'grantKeyword':
     case 'grantEquip':

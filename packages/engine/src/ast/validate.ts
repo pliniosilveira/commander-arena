@@ -30,6 +30,7 @@ import {
   checkAttachmentFace,
   checkBattlefieldFilter,
   checkGrantedKeyword,
+  checkProtectionSubtypes,
   checkProtectionTypes,
   checkStaticSubject,
 } from './validate-attach';
@@ -307,6 +308,11 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
       }
       if (k.from === 'cardType') {
         checkProtectionTypes(k.types, `${path}.types`, out);
+        break;
+      }
+      // CR 702.16a, 205.3m: protection from creature types (Feline Sovereign).
+      if (k.from === 'subtype') {
+        checkProtectionSubtypes(k.subtypes, `${path}.subtypes`, out);
         break;
       }
       if (k.from !== 'color') {
