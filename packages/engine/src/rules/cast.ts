@@ -133,6 +133,7 @@ import { manaValueOfCost } from './mana-value';
 import { legalModeSets, modalOfSpellText, modesDecision, printedOrder, specModes } from './modes';
 import { applyNextSpellEffects } from './next-spell';
 import { useUpNextSpellLife } from './next-spell-life';
+import { offeringCandidates, offeringOf, offeringRequired } from './offering';
 import { payByTapping } from './pay-manual';
 import {
   colorsOfChoice,
@@ -1495,6 +1496,7 @@ function afterMana(state: GameState, events: GameEvent[]): Result {
  */
 export function answerCastSacrifice(state: GameState, chosen: readonly ObjectId[]): Result {
   if (state.casting?.stage === 'emerge') return answerEmerge(state, chosen);
+  if (state.casting?.stage === 'offering') return answerOffering(state, chosen);
   return answerSacrifice(state, chosen, finishCast);
 }
 
@@ -1548,6 +1550,104 @@ function toEmerge(state: GameState, events: GameEvent[]): Result {
     ),
     events,
   );
+}
+
+/**
+ * CR 702.48a, 702.48b, 601.2b (Offering): a spell with offering asks which permanent of its quality the caster sacrifices, if any, as the cost is announced (after the choices of
+ * additional costs and before X, so the X offered counts the reduction). A permanent is offered only if the cast can be paid with its mana cost off the total. When the spell could not
+ * be cast now without the offering the choice is not optional. With nothing to offer nothing is asked.
+ */
+function toOffering(state: GameState, events: GameEvent[]): Result {
+  const casting = state.casting;
+  if (!casting) return fail('No cast in progress');
+  const spell = getObject(state, casting.object);
+  const stack = spell.stack;
+  if (!stack) return fail('The spell is not on the stack');
+  const before = casting.snapshot;
+  const card = getObject(before, casting.from);
+  const request = {
+    seat: casting.seat,
+    spell: castAs(card, casting.seat, spell.face),
+    zone: casting.fromZone as CastFrom,
+    alternative: undefined,
+    excluded: card.id,
+    kicked: stack.kicked,
+    modes: stack.chosenModes.length,
+    modeSet: stack.chosenModes,
+    ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
+    ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
+    ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
+    ...(stack.costOption === undefined ? {} : { costOption: stack.costOption }),
+  } as const;
+  const required = offeringRequired(before, casting.seat, request.spell);
+  const legal = offeringCandidates(
+    state,
+    casting.seat,
+    casting.object,
+    faceOf(state, spell),
+  ).filter((id) =>
+    canPayRequest(before, casting.seat, request.spell, { ...request, offeringSacrifice: id }),
+  );
+  if (legal.length === 0) {
+    if (required) return fail('No permanent can be sacrificed for the offering');
+    return toX({ ...state, casting: { ...casting, offeringAsked: true, stage: 'x' } }, events);
+  }
+  if (required && legal.length === 1 && legal[0] !== undefined) {
+    return offeringChosen(state, events, legal[0], true);
+  }
+  return ok(
+    setPending(
+      { ...state, casting: { ...casting, offeringAsked: true, stage: 'offering' } },
+      {
+        kind: 'choosePermanent',
+        seat: casting.seat,
+        source: casting.object,
+        purpose: 'sacrifice',
+        min: required ? 1 : 0,
+        max: 1,
+        legal,
+        forCost: true,
+      },
+    ),
+    events,
+  );
+}
+
+/** The permanent chosen for the offering is kept on the spell (CR 702.48b); it is sacrificed as the total cost is paid (CR 601.2h). */
+function offeringChosen(
+  state: GameState,
+  events: GameEvent[],
+  permanent: ObjectId,
+  automatic: boolean,
+): Result {
+  const casting = state.casting;
+  if (!casting) return fail('No cast in progress');
+  const stack = getObject(state, casting.object).stack;
+  if (!stack) return fail('The spell is not on the stack');
+  events.push({
+    kind: 'permanentsChosen',
+    seat: casting.seat,
+    source: casting.object,
+    objects: [permanent],
+    purpose: 'sacrifice',
+    automatic,
+  });
+  return toX(
+    patchObject({ ...state, pending: null, casting: { ...casting, stage: 'x' } }, casting.object, {
+      stack: { ...stack, offeringSacrifice: permanent },
+    }),
+    events,
+  );
+}
+
+/** The answer to the offering question (CR 702.48b); none is allowed when the spell could be cast without it. */
+function answerOffering(state: GameState, chosen: readonly ObjectId[]): Result {
+  const casting = state.casting;
+  if (casting?.stage !== 'offering') return fail('No permanent is being chosen for the offering');
+  const [permanent] = chosen;
+  if (permanent === undefined)
+    return toX({ ...state, pending: null, casting: { ...casting, stage: 'x' } }, []);
+  return offeringChosen({ ...state, pending: null }, [], permanent, false);
 }
 
 /** The creature chosen for the emerge cost is kept on the spell (CR 702.119c); it is sacrificed as the total cost is paid (CR 601.2h). */
@@ -1610,6 +1710,15 @@ function toHarmonize(state: GameState, events: GameEvent[]): Result {
     emergeOf(faceOf(state, spell)) !== null
   ) {
     return toEmerge(state, events);
+  }
+  // CR 702.48a, 702.48b, 601.2b (Offering): the optional sacrifice is chosen as the cost is announced, before X and the targets.
+  if (
+    alternativeOfStack(stack) === undefined &&
+    stack.offeringSacrifice === undefined &&
+    state.casting?.offeringAsked !== true &&
+    offeringOf(faceOf(state, spell)) !== null
+  ) {
+    return toOffering(state, events);
   }
   if (alternativeOfStack(stack) !== 'harmonize') return toX(state, events);
   const face = faceOf(state, spell);

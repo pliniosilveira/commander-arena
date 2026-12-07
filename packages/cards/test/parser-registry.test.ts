@@ -215,6 +215,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.bestow': asIs,
   // Eldrazi Incursion deck, group F (Elder Deep-Fiend).
   'keyword.emerge': asIs,
+  'keyword.offering': asIs,
   // Stage P23: Spectacle, Unearth and Escape are lines of their own.
   'keyword.spectacle': asIs,
   'keyword.freerunning': asIs,
@@ -1344,6 +1345,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of each end step, ~ deals damage to each opponent ${e}.`,
   ),
   'trigger.dies-batch': whenever,
+  'trigger.leaves-batch': whenever,
   // Gisa deck, group 2 (D-464, D-465): "you commit a crime", "you create or sacrifice a token", "Skeletons and Zombies you control".
   'trigger.commit-crime': whenever,
   'trigger.give-gift': whenever,
@@ -1681,6 +1683,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `When ~ enters, ${e} gets +1/+0 until end of turn.`,
   ),
   'noun.attacking-opponents': permanent((e) => `When ~ enters, ${e} get +1/+0 until end of turn.`),
+  'noun.attacking-opponent-players': permanent((e) => `${cap(e)} have double strike.`),
   // Quandrix Unlimited, group D1: "Auras, Equipment, and modified creatures you control gain hexproof until end of turn."
   'noun.auras-equipment-modified': spell((e) => `${cap(e)} gain hexproof until end of turn.`),
   // Stage P64 (D-217): the nouns, effects and conditions of the Vraska EDHREC deck's second group.

@@ -59,6 +59,7 @@ import { isCommanderCardId, isCommanderObject } from './melded';
 import { legalModeSets, modalOfSpellText } from './modes';
 import { nextSpellFlash } from './next-spell';
 import { mayPayLifeForMana } from './next-spell-life';
+import { offeringCandidates, offeringOf, offeringRequired } from './offering';
 import {
   flashPermitted,
   hasSorceryTiming,
@@ -180,6 +181,14 @@ function ownFlashPermission(
     } else if (evaluateCondition(state, a.condition, { controller: seat, source: spell.id })) {
       return { allowed: true, onlyTargets: null };
     }
+  }
+  // CR 702.48a (Offering): a permanent of the quality may be sacrificed, which lets the spell be cast any time its caster could cast an instant.
+  if (
+    restricted === null &&
+    offeringOf(faceOf(state, spell)) !== null &&
+    offeringCandidates(state, seat, spell.id, faceOf(state, spell)).length > 0
+  ) {
+    return { allowed: true, onlyTargets: null };
   }
   return restricted === null ? null : { allowed: true, onlyTargets: restricted };
 }
@@ -983,6 +992,16 @@ export function canCast(
         if (alternative === 'sacrificePermanents' && emergeOf(faceOf(state, spell)) !== null) {
           return emergeCandidates(state, seat, obj.id, faceOf(state, spell)).some((id) =>
             canPayRequest(state, seat, spell, { ...request, emergeSacrifice: id }),
+          );
+        }
+        // CR 702.48a (Offering): or by sacrificing a permanent of the quality, whose mana cost is taken off the total; when nothing else lets the spell be cast now, only that way.
+        if (alternative === undefined && offeringOf(faceOf(state, spell)) !== null) {
+          const ways = offeringCandidates(state, seat, obj.id, faceOf(state, spell)).some((id) =>
+            canPayRequest(state, seat, spell, { ...request, offeringSacrifice: id }),
+          );
+          return (
+            ways ||
+            (!offeringRequired(state, seat, spell) && canPayRequest(state, seat, spell, request))
           );
         }
         return canPayRequest(state, seat, spell, request);
