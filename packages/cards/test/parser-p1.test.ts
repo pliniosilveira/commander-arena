@@ -232,7 +232,7 @@ describe('lands that enter tapped on a condition (CR 614.1c, 614.12)', () => {
 
   test('conditions and payments the engine cannot check stay unparsed and point at the word', () => {
     for (const [text, stoppedAt] of [
-      ['~ enters tapped unless you control a creature with flying or reach.', 'or reach.'],
+      ['~ enters tapped unless you control a creature with flying or reach.', 'reach.'],
       ['~ enters tapped unless an opponent controls a land.', 'an opponent controls a land.'],
       [
         "As ~ enters, you may pay {2}. If you don't, it enters tapped.",

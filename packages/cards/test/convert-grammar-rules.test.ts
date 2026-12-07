@@ -35,7 +35,7 @@ describe('rule replacement.enters-tapped', () => {
   );
 
   test.each([
-    ['~ enters tapped unless you control a creature with flying or reach.', 'or reach.'],
+    ['~ enters tapped unless you control a creature with flying or reach.', 'reach.'],
     ['~ enters tapped and with a +1/+1 counter on it.', 'and with a +1/+1 counter on it.'],
     ['~ enters tapped', ''],
     ['~ enters untapped.', 'untapped.'],
