@@ -365,6 +365,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'reflexivePerThisWay',
     'attachedToMoved',
     'delayedReturnAttached',
+    // CR 603.12 (Valentin, Dean of the Vein): "If a creature would die, exile it instead. When you do, you may pay {2}. If you do, create a token" (`wouldDie.alsoMayPay`).
+    'wouldDieMayPay',
     // CR 712.14a (Journey to Eternity): "return this card to the battlefield transformed" (`moveToZone.transformed`).
     'enterTransformed',
     // CR 400.7, 303.4: "Return enchanted creature card to the battlefield ..., attach this Aura to it" (Animate Dead): `moveToZone.putWithSource`, the permanent remembers the Aura.
@@ -2936,6 +2938,8 @@ export const ABILITY_FEATURES = [
   'attachedToMoved',
   /** "Return this card to the battlefield attached to that creature at the beginning of the next end step" (CR 603.7c, 303.4f, issue 89): a delayed `moveToZone` of `thisCard` with `attachTo` `moved`. */
   'delayedReturnAttached',
+  /** "If a creature would die, exile it instead. When you do, you may pay {2}. If you do, create a token" (CR 603.12, Valentin, Dean of the Vein): `wouldDie.alsoMayPay`. */
+  'wouldDieMayPay',
   /** "Return this card to the battlefield transformed" (CR 712.14a, Journey to Eternity): a `moveToZone` to the battlefield with `transformed`. */
   'enterTransformed',
   /** "Return enchanted creature card to the battlefield ... attach this Aura to it" (CR 400.7, 303.4, Animate Dead): `moveToZone` with `putWithSource`. */
@@ -4401,6 +4405,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   reflexivePerThisWay: true,
   attachedToMoved: true,
   delayedReturnAttached: true,
+  wouldDieMayPay: true,
   enterTransformed: true,
   putWithSource: true,
   moveHostTypes: true,

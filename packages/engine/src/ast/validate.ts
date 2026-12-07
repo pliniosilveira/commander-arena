@@ -589,6 +589,26 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
         }
         checkReplacementToken(r.alsoCreate.token, `${path}.alsoCreate.token`, out);
       }
+      // Valentin, Dean of the Vein (CR 603.12, 118.1): "When you do, you may pay {2}. If you do, create a token": a mana cost without X, and the token made.
+      if (r.alsoMayPay !== undefined) {
+        const paid = r.alsoMayPay;
+        if (
+          !Array.isArray(paid.cost) ||
+          paid.cost.length === 0 ||
+          paid.cost.some(
+            (c) => c?.kind !== 'mana' || c.symbols.some((sym: string) => sym.includes('X')),
+          )
+        ) {
+          issue(out, `${path}.alsoMayPay.cost`, 'the cost is mana without X');
+        }
+        if (!isCount(paid.count) || paid.count < 1) {
+          issue(out, `${path}.alsoMayPay.count`, 'the number of tokens must be a positive integer');
+        }
+        if (r.alsoCreate !== undefined) {
+          issue(out, `${path}.alsoMayPay`, 'alsoMayPay is not read with alsoCreate');
+        }
+        checkReplacementToken(paid.token, `${path}.alsoMayPay.token`, out);
+      }
       // The Darkness Crystal (CR 614.1a): the life the controller gains as the creature is exiled, and the link to the card an ability reads as "exiled with ~".
       if (r.alsoGainLife !== undefined && (!isCount(r.alsoGainLife) || r.alsoGainLife < 1)) {
         issue(out, `${path}.alsoGainLife`, 'the life gained must be a positive integer');

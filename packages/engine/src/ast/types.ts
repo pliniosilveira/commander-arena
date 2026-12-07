@@ -10330,6 +10330,16 @@ export type Replacement =
        */
       readonly alsoGainLife?: number;
       /**
+       * "..., exile it instead. When you do, you may pay {2}. If you do, create a 1/1 ... Pest creature token" (Valentin, Dean of the Vein; CR 603.12, 614.1a, 118.1): as the creature is
+       * exiled, a reflexive triggered ability of the permanent with the replacement is created for its controller (it goes on the stack the next time a player would receive priority),
+       * whose effect is that controller's `mayPay` of `cost` (mana only, no X) with the `count` tokens made if it is paid. Not with `alsoCreate`.
+       */
+      readonly alsoMayPay?: {
+        readonly cost: readonly Cost[];
+        readonly token: Extract<TokenSpec, { readonly kind: 'preset' | 'custom' }>;
+        readonly count: number;
+      };
+      /**
        * "... exile it instead" with another ability of the permanent that reads "exiled with ~" (CR 607.2a, linked abilities): the exiled card is remembered by the permanent with the
        * replacement as one it exiled (`GameObject.linkedExile`), as `exile.linked` does. Set by the card's lowering when exactly one other ability reads the link.
        */

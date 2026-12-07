@@ -1700,6 +1700,33 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       events.push(...gained.events);
     }
   }
+  // CR 603.12, 614.1a (Valentin, Dean of the Vein): "exile it instead. When you do, you may pay {2}. If you do, create a token": a reflexive ability of the permanent with the replacement,
+  // for its controller, goes on the stack the next time a player would receive priority; its effect is that controller's offer.
+  if (dieInstead?.alsoMayPay !== undefined) {
+    const paid = dieInstead.alsoMayPay;
+    next = {
+      ...next,
+      pendingTriggers: [
+        ...next.pendingTriggers,
+        {
+          source: dieInstead.source,
+          controller: dieInstead.controller,
+          abilityIndex: -1,
+          ability: {
+            kind: 'triggered',
+            // The step is only a placeholder: a reflexive ability is put on the stack as it is, never matched against an event (`rules/may-effects.ts`).
+            trigger: { kind: 'step', step: 'endStep', whose: 'you' },
+            effect: {
+              kind: 'mayPay',
+              cost: paid.cost,
+              effect: { kind: 'createToken', token: paid.token, count: paid.count },
+            },
+          },
+          subject: null,
+        },
+      ],
+    };
+  }
   // CR 607.2a: the permanent with the replacement remembers the card it exiled ("exiled with ~"), when another ability of it reads that link.
   if (dieInstead?.linkExiled === true && to === 'exile') {
     const owner = next.objects[dieInstead.source];

@@ -1473,6 +1473,50 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     // The permanent's own zone ("on the battlefield") is the engine's business, not the filter's.
     const { zone, ...filter } = what.value;
     void zone;
+    // Valentin, Dean of the Vein (CR 603.12, 614.1a, 118.1): "exile it instead. When you do, you may pay {2}. If you do, create a ... token".
+    const payList = event.args.mayPayCost;
+    const payToken = event.args.mayPayToken;
+    if (payList !== undefined || payToken !== undefined) {
+      if (
+        payList?.kind !== 'costList' ||
+        payToken?.kind !== 'token' ||
+        token !== undefined ||
+        event.args.life !== undefined
+      ) {
+        return failure(ability);
+      }
+      const payBlocked = gate(ability, ['ability:wouldDieMayPay', 'cost:mana']);
+      if (payBlocked !== null) return payBlocked;
+      const paid = payList.costs.map((c) => lowerCost(c, { hybrid: true }));
+      const failed = paid.find((c) => !c.ok);
+      if (failed !== undefined && !failed.ok) return failed;
+      const madeToken = lowerClause(
+        { ...event, verb: 'createToken', args: { token: payToken } },
+        newContext('ability', []),
+      );
+      if (!madeToken.ok) return madeToken;
+      const [single, ...others] = madeToken.value;
+      if (
+        single?.kind !== 'createToken' ||
+        others.length > 0 ||
+        typeof single.count !== 'number' ||
+        single.token.kind === 'copyOf' ||
+        single.tapped !== undefined ||
+        single.controller !== undefined
+      ) {
+        return failure(ability);
+      }
+      return built({
+        kind: 'wouldDie',
+        what: filter,
+        instead: 'exile',
+        alsoMayPay: {
+          cost: paid.flatMap((c) => (c.ok ? [c.value] : [])),
+          token: single.token,
+          count: single.count,
+        },
+      });
+    }
     // The Darkness Crystal (CR 614.1a, 119.1): "instead exile it and you gain 2 life".
     const life = event.args.life;
     if (life !== undefined) {
