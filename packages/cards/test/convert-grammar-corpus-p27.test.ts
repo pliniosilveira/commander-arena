@@ -11,6 +11,12 @@ import { type Line, no, OK, runCorpus } from './convert-grammar-corpus-helpers';
 
 const SUPPORTED: readonly Line[] = [
   {
+    kind: 'artifact',
+    text: '{2}, {T}: Copy target triggered ability you control. You may choose new targets for the copy.',
+    expect: OK,
+    note: 'the real line (1 card): read since the ability-copy group (Strionic Resonator)',
+  },
+  {
     kind: 'sorcery',
     text: 'Draw a card.\nStorm',
     expect: OK,
@@ -165,15 +171,6 @@ const UNREAD: readonly Line[] = [
       'effect.copy-spell',
     ),
     note: 'SYNTHETIC: copies of abilities are not built',
-  },
-  {
-    kind: 'artifact',
-    text: '{2}, {T}: Copy target triggered ability you control. You may choose new targets for the copy.',
-    expect: no(
-      'triggered ability you control. You may choose new targets for the copy.',
-      'effect.copy-spell',
-    ),
-    note: 'the real line (1 card): copies of abilities are not built',
   },
   {
     kind: 'enchantment',
