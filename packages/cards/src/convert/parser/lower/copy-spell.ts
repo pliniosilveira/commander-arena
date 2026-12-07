@@ -14,6 +14,30 @@ import { lowerFilter, objectRefOf } from './nouns';
 import { lowerTokenAbility } from './tokens';
 import type { Lowering } from './types';
 
+/** "Counter that spell" (CR 701.6, Planar Chaos): the spell the cast trigger is about; the validation refuses it where the trigger is not about a spell. */
+export const COUNTER_THAT_SPELL: Lowering<IrClause, Effects> = {
+  head: 'counterThatSpell',
+  id: 'lower.counter-that-spell',
+  needs: ['effect:counter', 'selector:triggerSubject'],
+  lower: (clause) => ({
+    ok: true,
+    value: [{ kind: 'counter', objects: { kind: 'triggerSubject' } }],
+    rule: clause.rule,
+  }),
+};
+
+/** "Return that spell to its owner's hand" (CR 400.3, Krark, the Thumbless): the triggering spell leaves the stack for its owner's hand. */
+export const RETURN_THAT_SPELL: Lowering<IrClause, Effects> = {
+  head: 'returnThatSpell',
+  id: 'lower.return-that-spell',
+  needs: ['effect:moveToZone', 'selector:triggerSubject'],
+  lower: (clause) => ({
+    ok: true,
+    value: [{ kind: 'moveToZone', objects: { kind: 'triggerSubject' }, to: 'hand' }],
+    rule: clause.rule,
+  }),
+};
+
 export const COPY_SPELL: Lowering<IrClause, Effects> = {
   head: 'copySpell',
   id: 'lower.copySpell',

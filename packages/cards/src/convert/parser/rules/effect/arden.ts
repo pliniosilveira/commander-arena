@@ -201,6 +201,38 @@ export const EFFECT_FLIP_COIN_UNTIL_LOSE = defineRule<Clauses>({
 });
 
 /**
+ * `effect.player-flips-coin`: "that player flips a coin" (Planar Chaos; CR 705.2): the player the trigger is about flips the coin, calls it and wins or loses the flip; "If they lose
+ * the flip" reads their flip. The lowering reads it only where "that player" is a player of the trigger. Not read: "each player flips a coin", "target opponent flips a coin",
+ * "that player flips two coins", "that player flips a coin until they lose a flip".
+ */
+export const EFFECT_PLAYER_FLIPS_COIN = defineRule<Clauses>({
+  id: 'effect.player-flips-coin',
+  family: 'effect',
+  leading: ['that'],
+  cites: ['CR 705.2 (Flipping a Coin)'],
+  examples: ['that player flips a coin'],
+  rejects: [
+    'each player flips a coin',
+    'target opponent flips a coin',
+    'that player flips two coins',
+    'that player flips a coin until they lose a flip',
+    'that player flip a coin',
+    'flip a coin',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(new RegExp(`that player flips a coin${BOUNDARY}(?! until\\b)`, 'iu')),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [makeClause('effect.player-flips-coin', 'thatPlayerFlipsCoin', {}, r.value.span)],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `effect.each-player-rolls-bar-highest`: "each player rolls a d20. If one or more opponents had the highest result, ~ can't attack those players or planeswalkers they control this
  * combat." (CR 706.1, 706.2, 508.1a, 511.3: Chaos Dragon). Two sentences that `segment.ts` keeps together; the creature is the card itself. The engine's `eachPlayerRollsBarHighest`.
  * Not read: another creature, another duration than this combat, "each opponent rolls", a roll without a size, "a die".
@@ -423,5 +455,6 @@ export const ARDEN_EFFECT_RULES = [
   EFFECT_CLASH,
   EFFECT_FLIP_COIN_UNTIL_LOSE,
   EFFECT_FLIP_COIN,
+  EFFECT_PLAYER_FLIPS_COIN,
   EFFECT_EACH_PLAYER_ROLLS_BAR_HIGHEST,
 ].map(quietly);

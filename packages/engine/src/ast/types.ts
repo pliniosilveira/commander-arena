@@ -6464,7 +6464,15 @@ export type Effect =
    * coin flip" (`winsCoinFlip`) reads. The call is the player's: "flip a coin" is lowered to a `chooseOne` of one `coinFlip` for each call, so the player is asked as it resolves. Only
    * there (`validateCard`): the flip of another player is not run.
    */
-  | { readonly kind: 'coinFlip'; readonly call: 'heads' | 'tails' }
+  | {
+      readonly kind: 'coinFlip';
+      readonly call: 'heads' | 'tails';
+      /**
+       * "Whenever a player casts a spell, that player flips a coin." (Planar Chaos, CR 705.2): the player who flips, and wins or loses the flip (`coinFlipWon` then reads their flip).
+       * The `chooseOne` the flip belongs to has the same player as its `chooser`, so that player makes the call. Left out, the controller flips. One player; the first the selector names.
+       */
+      readonly player?: PlayerSelector;
+    }
   /**
    * "Clash with an opponent" (CR 701.30a-d, 701.30b): the controller chooses an opponent (nothing is asked with one opponent in the game; with none the effect does nothing), then the two
    * each reveal the top card of their library at the same time (a player with no card reveals none), then the two decide in turn order (CR 101.4) whether to put the card they revealed on the

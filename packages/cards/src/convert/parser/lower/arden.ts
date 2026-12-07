@@ -95,6 +95,7 @@ export const FLIP_COIN_UNTIL_LOSE: Lowering<IrClause, Effects> = {
   needs: ['effect:chooseOne', 'effect:coinFlip', 'effect:repeatWhile', 'condition:coinFlipWon'],
   lower: (clause, ctx) => {
     ctx.flipped = true;
+    ctx.flippedByOther = false;
     return {
       ok: true,
       value: [
@@ -127,6 +128,7 @@ export const FLIP_COIN: Lowering<IrClause, Effects> = {
   needs: ['effect:chooseOne', 'effect:coinFlip'],
   lower: (clause, ctx) => {
     ctx.flipped = true;
+    ctx.flippedByOther = false;
     return {
       ok: true,
       value: [
@@ -135,6 +137,38 @@ export const FLIP_COIN: Lowering<IrClause, Effects> = {
           options: [
             { label: 'Heads', effect: { kind: 'coinFlip', call: 'heads' } },
             { label: 'Tails', effect: { kind: 'coinFlip', call: 'tails' } },
+          ],
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
+ * "That player flips a coin" (Planar Chaos, CR 705.2): the player of the trigger ("that player") makes the call and flips: a `chooseOne` whose chooser is that player, with a `coinFlip` of
+ * that player for each call. "If they lose the flip" after it reads that flip.
+ */
+export const THAT_PLAYER_FLIPS_COIN: Lowering<IrClause, Effects> = {
+  head: 'thatPlayerFlipsCoin',
+  id: 'lower.that-player-flips-coin',
+  needs: ['effect:chooseOne', 'effect:coinFlip'],
+  lower: (clause, ctx) => {
+    if (ctx.thatPlayer === null) return failure(clause);
+    const blocked = missingFeatures(ctx.thatPlayer.needs);
+    if (blocked.length > 0) return failure(clause, blocked);
+    const player = ctx.thatPlayer.selector;
+    ctx.flipped = true;
+    ctx.flippedByOther = true;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'chooseOne',
+          chooser: player,
+          options: [
+            { label: 'Heads', effect: { kind: 'coinFlip', call: 'heads', player } },
+            { label: 'Tails', effect: { kind: 'coinFlip', call: 'tails', player } },
           ],
         },
       ],
@@ -178,6 +212,7 @@ export const ARDEN_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   CLASH,
   FLIP_COIN,
   FLIP_COIN_UNTIL_LOSE,
+  THAT_PLAYER_FLIPS_COIN,
 ];
 
 /** The features the lowerings of this file and its conditions name, for the dimension test. */

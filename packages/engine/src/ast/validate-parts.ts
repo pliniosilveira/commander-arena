@@ -9718,6 +9718,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'counter':
+      // CR 701.6 (Planar Chaos): "counter that spell" of a trigger about a spell: the triggering spell (`triggerSubject`); anything else is a selector.
+      if (kindOf(e.objects) === 'triggerSubject') {
+        checkSubjectRef(e.objects as ObjectRef, 'stack', `${path}.objects`, scope, out);
+      } else {
+        checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      }
+      break;
     case 'connive':
     case 'turnFaceDown':
     case 'reselectAttack':
@@ -9779,7 +9786,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       } else if (kindOf(e.objects) === 'triggerSubject') {
         // CR 603.2, 400.3 ("Whenever a creature you control becomes blocked, you may return it to its owner's hand"): the permanent the trigger is about, still on the battlefield,
         // goes to a zone that is not the battlefield (a permanent put onto the battlefield would be a new object, CR 400.7).
-        checkSubjectRef(e.objects as ObjectRef, 'permanent', `${path}.objects`, scope, out);
+        // CR 400.3, 608.2c (Krark, the Thumbless): "return that spell to its owner's hand": the spell a cast trigger is about leaves the stack for its owner's hand.
+        if (scope.triggerSubject === 'stack') {
+          checkSubjectRef(e.objects as ObjectRef, 'stack', `${path}.objects`, scope, out);
+          if (e.to !== 'hand') {
+            issue(
+              out,
+              `${path}.to`,
+              "the spell a trigger is about is returned to its owner's hand",
+            );
+          }
+        } else {
+          checkSubjectRef(e.objects as ObjectRef, 'permanent', `${path}.objects`, scope, out);
+        }
         if (e.to === 'battlefield') {
           issue(
             out,
@@ -12456,6 +12475,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.call !== 'heads' && e.call !== 'tails') {
         issue(out, `${path}.call`, 'a coin flip is called heads or tails');
       }
+      if (e.player !== undefined) checkPlayerSelector(e.player, `${path}.player`, scope, out);
       break;
     case 'rollDie':
       // CR 706.1a (D-271): a die has N equally likely outcomes numbered 1 to N; the engine draws from the generator with `nextInt`, which takes up to 2^32.

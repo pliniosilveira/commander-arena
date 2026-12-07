@@ -219,9 +219,9 @@ export const CONDITION_DIE_RESULT_RANGE = defineRule<IrCondition>({
 export const CONDITION_YOU_WIN_THE_FLIP = defineRule<IrCondition>({
   id: 'condition.you-win-the-flip',
   family: 'condition',
-  leading: ['you'],
+  leading: ['you', 'they'],
   cites: ['CR 705.2 (Flipping a Coin)'],
-  examples: ['you win the flip', 'you lose the flip'],
+  examples: ['you win the flip', 'you lose the flip', 'they win the flip', 'they lose the flip'],
   rejects: [
     'you win a coin flip',
     'you win the game',
@@ -231,14 +231,21 @@ export const CONDITION_YOU_WIN_THE_FLIP = defineRule<IrCondition>({
     'you win the flip and',
   ],
   parse: (ctx, pos) => {
-    const r = spanned(pattern(/you (win|lose) the flip(?![\p{L}\p{N}])(?! and\b)/iu))(ctx, pos);
+    const r = spanned(pattern(/(?:you|they) (win|lose) the flip(?![\p{L}\p{N}])(?! and\b)/iu))(
+      ctx,
+      pos,
+    );
     if (!r.ok) return r;
     const lost = /lose/iu.test(ctx.text.slice(pos, r.pos));
+    const they = /^they/iu.test(ctx.text.slice(pos, r.pos));
     return {
       ok: true,
       value: {
         kind: 'condition',
-        test: { kind: lost ? 'coinFlipLost' : 'coinFlipWon' },
+        test: {
+          kind: lost ? 'coinFlipLost' : 'coinFlipWon',
+          ...(they ? { they: true as const } : {}),
+        },
         span: r.value.span,
         rule: 'condition.you-win-the-flip',
       },

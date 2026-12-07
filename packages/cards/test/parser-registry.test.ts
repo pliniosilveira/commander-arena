@@ -1108,6 +1108,15 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.you-win-clash': spell(
     (e) => `You lose 1 life, then clash with an opponent. If ${e}, you gain 1 life.`,
   ),
+  'effect.player-flips-coin': permanent((e) => `Whenever a player casts a spell, ${e}.`),
+  'effect.counter-that-spell': permanent(
+    (e) =>
+      `Whenever a player casts a spell, that player flips a coin. If they lose the flip, ${e}.`,
+  ),
+  'effect.return-that-spell': permanent(
+    (e) =>
+      `Whenever you cast an instant or sorcery spell, flip a coin. If you lose the flip, ${e}.`,
+  ),
   'condition.you-win-the-flip': spell((e) => `Flip a coin. If ${e}, you gain 1 life.`),
   'condition.die-result': spell((e) => `Roll a twenty-sided die. If ${e}, you gain 1 life.`),
   'condition.die-result-range': spell((e) => `Roll a twenty-sided die. If ${e}, you gain 1 life.`),

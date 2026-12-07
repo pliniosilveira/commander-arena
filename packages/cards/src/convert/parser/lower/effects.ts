@@ -83,7 +83,7 @@ import { COPY_CAST_PAYING_LOWERINGS } from './copy-cast-paying';
 import { COPY_CHOSEN_TOKEN_LOWERINGS } from './copy-chosen-token';
 import { COPY_LOYALTY_LOWERINGS } from './copy-loyalty';
 import { COPY_ONE_OF_THEM_LOWERINGS } from './copy-one-of-them';
-import { COPY_SPELL, EXILE_ON_RESOLVE } from './copy-spell';
+import { COPY_SPELL, COUNTER_THAT_SPELL, EXILE_ON_RESOLVE, RETURN_THAT_SPELL } from './copy-spell';
 import { lowerCost } from './costs';
 import { COUNCIL_VOTES_LOWERINGS } from './council-votes';
 import { COUNTER_BLITZ_C_LOWERINGS } from './counter-blitz-c';
@@ -3663,6 +3663,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EXTRA_TURN,
   DELAYED_DRAW,
   COPY_SPELL,
+  COUNTER_THAT_SPELL,
+  RETURN_THAT_SPELL,
   SPELL_GAINS_KEYWORD,
   EXILE_ON_RESOLVE,
   TAP_FOR_EACH_OPPONENT,

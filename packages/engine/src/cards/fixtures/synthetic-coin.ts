@@ -132,4 +132,86 @@ export const SYNTHETIC_COIN_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "Whenever a player casts a spell, that player flips a coin. If they lose the flip, counter that spell."
+  singleFace({
+    name: 'SYNTHETIC Coin Warden',
+    manaCost: ['3', 'U'],
+    types: ['enchantment'],
+    colors: ['U'],
+    colorIdentity: ['U'],
+    oracleText:
+      'Whenever a player casts a spell, that player flips a coin. If they lose the flip, counter that spell.',
+    abilities: [
+      {
+        kind: 'triggered',
+        trigger: { kind: 'castSpell', filter: { stackKind: 'spell' }, by: 'any' },
+        effect: {
+          kind: 'sequence',
+          effects: [
+            {
+              kind: 'chooseOne',
+              chooser: { kind: 'triggerPlayer' },
+              options: [
+                {
+                  label: 'Heads',
+                  effect: { kind: 'coinFlip', call: 'heads', player: { kind: 'triggerPlayer' } },
+                },
+                {
+                  label: 'Tails',
+                  effect: { kind: 'coinFlip', call: 'tails', player: { kind: 'triggerPlayer' } },
+                },
+              ],
+            },
+            {
+              kind: 'conditional',
+              condition: { kind: 'not', term: { kind: 'coinFlipWon' } },
+              effect: { kind: 'counter', objects: { kind: 'triggerSubject' } },
+            },
+          ],
+        },
+      },
+    ],
+  }),
+  // "Whenever you cast an instant or sorcery spell, flip a coin. If you lose the flip, return that spell to its owner's hand. If you win the flip, copy that spell."
+  singleFace({
+    name: 'SYNTHETIC Coin Rewinder',
+    manaCost: ['2', 'R'],
+    types: ['creature'],
+    subtypes: ['Human'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    power: 2,
+    toughness: 2,
+    oracleText:
+      "Whenever you cast an instant or sorcery spell, flip a coin. If you lose the flip, return that spell to its owner's hand. If you win the flip, copy that spell.",
+    abilities: [
+      {
+        kind: 'triggered',
+        trigger: {
+          kind: 'castSpell',
+          filter: {
+            stackKind: 'spell',
+            anyOf: [{ types: ['instant'] }, { types: ['sorcery'] }],
+          },
+          by: 'you',
+        },
+        effect: {
+          kind: 'sequence',
+          effects: [
+            FLIP_A_COIN,
+            {
+              kind: 'conditional',
+              condition: { kind: 'not', term: { kind: 'coinFlipWon' } },
+              effect: { kind: 'moveToZone', objects: { kind: 'triggerSubject' }, to: 'hand' },
+            },
+            {
+              kind: 'conditional',
+              condition: { kind: 'coinFlipWon' },
+              effect: { kind: 'copySpell', spell: { kind: 'triggerSubject' }, newTargets: 'no' },
+            },
+          ],
+        },
+      },
+    ],
+  }),
 ];

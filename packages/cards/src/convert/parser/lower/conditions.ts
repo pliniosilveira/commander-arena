@@ -247,6 +247,8 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:coinFlipWon', 'condition:not']);
       if (blocked.length > 0) return failure(c, blocked);
       if (ctx?.flipped !== true) return failure(c, []);
+      // "If they lose the flip" is the other player's flip; "you" is the controller's: the words must fit the flip before them.
+      if ((test.they === true) !== (ctx.flippedByOther === true)) return failure(c, []);
       return test.kind === 'coinFlipWon'
         ? ok({ kind: 'coinFlipWon' })
         : ok({ kind: 'not', term: { kind: 'coinFlipWon' } });

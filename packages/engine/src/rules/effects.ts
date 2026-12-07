@@ -4487,7 +4487,12 @@ function runEffect(
 
     case 'coinFlip': {
       // CR 705.2: the controller flips a coin with the call the option made (the `chooseOne` the player answered); they win the flip when it matches the result.
-      const flipped = flipCoin(next, res.controller, effect.call);
+      // "That player flips a coin" (Planar Chaos): the player the selector names flips, and wins or loses.
+      const flipper =
+        effect.player === undefined
+          ? res.controller
+          : (resolvePlayers(next, effect.player, ctx, targets)[0] ?? res.controller);
+      const flipped = flipCoin(next, flipper, effect.call);
       return { ...done(flipped.state, flipped.events), coinFlipWon: flipped.won };
     }
 
