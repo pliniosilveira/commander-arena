@@ -261,6 +261,7 @@ import { NIV_EFFECT_RULES } from './niv';
 import { NIV_GROUP_2B_B_EFFECT_RULES } from './niv-group-2b-b';
 import { NIV_GROUP_3_A_EFFECT_RULES } from './niv-group-3-a';
 import { NIV_GROUP_3_C_EFFECT_RULES } from './niv-group-3-c';
+import { OMENKEEL_EFFECT_RULES } from './omenkeel';
 import {
   type Clauses,
   DAMAGE_RECIPIENTS,
@@ -1749,6 +1750,8 @@ export const EFFECT_RULES = [
   ...IMPULSE_EXILE_EFFECT_RULES,
   // Grand Larceny deck, group B: "that player exiles the top card of their library", "target opponent chooses X cards from their hand", "look at that player's hand" and the rest start like the plain player, look and may rules, and are tried first.
   ...GRAND_LARCENY_B_EFFECT_RULES,
+  // The Omenkeel: "that player exiles that many cards from the top of their library" and "you may play lands from among those cards for as long as they remain exiled".
+  ...OMENKEEL_EFFECT_RULES,
   // Issue 144 (Grenzo): "until end of turn, you may cast that card and you may spend mana as though it were mana of any color ...", before the plain `effect.may-play`.
   ...F144_FIRST_EFFECT_RULES,
   // Ahoy Mateys deck, group 2 (Hostage Taker, Dire Fleet Daredevil, King Narfi's Betrayal): "you may cast that card ..., and mana of any type can be spent" and "you may exile a card from each graveyard" start like the plain may-play and exile rules, and are tried first.

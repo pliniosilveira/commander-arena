@@ -261,7 +261,12 @@ export function checkDragonsEffect(
       // Narset, Enlightened Master: only the cards the filter describes, and only to cast them.
       if (e.cards !== undefined) {
         checkFilter(e.cards, `${path}.cards`, out);
-        if (e.castOnly !== true) {
+        // The Omenkeel (CR 305.1): "you may play lands from among those cards": a filter of land cards alone is the permission to play them, no cast.
+        const landsAlone =
+          e.cards.types?.length === 1 &&
+          e.cards.types[0] === 'land' &&
+          Object.keys(e.cards).length === 1;
+        if (e.castOnly !== true && !landsAlone) {
           issue(out, `${path}.cards`, 'a filter of the cards that may be cast needs castOnly');
         }
         if (e.cards.zone !== undefined || e.cards.controller !== undefined) {
