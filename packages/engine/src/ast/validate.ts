@@ -1853,7 +1853,8 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (!isOneOf(t.who, ['you', 'opponent', 'any'])) {
         issue(out, `${path}.who`, `unknown player ${JSON.stringify(t.who)}`);
       }
-      checkFilter(t.what, `${path}.what`, out);
+      // "Whenever you tap this land for mana" (Forbidden Orchard): `isSource` is the permanent with the ability.
+      checkFilter(t.what, `${path}.what`, out, undefined, undefined, { sourceOk: true });
       if (
         filterSome(
           t.what,
