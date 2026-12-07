@@ -1227,6 +1227,9 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       ...(event.args.addTriggered === undefined
         ? []
         : (['ability:copyEntersAddsTriggered'] as const)),
+      ...(event.args.addActivated === undefined
+        ? []
+        : (['ability:copyEntersAddsActivated'] as const)),
     ]);
     if (blocked !== null) return blocked;
     const filter = lowerFilter(what);
@@ -1300,6 +1303,22 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       if (lowered.value.some((a) => a.kind !== 'triggered')) return failure(ability);
       addTriggered.push(...lowered.value);
     }
+    // CR 707.9b (Sakashima the Impostor): "except ... it has \"<activated ability>\"": the quoted activated ability, lowered like an activated ability the permanent is given.
+    const addActivated: Ability[] = [];
+    const quotedActivated = event.args.addActivated;
+    if (quotedActivated !== undefined) {
+      if (quotedActivated.kind !== 'quoted' || quotedActivated.ability.kind !== 'activated') {
+        return failure(ability);
+      }
+      const lowered = lowerQuotedGrantedAbilities(
+        quotedActivated,
+        ability,
+        newContext('ability', [], []),
+      );
+      if (!lowered.ok) return lowered;
+      if (lowered.value.some((a) => a.kind !== 'activated')) return failure(ability);
+      addActivated.push(...lowered.value);
+    }
     return built({
       kind: 'entersAsCopy',
       what: kind,
@@ -1311,6 +1330,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         : {}),
       ...(addStatics.length === 0 ? {} : { addStatics }),
       ...(addTriggered.length === 0 ? {} : { addTriggered }),
+      ...(addActivated.length === 0 ? {} : { addActivated }),
       ...(addedTypes?.kind === 'typeList' && addedTypes.cardTypes !== undefined
         ? { addTypes: addedTypes.cardTypes as CardType[] }
         : {}),

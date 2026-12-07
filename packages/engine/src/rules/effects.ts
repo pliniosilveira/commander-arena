@@ -3075,6 +3075,30 @@ function runEffect(
           ],
         });
       }
+      // CR 603.7c, 400.7 (Sakashima the Impostor): "Return ~ to its owner's hand at the beginning of the next end step": the delayed ability is about the source as it is now, on the
+      // battlefield (`boundObjects`: once it has left it is a new object and nothing happens).
+      if (
+        effect.effect.kind === 'moveToZone' &&
+        effect.effect.to === 'hand' &&
+        effect.effect.objects.kind === 'this'
+      ) {
+        if (state.objects[res.source]?.zone !== 'battlefield') return done(state);
+        const ability: TriggeredAbility = {
+          kind: 'triggered',
+          trigger,
+          effect: {
+            ...effect.effect,
+            objects: { kind: 'boundObjects', ids: [res.source] },
+          },
+        };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            { source: res.source, controller: res.controller, ability },
+          ],
+        });
+      }
       if (effect.effect.kind === 'moveToZone') {
         // Issue 89 (CR 603.7c, 400.7): "Return this card to the battlefield attached to that creature at the beginning of the next end step": the creature is the object
         // the effect before it returned, bound as it is now (`boundObjects`: found later only if it is still that object on the battlefield, else the Aura stays, CR 303.4g).

@@ -293,6 +293,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyEntersAddsStatics',
     // "..., except it's an Illusion in addition to its other types and it has \"When this creature becomes the target of a spell or ability, sacrifice it.\"" (`entersAsCopy.addTriggered`, CR 707.9b).
     'copyEntersAddsTriggered',
+    // "..., except it has \"{2}{U}{U}: Return this creature to its owner's hand at the beginning of the next end step.\"" (`entersAsCopy.addActivated`, CR 707.9b).
+    'copyEntersAddsActivated',
     // "Reveal the top X cards of your library. Put all land cards from among them onto the battlefield tapped" (`lookAtTop` with `take.all`, CR 701.20).
     'lookTakeAll',
     // "Reveal the top X cards of your library. You may put any number of permanent cards with mana value X or less from among them onto the battlefield" (`lookAtTop` with `take.any`, CR 701.20, 202.3).
@@ -2839,6 +2841,8 @@ export const ABILITY_FEATURES = [
   'copyEntersAddsStatics',
   /** "..., except it has \"<triggered ability>\"" (CR 707.9b): the engine's `entersAsCopy.addTriggered`. */
   'copyEntersAddsTriggered',
+  /** "..., except it has \"<activated ability>\"" (CR 707.9b): the engine's `entersAsCopy.addActivated`. */
+  'copyEntersAddsActivated',
   /** "Put all land cards from among them onto the battlefield tapped" (CR 701.20, 608.2c): the engine's `lookAtTop` with `take.all`, no question. */
   'lookTakeAll',
   /** "You may put any number of permanent cards with mana value X or less from among them onto the battlefield" (CR 701.20, 202.3): the engine's `lookAtTop` with `take.any`. */
@@ -4325,6 +4329,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   copyEntersExilesTwo: true,
   copyEntersAddsStatics: true,
   copyEntersAddsTriggered: true,
+  copyEntersAddsActivated: true,
   lookTakeAll: true,
   lookTakeAny: true,
   movedSharesTypeWithSpell: true,

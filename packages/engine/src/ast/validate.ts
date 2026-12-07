@@ -4015,6 +4015,24 @@ function checkFace(face: CardFace, path: string, supported: boolean, out: AstIss
       }
     });
   });
+  // CR 707.9b (Sakashima the Impostor): "except ... it has \"<activated ability>\"": a non-empty list of activated abilities, each checked as an ability of its own.
+  face.abilities.forEach((a, i) => {
+    if (a?.kind !== 'replacement' || a.replacement?.kind !== 'entersAsCopy') return;
+    const activated = a.replacement.addActivated;
+    if (activated === undefined) return;
+    const at = `${path}.abilities[${i}].replacement.addActivated`;
+    if (!Array.isArray(activated) || activated.length === 0) {
+      issue(out, at, 'addActivated is a non-empty list when present');
+      return;
+    }
+    activated.forEach((inner, j) => {
+      if (inner?.kind !== 'activated') {
+        issue(out, `${at}[${j}]`, 'addActivated holds activated abilities only');
+      } else {
+        checkAbility(inner, `${at}[${j}]`, out);
+      }
+    });
+  });
   // CR 107.3m: the X of a copy's "enters with X additional counters" is the spell's X, so the cost needs an {X}.
   face.abilities.forEach((a, i) => {
     if (

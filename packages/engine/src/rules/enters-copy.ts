@@ -134,6 +134,8 @@ export function becomeCopyAsItEnters(
               ...(rule.addStatics ?? []),
               // CR 707.9b (Phantasmal Image): "except ... it has \"When this creature becomes the target ...\"": triggered abilities of the exception, copiable values as well.
               ...(rule.addTriggered ?? []),
+              // CR 707.9b (Sakashima the Impostor): activated abilities of the exception, copiable values as well.
+              ...(rule.addActivated ?? []),
             ],
             ...(values.doors === undefined ? {} : { doors: values.doors }),
           },

@@ -10355,6 +10355,11 @@ export type Replacement =
        */
       readonly addTriggered?: readonly Ability[];
       /**
+       * "..., except it has \"{2}{U}{U}: Return this creature to its owner's hand at the beginning of the next end step.\"" (Sakashima the Impostor, CR 707.9b, 707.9a): activated abilities the
+       * permanent has besides the ones it copies, part of its copiable values. Never empty; each is an activated ability, whose `this` is the permanent that entered.
+       */
+      readonly addActivated?: readonly Ability[];
+      /**
        * "..., except it's a Dragon in addition to its other types and it has flying" (issue 103, CR 707.9b): the creature types the permanent has besides the ones it copies,
        * part of its copiable values. Never empty.
        */

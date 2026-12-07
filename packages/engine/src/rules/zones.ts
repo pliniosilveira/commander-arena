@@ -655,6 +655,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
           ...(copyRule.gains ?? []).map((keyword) => ({ kind: 'keyword' as const, keyword })),
           ...(copyRule.addStatics ?? []),
           ...(copyRule.addTriggered ?? []),
+          ...(copyRule.addActivated ?? []),
         ];
   const entering = copyAbilities === null ? ownEntering : { abilities: copyAbilities };
   // CR 303.4f, 303.4g (Mirrormade): a permanent that enters as a copy of an Aura chooses what it enchants as it enters; with nothing to enchant it does not enter (a spell is put

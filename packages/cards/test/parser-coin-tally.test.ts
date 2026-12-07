@@ -78,3 +78,12 @@ describe('flip until you lose or choose to stop', () => {
     );
   });
 });
+
+describe('Sakashima the Impostor wording', () => {
+  const SAKASHIMA =
+    'You may have ~ enter as a copy of any creature on the battlefield, except its name is ~, it\'s legendary in addition to its other types, and it has "{2}{U}{U}: Return ~ to its owner\'s hand at the beginning of the next end step."';
+
+  test('the whole replacement is read', () => {
+    expect(read(SAKASHIMA, 'creature').unparsed).toEqual([]);
+  });
+});

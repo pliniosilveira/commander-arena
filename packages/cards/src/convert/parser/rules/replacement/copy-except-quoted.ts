@@ -185,7 +185,87 @@ export const REPLACEMENT_ENTERS_AS_COPY_EXCEPT_TYPE_QUOTED = defineRule<IrAbilit
   },
 });
 
+/**
+ * `replacement.enters-as-copy-impostor`: "You may have ~ enter as a copy of any creature on the battlefield, except its name is ~, it's legendary in addition to its other types, and it
+ * has \"{2}{U}{U}: Return ~ to its owner's hand at the beginning of the next end step.\"" (Sakashima the Impostor; CR 614.12, 707.2, 707.9a, 707.9b, 205.4a: it enters as a copy of any
+ * creature, keeps its own name, is also legendary, and has the activated ability in quotes as part of its copiable values.) The engine's `entersAsCopy` with `keepName`, `addSupertypes`
+ * and `addActivated`. The copy lasts for good. Not read: a name that is not the card's own, no "legendary", a quoted ability that is not an activated one, a period after the closing
+ * quote, more text.
+ */
+export const REPLACEMENT_ENTERS_AS_COPY_IMPOSTOR = defineRule<IrAbility>({
+  id: 'replacement.enters-as-copy-impostor',
+  family: 'replacement',
+  leading: ['you'],
+  cites: [
+    'CR 614.12 (Replacement Effects)',
+    'CR 707.2 (Copying Objects)',
+    'CR 707.9a (Copying Objects)',
+    'CR 707.9b (Copying Objects)',
+    'CR 205.4a (Supertypes)',
+  ],
+  examples: [
+    'You may have ~ enter as a copy of any creature on the battlefield, except its name is ~, it\'s legendary in addition to its other types, and it has "{2}{U}{U}: Return ~ to its owner\'s hand at the beginning of the next end step."',
+    'You may have ~ enter as a copy of any creature on the battlefield, except its name is ~, it’s legendary in addition to its other types, and it has “{2}{U}{U}: Return ~ to its owner’s hand at the beginning of the next end step.”',
+  ],
+  rejects: [
+    'You may have ~ enter as a copy of any creature on the battlefield, except its name is ~, it\'s legendary in addition to its other types, and it has "{2}{U}{U}: Return ~ to its owner\'s hand at the beginning of the next end step.".',
+    'You may have ~ enter as a copy of any creature on the battlefield, except its name is Bob, it\'s legendary in addition to its other types, and it has "{2}{U}{U}: Return ~ to its owner\'s hand at the beginning of the next end step."',
+    'You may have ~ enter as a copy of any creature on the battlefield, except its name is ~, it\'s a legend in addition to its other types, and it has "{2}{U}{U}: Return ~ to its owner\'s hand at the beginning of the next end step."',
+    'You may have ~ enter as a copy of any creature on the battlefield, except its name is ~, it\'s legendary in addition to its other types, and it has "When ~ becomes the target of a spell or ability, sacrifice it."',
+    'You may have ~ enter as a copy of a creature you control, except its name is ~, it\'s legendary in addition to its other types, and it has "{2}{U}{U}: Return ~ to its owner\'s hand at the beginning of the next end step."',
+    'You may have ~ enter as a copy of any creature on the battlefield, except its name is ~, it\'s legendary in addition to its other types, and it has "{2}{U}{U}: Return ~ to its owner\'s hand at the beginning of the next end step." Draw a card.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'replacement.enters-as-copy-impostor';
+    const head = pattern(/you may have ~ enter as a copy of any /iu)(ctx, pos);
+    if (!head.ok) return head;
+    const kind = spanned(map(permanentPhrase(false, 'all'), withoutZone))(ctx, head.pos);
+    if (!kind.ok) return kind;
+    if (kind.value.value.controller !== undefined) return fail(ctx, pos);
+    const lead = literal(
+      " on the battlefield, except its name is ~, it's legendary in addition to its other types, and it has ",
+    )(ctx, kind.pos);
+    const lead2 = lead.ok
+      ? lead
+      : literal(
+          ' on the battlefield, except its name is ~, it’s legendary in addition to its other types, and it has ',
+        )(ctx, kind.pos);
+    if (!lead2.ok) return lead2;
+    const quoted = readQuotedAbility(ctx, lead2.pos, { mana: false });
+    if (!quoted.ok) return quoted;
+    if (quoted.value.ability.kind !== 'activated') return fail(ctx, pos);
+    const span = { start: pos, end: quoted.pos };
+    const what: IrNoun = {
+      kind: 'noun',
+      det: 'a',
+      filter: kind.value.value,
+      upTo: false,
+      plural: false,
+      other: false,
+      span: kind.value.span,
+      rule: id,
+    };
+    const flag = { kind: 'flag' as const, value: true, span, rule: id };
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'entersAsCopy',
+      args: {
+        what,
+        duration: { kind: 'flag', value: false, span, rule: id },
+        keepName: flag,
+        addLegendary: flag,
+        addActivated: quoted.value,
+      },
+      optional: true,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: quoted.pos };
+  },
+});
+
 export const COPY_EXCEPT_QUOTED_REPLACEMENT_RULES = [
   REPLACEMENT_ENTERS_AS_COPY_EXCEPT_QUOTED,
   REPLACEMENT_ENTERS_AS_COPY_EXCEPT_TYPE_QUOTED,
+  REPLACEMENT_ENTERS_AS_COPY_IMPOSTOR,
 ].map(quietly);
