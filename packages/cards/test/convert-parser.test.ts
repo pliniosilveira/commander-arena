@@ -1795,6 +1795,7 @@ describe('unmatched abilities', () => {
       'token.copy-except-adds-card-type',
       'token.copy-except-pt',
       'token.copy-except-pt-subtype',
+      'token.copy-except-additive-quoted',
       'token.copy-adds-subtype',
       'token.copies-half-pt',
       'token.copy-not-legendary',

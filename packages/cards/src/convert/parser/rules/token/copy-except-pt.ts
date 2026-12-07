@@ -4,9 +4,12 @@
  * toughness change: colors, types and abilities are the ones the original has. The permanent copied is the one the Aura is attached to (an Equipment's "equipped creature" is not read). The engine's `createToken` of a `copyOf` with
  * `setPt`. Not read: another subject, a color or a type in the exception, "in addition to", a second exception, "a" before the numbers ("except it's a 1/1" has its own rule).
  */
-import { choice, map, pattern, satisfy, sequence } from '../../combinators';
-import type { IrAmount, IrNoun, IrToken } from '../../ir/types';
+import { isNonCreatureSubtype } from '@commander-arena/engine';
+import { choice, map, type Parser, pattern, satisfy, sequence } from '../../combinators';
+import type { IrAmount, IrNoun, IrQuotedAbility, IrToken } from '../../ir/types';
+import { CREATURE_TYPES } from '../noun/creature-types';
 import { defineRule, family, node, spanned } from '../registry';
+import { readQuotedAbility } from '../static/quoted';
 
 type Bare = Omit<IrToken, 'span' | 'rule'>;
 
@@ -126,6 +129,77 @@ export const TOKEN_COPY_EXCEPT_PT_SUBTYPE = defineRule<IrToken>({
         count,
         copySetPt: { power: Number(pt[1]), toughness: Number(pt[2]) },
         copyAddsSubtypes: subtypes,
+      }),
+    ),
+    (b) => b,
+  ),
+});
+
+/** The ability in quotes the copy has besides the ones it copies (CR 707.9b): an activated or a triggered ability, its own. */
+const QUOTED: Parser<IrQuotedAbility> = (ctx, pos) => readQuotedAbility(ctx, pos, { mana: false });
+
+/**
+ * `token.copy-except-additive-quoted`: "a token that's a copy of that creature, except it's a 1/1 Food Golem artifact creature in addition to its other types and it has "{2}, {T},
+ * Sacrifice ~: You gain 3 life."" (Brenard, Ginger Sculptor; CR 707.9b: the final set of values of each characteristic is part of the copiable values of the copy, abilities
+ * the exception gives included; CR 707.9d: a characteristic-defining ability of the original that defines the power or toughness the exception gives is not copied; CR 707.9a: the
+ * exception's ability is one more of the copy). The engine's `createToken` of a `copyOf` with `setPt`, `addSubtypes`, `addTypes` and `abilities`. Not read: a color, a card type
+ * other than "artifact creature", no "in addition to its other types", a keyword instead of the quote, several tokens, a quote that is not an activated or a triggered ability.
+ */
+export const TOKEN_COPY_EXCEPT_ADDITIVE_QUOTED = defineRule<IrToken>({
+  id: 'token.copy-except-additive-quoted',
+  family: 'token',
+  leading: [],
+  cites: [
+    'CR 707.9a (Copying Objects)',
+    'CR 707.9b (Copying Objects)',
+    'CR 707.9d (Copying Objects)',
+    'CR 111.4 (Tokens)',
+  ],
+  examples: [
+    'a token that’s a copy of that creature, except it’s a 1/1 Food Golem artifact creature in addition to its other types and it has "{2}, {T}, Sacrifice ~: You gain 3 life."',
+    'a token that’s a copy of that creature, except it’s a 1/1 Golem artifact creature in addition to its other types and it has "{2}, {T}, Sacrifice ~: You gain 3 life."',
+  ],
+  rejects: [
+    'a token that’s a copy of that creature, except it’s a 1/1 Food Golem artifact creature in addition to its other types',
+    'a token that’s a copy of that creature, except it’s a 1/1 Food Golem artifact creature and it has "{2}, {T}, Sacrifice ~: You gain 3 life."',
+    'a token that’s a copy of that creature, except it’s a 1/1 Food Golem creature in addition to its other types and it has "{2}, {T}, Sacrifice ~: You gain 3 life."',
+    'a token that’s a copy of that creature, except it’s a 1/1 black Food Golem artifact creature in addition to its other types and it has "{2}, {T}, Sacrifice ~: You gain 3 life."',
+    'a token that’s a copy of that creature, except it’s a 1/1 Goblinoid artifact creature in addition to its other types and it has "{2}, {T}, Sacrifice ~: You gain 3 life."',
+    'a token that’s a copy of that creature, except it’s a 1/1 Food Golem artifact creature in addition to its other types and it has flying',
+    'a token that’s a copy of that permanent, except it’s a 1/1 Food Golem artifact creature in addition to its other types and it has "{2}, {T}, Sacrifice ~: You gain 3 life."',
+    'two tokens that are copies of that creature, except they’re 1/1 Food Golem artifact creatures in addition to their other types and they have "{2}, {T}, Sacrifice ~: You gain 3 life."',
+  ],
+  parse: node<Bare, IrToken>(
+    'token.copy-except-additive-quoted',
+    map(
+      satisfy(
+        sequence(
+          map(
+            spanned(pattern(/an? /i)),
+            ({ span }): IrAmount => ({ kind: 'number', value: 1, span }),
+          ),
+          pattern(/token that['’]s a copy of /i),
+          COPY_SOURCE,
+          pattern(/, except it['’]s an? (\d+)\/(\d+) /iu),
+          SUBTYPES,
+          pattern(/ artifact creature in addition to its other types and it has /iu),
+          QUOTED,
+        ),
+        ([, , , , subtypes]) =>
+          subtypes.every((t) => CREATURE_TYPES.has(t) || isNonCreatureSubtype(t)),
+      ),
+      ([count, , copyOf, pt, subtypes, , quoted]): Bare => ({
+        kind: 'token',
+        copyOf,
+        count,
+        copyExceptAdditive: {
+          power: Number(pt[1]),
+          toughness: Number(pt[2]),
+          subtypes,
+          cardTypes: ['artifact', 'creature'],
+          keywords: [],
+        },
+        copyAbilities: [quoted],
       }),
     ),
     (b) => b,
