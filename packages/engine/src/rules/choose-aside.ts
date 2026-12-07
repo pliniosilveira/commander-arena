@@ -25,13 +25,15 @@ export function startOpponentChoosesCard(
   effect: Extract<Effect, { kind: 'opponentChoosesCard' }>,
   ctx: SelectContext,
 ): StepOutcome {
+  // CR 701.20a (Gift of Perfection): the cards revealed from libraries are public as well.
+  const zone = effect.zone ?? 'exile';
   const cards = (res.lastMoved ?? []).filter((id) => {
     const card = state.objects[id];
     return (
       card !== undefined &&
-      card.zone === 'exile' &&
+      card.zone === zone &&
       card.exiledFaceDown !== true &&
-      matchesFilter(state, card, { ...effect.filter, zone: 'exile' }, ctx)
+      matchesFilter(state, card, { ...effect.filter, zone }, ctx)
     );
   });
   // Tectonic Giant (CR 608.2d): the controller chooses one of the cards, and it is the card `moved` names afterwards.
@@ -47,6 +49,7 @@ export function startOpponentChoosesCard(
         cards,
         chosen: null,
         ...(effect.keepChosen === true ? { keepChosen: true as const } : {}),
+        ...(effect.zone === undefined ? {} : { zone: effect.zone }),
       },
     ],
   );
@@ -58,7 +61,8 @@ export function runOpponentChoosesCard(
   ins: OpponentChoosesCard,
 ): StepOutcome {
   // A card that left exile since (a new object, CR 400.7) is no longer one to choose.
-  const cards = ins.cards.filter((id) => state.objects[id]?.zone === 'exile');
+  const zone = ins.zone ?? 'exile';
+  const cards = ins.cards.filter((id) => state.objects[id]?.zone === zone);
   const rest = (res.lastMoved ?? []).filter((id) => !ins.cards.includes(id) || cards.includes(id));
   if (cards.length === 0) return { ...done(state), lastMoved: rest };
   const only = cards.length === 1 ? cards[0] : undefined;
@@ -74,12 +78,15 @@ export function runOpponentChoosesCard(
         seat: ins.seat,
         source: res.object,
         purpose: ins.keepChosen === true ? 'lookTake' : 'opponentChoice',
-        zone: 'exile',
+        zone,
         legal: cards,
         min: 1,
         max: 1,
         reveal: true,
-        prompt: `Choose one of the cards exiled by ${info?.name ?? 'this effect'}.`,
+        prompt:
+          zone === 'library'
+            ? `Choose one of the cards revealed by ${info?.name ?? 'this effect'}.`
+            : `Choose one of the cards exiled by ${info?.name ?? 'this effect'}.`,
       },
     };
   }

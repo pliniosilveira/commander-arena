@@ -303,6 +303,11 @@ export interface GameObject {
    */
   readonly putWith?: ObjectId;
   /**
+   * The permanent or spell whose `assimilate` effect assimilated this permanent (CR 607.2a: "the Borg assimilated with this Saga"; assimilate is in no CR text this repository has): its object id as it was, read by the
+   * `assimilatedWithThis` reference, also after that source has left. It is this object's own: a permanent that leaves and returns is a new object with none. Absent otherwise.
+   */
+  readonly assimilatedBy?: ObjectId;
+  /**
    * Present on a card in exile that a Hideaway ability exiled face down (CR 702.75a, D-145): the permanent whose ability exiled it, whose
    * controller may look at it for as long as that permanent is still on the battlefield as the same object (nobody may when it left). It is
    * the exile object's own: a new object after any zone change (CR 400.7) has none. Absent otherwise.
@@ -2044,6 +2049,8 @@ export type Instruction =
       readonly chosen: readonly ObjectId[] | null;
       /** The controller chose (Tectonic Giant) and `moved` names the card chosen afterwards, not the others. */
       readonly keepChosen?: true;
+      /** The cards are in libraries, revealed (Gift of Perfection), not in exile. */
+      readonly zone?: 'library';
     }
   /**
    * "Exile the top four cards of your library in a face-down pile, then exile the top four cards in a face-up pile. An opponent chooses one of those piles. Put that pile into
@@ -2673,6 +2680,8 @@ export type Instruction =
       readonly attachTo?: ObjectId;
       /** The permanent it becomes remembers it was put onto the battlefield with this permanent (`moveToZone.putWithSource`, `GameObject.putWith`). */
       readonly putWith?: ObjectId;
+      /** `assimilate` (`GameObject.assimilatedBy`): the source whose effect assimilates the card; the permanent it becomes remembers it. */
+      readonly assimilatedBy?: ObjectId;
       /** The card exiled is returned to the battlefield when this permanent leaves it (`exile.until`, CR 610.3): an `ExileReturn` is recorded. */
       readonly untilLeaves?: ObjectId;
       /** "Until an opponent becomes the monarch" (D-231, CR 610.3): the permanent whose ability exiled the card; the card comes back when an opponent of its controller becomes the monarch. */
@@ -2821,6 +2830,11 @@ export interface ResolutionContext {
    * among those cards"), read by `mayCastOneMilled`. Absent until a mill ran.
    */
   readonly milledCards?: readonly ObjectId[];
+  /**
+   * Every card the `revealUntil` effects of this resolution revealed, the cards found included, each as the object it is in its library (Gift of Perfection: "the other cards they revealed this way"
+   * go on the bottom, CR 701.20a, 608.2c); read by `bottomRevealed`, which moves the ones still in a library. Left out until one is revealed.
+   */
+  readonly revealedCards?: readonly ObjectId[];
   /**
    * Every token the `createToken` effects of this resolution made so far, in the order made (CR 111.2, 400.7j), which `forEachCreatedToken` goes through ("For each of those tokens, ...";
    * `lastMoved` holds only the tokens of the latest effect). Absent until a token was made.

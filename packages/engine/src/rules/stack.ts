@@ -315,6 +315,9 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
         ...(out.lastMoved === undefined ? {} : { lastMoved: out.lastMoved }),
         ...exiledBy(out),
         ...(out.milledCards === undefined ? {} : { milledCards: out.milledCards }),
+        ...(out.revealedCards === undefined
+          ? {}
+          : { revealedCards: [...(res.revealedCards ?? []), ...out.revealedCards] }),
         ...(out.createdTokens === undefined ? {} : { createdTokens: out.createdTokens }),
         // D-177: the permanents sacrificed, for "that creature's power" in the same resolution and in a reflexive ability.
         ...(out.sacrificed === undefined

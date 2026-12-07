@@ -722,6 +722,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'populate',
     // CR 701.39a: "bolster 2".
     'bolster',
+    // Keyword action assimilate (the reminder text of the Star Trek Borg cards is the rule): "Assimilate that card."
+    'assimilate',
+    // CR 401.4, 701.20a (Gift of Perfection): "Then each opponent puts the other cards they revealed this way on the bottom of their library in a random order."
+    'bottomRevealed',
     // "Blight 1" as an instruction (CR 701.68a).
     'blight',
     // Issue 208: "You may play an additional land this turn." (CR 305.2).
@@ -1537,6 +1541,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Animate Dead: "enchant creature put onto the battlefield with this Aura" (`ObjectFilter.putWithSource`), "that creature's controller sacrifices it" (`ObjectRef` `putWithThis`).
     'putWithSource',
     'putWithThis',
+    // "The Borg assimilated with this Saga" (`ObjectRef` `assimilatedWithThis`, `GameObject.assimilatedBy`).
+    'assimilatedWithThis',
     // Rapid Augmenter: "if it wasn't cast" (`ObjectFilter.notCast`).
     'notCast',
     // D-422: "Aura attached to it", "creatures that aren't enchanted", "enchanted creature" (`ObjectFilter.attachedTo`, `enchanted`, `hostOfSource`).
@@ -3105,6 +3111,8 @@ export const SELECTOR_KINDS = [
   'notCast',
   /** "That creature" for what this permanent put onto the battlefield (CR 400.7, 603.10a, Animate Dead): the engine's `ObjectRef` `putWithThis`. */
   'putWithThis',
+  /** "The Borg assimilated with this Saga" (CR 607.2a, 400.7): the engine's `ObjectRef` `assimilatedWithThis`. */
+  'assimilatedWithThis',
   /** "Aura attached to it", "attached to enchanted creature", "attached to a creature" (CR 303.4, 301.5, 701.3, D-422): the engine's `ObjectFilter.attachedTo`. */
   'attachedTo',
   /** "An Equipment that was attached to ~" after ~ was sacrificed to pay a cost (Zack Fair, CR 113.7a): the engine's `AttachedTo` `sacrificedCost`. */
@@ -4602,6 +4610,8 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   amass: true,
   populate: true,
   bolster: true,
+  assimilate: true,
+  bottomRevealed: true,
   blight: true,
   additionalLandDropThisTurn: true,
   damageCantBePreventedThisTurn: true,

@@ -133,5 +133,7 @@ export function runRevealUntil(
     lastMoved: effect.put === 'none' ? found : [],
     // CR 701.20a, 608.2c (Audacious Reshapers): "the number of cards revealed this way" counts every card revealed, the card found too.
     thisWay: { cardsRevealed: revealed.length },
+    // CR 701.20a, 608.2c (Gift of Perfection): "the other cards they revealed this way", read by `bottomRevealed`.
+    revealedCards: revealed,
   };
 }

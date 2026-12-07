@@ -85,6 +85,9 @@ function possessive(ref: ObjectRef, ctx: AmountContext): string {
     case 'putWithThis':
       // Animate Dead: the creature this permanent put onto the battlefield.
       return "that creature's";
+    case 'assimilatedWithThis':
+      // CR 607.2a: the Borg this permanent assimilated.
+      return "the assimilated Borg's";
     case 'eachObject':
     case 'votedObjects':
     case 'mostVotedObjects':
@@ -135,6 +138,7 @@ function objectPronoun(ref: ObjectRef, ctx: AmountContext): string {
     case 'linkedExile':
       return 'the exiled card';
     case 'putWithThis':
+    case 'assimilatedWithThis':
     case 'eachObject':
     case 'votedObjects':
     case 'mostVotedObjects':
