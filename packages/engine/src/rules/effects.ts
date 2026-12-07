@@ -153,7 +153,7 @@ import {
   resolveMayPayCost,
 } from './life-amounts';
 import { runLookSplit } from './look-split';
-import { bottomInRandomOrder, runLookTake } from './look-take';
+import { runLookTake } from './look-take';
 import { loseTheGame } from './lose-game';
 import { runLoseLifeManaValue } from './lose-life-mana-value';
 import { spendRestrictionOf } from './mana-outcomes';
