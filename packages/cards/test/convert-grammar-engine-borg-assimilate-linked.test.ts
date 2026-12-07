@@ -72,7 +72,7 @@ describe('the cards read', () => {
 
   test('The Best of Both Worlds: chapter I assimilates a target, chapter III exiles the Borg of the Saga and returns it under its owner’s control', () => {
     const chapters = (BOTH.card.definition.faces[0]?.abilities ?? []).filter(
-      (a) => a.kind === 'chapter' || a.kind === 'triggered',
+      (a) => a.kind === 'triggered',
     );
     const text = JSON.stringify(chapters);
     expect(text).toContain('"kind":"assimilate"');
