@@ -25,6 +25,21 @@ export function hasRealChoice(view: GameView, d: PendingDecision): boolean {
   );
 }
 
+/**
+ * Who makes the scheduled post-combat plan (issue 773 skipped the empty ones; the owner's next Claude game still paid
+ * a quarter of its cost for six plans that said "all mana is spent, I pass", each with a free `{T}, sacrifice` or a
+ * cycling ability on offer). One rule, in one place:
+ * - `skip`: nothing to decide (`hasRealChoice`);
+ * - `full`: a land drop or a spell the seat can pay for is left: the planner (Sonnet);
+ * - `simple`: only activated abilities are left: the checker's model (Haiku) writes the plan.
+ * The priority options already list only the spells and abilities the seat can pay for.
+ */
+export function postCombatTier(view: GameView, d: PendingDecision): 'skip' | 'simple' | 'full' {
+  if (!hasRealChoice(view, d)) return 'skip';
+  if (d.kind !== 'priority') return 'full';
+  return d.options.some((o) => o.kind === 'playLand' || o.kind === 'castSpell') ? 'full' : 'simple';
+}
+
 function visible(view: GameView): ObjectView[] {
   return [
     ...view.battlefield,
