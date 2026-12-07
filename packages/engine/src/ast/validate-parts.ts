@@ -3168,6 +3168,29 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // Happily Ever After: a second filter, of a zone it names itself (the battlefield too), whose types are counted with the first one's.
+      if (a.also !== undefined) {
+        if (a.also === null) {
+          issue(out, `${path}.also`, 'also is a filter');
+        } else {
+          checkFilter(a.also, `${path}.also`, out);
+          if (filterSome(a.also, (f) => f.zone === undefined || f.zone === 'stack')) {
+            issue(out, `${path}.also.zone`, 'also names a zone, not the stack');
+          }
+          if (
+            filterSome(
+              a.also,
+              (f) => readsCombatOrSource(f) || f.power !== undefined || f.toughness !== undefined,
+            )
+          ) {
+            issue(
+              out,
+              `${path}.also`,
+              'cardTypesAmong cannot read the combat, the source power, power or toughness',
+            );
+          }
+        }
+      }
       break;
     case 'creatureTypesAmong':
       // CR 205.3m (Valiant Changeling): the distinct creature types among the battlefield permanents a filter matches; no combat, source power, power or toughness is read.
@@ -3957,7 +3980,14 @@ function checkCountOnly(
   /** D-149: a "+N/+N" count (layer 7c) may name a keyword, read after layer 6; a characteristic-defining ability (layer 7a) may not. */
   allowKeywords = false,
 ): void {
-  const amount = a as { kind?: string; filter?: ObjectFilter };
+  const amount = a as { kind?: string; filter?: ObjectFilter; also?: ObjectFilter };
+  if (amount?.kind === 'cardTypesAmong' && amount.also !== undefined) {
+    issue(
+      out,
+      `${path}.also`,
+      "a static ability's count cannot add the card types of a second filter (CR 613.8)",
+    );
+  }
   if (amount?.kind !== kind) {
     issue(
       out,

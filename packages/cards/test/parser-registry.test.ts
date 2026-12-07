@@ -2194,6 +2194,15 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.return-enchanted-card-attach': permanent((e) => `When ~ enters, ${cap(e)}.`),
   'effect.controller-sacrifices-linked': permanent((e) => `When ~ leaves the battlefield, ${e}.`),
   'condition.and': permanent((e) => `At the beginning of your end step, if ${e}, draw a card.`),
+  'condition.and-list': permanent(
+    (e) => `At the beginning of your end step, if ${e}, draw a card.`,
+  ),
+  'condition.colors-among': permanent(
+    (e) => `At the beginning of your end step, if ${e}, draw a card.`,
+  ),
+  'condition.life-total-starting': permanent(
+    (e) => `At the beginning of your end step, if ${e}, draw a card.`,
+  ),
   'condition.prime-number-of': permanent(
     (e) => `At the beginning of your end step, if ${e}, draw a card.`,
   ),

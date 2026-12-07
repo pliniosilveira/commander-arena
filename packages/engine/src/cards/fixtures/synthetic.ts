@@ -118,6 +118,7 @@ import { SYNTHETIC_GRAVEYARD_LIST } from './synthetic-graveyard';
 import { SYNTHETIC_GRAVEYARD_COPY_LIST } from './synthetic-graveyard-copy';
 import { SYNTHETIC_GRAVEYARD_X_COPY_LIST } from './synthetic-graveyard-x-copy';
 import { SYNTHETIC_GREATEST_LIST } from './synthetic-greatest';
+import { SYNTHETIC_HAPPILY_EVER_AFTER_LIST } from './synthetic-happily-ever-after';
 import { SYNTHETIC_HASHATON_G1_LIST } from './synthetic-hashaton-g1';
 import { SYNTHETIC_HASHATON_G2_LIST } from './synthetic-hashaton-g2';
 import { SYNTHETIC_HASHATON_G3_LIST } from './synthetic-hashaton-g3';
@@ -566,6 +567,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_PARTY_LIST,
   ...SYNTHETIC_GISA_G5_LIST,
   ...SYNTHETIC_HYLDA_G2_LIST,
+  ...SYNTHETIC_HAPPILY_EVER_AFTER_LIST,
   ...SYNTHETIC_GALADRIEL_G2_LIST,
   ...SYNTHETIC_GALADRIEL_G3_LIST,
   ...SYNTHETIC_FAE_DOMINION_LIST,
