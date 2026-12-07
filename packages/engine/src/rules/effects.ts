@@ -5043,6 +5043,32 @@ function runEffect(
       );
     }
 
+    case 'eachPlayerMayPutFromHand': {
+      // CR 101.4, 608.2d, 603.6a (Kynaios and Tiro of Meletis): each player named, in order, may choose a matching card of their own hand (nothing is asked of a player with none), and all
+      // the cards chosen enter together, each under its owner's control, once the last has chosen (rules/move-choice.ts, `together` with `distinct`); the players whose card entered are kept.
+      const [first, ...later] = resolvePlayers(state, effect.players, ctx, targets);
+      if (first === undefined) return done(state);
+      const { controller: _own, ...described } = effect.filter;
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'chooseMove' as const,
+            filter: described,
+            count: 1,
+            to: 'battlefield' as const,
+            position: 'top' as const,
+            tapped: effect.tapped === true,
+            optional: true as const,
+            seat: first,
+            together: { distinct: true as const, recordBy: true as const, later, held: [] },
+            chosen: null,
+          },
+        ],
+      );
+    }
+
     case 'scry':
     case 'surveil': {
       // CR 701.22b, 701.25c: scry 0 and surveil 0 are no event, so nothing is queued.

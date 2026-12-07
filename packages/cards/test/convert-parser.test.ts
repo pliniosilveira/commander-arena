@@ -886,6 +886,7 @@ describe('unmatched abilities', () => {
       'effect.opponents-may-search-for-each-who-searches',
       'effect.each-player-reveals-mana-life-then-draws',
       'effect.remove-attackers-attack-again',
+      'effect.each-player-may-put-from-hand-then-didnt-draw',
       'effect.look-top-may-reveal-create-if-revealed',
       'effect.it-becomes-aura-with-enchant',
       'effect.aura-swaps-enchant',
