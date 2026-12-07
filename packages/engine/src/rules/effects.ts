@@ -4612,10 +4612,15 @@ function runEffect(
       // CR 705.2 (Yusri, Squee's Revenge): at most `limit` passes; the amount is read once, then carried down as a plain number.
       let again: Effect | null;
       if (effect.limit === undefined) {
+        const next: Effect = { kind: 'sequence', effects: [...(effect.beforeAgain ?? []), effect] };
         again = {
           kind: 'conditional',
           condition: effect.condition ?? { kind: 'coinFlipWon' },
-          effect: { kind: 'sequence', effects: [...(effect.beforeAgain ?? []), effect] },
+          // CR 705.2, 608.2d (Fiery Gambit): "or choose to stop flipping": after a won flip the controller is asked whether to flip again.
+          effect:
+            effect.mayStop === true
+              ? { kind: 'playersMay', players: { kind: 'you' }, effect: next }
+              : next,
         };
       } else {
         const passes = Math.floor(amountOf(state, effect.limit, ctx, targets));

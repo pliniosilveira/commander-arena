@@ -471,4 +471,86 @@ export const SYNTHETIC_COIN_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "Whenever a nontoken creature you control enters, flip a coin until you lose a flip. For each flip you won, create a token that's a copy of that creature. Those tokens gain haste. Exile them at the beginning of the next end step." (Mirror March)
+  singleFace({
+    name: 'SYNTHETIC Coin Mirror',
+    manaCost: ['3', 'R'],
+    types: ['enchantment'],
+    subtypes: [],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    oracleText:
+      "Whenever a nontoken creature you control enters, flip a coin until you lose a flip. For each flip you won, create a token that's a copy of that creature. Those tokens gain haste. Exile them at the beginning of the next end step.",
+    abilities: [
+      {
+        kind: 'triggered',
+        trigger: {
+          kind: 'entersBattlefield',
+          what: { types: ['creature'], token: false, controller: 'you' },
+        },
+        effect: {
+          kind: 'sequence',
+          effects: [
+            { kind: 'repeatWhile', effects: [FLIP_A_COIN], condition: { kind: 'coinFlipWon' } },
+            {
+              kind: 'createToken',
+              token: { kind: 'copyOf', object: { kind: 'triggerSubject' } },
+              count: { kind: 'coinFlipsWon' },
+            },
+            {
+              kind: 'grantKeyword',
+              objects: { kind: 'moved' },
+              keyword: { kind: 'haste' },
+              duration: 'permanent',
+            },
+            {
+              kind: 'delayedTrigger',
+              at: { step: 'endStep', whose: 'each' },
+              effect: { kind: 'exile', objects: { kind: 'moved' } },
+            },
+          ],
+        },
+      },
+    ],
+  }),
+  // "Flip a coin until you lose a flip or choose to stop flipping. If you lose a flip, ~ has no effect. If you win one or more flips, you gain 1 life. If you win two or more flips, you gain 10 life. If you win three or more flips, you gain 100 life." (the shape of Fiery Gambit)
+  singleFace({
+    name: 'SYNTHETIC Coin Gambit',
+    manaCost: ['R'],
+    types: ['sorcery'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    oracleText:
+      'Flip a coin until you lose a flip or choose to stop flipping. If you lose a flip, ~ has no effect. If you win one or more flips, you gain 1 life. If you win two or more flips, you gain 10 life. If you win three or more flips, you gain 100 life.',
+    spell: {
+      effect: {
+        kind: 'sequence',
+        effects: [
+          {
+            kind: 'repeatWhile',
+            effects: [FLIP_A_COIN],
+            condition: { kind: 'coinFlipWon' },
+            mayStop: true,
+          },
+          ...[
+            [1, 1],
+            [2, 10],
+            [3, 100],
+          ].map(([count, life]) => ({
+            kind: 'conditional' as const,
+            condition: { kind: 'coinFlipsWonAtLeast' as const, count: count ?? 0 },
+            effect: {
+              kind: 'conditional' as const,
+              condition: { kind: 'coinFlipWon' as const },
+              effect: {
+                kind: 'gainLife' as const,
+                player: { kind: 'you' as const },
+                amount: life ?? 0,
+              },
+            },
+          })),
+        ],
+      },
+    },
+  }),
 ];

@@ -169,6 +169,48 @@ export const MAY_CAST_HAND_FREE: Lowering<IrClause, Effects> = {
   }),
 };
 
+/** "Flip a coin until you lose a flip or choose to stop flipping" (Fiery Gambit, CR 705.2). */
+export const FLIP_UNTIL_LOSE_OR_STOP: Lowering<IrClause, Effects> = {
+  head: 'flipUntilLoseOrStop',
+  id: 'lower.flip-until-lose-or-stop',
+  needs: [
+    'effect:chooseOne',
+    'effect:coinFlip',
+    'effect:repeatWhile',
+    'effect:playersMay',
+    'condition:coinFlipWon',
+  ],
+  lower: (clause, ctx) => {
+    ctx.flipped = true;
+    ctx.flippedByOther = false;
+    ctx.coinTallied = true;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'repeatWhile',
+          effects: [CALLED_FLIP],
+          condition: { kind: 'coinFlipWon' },
+          mayStop: true,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/** "If you lose a flip, ~ has no effect" (Fiery Gambit, CR 705.2): what comes after it in the text runs only when the last flip was not lost. */
+export const NO_EFFECT_AFTER_FLIP_LOSS: Lowering<IrClause, Effects> = {
+  head: 'noEffectAfterFlipLoss',
+  id: 'lower.no-effect-after-flip-loss',
+  needs: ['effect:conditional', 'condition:coinFlipWon'],
+  lower: (clause, ctx) => {
+    if (!ctx.coinTallied) return failure(clause);
+    ctx.noEffectOnLoss = true;
+    return { ok: true, value: [], rule: clause.rule };
+  },
+};
+
 export const COIN_COUNT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   FLIP_COINS_NO_CALL,
   FLIP_THAT_MANY_COINS,
@@ -178,4 +220,6 @@ export const COIN_COUNT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   DRAW_PER_FLIP_WON,
   DAMAGE_PER_FLIP_LOST,
   MAY_CAST_HAND_FREE,
+  FLIP_UNTIL_LOSE_OR_STOP,
+  NO_EFFECT_AFTER_FLIP_LOSS,
 ];

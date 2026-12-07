@@ -1139,6 +1139,17 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.draw-per-flip-won': spell((e) => `Choose a number. Flip that many coins. ${cap(e)}.`),
   'effect.damage-per-flip-lost': spell((e) => `Choose a number. Flip that many coins. ${cap(e)}.`),
   'effect.may-cast-hand-free': spell((e) => `${cap(e)}.`),
+  // Fiery Gambit: flips with a choice to stop.
+  'effect.flip-until-lose-or-stop': spell((e) => `${cap(e)}.`),
+  'effect.no-effect-after-flip-loss': spell(
+    (e) => `Flip a coin until you lose a flip or choose to stop flipping. ${cap(e)}.`,
+  ),
+  'condition.you-win-n-or-more-flips': spell(
+    (e) =>
+      `Flip a coin until you lose a flip or choose to stop flipping. If ${e}, you gain 1 life.`,
+  ),
+  // Mirror March: after flips until the first lost one.
+  'effect.for-each-flip-won': spell((e) => `Flip a coin until you lose a flip. ${cap(e)}.`),
   'condition.you-win-the-flip': spell((e) => `Flip a coin. If ${e}, you gain 1 life.`),
   'condition.die-result': spell((e) => `Roll a twenty-sided die. If ${e}, you gain 1 life.`),
   'condition.die-result-range': spell((e) => `Roll a twenty-sided die. If ${e}, you gain 1 life.`),

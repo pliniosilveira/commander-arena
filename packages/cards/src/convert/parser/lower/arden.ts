@@ -96,6 +96,8 @@ export const FLIP_COIN_UNTIL_LOSE: Lowering<IrClause, Effects> = {
   lower: (clause, ctx) => {
     ctx.flipped = true;
     ctx.flippedByOther = false;
+    // CR 705.2 (Mirror March): "for each flip you won" counts the flips of this one.
+    ctx.coinTallied = true;
     return {
       ok: true,
       value: [

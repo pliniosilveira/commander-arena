@@ -252,6 +252,8 @@ const LEAD_CONDITIONS = [
   'condition.you-win-all-the-flips',
   // CR 705.2 (Yusri): "If you won five flips this way, ...".
   'condition.you-won-n-flips',
+  // CR 705.2 (Fiery Gambit): "If you win two or more flips, ...".
+  'condition.you-win-n-or-more-flips',
   // CR 400.7 (Frenetic Sliver): "If ~ is on the battlefield, ...".
   'condition.self-on-battlefield',
   // Stage P52 (D-210): "If a creature card was discarded this way, ..." after a discard.

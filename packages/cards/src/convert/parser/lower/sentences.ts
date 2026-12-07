@@ -236,7 +236,13 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
       effects.push({ kind: 'chooseCommanderValue', zones: ctx.commanderValueZones });
       ctx.commanderValueAsked = true;
     }
-    effects.push(...lowered.value);
+    effects.push(
+      ...(ctx.noEffectOnLoss
+        ? lowered.value.map(
+            (e): Effect => ({ kind: 'conditional', condition: { kind: 'coinFlipWon' }, effect: e }),
+          )
+        : lowered.value),
+    );
     ctx.lowered += 1;
     // CR 608.2c (Marauding Raptor): the one object a `dealDamage` of this clause dealt damage to, which "is dealt damage this way" of a later sentence asks about.
     const damaged = lowered.value.length === 1 ? lowered.value[0] : undefined;

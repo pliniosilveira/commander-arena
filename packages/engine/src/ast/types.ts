@@ -5601,6 +5601,11 @@ export type Effect =
        * `chooseOne` of `coinFlip` calls (the flip is made as the player calls it).
        */
       readonly limit?: Amount;
+      /**
+       * "Flip a coin until you lose a flip or choose to stop flipping" (Fiery Gambit; CR 705.2, 608.2d): after each won flip the controller is asked whether to flip again; declining
+       * ends the process with the last flip won. Only with a process of coin flips repeated while it is won, and no `limit`.
+       */
+      readonly mayStop?: true;
     }
   /**
    * "You get {E}{E}" (CR 107.14, 122.1, D-209): each player the selector names gets `amount` energy counters (a player's own counters, kept for the rest of the

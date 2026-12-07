@@ -972,6 +972,8 @@ export type IrAmount =
   | { readonly kind: 'exiledStillThere'; readonly span: Span }
   // Issue 144 (CR 608.2c): "for each card put into your graveyard this way", the cards the instruction before it moved
   | { readonly kind: 'movedCount'; readonly span: Span }
+  // CR 705.2 (Mirror March): "for each flip you won", the coins the text flipped before it that the controller won
+  | { readonly kind: 'coinFlipsWon'; readonly span: Span }
   // Oona, Queen of the Fae (issue 138, CR 608.2c, 105.1): "for each card of the chosen color exiled this way", the cards the instruction before it exiled that have the color a "Choose a color" chose
   | { readonly kind: 'exiledOfChosenColor'; readonly span: Span }
   // D-654 (CR 603.10a, 113.7a): "for each Aura you controlled that was attached to it": the Auras of the controller that were attached to the permanent the trigger is about
@@ -3254,6 +3256,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'shortfall',
   'exiledStillThere',
   'movedCount',
+  'coinFlipsWon',
   'aurasAttachedToIt',
   'manaSpent',
   'votesFor',

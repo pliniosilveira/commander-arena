@@ -7847,7 +7847,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             after = { ...after, flipped: true };
           }
           // CR 705.2 (Squee's Revenge): after a bounded process of calls the last flip is the one "if you win the flip" reads.
-          if (child?.kind === 'repeatWhile' && child.limit !== undefined) {
+          // (Fiery Gambit) The same after flips repeated while they are won.
+          if (
+            child?.kind === 'repeatWhile' &&
+            (child.limit !== undefined || child.condition?.kind === 'coinFlipWon')
+          ) {
             after = { ...after, flipped: true };
           }
           // CR 608.2c (Illusionist's Gambit): after a removal from combat, "them" can name the creatures removed.
@@ -8303,6 +8307,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
                 o?.effect?.kind === 'coinFlip',
             ) &&
             (e.condition === undefined || e.condition.kind === 'coinFlipWon')));
+      if (
+        e.mayStop !== undefined &&
+        (e.mayStop !== true || !flipsUntilLose || e.limit !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.mayStop`,
+          'mayStop is true, only on coin flips repeated while they are won, with no limit',
+        );
+      }
       if (e.limit !== undefined) {
         checkAmount(e.limit, `${path}.limit`, scope, out);
         if (!boundedFlips) {

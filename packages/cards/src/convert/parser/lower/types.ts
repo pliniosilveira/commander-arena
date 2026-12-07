@@ -211,6 +211,8 @@ export interface LowerContext {
   numberChosen: boolean;
   /** True once the text flipped coins that the tally counts (CR 705.2): "for each flip you win", "for each coin that comes up heads" read it. */
   coinTallied: boolean;
+  /** "If you lose a flip, ~ has no effect" (Fiery Gambit, CR 705.2): the instructions after it run only when the last flip was not lost. */
+  noEffectOnLoss: boolean;
   /**
    * The groups of "each" a text named so far, by the reference the binding pass gave them (D-517, CR 608.2c): "Tap all creatures target player controls. Those creatures don't
    * untap during that player's next untap step." reads "those creatures" as the same group, which the engine names by the selector again (the group is the same one as the
@@ -686,6 +688,7 @@ export function newContext(
     flippedByOther: false,
     numberChosen: false,
     coinTallied: false,
+    noEffectOnLoss: false,
     eachMentions: new Map(),
     chosenObjectRefs: new Set(),
     staticCondition: false,

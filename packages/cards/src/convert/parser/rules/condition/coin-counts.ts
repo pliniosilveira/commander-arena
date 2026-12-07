@@ -77,7 +77,53 @@ export const CONDITION_YOU_WON_N_FLIPS = defineRule<IrCondition>({
   },
 });
 
+/**
+ * `condition.you-win-n-or-more-flips`: "you win two or more flips" (Fiery Gambit; CR 705.2): at least that many of the coins the text flipped were won. The lowering reads it only after
+ * flipped coins. Not read: "you won", "the flips", a digit, "or fewer", more than ten.
+ */
+export const CONDITION_YOU_WIN_N_OR_MORE_FLIPS = defineRule<IrCondition>({
+  id: 'condition.you-win-n-or-more-flips',
+  family: 'condition',
+  leading: ['you'],
+  cites: ['CR 705.2 (Flipping a Coin)'],
+  examples: [
+    'you win one or more flips',
+    'you win two or more flips',
+    'you win three or more flips',
+  ],
+  rejects: [
+    'you won two or more flips',
+    'you win two or fewer flips',
+    'you win 2 or more flips',
+    'you win two or more flips and',
+    'you win all the flips',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `you win (${NUMBER_WORDS.slice(0, 10).join('|')}) or more flips(?![\\p{L}\\p{N}])(?! and\\b)`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const count = NUMBER_WORDS.indexOf((r.value.value[1] ?? '').toLowerCase() as never) + 1;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'coinFlipsWonAtLeast', count },
+        span: r.value.span,
+        rule: 'condition.you-win-n-or-more-flips',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const COIN_COUNT_CONDITION_RULES = [
   CONDITION_YOU_WIN_ALL_THE_FLIPS,
   CONDITION_YOU_WON_N_FLIPS,
+  CONDITION_YOU_WIN_N_OR_MORE_FLIPS,
 ].map(quietly);

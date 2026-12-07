@@ -43,3 +43,38 @@ describe('Yusri wordings', () => {
     ).toBeGreaterThan(0);
   });
 });
+
+describe('one token for each flip won', () => {
+  test('Mirror March is read whole', () => {
+    expect(
+      read(
+        "Whenever a nontoken creature you control enters, flip a coin until you lose a flip. For each flip you won, create a token that's a copy of that creature. Those tokens gain haste. Exile them at the beginning of the next end step.",
+        'enchantment',
+      ).unparsed,
+    ).toEqual([]);
+  });
+
+  test('the count is refused before any flip', () => {
+    expect(
+      read(
+        "Whenever a nontoken creature you control enters, for each flip you won, create a token that's a copy of that creature.",
+        'enchantment',
+      ).unparsed.length,
+    ).toBeGreaterThan(0);
+  });
+});
+
+describe('flip until you lose or choose to stop', () => {
+  const GAMBIT =
+    'Flip a coin until you lose a flip or choose to stop flipping. If you lose a flip, ~ has no effect. If you win one or more flips, ~ deals 3 damage to target creature. If you win two or more flips, ~ deals 6 damage to each opponent. If you win three or more flips, draw nine cards and untap all lands you control.';
+
+  test('Fiery Gambit is read whole', () => {
+    expect(read(GAMBIT, 'sorcery').unparsed).toEqual([]);
+  });
+
+  test('"has no effect" with no flip before it is refused', () => {
+    expect(read('If you lose a flip, ~ has no effect.', 'sorcery').unparsed.length).toBeGreaterThan(
+      0,
+    );
+  });
+});

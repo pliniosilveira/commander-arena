@@ -3,11 +3,11 @@
  * Flip a coin that many times or until you lose a flip, whichever comes first. If you win all the flips, draw two cards for each flip." (Squee's Revenge). What the engine can run is the
  * lowering's business (`lower/coin-counts.ts`).
  */
-import { fail, pattern } from '../../combinators';
+import { fail, literal, pattern, sequence } from '../../combinators';
 import type { IrAmount } from '../../ir/types';
 import { NUMBER_WORDS } from '../amount/number-words';
 import { BOUNDARY } from '../noun/phrases';
-import { defineRule, quietly, spanned } from '../registry';
+import { defineRule, family, quietly, spanned } from '../registry';
 import { type Clauses, makeClause } from './operands';
 
 const number = (value: number, span: { start: number; end: number }): IrAmount => ({
@@ -335,6 +335,123 @@ export const EFFECT_MAY_CAST_HAND_FREE = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.for-each-flip-won`: "for each flip you won, create a token that's a copy of that creature" (Mirror March; CR 705.2, 608.2c, 111.4): the count of the tokens is the number of coins the
+ * text flipped before it that the controller won. The count replaces the one token of the creating instruction. The lowering reads it only after flipped coins. Not read: another
+ * instruction, "for each flip you lost", "each flip", more than one instruction after the comma.
+ */
+export const EFFECT_FOR_EACH_FLIP_WON = defineRule<Clauses>({
+  id: 'effect.for-each-flip-won',
+  family: 'effect',
+  leading: ['for'],
+  cites: ['CR 705.2 (Flipping a Coin)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: ["for each flip you won, create a token that's a copy of that creature"],
+  rejects: [
+    "for each flip you lost, create a token that's a copy of that creature",
+    "for each flip, create a token that's a copy of that creature",
+    'for each flip you won, draw a card',
+    'for each flip you won,',
+    'for each flip you won, create a Treasure token for each land you control',
+  ],
+  parse: (ctx, pos) => {
+    const lead = sequence(pattern(/for each flip you won(?![\p{L}\p{N}])/iu), literal(', '))(
+      ctx,
+      pos,
+    );
+    if (!lead.ok) return lead;
+    const inner = family<Clauses>('effect', { only: ['effect.create-token'] })(ctx, lead.pos);
+    if (!inner.ok) return fail(ctx, pos);
+    const [only, ...more] = inner.value;
+    const token = only?.args.token;
+    if (only === undefined || more.length > 0 || token?.kind !== 'token') return fail(ctx, pos);
+    // Only a lone token: "a token", never a count of its own ("for each ..." or a number).
+    if (token.count.kind !== 'number' || token.count.value !== 1) return fail(ctx, pos);
+    const span = { start: pos, end: inner.pos };
+    return {
+      ok: true,
+      value: [
+        {
+          ...only,
+          span,
+          rule: 'effect.for-each-flip-won',
+          args: {
+            ...only.args,
+            token: { ...token, count: { kind: 'coinFlipsWon', span } },
+          },
+        },
+      ],
+      pos: inner.pos,
+    };
+  },
+});
+
+/**
+ * `effect.flip-until-lose-or-stop`: "flip a coin until you lose a flip or choose to stop flipping" (Fiery Gambit; CR 705.2): each flip is called and won or lost; after each won flip the
+ * controller chooses whether to flip again. The engine's `repeatWhile` of the flip with `mayStop`. Not read: a number of coins, another player, other words after "flipping".
+ */
+export const EFFECT_FLIP_UNTIL_LOSE_OR_STOP = defineRule<Clauses>({
+  id: 'effect.flip-until-lose-or-stop',
+  family: 'effect',
+  leading: ['flip'],
+  cites: ['CR 705.2 (Flipping a Coin)', 'CR 608.2d (Resolving Spells and Abilities)'],
+  examples: ['flip a coin until you lose a flip or choose to stop flipping'],
+  rejects: [
+    'flip a coin until you lose a flip',
+    'flip a coin until you lose a flip or choose to stop',
+    'flip two coins until you lose a flip or choose to stop flipping',
+    'flip a coin until you lose a flip or choose to stop flipping and',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `flip a coin until you lose a flip or choose to stop flipping${BOUNDARY}(?! and\\b)`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause('effect.flip-until-lose-or-stop', 'flipUntilLoseOrStop', {}, r.value.span),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `effect.no-effect-after-flip-loss`: "if you lose a flip, ~ has no effect" (Fiery Gambit; CR 705.2, 608.2c): when the last flip of the text was lost, the rest of the spell does nothing.
+ * The lowering reads it only after flips, and guards the instructions that come after it. Not read: "if you win a flip", another subject, more words.
+ */
+export const EFFECT_NO_EFFECT_AFTER_FLIP_LOSS = defineRule<Clauses>({
+  id: 'effect.no-effect-after-flip-loss',
+  family: 'effect',
+  leading: ['if'],
+  cites: ['CR 705.2 (Flipping a Coin)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: ['if you lose a flip, ~ has no effect'],
+  rejects: [
+    'if you win a flip, ~ has no effect',
+    'if you lose the flip, ~ has no effect',
+    'if you lose a flip, ~ has no effect and',
+    'if you lose a flip, ~ has an effect',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(new RegExp(`if you lose a flip, ~ has no effect${BOUNDARY}(?! and\\b)`, 'iu')),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause('effect.no-effect-after-flip-loss', 'noEffectAfterFlipLoss', {}, r.value.span),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const COIN_COUNT_EFFECT_RULES = [
   EFFECT_CHOOSE_A_NUMBER,
   EFFECT_FLIP_COINS,
@@ -345,4 +462,7 @@ export const COIN_COUNT_EFFECT_RULES = [
   EFFECT_DRAW_PER_FLIP_WON,
   EFFECT_DAMAGE_PER_FLIP_LOST,
   EFFECT_MAY_CAST_HAND_FREE,
+  EFFECT_FOR_EACH_FLIP_WON,
+  EFFECT_FLIP_UNTIL_LOSE_OR_STOP,
+  EFFECT_NO_EFFECT_AFTER_FLIP_LOSS,
 ].map(quietly);

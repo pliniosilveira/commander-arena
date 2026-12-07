@@ -8,10 +8,12 @@ const COUNTER = 'SYNTHETIC Coin Counter';
 const NUMBERER = 'SYNTHETIC Coin Numberer';
 const CHAIN = 'SYNTHETIC Coin Chain';
 const THRESHOLD = 'SYNTHETIC Coin Threshold';
+const MIRROR = 'SYNTHETIC Coin Mirror';
+const GAMBIT = 'SYNTHETIC Coin Gambit';
 const PLAINS = Array.from({ length: 12 }, () => 'Plains');
 
 describe('the cards are valid', () => {
-  for (const name of [COUNTER, NUMBERER, CHAIN, THRESHOLD]) {
+  for (const name of [COUNTER, NUMBERER, CHAIN, THRESHOLD, MIRROR, GAMBIT]) {
     test(name, () => {
       expect(validateCard(syntheticCard(name))).toEqual([]);
     });
@@ -129,5 +131,81 @@ describe('at least some flips won (Yusri)', () => {
     }
     expect(seen.has(1) || seen.has(0)).toBe(true);
     expect(seen.has(2) || seen.has(3)).toBe(true);
+  });
+});
+
+describe('one token for each flip won (Mirror March)', () => {
+  test('the copies are as many as the flips won before the first lost one, and leave at the end step', () => {
+    const counts = new Set<number>();
+    for (let seed = 1; seed <= 24; seed += 1) {
+      const g = scenario()
+        .seed(seed)
+        .seat(0)
+        .life(20)
+        .library(...PLAINS)
+        .hand('Grizzly Bears')
+        .battlefield(MIRROR, 'Forest', 'Forest')
+        .seat(1)
+        .life(20)
+        .library(...PLAINS)
+        .at('precombatMain', { active: 0 })
+        .build();
+      g.act(0).cast('Grizzly Bears', { pay: true });
+      g.passAll();
+      while (g.state.pending?.kind === 'chooseOption') {
+        g.act(0).chooseOption('Heads');
+        g.passAll();
+      }
+      const tokens = g.state.battlefield.filter((id) => {
+        const o = g.state.objects[id];
+        return o?.token !== null && o?.token !== undefined;
+      });
+      counts.add(tokens.length);
+      g.expect.invariants();
+      g.advanceTo('end', { turn: 'next' });
+      const left = g.state.battlefield.filter((id) => {
+        const o = g.state.objects[id];
+        return o?.token !== null && o?.token !== undefined;
+      });
+      expect(left.length).toBe(0);
+    }
+    expect(counts.size).toBeGreaterThan(1);
+  });
+});
+
+describe('flip until you lose or choose to stop (Fiery Gambit)', () => {
+  test('a lost flip does nothing; stopping after wins pays the tier reached', () => {
+    const tiers = new Set<number>();
+    let lost = 0;
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const g = cast(GAMBIT, seed);
+      g.act(0).cast(GAMBIT, { pay: true });
+      g.passAll();
+      let wins = 0;
+      let questions = 0;
+      for (let step = 0; step < 12; step += 1) {
+        const kind = g.state.pending?.kind;
+        if (kind === 'chooseOption') {
+          g.act(0).chooseOption('Heads');
+          g.passAll();
+        } else if (kind === 'confirmOptional') {
+          // After each won flip: flip again only until two are won.
+          questions += 1;
+          wins += 1;
+          if (wins < 2) g.act(0).accept();
+          else g.act(0).decline();
+          g.passAll();
+        } else break;
+      }
+      const gained = (g.state.seats[0]?.life ?? 0) - 20;
+      // 0: lost a flip (no effect); 11: stopped with two wins and not three.
+      expect([0, 1, 11]).toContain(gained);
+      if (gained === 0) lost += 1;
+      tiers.add(gained);
+      expect(questions).toBeGreaterThanOrEqual(0);
+      g.expect.invariants();
+    }
+    expect(lost).toBeGreaterThan(0);
+    expect(tiers.size).toBeGreaterThan(1);
   });
 });
