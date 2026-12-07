@@ -214,4 +214,40 @@ export const SYNTHETIC_COIN_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "Cumulative upkeep—Flip a coin. / Whenever you win a coin flip, this creature deals 1 damage to any target. / Whenever you lose a coin flip, this creature deals 1 damage to any target of an opponent's choice."
+  singleFace({
+    name: 'SYNTHETIC Coin Minotaur',
+    manaCost: ['2', 'R', 'R'],
+    types: ['creature'],
+    subtypes: ['Minotaur'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    power: 3,
+    toughness: 3,
+    oracleText:
+      "Cumulative upkeep—Flip a coin.\nWhenever you win a coin flip, this creature deals 1 damage to any target.\nWhenever you lose a coin flip, this creature deals 1 damage to any target of an opponent's choice.",
+    abilities: [
+      { kind: 'keyword', keyword: { kind: 'cumulativeUpkeep', cost: [], flipCoin: true } },
+      {
+        kind: 'triggered',
+        trigger: { kind: 'winsCoinFlip', who: 'you' },
+        targets: [{ id: 't1', what: { kind: 'anyTarget' } }],
+        effect: {
+          kind: 'dealDamage',
+          amount: 1,
+          to: { kind: 'target', id: 't1' },
+        },
+      },
+      {
+        kind: 'triggered',
+        trigger: { kind: 'winsCoinFlip', who: 'you', lost: true },
+        targets: [{ id: 't1', chosenBy: 'opponent', what: { kind: 'anyTarget' } }],
+        effect: {
+          kind: 'dealDamage',
+          amount: 1,
+          to: { kind: 'target', id: 't1' },
+        },
+      },
+    ],
+  }),
 ];

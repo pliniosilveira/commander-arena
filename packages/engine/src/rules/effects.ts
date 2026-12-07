@@ -2230,6 +2230,32 @@ function runEffect(
         events.push({ kind: 'counterAdded', object: source.id, counter: AGE_COUNTER, count: 1 });
       }
       if (age === 0) return done(next, events);
+      // CR 702.24a, 705.2 (Karplusan Minotaur): "Cumulative upkeep—Flip a coin.": the controller flips a coin for each age counter, calling each (once they start they flip them all), or
+      // sacrifices the permanent; the choice is the first question, the rest of the instruction is the flips or the sacrifice.
+      if (effect.flipCoin === true) {
+        return done(next, events, [
+          {
+            kind: 'effect' as const,
+            effect: {
+              kind: 'chooseOne',
+              options: [
+                {
+                  label: 'Flip the coins',
+                  effect: {
+                    kind: 'chooseOne',
+                    times: age,
+                    options: [
+                      { label: 'Heads', effect: { kind: 'coinFlip', call: 'heads' } },
+                      { label: 'Tails', effect: { kind: 'coinFlip', call: 'tails' } },
+                    ],
+                  },
+                },
+                { label: 'Sacrifice', effect: { kind: 'sacrifice', objects: { kind: 'this' } } },
+              ],
+            },
+          },
+        ]);
+      }
       return done(next, events, [
         {
           kind: 'unlessPays' as const,

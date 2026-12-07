@@ -1129,6 +1129,10 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
   if (!ctx.targets.some((t) => t.id === id)) {
     let spec: TargetSpec;
     if (noun.filter.anyTarget === true) {
+      if (noun.chosenByOpponent === true) {
+        const blocked = missingFeatures(['selector:targetChosenBy']);
+        if (blocked.length > 0) return failure(noun, blocked);
+      }
       // "each of up to two other targets" (stage P34, D-152, CR 115.3): none of them a target of the slot of this ability before it.
       let differentFrom: string | undefined;
       if (noun.otherTarget === true) {
@@ -1146,6 +1150,7 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         },
         ...boundsOf(noun),
         ...(differentFrom === undefined ? {} : { differentFrom }),
+        ...(noun.chosenByOpponent === true ? { chosenBy: 'opponent' as const } : {}),
       };
     } else if (noun.filter.player !== undefined && noun.filter.orPermanent === true) {
       // "target permanent or opponent" (Mutated Cultist, issue 115, CR 115.1): the engine's `playerOrObject` with an empty filter, any permanent.

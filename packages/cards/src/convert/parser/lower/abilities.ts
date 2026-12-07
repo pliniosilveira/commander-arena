@@ -230,6 +230,17 @@ function lowerCostedKeyword(
   name: CostedKeyword,
 ): LowerResult<readonly Ability[]> {
   const [only, ...more] = ability.cost ?? [];
+  // "Cumulative upkeep—Flip a coin." (Karplusan Minotaur, CR 702.24a, 705.2).
+  if (ability.flipCoin === true) {
+    if (name !== 'cumulativeUpkeep' || ability.params.length > 0) return failure(ability);
+    const blocked = gate(ability, ['ability:keyword', 'keyword:cumulativeUpkeep']);
+    if (blocked !== null) return blocked;
+    return {
+      ok: true,
+      value: [{ kind: 'keyword', keyword: { kind: 'cumulativeUpkeep', cost: [], flipCoin: true } }],
+      rule: KEYWORD_RULE.cumulativeUpkeep,
+    };
+  }
   // "Reconfigure—Pay {2} or {E}{E}{E}." (Razorfield Ripper, issue 114, CR 702.151a, 601.2b, 107.14): a mana cost, or energy counters.
   if (ability.orCost !== undefined && name === 'reconfigure')
     return lowerReconfigureOrCost(ability);

@@ -413,6 +413,10 @@ function targetChooserOf(
   trigger: PendingTrigger,
   specs: readonly TargetSpec[],
 ): SeatId {
+  // Karplusan Minotaur (CR 603.3d): "any target of an opponent's choice": the first opponent of the controller in turn order who is still in the game chooses.
+  if (specs.some((s) => s.chosenBy === 'opponent')) {
+    return opponentsOf(state, trigger.controller)[0] ?? trigger.controller;
+  }
   if (!specs.some((s) => s.chosenBy === 'triggerPlayer')) return trigger.controller;
   const named = trigger.player;
   if (named !== undefined && !getSeat(state, named).hasLost) return named;

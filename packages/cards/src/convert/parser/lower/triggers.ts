@@ -362,7 +362,9 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const who = whoOf(t.actor);
       if (who === null) return failure(t);
       const blocked = missingFeatures(['trigger:winsCoinFlip']);
-      return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'winsCoinFlip', who });
+      return blocked.length > 0
+        ? failure(t, blocked)
+        : ok({ kind: 'winsCoinFlip', who, ...(t.lost === true ? { lost: true as const } : {}) });
     }
     case 'winsClash': {
       // "Whenever you win a clash" (Marvo, Deep Operative, CR 701.30d): the player is relative to the controller of the ability.

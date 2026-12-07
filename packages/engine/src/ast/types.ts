@@ -2242,7 +2242,7 @@ export interface TargetSpec {
    * controller of the ability, "your opponents"); the controller of the ability stays its controller (hexproof, ward, and who "you" is). If that player has left the game, the first opponent of the
    * controller in turn order who is still in the game chooses. Only a triggered ability with no modes whose event is about a player, and it is the only target slot.
    */
-  readonly chosenBy?: 'triggerPlayer';
+  readonly chosenBy?: 'triggerPlayer' | 'opponent';
   /**
    * "Put a -1/-1 counter on target creature, two -1/-1 counters on another target creature, and three -1/-1 counters on a third target creature" (CR 115.3): also none of the
    * targets of these earlier slots of the same ability (`differentFrom` names the nearest one; a third target differs from both). Only with `differentFrom`.
@@ -4852,7 +4852,15 @@ export type Effect =
    * sacrifice it. The same question and payment as `unlessPays` (`rules/pay-unless.ts`). Only the effect of the
    * engine's expansion of the keyword.
    */
-  | { readonly kind: 'cumulativeUpkeep'; readonly cost: readonly Cost[] }
+  | {
+      readonly kind: 'cumulativeUpkeep';
+      readonly cost: readonly Cost[];
+      /**
+       * "Cumulative upkeep—Flip a coin." (Karplusan Minotaur, CR 702.24a, 705.2): the cost for each age counter is a coin flip, with the call of the controller (a `chooseOne` of the calls, as
+       * "flip a coin" is), so as many coins are flipped as there are age counters; the controller flips them all or sacrifices the permanent. `cost` is then empty.
+       */
+      readonly flipCoin?: true;
+    }
   /**
    * "Copy all spells you control, then copy all other activated and triggered abilities you control. You may choose new targets for the copies." (Ulalek, Fused Atrocity; CR 707.10,
    * 707.10c, 113.7a, 605.3b): one copy of each object on the stack that the controller of the effect controls as this resolves: `spells` the spells (a copy of a spell is one too), and
@@ -7851,7 +7859,12 @@ export type Trigger =
    * "Whenever you win a coin flip" (CR 705.2, 705.3, 603.2; Setzer, Wandering Gambler): once each time the player `who` names (relative to the controller of this ability) wins a coin
    * flip, which is the flip of a `coinFlip` whose call matched the result. A flip that nobody wins or loses (CR 705.2: an effect that only cares about heads or tails) is not run.
    */
-  | { readonly kind: 'winsCoinFlip'; readonly who: 'you' | 'opponent' | 'any' }
+  | {
+      readonly kind: 'winsCoinFlip';
+      readonly who: 'you' | 'opponent' | 'any';
+      /** "Whenever you lose a coin flip" (Karplusan Minotaur, CR 705.2): the flip whose call did not match the result, in place of the one that did. */
+      readonly lost?: true;
+    }
   /**
    * "Whenever you win a clash" (CR 701.30d, 603.2; Marvo, Deep Operative): once each time the player `who` names (relative to the controller of this ability) wins a clash (the event
    * `clashWon`): the card they revealed had a greater mana value than every other card revealed.
@@ -9035,7 +9048,15 @@ export type Keyword =
    * age counter on it. If you don't, sacrifice it." Expanded by `derive` into a triggered ability of the
    * `cumulativeUpkeep` effect. Mana, "Pay N life" and "Discard a card" costs (what `unlessPays` pays), no X.
    */
-  | { readonly kind: 'cumulativeUpkeep'; readonly cost: readonly Cost[] }
+  | {
+      readonly kind: 'cumulativeUpkeep';
+      readonly cost: readonly Cost[];
+      /**
+       * "Cumulative upkeep—Flip a coin." (Karplusan Minotaur, CR 702.24a, 705.2): the cost for each age counter is a coin flip, with the call of the controller (a `chooseOne` of the calls, as
+       * "flip a coin" is), so as many coins are flipped as there are age counters; the controller flips them all or sacrifices the permanent. `cost` is then empty.
+       */
+      readonly flipCoin?: true;
+    }
   /**
    * CR 702.62a (Suspend, D-128): "Suspend N—[cost]". Three abilities the engine runs itself
    * (`rules/suspend.ts`): a special action that works from the hand ("If you could begin to cast this card, you

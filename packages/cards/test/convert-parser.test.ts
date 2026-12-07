@@ -320,6 +320,7 @@ describe('unmatched abilities', () => {
       'keyword.emerge',
       'keyword.echo',
       'keyword.cumulative-upkeep',
+      'keyword.cumulative-upkeep-flip-coin',
       'keyword.suspend',
       'keyword.madness',
       'keyword.madness-life',

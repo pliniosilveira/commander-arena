@@ -2885,6 +2885,8 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         a.trigger?.kind === 'becomesMonstrous' && kindOf(a.trigger.what) === 'this',
         // CR 603.3d (Bladegriff Prototype): the player the event is about may choose the target.
         triggerHasPlayer(a.trigger) && a.modes === undefined && a.chooseModes === undefined,
+        // CR 603.3d (Karplusan Minotaur): an opponent of the controller may choose the target.
+        a.modes === undefined && a.chooseModes === undefined,
       );
       // D-270: a slot of two zones (the battlefield and graveyards) is named only by an `exile` of it, in an ability with no modes.
       checkCrossZoneSlots(

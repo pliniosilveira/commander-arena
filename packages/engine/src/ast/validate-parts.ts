@@ -1330,6 +1330,8 @@ export function declareTargets(
   upToMonstrousX = false,
   /** Bladegriff Prototype (CR 603.3d): only the one target slot of a triggered ability with no modes whose event is about a player can be chosen by that player. */
   chosenByAllowed = false,
+  /** Karplusan Minotaur (CR 603.3d): the one target slot of a triggered ability with no modes can be chosen by an opponent of the controller. */
+  chosenByOpponentAllowed = false,
 ): Map<string, TargetKind> {
   const declared = new Map<string, TargetKind>();
   if (specs === undefined) return declared;
@@ -1337,15 +1339,15 @@ export function declareTargets(
     const p = `${path}[${i}]`;
     if (spec.chosenBy !== undefined) {
       if (
-        spec.chosenBy !== 'triggerPlayer' ||
-        !chosenByAllowed ||
-        specs.length !== 1 ||
-        spec.what?.kind !== 'object'
+        (spec.chosenBy !== 'triggerPlayer' && spec.chosenBy !== 'opponent') ||
+        (spec.chosenBy === 'triggerPlayer' && (!chosenByAllowed || spec.what?.kind !== 'object')) ||
+        (spec.chosenBy === 'opponent' && !chosenByOpponentAllowed) ||
+        specs.length !== 1
       ) {
         issue(
           out,
           `${p}.chosenBy`,
-          'chosenBy is "triggerPlayer", for the one object target of a triggered ability with no modes whose event is about a player',
+          'chosenBy is "triggerPlayer", for the one object target of a triggered ability with no modes whose event is about a player, or "opponent", for the one target of a triggered ability with no modes',
         );
       }
     }
@@ -8752,8 +8754,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     }
     case 'cumulativeUpkeep':
       // CR 702.24a (D-127): the cost for each age counter; the effect of an ability of a permanent, never a spell.
-      checkCosts(e.cost, `${path}.cost`, out);
-      if (Array.isArray(e.cost) && e.cost.length === 0) {
+      if (e.flipCoin !== true) checkCosts(e.cost, `${path}.cost`, out);
+      if (e.flipCoin !== undefined && e.flipCoin !== true) {
+        issue(out, `${path}.flipCoin`, 'flipCoin must be true when present');
+      }
+      if (Array.isArray(e.cost) && e.flipCoin === true && e.cost.length > 0) {
+        issue(out, `${path}.cost`, 'a coin flip is the whole cost: cost is empty with flipCoin');
+      } else if (Array.isArray(e.cost) && e.flipCoin !== true && e.cost.length === 0) {
         issue(out, `${path}.cost`, 'cumulativeUpkeep needs a cost to pay');
       }
       if (scope.owner !== 'ability') {

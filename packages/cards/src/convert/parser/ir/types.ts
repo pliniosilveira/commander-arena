@@ -202,6 +202,8 @@ export interface IrNoun extends IrNode {
    * (the engine's `TargetSpec.chosenBy` 'triggerPlayer').
    */
   readonly chosenByTriggerPlayer?: true;
+  /** "any target of an opponent's choice" (Karplusan Minotaur, CR 115.1, 603.3d): the engine's `TargetSpec.chosenBy: 'opponent'`. */
+  readonly chosenByOpponent?: true;
   /**
    * "a third target creature" after "target creature" and "another target creature" (Incremental Blight, CR 115.3): with `otherTarget`, none of the targets of any slot before
    * this one, not only the slot just before it.
@@ -2072,6 +2074,8 @@ export interface IrTrigger extends IrNode {
   /** 'becomesAttached' (Siona, CR 701.3): the permanent the subject became attached to. */
   readonly host?: IrNoun;
   readonly args: Readonly<Record<string, IrArg>>;
+  /** "whenever you lose a coin flip" (Karplusan Minotaur, CR 705.2): the engine's `winsCoinFlip` with `lost`. */
+  readonly lost?: true;
   /** "enters or attacks": one ability, two events (CR 603.2c). */
   readonly alternatives?: readonly IrTrigger[];
   /** 'step': which step or phase the trigger is at the beginning of (stage P18, CR 500.2). */
@@ -3047,6 +3051,8 @@ export interface IrKeyword extends IrNode {
   readonly gift?: 'card' | 'tappedFish' | 'extraTurn' | 'octopus';
   /** The cost of a keyword that has one: "Cycling {2}" (CR 702.29a). */
   readonly cost?: readonly IrCost[];
+  /** "Cumulative upkeep—Flip a coin." (Karplusan Minotaur, CR 702.24a): the engine's `flipCoin` of the keyword; `cost` is empty. */
+  readonly flipCoin?: true;
   /** "Kicker {X}. X can't be 0." (Thieving Skydiver, CR 702.33a, 107.3a): the kicker cost is {X}, announced as at least 1. */
   readonly xNotZero?: true;
   /** "Equip—Pay {3} or remove a counter from ~" (Gavel of the Righteous, CR 702.6a, 118.3), "Reconfigure—Pay {2} or {E}{E}{E}" (Razorfield Ripper, CR 702.151a, 601.2b): the other way to pay, which `cost` is the first of. */
