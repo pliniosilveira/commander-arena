@@ -111,6 +111,11 @@ function spendOnlyOf(clause: IrClause): ManaAbility['spendOnly'] | null {
   // "Spend this mana only to cast a spell with devoid." (issue 115, Corrupted Crossroads, CR 106.6, 702.114a).
   const devoid = clause.args.devoid;
   if (devoid?.kind === 'flag' && devoid.value) return plainClause(clause) ? { devoid: true } : null;
+  // "Spend this mana only to cast your commander." (Queen's Diamond, CR 106.6, 903.3, 903.8).
+  const commander = clause.args.commander;
+  if (commander?.kind === 'flag' && commander.value) {
+    return plainClause(clause) ? { commander: true } : null;
+  }
   const notOwned = clause.args.notOwned;
   if (notOwned?.kind === 'flag' && notOwned.value) {
     return plainClause(clause) ? { notOwned: true } : null;
@@ -396,7 +401,20 @@ function lowerManaAbility(
     spec.what.kind === 'anyCombinationX' &&
     whereOf === undefined;
   if (tapsX && !xFromCost) return failure(ability);
-  if (defines && whereOf === undefined && !xFromCost) return failure(ability);
+  // CR 107.3, 118.3, 122.1, 605.3b (Crucible of the Spirit Dragon): "Remove X storage counters from ~: Add X mana in any combination of colors": X is the number of counters the activation
+  // removes, so no ", where X is" defines it; the cost and the mana need each other.
+  const removesX = ability.costs.some((c) => c.kind === 'removeCounters' && c.amount.kind === 'x');
+  const xFromRemoved =
+    removesX &&
+    spec?.kind === 'manaSpec' &&
+    (spec.what.kind === 'anyCombinationX' || spec.what.kind === 'anyCombinationRemoved') &&
+    whereOf === undefined;
+  if (removesX && !xFromRemoved) return failure(ability);
+  // Molten Slagheap: "X mana in any combination of {B} and/or {R}" counts the X of the cost "Remove X ... counters from ~" and nothing else.
+  if (spec?.kind === 'manaSpec' && spec.what.kind === 'anyCombinationRemoved' && !xFromRemoved) {
+    return failure(ability);
+  }
+  if (defines && whereOf === undefined && !xFromCost && !xFromRemoved) return failure(ability);
   if (ability.body.sentences.some((s) => s.condition !== undefined || s.instead === true)) {
     return failure(ability);
   }
@@ -426,6 +444,27 @@ function lowerManaAbility(
   let production: ManaProduction;
   if (xFromCost) {
     production = { kind: 'anyCombinationTapped' };
+  } else if (xFromRemoved) {
+    const removed = costs.value.find((c) => c.kind === 'removeCountersAnyNumber');
+    if (removed?.kind !== 'removeCountersAnyNumber') return failure(ability);
+    // No other choice to make, and no cost that gives up a permanent or puts or takes other counters (`validateCard` refuses them too).
+    if (
+      costs.value.filter((c) => c.kind === 'removeCountersAnyNumber').length !== 1 ||
+      costs.value.some(
+        (c) =>
+          c.kind === 'sacrifice' ||
+          c.kind === 'tapPermanents' ||
+          c.kind === 'tapPermanentsX' ||
+          c.kind === 'removeCounters' ||
+          c.kind === 'putCounters',
+      )
+    ) {
+      return failure(ability);
+    }
+    production =
+      spec?.kind === 'manaSpec' && spec.what.kind === 'anyCombinationRemoved'
+        ? { kind: 'anyCombinationRemoved', counter: removed.counter, colors: spec.what.colors }
+        : { kind: 'anyCombinationRemoved', counter: removed.counter };
   } else if (
     spec.what.kind === 'thatColor' ||
     spec.what.kind === 'anyOneColorX' ||
@@ -476,7 +515,7 @@ function lowerManaAbility(
   // from ~" of the same ability removed, so the number the player chooses as it is activated; only with that one cost, of the kind the text names, and one mana symbol.
   const removing = costs.value.filter((c) => c.kind === 'removeCountersAnyNumber');
   const eachRemoved = removedEach(add.args.times);
-  if (removing.length > 0 || eachRemoved !== null) {
+  if (!xFromRemoved && (removing.length > 0 || eachRemoved !== null)) {
     const [cost] = removing;
     if (
       removing.length !== 1 ||
@@ -575,6 +614,7 @@ function lowerManaAbility(
       ? (['ability:manaSpendOnlyColorlessKind'] as const)
       : []),
     ...(spendOnly?.notOwned === true ? (['ability:manaSpendOnlyNotOwned'] as const) : []),
+    ...(spendOnly?.commander === true ? (['ability:manaSpendOnlyCommander'] as const) : []),
     ...(spendOnly?.turnFaceUp === true ? (['ability:manaSpendOnlyTurnFaceUp'] as const) : []),
     ...(riderClause === undefined ? [] : (['ability:manaSpentRider'] as const)),
     // D-328: the rider copies the spell the mana is spent on.
@@ -635,6 +675,8 @@ function lowerManaAbility(
     (taps === 1 ||
       sacrifices.length === 1 ||
       removals === 1 ||
+      // Molten Slagheap: "{1}, Remove X storage counters from ~" needs no {T}.
+      removing.length === 1 ||
       additions === 1 ||
       lives === 1 ||
       energies === 1 ||
@@ -786,7 +828,15 @@ function lowerChosenColorDevotion(
   faceTypes: readonly string[],
 ): LowerResult<readonly Ability[]> | null {
   const [first, second, ...more] = ability.body.sentences;
-  if (first === undefined || second === undefined || more.length > 0) return null;
+  if (first === undefined || second === undefined || more.length > 1) return null;
+  // Queen's Diamond (CR 106.6): a third sentence "Spend this mana only to ..." is about the mana the second one adds; the ordinary lowering reads it.
+  const [third] = more;
+  if (
+    third !== undefined &&
+    (third.clauses.length !== 1 || third.clauses[0]?.verb !== 'spendOnly')
+  ) {
+    return null;
+  }
   const [choose, ...firstMore] = first.clauses;
   const [add, ...secondMore] = second.clauses;
   if (
@@ -808,8 +858,11 @@ function lowerChosenColorDevotion(
     return null;
   }
   return lowerManaAbility(
-    { ...ability, body: { ...ability.body, sentences: [second] } },
-    [add],
+    {
+      ...ability,
+      body: { ...ability.body, sentences: third === undefined ? [second] : [second, third] },
+    },
+    third === undefined ? [add] : [add, ...third.clauses],
     faceTypes,
     true,
   );
@@ -1505,6 +1558,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:manaSpendOnlyTypesOrSubtypes',
   'ability:manaSpendOnlyFromGraveyard',
   'ability:manaSpendOnlyNotOwned',
+  'ability:manaSpendOnlyCommander',
   'ability:manaSpendOnlyColorlessKind',
   'ability:manaSpendOnlyDevoid',
   'ability:manaSpendOnlyTurnFaceUp',
@@ -1541,6 +1595,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'manaProduction:anyColorAmong',
   'manaProduction:anyCombinationAmount',
   'manaProduction:anyCombinationTapped',
+  'manaProduction:anyCombinationRemoved',
   'ability:activateOnlyIf',
   'ability:costReducedIf',
   'ability:costReducedBy',

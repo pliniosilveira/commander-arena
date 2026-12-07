@@ -150,6 +150,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Issue 114 (Aether Refinery, Izzet Generatorium): the energy a player gets.
   'replacement.energy-gain-double': asIs,
   'replacement.energy-gain-bonus': asIs,
+  'replacement.roll-dice-extra-ignore-lowest': asIs,
   // Counter Intelligence deck, group 2 (Tekuthal).
   'replacement.proliferate-twice': asIs,
   'replacement.flip-two-coins-ignore-one': asIs,
@@ -301,6 +302,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.as-enters-pay-life': asIs,
   'replacement.as-enters-remove-counters': asIs,
   'replacement.as-enters-remove-all-counters': asIs,
+  'replacement.as-enters-roll-dice': asIs,
   'static.self-chosen-type': asIs,
   'static.attached': asIs,
   'static.attached-keywords-if': asIs,
@@ -413,6 +415,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'restriction.during-your-turn-and-if': permanent((e) => `{1}: Draw a card. ${e}`),
   // Dungeons of Death deck (issue 184, Eternal Dragon): the restriction of the upkeep.
   'restriction.during-your-upkeep': permanent((e) => `{1}: Draw a card. ${e}`),
+  'restriction.during-end-of-combat-step': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.opponents-only': permanent((e) => `{1}: Draw a card. ${e}`),
   'cost.reveal-this': permanent((e) => `{B}, ${e}: Draw a card.`),
   // Stalking Leonin: the cost of the ability that reveals the player the permanent chose secretly.
@@ -498,6 +501,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.library-card-mana-value-n': spell(
     (e) => `Search your library for ${e} and put it onto the battlefield.`,
+  // Bag of Tricks: the mana value is the result of the die rolled before the reveal.
+  'noun.library-card-mana-value-result': spell(
+    (e) =>
+      `Roll a d8. Reveal cards from the top of your library until you reveal ${e}. Put that card onto the battlefield and the rest on the bottom of your library in a random order.`,
   ),
   'noun.library-card-mana-value-x': spell(
     (e) => `Search your library for ${e} and put it onto the battlefield.`,
@@ -730,6 +737,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.life-total': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.life-below-half-starting': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'condition.this-tapped': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
+  'condition.your-permanent-is-attacking': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   // Azula deck (issue 597): "~ is attacking", the "while" of a cast trigger.
   'condition.this-attacking': permanent(
     (e) => `Whenever you cast a spell while ${e}, you gain 1 life.`,
@@ -891,6 +899,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cant-lose-win': asIs,
   'static.prevent-damage-to-attached': asIs,
   'static.prevent-damage-to-self': asIs,
+  'static.prevent-damage-to-self-while': asIs,
   'static.prevent-damage-around': asIs,
   'static.draw-limit': asIs,
   'static.combat-creature-limit': asIs,
@@ -921,6 +930,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.all-damage-as-though-wither': asIs,
   // Phyrexian Revoker: the line stands alone.
   'static.activated-abilities-of-chosen-name': asIs,
+  'static.players-cant-activate-loyalty-abilities': asIs,
   // Sludge Monster: the line stands alone.
   'static.group-loses-abilities-base-pt': asIs,
   'static.opponent-search-top-only': asIs,
@@ -978,6 +988,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.opponent-attacks': whenever,
   'trigger.player-attacks-opponent': whenever,
   'trigger.unblocked-opponent-attackers': whenever,
+  'trigger.creature-blocks-self': whenever,
   'trigger.enchanted-tapped-for-mana': whenever,
   // Lorwyn Eclipsed (Blight Curse deck): the conditions and the noun of the counter group.
   'condition.control-that-creature': permanent(
@@ -1065,6 +1076,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.damage-bonus': asIs,
   'replacement.damage-bonus-noncombat': asIs,
   'replacement.damage-double': asIs,
+  'replacement.damage-double-any': asIs,
   'replacement.damage-double-opponents': asIs,
   'static.unspent-mana': asIs,
   // Revenant Recon deck, surveil group: Enhanced Surveillance and Eye of Duskmantle say the whole ability, and the two triggers are those of Unshakable Tail and Watcher of Hours.
@@ -1170,6 +1182,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.you-win-the-flip': spell((e) => `Flip a coin. If ${e}, you gain 1 life.`),
   'condition.die-result': spell((e) => `Roll a twenty-sided die. If ${e}, you gain 1 life.`),
   'condition.die-result-range': spell((e) => `Roll a twenty-sided die. If ${e}, you gain 1 life.`),
+  // Sword of Hours: the damage dealt is the damage of the trigger that rolled the die.
+  'condition.die-result-above-damage': permanent(
+    (e) => `Whenever ~ deals combat damage, roll a d12. If ${e}, you gain 1 life.`,
+  ),
   'condition.this-in-your-graveyard': permanent(
     (e) =>
       `At the beginning of your upkeep, if ${e}, roll a four-sided die. If the result is 1, return ~ from your graveyard to the battlefield.`,
@@ -1360,6 +1376,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.enters-and-cast': permanent((e) => `When ${e}, you gain 1 life.`),
   // Sauron deck (March from the Black Gate): one ability that two events cause.
   'trigger.enters-and-attacks': permanent((e) => `When ${e}, you gain 1 life.`),
+  'trigger.enters-and-first-main': permanent((e) => `When ${e}, you gain 1 life.`),
   // Issue 115 (Titans' Vanguard): a cast trigger and an attack trigger in one ability.
   'trigger.cast-self-and-attacks': permanent((e) => `When ${e}, you gain 1 life.`),
   // Desert Warfare: a sacrifice and a card put into a graveyard in one ability.
@@ -1415,6 +1432,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.scry-or-surveil': whenever,
   // Galadriel deck, group 3 (issue 43): "you roll a die's highest natural result" follows "Whenever"; the copy is the token of an enters trigger; "up to one target spell" is the noun of a counter.
   'trigger.roll-highest': whenever,
+  // Vrondiss, Barbarian Class (CR 706.1): "you roll one or more dice" follows "Whenever".
+  'trigger.roll-dice': whenever,
   // Setzer, Wandering Gambler (CR 705.2): "you win a coin flip" follows "Whenever"; "flip a coin" is an instruction of a spell.
   'trigger.win-coin-flip': whenever,
   // Marvo, Deep Operative (CR 701.30d): "you win a clash" follows "Whenever".
@@ -1473,6 +1492,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.permanent-spells-from-hand-gain-evoke': asIs,
   'static.colorless-spells-from-hand-have-double-cascade': asIs,
   'static.spells-you-cast-gain-offspring': asIs,
+  'static.spells-you-cast-have-replicate': asIs,
   'static.legend-rule-doesnt-apply': asIs,
   'static.groups-are-the-chosen-type': asIs,
   'static.graveyard-cards-have-encore': asIs,
@@ -1482,6 +1502,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.group-is-equipment': asIs,
   'static.graveyard-cards-have-flashback': asIs,
   'static.cards-have-keyword-from-mana-cost': asIs,
+  'static.graveyard-cards-have-encore-mana-cost': asIs,
   'static.subtype-cards-have-retrace': asIs,
   'static.subtype-cards-have-madness': asIs,
   'condition.resolved-times': permanent(
@@ -1665,6 +1686,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.same-name-goaded': asIs,
   'static.power-less-goaded': asIs,
   'trigger.noncombat-damage': whenever,
+  'trigger.source-deals-damage-at-least': whenever,
   'trigger.player-dealt-damage': whenever,
   'trigger.damage-to-player-prevented': whenever,
   'trigger.enchanted-player-attacked': whenever,
@@ -2108,6 +2130,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Return ${e} to the battlefield.`,
   ),
   'noun.any-number-target-opponents': spell((e) => `${cap(e)} lose 2 life.`),
+  // Explosion of Riches: only a reflexive ability after a "may draw" takes a random target.
+  'noun.target-opponent-at-random': spell(
+    (e) =>
+      `Draw a card, then each other player may draw a card. Whenever a card is drawn this way, ~ deals 5 damage to ${e}.`,
+  ),
   'noun.each-permanent-of-target-player': spell((e) => `Goad ${e}.`),
   'noun.group-of-target-player': spell((e) => `${cap(e)} get +1/+1 until end of turn.`),
   'noun.all-nonland-they-control': spell(() => `All nonland permanents they control phase out.`),
@@ -2133,6 +2160,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.creature-died-this-turn': spell(
     (e) =>
       `Target creature gets -1/-1 until end of turn. That creature gets -13/-13 until end of turn instead if ${e}.`,
+  ),
+  'condition.no-creature-died-this-turn': permanent(
+    (e) => `At the beginning of each player's end step, if ${e}, ~ deals 4 damage to that player.`,
   ),
   'condition.modified-creature-died': permanent(
     (e) =>
@@ -2280,6 +2310,13 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Put target creature on the bottom of its owner's library. ${cap(e)}.`,
   ),
   'amount.where-x-exiled-creatures': spell((e) => `Exile all creatures. Incubate X, ${e}.`),
+  'amount.where-x-destroyed-creatures': spell(
+    (e) =>
+      `Destroy all creatures, then create an X/X colorless Phyrexian Horror artifact creature token, ${e}.`,
+  ),
+  'amount.where-x-destroyed-nonartifact-creatures': spell(
+    (e) => `Destroy all creatures. Create X 1/1 colorless Borg artifact creature tokens, ${e}.`,
+  ),
   'effect.incubate': spell((e) => `Exile all creatures. ${cap(e)}.`),
   // Adapt (issue 121): the keyword action stands as an instruction.
   'effect.adapt': permanent((e) => `When ~ enters, ${e}.`),

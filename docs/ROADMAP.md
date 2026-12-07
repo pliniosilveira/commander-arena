@@ -144,10 +144,14 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Karplusan Minotaur (`TargetSpec.chosenBy` opponent): in 3 or 4 seats the first opponent in turn order chooses the target, not each opponent in turn.
 - "Choose a number" with no bound (`chooseNumber`) offers 0 to 20 only; a larger number is not offered.
 - Yusri ("for each flip you lose, ~ deals 2 damage to you"): the damage is one event of twice the flips lost, not one event for each flip.
+- Assimilate (no CR text held): Borg is not in the creature type table, so a changeling is not made a Borg; one effect that assimilates permanents and cards together shares `moved`.
+- Molten Slagheap: removing X = 0 counters for no mana is not offered (the combination of colors needs at least one counter removed).
 - `randomSplit` (Sinister Waltz): if several cards are left over (fewer than all targets picked), they go to the library bottom in target order, not in the order their owner chooses (CR 401.4 unverified here).
 - "Put a counter on each of those Vampires" after tapping a chosen set reads only a regular plural creature type (not Elves or Merfolk); the words are refused for those, never guessed.
+- "Whenever a creature blocks ~" (CR 509.3d): the blocker ("that creature") is read only by a power and toughness change; any other effect on it, "another creature blocks" and a blocked permanent that is not `~` are refused.
 - Narci, Fable Singer: a final chapter ability that resolves after its Saga left the battlefield does not trigger it (read as no longer a Saga you control; CR 714 unverified here).
 - Mana Reflection (`manaDouble`): mana a mana ability makes through its effects (`byEffects`) is not doubled, and an "X mana in any combination" ability too large to list offers only its few listed combinations, each doubled.
+- Crucible of the Spirit Dragon: the payment planner does not use its "Remove X counters" mana ability (activate it first, then cast); X is at least 1 (an X of 0 would only tap it).
 - A layer 4 static ability's count by card type (Starfield of Nyx, "five or more enchantments") reads types after layer 1 and resolved effects only, not other permanents' static type effects (no dependency order, CR 613.8).
 - The AI's mana estimate (`heuristic-mana.ts`) counts only the plain {T} ability of Mage-Ring Network, not its counters; it still casts what the engine lists as payable.
 - Abstruse Archaic: the engine cannot copy an activated or triggered ability on the stack (`copySpell` copies spells only), so "copy target activated or triggered ability you control from a colorless source" is unread.

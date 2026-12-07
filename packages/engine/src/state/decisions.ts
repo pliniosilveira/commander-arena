@@ -422,6 +422,12 @@ export interface DeclareAttackersDecision extends DecisionBase {
 /** CR 509.1: choose which creatures block, and which attacker each blocks. */
 export interface DeclareBlockersDecision extends DecisionBase {
   readonly kind: 'declareBlockers';
+  /**
+   * The defending player whose creatures block, present only when it is not the player asked (`seat`): an effect lets another player choose the blocks ("You choose which creatures
+   * block this turn and how those creatures block", Berserker's Frenzy, CR 509.1a). `candidates` are the creatures this defender controls; the rules of CR 509.1b to 509.1d are read
+   * for them, and a cost to block is paid by this defender, not by `seat`.
+   */
+  readonly defender?: SeatId;
   readonly attackers: readonly {
     readonly attacker: ObjectId;
     readonly target: AttackTarget;

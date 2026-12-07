@@ -29,6 +29,8 @@ export type SpendTarget =
       readonly castFrom?: string;
       /** Whether the spell's owner is not the player who casts it (CR 108.3); read by a `notOwned` restriction (Thieving Varmint, CR 106.6). */
       readonly notOwnedByCaster?: boolean;
+      /** Whether the spell is a commander (CR 903.3), cast from the command zone or elsewhere; read by a `commander` restriction (Queen's Diamond, CR 106.6). */
+      readonly isCommander?: boolean;
       /** Whether the spell has devoid as it is cast (CR 702.114a); read by a `devoid` restriction (issue 115, Corrupted Crossroads). */
       readonly devoid?: boolean;
     }
@@ -83,6 +85,10 @@ export function restrictionAllows(
 ): boolean {
   if (restriction === null) return true;
   const isAbility = 'ability' in target;
+  // CR 106.6 (Powerstone): "can't be spent to cast a nonartifact spell": anything that is not a spell may take it, and a spell only with one of the types.
+  if (restriction.kind === 'noSpellsWithout') {
+    return isAbility || target.types.some((t) => restriction.types.includes(t));
+  }
   // CR 106.6, 701.40b: "Spend this mana only to turn permanents face up": the special action's cost and nothing else; that cost, in turn, takes no other restricted mana.
   if (restriction.kind === 'turnFaceUp') return isAbility && target.turnFaceUp === true;
   if (isAbility && target.turnFaceUp === true) return restriction.kind === 'notGeneric';
@@ -135,6 +141,9 @@ export function restrictionAllows(
     ) {
       return false;
     }
+    // CR 106.6, 903.3, 903.8: "only to cast your commander": the spell is a commander (a copy or a token is not).
+    if (restriction.commander === true && !('isCommander' in target && target.isCommander === true))
+      return false;
     // Issue 115 (Corrupted Crossroads, CR 106.6, 702.114a): "a spell with devoid": the spell has the keyword; a colorless spell without it does not do (the card's ruling).
     if (restriction.devoid === true && !('devoid' in target && target.devoid === true))
       return false;

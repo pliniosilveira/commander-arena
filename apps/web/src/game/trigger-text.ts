@@ -544,6 +544,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'winsClash':
       // CR 701.30d (Marvo, Deep Operative): once each time the player wins a clash.
       return `Whenever ${trigger.who === 'you' ? 'you win' : `${BY_WORDS[trigger.who]} wins`} a clash`;
+    case 'rollsDice':
+      // CR 706.1, 603.2 (Vrondiss, Barbarian Class): once for each roll of one or more dice by the player.
+      return `Whenever ${trigger.who === 'you' ? 'you roll' : `${BY_WORDS[trigger.who]} rolls`} one or more dice`;
     case 'rollsHighest':
       // CR 706.1a, 706.2 (Galadriel group 3): once for each die the player rolls whose natural result is the most it can show.
       return `Whenever ${trigger.who === 'you' ? 'you roll' : `${BY_WORDS[trigger.who]} rolls`} a die's highest natural result`;
@@ -731,6 +734,11 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'noncombatDamageDealt': {
       // D-333 (CR 120.2b, 603.2c): "Whenever a source you control deals noncombat damage to an opponent".
       const source = trigger.by === 'you' ? 'a source you control' : 'a source';
+      // Dragonborn Champion: "deals 5 or more damage to a player".
+      if (trigger.anyDamage === true) {
+        const amount = trigger.atLeast === undefined ? '' : `${trigger.atLeast} or more `;
+        return `Whenever ${source} deals ${amount}damage to ${trigger.to === 'opponent' ? 'an opponent' : 'a player'}`;
+      }
       return `Whenever ${source} deals noncombat damage to ${trigger.to === 'opponent' ? 'an opponent' : 'a player'}`;
     }
     case 'castSpell': {
@@ -738,6 +746,8 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       if (trigger.self === true) return 'When you cast this spell';
       // CR 607.2d (Sewer Nemesis): "the chosen player" is a choice the card made as it entered; the card's own text says it.
       if (trigger.by === 'chosenPlayer') return null;
+      // CR 303.4m (Maddening Hex): "enchanted player" is the player the Aura is attached to; the card's own text says it.
+      if (trigger.by === 'enchantedPlayer') return null;
       // Quandrix Unlimited group E (CR 601.2i): "your first spell with {X} in its mana cost each turn" says nothing else about the spell; with more words it cannot be said here.
       if (trigger.filter.firstXSpellThisTurn === true) {
         const { firstXSpellThisTurn: _first, ...rest } = trigger.filter;

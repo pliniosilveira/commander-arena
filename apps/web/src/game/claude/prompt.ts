@@ -1,22 +1,25 @@
 /**
  * The prompts of the Claude opponent (issue 624). The system prompts are static, so they are the cached prefix
  * of every call (`client.ts`); the opponents' decklists, which do not change during a game, are a second cached
- * block; the game summary of the moment is the user message. Nothing here holds the API key.
+ * block; the cards seen so far are cached blocks that only grow (`board-text.ts`); the game summary of the moment
+ * is the user message. Nothing here holds the API key.
  *
  * The summary is the deciding seat's view only (`summarize` of the ai package): no hidden card is ever sent.
  */
 import type { CheckRequest, MulliganRequest, PlanRequest, PlanSummary } from '@commander-arena/ai';
+import { boardText, type CardEntry } from './board-text';
 
 export const PLANNER_SYSTEM = `You are the planner of an AI opponent in Commander Arena, a browser game of Magic: The Gathering Commander. You plan the turn of one seat ("you"); a rules engine plays it. You see exactly what that seat may see: never another player's hand or any library order.
 
 How the game works here
 - The engine follows the Comprehensive Rules. Commander: 40 life to start, commander damage of 21 from one commander loses the game, the commander is cast from the command zone for its cost plus 2 for each earlier cast from there.
 - Each object has an id like "o123". A card gets a new id every time it changes zones, so a card cast from your hand has a new id on the stack and another on the battlefield.
-- The summary gives the board, your hand with each card's rules text, every graveyard, exile, the stack, combat, life totals, and "legalNow": the plays legal at the moment you are asked, with the ids and ability numbers to use. Opponents' decklists are given separately; their hands are unknown.
-- A card marked "unsupported" does nothing the engine does not understand: do not count on its text.
+- The summary gives the players, each seat's battlefield, your hand, the command zones, every graveyard, exile, the stack, combat, and "legalNow": the plays legal at the moment you are asked, with the ids and ability numbers to use. Opponents' decklists are given separately; their hands are unknown.
+- Each object is one line: its id, its name, then its state (power/toughness, tapped, counters, ...). Identical permanents share one line that lists all their ids. A card's types, printed cost and rules text are in the list "Cards seen in this game", before the summary, once per name; an object whose types, cost or text differ from that entry says so on its own line.
+- A card marked "UNSUPPORTED" does nothing the engine does not understand: do not count on its text.
 - Mana is paid for you, land drops and summoning sickness are enforced, and illegal steps are skipped. You do not order triggers or assign combat damage.
-- A card's "cost" is its printed cost. "castNow", when given, is what casting it costs now (commander tax, cost reductions): plan with that one. A play legalNow does not list cannot be made now.
-- All the steps of a turn are paid from the same untapped mana sources. Add up their costs before you plan them. A permanent whose ability has {T} in its cost cannot also tap for mana to pay for that ability or for an earlier step.
+- A card's "cost" (in the cards list) is its printed cost. "castNow", when given, is what casting it costs now (commander tax, cost reductions): plan with that one. A play legalNow does not list cannot be made now.
+- All the steps of a turn are paid from the same untapped mana sources. "Mana you can make now" counts them, by the colors each can make ("G/W" is one mana of either color); a land you play adds to it only if it enters untapped. Add up the costs of your steps against it before you plan them. A permanent whose ability has {T} in its cost cannot also tap for mana to pay for that ability or for an earlier step.
 
 What you return: one JSON plan.
 - rationale: one or two short sentences, shown to the human player in the game log. Plain words, no ids.
@@ -37,7 +40,7 @@ How to plan
 - Spend your mana well across the turn, keep removal for real threats, do not attack into bad blocks, and keep enough back to survive the crack-back.
 - Keep the plan short and concrete: the next few plays, the attack, and the responses that matter.`;
 
-export const CHECKER_SYSTEM = `You check whether the turn plan of an AI opponent in Commander Arena (Magic: The Gathering, Commander) still holds after something changed. You get the game summary from the AI seat's view, the plan in force, what changed, the plan as the planner last made it, and the small fixes ("adjusts") applied to it since.
+export const CHECKER_SYSTEM = `You check whether the turn plan of an AI opponent in Commander Arena (Magic: The Gathering, Commander) still holds after something changed. You get the game summary from the AI seat's view, the plan in force, what changed, the plan as the planner last made it, and the small fixes ("adjusts") applied to it since. In the summary each object is one line (its id, its name, its state); a card's types, printed cost and rules text are in the list "Cards seen in this game" before it, once per name.
 
 Answer one verdict:
 - holds: only if you are sure the plan in force is still sound as written: its steps still make sense, its attack is still safe and useful, its responses still cover the threats.
@@ -69,12 +72,6 @@ export function decklistsText(summary: PlanSummary): string {
     .join('\n\n');
 }
 
-/** The summary without the decklists (they are in their own block). */
-function board(summary: PlanSummary): Omit<PlanSummary, 'decklists'> {
-  const { decklists: _decklists, ...rest } = summary;
-  return rest;
-}
-
 const REASONS: Record<PlanRequest['reason'], string> = {
   main: 'It is your first main phase: plan your turn.',
   postCombat: 'Combat is over and it is your second main phase: plan the rest of your turn.',
@@ -83,8 +80,11 @@ const REASONS: Record<PlanRequest['reason'], string> = {
   replan: 'Something changed: update the plan from here.',
 };
 
-/** The user message of a plan request. */
-export function planMessage(request: PlanRequest): string {
+/**
+ * The user message of a plan request. `cards` is the seat's card book, already sent as cached blocks (`client.ts`);
+ * without one the board carries every card's text itself.
+ */
+export function planMessage(request: PlanRequest, cards?: ReadonlyMap<string, CardEntry>): string {
   const lines = [REASONS[request.reason]];
   if (request.trigger !== null) lines.push(`What changed: ${request.trigger}.`);
   if (request.escalation !== null)
@@ -92,14 +92,15 @@ export function planMessage(request: PlanRequest): string {
   if (request.previous !== null) {
     lines.push(`The plan being replaced:\n${JSON.stringify(request.previous)}`);
   }
-  lines.push(
-    `You are seat ${request.seat}. The game now:\n${JSON.stringify(board(request.summary))}`,
-  );
+  lines.push(`You are seat ${request.seat}. The game now:\n${boardText(request.summary, cards)}`);
   return lines.join('\n\n');
 }
 
-/** The user message of a check. */
-export function checkMessage(request: CheckRequest): string {
+/** The user message of a check; `cards` as for `planMessage`. */
+export function checkMessage(
+  request: CheckRequest,
+  cards?: ReadonlyMap<string, CardEntry>,
+): string {
   const adjustments = request.adjustments ?? [];
   return [
     `What changed: ${request.change}.`,
@@ -110,6 +111,6 @@ export function checkMessage(request: CheckRequest): string {
     adjustments.length === 0
       ? 'Adjusts applied since: none.'
       : `Adjusts applied since, oldest first:\n${JSON.stringify(adjustments)}`,
-    `You are seat ${request.seat}. The game now:\n${JSON.stringify(board(request.summary))}`,
+    `You are seat ${request.seat}. The game now:\n${boardText(request.summary, cards)}`,
   ].join('\n\n');
 }

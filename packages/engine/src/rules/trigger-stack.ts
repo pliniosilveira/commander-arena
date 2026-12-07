@@ -349,12 +349,23 @@ function runQueue(input: GameState): PutResult {
     }
     // CR 603.3d: the controller chooses as the ability goes on the stack, like casting (CR 601.2c).
     // The source may have left the battlefield (CR 603.10a); `trigger.controller` is who controlled it.
-    const choices = targetChoiceSpecs(
+    let choices = targetChoiceSpecs(
       state,
       specs,
       select,
       modal === null ? undefined : specModes(modal, modes),
     );
+    // CR 115.1, 603.3d (Explosion of Riches, `TargetSpec.random`): "target opponent chosen at random from among your opponents": nobody chooses; the engine draws one of the
+    // players who can be targeted from the seeded generator as the ability goes on the stack (SPEC 4.2), so the slot is forced to that player.
+    if (specs.some((spec) => spec.random === true)) {
+      choices = choices.map((c, index) => {
+        if (specs[index]?.random !== true || c.legal.length <= 1) return c;
+        const [pick, rng] = nextInt(state.rng, c.legal.length);
+        state = { ...state, rng };
+        const picked = c.legal[pick];
+        return picked === undefined ? c : { ...c, legal: [picked] };
+      });
+    }
     if (choices.some((c) => c.legal.length < c.min)) {
       // CR 603.3d: a required choice with no legal choice: the ability is simply removed. An ability with no source (a room ability of a dungeon, CR 309.4c) has no object
       // to name in the event; the `ventured` event that made it trigger is what the log shows.

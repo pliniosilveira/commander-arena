@@ -285,10 +285,13 @@ function auditView(state: GameState, viewer: SeatId, audit: Audit): void {
     audit.forbiddenIdsChecked += 1;
     if (text.includes(`"${id}"`)) leaks.push(`id ${id}`);
   }
+  // A card's types, subtypes and supertypes are public characteristics, whatever its zone: a visible
+  // land that is a Forest does not reveal that a Forest is in the other library (CR 205.3, 400.2).
+  const namesText = text.replace(/"(?:supertypes|types|subtypes)":\[[^\]]*\]/gu, '"types":[]');
   for (const name of secrets.names) {
     if (exemptNames.has(name)) continue;
     audit.forbiddenNamesChecked += 1;
-    if (text.includes(JSON.stringify(name))) leaks.push(`name ${name}`);
+    if (namesText.includes(JSON.stringify(name))) leaks.push(`name ${name}`);
   }
   if (choosing?.kind === 'chooseCards' && choosing.seat === viewer) {
     // The chooser is offered exactly the cards of the decision, nothing from the rest of the library.

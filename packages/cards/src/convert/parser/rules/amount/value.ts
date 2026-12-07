@@ -351,20 +351,30 @@ const ATTACKERS_GREATEST_POWER: Parser<IrAmount> = (ctx, pos) => {
 };
 
 /**
- * "the greatest power among creatures sacrificed this way" (Shadowgrange Archfiend, CR 701.21a, 608.2h): the creatures the `sacrifice` instructions earlier in the same text made players
- * sacrifice, as they last were. Only after a sacrifice: whether one came before is the engine's check (`validateCard`). Power or toughness; "creatures" and "this way" are the words.
+ * "the greatest power among creatures sacrificed this way" (Shadowgrange Archfiend, CR 701.21a, 608.2h) and "the total power of the creatures sacrificed this way" (Reign of the Pit):
+ * the creatures the `sacrifice` instructions earlier in the same text made players sacrifice, as they last were. Only after a sacrifice: whether one came before is the engine's check
+ * (`validateCard`). Power or toughness; "creatures" and "this way" are the words.
  */
 const GREATEST_AMONG_SACRIFICED: Parser<IrAmount> = (ctx, pos) => {
   const r = spanned(
     pattern(
-      /the greatest (power|toughness) among creatures sacrificed this way(?![\p{L}\p{N}'’])/iu,
+      /(?:the greatest (power|toughness) among creatures|the total (power|toughness) of (?:the )?creatures) sacrificed this way(?![\p{L}\p{N}'’])/iu,
     ),
   )(ctx, pos);
   if (!r.ok) return r;
-  const stat = (r.value.value[1] ?? '').toLowerCase() === 'toughness' ? 'toughness' : 'power';
+  const total = r.value.value[2] !== undefined;
+  const stat =
+    (r.value.value[1] ?? r.value.value[2] ?? '').toLowerCase() === 'toughness'
+      ? 'toughness'
+      : 'power';
   return {
     ok: true,
-    value: { kind: 'greatestAmongSacrificed', stat, span: r.value.span },
+    value: {
+      kind: 'greatestAmongSacrificed',
+      stat,
+      ...(total ? { total: true as const } : {}),
+      span: r.value.span,
+    },
     pos: r.pos,
   };
 };
@@ -382,6 +392,17 @@ const CARDS_DRAWN_THIS_TURN: Parser<IrAmount> = (ctx, pos) => {
   )(ctx, pos);
   return r.ok
     ? { ok: true, value: { kind: 'cardsDrawnThisTurn', span: r.value.span }, pos: r.pos }
+    : r;
+};
+
+/** "the number of opponents you attacked this turn" (CR 508.1b, 508.6: each opponent attacked as a player once; Korok, Liberated Rage's "where X is ..."). */
+const OPPONENTS_ATTACKED_THIS_TURN: Parser<IrAmount> = (ctx, pos) => {
+  const r = spanned(pattern(/the number of opponents you attacked this turn(?![\p{L}\p{N}'’])/iu))(
+    ctx,
+    pos,
+  );
+  return r.ok
+    ? { ok: true, value: { kind: 'opponentsAttackedThisTurn', span: r.value.span }, pos: r.pos }
     : r;
 };
 
@@ -772,6 +793,7 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     COMMANDER_COLORS,
     OPPONENT_COUNT,
     CARDS_DRAWN_THIS_TURN,
+    OPPONENTS_ATTACKED_THIS_TURN,
     NUMBER_OF_TIMES_KICKED,
     // Limit Break deck, group 4 (Heidegger, Shinra Executive): "the number of opponents who control more creatures than you".
     NUMBER_OF_OPPONENTS_WITH_MORE,

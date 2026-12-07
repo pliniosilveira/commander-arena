@@ -113,7 +113,69 @@ export const TRIGGER_CAST_SELF_AND_ATTACKS = quietly(
   }),
 );
 
+/**
+ * `trigger.enters-and-first-main`: "~ enters and at the beginning of your first main phase" (Võx, Child of the Collective, CR 603.2c, 603.6a, 505.1): one ability that two events cause,
+ * each by its own words ("When ~ enters and at the beginning of your first main phase, ..."). It lowers to one engine ability for each event, sharing the effect, as
+ * `trigger.enters-and-upkeep` does. The second event is the step trigger of the precombat main phase as the card writes it ("your first main phase" or "your precombat main phase":
+ * CR 505.1, an extra main phase is not the first). Not read: another step, another player's turn, the postcombat main phase, "each of your main phases", a comma, a third event.
+ */
+export const TRIGGER_ENTERS_AND_FIRST_MAIN = quietly(
+  defineRule<IrTrigger>({
+    id: 'trigger.enters-and-first-main',
+    family: 'trigger',
+    leading: ['~'],
+    cites: [
+      'CR 603.2c (Handling Triggered Abilities)',
+      'CR 603.6a (Handling Triggered Abilities)',
+      'CR 505.1 (Main Phase)',
+    ],
+    examples: [
+      '~ enters and at the beginning of your first main phase',
+      '~ enters and at the beginning of your precombat main phase',
+    ],
+    rejects: [
+      '~ enters and at the beginning of your first main phase and at the beginning of your end step',
+      '~ enters and at the beginning of your second main phase',
+      '~ enters and at the beginning of your postcombat main phase',
+      "~ enters and at the beginning of each opponent's first main phase",
+      '~ enters and at the beginning of each of your main phases',
+      '~ enters and at the beginning of your upkeep',
+      '~ enters, and at the beginning of your first main phase',
+      '~ enters or at the beginning of your first main phase',
+      '~ enters tapped and at the beginning of your first main phase',
+      '~ dies and at the beginning of your first main phase',
+      'another creature enters and at the beginning of your first main phase',
+    ],
+    parse: (ctx, pos) => {
+      const r = sequence(
+        satisfy(
+          family<IrTrigger>('trigger', { only: ['trigger.enters'] }),
+          (t) => t.subject?.det === 'self',
+        ),
+        literal(' and at '),
+        satisfy(
+          family<IrTrigger>('trigger', { only: ['trigger.step'] }),
+          (t) => t.step === 'main1' && t.alsoStep === undefined && t.actor?.det === 'you',
+        ),
+      )(ctx, pos);
+      if (!r.ok) return r;
+      const [enters, , step] = r.value;
+      return {
+        ok: true,
+        value: {
+          ...enters,
+          span: { start: pos, end: r.pos },
+          rule: 'trigger.enters-and-first-main',
+          alternatives: [step],
+        },
+        pos: r.pos,
+      };
+    },
+  }),
+);
+
 export const ENTERS_AND_ATTACKS_TRIGGER_RULES = [
   TRIGGER_ENTERS_AND_ATTACKS,
   TRIGGER_CAST_SELF_AND_ATTACKS,
+  TRIGGER_ENTERS_AND_FIRST_MAIN,
 ];

@@ -89,7 +89,15 @@ const CAST_MOVED_FREE: Lowering<IrClause, Effects> = {
       if (!filter.ok) return filter;
       return {
         ok: true,
-        value: [{ kind: 'castFree', objects: { kind: 'moved' }, filter: filter.value }],
+        value: [
+          {
+            kind: 'castFree',
+            objects: { kind: 'moved' },
+            filter: filter.value,
+            // Sanwell, Avenger Ace (CR 608.2g, 601.2): "cast a Vehicle or artifact creature spell from among them": the mana cost is paid.
+            ...(arg(clause, 'paying')?.kind === 'flag' ? { paying: true as const } : {}),
+          },
+        ],
         rule: clause.rule,
       };
     }

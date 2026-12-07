@@ -114,11 +114,27 @@ export function checkManaProduction(mp: ManaProduction, path: string, out: Out):
     case 'anyCombinationTapped': // paired with the cost that taps X permanents (validate-mana-ability.ts)
       break;
     case 'perCounterRemoved': // paired with the cost that removes any number of counters (validate-mana-ability.ts)
-      if (!isOneOf(mp.mana, MANA_COLORS)) {
+    case 'anyCombinationRemoved': // so is this one
+      if (mp.kind === 'perCounterRemoved' && !isOneOf(mp.mana, MANA_COLORS)) {
         issue(out, `${path}.mana`, `unknown mana color ${JSON.stringify(mp.mana)}`);
       }
       if (typeof mp.counter !== 'string' || mp.counter === '') {
         issue(out, `${path}.counter`, 'counter name must be non-empty');
+      }
+      // "in any combination of {B} and/or {R}": two to four different colors of the five.
+      if (mp.kind === 'anyCombinationRemoved' && mp.colors !== undefined) {
+        if (!Array.isArray(mp.colors) || mp.colors.length < 2 || mp.colors.length > 4) {
+          issue(out, `${path}.colors`, 'colors lists two to four colors');
+        } else {
+          for (const c of mp.colors) {
+            if (!isOneOf(c, ['W', 'U', 'B', 'R', 'G'])) {
+              issue(out, `${path}.colors`, `unknown mana color ${JSON.stringify(c)}`);
+            }
+          }
+          if (new Set(mp.colors).size !== mp.colors.length) {
+            issue(out, `${path}.colors`, 'colors lists a color twice');
+          }
+        }
       }
       break;
     case 'commanderIdentity':

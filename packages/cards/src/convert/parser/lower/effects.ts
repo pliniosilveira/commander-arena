@@ -32,10 +32,13 @@ import { lowerAmount } from './amounts';
 import { ANGEL_LOWERINGS } from './angels';
 import { ARCANUM_LOWERINGS } from './arcanum';
 import { ARDEN_LOWERINGS } from './arden';
+import { ASSIMILATE_LOWERINGS } from './assimilate';
 import { AURA_GRAVEYARD_LOWERINGS } from './aura-graveyard';
 import { lowerAuraToken } from './aura-token';
+import { BECOME_COPY_EXCEPT_TYPES_LOWERINGS } from './become-copy-except-types';
 import { BECOME_COPY_GRAVEYARD_LOWERINGS } from './become-copy-graveyard';
 import { BECOMES_PERMANENTLY_LOWERINGS } from './becomes-permanently';
+import { BERSERKER_LOWERINGS } from './berserker';
 import { BLIGHT_LOWERINGS } from './blight';
 import { BOLSTER_LOWERINGS } from './bolster';
 import { BOTTOM_GRAVEYARD_LOWERINGS } from './bottom-graveyard';
@@ -83,6 +86,7 @@ import { CONTROLLERS_MAY_EXILE_LOWERINGS } from './controllers-may-exile';
 import { lowerCopyToken } from './copies';
 import { COPY_CAST_PAYING_LOWERINGS } from './copy-cast-paying';
 import { COPY_CHOSEN_TOKEN_LOWERINGS } from './copy-chosen-token';
+import { COPY_EACH_CHOSEN_LOWERINGS } from './copy-each-chosen';
 import { COPY_LOYALTY_LOWERINGS } from './copy-loyalty';
 import { COPY_ONE_OF_THEM_LOWERINGS } from './copy-one-of-them';
 import { COPY_SPELL, COUNTER_THAT_SPELL, EXILE_ON_RESOLVE, RETURN_THAT_SPELL } from './copy-spell';
@@ -172,6 +176,7 @@ import { HASHATON_G5_LOWERINGS } from './hashaton-g5';
 import { HASHATON_G7_LOWERINGS } from './hashaton-g7';
 import { HASHATON_G9_LOWERINGS } from './hashaton-g9';
 import { HASHATON_GROUP_4_LOWERINGS } from './hashaton-group-4';
+import { HATE_MIRAGE_LOWERINGS } from './hate-mirage';
 import { HOFRI_LOWERINGS } from './hofri';
 import { HYLDA_G2_LOWERINGS } from './hylda-g2';
 import { HYLDA_G3_LOWERINGS } from './hylda-g3';
@@ -276,6 +281,8 @@ import { VELOCI_B_LOWERINGS } from './veloci-b';
 import { VOTE_PERMANENTS_LOWERINGS } from './vote-permanents';
 import { VRASKA_LOWERINGS } from './vraska';
 import { VRONOS_LOWERINGS } from './vronos';
+import { WILD_RICOCHET_LOWERINGS } from './wild-ricochet';
+import { WILDFIRE_DEVILS_LOWERINGS } from './wildfire-devils';
 import { WIN_GAME_LOWERINGS } from './win-game';
 import { revealTopBranchesLowering, WITHERBLOOM_A_LOWERINGS } from './witherbloom-a';
 import { WITHERBLOOM_C_LOWERINGS } from './witherbloom-c';
@@ -1672,6 +1679,7 @@ export function lowerMana(spec: IrManaSpec): ManaProduction | null {
     case 'thatColor':
     case 'anyOneColorX':
     case 'anyCombinationX':
+    case 'anyCombinationRemoved':
     case 'couldProduceThatType':
     case 'producedType':
       // Only the effect of a triggered mana ability, which `lowerTappedForMana` builds itself.
@@ -2133,8 +2141,14 @@ function playerVerb(
           rule: clause.rule,
         };
       }
-      // CR 701.9, 101.4 (Plaguecrafter): "each player who can't discards a card": the players choose in turn and the cards go together.
-      if (verb === 'discard' && player.value.kind === 'couldntSacrificeThisWay') {
+      // CR 701.9, 101.4 (Plaguecrafter): "each player who can't discards a card": the players choose in turn and the cards go together. Scythe Specter: "each opponent discards a card.
+      // Each player who discarded a card with the greatest mana value among cards discarded this way ...": nobody sees what the others chose before choosing (ruling 2011-09-22).
+      if (
+        verb === 'discard' &&
+        (player.value.kind === 'couldntSacrificeThisWay' ||
+          (ctx.discardTogether &&
+            (player.value.kind === 'eachOpponent' || player.value.kind === 'eachPlayer')))
+      ) {
         const blocked = missingFeatures(['selector:discardTogether']);
         if (blocked.length > 0) return failure(clause, blocked);
         return {
@@ -3619,6 +3633,25 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
       };
     },
   },
+  {
+    // "Each other player may draw a card." (Explosion of Riches, CR 608.2d, 101.4, 121.1): each opponent, in turn order, is asked; the answers come first and the draws after the last
+    // one. The engine's `playersMay` of a `draw` the player asked does as "you".
+    head: 'opponentsMayDraw',
+    id: 'lower.opponents-may-draw',
+    needs: ['effect:playersMay', 'effect:draw'],
+    lower: (clause) => ({
+      ok: true,
+      value: [
+        {
+          kind: 'playersMay',
+          players: { kind: 'eachOpponent' },
+          effect: { kind: 'draw', player: { kind: 'you' }, count: 1 },
+          runsAs: 'chooser',
+        },
+      ],
+      rule: clause.rule,
+    }),
+  },
   DAMAGE,
   simple('destroy'),
   simple('exile'),
@@ -3802,10 +3835,13 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...AHOY_G8_LOWERINGS,
   ...THE_TOKEN_LOWERINGS,
   ...PRISMARI_G1_LOWERINGS,
+  ...HATE_MIRAGE_LOWERINGS,
+  ...WILD_RICOCHET_LOWERINGS,
   ...KIMAHRI_LOWERINGS,
   ...RIDERS_B_LOWERINGS,
   ...COPY_CHOSEN_TOKEN_LOWERINGS,
   ...ENDURING_SAGAS_LOWERINGS,
+  ...COPY_EACH_CHOSEN_LOWERINGS,
   ...FLEET_E_LOWERINGS,
   ...FAMILY_MATTERS_C_LOWERINGS,
   // Federation Fleet deck, group F: creatures can't attack you until your next turn, a commander into the hand, Tuvok's reselection, Troi's free cast.
@@ -3818,6 +3854,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...GUFF_LOWERINGS,
   ...COPY_LOYALTY_LOWERINGS,
   ...GROUP_BECOMES_COPY_LOWERINGS,
+  ...BECOME_COPY_EXCEPT_TYPES_LOWERINGS,
   ...VRONOS_LOWERINGS,
   // D-517, D-519: "Those creatures don't untap during ... next untap step", "Until your next turn, creatures ... enter tapped".
   ...HYLDA_G2_LOWERINGS,
@@ -3859,6 +3896,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...COUNTER_GROUP_A_LOWERINGS,
   ...COUNTER_INTELLIGENCE_G2_LOWERINGS,
   ...COUNTER_INTELLIGENCE_G3_LOWERINGS,
+  ...BERSERKER_LOWERINGS,
   ...QUANDRIX_LOWERINGS,
   ...BOTTOM_GRAVEYARD_LOWERINGS,
   ...ELVEN_COUNCIL_LOWERINGS,
@@ -3902,6 +3940,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   // Issue 279 (Rakdos Charm): "each creature deals 1 damage to its controller".
   ...CONTROLLER_DAMAGE_LOWERINGS,
   ...RANDOM_OPPONENT_LOWERINGS,
+  ...WILDFIRE_DEVILS_LOWERINGS,
   ...FLORIAN_LOWERINGS,
   ...BECOMES_PERMANENTLY_LOWERINGS,
   ...REVEAL_TOP_MAY_PUT_LOWERINGS,
@@ -3923,6 +3962,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...HASHATON_G7_LOWERINGS,
   ...HASHATON_GROUP_4_LOWERINGS,
   ...BOLSTER_LOWERINGS,
+  ...ASSIMILATE_LOWERINGS,
   ...SAME_COUNTERS_LOWERINGS,
   ...TROYAN_G4_LOWERINGS,
   ...TRICKY_TERRAIN_MISC_LOWERINGS,

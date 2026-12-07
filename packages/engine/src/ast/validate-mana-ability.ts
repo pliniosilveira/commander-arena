@@ -176,7 +176,13 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
   if (removesAny.length > 1) {
     issue(out, `${path}.cost`, 'a mana ability removes any number of counters in one cost only');
   }
-  if (removesAny.length === 1 && a.production?.kind !== 'perCounterRemoved') {
+  // Crucible of the Spirit Dragon: "Remove X storage counters ...: Add X mana in any combination of colors" pairs the same cost with `anyCombinationRemoved`.
+  const production = a.production;
+  const countedKind =
+    production?.kind === 'perCounterRemoved' || production?.kind === 'anyCombinationRemoved'
+      ? production
+      : null;
+  if (removesAny.length === 1 && countedKind === null) {
     issue(
       out,
       `${path}.production`,
@@ -184,10 +190,10 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
     );
   }
   if (
-    a.production?.kind === 'perCounterRemoved' &&
+    countedKind !== null &&
     removesAny.length === 1 &&
     removesAny[0]?.kind === 'removeCountersAnyNumber' &&
-    removesAny[0].counter !== a.production.counter
+    removesAny[0].counter !== countedKind.counter
   ) {
     issue(
       out,
@@ -195,7 +201,7 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
       'the mana is made for each counter of the kind the cost removes',
     );
   }
-  if (a.production?.kind === 'perCounterRemoved' && removesAny.length !== 1) {
+  if (countedKind !== null && removesAny.length !== 1) {
     issue(
       out,
       `${path}.cost`,
@@ -612,6 +618,14 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
       ) {
         issue(out, `${path}.spendOnly`, 'spendOnly notOwned names nothing else');
       }
+      // CR 106.6, 903.3 (Queen's Diamond): "your commander" stands alone.
+      if (only.commander !== undefined) {
+        if (only.commander !== true) {
+          issue(out, `${path}.spendOnly.commander`, 'commander must be true when present');
+        } else if (Object.keys(only).some((k) => k !== 'commander')) {
+          issue(out, `${path}.spendOnly`, 'spendOnly commander names nothing else');
+        }
+      }
       // CR 106.6, 701.40b (Overgrown Zealot): "to turn permanents face up" stands alone.
       if (only.turnFaceUp !== undefined && only.turnFaceUp !== true) {
         issue(out, `${path}.spendOnly.turnFaceUp`, 'turnFaceUp must be true when present');
@@ -633,12 +647,43 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
       ) {
         issue(out, `${path}.spendOnly`, 'spendOnly turnFaceUp names nothing else');
       }
+      // CR 106.6 (Powerstone): "can't be spent to cast a nonartifact spell" names the card types a spell needs and stands alone.
+      if (only.noSpellsWithout !== undefined) {
+        if (!Array.isArray(only.noSpellsWithout) || only.noSpellsWithout.length === 0) {
+          issue(
+            out,
+            `${path}.spendOnly.noSpellsWithout`,
+            'noSpellsWithout must be a non-empty list of card types',
+          );
+        } else {
+          checkEnumList(
+            out,
+            `${path}.spendOnly.noSpellsWithout`,
+            only.noSpellsWithout,
+            CARD_TYPES,
+            'card type',
+          );
+        }
+        if (Object.keys(only).some((k) => k !== 'noSpellsWithout')) {
+          issue(out, `${path}.spendOnly`, 'spendOnly noSpellsWithout names nothing else');
+        }
+      }
+      if (only.anySpell !== undefined) {
+        if (only.anySpell !== true) {
+          issue(out, `${path}.spendOnly.anySpell`, 'anySpell must be true when present');
+        } else if (Object.keys(only).some((k) => k !== 'anySpell')) {
+          issue(out, `${path}.spendOnly`, 'spendOnly anySpell names nothing else');
+        }
+      }
       if (
         only.types === undefined &&
         only.subtypes === undefined &&
+        only.noSpellsWithout === undefined &&
+        only.anySpell !== true &&
         only.turnFaceUp !== true &&
         only.fromGraveyard !== true &&
         only.notOwned !== true &&
+        only.commander !== true &&
         only.colorless !== true &&
         only.devoid !== true &&
         only.chosenType !== true &&

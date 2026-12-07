@@ -44,13 +44,15 @@ import { runAmass } from './amass';
 import { playerStatOf } from './amounts';
 import { runArrange, runArrangeMoved, runPutOnTop } from './arrange';
 import { runAssignControl } from './assign-control';
-import { attachEntered, attachObject, unattach } from './attach';
+import { runAssimilate } from './assimilate';
+import { attachEntered, attachObject, attachToPlayer, canEnchantPlayer, unattach } from './attach';
 import { pickRandom, runAttackRandomOpponent } from './attack-random-opponent';
 import { entryAttachment, runAuraEntry, withAuraEntries } from './aura-entry';
 import { runBecomeAura } from './become-aura';
 import { runBehold } from './behold';
 import { runBlight } from './blight-effect';
 import { runBolster } from './bolster';
+import { runBottomRevealed } from './bottom-revealed';
 import { makeCardCopy } from './card-copy';
 import { changeTargetInstructions } from './change-source';
 import { runOpponentChoosesCard, startOpponentChoosesCard } from './choose-aside';
@@ -209,7 +211,7 @@ import { runRevealTopCard } from './reveal-top-card';
 import { runRevealTopDuel } from './reveal-top-duel';
 import { runRevealUntil } from './reveal-until';
 import { runRingTempts } from './ring';
-import { rollDie } from './roll-die';
+import { rollDice, rollDie } from './roll-die';
 import { runEachPlayerRollsBarHighest } from './roll-off';
 import { controlledCandidates, sacrificeCandidates, sacrificePermanent } from './sacrifice';
 import { runChooseSacrifice, sacrificeInstructions } from './sacrifice-choice';
@@ -301,7 +303,9 @@ export function runInstruction(
                 playerStatOf(state, seat, instruction.moreThanYou) >
                   playerStatOf(state, res.controller, instruction.moreThanYou),
             )
-        : alive.filter((seat) => getSeat(state, seat).life === top);
+        : instruction.among === 'player'
+          ? alive // "choose a player at random" (Wildfire Devils): any player still in the game, the controller too
+          : alive.filter((seat) => getSeat(state, seat).life === top);
     // No opponent qualifies: nobody is chosen and the instruction is over (what reads "that player" reads nobody).
     if (candidates.length === 0) return done(state);
     const [only] = candidates;
@@ -842,10 +846,15 @@ export function runInstruction(
     // names that permanent (CR 603.7c).
     // CR 303.4f (D-149): an Aura that entered by an effect enters attached to the object its controller chose.
     // CR 400.7 (Animate Dead): the permanent it became remembers the permanent it was put onto the battlefield with.
-    const remembered =
+    const putWithState =
       instruction.putWith !== undefined && result.newObject !== null
         ? patchObject(result.state, result.newObject, { putWith: instruction.putWith })
         : result.state;
+    // `assimilate`: the permanent the card became remembers what assimilated it (`assimilatedWithThis`).
+    const remembered =
+      instruction.assimilatedBy !== undefined && result.newObject !== null
+        ? patchObject(putWithState, result.newObject, { assimilatedBy: instruction.assimilatedBy })
+        : putWithState;
     const attached =
       instruction.attachTo !== undefined && result.newObject !== null
         ? attachEntered(remembered, result.newObject, instruction.attachTo)
@@ -1395,6 +1404,10 @@ function runEffect(
       // CR 106.1b, 608.2d (Xenagos, the Reveler): the controller chooses how many of the first color; the rest are the second (rules/choose-number.ts).
       const total = amountOf(state, effect.amount, ctx, targets);
       if (total <= 0) return done(state);
+      const restriction =
+        effect.spendOnly === undefined
+          ? null
+          : spendRestrictionOf({ spendOnly: effect.spendOnly } as ManaAbility);
       return done(
         state,
         [],
@@ -1406,6 +1419,9 @@ function runEffect(
             max: total,
             amount: null,
             manaSplit: effect.colors,
+            // CR 106.6 (Klauth): "Spend this mana only to cast spells".
+            ...(restriction === null ? {} : { restriction }),
+            ...(effect.staysUntilEndOfTurn === true ? { stays: true as const } : {}),
           },
         ],
       );
@@ -1521,6 +1537,13 @@ function runEffect(
               obj.token === null &&
               derive(state, obj).types.includes('creature')
             );
+          }).length,
+          // CR 701.8, 608.2h (Join the Collective): the creatures destroyed that were not artifacts as they were destroyed, tokens included.
+          destroyedNonartifactCreatures: [...destroyed].filter((id) => {
+            const obj = state.objects[id];
+            if (obj === undefined) return false;
+            const types = derive(state, obj).types;
+            return types.includes('creature') && !types.includes('artifact');
           }).length,
           destroyedOwnNontoken: [...destroyed].filter((id) => {
             const obj = state.objects[id];
@@ -2191,6 +2214,10 @@ function runEffect(
               ? costWithHandSizeX(effect.cost, state.seats[seat]?.hand.length ?? 0)
               : costWithEnergyAmounts(state, effect.cost, ctx, targets);
           if (cost === null) return [];
+          // Indulgent Tormentor (CR 118.12a): the other costs the player may pay, worked out as the first is.
+          const orCosts = (effect.orCosts ?? []).map((alt) =>
+            costWithEnergyAmounts(state, alt, ctx, targets),
+          );
           // CR 701.21a (Enchanter's Bane): "unless that player sacrifices it" names the permanent a target chose; worked out now, as the target is now.
           const aimed = cost.find(
             (c) => c.kind === 'sacrifice' && 'kind' in c.what && c.what.kind === 'target',
@@ -2204,6 +2231,7 @@ function runEffect(
               kind: 'unlessPays' as const,
               seat,
               cost,
+              ...(orCosts.length === 0 ? {} : { orCosts }),
               stage: 'ask' as const,
               effect: effect.effect,
               optional: effect.optional === true,
@@ -2491,12 +2519,19 @@ function runEffect(
 
     case 'chooseNewTargets': {
       // CR 115.7d (Boltbender): one question for each other spell or ability on the stack that has a target, from the top down, run by the stack (`rules/retarget.ts`).
-      const objects = state.stack
-        .slice()
-        .reverse()
-        .filter(
-          (id) => id !== res.object && (state.objects[id]?.stack?.chosenTargets.length ?? 0) > 0,
-        );
+      const named =
+        effect.spell === undefined
+          ? null
+          : resolveObjects(state, effect.spell, ctx, targets).filter((id) =>
+              state.stack.includes(id),
+            );
+      const objects = (
+        named ??
+        state.stack
+          .slice()
+          .reverse()
+          .filter((id) => id !== res.object)
+      ).filter((id) => (state.objects[id]?.stack?.chosenTargets.length ?? 0) > 0);
       return done(
         state,
         [],
@@ -4591,31 +4626,31 @@ function runEffect(
       // CR 706.1, 706.2 (D-271): the controller rolls one die; the result stays for the rest of this resolution, which `dieResult` reads.
       // CR 706.1, 706.3 (Reckless Endeavor): two dice and the controller chooses one result: the choice is the next instruction (a `chooseOne` of the higher or the lower).
       if (effect.count === 2) {
-        const first = rollDie(next, res.controller, effect.sides);
-        const second = rollDie(first.state, res.controller, effect.sides);
-        const results: readonly [number, number] = [first.result, second.result];
+        const rolled = rollDice(next, res.controller, effect.sides, 2);
+        const results: readonly [number, number] = [rolled.results[0] ?? 0, rolled.results[1] ?? 0];
         const high = Math.max(...results);
         const low = Math.min(...results);
-        return done(
-          second.state,
-          [...first.events, ...second.events],
-          [
-            {
-              kind: 'chooseOne',
-              options: [
-                {
-                  label: `Choose the higher result (${high}; the other result is ${low})`,
-                  effect: { kind: 'pickDieResult', pick: 'higher', results },
-                },
-                {
-                  label: `Choose the lower result (${low}; the other result is ${high})`,
-                  effect: { kind: 'pickDieResult', pick: 'lower', results },
-                },
-              ],
-              chosen: null,
-            },
-          ],
-        );
+        return done(rolled.state, rolled.events, [
+          {
+            kind: 'chooseOne',
+            options: [
+              {
+                label: `Choose the higher result (${high}; the other result is ${low})`,
+                effect: { kind: 'pickDieResult', pick: 'higher', results },
+              },
+              {
+                label: `Choose the lower result (${low}; the other result is ${high})`,
+                effect: { kind: 'pickDieResult', pick: 'lower', results },
+              },
+            ],
+            chosen: null,
+          },
+        ]);
+      }
+      // CR 706.1, 706.6 (Berserker's Frenzy): two dice are rolled and the lower roll is ignored, as if it never happened: the one roll kept is the result.
+      if (effect.ignoreLowest === true) {
+        const rolled = rollDice(next, res.controller, effect.sides, 2, 0, 1);
+        return { ...done(rolled.state, rolled.events), dieResult: rolled.results[0] ?? 0 };
       }
       // CR 706.2 (Danse Macabre): the modifier is read as the die is rolled; the result is the natural one plus it.
       const modifier = effect.plus === undefined ? 0 : amountOf(next, effect.plus, ctx, targets);
@@ -4629,6 +4664,13 @@ function runEffect(
       const chosen = effect.pick === 'higher' ? Math.max(a, b) : Math.min(a, b);
       return { ...done(next), dieResult: chosen, otherDieResult: a + b - chosen };
     }
+
+    case 'controlBlocks':
+      // CR 509.1 (Berserker's Frenzy): this turn the controller of the effect declares the blockers (`turnLog.blocksChosenBy`, read as the declare blockers step asks).
+      return done({
+        ...next,
+        turnLog: { ...next.turnLog, blocksChosenBy: res.controller },
+      });
 
     case 'eachPlayerRollsBarHighest':
       // CR 706.1, 706.2, 508.1a (`rules/roll-off.ts`): everyone rolls; the creature can't attack the opponents with the highest result this combat.
@@ -5074,9 +5116,13 @@ function runEffect(
     case 'eachOpponentChoosesGraveyardCard': {
       // CR 101.4, 608.2d, 404.1, 110.2a (Rejoin the Fight): each opponent of the controller who is still in the game, starting with the next one in turn order, chooses a card of
       // the controller's graveyard that no one chose before; the cards chosen then enter together under the controller's control.
-      const [first, ...later] = seatsInOrder(state, res.controller).filter(
-        (seat) => seat !== res.controller,
-      );
+      // Dredge the Mire (`own`): each chooses among the cards of their own graveyard, in APNAP order (CR 101.4: the opponent whose turn it is first).
+      const [first, ...later] =
+        effect.own === true
+          ? apnapOrder(state, seatsInOrder(state, res.controller)).filter(
+              (seat) => seat !== res.controller,
+            )
+          : seatsInOrder(state, res.controller).filter((seat) => seat !== res.controller);
       if (first === undefined) return done(state);
       const { controller: _you, ...described } = effect.filter;
       return done(
@@ -5092,7 +5138,9 @@ function runEffect(
             tapped: false,
             controller: 'you' as const,
             seat: first,
-            graveyardOf: res.controller,
+            ...(effect.own === true
+              ? { ownGraveyard: true as const }
+              : { graveyardOf: res.controller }),
             together: { distinct: true as const, later, held: [] },
             chosen: null,
           },
@@ -5106,7 +5154,7 @@ function runEffect(
       // CR 101.4: with several players they choose in APNAP order and the cards go together once the last has chosen.
       const exile = (seat: SeatId) => ({
         kind: 'chooseMove' as const,
-        filter: { zone: 'graveyard' as const },
+        filter: { ...effect.filter, zone: 'graveyard' as const },
         count: 1,
         to: 'exile' as const,
         position: 'top' as const,
@@ -5402,11 +5450,19 @@ function runEffect(
         const outcomes = resolvePlayers(state, effect.from, ctx, targets).map((revealer) =>
           runRevealUntil(state, res, effect, 1, revealer),
         );
-        return done(
+        const together = done(
           state,
           outcomes.flatMap((o) => o.events),
           outcomes.flatMap((o) => o.front),
         );
+        // CR 701.20a (Gift of Perfection): with `put: 'none'` the cards found, of every player, are what `moved` names, and every card revealed is remembered (`bottomRevealed`).
+        return effect.put === 'none'
+          ? {
+              ...together,
+              lastMoved: outcomes.flatMap((o) => o.lastMoved ?? []),
+              revealedCards: outcomes.flatMap((o) => o.revealedCards ?? []),
+            }
+          : together;
       }
       if (effect.from !== undefined) {
         const revealer = resolvePlayers(state, effect.from, ctx, targets)[0];
@@ -5425,6 +5481,15 @@ function runEffect(
         effect,
         effect.count === undefined ? 1 : amountOf(state, effect.count, ctx, targets),
       );
+
+    case 'assimilate':
+      // Keyword action assimilate (the reminder text is the rule): a card is put onto the battlefield under the controller's control with a +1/+1 counter, a permanent is gained control of
+      // and given one; either becomes a Borg artifact creature, losing its other creature types (rules/assimilate.ts).
+      return runAssimilate(state, res, effect, ctx, targets);
+
+    case 'bottomRevealed':
+      // CR 401.4, 701.20a (Gift of Perfection): the other cards revealed this way go on the bottom of their libraries in a random order.
+      return runBottomRevealed(state, res);
 
     case 'exileUntilFound':
       // CR 701.13, 101.4 (D-660): each player exiles from the top of their library until a card matches (rules/exile-until-found.ts).
@@ -5507,6 +5572,23 @@ function runEffect(
       }
       // D-206 (CR 701.3b): "you may attach it to target creature you control. If you do, ...": it was done when something was attached.
       return { ...done(next, events), performed: attached };
+    }
+
+    case 'attachToRandomOpponent': {
+      // CR 701.3, 303.4m, 101.4 (Maddening Hex): the Aura goes to one opponent of the controller picked by the seeded generator among those it could enchant, other than the player
+      // it enchants now when `other`. With none, nothing happens and it stays attached where it is.
+      const auraId = resolveObjects(state, effect.object, ctx, targets)[0];
+      const aura = auraId === undefined ? undefined : state.objects[auraId];
+      if (aura?.zone !== 'battlefield') return done(state);
+      const candidates = opponentsOf(state, res.controller).filter(
+        (seat) =>
+          canEnchantPlayer(state, aura, seat) &&
+          !(effect.other === true && aura.attachedToPlayer === seat),
+      );
+      if (candidates.length === 0) return done(state);
+      const [seat, rng] = pickRandom(candidates, state.rng);
+      const moved = attachToPlayer({ ...next, rng }, aura.id, seat);
+      return { ...done(moved.state, moved.events), performed: moved.events.length };
     }
 
     case 'unattach': {

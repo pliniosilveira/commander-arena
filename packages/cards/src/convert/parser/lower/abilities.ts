@@ -29,7 +29,7 @@ import { lowerEnchant, lowerEnchantPlayer } from './attachments';
 import { lowerCondition } from './conditions';
 import { lowerQuotedCopyStatic } from './copy-statics';
 import { lowerCost } from './costs';
-import { lowerEntersRemoveCounters } from './counter-blitz-g';
+import { lowerEntersRemoveCounters, lowerEntersRollDice } from './counter-blitz-g';
 import { lowerClause } from './effects';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerKickerAndOr } from './kicker-and-or';
@@ -905,6 +905,8 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     }) as const;
   // Counter Blitz deck, group G (Sin, Unending Cataclysm): two abilities from one line.
   if (event.verb === 'entersRemoveCounters') return lowerEntersRemoveCounters(ability);
+  // Neverwinter Hydra: two abilities from one line as well.
+  if (event.verb === 'entersRollDice') return lowerEntersRollDice(ability);
   if (event.verb === 'entersTapped') {
     const blocked = gate(ability, ['ability:replacement', 'replacement:entersTapped']);
     if (blocked !== null) return blocked;
@@ -998,8 +1000,10 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     // leaving the permanent out).
     const objects = event.args.what;
     const amount = event.args.amount;
+    const counter = event.args.counter;
     if (
       objects?.kind !== 'noun' ||
+      counter?.kind !== 'counterSpec' ||
       amount?.kind !== 'number' ||
       amount.value < 1 ||
       event.condition !== undefined
@@ -1015,7 +1019,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     return built({
       kind: 'countersPlus',
       what: objects.other ? { ...filter, other: true } : filter,
-      counter: '+1/+1',
+      counter: counter.name,
       extra: amount.value,
     });
   }
@@ -1092,6 +1096,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     const blocked = gate(ability, ['ability:replacement', 'replacement:energyGainBonus']);
     if (blocked !== null) return blocked;
     return built({ kind: 'energyGainBonus', amount: amount.value });
+  }
+  if (event.verb === 'rollDiceExtraIgnoreLowest') {
+    // CR 614.1a, 706.6 (Barbarian Class): every roll of dice of the controller has one die more, and the lowest roll is ignored.
+    if (event.condition !== undefined || Object.keys(event.args).length > 0)
+      return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:rollDiceExtraIgnoreLowest']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'rollDiceExtraIgnoreLowest' });
   }
   if (event.verb === 'skipDraw') {
     // CR 614.11, 121.6 (issue 25, D-332): every draw of the controller is skipped, or only while the plain condition holds.
@@ -1833,6 +1845,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:entersTappedUnlessReveals',
   'replacement:asEntersChoose',
   'replacement:asEntersRemoveCounters',
+  'replacement:asEntersRollDice',
   'replacement:entersAsCopy',
   'replacement:skipDraw',
   'replacement:keepOneLoyalty',

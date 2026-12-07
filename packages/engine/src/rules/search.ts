@@ -522,6 +522,13 @@ export function runDiscard(
       ? total + manaValueOfCost(derive(state, card).manaCost, card)
       : total;
   }, 0);
+  // CR 202.3 (Scythe Specter): the greatest mana value among the cards discarded, each read in the hand.
+  const discardedGreatest = chosen.reduce((most, id) => {
+    const card = state.objects[id];
+    return card?.zone === 'hand'
+      ? Math.max(most, manaValueOfCost(derive(state, card).manaCost, card))
+      : most;
+  }, 0);
   // Occult Epiphany (CR 205.2a): the card types of the cards discarded, read before they leave the hand; a card with two types counts for both.
   const discardedTypes = [
     ...new Set(
@@ -590,6 +597,9 @@ export function runDiscard(
       ...(landsToGraveyard > 0 ? { landCardsToGraveyard: landsToGraveyard } : {}),
       discardedInstantOrSorcery: discardedSpells,
       ...(discardedCards > 0 ? { discardedValue } : {}),
+      ...(discardedCards > 0
+        ? { discardedGreatest, discardedGreatestBy: { [seat]: discardedGreatest } }
+        : {}),
       ...(discardedCards > 0 ? { discardedTypes, discardedTypeCount: discardedTypes.length } : {}),
       // Issue 279: this player's own number; the resolution keeps the greatest of them (`stack.ts`).
       discardedMost: discardedCards,

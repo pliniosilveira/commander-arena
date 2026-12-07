@@ -71,4 +71,70 @@ export const EFFECT_OPPONENTS_CHOOSE_GRAVEYARD_CARD = defineRule<Clauses>({
   },
 });
 
-export const REVIVAL_TRANCE_EFFECT_RULES = [EFFECT_OPPONENTS_CHOOSE_GRAVEYARD_CARD].map(quietly);
+const OWN_ID = 'effect.opponents-choose-own-graveyard-card';
+
+/**
+ * `effect.opponents-choose-own-graveyard-card`: "Each opponent chooses a creature card in their graveyard. Put those cards onto the battlefield under your control." (Dredge the Mire, CR
+ * 101.4, 608.2d, 404.1, 110.2a): the two sentences are one instruction (`segment.ts`). Each opponent still in the game chooses a card of their own graveyard, the opponent whose turn it is
+ * first, and the cards chosen enter together under the controller's control. The engine's `eachOpponentChoosesGraveyardCard` with `own`. Not read: "each player", a graveyard that is
+ * not "their" own, another number of cards, "up to", another destination, "tapped", a join to another instruction.
+ */
+export const EFFECT_OPPONENTS_CHOOSE_OWN_GRAVEYARD_CARD = defineRule<Clauses>({
+  id: OWN_ID,
+  family: 'effect',
+  leading: ['each'],
+  cites: [
+    'CR 101.4 (Handling Simultaneous Actions)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 404.1 (Graveyard)',
+    'CR 110.2a (Permanents)',
+  ],
+  examples: [
+    'each opponent chooses a creature card in their graveyard. put those cards onto the battlefield under your control',
+    'Each opponent chooses a creature card in their graveyard. Put those cards onto the battlefield under your control',
+  ],
+  rejects: [
+    'each opponent chooses a creature card in their graveyard',
+    'each player chooses a creature card in their graveyard. put those cards onto the battlefield under your control',
+    'each opponent chooses a creature card in your graveyard. put those cards onto the battlefield under your control',
+    'each opponent chooses a creature card in a graveyard. put those cards onto the battlefield under your control',
+    'each opponent chooses two creature cards in their graveyard. put those cards onto the battlefield under your control',
+    'each opponent chooses up to one creature card in their graveyard. put those cards onto the battlefield under your control',
+    'each opponent chooses a creature card in their graveyard. put those cards into your hand',
+    'each opponent chooses a creature card in their graveyard. put those cards onto the battlefield tapped under your control',
+    'each opponent chooses a creature card in their graveyard. put those cards onto the battlefield under your control and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        /each opponent chooses an? (artifact|creature|enchantment|land|planeswalker) card in their graveyard\. put those cards onto the battlefield under your control(?![\p{L}\p{N}])/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const type = (r.value.value[1] ?? '').toLowerCase();
+    const span = r.value.span;
+    const objects: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: {
+        ...toFilter('graveyard', { ...NO_PARTS, types: [type] }, `${type} card`),
+        card: true,
+      },
+      upTo: false,
+      plural: true,
+      other: false,
+      span,
+      rule: OWN_ID,
+    };
+    return {
+      ok: true,
+      value: [makeClause(OWN_ID, 'opponentsChooseOwnGraveyardCard', { objects }, span)],
+      pos: r.pos,
+    };
+  },
+});
+
+export const REVIVAL_TRANCE_EFFECT_RULES = [
+  EFFECT_OPPONENTS_CHOOSE_GRAVEYARD_CARD,
+  EFFECT_OPPONENTS_CHOOSE_OWN_GRAVEYARD_CARD,
+].map(quietly);

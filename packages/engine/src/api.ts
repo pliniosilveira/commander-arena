@@ -1500,7 +1500,8 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
     }
     case 'declareBlockers': {
       if (action.kind !== 'declareBlockers') return fail('Declare blockers');
-      return answerBlockers(state, seat, action.blocks);
+      // CR 509.1a (Berserker's Frenzy): when another player chooses the blocks, `seat` is that player and the blocks are those of the defender the decision names.
+      return answerBlockers(state, d.defender ?? seat, action.blocks);
     }
     case 'assignDamage': {
       if (action.kind !== 'assignDamage') return fail('Assign combat damage');

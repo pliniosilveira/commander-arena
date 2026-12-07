@@ -348,10 +348,21 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
       lowered.value[0].objects.kind === 'choose' &&
       lowered.value[0].objects.minCardTypes !== undefined;
     // D-412: "If you put a Town card into your hand this way": the clause before it moved cards to the hand.
+    // Chrome Courier (CR 608.2c): "Put one of them into your hand and the other into your graveyard" is one `lookAtTop` taking exactly one card into the hand; the card taken is the first one
+    // `moved` names, which "If you put an artifact card into your hand this way" reads.
+    const takesOne =
+      only?.kind === 'lookAtTop' &&
+      (only.take.to === undefined || only.take.to === 'hand') &&
+      only.take.min === 1 &&
+      only.take.max === 1 &&
+      only.take.all === undefined &&
+      only.take.kinds === undefined &&
+      only.take.alsoHand === undefined;
     ctx.movedToHand =
-      lowered.value.length === 1 &&
-      lowered.value[0]?.kind === 'moveToZone' &&
-      lowered.value[0].to === 'hand';
+      takesOne ||
+      (lowered.value.length === 1 &&
+        lowered.value[0]?.kind === 'moveToZone' &&
+        lowered.value[0].to === 'hand');
   }
   return { ok: true, value: effects, rule: clauses[0]?.rule ?? 'body.sentence' };
 }
@@ -422,10 +433,18 @@ function lowerUnless(sentence: IrSentence, ctx: LowerContext): LowerResult<Effec
     if (!lowered.ok) return lowered;
     cost.push(lowered.value);
   }
+  // Indulgent Tormentor (CR 118.12a): "... or pays 3 life", the other cost the player may pay.
+  const orCost: Cost[] = [];
+  for (const item of test.orCost ?? []) {
+    const lowered = lowerCost(item, { unless: true });
+    if (!lowered.ok) return lowered;
+    orCost.push(lowered.value);
+  }
   const effect: Effect = {
     kind: 'unlessPays',
     player: player.value,
     cost,
+    ...(orCost.length === 0 ? {} : { orCosts: [orCost] }),
     effect: oneEffect(body.value),
     ...(clause.optional ? { optional: true as const } : {}),
     ...(test.repeat === true ? { repeat: true as const } : {}),
@@ -1769,7 +1788,12 @@ function lowerMay(
   ]);
   if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
   if (sentence.condition !== undefined || sentence.instead === true) return refuse(sentence);
-  if (sentence.where !== undefined || next.where !== undefined || next.instead === true) {
+  // Armix, Filigree Thrasher (CR 107.3c, 603.12): "..., where X is ..." of the reflexive ability defines the X its own clauses read (read below), as it does in `lowerDoneReflexive`.
+  if (
+    sentence.where !== undefined ||
+    (next.where !== undefined && !reflexive) ||
+    next.instead === true
+  ) {
     return refuse(next);
   }
   // Barrowgoyf (CR 608.2d): "If you do, you may put a creature card from among them into your hand": the choice of none or one card is the offer of the sentence (`lower.put-from-among`).
@@ -1895,8 +1919,32 @@ function lowerMay(
       rule: sentence.clauses[0]?.rule ?? sentence.rule,
     };
   }
+  const whereAmount = next.where;
+  const defined =
+    whereAmount === undefined
+      ? null
+      : {
+          amount: whereAmount,
+          used: false,
+          lower: () => {
+            const outerWhere = ctx.xIs;
+            ctx.xIs = null;
+            try {
+              return lowerAmount(whereAmount, ctx, 'body.sentence');
+            } finally {
+              ctx.xIs = outerWhere;
+            }
+          },
+        };
+  const outerX = ctx.xIs;
+  if (defined !== null) ctx.xIs = defined;
   const effect = lowerReflexive(next, ctx);
+  ctx.xIs = outerX;
   if (!effect.ok) return effect;
+  if (defined !== null) {
+    if (!defined.used) return refuse(next);
+    ctx.xDefined = true;
+  }
   return {
     ok: true,
     value: [may, effect.value],
@@ -2469,6 +2517,51 @@ function lowerAfterDiscard(
         ifThisWay: sentence.afterDiscard === 'any' ? 'discarded' : 'discardedNonland',
       },
     ],
+    replaceable: false,
+  });
+  return { last: i };
+}
+
+/**
+ * "Draw a card, then each other player may draw a card. Whenever a card is drawn this way, ~ deals 5 damage to target opponent chosen at random from among your opponents." (Explosion of
+ * Riches; CR 603.12, 121.1, 115.1): the engine's `reflexive` ability with `ifThisWay` of `cardsDrawn` and `perThisWay`, one made for each card the instructions before it drew; its targets
+ * are its own. It is the last sentence of the text and follows a `playersMay` that draws. Any other shape is refused, never guessed.
+ */
+function lowerAfterDraw(
+  sentence: IrSentence,
+  sentences: readonly IrSentence[],
+  i: number,
+  steps: Step[],
+  ctx: LowerContext,
+): StepResult {
+  const refused = (needs?: readonly FeatureRef[]): StepResult => ({
+    stopped: needs === undefined ? refuse(sentence) : { ...refuse(sentence), needs },
+  });
+  if (
+    i !== sentences.length - 1 ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.instead === true ||
+    sentence.otherwise === true ||
+    sentence.delayed !== undefined ||
+    sentence.mayBy !== undefined ||
+    sentence.clauses.some((c) => c.optional || c.condition !== undefined)
+  ) {
+    return refused();
+  }
+  const draws = steps
+    .flatMap((s) => s.effects)
+    .some((e) => e.kind === 'playersMay' && e.effect.kind === 'draw');
+  if (!draws) return refused();
+  const blocked = missingFeatures(['effect:reflexive', 'ability:reflexivePerThisWay']);
+  if (blocked.length > 0) return refused(blocked);
+  const effect = lowerReflexive(sentence, ctx);
+  if (!effect.ok) return { stopped: effect };
+  if (effect.value.kind !== 'reflexive') return refused();
+  // Only a random target is read here: a target a player chooses would be asked once for each card drawn.
+  if (!(effect.value.targets ?? []).every((t) => t.random === true)) return refused();
+  steps.push({
+    effects: [{ ...effect.value, ifThisWay: 'cardsDrawn', perThisWay: true }],
     replaceable: false,
   });
   return { last: i };
@@ -3139,6 +3232,7 @@ function countsWhatHappened(
         earlier.verb === 'destroy' && names(earlier.args.objects).every((n) => n === 'creature')
       );
     case 'destroyedNontokenCreatures':
+    case 'destroyedNonartifactCreatures':
     case 'destroyedOwnNontoken':
       // Stage P68 (D-230): "for each nontoken creature you controlled that was destroyed this way": a `destroy` of creatures before it.
       return (
@@ -3166,6 +3260,8 @@ function countsWhatHappened(
       return earlier.verb === 'exile';
     case 'discardedTypeCount':
     // Issue 81 (Occult Epiphany): "for each card type among cards discarded this way": a `discard` before it in the same text.
+    case 'discardedGreatest':
+    // Scythe Specter (CR 202.3, 608.2c): "equal to that mana value" of the greatest card discarded this way: a `discard` before it in the same text.
     case 'discardedMost':
     // Issue 279 (Windfall): "the greatest number of cards a player discarded this way": a `discard` before it in the same text.
     case 'discarded':
@@ -3779,6 +3875,8 @@ function lowerStep(
   // "When you do, if it has four or more quest counters on it, ..." (Earthbender Ascension, CR 603.12, 603.4): the reflexive ability of the counter put before it.
   if (sentence.afterCounters !== undefined)
     return lowerAfterCounters(sentence, sentences, i, steps, ctx);
+  // "Whenever a card is drawn this way, ..." (Explosion of Riches, CR 603.12): one reflexive ability for each card the "may draw" before it drew.
+  if (sentence.afterDraw === true) return lowerAfterDraw(sentence, sentences, i, steps, ctx);
   // "When you reveal a creature card this way, ..." (Yuna's Whistle, CR 603.12): the reflexive ability of the reveal before it.
   if (sentence.afterReveal !== undefined)
     return lowerAfterReveal(sentence, sentences, i, steps, ctx);
@@ -4135,7 +4233,13 @@ function lowerStep(
   if (asked !== null) {
     if (!asked.ok) return stop(asked);
     steps.push({ effects: asked.value, replaceable: false });
-    return { last: asked.last ?? i + 1 };
+    const askedLast = asked.last ?? i + 1;
+    return {
+      last: askedLast,
+      ...(askedLast > i && sentences[askedLast]?.where !== undefined
+        ? { whereRead: true as const }
+        : {}),
+    };
   }
   // "You may shuffle." (stage P63, D-216, CR 608.2d): an offer nothing follows, so nothing asks whether it was done.
   const lone = lowerLoneMay(sentence, ctx);
@@ -4759,6 +4863,7 @@ export function lowerSentences(
     }
   }
   const steps: Step[] = [];
+  ctx.discardTogether = JSON.stringify(sentences).includes('"discardedGreatest":true');
   const unordered = thisWaysAreSupported(sentences, ctx);
   if (unordered !== null) return refuse(unordered);
   let currentX: LowerContext['xIs'] = null;

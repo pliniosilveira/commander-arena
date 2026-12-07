@@ -20,6 +20,10 @@ export type ManaRestriction =
   /** May be spent only on activated abilities. */
   | { readonly kind: 'abilitiesOnly' }
   /**
+   * "This mana can't be spent to cast a nonartifact spell" (CR 106.6; Powerstone): a spell must have one of these card types; any ability and any special action may take it.
+   */
+  | { readonly kind: 'noSpellsWithout'; readonly types: readonly string[] }
+  /**
    * May be spent only on a cost that contains {X} (CR 106.6, 107.3; "Spend this mana only on costs that contain {X}", Elementalist's Palette): the mana cost of a spell or the
    * activation cost of an ability with an {X} in it.
    */
@@ -68,6 +72,8 @@ export type ManaRestriction =
       readonly fromGraveyard?: true;
       /** "Spend this mana only to cast spells you don't own" (Thieving Varmint, CR 106.6, 108.3): the spell's owner is not the player who casts it. Never with `alsoAbilities`. */
       readonly notOwned?: true;
+      /** "Spend this mana only to cast your commander" (Queen's Diamond, CR 106.6, 903.3, 903.8): the spell is a commander of the player casting it. Never with `alsoAbilities`. */
+      readonly commander?: true;
       /**
        * "Spend this mana only to cast colorless spells" (CR 106.6, 105.2c): the spell has no color at all. With `alsoAbilities` (issue 115, Eldrazi Temple: "or activate abilities of
        * colorless Eldrazi"), the permanent whose ability it pays for has no color either.

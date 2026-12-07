@@ -10,7 +10,8 @@
  *   damage, triggers), and the escalation role is asked only when the turn may decide the game;
  * - returns structured output (`output_config.format` with the plan's JSON schema: forced tool choice is refused by
  *   Sonnet 5.5 and Opus 5.5), which the agent checks again on receipt;
- * - puts the static system prompt first, then the game's decklists, each a prompt-cache breakpoint;
+ * - puts the static system prompt first, then the game's decklists, each a prompt-cache breakpoint, then the cards
+ *   the seat has seen so far, as blocks that only grow, with a breakpoint on the last (`cardBlocks`);
  * - asks for the server-side refusal fallback (`fallbacks: "default"`), and reports a refusal that remains;
  * - has a time limit per role and no automatic retry: the agent's own backoff decides when to try again.
  * The key is never logged and is removed from any error message before it leaves this module.
@@ -33,6 +34,7 @@ import {
   parseCheck,
   type TokenUsage,
 } from '@commander-arena/ai';
+import { CARDS_HEADER, type CardBook, learnCards } from './board-text';
 import { abortedUsage } from './prices';
 import {
   CHECKER_SYSTEM,
@@ -237,8 +239,44 @@ export function createClaudeAdvisor(options: ClaudeAdvisorOptions): PlanAdvisor 
     }
   }
 
+  // The card texts each seat's calls have listed, as the blocks they were sent in. A seat has its own (a card in
+  // one Claude seat's hand must not reach another's calls), and the advisor is a game's, so they start empty.
+  const seen = new Map<number, { book: CardBook; blocks: string[] }>();
+
+  /**
+   * The seat's card blocks for a call that shows `summary`: the blocks sent before, unchanged and in order, then one
+   * more for the names this summary shows for the first time; the cache breakpoint is on the last. An earlier call
+   * of the same model cached the same prefix, so it is read at the cache's price and only the new block is written.
+   */
+  function cardBlocks(
+    seat: number,
+    summary: PlanRequest['summary'],
+  ): { system: System; book: CardBook } {
+    let state = seen.get(seat);
+    if (state === undefined) {
+      state = { book: new Map(), blocks: [] };
+      seen.set(seat, state);
+    }
+    const fresh = learnCards(state.book, summary);
+    if (fresh !== null) {
+      state.blocks.push(
+        state.blocks.length === 0 ? `\n\n${CARDS_HEADER}\n${fresh}\n` : `${fresh}\n`,
+      );
+    }
+    const last = state.blocks.length - 1;
+    return {
+      book: state.book,
+      system: state.blocks.map((text, i) => ({
+        type: 'text' as const,
+        text,
+        ...(i === last ? { cache_control: { type: 'ephemeral' as const } } : {}),
+      })),
+    };
+  }
+
   return {
     async plan(request: PlanRequest): Promise<PlanReply> {
+      const cards = cardBlocks(request.seat, request.summary);
       const system: System = [
         { type: 'text', text: PLANNER_SYSTEM, cache_control: { type: 'ephemeral' } },
         {
@@ -246,10 +284,17 @@ export function createClaudeAdvisor(options: ClaudeAdvisorOptions): PlanAdvisor 
           text: decklistsText(request.summary),
           cache_control: { type: 'ephemeral' },
         },
+        ...cards.system,
       ];
       // A simple defensive plan goes to the checker's model (Haiku) with a plan's limits (`defenseTier`).
       const limits = request.role === 'checker' ? 'planner' : request.role;
-      const r = await call(request.role, system, planMessage(request), PLAN_JSON_SCHEMA, limits);
+      const r = await call(
+        request.role,
+        system,
+        planMessage(request, cards.book),
+        PLAN_JSON_SCHEMA,
+        limits,
+      );
       return r.ok ? { ok: true, plan: r.json, model: r.model, usage: r.usage } : r;
     },
     async mulligan(request: MulliganRequest): Promise<MulliganReply> {
@@ -260,10 +305,12 @@ export function createClaudeAdvisor(options: ClaudeAdvisorOptions): PlanAdvisor 
       return r.ok ? { ok: true, answer: r.json, model: r.model, usage: r.usage } : r;
     },
     async check(request: CheckRequest): Promise<CheckReply> {
+      const cards = cardBlocks(request.seat, request.summary);
       const system: System = [
         { type: 'text', text: CHECKER_SYSTEM, cache_control: { type: 'ephemeral' } },
+        ...cards.system,
       ];
-      const r = await call('checker', system, checkMessage(request), CHECK_JSON_SCHEMA);
+      const r = await call('checker', system, checkMessage(request, cards.book), CHECK_JSON_SCHEMA);
       if (!r.ok) return r;
       const verdict = parseCheck(r.json);
       if (verdict === null) {

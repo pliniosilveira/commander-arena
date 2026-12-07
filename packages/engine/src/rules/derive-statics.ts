@@ -304,7 +304,15 @@ interface SpellGrantSource {
   readonly keyword:
     | Extract<
         Keyword,
-        { readonly kind: 'demonstrate' | 'convoke' | 'improvise' | 'cascade' | 'offspring' }
+        {
+          readonly kind:
+            | 'demonstrate'
+            | 'convoke'
+            | 'improvise'
+            | 'cascade'
+            | 'offspring'
+            | 'replicate';
+        }
       >
     | { readonly kind: 'replicateAtManaCost' };
   readonly condition?: Condition;
@@ -317,6 +325,8 @@ export interface EncoreGrantSource {
   readonly what: ObjectFilter;
   /** `grantUnearthToGraveyardCards` (CR 702.84a): the fixed cost of the Unearth it gives; left out for Encore. */
   readonly unearth?: readonly Cost[];
+  /** `grantEncoreToGraveyardCards` with `cost: 'manaCost'` (CR 702.141a): the encore cost is the card's mana cost. */
+  readonly fromManaCost?: true;
 }
 
 /** A static ability of a permanent that stops the legend rule applying to the permanents `what` names (`legendRuleDoesntApply`, CR 704.5j). */
@@ -700,7 +710,11 @@ function encoreGrantsOf(object: GameObject, abilities: readonly Ability[]): Enco
   const out: EncoreGrantSource[] = [];
   for (const a of abilities) {
     if (a.kind === 'static' && a.static.kind === 'grantEncoreToGraveyardCards') {
-      out.push({ object, what: a.static.what });
+      out.push({
+        object,
+        what: a.static.what,
+        ...(a.static.cost === 'manaCost' ? { fromManaCost: true as const } : {}),
+      });
     }
     if (a.kind === 'static' && a.static.kind === 'grantUnearthToGraveyardCards') {
       out.push({ object, what: a.static.what, unearth: a.static.cost });
@@ -1407,6 +1421,24 @@ function graveyardGrantsOn(state: GameState, target: GameObject, base: StaticBas
     if (source.unearth !== undefined) {
       grants.push({
         ability: { kind: 'keyword', keyword: { kind: 'unearth', cost: source.unearth } },
+        timestamp: source.object.timestamp,
+      });
+      continue;
+    }
+    // "Its encore cost is equal to its mana cost" (Wire Surgeons, CR 702.141a, 118.9): the symbols of the card's mana cost, an {X} counting as 0 (CR 202.3); no mana cost, no Encore (CR 118.6).
+    if (source.fromManaCost === true) {
+      const symbols = (base.manaCost ?? []).filter((s) => s !== 'X');
+      if (base.manaCost === undefined || base.manaCost === null || base.manaCost.length === 0) {
+        continue;
+      }
+      grants.push({
+        ability: {
+          kind: 'keyword',
+          keyword: {
+            kind: 'encore',
+            cost: [{ kind: 'mana', symbols: symbols.length === 0 ? ['0'] : symbols }],
+          },
+        },
         timestamp: source.object.timestamp,
       });
       continue;

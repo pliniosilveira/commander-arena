@@ -35,7 +35,7 @@ import type {
   Supertype,
 } from '../characteristics';
 import type { CardId, ObjectId, SeatId } from '../ids';
-import type { ManaColor, ManaObject } from '../mana/types';
+import type { ManaColor, ManaObject, ManaRestriction } from '../mana/types';
 import type { RngState } from '../rng/types';
 import type { ChosenTarget } from './chosen';
 import type { AttackTarget } from './combat-types';
@@ -302,6 +302,11 @@ export interface GameObject {
    * permanent that leaves and returns is a new object with none. Absent otherwise.
    */
   readonly putWith?: ObjectId;
+  /**
+   * The permanent or spell whose `assimilate` effect assimilated this permanent (CR 607.2a: "the Borg assimilated with this Saga"; assimilate is in no CR text this repository has): its object id as it was, read by the
+   * `assimilatedWithThis` reference, also after that source has left. It is this object's own: a permanent that leaves and returns is a new object with none. Absent otherwise.
+   */
+  readonly assimilatedBy?: ObjectId;
   /**
    * Present on a card in exile that a Hideaway ability exiled face down (CR 702.75a, D-145): the permanent whose ability exiled it, whose
    * controller may look at it for as long as that permanent is still on the battlefield as the same object (nobody may when it left). It is
@@ -1468,7 +1473,7 @@ export type Instruction =
    */
   | {
       readonly kind: 'choosePlayer';
-      readonly among: 'mostLife' | 'opponent';
+      readonly among: 'mostLife' | 'opponent' | 'player';
       /** "Choose an opponent at random": picked by the seeded generator, nobody asked. */
       readonly random?: true;
       /** "Secretly choose an opponent": the answer is kept on the source permanent (`GameObject.secretChoice`), not logged, and read by nothing else. */
@@ -1884,6 +1889,8 @@ export type Instruction =
       readonly filter: ObjectFilter;
       readonly count: number;
       readonly to: 'hand' | 'graveyard' | 'library' | 'battlefield' | 'exile' | 'command';
+      /** `eachOpponentChoosesGraveyardCard` with `own`: the cards are in the graveyard of whoever chooses (`seat`), not in one fixed graveyard. */
+      readonly ownGraveyard?: true;
       /** The player who chooses among the cards they own (`exileOwnGraveyardCard`, D-231): the controller of the effect when left out. */
       readonly seat?: SeatId;
       /**
@@ -2048,6 +2055,8 @@ export type Instruction =
       readonly chosen: readonly ObjectId[] | null;
       /** The controller chose (Tectonic Giant) and `moved` names the card chosen afterwards, not the others. */
       readonly keepChosen?: true;
+      /** The cards are in libraries, revealed (Gift of Perfection), not in exile. */
+      readonly zone?: 'library';
     }
   /**
    * "Exile the top four cards of your library in a face-down pile, then exile the top four cards in a face-up pile. An opponent chooses one of those piles. Put that pile into
@@ -2185,6 +2194,10 @@ export type Instruction =
        * with more colors listed, is asked again for the second, and so on, the last color taking what is left.
        */
       readonly manaSplit?: readonly ManaColor[];
+      /** `addManaCombination.spendOnly` (Klauth, CR 106.6): the restriction the mana of the combination carries. */
+      readonly restriction?: ManaRestriction;
+      /** `addManaCombination.staysUntilEndOfTurn` (Klauth, CR 500.5): the mana does not empty as steps and phases end. */
+      readonly stays?: true;
     }
   /**
    * "Behold a Dragon" (`behold`, CR 701.4, D-151): `seat` chooses a card in their hand or a permanent they control that `filter` matches
@@ -2382,6 +2395,8 @@ export type Instruction =
       readonly kind: 'unlessPays';
       readonly seat: SeatId;
       readonly cost: readonly Cost[];
+      /** The other costs the payer may pay instead of `cost`, asked in turn when they do not pay the one before (`Effect` `unlessPays`, `orCosts`). */
+      readonly orCosts?: readonly (readonly Cost[])[];
       readonly stage: 'ask' | 'discard' | 'blight' | 'sacrifice' | 'putExile' | 'pay';
       readonly effect: Effect;
       /**
@@ -2675,6 +2690,8 @@ export type Instruction =
       readonly attachTo?: ObjectId;
       /** The permanent it becomes remembers it was put onto the battlefield with this permanent (`moveToZone.putWithSource`, `GameObject.putWith`). */
       readonly putWith?: ObjectId;
+      /** `assimilate` (`GameObject.assimilatedBy`): the source whose effect assimilates the card; the permanent it becomes remembers it. */
+      readonly assimilatedBy?: ObjectId;
       /** The card exiled is returned to the battlefield when this permanent leaves it (`exile.until`, CR 610.3): an `ExileReturn` is recorded. */
       readonly untilLeaves?: ObjectId;
       /** "Until an opponent becomes the monarch" (D-231, CR 610.3): the permanent whose ability exiled the card; the card comes back when an opponent of its controller becomes the monarch. */
@@ -2824,6 +2841,11 @@ export interface ResolutionContext {
    */
   readonly milledCards?: readonly ObjectId[];
   /**
+   * Every card the `revealUntil` effects of this resolution revealed, the cards found included, each as the object it is in its library (Gift of Perfection: "the other cards they revealed this way"
+   * go on the bottom, CR 701.20a, 608.2c); read by `bottomRevealed`, which moves the ones still in a library. Left out until one is revealed.
+   */
+  readonly revealedCards?: readonly ObjectId[];
+  /**
    * Every token the `createToken` effects of this resolution made so far, in the order made (CR 111.2, 400.7j), which `forEachCreatedToken` goes through ("For each of those tokens, ...";
    * `lastMoved` holds only the tokens of the latest effect). Absent until a token was made.
    */
@@ -2937,6 +2959,8 @@ export interface ThisWayCounts {
   readonly destroyedOwnNontoken?: number;
   /** The nontoken creatures a `destroy` destroyed, whoever controlled them (CR 701.8, 608.2h: "for each nontoken creature destroyed this way"). */
   readonly destroyedNontokenCreatures?: number;
+  /** The nonartifact creatures a `destroy` destroyed, tokens included, as they were as they were destroyed (CR 701.8, 608.2h: "the number of nonartifact creatures destroyed this way"). */
+  readonly destroyedNonartifactCreatures?: number;
   /** The total mana value of the permanents a `destroy` destroyed, each as it last existed on the battlefield (CR 202.3, 608.2h): "the total mana value of permanents destroyed this way". */
   readonly destroyedValue?: number;
   readonly playersDrew?: number;
@@ -2974,6 +2998,10 @@ export interface ThisWayCounts {
   readonly discardedInstantOrSorcery?: number;
   /** The most cards one player discarded to a `discard` effect of this resolution (issue 279: "draws cards equal to the greatest number of cards a player discarded this way"). */
   readonly discardedMost?: number;
+  /** The greatest mana value of a card discarded by a `discard` effect of this resolution, each read in the hand (Scythe Specter: "the greatest mana value among cards discarded this way", CR 202.3); left out until a card is discarded. */
+  readonly discardedGreatest?: number;
+  /** The greatest mana value of the cards each player discarded, by seat (Scythe Specter: "each player who discarded a card with the greatest mana value ..."); left out until a card is discarded. */
+  readonly discardedGreatestBy?: Readonly<Record<number, number>>;
   /** The damage dealt by `dealDamage` effects, after prevention, for "equal to the damage dealt this way" (issue 159). */
   readonly damageDealt?: number;
   /** The excess damage (CR 120.10) `dealDamage` effects dealt to creatures and planeswalkers, for "the amount of excess damage dealt to that creature this way" (issue 144). */
@@ -3193,7 +3221,7 @@ export type ContinuousChange =
       readonly seat: SeatId;
       readonly spells: ObjectFilter;
       readonly lessGeneric: number;
-      readonly grants?: 'storm' | 'cascade';
+      readonly grants?: 'storm' | 'cascade' | 'undaunted';
       /** "Can be cast as though it had flash" (Progenitor's Icon, CR 601.3b): the spell may be cast at the timing of an instant (`rules/legality.ts`). */
       readonly flash?: true;
       /** What the source of the effect had chosen as the effect was made, for `chosenType` in `spells` (CR 607.2d). */
@@ -3586,6 +3614,11 @@ export type EffectEnd =
  * players ("whose controller was dealt combat damage by this creature this turn").
  */
 export interface TurnLog {
+  /**
+   * The player who declares the blockers this turn (Berserker's Frenzy, `controlBlocks`, CR 509.1): they answer the declare blockers decision of every defending player, the latest effect
+   * deciding. Absent unless an effect set it, so the state of a game without one hashes as before. The turn log starts afresh each turn, which ends the effect.
+   */
+  readonly blocksChosenBy?: SeatId;
   /** The permanents whose "once during each of your turns, you may ... from your graveyard" has been used this turn (D-232, `playFromGraveyardOnceEachTurn`). */
   readonly graveyardPlays?: readonly ObjectId[];
   /** The permanents whose `playFromLinkedExile` permission of the player whose turn it is (`turnPlayer`, Share the Spoils) has been used this turn: one land or spell for each (CR 305.1, 601.2a). */

@@ -513,9 +513,10 @@ function occurrences(
       // CR 120.2b, 603.2c (D-333): one occurrence for each source and each player it damages. Damage that was prevented entirely, or is 0, has no
       // `damageDealt` event (CR 603.2g); the controller of the source is read as it is or as it last was (CR 113.7a).
       return event.kind === 'damageDealt' &&
-        !event.combat &&
+        (!event.combat || trigger.anyDamage === true) &&
         event.to.kind === 'player' &&
-        event.amount > 0
+        event.amount > 0 &&
+        event.amount >= (trigger.atLeast ?? 0)
         ? [
             {
               subject: event.source,
@@ -615,6 +616,11 @@ function occurrences(
     case 'rollsHighest':
       // CR 706.1a, 706.2 (Galadriel group 3): a die rolled whose natural result is the highest its sides allow (the engine has no modifier of a roll, so the result is natural).
       return event.kind === 'dieRolled' && event.result === event.sides
+        ? [{ subject: null, seat: event.seat, player: event.seat }]
+        : [];
+    case 'rollsDice':
+      // CR 706.1, 603.2 (Vrondiss): one occurrence for a roll of one or more dice, whatever the number of dice (`diceRolled`; ignored dice, CR 706.6, are not in it).
+      return event.kind === 'diceRolled'
         ? [{ subject: null, seat: event.seat, player: event.seat }]
         : [];
     case 'winsCoinFlip':
@@ -1276,6 +1282,7 @@ function matches(
     case 'scries':
     case 'surveils':
     case 'rollsHighest':
+    case 'rollsDice':
     case 'winsCoinFlip':
     case 'winsClash':
     case 'losesGame':
@@ -1553,6 +1560,11 @@ function matches(
         const chosenSeat = chosenOf(state, candidate.id)?.player;
         if (chosenSeat === undefined || occ.seat !== chosenSeat) return false;
       }
+      // CR 303.4m, 603.2 (Maddening Hex): "Whenever enchanted player casts a spell": the player this Aura is attached to; attached to no player, no trigger.
+      if (trigger.by === 'enchantedPlayer') {
+        if (candidate.attachedToPlayer === undefined || occ.seat !== candidate.attachedToPlayer)
+          return false;
+      }
       // D-229: "their second spell each turn": the caster's nth spell of the turn.
       if (trigger.nth !== undefined && occ.nth !== trigger.nth) return false;
       // CR 601.2i, 603.2: "your first instant or sorcery spell each turn": no other spell of those card types was cast by the caster before it this turn (this one is in the log).
@@ -1735,6 +1747,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'scried':
     case 'surveiled':
     case 'dieRolled': // CR 706.2 (Galadriel group 3): "whenever you roll a die's highest natural result"
+    case 'diceRolled': // CR 706.1 (Vrondiss): "whenever you roll one or more dice"
     case 'coinFlipped': // CR 705.2 (Setzer): "whenever you win a coin flip"
     case 'clashWon': // CR 701.30d (Marvo, Deep Operative): "whenever you win a clash"
     case 'playerLost': // CR 104.3 (Share the Spoils): "whenever an opponent loses the game"

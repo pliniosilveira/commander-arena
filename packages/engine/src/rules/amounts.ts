@@ -61,6 +61,7 @@ type StateAmount = Extract<
       | 'cardsStillExiled'
       | 'cardsDrawnThisTurn'
       | 'creaturesAttackedThisTurn'
+      | 'opponentsAttackedThisTurn'
       | 'energyPaidOrLostThisTurn'
       | 'experienceCounters'
       | 'energyCounters'
@@ -132,6 +133,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'cardsStillExiled' ||
     amount.kind === 'cardsDrawnThisTurn' ||
     amount.kind === 'creaturesAttackedThisTurn' ||
+    amount.kind === 'opponentsAttackedThisTurn' ||
     amount.kind === 'energyPaidOrLostThisTurn' ||
     amount.kind === 'experienceCounters' ||
     amount.kind === 'energyCounters' ||
@@ -695,12 +697,15 @@ export function stateAmountOf(
     }
     case 'greatestAmongSacrificed': {
       // CR 701.21a, 608.2h, 113.7a: the stat each permanent sacrificed earlier in this resolution had as it last existed; CR 107.1b: not below 0.
+      // "The total power of the creatures sacrificed this way" (Reign of the Pit) adds them, a negative power as it is; the sum is not below 0 either.
       let best = 0;
+      let sum = 0;
       for (const id of ctx.sacrificed ?? []) {
         const known = state.lki[id]?.[amount.stat] ?? statOf(state, id, amount.stat) ?? 0;
         best = Math.max(best, known);
+        sum += known;
       }
-      return best;
+      return amount.total === true ? Math.max(0, sum) : best;
     }
     case 'cardTypesAmong':
       return cardTypesAmongOf(state, amount.filter, ctx);
@@ -790,6 +795,18 @@ export function stateAmountOf(
     case 'creaturesAttackedThisTurn':
       // CR 508.1 (Rowdy Research): the different creatures any player declared as attackers this turn; the turn log keeps the ones that have since left the battlefield.
       return new Set(state.turnLog.attackedWith.map((a) => a.object)).size;
+    case 'opponentsAttackedThisTurn': {
+      // CR 508.1b, 508.6 (Korok, Liberated Rage): the different players other than the controller that creatures the controller declared as attackers attacked as players this turn.
+      // An attack on a planeswalker or a battle never enters `attackedPlayers`; a player that left the game stays counted (Scryfall ruling of 2026-10-07).
+      const mine = new Set(
+        state.turnLog.attackedWith.filter((a) => a.seat === ctx.controller).map((a) => a.object),
+      );
+      return new Set(
+        state.turnLog.attackedPlayers
+          .filter((a) => mine.has(a.attacker) && a.player !== ctx.controller)
+          .map((a) => a.player),
+      ).size;
+    }
     case 'energyPaidOrLostThisTurn':
       // CR 107.14 (Blaster Hulk): the energy the controller of the effect paid or lost this turn (`TurnLog.energyPaidOrLost`, `rules/energy.ts`).
       return energyPaidOrLostThisTurn(state, ctx.controller);

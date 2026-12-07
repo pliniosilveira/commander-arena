@@ -18,6 +18,7 @@ import { SYNTHETIC_AMOUNT_LIST } from './synthetic-amounts';
 import { SYNTHETIC_ANGELS_SHAPES_LIST } from './synthetic-angels-shapes';
 import { SYNTHETIC_ANGELS_STATICS_LIST } from './synthetic-angels-statics';
 import { SYNTHETIC_ASCEND_LIST } from './synthetic-ascend';
+import { SYNTHETIC_ASSIMILATE_LIST } from './synthetic-assimilate';
 import { SYNTHETIC_ATTACHMENT_LIST } from './synthetic-attachments';
 import { SYNTHETIC_ATTACK_BATCH_LIST } from './synthetic-attack-batch';
 import { SYNTHETIC_ATTACK_LIMIT_LIST } from './synthetic-attack-limits';
@@ -50,6 +51,7 @@ import { SYNTHETIC_COUNCIL_LIST } from './synthetic-council';
 import { SYNTHETIC_COUNTER_DOUBLING_LIST } from './synthetic-counter-doubling';
 import { SYNTHETIC_COUNTERS_PLUS_LIST } from './synthetic-counters-plus';
 import { SYNTHETIC_CROSS_ZONE_LIST } from './synthetic-cross-zone';
+import { SYNTHETIC_CRUCIBLE_G4_LIST } from './synthetic-crucible-g4';
 import { SYNTHETIC_CURSE_LIST } from './synthetic-curse';
 import { SYNTHETIC_D1_LIST } from './synthetic-d1';
 import { SYNTHETIC_DAMAGE_BONUS_LIST } from './synthetic-damage-bonus';
@@ -127,6 +129,7 @@ import { SYNTHETIC_HASHATON_G8_LIST } from './synthetic-hashaton-g8';
 import { SYNTHETIC_HASHATON_G9_LIST } from './synthetic-hashaton-g9';
 import { SYNTHETIC_HASHATON_G10_LIST } from './synthetic-hashaton-g10';
 import { SYNTHETIC_HASHATON_GROUP_4_LIST } from './synthetic-hashaton-group-4';
+import { SYNTHETIC_HATE_MIRAGE_LIST } from './synthetic-hate-mirage';
 import { SYNTHETIC_HOFRI_LIST } from './synthetic-hofri';
 import { SYNTHETIC_HOSTS_MISC_LIST } from './synthetic-hosts-misc';
 import { SYNTHETIC_HULK_SEARCH_LIST } from './synthetic-hulk-search';
@@ -257,6 +260,7 @@ import { SYNTHETIC_VEHICLE_LIST } from './synthetic-vehicles';
 import { SYNTHETIC_VOTE_LIST } from './synthetic-vote';
 import { SYNTHETIC_VRASKA_LIST } from './synthetic-vraska';
 import { SYNTHETIC_WARD_LIST } from './synthetic-ward';
+import { SYNTHETIC_WILDFIRE_DEVILS_LIST } from './synthetic-wildfire-devils';
 import { SYNTHETIC_X_LIST } from './synthetic-x';
 import { SYNTHETIC_YAROK_LIST } from './synthetic-yarok';
 
@@ -522,6 +526,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_COMMANDER_TRIGGER_LIST,
   ...SYNTHETIC_COUNTER_DOUBLING_LIST,
   ...SYNTHETIC_REMOVE_COUNTERS_MANA_LIST,
+  ...SYNTHETIC_CRUCIBLE_G4_LIST,
   ...SYNTHETIC_MANA_RESTRICTED_LIST,
   ...SYNTHETIC_MANA_NOT_GENERIC_LIST,
   ...SYNTHETIC_MANA_TURN_UP_LIST,
@@ -590,6 +595,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_HYLDA_G3_LIST,
   ...SYNTHETIC_UNTIL_LEAVES_LIST,
   ...SYNTHETIC_DESTROY_PER_OPPONENT_LIST,
+  ...SYNTHETIC_ASSIMILATE_LIST,
   ...SYNTHETIC_HOFRI_LIST,
   ...SYNTHETIC_ETERNAL_MIGHT_LIST,
   ...SYNTHETIC_JESKAI_FLASHBACK_LIST,
@@ -689,6 +695,8 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_HASHATON_G2_LIST,
   ...SYNTHETIC_BLIGHT_CURSE_LIST,
   ...SYNTHETIC_TROYAN_G4_LIST,
+  ...SYNTHETIC_HATE_MIRAGE_LIST,
+  ...SYNTHETIC_WILDFIRE_DEVILS_LIST,
   ...SYNTHETIC_PRISMARI_G1_LIST,
   ...SYNTHETIC_PRISMARI_G2_LIST,
   ...SYNTHETIC_PRISMARI_G3_LIST,

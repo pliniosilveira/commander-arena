@@ -78,8 +78,14 @@ export function isSpellOffspringStatic(effect: IrStaticEffect): effect is SpellO
   return effect.kind === 'spellOffspring';
 }
 
+type SpellReplicate = Extract<IrStaticEffect, { kind: 'spellReplicate' }>;
+
+export function isSpellReplicateStatic(effect: IrStaticEffect): effect is SpellReplicate {
+  return effect.kind === 'spellReplicate';
+}
+
 /**
- * "Creature spells you cast gain offspring {2} as you cast them." (CR 702.175a, 601.2b, 613.1f): the engine's `grantKeywordToSpells` of an `offspring` keyword with the cost, a static
+ * "Creature spells you cast gain offspring {2} as you cast them." (CR 702.175a, 601.2b, 613.1f) and "Artifact spells you cast have replicate {2}{U}." (CR 702.56a): the engine's `grantKeywordToSpells` of an `offspring` or `replicate` keyword with the cost, a static
  * ability of a permanent that gives the spells of its controller a filter names an offspring cost as they are cast. The statement has one effect and no condition of its own.
  */
 export function lowerSpellOffspringStatic(ability: Static): LowerResult<readonly Ability[]> {
@@ -93,7 +99,7 @@ export function lowerSpellOffspringStatic(ability: Static): LowerResult<readonly
   });
   if (
     effect === undefined ||
-    !isSpellOffspringStatic(effect) ||
+    !(isSpellOffspringStatic(effect) || isSpellReplicateStatic(effect)) ||
     more.length > 0 ||
     statement.subject.det !== 'each' ||
     statement.subject.filter.controller !== 'you' ||
@@ -106,7 +112,7 @@ export function lowerSpellOffspringStatic(ability: Static): LowerResult<readonly
   const blocked = missingFeatures([
     'ability:static',
     'static:grantKeywordToSpells',
-    'keyword:offspring',
+    `keyword:${effect.kind === 'spellOffspring' ? 'offspring' : 'replicate'}`,
     'cost:mana',
   ]);
   if (blocked.length > 0) return fail(blocked);
@@ -122,7 +128,10 @@ export function lowerSpellOffspringStatic(ability: Static): LowerResult<readonly
         static: {
           kind: 'grantKeywordToSpells',
           what: what.value,
-          keyword: { kind: 'offspring', cost: [cost.value] },
+          keyword: {
+            kind: effect.kind === 'spellOffspring' ? 'offspring' : 'replicate',
+            cost: [cost.value],
+          },
         },
       },
     ],

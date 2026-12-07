@@ -8,11 +8,14 @@ import { quantity } from '../amount/index';
 import { defineRule, family, quietly, spanned } from '../registry';
 import { replacement } from './shared';
 
+/** The kind of counter: +1/+1 or a one-word kind ("charge"); "counters" alone, -1/-1 and kinds of two words are not read. */
+const COUNTER_KIND = /(?:\+1\/\+1|[a-z]+)(?= counters)/iu;
+
 /**
  * `replacement.counters-plus`: "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead.", with
  * "another creature you control", "a permanent you control" (then "on that permanent instead") or "an artifact or creature you control" (CR 614.1a, 122.6: every putting
  * of +1/+1 counters on a permanent of the controller that the phrase names, by an effect or as the permanent enters, is more by that number). The permanents are the
- * controller's own. Not read: another kind of counter ("charge counters", "counters" alone), another player's permanents ("an opponent controls"), a group ("creatures you
+ * controller's own. Not read: "counters" alone, a kind that differs between the two mentions, another player's permanents ("an opponent controls"), a group ("creatures you
  * control"), "twice that many", another number format ("plus X"), "plus zero", a missing "instead", a missing period, a condition, or more after the sentence.
  */
 export const REPLACEMENT_COUNTERS_PLUS = defineRule<IrAbility>({
@@ -31,11 +34,12 @@ export const REPLACEMENT_COUNTERS_PLUS = defineRule<IrAbility>({
     'If one or more +1/+1 counters would be put on a permanent you control, that many plus one +1/+1 counters are put on that permanent instead.',
     'If one or more +1/+1 counters would be put on an artifact or creature you control, that many plus one +1/+1 counters are put on it instead.',
     'If one or more +1/+1 counters would be put on a creature you control, that many plus two +1/+1 counters are put on it instead.',
+    'If one or more charge counters would be put on an artifact you control, that many plus one charge counters are put on it instead.',
   ],
   rejects: [
     'If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead',
     'If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it.',
-    'If one or more charge counters would be put on a creature you control, that many plus one charge counters are put on it instead.',
+    'If one or more charge counters would be put on an artifact you control, that many plus one +1/+1 counters are put on it instead.',
     'If one or more counters would be put on a creature you control, that many plus one counters are put on it instead.',
     'If one or more +1/+1 counters would be put on a creature an opponent controls, that many plus one +1/+1 counters are put on it instead.',
     'If one or more +1/+1 counters would be put on a creature, that many plus one +1/+1 counters are put on it instead.',
@@ -51,26 +55,39 @@ export const REPLACEMENT_COUNTERS_PLUS = defineRule<IrAbility>({
   parse: (ctx, pos) => {
     const id = 'replacement.counters-plus';
     const r = sequence(
-      literal('if one or more +1/+1 counters would be put on '),
+      literal('if one or more '),
+      pattern(COUNTER_KIND),
+      literal(' counters would be put on '),
       quiet(family<IrNoun>('noun', { only: ['noun.a-permanent'] })),
       literal(', that many plus '),
       spanned(satisfy(quantity, (n) => n >= 1)),
-      literal(' +1/+1 counters are put on '),
+      literal(' '),
+      pattern(COUNTER_KIND),
+      literal(' counters are put on '),
       pattern(/(?:it|that permanent)(?![\p{L}\p{N}])/iu),
       pattern(/ instead(?![\p{L}\p{N}])/iu),
       literal('.'),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [, what, , extra] = r.value;
-    // The permanents are the controller's own and one at a time: "a creature you control", not "a creature" or a count.
-    if (what.filter.controller !== 'you' || what.count !== undefined || what.plural) {
+    const [, kind, , what, , extra, , again] = r.value;
+    // The permanents are the controller's own and one at a time: "a creature you control", not "a creature" or a count. Both mentions name the same kind.
+    if (
+      what.filter.controller !== 'you' ||
+      what.count !== undefined ||
+      what.plural ||
+      kind[0].toLowerCase() !== again[0].toLowerCase()
+    ) {
       return fail(ctx, pos);
     }
     const span = { start: pos, end: r.pos };
     const event: IrClause = {
       kind: 'clause',
       verb: 'countersPlus',
-      args: { what, amount: { kind: 'number', value: extra.value, span: extra.span } },
+      args: {
+        what,
+        counter: { kind: 'counterSpec', name: kind[0].toLowerCase(), span, rule: id },
+        amount: { kind: 'number', value: extra.value, span: extra.span },
+      },
       optional: false,
       span,
       rule: id,

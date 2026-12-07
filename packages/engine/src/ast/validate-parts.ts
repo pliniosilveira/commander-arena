@@ -176,6 +176,8 @@ export interface Scope {
    * reference `sacrificed` has a permanent to read (D-177).
    */
   readonly sacrificedEarlier?: boolean;
+  /** True after a `revealUntil` effect in the same sequence: `bottomRevealed` has revealed cards to put on the bottom (Gift of Perfection). */
+  readonly revealedEarlier?: boolean;
   /** True after a `chooseNumber` effect in the same sequence: `powerAtLeastChosenNumber` has a number to read (Expel the Interlopers). */
   readonly chosenNumber?: boolean;
   /** True after a `chooseCommanderValue` effect in the same sequence: the amount `chosenValue` has a value to read (Stinging Study). */
@@ -1336,11 +1338,31 @@ export function declareTargets(
   chosenByOpponentAllowed = false,
   /** Mogg Assassin (CR 602.2b): only the slot of an activated ability can be chosen by the controller of an earlier slot's target. */
   controllerChoiceAllowed = false,
+  /** Explosion of Riches (CR 115.1, 603.3d): only the one player slot of a reflexive ability can be filled at random as the ability goes on the stack. */
+  randomAllowed = false,
 ): Map<string, TargetKind> {
   const declared = new Map<string, TargetKind>();
   if (specs === undefined) return declared;
   specs.forEach((spec, i) => {
     const p = `${path}[${i}]`;
+    if (spec.random !== undefined) {
+      if (
+        spec.random !== true ||
+        !randomAllowed ||
+        specs.length !== 1 ||
+        spec.what?.kind !== 'player' ||
+        spec.what.filter !== 'opponent' ||
+        spec.min !== undefined ||
+        spec.max !== undefined ||
+        spec.chosenBy !== undefined
+      ) {
+        issue(
+          out,
+          `${p}.random`,
+          'random is true, for the one "target opponent" slot of a reflexive ability, with no min or max',
+        );
+      }
+    }
     if (spec.chosenBy !== undefined) {
       if (
         (spec.chosenBy !== 'triggerPlayer' && spec.chosenBy !== 'opponent') ||
@@ -2130,6 +2152,14 @@ export function checkRef(
         issue(out, path, "'putWithThis' is only valid in abilities of a permanent");
       }
       break;
+    case 'assimilatedWithThis':
+      // CR 607.2a (`assimilate`): "the Borg assimilated with this Saga", what an ability of this permanent assimilated: the permanent's own, so an ability's.
+      if (scope.owner === 'spell') {
+        issue(out, path, "'assimilatedWithThis' is only valid in abilities of a permanent");
+      }
+      if (expect === 'player')
+        issue(out, path, "'assimilatedWithThis' is a permanent, not a player");
+      break;
     case 'linkedExile':
       // D-145: "the exiled card" of a linked ability: the permanent's own, so an ability's (the face needs the ability that exiles it).
       if (scope.owner === 'spell') {
@@ -2467,6 +2497,10 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
           "'discardedThisWay' needs a discard effect before it in the same sequence",
         );
       }
+      // CR 202.3 (Scythe Specter): the greatest mana value is among cards, which a discarded hand with no card does not give.
+      if (sel.greatest !== undefined && (sel.greatest !== true || sel.hand === true)) {
+        issue(out, `${path}.greatest`, "'greatest' is true and does not go with 'hand'");
+      }
       // CR 101.4, 102.2 (Snort): `of` names the group the players are of.
       if (
         sel.of !== undefined &&
@@ -2703,6 +2737,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   destroyed: 'a destroy effect',
   destroyedOwnNontoken: 'a destroy effect',
   destroyedNontokenCreatures: 'a destroy effect',
+  destroyedNonartifactCreatures: 'a destroy effect',
   destroyedValue: 'a destroy effect',
   exiledNonland: 'an exileOwnGraveyardCard effect',
   returned: 'a moveToZone effect that chooses cards of a graveyard',
@@ -2722,6 +2757,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   countersPut: 'an addCounters effect',
   discardedInstantOrSorcery: 'a discard effect',
   discardedMost: 'a discard effect',
+  discardedGreatest: 'a discard effect',
   damageDealt: 'a dealDamage effect',
   excessDamageDealt: 'a dealDamage effect',
   countersRemoved: 'a removeAllCounters, removeChosenCounters or removeCounters effect',
@@ -2749,6 +2785,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
       'destroyed',
       'destroyedOwnNontoken',
       'destroyedNontokenCreatures',
+      'destroyedNonartifactCreatures',
       'destroyedValue',
       'destroyedCreaturesOfAffected',
     ];
@@ -2774,6 +2811,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
       'discardedValue',
       'discardedInstantOrSorcery',
       'discardedMost',
+      'discardedGreatest',
       'discardedTypeCount',
       'landCardsToGraveyard',
     ];
@@ -2912,6 +2950,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'opponentCount':
     case 'opponentsAttackedThisCombat':
     case 'creaturesAttackedThisTurn':
+    case 'opponentsAttackedThisTurn':
     case 'energyPaidOrLostThisTurn':
     case 'lifeGainedThisTurn':
     case 'controllerLifeLostThisTurn':
@@ -3631,6 +3670,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
     case 'opponentCount':
     case 'opponentsAttackedThisCombat':
     case 'creaturesAttackedThisTurn':
+    case 'opponentsAttackedThisTurn':
     case 'energyPaidOrLostThisTurn':
       break;
     case 'damageToThisThisTurn':
@@ -5049,9 +5089,11 @@ export function checkCondition(
     case 'descendedThisTurn':
     case 'playedLandThisTurn':
     case 'yourMainPhase':
+    case 'beforeBlockers':
     case 'yourTurn':
     case 'opponentsEndStep':
     case 'yourUpkeep':
+    case 'endOfCombatStep':
       // D-187, D-206: no parameters.
       break;
     case 'sacrificedThisTurn':
@@ -5555,12 +5597,13 @@ export function checkCondition(
         `${c.kind} reads the vote earlier in the same resolution: it is only valid in a conditional effect after a vote of the same sequence`,
       );
       break;
+    case 'dieResultAbove':
     case 'dieResult':
       // D-271, CR 706.2: the result of a die is read in the `conditional` effect after the roll (`checkEffectCondition`), nowhere else.
       issue(
         out,
         path,
-        'dieResult reads the die rolled earlier in the same resolution: it is only valid in a conditional effect after a rollDie of the same sequence',
+        `${c.kind} reads the die rolled earlier in the same resolution: it is only valid in a conditional effect after a rollDie of the same sequence`,
       );
       break;
     case 'thisAttackedThisTurn':
@@ -5721,6 +5764,8 @@ function movesObjects(e: Effect): boolean {
     e?.kind === 'createToken' ||
     // D-639: the tokens `createCopies` and `populate` made are "they" / "it" / "those tokens" ("Exile those tokens at the beginning of the next end step").
     e?.kind === 'createCopies' ||
+    // Wildfire Devils (CR 701.13): the card a player exiled from their graveyard is "that card" (`copyCardAndCast` of `moved`).
+    e?.kind === 'exileOwnGraveyardCard' ||
     e?.kind === 'populate' ||
     // CR 701.47a (Grishnákh): the Army an `amass` chose is "the amassed Army" of the reflexive ability that follows it.
     e?.kind === 'amass' ||
@@ -5750,6 +5795,8 @@ function movesObjects(e: Effect): boolean {
     // D-660, D-661, D-663: the cards exiled by `exileUntilFound`, `exileTopAnyNumber` and `exilePiles` are "the cards exiled this way" (`opponentChoosesCard` keeps the others).
     e?.kind === 'exileUntilFound' ||
     e?.kind === 'opponentChoosesCard' ||
+    // The objects `assimilate` assimilated are "it" ("Assimilate that card. ...").
+    e?.kind === 'assimilate' ||
     e?.kind === 'handCards' ||
     e?.kind === 'exileTopAnyNumber' ||
     e?.kind === 'exilePiles' ||
@@ -5759,6 +5806,12 @@ function movesObjects(e: Effect): boolean {
     (e?.kind === 'lookAndSplit' && e.exile > 0) ||
     // D-658: the card a `lookAtTop` put onto the battlefield is "it" ("If an Equipment is put onto the battlefield this way, you may attach it to a creature you control").
     (e?.kind === 'lookAtTop' && e.take?.to === 'battlefield') ||
+    // Chrome Courier (CR 608.2c): "If you put an artifact card into your hand this way" after "Put one of them into your hand and the other into your graveyard": the card taken (one,
+    // `min` and `max` of 1) and the one that went to the graveyard are what `moved` names, read with `objectMatches` `inZone` `hand`.
+    (e?.kind === 'lookAtTop' &&
+      (e.take?.to === undefined || e.take.to === 'hand') &&
+      e.take?.min === 1 &&
+      e.take.max === 1) ||
     // D-327: the cards a `mill` put into a graveyard are "that card" ("Mill a card. You may play that card this turn.").
     e?.kind === 'mill' ||
     // Lorehold group 1: the card `exileFromTriggerCards` exiled is "it" ("If you do, you may cast it this turn").
@@ -5789,6 +5842,7 @@ const TOKEN_PRESET_NAMES: readonly TokenPreset[] = [
   'Sorcerer Role',
   'Junk',
   'Blood',
+  'Powerstone',
 ];
 
 /** The player selectors that name one player: what an effect with a single "it" (`exileRandomFromHand`) takes. */
@@ -7360,6 +7414,17 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
       }
       break;
     }
+    case 'dieResultAbove':
+      // CR 706.2, 706.3b (Sword of Hours): "if the result is greater than the damage dealt": the die rolled earlier in the same sequence against an amount.
+      if (scope.dieSides === undefined) {
+        issue(
+          out,
+          path,
+          'dieResultAbove needs a rollDie before it in the same sequence (the result of the roll is what it reads)',
+        );
+      }
+      checkAmount(c.than, `${path}.than`, scope, out);
+      break;
     case 'paired':
       // D-286 (CR 702.95b): the permanent the ability belongs to is paired; a spell is not a permanent, so it never is.
       if (scope.owner !== 'ability') {
@@ -7753,6 +7818,33 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         );
       }
       checkAmount(e.amount, `${path}.amount`, scope, out);
+      // Klauth, Unrivaled Ancient (CR 106.6): "Spend this mana only to cast spells": a spell of any kind, or the card types it must not have, and nothing else.
+      if (e.spendOnly !== undefined) {
+        const only = e.spendOnly;
+        const anySpell = Object.keys(only).length === 1 && only.anySpell === true;
+        const notTypes =
+          Object.keys(only).length === 1 &&
+          Array.isArray(only.notTypes) &&
+          only.notTypes.length > 0;
+        if (!anySpell && !notTypes) {
+          issue(
+            out,
+            `${path}.spendOnly`,
+            'an effect restricts its mana to spells (anySpell) or by the card types the spell must not have (notTypes)',
+          );
+        } else if (notTypes) {
+          checkEnumList(
+            out,
+            `${path}.spendOnly.notTypes`,
+            only.notTypes ?? [],
+            CARD_TYPES,
+            'card type',
+          );
+        }
+      }
+      if (e.staysUntilEndOfTurn !== undefined && e.staysUntilEndOfTurn !== true) {
+        issue(out, `${path}.staysUntilEndOfTurn`, 'staysUntilEndOfTurn is true or absent');
+      }
       break;
     case 'chooseNumber':
       // CR 608.2d (Expel the Interlopers): "Choose a number between 0 and 10": whole numbers, the least first.
@@ -7851,6 +7943,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
               dieSides: child.plus === undefined ? child.sides : Number.POSITIVE_INFINITY,
               ...(child.count === 2 ? { otherDie: true } : {}),
             };
+          }
+          // CR 701.20a: after a reveal until, `bottomRevealed` has revealed cards to move.
+          if (child?.kind === 'revealUntil' && after.revealedEarlier !== true) {
+            after = { ...after, revealedEarlier: true };
           }
           // CR 701.30d: after a clash, the condition `clashWon` can read who won it.
           if (child?.kind === 'clash') after = { ...after, clashed: true };
@@ -8437,6 +8533,30 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       checkCosts(e.cost, `${path}.cost`, out, true);
+      if (e.orCosts !== undefined) {
+        // Indulgent Tormentor (CR 118.12a): the other costs the payer may pay; each is a whole cost, none the sacrifice of a target.
+        if (!Array.isArray(e.orCosts) || e.orCosts.length === 0 || e.xIsHandSize !== undefined) {
+          issue(
+            out,
+            `${path}.orCosts`,
+            'orCosts is a non-empty list of costs, and not with xIsHandSize',
+          );
+        } else {
+          e.orCosts.forEach((alt, i) => {
+            checkCosts(alt, `${path}.orCosts[${i}]`, out, true);
+            if (
+              Array.isArray(alt) &&
+              alt.some((c) => c?.kind === 'sacrifice' && kindOf(c.what) === 'target')
+            ) {
+              issue(
+                out,
+                `${path}.orCosts[${i}]`,
+                'an alternative cost does not sacrifice a target',
+              );
+            }
+          });
+        }
+      }
       // Enchanter's Bane (CR 701.21a): a sacrifice of a target names a target of this ability, and is the only cost.
       e.cost.forEach((c, i) => {
         if (c?.kind === 'sacrifice' && kindOf(c.what) === 'target') {
@@ -8677,6 +8797,35 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         } else {
           checkEnumList(out, `${path}.addSupertypes`, e.addSupertypes, SUPERTYPES, 'supertype');
         }
+      }
+      if (e.removeSupertypes !== undefined) {
+        if (!Array.isArray(e.removeSupertypes) || e.removeSupertypes.length === 0) {
+          issue(
+            out,
+            `${path}.removeSupertypes`,
+            'removeSupertypes is a non-empty list when present',
+          );
+        } else {
+          checkEnumList(
+            out,
+            `${path}.removeSupertypes`,
+            e.removeSupertypes,
+            SUPERTYPES,
+            'supertype',
+          );
+        }
+      }
+      if (
+        e.addSubtypes !== undefined &&
+        (!Array.isArray(e.addSubtypes) ||
+          e.addSubtypes.length === 0 ||
+          e.addSubtypes.some((t) => typeof t !== 'string' || t === ''))
+      ) {
+        issue(
+          out,
+          `${path}.addSubtypes`,
+          'addSubtypes is a non-empty list of subtypes when present',
+        );
       }
       // CR 707.9b (Kimahri, Valiant Guardian): "... and this ability": the ability that resolves is one of the copy's.
       if (e.withThisAbility !== undefined) {
@@ -8943,14 +9092,24 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'opponentChoosesCard':
       // D-660 (CR 608.2d): an opponent chooses among the cards an earlier effect moved, which a filter describes (cards in exile: no zone, controller or owner).
-      if (kindOf(e.objects) !== 'moved') {
+      if (kindOf(e.objects) !== 'moved' && kindOf(e.objects) !== 'linkedExile') {
         issue(
           out,
           `${path}.objects`,
-          "an opponent chooses among the cards an effect before moved ('moved')",
+          "an opponent chooses among the cards an effect before moved ('moved') or the cards exiled with this permanent ('linkedExile')",
         );
       } else {
         checkRef(e.objects as ObjectRef, 'object', `${path}.objects`, scope, out);
+        if (
+          kindOf(e.objects) === 'linkedExile' &&
+          (e.byController !== true || e.zone !== undefined)
+        ) {
+          issue(
+            out,
+            `${path}.objects`,
+            'the cards exiled with this permanent are chosen by the controller (byController, keepChosen), in exile',
+          );
+        }
       }
       checkLibraryFilter(e.filter, `${path}.filter`, out, scope);
       if (e.byController !== undefined && e.byController !== true) {
@@ -8965,6 +9124,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           `${path}.byController`,
           'byController and keepChosen are said together: the controller chooses the card that is kept',
         );
+      }
+      // Gift of Perfection (CR 701.20a): the cards are revealed cards in libraries, chosen by the controller.
+      if (e.zone !== undefined && (e.zone !== 'library' || e.byController !== true)) {
+        issue(out, `${path}.zone`, 'zone is library, and only with byController and keepChosen');
+      }
+      break;
+    case 'assimilate':
+      // The reminder text of the Borg cards is the rule: the objects assimilated, a card in a zone or a permanent.
+      checkRef(e.what as ObjectRef, 'object', `${path}.what`, scope, out);
+      break;
+    case 'bottomRevealed':
+      // CR 701.20a, 608.2c (Gift of Perfection): the cards a `revealUntil` of the same sequence revealed.
+      if (scope.revealedEarlier !== true) {
+        issue(out, path, 'bottomRevealed needs a revealUntil before it in the same sequence');
       }
       break;
     case 'handCards':
@@ -9217,7 +9390,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'chooseNewTargets':
-      // CR 115.7d: no arguments; the objects are those on the stack as it resolves.
+      // CR 115.7d: the objects are those on the stack as it resolves, or the target spell `spell` names.
+      if (e.spell !== undefined) checkRef(e.spell, 'object', `${path}.spell`, scope, out);
       break;
     case 'copySpell':
       // CR 707.10 (D-129): a target spell, or the spell whose casting caused the trigger.
@@ -10873,7 +11047,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           (e.paying !== undefined && e.paying !== true) ||
           (e.anyManaType !== undefined && (e.anyManaType !== true || e.paying !== true)) ||
           e.paying !== true ||
-          kindOf(e.objects) !== 'linkedExile' ||
+          (kindOf(e.objects) !== 'linkedExile' && kindOf(e.objects) !== 'moved') ||
           e.play !== undefined ||
           e.max !== undefined ||
           e.perOwner !== undefined ||
@@ -10884,7 +11058,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           issue(
             out,
             `${path}.paying`,
-            "paying is true, on the cards exiled with this permanent ('linkedExile'), with no play, max, perOwner, player, remember or exileInstead; anyManaType needs paying",
+            "paying is true, on the cards exiled with this permanent ('linkedExile') or the cards an effect before moved ('moved'), with no play, max, perOwner, player, remember or exileInstead; anyManaType needs paying",
           );
         }
       }
@@ -11197,6 +11371,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'the cards are in the library: no zone, controller, owner, stackKind, other, or anything read from the game',
         );
       }
+      // Bag of Tricks (CR 706.2, 202.3): "a creature card with mana value equal to the result": the die rolled earlier in the same sequence.
+      if (kindOf(e.filter?.manaValueAtMost) === 'dieResult' && scope.dieSides === undefined) {
+        issue(
+          out,
+          `${path}.filter.manaValueAtMost`,
+          'dieResult needs a rollDie before it in the same sequence (the result of the roll is what it reads)',
+        );
+      }
       if (!isOneOf(e.put, ['battlefield', 'hand', 'exile', 'graveyard', 'none'])) {
         issue(
           out,
@@ -11238,14 +11420,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.perPlayer !== undefined &&
         (e.perPlayer !== true ||
           e.from === undefined ||
-          e.put !== 'graveyard' ||
-          e.rest !== 'graveyard' ||
+          !(
+            (e.put === 'graveyard' && e.rest === 'graveyard') ||
+            // Gift of Perfection (CR 701.20a): each player reveals, nothing is moved; the cards found are `moved` and the cards revealed go on the bottom later (`bottomRevealed`).
+            (e.put === 'none' && e.rest === 'stay')
+          ) ||
           e.count !== undefined)
       ) {
         issue(
           out,
           `${path}.perPlayer`,
-          'perPlayer is true, only with from, put graveyard, rest graveyard and no count',
+          'perPlayer is true, only with from, put graveyard with rest graveyard (or put none with rest stay) and no count',
         );
       }
       // Issue 81 (Jhoira, Proteus Staff): whose library is revealed, and who controls the card put onto the battlefield.
@@ -11440,7 +11625,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'eachOpponentChoosesGraveyardCard':
-      // CR 404.1: the cards are in the controller's graveyard: a filter of that zone with no owner or controller of its own.
+      if (e.own !== undefined && e.own !== true)
+        issue(out, `${path}.own`, 'own is true when present');
+      // CR 404.1: the cards are in the controller's graveyard (with `own`, each opponent's): a filter of that zone with no owner or controller of its own.
       checkFilter(e.filter, `${path}.filter`, out, scope);
       if (
         e.filter.zone !== 'graveyard' ||
@@ -11457,6 +11644,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'exileOwnGraveyardCard':
       // D-231: "each player exiles a card from their graveyard": the players of the selector, each choosing among their own cards.
       checkPlayerSelector(e.players, `${path}.players`, scope, out);
+      if (
+        e.filter !== undefined &&
+        (e.filter.zone !== 'graveyard' ||
+          e.filter.controller !== undefined ||
+          e.filter.owner !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.filter`,
+          'the cards a player exiles are their own in the graveyard: zone "graveyard", no controller or owner',
+        );
+      }
       break;
     case 'draw':
     case 'discard':
@@ -12010,6 +12209,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         checkSubjectRef(e.to, 'permanent', `${path}.to`, scope, out);
       else checkRef(e.to, 'object', `${path}.to`, scope, out);
       break;
+    case 'attachToRandomOpponent':
+      // CR 701.3, 303.4m (Maddening Hex): the Aura is named by reference ("this"); `other` is true when present.
+      checkRef(e.object, 'object', `${path}.object`, scope, out);
+      if (e.other !== undefined && e.other !== true)
+        issue(out, `${path}.other`, 'other is true when present');
+      break;
     case 'unattach':
       // CR 701.3d: the permanent to unattach is named by reference ("this").
       checkRef(e.object, 'object', `${path}.object`, scope, out);
@@ -12185,7 +12390,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         if (e.ifMovedMatches !== undefined) {
           checkFilter(e.ifMovedMatches, `${path}.ifMovedMatches`, out);
         }
-      } else if (scope.mayAvailable !== true) {
+      } else if (scope.mayAvailable !== true && e.perThisWay !== true) {
         issue(
           out,
           path,
@@ -12209,7 +12414,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           e.ifThisWay !== 'exiledNonland' &&
           e.ifThisWay !== 'discardedNonland' &&
           e.ifThisWay !== 'discarded' &&
-          e.ifThisWay !== 'countersPut'
+          e.ifThisWay !== 'countersPut' &&
+          e.ifThisWay !== 'cardsDrawn'
         ) {
           issue(out, `${path}.ifThisWay`, `unknown count ${JSON.stringify(e.ifThisWay)}`);
         } else if (!(scope.thisWay ?? []).includes(e.ifThisWay)) {
@@ -12217,6 +12423,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             out,
             `${path}.ifThisWay`,
             'ifThisWay needs the effect that counts it before the reflexive trigger in the same sequence',
+          );
+        }
+      }
+      // CR 603.12 (Explosion of Riches): one ability for each card drawn this way, so it counts the cards drawn.
+      if (e.perThisWay !== undefined) {
+        if (e.perThisWay !== true)
+          issue(out, `${path}.perThisWay`, 'perThisWay must be true when present');
+        if (e.ifThisWay !== 'cardsDrawn') {
+          issue(
+            out,
+            `${path}.perThisWay`,
+            'one ability for each card drawn this way counts the cards drawn (ifThisWay cardsDrawn)',
           );
         }
       }
@@ -12230,6 +12448,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         out,
         true,
         scope.sacrificedEarlier === true ? true : e.ifThisWay === 'discarded' ? 'discarded' : false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        e.perThisWay === true,
       );
       // Issue 89 (CR 603.12, 400.7j): "Create a token. When you do, return ... attached to that token": the ability carries the objects the resolution before it made.
       if (e.carriesMoved !== undefined) {
@@ -12613,6 +12840,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.count !== undefined && e.count !== 2) {
         issue(out, `${path}.count`, 'count is 2 (two dice, one result chosen) when present');
       }
+      // CR 706.1, 706.6 (Berserker's Frenzy): "roll two d20 and ignore the lower roll": the instruction itself fixes the two dice, so it has neither a modifier nor a choice.
+      if (
+        e.ignoreLowest !== undefined &&
+        (e.ignoreLowest !== true || e.count !== undefined || e.plus !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.ignoreLowest`,
+          'ignoreLowest is true and goes with neither count nor plus',
+        );
+      }
+      break;
+    case 'controlBlocks':
+      // CR 509.1 (Berserker's Frenzy): no parameters; the controller of the effect declares the blockers of the turn.
       break;
     case 'pickDieResult':
       // The choice of one of two dice belongs to the engine (`rollDie` with `count` 2); a card writes the roll.
@@ -12754,11 +12995,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'choosePlayer':
       // CR 608.2d: the players to choose among are those with the most life (The Black Gate) or the opponents (Slithermuse).
-      if (e.among !== 'mostLife' && e.among !== 'opponent') {
+      if (e.among !== 'mostLife' && e.among !== 'opponent' && e.among !== 'player') {
         issue(out, `${path}.among`, `unknown rule for choosing a player ${String(e.among)}`);
       }
-      if (e.random !== undefined && (e.random !== true || e.among !== 'opponent')) {
-        issue(out, `${path}.random`, 'random is true and only for choosing among the opponents');
+      if (
+        e.random !== undefined &&
+        (e.random !== true || (e.among !== 'opponent' && e.among !== 'player'))
+      ) {
+        issue(
+          out,
+          `${path}.random`,
+          'random is true and only for choosing among the opponents or the players',
+        );
       }
       // Stalking Leonin: a secret choice is of an opponent, made by the controller (nobody is picked at random).
       if (

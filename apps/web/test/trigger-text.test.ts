@@ -267,6 +267,7 @@ const SAMPLES: Record<Trigger['kind'], Trigger> = {
   surveils: { kind: 'surveils', who: 'you' },
   milled: { kind: 'milled', who: 'any', filter: { types: ['creature'] } },
   rollsHighest: { kind: 'rollsHighest', who: 'you' },
+  rollsDice: { kind: 'rollsDice', who: 'you' },
   winsCoinFlip: { kind: 'winsCoinFlip', who: 'you' },
   removesCounterWhileExiled: { kind: 'removesCounterWhileExiled', counter: 'time' },
   winsClash: { kind: 'winsClash', who: 'you' },

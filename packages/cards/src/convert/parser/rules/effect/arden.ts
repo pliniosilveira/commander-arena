@@ -340,6 +340,58 @@ export const EFFECT_ROLL_TWO_DICE_CHOOSE = defineRule<Clauses>({
 });
 
 /**
+ * `effect.roll-two-dice-ignore-lower`: "roll two d20 and ignore the lower roll" (Berserker's Frenzy; CR 706.1, 706.6): the controller rolls two dice of the size and the lower roll is
+ * considered never to have happened, so the one roll kept is the result the rows of the table read. Not read: another number of dice, "ignore the higher roll", other words after it.
+ */
+export const EFFECT_ROLL_TWO_DICE_IGNORE_LOWER = defineRule<Clauses>({
+  id: 'effect.roll-two-dice-ignore-lower',
+  family: 'effect',
+  leading: ['roll'],
+  cites: ['CR 706.1 (Rolling a Die)', 'CR 706.6 (Rolling a Die)'],
+  examples: ['roll two d20 and ignore the lower roll', 'Roll two d12 and ignore the lower roll'],
+  rejects: [
+    'roll two d20',
+    'roll three d20 and ignore the lower roll',
+    'roll two d20 and ignore the higher roll',
+    'roll a d20 and ignore the lower roll',
+    'roll two d1 and ignore the lower roll',
+    'roll two d20 and ignore the lower rolls',
+    'roll two d20 and ignore the lower roll and draw a card',
+    'roll two dice and ignore the lower roll',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(new RegExp(`roll two d(\\d+) and ignore the lower roll${BOUNDARY}`, 'iu')),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const { value: match, span } = r.value;
+    const sides = sidesOf(match[1] ?? '');
+    if (sides === undefined || sides < 2 || sides > MOST_SIDES) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.roll-two-dice-ignore-lower',
+          'roll',
+          {
+            sides: { kind: 'number', value: sides, span },
+            dice: { kind: 'number', value: 2, span },
+            ignoreLower: {
+              kind: 'flag',
+              value: true,
+              span,
+              rule: 'effect.roll-two-dice-ignore-lower',
+            },
+          },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `effect.roll-die-add-sacrificed-toughness`: "roll a d20 and add the toughness of the creature you sacrificed this way" (Danse Macabre; CR 706.2, 701.21a, 113.7a): one die, and the
  * result is its natural result plus the toughness the creature the controller sacrificed had (nothing is added when they sacrificed none). The sentences after it, the rows of the
  * results table, read the sum. Not read: another number added, another creature, "a creature an opponent sacrificed", no "this way".
@@ -449,6 +501,7 @@ export const EFFECT_ROLL_DIE_ADD_NUMBER = defineRule<Clauses>({
 export const ARDEN_EFFECT_RULES = [
   // Before `effect.roll-die`, whose words are a prefix of these.
   EFFECT_ROLL_TWO_DICE_CHOOSE,
+  EFFECT_ROLL_TWO_DICE_IGNORE_LOWER,
   EFFECT_ROLL_DIE_ADD_SACRIFICED_TOUGHNESS,
   EFFECT_ROLL_DIE_ADD_NUMBER,
   EFFECT_ROLL_DIE,

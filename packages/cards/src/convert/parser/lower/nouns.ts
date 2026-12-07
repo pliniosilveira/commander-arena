@@ -139,6 +139,8 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:sameControllerAs',
   // Bladegriff Prototype: "target nonland permanent of that player's choice" (`TargetSpec.chosenBy`).
   'selector:targetChosenBy',
+  // Explosion of Riches: "target opponent chosen at random from among your opponents" (`TargetSpec.random`).
+  'selector:targetRandom',
   'selector:atLeastOne',
   'selector:upToThatMany',
   // D-513: "tap up to X target nonland permanents, where X is the number of cards looked at while scrying this way" (`TargetSpec.upToTriggerAmount`).
@@ -1181,9 +1183,20 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         const blocked = missingFeatures(['selector:anyNumber']);
         if (blocked.length > 0) return failure(noun, blocked);
       }
+      // Explosion of Riches (CR 115.1, 603.3d): "target opponent chosen at random from among your opponents": the engine picks the one target as the ability goes on the stack.
+      if (noun.randomTarget === true) {
+        const blocked = missingFeatures(['selector:targetRandom']);
+        if (blocked.length > 0) return failure(noun, blocked);
+        if (anyNumberTarget || noun.filter.player !== 'opponent') return failure(noun, []);
+      }
       spec = anyNumberTarget
         ? { id, what: { kind: 'player', filter: noun.filter.player }, anyNumber: true }
-        : { id, what: { kind: 'player', filter: noun.filter.player }, ...boundsOf(noun) };
+        : {
+            id,
+            what: { kind: 'player', filter: noun.filter.player },
+            ...boundsOf(noun),
+            ...(noun.randomTarget === true ? { random: true as const } : {}),
+          };
     } else if (noun.orSpell !== undefined) {
       // "target spell or creature" (issue 81, Fatehold Charm, CR 115.1): the engine's slot of a permanent or a spell; one target, nothing else about the noun.
       if (
@@ -1333,13 +1346,20 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         subject = { ...noun, filter: rest };
       } else if (noun.filter.manaValueAtMostX === true) {
         const defined = ctx.xIs;
-        if (defined === null) return failure(noun, []);
         const missing = missingFeatures(['selector:manaValueAtMost']);
         if (missing.length > 0) return failure(noun, missing);
-        defined.used = true;
-        const amount = defined.lower === undefined ? failure(noun, []) : defined.lower();
-        if (!amount.ok) return amount;
-        atMost = amount.value;
+        if (defined === null) {
+          // "return target creature card with mana value X or less from your graveyard" (Profane Command, CR 107.3a, 202.3, 601.2b-c): no sentence defines X, so it is the X
+          // announced for the spell (or activated ability) before its targets are chosen; a triggered ability announces none.
+          if (ctx.triggeredBody) return failure(noun, []);
+          ctx.usesX = true;
+          atMost = { kind: 'x' };
+        } else {
+          defined.used = true;
+          const amount = defined.lower === undefined ? failure(noun, []) : defined.lower();
+          if (!amount.ok) return amount;
+          atMost = amount.value;
+        }
         const { manaValueAtMostX: _x, ...rest } = noun.filter;
         void _x;
         subject = { ...noun, filter: rest };
@@ -2044,6 +2064,17 @@ function selectorOf(
     }
     return { ok: true, value: { kind: 'each', filter: filter.value }, rule: noun.rule };
   }
+  // CR 509.3d (Extraction Integrant): "that creature" of "Whenever a creature blocks ~" is the creature that blocked, the engine's `triggerSources` (its `triggerSubject` is `~`).
+  if (ctx.blockerTrigger && noun.det === 'triggerSubject') {
+    if (options.triggerSubject !== true) return failure(noun, []);
+    return (
+      gate(noun, ['selector:triggerSources']) ?? {
+        ok: true,
+        value: { kind: 'triggerSources' },
+        rule: noun.rule,
+      }
+    );
+  }
   return objectRefOf(noun, ctx, options);
 }
 
@@ -2114,12 +2145,18 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       return blocked ?? ok({ kind: 'enteredChosenPlayer' });
     }
     case 'discardedThisWay': {
-      const blocked = gate(noun, need === undefined ? [] : [need]);
+      const blocked = gate(
+        noun,
+        [...(need === undefined ? [] : [need])].concat(
+          noun.discardedGreatest === true ? ['selector:discardedThisWayGreatest' as const] : [],
+        ),
+      );
       return (
         blocked ??
         ok({
           kind: 'discardedThisWay',
           ...(noun.discardedHand === true ? { hand: true as const } : {}),
+          ...(noun.discardedGreatest === true ? { greatest: true as const } : {}),
           ...(noun.whoGroup === undefined ? {} : { of: { kind: noun.whoGroup } }),
         })
       );

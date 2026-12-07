@@ -70,6 +70,7 @@ export type AngelStaticEffect = Extract<
       | 'damageAsThoughWither'
       | 'roomAbilitiesTriggerAgain'
       | 'cantActivateChosenName'
+      | 'cantActivateLoyaltyAbilities'
       | 'opponentSearchTopOnly'
       | 'preventDamageToThis'
       | 'preventDamageAround'
@@ -91,6 +92,7 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'damageAsThoughWither' ||
     effect.kind === 'roomAbilitiesTriggerAgain' ||
     effect.kind === 'cantActivateChosenName' ||
+    effect.kind === 'cantActivateLoyaltyAbilities' ||
     effect.kind === 'opponentSearchTopOnly' ||
     effect.kind === 'preventDamageToThis' ||
     effect.kind === 'preventDamageAround' ||
@@ -223,7 +225,9 @@ function lowerConditionalPrevention(
   ctx: LowerContext,
 ): LowerResult<readonly Ability[]> {
   const { subject } = ability.statement;
-  if (subject.det !== 'enchanted' && subject.det !== 'equipped') return failure(ability);
+  // Sanwell, Avenger Ace: "As long as an artifact creature you control is attacking, prevent all damage that would be dealt to ~.": the permanent itself.
+  const self = subject.det === 'self';
+  if (subject.det !== 'enchanted' && subject.det !== 'equipped' && !self) return failure(ability);
   if (effect.removeCounter !== undefined) return failure(ability);
   const blocked = missingFeatures([
     'ability:static',
@@ -232,7 +236,7 @@ function lowerConditionalPrevention(
   ]);
   if (blocked.length > 0) return failure(ability, blocked);
   ctx.staticCondition = true;
-  ctx.staticSubjectIsSelf = false;
+  ctx.staticSubjectIsSelf = self;
   const lowered = lowerCondition(condition, true, ctx);
   ctx.staticCondition = false;
   if (!lowered.ok) return lowered;
@@ -243,7 +247,7 @@ function lowerConditionalPrevention(
         kind: 'static',
         static: {
           kind: 'preventDamageToThis',
-          subject: { kind: 'attached' },
+          subject: self ? { kind: 'this' } : { kind: 'attached' },
           scope: effect.scope,
         },
         condition: lowered.value,
@@ -310,6 +314,7 @@ export function lowerAngelStatic(
       case 'damageCantBePrevented':
       case 'damageAsThoughWither':
       case 'roomAbilitiesTriggerAgain':
+      case 'cantActivateLoyaltyAbilities':
       case 'cantActivateChosenName': {
         // CR 615.12, 702.80a: a rule of the game, whoever controls the permanent; the line is its own statement. CR 603.2d (Hama Pashar): about the dungeon of the controller.
         if (effects.length !== 1) return failure(ability);
@@ -411,12 +416,14 @@ export function lowerAngelStatic(
           ...(effect.unlessOpponentLostLife === true
             ? (['condition:aPlayerLostLifeThisTurn', 'condition:not'] as const)
             : effect.onlyDuring !== undefined
-              ? ([
-                  'condition:duringStep',
-                  'condition:yourTurn',
-                  'condition:not',
-                  ...(effect.onlyDuring.step === 'combat' ? (['condition:or'] as const) : []),
-                ] as const)
+              ? effect.onlyDuring.step === 'beforeBlockers'
+                ? (['condition:beforeBlockers', 'condition:not'] as const)
+                : ([
+                    'condition:duringStep',
+                    'condition:yourTurn',
+                    'condition:not',
+                    ...(effect.onlyDuring.step === 'combat' ? (['condition:or'] as const) : []),
+                  ] as const)
               : (['condition:ownTurnNumber'] as const)),
         ]);
         if (blocked.length > 0) return failure(ability, blocked);
@@ -445,9 +452,11 @@ export function lowerAngelStatic(
  * `opponentsTurn`, the active player is not the player who would cast it (every other player is an opponent in a free-for-all game, CR 102.2): `cantCastThis` while that is not so.
  */
 function castOnlyDuring(only: {
-  readonly step: 'declareAttackers' | 'declareBlockers' | 'combat';
+  readonly step: 'declareAttackers' | 'declareBlockers' | 'combat' | 'beforeBlockers';
   readonly opponentsTurn?: true;
 }): Condition {
+  // "Only before combat or during combat before blockers are declared" (Berserker's Frenzy, CR 509.1): not while it is a step ahead of the declare blockers step.
+  if (only.step === 'beforeBlockers') return { kind: 'not', term: { kind: 'beforeBlockers' } };
   // "Only during combat" (Take the Bait, CR 506.1): any step of the combat phase.
   const during: Condition =
     only.step === 'combat'
@@ -486,6 +495,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:damageAsThoughWither',
   'static:roomAbilitiesTriggerAgain',
   'static:cantActivateChosenName',
+  'static:cantActivateLoyaltyAbilities',
   'static:opponentSearchTopOnly',
   'static:preventDamageToThis',
   'static:preventDamageAround',
@@ -494,6 +504,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:cantCastThis',
   'condition:ownTurnNumber',
   'condition:duringStep',
+  'condition:beforeBlockers',
   'condition:or',
   'condition:yourTurn',
   'replacement:othersEnterWithCounters',
@@ -501,6 +512,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'replacement:lifeGainDouble',
   'replacement:energyGainDouble',
   'replacement:energyGainBonus',
+  'replacement:rollDiceExtraIgnoreLowest',
   'replacement:proliferateDouble',
   'replacement:coinFlipTwice',
   'replacement:manaDouble',

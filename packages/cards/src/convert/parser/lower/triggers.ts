@@ -352,6 +352,13 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const blocked = missingFeatures(['trigger:rollsHighest']);
       return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'rollsHighest', who });
     }
+    case 'rollsDice': {
+      // "Whenever you roll one or more dice" (Vrondiss, Barbarian Class, CR 706.1, 603.2): the player is relative to the controller of the ability.
+      const who = whoOf(t.actor);
+      if (who === null) return failure(t);
+      const blocked = missingFeatures(['trigger:rollsDice']);
+      return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'rollsDice', who });
+    }
     case 'votingFinished': {
       // "Whenever players finish voting" (Erestor of the Council, CR 701.38a): any vote of any spell or ability; the record of the votes goes to the ability.
       const blocked = missingFeatures(['trigger:votingFinished']);
@@ -411,6 +418,15 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         what: what.value,
         ...(t.by === 'you' ? { by: 'you' as const } : {}),
       });
+    }
+    case 'blockedBy': {
+      // CR 509.3d (Extraction Integrant): "Whenever a creature blocks ~": once for each creature declared as a blocker of the permanent itself, the engine's `becomesBlockedBy`
+      // of `this`; the blocker is the subject of the IR, which the body reads as `triggerSources`.
+      const blocked = missingFeatures(['trigger:becomesBlockedBy', 'selector:triggerSources']);
+      if (blocked.length > 0) return failure(t, blocked);
+      const by = t.subject?.det === 'a' && !t.subject.other ? lowerFilter(t.subject) : null;
+      if (by === null || !by.ok) return by ?? failure(t);
+      return ok({ kind: 'becomesBlockedBy', what: { kind: 'this' }, by: by.value });
     }
     case 'dies':
     case 'blocks':
@@ -493,7 +509,13 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       }
       const missing = missingFeatures(['trigger:noncombatDamageDealt']);
       if (missing.length > 0) return failure(t, missing);
-      return ok({ kind: 'noncombatDamageDealt', by: t.by, to: t.damaged });
+      return ok({
+        kind: 'noncombatDamageDealt',
+        by: t.by,
+        to: t.damaged,
+        ...(t.anyDamage === true ? { anyDamage: true as const } : {}),
+        ...(t.damageAtLeast === undefined ? {} : { atLeast: t.damageAtLeast }),
+      });
     }
     case 'combatDamageBatch': {
       // "Whenever one or more artifact creatures you control deal combat damage to a player" (stage P31, D-140, CR 603.2c): one trigger
@@ -984,7 +1006,8 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       // CR 601.2i: "you cast" is the controller of this ability, "an opponent casts" a player it does not
       // control (D-111), "a player casts" any player.
       const chosen = t.actor?.filter.chosenPlayer === true;
-      const by = chosen ? 'chosenPlayer' : whoOf(t.actor);
+      const enchantedBy = t.actor?.filter.enchantedPlayer === true;
+      const by = enchantedBy ? 'enchantedPlayer' : chosen ? 'chosenPlayer' : whoOf(t.actor);
       if (by === null || t.subject === undefined) return failure(t);
       const filter = lowerFilter(t.subject);
       if (!filter.ok) return filter;
@@ -994,6 +1017,15 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
           return failure(t);
         }
         const missing = missingFeatures(['selector:castByChosenPlayer']);
+        if (missing.length > 0) return failure(t, missing);
+        return ok({ kind: 'castSpell', filter: filter.value, by });
+      }
+      // CR 303.4m, 603.2 (Maddening Hex): "enchanted player casts a noncreature spell" is the plain cast trigger of the player the Aura is attached to.
+      if (by === 'enchantedPlayer') {
+        if (t.nth !== undefined || t.firstOfKind === true || t.duringTurn !== undefined) {
+          return failure(t);
+        }
+        const missing = missingFeatures(['trigger:castEnchantedPlayer']);
         if (missing.length > 0) return failure(t, missing);
         return ok({ kind: 'castSpell', filter: filter.value, by });
       }
@@ -1228,6 +1260,7 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
       'surveils',
       'milled',
       'rollsHighest',
+      'rollsDice',
       'winsCoinFlip',
       'winsClash',
       'losesGame',
@@ -1833,6 +1866,15 @@ export function lowerTriggered(
   ctx: LowerContext,
 ): LowerResult<readonly Ability[]> {
   const lowered = lowerTriggeredAbility(written, ctx);
+  // CR 509.3d: the engine's `triggerSubject` of this trigger is the permanent blocked, never the blocker the text means, so a body that reads it anywhere (an amount, a filter
+  // that follows "that creature") is refused rather than run on the wrong permanent.
+  if (
+    lowered.ok &&
+    ctx.blockerTrigger &&
+    JSON.stringify(lowered.value).includes('"triggerSubject"')
+  ) {
+    return failure(written);
+  }
   if (!lowered.ok || written.trigger.event !== 'exerted') return lowered;
   const blocked = missingFeatures(['static:exertOnAttack']);
   if (blocked.length > 0) return failure(written, blocked);
@@ -2209,6 +2251,10 @@ function lowerTriggeredAbility(
   // Athreos (CR 400.7, 603.10a): "dies or is put into exile ... return that card": the card is looked for in each zone the events name.
   ctx.triggerCardZones = triggerCardZonesOf(triggers);
   ctx.damageBatchTrigger = triggers.every((t) => t.kind === 'combatDamageBatch');
+  ctx.blockerTrigger =
+    events.length === 1 &&
+    events[0]?.event === 'blockedBy' &&
+    triggers[0]?.kind === 'becomesBlockedBy';
   ctx.attackBatchThose =
     triggers.length > 0 &&
     triggers.every(
@@ -2846,6 +2892,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:surveilsFirstEachTurn',
   'trigger:removesCounterWhileExiled',
   'trigger:rollsHighest',
+  'trigger:rollsDice',
   'trigger:winsCoinFlip',
   'trigger:winsClash',
   'trigger:losesGame',

@@ -347,6 +347,17 @@ function walkEffect(
       );
       // CR 701.21a, 118.12a (Gitrog Monster): "unless you sacrifice a land" is paid as Ward—Sacrifice is.
       unlessSacrificeIssues(effect.cost, `${path}.cost`, out);
+      (effect.orCosts ?? []).forEach((alt, i) => {
+        activationCostIssues(alt, `${path}.orCosts[${i}]`, out, [
+          'mana',
+          'payLife',
+          'discard',
+          'energy',
+          'energyAmount',
+          'sacrifice',
+        ]);
+        unlessSacrificeIssues(alt, `${path}.orCosts[${i}]`, out);
+      });
       walkEffect(effect.effect, `${path}.effect`, out, targets, moved, subject);
       return;
     case 'becomeCopy':

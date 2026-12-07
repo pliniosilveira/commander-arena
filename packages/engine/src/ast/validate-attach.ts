@@ -359,6 +359,14 @@ export function checkAttachmentFace(
       );
     }
   });
+  // CR 303.4m (Maddening Hex): "attach this Aura to another one of your opponents" is the instruction of an Aura that enchants a player.
+  if (!enchantsPlayer && JSON.stringify(abilities).includes('"kind":"attachToRandomOpponent"')) {
+    issue(
+      out,
+      `${path}.abilities`,
+      'attachToRandomOpponent needs an Aura that enchants a player (CR 303.4m)',
+    );
+  }
   // CR 400.7, 607.1 (Animate Dead): "that creature" (`putWithThis`) and "put onto the battlefield with this Aura" (`ObjectFilter.putWithSource`) name what an ability of this same
   // permanent put onto the battlefield (`moveToZone.putWithSource`): a face that reads the link needs the ability that makes it.
   const reads = { link: false, makes: false };
@@ -402,6 +410,7 @@ function checkEnchantedPlayerTrigger(
 ): void {
   const needsPlayer =
     (t.kind === 'step' && t.whose === 'enchantedPlayer') ||
+    (t.kind === 'castSpell' && t.by === 'enchantedPlayer') ||
     (t.kind === 'attackBatch' &&
       (t.attackedEnchantedPlayer === true ||
         t.attackedEnchantedPlayerOrPlaneswalkers === true ||

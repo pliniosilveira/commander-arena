@@ -30,6 +30,11 @@ export function runRevealUntil(
   const seat = revealer;
   const revealed: ObjectId[] = [];
   const found: ObjectId[] = [];
+  const dieLimit = effect.filter.manaValueAtMost;
+  const limit =
+    typeof dieLimit === 'object' && dieLimit.kind === 'dieResult'
+      ? Math.max(0, res.dieResult ?? 0)
+      : undefined;
   // Issue 103 (CR 701.20): "until you reveal a creature card for each wild vote": none are revealed when the number is 0 or less.
   for (const id of getSeat(state, seat).library) {
     if (found.length >= wanted) break;
@@ -40,7 +45,12 @@ export function runRevealUntil(
       matchesFilter(
         state,
         card,
-        { ...effect.filter, zone: 'library' },
+        {
+          ...effect.filter,
+          zone: 'library',
+          // CR 706.2, 202.3 (Bag of Tricks): "a creature card with mana value equal to the result": the die rolled earlier in this resolution, as the exact value of `manaValueExact`.
+          ...(limit === undefined ? {} : { manaValueAtMost: limit }),
+        },
         {
           controller: seat,
           source: res.source,
@@ -123,5 +133,7 @@ export function runRevealUntil(
     lastMoved: effect.put === 'none' ? found : [],
     // CR 701.20a, 608.2c (Audacious Reshapers): "the number of cards revealed this way" counts every card revealed, the card found too.
     thisWay: { cardsRevealed: revealed.length },
+    // CR 701.20a, 608.2c (Gift of Perfection): "the other cards they revealed this way", read by `bottomRevealed`.
+    revealedCards: revealed,
   };
 }

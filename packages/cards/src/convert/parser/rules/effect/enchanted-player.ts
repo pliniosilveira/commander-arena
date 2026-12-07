@@ -3,8 +3,9 @@
  * of "Whenever enchanted player is attacked", the opponent who declared the attackers untaps their nonland permanents. The engine's `untap` of the nonland permanents
  * controlled by `triggerPlayer`, which is the player of the attack event; the lowering reads it only in that trigger.
  */
-import { pattern } from '../../combinators';
-import { defineRule, quietly } from '../registry';
+import { literal, pattern, sequence } from '../../combinators';
+import type { IrAmount, IrNoun } from '../../ir/types';
+import { defineRule, family, quietly, spanned } from '../registry';
 import { type Clauses, single } from './operands';
 
 const ID = 'effect.opponent-attacking-untaps';
@@ -36,4 +37,84 @@ export const EFFECT_OPPONENT_ATTACKING_UNTAPS = defineRule<Clauses>({
   ),
 });
 
-export const ENCHANTED_PLAYER_EFFECT_RULES = [EFFECT_OPPONENT_ATTACKING_UNTAPS].map(quietly);
+const DAMAGE_RESULT_ID = 'effect.damage-that-player-result';
+
+/**
+ * Maddening Hex (CR 120.2, 706.2, 608.2c): "~ deals damage to that player equal to the result": the damage of the natural result of the die the same ability rolled, to the player the
+ * trigger is about. The engine's `dealDamage` of `dieResult` to `triggerPlayer`; the lowering reads "that player" in a trigger about a player and "the result" after a roll of the same
+ * text. Not read: another recipient, another amount, a number, "each", "its".
+ */
+export const EFFECT_DAMAGE_THAT_PLAYER_RESULT = defineRule<Clauses>({
+  id: DAMAGE_RESULT_ID,
+  family: 'effect',
+  leading: ['~'],
+  cites: [
+    'CR 120.2 (Damage)',
+    'CR 706.2 (Roll a Die)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
+  examples: ['~ deals damage to that player equal to the result'],
+  rejects: [
+    '~ deals damage to that player equal to the results',
+    '~ deals damage to that player equal to the other result',
+    '~ deals damage to that player equal to that result and',
+    '~ deals damage to each player equal to the result',
+    '~ deals damage to that creature equal to the result',
+    '~ deals damage to that players equal to the result',
+    '~ deals 2 damage to that player equal to the result',
+    '~ deals damage to that player',
+    'it deals damage to that player equal to the result',
+  ],
+  parse: single(
+    DAMAGE_RESULT_ID,
+    sequence(
+      literal('~ deals damage to '),
+      family<IrNoun>('noun', { only: ['noun.that-player'] }),
+      spanned(pattern(/ equal to the result(?![\p{L}\p{N}'’])/iu)),
+    ),
+    ([, to, result]) => {
+      const amount: IrAmount = { kind: 'dieResult', span: result.span };
+      return { verb: 'dealDamage', args: { amount, to } };
+    },
+  ),
+});
+
+const ATTACH_RANDOM_ID = 'effect.attach-random-other-opponent';
+
+/**
+ * Maddening Hex (CR 303.4m, 701.3, 101.4): "attach ~ to another one of your opponents chosen at random": the Aura with the ability moves to one of its controller's opponents, picked
+ * by the game's seeded generator, other than the one it enchants. The engine's `attachToRandomOpponent` with `other`. Not read: another object, "each", a choice that is not random,
+ * "an opponent" (that could be the same one), a count.
+ */
+export const EFFECT_ATTACH_RANDOM_OTHER_OPPONENT = defineRule<Clauses>({
+  id: ATTACH_RANDOM_ID,
+  family: 'effect',
+  leading: ['attach'],
+  cites: ['CR 303.4m (Enchantments)', 'CR 701.3 (Attach)', 'CR 101.4 (The Starting Player)'],
+  examples: ['attach ~ to another one of your opponents chosen at random'],
+  rejects: [
+    'attach ~ to an opponent chosen at random',
+    'attach ~ to another one of your opponents',
+    'attach ~ to another one of your opponents chosen at random.',
+    'attach ~ to another one of your opponent chosen at random',
+    'attach ~ to another one of your opponents chosen at random and draw a card',
+    'attach it to another one of your opponents chosen at random',
+    'attach ~ to each of your opponents chosen at random',
+    'attach ~ to another one of their opponents chosen at random',
+  ],
+  parse: single(
+    ATTACH_RANDOM_ID,
+    sequence(
+      literal('attach '),
+      family<IrNoun>('noun', { only: ['noun.self'] }),
+      pattern(/ to another one of your opponents chosen at random(?![\p{L}\p{N}'’])/iu),
+    ),
+    ([, object]) => ({ verb: 'attachToRandomOpponent', args: { object } }),
+  ),
+});
+
+export const ENCHANTED_PLAYER_EFFECT_RULES = [
+  EFFECT_OPPONENT_ATTACKING_UNTAPS,
+  EFFECT_DAMAGE_THAT_PLAYER_RESULT,
+  EFFECT_ATTACH_RANDOM_OTHER_OPPONENT,
+].map(quietly);

@@ -286,6 +286,9 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
     'search your library for any number of nonland permanent cards with total mana value 4 or less, put them onto the battlefield tapped, then shuffle',
     // Issue 160 (D-626): "up to X", with X defined right after the noun.
     'search your library for up to X basic land cards, where X is the number of tapped creatures you control, put those cards onto the battlefield tapped, then shuffle',
+    // Wild Endeavor (CR 706.3): a number of cards equal to the other result of two dice.
+    'search your library for a number of basic land cards equal to the other result, put them onto the battlefield tapped, then shuffle',
+    'search your library for a number of basic land cards equal to that result, put them onto the battlefield tapped, then shuffle',
     // Boreas Charger (CR 608.2c, 701.23): a number of cards equal to the difference; one goes onto the battlefield and the rest to the hand.
     'search your library for a number of Plains cards equal to the difference, reveal those cards, put one of them onto the battlefield tapped and the rest into your hand, then shuffle',
     // Oreskos Explorer (CR 107.3c, 701.23): the reveal is a sentence of its own after the definition of X.
@@ -370,7 +373,21 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
           ctx,
           after,
         );
-        if (difference.ok) {
+        // Wild Endeavor (CR 706.3, 701.23): "a number of basic land cards equal to the other result", the die the player did not choose; "equal to that result" is the one chosen.
+        const dieResult = spanned(pattern(/ equal to (the other|that) result(?![\p{L}\p{N}'’])/iu))(
+          ctx,
+          after,
+        );
+        if (dieResult.ok) {
+          amount = {
+            kind:
+              dieResult.value.value[1]?.toLowerCase() === 'the other'
+                ? 'otherDieResult'
+                : 'dieResult',
+            span: dieResult.value.span,
+          };
+          after = dieResult.pos;
+        } else if (difference.ok) {
           amount = { kind: 'chosenPlayerLead', span: difference.value.span };
           after = difference.pos;
         } else if (upTo.ok) {

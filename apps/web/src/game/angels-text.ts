@@ -204,6 +204,10 @@ const STEP_NAMES: Readonly<Record<string, string>> = {
  * on a turn of an opponent when the condition also says `not yourTurn`. Null for any other condition.
  */
 function castOnlyDuringWording(term: Condition): string | null {
+  // Berserker's Frenzy (CR 509.1): every step before blockers are declared.
+  if (term.kind === 'beforeBlockers') {
+    return 'Cast this spell only before combat or during combat before blockers are declared';
+  }
   const terms = term.kind === 'and' ? term.terms : [term];
   const step = terms.find((t) => t.kind === 'duringStep');
   const name = step?.kind === 'duringStep' ? STEP_NAMES[step.step] : undefined;
@@ -309,6 +313,9 @@ export function manaRestrictionWording(
     text = `${text}. Spend this mana only on costs that contain {X}`;
   } else if (ability.spendOnly?.notGeneric === true) {
     text = `${text}. This mana can't be spent to pay generic mana costs`;
+  } else if (ability.spendOnly?.noSpellsWithout !== undefined) {
+    // CR 106.6 (Powerstone): the mana can't be spent to cast a spell without one of the card types.
+    text = `${text}. This mana can't be spent to cast a non${ability.spendOnly.noSpellsWithout.join(' or non')} spell`;
   } else if (ability.spendOnly?.turnFaceUp === true) {
     text = `${text}. Spend this mana only to turn permanents face up`;
   } else if (ability.spendOnly !== undefined) {
@@ -352,6 +359,9 @@ export function restrictionWords(restriction: PoolRestriction): string {
     case 'notGeneric':
       // CR 106.6 (Jegantha, the Wellspring): a colored symbol of a cost, never generic mana.
       return "Can't be spent to pay generic mana costs";
+    case 'noSpellsWithout':
+      // CR 106.6 (Powerstone): a spell only with one of the card types.
+      return `Can't be spent to cast a non${restriction.types.join(' or non')} spell`;
     case 'turnFaceUp':
       // CR 106.6, 701.40b (Overgrown Zealot): the cost of turning a face-down permanent face up.
       return 'Spend only to turn permanents face up';

@@ -507,6 +507,10 @@ export function replacementWording(replacement: Replacement, noun = 'permanent')
   if (replacement.kind === 'energyGainDouble') {
     return 'If you would get one or more {E}, you get twice that many {E} instead';
   }
+  // CR 614.1a, 706.6 (Barbarian Class): every roll of dice of its controller.
+  if (replacement.kind === 'rollDiceExtraIgnoreLowest') {
+    return 'If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll';
+  }
   // CR 106.12, 614.1a (Mana Reflection): the mana its controller's permanents make when tapped for mana.
   if (replacement.kind === 'manaDouble') {
     return 'If you tap a permanent for mana, it produces twice as much of that mana instead';

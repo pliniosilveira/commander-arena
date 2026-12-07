@@ -154,6 +154,45 @@ export const EFFECT_LOOK_TAKE_ONE_GRAVEYARD = defineRule<Clauses>({
 });
 
 /**
+ * `effect.reveal-take-one-graveyard`: "reveal the top two cards of your library. Put one of them into your hand and the other into your graveyard" (Chrome Courier; CR 701.20a Reveal:
+ * both cards are shown, 608.2c: one card goes to the hand, the other to the graveyard). Two sentences that `splitSentences` keeps together (the first may follow the comma of a
+ * trigger). The engine's `lookAtTop` of a reveal: exactly one card of any kind into the hand, the other into the graveyard. "The other" says two cards: only a count of two reads it.
+ * Not read: another count, another library, another number taken, another place for either card, "you may".
+ */
+export const EFFECT_REVEAL_TAKE_ONE_GRAVEYARD = defineRule<Clauses>({
+  id: 'effect.reveal-take-one-graveyard',
+  family: 'effect',
+  leading: ['reveal'],
+  cites: [
+    'CR 701.20a (Reveal)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 404.1 (Graveyard)',
+  ],
+  examples: [
+    'reveal the top two cards of your library. put one of them into your hand and the other into your graveyard',
+    'Reveal the top two cards of your library. Put one of them into your hand and the other into your graveyard',
+  ],
+  rejects: [
+    'reveal the top two cards of your library',
+    'reveal the top three cards of your library. put one of them into your hand and the other into your graveyard',
+    'reveal the top two cards of your library. put one of them into your hand and the rest into your graveyard',
+    'reveal the top two cards of your library. put one of them into your hand and the other on the bottom of your library',
+    'reveal the top two cards of your library. put one of them into your graveyard and the other into your hand',
+    'reveal the top two cards of your library. put both of them into your hand',
+    'reveal the top two cards of target player’s library. put one of them into your hand and the other into your graveyard',
+    'reveal the top two cards of your library. you may put one of them into your hand and the other into your graveyard',
+    'reveal the top x cards of your library. put one of them into your hand and the other into your graveyard',
+  ],
+  parse: single(
+    'effect.reveal-take-one-graveyard',
+    literal(
+      'reveal the top two cards of your library. put one of them into your hand and the other into your graveyard',
+    ),
+    () => ({ verb: 'revealTakeOneGraveyard', args: {} }),
+  ),
+});
+
+/**
  * `effect.repeat-process-times`: "repeat this process six more times" (Professor Onyx; CR 608.2c: the instructions of the ability before it are carried out again, that many more times).
  * A whole number of two to ten and the words "more times"; "once" is `effect.repeat-process`. What the process is, the lowering decides (the one step before it).
  */
@@ -415,5 +454,6 @@ export const DEATH_TOLL_C_EFFECT_RULES = [
   EFFECT_REPEAT_PROCESS_AGAIN,
   EFFECT_REVEAL_PUT_ALL_HAND,
   EFFECT_LOOK_TAKE_ONE_GRAVEYARD,
+  EFFECT_REVEAL_TAKE_ONE_GRAVEYARD,
   EFFECT_REPEAT_PROCESS_TIMES,
 ];

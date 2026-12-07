@@ -33,7 +33,7 @@ What exists today:
 - **The opponents.** The built-in AI plans its attacks and blocks by looking ahead, plans its mana and holds instants for a good moment. If you have an Anthropic API key, Claude can plan the opponents' turns instead (see below).
 - **Challenges.** Face a prepared opponent at Easy, Medium or Hard; at the harder levels the opponent starts the game with emblems that help it.
 - **The table.** Every player's battlefield is a mat in their colour on one table that you move over, so cards always keep their full size: a full mat grows instead. Its battlefield is outlined in zones (creatures, artifacts and enchantments, lands), and its strip holds the command zone, with the commander's card, its tax and the commander damage it dealt, and the library, graveyard and exile as piles of cards; an empty zone is not shown. While you choose an opponent (a target, the player an attack goes to), a click anywhere on their ground chooses them. Every step of the turn is in a bar above your hand. Your hand, a large card preview, the stack with arrows to what each spell targets, red arrows from each attacker to the player it attacks, a game log, and a question on screen for every decision the rules ask of you. Auras and Equipment lie behind the card they are attached to, their top showing above it. Cards and tokens show their real pictures, and every card is framed in its colours (a land in the colours of its mana).
-- **Eighty ready-made decks**, listed below. You can switch off the ones you don't want offered.
+- **Eighty-four ready-made decks**, listed below. You can switch off the ones you don't want offered.
 
 What does not exist yet: play against other people online, games with more than four players, an opponent that plans several turns ahead, and animation beyond combat damage and deaths. `docs/ROADMAP.md` has the full list.
 
@@ -128,7 +128,11 @@ The ready-made decks work without any setup:
 | Enduring Enchantments | A Commander precon led by Anikthea, Hand of Erebos. |
 | Tricky Terrain | A Commander precon led by Omo, Queen of Vesuva. |
 | Eldrazi Unbound | A Commander precon led by Zhulodok, Void Gorger. |
+| Urza's Iron Alliance | A Commander precon led by Urza, Chief Artificer. |
+| Draconic Rage | A Commander precon led by Vrondiss, Rage of Ancients. |
 | Vampiric Bloodline | A Commander precon led by Strefan, Maurer Progenitor. |
+| We Are The Borg | A Commander precon led by The Borg Queen. |
+| Chaos Incarnate | A Commander precon led by Kardur, Doomscourge. |
 
 ## Playing with your own deck
 

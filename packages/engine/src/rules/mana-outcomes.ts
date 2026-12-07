@@ -65,10 +65,14 @@ export function spendRestrictionOf(
     const color = source?.chosen?.color;
     return { kind: 'spellMatch', monocolored: color === undefined ? [] : [color] };
   }
+  // CR 106.6 (Klauth, Unrivaled Ancient): "Spend this mana only to cast spells": any spell, never an ability.
+  if (only.anySpell === true) return { kind: 'spellMatch' };
   // Issue 102 (Lord of the Forsaken, CR 106.6, 601.2a): "Spend this mana only to cast a spell from your graveyard".
   if (only.fromGraveyard === true) return { kind: 'spellMatch', fromGraveyard: true };
   // CR 106.6, 108.3 (Thieving Varmint): "Spend this mana only to cast spells you don't own".
   if (only.notOwned === true) return { kind: 'spellMatch', notOwned: true };
+  // CR 106.6, 903.3 (Queen's Diamond): "Spend this mana only to cast your commander".
+  if (only.commander === true) return { kind: 'spellMatch', commander: true };
   // Issue 115 (Corrupted Crossroads, CR 106.6, 702.114a): "Spend this mana only to cast a spell with devoid".
   if (only.devoid === true) return { kind: 'spellMatch', devoid: true };
   // CR 106.6, 107.3 (Elementalist's Palette): "Spend this mana only on costs that contain {X}".
@@ -77,6 +81,10 @@ export function spendRestrictionOf(
   if (only.turnFaceUp === true) return { kind: 'turnFaceUp' };
   // CR 106.6 (Jegantha, the Wellspring): "This mana can't be spent to pay generic mana costs."
   if (only.notGeneric === true) return { kind: 'notGeneric' };
+  // CR 106.6 (Powerstone): "This mana can't be spent to cast a nonartifact spell."
+  if (only.noSpellsWithout !== undefined) {
+    return { kind: 'noSpellsWithout', types: [...only.noSpellsWithout] };
+  }
   // CR 106.6 (issue 345): "Spend this mana only to activate abilities".
   if (only.abilitiesOnly === true) return { kind: 'abilitiesOnly' };
   // Issue 199 (CR 106.6, 607.2d): "of the chosen type" is the creature type the source chose as it entered; none chosen, an empty list (no spell matches it).
@@ -160,7 +168,8 @@ export function isCombinationProduction(production: ManaProduction): boolean {
     production.kind === 'combination' ||
     production.kind === 'anyCombination' ||
     production.kind === 'anyCombinationAmount' ||
-    production.kind === 'anyCombinationTapped'
+    production.kind === 'anyCombinationTapped' ||
+    production.kind === 'anyCombinationRemoved'
   );
 }
 
@@ -185,7 +194,11 @@ export const isTooManyCombinations = (count: number): boolean =>
  * The combinations of `count` mana a player is shown when there are too many to list: all of one color, then every pair of colors split as evenly as
  * possible (the first of the pair has the odd mana) and all five colors as evenly as possible, in the order W, U, B, R, G.
  */
-export function representativeCombinations(count: number): ManaColor[][] {
+export function representativeCombinations(
+  count: number,
+  allowed: readonly ManaColor[] = COLORS,
+): ManaColor[][] {
+  const pool = COLORS.filter((c) => allowed.includes(c));
   const split = (colors: readonly ManaColor[]): ManaColor[] => {
     const each = Math.floor(count / colors.length);
     const extra = count % colors.length;
@@ -200,12 +213,11 @@ export function representativeCombinations(count: number): ManaColor[][] {
     seen.add(key);
     out.push(combination);
   };
-  for (const c of COLORS) add([c]);
-  for (let i = 0; i < COLORS.length; i += 1) {
-    for (let j = i + 1; j < COLORS.length; j += 1)
-      add([COLORS[i] as ManaColor, COLORS[j] as ManaColor]);
+  for (const c of pool) add([c]);
+  for (let i = 0; i < pool.length; i += 1) {
+    for (let j = i + 1; j < pool.length; j += 1) add([pool[i] as ManaColor, pool[j] as ManaColor]);
   }
-  add(COLORS);
+  add(pool);
   return out;
 }
 
@@ -275,8 +287,9 @@ function plainOutcomes(
       return isTooManyCombinations(n) ? representativeCombinations(n) : colorMultisets(n, false);
     }
     case 'anyCombinationTapped':
+    case 'anyCombinationRemoved':
       // CR 106.1b, 605.3b (Hazel of the Rootbloom): X is the number of permanents the player taps as the ability is activated, so no outcome can be listed from the game alone: the
-      // activation names the combination (`activateManaAbility`), and the priority options list a few (`representativeCombinations`).
+      // activation names the combination (`activateManaAbility`), and the priority options list a few (`representativeCombinations`). Crucible of the Spirit Dragon is the same, with X the counters the activation removes.
       return [];
     case 'perCounterRemoved': {
       // CR 106.1, 118.3, 122.1, 605.3b (Mage-Ring Network): "Add {C} for each storage counter removed this way": one outcome for each number of counters the cost may remove, 1 up to the
@@ -372,7 +385,13 @@ function plainTypes(
     return new Set(n > 0 ? COLORS : []);
   }
   // Hazel of the Rootbloom: any of the five colors, as many mana as permanents the player taps.
-  if (p.kind === 'anyCombinationTapped') return new Set(COLORS);
+  if (p.kind === 'anyCombinationRemoved' && p.colors !== undefined) {
+    const listed = p.colors;
+    return new Set(COLORS.filter((c) => listed.includes(c)));
+  }
+  if (p.kind === 'anyCombinationTapped' || p.kind === 'anyCombinationRemoved') {
+    return new Set(COLORS);
+  }
   const types = new Set<ManaColor>();
   for (const outcome of plainOutcomes(state, obj, p)) for (const m of outcome) types.add(m);
   return types;

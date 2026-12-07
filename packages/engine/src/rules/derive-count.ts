@@ -129,6 +129,10 @@ function countFresh(
     ...(chosen === undefined ? {} : { sourceChosen: chosen }),
     // D-422: the Auras attached to a permanent, and the permanent an Aura is attached to, as layers 1, 4 and 5 leave them.
     describeOther: (other: GameObject) => typeViewOf(state, other),
+    // CR 506.4, 615.1 (Sanwell, Avenger Ace): "an artifact creature you control is attacking", read where the damage would be dealt (`validateCard` allows `attacking` in no other static condition).
+    ...(filter.attacking === true
+      ? { attackers: (state.combat?.attackers ?? []).map((a) => a.object) }
+      : {}),
   };
   let total = 0;
   for (const id of objectsInZone(state, zone)) {

@@ -140,6 +140,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaSpendOnlyFromGraveyard',
     // Thieving Varmint: "Spend this mana only to cast spells you don't own." (`ManaAbility.spendOnly.notOwned`)
     'manaSpendOnlyNotOwned',
+    // CR 106.6, 903.3 (Queen's Diamond): "Spend this mana only to cast your commander." (`ManaAbility.spendOnly.commander`)
+    'manaSpendOnlyCommander',
     // CR 106.6, 105.2c (Shrine of the Forsaken Gods): "Spend this mana only to cast colorless spells." (`ManaAbility.spendOnly.colorless`)
     'manaSpendOnlyColorless',
     // Issue 115 (Eldrazi Temple): "Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi." (`spendOnly.colorless` with `subtypes`, `abilitiesOfPermanents`)
@@ -361,6 +363,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'reflexiveMoved',
     // Espers to Magicite: "Exile each opponent's graveyard. When you do, ..." (a `reflexive` effect with `ifMoved`).
     'reflexiveIfMoved',
+    // Explosion of Riches (CR 603.12): "Whenever a card is drawn this way, ..." (a `reflexive` effect with `perThisWay`: an ability for each card counted).
+    'reflexivePerThisWay',
     'attachedToMoved',
     'delayedReturnAttached',
     // CR 400.7, 303.4: "Return enchanted creature card to the battlefield ..., attach this Aura to it" (Animate Dead): `moveToZone.putWithSource`, the permanent remembers the Aura.
@@ -550,6 +554,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Reckless Endeavor (CR 706.3): the choice of one of two dice is the engine's own `pickDieResult`.
     'pickDieResult',
     'eachPlayerRollsBarHighest',
+    // Berserker's Frenzy (CR 509.1): "You choose which creatures block this turn and how those creatures block."
+    'controlBlocks',
     // CR 705.2: "flip a coin" (`coinFlip`, one for each call under a `chooseOne`) and "whenever you win a coin flip" (`winsCoinFlip`).
     'coinFlip',
     // "... unless you pay {3} and repeat this process" (Crooked Scales, CR 118.12a).
@@ -584,6 +590,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attach',
     // CR 701.3d, 702.151a (Reconfigure): `unattach`.
     'unattach',
+    // Maddening Hex (CR 303.4m, 701.3): `attachToRandomOpponent`, "attach this Aura to another one of your opponents chosen at random".
+    'attachToRandomOpponent',
     'transform',
     'conditional',
     'counterUnlessPays',
@@ -728,6 +736,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'populate',
     // CR 701.39a: "bolster 2".
     'bolster',
+    // Keyword action assimilate (the reminder text of the Star Trek Borg cards is the rule): "Assimilate that card."
+    'assimilate',
+    // CR 401.4, 701.20a (Gift of Perfection): "Then each opponent puts the other cards they revealed this way on the bottom of their library in a random order."
+    'bottomRevealed',
     // "Blight 1" as an instruction (CR 701.68a).
     'blight',
     // Issue 208: "You may play an additional land this turn." (CR 305.2).
@@ -942,6 +954,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'milled',
     // Galadriel group 3: "Whenever you roll a die's highest natural result" (CR 706.1a, 706.2).
     'rollsHighest',
+    // Vrondiss, Barbarian Class: "Whenever you roll one or more dice" (CR 706.1, 603.2).
+    'rollsDice',
     // CR 705.2 (Setzer): "Whenever you win a coin flip".
     'winsCoinFlip',
     // Watcher of Hours: "Whenever you remove a time counter from this card while it's exiled" (CR 702.62a).
@@ -1012,6 +1026,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'stepMonarch',
     // Tenuous Truce: "At the beginning of enchanted opponent's end step" (`step` with `whose: 'enchantedPlayer'`).
     'stepEnchantedPlayer',
+    // Maddening Hex: "Whenever enchanted player casts a noncreature spell" (`castSpell` with `by: 'enchantedPlayer'`).
+    'castEnchantedPlayer',
     // Tenuous Truce: "When you attack enchanted opponent or a planeswalker they control or when they attack you or a planeswalker you control" (`attackBatch` with
     // `attackedEnchantedPlayerOrPlaneswalkers`, or with `byEnchantedPlayer` and `attackedYouOrPlaneswalkers`).
     'attackBatchEnchantedPlayer',
@@ -1206,6 +1222,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'asEntersChoose',
     // Sin, Unending Cataclysm: "As this enters, remove all counters from any number of artifacts, creatures, and enchantments".
     'asEntersRemoveCounters',
+    // Neverwinter Hydra: "As this creature enters, roll X d6".
+    'asEntersRollDice',
     // D-133: "If a nontoken creature an opponent controls would die, instead exile it and create a token".
     'wouldDie',
     // Issue 102 (Dauthi Voidwalker): "If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it".
@@ -1217,6 +1235,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // "If you would get one or more {E}, you get twice that many {E} instead" (Aether Refinery), "... that many plus one {E} instead" (Izzet Generatorium).
     'energyGainDouble',
     'energyGainBonus',
+    // "If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll" (Barbarian Class, CR 706.6).
+    'rollDiceExtraIgnoreLowest',
     // "If you would proliferate, proliferate twice instead" (Tekuthal, CR 614.1a).
     'proliferateDouble',
     // "If you would flip a coin, instead flip two coins and ignore one" (Krark's Thumb, CR 705.3, 614.1a).
@@ -1307,6 +1327,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'anyCombinationAmount',
     // CR 106.1b, 107.3 (Hazel of the Rootbloom): "Add X mana in any combination of colors", X the number of permanents tapped for the cost.
     'anyCombinationTapped',
+    // CR 106.1b, 122.1 (Crucible of the Spirit Dragon): "Add X mana in any combination of colors", X the number of counters removed for the cost.
+    'anyCombinationRemoved',
     // CR 106.1, 122.1 (Mage-Ring Network): the mana once for each counter the cost of the same ability removed (`perCounterRemoved`).
     'perCounterRemoved',
     // "For each color among permanents you control, add one mana of that color." (`eachColorAmong`)
@@ -1341,6 +1363,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'Junk',
     // CR 111.10g (Kamber, the Plunderer): "{1}, {T}, Discard a card, Sacrifice this token: Draw a card."
     'Blood',
+    // Wreck Hunter (CR 111.10): "{T}: Add {C}. This mana can't be spent to cast a nonartifact spell."
+    'Powerstone',
   ],
   // D-200: a planeswalker token enters with loyalty counters (CR 306.5b).
   tokenTypes: ['artifact', 'creature', 'enchantment', 'land', 'planeswalker'],
@@ -1537,6 +1561,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Animate Dead: "enchant creature put onto the battlefield with this Aura" (`ObjectFilter.putWithSource`), "that creature's controller sacrifices it" (`ObjectRef` `putWithThis`).
     'putWithSource',
     'putWithThis',
+    // "The Borg assimilated with this Saga" (`ObjectRef` `assimilatedWithThis`, `GameObject.assimilatedBy`).
+    'assimilatedWithThis',
     // Rapid Augmenter: "if it wasn't cast" (`ObjectFilter.notCast`).
     'notCast',
     // D-422: "Aura attached to it", "creatures that aren't enchanted", "enchanted creature" (`ObjectFilter.attachedTo`, `enchanted`, `hostOfSource`).
@@ -1785,11 +1811,15 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sameControllerAs',
     // Bladegriff Prototype (CR 603.3d): "target nonland permanent of that player's choice" (`TargetSpec.chosenBy`).
     'targetChosenBy',
+    // Explosion of Riches (CR 115.1, 603.3d): "target opponent chosen at random from among your opponents" (`TargetSpec.random`).
+    'targetRandom',
     'greatest',
     'least',
     'giftRecipient',
     // D-210: "each player who discarded a card this way" (`PlayerSelector` `discardedThisWay`).
     'discardedThisWay',
+    // Scythe Specter (CR 202.3, 608.2c): "each player who discarded a card with the greatest mana value among cards discarded this way" (`PlayerSelector` `discardedThisWay` with `greatest`).
+    'discardedThisWayGreatest',
     // CR 701.21a (Plaguecrafter): "each player who can't" (`PlayerSelector` `couldntSacrificeThisWay`) and `discard.together`.
     'couldntSacrificeThisWay',
     // CR 701.21a (Infernal Offering): "each player who sacrificed a creature this way" (`PlayerSelector` `sacrificedThisWay`).
@@ -1956,6 +1986,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'controlsGreatest',
     // D-139: "when this artifact enters during the declare attackers step" (`duringStep`).
     'duringStep',
+    // Berserker's Frenzy: "Cast this spell only before combat or during combat before blockers are declared" (`beforeBlockers`).
+    'beforeBlockers',
     // D-187: "if it's your main phase" (`yourMainPhase`).
     'yourMainPhase',
     // Issue 144: "If it's your combat phase" (`yourCombatPhase`).
@@ -1966,6 +1998,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'opponentsEndStep',
     // CR 503.1 (Eternal Dragon): "Activate only during your upkeep" (`yourUpkeep`).
     'yourUpkeep',
+    // CR 511.1, 602.5b (Desert): "Activate only during the end of combat step" (`endOfCombatStep`).
+    'endOfCombatStep',
     'cardLeftYourGraveyard',
     'descendedThisTurn',
     'playedLandThisTurn',
@@ -2015,6 +2049,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'thisAttackedThisTurn',
     // D-271: "if the result is 1" (after a die roll), "if this card is in your graveyard".
     'dieResult',
+    // Sword of Hours (CR 706.2): "if the result is greater than the damage dealt".
+    'dieResultAbove',
     // CR 701.30d: "If you win" after a clash.
     'clashWon',
     // CR 705.2: "If you win the flip" after "flip a coin".
@@ -2177,6 +2213,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cantAttackItsOwner',
     // D-363 (CR 119.7): "Your opponents can't gain life."
     'cantGainLife',
+    // CR 606.1, 101.2 (The Immortal Sun): "Players can't activate planeswalkers' loyalty abilities."
+    'cantActivateLoyaltyAbilities',
     // CR 614.10, 500.7 (Trouble in Pairs): "If an opponent would begin an extra turn, that player skips that turn instead."
     'opponentsSkipExtraTurns',
     // Planeswalker Party deck (CR 121.2b): "Each opponent can't draw more than one card each turn."
@@ -2269,6 +2307,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'Sorcerer Role',
     'Junk',
     'Blood',
+    'Powerstone',
     'custom',
     'copyOf',
     'tapped',
@@ -2404,6 +2443,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // D-450: "for each card you've drawn this turn" (CR 121.1).
     'cardsDrawnThisTurn',
     'creaturesAttackedThisTurn',
+    'opponentsAttackedThisTurn',
     // CR 107.14: "for each {E} you've paid or lost this turn" (Blaster Hulk).
     'energyPaidOrLostThisTurn',
     // CR 122.1: "the number of experience counters you have".
@@ -2691,6 +2731,8 @@ export const ABILITY_FEATURES = [
   'manaSpendOnlyFromGraveyard',
   /** "Spend this mana only to cast spells you don't own" (CR 106.6, 108.3, Thieving Varmint): `ManaAbility.spendOnly.notOwned`. */
   'manaSpendOnlyNotOwned',
+  /** "Spend this mana only to cast your commander" (CR 106.6, 903.3, Queen's Diamond): `ManaAbility.spendOnly.commander`. */
+  'manaSpendOnlyCommander',
   /** "Spend this mana only to cast colorless spells" (CR 106.6, 105.2c): `ManaAbility.spendOnly.colorless`. */
   'manaSpendOnlyColorless',
   /** "Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi" (issue 115, CR 106.6, 105.2c, 109.2): `spendOnly.colorless` with `subtypes`, and the abilities of colorless permanents of them (`abilitiesOfPermanents`). */
@@ -2915,6 +2957,8 @@ export const ABILITY_FEATURES = [
   'reflexiveMoved',
   /** "Exile each opponent's graveyard. When you do, ..." (CR 603.12, 400.7j, Espers to Magicite): a `reflexive` effect with `ifMoved` and `carriesMoved` after an effect that moves objects. */
   'reflexiveIfMoved',
+  /** "Whenever a card is drawn this way, ..." (CR 603.12, Explosion of Riches): a `reflexive` effect with `perThisWay`, one ability for each card the effect before it counted. */
+  'reflexivePerThisWay',
   /** "Return target Aura or Equipment card from your graveyard to the battlefield attached to that token" (CR 303.4f, 303.4g, issue 89): a `moveToZone` with `attachTo` `moved`. */
   'attachedToMoved',
   /** "Return this card to the battlefield attached to that creature at the beginning of the next end step" (CR 603.7c, 303.4f, issue 89): a delayed `moveToZone` of `thisCard` with `attachTo` `moved`. */
@@ -2993,6 +3037,8 @@ export const TRIGGER_FEATURES = [
   'stepMonarch',
   /** "At the beginning of enchanted opponent's end step" (CR 303.4m, 603.2b): the engine's `step` with `whose: 'enchantedPlayer'`. */
   'stepEnchantedPlayer',
+  /** "Whenever enchanted player casts a spell" (CR 303.4m, 601.2i, 603.2): the engine's `castSpell` trigger with `by: 'enchantedPlayer'`. */
+  'castEnchantedPlayer',
   /** "When you attack enchanted opponent or a planeswalker they control", "when they attack you or a planeswalker you control" (CR 303.4m, 508.1b, 508.6): the engine's `attackBatch` with `attackedEnchantedPlayerOrPlaneswalkers` or `byEnchantedPlayer`. */
   'attackBatchEnchantedPlayer',
   /** "Whenever you attack with creatures with total power 6 or greater" (CR 508.1, 208.1, 603.2c): the engine's `attackBatch` with `totalPowerAtLeast`. */
@@ -3107,6 +3153,8 @@ export const SELECTOR_KINDS = [
   'notCast',
   /** "That creature" for what this permanent put onto the battlefield (CR 400.7, 603.10a, Animate Dead): the engine's `ObjectRef` `putWithThis`. */
   'putWithThis',
+  /** "The Borg assimilated with this Saga" (CR 607.2a, 400.7): the engine's `ObjectRef` `assimilatedWithThis`. */
+  'assimilatedWithThis',
   /** "Aura attached to it", "attached to enchanted creature", "attached to a creature" (CR 303.4, 301.5, 701.3, D-422): the engine's `ObjectFilter.attachedTo`. */
   'attachedTo',
   /** "An Equipment that was attached to ~" after ~ was sacrificed to pay a cost (Zack Fair, CR 113.7a): the engine's `AttachedTo` `sacrificedCost`. */
@@ -3398,6 +3446,8 @@ export const SELECTOR_KINDS = [
   'sameControllerAs',
   /** "Target nonland permanent of that player's choice" (CR 603.3d, Bladegriff Prototype): the engine's `TargetSpec.chosenBy`. */
   'targetChosenBy',
+  /** "Target opponent chosen at random from among your opponents" (CR 115.1, 603.3d, Explosion of Riches): the engine's `TargetSpec.random`, a slot the generator fills as the ability goes on the stack. */
+  'targetRandom',
   /** "A creature with the greatest power among creatures they control" (D-135): the engine's `ChooseSelector.greatest`. */
   'greatest',
   /** "A creature with the least power among creatures they control" (CR 701.21a): the engine's `ChooseSelector.least`. */
@@ -3406,6 +3456,8 @@ export const SELECTOR_KINDS = [
   'giftRecipient',
   /** "Each player who discarded a card this way" (CR 701.9, D-210): the engine's `PlayerSelector` `discardedThisWay`. */
   'discardedThisWay',
+  /** "Each player who discarded a card with the greatest mana value among cards discarded this way" (Scythe Specter, CR 202.3): the engine's `PlayerSelector` `discardedThisWay` with `greatest`. */
+  'discardedThisWayGreatest',
   /** "Each player who can't" after a sacrifice (CR 701.21a, Plaguecrafter): the engine's `PlayerSelector` `couldntSacrificeThisWay`. */
   'couldntSacrificeThisWay',
   /** "Each player who sacrificed a creature this way" (CR 701.21a, Infernal Offering): the engine's `PlayerSelector` `sacrificedThisWay`. */
@@ -3584,6 +3636,8 @@ export const CONDITION_KINDS = [
   'opponentsEndStep',
   /** "During your upkeep" (CR 503.1, Eternal Dragon): the engine's `yourUpkeep`. */
   'yourUpkeep',
+  /** "During the end of combat step" (CR 511.1, 602.5b, Desert): the engine's `endOfCombatStep`. */
+  'endOfCombatStep',
   /** "If a card left your graveyard this turn" (D-206): the engine's `cardLeftYourGraveyard`. */
   'cardLeftYourGraveyard',
   /** "If you descended this turn": the engine's `descendedThisTurn`. */
@@ -3606,6 +3660,8 @@ export const CONDITION_KINDS = [
   'spellTargets',
   /** "During the declare attackers step" (CR 506.1, D-139): the engine's `duringStep`. */
   'duringStep',
+  /** "Cast this spell only before combat or during combat before blockers are declared" (CR 509.1, Berserker's Frenzy): the engine's `beforeBlockers`. */
+  'beforeBlockers',
   /** "None of those creatures attacked you" (CR 508.1b, D-149): the engine's `attackersAttackedYou`. */
   'attackersAttackedYou',
   /** "If two or more of those creatures are attacking you and/or planeswalkers you control" (CR 508.1b, 603.4, D-643): the engine's `attackersAtYouAtLeast`. */
@@ -3648,6 +3704,8 @@ export const CONDITION_KINDS = [
   'thisAttackedThisTurn',
   /** "If the result is 1" after a die roll (CR 706.2, D-271): the engine's `dieResult`. */
   'dieResult',
+  /** "If the result is greater than the damage dealt" (Sword of Hours, CR 706.2): the engine's `dieResultAbove`. */
+  'dieResultAbove',
   /** "If you win" after a clash (CR 701.30d): the engine's `clashWon`. */
   'clashWon',
   /** "If you win the flip" after "flip a coin" (CR 705.2): the engine's `coinFlipWon`. */
@@ -3840,6 +3898,8 @@ export const STATIC_KINDS = [
   'cantAttackItsOwner',
   /** "Your opponents can't gain life" (CR 119.7, D-363): the engine's `cantGainLife`. */
   'cantGainLife',
+  /** "Players can't activate planeswalkers' loyalty abilities" (CR 606.1, 101.2): the engine's `cantActivateLoyaltyAbilities`. */
+  'cantActivateLoyaltyAbilities',
   /** "If an opponent would begin an extra turn, that player skips that turn instead" (CR 614.10, 500.7): the engine's `opponentsSkipExtraTurns`. */
   'opponentsSkipExtraTurns',
   /** "Each opponent can't draw more than one card each turn" (CR 121.2b): the engine's `drawLimit`. */
@@ -3942,6 +4002,7 @@ export const TOKEN_KINDS = [
   'Sorcerer Role',
   'Junk',
   'Blood',
+  'Powerstone',
   'custom',
   /** "A token that's a copy of target creature" (CR 707.2): the engine's `copyOf`. */
   'copyOf',
@@ -4108,6 +4169,8 @@ export const AMOUNT_KINDS = [
   'cardsDrawnThisTurn',
   /** "For each creature that attacked this turn" (CR 508.1, Rowdy Research): the engine's `creaturesAttackedThisTurn`. */
   'creaturesAttackedThisTurn',
+  /** "The number of opponents you attacked this turn" (CR 508.1b, 508.6, Korok, Liberated Rage): the engine's `opponentsAttackedThisTurn`. */
+  'opponentsAttackedThisTurn',
   /** "For each {E} you've paid or lost this turn" (CR 107.14, Blaster Hulk): the engine's `energyPaidOrLostThisTurn`. */
   'energyPaidOrLostThisTurn',
   /** "The number of experience counters you have" (CR 122.1): the engine's `experienceCounters`. */
@@ -4259,6 +4322,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   manaSpendOnlyTypesOrSubtypes: true,
   manaSpendOnlyFromGraveyard: true,
   manaSpendOnlyNotOwned: true,
+  manaSpendOnlyCommander: true,
   manaSpendOnlyColorless: true,
   manaSpendOnlyColorlessKind: true,
   manaSpendOnlyDevoid: true,
@@ -4371,6 +4435,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   mayPayExiling: true,
   reflexiveMoved: true,
   reflexiveIfMoved: true,
+  reflexivePerThisWay: true,
   attachedToMoved: true,
   delayedReturnAttached: true,
   putWithSource: true,
@@ -4493,6 +4558,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   rollDie: true,
   pickDieResult: true,
   eachPlayerRollsBarHighest: true,
+  controlBlocks: true,
   coinFlip: true,
   repeatable: true,
   clash: true,
@@ -4515,6 +4581,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   search: true,
   attach: true,
   unattach: true,
+  attachToRandomOpponent: true,
   transform: true,
   conditional: true,
   counterUnlessPays: true,
@@ -4609,6 +4676,8 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   amass: true,
   populate: true,
   bolster: true,
+  assimilate: true,
+  bottomRevealed: true,
   blight: true,
   additionalLandDropThisTurn: true,
   damageCantBePreventedThisTurn: true,
@@ -4717,6 +4786,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   surveils: true,
   milled: true,
   rollsHighest: true,
+  rollsDice: true,
   winsCoinFlip: true,
   removesCounterWhileExiled: true,
   winsClash: true,
@@ -4753,6 +4823,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   votingFinished: true,
   stepMonarch: true,
   stepEnchantedPlayer: true,
+  castEnchantedPlayer: true,
   attackBatchEnchantedPlayer: true,
   attackBatchTotalPower: true,
   dealtDamageNoncombat: true,
@@ -4885,12 +4956,14 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   asTurnedFaceUp: true,
   asEntersChoose: true,
   asEntersRemoveCounters: true,
+  asEntersRollDice: true,
   wouldDie: true,
   exileInsteadOfOpponentGraveyard: true,
   lifeGainBonus: true,
   lifeGainDouble: true,
   energyGainDouble: true,
   energyGainBonus: true,
+  rollDiceExtraIgnoreLowest: true,
   proliferateDouble: true,
   coinFlipTwice: true,
   manaDouble: true,
@@ -4927,6 +5000,7 @@ const MANA_PRODUCTION_TABLE: KindTable<ManaProduction['kind']> = {
   anyColorAmong: true,
   anyCombinationAmount: true,
   anyCombinationTapped: true,
+  anyCombinationRemoved: true,
   perCounterRemoved: true,
   eachColorAmong: true,
   producedType: true,

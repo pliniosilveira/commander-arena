@@ -5,7 +5,7 @@
 import type { Effect } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { arg, type Effects, failure } from './clauses';
-import { lowerFilter } from './nouns';
+import { lowerFilter, playerSelectorOf } from './nouns';
 import type { LowerContext, Lowering } from './types';
 
 /**
@@ -61,6 +61,27 @@ export const PUT_EXILED_CARDS_THIS_WAY: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Target player exiles a card from their graveyard" (Relic of Progenitus; CR 701.13, 101.4): the engine's `exileOwnGraveyardCard` of the players the subject names (a chosen
+ * player, each opponent, ...), each choosing a card of their own graveyard as it resolves.
+ */
+export const EXILE_OWN_GRAVEYARD_CARD: Lowering<IrClause, Effects> = {
+  head: 'exileOwnGraveyardCard',
+  id: 'lower.exile-own-graveyard-card',
+  needs: ['effect:exileOwnGraveyardCard'],
+  lower(clause, ctx) {
+    const who = arg(clause, 'player');
+    if (who?.kind !== 'noun') return failure(clause);
+    const players = playerSelectorOf(who, ctx);
+    if (!players.ok) return players;
+    return {
+      ok: true,
+      value: [{ kind: 'exileOwnGraveyardCard', players: players.value }],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * Whether the cards the last exile of "each player exiles all ... from their graveyard" exiled are still what `moved` names after this clause: true right after that exile, kept
  * through a sacrifice (which does not change `moved`), false after any other instruction that moves, destroys or exiles objects.
  */
@@ -80,5 +101,6 @@ export function noteExiledOwnGraveyards(
 
 export const EXILE_OWN_GRAVEYARD_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EXILE_OWN_GRAVEYARD_CARDS,
+  EXILE_OWN_GRAVEYARD_CARD,
   PUT_EXILED_CARDS_THIS_WAY,
 ];

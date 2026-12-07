@@ -83,6 +83,25 @@ function notPaid(state: GameState, head: UnlessInstruction): StepOutcome {
   if (head.kind === 'counterUnlessPays') return counterOutcome(state, head.object);
   // "You may pay [cost]. If you do, [effect]": not paying (or not being able to) does nothing (D-120).
   if (head.ifPaid === true) return done(state);
+  // CR 118.12a (Indulgent Tormentor): "unless [a player] sacrifices a creature or pays 3 life": the player may pay either, so a player who did not pay the first is asked about the next
+  // (a cost they cannot pay is skipped, CR 118.3), and the effect happens only when they pay none.
+  const [alternative, ...others] = head.orCosts ?? [];
+  if (alternative !== undefined) {
+    const { orCosts: _asked, ...single } = head;
+    void _asked;
+    return done(
+      state,
+      [],
+      [
+        {
+          ...single,
+          cost: alternative,
+          stage: 'ask',
+          ...(others.length === 0 ? {} : { orCosts: others }),
+        },
+      ],
+    );
+  }
   // CR 118.12a: "[A player] may [pay]. If [that player] doesn't, [do something]": the effect is the
   // controller's, and "you may" asks the controller now (after the payer decided).
   return done(state, [], [effectOf(head)]);

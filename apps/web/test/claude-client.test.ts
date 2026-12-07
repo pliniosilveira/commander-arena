@@ -27,6 +27,7 @@ const summary: PlanSummary = {
   stack: [],
   combat: [],
   commanderDamage: {},
+  manaNow: [],
   legalNow: ['playLand o5 (Forest)'],
   decklists: [{ seat: 0, cards: ['1 Sol Ring'] }],
 };
@@ -130,6 +131,60 @@ describe('the Claude advisor client', () => {
         cacheWrite: 0,
       },
     ]);
+  });
+
+  test('the cards seen are cached blocks that only grow, each seat with its own', async () => {
+    const { sent, fetch } = fakeFetch(() => ({ status: 200, body: message(JSON.stringify(PLAN)) }));
+    const advisor = createClaudeAdvisor({ apiKey: KEY, mode: { kind: 'tiers' }, fetch });
+    // SYNTHETIC cards.
+    const card = (id: string, name: string, text: string) => ({
+      id,
+      name,
+      controller: 1,
+      types: 'creature - Beast',
+      cost: '1G',
+      pt: '2/2',
+      text,
+    });
+    const first = { ...summary, yourHand: [card('o5', 'SYNTHETIC Ox', 'Reach')] };
+    const second = {
+      ...summary,
+      battlefield: [card('o9', 'SYNTHETIC Ox', 'Reach')],
+      yourHand: [card('o7', 'SYNTHETIC Elk', 'Vigilance')],
+    };
+    await advisor.plan({ ...request('planner'), summary: first });
+    await advisor.plan({ ...request('planner'), summary: second });
+    await advisor.plan({ ...request('planner'), summary: second });
+    await advisor.plan({ ...request('planner'), seat: 2, summary: { ...second, you: 2 } });
+    type Block = { text: string; cache_control?: unknown };
+    const blocks = (i: number) => ((sent[i]?.body.system ?? []) as Block[]).slice(2);
+    const user = (i: number) =>
+      ((sent[i]?.body.messages ?? []) as { content: string }[])[0]?.content ?? '';
+    // The first call lists the Ox; the second sends that block unchanged, then the Elk alone, the breakpoint moved.
+    expect(blocks(0)).toHaveLength(1);
+    expect(blocks(0)[0]?.text).toContain('- SYNTHETIC Ox (creature - Beast; cost 1G): Reach');
+    expect(blocks(0)[0]?.cache_control).toEqual({ type: 'ephemeral' });
+    expect(blocks(1)).toHaveLength(2);
+    expect(blocks(1)[0]).toEqual({ text: blocks(0)[0]?.text, type: 'text' });
+    expect(blocks(1)[1]).toEqual({
+      type: 'text',
+      text: '- SYNTHETIC Elk (creature - Beast; cost 1G): Vigilance\n',
+      cache_control: { type: 'ephemeral' },
+    });
+    // Nothing new: the same blocks again.
+    expect(blocks(2)).toEqual(blocks(1));
+    // The board names the cards and leaves their text to the blocks.
+    expect(user(1)).toContain('- o9 SYNTHETIC Ox: 2/2');
+    expect(user(1)).not.toContain('Reach');
+    // Another seat starts its own list: what seat 1 saw is not carried into its calls.
+    expect(blocks(3)).toHaveLength(1);
+    expect(blocks(3)[0]?.text).toContain('SYNTHETIC Ox');
+    expect(blocks(3)[0]?.text).toContain('SYNTHETIC Elk');
+    // At most four cache breakpoints a request: the system prompt, the decklists, the last card block.
+    const marked = ((sent[1]?.body.system ?? []) as Block[]).filter(
+      (b) => b.cache_control !== undefined,
+    );
+    expect(marked).toHaveLength(3);
   });
 
   test('a mulligan request: the planner model, the mulligan schema, the answer passed back', async () => {

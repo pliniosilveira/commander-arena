@@ -528,7 +528,8 @@ function joinUntapLines(lines: readonly string[]): string[] {
  * follow it are one ability, so they are read as one text, the roll and then each row (`IrSentence.dieRow`). A row line that does not follow the roll line is not joined (and is not read).
  */
 // Danse Macabre: the roll may follow another sentence of its line and add an amount ("Each player sacrifices ... Roll a d20 and add the toughness of the creature you sacrificed this way.").
-const DIE_ROLL_LINE = /(?:^|\. )Roll a d\d+(?: and add [^.]*)?\.(?: |$)/u;
+const DIE_ROLL_LINE =
+  /(?:^|\. )Roll (?:a d\d+(?: and add [^.]*)?|two d\d+ and ignore the lower roll)\.(?: |$)/u;
 const DIE_ROW_LINE = /^\d+(?:[—–-]\d+|\+)? \| /u;
 
 function joinDieTableLines(lines: readonly string[]): string[] {
@@ -650,6 +651,9 @@ function movesLinkedExile(effect: Effect, castReads = true): boolean {
       return castReads && effect.objects.kind === 'linkedExile';
     case 'may':
       return movesLinkedExile(effect.effect, castReads);
+    // Assimilation Assessor (CR 607.2a): "assimilate a creature card exiled with ~" chooses among the cards the permanent exiled with its linked ability.
+    case 'opponentChoosesCard':
+      return effect.objects.kind === 'linkedExile';
     case 'sequence':
       return effect.effects.some((e) => movesLinkedExile(e, castReads));
     case 'conditional':

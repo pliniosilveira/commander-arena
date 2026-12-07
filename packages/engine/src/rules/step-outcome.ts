@@ -21,6 +21,8 @@ export interface StepOutcome {
   readonly createdTokens?: readonly ObjectId[];
   /** The cards a `mill` instruction milled, which become `ResolutionContext.milledCards` (CR 701.17a). */
   readonly milledCards?: readonly ObjectId[];
+  /** Every card a `revealUntil` instruction revealed, added to `ResolutionContext.revealedCards` for `bottomRevealed` (CR 701.20a). */
+  readonly revealedCards?: readonly ObjectId[];
   /** How much life players lost in this instruction, added to `ResolutionContext.lifeLost` (D-120). */
   readonly lifeLost?: number;
   /** What this instruction did, added to `ResolutionContext.thisWay` for the `thisWay` amounts (D-131). */

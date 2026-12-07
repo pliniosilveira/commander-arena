@@ -107,6 +107,14 @@ export function lifeOf(cost: readonly Cost[]): number {
   );
 }
 
+/** CR 614.12, 706.1 (Neverwinter Hydra): the number of sides of the dice "As this enters, roll X d6" rolls, or null when the abilities roll none as the permanent enters. */
+export function entersRollSides(abilities: readonly Ability[]): number | null {
+  for (const r of replacementsOf(abilities)) {
+    if (r.kind === 'asEntersRollDice') return r.sides;
+  }
+  return null;
+}
+
 /**
  * The counters the permanent enters with (CR 122.6, 614.1c), added to `base`. `x` is the X of the spell
  * the permanent came from, which "enters with X counters" reads (CR 107.3m); 0 for a permanent that was
@@ -132,6 +140,8 @@ export function entersWithCounters(
   kicks = 0,
   /** The counters the permanent removed from other permanents as it entered (Sin, Unending Cataclysm, `asEntersRemoveCounters`): what `countersRemovedAsEntered` reads. 0 for one that removed none. */
   removed = 0,
+  /** The total of the dice the permanent rolled as it entered (Neverwinter Hydra, `asEntersRollDice`): what `diceTotalAsEntered` reads. 0 for one that rolled none. */
+  rolled = 0,
 ): Record<string, number> {
   let counters: Record<string, number> = { ...base };
   // CR 702.63a (Vanishing): "This permanent enters with N time counters on it"; each instance works separately (CR 702.63c).
@@ -175,7 +185,9 @@ export function entersWithCounters(
                 ? kicks
                 : r.count.kind === 'countersRemovedAsEntered'
                   ? removed * (r.count.times ?? 1)
-                  : x * (r.count.times ?? 1);
+                  : r.count.kind === 'diceTotalAsEntered'
+                    ? rolled
+                    : x * (r.count.times ?? 1);
       if (count > 0) counters = { ...counters, [r.counter]: (counters[r.counter] ?? 0) + count };
     }
   }

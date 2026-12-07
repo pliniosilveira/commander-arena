@@ -239,6 +239,16 @@ export function checkDragonsEffect(
           );
         }
       }
+      // Kayla's Music Box (CR 607.2a, 108.3): "cards you own exiled with ~": the cards the permanent exiled that the controller owns.
+      if (e.ownedOnly !== undefined) {
+        if (e.ownedOnly !== true || kindOf(e.objects) !== 'linkedExile') {
+          issue(
+            out,
+            `${path}.ownedOnly`,
+            "ownedOnly is true, on the cards exiled with this permanent ('linkedExile')",
+          );
+        }
+      }
       if (e.creatureSpellsOnly !== undefined) {
         if (e.creatureSpellsOnly !== true || e.castOnly !== true) {
           issue(
@@ -381,11 +391,16 @@ export function checkDragonsEffect(
       }
       if (e.lessGeneric !== undefined)
         checkAmount(e.lessGeneric, `${path}.lessGeneric`, scope, out);
-      if (e.grants !== undefined && e.grants !== 'storm' && e.grants !== 'cascade') {
+      if (
+        e.grants !== undefined &&
+        e.grants !== 'storm' &&
+        e.grants !== 'cascade' &&
+        e.grants !== 'undaunted'
+      ) {
         issue(
           out,
           `${path}.grants`,
-          'a spell is given storm or cascade only: the keywords that work as it is cast',
+          'a spell is given storm, cascade or undaunted only: the keywords that work as it is cast',
         );
       }
       return true;
