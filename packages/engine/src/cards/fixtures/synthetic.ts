@@ -66,6 +66,7 @@ import { SYNTHETIC_DAWNBREAK_LIST } from './synthetic-dawnbreak';
 import { SYNTHETIC_DAYNIGHT_LIST } from './synthetic-daynight';
 import { SYNTHETIC_DELAYED_RETURN_LIST } from './synthetic-delayed-return';
 import { SYNTHETIC_DESTROY_PER_OPPONENT_LIST } from './synthetic-destroy-per-opponent';
+import { SYNTHETIC_DEVOTION_BONUS_LIST } from './synthetic-devotion-bonus';
 import { SYNTHETIC_DEVOTION_MANA_LIST } from './synthetic-devotion-mana';
 import { SYNTHETIC_DICE_LIST } from './synthetic-dice';
 import { SYNTHETIC_DIES_RETURN_LIST } from './synthetic-dies-return';
@@ -161,6 +162,8 @@ import { SYNTHETIC_MANA_LIST } from './synthetic-mana';
 import { SYNTHETIC_MANA_COST_KEYWORD_GRANT_LIST } from './synthetic-mana-cost-keyword-grant';
 import { SYNTHETIC_MANA_GROUP_F_LIST } from './synthetic-mana-group-f';
 import { SYNTHETIC_MANA_INSTEAD_LIST } from './synthetic-mana-instead';
+import { SYNTHETIC_MANA_LEGENDARY_LIST } from './synthetic-mana-legendary';
+import { SYNTHETIC_MANA_LIFE_IF_LIST } from './synthetic-mana-life-if';
 import { SYNTHETIC_MANA_NOT_GENERIC_LIST } from './synthetic-mana-not-generic';
 import { SYNTHETIC_MANA_PLUS_LIST } from './synthetic-mana-plus';
 import { SYNTHETIC_MANA_RESTRICTED_LIST } from './synthetic-mana-restricted';
@@ -523,6 +526,9 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_REMOVE_COUNTERS_MANA_LIST,
   ...SYNTHETIC_MANA_RESTRICTED_LIST,
   ...SYNTHETIC_MANA_NOT_GENERIC_LIST,
+  ...SYNTHETIC_MANA_LEGENDARY_LIST,
+  ...SYNTHETIC_DEVOTION_BONUS_LIST,
+  ...SYNTHETIC_MANA_LIFE_IF_LIST,
   ...SYNTHETIC_MANA_TURN_UP_LIST,
   ...SYNTHETIC_NIV_GROUP_2B_B_LIST,
   ...SYNTHETIC_EXILE_MANA_LIST,

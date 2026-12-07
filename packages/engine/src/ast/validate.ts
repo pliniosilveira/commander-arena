@@ -998,6 +998,12 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'noMaximumHandSize':
     case 'beginGameOnBattlefield':
       break;
+    case 'devotionBonus':
+      // CR 700.5: a whole number of devotion, at least 1.
+      if (!isCount(s.amount) || s.amount < 1) {
+        issue(out, `${path}.amount`, 'the devotion bonus is a whole number, 1 or more');
+      }
+      break;
     case 'maximumHandSize':
       // CR 402.2: a number of cards, a whole number (0 is a hand that is emptied each cleanup step).
       if (!isCount(s.size))

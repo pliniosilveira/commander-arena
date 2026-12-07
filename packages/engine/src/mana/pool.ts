@@ -31,6 +31,8 @@ export type SpendTarget =
       readonly notOwnedByCaster?: boolean;
       /** Whether the spell has devoid as it is cast (CR 702.114a); read by a `devoid` restriction (issue 115, Corrupted Crossroads). */
       readonly devoid?: boolean;
+      /** Whether the spell is legendary as it is cast (CR 205.4a); read by an `orLegendary` restriction (CR 106.6). */
+      readonly legendary?: boolean;
     }
   /** An activated ability; with `source` (D-151) the card types and subtypes of the permanent it belongs to. */
   | {
@@ -110,6 +112,15 @@ export function restrictionAllows(
   if (restriction.kind === 'spellMatch') {
     // D-149: the spell is of one of the types and of one of the subtypes the restriction names (each only when it names any).
     const subtypes = 'subtypes' in target ? (target.subtypes ?? []) : [];
+    // CR 106.6, 205.4: "... or a legendary creature spell": a legendary spell of one of the card types is allowed whatever its creature types.
+    if (
+      restriction.orLegendary === true &&
+      'legendary' in target &&
+      target.legendary === true &&
+      target.types.some((t) => restriction.types?.includes(t) === true)
+    ) {
+      return true;
+    }
     // CR 106.6, 202.3, 107.3: "spells with mana value 5 or greater or spells with {X} in their mana costs": at least one quality holds (a spell that does not say is none).
     if (
       restriction.qualities !== undefined &&

@@ -35,7 +35,7 @@ import {
 import { objectOrLki } from './source-info';
 import { objectOption, seatOption } from './vote-options';
 
-export { devotionCostOf, devotionOf, devotionSymbols } from './devotion';
+export { devotionBonusOf, devotionCostOf, devotionOf, devotionSymbols } from './devotion';
 
 type StateAmount = Extract<
   Amount,

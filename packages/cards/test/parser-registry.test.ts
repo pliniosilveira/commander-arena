@@ -173,6 +173,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Gisa deck, group 5 (D-482).
   'replacement.escapes-with-counters': asIs,
   'static.no-maximum-hand-size': asIs,
+  'static.devotion-bonus': asIs,
   // Stage P24: the play rules are lines of their own.
   'static.additional-land': asIs,
   'static.look-at-top': asIs,
@@ -536,6 +537,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.control-at-least-not-owned': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.control-at-most': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.control-a': permanent((e) => `~ enters tapped unless ${e}.`),
+  'condition.control-a-list': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.control-exact-pt-creature': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.control-land-kinds': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.control-land-type': permanent((e) => `~ enters tapped unless ${e}.`),

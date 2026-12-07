@@ -95,6 +95,7 @@ export function spendRestrictionOf(
     ...(only.notTypes === undefined ? {} : { notTypes: [...only.notTypes] }),
     ...(subtypes === undefined ? {} : { subtypes }),
     ...(only.typesOrSubtypes === true ? { typesOrSubtypes: true as const } : {}),
+    ...(only.orLegendary === true ? { orLegendary: true as const } : {}),
     ...(only.alsoAbilities === true ? { alsoAbilities: true as const } : {}),
     ...(only.qualities === undefined ? {} : { qualities: only.qualities.map((q) => ({ ...q })) }),
     // CR 105.2c, 106.6 (Shrine of the Forsaken Gods): "Spend this mana only to cast colorless spells"; issue 115 (Eldrazi Temple): "colorless Eldrazi spells or ... abilities of

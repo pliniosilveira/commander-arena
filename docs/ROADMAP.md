@@ -143,6 +143,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Narci, Fable Singer: a final chapter ability that resolves after its Saga left the battlefield does not trigger it (read as no longer a Saga you control; CR 714 unverified here).
 - Mana Reflection (`manaDouble`): mana a mana ability makes through its effects (`byEffects`) is not doubled, and an "X mana in any combination" ability too large to list offers only its few listed combinations, each doubled.
 - A layer 4 static ability's count by card type (Starfield of Nyx, "five or more enchantments") reads types after layer 1 and resolved effects only, not other permanents' static type effects (no dependency order, CR 613.8).
+- Altar of the Pantheon (`devotionBonus`): read from copiable abilities, so an ability another effect grants a permanent is not counted; a permanent that lost all abilities is skipped.
 - The AI's mana estimate (`heuristic-mana.ts`) counts only the plain {T} ability of Mage-Ring Network, not its counters; it still casts what the engine lists as payable.
 - Abstruse Archaic: the engine cannot copy an activated or triggered ability on the stack (`copySpell` copies spells only), so "copy target activated or triggered ability you control from a colorless source" is unread.
 - Exile-from-graveyard mana costs (Sunken Palace): the payment screen exiles the oldest cards (only a click on the source names them); mana carrying a copy rider spent on another mana ability's cost loses it.

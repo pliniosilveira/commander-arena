@@ -126,6 +126,50 @@ export const EFFECT_SPEND_ONLY_FROM_GRAVEYARD = defineRule<Clauses>({
 });
 
 /**
+ * `effect.spend-only-chosen-or-legendary`: "Spend this mana only to cast a creature spell of the chosen type or a legendary creature spell." (The Ringhart Crest; CR 106.6, 205.4,
+ * 607.2d): the creature spells of the type the permanent chose as it entered, and the legendary ones. It says something about the mana ability before it; the lowering gives the
+ * engine its `spendOnly` with `chosenType` and `orLegendary`. Not read: another card type, "spells" in the plural, a legendary spell that is not a creature spell, an ability, a
+ * trailing word.
+ */
+export const EFFECT_SPEND_ONLY_CHOSEN_OR_LEGENDARY = defineRule<Clauses>({
+  id: 'effect.spend-only-chosen-or-legendary',
+  family: 'effect',
+  leading: ['spend'],
+  cites: [
+    'CR 106.6 (Mana)',
+    'CR 205.4 (Supertypes)',
+    'CR 607.2d (Linked Abilities)',
+    'CR 605.1a (Mana Abilities)',
+  ],
+  examples: [
+    'spend this mana only to cast a creature spell of the chosen type or a legendary creature spell',
+  ],
+  rejects: [
+    'spend this mana only to cast a creature spell of the chosen type or a legendary spell',
+    'spend this mana only to cast a creature spell of the chosen type or legendary creature spells',
+    'spend this mana only to cast creature spells of the chosen type or a legendary creature spell',
+    'spend this mana only to cast an artifact spell of the chosen type or a legendary creature spell',
+    'spend this mana only to cast a creature spell of the chosen type or a legendary artifact spell',
+    'spend this mana only to cast a creature spell of the chosen type or activate an ability',
+    'spend this mana only to cast a creature spell of the chosen type or a legendary creature spell and draw a card',
+    'spend this mana only to cast a creature spell of the chosen type',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /spend this mana only to cast a creature spell of the chosen type or a legendary creature spell(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const id = 'effect.spend-only-chosen-or-legendary';
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: [makeClause(id, 'spendOnly', { chosenOrLegendary: flag(id, span) }, span)],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `effect.spend-only-not-owned`: "Spend this mana only to cast spells you don't own." (Thieving Varmint; CR 106.6, 108.3): the mana can pay for a spell whose owner is another
  * player than the one casting it. It says something about the mana ability before it; the lowering gives the engine its `spendOnly.notOwned`. Not read: a spell type or quality, "a
  * spell" in the singular, "you own", another player's name, an ability, a trailing word.
@@ -196,6 +240,7 @@ export const EFFECT_SPEND_ONLY_COLORLESS = defineRule<Clauses>({
 export const SPEND_QUALITIES_EFFECT_RULES = [
   EFFECT_SPEND_ONLY_QUALITIES,
   EFFECT_SPEND_ONLY_FROM_GRAVEYARD,
+  EFFECT_SPEND_ONLY_CHOSEN_OR_LEGENDARY,
   EFFECT_SPEND_ONLY_NOT_OWNED,
   EFFECT_SPEND_ONLY_COLORLESS,
 ].map(quietly);

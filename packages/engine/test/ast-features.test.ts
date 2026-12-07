@@ -282,6 +282,8 @@ describe('the dimensions', () => {
       // "Once during each of your turns, you may cast a spell ... for an alternative cost" (CR 118.9, 601.2b).
       'castOnceEachTurn',
       'noMaximumHandSize',
+      // Altar of the Pantheon: "Your devotion to each color and each combination of colors is increased by one." (CR 700.5).
+      'devotionBonus',
       // Twenty-Toed Toad: "Your maximum hand size is twenty." (CR 402.2, 613.11).
       'maximumHandSize',
       // Issue 201: "Enchanted creature ... is goaded".

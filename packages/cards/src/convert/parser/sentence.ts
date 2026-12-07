@@ -150,6 +150,8 @@ const CONTROL_CONDITIONS = [
   'condition.control-greatest',
   'condition.control-a-greatest-among',
   'condition.control-a',
+  // Altar of the Pantheon: "If you control a God, a Demigod, or a legendary enchantment, you gain 1 life."
+  'condition.control-a-list',
   'condition.dont-control-a',
   'condition.control-at-least',
   'condition.control-none',
