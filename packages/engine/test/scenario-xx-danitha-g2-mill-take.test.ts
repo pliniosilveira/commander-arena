@@ -414,7 +414,7 @@ describe('the fixtures', () => {
     expect(field.map((i) => i.message).join('\n')).toContain('hand');
   });
 
-  test('the validator refuses inZone other than the hand', () => {
+  test('the validator refuses inZone other than the hand, exile or battlefield', () => {
     const issues = validateCard(
       withEffect({
         kind: 'sequence',
@@ -427,7 +427,7 @@ describe('the fixtures', () => {
               kind: 'objectMatches',
               of: { kind: 'moved' },
               filter: { subtypes: ['Town'] },
-              inZone: 'battlefield',
+              inZone: 'graveyard',
             } as never,
             effect: { kind: 'gainLife', player: { kind: 'you' }, amount: 1 },
           },

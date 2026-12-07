@@ -76,10 +76,7 @@ const UNREAD: readonly Line[] = [
   {
     kind: 'creature',
     text: 'When ~ enters, you may cast target creature card from your graveyard without paying its mana cost.',
-    expect: no(
-      'cast target creature card from your graveyard without paying its mana cost.',
-      'ability.triggered',
-    ),
+    expect: no('without paying its mana cost.', 'effect.may-cast'),
     note: 'SYNTHETIC: a permanent card is not read (only an instant or a sorcery is)',
   },
   {
