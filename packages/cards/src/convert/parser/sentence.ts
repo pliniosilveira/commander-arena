@@ -159,6 +159,9 @@ const CONTROL_CONDITIONS = [
   'condition.control-land-kinds',
   // Issue 128 (Mechanized Production): "Then if you control eight or more artifacts with the same name as one another, you win the game."
   'condition.same-name',
+  // Maze's End (issue 140): "If you control ten or more Gates with different names, you win the game."
+  'condition.control-different-names',
+  'condition.control-named-self',
   'condition.control-commander',
   'condition.control-your-commander',
   // Auntie Ool, Cursewretch: "draw a card if you control that creature. If you don't control it, ...".

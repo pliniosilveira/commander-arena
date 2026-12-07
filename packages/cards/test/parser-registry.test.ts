@@ -1747,6 +1747,13 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.control-different-powers': permanent(
     (e) => `As long as ${e}, you may cast creature spells from the top of your library.`,
   ),
+  // Issue 140 (Biovisionary, Liliana's Contract, Maze's End): the intervening "if" of a trigger that wins the game.
+  'condition.control-named-self': permanent(
+    (e) => `At the beginning of the end step, if ${e}, you win the game.`,
+  ),
+  'condition.control-different-names': permanent(
+    (e) => `At the beginning of your upkeep, if ${e}, you win the game.`,
+  ),
   'condition.sacrificed-this-turn': permanent(
     (e) => `During your turn, as long as ${e}, you may play cards exiled with ~.`,
   ),
