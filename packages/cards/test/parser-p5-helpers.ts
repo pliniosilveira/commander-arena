@@ -93,7 +93,7 @@ export const MY_CREATURES = {
 
 /**
  * The first dropped ability of a face once `ref` is missing from the engine's feature list. The
- * test file must mock the engine with `blockFeatures` (see blocked-features.ts).
+ * engine every cards test sees is mocked with `blockFeatures` (setup-engine-mock.ts).
  */
 export function withoutFeature(
   ref: string,

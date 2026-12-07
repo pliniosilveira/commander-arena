@@ -1,13 +1,7 @@
 // The Lorehold Spirit deck (issue 86), group 3 (D-622 and later, provisional): the lines of Naktamun Lorespinner // Wheel of Fortune. The real lines are the Oracle text of the acceptance card
 // of the golden corpus read through the whole pipeline; the other lines are SYNTHETIC siblings and the near misses the grammar must not read. The engine runs what is lowered in
 // convert-grammar-engine-lorehold-g3.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { readAll as readAllFace, read as readFace } from './parser-p5-helpers';
 

@@ -2,13 +2,7 @@
 // Shardmage's Rescue and Strong Back, the Auras and creatures whose text counts or checks the attachments of a permanent. The first test of each describe is the real Oracle text of the
 // acceptance card of the golden corpus read through the whole pipeline; the other lines are SYNTHETIC siblings and the near misses the grammar must not read. The engine runs what is
 // lowered in convert-grammar-engine-danitha-g3.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { DECLARED_NEEDS } from '../src/convert/parser/index';
 import { BLOCKED } from './blocked-features';

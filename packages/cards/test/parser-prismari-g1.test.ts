@@ -2,13 +2,7 @@
 // Skypainter // Maestro's Gift and Dirgur Focusmage // Braingeyser. The first line of each block is the real Oracle text of the acceptance card read through the whole pipeline; the other
 // lines are SYNTHETIC siblings and the near misses the grammar must not read (an instruction about "those tokens" with no tokens made before it, a duration or exception it does not
 // know, another zone). The engine runs what is lowered in convert-grammar-engine-prismari-g1.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { read, readAll } from './parser-p5-helpers';
 

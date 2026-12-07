@@ -2,13 +2,7 @@
 // text of the acceptance cards of the golden corpus (reminder text dropped, as the pipeline drops it); the others are SYNTHETIC siblings and near misses. The engine
 // runs what is lowered in convert-grammar-engine-peace-offering-gift.test.ts. Pins: CR 702.174c (giving a gift), CR 702.174g (an extra turn), CR 702.174i (an Octopus),
 // CR 707.2 (a copy), CR 400.7 (entered this turn).
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { DECLARED_NEEDS } from '../src/convert/parser/index';
 import { read, readAll, withoutFeature } from './parser-p5-helpers';

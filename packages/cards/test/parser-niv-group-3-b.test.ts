@@ -2,13 +2,7 @@
 // you control to trigger, that ability triggers an additional time." (Veyran, Voice of Duality). The line is the real Oracle text of the acceptance card of
 // the golden corpus (the wording, "you casting", is the card's own) read through the whole pipeline; the other lines are SYNTHETIC siblings and the near
 // misses the grammar must not read. The engine runs what is lowered in convert-grammar-engine-niv-group-3-b.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { BLOCKED } from './blocked-features';
 import { read, readAll, withoutFeature } from './parser-p5-helpers';

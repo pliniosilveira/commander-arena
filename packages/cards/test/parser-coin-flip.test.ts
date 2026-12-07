@@ -1,12 +1,6 @@
 // "Flip a coin" and "whenever you win a coin flip" (Setzer, Wandering Gambler; CR 705.2) through the whole pipeline, the near misses the grammar must not read, and the features the
 // lowering needs. The engine runs the same nodes in packages/engine/test/scenario-coin-flip.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { read, readAll, withoutFeature } from './parser-p5-helpers';
 

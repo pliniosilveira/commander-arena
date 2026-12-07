@@ -1,13 +1,7 @@
 // Gate to the Afterlife (issue 104): "Search your graveyard, hand, and/or library for a card named God-Pharaoh's Gift and put it onto the battlefield. If you search your library this
 // way, shuffle. Activate only if there are six or more creature cards in your graveyard." (CR 701.23a, 701.23b, 602.5b). The first lines are the real Oracle text; the others are
 // SYNTHETIC siblings and the near misses the grammar must not read. The engine runs what is lowered in convert-grammar-engine-search-zones.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { DECLARED_NEEDS } from '../src/convert/parser/index';
 import { readAll, read as readFace, withoutFeature } from './parser-p5-helpers';

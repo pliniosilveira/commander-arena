@@ -1,13 +1,7 @@
 // The Animated Army deck (issue 110), group offspring: the line "Offspring {1}" of Prosperous Bandit (CR 702.175a). The first line is the real Oracle text of the acceptance card of
 // the golden corpus; the other lines are SYNTHETIC variants and the near misses the grammar must not read. The engine runs what is lowered in
 // convert-grammar-engine-offspring.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { DECLARED_NEEDS } from '../src/convert/parser/index';
 import { readAll, read as readFace, withoutFeature } from './parser-p5-helpers';

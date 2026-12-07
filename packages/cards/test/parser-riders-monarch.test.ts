@@ -1,12 +1,6 @@
 // The monarch wordings of the Riders of Rohan deck (group A) through the whole pipeline: what they lower to, the near misses the grammar must drop (never half read), and the engine
 // features the lowering needs (a card whose feature is missing is dropped, not guessed). The engine runs the same nodes in convert-grammar-engine-riders-monarch*.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { read, readAll, withoutFeature } from './parser-p5-helpers';
 

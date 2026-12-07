@@ -2,13 +2,7 @@
 // copy that spell or ability. You may choose new targets for the copy." The lines are the real Oracle text of the acceptance card of the golden corpus read through the whole
 // pipeline; the other lines are SYNTHETIC siblings and the near misses the grammar must not read. The engine runs what is lowered in
 // packages/engine/test/scenario-xx-exile-mana.test.ts, with SYNTHETIC cards of the same shape.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { BLOCKED } from './blocked-features';
 import { dropped, read, readAll, withoutFeature } from './parser-p5-helpers';

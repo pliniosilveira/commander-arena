@@ -1,13 +1,7 @@
 // "At the beginning of your upkeep, you and target opponent each reveal the top card of your library. You each lose life equal to the mana value of the card revealed by the other
 // player. You each put the card you revealed into your hand." (CR 701.20a, 119.3, 202.3). The first block is the real Oracle text of Keen Duelist (the golden corpus holds it); the others
 // are near misses the grammar must not read. The engine runs what is lowered in convert-grammar-engine-reveal-top-duel.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { read, withoutFeature } from './parser-p5-helpers';
 

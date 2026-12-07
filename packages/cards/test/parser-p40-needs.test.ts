@@ -1,13 +1,7 @@
 // Stage P40 (M55): a line of the Korvold deck's keywords slice that the grammar reads whose engine feature is not listed is reported as "recognised, not
 // runnable" naming that feature, never built (D-068, D-185, D-186). The engine lists every feature below, so the support check is replaced here by one
 // that lacks one feature at a time, and the lowering must name it. The lines are the real Oracle text of the three cards (names replaced by ~).
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { BLOCKED } from './blocked-features';
 import { read, withoutFeature } from './parser-p5-helpers';

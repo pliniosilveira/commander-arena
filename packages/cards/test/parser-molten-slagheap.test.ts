@@ -1,13 +1,7 @@
 // Molten Slagheap (issue 156): "{1}, Remove X storage counters from ~: Add X mana in any combination of {B} and/or {R}." The first line is the real Oracle text of the acceptance card of
 // the golden corpus read through the whole pipeline; the others are SYNTHETIC siblings and the near misses the grammar must not read. The engine runs what is lowered in
 // packages/engine/test/scenario-xx-remove-counters-combination-mana.test.ts, with a SYNTHETIC card of the same shape.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { BLOCKED } from './blocked-features';
 import { read, readAll, withoutFeature } from './parser-p5-helpers';

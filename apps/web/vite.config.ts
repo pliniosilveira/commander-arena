@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { readBuildInfo } from './build-info.ts';
@@ -16,4 +17,8 @@ export default defineConfig({
     __APP_COMMIT__: JSON.stringify(build.commit),
     __APP_COMMIT_DATE__: JSON.stringify(build.date),
   },
+  // One module graph per test worker instead of one per test file: an isolated run spent most of
+  // its time importing the engine, the parser and React again for each file. Tests must leave no
+  // shared state behind.
+  test: { isolate: false },
 });

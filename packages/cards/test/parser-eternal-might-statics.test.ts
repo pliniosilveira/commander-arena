@@ -1,13 +1,7 @@
 // The Eternal Might deck (issue 104), the group of static and continuous effects: the lines of On Wings of Gold, Maskwood Nexus and Rhet-Tomb Mystic. The first line of each
 // block is the real Oracle text of the acceptance card of the golden corpus; the others are SYNTHETIC siblings and the near misses the grammar must not read. The engine runs
 // what is lowered in convert-grammar-engine-eternal-might-statics.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { readAll as readAllFace, read as readFace } from './parser-p5-helpers';
 

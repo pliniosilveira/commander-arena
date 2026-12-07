@@ -1,13 +1,7 @@
 // Wizened Mentor (issue 104): "Whenever an opponent activates an ability of a permanent that isn't a mana ability, you create a 1/1 white Zombie creature token. This ability triggers
 // only once each turn." (CR 602.2, 603.2, 605.1a). The first lines are the real Oracle text; the others are SYNTHETIC siblings and the near misses the grammar must not read.
 // The engine runs what is lowered in convert-grammar-engine-activates-ability.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { DECLARED_NEEDS } from '../src/convert/parser/index';
 import { readAll, read as readFace, withoutFeature } from './parser-p5-helpers';
