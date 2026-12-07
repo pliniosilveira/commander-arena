@@ -8918,6 +8918,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, path, 'cumulativeUpkeep is the effect of an ability of a permanent only');
       }
       break;
+    case 'copyCardByIdAndCast':
+      issue(
+        out,
+        path,
+        "copyCardByIdAndCast is part of the engine's Paradigm ability; a card writes the keyword",
+      );
+      break;
     case 'removeTimeCounter':
     case 'castExiled':
       checkEngineOnlyEffect(e.kind, path, out);

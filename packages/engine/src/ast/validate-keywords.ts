@@ -58,6 +58,7 @@ const PLAIN: readonly Keyword['kind'][] = [
   'gravestorm',
   'rebound',
   'cipher',
+  'paradigm',
   'livingWeapon',
   'exploit',
   'ravenous',

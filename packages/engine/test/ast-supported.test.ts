@@ -117,6 +117,7 @@ const EXECUTABLE_KEYWORDS = [
   'readAhead', // scenario-xx-read-ahead
   'rebound', // convert-grammar-engine-scions-e
   'cipher', // scenario-xx-cipher
+  'paradigm', // scenario-xx-paradigm
   'reconfigure', // scenario-xx-reconfigure
   'levelUp', // scenario-xx-leveler
   'dethrone', // scenario-xx-extra-combat
@@ -273,6 +274,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   readAhead: { kind: 'readAhead' },
   rebound: { kind: 'rebound' },
   cipher: { kind: 'cipher' },
+  paradigm: { kind: 'paradigm' },
   reconfigure: { kind: 'reconfigure', cost: [{ kind: 'mana', symbols: ['2', 'U'] }] },
   levelUp: { kind: 'levelUp', cost: [{ kind: 'mana', symbols: ['1', 'G'] }] },
   myriad: { kind: 'myriad' },
@@ -354,7 +356,7 @@ describe('supported feature gate', () => {
                               : kind === 'levelUp'
                                 ? // CR 702.87b: level up belongs to a leveler card.
                                   syntheticCard('SYNTHETIC Leveler')
-                                : kind === 'rebound' || kind === 'cipher'
+                                : kind === 'rebound' || kind === 'cipher' || kind === 'paradigm'
                                   ? sorceryWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)
                                   : kind === 'ravenous'
                                     ? xCardWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)

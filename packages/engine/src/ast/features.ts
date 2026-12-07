@@ -650,6 +650,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'prepare',
     // D-654: "copy it. You may cast the copy without paying its mana cost" (CR 707.12).
     'copyCardAndCast',
+    // Paradigm: the copy of a card named by its card (engine-only, `rules/paradigm.ts`).
+    'copyCardByIdAndCast',
     // D-660: "each player exiles cards from the top of their library until they exile a nonland card" and "an opponent chooses a nonland card exiled this way".
     'exileUntilFound',
     'opponentChoosesCard',
@@ -1175,6 +1177,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'rebound',
     // CR 702.99: Cipher.
     'cipher',
+    // Paradigm (CR number unchecked).
+    'paradigm',
     // D-135: Gift (CR 702.174), "Gift a card".
     'gift',
     // D-139: Living weapon (CR 702.92).
@@ -4577,6 +4581,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   delayedTrigger: true,
   prepare: true,
   copyCardAndCast: true,
+  copyCardByIdAndCast: true,
   exileUntilFound: true,
   opponentChoosesCard: true,
   handCards: true,
@@ -4892,6 +4897,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   gravestorm: true,
   rebound: true,
   cipher: true,
+  paradigm: true,
   replicate: true,
   gift: true,
   livingWeapon: true,
