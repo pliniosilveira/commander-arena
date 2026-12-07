@@ -159,6 +159,9 @@ const CONTROL_CONDITIONS = [
   'condition.control-land-kinds',
   // Issue 128 (Mechanized Production): "Then if you control eight or more artifacts with the same name as one another, you win the game."
   'condition.same-name',
+  // Maze's End (issue 140): "If you control ten or more Gates with different names, you win the game."
+  'condition.control-different-names',
+  'condition.control-named-self',
   'condition.control-commander',
   'condition.control-your-commander',
   // Auntie Ool, Cursewretch: "draw a card if you control that creature. If you don't control it, ...".
@@ -287,8 +290,12 @@ const LEAD_CONDITIONS = [
   'condition.was-cast-from-hand',
   // Foretell spells (Lifestream's Blessing): "If this spell was cast from exile, ..." in the text of a spell.
   'condition.cast-from-exile',
+  // Approach of the Second Sun (CR 601.2i): "If this spell was cast from your hand and you've cast another spell named ~ this game, ..." in the text of a spell.
+  'condition.cast-another-same-name-this-game',
   // Desecrate Reality (CR 601.2h, 608.2c): "If at least three colorless mana was spent to cast ~, ..." in the text of a spell.
   'condition.colorless-mana-spent-at-least',
+  // Approach of the Second Sun: two joinable conditions with " and " (`condition.and`), "If this spell was cast from your hand and you've cast another spell named ~ this game, ...".
+  'condition.and',
   ...LEAD_GAME_STATE_CONDITIONS,
   // Slithermuse: "If that player has more cards in hand than you, ..." after "Choose an opponent.".
   ...CHOSEN_PLAYER_CONDITION_RULES.map((r) => r.id),
@@ -683,9 +690,9 @@ const PLAYER_MAY: Parser<NonNullable<IrSentence['mayBy']>> = quiet((ctx, pos) =>
   // Looked at first, so that a sentence about a player that does not say "may" stops where it always did. "Its controller may search ..." stays with `effect.search-by` (White Orchid
   // Phantom, CR 701.23a), which reads the search of that controller's own library; "Its controller may pay 1 life. If they do, they draw a card." is one instruction of its own (Gix,
   // Yawgmoth Praetor, `effect.its-controller-may-pay-draw`). "Each opponent may create a Treasure token. For each opponent who does, you create a Treasure token." (Tempting Contract) is one
-  // instruction of its own too (`effect.opponents-may-create-tokens`).
+  // instruction of its own too (`effect.opponents-may-create-tokens`). "Each player may put a land card from their hand onto the battlefield, then each opponent who didn't draws a card." (Kynaios and Tiro of Meletis) is one too (`effect.each-player-may-put-from-hand-then-didnt-draw`).
   const ahead = pattern(
-    /(?=(?:each (?:other )?(?:player|opponent)|target (?:player|opponent)) may (?!create [^.]*\. for each opponent who does, )|(?:its|that (?:creature|permanent|land|artifact|enchantment|planeswalker)['’]s) controller may (?!search |pay [^.]*\. if they do, they draw )|(?:they|that player) may tap )/iu,
+    /(?=(?:each (?:other )?(?:player|opponent)|target (?:player|opponent)) may (?!create [^.]*\. for each opponent who does, |put an? [^.,]* card from their hand onto the battlefield, then each opponent who didn['’]t draws a card)|(?:its|that (?:creature|permanent|land|artifact|enchantment|planeswalker)['’]s) controller may (?!search |pay [^.]*\. if they do, they draw )|(?:they|that player) may tap )/iu,
   )(ctx, pos);
   if (!ahead.ok) return ahead;
   return map(

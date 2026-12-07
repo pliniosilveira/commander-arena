@@ -51,4 +51,22 @@ export const SYNTHETIC_ADAMANTOISE_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "Enchant creature. All damage that would be dealt to you is dealt to enchanted creature instead." (the Oracle text of Pariah, whose name is not used here).
+  singleFace({
+    name: 'SYNTHETIC Pariah',
+    manaCost: ['2', 'W'],
+    types: ['enchantment'],
+    subtypes: ['Aura'],
+    colors: ['W'],
+    colorIdentity: ['W'],
+    oracleText:
+      'Enchant creature\nAll damage that would be dealt to you is dealt to enchanted creature instead.',
+    abilities: [
+      { kind: 'keyword', keyword: { kind: 'enchant', filter: { types: ['creature'] } } },
+      {
+        kind: 'replacement',
+        replacement: { kind: 'redirectDamage', you: true, to: 'attached' },
+      },
+    ],
+  }),
 ];

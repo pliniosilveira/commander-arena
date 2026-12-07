@@ -760,7 +760,13 @@ export const DELAYED_RETURN: Lowering<IrClause, Effects> = {
     };
     return {
       ok: true,
-      value: [{ kind: 'delayedTrigger', at: { step: 'endStep', whose: 'each' }, effect: back }],
+      value: [
+        {
+          kind: 'delayedTrigger',
+          at: { step: 'endStep', whose: to.endStepOf === 'owner' ? 'owner' : 'each' },
+          effect: back,
+        },
+      ],
       rule: clause.rule,
     };
   },

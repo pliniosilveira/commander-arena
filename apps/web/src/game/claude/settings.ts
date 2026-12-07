@@ -47,7 +47,8 @@ export interface SettingsStorage {
 
 function storage(): SettingsStorage | null {
   try {
-    return window.localStorage;
+    // `globalThis`, not `window`: the client is also loaded by a Node tool (tools/ai/plan-compare.ts), which has neither.
+    return (globalThis as { localStorage?: SettingsStorage }).localStorage ?? null;
   } catch {
     return null;
   }

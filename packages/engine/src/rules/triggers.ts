@@ -2542,6 +2542,8 @@ function findDelayedTriggers(
             .filter(
               (occ) =>
                 (delayed.watched === undefined || occ.subject === delayed.watched) &&
+                // CR 603.7 (The Eternal Wanderer): "at the beginning of that player's next end step": only a step of the turn of the card's owner.
+                (delayed.turnOf === undefined || state.turn.activeSeat === delayed.turnOf) &&
                 // Issue 144: "deals combat damage to that player this turn": only damage dealt to the player the ability was made for.
                 (delayed.damagedPlayer === undefined ||
                   (occ.damaged?.kind === 'player' && occ.damaged.seat === delayed.damagedPlayer)) &&

@@ -33,10 +33,11 @@ import type { ChooseOptionDecision, DamageReplacementChoice } from '../state/dec
 import type { GameEvent } from '../state/events';
 import { patchObject } from '../state/ops';
 import type { GameState } from '../state/types';
+import { controllerOf } from './control';
 import { bonusApplied, bonusesFor, bonusKey } from './damage-bonus';
 import type { DamageEvent, DamageModifier } from './damage-modifier';
 import { modifierText, nameOf } from './damage-order-text';
-import { redirectKey, redirectsFor } from './damage-redirect';
+import { ownerOf, redirectKey, redirectsFor } from './damage-redirect';
 
 export type { DamageEvent, DamageModifier } from './damage-modifier';
 
@@ -559,7 +560,9 @@ export interface Asked {
  * to a creature of the controller of the recipient: `validate-redirect.ts`).
  */
 function affectedSeat(state: GameState, to: DamageRecipient): SeatId {
-  return to.kind === 'player' ? to.seat : (state.objects[to.id]?.controller ?? 0);
+  if (to.kind === 'player') return to.seat;
+  const obj = state.objects[to.id];
+  return obj === undefined ? 0 : controllerOf(state, obj);
 }
 
 /** The question for the effects `options` that apply to the event at `current`: each choice with what happens if it goes first and the rest follow the default order. */
@@ -572,7 +575,7 @@ function question(current: Settling, options: readonly DamageModifier[]): Replac
       m.origin.kind === 'static'
         ? m.origin.prevention.object
         : m.origin.kind === 'redirect'
-          ? m.origin.redirect.object
+          ? ownerOf(m.origin.redirect)
           : m.origin.kind === 'increase'
             ? m.origin.bonus.object
             : undefined;

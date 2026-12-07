@@ -141,6 +141,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
 - Offering (Blast-Furnace Hellkite): a sacrificed permanent whose mana cost has a hybrid or Phyrexian symbol is not offered, and offering is not asked when cast with an alternative cost (CR 702.48).
+- A per-permanent attack limit (The Eternal Wanderer) is not reconciled with "attacks this planeswalker if able" requirements on the same creature; the engine only enforces the limit. The web shows the engine's refusal, not the limit.
 - Assimilate (no CR text held): Borg is not in the creature type table, so a changeling is not made a Borg; one effect that assimilates permanents and cards together shares `moved`.
 - Molten Slagheap: removing X = 0 counters for no mana is not offered (the combination of colors needs at least one counter removed).
 - `randomSplit` (Sinister Waltz): if several cards are left over (fewer than all targets picked), they go to the library bottom in target order, not in the order their owner chooses (CR 401.4 unverified here).

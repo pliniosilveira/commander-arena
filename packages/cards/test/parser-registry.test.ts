@@ -839,6 +839,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.damage-batch': whenever,
   'trigger.tapped-for-mana': whenever,
   'trigger.taps-for-mana': whenever,
+  'trigger.you-tap-self-for-mana': whenever,
   'trigger.state': whenever,
   // Counter Intelligence deck, group 3 (Darksteel Reactor): "~ has twenty or more charge counters on it".
   'trigger.state-has': whenever,
@@ -1712,6 +1713,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.cast-from-hand': spell(
     (e) => `Draw a card. If ${e}, create a 1/1 white Spirit creature token.`,
   ),
+  // Approach of the Second Sun: the condition leads the sentence of a spell.
+  'condition.cast-another-same-name-this-game': spell(
+    (e) => `Draw a card. If ${e}, create a 1/1 white Spirit creature token.`,
+  ),
   // Foretell spells: the condition leads the sentence of a spell.
   'condition.cast-from-exile': spell(
     (e) => `Draw a card. If ${e}, create a 1/1 white Spirit creature token.`,
@@ -1761,6 +1766,13 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.devotion': permanent((e) => `As long as ${e}, ~ has flying.`),
   'condition.control-different-powers': permanent(
     (e) => `As long as ${e}, you may cast creature spells from the top of your library.`,
+  ),
+  // Issue 140 (Biovisionary, Liliana's Contract, Maze's End): the intervening "if" of a trigger that wins the game.
+  'condition.control-named-self': permanent(
+    (e) => `At the beginning of the end step, if ${e}, you win the game.`,
+  ),
+  'condition.control-different-names': permanent(
+    (e) => `At the beginning of your upkeep, if ${e}, you win the game.`,
   ),
   'condition.sacrificed-this-turn': permanent(
     (e) => `During your turn, as long as ${e}, you may play cards exiled with ~.`,
@@ -2214,6 +2226,15 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.return-enchanted-card-attach': permanent((e) => `When ~ enters, ${cap(e)}.`),
   'effect.controller-sacrifices-linked': permanent((e) => `When ~ leaves the battlefield, ${e}.`),
   'condition.and': permanent((e) => `At the beginning of your end step, if ${e}, draw a card.`),
+  'condition.and-list': permanent(
+    (e) => `At the beginning of your end step, if ${e}, draw a card.`,
+  ),
+  'condition.colors-among': permanent(
+    (e) => `At the beginning of your end step, if ${e}, draw a card.`,
+  ),
+  'condition.life-total-starting': permanent(
+    (e) => `At the beginning of your end step, if ${e}, draw a card.`,
+  ),
   'condition.prime-number-of': permanent(
     (e) => `At the beginning of your end step, if ${e}, draw a card.`,
   ),

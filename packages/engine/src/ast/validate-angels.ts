@@ -645,6 +645,13 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       if (!isCount(s.max) || s.max < 1) {
         issue(out, `${path}.max`, 'the most creatures is a whole number of at least 1');
       }
+      if (s.against !== undefined && (s.against !== 'this' || s.what !== 'attack')) {
+        issue(
+          out,
+          `${path}.against`,
+          'only an attack limit can count the attackers of this permanent',
+        );
+      }
       return true;
     case 'drawLimit':
       // CR 121.2b: the opponents of the controller, or every player, and a whole number of cards of at least 1.

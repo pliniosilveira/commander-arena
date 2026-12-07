@@ -17,9 +17,9 @@ Free and unofficial. You against one to three computer opponents. Nothing to ins
 
 <br>
 
-[![Nightly tests: the result of the latest full test run on the main branch (open the runs)](https://github.com/pliniosilveira/commander-arena/actions/workflows/full.yml/badge.svg?branch=main&event=schedule)](https://github.com/pliniosilveira/commander-arena/actions/workflows/full.yml?query=event%3Aschedule)
+[![Full tests: the result of the latest full test run on the main branch (open the runs)](https://github.com/pliniosilveira/commander-arena/actions/workflows/full.yml/badge.svg?branch=main)](https://github.com/pliniosilveira/commander-arena/actions/workflows/full.yml?query=branch%3Amain)
 
-<sub>The full test run, every night when the code has changed. Green: it passed. Red: something failed. <a href="https://github.com/pliniosilveira/commander-arena/actions/workflows/full.yml?query=event%3Aschedule">See the runs</a>.</sub>
+<sub>The latest full test run on the main branch, whether the nightly one (every night when the code has changed) or one started by hand. Green: it passed. Red: something failed. <a href="https://github.com/pliniosilveira/commander-arena/actions/workflows/full.yml?query=branch%3Amain">See the runs</a>.</sub>
 
 </div>
 
@@ -33,7 +33,7 @@ What exists today:
 - **The opponents.** The built-in AI plans its attacks and blocks by looking ahead, plans its mana and holds instants for a good moment. If you have an Anthropic API key, Claude can plan the opponents' turns instead (see below).
 - **Challenges.** Face a prepared opponent at Easy, Medium or Hard; at the harder levels the opponent starts the game with emblems that help it.
 - **The table.** Every player's battlefield is a mat in their colour on one table that you move over, so cards always keep their full size: a full mat grows instead. Its battlefield is outlined in zones (creatures, artifacts and enchantments, lands), and its strip holds the command zone, with the commander's card, its tax and the commander damage it dealt, and the library, graveyard and exile as piles of cards; an empty zone is not shown. While you choose an opponent (a target, the player an attack goes to), a click anywhere on their ground chooses them. Every step of the turn is in a bar above your hand. Your hand, a large card preview, the stack with arrows to what each spell targets, red arrows from each attacker to the player it attacks, a game log, and a question on screen for every decision the rules ask of you. Auras and Equipment lie behind the card they are attached to, their top showing above it. Cards and tokens show their real pictures, and every card is framed in its colours (a land in the colours of its mana).
-- **Eighty-four ready-made decks**, listed below. You can switch off the ones you don't want offered.
+- **Eighty-five ready-made decks**, listed below. You can switch off the ones you don't want offered.
 
 What does not exist yet: play against other people online, games with more than four players, an opponent that plans several turns ahead, and animation beyond combat damage and deaths. `docs/ROADMAP.md` has the full list.
 
@@ -132,6 +132,7 @@ The ready-made decks work without any setup:
 | Mishra's Burnished Banner | A Commander precon led by Mishra, Eminent One. |
 | Draconic Rage | A Commander precon led by Vrondiss, Rage of Ancients. |
 | Vampiric Bloodline | A Commander precon led by Strefan, Maurer Progenitor. |
+| 20 Ways to Win | A Commander precon led by Go-Shintai of Life's Origin. |
 | We Are The Borg | A Commander precon led by The Borg Queen. |
 | Chaos Incarnate | A Commander precon led by Kardur, Doomscourge. |
 
@@ -170,6 +171,7 @@ The built-in AI is the main way to play. If you have an Anthropic API key, Claud
 How it works: Claude plans each opponent's turn and the built-in AI carries the plan out. Claude Haiku checks whether a plan still holds, Claude Sonnet makes the plans (and decides the mulligan), and Claude Opus is asked only when a turn may decide the game; you can choose one model for everything instead. With several opponents, each has its own plan.
 
 - **Cost.** The calls are billed to your Anthropic account. Settings shows this game's tokens and an estimated cost.
+- **The cache timer.** Claude's calls are cheaper while Anthropic still remembers the game, which it does for 5 minutes after each call. When the game has waited on you for 2 minutes, a small countdown appears by "Priority". If it runs out, nothing happens in the game: Claude's next call just costs a little more (a few cents with the default models).
 - **Your key.** It is kept in this browser only and sent only to Anthropic's API, directly from your browser. It is never part of a game record, a report or a shared game. **Forget key** removes it.
 - **Who is deciding.** A badge by the opponent's name says Claude, Claude planning, or the offline AI when Claude cannot answer (no connection, an error, a timeout, a refusal or a plan it could not use); the log says why.
 - **Fair play.** Claude sees only what the opponent's seat may see, never your hand. Its reasoning is not shown during the game, since it would give away the opponent's hand and intentions; it is kept with the finished game, for the analysis of the AI.
@@ -202,6 +204,7 @@ Enjoying Commander Arena? I build it in my spare time and it is free for everyon
 ## Credits
 
 - Card data and images: [Scryfall](https://scryfall.com).
+- Mana symbols: the [Mana](https://mana.andrewgioia.com) icon font by Andrew Gioia (font under the SIL Open Font License 1.1, stylesheet under the MIT License). The symbol drawings are property of Wizards of the Coast.
 - Magic: The Gathering, its card names, text and images are property of Wizards of the Coast.
 
 ## Fan Content Policy

@@ -30,13 +30,22 @@ export interface Redirect {
   /** The creature, planeswalker or battle the damage is dealt to instead. */
   readonly object: ObjectId;
   readonly index: number;
+  /** Set when the damage goes to the permanent an Aura is attached to (`to: 'attached'`, Pariah): the Aura with the ability, which `object` is not. */
+  readonly owner?: ObjectId;
   /** Set for a redirection effect of a resolved spell or ability (`redirectDamageTo`, Gideon's Sacrifice): the id of its continuous effect. `index` is then -1. */
   readonly effect?: string;
 }
 
+/** The permanent whose ability the redirection is: the Aura of an attached redirection, else the creature that gets the damage. */
+export const ownerOf = (r: Redirect): ObjectId => r.owner ?? r.object;
+
 /** The stable key of a redirection: the answer to the question asks for it, so it must not change between a question and its replay. */
 export const redirectKey = (r: Redirect): string =>
-  r.effect === undefined ? `redirect:${r.object}:${r.index}` : `redirect:effect:${r.effect}`;
+  r.effect !== undefined
+    ? `redirect:effect:${r.effect}`
+    : r.owner !== undefined
+      ? `redirect:attached:${r.owner}:${r.index}`
+      : `redirect:${r.object}:${r.index}`;
 
 /** False only when the permanent certainly has no redirection in any layer (its copiable abilities hold none): the cheap test before deriving it. */
 function mayRedirect(state: GameState, obj: GameObject): boolean {
@@ -86,11 +95,23 @@ export function redirectsFor(
     const owner = state.objects[id];
     if (owner === undefined || !mayRedirect(state, owner)) continue;
     const derived = derive(state, owner);
-    // CR 614.9: it does nothing when the creature that would get the damage is no longer a creature.
-    if (!derived.types.includes('creature')) continue;
+    const isCreature = derived.types.includes('creature');
     derived.abilities.forEach((a, index) => {
       if (a.kind !== 'replacement' || a.replacement.kind !== 'redirectDamage') return;
-      const redirect = { object: id, index };
+      let redirect: Redirect = { object: id, index };
+      if (a.replacement.to === 'attached') {
+        // CR 614.9 (Pariah): the damage is dealt to the permanent the Aura is attached to; it does nothing when that is no longer on the battlefield
+        // or no longer a creature, planeswalker or battle. CR 303.4: an Aura that is not attached to a permanent does nothing.
+        const host = owner.attachedTo === null ? undefined : state.objects[owner.attachedTo];
+        if (host === undefined || host.zone !== 'battlefield' || !canBeDealtDamage(state, host)) {
+          return;
+        }
+        if (to.kind === 'object' && to.id === host.id) return;
+        redirect = { object: host.id, index, owner: id };
+      } else if (!isCreature) {
+        // CR 614.9: it does nothing when the creature that would get the damage is no longer a creature.
+        return;
+      }
       if (used.includes(redirectKey(redirect))) return;
       if (covers(state, a.replacement, owner, to, recipient)) {
         found.push({ redirect, timestamp: owner.timestamp });
@@ -120,9 +141,9 @@ export function redirectsFor(
     .sort(
       (a, b) =>
         a.timestamp - b.timestamp ||
-        (a.redirect.object < b.redirect.object
+        (ownerOf(a.redirect) < ownerOf(b.redirect)
           ? -1
-          : a.redirect.object > b.redirect.object
+          : ownerOf(a.redirect) > ownerOf(b.redirect)
             ? 1
             : 0) ||
         a.redirect.index - b.redirect.index,

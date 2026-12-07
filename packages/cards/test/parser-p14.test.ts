@@ -51,6 +51,26 @@ describe('effect.add-mana: one mana that a land could produce (CR 106.7)', () =>
     ).toEqual([manaAbility([TAP], { kind: 'couldProduce', lands: LANDS_YOU })]);
   });
 
+  test('"any color that a Gate you control could produce" is the lands of that subtype (Gond Gate, CR 106.7)', () => {
+    expect(
+      abilities('{T}: Add one mana of any color that a Gate you control could produce.', 'land'),
+    ).toEqual([
+      manaAbility([TAP], {
+        kind: 'couldProduce',
+        lands: { types: ['land'], subtypes: ['Gate'], controller: 'you' },
+      }),
+    ]);
+    expect(
+      abilities('{T}: Add one mana of any type that a Gate you control could produce.', 'land'),
+    ).toEqual([
+      manaAbility([TAP], {
+        kind: 'couldProduce',
+        lands: { types: ['land'], subtypes: ['Gate'], controller: 'you' },
+        anyType: true,
+      }),
+    ]);
+  });
+
   test('"If ~ has a +1/+1 counter on it, add three mana of that type instead" (Incubation Druid, CR 106.7, 608.2c) is the engine\'s `instead` with a counted "could produce"', () => {
     expect(
       abilities(

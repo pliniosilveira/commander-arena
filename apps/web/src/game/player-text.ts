@@ -105,11 +105,15 @@ export function playerSubject(
     case 'actedThisWay': {
       // Kwain, Itinerant Meddler; Tempt with Discovery (CR 121.1, 701.23).
       const group = player.of?.kind === 'eachOpponent' ? 'opponent' : 'player';
+      // Kynaios and Tiro of Meletis (CR 608.2d): "each opponent who didn't".
+      if (player.didnt === true) return { text: `each ${group} who didn't`, base: false };
       return {
         text:
           player.act === 'drew'
             ? `each ${group} who drew a card this way`
-            : `each ${group} who searched a library this way`,
+            : player.act === 'put'
+              ? `each ${group} who put a card onto the battlefield this way`
+              : `each ${group} who searched a library this way`,
         base: false,
       };
     }

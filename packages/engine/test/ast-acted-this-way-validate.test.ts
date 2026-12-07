@@ -81,13 +81,54 @@ describe('actedThisWay', () => {
         kind: 'sequence',
         effects: [DRAW, gain({ kind: 'actedThisWay', act: 'cast' } as unknown as PlayerSelector)],
       }).join(),
-    ).toContain("reads 'drew' or 'searched'");
+    ).toContain("reads 'drew', 'searched' or 'put'");
     expect(
       messages({
         kind: 'sequence',
         effects: [DRAW, gain({ kind: 'actedThisWay', act: 'drew', of: { kind: 'you' } })],
       }).join(),
     ).toContain("reads the group 'eachPlayer' or 'eachOpponent'");
+  });
+});
+
+describe('eachPlayerMayPutFromHand and "who didn\'t" (Kynaios and Tiro of Meletis)', () => {
+  const PUT: Effect = {
+    kind: 'eachPlayerMayPutFromHand',
+    players: { kind: 'eachPlayer' },
+    filter: { zone: 'hand', types: ['land'], controller: 'you' },
+  };
+  const didnt: PlayerSelector = {
+    kind: 'actedThisWay',
+    act: 'put',
+    didnt: true,
+    of: { kind: 'eachOpponent' },
+  };
+
+  test('the opponents who did not put a card, after the put in the same sequence', () => {
+    expect(messages({ kind: 'sequence', effects: [PUT, gain(didnt)] })).toEqual([]);
+  });
+
+  test('without the put before it, it names nobody and is refused', () => {
+    expect(messages(gain(didnt)).join()).toContain('needs a eachPlayerMayPutFromHand effect');
+  });
+
+  test('"didnt" names the group it is told from', () => {
+    const { of: _of, ...bare } = didnt as Extract<PlayerSelector, { kind: 'actedThisWay' }>;
+    expect(
+      messages({ kind: 'sequence', effects: [PUT, gain(bare as PlayerSelector)] }).join(),
+    ).toContain("names the group in 'of'");
+  });
+
+  test('the cards are in the hand of the player: another zone or an owner is refused', () => {
+    expect(
+      messages({ ...PUT, filter: { zone: 'graveyard', types: ['land'] } } as Effect).join(),
+    ).toContain('zone "hand"');
+    expect(
+      messages({
+        ...PUT,
+        filter: { zone: 'hand', types: ['land'], owner: 'opponent' },
+      } as unknown as Effect).join(),
+    ).toContain('zone "hand"');
   });
 });
 
