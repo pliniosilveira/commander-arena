@@ -91,3 +91,64 @@ describe('put a +1/+1 counter on each creature that entered the battlefield unde
     g.expect.invariants();
   });
 });
+
+describe('put a +1/+1 counter on another target creature, then ~ deals 2 damage to that creature', () => {
+  const EMB = 'SYNTHETIC Counter Warlock';
+  const BIG = 'SYNTHETIC Sturdy Ally';
+  const SMALL = 'SYNTHETIC Frail Ally';
+  const FOE = 'SYNTHETIC Frail Foe';
+  const warlock = imported(
+    golden(
+      EMB,
+      'Legendary Creature — Human Warlock',
+      '{T}: Put a +1/+1 counter on another target creature, then ~ deals 2 damage to that creature.\nWhenever a creature you control with a +1/+1 counter on it dies, draw a card.',
+      { power: '4', toughness: '4' },
+    ),
+  );
+  const setup = () =>
+    scenario()
+      .define(warlock)
+      .define(body(BIG, '2', '4'))
+      .define(body(SMALL))
+      .define(body(FOE))
+      .seat(0)
+      .library('Plains', 'Plains', 'Plains')
+      .battlefield(EMB, BIG, SMALL)
+      .seat(1)
+      .library('Plains', 'Plains')
+      .battlefield(FOE)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('the nodes are valid', () => {
+    expect(validateCard(warlock)).toEqual([]);
+  });
+
+  test('played: the counter goes on first, so a 2/4 survives with the counter and damage', () => {
+    const g = setup();
+    g.act(0).activate(EMB, { targets: [{ name: BIG }] });
+    g.passAll();
+    g.expect.counters(BIG, { '+1/+1': 1 });
+    g.expect.zone(BIG, 'battlefield', { seat: 0 });
+    g.expect.handSize(0, 0);
+    g.expect.invariants();
+  });
+
+  test('played: your creature with a counter that dies draws a card', () => {
+    const g = setup();
+    g.act(0).activate(EMB, { targets: [{ name: SMALL }] });
+    g.passAll();
+    g.expect.zone(SMALL, 'graveyard', { seat: 0 });
+    g.expect.handSize(0, 1);
+    g.expect.invariants();
+  });
+
+  test('played: an opponent creature that dies does not draw you a card', () => {
+    const g = setup();
+    g.act(0).activate(EMB, { targets: [{ name: FOE }] });
+    g.passAll();
+    g.expect.zone(FOE, 'graveyard', { seat: 1 });
+    g.expect.handSize(0, 0);
+    g.expect.invariants();
+  });
+});

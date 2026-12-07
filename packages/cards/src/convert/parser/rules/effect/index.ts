@@ -430,6 +430,8 @@ export const EFFECT_DAMAGE = defineRule<Clauses>({
     // Stage P35 (D-176, CR 109.4): the controller of an object an earlier instruction named.
     '~ deals 2 damage to that permanent’s controller',
     '~ deals 2 damage to its controller',
+    // Embrose, Dean of Shadow (CR 608.2c): the creature an earlier clause named.
+    '~ deals 2 damage to that creature',
     // Rowan Kenrith: the creatures of a player the ability targets.
     '~ deals 3 damage to each tapped creature target player controls',
     // Fear of Burning Alive: the creatures of the player of the event of the trigger.
