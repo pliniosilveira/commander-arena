@@ -11315,8 +11315,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.rest`, 'rest is stay, bottomChosen or graveyard when present');
       }
       // Issue 102 (Consuming Aberration): "then puts those cards into their graveyard": the cards found and the rest both go to the graveyard.
-      if (e.rest === 'graveyard' && e.put !== 'graveyard') {
-        issue(out, `${path}.rest`, 'rest graveyard goes with put graveyard');
+      // Curse of Unbinding (CR 701.20a, 404.1): or the card found is put onto the battlefield (or into the hand) and the others go to the graveyard. Not with `put: 'none'`, where the card
+      // found stays in the library for the effects after it.
+      if (e.rest === 'graveyard' && e.put === 'none') {
+        issue(out, `${path}.rest`, 'rest graveyard goes with a card found that is put somewhere');
       }
       if (
         e.perPlayer !== undefined &&

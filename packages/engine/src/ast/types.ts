@@ -6997,7 +6997,9 @@ export type Effect =
       /**
        * `stay` ("then shuffle the rest into your library", CR 701.24): the cards revealed that were not put anywhere are not moved by this effect; they stay in the library, for the
        * `shuffle` effect after it to place. `bottomChosen` (issue 81, Proteus Staff: "the rest on the bottom of their library in any order", CR 401.4): the player whose library it is chooses the order
-       * they go on the bottom in (`rules/arrange.ts`). Without it they go to the bottom in a random order (CR 401.5).
+       * they go on the bottom in (`rules/arrange.ts`). Without it they go to the bottom in a random order (CR 401.5). `graveyard` (Consuming Aberration, with `put: 'graveyard'`;
+       * Curse of Unbinding, CR 701.20a, 404.1: "Put that card onto the battlefield under your control. That player puts the rest of the revealed cards into their graveyard", with any `put` but
+       * `none`): every card revealed that was not found goes to its owner's graveyard.
        */
       readonly rest?: 'stay' | 'bottomChosen' | 'graveyard';
       /**
