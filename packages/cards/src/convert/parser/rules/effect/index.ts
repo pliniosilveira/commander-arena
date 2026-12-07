@@ -131,6 +131,7 @@ import { EACH_PLAYER_CHOOSES_RULES } from './each-player-chooses';
 import { EACH_PLAYER_CHOOSES_EXILE_RULES } from './each-player-chooses-exile';
 import { EACH_RETURNS_EFFECT_RULES } from './each-returns';
 import { EARTHBEND_RULES } from './earthbend';
+import { EERIE_ULTIMATUM_EFFECT_RULES } from './eerie-ultimatum';
 import { ELDRAZI_INCURSION_A_EFFECT_RULES } from './eldrazi-incursion-a';
 import { ELDRAZI_INCURSION_D_EFFECT_RULES } from './eldrazi-incursion-d';
 import { ELDRAZI_INCURSION_G_EFFECT_RULES } from './eldrazi-incursion-g';
@@ -305,6 +306,7 @@ import {
 import { PLAYER_CHOICES_EFFECT_RULES } from './player-choices';
 import { PLAYER_CHOOSES_ATTACKER_EFFECT_RULES } from './player-chooses-attacker';
 import { PLAYER_MANA_ABILITY_EFFECT_RULES } from './player-mana-ability';
+import { PLAYERS_PUT_FROM_HAND_EFFECT_RULES } from './players-put-from-hand';
 import { POPULATE_EFFECT_RULES } from './populate';
 import { PREPARE_EFFECT_RULES } from './prepare';
 import { PREVENT_RULES } from './prevent';
@@ -1767,6 +1769,8 @@ export const EFFECT_RULES = [
   ...AHOY_G10_EFFECT_RULES,
   // Peace Offering deck (issue 112): the offers to each player or each opponent and what follows for those who took them, and Selvala's reveal; they start like other rules on "each" and are tried first.
   ...PEACE_OFFERING_EFFECT_RULES,
+  // Kynaios and Tiro of Meletis (issue 140): "each player may put a land card from their hand onto the battlefield, then each opponent who didn't draws a card"; it starts like other rules on "each".
+  ...PLAYERS_PUT_FROM_HAND_EFFECT_RULES,
   // Peace Offering deck, group F (Fisher's Talent): a look at the top card whose land may be revealed, and a token if it was; it starts like other rules on "look" and is tried first.
   ...PEACE_OFFERING_FISHER_EFFECT_RULES,
   // Issue 89 (Animate Dead): the sentences of the Aura that returns the card it enchants start like a plain return, a plain "it ..." and "that creature ...", and are tried first.
@@ -1953,6 +1957,8 @@ export const EFFECT_RULES = [
   // Death Toll deck, group C: "reveal the top four cards ... put all land cards revealed this way into your hand", "look at the top three cards ... the rest into your graveyard".
   ...DEATH_TOLL_C_EFFECT_RULES,
   ...DEATH_TOLL_WINTER_EFFECT_RULES,
+  // Eerie Ultimatum (issue 140): "return any number of permanent cards with different names from your graveyard to the battlefield".
+  ...EERIE_ULTIMATUM_EFFECT_RULES,
   // Planeswalker Party deck (Chandra, Awakened Inferno): the damage and the exile of what dies, before the plain damage, which would read the first sentence and leave the rest.
   ...PLANESWALKER_PARTY_EFFECT_RULES,
   ...THEN_MAY_RETURN_EFFECT_RULES,

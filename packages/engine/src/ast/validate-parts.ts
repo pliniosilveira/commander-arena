@@ -2526,14 +2526,22 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
       break;
     case 'actedThisWay':
       // Kwain, Itinerant Meddler; Tempt with Discovery (CR 121.1, 701.23): a draw (`drew`) or a search (`searched`) before it in the same sequence.
-      if (sel.act !== 'drew' && sel.act !== 'searched') {
-        issue(out, `${path}.act`, "'actedThisWay' reads 'drew' or 'searched'");
-      } else if (!(scope.thisWay ?? []).includes(sel.act === 'drew' ? 'playersDrew' : 'searched')) {
+      if (sel.act !== 'drew' && sel.act !== 'searched' && sel.act !== 'put') {
+        issue(out, `${path}.act`, "'actedThisWay' reads 'drew', 'searched' or 'put'");
+      } else if (
+        !(scope.thisWay ?? []).includes(
+          sel.act === 'drew' ? 'playersDrew' : sel.act === 'put' ? 'playersPut' : 'searched',
+        )
+      ) {
         issue(
           out,
           path,
-          `'actedThisWay' needs a ${sel.act === 'drew' ? 'draw' : 'search'} effect before it in the same sequence`,
+          `'actedThisWay' needs a ${sel.act === 'drew' ? 'draw' : sel.act === 'put' ? 'eachPlayerMayPutFromHand' : 'search'} effect before it in the same sequence`,
         );
+      }
+      // Kynaios and Tiro of Meletis (CR 608.2d): "each opponent who didn't" names the group it is told from.
+      if (sel.didnt !== undefined && (sel.didnt !== true || sel.of === undefined)) {
+        issue(out, `${path}.didnt`, "'didnt' is true and names the group in 'of'");
       }
       if (
         sel.of !== undefined &&
@@ -2711,6 +2719,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   exiledNonland: 'an exileOwnGraveyardCard effect',
   returned: 'a moveToZone effect that chooses cards of a graveyard',
   playersDrew: 'a draw effect',
+  playersPut: 'an eachPlayerMayPutFromHand effect',
   cardsDrawn: 'a draw effect',
   cardsRevealed: 'a revealUntil effect',
   tapped: 'a tap effect',
@@ -2759,6 +2768,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
       'destroyedCreaturesOfAffected',
     ];
   if (e?.kind === 'exileOwnGraveyardCard') return ['exiledNonland'];
+  if (e?.kind === 'eachPlayerMayPutFromHand') return ['playersPut'];
   if (
     e?.kind === 'moveToZone' &&
     e.to === 'battlefield' &&
@@ -3205,6 +3215,29 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
             `${path}.filter`,
             'cardTypesAmong cannot read the combat, the source power, power or toughness',
           );
+        }
+      }
+      // Happily Ever After: a second filter, of a zone it names itself (the battlefield too), whose types are counted with the first one's.
+      if (a.also !== undefined) {
+        if (a.also === null) {
+          issue(out, `${path}.also`, 'also is a filter');
+        } else {
+          checkFilter(a.also, `${path}.also`, out);
+          if (filterSome(a.also, (f) => f.zone === undefined || f.zone === 'stack')) {
+            issue(out, `${path}.also.zone`, 'also names a zone, not the stack');
+          }
+          if (
+            filterSome(
+              a.also,
+              (f) => readsCombatOrSource(f) || f.power !== undefined || f.toughness !== undefined,
+            )
+          ) {
+            issue(
+              out,
+              `${path}.also`,
+              'cardTypesAmong cannot read the combat, the source power, power or toughness',
+            );
+          }
         }
       }
       break;
@@ -3997,7 +4030,14 @@ function checkCountOnly(
   /** D-149: a "+N/+N" count (layer 7c) may name a keyword, read after layer 6; a characteristic-defining ability (layer 7a) may not. */
   allowKeywords = false,
 ): void {
-  const amount = a as { kind?: string; filter?: ObjectFilter };
+  const amount = a as { kind?: string; filter?: ObjectFilter; also?: ObjectFilter };
+  if (amount?.kind === 'cardTypesAmong' && amount.also !== undefined) {
+    issue(
+      out,
+      `${path}.also`,
+      "a static ability's count cannot add the card types of a second filter (CR 613.8)",
+    );
+  }
   if (amount?.kind !== kind) {
     issue(
       out,
@@ -5225,6 +5265,11 @@ export function checkCondition(
       if (!isOneOf(c.zone, ZONES))
         issue(out, `${path}.zone`, `unknown zone ${JSON.stringify(c.zone)}`);
       break;
+    case 'castAnotherSameNameThisGame':
+      if (Object.keys(c).some((key) => key !== 'kind')) {
+        issue(out, path, 'the cast-another-spell-of-the-same-name condition has no extra fields');
+      }
+      break;
     case 'wasCast':
       // Amped Raptor (CR 601.2a): "if you cast it from your hand" names the hand only.
       if (c.from !== undefined && c.from !== 'hand') {
@@ -6098,6 +6143,7 @@ function checkChooseMove(
     // Xenagos, the Reveler (CR 608.2d): "put any number of creature and/or land cards from among them onto the battlefield": among the cards the effect before it moved (`fromMoved`).
     (sel.anyNumber !== undefined &&
       sel.minCardTypes === undefined &&
+      sel.differentNames === undefined &&
       sel.fromMoved !== true &&
       sel.fromExileOf === undefined &&
       (sel.filter?.zone ?? 'battlefield') !== 'battlefield')
@@ -6137,6 +6183,30 @@ function checkChooseMove(
         out,
         `${path}.minCardTypes`,
         "minCardTypes goes with anyNumber and optional, with no count, for cards chosen from the graveyard (zone 'graveyard') and not from among moved cards",
+      );
+    }
+  }
+  // CR 201.2b, 608.2d (Eerie Ultimatum): "any number of permanent cards with different names from your graveyard": no two of the cards chosen share a name.
+  if (sel.differentNames !== undefined) {
+    if (
+      sel.differentNames !== true ||
+      sel.anyNumber !== true ||
+      sel.optional !== true ||
+      sel.count !== undefined ||
+      sel.filter?.zone !== 'graveyard' ||
+      sel.minCardTypes !== undefined ||
+      sel.fromMoved !== undefined ||
+      sel.fromSacrificed !== undefined ||
+      sel.fromAnyGraveyard !== undefined ||
+      sel.alsoGraveyard !== undefined ||
+      sel.eachGraveyard !== undefined ||
+      sel.chosenBy !== undefined ||
+      sel.players !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.differentNames`,
+        "differentNames is true, with anyNumber and optional, no count, for cards chosen from the controller's graveyard (zone 'graveyard') and none of minCardTypes, fromMoved, fromSacrificed, fromAnyGraveyard, alsoGraveyard, eachGraveyard, chosenBy or players",
       );
     }
   }
@@ -11410,6 +11480,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       } else {
         checkEnumList(out, `${path}.types`, e.types, CARD_TYPES, 'card type');
       }
+      if (e.typesOnly !== undefined && (e.typesOnly !== true || e.own !== undefined)) {
+        issue(out, `${path}.typesOnly`, 'typesOnly is true or absent, and not with own');
+      }
       // D-484: "Each opponent chooses a permanent they control of each permanent type and sacrifices the rest": the players choose for themselves.
       if (e.own !== undefined) {
         checkPlayerSelector(e.own.players, `${path}.own.players`, scope, out);
@@ -11477,6 +11550,22 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           out,
           `${path}.filter`,
           'the cards a player exiles are their own in the graveyard: zone "graveyard", no controller or owner',
+        );
+      }
+      break;
+    case 'eachPlayerMayPutFromHand':
+      // Kynaios and Tiro of Meletis (CR 101.4, 608.2d): each player of the selector chooses among the cards of their own hand; a controller of `you` only says "their hand".
+      checkPlayerSelector(e.players, `${path}.players`, scope, out);
+      checkFilter(e.filter, `${path}.filter`, out, scope);
+      if (
+        e.filter.zone !== 'hand' ||
+        e.filter.owner !== undefined ||
+        (e.filter.controller !== undefined && e.filter.controller !== 'you')
+      ) {
+        issue(
+          out,
+          `${path}.filter`,
+          'the cards each player chooses are in their own hand: zone "hand", no owner, a controller only of "you"',
         );
       }
       break;

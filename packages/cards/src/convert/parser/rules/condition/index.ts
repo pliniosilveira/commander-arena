@@ -43,6 +43,7 @@ import { DANITHA_G3_CONDITION_RULES } from './danitha-g3';
 import { DEATH_TOLL_B_CONDITION_RULES } from './death-toll-b';
 import { DEATH_TOLL_D_CONDITION_RULES } from './death-toll-d';
 import { DEVOTION_CONDITION_RULES } from './devotion';
+import { DIFFERENT_NAMES_CONDITION_RULES } from './different-names';
 import { DIFFERENT_POWERS_CONDITION_RULES } from './different-powers';
 import { DINOSAUR_CONDITION_RULES } from './dinosaurs';
 import { DRAGON_CONDITION_RULES } from './dragons';
@@ -63,6 +64,7 @@ import { GAME_STATE_CONDITION_RULES } from './game-state';
 import { GISA_G1_CONDITION_RULES } from './gisa-g1';
 import { GRAND_LARCENY_C_CONDITION_RULES } from './grand-larceny-c';
 import { HAND_SIZE_CONDITION_RULES } from './hand-size';
+import { HAPPILY_EVER_AFTER_CONDITION_RULES } from './happily-ever-after';
 import { HOFRI_CONDITION_RULES } from './hofri';
 import { HYLDA_G1_CONDITION_RULES } from './hylda-g1';
 import { HYLDA_G2_CONDITION_RULES } from './hylda-g2';
@@ -637,6 +639,8 @@ export const CONDITION_RULES = [
   ...HAND_SIZE_CONDITION_RULES,
   // Quandrix Unlimited deck, group G: two conditions joined by "and", and "you control a prime number of lands", before the single conditions they start with.
   ...QUANDRIX_G_CONDITION_RULES,
+  // Happily Ever After: three conditions in a list, the colors among permanents, a life total against the starting one.
+  ...HAPPILY_EVER_AFTER_CONDITION_RULES,
   // The Urza's lands: "you control an Urza's Power-Plant and an Urza's Tower", before the single conditions it starts with.
   ...LAND_KIND_CONDITION_RULES,
   // Stage P33 (D-150): "you control three or more lands with the same name" before the plain count, whose phrase is a prefix of it.
@@ -660,6 +664,8 @@ export const CONDITION_RULES = [
   ...DANITHA_G2_CONDITION_RULES,
   // Augur of Autumn (coven): "you control three or more creatures with different powers", before the plain count whose phrase is a prefix of it.
   ...DIFFERENT_POWERS_CONDITION_RULES,
+  // Biovisionary, Liliana's Contract, Maze's End: "you control four or more creatures named ~", "... Demons with different names", before the plain count whose phrase is a prefix of it.
+  ...DIFFERENT_NAMES_CONDITION_RULES,
   // Mogis, God of Slaughter: "your devotion to black and red is less than seven".
   ...DEVOTION_CONDITION_RULES,
   // Ahoy Mateys deck, group 8: "you control three or more tapped Pirates and/or Vehicles", before the plain count whose phrase is a prefix of it.

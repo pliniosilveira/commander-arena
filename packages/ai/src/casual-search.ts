@@ -179,9 +179,19 @@ function chooseToTake(view: GameView, d: ChooseCardsDecision): Action {
     }
     return { kind: 'chooseCards', objects: d.legal.filter((id) => taken.includes(id)) };
   }
+  // CR 201.2b (Eerie Ultimatum): "any number of cards with different names": the most expensive card of each name.
+  const names = d.distinctNames;
+  const seenNames = new Set<string>();
   const ranked = d.legal
     .map((id, index) => ({ id, index, mv: mv(id) }))
     .sort((a, b) => b.mv - a.mv || a.index - b.index)
+    .filter((c) => {
+      if (names === undefined) return true;
+      const name = names[c.id] ?? c.id;
+      if (seenNames.has(name)) return false;
+      seenNames.add(name);
+      return true;
+    })
     .slice(0, Math.max(d.min, Math.min(d.max, d.legal.length)))
     .map((c) => c.id);
   return { kind: 'chooseCards', objects: d.legal.filter((id) => ranked.includes(id)) };

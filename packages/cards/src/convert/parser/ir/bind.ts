@@ -762,10 +762,15 @@ class Binder {
       case 'countersOnGroup':
       case 'aggregate':
       case 'colorsAmong':
-      case 'cardTypesAmong':
       case 'differentPowersAmong':
       case 'greatestSharedCreatureType':
         return { ...amount, of: this.noun(amount.of) };
+      case 'cardTypesAmong':
+        return {
+          ...amount,
+          of: this.noun(amount.of),
+          ...(amount.also === undefined ? {} : { also: this.noun(amount.also) }),
+        };
       case 'lifeTotalOf':
       case 'damageDealtToThisTurn':
       case 'greatestCountOfAnOpponent':

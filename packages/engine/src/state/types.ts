@@ -1228,6 +1228,8 @@ export interface DelayedTrigger {
    * next turn's upkeep" names the player who controlled the countered spell. The effect reads it as `triggerPlayer`.
    */
   readonly player?: SeatId;
+  /** `delayedTrigger` with `whose: 'owner'` (CR 603.7): the ability triggers only as a step of this player's turn begins, the owner of the card it is about, fixed as it was created. */
+  readonly turnOf?: SeatId;
   /**
    * "When you next cast an instant or sorcery spell this turn" (D-336, CR 603.7, 514.2): the ability ends, unused, in the cleanup step of the turn it was
    * created in. Absent for the abilities that wait for a step, which may wait for a later turn.
@@ -1896,6 +1898,8 @@ export type Instruction =
       readonly together?: {
         /** "Each opponent chooses a creature card in your graveyard that hasn't been chosen" (`eachOpponentChoosesGraveyardCard`): the cards held so far are not offered again, and all the cards held move as one batch. */
         readonly distinct?: true;
+        /** With `distinct` (`eachPlayerMayPutFromHand`): the seats whose cards entered are kept as `thisWay` `putBy` and `playersPut` (CR 608.2c: "each opponent who didn't"). */
+        readonly recordBy?: true;
         readonly later: readonly SeatId[];
         readonly held: readonly {
           readonly seat: SeatId;
@@ -1946,6 +1950,8 @@ export type Instruction =
       /** "Any number of cards ... with four or more card types among them" (`ChooseSelector.anyNumber` with `minCardTypes`): none, or any number of cards with at least this many card types together. */
       readonly anyNumber?: true;
       readonly minCardTypes?: number;
+      /** "Any number of permanent cards with different names from your graveyard" (`ChooseSelector.differentNames`, CR 201.2b): no two of the cards chosen share a name. */
+      readonly differentNames?: true;
       /** "A card from each graveyard" (`ChooseSelector.eachGraveyard`): the candidates are the cards in this player's graveyard (the chooser is still `seat` or the controller). */
       readonly graveyardOf?: SeatId;
       /** "Exiled with this Saga" (`moveToZone.linked`, CR 607.2a): the permanent that remembers the cards exiled. */
@@ -2944,6 +2950,10 @@ export interface ThisWayCounts {
   /** The total mana value of the permanents a `destroy` destroyed, each as it last existed on the battlefield (CR 202.3, 608.2h): "the total mana value of permanents destroyed this way". */
   readonly destroyedValue?: number;
   readonly playersDrew?: number;
+  /** The players whose card an `eachPlayerMayPutFromHand` put onto the battlefield (Kynaios and Tiro of Meletis: "each opponent who didn't"), in the order they chose; left out until there is one. */
+  readonly putBy?: readonly SeatId[];
+  /** How many players `putBy` names (`thisWay` `playersPut`); left out until there is one. */
+  readonly playersPut?: number;
   /** The permanents tapped by `tap` effects, for "the number of Myr tapped this way" (D-139). */
   readonly tapped?: number;
   /** The cards discarded by `discard` effects, for "then draw that many cards" (D-151). */
@@ -3920,6 +3930,16 @@ export interface GameState {
    * "if a player cast two or more spells last turn" (issue 345). Absent before the second turn of the game, when there is no turn before.
    */
   readonly lastTurnSpellsCast?: readonly number[];
+  /**
+   * The spells cast this game (CR 601.2i), in the order they were cast: who cast each (`seat`), the name it was cast with (`name`, the face on the stack) and the stack object (`object`:
+   * a card that changes zones is a new object, CR 400.7, so casting it again is another spell). "If you've cast another spell named ~ this game" (Approach of the Second Sun). A copy is not
+   * cast (CR 707.10) and is never recorded. Absent until a spell is cast.
+   */
+  readonly spellsCastThisGame?: readonly {
+    readonly seat: SeatId;
+    readonly name: string;
+    readonly object: ObjectId;
+  }[];
   /** The active player of the turn before the current one (CR 502.2, 731.2): the seat whose count in `lastTurnSpellsCast` the day and night check reads. Written with it. */
   readonly lastTurnActiveSeat?: SeatId;
   /**

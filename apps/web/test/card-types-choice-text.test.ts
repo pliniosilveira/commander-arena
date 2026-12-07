@@ -119,3 +119,52 @@ describe('the words of the two instructions', () => {
     );
   });
 });
+
+describe('the picks of a choice with different names (Eerie Ultimatum, CR 201.2b)', () => {
+  const names: ChooseCardsDecision = {
+    ...decision,
+    min: 0,
+    max: 3,
+    legal: ['o1', 'o2', 'o3'],
+    prompt: 'Choose any number of cards with different names from your graveyard',
+  };
+  const { minCardTypes: _no, ...base } = names;
+  const named: ChooseCardsDecision = {
+    ...base,
+    distinctNames: { o1: 'Bear', o2: 'Bear', o3: 'Elf' },
+  };
+
+  test('two cards with one name are not ready; one of each name, or none, is', () => {
+    expect(foundReady([], named)).toBe(true);
+    expect(foundReady(['o1', 'o3'], named)).toBe(true);
+    expect(foundReady(['o1', 'o2'], named)).toBe(false);
+    expect(foundHint(['o1', 'o2'], named)).toBe(
+      'Choose cards with different names: no two may share a name',
+    );
+  });
+
+  test('the words of the spell are read from the AST', () => {
+    expect(
+      chosenCardMoveText({
+        kind: 'moveToZone',
+        objects: {
+          kind: 'choose',
+          filter: {
+            zone: 'graveyard',
+            controller: 'you',
+            anyOf: ['artifact', 'creature', 'enchantment', 'land', 'planeswalker', 'battle'].map(
+              (t) => ({ types: [t as 'artifact'] }),
+            ),
+          },
+          anyNumber: true,
+          optional: true,
+          differentNames: true,
+        },
+        to: 'battlefield',
+        controller: 'you',
+      }),
+    ).toBe(
+      'Return any number of permanent cards with different names from your graveyard to the battlefield',
+    );
+  });
+});

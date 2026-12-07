@@ -207,6 +207,8 @@ describe('the dimensions', () => {
       'manaSpentFromSubtype',
       'colorlessManaSpentAtLeast',
       'castFromZone',
+      // CR 601.2i: "if you've cast another spell named ~ this game".
+      'castAnotherSameNameThisGame',
       // Issue 100: "When this creature enters, if you cast it".
       'wasCast',
       // D-207: "if it targets a tapped creature".

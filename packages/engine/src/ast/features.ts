@@ -190,6 +190,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseAlsoGraveyard',
     // Death Toll deck: "You may exile any number of cards from your graveyard with four or more card types among them. If you do, put a permanent card from among them onto the battlefield" (`ChooseSelector.minCardTypes`, and `fromMoved` among the cards exiled).
     'chooseMinCardTypes',
+    // Eerie Ultimatum (CR 201.2b): "Return any number of permanent cards with different names from your graveyard to the battlefield" (`ChooseSelector.differentNames`).
+    'chooseDifferentNames',
     // Glorious Protector (CR 610.3, 608.2d): "You may exile any number of non-Angel creatures you control until this creature leaves the battlefield" (`moveToZone.untilSourceLeaves` of an `anyNumber` choice of permanents).
     'chooseExileUntilLeaves',
     // Benthic Anomaly (issue 115): "for each opponent, choose a creature that player controls" and "one of those creatures" (`chooseObjects.perOpponent`, `chooseObjects.fromChosen`).
@@ -408,6 +410,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileOwnGraveyardCard',
     // Rejoin the Fight: "each opponent chooses a creature card in your graveyard that hasn't been chosen".
     'eachOpponentChoosesGraveyardCard',
+    // Kynaios and Tiro of Meletis: "each player may put a land card from their hand onto the battlefield".
+    'eachPlayerMayPutFromHand',
     // D-231: Tragic Arrogance's choices of the permanents to keep and the sacrifice of the rest.
     'sparePermanents',
     // D-232: Coin of Fate's "An opponent chooses one of the exiled cards ...".
@@ -1990,6 +1994,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaSpentFromSubtype',
     'colorlessManaSpentAtLeast',
     'castFromZone',
+    // CR 601.2i: "if you've cast another spell named ~ this game".
+    'castAnotherSameNameThisGame',
     // CR 603.4: "When this creature enters, if you cast it".
     'wasCast',
     'spellTargets',
@@ -2753,6 +2759,8 @@ export const ABILITY_FEATURES = [
   'chooseAlsoGraveyard',
   /** "You may exile any number of cards from your graveyard with four or more card types among them. If you do, put a permanent card from among them onto the battlefield" (Death Toll deck, CR 205.2a, 608.2d): the engine's `ChooseSelector.minCardTypes` of a `moveToZone` into exile, then `fromMoved` among the cards exiled. */
   'chooseMinCardTypes',
+  /** "Return any number of permanent cards with different names from your graveyard to the battlefield" (Eerie Ultimatum, CR 201.2b, 608.2d): the engine's `ChooseSelector.differentNames` of a `moveToZone` of cards chosen from the graveyard. */
+  'chooseDifferentNames',
   /** "You may exile any number of non-Angel creatures you control until this creature leaves the battlefield" (Glorious Protector, CR 610.3, 608.2d): the engine's `moveToZone` into exile with `untilSourceLeaves` of an `anyNumber` choice among the controller's permanents. */
   'chooseExileUntilLeaves',
   /** "For each opponent, choose a creature that player controls. Create a token that's a copy of one of those creatures" (Benthic Anomaly, issue 115, CR 101.4, 608.2d): the engine's `chooseObjects` with `perOpponent`, then with `fromChosen`. */
@@ -3620,6 +3628,8 @@ export const CONDITION_KINDS = [
   'colorlessManaSpentAtLeast',
   /** "If this spell was cast from a graveyard" (D-206): the engine's `castFromZone`. */
   'castFromZone',
+  /** "If you've cast another spell named ~ this game" (CR 601.2i): the engine's `castAnotherSameNameThisGame`. */
+  'castAnotherSameNameThisGame',
   /** "When this creature enters, if you cast it" (CR 603.4): the engine's `wasCast`. */
   'wasCast',
   /** "If it targets a tapped creature" (CR 601.2f, D-207): the engine's `spellTargets`. */
@@ -4301,6 +4311,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   chooseAmongSacrificed: true,
   chooseAlsoGraveyard: true,
   chooseMinCardTypes: true,
+  chooseDifferentNames: true,
   chooseExileUntilLeaves: true,
   choosePerOpponent: true,
   copyPtAmounts: true,
@@ -4432,6 +4443,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   discard: true,
   exileOwnGraveyardCard: true,
   eachOpponentChoosesGraveyardCard: true,
+  eachPlayerMayPutFromHand: true,
   sparePermanents: true,
   splitCostExiled: true,
   returnGraveyardPair: true,

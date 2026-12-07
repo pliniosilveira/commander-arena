@@ -1549,9 +1549,22 @@ export function resolvePlayers(
       // players of the `draw` or `search` effects of this resolution who did it, in the order of CR 101.4; `of` narrows them to every player or every opponent.
       const named =
         selector.of === undefined ? undefined : resolvePlayers(state, selector.of, ctx, targets);
+      const acted =
+        (selector.act === 'drew'
+          ? ctx.thisWay?.drewBy
+          : selector.act === 'put'
+            ? ctx.thisWay?.putBy
+            : ctx.thisWay?.searchedBy) ?? [];
+      // CR 101.4, 608.2d (Kynaios and Tiro of Meletis): "each opponent who didn't": the players named who are not among those who did it.
+      if (selector.didnt === true) {
+        return apnapOrder(
+          state,
+          (named ?? []).filter((seat) => !getSeat(state, seat).hasLost && !acted.includes(seat)),
+        );
+      }
       return apnapOrder(
         state,
-        ((selector.act === 'drew' ? ctx.thisWay?.drewBy : ctx.thisWay?.searchedBy) ?? []).filter(
+        acted.filter(
           (seat) => !getSeat(state, seat).hasLost && (named === undefined || named.includes(seat)),
         ),
       );

@@ -119,6 +119,7 @@ import { SYNTHETIC_GRAVEYARD_LIST } from './synthetic-graveyard';
 import { SYNTHETIC_GRAVEYARD_COPY_LIST } from './synthetic-graveyard-copy';
 import { SYNTHETIC_GRAVEYARD_X_COPY_LIST } from './synthetic-graveyard-x-copy';
 import { SYNTHETIC_GREATEST_LIST } from './synthetic-greatest';
+import { SYNTHETIC_HAPPILY_EVER_AFTER_LIST } from './synthetic-happily-ever-after';
 import { SYNTHETIC_HASHATON_G1_LIST } from './synthetic-hashaton-g1';
 import { SYNTHETIC_HASHATON_G2_LIST } from './synthetic-hashaton-g2';
 import { SYNTHETIC_HASHATON_G3_LIST } from './synthetic-hashaton-g3';
@@ -225,6 +226,7 @@ import { SYNTHETIC_SAGA_LIST } from './synthetic-sagas';
 import { SYNTHETIC_SAME_CONTROLLER_LIST } from './synthetic-same-controller';
 import { SYNTHETIC_SEARCH_LIST } from './synthetic-search';
 import { SYNTHETIC_SEARCH_ZONES_LIST } from './synthetic-search-zones';
+import { SYNTHETIC_SECOND_SUN_LIST } from './synthetic-second-sun';
 import { SYNTHETIC_SECRET_PLAYER_LIST } from './synthetic-secret-player';
 import { SYNTHETIC_SHARE_SPOILS_LIST } from './synthetic-share-spoils';
 import { SYNTHETIC_SHARES_COLOR_LIST } from './synthetic-shares-color';
@@ -569,6 +571,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_PARTY_LIST,
   ...SYNTHETIC_GISA_G5_LIST,
   ...SYNTHETIC_HYLDA_G2_LIST,
+  ...SYNTHETIC_HAPPILY_EVER_AFTER_LIST,
   ...SYNTHETIC_GALADRIEL_G2_LIST,
   ...SYNTHETIC_GALADRIEL_G3_LIST,
   ...SYNTHETIC_FAE_DOMINION_LIST,
@@ -650,6 +653,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_KORVOLD_SINGLES_LIST,
   ...SYNTHETIC_ATTACK_MAGNET_LIST,
   ...SYNTHETIC_SECRET_PLAYER_LIST,
+  ...SYNTHETIC_SECOND_SUN_LIST,
   ...SYNTHETIC_CONTROL_LIST,
   ...SYNTHETIC_ADAMANTOISE_LIST,
   ...SYNTHETIC_VOTE_LIST,
