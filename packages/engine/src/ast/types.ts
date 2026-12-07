@@ -288,8 +288,10 @@ export type Amount =
    * card types. The filter names a zone other than the battlefield and the stack ("cards in your graveyard": `zone: 'graveyard'`, `controller: 'you'` for the graveyard of the
    * controller of the ability) and reads no power, toughness, combat or source: the types are those of the cards as they are there, read as the effect runs or the condition
    * is read (an `amountIs` condition, so as an intervening "if" it is read when the event happens and again as the ability resolves).
+   * `also` (Happily Ever After, "card types among permanents you control and/or cards in your graveyard"): a second filter whose objects, in the zone it names (the battlefield or
+   * another zone, never the stack), add their types to the same set, each type still counted once. Not in a static ability's condition or count (CR 613.8: battlefield types move with layer 4).
    */
-  | { readonly kind: 'cardTypesAmong'; readonly filter: ObjectFilter }
+  | { readonly kind: 'cardTypesAmong'; readonly filter: ObjectFilter; readonly also?: ObjectFilter }
   /**
    * "The number of different mana values among instant and sorcery cards in your graveyard" (Eris, Roar of the Storm, issue 121, CR 202.3): how many distinct mana values the objects
    * `filter` matches have between them, each counted once however many cards have it (a card with no mana cost has mana value 0, CR 202.1b). The filter names a zone other than the

@@ -72,7 +72,7 @@ export const CONDITION_PRIME_NUMBER_OF = defineRule<IrCondition>({
 const AND_ID = 'condition.and';
 
 /** The conditions that may be joined by "and": the ones that read the game as a whole and end where the next one can start. */
-const JOINABLE = [
+export const JOINABLE = [
   'condition.control-at-least',
   'condition.control-a',
   'condition.control-land-type',
@@ -82,6 +82,10 @@ const JOINABLE = [
   'condition.was-cast-from-hand',
   'condition.amount-count-battlefield',
   PRIME_ID,
+  // Happily Ever After: the colors among permanents, six card types among permanents and/or a graveyard, a life total against the starting one.
+  'condition.colors-among',
+  'condition.card-types-among',
+  'condition.life-total-starting',
 ] as const;
 
 /**

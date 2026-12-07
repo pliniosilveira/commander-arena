@@ -2690,7 +2690,13 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     let bodyStart = comma + 2;
     let interveningIf: Span | undefined;
     if (/^if\s/i.test(text.slice(bodyStart))) {
-      const next = topLevelCommas(text, bodyStart, text.length)[0];
+      const ifCommas = topLevelCommas(text, bodyStart, text.length);
+      // "if A, B, and C, <effect>" (Happily Ever After): three conditions in a list; the one that is said after ", and " ends at the comma after it (`condition.and-list`).
+      const listed =
+        ifCommas.length >= 3 && /^and\s/i.test(text.slice((ifCommas[1] ?? 0) + 2))
+          ? ifCommas[2]
+          : undefined;
+      const next = listed ?? ifCommas[0];
       if (next !== undefined) {
         interveningIf = trimmed(text, bodyStart, next);
         bodyStart = next + 2;

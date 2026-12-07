@@ -684,7 +684,13 @@ export type IrAmount =
   // "for each color among permanents you control" (stage P37, D-180, CR 105.2): the colors the permanents have between them, each once
   | { readonly kind: 'colorsAmong'; readonly of: IrNoun; readonly span: Span }
   // "the number of card types among cards in your graveyard" (Hylda deck group 2, D-518, CR 205.2a): the card types the cards of the group have between them, each once
-  | { readonly kind: 'cardTypesAmong'; readonly of: IrNoun; readonly span: Span }
+  // `also` (Happily Ever After): "... among permanents you control and/or cards in your graveyard", the second group whose types are counted with the first
+  | {
+      readonly kind: 'cardTypesAmong';
+      readonly of: IrNoun;
+      readonly also?: IrNoun;
+      readonly span: Span;
+    }
   // "for each creature type among creatures you control" (Valiant Changeling, CR 205.3m): the creature types the permanents of the group have between them, each once
   | { readonly kind: 'creatureTypesAmong'; readonly of: IrNoun; readonly span: Span }
   | { readonly kind: 'greatestSharedCreatureType'; readonly of: IrNoun; readonly span: Span }
@@ -3273,11 +3279,12 @@ export function nounsOfAmount(amount: IrAmount): IrNoun[] {
     case 'countersOnGroup':
     case 'aggregate':
     case 'colorsAmong':
-    case 'cardTypesAmong':
     case 'creatureTypesAmong':
     case 'greatestSharedCreatureType':
     case 'differentPowersAmong':
       return [amount.of];
+    case 'cardTypesAmong':
+      return amount.also === undefined ? [amount.of] : [amount.of, amount.also];
     case 'half':
     case 'multiple':
     case 'minus':

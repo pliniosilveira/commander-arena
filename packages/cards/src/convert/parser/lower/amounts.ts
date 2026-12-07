@@ -646,6 +646,29 @@ export function lowerAmount(
       // "The number of card types among cards in your graveyard" (D-518, CR 205.2a): the engine's `cardTypesAmong`, of a zone outside the battlefield.
       const blocked = needs('cardTypesAmong');
       if (blocked !== null) return blocked;
+      if (amount.also !== undefined) {
+        // Happily Ever After: "among permanents you control and/or cards in your graveyard": one group is the battlefield's, the other a zone's, and the types of both are counted together.
+        const onBattlefield = (n: IrNoun) => n.filter.zone === 'battlefield';
+        const [field, zoned] = onBattlefield(amount.of)
+          ? [amount.of, amount.also]
+          : [amount.also, amount.of];
+        if (!onBattlefield(field) || onBattlefield(zoned) || zoned.filter.zone === undefined) {
+          return { ok: false, needs: [], at: amount.span, rule };
+        }
+        const main = countFilter(zoned);
+        if (!main.ok) return main;
+        const extra = countFilter(field);
+        if (!extra.ok) return extra;
+        return {
+          ok: true,
+          value: {
+            kind: 'cardTypesAmong',
+            filter: main.value,
+            also: { ...extra.value, zone: 'battlefield' },
+          },
+          rule,
+        };
+      }
       if (amount.of.filter.zone === undefined || amount.of.filter.zone === 'battlefield') {
         return { ok: false, needs: [], at: amount.span, rule };
       }
