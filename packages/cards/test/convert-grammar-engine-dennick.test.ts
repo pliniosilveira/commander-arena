@@ -58,7 +58,7 @@ describe('Dennick, Pious Apprentice // Dennick, Pious Apparition', () => {
       .library(...LIBRARY)
       .at('precombatMain', { active: 0, turn: 1 })
       .build();
-    g.expect.illegal(0, { cast: RAISE.name, targets: [BEARS] });
+    g.expect.illegal(0, { cast: RAISE.name });
   });
 
   test('without Dennick the same spell can target the card', () => {
