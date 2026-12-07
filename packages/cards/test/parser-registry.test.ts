@@ -501,6 +501,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.library-card-mana-value-n': spell(
     (e) => `Search your library for ${e} and put it onto the battlefield.`,
+  ),
   // Bag of Tricks: the mana value is the result of the die rolled before the reveal.
   'noun.library-card-mana-value-result': spell(
     (e) =>

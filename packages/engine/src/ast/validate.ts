@@ -2911,6 +2911,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         a.trigger?.kind === 'becomesMonstrous' && kindOf(a.trigger.what) === 'this',
         // CR 603.3d (Bladegriff Prototype): the player the event is about may choose the target.
         triggerHasPlayer(a.trigger) && a.modes === undefined && a.chooseModes === undefined,
+        false,
         // CR 603.3d (Karplusan Minotaur): an opponent of the controller may choose the target.
         a.modes === undefined && a.chooseModes === undefined,
       );
@@ -3468,6 +3469,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         false,
         false,
         Array.isArray(a.cost) && hasXCost(a.cost),
+        false,
         false,
         false,
         false,
