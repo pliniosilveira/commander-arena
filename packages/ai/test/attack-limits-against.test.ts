@@ -35,4 +35,18 @@ describe('an attack limit against one permanent', () => {
     );
     expect(out).toEqual([{ attacker: id(1), target: walker }]);
   });
+
+  // Found by the precon soak: the attackers a tax on the player left unpaid were all sent to the
+  // untaxed planeswalker, past its limit, and the engine refused the declaration.
+  test('attackers that cannot pay the tax on the player do not pile onto the limited permanent', () => {
+    const d = {
+      ...decision(() => [walker, player]),
+      attackCosts: [{ target: player, affordable: 0 }],
+    } as unknown as DeclareAttackersDecision;
+    const out = withinAttackBudget(
+      d,
+      [1, 2, 3].map((n) => ({ attacker: id(n), target: player })),
+    );
+    expect(out).toEqual([{ attacker: id(1), target: walker }]);
+  });
 });

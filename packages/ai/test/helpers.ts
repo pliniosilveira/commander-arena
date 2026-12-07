@@ -4434,7 +4434,10 @@ const RANKED_CARD_NAMES = [
  * combat keywords, vanilla bodies, a planeswalker, a battle) joins the games as soon as it exists.
  * Legendary creatures are left out because the commanders are fixed (see COMMANDERS).
  */
-/** Whether any mana cost of the definition, wherever it is (a kicker, a cycling, an activated ability), has an {X}. */
+/**
+ * Whether the definition can ask `chooseX`: any mana cost of it, wherever it is (a kicker, a cycling, an activated ability), has an {X}, or it pays "any amount" ("you may pay {X}", SYNTHETIC Echo
+ * Forager), which asks the same question without an {X} in a cost.
+ */
 function hasXManaSymbol(card: CardDefinition): boolean {
   const seen = (value: unknown): boolean => {
     if (Array.isArray(value)) return value.some(seen);
@@ -4442,6 +4445,7 @@ function hasXManaSymbol(card: CardDefinition): boolean {
     const node = value as Record<string, unknown>;
     if (node.kind === 'mana' && Array.isArray(node.symbols) && node.symbols.includes('X'))
       return true;
+    if (node.kind === 'payAnyAmount') return true;
     return Object.values(node).some(seen);
   };
   return seen(card);

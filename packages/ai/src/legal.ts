@@ -78,29 +78,32 @@ export function withinAttackBudget(
   // "No more than N creatures can attack ~ each combat" (CR 508.1c): a permanent takes at most N attackers; one that does not fit goes to another target it can attack, else stays home.
   const limits = d.attackLimits ?? [];
   const filled = new Map<string, number>();
+  const room = (t: AttackTarget) => {
+    const l = limits.find((x) => same(x.target, t));
+    return l === undefined || (filled.get(JSON.stringify(t)) ?? 0) < l.max;
+  };
+  const take = (attacker: ObjectId, t: AttackTarget) => {
+    filled.set(JSON.stringify(t), (filled.get(JSON.stringify(t)) ?? 0) + 1);
+    return [{ attacker, target: t }];
+  };
   const kept =
     limits.length === 0
       ? capped
       : capped.flatMap((a) => {
-          const room = (t: AttackTarget) => {
-            const l = limits.find((x) => same(x.target, t));
-            return l === undefined || (filled.get(JSON.stringify(t)) ?? 0) < l.max;
-          };
-          const take = (t: AttackTarget) => {
-            filled.set(JSON.stringify(t), (filled.get(JSON.stringify(t)) ?? 0) + 1);
-            return [{ attacker: a.attacker, target: t }];
-          };
-          if (room(a.target)) return take(a.target);
+          if (room(a.target)) return take(a.attacker, a.target);
           const other = d.candidates
             .find((c) => c.attacker === a.attacker)
             ?.targets.find((t) => room(t));
-          return other === undefined ? [] : take(other);
+          return other === undefined ? [] : take(a.attacker, other);
         });
   const costs = d.attackCosts ?? [];
   if (costs.length === 0) return kept;
   const taxed = (t: AttackTarget) => costs.find((c) => same(c.target, t));
+  // A target that costs nothing and still has room under an attack limit (a creature sent there joins the count).
   const freeTarget = (attacker: ObjectId) =>
-    d.candidates.find((c) => c.attacker === attacker)?.targets.find((t) => taxed(t) === undefined);
+    d.candidates
+      .find((c) => c.attacker === attacker)
+      ?.targets.find((t) => taxed(t) === undefined && room(t));
   let using: AttackTarget | null = null;
   let used = 0;
   return kept.flatMap((a) => {
@@ -113,7 +116,7 @@ export function withinAttackBudget(
       used += 1;
       return [a];
     }
-    return free === undefined ? [] : [{ attacker: a.attacker, target: free }];
+    return free === undefined ? [] : take(a.attacker, free);
   });
 }
 
