@@ -4034,6 +4034,24 @@ function checkFace(face: CardFace, path: string, supported: boolean, out: AstIss
       }
     });
   });
+  // CR 707.9b (Machine God's Effigy): "except it has \"{T}: Add {U}.\"": a non-empty list of activated or mana abilities, each checked as an ability of its own.
+  face.abilities.forEach((a, i) => {
+    if (a?.kind !== 'replacement' || a.replacement?.kind !== 'entersAsCopy') return;
+    const activated = a.replacement.addActivated;
+    if (activated === undefined) return;
+    const at = `${path}.abilities[${i}].replacement.addActivated`;
+    if (!Array.isArray(activated) || activated.length === 0) {
+      issue(out, at, 'addActivated is a non-empty list when present');
+      return;
+    }
+    activated.forEach((inner, j) => {
+      if (inner?.kind !== 'activated' && inner?.kind !== 'mana') {
+        issue(out, `${at}[${j}]`, 'addActivated holds activated and mana abilities only');
+      } else {
+        checkAbility(inner, `${at}[${j}]`, out);
+      }
+    });
+  });
   // CR 707.9b (Phantasmal Image): "except ... it has \"<triggered ability>\"": a non-empty list of triggered abilities, each checked as an ability of its own.
   face.abilities.forEach((a, i) => {
     if (a?.kind !== 'replacement' || a.replacement?.kind !== 'entersAsCopy') return;

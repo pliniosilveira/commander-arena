@@ -1827,6 +1827,11 @@ export interface IrToken extends IrNode {
   };
   readonly copyStartingLoyalty?: number;
   /**
+   * "..., except its name is ~'s Warform and it's a 4/4 Construct artifact creature in addition to its other types" (Mishra, Eminent One, CR 707.9a, 707.9b): with `copyOf`, the name the
+   * copy has instead of the name of the original, as written, `~` for the card's own name (the engine's `copyOf.setName`, the tilde written back from the short name the text gave).
+   */
+  readonly copyName?: string;
+  /**
    * "..., except they have \"When ~ enters, it fights up to one target creature you don't control.\"" (Aggressive Biomancy, CR 707.9b): with `copyOf`, the abilities in quotes the
    * copies have besides the ones they copy, part of their copiable values (the engine's `copyOf.abilities`).
    */
