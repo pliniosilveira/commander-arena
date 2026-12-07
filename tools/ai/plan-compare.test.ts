@@ -5,7 +5,7 @@
 import { CasualAgent, runGame } from '@commander-arena/ai';
 import { HISTORY_GAME_FORMAT, type HistoryGame, PARSER_VERSION } from '@commander-arena/cards';
 import { ENGINE_VERSION } from '@commander-arena/engine';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { deckFor, preconById } from '../../apps/web/src/game/precons.ts';
 import { claudeArm, roughCost } from './plan-compare-claude.ts';
 import {
@@ -18,6 +18,9 @@ import {
   summaryOf,
 } from './plan-compare-core.ts';
 import { type Arm, comparePositions, compareText, OFFLINE } from './plan-compare-report.ts';
+
+// These tests play games: seconds here, several times that on a CI runner, past the default limit of 5 s.
+vi.setConfig({ testTimeout: 60_000 });
 
 const decks = () => [deckFor(preconById('white-knights')), deckFor(preconById('swamp-forest'))];
 const positions = selfPlayPositions(decks(), 7, 'test game', 6);

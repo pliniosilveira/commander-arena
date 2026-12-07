@@ -3,7 +3,7 @@
 // games of the hidden test decks (fixtures, some cards SYNTHETIC).
 
 import type { PlanAdvisor } from '@commander-arena/ai';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { deckFor, preconById } from '../../apps/web/src/game/precons.ts';
 import {
   type CallTokens,
@@ -19,6 +19,9 @@ import {
 } from './claude-games-core.ts';
 import { gamesText, pairedGap } from './claude-games-report.ts';
 import { SETUP_NAMES, setupOf } from './claude-games-setups.ts';
+
+// These tests play games: seconds here, several times that on a CI runner, past the default limit of 5 s.
+vi.setConfig({ testTimeout: 60_000 });
 
 const LIMITS = { maxTurns: 5, maxActions: 3000 };
 const entries = () => [
