@@ -110,6 +110,8 @@ jobs:
         with:
           name: full-test-results-${{ matrix.shard }}
           path: .test-results/
+          # The folder starts with a dot, and upload-artifact skips hidden files unless told otherwise.
+          include-hidden-files: true
           if-no-files-found: warn
           retention-days: 30
 
