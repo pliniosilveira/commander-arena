@@ -859,6 +859,14 @@ const FOR_EACH_PLAYER_CHOOSE =
   /^for each player, you choose from among the permanents that player controls [^.]*\.$/i;
 const THEN_SACRIFICE_OTHERS =
   /^then each player sacrifices all other nonland permanents they control\.$/i;
+/**
+ * "For each player, choose a creature that player controls. Each player sacrifices all creatures they control not chosen this way." (The Eternal Wanderer, CR 608.2d, 701.21a): the
+ * sacrifice is of what was not chosen, so the two sentences are read as one instruction.
+ */
+const FOR_EACH_PLAYER_CHOOSE_CREATURE =
+  /^for each player, choose a creature that player controls\.$/i;
+const SACRIFICE_CREATURES_NOT_CHOSEN =
+  /^each player sacrifices all creatures they control not chosen this way\.$/i;
 
 /**
  * "Each player puts a vow counter on a creature they control and sacrifices the rest. Each of those creatures can't attack you or planeswalkers you control for as long as it has a vow
@@ -2076,6 +2084,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, EACH_PLAYER_REVEALS_TOP) && said(b, FOR_EACH_NONLAND_REVEALED_TOKEN)) ||
         (said(a, EXILE_UP_TO_ONE_NONLAND) && said(b, OWNER_MAY_CAST_WHILE_EXILED)) ||
         (said(a, FOR_EACH_PLAYER_CHOOSE) && said(b, THEN_SACRIFICE_OTHERS)) ||
+        (said(a, FOR_EACH_PLAYER_CHOOSE_CREATURE) && said(b, SACRIFICE_CREATURES_NOT_CHOSEN)) ||
         (said(a, EACH_PLAYER_VOW_KEEP) && said(b, THOSE_CREATURES_CANT_ATTACK_YOU)) ||
         (said(a, OPPONENT_CHOOSES_EXILED) && said(b, PUT_THAT_CARD_BOTTOM_RETURN_OTHER)) ||
         (said(a, FOR_EACH_OPPONENT_CHOOSE) && said(b, DESTROY_THE_CHOSEN_PERMANENTS)) ||

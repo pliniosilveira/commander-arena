@@ -1223,6 +1223,8 @@ export interface DelayedTrigger {
    * next turn's upkeep" names the player who controlled the countered spell. The effect reads it as `triggerPlayer`.
    */
   readonly player?: SeatId;
+  /** `delayedTrigger` with `whose: 'owner'` (CR 603.7): the ability triggers only as a step of this player's turn begins, the owner of the card it is about, fixed as it was created. */
+  readonly turnOf?: SeatId;
   /**
    * "When you next cast an instant or sorcery spell this turn" (D-336, CR 603.7, 514.2): the ability ends, unused, in the cleanup step of the turn it was
    * created in. Absent for the abilities that wait for a step, which may wait for a later turn.

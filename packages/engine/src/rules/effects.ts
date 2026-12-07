@@ -2848,7 +2848,41 @@ function runEffect(
       // D-217 (CR 603.7a, 500.1): "at the beginning of your next main phase" is the first main phase of the controller's that begins after this.
       const step =
         effect.at.step === 'nextMain' ? nextMainStep(state, res.controller) : effect.at.step;
-      const trigger = { kind: 'step', step, whose: effect.at.whose } as const;
+      const trigger = {
+        kind: 'step',
+        step,
+        whose: effect.at.whose === 'owner' ? ('each' as const) : effect.at.whose,
+      } as const;
+      // CR 603.7, 603.7c, 400.7j (The Eternal Wanderer): "Return that card to the battlefield under its owner's control at the beginning of that player's next end step": one delayed
+      // ability for each card the exile before it moved (one that is a token has ceased to exist, CR 111.8), about that card as it is now, in exile, and waiting for the end step of its owner.
+      if (
+        effect.at.whose === 'owner' &&
+        effect.effect.kind === 'moveToZone' &&
+        effect.effect.objects.kind === 'moved'
+      ) {
+        const back: Effect = { ...effect.effect, objects: { kind: 'triggerSubject' } };
+        const ability: TriggeredAbility = { kind: 'triggered', trigger, effect: back };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            ...(res.lastMoved ?? []).flatMap((card) => {
+              const obj = state.objects[card];
+              return obj === undefined || obj.zone !== 'exile' || obj.token !== null
+                ? []
+                : [
+                    {
+                      source: res.source,
+                      controller: res.controller,
+                      ability,
+                      subject: card,
+                      turnOf: obj.owner,
+                    },
+                  ];
+            }),
+          ],
+        });
+      }
       // D-205 (CR 603.7c, 400.7j): "Exile up to one target creature or land you control. If you do, return it to the battlefield under its owner's
       // control at the beginning of the next end step." The ability names the card the exile moved as it was made: one delayed ability for each card
       // (nothing, when nothing was exiled), whose effect moves its subject. The card is expected in exile; one that left since is a new object and is
@@ -4868,7 +4902,9 @@ function runEffect(
               ? undefined
               : resolvePlayers(state, effect.own.players, ctx, targets),
             effect.own === undefined
-              ? {}
+              ? effect.typesOnly === true
+                ? { typesOnly: true as const }
+                : {}
               : {
                   ...(effect.own.typesOnly === true ? { typesOnly: true as const } : {}),
                   ...(effect.own.nonland === true ? { nonland: true as const } : {}),

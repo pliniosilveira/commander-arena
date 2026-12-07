@@ -1626,6 +1626,8 @@ export interface IrZoneSpec extends IrNode {
    * the text says nothing, which means the player performing the effect.
    */
   readonly whose?: 'you' | 'owner';
+  /** "return it ... under its owner's control at the beginning of that player's next end step" (The Eternal Wanderer, CR 603.7): the delayed return waits for the end step of the card's owner. */
+  readonly endStepOf?: 'owner';
   readonly tapped?: boolean;
   /** "to the battlefield face up or face down" (Deathmist Raptor, CR 708.2a, 708.3): the controller chooses as the effect resolves whether the card enters face up or face down. */
   readonly faceChoice?: true;
@@ -2829,6 +2831,8 @@ export type IrStaticEffect =
       readonly kind: 'combatCreatureLimit';
       readonly what: 'attack' | 'block';
       readonly max: number;
+      /** "No more than one creature can attack ~ each combat" (The Eternal Wanderer): only the attackers of this permanent count. */
+      readonly against?: 'this';
     }
   | { readonly kind: 'drawLimit'; readonly who: 'opponents' | 'players'; readonly max: number }
   /**

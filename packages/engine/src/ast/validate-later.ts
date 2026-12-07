@@ -29,15 +29,34 @@ export function checkDelayedTrigger(
   if (!isOneOf(e.at?.step, [...TRIGGER_STEPS, 'nextMain'])) {
     issue(out, `${path}.at.step`, `unknown step ${JSON.stringify(e.at?.step)}`);
   }
-  if (!isOneOf(e.at?.whose, ['you', 'each'])) {
+  if (!isOneOf(e.at?.whose, ['you', 'each', 'owner'])) {
     issue(
       out,
       `${path}.at.whose`,
-      "a delayed trigger waits for the turn of 'you' or of 'each' player",
+      "a delayed trigger waits for the turn of 'you', of 'each' player or of the 'owner' of the cards moved",
     );
   }
   const inner = e.effect;
   const kind = kindOf(inner);
+  // CR 603.7, 603.7c (The Eternal Wanderer): "Return that card to the battlefield under its owner's control at the beginning of that player's next end step": the end step of the owner of
+  // the card the exile before it moved, so only a return of `moved` onto the battlefield at the end step.
+  if (e.at?.whose === 'owner') {
+    const move = inner as Extract<Effect, { kind: 'moveToZone' }>;
+    if (
+      !exiledAvailable ||
+      e.at.step !== 'endStep' ||
+      kind !== 'moveToZone' ||
+      move.to !== 'battlefield' ||
+      kindOf(move.objects) !== 'moved' ||
+      move.attachTo !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.at.whose`,
+        "a delayed trigger of the 'owner' returns the cards an effect before it exiled to the battlefield at the end step",
+      );
+    }
+  }
   // D-205 (CR 603.7c, 400.7j): "return it to the battlefield under its owner's control at the beginning of the next end step", about the object an
   // earlier effect of the same sequence exiled (`moved`), as it is when the ability is created. Only onto the battlefield and only that object.
   // D-284 (CR 603.7c, 400.7, 603.10a): in a "dies" trigger, "return it to the battlefield ... at the beginning of your next upkeep" is about the card
