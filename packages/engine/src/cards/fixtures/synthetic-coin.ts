@@ -647,4 +647,55 @@ export const SYNTHETIC_COIN_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "At the beginning of each player's upkeep, that player gains control of this enchantment. When you gain control of this enchantment from another player, choose a creature you control and an
+  // opponent. Flip a coin. If you lose the flip, that opponent gains control of that creature." (Risky Move)
+  singleFace({
+    name: 'SYNTHETIC Coin Risky Move',
+    manaCost: ['3', 'R'],
+    types: ['enchantment'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    oracleText:
+      "At the beginning of each player's upkeep, that player gains control of this enchantment. When you gain control of this enchantment from another player, choose a creature you control and an opponent. Flip a coin. If you lose the flip, that opponent gains control of that creature.",
+    abilities: [
+      {
+        kind: 'triggered',
+        trigger: { kind: 'step', step: 'upkeep', whose: 'each' },
+        effect: {
+          kind: 'gainControl',
+          objects: { kind: 'this' },
+          player: { kind: 'triggerPlayer' },
+          duration: 'permanent',
+        },
+      },
+      {
+        kind: 'triggered',
+        trigger: { kind: 'gainsControlOfThis' },
+        effect: {
+          kind: 'sequence',
+          effects: [
+            {
+              kind: 'chooseObjects',
+              id: 'creature',
+              filter: { zone: 'battlefield', types: ['creature'], controller: 'you' },
+              count: 1,
+              exactly: true,
+            },
+            { kind: 'choosePlayer', among: 'opponent' },
+            FLIP_A_COIN,
+            {
+              kind: 'conditional',
+              condition: { kind: 'not', term: { kind: 'coinFlipWon' } },
+              effect: {
+                kind: 'gainControl',
+                objects: { kind: 'chosen', id: 'creature' },
+                player: { kind: 'chosenPlayer' },
+                duration: 'permanent',
+              },
+            },
+          ],
+        },
+      },
+    ],
+  }),
 ];

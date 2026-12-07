@@ -600,6 +600,11 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const blocked = missingFeatures(['trigger:exploits']);
       return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'exploits' });
     }
+    case 'gainsControlOfThis': {
+      // "When you gain control of ~ from another player" (Risky Move, CR 613.1b): the permanent with the ability changed hands to its controller.
+      const blocked = missingFeatures(['trigger:gainsControlOfThis']);
+      return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'gainsControlOfThis' });
+    }
     case 'doorUnlocked': {
       // "When you unlock this door" (CR 709.5h): an ability of one half of a Room, triggered by the controller unlocking that half; `validateCard` refuses it on a card that is not a Room.
       if (t.actor?.det !== 'you') return failure(t);
@@ -2804,6 +2809,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:doorUnlocked',
   'trigger:roomFullyUnlocked',
   'trigger:exploits',
+  'trigger:gainsControlOfThis',
   'static:exertOnAttack',
   'trigger:tappedForMana',
   'trigger:tapsForMana',

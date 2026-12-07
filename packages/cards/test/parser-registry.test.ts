@@ -1147,6 +1147,15 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.next-combat-damage-prevent': permanent(
     (e) => `Whenever a creature attacks, ${e.charAt(0).toLowerCase()}${e.slice(1)}.`,
   ),
+  // Risky Move: the choice, then the hand-over, in the ability of the control trigger.
+  'effect.choose-creature-and-opponent': permanent(
+    (e) =>
+      `When you gain control of ~ from another player, ${e.charAt(0).toLowerCase()}${e.slice(1)}.`,
+  ),
+  'effect.chosen-opponent-gains-control-of-chosen': permanent(
+    (e) =>
+      `When you gain control of ~ from another player, choose a creature you control and an opponent. ${cap(e)}.`,
+  ),
   // Fiery Gambit: flips with a choice to stop.
   'effect.flip-until-lose-or-stop': spell((e) => `${cap(e)}.`),
   'effect.no-effect-after-flip-loss': spell(
@@ -1921,6 +1930,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.put-into-opponent-graveyard': whenever,
   'trigger.put-into-any-graveyard': whenever,
   'trigger.this-exploits': whenever,
+  'trigger.gain-control-of-this-from-another-player': whenever,
   'condition.this-suspended': permanent(
     (e) =>
       `Whenever a card is put into an opponent's graveyard from anywhere, if ${e}, you may remove a time counter from this card.`,

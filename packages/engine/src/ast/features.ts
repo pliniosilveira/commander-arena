@@ -862,6 +862,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'roomFullyUnlocked',
     // CR 702.110b: "When this creature exploits a creature" (Exploit).
     'exploits',
+    // CR 613.1b: "When you gain control of this permanent from another player" (Risky Move).
+    'gainsControlOfThis',
     'becomesTarget',
     'chapter',
     // D-111: steps and phases, draws, combat damage dealt, leaving the battlefield.
@@ -4670,6 +4672,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   doorUnlocked: true,
   roomFullyUnlocked: true,
   exploits: true,
+  gainsControlOfThis: true,
   becomesTarget: true,
   chapter: true,
   step: true,

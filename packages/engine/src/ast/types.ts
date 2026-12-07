@@ -8075,6 +8075,12 @@ export type Trigger =
    */
   | { readonly kind: 'exploits' }
   /**
+   * "When you gain control of this enchantment from another player" (Risky Move; CR 613.1b, 110.2, 603.2, D-189): the permanent with the ability changed controller (the event
+   * `controlChanged`) and the player it passed to is the controller of this ability, who is not the one it passed from. The trigger of the permanent itself only, whether a
+   * control-changing effect or the end of one changed it. `triggerSubject` is the permanent.
+   */
+  | { readonly kind: 'gainsControlOfThis' }
+  /**
    * "Whenever one or more cards are put into exile from your library and/or your graveyard" (CR 603.2c, 400.7, D-229): a batch trigger on the cards of the
    * controller of this ability that are put into exile from their library or from their graveyard in one run of events. Once, however many. A card put
    * into exile from a hand, the battlefield, the stack or an opponent's zones is not counted.

@@ -127,3 +127,33 @@ describe('Impulsive Maneuvers wording', () => {
     ).toBeGreaterThan(0);
   });
 });
+
+describe('Risky Move wording', () => {
+  const RISKY =
+    "At the beginning of each player's upkeep, that player gains control of ~.\nWhen you gain control of ~ from another player, choose a creature you control and an opponent. Flip a coin. If you lose the flip, that opponent gains control of that creature.";
+
+  test('the whole text is read, and the second ability is the control trigger with the flip', () => {
+    const parsed = read(RISKY, 'enchantment');
+    expect(parsed.unparsed).toEqual([]);
+    const triggers = parsed.abilities.flatMap((a) => (a.kind === 'triggered' ? [a.trigger] : []));
+    expect(triggers.map((t) => t.kind)).toEqual(['upkeep', 'gainsControlOfThis']);
+    expect(JSON.stringify(parsed.abilities[1])).toContain('"kind":"choosePlayer"');
+    expect(JSON.stringify(parsed.abilities[1])).toContain('"kind":"chosenPlayer"');
+  });
+
+  test('the hand-over is refused without the choice before it, and the choice alone is read', () => {
+    expect(
+      read('That opponent gains control of that creature.', 'instant').unparsed.length,
+    ).toBeGreaterThan(0);
+    expect(
+      read(
+        'When you gain control of ~ from another player, that opponent gains control of that creature.',
+        'enchantment',
+      ).unparsed.length,
+    ).toBeGreaterThan(0);
+    expect(
+      read('When you gain control of ~ from an opponent, draw a card.', 'enchantment').unparsed
+        .length,
+    ).toBeGreaterThan(0);
+  });
+});

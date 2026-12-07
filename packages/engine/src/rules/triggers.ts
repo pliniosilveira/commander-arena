@@ -668,6 +668,11 @@ function occurrences(
     case 'exploits':
       // CR 702.110b (Exploit): the creature whose exploit ability had its controller sacrifice a creature; the creature itself is the subject.
       return event.kind === 'exploited' ? [{ subject: event.creature, seat: event.seat }] : [];
+    case 'gainsControlOfThis':
+      // CR 613.1b, 110.2 (Risky Move): the permanent that changed controller and the player it went to; one that did not change hands is no event.
+      return event.kind === 'controlChanged' && event.from !== event.to
+        ? [{ subject: event.object, seat: event.to }]
+        : [];
     case 'doorUnlocked':
       // CR 709.5h: a half of a Room was given its unlocked designation, by the player who unlocked it; `door` is which half.
       return event.kind === 'doorUnlocked'
@@ -1191,6 +1196,9 @@ function matches(
     }
     case 'exiledFromLibraryOrGraveyard':
       return occ.seat === candidate.controller;
+    case 'gainsControlOfThis':
+      // CR 603.2 (Risky Move): the permanent with the ability, now under the control of the controller of the ability.
+      return subject?.id === candidate.id && occ.seat === candidate.controller;
     case 'exploits':
       // CR 702.110b: "When this creature exploits a creature": only the creature with the ability, which the controller of the ability controls.
       return subject?.id === candidate.id;
@@ -1755,6 +1763,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'abilityActivated':
     case 'abilityTriggered': // CR 603.2 (Aboleth Spawn): "causes a triggered ability to trigger"
     case 'doorUnlocked': // CR 709.5h
+    case 'controlChanged': // CR 613.1b (Risky Move): "when you gain control of this from another player"
     case 'exploited': // CR 702.110b
     case 'turnedFaceUp': // CR 701.40b, 708.8
     case 'ringTempted':

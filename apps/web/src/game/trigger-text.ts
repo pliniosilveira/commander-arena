@@ -624,6 +624,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'exploits':
       // CR 702.110b (Exploit): the creature with the ability.
       return 'When this creature exploits a creature';
+    case 'gainsControlOfThis':
+      // CR 613.1b (Risky Move): the permanent with the ability changed hands to its controller.
+      return 'When you gain control of this permanent from another player';
     case 'leftGraveyard': {
       // D-229 (CR 400.7, 603.2c): "one or more cards leave your graveyard", "a creature card leaves your graveyard".
       const base = trigger.filter === undefined ? 'a card' : discardedCardWords(trigger.filter);
