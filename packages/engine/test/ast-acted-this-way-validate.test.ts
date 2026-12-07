@@ -127,7 +127,7 @@ describe('eachPlayerMayPutFromHand and "who didn\'t" (Kynaios and Tiro of Meleti
       messages({
         ...PUT,
         filter: { zone: 'hand', types: ['land'], owner: 'opponent' },
-      } as Effect).join(),
+      } as unknown as Effect).join(),
     ).toContain('zone "hand"');
   });
 });
