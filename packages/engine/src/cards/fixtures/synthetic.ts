@@ -224,6 +224,7 @@ import { SYNTHETIC_SAGA_LIST } from './synthetic-sagas';
 import { SYNTHETIC_SAME_CONTROLLER_LIST } from './synthetic-same-controller';
 import { SYNTHETIC_SEARCH_LIST } from './synthetic-search';
 import { SYNTHETIC_SEARCH_ZONES_LIST } from './synthetic-search-zones';
+import { SYNTHETIC_SECOND_SUN_LIST } from './synthetic-second-sun';
 import { SYNTHETIC_SECRET_PLAYER_LIST } from './synthetic-secret-player';
 import { SYNTHETIC_SHARE_SPOILS_LIST } from './synthetic-share-spoils';
 import { SYNTHETIC_SHARES_COLOR_LIST } from './synthetic-shares-color';
@@ -648,6 +649,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_KORVOLD_SINGLES_LIST,
   ...SYNTHETIC_ATTACK_MAGNET_LIST,
   ...SYNTHETIC_SECRET_PLAYER_LIST,
+  ...SYNTHETIC_SECOND_SUN_LIST,
   ...SYNTHETIC_CONTROL_LIST,
   ...SYNTHETIC_ADAMANTOISE_LIST,
   ...SYNTHETIC_VOTE_LIST,

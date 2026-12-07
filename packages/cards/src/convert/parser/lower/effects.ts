@@ -1205,7 +1205,10 @@ const PUT_LIBRARY: Lowering<IrClause, Effects> = {
         rule: clause.rule,
       };
     }
-    const refused = selfRefusal(clause, ctx);
+    // CR 401.7, 608.2n (Approach of the Second Sun): "put ~ into its owner's library seventh from the top" in the text of an instant or sorcery: the spell moves itself from the stack as it resolves
+    // (it is no longer on the stack to go to the graveyard at the end), a number from the top only.
+    const spellPutsItself = ctx.owner === 'spell' && typeof position === 'number';
+    const refused = spellPutsItself ? null : selfRefusal(clause, ctx);
     if (refused !== null) return refused;
     // "Put all creatures on the bottom of their owners' libraries" (CR 401.4, 108.3): the engine's `moveToZone` with `ownersArrange`: each owner orders the cards that reach
     // the bottom of their library. Only a group of permanents, and only the bottom.

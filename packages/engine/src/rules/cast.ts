@@ -2140,6 +2140,18 @@ function finishCast(state: GameState, events: GameEvent[]): Result {
     next = patchSeat(next, casting.seat, {
       spellsCastThisTurn: getSeat(next, casting.seat).spellsCastThisTurn + 1,
     });
+    // CR 601.2i, 400.7: the record of the game's spells by name, for "if you've cast another spell named ~ this game".
+    next = {
+      ...next,
+      spellsCastThisGame: [
+        ...(next.spellsCastThisGame ?? []),
+        {
+          seat: casting.seat,
+          name: derive(next, getObject(next, casting.object)).name,
+          object: casting.object,
+        },
+      ],
+    };
     const onceUsed =
       obj.stack.castOnce !== undefined && !isUnlimitedOnceCast(next, obj.stack.castOnce)
         ? obj.stack.castOnce

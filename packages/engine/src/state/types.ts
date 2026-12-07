@@ -3898,6 +3898,16 @@ export interface GameState {
    * "if a player cast two or more spells last turn" (issue 345). Absent before the second turn of the game, when there is no turn before.
    */
   readonly lastTurnSpellsCast?: readonly number[];
+  /**
+   * The spells cast this game (CR 601.2i), in the order they were cast: who cast each (`seat`), the name it was cast with (`name`, the face on the stack) and the stack object (`object`:
+   * a card that changes zones is a new object, CR 400.7, so casting it again is another spell). "If you've cast another spell named ~ this game" (Approach of the Second Sun). A copy is not
+   * cast (CR 707.10) and is never recorded. Absent until a spell is cast.
+   */
+  readonly spellsCastThisGame?: readonly {
+    readonly seat: SeatId;
+    readonly name: string;
+    readonly object: ObjectId;
+  }[];
   /** The active player of the turn before the current one (CR 502.2, 731.2): the seat whose count in `lastTurnSpellsCast` the day and night check reads. Written with it. */
   readonly lastTurnActiveSeat?: SeatId;
   /**

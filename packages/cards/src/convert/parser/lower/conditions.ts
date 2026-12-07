@@ -1113,6 +1113,12 @@ export function lowerCondition(
         ? failure(c, blocked)
         : ok({ kind: 'castFromZone', zone: test.zone });
     }
+    case 'castAnotherSameNameThisGame': {
+      // CR 601.2i, 400.7 (Approach of the Second Sun): the spells the controller has cast this game, read as the spell of the text resolves.
+      if (ctx?.owner !== 'spell') return failure(c, []);
+      const blocked = missingFeatures(['condition:castAnotherSameNameThisGame']);
+      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'castAnotherSameNameThisGame' });
+    }
     case 'sacrificedThisTurn': {
       // CR 701.21a (Evendo Brushrazer): the permanents the controller sacrificed this turn, read from the turn log.
       const blocked = missingFeatures(['condition:sacrificedThisTurn']);
@@ -1426,6 +1432,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:descendedThisTurn',
   'condition:playedLandThisTurn',
   'condition:castFromZone',
+  'condition:castAnotherSameNameThisGame',
   'condition:spellTargets',
   'condition:colorlessManaSpentAtLeast',
   'condition:controlsRingBearer',

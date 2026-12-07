@@ -80,6 +80,9 @@ export const JOINABLE = [
   'condition.amount-count',
   // Deathbringer Regent: "if you cast it from your hand and there are five or more other creatures on the battlefield".
   'condition.was-cast-from-hand',
+  // Approach of the Second Sun: "if this spell was cast from your hand and you've cast another spell named ~ this game".
+  'condition.cast-from-hand',
+  'condition.cast-another-same-name-this-game',
   'condition.amount-count-battlefield',
   PRIME_ID,
   // Happily Ever After: the colors among permanents, six card types among permanents and/or a graveyard, a life total against the starting one.
@@ -103,6 +106,7 @@ export const CONDITION_AND = defineRule<IrCondition>({
     'a land entered the battlefield under your control this turn and you control a prime number of lands',
     'you control a prime number of lands and a creature entered the battlefield under your control this turn',
     'you control three or more lands and you control a prime number of creatures',
+    "~ was cast from your hand and you've cast another spell named ~ this game",
   ],
   rejects: [
     'a land entered the battlefield under your control this turn and',
