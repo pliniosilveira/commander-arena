@@ -351,20 +351,30 @@ const ATTACKERS_GREATEST_POWER: Parser<IrAmount> = (ctx, pos) => {
 };
 
 /**
- * "the greatest power among creatures sacrificed this way" (Shadowgrange Archfiend, CR 701.21a, 608.2h): the creatures the `sacrifice` instructions earlier in the same text made players
- * sacrifice, as they last were. Only after a sacrifice: whether one came before is the engine's check (`validateCard`). Power or toughness; "creatures" and "this way" are the words.
+ * "the greatest power among creatures sacrificed this way" (Shadowgrange Archfiend, CR 701.21a, 608.2h) and "the total power of the creatures sacrificed this way" (Reign of the Pit):
+ * the creatures the `sacrifice` instructions earlier in the same text made players sacrifice, as they last were. Only after a sacrifice: whether one came before is the engine's check
+ * (`validateCard`). Power or toughness; "creatures" and "this way" are the words.
  */
 const GREATEST_AMONG_SACRIFICED: Parser<IrAmount> = (ctx, pos) => {
   const r = spanned(
     pattern(
-      /the greatest (power|toughness) among creatures sacrificed this way(?![\p{L}\p{N}'’])/iu,
+      /(?:the greatest (power|toughness) among creatures|the total (power|toughness) of (?:the )?creatures) sacrificed this way(?![\p{L}\p{N}'’])/iu,
     ),
   )(ctx, pos);
   if (!r.ok) return r;
-  const stat = (r.value.value[1] ?? '').toLowerCase() === 'toughness' ? 'toughness' : 'power';
+  const total = r.value.value[2] !== undefined;
+  const stat =
+    (r.value.value[1] ?? r.value.value[2] ?? '').toLowerCase() === 'toughness'
+      ? 'toughness'
+      : 'power';
   return {
     ok: true,
-    value: { kind: 'greatestAmongSacrificed', stat, span: r.value.span },
+    value: {
+      kind: 'greatestAmongSacrificed',
+      stat,
+      ...(total ? { total: true as const } : {}),
+      span: r.value.span,
+    },
     pos: r.pos,
   };
 };

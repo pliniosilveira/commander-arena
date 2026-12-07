@@ -327,10 +327,12 @@ export function runChooseMove(
   // CR 608.2d (`distinct`): "a creature card that hasn't been chosen": the cards the players before chose are not offered again.
   const chosenBefore =
     group?.distinct === true ? group.held.flatMap((h) => h.cards) : ([] as ObjectId[]);
+  // Dredge the Mire (`ownGraveyard`): the graveyard of whoever chooses now.
+  const graveyardOf = instruction.ownGraveyard === true ? chooser : instruction.graveyardOf;
   const legalAll =
-    fromCards && instruction.graveyardOf !== undefined
+    fromCards && graveyardOf !== undefined
       ? // King Narfi's Betrayal (CR 404.1): the cards in one player's graveyard that match the filter, whoever chooses.
-        zoneList(state, 'graveyard', instruction.graveyardOf).filter((id) => {
+        zoneList(state, 'graveyard', graveyardOf).filter((id) => {
           const obj = state.objects[id];
           const { controller: _you, ...described } = instruction.filter;
           return (
@@ -513,8 +515,8 @@ export function runChooseMove(
                             ? 'from a graveyard'
                             : zone === 'exile'
                               ? 'exiled with this permanent'
-                              : instruction.graveyardOf !== undefined
-                                ? instruction.graveyardOf === chooser
+                              : graveyardOf !== undefined
+                                ? graveyardOf === chooser
                                   ? 'from your graveyard'
                                   : "from an opponent's graveyard"
                                 : instruction.alsoGraveyard === true

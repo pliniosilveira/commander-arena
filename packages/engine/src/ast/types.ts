@@ -281,7 +281,15 @@ export type Amount =
    * earlier in this resolution made any player sacrifice (each opponent, with several players), the largest `stat`, as the permanent last was on the battlefield. Nothing sacrificed is 0; a
    * negative result is read as 0 (CR 107.1b). Valid only in the sequence after a `sacrifice` effect, or in the reflexive ability after one (`validateCard`).
    */
-  | { readonly kind: 'greatestAmongSacrificed'; readonly stat: 'power' | 'toughness' }
+  | {
+      readonly kind: 'greatestAmongSacrificed';
+      readonly stat: 'power' | 'toughness';
+      /**
+       * "X is the total power of the creatures sacrificed this way" (Reign of the Pit, CR 701.21a, 608.2h): the `stat` of every permanent sacrificed added, each as it last was (a
+       * negative one counts as it is), instead of the largest; a negative total is read as 0 (CR 107.1b).
+       */
+      readonly total?: true;
+    }
   /**
    * "The number of card types among cards in your graveyard" (CR 205.2a, Delirium, an ability word: CR 207.2c, D-518): how many of the card types (artifact, battle, creature, enchantment,
    * instant, kindred, land, planeswalker, sorcery) the objects `filter` matches have between them, each counted once however many have it; supertypes and subtypes are not
@@ -722,6 +730,9 @@ export type ThisWayKind =
   | 'discardedInstantOrSorcery'
   // Issue 279 (Windfall): "the greatest number of cards a player discarded this way": the most cards one player discarded to the `discard` effects of this resolution (CR 608.2c).
   | 'discardedMost'
+  // Scythe Specter (CR 202.3, 608.2c): "equal to that mana value" of "a card with the greatest mana value among cards discarded this way": the greatest mana value any card the `discard` effects
+  // of this resolution discarded had in the hand (an {X} in a cost counts 0).
+  | 'discardedGreatest'
   // Lorehold group 1: "If you search your library this way, shuffle." (CR 701.23): the `search` instructions of this resolution the player went through with (a "may" search they accepted).
   | 'searched'
   // Tempt with Bunnies (CR 101.4, 608.2d): "For each opponent who does": the players who accepted the offer of a `playersMay` effect of this resolution.
@@ -2008,6 +2019,11 @@ export type PlayerSelector =
        * who discards an empty hand has discarded their hand), instead of those who discarded at least one card.
        */
       readonly hand?: true;
+      /**
+       * "Each player who discarded a card with the greatest mana value among cards discarded this way" (Scythe Specter; CR 202.3, 701.9, 608.2c): of the players who discarded a card, only
+       * those who discarded one whose mana value equals the greatest mana value among all the cards the `discard` effects of this resolution discarded. Never with `hand`.
+       */
+      readonly greatest?: true;
       /** Only the players this selector (`eachPlayer` or `eachOpponent`) names, as the effect resolves; every player when left out. */
       readonly of?: PlayerSelector;
     }
@@ -2252,6 +2268,12 @@ export interface TargetSpec {
    * controller in turn order who is still in the game chooses. Only a triggered ability with no modes whose event is about a player, and it is the only target slot.
    */
   readonly chosenBy?: 'triggerPlayer';
+  /**
+   * "~ deals 5 damage to target opponent chosen at random from among your opponents" (Explosion of Riches, CR 115.1, 603.3d; ruling 2020-11-10: "put on the stack with random targets
+   * chosen"): nobody chooses the one target of this slot; as the ability goes on the stack the game picks it from the targets that are legal, with the seeded generator. The slot is a
+   * player of the one slot of a `reflexive` ability, with `min` and `max` left out; a player that cannot be targeted is not picked, and with none the ability is removed.
+   */
+  readonly random?: true;
   /**
    * "Put a -1/-1 counter on target creature, two -1/-1 counters on another target creature, and three -1/-1 counters on a third target creature" (CR 115.3): also none of the
    * targets of these earlier slots of the same ability (`differentFrom` names the nearest one; a third target differs from both). Only with `differentFrom`.
@@ -3804,6 +3826,11 @@ export type Effect =
        */
       readonly ifThisWay?: ThisWayKind;
       /**
+       * "Draw a card, then each other player may draw a card. Whenever a card is drawn this way, ..." (Explosion of Riches, CR 603.12; ruling 2020-11-10: it triggers for each card drawn
+       * while the spell was resolving): with `ifThisWay`, one ability is created for each the count has, not one for them all. Only with `ifThisWay` `cardsDrawn`.
+       */
+      readonly perThisWay?: true;
+      /**
        * "You may pay {1}. When you do, choose one —" (D-511, CR 603.12, 700.2b, 603.3c): the reflexive ability is modal, as a triggered ability with `modes` is: its `effect` is
        * then the empty sequence and `targets` is absent, the modes (two to eight, each with its own targets) are chosen as the ability goes on the stack, and the
        * controller of this spell or ability chooses them.
@@ -4010,7 +4037,15 @@ export type Effect =
    * count as `thisWay` `exiledNonland`, for the `reflexive` that follows ("When one or more nonland cards are exiled this way"). Only the cards that went to exile count (a
    * commander the owner puts into the command zone instead was not exiled).
    */
-  | { readonly kind: 'exileOwnGraveyardCard'; readonly players: PlayerSelector }
+  | {
+      readonly kind: 'exileOwnGraveyardCard';
+      readonly players: PlayerSelector;
+      /**
+       * "That player exiles an instant or sorcery card from their graveyard" (Wildfire Devils, CR 701.13): only the cards this filter matches are offered (`zone` is the graveyard, no controller
+       * or owner: the cards are the chooser's own). A player with no such card exiles nothing.
+       */
+      readonly filter?: ObjectFilter;
+    }
   /**
    * "Each player may put a land card from their hand onto the battlefield" (Kynaios and Tiro of Meletis; CR 101.4, 608.2d, 614.12, 603.6a): each player `players` names, in the order of
    * CR 101.4, may choose a card of their own hand that `filter` matches (a `chooseCards` decision of purpose `move`, none allowed; nothing is asked of a player with no such card), without
@@ -4030,7 +4065,16 @@ export type Effect =
    * asked when exactly one card is left, nothing chosen when none is). Once the last has chosen, all the cards chosen enter the battlefield together under the controller's control.
    * `filter` has `zone` `graveyard`, no controller or owner.
    */
-  | { readonly kind: 'eachOpponentChoosesGraveyardCard'; readonly filter: ObjectFilter }
+  | {
+      readonly kind: 'eachOpponentChoosesGraveyardCard';
+      readonly filter: ObjectFilter;
+      /**
+       * "Each opponent chooses a creature card in their graveyard. Put those cards onto the battlefield under your control." (Dredge the Mire, CR 101.4, 608.2d, 404.1, 110.2a): each
+       * opponent still in the game chooses a card of their own graveyard instead of the controller's, in APNAP order (the opponent whose turn it is first, CR 101.4), and the cards
+       * chosen enter together under the controller's control. A player with no matching card chooses nothing and lets the next one choose.
+       */
+      readonly own?: true;
+    }
   /**
    * "You may exile one of them from your graveyard" (CR 603.2c, 608.2d, 400.7, Lorehold group 1): of the cards that triggered this ability (`triggerCards`: the cards a batch
    * `discarded` trigger saw discarded, as the objects they became) the ones still in the graveyard of the controller, the controller chooses none or one and the card is exiled
@@ -4848,9 +4892,10 @@ export type Effect =
    * resolving ability that has a target, from the top of the stack down, the controller of the resolving ability may choose new targets for it (a `targets` decision with `forCopy`
    * and `subject`), leaving any number of its targets unchanged even if illegal; each new target must be legal for its slot as the spell or ability could have chosen it (for its
    * own controller, as it is now) and the whole final set is checked together. What it divides stays divided. An object with nothing to change is not asked about. Takes no
-   * arguments: the objects are every other spell and ability on the stack when it resolves.
+   * arguments: the objects are every other spell and ability on the stack when it resolves. With `spell` (Wild Ricochet, "You may choose new targets for target instant or
+   * sorcery spell"): only the spell that `target` slot names, if it is still on the stack as this resolves (CR 608.2b).
    */
-  | { readonly kind: 'chooseNewTargets' }
+  | { readonly kind: 'chooseNewTargets'; readonly spell?: ObjectRef }
   /**
    * CR 702.40a (Storm, D-129): "copy it for each other spell that was cast before it this turn. If the spell has any
    * targets, you may choose new targets for any of the copies." The effect of "When you cast this spell" and nothing
@@ -5339,6 +5384,12 @@ export type Effect =
       readonly kind: 'unlessPays';
       readonly player: PlayerSelector;
       readonly cost: readonly Cost[];
+      /**
+       * "... unless target opponent sacrifices a creature of their choice or pays 3 life" (Indulgent Tormentor, CR 118.12a, 608.2d): the other ways the player may stop the effect, each a whole
+       * cost as `cost` is. The player is asked about `cost` first and, when they do not pay it (decline it, or cannot pay it), about each of these in turn; `effect` runs only when they pay none of them.
+       * A player who can pay none is asked nothing (CR 118.3). Never with `xIsHandSize`, and no cost of these is the sacrifice of a target (`validateCard`).
+       */
+      readonly orCosts?: readonly (readonly Cost[])[];
       readonly effect: Effect;
       readonly optional?: true;
       /**
@@ -6973,8 +7024,8 @@ export type Effect =
   | {
       readonly kind: 'choosePlayer';
       /** `mostLife`: "Choose a player with the most life or tied for most life" (CR 608.2d, 119.1): the controller of the effect chooses among the players with the greatest life total; one candidate is chosen without asking. */
-      readonly among: 'mostLife' | 'opponent';
-      /** "Choose an opponent at random" (Vial Smasher the Fierce; CR 701.13, 102.2): one opponent still in the game, picked by the seeded generator, nobody is asked. Only with `among` "opponent". */
+      readonly among: 'mostLife' | 'opponent' | 'player';
+      /** "Choose an opponent at random" (Vial Smasher the Fierce; CR 701.13, 102.2): one opponent still in the game, picked by the seeded generator, nobody is asked. Only with `among` "opponent" or "player" ("choose a player at random", Wildfire Devils: any player still in the game, the controller too). */
       readonly random?: true;
       /**
        * "When this creature enters, secretly choose an opponent" (Stalking Leonin; CR 102.2: an opponent; the CR has no rule for choosing a player secretly): the controller of the effect chooses an opponent still in the game
@@ -7320,8 +7371,14 @@ export type ManaProduction =
    * X of 0 would only tap the land), and each mana is a color of the five chosen on its own (`Action.combination`, as many colors as counters removed). No outcome can be listed from
    * the game alone, so the priority options hold a few representative combinations for each number and the engine accepts any other the activation names; never part of the payment
    * planner's sources (the player activates it at priority or names it in a `payManual`). Only a mana ability that has that cost, and the other way round (`validateCard`).
+   * `colors` ("{1}, Remove X storage counters from this land: Add X mana in any combination of {B} and/or {R}.", Molten Slagheap): each mana is one of these colors (two to four
+   * different ones) rather than any of the five, as for `anyCombination`. Left out: any of the five colors.
    */
-  | { readonly kind: 'anyCombinationRemoved'; readonly counter: string }
+  | {
+      readonly kind: 'anyCombinationRemoved';
+      readonly counter: string;
+      readonly colors?: readonly ('W' | 'U' | 'B' | 'R' | 'G')[];
+    }
   /**
    * "{T}, Remove any number of storage counters from this land: Add {C} for each storage counter removed this way." (Mage-Ring Network; CR 106.1, 118.3, 122.1, 605.3b): `mana` once for
    * each `counter` the `removeCountersAnyNumber` cost of the same ability (the same kind of counter) removed, so the activation names the number (`Action.removed`, at least 1 and at most the counters the permanent
@@ -10628,6 +10685,8 @@ export type Replacement =
    * With `recipients`, only damage dealt to the opponents of the controller (every opponent, at any number of seats, CR 102.2): `opponentPlayers` "to an opponent" (Fiendish Duo:
    * players only), `opponents` "to an opponent or a permanent an opponent controls" (Gisela, Blade of Goldnight: also a creature, planeswalker or battle such an opponent
    * controls). Then `sources` names no controller: the source is any source, whoever controls it, and the doubled damage is still dealt by it (CR 120.3).
+   * With no `recipients` and no controller in `sources` ("If a source would deal damage to a permanent or player, it deals double that damage ... instead", Dictate of the Twin Gods): any
+   * source, whoever controls it, to any player or permanent, the controller's own included; two of them quadruple the damage (CR 614.5, 616.1).
    * `chosenPlayer` (Sawhorn Nemesis, CR 607.2d, 614.1a): "to the chosen player or a permanent they control": only the player the permanent with the ability chose as it entered
    * (`asEntersChoose` of `player`) and the creatures, planeswalkers and battles that player controls; nothing applies when no player was chosen.
    */

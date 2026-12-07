@@ -189,10 +189,16 @@ describe('lines that are not read', () => {
   });
 
   test.each([
-    // the target is read against an X that is not announced
-    'Gain control of target creature with mana value X or less.',
+    // "or greater" is another reading
+    'Gain control of target creature with mana value X or greater.',
   ])('is not supported: %s', (text) => {
     expect(spell(text)).not.toBe('supported');
+  });
+
+  test('"mana value X or less" is read against the X the spell announces, and only with an X in its cost', () => {
+    const text = 'Gain control of target creature with mana value X or less.';
+    expect(spell(text)).toBe('supported');
+    expect(spell(text, '{G}{U}')).not.toBe('supported');
   });
 
   test('a limit on X with no X to limit is not read', () => {

@@ -1075,7 +1075,10 @@ function toX(state: GameState, events: GameEvent[]): Result {
   const specs = targetSpecsOf(state, spell);
   const readsX = specs.some(
     (spec) =>
-      spec.what.kind === 'object' && JSON.stringify(spec.what.filter).includes('"manaValueX"'),
+      spec.what.kind === 'object' &&
+      (JSON.stringify(spec.what.filter).includes('"manaValueX"') ||
+        // CR 202.3 (Profane Command): "target creature card with mana value X or less": only the values of X that leave a legal target are offered.
+        JSON.stringify(spec.what.filter).includes('"manaValueAtMost":{"kind":"x"}')),
   );
   // CR 702.33a, 107.3a: "Kicker {X}. X can't be 0." a kicked spell announces at least 1.
   const leastKicked =
