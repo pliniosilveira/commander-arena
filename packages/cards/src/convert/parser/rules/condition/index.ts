@@ -34,6 +34,7 @@ import { CONDITION_CAST_IN_OWN_MAIN_PHASE } from './cast-phase';
 import { CHOICE_RESULT_CONDITION_RULES } from './choice-results';
 import { CHOOSER_CONDITION_RULES } from './choosers';
 import { CHOSEN_PLAYER_CONDITION_RULES } from './chosen-player';
+import { CONTROL_LIST_CONDITION_RULES } from './control-list';
 import { COUNTER_COUNT_CONDITION_RULES } from './counter-count';
 import { COUNTER_GROUP_A_CONDITION_RULES } from './counter-group-a';
 import { COUNTER_TRIGGER_CONDITION_RULES } from './counter-triggers';
@@ -673,6 +674,8 @@ export const CONDITION_RULES = [
   ...ARTIFACT_CONDITION_RULES,
   // Sanwell, Avenger Ace: "an artifact creature you control is attacking".
   ...YOUR_PERMANENT_ATTACKING_CONDITION_RULES,
+  // Altar of the Pantheon: "you control a God, a Demigod, or a legendary enchantment", before the plain "you control a ..." whose phrase is a prefix of it.
+  ...CONTROL_LIST_CONDITION_RULES,
   CONDITION_CONTROL_A,
   CONDITION_CONTROL_AT_MOST,
   CONDITION_CONTROL_NONE,

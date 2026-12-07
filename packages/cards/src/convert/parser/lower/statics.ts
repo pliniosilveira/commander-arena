@@ -746,6 +746,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:noMaximumHandSize'];
     case 'maxHandSize':
       return ['static:maximumHandSize'];
+    case 'devotionBonus':
+      return ['static:devotionBonus'];
     case 'beginGameOnBattlefield':
       return ['static:beginGameOnBattlefield'];
     case 'creatureOffBattlefield':
@@ -2238,6 +2240,19 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     if (more.length > 0 || statement.subject.det !== 'you') return failure(ability);
     return lowerMaximumHandSize(ability, first.size);
   }
+  // "Your devotion to each color and each combination of colors is increased by one." (Altar of the Pantheon, CR 700.5): the controller's own devotion.
+  if (first.kind === 'devotionBonus') {
+    if (more.length > 0 || statement.subject.det !== 'you' || statement.condition !== undefined) {
+      return failure(ability);
+    }
+    const missing = missingFeatures(['ability:static', ...needsOf(first)]);
+    if (missing.length > 0) return failure(ability, missing);
+    return {
+      ok: true,
+      value: [{ kind: 'static', static: { kind: 'devotionBonus', amount: first.amount } }],
+      rule: ability.rule,
+    };
+  }
   if (isPlayRule(first)) {
     // Stage P24, D-125: a statement of one effect whose subject is the rule's own (a player, `~`, creatures).
     if (more.length > 0) return failure(ability);
@@ -2473,6 +2488,7 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'ability:static',
   'static:noMaximumHandSize',
   'static:maximumHandSize',
+  'static:devotionBonus',
   'static:creatureOffBattlefield',
   'static:beginGameOnBattlefield',
   'static:modifyPt',

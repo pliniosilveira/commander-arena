@@ -126,6 +126,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaSpendOnly',
     // Issue 199: "Spend this mana only to cast a creature spell of the chosen type." (`ManaAbility.spendOnly.chosenType`)
     'manaSpendOnlyChosenType',
+    // The Ringhart Crest: "... or a legendary creature spell." (`ManaAbility.spendOnly.orLegendary`)
+    'manaSpendOnlyOrLegendary',
     // Quandrix Unlimited group E: "Spend this mana only on costs that contain {X}." (`ManaAbility.spendOnly.xCost`) and "Add {C} for each charge counter on this artifact." (`times` of a fixed production).
     'manaSpendOnlyXCost',
     // Issue 345: "Spend this mana only to activate abilities." (`ManaAbility.spendOnly.abilitiesOnly`)
@@ -1315,7 +1317,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'producedType',
   ],
   // Quandrix Unlimited group E: `delayedCast` ("When you next cast a spell with {X} in its mana cost this turn, ...", Brass Infiniscope).
-  manaAbilityAlsoKinds: ['dealDamage', 'loseLife', 'gainLife', 'delayedCast'],
+  manaAbilityAlsoKinds: ['dealDamage', 'loseLife', 'gainLife', 'delayedCast', 'conditional'],
   // Selvala, Explorer Returned (issue 128, CR 605.1a): the extra effects of a `byEffects` production only (validate-mana.ts `checkByEffectsAlso` limits them further).
   manaByEffectsAlsoKinds: ['revealTopBranches', 'draw', 'addMana', 'sequence'],
   // D-139: `each`, "each player sacrifices all permanents they control that ..." (every permanent by its own controller).
@@ -2100,6 +2102,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // "Once during each of your turns, you may cast a spell from your hand by paying life equal to its mana value rather than paying its mana cost." (CR 118.9, 601.2b).
     'castOnceEachTurn',
     'noMaximumHandSize',
+    // Altar of the Pantheon: "Your devotion to each color and each combination of colors is increased by one." (CR 700.5).
+    'devotionBonus',
     // Twenty-Toed Toad: "Your maximum hand size is twenty." (CR 402.2, 613.11).
     'maximumHandSize',
     // Issue 201: "Enchanted creature ... is goaded" (CR 701.15).
@@ -2678,6 +2682,8 @@ export const ABILITY_FEATURES = [
   'manaSpendOnly',
   /** "Spend this mana only to cast a creature spell of the chosen type" (issue 199): `ManaAbility.spendOnly.chosenType`. */
   'manaSpendOnlyChosenType',
+  /** "... or a legendary creature spell" (CR 106.6, 205.4): `ManaAbility.spendOnly.orLegendary`. */
+  'manaSpendOnlyOrLegendary',
   /** "Spend this mana only on costs that contain {X}" (CR 106.6, 107.3): `ManaAbility.spendOnly.xCost`. */
   'manaSpendOnlyXCost',
   /** "Spend this mana only to activate abilities" (CR 106.6, issue 345): `ManaAbility.spendOnly.abilitiesOnly`. */
@@ -3744,6 +3750,8 @@ export const STATIC_KINDS = [
   /** "~ can't block", "can't be blocked", "attacks each combat if able", "doesn't untap", "can't be countered" (D-094): the engine's `restriction`. */
   'restriction',
   'noMaximumHandSize',
+  /** "Your devotion to each color and each combination of colors is increased by one" (CR 700.5): the engine's static `devotionBonus`. */
+  'devotionBonus',
   /** "Your maximum hand size is twenty." (CR 402.2, 613.11): the engine's static `maximumHandSize`. */
   'maximumHandSize',
   /** A permanent gives creature objects every creature subtype in its stated scope (D-578). */
@@ -4251,6 +4259,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   manaInstead: true,
   manaSpendOnly: true,
   manaSpendOnlyChosenType: true,
+  manaSpendOnlyOrLegendary: true,
   manaSpendOnlyXCost: true,
   manaSpendOnlyAbilities: true,
   manaSpendOnlyMonocolored: true,

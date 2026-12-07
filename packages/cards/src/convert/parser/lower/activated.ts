@@ -30,6 +30,7 @@ import type {
   IrAmount,
   IrArg,
   IrClause,
+  IrCondition,
   IrFilter,
   IrModes,
   IrQuotedAbility,
@@ -59,7 +60,7 @@ function gate(node: At, needs: readonly FeatureRef[]): LowerFailure | null {
 }
 
 /** What a mana ability may do besides adding mana (CR 605.1a): damage or life change to you. */
-type Also = Extract<Effect, { kind: 'dealDamage' | 'loseLife' | 'gainLife' }>;
+type Also = Extract<Effect, { kind: 'dealDamage' | 'loseLife' | 'gainLife' | 'conditional' }>;
 
 function isAlso(effect: Effect): effect is Also {
   switch (effect.kind) {
@@ -68,6 +69,13 @@ function isAlso(effect: Effect): effect is Also {
     case 'loseLife':
     case 'gainLife':
       return effect.player.kind === 'you';
+    // Altar of the Pantheon (CR 605.1a): "If you control a God, you gain 1 life.": your own life gain, only when a test on the game holds.
+    case 'conditional':
+      return (
+        effect.else === undefined &&
+        effect.effect.kind === 'gainLife' &&
+        effect.effect.player.kind === 'you'
+      );
     default:
       return false;
   }
@@ -91,6 +99,13 @@ function spendOnlyOf(clause: IrClause): ManaAbility['spendOnly'] | null {
   const notGeneric = clause.args.notGeneric;
   if (notGeneric?.kind === 'flag' && notGeneric.value) {
     return plainClause(clause) ? { notGeneric: true } : null;
+  }
+  // "Spend this mana only to cast a creature spell of the chosen type or a legendary creature spell." (The Ringhart Crest, CR 106.6, 205.4, 607.2d).
+  const chosenOrLegendary = clause.args.chosenOrLegendary;
+  if (chosenOrLegendary?.kind === 'flag' && chosenOrLegendary.value) {
+    return plainClause(clause)
+      ? { types: ['creature'], chosenType: true, orLegendary: true }
+      : null;
   }
   // "Spend this mana only to turn permanents face up." (Overgrown Zealot, CR 106.6, 701.40b).
   const turnFaceUp = clause.args.turnFaceUp;
@@ -410,8 +425,26 @@ function lowerManaAbility(
     return failure(ability);
   }
   if (defines && whereOf === undefined && !xFromCost && !xFromRemoved) return failure(ability);
-  if (ability.body.sentences.some((s) => s.condition !== undefined || s.instead === true)) {
-    return failure(ability);
+  // Altar of the Pantheon (CR 605.1a, 608.2c): "{T}: Add one mana of any color. If you control a God, you gain 1 life.": a later sentence of one clause with its own condition is the
+  // mana ability's extra effect made conditional (`manaAlso` `conditional`); only an instruction no sentence before it changes. Any other test on a sentence is not read.
+  const conditionalSentences = new Map<IrClause, IrCondition>();
+  for (const [i, s] of ability.body.sentences.entries()) {
+    if (s.condition === undefined && s.instead !== true) continue;
+    const [only] = s.clauses;
+    if (
+      i === 0 ||
+      s.condition === undefined ||
+      s.instead === true ||
+      s.otherwise === true ||
+      s.where !== undefined ||
+      s.delayed !== undefined ||
+      s.clauses.length !== 1 ||
+      only === undefined ||
+      only.verb !== 'gainLife'
+    ) {
+      return failure(ability);
+    }
+    conditionalSentences.set(only, s.condition);
   }
   // D-487 (CR 605.1a): mana added by a later instruction of an ability with a target ("Any number of target players each lose 2 life. You add {B}{B}.") is not a mana
   // ability: the ordinary reading runs it through the stack, and refuses mana added where nothing is targeted (`lowerOrdinary`).
@@ -424,7 +457,16 @@ function lowerManaAbility(
   for (const clause of rest) {
     const lowered = lowerClause(clause, trial);
     if (!lowered.ok) return lowered;
-    effects.push(...lowered.value);
+    const test = conditionalSentences.get(clause);
+    if (test === undefined) {
+      effects.push(...lowered.value);
+      continue;
+    }
+    const condition = lowerCondition(test, false, trial);
+    if (!condition.ok) return condition;
+    for (const effect of lowered.value) {
+      effects.push({ kind: 'conditional', condition: condition.value, effect });
+    }
   }
   if (trial.targets.length > 0) return null;
   // An X in a mana ability (CR 605.1a) has nothing to read it from: X is announced for a spell or
@@ -598,6 +640,7 @@ function lowerManaAbility(
     ...(spendClause === undefined ? [] : (['ability:manaSpendOnly'] as const)),
     ...(restrictions.value.oncePerTurn === true ? (['ability:oncePerTurn'] as const) : []),
     ...(spendOnly?.chosenType === true ? (['ability:manaSpendOnlyChosenType'] as const) : []),
+    ...(spendOnly?.orLegendary === true ? (['ability:manaSpendOnlyOrLegendary'] as const) : []),
     ...(spendOnly?.monocoloredChosen === true
       ? (['ability:manaSpendOnlyMonocolored'] as const)
       : []),
@@ -1536,6 +1579,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:manaSpendOnlyNotGeneric',
   'ability:manaSpendOnlyTypesOrSubtypes',
   'ability:manaSpendOnlyFromGraveyard',
+  'ability:manaSpendOnlyOrLegendary',
   'ability:manaSpendOnlyNotOwned',
   'ability:manaSpendOnlyColorlessKind',
   'ability:manaSpendOnlyDevoid',

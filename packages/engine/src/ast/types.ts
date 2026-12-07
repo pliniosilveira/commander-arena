@@ -10919,6 +10919,12 @@ export type StaticEffect =
       readonly kind: 'noMaximumHandSize';
     }
   /**
+   * "Your devotion to each color and each combination of colors is increased by one." (Altar of the Pantheon; CR 700.5, 700.5a): the controller's devotion to any color or group of
+   * colors (`devotionOf`) is `amount` greater for each of these static abilities on the permanents they control, so devotion to {W}{U} grows by `amount`, not by twice as much.
+   * Read from the permanent's copiable abilities, never from a layer 6 change (devotion is a layer-independent read), but not once the permanent has lost all abilities.
+   */
+  | { readonly kind: 'devotionBonus'; readonly amount: number }
+  /**
    * "Your maximum hand size is twenty." (CR 402.2: the maximum hand size is normally seven; CR 514.1: the active player discards down to it as the cleanup step begins): the
    * controller's maximum hand size is `size`. CR 613.11: effects that change a game rule apply in timestamp order, so of this and "You have no maximum hand size" (a permanent's, or
    * an effect's for the rest of the game) the one with the latest timestamp decides (`maximumHandSizeOf`).
@@ -12306,6 +12312,11 @@ export interface ManaAbility {
      * on no spell. Replaces `subtypes`: a card gives one or the other, never both.
      */
     readonly chosenType?: true;
+    /**
+     * "Spend this mana only to cast a creature spell of the chosen type or a legendary creature spell." (The Ringhart Crest; CR 106.6, 205.4, 607.2d): besides the spells the rest
+     * of the restriction names, a legendary spell that has one of `types` also may be paid for. Needs `types` and `chosenType`; no `subtypes`, `qualities`, `alsoAbilities` or other field.
+     */
+    readonly orLegendary?: true;
     /**
      * "Spend this mana only on costs that contain {X}." (Quandrix Unlimited deck, group E, CR 106.6, 107.3; Elementalist's Palette): the mana can pay only the mana cost of a spell
      * with an {X} in it or the activation cost of an ability with an {X} in it. Alone: no `types`, `subtypes` or `chosenType`.

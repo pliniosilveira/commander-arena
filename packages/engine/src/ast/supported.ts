@@ -930,6 +930,8 @@ function walkAbility(
             path: `${path}.also[${i}]`,
             message: `effect "${e.kind}" on a mana ability is not implemented by the engine yet`,
           });
+        } else if (e.kind === 'conditional') {
+          conditionIssues(e.condition, `${path}.also[${i}].condition`, out);
         }
       }
       return;

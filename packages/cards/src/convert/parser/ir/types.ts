@@ -2414,6 +2414,8 @@ export type IrStaticEffect =
   | { readonly kind: 'noMaxHandSize' }
   /** "Your maximum hand size is twenty." (Twenty-Toed Toad, CR 402.2, 613.11): the engine's `maximumHandSize` of the controller. */
   | { readonly kind: 'maxHandSize'; readonly size: number }
+  /** "Your devotion to each color and each combination of colors is increased by one." (Altar of the Pantheon, CR 700.5): the engine's `devotionBonus` of the controller. */
+  | { readonly kind: 'devotionBonus'; readonly amount: number }
   /** "If this card is in your opening hand, you may begin the game with it on the battlefield." (CR 103.6): the engine's `beginGameOnBattlefield` of the card itself. */
   | { readonly kind: 'beginGameOnBattlefield' }
   /**

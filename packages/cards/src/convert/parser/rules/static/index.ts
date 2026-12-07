@@ -29,6 +29,7 @@ import { CONDITIONAL_STATIC_RULES } from './conditional';
 import { COST_STATIC_RULES } from './cost';
 import { DANITHA_G3_STATIC_RULES } from './danitha-g3';
 import { DEATH_TOLL_C_STATIC_RULES } from './death-toll-c';
+import { DEVOTION_BONUS_STATIC_RULES } from './devotion-bonus';
 import { DINOSAUR_STATIC_RULES } from './dinosaurs';
 import { DRAGON_STATIC_RULES } from './dragons';
 import { EACH_SPELL_COST_STATIC_RULES } from './each-spell-cost';
@@ -139,6 +140,7 @@ export const STATIC_RULES = [
   STATIC_NO_MAXIMUM_HAND_SIZE,
   // Peace Offering deck (Twenty-Toed Toad): "Your maximum hand size is twenty."
   ...HAND_SIZE_STATIC_RULES,
+  ...DEVOTION_BONUS_STATIC_RULES,
   STATIC_BEGIN_GAME_ON_BATTLEFIELD,
   // Death Toll deck, group C (Grist, the Hunger Tide): "As long as ~ isn't on the battlefield, it's a 1/1 Insect creature ...", before the plain "as long as" statements.
   ...DEATH_TOLL_C_STATIC_RULES,
