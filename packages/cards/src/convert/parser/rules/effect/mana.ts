@@ -129,17 +129,19 @@ const MANA_COMBINATION = satisfy(
 
 /**
  * "one mana of any color that a land an opponent controls could produce", "one mana of any type
- * that a land you control could produce" (CR 106.7). "Any color" leaves colorless out and "any type"
- * keeps it (CR 106.1a, 106.1b).
+ * that a land you control could produce", "one mana of any color that a Gate you control could
+ * produce" (Gond Gate: the lands are those of a land subtype, CR 106.7). "Any color" leaves colorless out
+ * and "any type" keeps it (CR 106.1a, 106.1b).
  */
 const COULD_PRODUCE = map(
   pattern(
-    /one mana of any (color|type) that a land (you control|an opponent controls) could produce(?![\p{L}\p{N}])/iu,
+    /one mana of any (color|type) that an? (land|Gate|Desert|Cave|Lair|Locus|Mine|Sphere|Tower|Town|Plains|Island|Swamp|Mountain|Forest) (you control|an opponent controls) could produce(?![\p{L}\p{N}])/iu,
   ),
   (m): IrManaSpec['what'] => ({
     kind: 'couldProduce',
-    whose: (m[2] ?? '').toLowerCase() === 'you control' ? 'you' : 'opponent',
+    whose: (m[3] ?? '').toLowerCase() === 'you control' ? 'you' : 'opponent',
     anyType: (m[1] ?? '').toLowerCase() === 'type',
+    ...((m[2] ?? '').toLowerCase() === 'land' ? {} : { subtype: m[2] }),
   }),
 );
 
