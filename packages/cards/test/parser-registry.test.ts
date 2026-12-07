@@ -1696,6 +1696,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.x-at-least': spell(
     (e) => `Create X 1/1 white Soldier creature tokens. If ${e}, draw a card.`,
   ),
+  // Multiple Choice.
+  'condition.x-exactly': spell(
+    (e) => `Create X 1/1 white Soldier creature tokens. If ${e}, draw a card.`,
+  ),
   // Issue 244 (Return to Dust).
   'condition.cast-in-own-main-phase': spell(
     (e) => `Exile target artifact. If ${e}, exile target enchantment.`,

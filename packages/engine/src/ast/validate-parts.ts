@@ -6947,6 +6947,8 @@ export const MAY_EFFECT_KINDS = [
   'gainLife',
   // Sephiroth, Fallen Hero (CR 608.2d, 122.6): "you may put a cell counter on target creature. Until end of turn, ...": the counters are the one instruction the question is about.
   'addCounters',
+  // Multiple Choice (CR 608.2d, 102.1): "you may choose a player. They return a creature they control ...": the player is what "they" reads; no "if you do" is read after it (it counts nothing done).
+  'choosePlayer',
 ];
 
 /**
@@ -12469,7 +12471,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'choosePlayer':
       // CR 608.2d: the players to choose among are those with the most life (The Black Gate) or the opponents (Slithermuse).
-      if (e.among !== 'mostLife' && e.among !== 'opponent') {
+      if (e.among !== 'mostLife' && e.among !== 'opponent' && e.among !== 'player') {
         issue(out, `${path}.among`, `unknown rule for choosing a player ${String(e.among)}`);
       }
       if (e.random !== undefined && (e.random !== true || e.among !== 'opponent')) {

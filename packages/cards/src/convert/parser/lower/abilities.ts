@@ -1700,7 +1700,12 @@ export function lowerSpell(ability: Spell, ctx: LowerContext): LowerResult<Spell
   if (!lowered.ok) return lowered;
   return {
     ok: true,
-    value: { targets: [...ctx.targets], effects: [...lowered.value], x: ctx.usesX },
+    value: {
+      targets: [...ctx.targets],
+      effects: [...lowered.value],
+      x: ctx.usesX,
+      ...(ctx.doesAllAbove ? { allAbove: true as const } : {}),
+    },
     rule: 'spell.effect',
   };
 }

@@ -133,6 +133,8 @@ const RECURSION_LEAD_CONDITIONS = [
   'condition.alt-cost-paid',
   // Issue 233 (Martial Coup): "If X is 5 or more, destroy all other creatures."
   'condition.x-at-least',
+  // Multiple Choice: "If X is 3, create a 4/4 blue and red Elemental creature token."
+  'condition.x-exactly',
   // Yavimaya Bloomsage: "Then if that creature has power 7 or greater, ~ becomes prepared."
   'condition.that-object-power',
   // Conformer Shuriken: "If that creature has greater power than ~, put a number of +1/+1 counters on ~ equal to the difference."
@@ -859,6 +861,11 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
       if (word.ok) {
         leadingInstead = true;
         at = word.pos;
+      } else {
+        // Finale of Glory (CR 608.2c): "If X is 10 or more, also create X 4/4 ..." says the instruction is done in addition to the sentences before it, which is what a
+        // leading test with no "instead" does already: "also" adds nothing to the reading.
+        const also = literal('also ')(ctx, at);
+        if (also.ok) at = also.pos;
       }
     }
     let delayed: IrSentence['delayed'];

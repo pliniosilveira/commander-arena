@@ -508,6 +508,8 @@ export interface LowerContext {
    * Set by the lowering of `choosePlayer`, never cleared inside one ability.
    */
   choseAPlayer: boolean;
+  /** True after "do all of the above" (Multiple Choice, CR 608.2c): the line repeats the instructions of the spell lines before it, which `parseFaceText` fills in (`SpellParts.allAbove`). */
+  doesAllAbove: boolean;
   /** The stat "that player has more cards in hand than you" compared (Slithermuse), which "equal to the difference" after it is of. Null before one. */
   /** The zones of a commander whose mana value the controller chooses ("the mana value of a commander you own on the battlefield or in the command zone", Stinging Study); null before one is read. */
   commanderValueZones: readonly ('battlefield' | 'command')[] | null;
@@ -651,6 +653,7 @@ export function newContext(
     randomYardCard: false,
     revealedTopCard: false,
     choseAPlayer: false,
+    doesAllAbove: false,
     commanderValueZones: null,
     commanderValueAsked: false,
     comparedStat: null,
@@ -744,6 +747,11 @@ export interface Lowering<I, A> {
 
 /** The pieces of a spell's text one line yields; the lines of a face are joined by `finishSpell`. */
 export interface SpellParts {
+  /**
+   * "If X is 4 or more, do all of the above." (Multiple Choice, CR 608.2c): the line's effect is a test around an empty instruction, which `parseFaceText` fills with the instructions of the
+   * spell lines before it (read without their own tests); a line with no such lines before it is refused.
+   */
+  readonly allAbove?: true;
   readonly targets: readonly TargetSpec[];
   readonly effects: readonly Effect[];
   readonly x: boolean;

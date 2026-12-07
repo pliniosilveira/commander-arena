@@ -122,6 +122,20 @@ export function lowerCondition(
       ctx.usesX = true;
       return ok({ kind: 'xAtLeast', value: test.atLeast });
     }
+    case 'xExactly': {
+      // CR 107.3a, 608.2c (Multiple Choice): the X announced for the spell is this number: at least it and not at least the next number.
+      const blocked = missingFeatures(['condition:xAtLeast', 'condition:and', 'condition:not']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.owner !== 'spell') return failure(c, []);
+      ctx.usesX = true;
+      return ok({
+        kind: 'and',
+        terms: [
+          { kind: 'xAtLeast', value: test.value },
+          { kind: 'not', term: { kind: 'xAtLeast', value: test.value + 1 } },
+        ],
+      });
+    }
     case 'castInOwnMainPhase': {
       // CR 601.2, 505.1 (issue 244): the engine reads it from the spell; the lowering of a spell's sentence only.
       const blocked = missingFeatures(['condition:castInOwnMainPhase']);

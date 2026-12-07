@@ -6863,8 +6863,11 @@ export type Effect =
   | { readonly kind: 'putFromHandOnBottom' }
   | {
       readonly kind: 'choosePlayer';
-      /** `mostLife`: "Choose a player with the most life or tied for most life" (CR 608.2d, 119.1): the controller of the effect chooses among the players with the greatest life total; one candidate is chosen without asking. */
-      readonly among: 'mostLife' | 'opponent';
+      /**
+       * `mostLife`: "Choose a player with the most life or tied for most life" (CR 608.2d, 119.1): the controller of the effect chooses among the players with the greatest life total; one candidate is chosen without asking.
+       * `player` (Multiple Choice, CR 608.2d, 102.1): "choose a player": the controller chooses among every player still in the game, themself included; with one left nothing is asked.
+       */
+      readonly among: 'mostLife' | 'opponent' | 'player';
       /** "Choose an opponent at random" (Vial Smasher the Fierce; CR 701.13, 102.2): one opponent still in the game, picked by the seeded generator, nobody is asked. Only with `among` "opponent". */
       readonly random?: true;
       /**

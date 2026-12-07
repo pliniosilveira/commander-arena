@@ -299,7 +299,10 @@ export function runInstruction(
                 playerStatOf(state, seat, instruction.moreThanYou) >
                   playerStatOf(state, res.controller, instruction.moreThanYou),
             )
-        : alive.filter((seat) => getSeat(state, seat).life === top);
+        : instruction.among === 'player'
+          ? // CR 608.2d, 102.1 (Multiple Choice): "choose a player": every player still in the game, the controller too.
+            alive
+          : alive.filter((seat) => getSeat(state, seat).life === top);
     // No opponent qualifies: nobody is chosen and the instruction is over (what reads "that player" reads nobody).
     if (candidates.length === 0) return done(state);
     const [only] = candidates;

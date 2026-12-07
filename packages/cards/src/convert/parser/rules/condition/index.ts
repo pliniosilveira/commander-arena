@@ -117,6 +117,7 @@ import { VIRTUE_AURA_CONDITION_RULES } from './virtue-auras';
 import { VOTE_RESULT_CONDITION_RULES } from './vote-results';
 import { VRASKA_CONDITION_RULES } from './vraska';
 import { CONDITION_X_AT_LEAST } from './x-at-least';
+import { CONDITION_X_EXACTLY } from './x-exactly';
 
 function amountOf(count: { value: number; span: Span }): IrAmount {
   return { kind: 'number', value: count.value, span: count.span };
@@ -750,6 +751,7 @@ export const CONDITION_RULES = [
   CONDITION_CAST_IN_OWN_MAIN_PHASE,
   CONDITION_ADDITIONAL_COST_PAID,
   CONDITION_X_AT_LEAST,
+  CONDITION_X_EXACTLY,
   CONDITION_THAT_OBJECT_POWER,
   CONDITION_THAT_OBJECT_GREATER_POWER_THAN_SELF,
   // Meren of Clan Nel Toth: "that card's mana value is less than or equal to the number of experience counters you have".
