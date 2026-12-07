@@ -316,6 +316,32 @@ function greatestPrintedPowerFor(
 }
 
 /**
+ * CR 202.3, 613.4c (Glint Raker): "the greatest mana value among artifacts you control": the largest mana value of the battlefield permanents the filter matches, 0 with none. Read
+ * through `typeViewOf` like a count (layers 1, 4 and 5), whose mana value is that of the copiable values (a copy has the copied card's, CR 707.2) and nothing of layer 7.
+ */
+function greatestManaValueAmongForSource(
+  state: GameState,
+  filter: ObjectFilter,
+  source: GameObject,
+): number {
+  const chosen = chosenOf(state, source.id);
+  const ctx = {
+    controller: controllerOf(state, source),
+    source: source.id,
+    ...(chosen === undefined ? {} : { sourceChosen: chosen }),
+  };
+  let best = 0;
+  for (const id of objectsInZone(state, 'battlefield')) {
+    const obj = state.objects[id];
+    if (obj === undefined) continue;
+    const view = typeViewOf(state, obj);
+    if (!matchesFilterWith(state, obj, () => view, filter, ctx)) continue;
+    best = Math.max(best, view.manaValue ?? 0);
+  }
+  return best;
+}
+
+/**
  * CR 122.1, 604.3 (Toph, the Blind Bandit: "the number of +1/+1 counters on lands you control"): the counters of the kind (every kind when none is named) on the battlefield permanents
  * the filter matches, "you" being the controller of the source, added together. The permanents are matched through layers 1, 4 and 5 (`typeViewOf`); counters belong to no layer, so no
  * count loops (CR 613.8).
@@ -399,6 +425,8 @@ export function staticAmountOf(
     return countersAmongForSource(state, amount.filter, amount.counter, source);
   if (amount.kind === 'greatestPowerAmong')
     return greatestPrintedPowerFor(state, amount.filter, source);
+  if (amount.kind === 'greatestManaValueAmong')
+    return greatestManaValueAmongForSource(state, amount.filter, source);
   if (amount.kind === 'times')
     return amount.factor * countForSource(state, amount.of.filter, source, keywordsOf);
   // D-131: "the number of Zombies on the battlefield plus the number of Zombie cards in all graveyards".

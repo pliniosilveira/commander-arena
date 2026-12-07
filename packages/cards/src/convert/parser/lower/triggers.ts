@@ -1971,6 +1971,9 @@ function lowerTriggeredAbility(
   ctx.combatDamageToCreatureTrigger =
     triggers.length > 0 &&
     triggers.every((t) => t.kind === 'dealsCombatDamage' && t.to === 'creature');
+  ctx.combatDamageToPlayerTrigger =
+    triggers.length > 0 &&
+    triggers.every((t) => t.kind === 'dealsCombatDamage' && t.to === 'player');
   ctx.triggeredBody = true;
   ctx.deathOfOther =
     triggers.length > 0 && triggers.every((t) => t.kind === 'dies' && !('kind' in t.what));
