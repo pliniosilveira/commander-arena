@@ -86,6 +86,7 @@ import { COPY_EACH_CHOSEN_EFFECT_RULES } from './copy-each-chosen';
 import { COPY_ONE_OF_THEM_EFFECT_RULES } from './copy-one-of-them';
 import { EFFECT_COPY_SPELL } from './copy-spell';
 import { COPY_SPELL_TWICE_EFFECT_RULES } from './copy-spell-twice';
+import { COSIMA_F2_EFFECT_RULES } from './cosima-f2';
 import { COUNCIL_EFFECT_RULES } from './council';
 import { COUNCIL_VOTES_EFFECT_RULES } from './council-votes';
 import { COUNTER_BLITZ_C_EFFECT_RULES } from './counter-blitz-c';
@@ -2188,6 +2189,8 @@ export const EFFECT_RULES = [
   ...DEFENDING_EXILES_EFFECT_RULES,
   ...LEAD_BASE_PT_GAINS_EFFECT_RULES,
   ...GRANT_PERMANENTLY_EFFECT_RULES,
+  // From Cute to Brute deck, group F2 (Cosima): "return ~ to the battlefield with X +1/+1 counters on it".
+  ...COSIMA_F2_EFFECT_RULES,
   ...OPPONENT_REVEALS_PUT_EFFECT_RULES,
   // Issue 144 (Throne of Eldraine): the two sentences that restrict mana to the chosen color.
   ...THRONE_EFFECT_RULES,

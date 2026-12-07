@@ -921,6 +921,11 @@ export function evaluateCondition(
         )
       );
     }
+    case 'thisExiled': {
+      // CR 113.6b, 603.4, 400.7 (Cosima): the card itself is in exile and its owner is the controller of the ability; read live, a card that left exile is another object.
+      const card = ctx.source === null ? undefined : state.objects[ctx.source];
+      return card !== undefined && card.zone === 'exile' && card.owner === ctx.controller;
+    }
     case 'thisOnBattlefield': {
       // CR 603.4, 400.7 (Animate Dead): "if it's on the battlefield": the live object, which is a new one elsewhere once it has left.
       const from = ctx.source === null ? undefined : state.objects[ctx.source];

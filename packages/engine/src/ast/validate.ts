@@ -3294,6 +3294,18 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           "thisSuspended needs functionsIn: 'exile': an ability that works on the battlefield has its card there",
         );
       }
+      // CR 113.6b, 603.4 (Cosima): "if ~ is exiled" is true only for a card in exile, which the ability must say it works from.
+      if (
+        (conditionHas(a.interveningIf, 'thisExiled') ||
+          conditionHas(a.triggerCondition, 'thisExiled')) &&
+        a.functionsIn !== 'exile'
+      ) {
+        issue(
+          out,
+          `${path}.interveningIf`,
+          "thisExiled needs functionsIn: 'exile': an ability that works on the battlefield has its card there",
+        );
+      }
       // D-145: "attacks while you don't control another Dinosaur": the condition of the event itself, read once.
       if (a.triggerCondition !== undefined) {
         checkCondition(a.triggerCondition, `${path}.triggerCondition`, out);

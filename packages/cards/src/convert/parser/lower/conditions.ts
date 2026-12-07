@@ -340,6 +340,14 @@ export function lowerCondition(
       if (ctx !== undefined && ctx.interveningCondition !== true) return failure(c, []);
       return ok({ kind: 'thisSuspended' });
     }
+    case 'thisExiled': {
+      // CR 113.6b, 603.4 (Cosima): "if ~ is exiled" is read only as the intervening "if" of a triggered ability (the lowering of the trigger then makes it an ability that works
+      // from exile); anywhere else it is a test the engine does not run for that shape.
+      const blocked = missingFeatures(['condition:thisExiled']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.interveningCondition !== true) return failure(c, []);
+      return ok({ kind: 'thisExiled' });
+    }
     case 'thisOnBattlefield': {
       // CR 603.4, 400.7 (issue 89, Animate Dead): "if it's on the battlefield" is read only as the intervening "if" of a trigger about the source itself, where "it" is the source.
       const blocked = missingFeatures(['condition:thisOnBattlefield']);
@@ -1454,6 +1462,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:dieResultAbove',
   'condition:thisInYourGraveyard',
   'condition:thisSuspended',
+  'condition:thisExiled',
   'condition:thisOnBattlefield',
   'condition:ownsAndControlsNamed',
   'condition:enteredThisTurn',

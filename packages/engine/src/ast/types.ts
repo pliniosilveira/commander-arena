@@ -10072,6 +10072,12 @@ export type Condition =
    */
   | { readonly kind: 'thisSuspended' }
   /**
+   * "If ~ is exiled" (CR 113.6b, 603.4, 400.7; Cosima, God of the Voyage): the card the condition belongs to is in exile, whatever put it there, and the controller of the condition is its owner
+   * (a card in exile has no controller, CR 108.4a). Read from the object itself (once the card leaves exile it is a new object, CR 400.7), as the event happens and again as the ability
+   * resolves. Only for an ability that works from exile (`functionsIn: 'exile'`), which a permanent `grantAbility` can give to a card in exile.
+   */
+  | { readonly kind: 'thisExiled' }
+  /**
    * "This Case is solved" (CR 719.3a, 719.3b): the permanent the condition belongs to is on the battlefield and has the solved designation. Read live (a permanent that left is another
    * object, CR 400.7), as the event happens and again as the ability resolves; `not` of it is the "and this Case is not solved" of "To solve".
    */

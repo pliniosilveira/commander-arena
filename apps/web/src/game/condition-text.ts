@@ -545,6 +545,9 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
     case 'thisInYourGraveyard':
       // D-271 (CR 113.6b, 603.4): "if this card is in your graveyard".
       return `this card is ${negate ? 'not ' : ''}in your graveyard`;
+    case 'thisExiled':
+      // CR 113.6b, 603.4 (Cosima): "if ~ is exiled".
+      return `this card is ${negate ? 'not ' : ''}exiled`;
     case 'thisOnBattlefield':
       // CR 603.4 (Animate Dead): "if it's on the battlefield".
       return `this permanent is ${negate ? 'not ' : ''}on the battlefield`;

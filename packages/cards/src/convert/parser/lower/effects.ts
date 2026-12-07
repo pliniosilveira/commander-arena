@@ -839,6 +839,53 @@ function lowerChosenReturn(clause: IrClause, what: IrNoun, zone: string): LowerR
 }
 
 /**
+ * "Return ~ to the battlefield with X +1/+1 counters on it" (Cosima, CR 122.6, 614.1c, 400.7): see `RETURN`. The card is `this`, in exile as the ability resolves; X is read as the instruction
+ * runs, before the card moves, and the card enters under its owner's control.
+ */
+function lowerReturnSelfWithCounters(
+  clause: IrClause,
+  to: IrZoneSpec,
+  ctx: LowerContext,
+): LowerResult<Effects> {
+  const what = operand(clause, 'objects');
+  const counted = to.countersAmount;
+  if (
+    counted === undefined ||
+    what?.kind !== 'noun' ||
+    what.det !== 'self' ||
+    !ctx.exileSource ||
+    to.zone !== 'battlefield' ||
+    to.tapped === true ||
+    to.counters !== undefined ||
+    to.whose !== undefined ||
+    operand(clause, 'attachTo') !== undefined
+  ) {
+    return failure(clause);
+  }
+  const blocked = missingFeatures([
+    'selector:this',
+    'ability:moveWithCountersAmount',
+    'ability:functionsInExile',
+  ]);
+  if (blocked.length > 0) return failure(clause, blocked);
+  const amount = lowerAmount(counted.amount, ctx, clause.rule);
+  if (!amount.ok) return amount;
+  return {
+    ok: true,
+    value: [
+      {
+        kind: 'moveToZone',
+        objects: { kind: 'this' },
+        to: 'battlefield',
+        controller: 'owner',
+        withCountersAmount: { counter: counted.counter, amount: amount.value },
+      },
+    ],
+    rule: clause.rule,
+  };
+}
+
+/**
  * "Return this card from your graveyard to the battlefield with a +1/+1 counter on it" (stage P30, D-135, CR 113.6b, 400.7, 122.6): an
  * ability of the card itself that works from the graveyard. Only the lowering of an ordinary activated ability allows it
  * (`ctx.graveyardSource`), which then gives the ability `functionsIn: 'graveyard'`; the card enters under its owner's control, which
@@ -1022,6 +1069,9 @@ const RETURN: Lowering<IrClause, Effects> = {
     if (to === undefined || (to.zone !== 'hand' && to.zone !== 'battlefield')) {
       return failure(clause);
     }
+    // "Return ~ to the battlefield with X +1/+1 counters on it" (Cosima, CR 122.6, 614.1c, 400.7): the card of an ability that works from exile, coming back with as many counters as the amount
+    // the sentence defines, read before the card moves (the card that returns is a new object). Read nowhere else: the amount of a return is never dropped from another one.
+    if (to.countersAmount !== undefined) return lowerReturnSelfWithCounters(clause, to, ctx);
     if (to.from === 'graveyard') return lowerReturnSelf(clause, to, ctx);
     const zone = to.zone;
     const refused = selfRefusal(clause, ctx);

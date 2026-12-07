@@ -172,10 +172,20 @@ export interface LowerContext {
    */
   movedOnto: string | null;
   /**
+   * Whether the last `exile` or `moveToZone` instruction of this text moved the card of the ability itself (Cosima: "you may exile ~. If you do, it gains ..."): after it "it" is the new object
+   * the card became (CR 400.7), which the engine names `moved`.
+   */
+  selfMoved: boolean;
+  /**
    * Whether an ability of the card itself may work from the graveyard (stage P30, D-135, CR 113.6b): only the lowering of an
    * ordinary activated ability sets it, and "Return this card from your graveyard to the battlefield" is lowered only then.
    */
   graveyardSource: boolean;
+  /**
+   * Whether the ability being lowered works from exile (CR 113.6b, Cosima: its intervening "if" is "if ~ is exiled"): "return ~ to the battlefield with X counters on it" is then the engine's
+   * `moveToZone` of the card itself (`this`), which is in exile as the ability resolves.
+   */
+  exileSource: boolean;
   /**
    * True while the body of an ordinary activated ability is lowered (Demolition Field, CR 608.2d): an activated ability has no "you may" of its own, so a lone optional
    * search is the engine's `search` with `optional`, asked where it comes up.
@@ -667,7 +677,9 @@ export function newContext(
     readAsCast: false,
     createdPer: null,
     movedOnto: null,
+    selfMoved: false,
     graveyardSource: false,
+    exileSource: false,
     activatedBody: false,
     usedGraveyardSource: false,
     usedHandSource: false,

@@ -1,6 +1,7 @@
 /** A resolving spell gives a target creature an activated or triggered ability until end of turn. */
 import type { IrClause, IrQuotedAbility } from '../ir/types';
 import { arg, type Effects, eachObject, failure, operand } from './clauses';
+import { missingFeatures } from './features';
 import { objectSelectorOf } from './nouns';
 import { lowerQuotedGrantedAbility, lowerQuotedGrantedManaAbility } from './quoted-ability';
 import type { Lowering } from './types';
@@ -51,6 +52,26 @@ export const GRANT_ABILITY_PERMANENTLY: Lowering<IrClause, Effects> = {
     const ability = lowerQuotedGrantedAbility(quoted as IrQuotedAbility, clause, ctx, ['creature']);
     if (!ability.ok) return ability;
     if (ability.value.kind !== 'triggered') return failure(clause);
+    // "You may exile ~. If you do, it gains \"Whenever ..., if ~ is exiled, ...\"" (Cosima, CR 400.7, 613.1f): "it" is the card the exile of ~ moved, a new object in exile (the engine's
+    // `moved`), which the ability that works from exile is given to. Read only for an ability of that kind (the engine gives one that works from exile to a card in exile only).
+    const what = operand(clause, 'objects');
+    if (ctx.selfMoved && what?.kind === 'noun' && (what.det === 'self' || what.ref === 'self')) {
+      if (ability.value.functionsIn !== 'exile') return failure(clause);
+      const blocked = missingFeatures(['selector:moved', 'ability:functionsInExile']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'grantAbility',
+            objects: { kind: 'moved' },
+            abilities: [ability.value],
+            duration: 'permanent',
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     const made = eachObject(
       clause,
       ctx,

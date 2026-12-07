@@ -257,6 +257,7 @@ describe('the dimensions', () => {
       'thisInYourGraveyard',
       'thisOnBattlefield',
       'thisSuspended',
+      'thisExiled',
       'thisSolved',
       'chosenOption',
       // D-151: Dethrone's "attacking the player with the most life", Pack tactics' total power.

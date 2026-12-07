@@ -823,6 +823,36 @@ export function checkDragonsEffect(
   }
 }
 
+/** The trigger of a triggered ability that works from the graveyard or from exile: it reacts to something else, never to its own card as a permanent. */
+function checkWatchingTrigger(
+  a: Extract<Ability, { kind: 'triggered' }>,
+  path: string,
+  zone: 'graveyard' | 'exile',
+  out: AstIssue[],
+): void {
+  const trigger = a.trigger;
+  const what = (trigger as { what?: { kind?: string } }).what;
+  if (
+    ['state', 'chapter', 'tappedForMana', 'tapsForMana', 'becomesTarget'].includes(trigger?.kind)
+  ) {
+    issue(out, `${path}.trigger`, `a ${trigger.kind} trigger cannot work from ${zone}`);
+  }
+  if (what !== undefined && 'kind' in what && (what.kind === 'this' || what.kind === 'attached')) {
+    issue(
+      out,
+      `${path}.trigger.what`,
+      `a trigger that works from ${zone} watches other permanents: not "this" or "attached"`,
+    );
+  }
+  if (trigger?.kind === 'castSpell' && trigger.self === true) {
+    issue(
+      out,
+      `${path}.trigger`,
+      `a trigger that works from ${zone} is not a cast trigger of the spell itself`,
+    );
+  }
+}
+
 /**
  * CR 113.6b, 604.2, 603.2 (D-151): an ability that works from the graveyard. A static one is a `grantKeyword` or a `modifyPt` over a group
  * (the card in the graveyard has no characteristics to change); a triggered one reacts to something else, so its trigger names no `this` or
@@ -852,11 +882,17 @@ export function checkGraveyardAbility(a: Ability, path: string, out: AstIssue[])
       );
       return;
     }
+    // CR 113.6b, 603.4 (Cosima): "if ~ is exiled" is the other intervening "if" of an ability that works from exile (a card that is exiled with such an ability given to it); the trigger
+    // then watches other things, as the one of a card in a graveyard does.
+    if (JSON.stringify(a.interveningIf ?? null).includes('"thisExiled"')) {
+      checkWatchingTrigger(a, path, 'exile', out);
+      return;
+    }
     if (!JSON.stringify(a.interveningIf ?? null).includes('"thisSuspended"')) {
       issue(
         out,
         `${path}.functionsIn`,
-        "a triggered ability that works from exile needs the intervening if 'thisSuspended'",
+        "a triggered ability that works from exile needs the intervening if 'thisSuspended' or 'thisExiled'",
       );
     }
     if (a.trigger?.kind !== 'putIntoGraveyard' || a.trigger.self === true) {
@@ -892,31 +928,7 @@ export function checkGraveyardAbility(a: Ability, path: string, out: AstIssue[])
       );
     }
   } else if (a.kind === 'triggered') {
-    const trigger = a.trigger;
-    const what = (trigger as { what?: { kind?: string } }).what;
-    if (
-      ['state', 'chapter', 'tappedForMana', 'tapsForMana', 'becomesTarget'].includes(trigger?.kind)
-    ) {
-      issue(out, `${path}.trigger`, `a ${trigger.kind} trigger cannot work from the graveyard`);
-    }
-    if (
-      what !== undefined &&
-      'kind' in what &&
-      (what.kind === 'this' || what.kind === 'attached')
-    ) {
-      issue(
-        out,
-        `${path}.trigger.what`,
-        'a trigger that works from the graveyard watches other permanents: not "this" or "attached"',
-      );
-    }
-    if (trigger?.kind === 'castSpell' && trigger.self === true) {
-      issue(
-        out,
-        `${path}.trigger`,
-        'a trigger that works from the graveyard is not a cast trigger of the spell itself',
-      );
-    }
+    checkWatchingTrigger(a, path, 'graveyard', out);
   } else if (a.kind === 'replacement') {
     // CR 113.6b, 614.12 (Dearly Departed): the permanents that enter are not the card, so a group replacement may work from the graveyard.
     if (a.replacement?.kind !== 'othersEnterWithCounters') {

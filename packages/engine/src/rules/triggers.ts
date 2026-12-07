@@ -1070,6 +1070,17 @@ function graveyardTriggerCards(state: GameState): ObjectId[] {
       definition === undefined ? undefined : state.definitions[definition.definition]?.faces[0];
     if (face?.abilities.some((a) => a.kind === 'triggered' && a.functionsIn === 'exile')) {
       out.push(id);
+    } else if (
+      // CR 113.6b, 613.1f (Cosima): a triggered ability that works from exile and was given to the card for good by an effect (a layer 6 effect, found in `derive`).
+      state.continuousEffects.some(
+        (e) =>
+          e.change.kind === 'grantAbility' &&
+          e.change.ability.kind === 'triggered' &&
+          e.change.ability.functionsIn === 'exile' &&
+          e.objects.includes(id),
+      )
+    ) {
+      out.push(id);
     }
   }
   // CR 114.4 (D-201): the triggered abilities of an emblem work from the command zone.

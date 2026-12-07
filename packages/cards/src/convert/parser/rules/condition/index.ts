@@ -35,6 +35,7 @@ import { CHOICE_RESULT_CONDITION_RULES } from './choice-results';
 import { CHOOSER_CONDITION_RULES } from './choosers';
 import { CHOSEN_PLAYER_CONDITION_RULES } from './chosen-player';
 import { CONTROL_LIST_CONDITION_RULES } from './control-list';
+import { COSIMA_F2_CONDITION_RULES } from './cosima-f2';
 import { COUNTER_COUNT_CONDITION_RULES } from './counter-count';
 import { COUNTER_GROUP_A_CONDITION_RULES } from './counter-group-a';
 import { COUNTER_TRIGGER_CONDITION_RULES } from './counter-triggers';
@@ -655,6 +656,8 @@ export const CONDITION_RULES = [
   ...ARDEN_CONDITION_RULES,
   // Mind Flayarrrs deck, group 8 (Nihilith): "this card is suspended".
   ...MIND_FLAYARRRS_G8_CONDITION_RULES,
+  // From Cute to Brute deck, group F2 (Cosima): "~ is exiled".
+  ...COSIMA_F2_CONDITION_RULES,
   // Issue 89 (Animate Dead): "it's on the battlefield", the intervening "if" of an Aura's enters ability.
   ...IT_ON_BATTLEFIELD_CONDITION_RULES,
   // Valakut Exploration: "there are cards exiled with ~", before the plain count whose phrase ("there are") is a prefix of it.
