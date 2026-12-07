@@ -203,6 +203,7 @@ Enjoying Commander Arena? I build it in my spare time and it is free for everyon
 ## Credits
 
 - Card data and images: [Scryfall](https://scryfall.com).
+- Mana symbols: the [Mana](https://mana.andrewgioia.com) icon font by Andrew Gioia (font under the SIL Open Font License 1.1, stylesheet under the MIT License). The symbol drawings are property of Wizards of the Coast.
 - Magic: The Gathering, its card names, text and images are property of Wizards of the Coast.
 
 ## Fan Content Policy
