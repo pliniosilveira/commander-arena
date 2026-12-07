@@ -265,6 +265,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.level-up': asIs,
   'token.copy': spell((e) => `Create ${e}.`),
   'token.copy-that-creature': permanent((e) => `Whenever another creature enters, create ${e}.`),
+  // Mishra deck, group C (Mirrorworks, Mishra, Eminent One).
+  'token.copy-that-artifact': permanent((e) => `Whenever another artifact enters, create ${e}.`),
+  'token.copy-except-name-additive': permanent(
+    (e) => `Whenever you discard a creature card, create ${e}.`,
+  ),
   // Hashaton deck group 5 (D-382): a copy with exceptions of characteristics.
   'token.copy-except': permanent((e) => `Whenever you discard a creature card, create ${e}.`),
   // Issue 103 (Will of the Temur): the same copy with exceptions that are in addition to what it copies.
@@ -1055,6 +1060,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-as-copy-except-quoted': asIs,
   // Dungeons of Death deck (issue 184, Phantasmal Image).
   'replacement.enters-as-copy-except-type-quoted': asIs,
+  // Mishra deck, group C (Machine God's Effigy).
+  'replacement.enters-as-copy-except-type-activated-quoted': asIs,
   'replacement.enters-as-copy-graveyard': asIs,
   'replacement.enters-as-copy-exile-two': asIs,
   // Counter Intelligence deck, group 3 (Phyrexian Metamorph).

@@ -656,6 +656,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
           ...copiedEntry.abilities,
           ...(copyRule.gains ?? []).map((keyword) => ({ kind: 'keyword' as const, keyword })),
           ...(copyRule.addStatics ?? []),
+          ...(copyRule.addActivated ?? []),
           ...(copyRule.addTriggered ?? []),
         ];
   const entering = copyAbilities === null ? ownEntering : { abilities: copyAbilities };

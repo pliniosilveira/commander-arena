@@ -2997,6 +2997,11 @@ export type TokenSpec =
        * or `halfPt`.
        */
       readonly ptAmounts?: { readonly power: Amount; readonly toughness: Amount };
+      /**
+       * "..., except its name is Mishra's Warform" (Mishra, Eminent One, CR 707.9a, 707.9b): the copy has this name instead of the name of the original, part of its copiable values
+       * (a copy of it has the name too). Not empty. Written with the card's own short name where the text said the tilde, so the name is that of the card the text is on.
+       */
+      readonly setName?: string;
       /** "..., except it has no mana cost" (D-382, CR 707.9b, 202.1b): the copy's mana cost is nothing, so its mana value is 0. */
       readonly noManaCost?: true;
       /** "..., except it's not legendary" (Galadriel group 3, CR 707.9b, 205.4a): the copy does not have the supertype legendary; its other supertypes stay. Only `true`. */
@@ -10335,6 +10340,11 @@ export type Replacement =
        * ones it copies, part of its copiable values. Never empty; each is a static ability.
        */
       readonly addStatics?: readonly Ability[];
+      /**
+       * "..., except it's an artifact and it has \"{T}: Add {U}.\"" (Machine God's Effigy, CR 707.9b, 707.9a): activated and mana abilities the permanent has besides the ones it copies,
+       * part of its copiable values (a copy of it has them too). Never empty; each is an activated or a mana ability.
+       */
+      readonly addActivated?: readonly Ability[];
       /**
        * "..., except it's an Illusion in addition to its other types and it has \"When this creature becomes the target of a spell or ability, sacrifice it.\"" (Phantasmal Image,
        * CR 707.9b, 707.9a): triggered abilities the permanent has besides the ones it copies, part of its copiable values (a copy of it has them too). Never empty; each is a
