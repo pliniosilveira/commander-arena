@@ -533,6 +533,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.combat-damage': whenever,
   'trigger.leaves': whenever,
   // "Unless a player pays" ends the one instruction of a triggered ability's body.
+  // Crooked Scales: only an activated ability's sentence reads the repeating payment.
+  'condition.unless-pays-repeat': permanent(
+    (e) => `{1}, {T}: Destroy target creature you control ${e}.`,
+  ),
   'condition.unless-pays': permanent(
     (e) => `Whenever an opponent casts a spell, you may draw a card ${e}.`,
   ),

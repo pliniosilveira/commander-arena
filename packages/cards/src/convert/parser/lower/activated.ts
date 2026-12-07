@@ -1345,7 +1345,11 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
   }
   const [only] = effects;
   if (only === undefined) return failure(ability);
-  const effect: Effect = effects.length === 1 ? only : { kind: 'sequence', effects };
+  const whole: Effect = effects.length === 1 ? only : { kind: 'sequence', effects };
+  // "... unless you pay {3} and repeat this process" (Crooked Scales, CR 118.12a): the process that is repeated is the whole ability.
+  const effect: Effect = JSON.stringify(whole).includes('"repeat":true')
+    ? { kind: 'repeatable', effect: whole }
+    : whole;
   const value: Ability = {
     kind: 'activated',
     cost: [...costs],

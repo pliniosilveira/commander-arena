@@ -225,6 +225,67 @@ export const SYNTHETIC_COIN_LIST: readonly CardDefinition[] = [
     oracleText: 'If you would flip a coin, instead flip two coins and ignore one.',
     abilities: [{ kind: 'replacement', replacement: { kind: 'coinFlipTwice' } }],
   }),
+  // "{1}, {T}: Flip a coin. If you win the flip, destroy target creature an opponent controls. If you lose the flip, destroy target creature you control unless you pay {1} and repeat this process." (Crooked Scales)
+  singleFace({
+    name: 'SYNTHETIC Coin Scales',
+    manaCost: ['3'],
+    types: ['artifact'],
+    subtypes: [],
+    colors: [],
+    colorIdentity: [],
+    oracleText:
+      '{1}, {T}: Flip a coin. If you win the flip, destroy target creature an opponent controls. If you lose the flip, destroy target creature you control unless you pay {1} and repeat this process.',
+    abilities: [
+      {
+        kind: 'activated',
+        cost: [{ kind: 'mana', symbols: ['1'] }, { kind: 'tap' }],
+        targets: [
+          {
+            id: 't1',
+            what: {
+              kind: 'object',
+              filter: { zone: 'battlefield', types: ['creature'], controller: 'opponent' },
+            },
+          },
+          {
+            id: 't2',
+            what: {
+              kind: 'object',
+              filter: { zone: 'battlefield', types: ['creature'], controller: 'you' },
+            },
+          },
+        ],
+        effect: {
+          kind: 'repeatable',
+          effect: {
+            kind: 'sequence',
+            effects: [
+              FLIP_A_COIN,
+              {
+                kind: 'conditional',
+                condition: { kind: 'coinFlipWon' },
+                effect: {
+                  kind: 'destroy',
+                  objects: { kind: 'target', id: 't1' },
+                },
+              },
+              {
+                kind: 'conditional',
+                condition: { kind: 'not', term: { kind: 'coinFlipWon' } },
+                effect: {
+                  kind: 'unlessPays',
+                  player: { kind: 'you' },
+                  cost: [{ kind: 'mana', symbols: ['1'] }],
+                  effect: { kind: 'destroy', objects: { kind: 'target', id: 't2' } },
+                  repeat: true,
+                },
+              },
+            ],
+          },
+        },
+      },
+    ],
+  }),
   // "Cumulative upkeep—Flip a coin. / Whenever you win a coin flip, this creature deals 1 damage to any target. / Whenever you lose a coin flip, this creature deals 1 damage to any target of an opponent's choice."
   singleFace({
     name: 'SYNTHETIC Coin Minotaur',

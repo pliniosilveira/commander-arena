@@ -2428,6 +2428,11 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'dieResult',
     // Reckless Endeavor (CR 706.3): "the other result" of two dice rolled, one result chosen.
     'otherDieResult',
+    // "Flip that many coins. For each flip you win, draw a card" (Yusri, CR 705.2, 608.2d): the coins flipped and won, the heads, the number chosen.
+    'coinFlipsMade',
+    'coinFlipsWon',
+    'coinFlipsHeads',
+    'chosenNumber',
   ],
   // D-405: 'library' is "then shuffle and put that card on top".
   searchDestinationKinds: ['battlefield', 'hand', 'graveyard', 'library', 'libraryNth', 'exile'],
@@ -4118,6 +4123,10 @@ export const AMOUNT_KINDS = [
   'dieResult',
   /** "The other result" of two dice rolled and one result chosen (Reckless Endeavor, CR 706.3): the engine's `otherDieResult` amount. */
   'otherDieResult',
+  'coinFlipsMade',
+  'coinFlipsWon',
+  'coinFlipsHeads',
+  'chosenNumber',
   'bound',
 ] as const;
 export type AmountKind = (typeof AMOUNT_KINDS)[number];

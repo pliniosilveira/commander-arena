@@ -43,6 +43,8 @@ export interface StepOutcome {
   readonly coinFlipWon?: boolean;
   /** The `repeatable` effect this instruction began, which becomes `ResolutionContext.repeatEffect`. */
   readonly repeatEffect?: Effect;
+  /** The coin flips of the resolution after this instruction, which becomes `ResolutionContext.coinTally`. */
+  readonly coinTally?: { readonly made: number; readonly won: number; readonly heads: number };
   /** Set by a `may` effect as it comes up: `ResolutionContext.performed` starts again at 0 (D-135). */
   readonly resetPerformed?: true;
 }

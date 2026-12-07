@@ -69,6 +69,16 @@ export type Amount =
    */
   | { readonly kind: 'dieResult' }
   /**
+   * "The number of coins flipped this way", "the flips you won", "each coin that comes up heads" (Yusri, Squee's Revenge, Ral Zarek; CR 705.2, 608.2c): the tally of the coin flips of this
+   * resolution, read as the amount is. `coinFlipsMade` counts every flip, `coinFlipsWon` the flips the controller won (a flip with no call is neither won nor lost), `coinFlipsHeads` the
+   * flips that came up heads. 0 where none was flipped.
+   */
+  | { readonly kind: 'coinFlipsMade' }
+  | { readonly kind: 'coinFlipsWon' }
+  | { readonly kind: 'coinFlipsHeads' }
+  /** The number a `chooseNumber` effect earlier in the same resolution had its controller choose (Yusri, CR 608.2d, 107.1), 0 when none was. */
+  | { readonly kind: 'chosenNumber' }
+  /**
    * "Then create a number of Treasure tokens equal to the other result" (Reckless Endeavor, CR 706.1, 706.3): the result of the two dice rolled by a `rollDie` with `count` 2 that the controller
    * did not choose. Valid only after such a roll in the same sequence (`validateCard` checks it).
    */
@@ -5024,7 +5034,12 @@ export type Effect =
    * is given a turn that is added directly after the current one; the most recently created extra turn is taken first, and afterwards the turn order goes on from the
    * player whose turn they followed. A player who has left the game takes none.
    */
-  | { readonly kind: 'extraTurn'; readonly player: PlayerSelector }
+  | {
+      readonly kind: 'extraTurn';
+      readonly player: PlayerSelector;
+      /** "Take an extra turn after this one for each coin that comes up heads" (Ral Zarek, CR 500.7): that many extra turns; one when absent. */
+      readonly count?: Amount;
+    }
   /**
    * "Each player who owns a spell you cast this way loses life equal to its mana value" (Kefka, Dancing Mad, issue 97; CR 202.3, 119.3, 101.4): of the objects `spells` names (`moved`) only those that are
    * spells on the stack count (the ones a `castFree` with `remember` cast: they are still there while the ability resolves, CR 608.2g); for each, in APNAP order of their owners, its owner loses life equal to
@@ -6484,7 +6499,8 @@ export type Effect =
    */
   | {
       readonly kind: 'coinFlip';
-      readonly call: 'heads' | 'tails';
+      /** Left out for a flip with no call ("Flip five coins", Ral Zarek, CR 705.2): it is neither won nor lost, and only the amounts of the coin tally read it. */
+      readonly call?: 'heads' | 'tails';
       /**
        * "Whenever a player casts a spell, that player flips a coin." (Planar Chaos, CR 705.2): the player who flips, and wins or loses the flip (`coinFlipWon` then reads their flip).
        * The `chooseOne` the flip belongs to has the same player as its `chooser`, so that player makes the call. Left out, the controller flips. One player; the first the selector names.

@@ -54,6 +54,8 @@ export type TargetKind = TargetSpec['what']['kind'];
 
 /** What a selector may refer to at one point in the tree. */
 export interface Scope {
+  /** Inside a `repeatable` effect (Crooked Scales): an `unlessPays` may repeat it. */
+  readonly repeatable?: true;
   /** 'this' is legal only in abilities; 'thisSpell' only in spell text. */
   readonly owner: 'ability' | 'spell';
   /** Target specs declared on the same ability or spell mode, by id. */
@@ -8343,8 +8345,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     }
+    case 'repeatable':
+      // CR 118.12a, 608.2c (Crooked Scales): the process that an `unlessPays` with `repeat` runs again.
+      checkEffect(e.effect, `${path}.effect`, { ...scope, repeatable: true }, out);
+      break;
     case 'unlessPays':
       // CR 118.12a: "[do something] unless [a player] pays [cost]".
+      if (e.repeat !== undefined && (e.repeat !== true || scope.repeatable !== true)) {
+        issue(out, `${path}.repeat`, 'repeat is true, and only inside a repeatable process');
+      }
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       checkCosts(e.cost, `${path}.cost`, out, true);
       // Enchanter's Bane (CR 701.21a): a sacrifice of a target names a target of this ability, and is the only cost.
@@ -12479,7 +12488,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'coinFlip':
       // CR 705.2: the call is heads or tails; the flip is a `chooseOne` option (the player calls as it resolves), so it is checked in the option (`chooseOne`).
-      if (e.call !== 'heads' && e.call !== 'tails') {
+      if (e.call !== undefined && e.call !== 'heads' && e.call !== 'tails') {
         issue(out, `${path}.call`, 'a coin flip is called heads or tails');
       }
       if (e.player !== undefined) checkPlayerSelector(e.player, `${path}.player`, scope, out);

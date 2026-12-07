@@ -17,15 +17,22 @@ import { derive } from './derive';
 export function flipCoin(
   state: GameState,
   seat: SeatId,
-  call: 'heads' | 'tails',
-): { readonly state: GameState; readonly events: readonly GameEvent[]; readonly won: boolean } {
+  call: 'heads' | 'tails' | null,
+): {
+  readonly state: GameState;
+  readonly events: readonly GameEvent[];
+  readonly won: boolean;
+  readonly heads: boolean;
+} {
   const [index, rng] = nextInt(state.rng, 2);
   const result = index === 0 ? 'heads' : 'tails';
-  const won = call === result;
+  // CR 705.2: a flip with no call (Ral Zarek's "flip five coins") is neither won nor lost.
+  const won = call !== null && call === result;
   return {
     state: { ...state, rng },
-    events: [{ kind: 'coinFlipped', seat, call, result, won }],
+    events: [{ kind: 'coinFlipped', seat, call, result, won: call === null ? null : won }],
     won,
+    heads: result === 'heads',
   };
 }
 
@@ -37,8 +44,13 @@ export function flipCoin(
 export function flipCoinReplaced(
   state: GameState,
   seat: SeatId,
-  call: 'heads' | 'tails',
-): { readonly state: GameState; readonly events: readonly GameEvent[]; readonly won: boolean } {
+  call: 'heads' | 'tails' | null,
+): {
+  readonly state: GameState;
+  readonly events: readonly GameEvent[];
+  readonly won: boolean;
+  readonly heads: boolean;
+} {
   let doublings = 0;
   for (const id of state.battlefield) {
     const obj = state.objects[id];
@@ -54,8 +66,10 @@ export function flipCoinReplaced(
   for (let i = 0; i < 2 ** doublings; i += 1) {
     const flipped = flipCoin(current, seat, call);
     current = flipped.state;
-    if (kept === undefined || (flipped.won && !kept.won)) kept = flipped;
+    // With no call the heads are the better result (Ral Zarek counts them).
+    if (kept === undefined || (flipped.won && !kept.won) || (call === null && flipped.heads && !kept.heads))
+      kept = flipped;
   }
   if (kept === undefined) return flipCoin(state, seat, call);
-  return { state: current, events: kept.events, won: kept.won };
+  return { state: current, events: kept.events, won: kept.won, heads: kept.heads };
 }

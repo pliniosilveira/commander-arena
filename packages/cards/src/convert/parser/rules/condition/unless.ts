@@ -273,3 +273,60 @@ export const CONDITION_UNLESS_PAYS = defineRule<IrCondition>({
     };
   },
 });
+
+/**
+ * `condition.unless-pays-repeat`: "unless you pay {3} and repeat this process" (Crooked Scales; CR 118.12a, 608.2c): the payment that stops the instruction also runs the
+ * whole process again, with the same targets. Read as the plain "unless you pay" with `repeat`. Not read: another payer ("unless that player pays ... and repeat"), more words after
+ * "this process", "repeat the process".
+ */
+export const CONDITION_UNLESS_PAYS_REPEAT = defineRule<IrCondition>({
+  id: 'condition.unless-pays-repeat',
+  family: 'condition',
+  leading: ['unless'],
+  cites: ['CR 118.12a (Costs)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: [
+    'unless you pay {3} and repeat this process',
+    'unless you pay {1}{G} and repeat this process',
+  ],
+  rejects: [
+    'unless you pay {3}',
+    'unless that player pays {3} and repeat this process',
+    'unless you pay {3} and repeat the process',
+    'unless you pay {3} and repeat this process twice',
+    'unless you pay {X} and repeat this process',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('unless you pay '),
+      family<IrCost>('cost', { only: ['cost.mana'] }),
+      pattern(/ and repeat this process(?![\p{L}\p{N}])/u),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, cost] = r.value;
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: {
+          kind: 'unlessPays',
+          who: {
+            kind: 'noun',
+            det: 'you',
+            filter: { raw: 'you' },
+            upTo: false,
+            plural: false,
+            other: false,
+            span: { start: pos + 'unless '.length, end: pos + 'unless you'.length },
+            rule: 'condition.unless-pays-repeat',
+          },
+          cost: [cost],
+          repeat: true,
+        },
+        span,
+        rule: 'condition.unless-pays-repeat',
+      },
+      pos: r.pos,
+    };
+  },
+});

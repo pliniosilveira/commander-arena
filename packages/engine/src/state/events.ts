@@ -193,9 +193,10 @@ export type GameEvent =
   | {
       readonly kind: 'coinFlipped';
       readonly seat: SeatId;
-      readonly call: 'heads' | 'tails';
+      /** Null for a flip nobody called ("flip five coins", CR 705.2): it is neither won nor lost. */
+      readonly call: 'heads' | 'tails' | null;
       readonly result: 'heads' | 'tails';
-      readonly won: boolean;
+      readonly won: boolean | null;
     }
   /**
    * CR 701.30d (Clash): `seat` won a clash: the card they revealed had a greater mana value than every other card revealed. "Whenever you win a clash" (`winsClash`) reads it. One event for

@@ -1195,6 +1195,7 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
     ...(res.votes === undefined ? {} : { votes: res.votes }),
     ...(res.voteCast === undefined ? {} : { voteCast: res.voteCast }),
     ...(res.dieResult === undefined ? {} : { dieResult: res.dieResult }),
+    ...(res.coinTally === undefined ? {} : { coinTally: res.coinTally }),
     ...(res.otherDieResult === undefined ? {} : { otherDieResult: res.otherDieResult }),
   };
 }
@@ -3558,9 +3559,14 @@ function runEffect(
       const named = resolvePlayers(state, effect.player, ctx, targets);
       const seats = seatsInOrder(state, state.turn.activeSeat).filter((s) => named.includes(s));
       if (seats.length === 0) return done(state);
+      // Ral Zarek (CR 500.7): "an extra turn for each coin that comes up heads": the turns are given one after the other.
+      const turns =
+        effect.count === undefined ? 1 : Math.max(0, amountOf(state, effect.count, ctx, targets));
+      const given = Array.from({ length: turns }, () => seats).flat();
+      if (given.length === 0) return done(state);
       return done(
-        { ...state, extraTurns: [...(state.extraTurns ?? []), ...seats] },
-        seats.map((seat) => ({ kind: 'extraTurnAdded' as const, seat })),
+        { ...state, extraTurns: [...(state.extraTurns ?? []), ...given] },
+        given.map((seat) => ({ kind: 'extraTurnAdded' as const, seat })),
       );
     }
 
@@ -4532,8 +4538,20 @@ function runEffect(
         effect.player === undefined
           ? res.controller
           : (resolvePlayers(next, effect.player, ctx, targets)[0] ?? res.controller);
-      const flipped = flipCoinReplaced(next, flipper, effect.call);
-      return { ...done(flipped.state, flipped.events), coinFlipWon: flipped.won };
+      const flipped = flipCoinReplaced(next, flipper, effect.call ?? null);
+      // CR 705.2 (Yusri, Ral Zarek): the tally of the flips of this resolution.
+      const before = res.coinTally ?? { made: 0, won: 0, heads: 0 };
+      const coinTally = {
+        made: before.made + 1,
+        won: before.won + (flipped.won ? 1 : 0),
+        heads: before.heads + (flipped.heads ? 1 : 0),
+      };
+      return {
+        ...done(flipped.state, flipped.events),
+        // A flip with no call is neither won nor lost: the test "if you win the flip" does not hold for it.
+        coinFlipWon: effect.call === undefined ? false : flipped.won,
+        coinTally,
+      };
     }
 
     case 'rollDie': {

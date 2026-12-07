@@ -371,8 +371,28 @@ function lowerUnless(sentence: IrSentence, ctx: LowerContext): LowerResult<Effec
   const [clause, ...more] = sentence.clauses;
   const test = clause?.condition?.test;
   if (clause === undefined || test?.kind !== 'unlessPays') return null;
-  if (more.length > 0 || sentence.condition !== undefined) return refuse(sentence);
-  const blocked = missingFeatures(['effect:unlessPays', 'cost:mana']);
+  if (more.length > 0) return refuse(sentence);
+  // "If you lose the flip, destroy target creature you control unless you pay {3} and repeat this process." (Crooked Scales, CR 608.2c, 118.12a): the unless of the clause is lowered as
+  // alone, and the test of the sentence guards the result. Only the repeating payment, which an activated ability's sentence reads, comes with a test of its own.
+  if (sentence.condition !== undefined) {
+    if (test.repeat !== true || sentence.instead === true) return refuse(sentence);
+    const { condition: _guard, ...unguarded } = sentence;
+    void _guard;
+    const bare = lowerUnless(unguarded, ctx);
+    if (bare === null || !bare.ok) return bare ?? refuse(sentence);
+    const guard = lowerCondition(sentence.condition, false, ctx);
+    if (!guard.ok) return guard;
+    return {
+      ok: true,
+      value: [{ kind: 'conditional', condition: guard.value, effect: oneEffect(bare.value) }],
+      rule: bare.rule,
+    };
+  }
+  const blocked = missingFeatures([
+    'effect:unlessPays',
+    'cost:mana',
+    ...(test.repeat === true ? (['effect:repeatable'] as const) : []),
+  ]);
   if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
   const { condition: _unless, ...instruction } = clause;
   void _unless;
@@ -402,6 +422,7 @@ function lowerUnless(sentence: IrSentence, ctx: LowerContext): LowerResult<Effec
     cost,
     effect: oneEffect(body.value),
     ...(clause.optional ? { optional: true as const } : {}),
+    ...(test.repeat === true ? { repeat: true as const } : {}),
   };
   return { ok: true, value: [effect], rule: clause.rule };
 }

@@ -818,6 +818,7 @@ describe('unmatched abilities', () => {
       'condition.damaged-dealt-excess-this-turn',
       'condition.full-party',
       'condition.exiled-mana-value-at-least',
+      'condition.unless-pays-repeat',
       'condition.unless-pays',
       'condition.unless-escaped',
       'condition.if-you-do',

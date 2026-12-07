@@ -113,7 +113,7 @@ import { THEY_ARENT_ATTACKING_YOU_CONDITION_RULES } from './they-arent-attacking
 import { THEY_ATTACKED_YOU_CONDITION_RULES } from './they-attacked-you';
 import { UNBOUND_B_CONDITION_RULES } from './unbound-b';
 import { UNBOUND_I_CONDITION_RULES } from './unbound-i';
-import { CONDITION_UNLESS_PAYS } from './unless';
+import { CONDITION_UNLESS_PAYS, CONDITION_UNLESS_PAYS_REPEAT } from './unless';
 import { VELOCI_B_CONDITION_RULES } from './veloci-b';
 import { VIRTUE_AURA_CONDITION_RULES } from './virtue-auras';
 import { VOTE_RESULT_CONDITION_RULES } from './vote-results';
@@ -763,6 +763,7 @@ export const CONDITION_RULES = [
   // CR 700.8c: "you have a full party".
   ...PARTY_CONDITION_RULES,
   ...MANA_VALUE_AT_LEAST_CONDITION_RULES,
+  CONDITION_UNLESS_PAYS_REPEAT,
   CONDITION_UNLESS_PAYS,
   CONDITION_UNLESS_ESCAPED,
   CONDITION_IF_YOU_DO,

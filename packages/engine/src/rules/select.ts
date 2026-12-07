@@ -138,6 +138,8 @@ export interface SelectContext {
   readonly voteCast?: readonly VoteCast[];
   /** The natural result of the latest die the resolution rolled, for the amount `dieResult` (CR 706.2, Galadriel group 3). Absent where none was rolled: the amount is 0. */
   readonly dieResult?: number;
+  /** The coin flips of the resolution so far, for the amounts `coinFlipsMade`, `coinFlipsWon` and `coinFlipsHeads` (CR 705.2). Absent where none was flipped: the amounts are 0. */
+  readonly coinTally?: { readonly made: number; readonly won: number; readonly heads: number };
   /** The result of the two dice the resolution rolled that the controller did not choose, for the amount `otherDieResult` (CR 706.3, Reckless Endeavor). */
   readonly otherDieResult?: number;
   /**

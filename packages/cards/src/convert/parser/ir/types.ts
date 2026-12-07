@@ -1040,7 +1040,13 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'destroyedThisWay' }
     // "If that creature dies this way" (Saw in Half, CR 700.4, 608.2c): the creature a destroy before it in the same text named went to a graveyard; `who` is that creature
     | { readonly kind: 'diesThisWay'; readonly who: IrNoun }
-    | { readonly kind: 'unlessPays'; readonly who: IrNoun; readonly cost: readonly IrCost[] }
+    | {
+        readonly kind: 'unlessPays';
+        readonly who: IrNoun;
+        readonly cost: readonly IrCost[];
+        /** "... unless you pay {3} and repeat this process" (Crooked Scales, CR 118.12a): the engine's `unlessPays.repeat`. */
+        readonly repeat?: true;
+      }
     // D-258 (the Bruna deck, CR 118.12a): "unless you return an untapped Plains you control to its owner's hand": the `return` clause of one permanent the controller chooses
     | { readonly kind: 'unlessReturn'; readonly clause: IrClause }
     // "you have two or more opponents" (CR 102.1: the players you play against)

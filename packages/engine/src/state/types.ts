@@ -2891,6 +2891,8 @@ export interface ResolutionContext {
   readonly coinFlipWon?: boolean;
   /** The `repeatable` effect that is running (Crooked Scales), which an `unlessPays` with `repeat` runs again when it is paid. */
   readonly repeatEffect?: Effect;
+  /** The coin flips of this resolution so far (CR 705.2), which the amounts `coinFlipsMade`, `coinFlipsWon` and `coinFlipsHeads` read. Absent until a coin is flipped. */
+  readonly coinTally?: { readonly made: number; readonly won: number; readonly heads: number };
   /**
    * The keys answered so far to the replacement questions (CR 616.1, D-191) of the instruction at the head of the queue, in the order the
    * questions came: the damage it deals is simulated again with them (nothing is dealt until no question is left) and the next question, if

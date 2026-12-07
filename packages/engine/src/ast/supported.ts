@@ -114,6 +114,9 @@ function walkEffect(
     out.push({ path, message: `effect "${effect.kind}" is not implemented by the engine yet` });
   }
   switch (effect.kind) {
+    case 'repeatable':
+      walkEffect(effect.effect, `${path}.effect`, out, targets, moved, subject);
+      return;
     case 'sequence':
       for (const [i, e] of effect.effects.entries()) {
         walkEffect(e, `${path}.effects[${i}]`, out, targets, moved, subject);
@@ -1219,6 +1222,8 @@ function copiesThis(effect: Effect): boolean {
   switch (effect.kind) {
     case 'createToken':
       return effect.token.kind === 'copyOf' && effect.token.object.kind === 'this';
+    case 'repeatable':
+      return copiesThis(effect.effect);
     case 'sequence':
       return effect.effects.some(copiesThis);
     case 'conditional':
