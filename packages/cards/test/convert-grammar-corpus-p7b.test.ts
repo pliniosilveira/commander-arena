@@ -104,7 +104,7 @@ const UNREAD: readonly Line[] = [
   {
     kind: 'creature',
     text: '{2}: Transform it.',
-    expect: no('it.', 'effect.transform'),
+    expect: no('it.', 'noun.it', { reason: 'unboundReference' }),
     note: 'SYNTHETIC; a pronoun has nothing to point at in an activated ability',
   },
   {

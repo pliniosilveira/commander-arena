@@ -1526,6 +1526,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'controllerDealtCombatDamageByAtLeast',
     // Group 4 of the Vraska deck: "target commander that entered this turn" (`ObjectFilter.enteredThisTurn`).
     'enteredThisTurn',
+    // Shaile: "each creature that entered the battlefield under your control this turn" (`ObjectFilter.enteredUnderYourControl`).
+    'enteredUnderYourControl',
     // Bitter Downfall: "a creature that was dealt damage this turn" (`ObjectFilter.dealtDamageThisTurn`).
     'dealtDamageThisTurn',
     // Vampiric Dragon: "a creature dealt damage by this creature this turn dies" (`ObjectFilter.dealtDamageBySourceThisTurn`).
@@ -3104,6 +3106,8 @@ export const SELECTOR_KINDS = [
   'putFromLibraryThisTurn',
   /** "That entered this turn" (CR 400.7, group 4 of the Vraska deck): the engine's `ObjectFilter.enteredThisTurn`. */
   'enteredThisTurn',
+  /** "That entered the battlefield under your control this turn" (CR 400.7, Shaile): the engine's `ObjectFilter.enteredUnderYourControl`. */
+  'enteredUnderYourControl',
   /** "A creature that was dealt damage this turn" (CR 120.3, Bitter Downfall): the engine's `ObjectFilter.dealtDamageThisTurn`. */
   'dealtDamageThisTurn',
   /** "A creature dealt damage by this creature this turn" (CR 120.3, Vampiric Dragon): the engine's `ObjectFilter.dealtDamageBySourceThisTurn`. */

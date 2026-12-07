@@ -434,8 +434,15 @@ export function matchesFilter(
     ...(filter.putFromLibraryThisTurn === true
       ? { fromLibrary: state.turnLog.graveyardedFromLibrary ?? [] }
       : {}),
+    // CR 400.7: "that entered the battlefield under your control this turn" keeps the permanents that came in under the controller of the ability.
     ...(filter.enteredThisTurn === true
-      ? { entered: state.turnLog.entered.map((e) => e.object) }
+      ? {
+          entered: state.turnLog.entered
+            .filter(
+              (e) => filter.enteredUnderYourControl !== true || e.controller === ctx.controller,
+            )
+            .map((e) => e.object),
+        }
       : {}),
     ...(filter.turnedFaceUpThisTurn === true ? { turnedUp: state.turnLog.turnedUp ?? [] } : {}),
     ...(filter.dealtDamageThisTurn === true

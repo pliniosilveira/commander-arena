@@ -892,6 +892,9 @@ export function checkFilter(
       'only a permanent on the battlefield entered it this turn',
     );
   }
+  if (f.enteredUnderYourControl === true && f.enteredThisTurn !== true) {
+    issue(out, `${path}.enteredUnderYourControl`, 'needs enteredThisTurn');
+  }
   // CR 115.9a (D-181): "with a single target" is about a spell or ability on the stack.
   if (f.singleTarget === true && f.zone !== 'stack') {
     issue(

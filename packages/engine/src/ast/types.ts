@@ -1144,6 +1144,11 @@ export interface ObjectFilter {
    */
   readonly enteredThisTurn?: true;
   /**
+   * "That entered the battlefield under your control this turn" (CR 400.7, 110.2): with `enteredThisTurn`, the permanent entered under the control of the player
+   * who controls the ability (who controlled it as it entered, not who controls it now). Needs `enteredThisTurn`.
+   */
+  readonly enteredUnderYourControl?: true;
+  /**
    * "Destroy target creature that was dealt damage this turn", "~ costs {3} less to cast if it targets a creature that was dealt damage this turn" (Bitter Downfall, CR 120.3, 400.7): the
    * permanent has been dealt damage this turn (any source, any kind, damage that was prevented excluded) and is still the same object. Read from the turn log where the filter is matched
    * against the game (a target slot, an `each` selector, a `spellTargets` condition); refused in a static ability, as `enteredThisTurn` is, and for a zone other than the battlefield.
