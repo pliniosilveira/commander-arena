@@ -101,8 +101,9 @@ export function useDeckChoices(): DeckChoices {
   );
 
   // The cells of the deck lists draw the commander in the printing the deck's list names (as the deck screen and the board do),
-  // not in the default picture stored with the card. Asked for from Scryfall in one request per 75 decks; the default stays until
-  // it answers, and when it cannot. Not without an import provider (the unit tests of the menu): they never reach the network.
+  // not in the default picture stored with the card: from the links stored with the deck, else asked for from Scryfall in one
+  // request per 75 decks. While that request is out the cell has no picture, so it never shows the default first and swaps; the
+  // default is drawn only when Scryfall cannot give the printing. Not without an import provider (the unit tests of the menu): they never reach the network.
   const commanders = useMemo(() => {
     const decks = new Map<string, { text: string; art: PrintingArtMap }>();
     for (const precon of precons.list) {
@@ -133,7 +134,7 @@ export function useDeckChoices(): DeckChoices {
     }
     return found;
   }, [precons.list, stored]);
-  const images = useListedImages(
+  const { images, pending } = useListedImages(
     env === null
       ? []
       : [...commanders.values()]
@@ -148,6 +149,11 @@ export function useDeckChoices(): DeckChoices {
           commander === undefined
             ? undefined
             : (commander.stored ?? images.get(listedKey(commander.key)));
+        // The listed printing is still asked for: no picture yet, rather than the default one it would replace.
+        if (commander !== undefined && image === undefined && pending && env !== null) {
+          const { commanderImage: _default, ...waiting } = choice;
+          return waiting;
+        }
         const art = image?.artCrop;
         // A list that names the printing of another card must not draw that card.
         if (
@@ -161,7 +167,7 @@ export function useDeckChoices(): DeckChoices {
         }
         return { ...choice, commanderImage: art };
       }),
-    [base, commanders, images],
+    [base, commanders, images, pending, env],
   );
   return { choices, refresh, setPreconEnabled };
 }

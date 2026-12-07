@@ -57,9 +57,11 @@ function TokenDialog({
   const selected = prints.find((p) => p.id === chosen) ?? current;
   // With no art chosen yet, `art` is null: fall back to the default art the tile already shows.
   const defaultArt = useTokenArt(token.definition, 'normal');
+  // The token keeps the picture its tile shows; only a printing the player picks replaces it.
+  const picked = chosen === null ? undefined : selected;
   const picture =
-    selected !== undefined
-      ? { url: selected.large, turned: selected.turned === true }
+    picked !== undefined
+      ? { url: picked.large, turned: picked.turned === true }
       : art?.normal !== undefined
         ? { url: art.normal, turned: art.turned === true }
         : defaultArt;
