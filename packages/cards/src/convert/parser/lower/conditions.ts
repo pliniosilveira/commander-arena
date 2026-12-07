@@ -286,6 +286,24 @@ export function lowerCondition(
       ctx.meldPartner = test.name;
       return ok({ kind: 'ownsAndControlsNamed', name: test.name, type: test.type as CardType });
     }
+    case 'differentManaValuesExiledWithSelf': {
+      // CR 202.3, 607.2a (Azor's Gateway): "cards with five or more different mana values are exiled with ~": the distinct mana values of the cards the permanent exiled with its linked
+      // ability, read as the ability resolves.
+      const blocked = missingFeatures([
+        'condition:amountIs',
+        'amount:differentManaValuesAmong',
+        'selector:exiledWithSource',
+      ]);
+      if (blocked.length > 0) return failure(c, blocked);
+      return ok({
+        kind: 'amountIs',
+        amount: {
+          kind: 'differentManaValuesAmong',
+          filter: { zone: 'exile', exiledWithSource: true },
+        },
+        compare: { cmp: 'atLeast', value: test.atLeast },
+      });
+    }
     case 'cardsExiledWithSelf': {
       // CR 603.4, 607.2a (Valakut Exploration): "if there are cards exiled with ~" is the intervening "if" of a triggered ability: at least one card the permanent exiled with its
       // linked ability is still in exile, read as the ability triggers and again as it resolves. The cards it leaves for "put them into their owner's graveyard" to name.

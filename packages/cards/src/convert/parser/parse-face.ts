@@ -563,8 +563,9 @@ function exilesIn(effect: Effect): number {
     case 'moveToZone':
       return effect.to === 'exile' &&
         effect.objects.kind === 'choose' &&
-        effect.objects.players !== undefined &&
-        effect.until !== undefined
+        ((effect.objects.players !== undefined && effect.until !== undefined) ||
+          // Azor's Gateway (CR 607.2a, 406.1): "exile a card from your hand", the card the player chose, which the same ability reads as "exiled with ~".
+          (effect.objects.filter.zone === 'hand' && effect.objects.filter.controller === 'you'))
         ? 1
         : 0;
     // "you may exile that card from your graveyard" (stage P50, D-207).
@@ -769,6 +770,8 @@ function linkExile(abilities: readonly Ability[]): {
       (choosesFromLinkedExile(a.effect) ||
         // Lorehold group 2 (CR 607.2a): "Choose target card exiled with ~": a target slot of the cards the permanent exiled.
         JSON.stringify(a.targets ?? null).includes('"exiledWithSource":true') ||
+        // Azor's Gateway (CR 607.2a): "If cards with five or more different mana values are exiled with ~, ...": the ability that exiles reads the cards too.
+        JSON.stringify(a.effect ?? null).includes('"exiledWithSource":true') ||
         // Shelob, Dread Weaver (CR 607.2a): "Put a creature card exiled with ~ into its owner's graveyard" as a cost reads the cards the permanent exiled.
         (a.kind === 'activated' &&
           JSON.stringify(a.cost ?? null).includes('"putLinkedExileInGraveyard"'))))

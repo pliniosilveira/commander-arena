@@ -152,3 +152,129 @@ describe('put a +1/+1 counter on another target creature, then ~ deals 2 damage 
     g.expect.invariants();
   });
 });
+
+describe('draw a card, then exile a card from your hand; if cards with five or more different mana values are exiled with ~, gain 5 life, untap ~, and transform it', () => {
+  const FRONT = 'SYNTHETIC Dawn Gateway';
+  const BACK = 'SYNTHETIC Dawn Sanctum';
+  const card: GoldenCard = {
+    oracleId: null,
+    name: `${FRONT} // ${BACK}`,
+    layout: 'transform',
+    colorIdentity: [],
+    edhrecRank: null,
+    faces: [
+      {
+        name: FRONT,
+        manaCost: '{2}',
+        typeLine: 'Legendary Artifact',
+        oracleText: `{1}, {T}: Draw a card, then exile a card from your hand. If cards with five or more different mana values are exiled with ${FRONT}, you gain 5 life, untap ${FRONT}, and transform it.`,
+        power: null,
+        toughness: null,
+        loyalty: null,
+        defense: null,
+        colors: [],
+      },
+      {
+        name: BACK,
+        manaCost: '',
+        typeLine: 'Legendary Land',
+        oracleText: '{T}: Add X mana of any one color, where X is your life total.',
+        power: null,
+        toughness: null,
+        loyalty: null,
+        defense: null,
+        colors: [],
+      },
+    ],
+    source: 'engine-fixture',
+  } as GoldenCard;
+  const gateway = imported(card);
+  const costed = (name: string, cost: string) =>
+    imported(golden(name, 'Creature — Bear', '', STATS, cost));
+  const HAND = [
+    ['SYNTHETIC Card One', '{1}'],
+    ['SYNTHETIC Card Two', '{2}'],
+    ['SYNTHETIC Card Three', '{3}'],
+    ['SYNTHETIC Card Four', '{4}'],
+    ['SYNTHETIC Card Five', '{5}'],
+    ['SYNTHETIC Card Two Again', '{1}{1}'],
+  ] as const;
+
+  const build = () => {
+    let b = scenario().define(gateway);
+    for (const [name, cost] of HAND) b = b.define(costed(name, cost));
+    return b
+      .seat(0)
+      .handSizeMax(30)
+      .hand(...HAND.map(([name]) => name))
+      .library('Plains', { count: 12 })
+      .battlefield(gateway.name, { label: 'gate' })
+      .battlefield('Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest')
+      .seat(1)
+      .library('Plains', { count: 12 })
+      .at('precombatMain', { active: 0 })
+      .build();
+  };
+
+  /** Activate, draw, and exile the named card from the hand; then untap by passing two turns around the table. */
+  const exileOne = (g: ReturnType<typeof build>, name: string) => {
+    g.act(0).activate(gateway.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseCards(name);
+  };
+  const nextOwnTurn = (g: ReturnType<typeof build>) => {
+    g.advanceTo('precombatMain', { turn: 'next' });
+    g.advanceTo('precombatMain', { turn: 'next' });
+  };
+
+  test('the nodes are valid, and the same ability exiles and reads the exile', () => {
+    expect(validateCard(gateway)).toEqual([]);
+    const text = JSON.stringify(gateway.faces[0]?.abilities);
+    expect(text).toContain('"linked":true');
+    expect(text).toContain('"exiledWithSource":true');
+    expect(text).toContain('"kind":"differentManaValuesAmong"');
+  });
+
+  test('four different mana values do not transform it; the fifth does, gaining 5 life and untapping it', () => {
+    const g = build();
+    const names = HAND.map(([name]) => name);
+    for (const name of names.slice(0, 4)) {
+      exileOne(g, name);
+      g.expect.tapped(gateway.name);
+      g.expect.life(0, 40);
+      nextOwnTurn(g);
+    }
+    expect(g.object('gate').face).toBe(0);
+    exileOne(g, names[4] ?? '');
+    expect(g.object('gate').face).toBe(1);
+    g.expect.life(0, 45);
+    g.expect.tapped(gateway.name, false);
+    g.expect.invariants();
+  });
+
+  test('the land side adds as much mana of one color as its controller has life', () => {
+    const g = scenario()
+      .define(gateway)
+      .seat(0)
+      .life(7)
+      .battlefield(gateway.name, { face: 1 })
+      .seat(1)
+      .library('Plains', { count: 3 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).tapForMana(gateway.name, { color: 'G' });
+    g.expect.pool(0, { G: 7 });
+    g.expect.invariants();
+  });
+
+  test('a card of a mana value already exiled does not count', () => {
+    const g = build();
+    const names = HAND.map(([name]) => name);
+    for (const name of [...names.slice(0, 4), names[5] ?? '']) {
+      exileOne(g, name);
+      nextOwnTurn(g);
+    }
+    expect(g.object('gate').face).toBe(0);
+    g.expect.life(0, 40);
+  });
+});

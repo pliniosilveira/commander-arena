@@ -438,7 +438,9 @@ export function matchesFilter(
     ...(filter.enteredThisTurn === true
       ? {
           entered: state.turnLog.entered
-            .filter((e) => filter.enteredUnderYourControl !== true || e.controller === ctx.controller)
+            .filter(
+              (e) => filter.enteredUnderYourControl !== true || e.controller === ctx.controller,
+            )
             .map((e) => e.object),
         }
       : {}),

@@ -74,5 +74,50 @@ export const EFFECT_EXILE_CHOSEN_GRAVEYARD_CARD = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.exile-chosen-hand-card`: "exile a card from your hand" (Azor's Gateway; CR 406.1, 608.2d, 402.1: the player chooses a card of their own hand as the effect resolves). The engine's
+ * `moveToZone` to exile of a `choose` in the controller's hand, which the face links to a reader of "exiled with ~" (CR 607.2a). Not read: a target, another player's hand, a kind of card,
+ * more than one card, "at random" (`exileRandomFromHand`), "that card".
+ */
+export const EFFECT_EXILE_CHOSEN_HAND_CARD = defineRule<Clauses>({
+  id: 'effect.exile-chosen-hand-card',
+  family: 'effect',
+  leading: ['exile'],
+  cites: ['CR 406.1 (Exile)', 'CR 608.2d (Resolving Spells and Abilities)', 'CR 402.1 (Hand)'],
+  examples: ['exile a card from your hand'],
+  rejects: [
+    'exile a creature card from your hand',
+    'exile target card from your hand',
+    'exile two cards from your hand',
+    "exile a card from an opponent's hand",
+    'exile a card from your hand at random',
+    'exile that card from your hand',
+    'exile a card from your graveyard',
+    'exile a card',
+  ],
+  parse: single(
+    'effect.exile-chosen-hand-card',
+    spanned(pattern(/exile a card from your hand(?=[.,;:]|$)/iu)),
+    (phrase): { verb: string; args: Record<string, IrNoun> } => ({
+      verb: 'exileChosenCard',
+      args: {
+        objects: {
+          kind: 'noun',
+          det: 'a',
+          filter: { raw: 'card', zone: 'hand', controller: 'you', card: true },
+          upTo: false,
+          plural: false,
+          other: false,
+          span: phrase.span,
+          rule: 'effect.exile-chosen-hand-card',
+        },
+      },
+    }),
+  ),
+});
+
 /** Quiet: a line this rule does not read ("Exile target creature card from a graveyard", "Exile a creature card from your hand") must stop where it always did. */
-export const GRAVEYARD_COPY_EFFECT_RULES = [quietly(EFFECT_EXILE_CHOSEN_GRAVEYARD_CARD)];
+export const GRAVEYARD_COPY_EFFECT_RULES = [
+  quietly(EFFECT_EXILE_CHOSEN_GRAVEYARD_CARD),
+  quietly(EFFECT_EXILE_CHOSEN_HAND_CARD),
+];

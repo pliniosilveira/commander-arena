@@ -285,6 +285,22 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
           'a mana ability reads the power of this permanent only',
         );
       }
+    } else if (typeof amount === 'object' && amount !== null && amount.kind === 'lifeTotalOf') {
+      // CR 119.1, 605.1a (Sanctum of the Sun): "where X is your life total": the life of the controller as the ability is activated, nothing else of the game.
+      if (kindOf(amount.player) !== 'you') {
+        issue(
+          out,
+          `${path}.production.amount.player`,
+          'a mana ability reads the life total of its controller only',
+        );
+      }
+      if ((a.cost ?? []).some((c) => c?.kind === 'payLife')) {
+        issue(
+          out,
+          `${path}.production.amount`,
+          'the life total is read before the costs are paid: no cost that pays life',
+        );
+      }
     } else {
       checkStateAmount(amount, `${path}.production.amount`, out, 'the mana a mana ability makes');
     }

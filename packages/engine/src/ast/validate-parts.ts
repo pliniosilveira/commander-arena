@@ -3362,7 +3362,13 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         if (
           filterSome(
             a.filter,
-            (f) => readsCombatOrSource(f) || f.power !== undefined || f.toughness !== undefined,
+            // CR 607.2a (Azor's Gateway): "cards exiled with ~" reads the cards the source remembers, which the context of the ability carries.
+            (f) => {
+              const { exiledWithSource: _linked, ...rest } = f;
+              return (
+                readsCombatOrSource(rest) || f.power !== undefined || f.toughness !== undefined
+              );
+            },
           )
         ) {
           issue(

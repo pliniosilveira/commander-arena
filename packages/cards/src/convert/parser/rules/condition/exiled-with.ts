@@ -167,7 +167,53 @@ export const CONDITION_CARDS_EXILED_WITH_IT = defineRule<IrCondition>({
   },
 });
 
+/**
+ * `condition.different-mana-values-exiled-with-self`: "cards with five or more different mana values are exiled with ~" (Azor's Gateway; CR 202.3 mana value, 607.2a linked abilities): the
+ * cards the permanent exiled with its linked ability that are still in exile have at least that many different mana values. The engine's `amountIs` of `differentManaValuesAmong` the cards
+ * `exiledWithSource`. Not read: "a number of different mana values", fewer than two, "exactly", another verb or source, a kind of card, a trailing word.
+ */
+export const CONDITION_DIFFERENT_MANA_VALUES_EXILED_WITH_SELF = defineRule<IrCondition>({
+  id: 'condition.different-mana-values-exiled-with-self',
+  family: 'condition',
+  leading: ['cards'],
+  cites: ['CR 202.3 (Mana Value)', 'CR 607.2a (Linked Abilities)'],
+  examples: [
+    'cards with five or more different mana values are exiled with ~',
+    'cards with three or more different mana values are exiled with ~',
+  ],
+  rejects: [
+    'cards with one or more different mana values are exiled with ~',
+    'cards with five different mana values are exiled with ~',
+    'cards with five or fewer different mana values are exiled with ~',
+    'cards with five or more different mana values are exiled with it',
+    'cards with five or more different mana values are exiled with target creature',
+    'creature cards with five or more different mana values are exiled with ~',
+    'cards with five or more different mana values are exiled with ~.',
+    'cards with five or more different mana values are exiled with ~ and',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('cards with '),
+      spanned(satisfy(quantity, (n) => n >= 2)),
+      literal(' or more different mana values are exiled with ~'),
+      pattern(/(?![\p{L}\p{N}'’])(?!\s+(?:and|or)\b)/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'differentManaValuesExiledWithSelf', atLeast: r.value[1].value },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.different-mana-values-exiled-with-self',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const EXILED_WITH_CONDITION_RULES = [
+  CONDITION_DIFFERENT_MANA_VALUES_EXILED_WITH_SELF,
   CONDITION_A_CARD_EXILED_WITH_SELF,
   CONDITION_CARDS_EXILED_WITH_IT,
   CONDITION_CARDS_EXILED_WITH_SELF,
