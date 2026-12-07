@@ -1272,6 +1272,7 @@ describe('unmatched abilities', () => {
       'effect.put-them-owners-graveyard',
       'effect.return-those-cards-owners-control',
       'effect.return-up-to-x-exiled-with-to-hands',
+      'effect.exile-them-again',
       'effect.no-max-hand-size-game',
       'effect.no-max-hand-size-until-next-turn',
       'effect.require-attack-source',
