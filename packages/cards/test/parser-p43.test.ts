@@ -104,6 +104,50 @@ describe('"All damage that would be dealt to ... is dealt to ~ instead." (CR 614
   });
 });
 
+describe('"All damage that would be dealt to you is dealt to enchanted creature instead." (Pariah, CR 614.9, 303.4)', () => {
+  const TEXT = 'All damage that would be dealt to you is dealt to enchanted creature instead.';
+
+  test('the real card reads as the engine fixture runs it', () => {
+    const parsed = readAll(`Enchant creature\n${TEXT}`, 'enchantment', ['Aura']);
+    expect(parsed.unparsed).toEqual([]);
+    expect(parsed.abilities).toEqual(syntheticCard('SYNTHETIC Pariah').faces[0]?.abilities);
+  });
+
+  test('the whole card is supported and valid', () => {
+    const card = parseOnly(
+      storedCard({
+        name: 'SYNTHETIC Pariah Copy',
+        manaCost: '{2}{W}',
+        typeLine: 'Enchantment — Aura',
+        oracleText: `Enchant creature\n${TEXT}`,
+      }),
+    );
+    expect(card.support.status).toBe('supported');
+    expect(validateCard(card.definition as CardDefinition)).toEqual([]);
+  });
+
+  test('on a face that is not an Aura it is flagged, never half run', () => {
+    const card = parseOnly(
+      storedCard({
+        name: 'SYNTHETIC Redirect Trinket',
+        manaCost: '{2}',
+        typeLine: 'Artifact',
+        oracleText: TEXT,
+      }),
+    );
+    expect(card.support.status).toBe('unsupported');
+    expect(card.support.unparsed.map((u) => u.reason)).toEqual(['notRunnable']);
+  });
+
+  test.each([
+    'All damage that would be dealt to you and other permanents you control is dealt to enchanted creature instead.',
+    'All damage that would be dealt to other creatures you control is dealt to enchanted creature instead.',
+    'All damage that would be dealt to you is dealt to enchanted permanent instead.',
+  ])('%s stays unread', (text) => {
+    expect(dropped(text, 'enchantment').reason).toBe('unrecognised');
+  });
+});
+
 describe('"Damage isn\'t removed from ~ during cleanup steps." (CR 514.2)', () => {
   test.each([
     "Damage isn't removed from ~ during the cleanup step.",
