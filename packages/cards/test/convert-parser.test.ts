@@ -1449,6 +1449,7 @@ describe('unmatched abilities', () => {
       'effect.each-player-reveals-then-draws',
       'effect.parley-investigate',
       'effect.becomes-artifact-creature-permanently',
+      'effect.have-become-artifact-creature-permanently',
       'effect.becomes-creature-type-permanently',
       'effect.reveal-top-may-put',
       'effect.defending-player-exiles-permanents',
