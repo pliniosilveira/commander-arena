@@ -974,7 +974,7 @@ describe('triggers: a batch of combat damage, tapping for mana, a state, enterin
 
   test.each([
     [
-      'Whenever one or more creatures you control leave the battlefield, you gain 1 life.',
+      'Whenever one or more creatures you control are dealt damage, you gain 1 life.',
       'enchantment',
     ],
     ['Whenever one or more creatures deal combat damage to a player, draw a card.', 'enchantment'],
