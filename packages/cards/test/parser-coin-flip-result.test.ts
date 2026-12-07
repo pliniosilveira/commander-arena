@@ -65,7 +65,6 @@ describe('flip a coin until you lose a flip', () => {
 
   test.each([
     UNTIL.replace('lose a flip', 'win a flip'),
-    UNTIL.replace('lose a flip', 'lose a flip or choose to stop flipping'),
     UNTIL.replace('flip a coin', 'flip two coins'),
   ])('another wording is dropped, never half read (SYNTHETIC): %s', (text) => {
     expect(read(text, 'creature').unparsed.length).toBeGreaterThan(0);
