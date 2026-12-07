@@ -29,7 +29,7 @@ const curse = singleFaceCard({
       trigger: { kind: 'step', step: 'upkeep', whose: 'enchantedPlayer' },
       effect: {
         kind: 'revealUntil',
-        filter: { types: ['creature'], card: true },
+        filter: { types: ['creature'] },
         from: { kind: 'triggerPlayer' },
         put: 'battlefield',
         rest: 'graveyard',
