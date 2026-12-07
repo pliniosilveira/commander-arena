@@ -288,8 +288,8 @@ describe('leaving the battlefield (CR 603.6c, 603.10a)', () => {
     ['When ~ leaves the battlefield and dies, you gain 1 life.', 'and dies, you gain 1 life.'],
     ['When ~ leaves your graveyard, you gain 1 life.', 'leaves your graveyard, you gain 1 life.'],
     [
-      'Whenever one or more creatures you control leave the battlefield, you gain 1 life.',
-      'Whenever one or more creatures you control leave the battlefield, you gain 1 life.',
+      'Whenever one or more creatures you control are dealt damage, you gain 1 life.',
+      'Whenever one or more creatures you control are dealt damage, you gain 1 life.',
     ],
   ])('%s stays unread', (text, stoppedAt) => {
     expect(dropped(text, 'creature')).toMatchObject({ reason: 'unrecognised', stoppedAt });
