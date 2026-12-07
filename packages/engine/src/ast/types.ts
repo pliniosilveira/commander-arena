@@ -3146,6 +3146,12 @@ export interface ChooseSelector {
    */
   readonly minCardTypes?: number;
   /**
+   * "Return any number of permanent cards with different names from your graveyard to the battlefield" (Eerie Ultimatum, CR 201.2b, 608.2d): no two of the cards chosen have the same name
+   * (the names the cards have in the graveyard). The player chooses none or any number of the candidates (`count` is left out) and the cards chosen move together. Only with `anyNumber` and
+   * `optional`, for a `moveToZone` of cards chosen from the graveyard; not with `minCardTypes`.
+   */
+  readonly differentNames?: true;
+  /**
    * "Look at defending player's hand. You may put a creature card from it onto the battlefield" (CR 608.2d, 400.1, 402.3): the candidates are the matching cards in the hand of the
    * player this selector names (one player), not in the hand of the chooser; the chooser still makes the choice. Only for `moveToZone` onto the battlefield, with `filter.zone` `hand`,
    * and no `fromMoved` or `alsoGraveyard`. The chooser sees only the cards they can choose (`docs/ROADMAP.md`).

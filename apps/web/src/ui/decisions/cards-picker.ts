@@ -31,7 +31,10 @@ import { togglePermanent } from './permanents';
 
 type Range = Pick<ChooseCardsDecision, 'min' | 'max'> &
   Partial<
-    Pick<ChooseCardsDecision, 'orSingle' | 'shareLandType' | 'minCardTypes' | 'totalManaValue'>
+    Pick<
+      ChooseCardsDecision,
+      'orSingle' | 'shareLandType' | 'minCardTypes' | 'totalManaValue' | 'distinctNames'
+    >
   >;
 
 /**
@@ -69,6 +72,13 @@ export function foundReady(chosen: readonly ObjectId[], decision: Range): boolea
   if (decision.minCardTypes !== undefined && !coversCardTypes(chosen, decision.minCardTypes)) {
     return false;
   }
+  // CR 201.2b: "any number of cards with different names": no two cards picked share a name, which the engine would refuse otherwise.
+  if (
+    decision.distinctNames !== undefined &&
+    new Set(chosen.map((id) => decision.distinctNames?.[id])).size !== chosen.length
+  ) {
+    return false;
+  }
   // CR 202.3: "any number of cards with total mana value N or less": the cards picked may not add up to more, which the engine would refuse otherwise.
   if (overTotal(chosen, decision)) return false;
   const { orSingle } = decision;
@@ -94,6 +104,9 @@ export function foundHint(chosen: readonly ObjectId[], decision: Range): string 
   }
   if (decision.minCardTypes !== undefined) {
     return `Choose cards with ${decision.minCardTypes.count} or more card types among them, or none`;
+  }
+  if (decision.distinctNames !== undefined) {
+    return 'Choose cards with different names: no two may share a name';
   }
   if (decision.orSingle !== undefined) {
     return `Choose ${plural(decision.max, 'card')}, or one card marked “${ALONE}”`;

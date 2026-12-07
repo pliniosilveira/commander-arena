@@ -2001,6 +2001,8 @@ function runEffect(
               ...(sel.minCardTypes === undefined
                 ? {}
                 : { anyNumber: true as const, minCardTypes: sel.minCardTypes }),
+              // CR 201.2b (Eerie Ultimatum): "with different names": no two of the cards chosen share a name.
+              ...(sel.differentNames === true ? { differentNames: true as const } : {}),
               ...(sel.exceptSacrificed === true
                 ? {
                     among: Object.keys(state.objects).filter(

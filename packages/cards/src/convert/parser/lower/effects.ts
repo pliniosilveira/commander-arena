@@ -114,6 +114,7 @@ import { EACH_PLAYER_CHOOSES_EXILE_LOWERINGS } from './each-player-chooses-exile
 import { EACH_RETURNS_LOWERINGS } from './each-returns';
 import { EARTHBEND_LOWERINGS } from './earthbend';
 import { EDHREC_LOWERINGS } from './edhrec';
+import { EERIE_ULTIMATUM_LOWERINGS } from './eerie-ultimatum';
 import { PUMP, SEARCH } from './effects-more';
 import { ELDRAZI_INCURSION_D_LOWERINGS } from './eldrazi-incursion-d';
 import { ELVEN_COUNCIL_LOWERINGS } from './elven-council';
@@ -3763,6 +3764,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...DANITHA_G2_LOWERINGS,
   // Death Toll deck (Winter): "you may exile any number of cards from your graveyard with four or more card types among them. If you do, put a permanent card from among them onto the battlefield".
   ...DEATH_TOLL_WINTER_LOWERINGS,
+  // Eerie Ultimatum (issue 140): "return any number of permanent cards with different names from your graveyard to the battlefield".
+  ...EERIE_ULTIMATUM_LOWERINGS,
   ...PARTY_TIME_LIBRARY_LOWERINGS,
   ...IMPULSE_EXILE_LOWERINGS,
   ...LIBRARY_LOOK_LOWERINGS,

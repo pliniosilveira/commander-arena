@@ -10,7 +10,12 @@ import type { ObjectId } from './ids';
 import { arrangementActions, orderedChoices } from './rules/arrange-choices';
 import { cardTypeCovers } from './rules/card-types-choice';
 import { defaultDivision } from './rules/combat-flow';
-import { crewChoices, distinctNameChoices, keepChoices } from './rules/crew-choices';
+import {
+  crewChoices,
+  distinctNameChoices,
+  distinctNameSets,
+  keepChoices,
+} from './rules/crew-choices';
 import { enumerateParties } from './rules/party';
 import { distinctAssignments } from './rules/sacrifice-groups';
 import { sharesLandType } from './rules/share-type';
@@ -350,6 +355,13 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
             kind: 'chooseCards' as const,
             objects,
           })),
+          { kind: 'concede' },
+        ];
+      }
+      // CR 201.2b (Eerie Ultimatum): "any number of cards with different names": nothing, the largest legal choice and each card alone; any other legal set is accepted all the same.
+      if (d.distinctNames !== undefined) {
+        return [
+          ...distinctNameSets(d).map((objects) => ({ kind: 'chooseCards' as const, objects })),
           { kind: 'concede' },
         ];
       }
