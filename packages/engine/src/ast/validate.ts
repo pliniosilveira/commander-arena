@@ -2371,6 +2371,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'leavesBattlefield':
     case 'countersAdded':
     case 'lastCounterRemoved':
+    case 'countersRemoved':
     case 'tapsForMana':
     case 'exerted':
       return 'permanent';

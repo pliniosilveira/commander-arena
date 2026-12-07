@@ -299,6 +299,8 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
     // CR 107.3a, 202.3: the mana value limit is the X of the spell.
     'you may put a permanent card with mana value X or less from your hand onto the battlefield tapped',
     'you may put a creature card with mana value X or less from your hand onto the battlefield',
+    // Emergency Powers (CR 202.3): the mana value limit is a fixed number.
+    'you may put a permanent card with mana value 7 or less from your hand onto the battlefield',
     // Issue 103 (Selvala's Stampede, CR 701.38b): up to one card for each vote for an option.
     'you may put a permanent card from your hand onto the battlefield for each free vote',
     // Federation Fleet deck, group E (Unification): a card of an artifact-only subtype.
@@ -329,7 +331,8 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
     'you may put a land card from your hand or your graveyard onto the battlefield',
     'you may put a land card from your hand or graveyard into your hand',
     'you may put a land card from your hand or graveyard onto the battlefield and draw a card',
-    'you may put a permanent card with mana value 3 or less from your hand onto the battlefield',
+    'you may put a permanent card with mana value 3 or more from your hand onto the battlefield',
+    'you may put a permanent card with mana value 3 from your hand onto the battlefield',
     'you may put a permanent card with mana value x from your hand onto the battlefield',
     'you may put a permanent card with mana value x or more from your hand onto the battlefield',
     'you may put a permanent card with mana value y or less from your hand onto the battlefield',
@@ -400,6 +403,19 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
                         literal(' or less'),
                       ),
                       ([, x]): PutLimit => x,
+                    ),
+                    // Emergency Powers (CR 202.3): "with mana value 7 or less", a fixed number.
+                    map(
+                      sequence(
+                        literal(' with mana value '),
+                        spanned(pattern(/\d+/u)),
+                        literal(' or less'),
+                      ),
+                      ([, n]): PutLimit => ({
+                        kind: 'number',
+                        value: Number(n.value[0]),
+                        span: n.span,
+                      }),
                     ),
                     // Kodama of the East Tree (CR 202.3, 603.2c): "with equal or lesser mana value", the mana value of the permanent the trigger is about.
                     map(

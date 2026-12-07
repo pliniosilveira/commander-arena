@@ -849,6 +849,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
         ? `Whenever you put one or more ${kind}counters on ${what}`
         : `Whenever one or more ${kind}counters are put on ${what}`;
     }
+    case 'countersRemoved':
+      // CR 122.1: counters come off this permanent.
+      return `Whenever one or more ${trigger.counter === undefined ? '' : `${trigger.counter} `}counters are removed from this permanent`;
     case 'lastCounterRemoved':
       // CR 702.63a (Vanishing): the last counter of a kind comes off this permanent.
       return `When the last ${trigger.counter} counter is removed from this permanent`;

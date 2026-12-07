@@ -1059,6 +1059,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.play-surveiled-graveyard': asIs,
   'trigger.enters-and-upkeep': permanent((e) => `When ${e}, you gain 1 life.`),
   'trigger.remove-counter-exiled': whenever,
+  'trigger.counters-removed-self': whenever,
   'static.cast-from-top': asIs,
   'trigger.attacks-first-time': whenever,
   'condition.attacking-most-life': permanent(

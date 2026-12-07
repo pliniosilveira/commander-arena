@@ -242,6 +242,8 @@ const LEAD_CONDITIONS = [
   ...TRIGGER_SPELL_CONDITIONS,
   ...RESOLUTION_CONDITIONS,
   ...DIE_CONDITIONS,
+  // Regenerations Restored (CR 122.1, 608.2c): "Then if ~ has no time counters on it, exile it." after other instructions.
+  'condition.this-has-no-counters',
   // CR 701.30d (Hoarder's Greed): "If you win, repeat this process." after a clash.
   'condition.you-win-clash',
   // Stage P52 (D-210): "If a creature card was discarded this way, ..." after a discard.

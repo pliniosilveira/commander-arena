@@ -41,6 +41,7 @@ import { CLASH_TRIGGER_RULES } from './clash';
 import { CLASS_TRIGGER_RULES } from './class';
 import { COIN_FLIP_TRIGGER_RULES } from './coin-flip';
 import { CONTROL_TRIGGER_RULES } from './control';
+import { COUNTERS_REMOVED_TRIGGER_RULES } from './counters-removed';
 import { DAMAGE_BATCH_TRIGGER_RULES } from './damage-batch';
 import { DAMAGE_PREVENTED_TRIGGER_RULES } from './damage-prevented';
 import { DEALS_DAMAGE_TRIGGER_RULES } from './deals-damage';
@@ -1848,6 +1849,8 @@ export const TRIGGER_RULES = [
   ...ROOM_TRIGGER_RULES,
   // Watcher of Hours: "you remove a time counter from this card while it's exiled" starts like no other trigger rule reads.
   ...EXILE_COUNTER_TRIGGER_RULES,
+  // Regenerations Restored: "one or more time counters are removed from ~".
+  ...COUNTERS_REMOVED_TRIGGER_RULES,
   // "an opponent casts a spell during your turn [and when ~ dies]" starts like `trigger.cast`, which stops before the rest, so it comes before it.
   ...CAST_DURING_TURN_TRIGGER_RULES,
   // Astrologian's Planisphere: "you cast a noncreature spell and whenever you draw your third card each turn" starts like `trigger.cast`, which stops before the rest.

@@ -1237,6 +1237,8 @@ const SELF_EVENTS: ReadonlySet<string> = new Set([
   'becomesUntapped',
   // Issue 345 (CR 122.6): counters are put on a permanent on the battlefield, so "it" is still the permanent (Claim the Kingdom: "sacrifice it").
   'countersAdded',
+  // CR 122.1: counters were taken off a permanent on the battlefield (Regenerations Restored: "exile it").
+  'countersTakenOff',
   // CR 701.37: the permanent has just become monstrous, and is on the battlefield.
   'becomesMonstrous',
   // CR 701.44a: the permanent has just explored and is still the object "it" names (it may have left; the engine reads it as it was).

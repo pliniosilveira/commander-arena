@@ -72,6 +72,15 @@ export function checkAngelsTrigger(t: Trigger, path: string, out: AstIssue[]): b
         issue(out, `${path}.counter`, 'counter name must be non-empty');
       }
       return true;
+    case 'countersRemoved':
+      // CR 122.1: the permanent the ability belongs to, and optionally the kind of counter.
+      if ((t.what as { kind?: unknown } | null)?.kind !== 'this') {
+        issue(out, `${path}.what`, 'countersRemoved names this permanent');
+      }
+      if (t.counter !== undefined && (typeof t.counter !== 'string' || t.counter === '')) {
+        issue(out, `${path}.counter`, 'counter name must be non-empty when present');
+      }
+      return true;
     case 'countersAdded':
       checkCountersAddedSubject(t, path, out);
       if (t.counter !== undefined && (typeof t.counter !== 'string' || t.counter === '')) {

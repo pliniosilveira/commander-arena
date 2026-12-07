@@ -331,6 +331,18 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ? failure(t, blocked)
         : ok({ kind: 'removesCounterWhileExiled', counter: t.counter });
     }
+    case 'countersTakenOff': {
+      // "Whenever one or more time counters are removed from ~" (Regenerations Restored, CR 122.1, 603.2): counters come off the permanent itself.
+      if (t.subject?.det !== 'self') return failure(t);
+      const blocked = missingFeatures(['trigger:countersRemoved']);
+      return blocked.length > 0
+        ? failure(t, blocked)
+        : ok({
+            kind: 'countersRemoved',
+            what: { kind: 'this' },
+            ...(t.counter === undefined ? {} : { counter: t.counter }),
+          });
+    }
     case 'milled': {
       // "Whenever a player mills one or more creature cards" (Zellix, CR 701.17a, 603.2c): the player is relative to the controller; a kind of card filters the cards milled.
       const who = whoOf(t.actor);
@@ -2810,6 +2822,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:dealtDamageToPlayer',
   'trigger:damageToPlayerPrevented',
   'trigger:countersAdded',
+  'trigger:countersRemoved',
   'trigger:attackBatch',
   'trigger:unblockedAttackBatch',
   'trigger:playerAttacksOpponent',

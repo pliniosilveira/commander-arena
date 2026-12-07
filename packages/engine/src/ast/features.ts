@@ -893,6 +893,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'countersAdded',
     // CR 702.63a (Vanishing): "When the last time counter is removed from this permanent".
     'lastCounterRemoved',
+    // CR 122.1, 603.2: "Whenever one or more time counters are removed from this enchantment".
+    'countersRemoved',
     'attackBatch',
     // CR 509.1h: "Whenever one or more creatures an opponent controls attack you and aren't blocked".
     'unblockedAttackBatch',
@@ -4622,6 +4624,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   lifeLost: true,
   countersAdded: true,
   lastCounterRemoved: true,
+  countersRemoved: true,
   attackBatch: true,
   unblockedAttackBatch: true,
   playerAttacksOpponent: true,
