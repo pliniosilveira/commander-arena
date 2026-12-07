@@ -14,7 +14,7 @@ import {
   satisfy,
   sequence,
 } from '../../combinators';
-import type { IrAbility, IrAmount, IrClause, IrNoun, IrToken } from '../../ir/types';
+import type { IrAbility, IrAmount, IrClause, IrCost, IrNoun, IrToken } from '../../ir/types';
 import { CREATURE_TYPES } from '../noun/creature-types';
 import { permanentPhrase, withoutZone } from '../noun/phrases';
 import { defineRule, family, spanned } from '../registry';
@@ -47,6 +47,8 @@ export const REPLACEMENT_WOULD_DIE = defineRule<IrAbility>({
     'If a nontoken creature an opponent controls would die, instead exile that card and create two 2/2 black Zombie creature tokens.',
     // The Darkness Crystal (CR 614.1a, 119.1): the controller of the permanent gains life as the creature is exiled.
     'If a nontoken creature an opponent controls would die, instead exile it and you gain 2 life.',
+    // Valentin, Dean of the Vein (CR 603.12): the reflexive offer to pay for a token.
+    'If a nontoken creature an opponent controls would die, exile it instead. When you do, you may pay {2}. If you do, create a 1/1 black and green Pest creature token with "When ~ dies, you gain 1 life."',
   ],
   rejects: [
     'If a nontoken creature an opponent controls would die, instead exile that card and create a 2/2 black Zombie creature token',
@@ -64,6 +66,10 @@ export const REPLACEMENT_WOULD_DIE = defineRule<IrAbility>({
     'If a nontoken creature an opponent controls would die, instead exile it and you gain life.',
     'If a nontoken creature an opponent controls would die, instead exile it and target player gains 2 life.',
     'If a nontoken creature an opponent controls would die, instead exile it and you gain 2 life',
+    'If a nontoken creature an opponent controls would die, exile it instead. When you do, you may pay {2}.',
+    'If a nontoken creature an opponent controls would die, exile it instead. When you do, you may pay {2}. If you do, draw a card.',
+    'If a nontoken creature an opponent controls would die, exile it instead. When you do, you may pay {X}. If you do, create a 1/1 white Spirit creature token.',
+    'If a nontoken creature an opponent controls would die, exile it instead. If you do, you may pay {2}. If you do, create a 1/1 white Spirit creature token.',
   ],
   parse: (ctx, pos) => {
     const id = 'replacement.would-die';
@@ -83,6 +89,40 @@ export const REPLACEMENT_WOULD_DIE = defineRule<IrAbility>({
           (filter.subtypes ?? []).length > 0 &&
           (filter.subtypes ?? []).every((t) => CREATURE_TYPES.has(t))));
     if (!creature) return fail(ctx, pos);
+    // Valentin, Dean of the Vein (CR 603.12, 614.1a): "exile it instead. When you do, you may pay {2}. If you do, create a 1/1 ... token ...": the reflexive offer after the replacement.
+    const offered = sequence(
+      literal('exile it instead. When you do, you may pay '),
+      spanned(family<IrCost>('cost', { only: ['cost.mana'] })),
+      literal('. If you do, create '),
+      family<IrToken>('token', { only: ['token.predefined', 'token.custom'] }),
+    )(ctx, head.pos);
+    if (offered.ok) {
+      const [, cost, , token] = offered.value;
+      const offeredSpan = { start: pos, end: offered.pos };
+      const nounHere: IrNoun = {
+        kind: 'noun',
+        det: 'a',
+        filter,
+        upTo: false,
+        plural: false,
+        other: false,
+        span: nounSpan,
+        rule: id,
+      };
+      const clause: IrClause = {
+        kind: 'clause',
+        verb: 'wouldDie',
+        args: {
+          objects: nounHere,
+          mayPayCost: { kind: 'costList', costs: [cost.value], span: cost.span, rule: id },
+          mayPayToken: token,
+        },
+        optional: false,
+        span: offeredSpan,
+        rule: id,
+      };
+      return { ok: true, value: replacement(id, offeredSpan, clause), pos: offered.pos };
+    }
     const tail = sequence(
       choice<IrToken | IrAmount | null>(
         map(
@@ -188,7 +228,51 @@ export const REPLACEMENT_EXILE_INSTEAD_OF_OPPONENT_GRAVEYARD = defineRule<IrAbil
   },
 });
 
+/**
+ * `replacement.self-exile-instead-of-graveyard`: "If ~ would be put into a graveyard from anywhere, exile it instead." (Dennick, Pious Apparition; CR 614.1a: "instead" replaces the event;
+ * CR 614.6: a replacement effect of the permanent itself). The engine's `exileSelfInsteadOfGraveyard`. Not read: another object ("a creature", "a card"), another zone than "anywhere", another
+ * result than exile, "that card", more words after it.
+ */
+export const REPLACEMENT_SELF_EXILE_INSTEAD_OF_GRAVEYARD = defineRule<IrAbility>({
+  id: 'replacement.self-exile-instead-of-graveyard',
+  family: 'replacement',
+  leading: ['if'],
+  cites: ['CR 614.1a (Replacement Effects)', 'CR 614.6 (Replacement Effects)'],
+  examples: [
+    'If ~ would be put into a graveyard from anywhere, exile it instead.',
+    'if ~ would be put into a graveyard from anywhere, exile it instead.',
+  ],
+  rejects: [
+    'If ~ would be put into a graveyard from anywhere, exile it instead',
+    'If ~ would be put into a graveyard from the battlefield, exile it instead.',
+    'If ~ would be put into a graveyard from anywhere, exile that card instead.',
+    'If ~ would be put into a graveyard from anywhere, put it on the bottom of its owner’s library instead.',
+    'If a creature would be put into a graveyard from anywhere, exile it instead.',
+    'If ~ would be put into a graveyard from anywhere, exile it instead and draw a card.',
+    'If ~ would be put into your graveyard from anywhere, exile it instead.',
+    'If ~ would die, exile it instead.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'replacement.self-exile-instead-of-graveyard';
+    const r = spanned(
+      pattern(/if ~ would be put into a graveyard from anywhere, exile it instead\./iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = r.value.span;
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'wouldExileSelfInsteadOfGraveyard',
+      args: {},
+      optional: false,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: r.pos };
+  },
+});
+
 export const DIE_REPLACEMENT_RULES = [
   REPLACEMENT_WOULD_DIE,
   REPLACEMENT_EXILE_INSTEAD_OF_OPPONENT_GRAVEYARD,
+  REPLACEMENT_SELF_EXILE_INSTEAD_OF_GRAVEYARD,
 ];

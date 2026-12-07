@@ -1662,6 +1662,8 @@ export interface IrZoneSpec extends IrNode {
   readonly tapped?: boolean;
   /** "to the battlefield face up or face down" (Deathmist Raptor, CR 708.2a, 708.3): the controller chooses as the effect resolves whether the card enters face up or face down. */
   readonly faceChoice?: true;
+  /** "return this card to the battlefield transformed" (Journey to Eternity, CR 712.14a): the card enters with its back face up (`moveToZone.transformed`). */
+  readonly transformed?: true;
   /** "return it to the battlefield face down under your control" (Ashcloud Phoenix, CR 708.2a, 708.3): the card enters face down, as a morph does (`faceDownAs` `morph`). */
   readonly faceDown?: true;
   /** "onto the battlefield tapped and attacking" (stage P34, D-152, CR 508.4): the permanent enters attacking, never declared as an attacker. */
@@ -3034,6 +3036,11 @@ export type IrStaticEffect =
    * subject is `~`.
    */
   | { readonly kind: 'keepsDamage' }
+  /**
+   * "Cards in graveyards can't be the targets of spells or abilities." (Dennick, Pious Apprentice; CR 115.1, 604.1): no card in any graveyard can be targeted while the permanent has the
+   * ability. The subject is a placeholder (`~`); the engine's `graveyardCardsCantBeTargeted`.
+   */
+  | { readonly kind: 'graveyardCardsCantBeTargeted' }
   /**
    * "The "legend rule" doesn't apply to Slivers you control." (issue 133, CR 704.5j, 604.1): the permanents of the controller the subject names (a noun with `det: 'each'` and the
    * controller `you`) are not subject to the legend rule while the permanent has the ability.

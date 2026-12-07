@@ -1129,6 +1129,19 @@ const TO_THE_BATTLEFIELD_FACE_DOWN: Parser<IrZoneSpec> = map(
     }),
 );
 
+/**
+ * " to the battlefield transformed", then the control when the text says it (CR 712.14a; rules text unchecked, Journey to Eternity): the card enters with its back face up.
+ * Only the card of the ability itself reads it (`RETURN_THIS_CARD`).
+ */
+const TO_THE_BATTLEFIELD_TRANSFORMED: Parser<IrZoneSpec> = map(
+  spanned(sequence(literal(' to the battlefield transformed'), optional(UNDER_CONTROL, null))),
+  ({ value: [, whose], span }) =>
+    zone('effect.return', span, 'battlefield', {
+      transformed: true,
+      ...(whose === null ? {} : { whose }),
+    }),
+);
+
 /** "Return it to the battlefield face down under your control" (Ashcloud Phoenix): the card a creature became, entering face down. */
 const RETURN_IT_FACE_DOWN: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec }> = quiet(
   map(
@@ -1227,6 +1240,15 @@ const RETURN_THIS_CARD: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec }>
         literal('return '),
         operands(['noun.this-card'], 'effect.return'),
         satisfy(TO_THE_BATTLEFIELD, (z) => z.whose !== undefined),
+      ),
+      ([, objects, to]) => ({ objects, to }),
+    ),
+    // Journey to Eternity (CR 712.14a): "then return this card to the battlefield transformed under your control".
+    map(
+      sequence(
+        literal('return '),
+        operands(['noun.this-card'], 'effect.return'),
+        TO_THE_BATTLEFIELD_TRANSFORMED,
       ),
       ([, objects, to]) => ({ objects, to }),
     ),
@@ -1457,6 +1479,9 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     "return this card to its owner's hand",
     // Princess Yue: the card a dying creature became, back onto the battlefield.
     'return this card to the battlefield tapped under your control',
+    // Journey to Eternity (CR 712.14a): the card of the Aura, back with its back face up.
+    'return this card to the battlefield transformed under your control',
+    'return this card to the battlefield transformed',
     // D-362 (Victimize): the cards an earlier sentence chose as targets.
     'return the chosen cards to the battlefield',
     'return the chosen cards to the battlefield tapped',
@@ -1541,6 +1566,9 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     "return it from an opponent's graveyard to the battlefield",
     'return it to the battlefield face up under your control',
     'return target creature card from your graveyard to the battlefield face down',
+    'return it to the battlefield transformed under your control',
+    'return this card to the battlefield transformed tapped',
+    'return this card to the battlefield transformed under their control',
   ],
   parse: single(
     'effect.return',

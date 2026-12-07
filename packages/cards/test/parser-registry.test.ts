@@ -242,6 +242,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.madness-life': asIs,
   'keyword.miracle': asIs,
   'keyword.harmonize': asIs,
+  'keyword.disturb': asIs,
   'keyword.foretell': asIs,
   // Morph (CR 702.37) is a line of its own.
   'keyword.morph': asIs,
@@ -771,6 +772,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cast-from-graveyard': asIs,
   'replacement.would-die': asIs,
   'replacement.exile-instead-of-opponent-graveyard': asIs,
+  'replacement.self-exile-instead-of-graveyard': asIs,
   // Stage P30 (D-135, D-136): the recursion slice. "Gift a card" is a line of its own; the conditions begin a sentence or follow the
   // trigger; "enters untapped" and "dies or is put into exile" are triggers; the reduction of a cost ends an activated ability.
   'keyword.gift': asIs,
@@ -1291,6 +1293,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.spells-cant-be-countered': asIs,
   // Stage P43 (D-193): the damage that stays and the redirection of Ancient Adamantoise, lines of their own.
   'static.keeps-damage': asIs,
+  'static.graveyard-cards-cant-be-targeted': asIs,
   // Stage P39 (D-184): the mana spent to cast a spell. The trigger follows "When"; the amount follows a quantity of counters.
   'trigger.cast-self': permanent((e) => `When ${e}, you gain 1 life.`),
   // Gluttonous Hellkite: the sentence after the sacrifice of the cast trigger that it counts.
@@ -1904,6 +1907,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Mind Flayarrrs deck, group 8 (Nihilith): "a card is put into an opponent's graveyard from anywhere", and its intervening "if this card is suspended".
   'trigger.put-into-opponent-graveyard': whenever,
   'trigger.put-into-any-graveyard': whenever,
+  'trigger.put-into-any-graveyard-batch': whenever,
   'trigger.this-exploits': whenever,
   'condition.this-suspended': permanent(
     (e) =>

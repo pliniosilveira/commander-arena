@@ -164,6 +164,7 @@ export function isNamedAlternative(
     alternative === 'freerunning' ||
     alternative === 'escape' ||
     alternative === 'harmonize' ||
+    alternative === 'disturb' ||
     alternative === 'madness' ||
     alternative === 'miracle' ||
     alternative === 'foretell' ||
@@ -190,6 +191,12 @@ export function alternativeOfStack(
   if (stack?.lifeForMana === true) return 'lifeForMana';
   if (stack?.energyGrant !== undefined) return 'energyGrant';
   return stack?.alt;
+}
+
+/** The front face of the card behind a spell object, or null (CR 702.146a: the disturb cost is printed there). */
+function frontFaceOfSpell(state: GameState, spell: GameObject): CardFace | null {
+  const card = printedCard(spell);
+  return card === null ? null : (definitionOf(state, card).faces[0] ?? null);
 }
 
 /** The face of a spell object, or null. */
@@ -453,7 +460,11 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
         : isNamedAlternative(alternative)
           ? ((alternative === 'madness'
               ? madnessCostOfFace(face)
-              : namedAlternativeCostOf(face, alternative)) ??
+              : namedAlternativeCostOf(
+                  // CR 702.146a (Disturb): the cost is printed on the front face of the card; the spell is its back face.
+                  alternative === 'disturb' ? frontFaceOfSpell(state, spell) : face,
+                  alternative,
+                )) ??
             // CR 702.74a, 118.9: the evoke cost a static ability gave the spell as it was cast (rules/alt-cost-grant.ts).
             (alternative === 'evoke'
               ? (grantedEvokeOf(state, seat, spell, zone)?.cost ?? null)

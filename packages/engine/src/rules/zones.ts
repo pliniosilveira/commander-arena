@@ -505,6 +505,11 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     to = 'exile';
     toSeat = null;
   }
+  // CR 702.146a (Disturb; rules text unchecked): "If a spell cast using its disturb ability would be put into a graveyard from the stack, exile it instead": it still enters the battlefield.
+  if (old.zone === 'stack' && old.stack?.alt === 'disturb' && to === 'graveyard') {
+    to = 'exile';
+    toSeat = null;
+  }
   // CR 614.1a, 614.6 (D-352): "If that spell would be put into a graveyard, exile it instead": a spell an effect let be cast with that rider goes to exile, not to a
   // graveyard, whatever puts it there (resolving, being countered, fizzling). It belongs to the spell, not to an ability of the card (CR 614.6), so it holds
   // whatever the card says; it comes before the commander replacement below, whose zones (hand, library) it does not touch.
@@ -547,6 +552,18 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   // CR 122.1h (D-230): "If this permanent would be put into a graveyard from the battlefield, exile it instead": the replacement effect that one or more
   // finality counters create (Excava, the Risen Past). It belongs to the object, not to an ability, so it holds when the permanent lost its abilities.
   if (old.zone === 'battlefield' && to === 'graveyard' && (old.counters.finality ?? 0) > 0) {
+    to = 'exile';
+    toSeat = null;
+  }
+  // CR 614.1a, 614.6 (Dennick, Pious Apparition): "If ~ would be put into a graveyard from anywhere, exile it instead": the permanent's own replacement, read from its abilities as it is.
+  if (
+    old.zone === 'battlefield' &&
+    to === 'graveyard' &&
+    old.card !== null &&
+    derive(state, old).abilities.some(
+      (a) => a.kind === 'replacement' && a.replacement.kind === 'exileSelfInsteadOfGraveyard',
+    )
+  ) {
     to = 'exile';
     toSeat = null;
   }
@@ -1699,6 +1716,33 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       next = gained.state;
       events.push(...gained.events);
     }
+  }
+  // CR 603.12, 614.1a (Valentin, Dean of the Vein): "exile it instead. When you do, you may pay {2}. If you do, create a token": a reflexive ability of the permanent with the replacement,
+  // for its controller, goes on the stack the next time a player would receive priority; its effect is that controller's offer.
+  if (dieInstead?.alsoMayPay !== undefined) {
+    const paid = dieInstead.alsoMayPay;
+    next = {
+      ...next,
+      pendingTriggers: [
+        ...next.pendingTriggers,
+        {
+          source: dieInstead.source,
+          controller: dieInstead.controller,
+          abilityIndex: -1,
+          ability: {
+            kind: 'triggered',
+            // The step is only a placeholder: a reflexive ability is put on the stack as it is, never matched against an event (`rules/may-effects.ts`).
+            trigger: { kind: 'step', step: 'endStep', whose: 'you' },
+            effect: {
+              kind: 'mayPay',
+              cost: paid.cost,
+              effect: { kind: 'createToken', token: paid.token, count: paid.count },
+            },
+          },
+          subject: null,
+        },
+      ],
+    };
   }
   // CR 607.2a: the permanent with the replacement remembers the card it exiled ("exiled with ~"), when another ability of it reads that link.
   if (dieInstead?.linkExiled === true && to === 'exile') {

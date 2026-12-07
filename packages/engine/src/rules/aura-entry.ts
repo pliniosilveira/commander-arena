@@ -48,7 +48,8 @@ export function withAuraEntries(
   hostTypes?: readonly CardType[],
 ): Instruction[] {
   return moves.map((m) =>
-    m.kind === 'move' && isAuraEntering(state, m.object)
+    // CR 712.14a: a card that enters transformed enters as its back face, which is no Aura: it chooses nothing.
+    m.kind === 'move' && (m.face === undefined || m.face === 0) && isAuraEntering(state, m.object)
       ? {
           kind: 'auraEntry' as const,
           object: m.object,
