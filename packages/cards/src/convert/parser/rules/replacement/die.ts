@@ -188,7 +188,55 @@ export const REPLACEMENT_EXILE_INSTEAD_OF_OPPONENT_GRAVEYARD = defineRule<IrAbil
   },
 });
 
+/**
+ * `replacement.exile-instead-of-own-graveyard`: "If ~ would be put into a graveyard from anywhere, exile it instead." (issue 839, Luminous Phantom; CR 614.1a, 614.6, 400.3): the
+ * replacement effect of the object itself, for the card going to a graveyard from any zone. The engine's `exileInsteadOfGraveyard`. Not read: another object ("a creature", "a card"), a
+ * zone other than anywhere, "instead exile it" with a counter or another clause, a missing end.
+ */
+export const REPLACEMENT_EXILE_INSTEAD_OF_OWN_GRAVEYARD = defineRule<IrAbility>({
+  id: 'replacement.exile-instead-of-own-graveyard',
+  family: 'replacement',
+  leading: ['if'],
+  cites: [
+    'CR 614.1a (Replacement Effects)',
+    'CR 614.6 (Replacement Effects)',
+    'CR 400.3 (General)',
+  ],
+  examples: [
+    'If ~ would be put into a graveyard from anywhere, exile it instead.',
+    'If ~ would be put into a graveyard from anywhere, instead exile it.',
+  ],
+  rejects: [
+    'If ~ would be put into a graveyard from anywhere, exile it instead',
+    'If a creature would be put into a graveyard from anywhere, exile it instead.',
+    'If ~ would be put into a graveyard from the battlefield, exile it instead.',
+    'If ~ would be put into your graveyard from anywhere, exile it instead.',
+    'If ~ would be put into a graveyard from anywhere, exile it instead and draw a card.',
+    'If ~ would be put into a graveyard from anywhere, return it to your hand instead.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'replacement.exile-instead-of-own-graveyard';
+    const r = spanned(
+      pattern(
+        /if ~ would be put into a graveyard from anywhere, (?:exile it instead|instead exile it)\./iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = r.value.span;
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'wouldExileSelfInsteadOfGraveyard',
+      args: {},
+      optional: false,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: r.pos };
+  },
+});
+
 export const DIE_REPLACEMENT_RULES = [
   REPLACEMENT_WOULD_DIE,
   REPLACEMENT_EXILE_INSTEAD_OF_OPPONENT_GRAVEYARD,
+  REPLACEMENT_EXILE_INSTEAD_OF_OWN_GRAVEYARD,
 ];

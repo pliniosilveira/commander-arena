@@ -275,6 +275,41 @@ export const KEYWORD_HARMONIZE = defineRule<readonly IrKeyword[]>({
 });
 
 /**
+ * `keyword.disturb`: "Disturb {1}{W}" (CR 702.146a: "You may cast this card transformed from your graveyard by paying [cost] rather than paying its mana cost"; Lunarch Veteran // Luminous
+ * Phantom, issue 839; the rules text was not available to check the number). The line is the cost and nothing else: the cast from the graveyard with the back face up and the transformed
+ * permanent that results are the engine's (`rules/legality.ts`, the alternative cost `disturb`), and the exile of a spell or permanent that would go to a graveyard is the replacement
+ * text of the back face. The cost is a plain mana cost without {X}; a hybrid symbol, a non-mana cost or any other word with it is not read. The reminder text in parentheses is dropped before
+ * the line is read.
+ */
+export const KEYWORD_DISTURB = defineRule<readonly IrKeyword[]>({
+  id: 'keyword.disturb',
+  family: 'keyword',
+  leading: ['disturb'],
+  cites: [
+    'CR 702.146a (Disturb)',
+    'CR 118.9 (Alternative Costs)',
+    'CR 712.11 (Double-Faced Cards)',
+    'CR 601.2b (Casting Spells)',
+  ],
+  examples: ['Disturb {1}{W}', 'Disturb {2}{U}{U}', 'Disturb {3}{R}', 'disturb {B}'],
+  rejects: [
+    'Disturb',
+    'Disturb {W/U}',
+    'Disturb {X}{W}',
+    'Disturb {G/P}',
+    'Disturb—Pay 2 life.',
+    'Disturb {1}{W}.',
+    'Disturb {1}{W}, disturb {W}',
+    'Disturb {1}{W}, flying',
+    'Disturb {1}{W} {1}',
+    'Disturbs {1}{W}',
+    'Disturbed {1}{W}',
+    'Flashback {1}{W}',
+  ],
+  parse: altCostKeyword('keyword.disturb', 'disturb'),
+});
+
+/**
  * `keyword.morph`: "Morph {3}{R}{R}{R}" (CR 702.37a: "You may cast this card as a 2/2 face-down creature with no text, no name, no subtypes, and no mana cost by paying {3}
  * rather than paying its mana cost"; CR 702.37e: it is turned face up for the morph cost). The cost on the line is the morph cost, what turns the permanent face up; the {3}, the
  * face-down spell and permanent and the special action are the engine's. The reminder text in parentheses is dropped before the line is read. The cost is a plain mana cost
@@ -384,4 +419,5 @@ export const LATER_KEYWORD_RULES = [
   KEYWORD_DISGUISE,
   KEYWORD_MIRACLE,
   KEYWORD_HARMONIZE,
+  KEYWORD_DISTURB,
 ];

@@ -115,7 +115,10 @@ import { canReveal, revealChoices, revealEvents, revealQuestion } from './enters
 import { withoutRun } from './enters-run';
 import { faceDownEntry } from './face-down';
 import { applyGraveyardRider } from './graveyard-play';
-import { opponentGraveyardReplacement } from './graveyard-replacement';
+import {
+  exilesItselfInsteadOfGraveyard,
+  opponentGraveyardReplacement,
+} from './graveyard-replacement';
 import { timesKickedOf } from './kicks';
 import { isRoomDefinition } from './layouts';
 import { gainLife } from './life-gain';
@@ -547,6 +550,12 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   // CR 122.1h (D-230): "If this permanent would be put into a graveyard from the battlefield, exile it instead": the replacement effect that one or more
   // finality counters create (Excava, the Risen Past). It belongs to the object, not to an ability, so it holds when the permanent lost its abilities.
   if (old.zone === 'battlefield' && to === 'graveyard' && (old.counters.finality ?? 0) > 0) {
+    to = 'exile';
+    toSeat = null;
+  }
+  // CR 614.1a, 614.6 (Luminous Phantom): "If ~ would be put into a graveyard from anywhere, exile it instead": the replacement effect of the object itself, while the face it has up
+  // (the battlefield, the stack) has the ability. It comes before the die replacement and the commander replacement below, whose zones it leaves untouched or removes.
+  if (to === 'graveyard' && exilesItselfInsteadOfGraveyard(state, old)) {
     to = 'exile';
     toSeat = null;
   }

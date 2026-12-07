@@ -13,6 +13,7 @@ import {
   alternativeCastObjects,
   blitzGraveyardObjects,
   castableObjects,
+  disturbObjects,
   escapeObjects,
   flashbackObjects,
   foretellCastObjects,
@@ -107,6 +108,10 @@ export function priorityOptions(state: GameState, seat: SeatId): PriorityOption[
   // CR 702.180a (Harmonize): a card in the graveyard is cast for its harmonize cost, one option for each.
   for (const object of harmonizeObjects(state, seat)) {
     options.push({ kind: 'castSpell', object, alternative: 'harmonize' });
+  }
+  // CR 702.146a (Disturb): a transforming card in the graveyard is cast transformed for its disturb cost, one option for each.
+  for (const object of disturbObjects(state, seat)) {
+    options.push({ kind: 'castSpell', object, face: 1, alternative: 'disturb' });
   }
   // CR 702.143a (Foretell, D-128): a foretold card in exile is cast for its foretell cost, in a later turn.
   for (const object of foretellCastObjects(state, seat)) {

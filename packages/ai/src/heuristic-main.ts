@@ -113,6 +113,7 @@ function casualRemainder(
         o.alternative !== 'retrace' &&
         o.alternative !== 'jumpStart' &&
         o.alternative !== 'harmonize' &&
+        o.alternative !== 'disturb' &&
         // CR 702.152a: a card blitzed from the graveyard is the casual rules' to cast (`casual-priority.ts`); the hand casts are the heuristic's own.
         !isGraveyardBlitz(view, o)
       ),

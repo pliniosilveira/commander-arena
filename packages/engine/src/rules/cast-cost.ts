@@ -164,6 +164,7 @@ export function isNamedAlternative(
     alternative === 'freerunning' ||
     alternative === 'escape' ||
     alternative === 'harmonize' ||
+    alternative === 'disturb' ||
     alternative === 'madness' ||
     alternative === 'miracle' ||
     alternative === 'foretell' ||
@@ -444,6 +445,11 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     alternative === 'miracle' && namedAlternativeCostOf(face, 'miracle') === null
       ? (spell.stack?.miracleGrant ?? spell.miracleGrant ?? null)
       : null;
+  // CR 702.146a (Disturb): the cost is on the front face; the spell cast is the back face.
+  const costFace =
+    alternative === 'disturb' && spell.card !== null
+      ? (definitionOf(state, printedCard(spell) ?? spell.card).faces[0] ?? null)
+      : face;
   const named =
     alternative === 'escape'
       ? (escapeCost?.cost ?? null)
@@ -453,7 +459,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
         : isNamedAlternative(alternative)
           ? ((alternative === 'madness'
               ? madnessCostOfFace(face)
-              : namedAlternativeCostOf(face, alternative)) ??
+              : namedAlternativeCostOf(costFace, alternative)) ??
             // CR 702.74a, 118.9: the evoke cost a static ability gave the spell as it was cast (rules/alt-cost-grant.ts).
             (alternative === 'evoke'
               ? (grantedEvokeOf(state, seat, spell, zone)?.cost ?? null)
@@ -1146,7 +1152,10 @@ export function alternativeCostsOf(state: GameState, obj: GameObject): Alternati
     if (!isNamedAlternative(alt.kind) || alt.kind === 'madness' || alt.kind === 'miracle') continue;
     // Where each is cast from: escape from a graveyard, foretell from exile, the others from a hand or a command zone.
     const home =
-      alt.kind === 'escape' || alt.kind === 'harmonize' || alt.kind === 'sacrificeFromGraveyard'
+      alt.kind === 'escape' ||
+      alt.kind === 'harmonize' ||
+      alt.kind === 'disturb' ||
+      alt.kind === 'sacrificeFromGraveyard'
         ? 'graveyard'
         : alt.kind === 'foretell'
           ? 'exile'

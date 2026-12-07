@@ -1,5 +1,5 @@
 {
-  "parserVersion": 262,
+  "parserVersion": 263,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -724,6 +724,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "2d9a0053"
+    },
+    "0761a0e7-d443-4bab-bb15-307c83d4a6a1": {
+      "name": "Lunarch Veteran // Luminous Phantom",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "01f316fa"
     },
     "076584c8-ec58-4711-8f59-4839a4fa88ad": {
       "name": "Battle at the Helvault",
@@ -5454,6 +5462,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "8b3bb039"
+    },
+    "3efe6ac8-f92e-4108-913b-077e41c0a841": {
+      "name": "Lae'zel's Acrobatics",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "af83345c"
     },
     "3f21c1c6-7992-4036-ad3e-b599153e54fe": {
       "name": "Dredger's Insight",
@@ -22036,8 +22052,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2462,
-      "total": 2478
+      "supported": 2464,
+      "total": 2480
     }
   }
 }
