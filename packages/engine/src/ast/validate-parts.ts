@@ -6089,6 +6089,7 @@ function checkChooseMove(
     // Xenagos, the Reveler (CR 608.2d): "put any number of creature and/or land cards from among them onto the battlefield": among the cards the effect before it moved (`fromMoved`).
     (sel.anyNumber !== undefined &&
       sel.minCardTypes === undefined &&
+      sel.differentNames === undefined &&
       sel.fromMoved !== true &&
       sel.fromExileOf === undefined &&
       (sel.filter?.zone ?? 'battlefield') !== 'battlefield')
@@ -6128,6 +6129,30 @@ function checkChooseMove(
         out,
         `${path}.minCardTypes`,
         "minCardTypes goes with anyNumber and optional, with no count, for cards chosen from the graveyard (zone 'graveyard') and not from among moved cards",
+      );
+    }
+  }
+  // CR 201.2b, 608.2d (Eerie Ultimatum): "any number of permanent cards with different names from your graveyard": no two of the cards chosen share a name.
+  if (sel.differentNames !== undefined) {
+    if (
+      sel.differentNames !== true ||
+      sel.anyNumber !== true ||
+      sel.optional !== true ||
+      sel.count !== undefined ||
+      sel.filter?.zone !== 'graveyard' ||
+      sel.minCardTypes !== undefined ||
+      sel.fromMoved !== undefined ||
+      sel.fromSacrificed !== undefined ||
+      sel.fromAnyGraveyard !== undefined ||
+      sel.alsoGraveyard !== undefined ||
+      sel.eachGraveyard !== undefined ||
+      sel.chosenBy !== undefined ||
+      sel.players !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.differentNames`,
+        "differentNames is true, with anyNumber and optional, no count, for cards chosen from the controller's graveyard (zone 'graveyard') and none of minCardTypes, fromMoved, fromSacrificed, fromAnyGraveyard, alsoGraveyard, eachGraveyard, chosenBy or players",
       );
     }
   }

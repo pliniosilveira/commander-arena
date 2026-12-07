@@ -129,6 +129,7 @@ import { EACH_PLAYER_CHOOSES_RULES } from './each-player-chooses';
 import { EACH_PLAYER_CHOOSES_EXILE_RULES } from './each-player-chooses-exile';
 import { EACH_RETURNS_EFFECT_RULES } from './each-returns';
 import { EARTHBEND_RULES } from './earthbend';
+import { EERIE_ULTIMATUM_EFFECT_RULES } from './eerie-ultimatum';
 import { ELDRAZI_INCURSION_A_EFFECT_RULES } from './eldrazi-incursion-a';
 import { ELDRAZI_INCURSION_D_EFFECT_RULES } from './eldrazi-incursion-d';
 import { ELDRAZI_INCURSION_G_EFFECT_RULES } from './eldrazi-incursion-g';
@@ -1940,6 +1941,8 @@ export const EFFECT_RULES = [
   // Death Toll deck, group C: "reveal the top four cards ... put all land cards revealed this way into your hand", "look at the top three cards ... the rest into your graveyard".
   ...DEATH_TOLL_C_EFFECT_RULES,
   ...DEATH_TOLL_WINTER_EFFECT_RULES,
+  // Eerie Ultimatum (issue 140): "return any number of permanent cards with different names from your graveyard to the battlefield".
+  ...EERIE_ULTIMATUM_EFFECT_RULES,
   // Planeswalker Party deck (Chandra, Awakened Inferno): the damage and the exile of what dies, before the plain damage, which would read the first sentence and leave the rest.
   ...PLANESWALKER_PARTY_EFFECT_RULES,
   ...THEN_MAY_RETURN_EFFECT_RULES,

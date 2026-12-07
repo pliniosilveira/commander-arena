@@ -1142,6 +1142,7 @@ describe('unmatched abilities', () => {
       'effect.repeat-process-times',
       'effect.exile-graveyard-card-types',
       'effect.put-permanent-from-among-exiled',
+      'effect.return-any-number-different-names',
       'effect.damage-exile-if-dies',
       'effect.move-counter-from-self',
       'effect.draw-then-may-discard',

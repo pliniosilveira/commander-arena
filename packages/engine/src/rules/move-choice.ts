@@ -467,6 +467,17 @@ export function runChooseMove(
         ...(instruction.minCardTypes === undefined
           ? {}
           : { minCardTypes: { count: instruction.minCardTypes, types: typesOf } }),
+        // CR 201.2b (Eerie Ultimatum): "with different names": the names the answer may not repeat.
+        ...(instruction.differentNames === true
+          ? {
+              distinctNames: Object.fromEntries(
+                legal.map((id) => {
+                  const obj = state.objects[id];
+                  return [id, obj === undefined ? '' : derive(state, obj).name];
+                }),
+              ),
+            }
+          : {}),
         prompt:
           instruction.entersFaceDown === 'manifest'
             ? // CR 701.40a (Scroll of Fate): the card is put onto the battlefield face down, not revealed.
@@ -486,7 +497,9 @@ export function runChooseMove(
                   : `Choose ${
                       instruction.minCardTypes !== undefined
                         ? `any number of cards with ${instruction.minCardTypes} or more card types among them`
-                        : `${optional ? 'up to ' : ''}${max} card${max === 1 ? '' : 's'}`
+                        : instruction.differentNames === true
+                          ? 'any number of cards with different names'
+                          : `${optional ? 'up to ' : ''}${max} card${max === 1 ? '' : 's'}`
                     } ${
                       instruction.among !== undefined && zone === 'exile'
                         ? 'from among the cards exiled this way'

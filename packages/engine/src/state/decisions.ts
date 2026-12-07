@@ -727,6 +727,11 @@ export interface ChooseCardsDecision extends DecisionBase {
     readonly types: Readonly<Record<ObjectId, readonly string[]>>;
   };
   /**
+   * For a move "return any number of permanent cards with different names from your graveyard to the battlefield" (CR 201.2b, `ChooseSelector.differentNames`): the name of each card of
+   * `legal` as the engine derives it; no two cards chosen may share a name. The empty answer is always legal. Absent for every other question.
+   */
+  readonly distinctNames?: Readonly<Record<ObjectId, string>>;
+  /**
    * For `'reveal'` (D-225, CR 614.12, 701.20a: "As this land enters, you may reveal a Mountain or Plains card from your hand"): the player who accepted chooses which
    * of the cards of `legal` (all in their hand, more than one) to reveal; exactly one (`min` = `max` = 1), and `source` is the land that is entering (or the spell
    * or ability that creates it, for a token). `face` is the face of a modal double-faced land being played. Absent for every other question.
