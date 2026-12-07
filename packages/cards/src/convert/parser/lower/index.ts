@@ -38,6 +38,7 @@ import { EXILED_WITH_NEEDS } from './exiled-with';
 import type { FeatureRef } from './features';
 import { FINALE_NEEDS } from './finale';
 import { GIDEON_NEEDS } from './gideon';
+import { GRAVEYARD_UNTARGETABLE_NEEDS } from './graveyard-untargetable';
 import { KORVOLD_NEEDS } from './korvold';
 import { registerLateLowerers } from './late';
 import { LIMIT_BREAK_G1_NEEDS } from './limit-break-g1';
@@ -244,6 +245,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     ...MELD_NEEDS,
     ...EXILED_WITH_NEEDS,
     ...ADAMANTOISE_NEEDS,
+    ...GRAVEYARD_UNTARGETABLE_NEEDS,
     ...CONDITION_NEEDS,
     ...SENTENCE_NEEDS,
     ...NEXT_CAST_NEEDS,

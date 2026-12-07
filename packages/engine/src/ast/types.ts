@@ -2709,6 +2709,7 @@ export type NamedAlternativeKind =
   | 'freerunning'
   | 'escape'
   | 'harmonize'
+  | 'disturb'
   | 'madness'
   | 'miracle'
   | 'foretell'
@@ -2769,6 +2770,9 @@ export type PermanentAlternativeKind =
  * - `harmonize`: CR 702.180a, the card is cast from its owner's graveyard by paying `cost` (mana, an {X} allowed, CR 107.3a) instead of its mana cost,
  *   and the caster may tap one untapped creature they control to reduce the total cost by that creature's power in generic mana (chosen as the cost is
  *   announced, `StackData.harmonizeTap`); the spell is exiled instead of going anywhere else as it leaves the stack. Only on an instant or a sorcery.
+ * - `disturb` (CR 702.146a, 702.146b; rules text unchecked; Dennick, Pious Apprentice): on the front face of a transforming double-faced card (layout `transform`): the card is cast from its owner's
+ *   graveyard transformed (as its back face, CR 712.11c: its back face is the spell, with that face's characteristics and mana cost, and it is cast for the `cost` (mana only, no X) of this
+ *   entry instead of the mana cost), and a spell cast this way that would be put into a graveyard from the stack is exiled instead. The permanent it becomes is the back face.
  * - `madness` (D-128, CR 702.35): the `cost` (mana only; an {X} is allowed, CR 107.3a, announced as the card is cast) is paid instead of the mana cost, but only when the
  *   card is cast as its madness trigger resolves: a card with it that would be discarded is exiled instead (a
  *   replacement the engine applies to every discard), and its owner may then cast it from exile for this cost
@@ -10316,6 +10320,12 @@ export type Replacement =
       /** The counter the card is exiled with ("with a void counter on it"). */
       readonly counter: string;
     }
+  /**
+   * "If ~ would be put into a graveyard from anywhere, exile it instead." (Dennick, Pious Apparition; CR 614.1a, 614.6): a replacement effect of the permanent itself, read as it is put into
+   * a graveyard from the battlefield (whether it dies, is sacrificed or is put there by an effect): it is exiled instead, so it never dies. It works only on the battlefield (the permanent
+   * is the only place a face with it exists, CR 614.6), is lost with "loses all abilities", and applies to the permanent alone.
+   */
+  | { readonly kind: 'exileSelfInsteadOfGraveyard' }
   | {
       readonly kind: 'wouldDie';
       readonly what: ObjectFilter;
@@ -11816,6 +11826,12 @@ export type StaticEffect =
    * as any other does (CR 704.5g); regeneration and leaving the battlefield still clear the damage.
    */
   | { readonly kind: 'keepsDamage'; readonly subject: { readonly kind: 'this' } }
+  /**
+   * "Cards in graveyards can't be the targets of spells or abilities." (Dennick, Pious Apprentice; CR 115.1, 604.1): while a permanent with this static ability is on the battlefield, no
+   * card in any graveyard can be chosen as a target of any spell or ability, whoever controls it (targets already chosen stay, and an ability that needs one has none to choose). It
+   * restricts targeting only: an effect that does not target a card of a graveyard (a "return all", a search, a mill) is not affected.
+   */
+  | { readonly kind: 'graveyardCardsCantBeTargeted' }
   /**
    * "You may cast creature spells with power 4 or greater from the top of your library. If you cast a creature spell this way, it gains haste until
    * end of turn." (CR 601.3, 601.2a, 702.10, D-151): while the permanent has the ability, its controller may cast the top card of their library if it

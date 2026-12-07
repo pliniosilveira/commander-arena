@@ -3035,6 +3035,11 @@ export type IrStaticEffect =
    */
   | { readonly kind: 'keepsDamage' }
   /**
+   * "Cards in graveyards can't be the targets of spells or abilities." (Dennick, Pious Apprentice; CR 115.1, 604.1): no card in any graveyard can be targeted while the permanent has the
+   * ability. The subject is a placeholder (`~`); the engine's `graveyardCardsCantBeTargeted`.
+   */
+  | { readonly kind: 'graveyardCardsCantBeTargeted' }
+  /**
    * "The "legend rule" doesn't apply to Slivers you control." (issue 133, CR 704.5j, 604.1): the permanents of the controller the subject names (a noun with `det: 'each'` and the
    * controller `you`) are not subject to the legend rule while the permanent has the ability.
    */

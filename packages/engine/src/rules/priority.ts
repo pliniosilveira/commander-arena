@@ -13,6 +13,7 @@ import {
   alternativeCastObjects,
   blitzGraveyardObjects,
   castableObjects,
+  disturbObjects,
   escapeObjects,
   flashbackObjects,
   foretellCastObjects,
@@ -103,6 +104,10 @@ export function priorityOptions(state: GameState, seat: SeatId): PriorityOption[
   // CR 702.152a (Blitz): a card in the graveyard that says it may be cast using its blitz ability is cast for its blitz cost, one option for each.
   for (const object of blitzGraveyardObjects(state, seat)) {
     options.push({ kind: 'castSpell', object, alternative: 'blitz' });
+  }
+  // CR 702.146a (Disturb): a card in the graveyard is cast as its back face for its disturb cost, one option for each.
+  for (const object of disturbObjects(state, seat)) {
+    options.push({ kind: 'castSpell', object, face: 1, alternative: 'disturb' });
   }
   // CR 702.180a (Harmonize): a card in the graveyard is cast for its harmonize cost, one option for each.
   for (const object of harmonizeObjects(state, seat)) {

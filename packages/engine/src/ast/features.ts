@@ -1216,6 +1216,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'wouldDie',
     // Issue 102 (Dauthi Voidwalker): "If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it".
     'exileInsteadOfOpponentGraveyard',
+    // Dennick, Pious Apparition (CR 614.1a): "If ~ would be put into a graveyard from anywhere, exile it instead."
+    'exileSelfInsteadOfGraveyard',
     // D-149: "If you would gain life, you gain that much life plus 1 instead", "each other Angel you control enters with an
     // additional +1/+1 counter on it".
     'lifeGainBonus',
@@ -2259,6 +2261,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'spellsCantBeCountered',
     // D-192: "Damage isn't removed from this creature during cleanup steps."
     'keepsDamage',
+    // Dennick, Pious Apprentice (CR 115.1): "Cards in graveyards can't be the targets of spells or abilities."
+    'graveyardCardsCantBeTargeted',
     // "The \"legend rule\" doesn't apply to Slivers you control." (CR 704.5j).
     'legendRuleDoesntApply',
     // "Slivers you control and nontoken creatures you control are the chosen type in addition to their other creature types." (CR 613.1d), "Each Sliver creature card in your graveyard has encore {X}" (CR 702.141a).
@@ -2483,6 +2487,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'escape',
     // CR 702.180: Harmonize.
     'harmonize',
+    // CR 702.146 (rules text unchecked): Disturb.
+    'disturb',
     // Issue 81 (CR 702.176): Impending.
     'impending',
     // CR 702.152: Blitz.
@@ -3938,6 +3944,8 @@ export const STATIC_KINDS = [
   'loyaltyActivationLimit',
   /** "Damage isn't removed from this creature during cleanup steps" (CR 514.2, D-192): the engine's `keepsDamage`. */
   'keepsDamage',
+  /** "Cards in graveyards can't be the targets of spells or abilities" (CR 115.1, Dennick, Pious Apprentice): the engine's `graveyardCardsCantBeTargeted`. */
+  'graveyardCardsCantBeTargeted',
   /** "The \"legend rule\" doesn't apply to Slivers you control" (CR 704.5j): the engine's `legendRuleDoesntApply`. */
   'legendRuleDoesntApply',
   /** "Slivers you control and nontoken creatures you control are the chosen type in addition to their other creature types" (CR 613.1d): the engine's `giveChosenCreatureType`. */
@@ -4210,6 +4218,7 @@ export const CAST_ALTERNATIVE_KINDS = [
   'freerunning',
   'escape',
   'harmonize',
+  'disturb',
   'madness',
   'miracle',
   'foretell',
@@ -4921,6 +4930,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   asEntersRollDice: true,
   wouldDie: true,
   exileInsteadOfOpponentGraveyard: true,
+  exileSelfInsteadOfGraveyard: true,
   lifeGainBonus: true,
   lifeGainDouble: true,
   energyGainDouble: true,

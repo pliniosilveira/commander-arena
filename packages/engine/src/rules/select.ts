@@ -46,6 +46,7 @@ import { isModified } from './modified';
 import { hasNoAbilities, hasNoManaAbilities } from './no-abilities';
 import { playerCanBeTargetedBy } from './player-protection';
 import { playerStatOf } from './player-stat';
+import { mayHaveStatic } from './printed-statics';
 import { hasProtectionFrom } from './protection';
 import { ringBearerOf } from './ring-bearer';
 import { objectOrLki } from './source-info';
@@ -846,12 +847,28 @@ export function canBeTargetedBy(
   controller: SeatId,
   source: ObjectId | null = null,
 ): boolean {
+  // CR 115.1 (Dennick, Pious Apprentice): "Cards in graveyards can't be the targets of spells or abilities": a permanent with that static ability, whoever controls it.
+  if (obj.zone === 'graveyard') return !graveyardCardsAreUntargetable(state);
   if (obj.zone !== 'battlefield') return true;
   // CR 702.16b (D-229): protection from a color: the spells and abilities of a source of that color can't target it.
   if (hasProtectionFrom(state, obj, source)) return false;
   const abilities = derive(state, obj).abilities;
   if (abilitiesHaveKeyword(abilities, 'shroud')) return false;
   return controllerOf(state, obj) === controller || !abilitiesHaveKeyword(abilities, 'hexproof');
+}
+
+/** Whether a permanent on the battlefield says that cards in graveyards can't be the targets of spells or abilities (CR 115.1, 604.1), read from the abilities it has now. */
+function graveyardCardsAreUntargetable(state: GameState): boolean {
+  return state.battlefield.some((id) => {
+    const obj = state.objects[id];
+    return (
+      obj !== undefined &&
+      mayHaveStatic(state, obj, 'graveyardCardsCantBeTargeted') &&
+      derive(state, obj).abilities.some(
+        (a) => a.kind === 'static' && a.static.kind === 'graveyardCardsCantBeTargeted',
+      )
+    );
+  });
 }
 
 /** Every legal target for one target slot, in a deterministic order (CR 115.4 for "any target"). */

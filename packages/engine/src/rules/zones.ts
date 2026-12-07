@@ -505,6 +505,11 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     to = 'exile';
     toSeat = null;
   }
+  // CR 702.146a (Disturb; rules text unchecked): "If a spell cast using its disturb ability would be put into a graveyard from the stack, exile it instead": it still enters the battlefield.
+  if (old.zone === 'stack' && old.stack?.alt === 'disturb' && to === 'graveyard') {
+    to = 'exile';
+    toSeat = null;
+  }
   // CR 614.1a, 614.6 (D-352): "If that spell would be put into a graveyard, exile it instead": a spell an effect let be cast with that rider goes to exile, not to a
   // graveyard, whatever puts it there (resolving, being countered, fizzling). It belongs to the spell, not to an ability of the card (CR 614.6), so it holds
   // whatever the card says; it comes before the commander replacement below, whose zones (hand, library) it does not touch.
@@ -547,6 +552,18 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   // CR 122.1h (D-230): "If this permanent would be put into a graveyard from the battlefield, exile it instead": the replacement effect that one or more
   // finality counters create (Excava, the Risen Past). It belongs to the object, not to an ability, so it holds when the permanent lost its abilities.
   if (old.zone === 'battlefield' && to === 'graveyard' && (old.counters.finality ?? 0) > 0) {
+    to = 'exile';
+    toSeat = null;
+  }
+  // CR 614.1a, 614.6 (Dennick, Pious Apparition): "If ~ would be put into a graveyard from anywhere, exile it instead": the permanent's own replacement, read from its abilities as it is.
+  if (
+    old.zone === 'battlefield' &&
+    to === 'graveyard' &&
+    old.card !== null &&
+    derive(state, old).abilities.some(
+      (a) => a.kind === 'replacement' && a.replacement.kind === 'exileSelfInsteadOfGraveyard',
+    )
+  ) {
     to = 'exile';
     toSeat = null;
   }

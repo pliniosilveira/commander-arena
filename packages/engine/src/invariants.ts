@@ -538,6 +538,14 @@ export function checkInvariants(state: GameState): string[] {
         );
       } else if (
         face?.alternativeCosts?.some((a) => a.kind === obj.stack?.alt) !== true &&
+        // CR 702.146a (Disturb): the cost is on the front face, the spell is the back face.
+        !(
+          obj.stack.alt === 'disturb' &&
+          obj.card !== null &&
+          state.definitions[
+            state.cards[obj.card]?.definition ?? -1
+          ]?.faces[0]?.alternativeCosts?.some((a) => a.kind === 'disturb') === true
+        ) &&
         !(obj.stack.alt === 'escape' && obj.stack.escapeGrant !== undefined) &&
         !(obj.stack.alt === 'miracle' && obj.stack.miracleGrant !== undefined) &&
         !(obj.stack.alt === 'madness' && obj.stack.madnessGrant === true) &&

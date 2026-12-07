@@ -362,6 +362,7 @@ export function castAction(
     alternative === 'flashback' ||
     alternative === 'escape' ||
     alternative === 'harmonize' ||
+    alternative === 'disturb' ||
     alternative === 'retrace' ||
     alternative === 'jumpStart' ||
     alternative === 'sacrificeFromGraveyard'

@@ -548,6 +548,8 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
         issue(out, `${path}.counter`, 'counter names a kind of counter');
       }
       break;
+    case 'exileSelfInsteadOfGraveyard':
+      break;
     case 'wouldDie':
       // D-133: the creatures that would die, what happens instead, and tokens made at the same time.
       checkFilter(r.what, `${path}.what`, out);
@@ -1034,6 +1036,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       break;
     case 'noMaximumHandSize':
     case 'beginGameOnBattlefield':
+    case 'graveyardCardsCantBeTargeted':
       break;
     case 'devotionBonus':
       // CR 700.5: a whole number of devotion, at least 1.
@@ -4268,6 +4271,17 @@ export function validateCardStructure(def: CardDefinition): AstIssue[] {
         out,
         `faces[${i}].alternativeCosts`,
         'harmonize on a face other than the front face is not supported (CR 702.180a)',
+      );
+    }
+    // CR 702.146a (Disturb): the cost is printed on the front face of a transforming double-faced card, and the engine casts that card's back face for it.
+    if (
+      face.alternativeCosts?.some((a) => a?.kind === 'disturb') &&
+      (i > 0 || def.layout !== 'transform')
+    ) {
+      issue(
+        out,
+        `faces[${i}].alternativeCosts`,
+        'disturb is on the front face of a transforming double-faced card (CR 702.146a)',
       );
     }
     if (i > 0 && face.alternativeCosts?.some((a) => a?.kind === 'miracle')) {
