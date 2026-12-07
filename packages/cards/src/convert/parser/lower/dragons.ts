@@ -200,6 +200,19 @@ export const MAY_PLAY: Lowering<IrClause, Effects> = {
         return failure(clause);
       }
     }
+    // The Omenkeel (CR 305.1, 406.3): "you may play lands from among those cards for as long as they remain exiled": only the land cards of the exiled ones get the permission.
+    const landsOnly = arg(clause, 'landsOnly');
+    if (landsOnly !== undefined) {
+      if (
+        landsOnly.kind !== 'flag' ||
+        lasts !== 'whileExiled' ||
+        look !== undefined ||
+        arg(clause, 'castOnly') !== undefined ||
+        permanentOnly !== undefined
+      ) {
+        return failure(clause);
+      }
+    }
     ctx.mayPlayLasts = lasts;
     return {
       ok: true,
@@ -208,6 +221,7 @@ export const MAY_PLAY: Lowering<IrClause, Effects> = {
           kind: 'mayPlay',
           objects: { kind: 'moved' },
           lasts,
+          ...(landsOnly?.kind === 'flag' ? { cards: { types: ['land' as const] } } : {}),
           ...(permanentOnly?.value === true
             ? { cards: { anyOf: NONLAND_PERMANENT_TYPES.map((type) => ({ types: [type] })) } }
             : {}),
