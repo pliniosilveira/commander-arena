@@ -783,6 +783,7 @@ describe('unmatched abilities', () => {
       'condition.counter-was-put-on-self-this-turn',
       'condition.its-power-less-than-self',
       'condition.it-shares-name',
+      'condition.there-are-kind-counters-on-it',
       'condition.it-has-greater-power',
       'condition.put-counters-this-way',
       'condition.didnt-draw-this-way',

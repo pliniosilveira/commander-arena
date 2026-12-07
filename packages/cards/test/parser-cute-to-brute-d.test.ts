@@ -32,6 +32,54 @@ describe('Hagra Mauling', () => {
   });
 });
 
+describe('Treasure Map', () => {
+  const text =
+    '{1}, {T}: Scry 1. Put a landmark counter on ~. Then if there are three or more landmark counters on it, remove those counters, transform ~, and create three Treasure tokens.';
+
+  test('scry, a counter, then three instructions that only a third counter allows', () => {
+    const [ability] = abilities(text, 'artifact');
+    expect(ability).toMatchObject({
+      kind: 'activated',
+      cost: [{ kind: 'mana', symbols: ['1'] }, { kind: 'tap' }],
+    });
+    const effect = (ability as { effect: { kind: string; effects: readonly unknown[] } }).effect;
+    expect(effect.effects[0]).toMatchObject({ kind: 'scry', count: 1 });
+    expect(effect.effects[1]).toMatchObject({
+      kind: 'addCounters',
+      objects: { kind: 'this' },
+      counter: 'landmark',
+      count: 1,
+    });
+    const condition = {
+      kind: 'amountIs',
+      amount: { kind: 'countersOn', of: { kind: 'this' }, counter: 'landmark' },
+      compare: { cmp: 'atLeast', value: 3 },
+    };
+    expect(effect.effects).toHaveLength(3);
+    expect(effect.effects[2]).toMatchObject({
+      kind: 'conditional',
+      condition,
+      effect: {
+        kind: 'sequence',
+        effects: [
+          { kind: 'removeCounters', objects: { kind: 'this' }, counter: 'landmark' },
+          { kind: 'transform', objects: { kind: 'this' } },
+          { kind: 'createToken', count: 3 },
+        ],
+      },
+    });
+  });
+
+  test('"it" of another permanent, one of a number below two and counters of no kind are not this rule', () => {
+    for (const bad of [
+      '{1}, {T}: Put a landmark counter on ~. Then if there are one or more landmark counters on it, transform ~.',
+      '{1}, {T}: Put a landmark counter on ~. Then if there are three landmark counters on it, transform ~.',
+    ]) {
+      expect(dropped(bad, 'artifact')).toBeDefined();
+    }
+  });
+});
+
 describe('Guardian Project', () => {
   const text =
     "Whenever a nontoken creature you control enters, if it doesn't have the same name as another creature you control or a creature card in your graveyard, draw a card.";

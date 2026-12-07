@@ -275,6 +275,8 @@ const LEAD_CONDITIONS = [
   'condition.card-types-among',
   // Prize Pig: "Then if there are three or more ribbon counters on ~, remove those counters and untap it." (CR 122.1, 608.2c).
   'condition.there-are-counters-on-self',
+  // Treasure Map: "Then if there are three or more landmark counters on it, remove those counters, transform ~, and create three Treasure tokens." (CR 122.1, 608.2c).
+  'condition.there-are-kind-counters-on-it',
   // Kes, Evolving Telepath: "Then if she has nine or more time counters on her, sacrifice her." (CR 122.1, 608.2c).
   'condition.this-counter-count',
   // Incubation Druid: "If ~ has a +1/+1 counter on it, add three mana of that type instead." (CR 122.1, 608.2c).
