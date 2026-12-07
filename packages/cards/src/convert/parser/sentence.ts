@@ -417,6 +417,8 @@ const TRAILING_UNLESS_CONDITIONS = [
   'condition.returned-land-had-nonbasic-land-type',
   // Crimson Honor Guard: "~ deals 4 damage to that player unless they control a commander." (CR 903.3d, 608.2c).
   'condition.the-player-controls-commander',
+  // Anthropological Mission (CR 122.1, 608.2c): "Then discard a card unless ~ has three or more quest counters on it." after a draw, in a trigger's body.
+  'condition.this-counter-count',
 ] as const;
 
 /**

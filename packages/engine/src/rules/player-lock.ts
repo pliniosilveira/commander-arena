@@ -57,6 +57,27 @@ export function runPlayerCantCast(
 }
 
 /**
+ * "You have no maximum hand size until your next turn" (CR 402.2, 514.1, 611.2a, 500.1): a continuous effect on the controller that ends as their next turn begins (the turn it resolves in is
+ * not counted). `maximumHandSizeOf` reads it, ordered by its timestamp with the other effects that set a maximum hand size (CR 613.7, 613.11).
+ */
+export function runNoMaxHandSizeUntilNextTurn(state: GameState, seat: SeatId): StepOutcome {
+  const [timestamp, stamped] = allocateTimestamp(state);
+  const made: ContinuousEffect = {
+    id: `ce${timestamp}`,
+    timestamp,
+    objects: [],
+    players: [seat],
+    until: {
+      kind: 'turnStart',
+      seat,
+      turnsTaken: (stamped.seats[seat]?.turnsTaken ?? 0) + 1,
+    },
+    change: { kind: 'playerNoMaxHandSize' },
+  };
+  return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, made] });
+}
+
+/**
  * "You ... gain protection from the chosen player until end of turn" (Guardian Archon, CR 702.16k): the players named have protection from the player the ability's source chose
  * secretly, read from the source as it is or as it last was (CR 113.7a). Nothing happens when it chose no player.
  */
