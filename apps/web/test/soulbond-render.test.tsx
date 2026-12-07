@@ -6,10 +6,7 @@
 import { type GameView, getView, type ObjectView } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, test, vi } from 'vitest';
-
-// The panel hovers cards through the store, which a render over no store does not have: no hover here.
-vi.mock('../src/ui/decisions/hover', () => ({ useHoverProps: () => () => ({}) }));
+import { describe, expect, test } from 'vitest';
 
 import { GameHost } from '../src/game/host';
 import { createAppStore } from '../src/store';

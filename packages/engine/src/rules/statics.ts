@@ -37,6 +37,15 @@ export function maximumHandSizeOf(state: GameState, seat: SeatId): number | null
   // The latest effect so far: its timestamp and the size it says (null: no maximum hand size).
   let latest: { readonly at: number; readonly size: number | null } | null =
     s.noMaximumHandSize === true ? { at: s.noMaximumHandSizeAt ?? 0, size: null } : null;
+  // CR 402.2, 611.2a: "You have no maximum hand size until your next turn" (`playerNoMaxHandSize`), stamped when the effect was made.
+  for (const effect of state.continuousEffects) {
+    if (effect.change.kind !== 'playerNoMaxHandSize' || !(effect.players ?? []).includes(seat)) {
+      continue;
+    }
+    if (latest === null || effect.timestamp >= latest.at) {
+      latest = { at: effect.timestamp, size: null };
+    }
+  }
   for (const id of state.battlefield) {
     const obj = getObject(state, id);
     if (controllerOf(state, obj) !== seat) continue;

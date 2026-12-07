@@ -180,6 +180,9 @@ test('the cost of attacking: the cost per target, the payment, Choose other atta
   const attackers = page.locator('[data-field-seat="0"] .board-tile.is-clickable', {
     hasText: goblin,
   });
+  // A pile opens its member list while the pointer is over it, and the list can cover the tile: the pointer is
+  // parked where the last action left it (a CI-only hang), so move it away before the first click too.
+  await page.mouse.move(0, 0);
   await attackers.nth(0).click();
   await page.mouse.move(0, 0);
   await attackers.nth(1).click();

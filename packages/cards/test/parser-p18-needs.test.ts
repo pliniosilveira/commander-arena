@@ -2,13 +2,7 @@
 // "recognised, not runnable" naming that feature, never built and never read as something else. The
 // engine lists every feature the stage needs, so the support check is replaced here by one that lacks
 // them, one at a time, and the lowering must name what it needs of the engine (D-068, D-111).
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { type FaceType, readAll, withoutFeature } from './parser-p5-helpers';
 

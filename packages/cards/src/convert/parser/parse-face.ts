@@ -11,6 +11,7 @@ import { caseLine, solvedAbility, toSolveTrigger } from './case-labels';
 import { type CompileOptions, compileLine } from './compile';
 import { unparsedAbility } from './diagnostics';
 import { linkPutWith } from './link-put-with';
+import { expandAllAbove } from './lower/do-all-above';
 import { missingFeatures } from './lower/features';
 import { finishSpell, type SpellParts } from './lower/index';
 import { atMaxSpeedAll, withoutMaxSpeedLabel } from './max-speed';
@@ -384,7 +385,21 @@ export function parseFaceText(
       unparsedAbility(faceIndex, part.index, part.text, { ...failure, recognised: [] }),
     );
   }
-  const kept = spellParts.filter((p) => !refused.includes(p)).map((p) => p.parts);
+  // "If X is 4 or more, do all of the above." (CR 608.2c): the line gets the instructions of the lines before it, or is refused as a whole.
+  const expanded = expandAllAbove(
+    spellParts.filter((p) => !refused.includes(p)).map((p) => p.parts),
+  );
+  for (const part of spellParts.filter((p) => expanded.refused.includes(p.parts))) {
+    unparsed.push(
+      unparsedAbility(faceIndex, part.index, part.text, {
+        reason: 'notRunnable' as const,
+        stoppedAt: part.text,
+        closestRule: part.ruleId,
+        recognised: [],
+      }),
+    );
+  }
+  const kept = expanded.kept;
   const finished = kept.length > 0 ? finishSpell(kept) : null;
   // The limit on X belongs to a spell that announces an X, and only when the engine runs it; otherwise the line is unread as a whole.
   const limitOk =

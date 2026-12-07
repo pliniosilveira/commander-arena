@@ -2,13 +2,7 @@
 // Restless Spire, Galazeth Prismari, Brazen Borrower, Deep Analysis and Rousing Refrain. The first line of each block is the real Oracle text of the acceptance card read through the whole
 // pipeline (with `~` for the card's own name); the other lines are near misses the grammar must not read (another comparison, another quantity of the spell, another duration, another
 // zone, a name that is not the card's own). The engine runs what is lowered in convert-grammar-engine-prismari-g2.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { read, readAll, withoutFeature } from './parser-p5-helpers';
 

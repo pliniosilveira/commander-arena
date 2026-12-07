@@ -1,12 +1,6 @@
 // The Elven Council deck (issue 17), the council cards: the lines of Plea for Power, Sail into the West, Travel Through Caradhras and Galadriel, Elven-Queen, read through the whole
 // pipeline, and the near misses the grammar must not read. The real cards are played in convert-grammar-engine-council-votes.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { readAll as readAllFace, read as readFace } from './parser-p5-helpers';
 

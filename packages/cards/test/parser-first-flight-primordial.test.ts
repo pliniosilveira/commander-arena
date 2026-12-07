@@ -2,13 +2,7 @@
 // player's graveyard without paying its mana cost. If a spell cast this way would be put into a graveyard, exile it instead." (the real ability line; the card is in the golden
 // corpus, and its whole text is played in convert-grammar-engine-first-flight-primordial.test.ts), SYNTHETIC siblings and the near misses the grammar must not read.
 // Pins: CR 115.1 and 601.2c (one slot, at most one card of each opponent), CR 608.2g and 118.9 (cast during the resolution, without paying), CR 614.1a (exile instead).
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { BLOCKED } from './blocked-features';
 import { dropped, read } from './parser-p5-helpers';

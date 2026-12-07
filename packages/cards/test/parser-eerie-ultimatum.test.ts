@@ -1,12 +1,6 @@
 // Issue 140 (20 Ways to Win): Eerie Ultimatum, read through the whole pipeline: "Return any number of permanent cards with different names from your graveyard to the battlefield." The line
 // is the real Oracle text; the near misses are what the grammar must not read. The engine runs what is lowered in convert-grammar-engine-eerie-ultimatum.test.ts (CR 608.2d, 201.2b, 110.2a).
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { DECLARED_NEEDS } from '../src/convert/parser/index';
 import { BLOCKED } from './blocked-features';

@@ -1,12 +1,6 @@
 // Reconfigure (CR 702.151a) and "As long as ~ is attached to a creature, you may play lands and cast spells from the top of your library" (The Reality Chip, CR 305.1,
 // 601.3, 401.5): the lines are read into the engine's keyword and its two conditional permissions. The lines are paraphrases of the Oracle text, not card data.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { DECLARED_NEEDS } from '../src/convert/parser/index';
 import { BLOCKED } from './blocked-features';

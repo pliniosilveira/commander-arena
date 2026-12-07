@@ -53,7 +53,7 @@ import { runBehold } from './behold';
 import { runBlight } from './blight-effect';
 import { runBolster } from './bolster';
 import { runBottomRevealed } from './bottom-revealed';
-import { makeCardCopy } from './card-copy';
+import { copyCardsAndCast } from './card-copy';
 import { changeTargetInstructions } from './change-source';
 import { runOpponentChoosesCard, startOpponentChoosesCard } from './choose-aside';
 import { runChooseEach } from './choose-each';
@@ -184,7 +184,12 @@ import { runPileSeparate, startPileSeparate } from './pile-separate';
 import { runYouCantAttackPlayers, runYouCantSacrifice } from './player-bans';
 import { runGrantCastAsThoughFlash } from './player-flash';
 import { runGrantPlayerHexproof } from './player-hexproof';
-import { runPlayerCantCast, runPlayerLock, runPlayerProtectionFromChosen } from './player-lock';
+import {
+  runNoMaxHandSizeUntilNextTurn,
+  runPlayerCantCast,
+  runPlayerLock,
+  runPlayerProtectionFromChosen,
+} from './player-lock';
 import { runGrantPlayerManaAbility } from './player-mana';
 import { runPopulate } from './populate';
 import { becomePrepared, prepareCardOf } from './prepare';
@@ -2574,34 +2579,17 @@ function runEffect(
         return card === undefined || card.zone !== 'exile' || card.card === null ? [] : [card];
       });
       if (exiled.length === 0) return done(state);
-      let withCopies = state;
-      const copies: ObjectId[] = [];
-      for (const card of exiled) {
-        if (card.card === null) continue;
-        // CR 707.12: "Copy that card three times" makes each copy separately (`times`).
-        for (let n = 0; n < (effect.times ?? 1); n += 1) {
-          const made = makeCardCopy(withCopies, card.card, res.controller);
-          withCopies = made.state;
-          copies.push(made.copy);
-        }
-      }
-      return {
-        ...done(
-          withCopies,
-          [],
-          [
-            {
-              kind: 'castFree',
-              objects: { kind: 'moved' },
-              play: false,
-              chosen: null,
-              ...(copies.length > 1 ? { remaining: 'any' as const } : {}),
-              ...(effect.cost === undefined ? {} : { payInstead: effect.cost }),
-            },
-          ],
-        ),
-        lastMoved: copies,
-      };
+      return copyCardsAndCast(
+        state,
+        exiled.flatMap((card) => (card.card === null ? [] : [card.card])),
+        effect.times ?? 1,
+        effect.cost,
+        res.controller,
+      );
+    }
+    case 'copyCardByIdAndCast': {
+      // Paradigm: the delayed ability is about the card, and its copy is made wherever the card is now (CR 707.12, 608.2g): a card that has left exile does not stop it.
+      return copyCardsAndCast(state, [effect.card], 1, undefined, res.controller);
     }
     case 'prepare': {
       let next = state;
@@ -4664,6 +4652,10 @@ function runEffect(
         patchSeat(stamped, res.controller, { noMaximumHandSize: true, noMaximumHandSizeAt: at }),
       );
     }
+
+    case 'noMaxHandSizeUntilYourNextTurn':
+      // CR 402.2, 611.2a, 500.1: no maximum hand size until the controller's next turn begins (`rules/player-lock.ts`).
+      return runNoMaxHandSizeUntilNextTurn(state, res.controller);
 
     case 'gainEnergy': {
       // CR 107.14, 122.1 (D-209): "You get {E}{E}": the player puts that many energy counters on themselves, as replacement effects change the number (`rules/energy.ts`).

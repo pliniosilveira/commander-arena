@@ -6,10 +6,7 @@
 import { getView, syntheticCard } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, test, vi } from 'vitest';
-
-// The picker hovers cards through the store, which this render does not have: no hover here.
-vi.mock('../src/ui/decisions/hover', () => ({ useHoverProps: () => () => ({}) }));
+import { describe, expect, test } from 'vitest';
 
 import { lookedCards } from '../src/game/looked-cards';
 import { CardPickerPanel } from '../src/ui/decisions/CardPickerPanel';

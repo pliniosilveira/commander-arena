@@ -3,13 +3,7 @@
 // land card, you may put it onto the battlefield under your control. Otherwise, you may cast it without paying its mana cost." (CR 603.2, 120.1, 406.3, 701.13, 305.1, 601.2).
 // The first line of each is the real Oracle text of the acceptance card of the golden corpus read through the whole pipeline; the other lines are SYNTHETIC siblings and the
 // near misses the grammar must not read. The engine runs what is lowered in convert-grammar-engine-hashaton-g9.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { DECLARED_NEEDS } from '../src/convert/parser/index';
 import { BLOCKED } from './blocked-features';

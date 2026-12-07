@@ -1,13 +1,7 @@
 // The First Flight starter Commander decks, Warden of Evos Isle: "Creature spells with flying you cast cost {1} less to cast." (the real line from the golden corpus), its
 // SYNTHETIC siblings ("without flying", other numbers, other types) and the near misses the grammar must not read. The engine runs what is lowered in
 // convert-grammar-engine-first-flight-warden.test.ts. Pins: CR 118.7a (only generic mana), CR 601.2f (the cost is determined with the spell as it is on the stack), CR 702.9a (flying).
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { read as readFace } from './parser-p5-helpers';
 

@@ -1,12 +1,6 @@
 // Counting phrases and amounts (issue 104, the Zombie deck): the lines of Corpse Augur, Rot Hulk and Prophet of the Scarab, and the near misses the grammar must not read. The real
 // lines are the Oracle text of cards of the golden corpus; the other lines are SYNTHETIC siblings. The engine runs what is lowered in convert-grammar-engine-counting.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { read, readAll, withoutFeature } from './parser-p5-helpers';
 

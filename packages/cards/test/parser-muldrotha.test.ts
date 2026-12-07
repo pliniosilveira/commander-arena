@@ -1,13 +1,7 @@
 // Muldrotha, the Gravetide ("During each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard. (If a card has multiple permanent
 // types, choose one as you play it.)"): the real line of the acceptance card of the golden corpus read through the whole pipeline, the reminder text included, and the near misses the
 // grammar must not read. The engine runs what is lowered in convert-grammar-engine-muldrotha.test.ts (CR 601.2a, 305.1, 205.2a, 604.1).
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { read, readAll, withoutFeature } from './parser-p5-helpers';
 

@@ -1,13 +1,7 @@
 // Issue 140 (20 Ways to Win): Kynaios and Tiro of Meletis, read through the whole pipeline: "At the beginning of your end step, draw a card. Each player may put a land card from their hand onto
 // the battlefield, then each opponent who didn't draws a card." The line is the real Oracle text; the near misses are what the grammar must not read. The engine runs what is lowered in
 // convert-grammar-engine-kynaios.test.ts (CR 101.4, 608.2d, 603.6a, 608.2c).
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { DECLARED_NEEDS } from '../src/convert/parser/index';
 import { BLOCKED } from './blocked-features';

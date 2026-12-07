@@ -1,12 +1,6 @@
 // Umaro, Raging Yeti: "choose one at random —" (CR 700.2) of a triggered ability, through the whole pipeline, the near misses the grammar must not read, and the feature the
 // lowering needs. The engine runs the same node in packages/engine/test/scenario-random-mode.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { read, readAll, withoutFeature } from './parser-p5-helpers';
 

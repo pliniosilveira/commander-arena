@@ -7148,6 +7148,8 @@ export const MAY_EFFECT_KINDS = [
   'addCounters',
   // Workshop Elders (CR 608.2c, 613.1d): "you may have target noncreature artifact you control become a 0/0 artifact creature. If you do, put four +1/+1 counters on it.": a permanent that became it is something done.
   'setTypes',
+  // Multiple Choice (CR 608.2d, 102.1): "you may choose a player. They return a creature they control ...": the player is what "they" reads; no "if you do" is read after it (it counts nothing done).
+  'choosePlayer',
 ];
 
 /**
@@ -8938,6 +8940,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (scope.owner !== 'ability') {
         issue(out, path, 'cumulativeUpkeep is the effect of an ability of a permanent only');
       }
+      break;
+    case 'copyCardByIdAndCast':
+      issue(
+        out,
+        path,
+        "copyCardByIdAndCast is part of the engine's Paradigm ability; a card writes the keyword",
+      );
       break;
     case 'removeTimeCounter':
     case 'castExiled':
@@ -12726,6 +12735,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'shuffle':
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       break;
+    case 'noMaxHandSizeUntilYourNextTurn':
     case 'noMaxHandSizeForGame':
       // CR 402.2: no parameters; it is the controller's.
       break;

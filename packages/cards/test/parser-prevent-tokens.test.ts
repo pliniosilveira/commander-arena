@@ -1,13 +1,7 @@
 // Inkshield: "Prevent all combat damage that would be dealt to you this turn. For each 1 damage prevented this way, create a 2/1 white and black Inkling creature token with flying."
 // (CR 615.5, 615.6, 111.2). The first line is the real Oracle text read through the whole pipeline; the others are near misses the grammar must not read.
 // The engine runs what is lowered in packages/engine/test/scenario-xx-prevention-tokens.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { read, withoutFeature } from './parser-p5-helpers';
 

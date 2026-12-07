@@ -2,13 +2,7 @@
 // paying its mana cost if it's a spell with lesser mana value. If you don't cast it, put it into your hand." (CR 601.2i, 603.2, 701.20a, 608.2g, 118.9, 202.3e).
 // The first line is the real Oracle text of the acceptance card of the golden corpus read through the whole pipeline; the other lines are SYNTHETIC siblings and the near misses
 // the grammar must not read. The engine runs what is lowered in convert-grammar-engine-troyan-g4.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { DECLARED_NEEDS } from '../src/convert/parser/index';
 import { read, readAll, withoutFeature } from './parser-p5-helpers';

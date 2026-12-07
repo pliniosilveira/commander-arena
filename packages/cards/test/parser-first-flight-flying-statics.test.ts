@@ -1,13 +1,7 @@
 // The First Flight starter Commander decks, the group of statics that name "with flying" or "without flying" (D-149): the Oracle lines of Empyrean Eagle, Favorable
 // Winds, Gravitational Shift, Thunderclap Wyvern and Skycat Sovereign (the real ability lines, as the issue gave them; the cards are not in the golden corpus yet), and
 // SYNTHETIC siblings and the near misses the grammar must not read. The engine runs what is lowered in convert-grammar-engine-first-flight-flying-statics.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { readAll as readAllFace, read as readFace } from './parser-p5-helpers';
 
