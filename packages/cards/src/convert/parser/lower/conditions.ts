@@ -37,8 +37,21 @@ export function lowerCondition(
     case 'control': {
       const blocked = missingFeatures(['condition:controlsAtLeast']);
       if (blocked.length > 0) return failure(c, blocked);
-      const filter = lowerFilter(test.noun);
-      if (!filter.ok) return filter;
+      let noun = test.noun;
+      let named: string | undefined;
+      // "Creatures named ~" (Biovisionary, CR 201.2): the name is the card's own. The tilde is the card's whole name only when the card has no shorter name for it.
+      if (noun.filter.namedSelf === true) {
+        if (ctx === undefined || ctx.selfName === '' || ctx.selfName !== ctx.cardName) {
+          return failure(c, []);
+        }
+        const { namedSelf: _named, ...rest } = noun.filter;
+        noun = { ...noun, filter: rest };
+        named = ctx.selfName;
+      }
+      const lowered = lowerFilter(noun);
+      if (!lowered.ok) return lowered;
+      const filter =
+        named === undefined ? lowered : { ...lowered, value: { ...lowered.value, named } };
       const count =
         test.atLeast === undefined ? 1 : test.atLeast.kind === 'number' ? test.atLeast.value : 0;
       if (count < 1) return failure(c, []);
