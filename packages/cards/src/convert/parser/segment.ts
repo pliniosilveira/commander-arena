@@ -29,6 +29,7 @@ import {
   PREVENT_REFLECT_PAIR_JOINS,
   PREVENT_REFLECT_TRIPLE_JOINS,
 } from './segment-prevent-reflect';
+import { REVEAL_UNTIL_TRIPLE_JOINS } from './segment-reveal-until';
 
 export type FaceKind = 'spell' | 'permanent';
 
@@ -1779,6 +1780,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         ...PEACE_OFFERING_TRIPLE_JOINS,
         ...PREVENT_REFLECT_TRIPLE_JOINS,
         ...ASSIMILATE_TRIPLE_JOINS,
+        ...REVEAL_UNTIL_TRIPLE_JOINS,
       ].some(([first, second, third]) => said(a, first) && said(b, second) && said(c, third))
     ) {
       // Tempt with Discovery, Selvala, Explorer Returned: three sentences of one instruction (`segment-peace-offering.ts`).

@@ -98,7 +98,55 @@ export const EFFECT_CONTROLLER_REVEALS_UNTIL_PUTS = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.that-player-reveals-until-you-put-rest-graveyard`: "that player reveals cards from the top of their library until they reveal a creature card. Put that card onto the battlefield under
+ * your control. That player puts the rest of the revealed cards into their graveyard" (Curse of Unbinding, CR 701.20, 404.1, 110.2a): three sentences that `splitSentences` keeps together
+ * (`segment-reveal-until.ts`). The engine's `revealUntil` of the library of the player of the event (`triggerPlayer`), the card found put onto the battlefield under the controller's
+ * control and the rest into the graveyard of their owner. Not read: another player, another place for the card or for the rest, a card put under another player's control.
+ */
+export const EFFECT_THAT_PLAYER_REVEALS_UNTIL_YOU_PUT_REST_GRAVEYARD = defineRule<Clauses>({
+  id: 'effect.that-player-reveals-until-you-put-rest-graveyard',
+  family: 'effect',
+  leading: ['that'],
+  cites: [
+    'CR 701.20 (Reveal)',
+    'CR 404.1 (Graveyard)',
+    'CR 110.2a (Permanents)',
+    'CR 603.2b (Handling Triggered Abilities)',
+  ],
+  examples: [
+    'that player reveals cards from the top of their library until they reveal a creature card. Put that card onto the battlefield under your control. That player puts the rest of the revealed cards into their graveyard',
+    'that player reveals cards from the top of their library until they reveal a land card. Put that card onto the battlefield under your control. That player puts the rest of the revealed cards into their graveyard',
+  ],
+  rejects: [
+    'that player reveals cards from the top of their library until they reveal a creature card',
+    'that player reveals cards from the top of their library until they reveal a creature card. Put that card onto the battlefield under your control',
+    'that player reveals cards from the top of their library until they reveal a creature card. Put that card into your hand. That player puts the rest of the revealed cards into their graveyard',
+    'that player reveals cards from the top of their library until they reveal a creature card. Put that card onto the battlefield. That player puts the rest of the revealed cards into their graveyard',
+    'that player reveals cards from the top of their library until they reveal a creature card. Put that card onto the battlefield under your control. That player puts the rest of the revealed cards on the bottom of their library',
+    'that player reveals cards from the top of their library until they reveal a creature card. Put that card onto the battlefield under your control. You put the rest of the revealed cards into your graveyard',
+    'each player reveals cards from the top of their library until they reveal a creature card. Put that card onto the battlefield under your control. That player puts the rest of the revealed cards into their graveyard',
+    'that creature’s controller reveals cards from the top of their library until they reveal a creature card. Put that card onto the battlefield under your control. That player puts the rest of the revealed cards into their graveyard',
+  ],
+  parse: single(
+    'effect.that-player-reveals-until-you-put-rest-graveyard',
+    sequence(
+      family<IrNoun>('noun', { only: ['noun.that-player'] }),
+      literal(' reveals cards from the top of their library until they reveal '),
+      family<IrNoun>('noun', { only: ['noun.library-card'] }),
+      literal(
+        '. put that card onto the battlefield under your control. that player puts the rest of the revealed cards into their graveyard',
+      ),
+    ),
+    ([player, , card]) => ({
+      verb: 'revealUntilThatPlayerPutsRestGraveyard',
+      args: { player, card: { ...card, upTo: false, plural: false } },
+    }),
+  ),
+});
+
 export const REVEAL_UNTIL_OTHER_EFFECT_RULES = [
   EFFECT_PLAYER_REVEALS_UNTIL_YOU_PUT,
   EFFECT_CONTROLLER_REVEALS_UNTIL_PUTS,
+  EFFECT_THAT_PLAYER_REVEALS_UNTIL_YOU_PUT_REST_GRAVEYARD,
 ];
