@@ -655,6 +655,8 @@ describe('unmatched abilities', () => {
       'condition.n-cards-exiled-with-self',
       'condition.control-or-returned',
       'condition.control-different-powers',
+      'condition.control-named-self',
+      'condition.control-different-names',
       'condition.devotion',
       'condition.control-at-least-not-owned',
       'condition.control-at-least-subtypes',
