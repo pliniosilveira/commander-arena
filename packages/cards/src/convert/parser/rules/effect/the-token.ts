@@ -46,7 +46,8 @@ export const EFFECT_GAIN_KEYWORD_THE_TOKEN = defineRule<Clauses>({
  * `sacrifice` of `moved`; the lowering checks that the instruction before made the tokens, so "it" is never another object. Satya, Aetherflux Genius (CR 107.14, 118.12a, 608.2c):
  * "sacrifice that token unless you pay an amount of {E} equal to its mana value", the energy cost worked out from the token as the delayed ability resolves (the `energyAmount` of
  * the `manaValueOf` the token), or "{E}{E}". Not read: another object than "it" or "that token", a payer other than "you", a cost that is not mana or energy, another amount, "if",
- * another verb.
+ * another verb. Gateway Plaza (CR 118.12a, 701.21a, 603.2): "When ~ enters, sacrifice it unless you pay {1}", "it" the permanent itself (the lowering reads it as `this` only as the first
+ * instruction of a trigger about the permanent itself).
  */
 export const EFFECT_SACRIFICE_MADE_UNLESS_PAYS = defineRule<Clauses>({
   id: 'effect.sacrifice-made-unless-pays',
@@ -67,6 +68,8 @@ export const EFFECT_SACRIFICE_MADE_UNLESS_PAYS = defineRule<Clauses>({
     'sacrifice it unless you pay an amount of {E} equal to its mana value',
     'sacrifice that token unless you pay {E}{E}',
     'Sacrifice that token unless you pay {3}',
+    // Gateway Plaza (CR 118.12a, 701.21a, 603.2): "it" the permanent itself, where the lowering finds the trigger is about it.
+    'sacrifice it unless you pay {1}',
   ],
   rejects: [
     'sacrifice that token unless you pay an amount of {E} equal to its power',
@@ -93,6 +96,8 @@ export const EFFECT_SACRIFICE_MADE_UNLESS_PAYS = defineRule<Clauses>({
     const id = 'effect.sacrifice-made-unless-pays';
     const head = pattern(/sacrifice (?:it|that token) unless you pay /iu)(ctx, pos);
     if (!head.ok) return head;
+    // "it" (not "that token") may also be the permanent itself in "When ~ enters, sacrifice it unless you pay {1}" (Gateway Plaza): the lowering decides.
+    const viaIt = /^sacrifice it /iu.test(ctx.text.slice(pos));
     // Satya, Aetherflux Genius (CR 107.14, 608.2c): "an amount of {E} equal to its mana value", "its" being the token the sentence is about.
     const amount = spanned(pattern(/an amount of \{E\} equal to its mana value/iu))(ctx, head.pos);
     const r = amount.ok
@@ -132,7 +137,10 @@ export const EFFECT_SACRIFICE_MADE_UNLESS_PAYS = defineRule<Clauses>({
         makeClause(
           id,
           'sacrificeMadeUnlessPays',
-          { cost: { kind: 'costList', costs: [cost], span, rule: id } },
+          {
+            cost: { kind: 'costList', costs: [cost], span, rule: id },
+            ...(viaIt ? { viaIt: { kind: 'flag', value: true, span, rule: id } } : {}),
+          },
           span,
         ),
       ],
