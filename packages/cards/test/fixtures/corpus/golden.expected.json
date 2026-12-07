@@ -1,5 +1,5 @@
 {
-  "parserVersion": 260,
+  "parserVersion": 261,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -10907,6 +10907,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "5c6a268e"
+    },
+    "7e79cb6c-df9a-46d1-b3c6-240297e7d47d": {
+      "name": "Curse of Unbinding",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "6f4cb42c"
     },
     "7e7d7f4d-2c22-4803-ba5e-5eb653c25b5e": {
       "name": "Aerial Extortionist",
@@ -21972,8 +21980,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2454,
-      "total": 2470
+      "supported": 2455,
+      "total": 2471
     }
   }
 }
