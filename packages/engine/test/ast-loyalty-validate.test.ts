@@ -7,6 +7,7 @@ import type { Ability, TokenDefinition } from '../src/ast/types';
 import { validateCard, validateCardStructure } from '../src/ast/validate';
 import { singleFace } from '../src/cards/fixtures/helpers';
 import { SYNTHETIC_WALKER_TOKEN } from '../src/cards/fixtures/synthetic-planeswalkers';
+import type { CardDefinition } from '../src/index';
 import { syntheticCard } from '../src/index';
 
 const draw = { kind: 'draw', player: { kind: 'you' }, count: 1 } as const;
@@ -180,22 +181,23 @@ describe('a planeswalker back face of a transform card without printed loyalty',
     name,
     loyalty,
   });
-  const card = (back: number | null, frontWalker = true) => ({
-    ...walker([]),
-    layout: 'transform' as const,
-    faces: [
-      frontWalker
-        ? face(3, 'SYNTHETIC Front')
-        : {
-            ...face(3, 'SYNTHETIC Front'),
-            types: ['creature' as const],
-            loyalty: null,
-            power: 1,
-            toughness: 1,
-          },
-      face(back, 'SYNTHETIC Back'),
-    ],
-  });
+  const card = (back: number | null, frontWalker = true) =>
+    ({
+      ...walker([]),
+      layout: 'transform' as const,
+      faces: [
+        frontWalker
+          ? face(3, 'SYNTHETIC Front')
+          : {
+              ...face(3, 'SYNTHETIC Front'),
+              types: ['creature' as const],
+              loyalty: null,
+              power: 1,
+              toughness: 1,
+            },
+        face(back, 'SYNTHETIC Back'),
+      ],
+    }) as unknown as CardDefinition;
   test('keeps the front counters, so no loyalty is needed (CR 712.18, unchecked)', () => {
     expect(validateCardStructure(card(null)).map((i) => i.message)).toEqual([]);
   });
