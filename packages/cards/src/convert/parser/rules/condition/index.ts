@@ -511,6 +511,46 @@ export const CONDITION_CREATURE_DIED_THIS_TURN = defineRule<IrCondition>({
 });
 
 /**
+ * `condition.no-creature-died-this-turn`: "no creatures died this turn" (Titan Hunter; CR 700.4 (Dies), 603.4 (intervening "if")): the engine's `diedThisTurn` amount of creatures
+ * under any player's control, none (the turn's history of every seat, so it holds at any number of players). Read as the trigger would trigger and again as it resolves.
+ */
+export const CONDITION_NO_CREATURE_DIED_THIS_TURN = defineRule<IrCondition>({
+  id: 'condition.no-creature-died-this-turn',
+  family: 'condition',
+  leading: ['no'],
+  cites: ['CR 700.4 (Dies)', 'CR 603.4 (Handling Triggered Abilities)'],
+  examples: ['no creatures died this turn'],
+  rejects: [
+    'no creatures died last turn',
+    'no creatures will die this turn',
+    'no creatures die this turn',
+    'no creature cards died this turn',
+    'no creatures died under your control this turn',
+    'no creatures died this turn.',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/no creatures died this turn(?![\p{L}\p{N}])/iu)(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const amount: IrAmount = {
+      kind: 'diedThisTurn',
+      controller: 'any',
+      types: ['creature'],
+      span,
+    };
+    return {
+      ok: true,
+      value: condition('condition.no-creature-died-this-turn', span, {
+        kind: 'amountIs',
+        amount,
+        compare: { cmp: 'atMost', value: 0 },
+      }),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `condition.modified-creature-died`: "a modified creature died under your control this turn" (CR 700.9, 700.4, 603.10a): a creature that was modified (a counter, an Equipment, or an
  * Aura its controller controlled) as it left the battlefield and died under the controller of the ability. The engine's `diedThisTurn` amount with `modified`, at least one.
  */
@@ -639,6 +679,7 @@ export const CONDITION_RULES = [
   CONDITION_CONTROL_LAND_TYPE,
   CONDITION_OPPONENT_POISON_AT_LEAST,
   CONDITION_CREATURE_DIED_THIS_TURN,
+  CONDITION_NO_CREATURE_DIED_THIS_TURN,
   CONDITION_MODIFIED_CREATURE_DIED,
   CONDITION_OPPONENTS_AT_LEAST,
   CONDITION_CONTROL_COMMANDER,

@@ -1065,6 +1065,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.damage-bonus': asIs,
   'replacement.damage-bonus-noncombat': asIs,
   'replacement.damage-double': asIs,
+  'replacement.damage-double-any': asIs,
   'replacement.damage-double-opponents': asIs,
   'static.unspent-mana': asIs,
   // Revenant Recon deck, surveil group: Enhanced Surveillance and Eye of Duskmantle say the whole ability, and the two triggers are those of Unshakable Tail and Watcher of Hours.
@@ -2061,6 +2062,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Return ${e} to the battlefield.`,
   ),
   'noun.any-number-target-opponents': spell((e) => `${cap(e)} lose 2 life.`),
+  // Explosion of Riches: only a reflexive ability after a "may draw" takes a random target.
+  'noun.target-opponent-at-random': spell(
+    (e) =>
+      `Draw a card, then each other player may draw a card. Whenever a card is drawn this way, ~ deals 5 damage to ${e}.`,
+  ),
   'noun.each-permanent-of-target-player': spell((e) => `Goad ${e}.`),
   'noun.group-of-target-player': spell((e) => `${cap(e)} get +1/+1 until end of turn.`),
   'noun.all-nonland-they-control': spell(() => `All nonland permanents they control phase out.`),
@@ -2086,6 +2092,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.creature-died-this-turn': spell(
     (e) =>
       `Target creature gets -1/-1 until end of turn. That creature gets -13/-13 until end of turn instead if ${e}.`,
+  ),
+  'condition.no-creature-died-this-turn': permanent(
+    (e) => `At the beginning of each player's end step, if ${e}, ~ deals 4 damage to that player.`,
   ),
   'condition.modified-creature-died': permanent(
     (e) =>

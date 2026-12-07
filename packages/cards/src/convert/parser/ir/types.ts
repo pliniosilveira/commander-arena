@@ -203,6 +203,11 @@ export interface IrNoun extends IrNode {
    */
   readonly chosenByTriggerPlayer?: true;
   /**
+   * "target opponent chosen at random from among your opponents" (Explosion of Riches, CR 115.1, 603.3d): nobody chooses the target; the engine picks it with its seeded generator as the
+   * ability goes on the stack (the engine's `TargetSpec.random`).
+   */
+  readonly randomTarget?: true;
+  /**
    * "a third target creature" after "target creature" and "another target creature" (Incremental Blight, CR 115.3): with `otherTarget`, none of the targets of any slot before
    * this one, not only the slot just before it.
    */
@@ -255,6 +260,8 @@ export interface IrNoun extends IrNode {
   readonly whoGroup?: 'eachPlayer' | 'eachOpponent';
   /** `det` `discardedThisWay`: "who discarded their hand this way" (CR 701.9a): the players whose discard of their hand ran, an empty hand included; `whoGroup` narrows them. */
   readonly discardedHand?: true;
+  /** `det` `discardedThisWay`: "who discarded a card with the greatest mana value among cards discarded this way" (Scythe Specter, CR 202.3): only the players of the greatest card. */
+  readonly discardedGreatest?: true;
   /** `det` `combatDamagedThisTurn`: the damage was dealt by the permanent of the ability ("by ~ or a Dragon"). */
   readonly damagedByThis?: true;
   /** `det` `combatDamagedThisTurn`: the damage was dealt by a source of this kind ("by ~ or a Dragon": a noun of subtype Dragon), read as the engine's turn log keeps it. */
@@ -795,6 +802,8 @@ export type IrAmount =
   | {
       readonly kind: 'greatestAmongSacrificed';
       readonly stat: 'power' | 'toughness';
+      /** "the total power of the creatures sacrificed this way": the sum, not the greatest (Reign of the Pit). */
+      readonly total?: true;
       readonly span: Span;
     }
   // "the greatest mana value among your commanders" (stage P32, D-147, CR 903.3, 202.3)
@@ -911,6 +920,7 @@ export type IrAmount =
         | 'milledLand'
         | 'landCardsToGraveyard'
         | 'discardedMost'
+        | 'discardedGreatest'
         | 'discardedTypeCount'
         | 'exiledCreatures'
         | 'exiledCreatureCards'
@@ -1042,7 +1052,13 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'destroyedThisWay' }
     // "If that creature dies this way" (Saw in Half, CR 700.4, 608.2c): the creature a destroy before it in the same text named went to a graveyard; `who` is that creature
     | { readonly kind: 'diesThisWay'; readonly who: IrNoun }
-    | { readonly kind: 'unlessPays'; readonly who: IrNoun; readonly cost: readonly IrCost[] }
+    | {
+        readonly kind: 'unlessPays';
+        readonly who: IrNoun;
+        readonly cost: readonly IrCost[];
+        /** "... or pays 3 life" (Indulgent Tormentor, CR 118.12a): the other cost the player may pay instead of `cost`. */
+        readonly orCost?: readonly IrCost[];
+      }
     // D-258 (the Bruna deck, CR 118.12a): "unless you return an untapped Plains you control to its owner's hand": the `return` clause of one permanent the controller chooses
     | { readonly kind: 'unlessReturn'; readonly clause: IrClause }
     // "you have two or more opponents" (CR 102.1: the players you play against)
@@ -1549,6 +1565,11 @@ export interface IrManaSpec extends IrNode {
     | { readonly kind: 'anyOneColorX' }
     // "X mana in any combination of colors, where X is the greatest power among creatures you control" (Selvala, CR 106.1b, 107.3c): `count` mana, each of a color chosen on its own, X what the sentence defines
     | { readonly kind: 'anyCombinationX' }
+    // "X mana in any combination of {B} and/or {R}" (Molten Slagheap, CR 106.1b, 107.3, 605.3b): each mana one of the `colors` (two to four different ones), X the counters the cost "Remove X ... counters from ~" of the same ability removes
+    | {
+        readonly kind: 'anyCombinationRemoved';
+        readonly colors: readonly ('W' | 'U' | 'B' | 'R' | 'G')[];
+      }
     // "For each color among permanents you control, add one mana of that color" (Faeburrow Elder, CR 105.2, 605.3b): one mana of each color the permanents `of` names have between them
     | { readonly kind: 'eachColorAmong'; readonly of: IrNoun }
     // "{R}{R}, {R}{W}, or {W}{W}" (stage P14): exactly one of the listed combinations, each a run of
@@ -2041,6 +2062,11 @@ export interface IrSentence extends IrNode {
    * the card type the words name (kept here in lower case). Not `reflexive`: the lowering reads it alone, and refuses it where no such reveal came before.
    */
   readonly afterReveal?: string;
+  /**
+   * "Whenever a card is drawn this way, ..." (Explosion of Riches, CR 603.12): a reflexive triggered ability created for each card the "may draw" instruction before it in the same text drew
+   * (the engine's `reflexive` with `perThisWay`). Not `reflexive`: the lowering reads it alone, and refuses it where no such instruction came before.
+   */
+  readonly afterDraw?: true;
   /**
    * "When you do, if it has four or more quest counters on it, ..." (Earthbender Ascension, CR 603.12, 603.4, 122.1): a reflexive triggered ability created when the counter put by the instruction
    * before it was put, with the intervening "if" about the counters of the kind on the source ("it" is the permanent the ability is on). Not `reflexive`: the lowering reads it alone, and

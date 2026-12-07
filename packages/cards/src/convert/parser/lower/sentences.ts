@@ -402,10 +402,18 @@ function lowerUnless(sentence: IrSentence, ctx: LowerContext): LowerResult<Effec
     if (!lowered.ok) return lowered;
     cost.push(lowered.value);
   }
+  // Indulgent Tormentor (CR 118.12a): "... or pays 3 life", the other cost the player may pay.
+  const orCost: Cost[] = [];
+  for (const item of test.orCost ?? []) {
+    const lowered = lowerCost(item, { unless: true });
+    if (!lowered.ok) return lowered;
+    orCost.push(lowered.value);
+  }
   const effect: Effect = {
     kind: 'unlessPays',
     player: player.value,
     cost,
+    ...(orCost.length === 0 ? {} : { orCosts: [orCost] }),
     effect: oneEffect(body.value),
     ...(clause.optional ? { optional: true as const } : {}),
   };
@@ -2483,6 +2491,51 @@ function lowerAfterDiscard(
 }
 
 /**
+ * "Draw a card, then each other player may draw a card. Whenever a card is drawn this way, ~ deals 5 damage to target opponent chosen at random from among your opponents." (Explosion of
+ * Riches; CR 603.12, 121.1, 115.1): the engine's `reflexive` ability with `ifThisWay` of `cardsDrawn` and `perThisWay`, one made for each card the instructions before it drew; its targets
+ * are its own. It is the last sentence of the text and follows a `playersMay` that draws. Any other shape is refused, never guessed.
+ */
+function lowerAfterDraw(
+  sentence: IrSentence,
+  sentences: readonly IrSentence[],
+  i: number,
+  steps: Step[],
+  ctx: LowerContext,
+): StepResult {
+  const refused = (needs?: readonly FeatureRef[]): StepResult => ({
+    stopped: needs === undefined ? refuse(sentence) : { ...refuse(sentence), needs },
+  });
+  if (
+    i !== sentences.length - 1 ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.instead === true ||
+    sentence.otherwise === true ||
+    sentence.delayed !== undefined ||
+    sentence.mayBy !== undefined ||
+    sentence.clauses.some((c) => c.optional || c.condition !== undefined)
+  ) {
+    return refused();
+  }
+  const draws = steps
+    .flatMap((s) => s.effects)
+    .some((e) => e.kind === 'playersMay' && e.effect.kind === 'draw');
+  if (!draws) return refused();
+  const blocked = missingFeatures(['effect:reflexive', 'ability:reflexivePerThisWay']);
+  if (blocked.length > 0) return refused(blocked);
+  const effect = lowerReflexive(sentence, ctx);
+  if (!effect.ok) return { stopped: effect };
+  if (effect.value.kind !== 'reflexive') return refused();
+  // Only a random target is read here: a target a player chooses would be asked once for each card drawn.
+  if (!(effect.value.targets ?? []).every((t) => t.random === true)) return refused();
+  steps.push({
+    effects: [{ ...effect.value, ifThisWay: 'cardsDrawn', perThisWay: true }],
+    replaceable: false,
+  });
+  return { last: i };
+}
+
+/**
  * "Scry 1, then exile the top card of your library. You may play that card this turn. When you exile a card this way, target creature you control gets +X/+0 until end of turn, where X is
  * that card's mana value." (Cait Sith, Fortune Teller; CR 603.12, 701.13, 202.3): the engine's `reflexive` ability with `ifMoved` and `carriesMoved`, created when the exile of the top
  * card before it moved a card; its targets are its own and "that card" is the card exiled. It is the last sentence of the text and follows an `exileTop` of the controller. Any other shape
@@ -3174,6 +3227,8 @@ function countsWhatHappened(
       return earlier.verb === 'exile';
     case 'discardedTypeCount':
     // Issue 81 (Occult Epiphany): "for each card type among cards discarded this way": a `discard` before it in the same text.
+    case 'discardedGreatest':
+    // Scythe Specter (CR 202.3, 608.2c): "equal to that mana value" of the greatest card discarded this way: a `discard` before it in the same text.
     case 'discardedMost':
     // Issue 279 (Windfall): "the greatest number of cards a player discarded this way": a `discard` before it in the same text.
     case 'discarded':
@@ -3787,6 +3842,8 @@ function lowerStep(
   // "When you do, if it has four or more quest counters on it, ..." (Earthbender Ascension, CR 603.12, 603.4): the reflexive ability of the counter put before it.
   if (sentence.afterCounters !== undefined)
     return lowerAfterCounters(sentence, sentences, i, steps, ctx);
+  // "Whenever a card is drawn this way, ..." (Explosion of Riches, CR 603.12): one reflexive ability for each card the "may draw" before it drew.
+  if (sentence.afterDraw === true) return lowerAfterDraw(sentence, sentences, i, steps, ctx);
   // "When you reveal a creature card this way, ..." (Yuna's Whistle, CR 603.12): the reflexive ability of the reveal before it.
   if (sentence.afterReveal !== undefined)
     return lowerAfterReveal(sentence, sentences, i, steps, ctx);
@@ -4773,6 +4830,7 @@ export function lowerSentences(
     }
   }
   const steps: Step[] = [];
+  ctx.discardTogether = JSON.stringify(sentences).includes('"discardedGreatest":true');
   const unordered = thisWaysAreSupported(sentences, ctx);
   if (unordered !== null) return refuse(unordered);
   let currentX: LowerContext['xIs'] = null;
