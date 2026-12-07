@@ -437,6 +437,7 @@ const NAMED_ALTERNATIVES = [
   'freerunning',
   'escape',
   'harmonize',
+  'disturb',
   'madness',
   'miracle',
   'foretell',

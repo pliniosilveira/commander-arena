@@ -26,6 +26,8 @@ export const ALTERNATIVE_NAMES: Readonly<Record<NamedAlternative, string>> = {
   freerunning: 'Freerunning',
   escape: 'Escape',
   harmonize: 'Harmonize',
+  // CR 702.146a: cast transformed from the graveyard.
+  disturb: 'Disturb',
   madness: 'Madness',
   miracle: 'Miracle',
   foretell: 'Foretell',
@@ -135,6 +137,12 @@ const STACK_BADGES: Readonly<Partial<Record<MarkedAlternative, AlternativeBadge>
     title:
       'Cast from the graveyard for its harmonize cost; a tapped creature’s power reduced the cost. It is exiled when it leaves the stack.',
     fact: 'Cast from the graveyard for its harmonize cost: exiled when it leaves the stack',
+  },
+  disturb: {
+    text: 'disturb',
+    title:
+      'Cast from the graveyard transformed, for its disturb cost. The back face says what happens if it would be put into a graveyard.',
+    fact: 'Cast transformed from the graveyard for its disturb cost',
   },
   madness: {
     text: 'madness',
