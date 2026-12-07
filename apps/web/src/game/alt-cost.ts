@@ -26,6 +26,8 @@ export const ALTERNATIVE_NAMES: Readonly<Record<NamedAlternative, string>> = {
   freerunning: 'Freerunning',
   escape: 'Escape',
   harmonize: 'Harmonize',
+  // CR 702.146a: cast from the graveyard transformed (rules text unchecked: no CR file in this session).
+  disturb: 'Disturb',
   madness: 'Madness',
   miracle: 'Miracle',
   foretell: 'Foretell',
