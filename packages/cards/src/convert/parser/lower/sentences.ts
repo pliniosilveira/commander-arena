@@ -1216,6 +1216,8 @@ const MAY_KINDS: ReadonlySet<string> = new Set([
   'untap',
   // Skyfisher Spider (CR 608.2c, 119.3): "you may gain 1 life for each creature card in your graveyard. If you do, ...": done when some life was gained.
   'gainLife',
+  // Workshop Elders (CR 608.2c, 613.1d): "you may have target noncreature artifact you control become a 0/0 artifact creature. If you do, ...": a permanent made to be such a creature is something done.
+  'setTypes',
 ]);
 
 /**

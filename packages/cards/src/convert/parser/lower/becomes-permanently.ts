@@ -50,7 +50,31 @@ export const BECOMES_CREATURE_TYPE_PERMANENTLY: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "You may have target noncreature artifact you control become a 0/0 artifact creature." (Workshop Elders; CR 205.1b, 611.2a, 611.2c, 613.1d, 613.4b): the engine's additive `setTypes` with its base
+ * power and toughness (`basePt`) and the duration `permanent`, for the one permanent the target names; "if you do" reads it as done (`performed`).
+ */
+export const HAVE_BECOME_ARTIFACT_CREATURE_PERMANENTLY: Lowering<IrClause, Effects> = {
+  head: 'haveBecomeArtifactCreaturePermanently',
+  id: 'lower.have-become-artifact-creature-permanently',
+  needs: ['effect:setTypes'],
+  lower(clause, ctx) {
+    const base = arg(clause, 'basePt');
+    if (base?.kind !== 'basePt') return failure(clause);
+    const made = eachObject(clause, ctx, (objects) => ({
+      kind: 'setTypes',
+      objects,
+      types: ['artifact', 'creature'],
+      additive: true,
+      basePt: { power: base.power, toughness: base.toughness },
+      duration: 'permanent',
+    }));
+    return made.ok && made.value.length === 1 ? made : failure(clause);
+  },
+};
+
 export const BECOMES_PERMANENTLY_LOWERINGS = [
+  HAVE_BECOME_ARTIFACT_CREATURE_PERMANENTLY,
   BECOMES_ARTIFACT_CREATURE_PERMANENTLY,
   BECOMES_CREATURE_TYPE_PERMANENTLY,
 ];
