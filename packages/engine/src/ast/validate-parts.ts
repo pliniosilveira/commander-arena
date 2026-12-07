@@ -2492,14 +2492,22 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
       break;
     case 'actedThisWay':
       // Kwain, Itinerant Meddler; Tempt with Discovery (CR 121.1, 701.23): a draw (`drew`) or a search (`searched`) before it in the same sequence.
-      if (sel.act !== 'drew' && sel.act !== 'searched') {
-        issue(out, `${path}.act`, "'actedThisWay' reads 'drew' or 'searched'");
-      } else if (!(scope.thisWay ?? []).includes(sel.act === 'drew' ? 'playersDrew' : 'searched')) {
+      if (sel.act !== 'drew' && sel.act !== 'searched' && sel.act !== 'put') {
+        issue(out, `${path}.act`, "'actedThisWay' reads 'drew', 'searched' or 'put'");
+      } else if (
+        !(scope.thisWay ?? []).includes(
+          sel.act === 'drew' ? 'playersDrew' : sel.act === 'put' ? 'playersPut' : 'searched',
+        )
+      ) {
         issue(
           out,
           path,
-          `'actedThisWay' needs a ${sel.act === 'drew' ? 'draw' : 'search'} effect before it in the same sequence`,
+          `'actedThisWay' needs a ${sel.act === 'drew' ? 'draw' : sel.act === 'put' ? 'eachPlayerMayPutFromHand' : 'search'} effect before it in the same sequence`,
         );
+      }
+      // Kynaios and Tiro of Meletis (CR 608.2d): "each opponent who didn't" names the group it is told from.
+      if (sel.didnt !== undefined && (sel.didnt !== true || sel.of === undefined)) {
+        issue(out, `${path}.didnt`, "'didnt' is true and names the group in 'of'");
       }
       if (
         sel.of !== undefined &&
@@ -2676,6 +2684,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   exiledNonland: 'an exileOwnGraveyardCard effect',
   returned: 'a moveToZone effect that chooses cards of a graveyard',
   playersDrew: 'a draw effect',
+  playersPut: 'an eachPlayerMayPutFromHand effect',
   cardsDrawn: 'a draw effect',
   cardsRevealed: 'a revealUntil effect',
   tapped: 'a tap effect',
@@ -2722,6 +2731,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
       'destroyedCreaturesOfAffected',
     ];
   if (e?.kind === 'exileOwnGraveyardCard') return ['exiledNonland'];
+  if (e?.kind === 'eachPlayerMayPutFromHand') return ['playersPut'];
   if (
     e?.kind === 'moveToZone' &&
     e.to === 'battlefield' &&
@@ -11399,6 +11409,22 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'exileOwnGraveyardCard':
       // D-231: "each player exiles a card from their graveyard": the players of the selector, each choosing among their own cards.
       checkPlayerSelector(e.players, `${path}.players`, scope, out);
+      break;
+    case 'eachPlayerMayPutFromHand':
+      // Kynaios and Tiro of Meletis (CR 101.4, 608.2d): each player of the selector chooses among the cards of their own hand; a controller of `you` only says "their hand".
+      checkPlayerSelector(e.players, `${path}.players`, scope, out);
+      checkFilter(e.filter, `${path}.filter`, out, scope);
+      if (
+        e.filter.zone !== 'hand' ||
+        e.filter.owner !== undefined ||
+        (e.filter.controller !== undefined && e.filter.controller !== 'you')
+      ) {
+        issue(
+          out,
+          `${path}.filter`,
+          'the cards each player chooses are in their own hand: zone "hand", no owner, a controller only of "you"',
+        );
+      }
       break;
     case 'draw':
     case 'discard':

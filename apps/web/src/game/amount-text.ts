@@ -240,6 +240,9 @@ function thisWayPhrase(what: ThisWayKind): string {
       return 'the number of nontoken creatures destroyed this way';
     case 'playersDrew':
       return 'the number of players who drew a card this way';
+    case 'playersPut':
+      // Kynaios and Tiro of Meletis (CR 608.2c): the players whose card entered from their hand.
+      return 'the number of players who put a card onto the battlefield this way';
     case 'cardsDrawn':
       // Communal Brewing (CR 121.1): "for each card drawn this way".
       return 'the number of cards drawn this way';

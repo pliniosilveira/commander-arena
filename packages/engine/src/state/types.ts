@@ -1891,6 +1891,8 @@ export type Instruction =
       readonly together?: {
         /** "Each opponent chooses a creature card in your graveyard that hasn't been chosen" (`eachOpponentChoosesGraveyardCard`): the cards held so far are not offered again, and all the cards held move as one batch. */
         readonly distinct?: true;
+        /** With `distinct` (`eachPlayerMayPutFromHand`): the seats whose cards entered are kept as `thisWay` `putBy` and `playersPut` (CR 608.2c: "each opponent who didn't"). */
+        readonly recordBy?: true;
         readonly later: readonly SeatId[];
         readonly held: readonly {
           readonly seat: SeatId;
@@ -2928,6 +2930,10 @@ export interface ThisWayCounts {
   /** The total mana value of the permanents a `destroy` destroyed, each as it last existed on the battlefield (CR 202.3, 608.2h): "the total mana value of permanents destroyed this way". */
   readonly destroyedValue?: number;
   readonly playersDrew?: number;
+  /** The players whose card an `eachPlayerMayPutFromHand` put onto the battlefield (Kynaios and Tiro of Meletis: "each opponent who didn't"), in the order they chose; left out until there is one. */
+  readonly putBy?: readonly SeatId[];
+  /** How many players `putBy` names (`thisWay` `playersPut`); left out until there is one. */
+  readonly playersPut?: number;
   /** The permanents tapped by `tap` effects, for "the number of Myr tapped this way" (D-139). */
   readonly tapped?: number;
   /** The cards discarded by `discard` effects, for "then draw that many cards" (D-151). */

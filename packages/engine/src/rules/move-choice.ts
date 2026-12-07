@@ -192,6 +192,7 @@ export function runChooseMove(
             chosen: null,
             together: {
               ...(group.distinct === true ? { distinct: true as const } : {}),
+              ...(group.recordBy === true ? { recordBy: true as const } : {}),
               later: group.later.slice(1),
               held,
             },
@@ -204,9 +205,12 @@ export function runChooseMove(
     if (group.distinct === true) {
       const all = held.flatMap((h) => h.cards);
       if (all.length === 0) return { ...done(state), lastMoved: [] };
+      // CR 608.2c (`recordBy`, Kynaios and Tiro of Meletis): the players whose cards enter are what "each opponent who didn't" is told from.
+      const putBy = held.filter((h) => h.cards.length > 0).map((h) => h.seat);
       return {
         ...done(state, [], [{ ...single, seat: held[0]?.seat ?? chooser, chosen: all }]),
         lastMoved: [],
+        ...(group.recordBy === true ? { thisWay: { putBy, playersPut: putBy.length } } : {}),
       };
     }
     return {

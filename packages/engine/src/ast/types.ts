@@ -694,6 +694,8 @@ export type ThisWayKind =
   // Occult Epiphany (CR 205.2a, 608.2c): "for each card type among cards discarded this way": how many different card types the cards `discard` effects discarded have.
   | 'discardedTypeCount'
   | 'playersDrew'
+  // Kynaios and Tiro of Meletis (CR 101.4, 608.2d): the players whose card an `eachPlayerMayPutFromHand` of this resolution put onto the battlefield.
+  | 'playersPut'
   // Communal Brewing (CR 121.1, 608.2c): "for each card drawn this way": the cards the `draw` effects of this resolution really drew, whoever drew them (a card a replacement drew instead of is not counted).
   | 'cardsDrawn'
   // Audacious Reshapers (CR 701.20a, 608.2c): "damage equal to the number of cards revealed this way": the cards the `revealUntil` effects of this resolution revealed, the card found included.
@@ -2033,8 +2035,13 @@ export type PlayerSelector =
    */
   | {
       readonly kind: 'actedThisWay';
-      readonly act: 'drew' | 'searched';
+      readonly act: 'drew' | 'searched' | 'put';
       readonly of?: PlayerSelector;
+      /**
+       * "Each opponent who didn't" (Kynaios and Tiro of Meletis; CR 101.4, 608.2d): instead the players of `of` (required) who did not do `act`, still in the game, in the order CR 101.4
+       * gives. With `act` `put` these are the players who put no card onto the battlefield to the `eachPlayerMayPutFromHand` effects of this resolution, whether they chose none or had none.
+       */
+      readonly didnt?: true;
     }
   /**
    * "Each player this creature attacked this turn" (D-269, CR 508.6): the players the creature the ability belongs to was declared as an attacker
@@ -4004,6 +4011,18 @@ export type Effect =
    * commander the owner puts into the command zone instead was not exiled).
    */
   | { readonly kind: 'exileOwnGraveyardCard'; readonly players: PlayerSelector }
+  /**
+   * "Each player may put a land card from their hand onto the battlefield" (Kynaios and Tiro of Meletis; CR 101.4, 608.2d, 614.12, 603.6a): each player `players` names, in the order of
+   * CR 101.4, may choose a card of their own hand that `filter` matches (a `chooseCards` decision of purpose `move`, none allowed; nothing is asked of a player with no such card), without
+   * the others seeing it; once the last has chosen, all the cards chosen enter the battlefield together, each under its owner's control (`tapped` when the text says so). The players whose
+   * card entered are what `actedThisWay` `put` reads, and `thisWay` `playersPut` counts them. `filter` has `zone` `hand` and no owner; a controller of `you` only says "their hand".
+   */
+  | {
+      readonly kind: 'eachPlayerMayPutFromHand';
+      readonly players: PlayerSelector;
+      readonly filter: ObjectFilter;
+      readonly tapped?: true;
+    }
   /**
    * "Starting with the next opponent in turn order, each opponent chooses a creature card in your graveyard that hasn't been chosen. Return each card chosen this way to the
    * battlefield under your control." (Rejoin the Fight; CR 101.4, 608.2d, 404.1, 110.2a): each opponent of the controller still in the game, in turn order beginning with the one

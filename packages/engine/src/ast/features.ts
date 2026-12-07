@@ -406,6 +406,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileOwnGraveyardCard',
     // Rejoin the Fight: "each opponent chooses a creature card in your graveyard that hasn't been chosen".
     'eachOpponentChoosesGraveyardCard',
+    // Kynaios and Tiro of Meletis: "each player may put a land card from their hand onto the battlefield".
+    'eachPlayerMayPutFromHand',
     // D-231: Tragic Arrogance's choices of the permanents to keep and the sacrifice of the rest.
     'sparePermanents',
     // D-232: Coin of Fate's "An opponent chooses one of the exiled cards ...".
@@ -4408,6 +4410,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   discard: true,
   exileOwnGraveyardCard: true,
   eachOpponentChoosesGraveyardCard: true,
+  eachPlayerMayPutFromHand: true,
   sparePermanents: true,
   splitCostExiled: true,
   returnGraveyardPair: true,
