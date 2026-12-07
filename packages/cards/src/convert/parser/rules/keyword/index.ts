@@ -23,6 +23,7 @@ import { LIVING_WEAPON_KEYWORD_RULES } from './living-weapon';
 import { MIND_FLAYARRRS_G8_KEYWORD_RULES } from './mind-flayarrrs-g8';
 import { NINJUTSU_KEYWORD_RULES } from './ninjutsu';
 import { numberedKeyword } from './numbered';
+import { OFFERING_RULES } from './offering';
 import { OFFSPRING_KEYWORD_RULES } from './offspring';
 import { PARTNER_WITH_KEYWORD_RULES } from './partner-with';
 import { PLOT_KEYWORD_RULES } from './plot';
@@ -478,6 +479,7 @@ export const KEYWORD_RULES = [
   ...ALT_COST_KEYWORD_RULES,
   // Eldrazi Incursion deck, group F (issue 115): "Emerge {5}{U}{U}".
   ...EMERGE_RULES,
+  ...OFFERING_RULES,
   ...UPKEEP_KEYWORD_RULES,
   ...LATER_KEYWORD_RULES,
   ...COPY_KEYWORD_RULES,

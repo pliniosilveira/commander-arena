@@ -72,6 +72,7 @@ const EXECUTABLE_KEYWORDS = [
   'startYourEngines', // scenario-xx-speed-s144
   'typecycling', // scenario-xx-typecycling
   'ninjutsu', // scenario-xx-ninjutsu (CR 702.49a, unverified)
+  'offering', // convert-grammar-engine-mishra-d-hellkite (CR 702.48)
   'multikicker', // scenario-xx-multikicker
   'kickerAndOr', // scenario-kicker-and-or
   'buyback', // scenario-xx-galadriel-g3-spells
@@ -220,6 +221,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
     cost: [{ kind: 'mana', symbols: ['2'] }],
   },
   ninjutsu: { kind: 'ninjutsu', cost: [{ kind: 'mana', symbols: ['1', 'R'] }] },
+  offering: { kind: 'offering', filter: { types: ['artifact'] } },
   multikicker: { kind: 'multikicker', cost: [{ kind: 'mana', symbols: ['2'] }] },
   kickerAndOr: {
     kind: 'kickerAndOr',
