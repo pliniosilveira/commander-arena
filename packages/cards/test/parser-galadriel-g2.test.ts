@@ -1,13 +1,7 @@
 // The Galadriel deck (issue 43), group 2 (D-538 to D-546): the lines of Hobbit Hole, Multani, Ashaya, Thranduil // Silvan Rally and Bonny Pall. The first lines of each block are the real
 // Oracle text of the acceptance cards of the golden corpus read through the whole pipeline; the other lines are SYNTHETIC variants and the near misses the grammar must not read. The engine
 // runs what is lowered in convert-grammar-engine-galadriel-g2.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { DECLARED_NEEDS } from '../src/convert/parser/index';
 import { dropped, readAll, read as readFace, withoutFeature } from './parser-p5-helpers';

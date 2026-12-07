@@ -1,7 +1,7 @@
 // The token section of the deck screen. Cards and Scryfall answers here are SYNTHETIC: invented names and image links.
 
 import type { TokenDefinition } from '@commander-arena/engine';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { ImportedEntry } from '../src/import/types';
 import { chooseTokenArt, chosenTokenArt } from '../src/ui/board/token-choices';
 import { deckTokens, tokensIn } from '../src/ui/import/deck-tokens';
@@ -82,6 +82,11 @@ beforeEach(() => {
     getItem: (k: string) => data.get(k) ?? null,
     setItem: (k: string, v: string) => void data.set(k, v),
   });
+});
+
+// Test files share a worker (`isolate: false`): leave the real global to the next file.
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 test('a chosen art is remembered and can be forgotten; foreign links are ignored', () => {

@@ -1,13 +1,7 @@
 // Riders of Rohan deck, group E (Fealty to the Realm): "The monarch controls enchanted creature." and "Enchanted creature attacks each combat if able and can't attack you." read through
 // the whole pipeline, the nodes they lower to, SYNTHETIC near misses the grammar must not read, and the features the lowering needs. The engine runs the same nodes in
 // packages/engine/test/scenario-xx-monarch-controls.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { dropped, read, readAll, withoutFeature } from './parser-p5-helpers';
 

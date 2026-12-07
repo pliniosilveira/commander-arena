@@ -2,13 +2,7 @@
 // reported as "recognised, not runnable" naming that feature, never built (D-068, D-120). The engine lists every
 // feature below, so the support check is replaced here by one that lacks one feature at a time, and the lowering
 // must name it.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { BLOCKED } from './blocked-features';
 import { dropped, withoutFeature } from './parser-p5-helpers';

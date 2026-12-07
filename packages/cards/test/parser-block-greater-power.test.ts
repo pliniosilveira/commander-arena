@@ -1,12 +1,6 @@
 // "~ can't be blocked by creatures with greater power." (Locke, Treasure Hunter; CR 509.1b, 208.1) through the whole pipeline, the near misses the grammar must not read, and the feature the
 // lowering needs. The engine runs the same node in packages/engine/test/scenario-xx-block-power.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { read, readAll, withoutFeature } from './parser-p5-helpers';
 

@@ -1,13 +1,7 @@
 // The Hylda deck (issue 42), group 3: the lines of Theft of Dreams and Borrowing 100,000 Arrows, Gadwick, Loyal Warhound, Floodpits Drowner, Cloud's Limit Break, Ojutai Exemplars,
 // Retreat to Coralhelm, You See a Guard Approach and Surge of Salvation. The first lines of each block are the real Oracle text of the acceptance cards of the golden corpus read through the
 // whole pipeline; the other lines are SYNTHETIC siblings and the near misses the grammar must not read. The engine runs what is lowered in convert-grammar-engine-hylda-g3.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { DECLARED_NEEDS } from '../src/convert/parser/index';
 import { readAll, read as readFace, withoutFeature } from './parser-p5-helpers';

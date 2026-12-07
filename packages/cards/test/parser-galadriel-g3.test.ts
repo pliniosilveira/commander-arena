@@ -1,13 +1,7 @@
 // The Galadriel deck (issue 43), group 3: the lines of Mystic Speculation, Netherese Puzzle-Ward, Eyes Everywhere, Jace, Mirror Mage, Koma, Cosmos Serpent, Repulsive Mutation and Defend the Rider.
 // The first lines of each block are the real Oracle text of the acceptance cards of the golden corpus read through the whole pipeline; the other lines are SYNTHETIC variants and the near
 // misses the grammar must not read. The engine runs what is lowered in convert-grammar-engine-galadriel-g3.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { DECLARED_NEEDS, DEFAULT_RULES, parseFaceText } from '../src/convert/parser/index';
 import { dropped, OPTS, readAll, read as readFace, withoutFeature } from './parser-p5-helpers';

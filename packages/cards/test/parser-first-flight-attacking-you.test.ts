@@ -1,13 +1,7 @@
 // The "First Flight" starter commander decks, the group of creatures attacking "you or a planeswalker you control": the lines of Soul Snare, Vow of Duty and Ever-Watching
 // Threshold. The first line of each block is the real Oracle text of the card (the golden corpus does not hold them yet); the others are SYNTHETIC siblings and the near
 // misses the grammar must not read. The engine runs what is lowered in convert-grammar-engine-first-flight-attacking-you.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { dropped, readAll } from './parser-p5-helpers';
 

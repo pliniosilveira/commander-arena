@@ -1,11 +1,5 @@
 // Earthbend (Avatar: The Last Airbender keyword action) through the whole pipeline: what it lowers to, the near misses the grammar must drop, and the engine feature it needs.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { read, readAll, withoutFeature } from './parser-p5-helpers';
 

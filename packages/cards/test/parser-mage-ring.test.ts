@@ -1,13 +1,7 @@
 // Mage-Ring Network (Eldrazi Unbound deck, issue 130): "{T}, Remove any number of storage counters from this land: Add {C} for each storage counter removed this way." The line is the
 // real Oracle text of the acceptance card of the golden corpus read through the whole pipeline; the other lines are SYNTHETIC siblings and the near misses the grammar must not read.
 // The engine runs what is lowered in packages/engine/test/scenario-xx-remove-counters-mana.test.ts, with SYNTHETIC cards of the same shape.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { BLOCKED } from './blocked-features';
 import { dropped, read, readAll, withoutFeature } from './parser-p5-helpers';

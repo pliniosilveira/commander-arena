@@ -1,13 +1,7 @@
 // The Gisa deck (issue 41), group 4 (D-459 to D-462): the lines of Whip of Erebos, Embalmer's Tools, Tetzimoc, Primal Death and Ghost Vacuum. The first lines of each block are the
 // real Oracle text of the acceptance cards of the golden corpus read through the whole pipeline; the other lines are SYNTHETIC siblings and the near misses the grammar must not read.
 // The engine runs what is lowered in convert-grammar-engine-gisa-g4.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { DECLARED_NEEDS } from '../src/convert/parser/index';
 import { read, readAll, withoutFeature } from './parser-p5-helpers';

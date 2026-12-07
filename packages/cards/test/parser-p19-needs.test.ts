@@ -2,13 +2,7 @@
 // "recognised, not runnable" naming that feature, never built and never read as something else (D-068,
 // D-114). The engine lists `ability:modal`, so the support check is replaced here by one that lacks it (and
 // the other features a modal text can need), one at a time, and the lowering must name what it needs.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { withoutFeature } from './parser-p5-helpers';
 

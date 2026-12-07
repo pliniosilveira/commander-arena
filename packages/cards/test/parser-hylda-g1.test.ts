@@ -1,13 +1,7 @@
 // The Hylda deck (issue 42), group 1 (D-510 to D-514): the lines of Hylda of the Icy Crown, Icewrought Sentry, Sharae of Numbing Depths, Verity Circle, Hammers of Moradin, Elvish Mariner
 // and Pippin, Guard of the Citadel. The real lines are the Oracle text of the acceptance cards of the golden corpus read through the whole pipeline; the other lines are SYNTHETIC siblings
 // and the near misses the grammar must not read. The engine runs what is lowered in convert-grammar-engine-hylda-g1.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { normalizeOracleText } from '../src/index';
 import { readAll as readAllFace, read as readFace, withoutFeature } from './parser-p5-helpers';

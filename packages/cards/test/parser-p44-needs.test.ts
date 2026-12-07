@@ -1,13 +1,7 @@
 // Stage P44 (M60): a line of the voting slice that the grammar reads whose engine feature is not listed is reported as "recognised, not runnable" naming
 // that feature, never built (D-068, D-194, D-195). The engine lists every feature below, so the support check is replaced here by one that lacks one feature
 // at a time, and the lowering must name it. The lines are the real Oracle text of Emissary Green (name replaced by ~) and the vote of a spell.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { BLOCKED } from './blocked-features';
 import { read, withoutFeature } from './parser-p5-helpers';

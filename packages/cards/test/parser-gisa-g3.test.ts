@@ -4,13 +4,7 @@
 // counters on ~.") and Plumb the Forbidden ("As an additional cost to cast ~, you may sacrifice one or more creatures. When you do, copy ~ for each creature sacrificed this way.")
 // through the whole pipeline, the near misses the grammar must not read, and the features each lowering needs. The engine runs what is lowered in
 // convert-grammar-engine-gisa-g3.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { dropped, read, readAll, withoutFeature } from './parser-p5-helpers';
 

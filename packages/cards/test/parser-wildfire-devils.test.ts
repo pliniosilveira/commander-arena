@@ -1,13 +1,7 @@
 // Wildfire Devils (issue 156): "When ~ enters and at the beginning of your upkeep, choose a player at random. That player exiles an instant or sorcery card from their graveyard. Copy that
 // card. You may cast the copy without paying its mana cost." The first line is the real Oracle text of the acceptance card of the golden corpus; the others are SYNTHETIC near misses the
 // grammar must not read. The engine runs what is lowered in packages/engine/test/scenario-xx-random-player-exile-copy.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { BLOCKED } from './blocked-features';
 import { dropped, read, readAll, withoutFeature } from './parser-p5-helpers';

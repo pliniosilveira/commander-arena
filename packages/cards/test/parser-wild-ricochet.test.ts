@@ -1,12 +1,6 @@
 // Wild Ricochet (issue 156): "You may choose new targets for target instant or sorcery spell. Then copy that spell. You may choose new targets for the copy." Real Oracle text of the
 // golden corpus acceptance card, plus SYNTHETIC near misses the grammar must not read. The engine runs what is lowered in packages/engine/test/scenario-xx-retarget-target-spell.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { BLOCKED } from './blocked-features';
 import { dropped, read, readAll, withoutFeature } from './parser-p5-helpers';
