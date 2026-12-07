@@ -12,7 +12,7 @@ import { scenario } from '../src/testing/index';
 const ECHO = 'SYNTHETIC Sacrifice Echo'; // whenever you activate an ability of an artifact or creature, if permanents were sacrificed to activate it, you may copy it
 const ENGINE = 'SYNTHETIC Echo Engine'; // {2},{T}: copy target activated or triggered ability you control; {4},{T}: copy target permanent spell you control
 const ROD = 'SYNTHETIC Echo Rod'; // {2},{T}: copy target triggered ability you control
-const ALTAR = 'SYNTHETIC Blood Altar'; // {1}, sacrifice a creature: 2 damage to target player
+const ALTAR = 'SYNTHETIC Copy-Ability Altar'; // {1}, sacrifice a creature: 2 damage to target player
 const PRICK = 'SYNTHETIC Prick Rod'; // {1},{T}: 1 damage to target player
 const IDOL = 'SYNTHETIC Spent Idol'; // {T}, sacrifice: add {C}{C}
 const SCOUT = 'SYNTHETIC Needling Scout'; // when it enters: 1 damage to target player

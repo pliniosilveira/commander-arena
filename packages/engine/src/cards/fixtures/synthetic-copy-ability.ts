@@ -105,7 +105,7 @@ export const SYNTHETIC_COPY_ABILITY_LIST: readonly CardDefinition[] = [
   }),
   // "{1}, Sacrifice a creature: ~ deals 2 damage to target player." (a sacrifice in the cost of an ability that targets)
   singleFace({
-    name: 'SYNTHETIC Blood Altar',
+    name: 'SYNTHETIC Copy-Ability Altar',
     manaCost: ['2'],
     types: ['artifact'],
     colors: [],
