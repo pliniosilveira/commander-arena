@@ -3,7 +3,8 @@
  * real state (SPEC 9, A31). It holds what that seat may know: the board, its own hand, every public zone, life,
  * mana, the stack and combat, the commanders, the legal plays of the pending decision, and the opponents' initial
  * decklists the host hands the agent (A31: the AI may know them). Every object carries the id a plan must use.
- * Plain JSON: it crosses the Worker boundary and is sent to the model as it is.
+ * Plain JSON: it crosses the Worker boundary; the web app writes it as compact lines for the model
+ * (`apps/web/src/game/claude/board-text.ts`).
  */
 import type {
   GameView,

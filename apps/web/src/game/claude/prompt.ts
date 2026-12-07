@@ -6,16 +6,18 @@
  * The summary is the deciding seat's view only (`summarize` of the ai package): no hidden card is ever sent.
  */
 import type { CheckRequest, MulliganRequest, PlanRequest, PlanSummary } from '@commander-arena/ai';
+import { boardText } from './board-text';
 
 export const PLANNER_SYSTEM = `You are the planner of an AI opponent in Commander Arena, a browser game of Magic: The Gathering Commander. You plan the turn of one seat ("you"); a rules engine plays it. You see exactly what that seat may see: never another player's hand or any library order.
 
 How the game works here
 - The engine follows the Comprehensive Rules. Commander: 40 life to start, commander damage of 21 from one commander loses the game, the commander is cast from the command zone for its cost plus 2 for each earlier cast from there.
 - Each object has an id like "o123". A card gets a new id every time it changes zones, so a card cast from your hand has a new id on the stack and another on the battlefield.
-- The summary gives the board, your hand with each card's rules text, every graveyard, exile, the stack, combat, life totals, and "legalNow": the plays legal at the moment you are asked, with the ids and ability numbers to use. Opponents' decklists are given separately; their hands are unknown.
-- A card marked "unsupported" does nothing the engine does not understand: do not count on its text.
+- The summary gives the players, each seat's battlefield, your hand, the command zones, every graveyard, exile, the stack, combat, and "legalNow": the plays legal at the moment you are asked, with the ids and ability numbers to use. Opponents' decklists are given separately; their hands are unknown.
+- Each object is one line: its id, its name, then its state (power/toughness, tapped, counters, ...). Identical permanents share one line that lists all their ids. A card's types, printed cost and rules text are under "Cards", once per name; an object whose types or text differ from that entry says so on its own line.
+- A card marked "UNSUPPORTED" does nothing the engine does not understand: do not count on its text.
 - Mana is paid for you, land drops and summoning sickness are enforced, and illegal steps are skipped. You do not order triggers or assign combat damage.
-- A card's "cost" is its printed cost. "castNow", when given, is what casting it costs now (commander tax, cost reductions): plan with that one. A play legalNow does not list cannot be made now.
+- A card's "cost" (under "Cards") is its printed cost. "castNow", when given, is what casting it costs now (commander tax, cost reductions): plan with that one. A play legalNow does not list cannot be made now.
 - All the steps of a turn are paid from the same untapped mana sources. Add up their costs before you plan them. A permanent whose ability has {T} in its cost cannot also tap for mana to pay for that ability or for an earlier step.
 
 What you return: one JSON plan.
@@ -69,12 +71,6 @@ export function decklistsText(summary: PlanSummary): string {
     .join('\n\n');
 }
 
-/** The summary without the decklists (they are in their own block). */
-function board(summary: PlanSummary): Omit<PlanSummary, 'decklists'> {
-  const { decklists: _decklists, ...rest } = summary;
-  return rest;
-}
-
 const REASONS: Record<PlanRequest['reason'], string> = {
   main: 'It is your first main phase: plan your turn.',
   postCombat: 'Combat is over and it is your second main phase: plan the rest of your turn.',
@@ -92,9 +88,7 @@ export function planMessage(request: PlanRequest): string {
   if (request.previous !== null) {
     lines.push(`The plan being replaced:\n${JSON.stringify(request.previous)}`);
   }
-  lines.push(
-    `You are seat ${request.seat}. The game now:\n${JSON.stringify(board(request.summary))}`,
-  );
+  lines.push(`You are seat ${request.seat}. The game now:\n${boardText(request.summary)}`);
   return lines.join('\n\n');
 }
 
@@ -110,6 +104,6 @@ export function checkMessage(request: CheckRequest): string {
     adjustments.length === 0
       ? 'Adjusts applied since: none.'
       : `Adjusts applied since, oldest first:\n${JSON.stringify(adjustments)}`,
-    `You are seat ${request.seat}. The game now:\n${JSON.stringify(board(request.summary))}`,
+    `You are seat ${request.seat}. The game now:\n${boardText(request.summary)}`,
   ].join('\n\n');
 }
