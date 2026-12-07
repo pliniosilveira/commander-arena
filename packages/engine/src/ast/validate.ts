@@ -3736,7 +3736,13 @@ function spellHasEffect(s: SpellText | null): boolean {
 
 // ---- Faces and cards
 
-function checkFace(face: CardFace, path: string, supported: boolean, out: AstIssue[]): void {
+function checkFace(
+  face: CardFace,
+  path: string,
+  supported: boolean,
+  out: AstIssue[],
+  keepsLoyalty = false,
+): void {
   if (typeof face.name !== 'string' || face.name === '')
     issue(out, `${path}.name`, 'name is empty');
 
@@ -3776,7 +3782,9 @@ function checkFace(face: CardFace, path: string, supported: boolean, out: AstIss
       issue(out, `${path}.${key}`, `${key} must be an integer or '*'`);
     }
   }
-  if (face.types.includes('planeswalker') && !isCount(face.loyalty)) {
+  // A planeswalker back face of a transform card that has no printed loyalty keeps the counters of the front face
+  // (CR 712.18, 306.5b; checked against Scryfall's data for Arlinn Kord: the back face prints none).
+  if (face.types.includes('planeswalker') && !isCount(face.loyalty) && !keepsLoyalty) {
     issue(out, `${path}.loyalty`, 'a planeswalker needs a non-negative loyalty');
   }
   if (face.types.includes('battle') && !isCount(face.defense)) {
@@ -4275,7 +4283,16 @@ export function validateCardStructure(def: CardDefinition): AstIssue[] {
     issue(out, 'colorIdentity', 'duplicate color');
   }
   def.faces.forEach((face, i) => {
-    checkFace(face, `faces[${i}]`, def.support === 'supported', out);
+    checkFace(
+      face,
+      `faces[${i}]`,
+      def.support === 'supported',
+      out,
+      def.layout === 'transform' &&
+        i === 1 &&
+        face.loyalty === null &&
+        def.faces[0]?.types.includes('planeswalker') === true,
+    );
     checkGranterRefs(face, `faces[${i}]`, out);
     checkExiledRefs(face, `faces[${i}]`, out);
     // CR 702.94a (D-274): the reveal is read from the card's front face only (`rules/miracle.ts`, `miracleCostOf`), so a miracle
