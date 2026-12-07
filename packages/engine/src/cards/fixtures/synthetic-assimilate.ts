@@ -69,10 +69,10 @@ export const SYNTHETIC_ASSIMILATE_LIST: readonly CardDefinition[] = [
     manaCost: null,
     types: ['land', 'creature'],
     subtypes: ['Forest', 'Dryad'],
-    colors: ['G'],
+    colors: [],
     colorIdentity: ['G'],
     power: 1,
     toughness: 1,
-    oracleText: '(Dryad Arbor is a green creature land. Forest Dryad.)',
+    oracleText: '(A colorless creature land. Forest Dryad.)',
   }),
 ];
