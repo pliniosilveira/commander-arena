@@ -759,6 +759,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.there-are-counters-on-self': permanent(
     (e) => `Whenever you gain life, put that many +1/+1 counters on ~. Then if ${e}, draw a card.`,
   ),
+  // Treasure Map: the counters of one kind on "it", in the "Then if" sentence after the counter an instruction put on.
+  'condition.there-are-kind-counters-on-it': permanent(
+    (e) => `Whenever you gain life, put that many +1/+1 counters on ~. Then if ${e}, draw a card.`,
+  ),
   'condition.this-is-token': permanent((e) => `When ~ enters, if ${e}, draw a card.`),
   'static.each': asIs,
   'static.conditional-prefix': asIs,
@@ -807,6 +811,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `{4}{B}{B}: Return this card from your graveyard to the battlefield. This ability costs {4} less to activate if ${e}.`,
   ),
+  // Hagra Mauling: an opponent without a basic land, in the condition of a reduction of the spell's own cost.
+  'condition.opponent-controls-none': permanent((e) => `~ costs {1} less to cast if ${e}.`),
   'restriction.cost-reduction': permanent(
     (e) => `{4}{B}{B}: Return this card from your graveyard to the battlefield. ${e}`,
   ),
@@ -1002,6 +1008,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Shelinda, Yevon Acolyte: the creature the trigger is about against the permanent with the ability, at the end of a sentence.
   'condition.its-power-less-than-self': permanent(
     (e) => `Whenever another creature enters, its controller draws a card if ${e}.`,
+  ),
+  // Guardian Project: the names of the permanent the trigger is about, in the intervening "if".
+  'condition.it-shares-name': permanent(
+    (e) => `Whenever a nontoken creature you control enters, if ${e}, you gain 1 life.`,
   ),
   // Yuna, Grand Summoner: "that number" of the counters a permanent had, in the body of a trigger about it.
   'amount.that-number': permanent(
@@ -1724,6 +1734,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Yavimaya Bloomsage.
   'condition.that-object-power': spell(
+    (e) => `Put a +1/+1 counter on target creature you control. Then if ${e}, draw a card.`,
+  ),
+  // Hadana's Climb.
+  'condition.that-object-counters': spell(
     (e) => `Put a +1/+1 counter on target creature you control. Then if ${e}, draw a card.`,
   ),
   // Conformer Shuriken.

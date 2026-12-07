@@ -137,6 +137,8 @@ const RECURSION_LEAD_CONDITIONS = [
   'condition.x-at-least',
   // Yavimaya Bloomsage: "Then if that creature has power 7 or greater, ~ becomes prepared."
   'condition.that-object-power',
+  // Hadana's Climb: "Then if that creature has three or more +1/+1 counters on it, transform ~."
+  'condition.that-object-counters',
   // Conformer Shuriken: "If that creature has greater power than ~, put a number of +1/+1 counters on ~ equal to the difference."
   'condition.that-object-greater-power-than-self',
   // Meren of Clan Nel Toth: "If that card's mana value is less than or equal to the number of experience counters you have, return it to the battlefield."
@@ -277,6 +279,8 @@ const LEAD_CONDITIONS = [
   'condition.card-types-among',
   // Prize Pig: "Then if there are three or more ribbon counters on ~, remove those counters and untap it." (CR 122.1, 608.2c).
   'condition.there-are-counters-on-self',
+  // Treasure Map: "Then if there are three or more landmark counters on it, remove those counters, transform ~, and create three Treasure tokens." (CR 122.1, 608.2c).
+  'condition.there-are-kind-counters-on-it',
   // Kes, Evolving Telepath: "Then if she has nine or more time counters on her, sacrifice her." (CR 122.1, 608.2c).
   'condition.this-counter-count',
   // Incubation Druid: "If ~ has a +1/+1 counter on it, add three mana of that type instead." (CR 122.1, 608.2c).

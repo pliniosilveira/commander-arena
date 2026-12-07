@@ -605,6 +605,62 @@ export const CONDITION_OPPONENT_CONTROLS_AT_LEAST = defineRule<IrCondition>({
 });
 
 /**
+ * `condition.opponent-controls-none`: "an opponent controls no basic lands" (Hagra Mauling; CR 109.4: the objects a player controls; CR 205.4 supertypes): some one opponent of
+ * the controller controls none that match, which with several opponents is true when any one of them has none. A plural phrase with no controller of its own. The engine's
+ * `opponentControlsNone`.
+ */
+export const CONDITION_OPPONENT_CONTROLS_NONE = defineRule<IrCondition>({
+  id: 'condition.opponent-controls-none',
+  family: 'condition',
+  leading: ['an'],
+  cites: ['CR 109.4 (Objects)', 'CR 205.4 (Supertypes)', 'CR 601.2f (Casting Spells)'],
+  examples: [
+    'an opponent controls no basic lands',
+    'an opponent controls no creatures',
+    'an opponent controls no artifacts',
+  ],
+  rejects: [
+    'an opponent controls no',
+    'an opponent controls no basic land',
+    'an opponent controls none',
+    'an opponent controls no basic lands you control',
+    'you control no basic lands',
+    'an opponent controls a basic land',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('an opponent controls no '),
+      satisfy(
+        map(permanentPhrase(true, 'all'), withoutZone),
+        (filter) => filter.controller === undefined,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'a',
+      filter: r.value[1],
+      upTo: false,
+      plural: true,
+      other: false,
+      span,
+      rule: 'condition.opponent-controls-none',
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'opponentControlsNone', noun },
+        span,
+        rule: 'condition.opponent-controls-none',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `condition.that-spells-stat`: "that spell's power is 4 or greater", "that spell's toughness is 2 or less" (CR 208.1, 202.3,
  * 608.2c: the power, toughness or mana value of a spell as it is on the stack, which a cast trigger reads when it resolves; a spell that is not a creature spell has
  * no power or toughness and fails the comparison). "That spell" is the spell that caused a cast trigger, which the lowering reads as the engine's `objectMatches` of
@@ -801,4 +857,5 @@ export const RECURSION_CONDITION_RULES = [
   CONDITION_THAT_SPELLS_STAT,
   CONDITION_GIFT_PROMISED,
   CONDITION_OPPONENT_CONTROLS_AT_LEAST,
+  CONDITION_OPPONENT_CONTROLS_NONE,
 ];

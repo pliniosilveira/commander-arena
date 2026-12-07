@@ -1224,7 +1224,11 @@ function withThoseCounters(clause: IrClause, condition: IrCondition | undefined)
   const test = condition?.test;
   if (clause.verb !== 'removeThoseCounters') return clause;
   if (test?.kind !== 'amountIs' || test.amount.kind !== 'countersOn') return clause;
-  if (test.amount.of.det !== 'self' || test.amount.counter === undefined) return clause;
+  // Treasure Map: "Put a landmark counter on ~. Then if there are three or more landmark counters on it, remove those counters": "it" is bound to `~`.
+  const ofSelf =
+    test.amount.of.det === 'self' ||
+    (test.amount.of.det === 'anaphor' && test.amount.of.ref === 'self');
+  if (!ofSelf || test.amount.counter === undefined) return clause;
   const counter: IrArg = {
     kind: 'counterSpec',
     name: test.amount.counter,

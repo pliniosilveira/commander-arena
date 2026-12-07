@@ -533,6 +533,7 @@ function conditionCountsPermanents(c: Condition): boolean {
   switch (c.kind) {
     case 'controlsAtLeast':
     case 'opponentControlsAtLeast':
+    case 'opponentControlsNone':
     case 'controlsGreatest':
     case 'controlCommander':
       return true;

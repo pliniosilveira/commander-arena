@@ -482,6 +482,8 @@ export interface IrFilter {
   readonly nonbasicLandType?: true;
   /** "without a counter on it", "without a +1/+1 counter on it" (CR 122.1; Wave Goodbye): the engine's `noCounter`, the same values as `hasCounter`. */
   readonly noCounter?: true | string;
+  /** "has three or more +1/+1 counters on it" (Hadana's Climb, CR 122.1): the engine's `ObjectFilter.countersAtLeast`. */
+  readonly countersAtLeast?: { readonly counter: string; readonly count: number };
   /**
    * "commander" (stage P32, D-147, CR 903.3): the object is a card a player designated as a commander, wherever it is; stage P33 (D-150):
    * `'yours'` is "your commander", a commander its owner designated and that owner is the player who controls the ability.
@@ -1248,6 +1250,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'wasCast'; readonly from?: 'hand' }
     // "an opponent controls four or more nonbasic lands" (stage P30): some one opponent controls that many
     | { readonly kind: 'opponentControls'; readonly noun: IrNoun; readonly atLeast: IrAmount }
+    // "an opponent controls no basic lands" (Hagra Mauling, CR 109.4): some one opponent controls none that match
+    | { readonly kind: 'opponentControlsNone'; readonly noun: IrNoun }
     // "it escaped" (CR 702.138b), stage P23: the permanent was cast with its escape cost; the rule that reads
     // it is the "unless" of a sacrifice (`condition.unless-escaped`), which wraps it in `not`
     | { readonly kind: 'escaped' }
@@ -1300,6 +1304,14 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'counterPutOnSelf'; readonly counter?: string }
     // Shelinda, Yevon Acolyte (CR 208.1, 608.2c): "its power is less than ~'s power": the power of the permanent the trigger is about against the permanent with the ability
     | { readonly kind: 'subjectPowerLessThanSelf' }
+    // "it doesn't have the same name as another creature you control or a creature card in your graveyard" (Guardian Project, CR 201.2): the permanent the trigger is about has the name of another
+    // permanent of the type `onBattlefield` its controller controls, or of a card of the type `inGraveyard` in its controller's graveyard
+    | {
+        readonly kind: 'subjectSharesName';
+        readonly onBattlefield: string;
+        readonly inGraveyard?: string;
+        readonly negated?: true;
+      }
     // Lasting Tarfire (CR 122.6, 603.4): "you put a counter on a creature this turn": a counter the controller put on a permanent (of the card type, when named) this turn
     | {
         readonly kind: 'putCountersThisTurn';

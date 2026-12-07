@@ -1832,6 +1832,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'nonbasicLandType',
     // CR 122.1 (Wave Goodbye): "without a counter on it" (`ObjectFilter.noCounter`).
     'noCounter',
+    // CR 122.1 (Hadana's Climb): "three or more +1/+1 counters on it" (`ObjectFilter.countersAtLeast`).
+    'countersAtLeast',
     // Puca's Covenant: "another target permanent card ... from your graveyard" of a trigger about a creature that died (`ObjectFilter.notTriggerCard`).
     'notTriggerCard',
     'commander',
@@ -1886,6 +1888,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Wakka, Shelinda: "if a counter was put on ~ this turn", "if its power is less than ~'s power".
     'counterPutOnThisThisTurn',
     'subjectPowerLessThanThis',
+    // CR 201.2, 603.4 (Guardian Project): "if it doesn't have the same name as another creature you control or a creature card in your graveyard".
+    'subjectSharesNameWith',
     'putCountersThisTurn',
     // Bruna deck: "if that player controls more creatures than you" in a trigger about a player.
     'triggerPlayerHasMore',
@@ -1962,6 +1966,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 702.175a: "if its offspring cost was paid".
     'offspringPaid',
     'opponentControlsAtLeast',
+    // CR 109.4 (Hagra Mauling): "if an opponent controls no basic lands".
+    'opponentControlsNone',
     // D-139: "if you control the artifact with the greatest mana value or tied for the greatest mana value".
     'controlsGreatest',
     // D-139: "when this artifact enters during the declare attackers step" (`duringStep`).
@@ -3455,6 +3461,8 @@ export const SELECTOR_KINDS = [
   'nonbasicLandType',
   /** "A creature without a counter on it" (CR 122.1): the engine's `ObjectFilter.noCounter`. */
   'noCounter',
+  /** "Three or more +1/+1 counters on it" (CR 122.1, Hadana's Climb): the engine's `ObjectFilter.countersAtLeast`. */
+  'countersAtLeast',
   /** "Another target permanent card" besides the card the creature that died became (CR 400.7, 603.10a, 109.1): the engine's `ObjectFilter.notTriggerCard`. */
   'notTriggerCard',
   /** "Target commander" (CR 903.3, D-145): the engine's `ObjectFilter.commander`. */
@@ -3521,6 +3529,8 @@ export const CONDITION_KINDS = [
   'counterPutOnThisThisTurn',
   /** "If its power is less than ~'s power" (CR 208.1, 608.2c): the engine's `subjectPowerLessThanThis`. */
   'subjectPowerLessThanThis',
+  /** "If it doesn't have the same name as another creature you control" (CR 201.2, 603.4): the engine's `subjectSharesNameWith`. */
+  'subjectSharesNameWith',
   /** "If that player controls more creatures than you", the player being the one of the event (CR 603.4): the engine's `triggerPlayerHasMore`. */
   'triggerPlayerHasMore',
   /** "If it's that player's turn", the player being the one of the event (CR 603.4, 500.1, Tataru Taru): the engine's `triggerPlayerTurn`. */
@@ -3573,6 +3583,8 @@ export const CONDITION_KINDS = [
   'offspringPaid',
   /** "If an opponent controls four or more nonbasic lands" (D-135): the engine's `opponentControlsAtLeast`. */
   'opponentControlsAtLeast',
+  /** "If an opponent controls no basic lands" (CR 109.4): the engine's `opponentControlsNone`. */
+  'opponentControlsNone',
   /** "If you do" (CR 603.12, D-135): the engine's `didPrevious`, after a `may` effect. */
   'didPrevious',
   /** "If the total mana value of the cards exiled this way is 13 or less" (CR 202.3, 608.2c, D-661): the engine's `movedTotalManaValue`. */

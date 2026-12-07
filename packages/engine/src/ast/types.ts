@@ -1294,6 +1294,11 @@ export interface ObjectFilter {
    */
   readonly noCounter?: true | string;
   /**
+   * "Has three or more +1/+1 counters on it" (Hadana's Climb, CR 122.1): the object has at least `count` counters of the kind `counter` (a counter named as the engine writes it: "+1/+1", "stun",
+   * "page"; `count` a whole number from 1). Read from the object as it is, or as it last was when it has left (CR 113.7a), as `hasCounter` is.
+   */
+  readonly countersAtLeast?: { readonly counter: string; readonly count: number };
+  /**
    * "Modified creature", "enchant modified creature", "other modified creatures you control" (CR 700.9, D-416): the permanent has a counter on it, is
    * equipped (an Equipment is attached to it), or is enchanted by an Aura that its controller controls (an Aura an opponent controls is no modification).
    * Read where the filter is matched against the game with the permanent's attachments (`select.ts`: a target slot, an `each` selector, an enchant
@@ -9450,6 +9455,13 @@ export type Condition =
    */
   | { readonly kind: 'subjectPowerLessThanThis' }
   /**
+   * "If it doesn't have the same name as another creature you control or a creature card in your graveyard" (Guardian Project; CR 201.2, 603.4, 603.10a): the permanent whose event
+   * caused the trigger has the same name (as each is now, after copy effects) as some object other than itself that matches one of the filters in `among`. Each filter names the
+   * zone it looks in (the battlefield or a graveyard) and whose objects (`controller` is relative to the ability's controller, as in a target slot). Read as the ability triggers and
+   * again as it resolves (an intervening "if", or "doesn't" as `not` of it), in a trigger about a permanent; false where there is none.
+   */
+  | { readonly kind: 'subjectSharesNameWith'; readonly among: readonly ObjectFilter[] }
+  /**
    * "If that player controls more creatures than you" (CR 603.4, 110.2; the Bruna deck, Keeper of the Accord): the player the event of the trigger is
    * about (`triggerPlayer`: the active player of a `step`, `upkeep` or `endStep` trigger, the player who drew, who cast, ...) has a greater `stat` than
    * the controller of this ability. Read as the ability triggers and again as it resolves (an intervening "if"), so the player stays on the stack
@@ -9729,6 +9741,11 @@ export type Condition =
       readonly filter: ObjectFilter;
       readonly count: number;
     }
+  /**
+   * "If an opponent controls no basic lands" (Hagra Mauling, CR 109.4, 102.2): some one opponent of the controller controls no permanent on the battlefield that matches the filter
+   * (not "no opponent does": with several opponents it holds when any one of them has none). `filter` names no zone or controller.
+   */
+  | { readonly kind: 'opponentControlsNone'; readonly filter: ObjectFilter }
   /**
    * "If you control the artifact with the greatest mana value or tied for the greatest mana value", "if you control the creature with
    * the greatest power" (D-139): among all the battlefield permanents the filter matches, whoever controls them, the one or ones with

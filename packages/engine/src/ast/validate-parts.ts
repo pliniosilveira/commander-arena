@@ -453,6 +453,16 @@ export function checkFilter(
   ) {
     issue(out, `${path}.hasCounter`, 'hasCounter must be true or the name of a counter');
   }
+  // CR 122.1 (Hadana's Climb): "three or more +1/+1 counters on it" names the kind of counter and a count from 1.
+  if (f.countersAtLeast !== undefined) {
+    const c = f.countersAtLeast;
+    if (typeof c?.counter !== 'string' || c.counter === '') {
+      issue(out, `${path}.countersAtLeast.counter`, 'countersAtLeast names the kind of counter');
+    }
+    if (!Number.isSafeInteger(c?.count) || (c?.count ?? 0) < 1) {
+      issue(out, `${path}.countersAtLeast.count`, 'count must be a positive integer');
+    }
+  }
   if (f.nonbasicLandType !== undefined && f.nonbasicLandType !== true) {
     issue(out, `${path}.nonbasicLandType`, 'nonbasicLandType must be true');
   }
@@ -5007,6 +5017,20 @@ export function checkCondition(
     case 'opponentPoisonAtLeast':
       if (!positive(c.count)) issue(out, `${path}.count`, 'count must be a positive integer');
       break;
+    case 'opponentControlsNone':
+      // CR 109.4 (Hagra Mauling): the same filter rules as `opponentControlsAtLeast`.
+      checkFilter(c.filter, `${path}.filter`, out);
+      if (filterSome(c.filter, (f) => f.zone !== undefined && f.zone !== 'battlefield')) {
+        issue(out, `${path}.filter.zone`, 'only permanents on the battlefield can be counted');
+      }
+      if (filterSome(c.filter, (f) => f.controller !== undefined)) {
+        issue(
+          out,
+          `${path}.filter.controller`,
+          'the opponent is named by the condition: the filter sets no controller',
+        );
+      }
+      break;
     case 'opponentControlsAtLeast':
       // D-135: some one opponent's battlefield permanents that match the filter; whose they are and where they are are the condition's.
       checkFilter(c.filter, `${path}.filter`, out);
@@ -5598,6 +5622,23 @@ export function checkCondition(
       }
       break;
     case 'subjectPowerLessThanThis': // Shelinda (CR 208.1): where it may stand is checked with the trigger (validate.ts)
+      break;
+    case 'subjectSharesNameWith':
+      // CR 201.2 (Guardian Project): a list of filters, each with the zone it looks in; where it may stand is checked with the trigger (validate.ts).
+      if (!Array.isArray(c.among) || c.among.length === 0) {
+        issue(out, `${path}.among`, 'among is a non-empty list of filters');
+        break;
+      }
+      c.among.forEach((filter, i) => {
+        checkFilter(filter, `${path}.among[${i}]`, out);
+        if (filter !== undefined && filter.zone !== 'battlefield' && filter.zone !== 'graveyard') {
+          issue(
+            out,
+            `${path}.among[${i}].zone`,
+            'each filter looks in the battlefield or a graveyard',
+          );
+        }
+      });
       break;
     case 'subjectGreaterPt': // D-120: where it may stand is checked with the trigger (validate.ts)
       // Federation Fleet group D: "if it has greater power than ~" compares the power alone.
@@ -7205,6 +7246,7 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
     case 'subjectMatches':
     case 'subjectStat':
     case 'subjectPowerLessThanThis':
+    case 'subjectSharesNameWith':
     case 'subjectGreaterThanEach':
       // CR 603.10a: "if you control that creature": the permanent whose event caused the trigger.
       if (scope.triggerSubject !== 'permanent') {

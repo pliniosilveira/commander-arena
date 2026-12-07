@@ -73,6 +73,7 @@ import { IT_ON_BATTLEFIELD_CONDITION_RULES } from './it-on-battlefield';
 import { JESKAI_CASTFREE_CONDITION_RULES } from './jeskai-castfree';
 import { JUMP_SCARE_C_CONDITION_RULES } from './jump-scare-c';
 import { CONDITION_KICKED } from './kicked';
+import { KIND_COUNTERS_ON_IT_CONDITION_RULES } from './kind-counters-on-it';
 import { KORVOLD_CONDITION_RULES } from './korvold';
 import { LAND_KIND_CONDITION_RULES } from './land-kinds';
 import { LIBRARY_CONDITION_RULES } from './library';
@@ -101,6 +102,7 @@ import { SACRIFICED_THIS_TURN_CONDITION_RULES } from './sacrificed-this-turn';
 import { SELF_STATE_CONDITION_RULES } from './self-state';
 import { SPELLS_CAST_CONDITION_RULES } from './spells-cast';
 import { SUBJECT_GREATER_CONDITION_RULES } from './subject-greater';
+import { SUBJECT_NAME_CONDITION_RULES } from './subject-name';
 import { SUSPECT_CONDITION_RULES } from './suspect';
 import {
   CONDITION_THAT_OBJECT_GREATER_POWER_THAN_SELF,
@@ -758,6 +760,10 @@ export const CONDITION_RULES = [
   ...SUBJECT_GREATER_CONDITION_RULES,
   // Final Fantasy X counter group A: "a counter was put on ~ this turn", "its power is less than ~'s power".
   ...COUNTER_GROUP_A_CONDITION_RULES,
+  // Guardian Project: "it doesn't have the same name as another creature you control or a creature card in your graveyard".
+  ...SUBJECT_NAME_CONDITION_RULES,
+  // Treasure Map: "there are three or more landmark counters on it".
+  ...KIND_COUNTERS_ON_IT_CONDITION_RULES,
   // Federation Fleet deck, group D: "it has greater power than ~", "you put two or more +1/+1 counters on creatures this way".
   ...FEDERATION_D_CONDITION_RULES,
   ...DREW_THIS_WAY_CONDITION_RULES,
