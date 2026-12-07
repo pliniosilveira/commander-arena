@@ -772,10 +772,16 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         const blocked = missingFeatures(['trigger:becomesTargetActivated']);
         if (blocked.length > 0) return { ...failure(t), needs: blocked };
       }
+      // Unsettled Mariner (CR 115.1): "you or a permanent you control becomes the target".
+      if (t.orYou === true) {
+        const blocked = missingFeatures(['trigger:becomesTargetOrYou']);
+        if (blocked.length > 0) return { ...failure(t), needs: blocked };
+      }
       return ok({
         kind: 'becomesTarget',
         what: what.value,
         by,
+        ...(t.orYou === true ? { orYou: true as const } : {}),
         ...(t.spellOnly === true ? { spellOnly: true as const } : {}),
         ...(t.activatedOnly === true ? { activatedOnly: true as const } : {}),
         ...(t.batch === true ? { batch: true as const } : {}),
@@ -2840,6 +2846,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:castSpell',
   'trigger:becomesTarget',
   'trigger:becomesTargetActivated',
+  'trigger:becomesTargetOrYou',
   'trigger:chapter',
   'trigger:step',
   'trigger:drawn',
