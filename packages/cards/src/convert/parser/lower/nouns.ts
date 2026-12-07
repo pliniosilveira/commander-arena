@@ -164,6 +164,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:countersAtLeast',
   'selector:commander',
   'selector:enteredThisTurn',
+  'selector:enteredUnderYourControl',
   'selector:dealtDamageThisTurn',
   'selector:dealtDamageBySourceThisTurn',
   'selector:turnedFaceUpThisTurn',
@@ -473,6 +474,7 @@ function lowerFilterAt(
   if (filter.enteredThisTurn === true) {
     if (inner) return bad([]);
     parts.push('selector:enteredThisTurn');
+    if (filter.enteredUnderYourControl === true) parts.push('selector:enteredUnderYourControl');
   }
   // Bitter Downfall: "that was dealt damage this turn" (CR 120.3), read where the filter is matched against the game; never a member of a choice.
   if (filter.dealtDamageThisTurn === true) {
@@ -870,6 +872,7 @@ function lowerFilterAt(
       : {}),
     ...(filter.firstOfTypeThisTurn === true ? { firstOfTypeThisTurn: true as const } : {}),
     ...(filter.enteredThisTurn === true ? { enteredThisTurn: true as const } : {}),
+    ...(filter.enteredUnderYourControl === true ? { enteredUnderYourControl: true as const } : {}),
     ...(filter.dealtDamageThisTurn === true ? { dealtDamageThisTurn: true as const } : {}),
     ...(filter.dealtDamageBySourceThisTurn === true
       ? { dealtDamageBySourceThisTurn: true as const }
