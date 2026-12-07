@@ -712,6 +712,15 @@ export function evaluateCondition(
       const spell = ctx.source === null ? null : objectOrLki(state, ctx.source);
       return spell?.stack?.castFrom === condition.zone;
     }
+    case 'castAnotherSameNameThisGame': {
+      // CR 601.2i, 400.7: a spell the controller cast this game with the source's name, and not the source (the same card cast again is another object).
+      const spell = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      if (spell === null || ctx.source === null) return false;
+      const name = derive(state, spell).name;
+      return (state.spellsCastThisGame ?? []).some(
+        (c) => c.seat === ctx.controller && c.name === name && c.object !== ctx.source,
+      );
+    }
     case 'wasCast': {
       // CR 601.2a, 603.4: the permanent came from a spell that was cast (the spell remembers where from), read from last-known information once it has left.
       const permanent = ctx.source === null ? null : objectOrLki(state, ctx.source);

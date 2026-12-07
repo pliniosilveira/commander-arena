@@ -5185,6 +5185,11 @@ export function checkCondition(
       if (!isOneOf(c.zone, ZONES))
         issue(out, `${path}.zone`, `unknown zone ${JSON.stringify(c.zone)}`);
       break;
+    case 'castAnotherSameNameThisGame':
+      if (Object.keys(c).some((key) => key !== 'kind')) {
+        issue(out, path, 'the cast-another-spell-of-the-same-name condition has no extra fields');
+      }
+      break;
     case 'wasCast':
       // Amped Raptor (CR 601.2a): "if you cast it from your hand" names the hand only.
       if (c.from !== undefined && c.from !== 'hand') {

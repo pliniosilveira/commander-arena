@@ -1358,6 +1358,8 @@ export interface IrCondition extends IrNode {
     // Wayta: `count` is "two creatures you control", at least that many of the targets.
     | { readonly kind: 'spellTargets'; readonly noun: IrNoun; readonly count?: number }
     | { readonly kind: 'castFromZone'; readonly zone: 'graveyard' | 'hand' | 'exile' }
+    // CR 601.2i (Approach of the Second Sun): "you've cast another spell named ~ this game"
+    | { readonly kind: 'castAnotherSameNameThisGame' }
     // Stage P45 (D-197): "you control your Ring-bearer" (CR 701.54e)
     | { readonly kind: 'controlsRingBearer' }
     // Frodo, Adventurous Hobbit (CR 701.54e, 701.54c): "~ is your Ring-bearer", "the Ring has tempted you two or more times this game"

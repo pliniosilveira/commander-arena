@@ -1976,6 +1976,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaSpentFromSubtype',
     'colorlessManaSpentAtLeast',
     'castFromZone',
+    // CR 601.2i: "if you've cast another spell named ~ this game".
+    'castAnotherSameNameThisGame',
     // CR 603.4: "When this creature enters, if you cast it".
     'wasCast',
     'spellTargets',
@@ -3593,6 +3595,8 @@ export const CONDITION_KINDS = [
   'colorlessManaSpentAtLeast',
   /** "If this spell was cast from a graveyard" (D-206): the engine's `castFromZone`. */
   'castFromZone',
+  /** "If you've cast another spell named ~ this game" (CR 601.2i): the engine's `castAnotherSameNameThisGame`. */
+  'castAnotherSameNameThisGame',
   /** "When this creature enters, if you cast it" (CR 603.4): the engine's `wasCast`. */
   'wasCast',
   /** "If it targets a tapped creature" (CR 601.2f, D-207): the engine's `spellTargets`. */

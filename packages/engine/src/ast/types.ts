@@ -9793,6 +9793,12 @@ export type Condition =
    */
   | { readonly kind: 'castFromZone'; readonly zone: Zone }
   /**
+   * "If you've cast another spell named ~ this game" (CR 601.2i, 400.7; Approach of the Second Sun): the controller has cast a spell with the source's name, other than the source itself,
+   * at any time this game (`GameState.spellsCastThisGame`). Another object: the same card cast on a later turn counts, a copy of a spell is not cast and never does (CR 707.10), and a spell
+   * that was countered or has left the stack still counts. Read in the effect of the spell itself.
+   */
+  | { readonly kind: 'castAnotherSameNameThisGame' }
+  /**
    * "When this creature enters, if you cast it, ..." (CR 601.2a, 603.4): the source, a permanent that has just entered (or what it was as it left), came from a spell that
    * was cast (from any zone), not from an effect that put it onto the battlefield and not from a copy of a spell. The intervening "if" of an enters trigger of the permanent itself,
    * or (with `from`) the "if" of an instruction of that trigger's effect, read as it resolves (CR 608.2c).

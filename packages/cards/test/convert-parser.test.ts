@@ -751,6 +751,7 @@ describe('unmatched abilities', () => {
       'condition.no-spell-cast-this-turn',
       'condition.attacked-with-creatures',
       'condition.cast-a-spell-this-turn',
+      'condition.cast-another-same-name-this-game',
       'condition.sacrificed-this-turn',
       'condition.cards-in-library',
       'condition.player-declines',
