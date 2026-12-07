@@ -2333,6 +2333,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.for-each-player-lost': permanent((e) => `~ gets +10/+10 ${e}.`),
   'keyword.escalate-tap': asIs,
   // Abzan Armor deck.
+  // From Cute to Brute deck, group E3 (Azor's Gateway).
+  'condition.different-mana-values-exiled-with-self': permanent(
+    (e) => `{1}, {T}: Draw a card, then exile a card from your hand. If ${e}, you gain 1 life.`,
+  ),
   'condition.n-cards-exiled-with-self': permanent(
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
   ),

@@ -27,7 +27,11 @@ const EXILE_CHOSEN_CARD: Lowering<IrClause, Effects> = {
           kind: 'moveToZone',
           objects: {
             kind: 'choose',
-            filter: { ...filter.value, zone: 'graveyard', controller: 'you' },
+            filter: {
+              ...filter.value,
+              zone: objects.filter.zone === 'hand' ? 'hand' : 'graveyard',
+              controller: 'you',
+            },
             ...(clause.optional ? { optional: true as const } : {}),
           },
           to: 'exile',

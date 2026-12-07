@@ -267,6 +267,8 @@ const LEAD_CONDITIONS = [
   'condition.didnt-draw-this-way',
   // Elven Council deck: "If time gets more votes, ..." after a vote.
   'condition.vote-result',
+  // Azor's Gateway (CR 202.3, 607.2a): "If cards with five or more different mana values are exiled with ~, you gain 5 life, untap ~, and transform it." after an exile.
+  'condition.different-mana-values-exiled-with-self',
   // Prisoner's Dilemma: "If each opponent chose silence, ..." after a choice.
   'condition.each-opponent-chose',
   // Death Toll deck, group B: "If two cards that share all their card types were milled this way, sacrifice ~." after a mill.
