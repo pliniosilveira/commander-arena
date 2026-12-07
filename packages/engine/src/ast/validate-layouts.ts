@@ -518,6 +518,26 @@ export function layoutSupportIssues(def: CardDefinition): AstIssue[] {
         message: `aftermath on layout ${def.layout} (it is a half of a split card, CR 702.127a)`,
       });
     }
+    // CR 702.146a (Disturb; the rules text was not available to check the number): the disturb cost is printed on the front face of a transforming card, and the back face is the permanent it
+    // is cast as, so it is not an instant, a sorcery or a land.
+    if (face.alternativeCosts?.some((a) => a?.kind === 'disturb') === true) {
+      const back = def.faces[1];
+      if (i > 0 || def.layout !== 'transform') {
+        out.push({
+          path: `faces[${i}].alternativeCosts`,
+          message: `disturb on this face of layout ${def.layout} (it is on the front face of a transforming card, CR 702.146a)`,
+        });
+      } else if (
+        back === undefined ||
+        back.types.some((t) => t === 'instant' || t === 'sorcery' || t === 'land')
+      ) {
+        out.push({
+          path: 'faces[1].types',
+          message:
+            'the back face of a disturb card is a permanent spell, not an instant, a sorcery or a land (CR 702.146a)',
+        });
+      }
+    }
     // D-667 (CR 702.81a): retrace is read from the front face of a card that is not split, as the flashback cost is.
     const retrace = face.abilities.some(
       (a) => a.kind === 'keyword' && a.keyword.kind === 'retrace',

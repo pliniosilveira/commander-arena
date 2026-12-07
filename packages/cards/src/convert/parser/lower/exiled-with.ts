@@ -34,6 +34,21 @@ const RETURN_EXILED_WITH_BATTLEFIELD: Lowering<IrClause, Effects> = {
   id: 'lower.return-exiled-with-battlefield',
   needs: ['effect:moveToZone'],
   lower(clause, ctx) {
+    // Lae'zel's Acrobatics (CR 400.7): after "Exile all nontoken creatures you control", "those cards" are the cards that exile moved (`moved`), each coming back under its owner's control.
+    if (ctx.exiledAll) {
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'moveToZone',
+            objects: { kind: 'moved' },
+            to: 'battlefield',
+            controller: 'owner',
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     if (!ctx.exiledWithCondition) return failure(clause);
     return {
       ok: true,
@@ -180,6 +195,24 @@ const RETURN_UP_TO_EXILED_WITH: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Exile them again" (Lae'zel's Acrobatics, CR 400.7): right after the cards of an exile of a whole group were returned to the battlefield (`RETURN_EXILED_WITH_BATTLEFIELD`, which sets
+ * `movedOnto`), "them" are the objects that return made, the engine's `moved`. Refused after anything else.
+ */
+const EXILE_THEM_AGAIN: Lowering<IrClause, Effects> = {
+  head: 'exileThemAgain',
+  id: 'lower.exile-them-again',
+  needs: ['effect:exile', 'selector:moved'],
+  lower(clause, ctx) {
+    if (!ctx.exiledAll || ctx.movedOnto !== '*') return failure(clause);
+    return {
+      ok: true,
+      value: [{ kind: 'exile', objects: { kind: 'moved' } }],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const EXILED_WITH_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   PUT_EXILED_WITH_GRAVEYARD,
   RETURN_EXILED_WITH_BATTLEFIELD,
@@ -187,6 +220,7 @@ export const EXILED_WITH_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   MAY_CAST_EXILED_WITH,
   CAST_EXILED_WITH_PAYING,
   RETURN_UP_TO_EXILED_WITH,
+  EXILE_THEM_AGAIN,
 ];
 
 /** The features the lowerings of this file name, for the dimension test. */

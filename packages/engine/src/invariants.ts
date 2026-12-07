@@ -24,7 +24,7 @@ import { cardsOf, isCommanderCardId, meldCardsIssue } from './rules/melded';
 import { modalOfObject } from './rules/modes';
 import { linkedPartnerOf } from './rules/pairing';
 import { abilityXCost, hasX, NO_X, spellXCost } from './rules/x-value';
-import { printedCard } from './state/ops';
+import { definitionOf, printedCard } from './state/ops';
 import type { GameState } from './state/types';
 
 export function checkInvariants(state: GameState): string[] {
@@ -538,6 +538,14 @@ export function checkInvariants(state: GameState): string[] {
         );
       } else if (
         face?.alternativeCosts?.some((a) => a.kind === obj.stack?.alt) !== true &&
+        // CR 702.146a (Disturb): the cost is on the front face while the spell is the back face.
+        !(
+          obj.stack.alt === 'disturb' &&
+          obj.card !== null &&
+          definitionOf(state, obj.card).faces[0]?.alternativeCosts?.some(
+            (a) => a.kind === 'disturb',
+          ) === true
+        ) &&
         !(obj.stack.alt === 'escape' && obj.stack.escapeGrant !== undefined) &&
         !(obj.stack.alt === 'miracle' && obj.stack.miracleGrant !== undefined) &&
         !(obj.stack.alt === 'madness' && obj.stack.madnessGrant === true) &&

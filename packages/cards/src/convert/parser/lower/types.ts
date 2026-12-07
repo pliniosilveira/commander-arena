@@ -474,6 +474,11 @@ export interface LowerContext {
    */
   exiledRef: string | null;
   /**
+   * True after an instruction that exiled a whole group no target names ("Exile all nontoken creatures you control", Lae'zel's Acrobatics, CR 400.7) and after the exile of `moved` that
+   * follows its return: "those cards" of the next sentences are the cards that exile moved. Any other move, destroy or exile makes it false again.
+   */
+  exiledAll: boolean;
+  /**
    * The object the last instruction dealt damage to (Marauding Raptor, CR 608.2c): "If a Dinosaur is dealt damage this way" is read only after one `dealDamage` to one object that a target
    * of the text or the trigger names. Null before such a `dealDamage` and after any other instruction.
    */
@@ -658,6 +663,7 @@ export function newContext(
     exiledAnyCardTypes: false,
     exiledOwnGraveyards: false,
     exiledRef: null,
+    exiledAll: false,
     damagedRef: null,
     lastEffectKind: null,
     lastCastRemembered: false,

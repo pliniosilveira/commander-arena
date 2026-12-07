@@ -301,6 +301,7 @@ export function spellPlays(
       o.alternative === 'retrace' ||
       o.alternative === 'jumpStart' ||
       o.alternative === 'harmonize' ||
+      o.alternative === 'disturb' ||
       // Issue 105: casting for energy (`grantEnergyAlternative`) is not a play the AI weighs; it casts the card the ordinary way.
       o.alternative === 'energyGrant'
     )
@@ -513,6 +514,24 @@ export function choosePriorityAction(
     if (chosen !== undefined) {
       if (isPreventionSpell(chosen)) activations.add(preventionKey(view));
       return { kind: 'castSpell', object: chosen.id, alternative: 'harmonize' };
+    }
+  }
+
+  // 2c'. Disturb (CR 702.146a): the same, a transforming card of the graveyard cast transformed (the option names the back face, `face` 1) once no worthwhile spell is left
+  // to cast from the hand; the one with the greatest mana value, ties by PRNG.
+  const disturbed = d.options.flatMap((o) => {
+    const obj =
+      o.kind === 'castSpell' && o.alternative === 'disturb'
+        ? findObject(view, o.object)
+        : undefined;
+    return obj !== undefined && allowed(view, obj, activations) ? [obj] : [];
+  });
+  if (disturbed.length > 0) {
+    const best = Math.max(...disturbed.map(manaValueOf));
+    const top = disturbed.filter((s) => manaValueOf(s) === best);
+    const chosen = top[draw(top.length)];
+    if (chosen !== undefined) {
+      return { kind: 'castSpell', object: chosen.id, face: 1, alternative: 'disturb' };
     }
   }
 

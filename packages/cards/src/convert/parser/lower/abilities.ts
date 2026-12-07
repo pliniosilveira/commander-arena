@@ -1499,6 +1499,12 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'exileInsteadOfOpponentGraveyard', counter: 'void' });
   }
+  // Issue 839 (Luminous Phantom, CR 614.1a, 614.6): "If ~ would be put into a graveyard from anywhere, exile it instead."
+  if (event.verb === 'wouldExileSelfInsteadOfGraveyard') {
+    const blocked = gate(ability, ['ability:replacement', 'replacement:exileInsteadOfGraveyard']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'exileInsteadOfGraveyard' });
+  }
   if (event.verb === 'wouldDie') {
     // CR 614.1a, 700.4 (stage P29, D-133): a creature that would die is exiled instead; the controller of the permanent
     // creates the token. The creature phrase is relative to that controller.
@@ -1842,6 +1848,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:entersWithCounters',
   'replacement:wouldDie',
   'replacement:exileInsteadOfOpponentGraveyard',
+  'replacement:exileInsteadOfGraveyard',
   'replacement:entersTappedUnlessPays',
   'replacement:entersTappedUnlessReveals',
   'replacement:asEntersChoose',

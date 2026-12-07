@@ -187,9 +187,36 @@ export const EFFECT_RETURN_UP_TO_X_EXILED_WITH_TO_HANDS = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.exile-them-again`: "exile them again" (Lae'zel's Acrobatics; CR 400.7, 406.1): the objects the instruction before it put onto the battlefield (the same cards that were exiled and
+ * came back are new objects, CR 400.7) go to exile again. The engine's `exile` of `moved`; the lowering reads "them" only after a return of "those cards" that followed the exile of a whole group,
+ * and refuses it anywhere else (the words would have no antecedent the engine could name). Not read: "it", "those cards", a reason other than "again", a trailing word.
+ */
+export const EFFECT_EXILE_THEM_AGAIN = defineRule<Clauses>({
+  id: 'effect.exile-them-again',
+  family: 'effect',
+  leading: ['exile'],
+  cites: ['CR 400.7 (General)', 'CR 406.1 (Exile)'],
+  examples: ['exile them again'],
+  rejects: [
+    'exile them',
+    'exile it again',
+    'exile those cards again',
+    'exile them again.',
+    'exile them again and draw a card',
+    'exile them again until end of turn',
+  ],
+  parse: single(
+    'effect.exile-them-again',
+    spanned(pattern(new RegExp(`exile them again${BOUNDARY}(?!\\s+\\p{L})(?!['\u2019])`, 'iu'))),
+    () => ({ verb: 'exileThemAgain', args: {} }),
+  ),
+});
+
 export const EXILED_WITH_EFFECT_RULES = [
   EFFECT_MAY_PLAY_WHILE_EXILED,
   EFFECT_PUT_THEM_OWNERS_GRAVEYARD,
   EFFECT_RETURN_THOSE_CARDS_OWNERS_CONTROL,
   EFFECT_RETURN_UP_TO_X_EXILED_WITH_TO_HANDS,
+  EFFECT_EXILE_THEM_AGAIN,
 ];

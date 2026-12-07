@@ -114,6 +114,15 @@ function noteMoved(effects: readonly Effect[], ctx: LowerContext): void {
     if (effect.kind === 'exile') ctx.exiled = 'cards';
     ctx.exiledRef =
       effect.kind === 'exile' && effect.objects.kind === 'target' ? effect.objects.id : null;
+    // Lae'zel's Acrobatics: "Exile all ...", and the exile of the returned cards, name no target: "those cards" are `moved`.
+    // They stay the group through the return of `moved` to the battlefield that "exile them again" follows.
+    ctx.exiledAll =
+      (effect.kind === 'exile' &&
+        (effect.objects.kind === 'each' || effect.objects.kind === 'moved')) ||
+      (ctx.exiledAll &&
+        effect.kind === 'moveToZone' &&
+        effect.objects.kind === 'moved' &&
+        effect.to === 'battlefield');
     // `'*'` (issue 159): the instruction put objects onto the battlefield that no target names ("Put all creature cards from all graveyards onto the battlefield"): "they"
     // are `moved`, as no target id can be '*'.
     ctx.movedOnto =

@@ -542,6 +542,9 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
         issue(out, `${path}.what`, `unknown choice ${JSON.stringify(r.what)}`);
       }
       break;
+    case 'exileInsteadOfGraveyard':
+      // Issue 839 (Luminous Phantom): nothing to check, the object it replaces is the one with the ability.
+      break;
     case 'exileInsteadOfOpponentGraveyard':
       // Issue 102 (Dauthi Voidwalker): the counter the exiled card gets.
       if (typeof r.counter !== 'string' || r.counter === '') {

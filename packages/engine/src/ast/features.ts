@@ -1233,6 +1233,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'wouldDie',
     // Issue 102 (Dauthi Voidwalker): "If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it".
     'exileInsteadOfOpponentGraveyard',
+    // Issue 839 (Luminous Phantom): "If ~ would be put into a graveyard from anywhere, exile it instead".
+    'exileInsteadOfGraveyard',
     // D-149: "If you would gain life, you gain that much life plus 1 instead", "each other Angel you control enters with an
     // additional +1/+1 counter on it".
     'lifeGainBonus',
@@ -2501,6 +2503,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'escape',
     // CR 702.180: Harmonize.
     'harmonize',
+    // CR 702.146: Disturb.
+    'disturb',
     // Issue 81 (CR 702.176): Impending.
     'impending',
     // CR 702.152: Blitz.
@@ -4233,6 +4237,7 @@ export const CAST_ALTERNATIVE_KINDS = [
   'freerunning',
   'escape',
   'harmonize',
+  'disturb',
   'madness',
   'miracle',
   'foretell',
@@ -4953,6 +4958,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   asEntersRollDice: true,
   wouldDie: true,
   exileInsteadOfOpponentGraveyard: true,
+  exileInsteadOfGraveyard: true,
   lifeGainBonus: true,
   lifeGainDouble: true,
   energyGainDouble: true,

@@ -2734,6 +2734,8 @@ export type NamedAlternativeKind =
   | 'freerunning'
   | 'escape'
   | 'harmonize'
+  // CR 702.146a (Disturb): the card is cast transformed from its owner's graveyard; the cost is read from the front face (the cast face is the back face).
+  | 'disturb'
   | 'madness'
   | 'miracle'
   | 'foretell'
@@ -10448,6 +10450,12 @@ export type Replacement =
    * a library, the stack): it is exiled instead, with one `counter` counter on it, so a creature never dies. It is the ability of a permanent on the battlefield, lost with "loses all abilities".
    * When several apply to one card the oldest permanent's is used and no choice is offered (CR 616.1, see `docs/ROADMAP.md`).
    */
+  /**
+   * "If ~ would be put into a graveyard from anywhere, exile it instead." (Luminous Phantom, issue 839; CR 614.1a, 614.6, 400.3): the replacement effect of the object itself, which
+   * works in every zone where the object has the face with the ability up (the battlefield, the stack): wherever it would go to a graveyard, it is exiled. A permanent that lost its
+   * abilities no longer has it (CR 614.6: it works only while the object has the ability).
+   */
+  | { readonly kind: 'exileInsteadOfGraveyard' }
   | {
       readonly kind: 'exileInsteadOfOpponentGraveyard';
       /** The counter the card is exiled with ("with a void counter on it"). */
