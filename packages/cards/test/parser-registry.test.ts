@@ -1132,6 +1132,13 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.flip-that-many-coins': spell((e) => `Choose a number. ${cap(e)}.`),
   'effect.extra-turn-per-heads': spell((e) => `Flip five coins. ${cap(e)}.`),
   'effect.draw-two-per-flip': spell((e) => `Flip five coins. ${cap(e)}.`),
+  // Yusri: after the flips of a chosen number.
+  'condition.you-won-n-flips': spell(
+    (e) => `Choose a number. Flip that many coins. If ${e}, you gain 1 life.`,
+  ),
+  'effect.draw-per-flip-won': spell((e) => `Choose a number. Flip that many coins. ${cap(e)}.`),
+  'effect.damage-per-flip-lost': spell((e) => `Choose a number. Flip that many coins. ${cap(e)}.`),
+  'effect.may-cast-hand-free': spell((e) => `${cap(e)}.`),
   'condition.you-win-the-flip': spell((e) => `Flip a coin. If ${e}, you gain 1 life.`),
   'condition.die-result': spell((e) => `Roll a twenty-sided die. If ${e}, you gain 1 life.`),
   'condition.die-result-range': spell((e) => `Roll a twenty-sided die. If ${e}, you gain 1 life.`),

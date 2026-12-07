@@ -5506,6 +5506,7 @@ export function checkCondition(
       }
       break;
     case 'coinFlipsAllWon':
+    case 'coinFlipsWonAtLeast':
     case 'coinFlipWon':
       // CR 705.2: who won a flip is read in the `conditional` after the flip (`checkEffectCondition`), nowhere else.
       issue(
@@ -7261,6 +7262,7 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
       }
       break;
     case 'coinFlipsAllWon':
+    case 'coinFlipsWonAtLeast':
     case 'coinFlipWon':
       // CR 705.2: "If you win the flip": the coin flipped earlier in the same sequence.
       if (scope.flipped !== true) {
@@ -12491,6 +12493,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'mayCastOneMilled':
       // Locke, Treasure Hunter: "you may cast a spell from among those cards": the cards a mill of the resolution milled, for the rest of the turn.
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(out, `${path}.duration`, 'a cast permission lasts until end of turn');
+      }
+      break;
+    case 'mayCastHandFree':
+      // Yusri, Fortune's Flame: a permission to cast spells from the hand without paying their mana costs, for the rest of the turn.
       if (e.duration !== 'untilEndOfTurn') {
         issue(out, `${path}.duration`, 'a cast permission lasts until end of turn');
       }

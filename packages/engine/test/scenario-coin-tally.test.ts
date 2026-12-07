@@ -7,10 +7,11 @@ import { scenario } from '../src/testing/index';
 const COUNTER = 'SYNTHETIC Coin Counter';
 const NUMBERER = 'SYNTHETIC Coin Numberer';
 const CHAIN = 'SYNTHETIC Coin Chain';
+const THRESHOLD = 'SYNTHETIC Coin Threshold';
 const PLAINS = Array.from({ length: 12 }, () => 'Plains');
 
 describe('the cards are valid', () => {
-  for (const name of [COUNTER, NUMBERER, CHAIN]) {
+  for (const name of [COUNTER, NUMBERER, CHAIN, THRESHOLD]) {
     test(name, () => {
       expect(validateCard(syntheticCard(name))).toEqual([]);
     });
@@ -104,5 +105,29 @@ describe('flip that many times or until you lose (Squee’s Revenge)', () => {
     }
     expect(all).toBeGreaterThan(0);
     expect(stopped).toBeGreaterThan(0);
+  });
+});
+
+describe('at least some flips won (Yusri)', () => {
+  test('the condition holds from two won flips on, and not below', () => {
+    const seen = new Set<number>();
+    for (let seed = 1; seed <= 24; seed += 1) {
+      const g = cast(THRESHOLD, seed);
+      g.act(0).cast(THRESHOLD, { pay: true });
+      g.passAll();
+      g.act(0).chooseX(3);
+      while (g.state.pending?.kind === 'chooseOption') {
+        g.act(0).chooseOption('Heads');
+        g.passAll();
+      }
+      const gained = (g.state.seats[0]?.life ?? 0) - 20;
+      // w flips won: w life, and 10 more with two or more.
+      const won = [0, 1, 2, 3].find((w) => w + (w >= 2 ? 10 : 0) === gained);
+      expect(won).toBeDefined();
+      seen.add(won ?? -1);
+      g.expect.invariants();
+    }
+    expect(seen.has(1) || seen.has(0)).toBe(true);
+    expect(seen.has(2) || seen.has(3)).toBe(true);
   });
 });

@@ -684,6 +684,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'mayCast',
     // Issue 159: "You may cast Zombie spells from your graveyard this turn".
     'mayCastSpells',
+    // Yusri, Fortune's Flame: "You may cast spells from your hand this turn without paying their mana costs".
+    'mayCastHandFree',
     // Locke, Treasure Hunter: "Until end of turn, you may cast a spell from among those cards" after a mill (one spell, whoever owns the cards).
     'mayCastOneMilled',
     // Issue 159: "this creature gains all activated abilities of that card until end of turn".
@@ -2011,6 +2013,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'coinFlipWon',
     // CR 705.2: "If you win all the flips" (Squee's Revenge).
     'coinFlipsAllWon',
+    // CR 705.2: "If you won five flips this way" (Yusri).
+    'coinFlipsWonAtLeast',
     // CR 701.38a: "If time gets more votes", "if the vote is tied" after a vote.
     'voteMost',
     'voteTied',
@@ -3638,6 +3642,8 @@ export const CONDITION_KINDS = [
   'coinFlipWon',
   /** "If you win all the flips" (Squee's Revenge, CR 705.2): the engine's `coinFlipsAllWon`. */
   'coinFlipsAllWon',
+  /** "If you won five flips this way" (Yusri, CR 705.2): the engine's `coinFlipsWonAtLeast`. */
+  'coinFlipsWonAtLeast',
   /** "If time gets more votes" after a vote (CR 701.38a): the engine's `voteMost`. */
   'voteMost',
   /** "If the vote is tied" after a vote (CR 701.38a): the engine's `voteTied`. */
@@ -4551,6 +4557,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   reflexive: true,
   mayCast: true,
   mayCastSpells: true,
+  mayCastHandFree: true,
   mayCastOneMilled: true,
   gainActivatedAbilitiesOf: true,
   gainFlashbackFromManaCost: true,

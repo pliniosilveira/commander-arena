@@ -1140,6 +1140,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'coinFlipLost'; readonly they?: true }
     // "If you win all the flips" (Squee's Revenge, CR 705.2)
     | { readonly kind: 'coinFlipsAllWon' }
+    // "If you won five flips this way" (Yusri, CR 705.2): at least that many coins won
+    | { readonly kind: 'coinFlipsWonAtLeast'; readonly count: number }
     // "If X is 10 or more" (CR 107.3, 608.2c): the X announced for the spell, against a number
     // D-271 (CR 113.6b, 603.4): "~ is in your graveyard": the card itself, in its owner's graveyard
     | { readonly kind: 'thisInYourGraveyard' }

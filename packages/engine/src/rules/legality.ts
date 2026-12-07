@@ -55,6 +55,7 @@ import { libraryLandPermission } from './library-play';
 import { linkedExilePlayPermitted } from './linked-exile-play';
 import { madnessCostOf } from './madness';
 import { hasGrantedRetrace, staticEscapeOf } from './mana-cost-keyword-grant';
+import { mayCastHandFree } from './may-effects';
 import { isCommanderCardId, isCommanderObject } from './melded';
 import { legalModeSets, modalOfSpellText } from './modes';
 import { nextSpellFlash } from './next-spell';
@@ -802,6 +803,8 @@ export function alternativeCostAllowed(
   }
   // CR 702.170d: a plotted card in exile is cast without paying its mana cost, though its face lists no alternative cost.
   if (kind === 'free' && mayCastPlotted(state, seat, obj)) return true;
+  // CR 118.9, 611.2a (`mayCastHandFree`, Yusri): "You may cast spells from your hand this turn without paying their mana costs".
+  if (kind === 'free' && obj.zone === 'hand' && mayCastHandFree(state, seat)) return true;
   const alt = definitionOf(state, obj.card).faces[face]?.alternativeCosts?.find(
     (a) => a.kind === kind,
   );

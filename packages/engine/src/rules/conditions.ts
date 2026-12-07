@@ -845,6 +845,9 @@ export function evaluateCondition(
       const tally = Object.entries(ctx.votes ?? {});
       return tally.length > 0 && tally.every(([option]) => option === condition.option);
     }
+    case 'coinFlipsWonAtLeast':
+      // CR 705.2 (Yusri): at least that many of the flips of the resolution were won.
+      return ctx.coinTally !== undefined && ctx.coinTally.won >= condition.count;
     case 'coinFlipsAllWon':
       // CR 705.2 (Squee's Revenge): every flip of the resolution was won, and there was one.
       return (

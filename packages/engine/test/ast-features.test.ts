@@ -244,6 +244,7 @@ describe('the dimensions', () => {
       'clashWon',
       'coinFlipWon',
       'coinFlipsAllWon',
+      'coinFlipsWonAtLeast',
       'voteMost',
       'voteTied',
       'allChose',

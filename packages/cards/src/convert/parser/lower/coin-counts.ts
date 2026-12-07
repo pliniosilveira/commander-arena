@@ -118,10 +118,64 @@ export const DRAW_TWO_PER_FLIP: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "For each flip you win, draw a card" (Yusri, CR 121.1, 705.2). */
+export const DRAW_PER_FLIP_WON: Lowering<IrClause, Effects> = {
+  head: 'drawPerFlipWon',
+  id: 'lower.draw-per-flip-won',
+  needs: ['effect:draw', 'amount:coinFlipsWon'],
+  lower: (clause, ctx) => {
+    if (!ctx.coinTallied) return failure(clause);
+    return {
+      ok: true,
+      value: [{ kind: 'draw', player: { kind: 'you' }, count: { kind: 'coinFlipsWon' } }],
+      rule: clause.rule,
+    };
+  },
+};
+
+/** "For each flip you lose, ~ deals 2 damage to you" (Yusri, CR 120.3, 705.2): one event of twice the flips lost. */
+export const DAMAGE_PER_FLIP_LOST: Lowering<IrClause, Effects> = {
+  head: 'damagePerFlipLost',
+  id: 'lower.damage-per-flip-lost',
+  needs: ['effect:dealDamage', 'amount:coinFlipsLost', 'amount:multiple'],
+  lower: (clause, ctx) => {
+    if (!ctx.coinTallied) return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'dealDamage',
+          amount: { kind: 'multiple', factor: 2, of: { kind: 'coinFlipsLost' } },
+          to: { kind: 'you' },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/** "You may cast spells from your hand this turn without paying their mana costs" (Yusri, CR 118.9, 611.2a). */
+export const MAY_CAST_HAND_FREE: Lowering<IrClause, Effects> = {
+  head: 'mayCastHandFree',
+  id: 'lower.may-cast-hand-free',
+  // "You may" is the sentence's own offer and the permission is optional anyway (nobody has to cast).
+  acceptsOptional: true,
+  takesDuration: true,
+  needs: ['effect:mayCastHandFree', 'duration:untilEndOfTurn'],
+  lower: (clause) => ({
+    ok: true,
+    value: [{ kind: 'mayCastHandFree', duration: 'untilEndOfTurn' }],
+    rule: clause.rule,
+  }),
+};
+
 export const COIN_COUNT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   FLIP_COINS_NO_CALL,
   FLIP_THAT_MANY_COINS,
   FLIP_THAT_MANY_TIMES_OR_LOSE,
   EXTRA_TURN_PER_HEADS,
   DRAW_TWO_PER_FLIP,
+  DRAW_PER_FLIP_WON,
+  DAMAGE_PER_FLIP_LOST,
+  MAY_CAST_HAND_FREE,
 ];

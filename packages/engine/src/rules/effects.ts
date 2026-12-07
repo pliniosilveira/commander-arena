@@ -159,6 +159,7 @@ import { runManifest } from './manifest';
 import {
   runGainActivatedAbilitiesOf,
   runMayCast,
+  runMayCastHandFree,
   runMayCastOneMilled,
   runMayCastSpells,
   runPaidReflexive,
@@ -3758,6 +3759,9 @@ function runEffect(
     case 'mayCastOneMilled':
       // CR 601.2, 611.2a (Locke, Treasure Hunter): "you may cast a spell from among those cards" (rules/may-effects.ts).
       return runMayCastOneMilled(state, res);
+    case 'mayCastHandFree':
+      // CR 118.9, 611.2a (Yusri, Fortune's Flame): "You may cast spells from your hand this turn without paying their mana costs" (rules/may-effects.ts).
+      return runMayCastHandFree(state, res);
     case 'mayCastSpells':
       // CR 601.2, 611.2a (issue 159): "You may cast Zombie spells from your graveyard this turn" (rules/may-effects.ts).
       return runMayCastSpells(state, res, effect);

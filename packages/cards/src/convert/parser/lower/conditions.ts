@@ -253,6 +253,13 @@ export function lowerCondition(
         ? ok({ kind: 'coinFlipWon' })
         : ok({ kind: 'not', term: { kind: 'coinFlipWon' } });
     }
+    case 'coinFlipsWonAtLeast': {
+      // CR 705.2 (Yusri): the coins the text flipped before this condition that the controller won, against a number.
+      const blocked = missingFeatures(['condition:coinFlipsWonAtLeast']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.coinTallied !== true) return failure(c, []);
+      return ok({ kind: 'coinFlipsWonAtLeast', count: test.count });
+    }
     case 'coinFlipsAllWon': {
       // CR 705.2 (Squee's Revenge): every coin the text flipped before this condition was won.
       const blocked = missingFeatures(['condition:coinFlipsAllWon']);

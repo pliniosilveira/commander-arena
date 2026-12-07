@@ -4,6 +4,7 @@
  */
 import { pattern } from '../../combinators';
 import type { IrCondition } from '../../ir/types';
+import { NUMBER_WORDS } from '../amount/number-words';
 import { defineRule, quietly, spanned } from '../registry';
 
 export const CONDITION_YOU_WIN_ALL_THE_FLIPS = defineRule<IrCondition>({
@@ -35,4 +36,48 @@ export const CONDITION_YOU_WIN_ALL_THE_FLIPS = defineRule<IrCondition>({
   },
 });
 
-export const COIN_COUNT_CONDITION_RULES = [CONDITION_YOU_WIN_ALL_THE_FLIPS].map(quietly);
+/**
+ * `condition.you-won-n-flips`: "you won five flips this way" (Yusri; CR 705.2): at least that many of the coins the text flipped were won. The lowering reads it only after flipped coins.
+ * Not read: "all the flips", "you lost", a digit, a count of one or more than ten, other words after "flips".
+ */
+export const CONDITION_YOU_WON_N_FLIPS = defineRule<IrCondition>({
+  id: 'condition.you-won-n-flips',
+  family: 'condition',
+  leading: ['you'],
+  cites: ['CR 705.2 (Flipping a Coin)'],
+  examples: ['you won five flips this way', 'you won two flips this way'],
+  rejects: [
+    'you won all the flips',
+    'you lost five flips this way',
+    'you won five flips',
+    'you won 5 flips this way',
+    'you won one flips this way',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `you won (${NUMBER_WORDS.slice(1, 10).join('|')}) flips this way(?![\\p{L}\\p{N}])`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const count = NUMBER_WORDS.indexOf((r.value.value[1] ?? '').toLowerCase() as never) + 1;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'coinFlipsWonAtLeast', count },
+        span: r.value.span,
+        rule: 'condition.you-won-n-flips',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const COIN_COUNT_CONDITION_RULES = [
+  CONDITION_YOU_WIN_ALL_THE_FLIPS,
+  CONDITION_YOU_WON_N_FLIPS,
+].map(quietly);

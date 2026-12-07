@@ -3917,6 +3917,12 @@ export type Effect =
    */
   | { readonly kind: 'mayCastOneMilled'; readonly duration: 'untilEndOfTurn' }
   /**
+   * "You may cast spells from your hand this turn without paying their mana costs." (Yusri, Fortune's Flame; CR 118.9, 601.2, 611.2a, 107.3b): until end of turn the controller of this
+   * effect may cast any spell from their hand for the alternative cost `free`, at the timing of its type and with its additional costs (CR 118.9d); an {X} is 0. Not limited in number.
+   * `duration` is `untilEndOfTurn`.
+   */
+  | { readonly kind: 'mayCastHandFree'; readonly duration: 'untilEndOfTurn' }
+  /**
    * "Each instant and sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost." (CR 702.34a, 613.1f, 611.2a, 611.2c): the instant
    * and sorcery cards that `what` describes in the controller's graveyard as the effect resolves have flashback until the end of the turn, with the cost equal to their own mana cost
    * (CR 118.9). The cards are fixed as the effect resolves (CR 611.2c: an effect that changes characteristics affects the objects there then), so a card that enters the graveyard
@@ -9962,6 +9968,11 @@ export type Condition =
    * as `coinFlipWon` is.
    */
   | { readonly kind: 'coinFlipsAllWon' }
+  /**
+   * "If you won five flips this way" (Yusri, Fortune's Flame, CR 705.2): at least `count` of the coins flipped in this resolution were won by the controller. Only after a flip of the
+   * same sequence, as `coinFlipWon` is.
+   */
+  | { readonly kind: 'coinFlipsWonAtLeast'; readonly count: number }
   /**
    * "If time gets more votes" (CR 701.38a, Plea for Power): the option got more votes than each other option of the latest `vote` of this resolution (the tally of that vote,
    * `ResolutionContext.votes`). Only in a `conditional` after a `vote` of the same sequence that offers `option` (`validateCard` checks it); false if nobody voted for it.

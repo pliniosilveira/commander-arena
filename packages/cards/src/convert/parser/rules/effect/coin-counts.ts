@@ -238,6 +238,103 @@ export const EFFECT_DRAW_TWO_PER_FLIP = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.draw-per-flip-won`: "for each flip you win, draw a card" (Yusri; CR 121.1, 705.2): one card for every flipped coin the controller won. The lowering reads it only after flipped
+ * coins. Not read: "each flip you lose", another number of cards, "each flip" alone, the rest of a sentence.
+ */
+export const EFFECT_DRAW_PER_FLIP_WON = defineRule<Clauses>({
+  id: 'effect.draw-per-flip-won',
+  family: 'effect',
+  leading: ['for'],
+  cites: ['CR 121.1 (Drawing a Card)', 'CR 705.2 (Flipping a Coin)'],
+  examples: ['for each flip you win, draw a card'],
+  rejects: [
+    'for each flip you lose, draw a card',
+    'for each flip you win, draw two cards',
+    'for each flip, draw a card',
+    'for each flip you win, draw a card and',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(new RegExp(`for each flip you win, draw a card${BOUNDARY}(?! and\\b)`, 'iu')),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [makeClause('effect.draw-per-flip-won', 'drawPerFlipWon', {}, r.value.span)],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `effect.damage-per-flip-lost`: "for each flip you lose, ~ deals 2 damage to you" (Yusri; CR 120.3, 705.2): 2 damage to the controller for every flipped coin they lost, as one event of the
+ * total. The lowering reads it only after flipped coins. Not read: "each flip you win", another amount, damage to another recipient.
+ */
+export const EFFECT_DAMAGE_PER_FLIP_LOST = defineRule<Clauses>({
+  id: 'effect.damage-per-flip-lost',
+  family: 'effect',
+  leading: ['for'],
+  cites: ['CR 120.3 (Damage)', 'CR 705.2 (Flipping a Coin)'],
+  examples: ['for each flip you lose, ~ deals 2 damage to you'],
+  rejects: [
+    'for each flip you win, ~ deals 2 damage to you',
+    'for each flip you lose, ~ deals 3 damage to you',
+    'for each flip you lose, ~ deals 2 damage to each opponent',
+    'for each flip you lose, ~ deals 2 damage to you and',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(`for each flip you lose, ~ deals 2 damage to you${BOUNDARY}(?! and\\b)`, 'iu'),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [makeClause('effect.damage-per-flip-lost', 'damagePerFlipLost', {}, r.value.span)],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `effect.may-cast-hand-free`: "you may cast spells from your hand this turn without paying their mana costs" (Yusri; CR 118.9, 611.2a): the engine's `mayCastHandFree`, a permission for the
+ * rest of the turn. The words "you may" are read here or left to the sentence. Not read: another zone, another duration, "a spell", a cost other than the mana cost, more words.
+ */
+export const EFFECT_MAY_CAST_HAND_FREE = defineRule<Clauses>({
+  id: 'effect.may-cast-hand-free',
+  family: 'effect',
+  leading: ['you', 'cast'],
+  cites: ['CR 118.9 (Alternative Costs)', 'CR 611.2a (Continuous Effects)'],
+  examples: [
+    'you may cast spells from your hand this turn without paying their mana costs',
+    'cast spells from your hand this turn without paying their mana costs',
+  ],
+  rejects: [
+    'you may cast spells from your graveyard this turn without paying their mana costs',
+    'you may cast spells from your hand without paying their mana costs',
+    'you may cast a spell from your hand this turn without paying its mana cost',
+    'you may cast spells from your hand this turn without paying their mana costs and',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `(?:you may )?cast spells from your hand this turn without paying their mana costs${BOUNDARY}(?! and\\b)`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [makeClause('effect.may-cast-hand-free', 'mayCastHandFree', {}, r.value.span)],
+      pos: r.pos,
+    };
+  },
+});
+
 export const COIN_COUNT_EFFECT_RULES = [
   EFFECT_CHOOSE_A_NUMBER,
   EFFECT_FLIP_COINS,
@@ -245,4 +342,7 @@ export const COIN_COUNT_EFFECT_RULES = [
   EFFECT_FLIP_THAT_MANY_TIMES_OR_LOSE,
   EFFECT_EXTRA_TURN_PER_HEADS,
   EFFECT_DRAW_TWO_PER_FLIP,
+  EFFECT_DRAW_PER_FLIP_WON,
+  EFFECT_DAMAGE_PER_FLIP_LOST,
+  EFFECT_MAY_CAST_HAND_FREE,
 ].map(quietly);

@@ -25,3 +25,21 @@ describe('coin counts', () => {
     ).toBeGreaterThan(0);
   });
 });
+
+describe('Yusri wordings', () => {
+  const YUSRI =
+    'Whenever ~ attacks, choose a number between 1 and 5. Flip that many coins. For each flip you win, draw a card. For each flip you lose, ~ deals 2 damage to you. If you won five flips this way, you may cast spells from your hand this turn without paying their mana costs.';
+
+  test('the whole ability is read', () => {
+    expect(read(YUSRI, 'creature').unparsed).toEqual([]);
+  });
+
+  test('the tally sentences are refused before any flip', () => {
+    expect(read('For each flip you win, draw a card.', 'instant').unparsed.length).toBeGreaterThan(
+      0,
+    );
+    expect(
+      read('If you won five flips this way, you gain 1 life.', 'instant').unparsed.length,
+    ).toBeGreaterThan(0);
+  });
+});

@@ -3064,6 +3064,11 @@ export interface CombatState {
  */
 export type ContinuousChange =
   /**
+   * "You may cast spells from your hand this turn without paying their mana costs" (`mayCastHandFree`, Yusri, CR 118.9, 611.2a): `seat` may cast any spell of its hand for the
+   * alternative cost `free` until the effect ends with the turn. No layer: read where casting is decided (`rules/legality.ts`, `alternativeCostAllowed`).
+   */
+  | { readonly kind: 'castHandFree'; readonly seat: SeatId }
+  /**
    * "You may cast target card from your graveyard this turn" (D-135, CR 601.2, 611.2a): `seat` may cast the card the effect's
    * `objects` names from its owner's graveyard until the effect ends with the turn. No layer: read where casting is decided
    * (`rules/legality.ts`, `mayCastFromGraveyard`).

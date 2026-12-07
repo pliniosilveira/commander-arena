@@ -421,4 +421,54 @@ export const SYNTHETIC_COIN_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "{T}: You may cast spells from your hand this turn without paying their mana costs." (the permission of Yusri)
+  singleFace({
+    name: 'SYNTHETIC Coin Freecaster',
+    manaCost: ['2'],
+    types: ['artifact'],
+    subtypes: [],
+    colors: [],
+    colorIdentity: [],
+    oracleText:
+      '{T}: You may cast spells from your hand this turn without paying their mana costs.',
+    abilities: [
+      {
+        kind: 'activated',
+        cost: [{ kind: 'tap' }],
+        effect: { kind: 'mayCastHandFree', duration: 'untilEndOfTurn' },
+      },
+    ],
+  }),
+  // "When this creature enters, choose a number between 1 and 3. Flip that many coins. You gain 1 life for each flip you win. If you won two flips this way, you gain 10 life." (the tally test of Yusri)
+  singleFace({
+    name: 'SYNTHETIC Coin Threshold',
+    manaCost: ['2', 'R'],
+    types: ['creature'],
+    subtypes: ['Human'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    power: 2,
+    toughness: 2,
+    oracleText:
+      'When this creature enters, choose a number between 1 and 3. Flip that many coins. You gain 1 life for each flip you win. If you won two flips this way, you gain 10 life.',
+    abilities: [
+      {
+        kind: 'triggered',
+        trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
+        effect: {
+          kind: 'sequence',
+          effects: [
+            { kind: 'chooseNumber', min: 1, max: 3 },
+            { kind: 'repeatWhile', effects: [FLIP_A_COIN], limit: { kind: 'chosenNumber' } },
+            { kind: 'gainLife', player: { kind: 'you' }, amount: { kind: 'coinFlipsWon' } },
+            {
+              kind: 'conditional',
+              condition: { kind: 'coinFlipsWonAtLeast', count: 2 },
+              effect: { kind: 'gainLife', player: { kind: 'you' }, amount: 10 },
+            },
+          ],
+        },
+      },
+    ],
+  }),
 ];

@@ -348,6 +348,22 @@ export function runMayCastSpells(
 }
 
 /**
+ * "You may cast spells from your hand this turn without paying their mana costs" (Yusri, Fortune's Flame; CR 118.9, 611.2a): one `castHandFree` continuous effect for the controller,
+ * until the end of the turn; `alternativeCostAllowed` (`legality.ts`) reads it.
+ */
+export function runMayCastHandFree(state: GameState, res: ResolutionContext): StepOutcome {
+  const [timestamp, stamped] = allocateTimestamp(state);
+  const created: ContinuousEffect = {
+    id: `ce${timestamp}`,
+    timestamp,
+    objects: [],
+    until: 'endOfTurn',
+    change: { kind: 'castHandFree', seat: res.controller },
+  };
+  return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, created] });
+}
+
+/**
  * "This creature gains all activated abilities of that card until end of turn" (issue 159, CR 613.1f, 113.6, 611.2a): every activated and mana ability the card or spell `from`
  * has as the effect resolves (as it last was when it has left, CR 113.7a) is given to `to` until the end of the turn, in the order they are written. `to` must still be on the
  * battlefield (CR 608.2b). A copy of an ability keeps the text and the cost; the source is the permanent that has it now.
@@ -418,4 +434,11 @@ export function runMayCastOneMilled(state: GameState, res: ResolutionContext): S
     });
   }
   return done({ ...next, continuousEffects: [...next.continuousEffects, ...created] });
+}
+
+/** Whether `seat` may now cast spells from its hand without paying their mana costs (CR 118.9, 611.2a): a `mayCastHandFree` effect of the turn is still around. */
+export function mayCastHandFree(state: GameState, seat: SeatId): boolean {
+  return state.continuousEffects.some(
+    (e) => e.change.kind === 'castHandFree' && e.change.seat === seat,
+  );
 }
