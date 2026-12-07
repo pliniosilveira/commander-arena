@@ -245,6 +245,8 @@ describe('the dimensions', () => {
       'attackedWithCreaturesThisTurn',
       'loyaltyAbilityActivatedThisTurn',
       'thisAttackedThisTurn',
+      'thisDealtDamageThisTurn',
+      'thisAndOthersAttackedThisCombat',
       'dieResult',
       // Sword of Hours: "if the result is greater than the damage dealt".
       'dieResultAbove',

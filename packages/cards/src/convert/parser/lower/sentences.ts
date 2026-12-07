@@ -4452,6 +4452,39 @@ function lowerStep(
     steps.push({ effects: [effect], replaceable: false });
     return { last: i };
   }
+  // "You may discard a card. If you do, draw a card. If a creature card was discarded this way, draw two cards instead." (Lukka, Wayward Bonder; CR 608.2c, 614.1a, unchecked):
+  // "instead" replaces the one instruction of the "If you do" sentence before it, so the replacement is a test inside that sentence's own `conditional`.
+  const inner = previous?.effects[previous.effects.length - 1];
+  if (
+    previous !== undefined &&
+    !previous.replaceable &&
+    inner?.kind === 'conditional' &&
+    inner.condition.kind === 'didPrevious' &&
+    inner.else === undefined &&
+    inner.effect.kind === 'draw' &&
+    sentence.clauses.length === 1 &&
+    first.verb === 'draw' &&
+    condition.ok
+  ) {
+    const slots = ctx.targets.length;
+    const swapped = lowerClauses(sentence.clauses, ctx);
+    if (!swapped.ok) return stop(swapped);
+    const [draw, ...extra] = swapped.value;
+    if (draw?.kind !== 'draw' || extra.length > 0 || ctx.targets.length !== slots) {
+      return stop(refuse(sentence));
+    }
+    const folded: Effect = {
+      kind: 'conditional',
+      condition: inner.condition,
+      effect: { kind: 'conditional', condition: condition.value, effect: draw, else: inner.effect },
+    };
+    steps.pop();
+    steps.push({
+      effects: [...(previous?.effects.slice(0, -1) ?? []), folded],
+      replaceable: false,
+    });
+    return { last: i };
+  }
   if (previous === undefined || !previous.replaceable) return stop(refuse(sentence));
   if (!condition.ok) return stop(condition);
   const slotsFrom = ctx.targets.length;

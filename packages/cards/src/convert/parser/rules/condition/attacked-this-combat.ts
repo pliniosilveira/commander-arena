@@ -1,0 +1,111 @@
+/**
+ * `condition.self-and-others-attacked-this-combat`: "~ and at least two other creatures attacked this combat" (Kytheon, Hero of Akros; CR 508.1, 506.1, 603.4, unchecked): the
+ * permanent itself and a number of other creatures were declared as attackers in the combat that is happening. The engine's `thisAndOthersAttackedThisCombat`, read as the event happens
+ * and again as the ability resolves (an intervening "if"). Not read: "this turn" (any combat of the turn), another subject than ~, "or fewer", a variable or a zero count, a kind of creature.
+ */
+import { pattern, satisfy, sequence } from '../../combinators';
+import type { IrCondition } from '../../ir/types';
+import { quantity } from '../amount/index';
+import { BOUNDARY } from '../noun/phrases';
+import { defineRule, quietly, spanned } from '../registry';
+
+export const CONDITION_SELF_AND_OTHERS_ATTACKED_THIS_COMBAT = defineRule<IrCondition>({
+  id: 'condition.self-and-others-attacked-this-combat',
+  family: 'condition',
+  leading: ['~'],
+  cites: [
+    'CR 508.1 (Declare Attackers Step)',
+    'CR 506.1 (Combat Phase)',
+    'CR 603.4 (Handling Triggered Abilities)',
+  ],
+  examples: [
+    '~ and at least two other creatures attacked this combat',
+    '~ and at least three other creatures attacked this combat',
+    '~ and at least one other creature attacked this combat',
+  ],
+  rejects: [
+    '~ and at least two other creatures attacked this turn',
+    '~ and at least two other creatures attacked',
+    '~ and two other creatures attacked this combat',
+    '~ and at least zero other creatures attacked this combat',
+    '~ and at least two other Humans attacked this combat',
+    '~ and at least two other creatures attacked this combat and',
+    'it and at least two other creatures attacked this combat',
+    '~ and at least two creatures attacked this combat',
+    '~ and at least X other creatures attacked this combat',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'condition.self-and-others-attacked-this-combat';
+    const r = sequence(
+      pattern(/~ and at least /iu),
+      spanned(satisfy(quantity, (n) => n >= 1)),
+      pattern(new RegExp(` other creatures? attacked this combat${BOUNDARY}`, 'iu')),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, count] = r.value;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'thisAndOthersAttackedThisCombat', others: count.value },
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `condition.self-has-dealt-damage-this-turn`: "~ has dealt 3 or more damage this turn" (Chandra, Fire of Kaladesh; CR 120.3, 608.2c, unchecked): the total damage the permanent itself
+ * has dealt this turn, to anything, combat or not, after prevention. The engine's `thisDealtDamageThisTurn`. Not read: "this combat", "to a player", another subject than ~, "or less",
+ * a zero or a variable count, "has dealt damage" with no count, a trailing word.
+ */
+export const CONDITION_SELF_HAS_DEALT_DAMAGE_THIS_TURN = defineRule<IrCondition>({
+  id: 'condition.self-has-dealt-damage-this-turn',
+  family: 'condition',
+  leading: ['~'],
+  cites: ['CR 120.3 (Damage)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: [
+    '~ has dealt 3 or more damage this turn',
+    '~ has dealt 5 or more damage this turn',
+    '~ has dealt 2 or more damage this turn',
+  ],
+  rejects: [
+    '~ has dealt 3 or more damage',
+    '~ has dealt 3 or more damage this combat',
+    '~ has dealt 3 damage this turn',
+    '~ has dealt 0 or more damage this turn',
+    '~ has dealt X or more damage this turn',
+    '~ has dealt 3 or more damage to a player this turn',
+    '~ has dealt 3 or more damage this turn and',
+    'it has dealt 3 or more damage this turn',
+    '~ dealt 3 or more damage this turn',
+    '~ has dealt damage this turn',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'condition.self-has-dealt-damage-this-turn';
+    const r = sequence(
+      pattern(/~ has dealt /iu),
+      spanned(satisfy(quantity, (n) => n >= 1)),
+      pattern(new RegExp(` or more damage this turn${BOUNDARY}`, 'iu')),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, count] = r.value;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'thisDealtDamageThisTurn', atLeast: count.value },
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const ATTACKED_THIS_COMBAT_CONDITION_RULES = [
+  CONDITION_SELF_AND_OTHERS_ATTACKED_THIS_COMBAT,
+  CONDITION_SELF_HAS_DEALT_DAMAGE_THIS_TURN,
+].map(quietly);

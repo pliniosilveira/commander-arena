@@ -964,6 +964,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...(t.attackedYouOrPlaneswalkers === true
           ? { attackedYouOrPlaneswalkers: true as const }
           : {}),
+        ...(t.attackedPlaneswalkers === true ? { attackedPlaneswalkers: true as const } : {}),
         ...(t.attackedInitiativeHolder === true ? { attackedInitiativeHolder: true as const } : {}),
         ...(t.attackedOtherOpponent === true ? { attackedOtherOpponent: true as const } : {}),
         ...(t.eachAttackedPlayer === true ? { eachAttackedPlayer: true as const } : {}),

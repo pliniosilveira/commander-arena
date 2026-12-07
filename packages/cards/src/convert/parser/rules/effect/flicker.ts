@@ -73,8 +73,16 @@ export const EFFECT_FLICKER = defineRule<Clauses>({
     "exile ~, then return him to the battlefield transformed under his owner's control",
     "exile ~, then return her to the battlefield transformed under her owner's control",
     "exile ~, then return it to the battlefield transformed under its owner's control",
+    "exile her, then return her to the battlefield transformed under her owner's control",
+    "exile him, then return him to the battlefield transformed under his owner's control",
   ],
   rejects: [
+    "exile her, then return her to the battlefield under her owner's control",
+    "exile her, then return him to the battlefield transformed under his owner's control",
+    'exile him, then return him to the battlefield transformed under your control',
+    "exile her, then return her to the battlefield tapped transformed under her owner's control",
+    "exile her then return her to the battlefield transformed under her owner's control",
+    'exile her, then return it to your hand',
     "exile target creature, then return it to the battlefield under its owner's control at the beginning of the next end step",
     'exile target creature, then return it to the battlefield',
     'exile target creature, then return it to your hand',
@@ -96,6 +104,46 @@ export const EFFECT_FLICKER = defineRule<Clauses>({
     "exile ~ and target creature, then return them to the battlefield under their owners' control",
   ],
   parse: (ctx, pos) => {
+    // Chandra, Fire of Kaladesh (CR 712.14a, unchecked): "exile her, then return her to the battlefield transformed under her owner's control": the permanent itself, named by the
+    // pronoun of its gender where the card's own name stands elsewhere, and only with the same pronoun in the return, which must be transformed.
+    const own = sequence(pattern(/exile (him|her)(?=,)/i), RETURN_BACK)(ctx, pos);
+    if (own.ok) {
+      const [exiled, back] = own.value;
+      const [, pronoun = '', tappedWord, transformedWord, whose = ''] = back.value;
+      if (
+        exiled[1]?.toLowerCase() !== pronoun.toLowerCase() ||
+        tappedWord !== undefined ||
+        transformedWord === undefined ||
+        !returnBackReads(pronoun, false, true, whose)
+      ) {
+        return fail(ctx, pos);
+      }
+      const self: IrNoun = {
+        kind: 'noun',
+        det: 'self',
+        filter: { raw: '~' },
+        upTo: false,
+        plural: false,
+        other: false,
+        span: { start: pos + 'exile '.length, end: pos + 'exile '.length + pronoun.length },
+        rule: RULE,
+      };
+      const to: IrZoneSpec = {
+        kind: 'zoneSpec',
+        zone: 'battlefield',
+        whose: 'owner',
+        transformed: true,
+        span: back.span,
+        rule: RULE,
+      };
+      const clause = makeClause(
+        RULE,
+        'flicker',
+        { objects: self, to },
+        { start: pos, end: own.pos },
+      );
+      return { ok: true, value: [clause], pos: own.pos };
+    }
     const r = sequence(
       literal('exile '),
       // One noun that is one object. The graveyard nouns are tried first, as `effect.exile` does,

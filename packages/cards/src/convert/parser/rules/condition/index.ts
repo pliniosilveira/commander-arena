@@ -28,6 +28,7 @@ import { ANGEL_CONDITION_RULES } from './angels';
 import { ARDEN_CONDITION_RULES } from './arden';
 import { ARTIFACT_CONDITION_RULES } from './artifacts';
 import { ARVINOX_CONDITION_RULES } from './arvinox';
+import { ATTACKED_THIS_COMBAT_CONDITION_RULES } from './attacked-this-combat';
 import { ATTACKING_OPPONENTS_CONDITION_RULES } from './attacking-opponents';
 import { BRUNA_CONDITION_RULES } from './bruna';
 import { CONDITION_CAST_IN_OWN_MAIN_PHASE } from './cast-phase';
@@ -647,6 +648,8 @@ export const CONDITION_RULES = [
   ...ANGEL_CONDITION_RULES,
   // Ever-Watching Threshold: "they attacked you and/or a planeswalker you control", the intervening "if" of "an opponent attacks".
   ...THEY_ATTACKED_YOU_CONDITION_RULES,
+  // Kytheon: "~ and at least two other creatures attacked this combat".
+  ...ATTACKED_THIS_COMBAT_CONDITION_RULES,
   // Kazuul: "you're the defending player", the intervening "if" of an attack trigger.
   ...THEY_ARENT_ATTACKING_YOU_CONDITION_RULES,
   ...BRUNA_CONDITION_RULES,

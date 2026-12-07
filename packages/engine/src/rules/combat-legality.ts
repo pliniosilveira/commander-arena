@@ -172,6 +172,10 @@ function permanentsToAttack(state: GameState, id: ObjectId): ObjectId[] {
     if (e.change.kind === 'mustAttackPermanent' && e.change.seat === seat) {
       found.push(e.change.permanent);
     }
+    // CR 508.1d (Gideon, Battle-Forged): "target creature attacks ~ during its controller's next turn if able": only the creatures the effect named.
+    if (e.change.kind === 'mustAttackObjectPermanent' && e.objects.includes(id)) {
+      found.push(e.change.permanent);
+    }
   }
   return found;
 }

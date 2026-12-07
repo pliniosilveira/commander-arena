@@ -2029,6 +2029,12 @@ export type PlayerSelector =
    */
   | { readonly kind: 'giftRecipient' }
   /**
+   * "Each player dealt damage this way" (Chandra, Fire of Kaladesh; CR 120.3, 608.2c, 101.4; rule numbers unchecked): the players the `dealDamage` effects of this same resolution
+   * so far really dealt damage to, after prevention (a player whose damage was prevented entirely is not one), in the order CR 101.4 gives, those still in the game. Valid after a
+   * `dealDamage` effect in the same sequence (`validateCard`).
+   */
+  | { readonly kind: 'damagedThisWay' }
+  /**
    * "Each player who discarded a card this way" (D-210, CR 701.9): the players who discarded at least one card to the `discard` effects of this same resolution
    * so far, in the order CR 101.4 gives. Valid after a `discard` effect (or a `playersMay` of one) in the same sequence.
    */
@@ -6289,6 +6295,17 @@ export type Effect =
       readonly anything?: true;
     }
   /**
+   * "Up to one target creature an opponent controls attacks ~ during its controller's next turn if able." (Gideon, Battle-Forged; CR 508.1d, 508.1a, 611.2a, 611.2c; rule numbers
+   * unchecked): a requirement on each creature `objects` names (fixed as the effect resolves), not on the other creatures of its controller: during the next turn of its controller
+   * (the turn it resolves in not counted) it attacks the permanent with the ability if able, through the end of that turn. Only in the ability of a permanent; it does nothing when that
+   * permanent is no longer on the battlefield as the effect resolves (CR 608.2b), and is moot while it cannot be attacked. `requireAttackSource` is the same for every creature of a player.
+   */
+  | {
+      readonly kind: 'requireObjectsAttackSource';
+      readonly objects: ObjectSelector;
+      readonly duration: 'untilEndOfTheirNextTurn';
+    }
+  /**
    * "Goad target creature" (D-639, CR 701.15a-d): each creature `objects` names is goaded by the controller of the effect until their next turn begins (CR 500.1, the
    * turn it resolves in not counted): it attacks each combat if able and attacks a player other than that controller if able (CR 701.15b). The set is fixed
    * when the effect resolves (CR 611.2c); a creature already goaded by the same player is not goaded again and the first goad keeps its end (CR 701.15d).
@@ -8399,6 +8416,13 @@ export type Trigger =
        */
       readonly attackedYouOrPlaneswalkers?: true;
       /**
+       * "Whenever an opponent attacks one or more planeswalkers you control" (Mila, Crafty Companion, CR 508.1b, 508.6, 603.2c; rule numbers unchecked): only when at least one creature of
+       * the declaration was declared as attacking a planeswalker the controller of this ability controls (an attack on the controller as a player, or on a battle, does not count); it
+       * triggers once for the declaration, however many creatures attack. `triggerPlayer` is the attacking player. Only with `who` `opponent`; not with `attackedYou`,
+       * `attackedYouOrPlaneswalkers`, `attackedEnchantedPlayer`, `attackedInitiativeHolder`, `eachAttackedPlayer` or `eachAttackedOpponent`.
+       */
+      readonly attackedPlaneswalkers?: true;
+      /**
        * "Whenever you attack the player who has the initiative" (Loot Dispute, CR 726.1, 508.1b, 603.2c): only when at least one creature of the declaration was declared as attacking
        * the player who has the initiative as a player (an attack on their planeswalker or battle is not an attack on them); it triggers once for the declaration, however many
        * creatures attack. Not with `attackedYou`, `attackedEnchantedPlayer` or `eachAttackedPlayer`.
@@ -10088,6 +10112,18 @@ export type Condition =
    * phase, from `TurnLog.attacked` (kept by the id the creature has now: a permanent that left and came back is a new object, CR 400.7). Reads the turn log only.
    */
   | { readonly kind: 'thisAttackedThisTurn' }
+  /**
+   * "If ~ and at least two other creatures attacked this combat" (Kytheon, Hero of Akros; CR 508.1, 506.1, 603.4; rule numbers unchecked): the permanent the condition belongs to is
+   * among the creatures declared as attackers in the combat that is happening (`CombatState.attackers`), and so are at least `others` more. A creature removed from combat since is
+   * no longer counted (`docs/ROADMAP.md`). False outside a combat. Read where the condition is read, so as an `interveningIf` as the event happens and again as the ability resolves.
+   */
+  | { readonly kind: 'thisAndOthersAttackedThisCombat'; readonly others: number }
+  /**
+   * "If ~ has dealt 3 or more damage this turn" (Chandra, Fire of Kaladesh; CR 120.3, 608.2c; rule numbers unchecked): the total damage the permanent the condition belongs to has
+   * dealt this turn, to players and permanents, combat or not, after prevention, added up over every damage event (`TurnLog.damageBySource`, by the id it has now: a permanent that left
+   * and came back is a new object, CR 400.7). At least `atLeast`, a positive whole number. Read as the condition is read, so an earlier instruction of the same resolution counts.
+   */
+  | { readonly kind: 'thisDealtDamageThisTurn'; readonly atLeast: number }
   /**
    * "If you've cast a spell from a graveyard or activated an ability of a card in a graveyard this turn" (issue 159, CR 601.2a, 602.2, 603.4): the controller of the condition has
    * cast a spell from a graveyard this turn, or activated an ability of a card that was in a graveyard as it was activated (`TurnLog.castSpells` and `TurnLog.activated`, the

@@ -117,6 +117,52 @@ export const EFFECT_EXILE_AT_END_STEP = defineRule<Clauses>({
 });
 
 /**
+ * `effect.exile-at-your-next-upkeep`: "Exile it at the beginning of your next upkeep." (Mila, Crafty Companion; CR 603.7, 603.7c, 400.7j, unchecked: a delayed triggered ability about the
+ * permanent the instruction before it put onto the battlefield). The engine's `delayedTrigger` at the upkeep of the controller's next turn (`whose` `you`), whose effect exiles the `moved`
+ * objects. Not read: "the next upkeep", another object than "it", another verb, a second instruction.
+ */
+export const EFFECT_EXILE_AT_YOUR_NEXT_UPKEEP = defineRule<Clauses>({
+  id: 'effect.exile-at-your-next-upkeep',
+  family: 'effect',
+  leading: ['exile'],
+  cites: [
+    'CR 603.7 (Delayed Triggered Abilities)',
+    'CR 603.7c (Delayed Triggered Abilities)',
+    'CR 400.7j (General)',
+  ],
+  examples: [
+    'exile it at the beginning of your next upkeep',
+    'Exile it at the beginning of your next upkeep',
+  ],
+  rejects: [
+    'exile it at the beginning of the next upkeep',
+    'exile it at the beginning of your next upkeep and draw a card',
+    'exile it',
+    'exile them at the beginning of your next upkeep',
+    'sacrifice it at the beginning of your next upkeep',
+    'exile target creature at the beginning of your next upkeep',
+    'exile ~ at the beginning of your next upkeep',
+    'exile it at the beginning of your next upkeeps',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.exile-at-your-next-upkeep';
+    const r = sequence(
+      literal('exile '),
+      IT(),
+      pattern(/ at the beginning of your next upkeep(?![\p{L}\p{N}])/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    if (!endsSentence()(ctx, r.pos)) return fail(ctx, pos);
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: [makeClause(id, 'exileAtYourUpkeep', { objects: r.value[1] }, span)],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `effect.exile-instead-when-leaving`: "If it would leave the battlefield, exile it instead of putting it anywhere else." (CR 614.1a, 614.6: a replacement effect that lasts as long as
  * the object stays on the battlefield, about the permanent the instruction before it put there). The engine's `exileIfLeaves` of the `moved` objects. The permanent is "it" or, as
  * From the Catacombs says it, "that creature". Not read: another condition ("would die"), "this turn", another object.
@@ -539,6 +585,7 @@ export const GISA_G4_EFFECT_RULES = [
   quietly(EFFECT_RETURN_TO_HAND_AT_END_STEP),
   quietly(EFFECT_GAIN_KEYWORD_FOR_GOOD),
   quietly(EFFECT_EXILE_AT_END_STEP),
+  quietly(EFFECT_EXILE_AT_YOUR_NEXT_UPKEEP),
   quietly(EFFECT_EXILE_INSTEAD_WHEN_LEAVING),
   quietly(EFFECT_IT_GAINS_EXILE_INSTEAD_WHEN_LEAVING),
   quietly(EFFECT_PUT_EXILED_WITH_BATTLEFIELD),

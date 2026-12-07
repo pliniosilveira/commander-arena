@@ -6,7 +6,7 @@ import type { Effect } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { arg, type Effects, failure } from './clauses';
 import type { FeatureRef } from './features';
-import { playerSelectorOf } from './nouns';
+import { objectSelectorOf, playerSelectorOf } from './nouns';
 import type { Lowering } from './types';
 
 export const REQUIRE_ATTACK_SOURCE: Lowering<IrClause, Effects> = {
@@ -37,7 +37,37 @@ export const REQUIRE_ATTACK_SOURCE: Lowering<IrClause, Effects> = {
   },
 };
 
-export const GIDEON_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [REQUIRE_ATTACK_SOURCE];
+/**
+ * "Up to one target creature an opponent controls attacks ~ during its controller's next turn if able." (Gideon, Battle-Forged; CR 508.1d, 611.2a, unchecked): the engine's
+ * `requireObjectsAttackSource` on the target the noun names. Only the ability of a permanent has a permanent to attack ("~").
+ */
+export const REQUIRE_OBJECTS_ATTACK_SOURCE: Lowering<IrClause, Effects> = {
+  head: 'requireObjectsAttackSource',
+  id: 'lower.require-objects-attack-source',
+  needs: ['effect:requireObjectsAttackSource'],
+  lower(clause, ctx) {
+    const named = arg(clause, 'objects');
+    if (named?.kind !== 'noun' || named.det !== 'target' || ctx.owner !== 'ability') {
+      return failure(clause);
+    }
+    const objects = objectSelectorOf(named, ctx);
+    if (!objects.ok) return objects;
+    const effect: Effect = {
+      kind: 'requireObjectsAttackSource',
+      objects: objects.value,
+      duration: 'untilEndOfTheirNextTurn',
+    };
+    return { ok: true, value: [effect], rule: clause.rule };
+  },
+};
+
+export const GIDEON_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  REQUIRE_ATTACK_SOURCE,
+  REQUIRE_OBJECTS_ATTACK_SOURCE,
+];
 
 /** Features the lowerings of this file can name, for the dimension test. */
-export const GIDEON_NEEDS: readonly FeatureRef[] = ['effect:requireAttackSource'];
+export const GIDEON_NEEDS: readonly FeatureRef[] = [
+  'effect:requireAttackSource',
+  'effect:requireObjectsAttackSource',
+];

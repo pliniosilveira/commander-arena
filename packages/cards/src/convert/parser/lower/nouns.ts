@@ -63,6 +63,8 @@ export const SELECTOR_NEEDS: Readonly<Partial<Record<IrNoun['det'], FeatureRef>>
   thisCard: 'selector:thisCard',
   // Stage P52 (D-210): "each player who discarded a card this way".
   discardedThisWay: 'selector:discardedThisWay',
+  // Chandra, Fire of Kaladesh: "each player dealt damage this way".
+  damagedThisWay: 'selector:damagedThisWay',
   // CR 701.21a: "each player who can't" after a sacrifice (Plaguecrafter).
   couldntSacrificeThisWay: 'selector:couldntSacrificeThisWay',
   // CR 701.21a: "each player who sacrificed a creature this way".
@@ -207,6 +209,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:eachOtherOpponent',
   'selector:eachPlayerExcept',
   'selector:discardedThisWay',
+  'selector:damagedThisWay',
 ];
 
 function failure(noun: IrNoun, needs: readonly FeatureRef[]): LowerFailure {
@@ -2151,6 +2154,11 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       }
       const blocked = gate(noun, need === undefined ? [] : [need]);
       return blocked ?? ok({ kind: 'enteredChosenPlayer' });
+    }
+    case 'damagedThisWay': {
+      // CR 120.3, 608.2c (Chandra, Fire of Kaladesh): the players the `dealDamage` of the same text really dealt damage to; `validateCard` refuses it with no damage before it.
+      const blocked = gate(noun, need === undefined ? [] : [need]);
+      return blocked ?? ok({ kind: 'damagedThisWay' });
     }
     case 'discardedThisWay': {
       const blocked = gate(

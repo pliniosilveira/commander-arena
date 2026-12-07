@@ -2998,6 +2998,8 @@ export interface ThisWayCounts {
   readonly excessDamageDealt?: number;
   /** The counters of every kind that `removeAllCounters` effects took off, for "for each counter removed this way" (CR 122.1). */
   readonly countersRemoved?: number;
+  /** The players `dealDamage` effects really dealt damage to, after prevention (Chandra, Fire of Kaladesh: "each player dealt damage this way"), in the order they were dealt it. */
+  readonly damagedPlayers?: readonly SeatId[];
   /** The players who discarded a card to a `discard` effect (D-210: "each player who discarded a card this way"), in the order they did. */
   readonly discardedBy?: readonly SeatId[];
   /** The players whose `discard` of their `hand` ran, an empty hand included (Snort: "each opponent who discarded their hand this way"), in the order they did. */
@@ -3358,6 +3360,12 @@ export type ContinuousChange =
    * attack `permanent` attacks it. Moot when `permanent` is not on the battlefield or cannot be attacked.
    */
   | { readonly kind: 'mustAttackPermanent'; readonly seat: SeatId; readonly permanent: ObjectId }
+  /**
+   * "Up to one target creature an opponent controls attacks ~ during its controller's next turn if able" (`requireObjectsAttackSource`, CR 508.1d, 611.2c): each of the effect's
+   * `objects` attacks `permanent` when its controller declares attackers, if it is able to; read in `rules/combat-legality.ts`, not in a layer. Moot when `permanent` is not on the
+   * battlefield or cannot be attacked.
+   */
+  | { readonly kind: 'mustAttackObjectPermanent'; readonly permanent: ObjectId }
   /**
    * "Goad target creature" (`goad`, CR 701.15a-d, D-639): the objects of the effect are goaded by the player `by`: they attack each combat if able and attack a player other
    * than `by` if able, until the next turn of `by` begins (`until`). The designation is not a characteristic or an ability (CR 701.15b): read in `rules/combat-legality.ts`,
@@ -3735,6 +3743,11 @@ export interface TurnLog {
    * it has died (CR 603.10a). Absent until some permanent was dealt damage by a source, so the state of a game without any hashes as before.
    */
   readonly damagedObjectsBy?: readonly { readonly source: ObjectId; readonly object: ObjectId }[];
+  /**
+   * The damage each permanent has dealt this turn, by the id it had as it dealt it (CR 120.3, 400.7), after prevention, to players and permanents, combat or not, added up over every
+   * damage event, for "if ~ has dealt 3 or more damage this turn" (`thisDealtDamageThisTurn`). Absent until some source dealt damage, so the state of a game without any hashes as before.
+   */
+  readonly damageBySource?: Readonly<Record<ObjectId, number>>;
   /**
    * The damage each permanent has been dealt this turn (CR 120.3, after prevention, combat or not), by the id it had as it was dealt the damage and then by the seat of the player who
    * controlled the source as the damage was dealt (CR 608.2h: a source that changes controller or leaves afterwards changes nothing), for "the amount of damage dealt to this creature

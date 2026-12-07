@@ -1476,6 +1476,16 @@ function matches(
       ) {
         return false;
       }
+      // CR 508.1b, 508.6 (Mila, Crafty Companion; unchecked): "attacks one or more planeswalkers you control": a creature was declared as attacking a planeswalker the controller of the
+      // ability controls (`attackersAt` names the controller, `attackersAtPlayer` is null: it was not an attack on them as a player).
+      if (
+        trigger.attackedPlaneswalkers === true &&
+        !(occ.attackersAt ?? []).some(
+          (at, i) => at === candidate.controller && occ.attackersAtPlayer?.[i] === null,
+        )
+      ) {
+        return false;
+      }
       // CR 726.1, 508.1b (Loot Dispute): "you attack the player who has the initiative": that player was declared as attacked, as a player.
       if (
         trigger.attackedInitiativeHolder === true &&
