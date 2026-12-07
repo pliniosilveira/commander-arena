@@ -552,6 +552,7 @@ describe('supported feature gate', () => {
       'activatesAbilityX',
       // Avalanche of Sector 7: "an opponent activates an ability of an artifact they control".
       'activatesAbilityOfSource',
+      'activatesAbilitySacrificed',
       // Flourishing Defenses: "Whenever a -1/-1 counter is put on a creature".
       'countersAddedEach',
       'countersAddedByOpponent',
