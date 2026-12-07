@@ -6571,6 +6571,12 @@ export type Effect =
          */
         readonly totalManaValue?: number;
         /**
+         * "Put up to two noncreature artifact cards with total mana value less than or equal to the sacrificed artifact's mana value from among them onto the battlefield" (Smelting Vat, CR 202.3,
+         * 608.2h, 113.7a): as `totalManaValue`, but the limit is an amount worked out as the effect runs (here the mana value of the permanent sacrificed to pay the cost, last-known
+         * information), at least 0. With `to: 'battlefield'` and no `totalManaValue`; `max` is the most cards taken.
+         */
+        readonly totalManaValueAtMost?: Amount;
+        /**
          * "Put two of them into your hand" (Stock Up, D-324): the cards taken are put into the hand without being revealed, so the other players learn nothing of them
          * (CR 401.5, 701.20a: nothing says reveal). Only with `to: 'hand'` (or left out); every other take reveals (the cards go to the hand or the battlefield) or hides
          * already (`exileFaceDown`). With `min` equal to `max` and as many cards matching as `min`, nothing is asked: they are all taken.
