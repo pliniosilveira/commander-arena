@@ -1325,11 +1325,31 @@ export function declareTargets(
   upToMonstrousX = false,
   /** Bladegriff Prototype (CR 603.3d): only the one target slot of a triggered ability with no modes whose event is about a player can be chosen by that player. */
   chosenByAllowed = false,
+  /** Explosion of Riches (CR 115.1, 603.3d): only the one player slot of a reflexive ability can be filled at random as the ability goes on the stack. */
+  randomAllowed = false,
 ): Map<string, TargetKind> {
   const declared = new Map<string, TargetKind>();
   if (specs === undefined) return declared;
   specs.forEach((spec, i) => {
     const p = `${path}[${i}]`;
+    if (spec.random !== undefined) {
+      if (
+        spec.random !== true ||
+        !randomAllowed ||
+        specs.length !== 1 ||
+        spec.what?.kind !== 'player' ||
+        spec.what.filter !== 'opponent' ||
+        spec.min !== undefined ||
+        spec.max !== undefined ||
+        spec.chosenBy !== undefined
+      ) {
+        issue(
+          out,
+          `${p}.random`,
+          'random is true, for the one "target opponent" slot of a reflexive ability, with no min or max',
+        );
+      }
+    }
     if (spec.chosenBy !== undefined) {
       if (
         spec.chosenBy !== 'triggerPlayer' ||
@@ -2436,6 +2456,10 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
           "'discardedThisWay' needs a discard effect before it in the same sequence",
         );
       }
+      // CR 202.3 (Scythe Specter): the greatest mana value is among cards, which a discarded hand with no card does not give.
+      if (sel.greatest !== undefined && (sel.greatest !== true || sel.hand === true)) {
+        issue(out, `${path}.greatest`, "'greatest' is true and does not go with 'hand'");
+      }
       // CR 101.4, 102.2 (Snort): `of` names the group the players are of.
       if (
         sel.of !== undefined &&
@@ -2691,6 +2715,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   countersPut: 'an addCounters effect',
   discardedInstantOrSorcery: 'a discard effect',
   discardedMost: 'a discard effect',
+  discardedGreatest: 'a discard effect',
   damageDealt: 'a dealDamage effect',
   excessDamageDealt: 'a dealDamage effect',
   countersRemoved: 'a removeAllCounters, removeChosenCounters or removeCounters effect',
@@ -2743,6 +2768,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
       'discardedValue',
       'discardedInstantOrSorcery',
       'discardedMost',
+      'discardedGreatest',
       'discardedTypeCount',
       'landCardsToGraveyard',
     ];
@@ -5691,6 +5717,8 @@ function movesObjects(e: Effect): boolean {
     e?.kind === 'createToken' ||
     // D-639: the tokens `createCopies` and `populate` made are "they" / "it" / "those tokens" ("Exile those tokens at the beginning of the next end step").
     e?.kind === 'createCopies' ||
+    // Wildfire Devils (CR 701.13): the card a player exiled from their graveyard is "that card" (`copyCardAndCast` of `moved`).
+    e?.kind === 'exileOwnGraveyardCard' ||
     e?.kind === 'populate' ||
     // CR 701.47a (Grishnákh): the Army an `amass` chose is "the amassed Army" of the reflexive ability that follows it.
     e?.kind === 'amass' ||
@@ -8353,6 +8381,30 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 118.12a: "[do something] unless [a player] pays [cost]".
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       checkCosts(e.cost, `${path}.cost`, out, true);
+      if (e.orCosts !== undefined) {
+        // Indulgent Tormentor (CR 118.12a): the other costs the payer may pay; each is a whole cost, none the sacrifice of a target.
+        if (!Array.isArray(e.orCosts) || e.orCosts.length === 0 || e.xIsHandSize !== undefined) {
+          issue(
+            out,
+            `${path}.orCosts`,
+            'orCosts is a non-empty list of costs, and not with xIsHandSize',
+          );
+        } else {
+          e.orCosts.forEach((alt, i) => {
+            checkCosts(alt, `${path}.orCosts[${i}]`, out, true);
+            if (
+              Array.isArray(alt) &&
+              alt.some((c) => c?.kind === 'sacrifice' && kindOf(c.what) === 'target')
+            ) {
+              issue(
+                out,
+                `${path}.orCosts[${i}]`,
+                'an alternative cost does not sacrifice a target',
+              );
+            }
+          });
+        }
+      }
       // Enchanter's Bane (CR 701.21a): a sacrifice of a target names a target of this ability, and is the only cost.
       e.cost.forEach((c, i) => {
         if (c?.kind === 'sacrifice' && kindOf(c.what) === 'target') {
@@ -9128,7 +9180,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'chooseNewTargets':
-      // CR 115.7d: no arguments; the objects are those on the stack as it resolves.
+      // CR 115.7d: the objects are those on the stack as it resolves, or the target spell `spell` names.
+      if (e.spell !== undefined) checkRef(e.spell, 'object', `${path}.spell`, scope, out);
       break;
     case 'copySpell':
       // CR 707.10 (D-129): a target spell, or the spell whose casting caused the trigger.
@@ -11351,7 +11404,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'eachOpponentChoosesGraveyardCard':
-      // CR 404.1: the cards are in the controller's graveyard: a filter of that zone with no owner or controller of its own.
+      if (e.own !== undefined && e.own !== true)
+        issue(out, `${path}.own`, 'own is true when present');
+      // CR 404.1: the cards are in the controller's graveyard (with `own`, each opponent's): a filter of that zone with no owner or controller of its own.
       checkFilter(e.filter, `${path}.filter`, out, scope);
       if (
         e.filter.zone !== 'graveyard' ||
@@ -11368,6 +11423,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'exileOwnGraveyardCard':
       // D-231: "each player exiles a card from their graveyard": the players of the selector, each choosing among their own cards.
       checkPlayerSelector(e.players, `${path}.players`, scope, out);
+      if (
+        e.filter !== undefined &&
+        (e.filter.zone !== 'graveyard' ||
+          e.filter.controller !== undefined ||
+          e.filter.owner !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.filter`,
+          'the cards a player exiles are their own in the graveyard: zone "graveyard", no controller or owner',
+        );
+      }
       break;
     case 'draw':
     case 'discard':
@@ -12101,7 +12168,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         if (e.ifMovedMatches !== undefined) {
           checkFilter(e.ifMovedMatches, `${path}.ifMovedMatches`, out);
         }
-      } else if (scope.mayAvailable !== true) {
+      } else if (scope.mayAvailable !== true && e.perThisWay !== true) {
         issue(
           out,
           path,
@@ -12125,7 +12192,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           e.ifThisWay !== 'exiledNonland' &&
           e.ifThisWay !== 'discardedNonland' &&
           e.ifThisWay !== 'discarded' &&
-          e.ifThisWay !== 'countersPut'
+          e.ifThisWay !== 'countersPut' &&
+          e.ifThisWay !== 'cardsDrawn'
         ) {
           issue(out, `${path}.ifThisWay`, `unknown count ${JSON.stringify(e.ifThisWay)}`);
         } else if (!(scope.thisWay ?? []).includes(e.ifThisWay)) {
@@ -12133,6 +12201,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             out,
             `${path}.ifThisWay`,
             'ifThisWay needs the effect that counts it before the reflexive trigger in the same sequence',
+          );
+        }
+      }
+      // CR 603.12 (Explosion of Riches): one ability for each card drawn this way, so it counts the cards drawn.
+      if (e.perThisWay !== undefined) {
+        if (e.perThisWay !== true)
+          issue(out, `${path}.perThisWay`, 'perThisWay must be true when present');
+        if (e.ifThisWay !== 'cardsDrawn') {
+          issue(
+            out,
+            `${path}.perThisWay`,
+            'one ability for each card drawn this way counts the cards drawn (ifThisWay cardsDrawn)',
           );
         }
       }
@@ -12146,6 +12226,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         out,
         true,
         scope.sacrificedEarlier === true ? true : e.ifThisWay === 'discarded' ? 'discarded' : false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        e.perThisWay === true,
       );
       // Issue 89 (CR 603.12, 400.7j): "Create a token. When you do, return ... attached to that token": the ability carries the objects the resolution before it made.
       if (e.carriesMoved !== undefined) {
@@ -12660,11 +12749,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'choosePlayer':
       // CR 608.2d: the players to choose among are those with the most life (The Black Gate) or the opponents (Slithermuse).
-      if (e.among !== 'mostLife' && e.among !== 'opponent') {
+      if (e.among !== 'mostLife' && e.among !== 'opponent' && e.among !== 'player') {
         issue(out, `${path}.among`, `unknown rule for choosing a player ${String(e.among)}`);
       }
-      if (e.random !== undefined && (e.random !== true || e.among !== 'opponent')) {
-        issue(out, `${path}.random`, 'random is true and only for choosing among the opponents');
+      if (
+        e.random !== undefined &&
+        (e.random !== true || (e.among !== 'opponent' && e.among !== 'player'))
+      ) {
+        issue(
+          out,
+          `${path}.random`,
+          'random is true and only for choosing among the opponents or the players',
+        );
       }
       // Stalking Leonin: a secret choice is of an opponent, made by the controller (nobody is picked at random).
       if (
