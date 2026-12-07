@@ -83,6 +83,8 @@ export function runExileTop(
   const top = owners.flatMap((owner) => {
     const library = getSeat(state, owner).library;
     const count = Math.max(0, n);
+    // CR 701.13, 401.1 (Nicol Bolas, the Arisen): "all but the bottom card": every card above the bottom `count` ones, top first.
+    if (effect.exceptBottom === true) return library.slice(0, Math.max(0, library.length - count));
     return effect.bottom === true
       ? library.slice(Math.max(0, library.length - count))
       : library.slice(0, count);
