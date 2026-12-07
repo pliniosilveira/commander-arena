@@ -548,6 +548,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'eachPlayerRollsBarHighest',
     // CR 705.2: "flip a coin" (`coinFlip`, one for each call under a `chooseOne`) and "whenever you win a coin flip" (`winsCoinFlip`).
     'coinFlip',
+    // "... unless you pay {3} and repeat this process" (Crooked Scales, CR 118.12a).
+    'repeatable',
     // CR 701.30: "clash with an opponent" and, read by `clashWon`, "if you win".
     'clash',
     'scry',
@@ -1207,6 +1209,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'energyGainBonus',
     // "If you would proliferate, proliferate twice instead" (Tekuthal, CR 614.1a).
     'proliferateDouble',
+    // "If you would flip a coin, instead flip two coins and ignore one" (Krark's Thumb, CR 705.3, 614.1a).
+    'coinFlipTwice',
     // "If you tap a permanent for mana, it produces twice as much of that mana instead" (Mana Reflection, CR 106.12, 614.1a).
     'manaDouble',
     // "If a creature you control would explore, instead it explores, then it explores again" (Topography Tracker, CR 701.44a, 614.1a).
@@ -4455,6 +4459,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   pickDieResult: true,
   eachPlayerRollsBarHighest: true,
   coinFlip: true,
+  repeatable: true,
   clash: true,
   scry: true,
   surveil: true,
@@ -4849,6 +4854,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   energyGainDouble: true,
   energyGainBonus: true,
   proliferateDouble: true,
+  coinFlipTwice: true,
   manaDouble: true,
   exploreAgain: true,
   countersPlus: true,

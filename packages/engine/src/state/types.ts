@@ -2392,6 +2392,8 @@ export type Instruction =
        * and `effect` runs when they pay, not when they do not. The purpose of both questions is 'mayPay'.
        */
       readonly ifPaid?: true;
+      /** "... unless you pay {3} and repeat this process" (`unlessPays.repeat`): `whenPaid` runs when the payment is made, and `effect` when it is not. */
+      readonly repeat?: true;
       /** An upkeep keyword's payment (D-127): carried into the decisions it asks (`upkeep`). */
       readonly upkeep?: 'echo' | 'cumulativeUpkeep';
     }
@@ -2887,6 +2889,8 @@ export interface ResolutionContext {
   readonly clashWon?: boolean;
   /** Whether the controller won the latest `coinFlip` of this resolution (CR 705.2), which the condition `coinFlipWon` reads. Absent until a coin is flipped. */
   readonly coinFlipWon?: boolean;
+  /** The `repeatable` effect that is running (Crooked Scales), which an `unlessPays` with `repeat` runs again when it is paid. */
+  readonly repeatEffect?: Effect;
   /**
    * The keys answered so far to the replacement questions (CR 616.1, D-191) of the instruction at the head of the queue, in the order the
    * questions came: the damage it deals is simulated again with them (nothing is dealt until no question is left) and the next question, if

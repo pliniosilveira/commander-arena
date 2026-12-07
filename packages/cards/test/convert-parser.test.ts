@@ -370,6 +370,7 @@ describe('unmatched abilities', () => {
       'replacement.energy-gain-double',
       'replacement.energy-gain-bonus',
       'replacement.proliferate-twice',
+      'replacement.flip-two-coins-ignore-one',
       'replacement.mana-double',
       'replacement.explore-again',
       'replacement.counters-plus',

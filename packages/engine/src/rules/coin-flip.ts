@@ -6,6 +6,8 @@ import type { SeatId } from '../ids';
 import { nextInt } from '../rng';
 import type { GameEvent } from '../state/events';
 import type { GameState } from '../state/types';
+import { controllerOf } from './control';
+import { derive } from './derive';
 
 /**
  * CR 705.2: `seat` flips a coin after calling `call`. The coin has two equally likely sides (CR 705.1), so the result is one uniform draw of `nextInt` (no modulo bias): 0 is heads,
@@ -25,4 +27,35 @@ export function flipCoin(
     events: [{ kind: 'coinFlipped', seat, call, result, won }],
     won,
   };
+}
+
+/**
+ * CR 705.3, 614.1a, 614.5 (Krark's Thumb): `seat` flips a coin, each `coinFlipTwice` replacement effect of its permanents doubling the coins flipped (each applies once, so n of them
+ * flip 2^n) and all but one result ignored. The kept result is a won flip when any coin won, so the player ignores the worse results; an ignored flip is not won or lost, so only
+ * the kept one is an event.
+ */
+export function flipCoinReplaced(
+  state: GameState,
+  seat: SeatId,
+  call: 'heads' | 'tails',
+): { readonly state: GameState; readonly events: readonly GameEvent[]; readonly won: boolean } {
+  let doublings = 0;
+  for (const id of state.battlefield) {
+    const obj = state.objects[id];
+    if (obj === undefined || controllerOf(state, obj) !== seat) continue;
+    for (const ability of derive(state, obj).abilities) {
+      if (ability.kind === 'replacement' && ability.replacement.kind === 'coinFlipTwice') {
+        doublings += 1;
+      }
+    }
+  }
+  let current = state;
+  let kept: ReturnType<typeof flipCoin> | undefined;
+  for (let i = 0; i < 2 ** doublings; i += 1) {
+    const flipped = flipCoin(current, seat, call);
+    current = flipped.state;
+    if (kept === undefined || (flipped.won && !kept.won)) kept = flipped;
+  }
+  if (kept === undefined) return flipCoin(state, seat, call);
+  return { state: current, events: kept.events, won: kept.won };
 }

@@ -214,6 +214,17 @@ export const SYNTHETIC_COIN_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "If you would flip a coin, instead flip two coins and ignore one." (Krark's Thumb)
+  singleFace({
+    name: 'SYNTHETIC Coin Thumb',
+    manaCost: ['2'],
+    types: ['artifact'],
+    subtypes: [],
+    colors: [],
+    colorIdentity: [],
+    oracleText: 'If you would flip a coin, instead flip two coins and ignore one.',
+    abilities: [{ kind: 'replacement', replacement: { kind: 'coinFlipTwice' } }],
+  }),
   // "Cumulative upkeep—Flip a coin. / Whenever you win a coin flip, this creature deals 1 damage to any target. / Whenever you lose a coin flip, this creature deals 1 damage to any target of an opponent's choice."
   singleFace({
     name: 'SYNTHETIC Coin Minotaur',

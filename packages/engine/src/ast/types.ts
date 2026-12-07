@@ -5309,11 +5309,21 @@ export type Effect =
        */
       readonly xIsHandSize?: true;
       /**
+       * "... unless you pay {3} and repeat this process" (Crooked Scales, CR 118.12a; ruling 2004-10-04): when the payment is made the `repeatable` process that holds this effect runs
+       * again, with the same targets, and `effect` runs when it is not made. Only inside a `repeatable`.
+       */
+      readonly repeat?: true;
+      /**
        * Marks the payment of an Echo trigger (CR 702.30a, D-127): the decisions it asks carry `upkeep: 'echo'`
        * so that the player is told why they are paying. Only the engine's expansion of Echo sets it.
        */
       readonly upkeep?: 'echo';
     }
+  /**
+   * "Flip a coin. ... unless you pay {3} and repeat this process" (Crooked Scales): the process `effect` is run, and an `unlessPays` with `repeat` inside it runs the whole `repeatable` again
+   * when its payment is made (CR 118.12a, 608.2c). The targets of the ability stay the same (ruling 2004-10-04).
+   */
+  | { readonly kind: 'repeatable'; readonly effect: Effect }
   /**
    * `upTo` (D-217, CR 121.1, 608.2d): "may draw up to two cards": the player the selector names (one player) chooses how many, from none to `count`, as the
    * instruction comes up (a `chooseX` decision of purpose `drawUpTo`, asked of that player, not of the controller of the effect).
@@ -10376,6 +10386,12 @@ export type Replacement =
    * It is the ability of the permanent (lost with "loses all abilities") and applies to its controller only.
    */
   | { readonly kind: 'proliferateDouble' }
+  /**
+   * "If you would flip a coin, instead flip two coins and ignore one." (Krark's Thumb; CR 705.3, 614.1a, 614.5): a replacement effect of a permanent on the battlefield: each time its controller
+   * would flip a coin they flip two and ignore one of the results. Each such effect applies once (CR 614.5), so two make four coins. The controller ignores the result that is worse for them
+   * (a won flip over a lost one); only the kept flip is won or lost, so only it triggers. It is the ability of the permanent and applies to its controller only.
+   */
+  | { readonly kind: 'coinFlipTwice' }
   /**
    * "If you tap a permanent for mana, it produces twice as much of that mana instead." (Mana Reflection; CR 106.12, 614.1a, 614.5, 605.3b): a replacement effect of a permanent on the
    * battlefield for every mana ability with {T} in its cost (tapping a permanent for mana, CR 106.12) of a permanent its controller controls: the mana the ability makes (each of

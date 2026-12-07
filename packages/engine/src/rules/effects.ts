@@ -59,7 +59,7 @@ import { runChooseNumber } from './choose-number';
 import { runChooseOne } from './choose-one';
 import { askBeforeEffect, opponentOf, runChooseOpponent } from './choose-opponent';
 import { newClash, runClash } from './clash';
-import { flipCoin } from './coin-flip';
+import { flipCoinReplaced } from './coin-flip';
 import { enterCombatAttacking } from './combat-enter';
 import { evaluateCondition } from './conditions';
 import { conniveInstruction, runConniveNext } from './connive';
@@ -2206,11 +2206,25 @@ function runEffect(
               optional: effect.optional === true,
               ...(only === undefined ? {} : { sacrificeOnly: only }),
               ...(effect.upkeep === undefined ? {} : { upkeep: effect.upkeep }),
+              // CR 118.12a (Crooked Scales): paying runs the whole process again, not nothing.
+              ...(effect.repeat === true && res.repeatEffect !== undefined
+                ? {
+                    repeat: true as const,
+                    whenPaid: [{ kind: 'effect' as const, effect: res.repeatEffect }],
+                  }
+                : {}),
             },
           ];
         }),
       );
     }
+
+    case 'repeatable':
+      // CR 608.2c: the process runs; an `unlessPays` with `repeat` inside it asks to run it again.
+      return {
+        ...done(state, [], [{ kind: 'effect', effect: effect.effect }]),
+        repeatEffect: effect,
+      };
 
     case 'cumulativeUpkeep': {
       // CR 702.24a (D-127): "if this permanent is on the battlefield" (and its controller's, as the ability is), put an
@@ -4518,7 +4532,7 @@ function runEffect(
         effect.player === undefined
           ? res.controller
           : (resolvePlayers(next, effect.player, ctx, targets)[0] ?? res.controller);
-      const flipped = flipCoin(next, flipper, effect.call);
+      const flipped = flipCoinReplaced(next, flipper, effect.call);
       return { ...done(flipped.state, flipped.events), coinFlipWon: flipped.won };
     }
 

@@ -1,4 +1,5 @@
 /** What running one instruction of a resolving spell or ability produced. */
+import type { Effect } from '../ast/types';
 import type { ObjectId } from '../ids';
 import type { NewDecision, VoteCast } from '../state/decisions';
 import type { GameEvent } from '../state/events';
@@ -40,6 +41,8 @@ export interface StepOutcome {
   readonly clashWon?: boolean;
   /** Whether the controller won the coin flip this instruction made, which becomes `ResolutionContext.coinFlipWon` (CR 705.2). */
   readonly coinFlipWon?: boolean;
+  /** The `repeatable` effect this instruction began, which becomes `ResolutionContext.repeatEffect`. */
+  readonly repeatEffect?: Effect;
   /** Set by a `may` effect as it comes up: `ResolutionContext.performed` starts again at 0 (D-135). */
   readonly resetPerformed?: true;
 }

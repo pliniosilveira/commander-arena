@@ -1044,6 +1044,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'proliferateDouble' });
   }
+  if (event.verb === 'coinFlipTwice') {
+    // CR 705.3, 614.1a, 614.5 (Krark's Thumb): the controller flips two coins and ignores one each time they would flip.
+    if (event.condition !== undefined || Object.keys(event.args).length > 0)
+      return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:coinFlipTwice']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'coinFlipTwice' });
+  }
   if (event.verb === 'manaDouble') {
     // CR 106.12, 614.1a, 614.5 (Mana Reflection): the mana a permanent of the controller makes when it is tapped for mana is made twice.
     if (event.condition !== undefined || Object.keys(event.args).length > 0)
