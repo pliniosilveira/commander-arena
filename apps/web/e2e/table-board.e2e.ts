@@ -241,7 +241,6 @@ test('the strip shows the command zone: the commander card, and the tax that ope
   await expect(chip.locator('.board-cmdr-card')).toBeVisible();
   await expect(chip.getByRole('img', { name: /mana/ })).toHaveCount(0);
   await expect(strip.locator('[data-commander-info]')).toBeVisible();
-  await expect(strip.getByText('Tax +0')).toBeVisible();
   await expect(strip.getByText('Command', { exact: true })).toBeVisible();
   // The commander damage taken sits with the life total, not twice.
   await expect(strip.getByText('Cmdr dmg')).toHaveCount(0);
@@ -296,6 +295,8 @@ test('your own commander popup shows its tax and a Cast button when it can be ca
   page,
 }) => {
   await show(page, 3);
+  // The tax is a badge on the card, with what casting it costs now.
+  await expect(myMat(page).locator('[data-cmdr-tax="4"]')).toBeVisible();
   await myMat(page).locator('[data-commander-info]').click();
   const popup = page.getByRole('dialog', { name: 'You commander' });
   await expect(popup).toBeVisible();

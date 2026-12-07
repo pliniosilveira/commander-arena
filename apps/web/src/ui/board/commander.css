@@ -25,16 +25,46 @@
 .cmdr-chip.is-clickable .cmdr-chip-main {
   cursor: pointer;
 }
-/* The tax and the commander damage dealt: a button that opens the commander popup. */
+/* The commander tax, on the bottom of the card: the tax and the cost now. */
+.cmdr-tax-badge {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  left: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  padding: 1px 4px;
+  font-size: calc(10px * var(--text-scale, 1));
+  font-weight: 700;
+  color: var(--text);
+  background: var(--bg-sunken);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  pointer-events: none;
+}
+.cmdr-tax-badge .mana-cost {
+  font-size: calc(10px * var(--text-scale, 1));
+}
+
+/* The info button: opens the commander popup (tax and commander damage). */
 .board-cmdr-tax {
-  text-align: left;
-  padding: 2px 4px;
+  align-self: flex-start;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  text-align: center;
+  font-style: italic;
+  font-weight: 700;
+  border-color: var(--line);
+  border-radius: 50%;
   color: inherit;
-  font: inherit;
+  font-family: inherit;
   font-size: calc(11px * var(--text-scale));
   background: none;
-  border: 1px solid transparent;
-  border-radius: 6px;
+  border-width: 1px;
+  border-style: solid;
   cursor: pointer;
 }
 .board-cmdr-tax:hover,

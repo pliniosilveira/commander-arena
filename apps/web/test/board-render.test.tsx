@@ -125,16 +125,16 @@ describe('Board', () => {
     // Nothing is in a graveyard or in exile yet: those zones are not shown.
     expect(html).not.toContain('data-zone-name="Graveyard"');
     expect(html).not.toContain('Open You exile');
-    // The command zone: its button, each commander's card (no cost of its own), and the tax.
+    // The command zone: its button, each commander's card (no cost of its own); the tax badge only shows once a commander was cast.
     expect(html).toContain('Open You command zone');
-    expect(html.match(/Tax \+0/g)).toHaveLength(2);
+    expect(html).not.toContain('data-cmdr-tax');
     expect(html).not.toContain('board-cmdr-name');
     // No commander damage dealt yet: none is shown beside the tax.
     expect(html).not.toContain('data-cmdr-dealt');
     expect(html.match(/data-commander-chip="\d"/g)).toHaveLength(2);
     expect(html).toContain('Commander Isamaru, Hound of Konda');
     expect(html).toContain('Commander Yargle, Glutton of Urborg');
-    // The tax opens the popup; there is no info button.
+    // The info button opens the popup.
     expect(html.match(/data-commander-info="\d"/g)).toHaveLength(2);
     expect(html).not.toContain('cmdr-info');
   });
