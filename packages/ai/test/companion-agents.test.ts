@@ -138,7 +138,10 @@ describe('the HeuristicAgent records why', () => {
   });
 });
 
-describe('whole games with a companion on both seats', () => {
+// Whole games take about two minutes on CI, so they run in the exhaustive tier (nightly `Full`), not in the PR tier.
+const gamesDescribe = process.env.TEST_TIER === 'pr' ? describe.skip : describe;
+
+gamesDescribe('whole games with a companion on both seats', () => {
   const GAMES = 4;
   const run = async (seed: number, make: Maker) => {
     const config = smallGameConfig(seed);
