@@ -8536,11 +8536,27 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'grantCastAsThoughFlash': {
       // CR 601.3b: players named by a selector, until end of turn.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
-      if (e.duration !== 'untilEndOfTurn') {
+      if (e.duration !== 'untilEndOfTurn' && e.duration !== 'untilYourNextTurn') {
         issue(
           out,
           `${path}.duration`,
-          'the permission to cast as though with flash lasts until end of turn',
+          'the permission to cast as though with flash lasts until end of turn or until your next turn',
+        );
+      }
+      if (e.spells !== undefined) checkFilter(e.spells, `${path}.spells`, out);
+      break;
+    }
+    case 'grantEntersWithCounters': {
+      // CR 614.1c, 614.12: a group of permanents, one kind of counter, a whole number of them from 1, for a duration.
+      checkFilter(e.what, `${path}.what`, out);
+      if (!Number.isInteger(e.count) || e.count < 1) {
+        issue(out, `${path}.count`, 'the permanents enter with a whole number of counters from 1');
+      }
+      if (e.duration !== 'untilEndOfTurn' && e.duration !== 'untilYourNextTurn') {
+        issue(
+          out,
+          `${path}.duration`,
+          'the effect lasts until end of turn or until your next turn',
         );
       }
       break;

@@ -140,6 +140,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
+- A planeswalker that "becomes a 5/5 Werewolf creature" without "still a planeswalker" is a creature only while the effect lasts (CR 205.1a unchecked; its real ruling not fetched). "Enters with an additional counter" until a turn reads one counter.
 - Disturb, "exile it instead" self-replacement and graveyard-target lock (group E1): CR 702.146 and 614 text unchecked (CR file missing); the self-exile works only for the permanent on the battlefield.
 - Assimilate (no CR text held): Borg is not in the creature type table, so a changeling is not made a Borg; one effect that assimilates permanents and cards together shares `moved`.
 - Molten Slagheap: removing X = 0 counters for no mana is not offered (the combination of colors needs at least one counter removed).

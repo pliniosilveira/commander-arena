@@ -5979,7 +5979,25 @@ export type Effect =
   | {
       readonly kind: 'grantCastAsThoughFlash';
       readonly player: PlayerSelector;
-      readonly duration: 'untilEndOfTurn';
+      /**
+       * "Until your next turn, you may cast creature spells as though they had flash": only the spells the filter matches, as they are cast (on the stack, the caster is "you"). Absent: every spell.
+       */
+      readonly spells?: ObjectFilter;
+      /** `untilYourNextTurn` ends as the next turn of the controller of the effect begins (CR 611.2a). */
+      readonly duration: 'untilEndOfTurn' | 'untilYourNextTurn';
+    }
+  /**
+   * "Until your next turn, each creature you control enters with an additional +1/+1 counter on it." (CR 614.1c, 614.12, 122.6, 611.2a): until the duration ends, a replacement effect
+   * of the game (not of a permanent) for the permanents that enter and that `what` matches (`controller: 'you'` is the controller of the effect, read against the permanent as it
+   * would be on the battlefield): each enters with `count` more counters of the kind, as `othersEnterWithCounters` does for a permanent. Cards, tokens and copies that become tokens
+   * are covered. The controller is fixed as the effect begins; `what` names no zone, owner, X, combat or stack kind.
+   */
+  | {
+      readonly kind: 'grantEntersWithCounters';
+      readonly what: ObjectFilter;
+      readonly counter: string;
+      readonly count: number;
+      readonly duration: 'untilEndOfTurn' | 'untilYourNextTurn';
     }
   /**
    * "Until end of turn, any time you could activate a mana ability, you may pay 1 life. If you do, add {C}." (CR 605.1a, 605.3a, 118.3, 611.2, 514.2; Channel): each player the
