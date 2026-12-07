@@ -110,6 +110,7 @@ function noteMoved(effects: readonly Effect[], ctx: LowerContext): void {
         (effect.to === 'battlefield' &&
           (effect.objects.filter.zone === 'hand' || effect.objects.filter.zone === 'graveyard')));
     if (!fromCommandZone) ctx.searched = null;
+    ctx.selfMoved = effect.objects.kind === 'this';
     // Lorehold group 1: "that card" of "you may play that card this turn" after "exile that card from your graveyard": the card the exile moved.
     if (effect.kind === 'exile') ctx.exiled = 'cards';
     ctx.exiledRef =
@@ -1569,8 +1570,40 @@ function lowerRepeatWhile(
  * "You may shuffle." (Ponder, stage P63, D-216, CR 608.2d, 701.24): a sentence of one optional instruction, with no "if you do" after it, is the engine's `may`
  * of that instruction, asked as it comes up. Only the instructions of `LONE_MAY_KINDS`; null when the sentence is not such an offer.
  */
-function lowerLoneMay(sentence: IrSentence, ctx: LowerContext): LowerResult<Effects> | null {
+function lowerLoneMay(
+  sentence: IrSentence,
+  ctx: LowerContext,
+  next?: IrSentence,
+): LowerResult<Effects> | null {
   const [clause, ...more] = sentence.clauses;
+  // Cosima, God of the Voyage (CR 608.2c, 608.2d, 122.6): "you may put a voyage counter on ~. If you don't, ...": the counter put is the one instruction the question is about, and the sentence after
+  // it (`lowerYouDont`) reads whether it was put (the engine's `may` of `addCounters` counts the counters put).
+  if (
+    clause?.verb === 'addCounters' &&
+    clause.optional &&
+    more.length === 0 &&
+    next?.condition?.test.kind === 'youDont'
+  ) {
+    const blockedCounter = missingFeatures(['effect:may']);
+    if (blockedCounter.length > 0) return { ...refuse(sentence), needs: blockedCounter };
+    if (
+      sentence.condition !== undefined ||
+      sentence.instead === true ||
+      sentence.where !== undefined ||
+      sentence.reflexive === true ||
+      sentence.delayed !== undefined ||
+      sentence.mayBy !== undefined ||
+      clause.condition !== undefined ||
+      clause.duration !== undefined
+    ) {
+      return refuse(sentence);
+    }
+    const put = lowerClauses([{ ...clause, optional: false }], ctx);
+    if (!put.ok) return put;
+    const [counters, ...others] = put.value;
+    if (counters?.kind !== 'addCounters' || others.length > 0) return refuse(sentence);
+    return { ok: true, value: [{ kind: 'may', effect: counters }], rule: clause.rule };
+  }
   // Issue 100 (CR 608.2g): "..., you may cast a spell ... without paying its mana cost": the free cast asks the controller itself (and may be declined), so the "you may" of the
   // trigger that made the clause optional is already said by the engine's `castFree`, not a `may` of its own (whose answer `didPrevious` could not read).
   if (
@@ -2192,10 +2225,16 @@ function lowerYouDont(
   // could not be cast: a land, nothing to pay with).
   const afterCastCard =
     test === 'youDont' && previous?.effects.length === 1 && last?.kind === 'castCard';
+  // Cosima, God of the Voyage (CR 608.2c, 122.6): "You may put a voyage counter on ~. If you don't, ...": the counter put is the offer, and "you don't" is that none was put (declined, or it could not be).
+  const afterMayCounter =
+    test === 'youDont' &&
+    previous?.effects.length === 1 &&
+    last?.kind === 'may' &&
+    last.effect.kind === 'addCounters';
   if (
-    !(afterChoice || afterFreeCast || afterCastCard) ||
+    !(afterChoice || afterFreeCast || afterCastCard || afterMayCounter) ||
     sentence.instead === true ||
-    sentence.where !== undefined ||
+    (sentence.where !== undefined && !afterMayCounter) ||
     sentence.reflexive === true ||
     sentence.delayed !== undefined ||
     sentence.mayBy !== undefined ||
@@ -2205,6 +2244,7 @@ function lowerYouDont(
   }
   const blocked = missingFeatures(['condition:didPrevious', 'effect:conditional', 'condition:not']);
   if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  // "..., where X is the number of voyage counters on it." (Cosima, CR 107.3c, 608.2c): the "where" of the sentence defines the X its instructions read (`lowerSentences` reads it for each sentence).
   const after = lowerClauses(sentence.clauses, ctx);
   if (!after.ok) return after;
   // "... create a token. It gains haste until end of turn.": the tokens made inside the conditional are what "it" of the next sentence names (the engine's `moved`, empty when none was made).
@@ -4209,7 +4249,7 @@ function lowerStep(
     };
   }
   // "You may shuffle." (stage P63, D-216, CR 608.2d): an offer nothing follows, so nothing asks whether it was done.
-  const lone = lowerLoneMay(sentence, ctx);
+  const lone = lowerLoneMay(sentence, ctx, sentences[i + 1]);
   if (lone !== null) {
     if (!lone.ok) return stop(lone);
     steps.push({ effects: lone.value, replaceable: false });

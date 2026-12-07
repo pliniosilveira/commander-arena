@@ -2058,6 +2058,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'thisOnBattlefield',
     // CR 702.62b, 603.4 (Nihilith): "if this card is suspended".
     'thisSuspended',
+    // CR 113.6b, 603.4 (Cosima): "if ~ is exiled".
+    'thisExiled',
     // CR 719.3a: "this Case is solved" (its negation is "and this Case is not solved").
     'thisSolved',
     // D-151: "Khans — ..." (the option the permanent chose as it entered).
@@ -3713,6 +3715,8 @@ export const CONDITION_KINDS = [
   'thisOnBattlefield',
   /** "If this card is suspended" (CR 702.62b, 603.4, Nihilith): the engine's `thisSuspended`. */
   'thisSuspended',
+  /** "If ~ is exiled" (CR 113.6b, 603.4, 400.7, Cosima): the engine's `thisExiled`. */
+  'thisExiled',
   /** "And this Case is not solved" (CR 719.3a): the engine's `thisSolved`. */
   'thisSolved',
   /** "Khans — ..." (D-151): the engine's `chosenOption`, a linked ability of "choose Khans or Dragons". */

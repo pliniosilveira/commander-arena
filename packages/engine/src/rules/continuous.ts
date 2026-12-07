@@ -150,6 +150,16 @@ function withSpellCaster(state: GameState, ability: Ability, ctx: SelectContext)
   return { ...ability, trigger: cast ? { ...trigger, caster: ctx.controller } : trigger };
 }
 
+/** A permanent `grantAbility` of triggered abilities that all work from exile (`functionsIn: 'exile'`): the only grant that reaches a card in exile. */
+function givesExileOnlyAbilities(node: ContinuousNode): boolean {
+  return (
+    node.kind === 'grantAbility' &&
+    node.duration === 'permanent' &&
+    node.abilities.length > 0 &&
+    node.abilities.every((a) => a.kind === 'triggered' && a.functionsIn === 'exile')
+  );
+}
+
 /** Runs a continuous-effect node: records an effect for the permanents the selector names right now. */
 export function runContinuous(
   state: GameState,
@@ -165,7 +175,12 @@ export function runContinuous(
   }
   const affected = resolveObjects(state, node.objects, ctx, targets).filter((id) => {
     const zone = state.objects[id]?.zone;
-    return zone === 'battlefield' || (node.kind === 'setColors' && zone === 'stack');
+    return (
+      zone === 'battlefield' ||
+      (node.kind === 'setColors' && zone === 'stack') ||
+      // CR 113.6b, 400.7 (Cosima): "exile ~. If you do, it gains \"Whenever ..., if ~ is exiled, ...\"": a triggered ability that works from exile, given for good to the card now in exile.
+      (zone === 'exile' && givesExileOnlyAbilities(node))
+    );
   });
   if (affected.length === 0) return done(state);
   // CR 611.2b (D-196): "for as long as you control this" does nothing when the duration is over before the effect would begin.

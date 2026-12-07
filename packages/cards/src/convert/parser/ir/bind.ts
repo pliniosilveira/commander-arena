@@ -276,6 +276,12 @@ class Binder {
       }
       return;
     }
+    // "Whenever a land you control enters, if ~ is exiled, you may put a voyage counter on it." (Cosima, CR 603.4, 113.6b): the card the intervening "if" says is exiled is what "it" of the body
+    // means, not the land that entered (the ability works from exile, so the card is the one it is about).
+    if (condition !== undefined && test?.kind === 'thisExiled') {
+      this.antecedents.push({ noun: { ...selfNoun(condition), ref: 'self' }, kind: 'object' });
+      return;
+    }
     if (test?.kind !== 'attachedTo' || test.via === undefined) return;
     const host: IrNoun = {
       kind: 'noun',

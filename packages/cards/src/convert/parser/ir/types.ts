@@ -1157,6 +1157,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'thisInYourGraveyard' }
     // CR 702.62b, 603.4 (Nihilith): "this card is suspended": the card itself, in exile with Suspend and a time counter
     | { readonly kind: 'thisSuspended' }
+    // CR 113.6b, 603.4 (Cosima): "~ is exiled": the card itself, in exile
+    | { readonly kind: 'thisExiled' }
     // Issue 89 (CR 603.4, Animate Dead): "it's on the battlefield": the permanent the trigger is about, which is the source, is still on the battlefield
     | { readonly kind: 'thisOnBattlefield' }
     // Valakut Exploration (CR 603.4, 607.2a): "there are cards exiled with ~": at least one card the permanent exiled with its linked ability is still in exile

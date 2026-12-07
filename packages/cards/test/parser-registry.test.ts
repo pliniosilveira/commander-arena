@@ -1913,6 +1913,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Whenever a card is put into an opponent's graveyard from anywhere, if ${e}, you may remove a time counter from this card.`,
   ),
+  // From Cute to Brute deck, group F2 (Cosima): "if this card is exiled", the intervening "if" of an ability that works from exile.
+  'condition.this-exiled': permanent(
+    (e) => `Whenever a land you control enters, if ${e}, you may draw a card.`,
+  ),
   'trigger.self-put-into-graveyard': whenever,
   'trigger.put-with-self-dies': whenever,
   'trigger.cards-exiled-library-graveyard': whenever,
@@ -2052,6 +2056,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Blood Rites deck (issue 135, Timothar, Baron of Bats): "the exiled card" of an ability a token gains.
   // The rule is read inside the quotation a token gains, where the pipeline does not report it; as a line of its own it is recognised (then refused: no card exiled before it).
   'effect.return-exiled-card-tapped': spell((e) => `${cap(e)}.`),
+  // From Cute to Brute deck, group F2 (Cosima): the amount X is defined by the "where" of the sentence.
+  'effect.return-self-with-x-counters': permanent(
+    (e) =>
+      `Whenever a land you control enters, if this card is exiled, ${e}, where X is the number of voyage counters on it.`,
+  ),
   // Gisa deck, group 3 (D-486, D-488, D-490): the subject "any number of target players each", the cost "Sacrifice X creatures" and "Partner with [name]".
   'noun.any-number-target-players': spell((e) => `${cap(e)} lose 2 life.`),
   'noun.x-permanents': permanent((e) => `{T}, Sacrifice ${e}: Draw X cards.`),
