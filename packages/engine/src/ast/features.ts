@@ -359,6 +359,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'reflexiveMoved',
     // Espers to Magicite: "Exile each opponent's graveyard. When you do, ..." (a `reflexive` effect with `ifMoved`).
     'reflexiveIfMoved',
+    // Explosion of Riches (CR 603.12): "Whenever a card is drawn this way, ..." (a `reflexive` effect with `perThisWay`: an ability for each card counted).
+    'reflexivePerThisWay',
     'attachedToMoved',
     'delayedReturnAttached',
     // CR 400.7, 303.4: "Return enchanted creature card to the battlefield ..., attach this Aura to it" (Animate Dead): `moveToZone.putWithSource`, the permanent remembers the Aura.
@@ -1791,11 +1793,15 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sameControllerAs',
     // Bladegriff Prototype (CR 603.3d): "target nonland permanent of that player's choice" (`TargetSpec.chosenBy`).
     'targetChosenBy',
+    // Explosion of Riches (CR 115.1, 603.3d): "target opponent chosen at random from among your opponents" (`TargetSpec.random`).
+    'targetRandom',
     'greatest',
     'least',
     'giftRecipient',
     // D-210: "each player who discarded a card this way" (`PlayerSelector` `discardedThisWay`).
     'discardedThisWay',
+    // Scythe Specter (CR 202.3, 608.2c): "each player who discarded a card with the greatest mana value among cards discarded this way" (`PlayerSelector` `discardedThisWay` with `greatest`).
+    'discardedThisWayGreatest',
     // CR 701.21a (Plaguecrafter): "each player who can't" (`PlayerSelector` `couldntSacrificeThisWay`) and `discard.together`.
     'couldntSacrificeThisWay',
     // CR 701.21a (Infernal Offering): "each player who sacrificed a creature this way" (`PlayerSelector` `sacrificedThisWay`).
@@ -2917,6 +2923,8 @@ export const ABILITY_FEATURES = [
   'reflexiveMoved',
   /** "Exile each opponent's graveyard. When you do, ..." (CR 603.12, 400.7j, Espers to Magicite): a `reflexive` effect with `ifMoved` and `carriesMoved` after an effect that moves objects. */
   'reflexiveIfMoved',
+  /** "Whenever a card is drawn this way, ..." (CR 603.12, Explosion of Riches): a `reflexive` effect with `perThisWay`, one ability for each card the effect before it counted. */
+  'reflexivePerThisWay',
   /** "Return target Aura or Equipment card from your graveyard to the battlefield attached to that token" (CR 303.4f, 303.4g, issue 89): a `moveToZone` with `attachTo` `moved`. */
   'attachedToMoved',
   /** "Return this card to the battlefield attached to that creature at the beginning of the next end step" (CR 603.7c, 303.4f, issue 89): a delayed `moveToZone` of `thisCard` with `attachTo` `moved`. */
@@ -3404,6 +3412,8 @@ export const SELECTOR_KINDS = [
   'sameControllerAs',
   /** "Target nonland permanent of that player's choice" (CR 603.3d, Bladegriff Prototype): the engine's `TargetSpec.chosenBy`. */
   'targetChosenBy',
+  /** "Target opponent chosen at random from among your opponents" (CR 115.1, 603.3d, Explosion of Riches): the engine's `TargetSpec.random`, a slot the generator fills as the ability goes on the stack. */
+  'targetRandom',
   /** "A creature with the greatest power among creatures they control" (D-135): the engine's `ChooseSelector.greatest`. */
   'greatest',
   /** "A creature with the least power among creatures they control" (CR 701.21a): the engine's `ChooseSelector.least`. */
@@ -3412,6 +3422,8 @@ export const SELECTOR_KINDS = [
   'giftRecipient',
   /** "Each player who discarded a card this way" (CR 701.9, D-210): the engine's `PlayerSelector` `discardedThisWay`. */
   'discardedThisWay',
+  /** "Each player who discarded a card with the greatest mana value among cards discarded this way" (Scythe Specter, CR 202.3): the engine's `PlayerSelector` `discardedThisWay` with `greatest`. */
+  'discardedThisWayGreatest',
   /** "Each player who can't" after a sacrifice (CR 701.21a, Plaguecrafter): the engine's `PlayerSelector` `couldntSacrificeThisWay`. */
   'couldntSacrificeThisWay',
   /** "Each player who sacrificed a creature this way" (CR 701.21a, Infernal Offering): the engine's `PlayerSelector` `sacrificedThisWay`. */
@@ -4374,6 +4386,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   mayPayExiling: true,
   reflexiveMoved: true,
   reflexiveIfMoved: true,
+  reflexivePerThisWay: true,
   attachedToMoved: true,
   delayedReturnAttached: true,
   putWithSource: true,

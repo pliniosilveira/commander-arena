@@ -64,4 +64,24 @@ export const SYNTHETIC_CRUCIBLE_G4_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "{1}, Remove X storage counters from this artifact: Add X mana in any combination of {B} and/or {R}." (Molten Slagheap's shape: a mana cost, no {T}, two colors)
+  singleFace({
+    name: 'SYNTHETIC Slag Pile',
+    manaCost: ['2'],
+    types: ['artifact'],
+    colors: [],
+    colorIdentity: ['B', 'R'],
+    oracleText:
+      '{1}, Remove X storage counters from this artifact: Add X mana in any combination of {B} and/or {R}.',
+    abilities: [
+      {
+        kind: 'mana',
+        cost: [
+          { kind: 'mana', symbols: ['1'] },
+          { kind: 'removeCountersAnyNumber', counter: 'storage' },
+        ],
+        production: { kind: 'anyCombinationRemoved', counter: 'storage', colors: ['B', 'R'] },
+      },
+    ],
+  }),
 ];

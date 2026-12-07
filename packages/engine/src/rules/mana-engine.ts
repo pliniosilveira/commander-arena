@@ -360,11 +360,14 @@ export function activateManaAbility(
     }
     // CR 106.1b, 107.3, 605.3b (Crucible of the Spirit Dragon): "Add X mana in any combination of colors": X is the number of counters removed, and the activation names the color of each mana.
     if (found.ability.production.kind === 'anyCombinationRemoved') {
-      const colors: readonly ManaColor[] = COLORS;
+      const listed = found.ability.production.colors;
+      const colors: readonly ManaColor[] = listed ?? COLORS;
       const named = combination ?? [];
       if (named.length !== removing || !named.every((c) => colors.includes(c))) {
         return refuse(
-          `${name} adds as much mana as the counters you remove (${removing}), each of one of the five colors`,
+          `${name} adds as much mana as the counters you remove (${removing}), each of one of ${
+            listed === undefined ? 'the five colors' : `the colors ${listed.join(', ')}`
+          }`,
         );
       }
     } else if (combination !== null) {

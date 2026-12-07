@@ -202,6 +202,7 @@ import { HASHATON_G7_EFFECT_RULES } from './hashaton-g7';
 import { HASHATON_G8_EFFECT_RULES } from './hashaton-g8';
 import { HASHATON_G9_EFFECT_RULES } from './hashaton-g9';
 import { HASHATON_GROUP_4_EFFECT_RULES } from './hashaton-group-4';
+import { HATE_MIRAGE_EFFECT_RULES } from './hate-mirage';
 import { HAVE_DAMAGE_EFFECT_RULES } from './have-damage';
 import { HAVE_GROUP_BECOMES_RULES } from './have-group-becomes';
 import { HAVE_PUMP_OTHERS_EFFECT_RULES } from './have-pump-others';
@@ -273,6 +274,7 @@ import {
 } from './operands';
 import { OPPONENT_GRAVEYARD_CAST_EFFECT_RULES } from './opponent-graveyard-cast';
 import { OPPONENT_REVEALS_PUT_EFFECT_RULES } from './opponent-reveals-put';
+import { OPPONENTS_MAY_DRAW_EFFECT_RULES } from './opponents-may-draw';
 import { OWN_GRAVEYARD_CAST_EFFECT_RULES } from './own-graveyard-cast';
 import { OWNER_LIBRARY_EFFECT_RULES } from './owner-library';
 import { PARLEY_EFFECT_RULES } from './parley';
@@ -347,6 +349,7 @@ import { RIDERS_B_EFFECT_RULES } from './riders-b';
 import { RING_EFFECT_RULES } from './ring';
 import { SACRIFICE_RULES } from './sacrifice';
 import { SAME_COUNTERS_EFFECT_RULES } from './same-counters';
+import { SCYTHE_SPECTER_EFFECT_RULES } from './scythe-specter';
 import { SEARCH_RULES } from './search';
 import { SEARCH_PAIR_RULES } from './search-pair';
 import { SECRET_CHOICES_EFFECT_RULES } from './secret-choices';
@@ -382,6 +385,8 @@ import { EFFECT_VENTURE } from './venture';
 import { VOTE_EFFECT_RULES } from './vote';
 import { VOTE_PERMANENTS_EFFECT_RULES } from './vote-permanents';
 import { VRASKA_EFFECT_RULES } from './vraska';
+import { WILD_RICOCHET_EFFECT_RULES } from './wild-ricochet';
+import { WILDFIRE_DEVILS_EFFECT_RULES } from './wildfire-devils';
 import { WIN_GAME_EFFECT_RULES } from './win-game';
 import { WITHERBLOOM_A_EFFECT_RULES } from './witherbloom-a';
 import { WITHERBLOOM_C_EARLY_EFFECT_RULES, WITHERBLOOM_C_EFFECT_RULES } from './witherbloom-c';
@@ -1795,6 +1800,8 @@ export const EFFECT_RULES = [
   // "Exile them ...", "They gain haste."), "choose any number of target creatures", "choose a token you control" and "~ becomes a copy of ..." start like the plain sacrifice, exile,
   // choose and gain rules, and are tried first.
   ...PRISMARI_G1_EFFECT_RULES,
+  ...HATE_MIRAGE_EFFECT_RULES,
+  ...WILD_RICOCHET_EFFECT_RULES,
   // Kimahri, Valiant Guardian (CR 707.9b): "have ~ become a copy of that creature, except its name is ~ and it has vigilance and this ability".
   ...KIMAHRI_EFFECT_RULES,
   // Prismari deck, group 2 (issue 87, D-647 and later): "for each opponent, create ... tokens that attack that opponent ...", "add ... Until end of turn, you don't lose this mana ...",
@@ -1878,6 +1885,9 @@ export const EFFECT_RULES = [
   ...GAIN_KEYWORD_ABILITY_EFFECT_RULES,
   // Quandrix Unlimited deck, group D2: "you gain life and draw cards equal to its power".
   ...GAIN_LIFE_AND_DRAW_EFFECT_RULES,
+  ...SCYTHE_SPECTER_EFFECT_RULES,
+  // Explosion of Riches: "each other player may draw a card".
+  ...OPPONENTS_MAY_DRAW_EFFECT_RULES,
   // Quandrix Unlimited deck, group D2: "target player draws X cards plus an additional card for each time they've cast a commander from the command zone this game".
   ...DRAW_COMMANDER_CASTS_EFFECT_RULES,
   // Quandrix Unlimited deck, group D2: "reveal the top X cards ... put all land cards from among them onto the battlefield tapped", "reveal cards until you reveal X land cards".
@@ -2304,6 +2314,8 @@ export const EFFECT_RULES = [
   // Vial Smasher the Fierce: "choose an opponent at random" and damage to that player or a planeswalker they control; after the rules that read longer sentences starting the same way
   // ("Choose an opponent at random that ~ didn't attack ...").
   ...RANDOM_OPPONENT_EFFECT_RULES,
+  // Wildfire Devils: a player chosen at random exiles an instant or sorcery card from their graveyard; a copy of it may be cast.
+  ...WILDFIRE_DEVILS_EFFECT_RULES,
   // Florian, Voldaren Scion: the look at the top cards by the life the opponents lost, one exiled and played this turn.
   ...FLORIAN_EFFECT_RULES,
   // Sadistic Shell Game: each player chooses a creature the controller doesn't control, then those creatures are destroyed.

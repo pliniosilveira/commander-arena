@@ -1469,7 +1469,7 @@ export type Instruction =
    */
   | {
       readonly kind: 'choosePlayer';
-      readonly among: 'mostLife' | 'opponent';
+      readonly among: 'mostLife' | 'opponent' | 'player';
       /** "Choose an opponent at random": picked by the seeded generator, nobody asked. */
       readonly random?: true;
       /** "Secretly choose an opponent": the answer is kept on the source permanent (`GameObject.secretChoice`), not logged, and read by nothing else. */
@@ -1885,6 +1885,8 @@ export type Instruction =
       readonly filter: ObjectFilter;
       readonly count: number;
       readonly to: 'hand' | 'graveyard' | 'library' | 'battlefield' | 'exile' | 'command';
+      /** `eachOpponentChoosesGraveyardCard` with `own`: the cards are in the graveyard of whoever chooses (`seat`), not in one fixed graveyard. */
+      readonly ownGraveyard?: true;
       /** The player who chooses among the cards they own (`exileOwnGraveyardCard`, D-231): the controller of the effect when left out. */
       readonly seat?: SeatId;
       /**
@@ -2389,6 +2391,8 @@ export type Instruction =
       readonly kind: 'unlessPays';
       readonly seat: SeatId;
       readonly cost: readonly Cost[];
+      /** The other costs the payer may pay instead of `cost`, asked in turn when they do not pay the one before (`Effect` `unlessPays`, `orCosts`). */
+      readonly orCosts?: readonly (readonly Cost[])[];
       readonly stage: 'ask' | 'discard' | 'blight' | 'sacrifice' | 'putExile' | 'pay';
       readonly effect: Effect;
       /**
@@ -2974,6 +2978,10 @@ export interface ThisWayCounts {
   readonly discardedInstantOrSorcery?: number;
   /** The most cards one player discarded to a `discard` effect of this resolution (issue 279: "draws cards equal to the greatest number of cards a player discarded this way"). */
   readonly discardedMost?: number;
+  /** The greatest mana value of a card discarded by a `discard` effect of this resolution, each read in the hand (Scythe Specter: "the greatest mana value among cards discarded this way", CR 202.3); left out until a card is discarded. */
+  readonly discardedGreatest?: number;
+  /** The greatest mana value of the cards each player discarded, by seat (Scythe Specter: "each player who discarded a card with the greatest mana value ..."); left out until a card is discarded. */
+  readonly discardedGreatestBy?: Readonly<Record<number, number>>;
   /** The damage dealt by `dealDamage` effects, after prevention, for "equal to the damage dealt this way" (issue 159). */
   readonly damageDealt?: number;
   /** The excess damage (CR 120.10) `dealDamage` effects dealt to creatures and planeswalkers, for "the amount of excess damage dealt to that creature this way" (issue 144). */

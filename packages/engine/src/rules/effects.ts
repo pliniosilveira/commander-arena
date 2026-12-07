@@ -301,7 +301,9 @@ export function runInstruction(
                 playerStatOf(state, seat, instruction.moreThanYou) >
                   playerStatOf(state, res.controller, instruction.moreThanYou),
             )
-        : alive.filter((seat) => getSeat(state, seat).life === top);
+        : instruction.among === 'player'
+          ? alive // "choose a player at random" (Wildfire Devils): any player still in the game, the controller too
+          : alive.filter((seat) => getSeat(state, seat).life === top);
     // No opponent qualifies: nobody is chosen and the instruction is over (what reads "that player" reads nobody).
     if (candidates.length === 0) return done(state);
     const [only] = candidates;
@@ -2209,6 +2211,10 @@ function runEffect(
               ? costWithHandSizeX(effect.cost, state.seats[seat]?.hand.length ?? 0)
               : costWithEnergyAmounts(state, effect.cost, ctx, targets);
           if (cost === null) return [];
+          // Indulgent Tormentor (CR 118.12a): the other costs the player may pay, worked out as the first is.
+          const orCosts = (effect.orCosts ?? []).map((alt) =>
+            costWithEnergyAmounts(state, alt, ctx, targets),
+          );
           // CR 701.21a (Enchanter's Bane): "unless that player sacrifices it" names the permanent a target chose; worked out now, as the target is now.
           const aimed = cost.find(
             (c) => c.kind === 'sacrifice' && 'kind' in c.what && c.what.kind === 'target',
@@ -2222,6 +2228,7 @@ function runEffect(
               kind: 'unlessPays' as const,
               seat,
               cost,
+              ...(orCosts.length === 0 ? {} : { orCosts }),
               stage: 'ask' as const,
               effect: effect.effect,
               optional: effect.optional === true,
@@ -2469,12 +2476,19 @@ function runEffect(
 
     case 'chooseNewTargets': {
       // CR 115.7d (Boltbender): one question for each other spell or ability on the stack that has a target, from the top down, run by the stack (`rules/retarget.ts`).
-      const objects = state.stack
-        .slice()
-        .reverse()
-        .filter(
-          (id) => id !== res.object && (state.objects[id]?.stack?.chosenTargets.length ?? 0) > 0,
-        );
+      const named =
+        effect.spell === undefined
+          ? null
+          : resolveObjects(state, effect.spell, ctx, targets).filter((id) =>
+              state.stack.includes(id),
+            );
+      const objects = (
+        named ??
+        state.stack
+          .slice()
+          .reverse()
+          .filter((id) => id !== res.object)
+      ).filter((id) => (state.objects[id]?.stack?.chosenTargets.length ?? 0) > 0);
       return done(
         state,
         [],
@@ -4970,9 +4984,13 @@ function runEffect(
     case 'eachOpponentChoosesGraveyardCard': {
       // CR 101.4, 608.2d, 404.1, 110.2a (Rejoin the Fight): each opponent of the controller who is still in the game, starting with the next one in turn order, chooses a card of
       // the controller's graveyard that no one chose before; the cards chosen then enter together under the controller's control.
-      const [first, ...later] = seatsInOrder(state, res.controller).filter(
-        (seat) => seat !== res.controller,
-      );
+      // Dredge the Mire (`own`): each chooses among the cards of their own graveyard, in APNAP order (CR 101.4: the opponent whose turn it is first).
+      const [first, ...later] =
+        effect.own === true
+          ? apnapOrder(state, seatsInOrder(state, res.controller)).filter(
+              (seat) => seat !== res.controller,
+            )
+          : seatsInOrder(state, res.controller).filter((seat) => seat !== res.controller);
       if (first === undefined) return done(state);
       const { controller: _you, ...described } = effect.filter;
       return done(
@@ -4988,7 +5006,9 @@ function runEffect(
             tapped: false,
             controller: 'you' as const,
             seat: first,
-            graveyardOf: res.controller,
+            ...(effect.own === true
+              ? { ownGraveyard: true as const }
+              : { graveyardOf: res.controller }),
             together: { distinct: true as const, later, held: [] },
             chosen: null,
           },
@@ -5002,7 +5022,7 @@ function runEffect(
       // CR 101.4: with several players they choose in APNAP order and the cards go together once the last has chosen.
       const exile = (seat: SeatId) => ({
         kind: 'chooseMove' as const,
-        filter: { zone: 'graveyard' as const },
+        filter: { ...effect.filter, zone: 'graveyard' as const },
         count: 1,
         to: 'exile' as const,
         position: 'top' as const,

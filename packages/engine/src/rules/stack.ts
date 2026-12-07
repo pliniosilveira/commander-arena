@@ -443,6 +443,13 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                         (res.thisWay?.discardedValue ?? 0) + (out.thisWay.discardedValue ?? 0),
                     }),
                 searched: (res.thisWay?.searched ?? 0) + (out.thisWay.searched ?? 0),
+                // Scythe Specter (CR 202.3): the greatest mana value discarded, in all and by each player; not a sum. Left out until a card is discarded.
+                ...mergeGreatest(
+                  res.thisWay?.discardedGreatest,
+                  out.thisWay.discardedGreatest,
+                  res.thisWay?.discardedGreatestBy,
+                  out.thisWay.discardedGreatestBy,
+                ),
                 // Havoc Eater: the power of the creatures goaded; left out until some are.
                 ...(res.thisWay?.goadedPower === undefined && out.thisWay.goadedPower === undefined
                   ? {}
@@ -678,6 +685,24 @@ function mergeTypes(
   if (a === undefined && b === undefined) return {};
   const types = [...new Set([...(a ?? []), ...(b ?? [])])];
   return { discardedTypes: types, discardedTypeCount: types.length };
+}
+
+/** The greatest mana value discarded, of two `thisWay` tallies: the larger one, and the larger of each player's (Scythe Specter); nothing when neither has any. */
+function mergeGreatest(
+  a: number | undefined,
+  b: number | undefined,
+  aBy: Readonly<Record<number, number>> | undefined,
+  bBy: Readonly<Record<number, number>> | undefined,
+): {
+  readonly discardedGreatest?: number;
+  readonly discardedGreatestBy?: Readonly<Record<number, number>>;
+} {
+  if (a === undefined && b === undefined) return {};
+  const by: Record<number, number> = { ...aBy };
+  for (const [seat, value] of Object.entries(bBy ?? {})) {
+    by[Number(seat)] = Math.max(by[Number(seat)] ?? 0, value);
+  }
+  return { discardedGreatest: Math.max(a ?? 0, b ?? 0), discardedGreatestBy: by };
 }
 
 /** The totals of power by seat of two `thisWay` tallies, added (Oversimplify); nothing when neither has any. */

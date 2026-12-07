@@ -677,7 +677,17 @@ function manaValueLimitOf(
     return source?.castX ?? 0;
   }
   // CR 107.3a, 202.3: "a spell with mana value X or less", the X announced for the spell that is resolving.
-  if (amount.kind === 'x') return xFilterContext(state, ctx).x ?? 0;
+  if (amount.kind === 'x') {
+    const announced = xFilterContext(state, ctx);
+    if (announced.x !== undefined) return announced.x;
+    // CR 601.2b-c (Profane Command): the modes are chosen before X is announced, so while the spell on the stack has announced no X any value may still be chosen, and a target of a
+    // mode is possible when some value of X would let it be chosen (the values offered for X are then those that leave every chosen mode a legal target, `cast.ts`).
+    const own = ctx.source === null ? undefined : state.objects[ctx.source];
+    if (announced.xUnannounced === true || (own?.zone === 'stack' && own.stack?.x === null)) {
+      return Number.POSITIVE_INFINITY;
+    }
+    return 0;
+  }
   if (amount.kind === 'countOf') {
     const owner = amount.filter.owner;
     const countedContext =
@@ -1484,13 +1494,19 @@ export function resolvePlayers(
       // CR 701.9a (Snort): with `hand`, the players whose discard of their hand ran, an empty hand included; `of` narrows them to every player or every opponent.
       const named =
         selector.of === undefined ? undefined : resolvePlayers(state, selector.of, ctx, targets);
+      // CR 202.3, 608.2c (Scythe Specter): with `greatest`, only the players who discarded a card of the greatest mana value among the cards discarded this way.
+      const greatest = ctx.thisWay?.discardedGreatest;
       return apnapOrder(
         state,
         (selector.hand === true
           ? (ctx.thisWay?.discardedHandBy ?? [])
           : (ctx.thisWay?.discardedBy ?? [])
         ).filter(
-          (seat) => !getSeat(state, seat).hasLost && (named === undefined || named.includes(seat)),
+          (seat) =>
+            !getSeat(state, seat).hasLost &&
+            (named === undefined || named.includes(seat)) &&
+            (selector.greatest !== true ||
+              (greatest !== undefined && ctx.thisWay?.discardedGreatestBy?.[seat] === greatest)),
         ),
       );
     }

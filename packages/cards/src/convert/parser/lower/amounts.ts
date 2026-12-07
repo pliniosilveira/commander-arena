@@ -473,7 +473,15 @@ export function lowerAmount(
       // CR 701.21a, 608.2h: what the sacrifices earlier in the sequence sacrificed, as they last were; `validateCard` refuses it where no sacrifice comes before.
       const blocked = needs('greatestAmongSacrificed');
       if (blocked !== null) return blocked;
-      return { ok: true, value: { kind: 'greatestAmongSacrificed', stat: amount.stat }, rule };
+      return {
+        ok: true,
+        value: {
+          kind: 'greatestAmongSacrificed',
+          stat: amount.stat,
+          ...(amount.total === true ? { total: true as const } : {}),
+        },
+        rule,
+      };
     }
     case 'cardsDrawnThisTurn': {
       // CR 121.1 (D-450): the cards the controller has drawn so far this turn, counted as the instruction runs; `validateCard` refuses it in a static ability.
