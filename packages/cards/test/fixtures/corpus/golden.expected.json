@@ -1,5 +1,5 @@
 {
-  "parserVersion": 259,
+  "parserVersion": 260,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -1014,6 +1014,14 @@
       "reasons": [],
       "ast": "3e23e728"
     },
+    "0b55eac6-a745-4bf4-8926-5ce83bc38d7d": {
+      "name": "Treasure Map // Treasure Cove",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8b753667"
+    },
     "0b620775-70a5-4423-8453-e403a5b79554": {
       "name": "Kamber, the Plunderer",
       "group": "acceptance",
@@ -1984,6 +1992,14 @@
       "reasons": [],
       "ast": "fb57f6f4"
     },
+    "17d41bbf-6a84-48c4-baac-e45f8ed86b78": {
+      "name": "Altar of the Pantheon",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "75ff52c7"
+    },
     "17da3654-7517-473b-89e7-0303f6f030cb": {
       "name": "Deathgorge Scavenger",
       "group": "acceptance",
@@ -2031,6 +2047,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "f8995fba"
+    },
+    "18563bc9-6090-4629-b304-89a67d93f635": {
+      "name": "Tovolar's Huntmaster // Tovolar's Packleader",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "377a6756"
     },
     "185e34f0-60ae-4b07-94ac-96cef11b1604": {
       "name": "Vela the Night-Clad",
@@ -4355,6 +4379,14 @@
       "reasons": [],
       "ast": "93bf610d"
     },
+    "3437d504-bf62-4c27-b15f-f6330182ff7e": {
+      "name": "The World Tree",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c86777b4"
+    },
     "34428f42-03ac-4795-8286-6cbea796df2b": {
       "name": "Incubation Druid",
       "group": "acceptance",
@@ -4724,6 +4756,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "8dc20c55"
+    },
+    "37783ce6-af58-4ef6-8ab4-587079970307": {
+      "name": "Hagra Mauling // Hagra Broodpit",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "477a0b81"
     },
     "378ae023-04d3-44cc-9248-3d787796ed6c": {
       "name": "Living Conundrum",
@@ -5647,6 +5687,14 @@
       "reasons": [],
       "ast": "91abc806"
     },
+    "432b37a5-d32a-4b78-91ab-860aa026b7cc": {
+      "name": "Archangel Avacyn // Avacyn, the Purifier",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "5e1093a4"
+    },
     "4345c359-b9d6-43c8-997f-e00746e6e318": {
       "name": "Genesis Hydra",
       "group": "acceptance",
@@ -5678,6 +5726,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "c32e7528"
+    },
+    "4399c284-e3fe-46b1-aa1f-15a2846858f5": {
+      "name": "Voldaren Pariah // Abolisher of Bloodlines",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "51596669"
     },
     "43b5794a-4ed6-471d-bc45-22fac486895d": {
       "name": "Thunderdrum Soloist",
@@ -5830,6 +5886,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "181f9f5e"
+    },
+    "45802eb2-6848-416c-95e0-c1c1ea0620d0": {
+      "name": "Dennick, Pious Apprentice // Dennick, Pious Apparition",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ab8e617f"
     },
     "458ca9f4-4622-48e1-9ca1-6a8117188973": {
       "name": "Diffusion Sliver",
@@ -6094,6 +6158,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "9a0df7e4"
+    },
+    "490ac985-79b5-438d-a2e7-f47683b29683": {
+      "name": "Kolvori, God of Kinship // The Ringhart Crest",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f8a841f9"
     },
     "490df3b5-ece2-45bb-af38-fcd7f83e37b0": {
       "name": "Mistmeadow Skulk",
@@ -6736,6 +6808,14 @@
       "reasons": [],
       "ast": "bf83a531"
     },
+    "4f9e07ae-6341-4b46-9f77-f17ab659d266": {
+      "name": "Guardian Project",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "18332338"
+    },
     "4fb00dbe-1f82-4ba6-b18c-97e816d10d3a": {
       "name": "Patchwork Banner",
       "group": "training",
@@ -7216,6 +7296,33 @@
       "unparsed": [],
       "reasons": [],
       "ast": "ce611ade"
+    },
+    "55e4b27e-5447-4fc2-8cae-a03e344600c6": {
+      "name": "Nicol Bolas, the Ravager // Nicol Bolas, the Arisen",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [
+        {
+          "face": 0,
+          "ability": 2,
+          "text": "{4}{U}{B}{R}: Exile ~, then return him to the battlefield transformed under his owner's control. Activate only as a sorcery.",
+          "reason": "unrecognised",
+          "slot": "effect",
+          "closestRule": "effect.return"
+        },
+        {
+          "face": 1,
+          "ability": 3,
+          "text": "−12: Exile all but the bottom card of target player's library.",
+          "reason": "unrecognised",
+          "slot": "noun",
+          "closestRule": "noun.all-graveyard-cards"
+        }
+      ],
+      "reasons": [
+        "faces[1].types: layout transform with a planeswalker or battle back face is not implemented by the engine yet"
+      ],
+      "ast": "3d8c4d72"
     },
     "55eb3c21-6834-4c62-8ab9-54b901531fed": {
       "name": "Revivify",
@@ -8471,6 +8578,14 @@
       "reasons": [],
       "ast": "7d1e36f6"
     },
+    "648100cd-d44a-48f8-87e4-a1d5467f348c": {
+      "name": "Cosima, God of the Voyage // The Omenkeel",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "1795bfc0"
+    },
     "64883ef2-c536-42e2-b52f-cfd1984fcdfd": {
       "name": "Fading Hope",
       "group": "acceptance",
@@ -9175,6 +9290,17 @@
       "reasons": [],
       "ast": "218dd7bf"
     },
+    "6bb7d0df-7a9f-4e17-8c31-7628c4b12356": {
+      "name": "Arlinn Kord // Arlinn, Embraced by the Moon",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [],
+      "reasons": [
+        "faces[1].loyalty: a planeswalker needs a non-negative loyalty",
+        "faces[1].types: layout transform with a planeswalker or battle back face is not implemented by the engine yet"
+      ],
+      "ast": "205170ce"
+    },
     "6bd872b2-5c40-4e11-9a7f-0136a51b0642": {
       "name": "Hydroid Krasis",
       "group": "acceptance",
@@ -9399,6 +9525,14 @@
       "reasons": [],
       "ast": "084effb7"
     },
+    "6e1aa07a-5d9b-4daf-8dc4-c1717360855f": {
+      "name": "Valentin, Dean of the Vein // Lisette, Dean of the Root",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "74791e61"
+    },
     "6e64f1e0-ddd6-4ee7-8797-086e234b02e8": {
       "name": "Steel Hellkite",
       "group": "training",
@@ -9486,6 +9620,33 @@
       "unparsed": [],
       "reasons": [],
       "ast": "5af1fac6"
+    },
+    "6f6b8e14-c247-4dfd-8b39-38c7a5f2f354": {
+      "name": "Chandra, Fire of Kaladesh // Chandra, Roaring Flame",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [
+        {
+          "face": 0,
+          "ability": 1,
+          "text": "{T}: ~ deals 1 damage to target player or planeswalker. If ~ has dealt 3 or more damage this turn, exile her, then return her to the battlefield transformed under her owner's control.",
+          "reason": "unrecognised",
+          "slot": "effect",
+          "closestRule": "ability.activated"
+        },
+        {
+          "face": 1,
+          "ability": 2,
+          "text": "−7: ~ deals 6 damage to each opponent. Each player dealt damage this way gets an emblem with \"At the beginning of your upkeep, this emblem deals 3 damage to you.\"",
+          "reason": "unrecognised",
+          "slot": "noun",
+          "closestRule": "effect.player"
+        }
+      ],
+      "reasons": [
+        "faces[1].types: layout transform with a planeswalker or battle back face is not implemented by the engine yet"
+      ],
+      "ast": "0d80a069"
     },
     "6f9ecfc4-85bd-4171-9031-dbe0e39e0135": {
       "name": "Profane Command",
@@ -10692,6 +10853,14 @@
       "reasons": [],
       "ast": "c00662fa"
     },
+    "7d6ccd0b-df16-40b2-930b-bcde0b6ef73f": {
+      "name": "Journey to Eternity // Atzal, Cave of Eternity",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "294af99f"
+    },
     "7d881c57-0bd9-4c57-aa4a-b10808b86143": {
       "name": "Dimir Signet",
       "group": "training",
@@ -11301,6 +11470,14 @@
       "reasons": [],
       "ast": "2522c329"
     },
+    "850e2dbd-b904-41b9-8ffe-0aa562837bde": {
+      "name": "Sandstone Oracle",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2a90f52d"
+    },
     "852657c0-18a4-4b28-b9ae-7728acdb5044": {
       "name": "Mirari's Wake",
       "group": "acceptance",
@@ -11903,6 +12080,14 @@
       "reasons": [],
       "ast": "4fb06d1b"
     },
+    "8d11aa49-d4cd-48b1-aa0f-8548fa733416": {
+      "name": "Kinnan, Bonder Prodigy",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4d0616e4"
+    },
     "8d1a367a-542e-4b94-b466-c922c5fb717b": {
       "name": "Blanchwood Prowler",
       "group": "acceptance",
@@ -12215,6 +12400,39 @@
       "reasons": [],
       "ast": "728d3964"
     },
+    "907ae517-22d5-4ac7-bc3a-3f4d5eaeeb57": {
+      "name": "Valki, God of Lies // Tibalt, Cosmic Impostor",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [
+        {
+          "face": 0,
+          "ability": 0,
+          "text": "When ~ enters, each opponent reveals their hand. For each opponent, exile a creature card they revealed this way until ~ leaves the battlefield.",
+          "reason": "unrecognised",
+          "slot": "noun",
+          "closestRule": "effect.player"
+        },
+        {
+          "face": 0,
+          "ability": 1,
+          "text": "{X}: Choose a creature card exiled with ~ with mana value X. ~ becomes a copy of that card.",
+          "reason": "unrecognised",
+          "slot": "effect",
+          "closestRule": "effect.tempting-offer-copy-spell"
+        },
+        {
+          "face": 1,
+          "ability": 0,
+          "text": "As ~ enters, you get an emblem with \"You may play cards exiled with ~, and you may spend mana as though it were mana of any color to cast those spells.\"",
+          "reason": "unrecognised",
+          "slot": "replacement",
+          "closestRule": "replacement.as-enters-choose"
+        }
+      ],
+      "reasons": [],
+      "ast": "48ab99bf"
+    },
     "9080a7bb-2b8b-42af-9f5b-a9f374ecb801": {
       "name": "Aggressive Biomancy",
       "group": "acceptance",
@@ -12318,6 +12536,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "ccb59907"
+    },
+    "92023a5d-a143-4950-a71b-d736e6b8e959": {
+      "name": "Esika, God of the Tree // The Prismatic Bridge",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2906cc5b"
     },
     "92045f6c-9ec2-4bf0-826c-e21ef253011c": {
       "name": "Aethergeode Miner",
@@ -12550,6 +12776,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "f0d5ee20"
+    },
+    "93b91d18-6acf-42e5-9a31-bc6e01f90c1f": {
+      "name": "Hadana's Climb // Winged Temple of Orazca",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e72d1dbe"
     },
     "93cf50cf-0ecc-4d3e-abea-778c1ebacec4": {
       "name": "Massacre Wurm",
@@ -13838,6 +14072,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "e8eeeb88"
+    },
+    "a0e85762-e433-4a23-bbee-69daeebb5898": {
+      "name": "Plargg, Dean of Chaos // Augusta, Dean of Order",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "0c2e0018"
     },
     "a0ff742b-f709-43ac-84d2-dc00c723bad6": {
       "name": "Krosan Cloudscraper",
@@ -15225,6 +15467,14 @@
       "reasons": [],
       "ast": "14424b70"
     },
+    "b0907441-30fe-436a-b29c-585b57eabfc3": {
+      "name": "Shaile, Dean of Radiance // Embrose, Dean of Shadow",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "6d37b6a2"
+    },
     "b099fc54-cdbc-46cb-b4e4-7c2ca77b115b": {
       "name": "Plumb the Forbidden",
       "group": "acceptance",
@@ -15876,6 +16126,32 @@
       "reasons": [],
       "ast": "f1c4ccfd"
     },
+    "b96a8ad2-3d86-459b-a34f-19c9dc07c3c4": {
+      "name": "Liliana, Heretical Healer // Liliana, Defiant Necromancer",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [
+        {
+          "face": 0,
+          "ability": 1,
+          "text": "Whenever another nontoken creature you control dies, exile ~, then return her to the battlefield transformed under her owner's control. If you do, create a 2/2 black Zombie creature token.",
+          "reason": "unrecognised",
+          "slot": "effect",
+          "closestRule": "effect.return"
+        },
+        {
+          "face": 1,
+          "ability": 2,
+          "text": "−8: You get an emblem with \"Whenever a creature dies, return it to the battlefield under your control at the beginning of the next end step.\"",
+          "reason": "notRunnable",
+          "closestRule": "static.quoted-ability"
+        }
+      ],
+      "reasons": [
+        "faces[1].types: layout transform with a planeswalker or battle back face is not implemented by the engine yet"
+      ],
+      "ast": "add77650"
+    },
     "b978bdfe-a73e-4e99-90d7-4f99182c45ee": {
       "name": "Formless Genesis",
       "group": "acceptance",
@@ -16443,6 +16719,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "32ef867b"
+    },
+    "c0cbb347-b060-43ce-a9c5-8c835be3cf1b": {
+      "name": "Azor's Gateway // Sanctum of the Sun",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "1004eeea"
     },
     "c0d8fef4-65f4-4769-982d-b397d2b7e977": {
       "name": "Animate Dead",
@@ -17562,7 +17846,7 @@
       "status": "supported",
       "unparsed": [],
       "reasons": [],
-      "ast": "073e63aa"
+      "ast": "56ee35b4"
     },
     "cdfcfd2b-966a-4e03-8ed5-4fa7fab423d0": {
       "name": "Bespoke Battlewagon",
@@ -18700,6 +18984,14 @@
       "reasons": [],
       "ast": "578719af"
     },
+    "da5881ca-b86e-4582-ae0e-1570c59773ae": {
+      "name": "Elbrus, the Binding Blade // Withengar Unbound",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "85de2c4d"
+    },
     "da93264e-4e04-401a-9809-e4e1056cf604": {
       "name": "Inkshield",
       "group": "acceptance",
@@ -19419,6 +19711,33 @@
       "unparsed": [],
       "reasons": [],
       "ast": "75f13e1d"
+    },
+    "e49d745c-5130-4b54-bcbb-643b08528456": {
+      "name": "Kytheon, Hero of Akros // Gideon, Battle-Forged",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [
+        {
+          "face": 0,
+          "ability": 0,
+          "text": "At end of combat, if ~ and at least two other creatures attacked this combat, exile ~, then return him to the battlefield transformed under his owner's control.",
+          "reason": "unrecognised",
+          "slot": "condition",
+          "closestRule": "ability.triggered"
+        },
+        {
+          "face": 1,
+          "ability": 0,
+          "text": "+2: Up to one target creature an opponent controls attacks ~ during its controller's next turn if able.",
+          "reason": "unrecognised",
+          "slot": "noun",
+          "closestRule": "effect.doesnt-untap-next"
+        }
+      ],
+      "reasons": [
+        "faces[1].types: layout transform with a planeswalker or battle back face is not implemented by the engine yet"
+      ],
+      "ast": "f11230a7"
     },
     "e4a3d6f3-36ba-4e6d-a254-351bc8886f20": {
       "name": "Izzet Chemister",
@@ -20140,6 +20459,38 @@
       "reasons": [],
       "ast": "f1b0e692"
     },
+    "ee524e82-35c4-4cae-b65e-3e147eac2927": {
+      "name": "Mila, Crafty Companion // Lukka, Wayward Bonder",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [
+        {
+          "face": 0,
+          "ability": 0,
+          "text": "Whenever an opponent attacks one or more planeswalkers you control, put a loyalty counter on each planeswalker you control.",
+          "reason": "unrecognised",
+          "slot": "trigger",
+          "closestRule": "trigger.opponent-attacks-bare"
+        },
+        {
+          "face": 1,
+          "ability": 0,
+          "text": "+1: You may discard a card. If you do, draw a card. If a creature card was discarded this way, draw two cards instead.",
+          "reason": "notRunnable",
+          "closestRule": "effect.draw"
+        },
+        {
+          "face": 1,
+          "ability": 1,
+          "text": "−2: Return target creature card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of your next upkeep.",
+          "reason": "unrecognised",
+          "slot": "noun",
+          "closestRule": "noun.it"
+        }
+      ],
+      "reasons": [],
+      "ast": "d9fbdf39"
+    },
     "ee57fba8-e68b-4c52-8de7-9b9873d84506": {
       "name": "Homesickness",
       "group": "acceptance",
@@ -20549,6 +20900,33 @@
       ],
       "reasons": [],
       "ast": "f85a8b6b"
+    },
+    "f227ce07-7e96-4a36-ab7c-9be6e777d649": {
+      "name": "Arlinn, the Pack's Hope // Arlinn, the Moon's Fury",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [
+        {
+          "face": 0,
+          "ability": 1,
+          "text": "+1: Until your next turn, you may cast creature spells as though they had flash, and each creature you control enters with an additional +1/+1 counter on it.",
+          "reason": "unrecognised",
+          "slot": "noun",
+          "closestRule": "effect.group-enters-tapped"
+        },
+        {
+          "face": 1,
+          "ability": 2,
+          "text": "0: Until end of turn, ~ becomes a 5/5 Werewolf creature with trample, indestructible, and haste.",
+          "reason": "unrecognised",
+          "slot": "effect",
+          "closestRule": "effect.lead-becomes-creature"
+        }
+      ],
+      "reasons": [
+        "faces[1].types: layout transform with a planeswalker or battle back face is not implemented by the engine yet"
+      ],
+      "ast": "c66bc721"
     },
     "f25351e3-539b-4bbc-b92d-6480acf4d722": {
       "name": "City of Brass",
@@ -20984,6 +21362,22 @@
       "reasons": [],
       "ast": "88916de4"
     },
+    "f6f684f6-0c8a-4676-ba4e-d3e064293128": {
+      "name": "Ludevic, Necrogenius // Olag, Ludevic's Hubris",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [
+        {
+          "face": 1,
+          "ability": 0,
+          "text": "As ~ transforms into ~, it becomes a copy of a creature card exiled with it, except its name is ~, it's 4/4, and it's a legendary blue and black Zombie in addition to its other colors and types. Put a number of +1/+1 counters on ~ equal to the number of creature cards exiled with it.",
+          "reason": "unrecognised",
+          "closestRule": "none"
+        }
+      ],
+      "reasons": [],
+      "ast": "7f46e22e"
+    },
     "f707dfb5-dfa9-471b-ac29-5435c30069cc": {
       "name": "Hero's Heirloom",
       "group": "acceptance",
@@ -21039,6 +21433,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "76c8a39f"
+    },
+    "f74c4d96-bc4a-4d32-9519-a753d192144e": {
+      "name": "Search for Azcanta // Azcanta, the Sunken Ruin",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e7005173"
     },
     "f74d8f53-a239-4641-90f1-bf786d57e253": {
       "name": "Brass Infiniscope",
@@ -21175,6 +21577,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "3ea3fa5d"
+    },
+    "f9085e55-2833-41b7-9100-a35dc04dee93": {
+      "name": "Thaumatic Compass // Spires of Orazca",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "5af7517b"
     },
     "f9217532-f7cf-4436-b476-72d97a3147dc": {
       "name": "Galazeth Prismari",
@@ -21408,6 +21818,14 @@
       "reasons": [],
       "ast": "eb1673ab"
     },
+    "fb777610-7562-4d9d-8497-62c562e6d7cb": {
+      "name": "Sisay, Weatherlight Captain",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "79785296"
+    },
     "fb88fb3d-6a85-4bb1-b316-7f759b45a0fa": {
       "name": "The Chain Veil",
       "group": "acceptance",
@@ -21609,6 +22027,14 @@
       "reasons": [],
       "ast": "a937c86e"
     },
+    "ff0ab867-b710-4b1a-baed-95fc3cf68f79": {
+      "name": "Valakut Awakening // Valakut Stoneforge",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "5eca1198"
+    },
     "ff24d18d-9c5d-4ffe-846f-a8d568b32724": {
       "name": "Scurry of Gremlins",
       "group": "acceptance",
@@ -21724,8 +22150,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2423,
-      "total": 2439
+      "supported": 2448,
+      "total": 2473
     }
   }
 }
