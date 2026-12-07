@@ -1590,9 +1590,17 @@ const MAY_CAST: Lowering<IrClause, Effects> = {
     'duration:untilEndOfTurn',
     'effect:gainActivatedAbilitiesOf',
   ],
+  // A loyalty ability's sentence reads "you may" itself (`clause.optional`), as the words of the rule do (`may`): the permission is the offer, not an offer to give it.
+  acceptsOptional: true,
   lower(clause, ctx) {
     const objects = operand(clause, 'objects');
     if (objects?.kind !== 'noun' || objects.det !== 'target') return failure(clause);
+    // Without "you may" the cast would not be a choice, which the engine's permission is not.
+    const may = arg(clause, 'may');
+    // (`effect.may-cast-any-graveyard` has "you may" in its words and no flag.)
+    if (!clause.optional && may !== undefined && !(may.kind === 'flag' && may.value)) {
+      return failure(clause);
+    }
     // D-359: "If that spell would be put into your graveyard, exile it instead" is the rider of the permission (`exileInstead`).
     const exile = arg(clause, 'exileInstead');
     if (exile !== undefined && exile.kind !== 'flag') return failure(clause);

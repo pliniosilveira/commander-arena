@@ -290,8 +290,9 @@ describe('the loyalty line', () => {
     const imported = walker(
       '−3: You may cast target instant or sorcery card from your graveyard this turn. If that spell would be put into your graveyard, exile it instead.',
     );
-    // The effect is not one the grammar reads (the line stops there), but it is read as a loyalty ability, not as a replacement effect.
-    expect(imported.support.unparsed[0]?.closestRule).not.toMatch(/^replacement\./);
+    // Read as a loyalty ability (the permission to cast and its rider), not as a replacement effect (Jace, Telepath Unbound).
+    expect(imported.support.status).toBe('supported');
+    expect(imported.definition.faces[0]?.abilities[0]?.kind).toBe('activated');
   });
 });
 

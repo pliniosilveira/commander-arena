@@ -23,8 +23,17 @@ export const PUMP: Lowering<IrClause, Effects> = {
   takesDuration: true,
   lower(clause, ctx) {
     const pt = arg(clause, 'pt');
-    if (pt?.kind !== 'ptChange' || clause.duration?.scope !== 'untilEndOfTurn') {
+    const scope = clause.duration?.scope;
+    if (pt?.kind !== 'ptChange' || (scope !== 'untilEndOfTurn' && scope !== 'untilYourNextTurn')) {
       return failure(clause);
+    }
+    // CR 500.1, 611.2a (Jace, Telepath Unbound): "until your next turn" ends as the next turn of the controller begins.
+    const nextTurn = scope === 'untilYourNextTurn';
+    if (nextTurn) {
+      const blocked = missingFeatures(['duration:untilYourNextTurn']);
+      if (blocked.length > 0) {
+        return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
+      }
     }
     // "-1/-1 until end of turn for each Swamp you control" (stage P28, D-131): the count, once, as the effect resolves
     // (CR 611.2c), times the step of each stat.
@@ -50,7 +59,7 @@ export const PUMP: Lowering<IrClause, Effects> = {
         objects,
         power: power.value,
         toughness: toughness.value,
-        duration: 'untilEndOfTurn',
+        duration: nextTurn ? 'untilYourNextTurn' : 'untilEndOfTurn',
       }),
       'objects',
       { triggerSubject: true },

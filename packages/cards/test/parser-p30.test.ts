@@ -1076,7 +1076,8 @@ describe('"You may cast target <type> card from your graveyard this turn" (CR 60
         'When ~ enters, you may cast target creature card from your graveyard this turn.',
         'creature',
       ),
-    ).toMatchObject({ reason: 'unrecognised' });
+      // Read since the loyalty abilities of Jace, Telepath Unbound (the sentence's "you may" is the offer); in a trigger the lowering still refuses it, so the card stays unsupported.
+    ).toMatchObject({ reason: 'notRunnable' });
   });
 });
 

@@ -185,12 +185,13 @@ const EXILE_INSTEAD_YOUR = pattern(
  * graveyard when an effect permits it; CR 611.2a: a continuous effect from a resolving ability lasts for the duration it says; CR
  * 514.2: until end of turn it ends in the cleanup step; CR 400.7: a card that leaves the graveyard is a new object and has lost the
  * permission). One target card of your own graveyard; the engine's `mayCast`. The words "you may" are part of the rule: a
- * sentence that begins with them in a triggered ability's body is read as an optional ability instead, and not as this.
+ * sentence that begins with them in a triggered ability's body is read as an optional ability instead, and not as this. The words may also be left out: a loyalty
+ * ability's sentence reads "you may" itself (Jace, Telepath Unbound), and the lowering then takes that offer for it (a spell with none is not lowered).
  */
 export const EFFECT_MAY_CAST = defineRule<Clauses>({
   id: MAY_CAST_RULE,
   family: 'effect',
-  leading: ['you'],
+  leading: ['you', 'cast'],
   cites: [
     'CR 601.2 (Casting Spells)',
     'CR 611.2a (Continuous Effects)',
@@ -221,15 +222,15 @@ export const EFFECT_MAY_CAST = defineRule<Clauses>({
     'you may cast target creature card from your graveyard this turn and draw a card',
     'you may cast target creature card from your graveyard without paying its mana cost',
     'you may cast target creature from your graveyard this turn',
-    'cast target creature card from your graveyard this turn',
     'you may play target land card from your graveyard this turn',
   ],
   parse: single(
     MAY_CAST_RULE,
     sequence(
       // A lookahead first: "you may cast a spell from your hand without paying its mana cost" (the free cast) stops where it always did.
-      pattern(/(?=you may cast target )/iu),
-      literal('you may cast '),
+      pattern(/(?=(?:you may )?cast target )/iu),
+      optional(spanned(literal('you may ')), null),
+      literal('cast '),
       satisfy(
         family<IrNoun>('noun', { only: ['noun.target-graveyard-card'] }),
         (noun) =>
@@ -241,9 +242,13 @@ export const EFFECT_MAY_CAST = defineRule<Clauses>({
       choice(literal(' this turn'), literal(' until end of turn')),
       optional(spanned(EXILE_INSTEAD_YOUR), null),
     ),
-    ([, , objects, , exileInstead]) => ({
+    ([, may, , objects, , exileInstead]) => ({
       verb: 'mayCast',
-      args: { objects, exileInstead: flag(MAY_CAST_RULE, exileInstead !== null, objects.span) },
+      args: {
+        objects,
+        may: flag(MAY_CAST_RULE, may !== null, objects.span),
+        exileInstead: flag(MAY_CAST_RULE, exileInstead !== null, objects.span),
+      },
     }),
   ),
 });
