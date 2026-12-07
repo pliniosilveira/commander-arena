@@ -18,7 +18,7 @@ import { withoutBannedTargets } from './attack-bans';
 import { attackTargets } from './attack-targets';
 import { payableAttackTax, untaxedTargets } from './attack-tax';
 import { payableBlockTax } from './block-tax';
-import { blockersLeft, combatCreatureLimit } from './combat-limits';
+import { attackLimitsAgainst, blockersLeft, combatCreatureLimit } from './combat-limits';
 import { controllerOf } from './control';
 import { attackerDefender } from './defending';
 import { derive } from './derive';
@@ -228,6 +228,15 @@ export function validateAttacks(
   const limit = combatCreatureLimit(state, 'attack');
   if (limit !== null && attacks.length > limit) {
     return `No more than ${limit} creature${limit === 1 ? '' : 's'} can attack each combat`;
+  }
+  // CR 508.1c, 604.1 (The Eternal Wanderer): "No more than one creature can attack ~ each combat" counts only the creatures attacking that permanent.
+  for (const l of attackLimitsAgainst(state)) {
+    const atIt = attacks.filter(
+      (a) => a.target.kind === 'permanent' && a.target.object === l.permanent,
+    );
+    if (atIt.length > l.max) {
+      return `No more than ${l.max} creature${l.max === 1 ? '' : 's'} can attack that permanent each combat`;
+    }
   }
   // CR 508.1d: a requirement that could be obeyed must be: a creature that attacks each combat if
   // able and is able to attack has to be declared. With a limit on the attackers the requirements are obeyed as far as it lets them be: a full declaration leaves the others out.

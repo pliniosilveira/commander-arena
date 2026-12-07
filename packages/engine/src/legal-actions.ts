@@ -530,8 +530,11 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
         (d.attackCosts ?? []).every(
           (c) => attacks.filter((a) => same(a.target, c.target)).length <= c.affordable,
         );
-      const roomForAll = (attacks: readonly unknown[]) =>
-        d.maxAttackers === undefined || attacks.length <= d.maxAttackers;
+      const roomForAll = (attacks: readonly { target: AttackTarget }[]) =>
+        (d.maxAttackers === undefined || attacks.length <= d.maxAttackers) &&
+        (d.attackLimits ?? []).every(
+          (l) => attacks.filter((a) => same(a.target, l.target)).length <= l.max,
+        );
       const lists = [...base, ...alone, ...everyone].filter(payable).filter(roomForAll);
       const unique = [...new Map(lists.map((l) => [JSON.stringify(l), l] as const)).values()];
       return [

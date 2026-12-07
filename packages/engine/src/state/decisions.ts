@@ -397,6 +397,8 @@ export interface DeclareAttackersDecision extends DecisionBase {
   readonly mustAttack: readonly ObjectId[];
   /** "No more than one creature can attack each combat" (CR 508.1c, Silent Arbiter): the most creatures that may be declared. Absent with no limit. */
   readonly maxAttackers?: number;
+  /** "No more than one creature can attack ~ each combat" (CR 508.1c, The Eternal Wanderer): the most creatures that may be declared as attacking each listed permanent. Absent with no such limit. */
+  readonly attackLimits?: readonly { readonly target: AttackTarget; readonly max: number }[];
   /**
    * What attacking costs (D-125, CR 508.1h), present only when some target is taxed ("Creatures can't attack you
    * unless their controller pays {2} for each creature they control that's attacking you"): for each taxed

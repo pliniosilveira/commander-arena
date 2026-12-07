@@ -457,6 +457,15 @@ const SPARE_PERMANENTS: Lowering<IrClause, Effects> = {
     if (types === undefined || types.kind !== 'typeList' || types.cardTypes === undefined) {
       return failure(clause);
     }
+    // The Eternal Wanderer (CR 701.21a): "For each player, choose a creature that player controls. Each player sacrifices all creatures they control not chosen this way": the controller
+    // chooses for every player, and only the creatures (the type chosen) are sacrificed.
+    if (arg(clause, 'typesOnly')?.kind === 'flag') {
+      return {
+        ok: true,
+        value: [{ kind: 'sparePermanents', types: types.cardTypes as CardType[], typesOnly: true }],
+        rule: clause.rule,
+      };
+    }
     // D-484 (Liliana, Dreadhorde General): "Each opponent chooses a permanent they control of each permanent type and sacrifices the rest": each opponent chooses for themselves.
     const own = arg(clause, 'eachOpponent')?.kind === 'flag';
     // Promise of Loyalty (CR 122.1, 508.1a, 611.2b): "Each player puts a vow counter on a creature they control and sacrifices the rest. Each of those creatures can't attack you

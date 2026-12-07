@@ -11281,6 +11281,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       } else {
         checkEnumList(out, `${path}.types`, e.types, CARD_TYPES, 'card type');
       }
+      if (e.typesOnly !== undefined && (e.typesOnly !== true || e.own !== undefined)) {
+        issue(out, `${path}.typesOnly`, 'typesOnly is true or absent, and not with own');
+      }
       // D-484: "Each opponent chooses a permanent they control of each permanent type and sacrifices the rest": the players choose for themselves.
       if (e.own !== undefined) {
         checkPlayerSelector(e.own.players, `${path}.own.players`, scope, out);

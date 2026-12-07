@@ -4044,6 +4044,12 @@ export type Effect =
       readonly kind: 'sparePermanents';
       readonly types: readonly CardType[];
       /**
+       * "For each player, choose a creature that player controls. Each player sacrifices all creatures they control not chosen this way." (The Eternal Wanderer; CR 608.2d, 701.21a):
+       * the controller of the effect chooses for every player (not with `own`), and only the permanents of the card types `types` names are sacrificed when they are not chosen;
+       * the other permanents, lands included, stay.
+       */
+      readonly typesOnly?: true;
+      /**
        * "Each opponent chooses a permanent they control of each permanent type and sacrifices the rest." (Liliana, Dreadhorde General; CR 608.2d, 701.21a, 101.4,
        * D-484): each player `players` names (`eachPlayer` or `eachOpponent`; the active player first) makes the choices for their own permanents, one of each type of
        * `types` they control (none when they control none; the same permanent may be chosen for several of its types), and then sacrifices every other permanent they control,
@@ -4889,7 +4895,15 @@ export type Effect =
        * after the ability is created, found as it is created (this turn's postcombat main phase when it is created before it, otherwise the precombat main phase of
        * the controller's next turn); `whose` is then `you`.
        */
-      readonly at: { readonly step: TriggerStep | 'nextMain'; readonly whose: 'you' | 'each' };
+      readonly at: {
+        readonly step: TriggerStep | 'nextMain';
+        /**
+         * `owner` (CR 603.7, 603.7c, The Eternal Wanderer: "Return that card to the battlefield under its owner's control at the beginning of that player's next end step"): only with a
+         * `moveToZone` of `moved` onto the battlefield at the `endStep`; one delayed ability for each card the exile before it moved, waiting for the end step of that card's owner
+         * (`DelayedTrigger.turnOf`, fixed as the ability is created). This turn's end step counts when the owner is the active player (it has not begun, CR 603.7a).
+         */
+        readonly whose: 'you' | 'each' | 'owner';
+      };
       readonly effect: Effect;
     }
   /**
@@ -11541,11 +11555,14 @@ export type StaticEffect =
    * ability, no more than `max` creatures can be declared as attackers (`attack`: by the attacking player, in one declaration) or as blockers (`block`: by all the defending players
    * together, in one combat) in a combat. It is a restriction: a declaration with more is illegal, and a requirement ("attacks each combat if able") is obeyed as far as the restriction
    * lets it be (CR 508.1d). Several such abilities give the least `max`. Read from the abilities of the permanents on the battlefield after the layers.
+   * With `against: 'this'` ("No more than one creature can attack The Eternal Wanderer each combat", `what` is `attack`) the limit counts only the creatures declared as attacking the
+   * permanent that has the ability, not those attacking a player or another permanent; it is a limit of its own (`attackLimitsAgainst`), several on one permanent give the least.
    */
   | {
       readonly kind: 'combatCreatureLimit';
       readonly what: 'attack' | 'block';
       readonly max: number;
+      readonly against?: 'this';
     }
   | { readonly kind: 'drawLimit'; readonly who: 'opponents' | 'players'; readonly max: number }
   /**
