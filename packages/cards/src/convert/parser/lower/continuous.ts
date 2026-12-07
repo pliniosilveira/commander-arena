@@ -757,7 +757,9 @@ export const DELAYED_RETURN: Lowering<IrClause, Effects> = {
     // Liliana, Defiant Necromancer (CR 603.7, 603.7c, 603.10a, 400.7, 110.2; rules text unchecked): "Whenever a creature dies, return it to the battlefield under your control at the
     // beginning of the next end step": "it" is the card the creature of the trigger became, the first and only instruction of a dies trigger (as `delayedReturnToBattlefield` says it of "that card").
     if (what.det === 'triggerSubject') {
-      if (!ctx.diesTrigger || ctx.lowered > 0 || to.tapped === true) return failure(clause);
+      if (!ctx.diesTrigger || ctx.lowered > 0 || to.tapped === true || clause.optional) {
+        return failure(clause);
+      }
       return {
         ok: true,
         value: [
