@@ -19,7 +19,7 @@ describe('Farid, Enterprising Salvager', () => {
 
   test('a nontoken artifact put into a graveyard from the battlefield makes a Scrap token', () => {
     const g = game();
-    g.act(0).activate(FARID.name, { ability: 1, sacrifice: 'Sol Ring' }).modes(0).pay();
+    g.act(0).activate(FARID.name, { ability: 1 }).modes(0).pay();
     g.passAll();
     g.expect.zone('Scrap', 'battlefield', { seat: 0 });
     g.expect.derived('Scrap', { types: ['artifact'], subtypes: [], colors: [] });
@@ -28,9 +28,9 @@ describe('Farid, Enterprising Salvager', () => {
 
   test('a token artifact put into a graveyard makes no Scrap token (nontoken only)', () => {
     const g = game();
-    g.act(0).activate(FARID.name, { ability: 1, sacrifice: 'Sol Ring' }).modes(0).pay();
+    g.act(0).activate(FARID.name, { ability: 1 }).modes(0).pay();
     g.passAll();
-    g.act(0).activate(FARID.name, { ability: 1, sacrifice: 'Scrap' }).modes(0).pay();
+    g.act(0).activate(FARID.name, { ability: 1 }).modes(0).pay();
     g.passAll();
     g.expect.noObject('Scrap', { zone: 'battlefield' });
     g.expect.invariants();

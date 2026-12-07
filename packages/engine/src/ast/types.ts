@@ -7959,6 +7959,13 @@ export type Trigger =
    */
   | { readonly kind: 'diesBatch'; readonly what: ObjectFilter }
   /**
+   * "Whenever one or more artifacts you control leave the battlefield during your turn" (CR 603.10a, 603.2c, 603.6c, Oni-Cult Anvil): a batch trigger. The permanents that leave the
+   * battlefield for any zone in one run of events (a sacrifice cost, a destroy effect, an exile) are one occurrence: the ability triggers once however many `what` names left together,
+   * each as it was on the battlefield (the controller of this ability is "you" in the filter; a token leaves too). It looks back in time. `triggerSubject` is the first of them.
+   * `duringTurn` (CR 603.2): only while the active player is the controller of this ability.
+   */
+  | { readonly kind: 'leavesBatch'; readonly what: ObjectFilter; readonly duringTurn?: 'you' }
+  /**
    * "Whenever one or more cards leave your graveyard" (CR 400.7, 603.2c, D-229): a batch trigger. The cards that leave the graveyard of the controller of
    * this ability for any other zone in one run of events (a spell that returns two of them, a cost that exiles them) are one occurrence: the ability
    * triggers once however many left. A card that goes from a graveyard to a graveyard (its owner's, the same) does not leave it. `triggerSubject` is none;

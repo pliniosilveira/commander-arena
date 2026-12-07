@@ -589,6 +589,7 @@ describe('unmatched abilities', () => {
       'trigger.source-deals-damage',
       'trigger.dies-batch',
       'trigger.discarded',
+      'trigger.leaves-batch',
       'trigger.cycled-or-discarded',
       'trigger.milled',
       'trigger.commit-crime',

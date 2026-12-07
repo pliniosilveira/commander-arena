@@ -1337,6 +1337,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of each end step, ~ deals damage to each opponent ${e}.`,
   ),
   'trigger.dies-batch': whenever,
+  'trigger.leaves-batch': whenever,
   // Gisa deck, group 2 (D-464, D-465): "you commit a crime", "you create or sacrifice a token", "Skeletons and Zombies you control".
   'trigger.commit-crime': whenever,
   'trigger.give-gift': whenever,

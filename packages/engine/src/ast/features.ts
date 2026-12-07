@@ -842,6 +842,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'turnedFaceUp',
     'discarded',
     'diesBatch',
+    'leavesBatch',
     'entersBatch',
     // D-229: "one or more cards leave your graveyard", "one or more cards are put into exile from your library and/or your graveyard".
     'leftGraveyard',
@@ -2630,6 +2631,7 @@ export const RESTRICTABLE_BY_EFFECT: readonly Restriction[] = [
 export const LOOK_BACK_TRIGGER_KINDS: readonly Trigger['kind'][] = [
   'dies',
   'diesBatch',
+  'leavesBatch',
   'permanentSacrificed',
   'leavesBattlefield',
 ];
@@ -4646,6 +4648,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   turnedFaceUp: true,
   discarded: true,
   diesBatch: true,
+  leavesBatch: true,
   entersBatch: true,
   leftGraveyard: true,
   exiledFromLibraryOrGraveyard: true,
