@@ -418,6 +418,15 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...(t.by === 'you' ? { by: 'you' as const } : {}),
       });
     }
+    case 'blockedBy': {
+      // CR 509.3d (Extraction Integrant): "Whenever a creature blocks ~": once for each creature declared as a blocker of the permanent itself, the engine's `becomesBlockedBy`
+      // of `this`; the blocker is the subject of the IR, which the body reads as `triggerSources`.
+      const blocked = missingFeatures(['trigger:becomesBlockedBy', 'selector:triggerSources']);
+      if (blocked.length > 0) return failure(t, blocked);
+      const by = t.subject?.det === 'a' && !t.subject.other ? lowerFilter(t.subject) : null;
+      if (by === null || !by.ok) return by ?? failure(t);
+      return ok({ kind: 'becomesBlockedBy', what: { kind: 'this' }, by: by.value });
+    }
     case 'dies':
     case 'blocks':
     case 'becomesBlocked':
@@ -1852,6 +1861,15 @@ export function lowerTriggered(
   ctx: LowerContext,
 ): LowerResult<readonly Ability[]> {
   const lowered = lowerTriggeredAbility(written, ctx);
+  // CR 509.3d: the engine's `triggerSubject` of this trigger is the permanent blocked, never the blocker the text means, so a body that reads it anywhere (an amount, a filter
+  // that follows "that creature") is refused rather than run on the wrong permanent.
+  if (
+    lowered.ok &&
+    ctx.blockerTrigger &&
+    JSON.stringify(lowered.value).includes('"triggerSubject"')
+  ) {
+    return failure(written);
+  }
   if (!lowered.ok || written.trigger.event !== 'exerted') return lowered;
   const blocked = missingFeatures(['static:exertOnAttack']);
   if (blocked.length > 0) return failure(written, blocked);
@@ -2228,6 +2246,10 @@ function lowerTriggeredAbility(
   // Athreos (CR 400.7, 603.10a): "dies or is put into exile ... return that card": the card is looked for in each zone the events name.
   ctx.triggerCardZones = triggerCardZonesOf(triggers);
   ctx.damageBatchTrigger = triggers.every((t) => t.kind === 'combatDamageBatch');
+  ctx.blockerTrigger =
+    events.length === 1 &&
+    events[0]?.event === 'blockedBy' &&
+    triggers[0]?.kind === 'becomesBlockedBy';
   ctx.attackBatchThose =
     triggers.length > 0 &&
     triggers.every(

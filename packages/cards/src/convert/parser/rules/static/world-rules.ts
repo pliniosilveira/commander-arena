@@ -242,10 +242,65 @@ export const STATIC_ACTIVATED_ABILITIES_OF_CHOSEN_NAME = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.players-cant-activate-loyalty-abilities`: "Players can't activate planeswalkers' loyalty abilities." (The Immortal Sun; CR 606.1, 101.2, 604.1): no player activates a
+ * loyalty ability of a planeswalker, whoever controls the permanent. The engine's `cantActivateLoyaltyAbilities`. Not read: "You", "Your opponents" or "Each player" as the subject, other
+ * abilities, a duration or a condition, and more words after it.
+ */
+export const STATIC_PLAYERS_CANT_ACTIVATE_LOYALTY = defineRule<IrStatic>({
+  id: 'static.players-cant-activate-loyalty-abilities',
+  family: 'static',
+  leading: ['players'],
+  cites: [
+    'CR 606.1 (Loyalty Abilities)',
+    'CR 101.2 (Golden Rules)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: [
+    "Players can't activate planeswalkers' loyalty abilities.",
+    'Players can’t activate planeswalkers’ loyalty abilities.',
+  ],
+  rejects: [
+    "Players can't activate planeswalkers' loyalty abilities",
+    "Your opponents can't activate planeswalkers' loyalty abilities.",
+    "Players can't activate planeswalkers' abilities.",
+    "Players can't activate creatures' loyalty abilities.",
+    "Players can't activate planeswalkers' loyalty abilities this turn.",
+    "Players can't activate planeswalkers' loyalty abilities and you draw a card.",
+    "Players can't activate planeswalkers' loyalty abilities unless they're mana abilities.",
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      spanned(literal('players')),
+      pattern(/ can['’]t activate planeswalkers['’] loyalty abilities/iu),
+      literal('.'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [who] = r.value;
+    const id = 'static.players-cant-activate-loyalty-abilities';
+    return {
+      ok: true,
+      value: staticOf(
+        id,
+        {
+          ...subjectNoun('you', 'players', who.span, id),
+          det: 'eachPlayer',
+          plural: true,
+        },
+        [{ kind: 'cantActivateLoyaltyAbilities' }],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
 export const WORLD_RULES_STATIC_RULES = [
   STATIC_OPPONENT_SEARCH_TOP_ONLY,
   STATIC_PLAYERS_CANT_GAIN_LIFE,
   STATIC_DAMAGE_CANT_BE_PREVENTED,
   STATIC_ALL_DAMAGE_AS_THOUGH_WITHER,
   STATIC_ACTIVATED_ABILITIES_OF_CHOSEN_NAME,
+  STATIC_PLAYERS_CANT_ACTIVATE_LOYALTY,
 ].map(quietly);

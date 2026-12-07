@@ -74,6 +74,7 @@ import {
   isSpellEvokeStatic,
   isSpellKeywordStatic,
   isSpellOffspringStatic,
+  isSpellReplicateStatic,
   lowerSpellEvokeStatic,
   lowerSpellKeywordStatic,
   lowerSpellOffspringStatic,
@@ -837,6 +838,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:grantKeywordToSpells'];
     case 'spellOffspring':
       return ['static:grantKeywordToSpells', 'keyword:offspring'];
+    case 'spellReplicate':
+      return ['static:grantKeywordToSpells', 'keyword:replicate'];
     case 'legendRuleDoesntApply':
     case 'chosenTypeGroups':
     case 'graveyardEncore':
@@ -886,6 +889,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:damageAsThoughWither'];
     case 'cantActivateChosenName':
       return ['static:cantActivateChosenName'];
+    case 'cantActivateLoyaltyAbilities':
+      return ['static:cantActivateLoyaltyAbilities'];
     case 'opponentSearchTopOnly':
       return ['static:opponentSearchTopOnly'];
     case 'cantHaveCounters':
@@ -1712,6 +1717,8 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   if (isSpellEvokeStatic(first)) return lowerSpellEvokeStatic(ability);
   // CR 702.175a, 613.1f: "Creature spells you cast gain offspring {2} as you cast them."
   if (isSpellOffspringStatic(first)) return lowerSpellOffspringStatic(ability);
+  // CR 702.56a, 613.1f: "Artifact spells you cast have replicate {2}{U}."
+  if (isSpellReplicateStatic(first)) return lowerSpellOffspringStatic(ability);
   // Issue 133 (CR 704.5j, 613.1d, 702.141a): the legend rule that does not apply, a chosen type for groups, Encore for the cards of a graveyard.
   if (isSliverLordStatic(first)) return lowerSliverLordStatic(ability);
   // CR 702.34a, 118.9, 613.1f: "Each instant and sorcery card in your graveyard has flashback. The flashback cost is equal to that card's mana cost."

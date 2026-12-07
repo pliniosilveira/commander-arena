@@ -361,6 +361,7 @@ const WHERE_X: Parser<IrAmount> = quiet(
           'amount.where-x',
           'amount.where-x-exiled-creatures',
           'amount.where-x-destroyed-creatures',
+          'amount.where-x-destroyed-nonartifact-creatures',
           'amount.where-x-energy-paid',
         ],
       }),

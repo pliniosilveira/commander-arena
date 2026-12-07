@@ -160,8 +160,8 @@ const UNREAD: readonly Line[] = [
     kind: 'instant',
     text: 'The next time a source of your choice would deal damage to you this turn, prevent that damage.',
     expect: no(
-      'The next time a source of your choice would deal damage to you this turn, prevent that damage.',
-      NONE,
+      'time a source of your choice would deal damage to you this turn, prevent that damage.',
+      'effect.next-spells-grant-undaunted',
     ),
     note: 'SYNTHETIC; CR 609.7a, 615.8: a source chosen as the effect is created',
   },

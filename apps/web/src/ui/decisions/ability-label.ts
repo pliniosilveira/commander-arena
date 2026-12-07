@@ -451,6 +451,9 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
     case 'putWithThis':
       // Animate Dead: "that creature", the creature this permanent put onto the battlefield.
       return 'that creature';
+    case 'assimilatedWithThis':
+      // CR 607.2a: "the Borg assimilated with this Saga".
+      return 'the Borg assimilated with this permanent';
     case 'eachObject':
       // Canopy Gargantuan: the creature the counters are being put on right now.
       return 'that creature';
@@ -674,6 +677,7 @@ function recipientText(
     case 'attached':
     case 'linkedExile':
     case 'putWithThis':
+    case 'assimilatedWithThis':
     case 'eachObject':
     case 'votedObjects':
     case 'mostVotedObjects':
@@ -1673,6 +1677,12 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'bolster':
       // CR 701.39a: the keyword action, as the cards write it.
       return `Bolster ${amountPhrase(effect.count)}`;
+    case 'assimilate':
+      // The keyword action of the Borg cards, as they write it.
+      return `Assimilate ${object(effect.what)}`;
+    case 'bottomRevealed':
+      // CR 401.4, 701.20a (Gift of Perfection).
+      return 'Each opponent puts the other cards they revealed this way on the bottom of their library in a random order';
     case 'amass':
       // D-367 (CR 701.47a): the keyword action, as the cards write it (older cards: "amass Zombies 1").
       return `Amass ${pluralSubtype(effect.subtype)} ${amountPhrase(effect.count)}`;
@@ -1746,7 +1756,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       return 'Each player exiles cards from the top of their library until they exile a nonland card';
     case 'opponentChoosesCard':
       // CR 608.2d (D-661): the others are the cards exiled this way that were not chosen.
-      return 'An opponent chooses a nonland card exiled this way';
+      return effect.objects.kind === 'linkedExile'
+        ? 'Choose a creature card exiled with this permanent'
+        : 'An opponent chooses a nonland card exiled this way';
     case 'exilePiles':
       // CR 700.3, 406.3 (D-664).
       return `Exile the top ${effect.count} cards of your library in a face-down pile, then exile the top ${effect.count} cards of your library in a face-up pile. An opponent chooses one of those piles. Put that pile into your graveyard. Look at the cards in the other pile`;

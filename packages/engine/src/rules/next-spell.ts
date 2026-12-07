@@ -6,7 +6,7 @@
  */
 import type { Effect } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
-import { allocateTimestamp } from '../state/ops';
+import { allocateTimestamp, opponentsOf } from '../state/ops';
 import type { ContinuousEffect, GameObject, GameState, ResolutionContext } from '../state/types';
 import { amountOf } from './amounts';
 import { matchesFilter, type SelectContext } from './select';
@@ -77,7 +77,12 @@ export function nextSpellFlash(state: GameState, seat: SeatId, spell: GameObject
 
 /** CR 601.2f, 118.7a: how much generic mana the spell's cost goes down by, from the effects of `seat` that name it. */
 export function nextSpellReduction(state: GameState, seat: SeatId, spell: GameObject): number {
-  return appliesTo(state, seat, spell).reduce((n, e) => n + e.change.lessGeneric, 0);
+  // CR 702.125a, 702.125b (Undaunted): {1} less for each opponent of the caster still in the game, counted as the cost is determined (CR 601.2f).
+  const opponents = opponentsOf(state, seat).length;
+  return appliesTo(state, seat, spell).reduce(
+    (n, e) => n + e.change.lessGeneric + (e.change.grants === 'undaunted' ? opponents : 0),
+    0,
+  );
 }
 
 /**

@@ -315,6 +315,9 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
         ...(out.lastMoved === undefined ? {} : { lastMoved: out.lastMoved }),
         ...exiledBy(out),
         ...(out.milledCards === undefined ? {} : { milledCards: out.milledCards }),
+        ...(out.revealedCards === undefined
+          ? {}
+          : { revealedCards: [...(res.revealedCards ?? []), ...out.revealedCards] }),
         ...(out.createdTokens === undefined ? {} : { createdTokens: out.createdTokens }),
         // D-177: the permanents sacrificed, for "that creature's power" in the same resolution and in a reflexive ability.
         ...(out.sacrificed === undefined
@@ -345,6 +348,9 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                 destroyedNontokenCreatures:
                   (res.thisWay?.destroyedNontokenCreatures ?? 0) +
                   (out.thisWay.destroyedNontokenCreatures ?? 0),
+                destroyedNonartifactCreatures:
+                  (res.thisWay?.destroyedNonartifactCreatures ?? 0) +
+                  (out.thisWay.destroyedNonartifactCreatures ?? 0),
                 destroyedValue:
                   (res.thisWay?.destroyedValue ?? 0) + (out.thisWay.destroyedValue ?? 0),
                 playersDrew: (res.thisWay?.playersDrew ?? 0) + (out.thisWay.playersDrew ?? 0),
@@ -413,18 +419,6 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                         ...new Set([
                           ...(res.thisWay?.tappedObjects ?? []),
                           ...(out.thisWay.tappedObjects ?? []),
-                        ]),
-                      ],
-                    }),
-                // Plargg, Dean of Chaos (CR 608.2c): the cards a reveal revealed; left out until there are some.
-                ...(res.thisWay?.revealedObjects === undefined &&
-                out.thisWay.revealedObjects === undefined
-                  ? {}
-                  : {
-                      revealedObjects: [
-                        ...new Set([
-                          ...(res.thisWay?.revealedObjects ?? []),
-                          ...(out.thisWay.revealedObjects ?? []),
                         ]),
                       ],
                     }),

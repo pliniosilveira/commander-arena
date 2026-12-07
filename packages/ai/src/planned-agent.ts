@@ -38,7 +38,7 @@ import type {
   SeatId,
 } from '@commander-arena/engine';
 import type { Agent, DecideContext, FallbackRecord } from './agent';
-import { defenseTier, hasRealChoice, responseAvailable } from './plan-batch';
+import { defenseTier, hasRealChoice, postCombatTier, responseAvailable } from './plan-batch';
 import { escalationFor } from './plan-escalation';
 import {
   type CastRecord,
@@ -443,7 +443,12 @@ export class PlannedAgent implements Agent {
       }
       if (reason !== null && !this.scheduled.has(key)) {
         this.scheduled.add(key);
-        const tier = reason === 'defense' ? defenseTier(view, d) : 'full';
+        const tier =
+          reason === 'defense'
+            ? defenseTier(view, d)
+            : reason === 'postCombat'
+              ? postCombatTier(view, d)
+              : 'full';
         if (tier === 'skip') {
           // Nothing the seat could do before its turn: no call, no log line; the HeuristicAgent blocks.
           this.triggerNote(

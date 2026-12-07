@@ -663,6 +663,14 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
       ) {
         issue(out, `${path}.spendOnly`, 'spendOnly notOwned names nothing else');
       }
+      // CR 106.6, 903.3 (Queen's Diamond): "your commander" stands alone.
+      if (only.commander !== undefined) {
+        if (only.commander !== true) {
+          issue(out, `${path}.spendOnly.commander`, 'commander must be true when present');
+        } else if (Object.keys(only).some((k) => k !== 'commander')) {
+          issue(out, `${path}.spendOnly`, 'spendOnly commander names nothing else');
+        }
+      }
       // CR 106.6, 701.40b (Overgrown Zealot): "to turn permanents face up" stands alone.
       if (only.turnFaceUp !== undefined && only.turnFaceUp !== true) {
         issue(out, `${path}.spendOnly.turnFaceUp`, 'turnFaceUp must be true when present');
@@ -720,6 +728,7 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
         only.turnFaceUp !== true &&
         only.fromGraveyard !== true &&
         only.notOwned !== true &&
+        only.commander !== true &&
         only.colorless !== true &&
         only.devoid !== true &&
         only.chosenType !== true &&

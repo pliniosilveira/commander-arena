@@ -674,16 +674,18 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         s.keyword?.kind !== 'improvise' &&
         s.keyword?.kind !== 'cascade' &&
         s.keyword?.kind !== 'offspring' &&
+        s.keyword?.kind !== 'replicate' &&
         s.keyword?.kind !== 'replicateAtManaCost'
       ) {
         issue(
           out,
           `${path}.keyword`,
-          'only demonstrate and convoke (and improvise, cascade, offspring, replicateAtManaCost) can be given to spells',
+          'only demonstrate and convoke (and improvise, cascade, offspring, replicate, replicateAtManaCost) can be given to spells',
         );
       }
       // CR 702.175a: the cost of an offspring given to spells is checked as the keyword's own is (mana, no {X}).
-      if (s.keyword?.kind === 'offspring') checkBatchKeyword(s.keyword, `${path}.keyword`, out);
+      if (s.keyword?.kind === 'offspring' || s.keyword?.kind === 'replicate')
+        checkBatchKeyword(s.keyword, `${path}.keyword`, out);
       checkFilter(s.what, `${path}.what`, out);
       if (
         s.what?.controller !== 'you' ||

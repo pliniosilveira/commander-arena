@@ -254,8 +254,8 @@ const SPELLS: readonly Line[] = [
     kind: 'instant',
     text: 'The next time a source of your choice would deal damage to you this turn, prevent that damage.',
     expect: no(
-      'The next time a source of your choice would deal damage to you this turn, prevent that damage.',
-      NONE,
+      'time a source of your choice would deal damage to you this turn, prevent that damage.',
+      'effect.next-spells-grant-undaunted',
     ),
     note: 'a source chosen as the effect is created (CR 609.7a) is not read; stage P7a reads shields with a fixed recipient',
   },

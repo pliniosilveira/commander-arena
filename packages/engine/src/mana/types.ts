@@ -74,6 +74,8 @@ export type ManaRestriction =
       readonly fromGraveyard?: true;
       /** "Spend this mana only to cast spells you don't own" (Thieving Varmint, CR 106.6, 108.3): the spell's owner is not the player who casts it. Never with `alsoAbilities`. */
       readonly notOwned?: true;
+      /** "Spend this mana only to cast your commander" (Queen's Diamond, CR 106.6, 903.3, 903.8): the spell is a commander of the player casting it. Never with `alsoAbilities`. */
+      readonly commander?: true;
       /**
        * "Spend this mana only to cast colorless spells" (CR 106.6, 105.2c): the spell has no color at all. With `alsoAbilities` (issue 115, Eldrazi Temple: "or activate abilities of
        * colorless Eldrazi"), the permanent whose ability it pays for has no color either.
