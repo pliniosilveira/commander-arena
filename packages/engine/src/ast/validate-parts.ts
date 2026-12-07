@@ -3952,6 +3952,7 @@ function checkCountOnly(
     | 'countOf'
     | 'colorsAmong'
     | 'greatestPowerAmong'
+    | 'greatestManaValueAmong'
     | 'cardTypesAmong'
     | 'countersAmong' = 'countOf',
   /** D-149: a "+N/+N" count (layer 7c) may name a keyword, read after layer 6; a characteristic-defining ability (layer 7a) may not. */
@@ -3972,13 +3973,15 @@ function checkCountOnly(
   }
   checkFilter(amount.filter, `${path}.filter`, out);
   if (
-    kind === 'colorsAmong' &&
+    (kind === 'colorsAmong' || kind === 'greatestManaValueAmong') &&
     filterSome(amount.filter, (f) => f.zone !== undefined && f.zone !== 'battlefield')
   ) {
     issue(
       out,
       `${path}.filter.zone`,
-      'only permanents on the battlefield have their colors counted',
+      kind === 'colorsAmong'
+        ? 'only permanents on the battlefield have their colors counted'
+        : 'only the mana value of permanents on the battlefield is read (CR 613.8)',
     );
   }
   if (
@@ -4164,6 +4167,18 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
       issue(out, `${path}.counter`, 'counter is the name of a kind of counter');
     }
     checkCountOnly(amount, path, out, 'countersAmong', false);
+    return;
+  }
+  // CR 202.3, 613.4c (Glint Raker): "the greatest mana value among artifacts you control": plain (+X/+X) only, of permanents on the battlefield.
+  if (amount?.kind === 'greatestManaValueAmong') {
+    if (!plain) {
+      issue(
+        out,
+        path,
+        'a characteristic-defining ability counts objects, not a greatest mana value',
+      );
+    }
+    checkCountOnly(amount, path, out, 'greatestManaValueAmong', false);
     return;
   }
   // CR 613.4c: "the greatest power among creature cards in your graveyard": plain (+X/+X) only, of cards outside the battlefield.
