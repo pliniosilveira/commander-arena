@@ -170,6 +170,19 @@ function libraryPhraseOne(plural: boolean): Parser<IrFilter> {
       const anyOf = types.value[0].map((t): IrFilter => ({ types: [t], raw: t }));
       return { ok: true, value: { ...base, card: true, anyOf }, pos: types.pos };
     }
+    // Magda, Brazen Outlaw (CR 701.23a, 205.3): "an artifact or Dragon card": card types and subtypes in one choice (lowercase words are types, capitalized words are subtypes), at least one of each.
+    const mixed = sequence(choiceOf(`(?:${TYPE_WORD}|${SUBTYPE_WORD})`), cardWord)(ctx, pos);
+    if (mixed.ok) {
+      const words = mixed.value[0];
+      const isType = (w: string): boolean => /^[a-z]/u.test(w);
+      if (words.some(isType) && !words.every(isType)) {
+        const base = toFilter('library', NO_PARTS, ctx.text.slice(pos, mixed.pos));
+        const anyOf = words.map(
+          (w): IrFilter => (isType(w) ? { types: [w], raw: w } : { subtypes: [w], raw: w }),
+        );
+        return { ok: true, value: { ...base, card: true, anyOf }, pos: mixed.pos };
+      }
+    }
     // "a basic Mountain, Forest, or Plains card" (D-177): the supertype is said once for the whole list (CR 205.4: basic is a supertype, so every
     // card found is a basic land of one of the types).
     const basic = literal('basic ')(ctx, pos);
@@ -361,6 +374,10 @@ export const NOUN_LIBRARY_CARD = defineRule<IrNoun>({
     'an Island or Swamp card',
     'an artifact or enchantment card',
     'an Aura or Equipment card',
+    // Magda, Brazen Outlaw: a card type and a subtype in one choice.
+    'an artifact or Dragon card',
+    'a Forest or creature card',
+    'a Dragon, artifact, or enchantment card',
     'up to two basic land cards',
     'up to three Forest cards',
     'up to two basic land cards and/or Desert cards',
@@ -404,8 +421,10 @@ export const NOUN_LIBRARY_CARD = defineRule<IrNoun>({
     'a basic Plains or island card',
     'a basic Forest, or Island card',
     'a basic Forest or creature card',
+    'an artifact or dragon card',
+    'an artifact or Dragon card and a land card',
+    'an artifact, or Dragon card',
     'a basic Forest, Forest, or Island card',
-    'a Forest or creature card',
     'a tapped land card',
     'a card from your hand',
     'a creature card with mana value 3 or less',

@@ -2374,6 +2374,11 @@ export type IrStaticEffect =
    */
   | { readonly kind: 'ptTimesAttacked'; readonly power: boolean; readonly toughness: boolean }
   /**
+   * "Each creature gets +1/+1 for each other creature on the battlefield that shares at least one creature type with it" (Coat of Arms, CR 205.3m, 613.4c): +1 to each stat whose flag is
+   * set, for each other creature that has a creature type the creature the effect affects has (the engine's `sharedCreatureTypes`).
+   */
+  | { readonly kind: 'ptSharedCreatureTypes'; readonly power: boolean; readonly toughness: boolean }
+  /**
    * "~'s power and toughness are each equal to the number of cards in your hand", "~'s power is equal to
    * ..." (stage P20, CR 604.3, 208.2a): a characteristic-defining ability; `stats` is what the text
    * defines and `count` the number it is equal to (`amount.number-of`).
@@ -2405,6 +2410,8 @@ export type IrStaticEffect =
       readonly commanderIdentity?: true;
       /** "protection from creatures" (Danitha deck group 1b, D-402, CR 702.16a, 205.2a): the card types named, as the engine's card type words (`creature`). */
       readonly cardTypes?: readonly string[];
+      /** "protection from Dogs" (Feline Sovereign, CR 702.16a, 205.3m): the creature types named, singular, as the engine's creature type words. */
+      readonly subtypes?: readonly string[];
       /** "protection from the chosen card type" (Hashaton deck group 6, D-376, CR 702.16a): the card type the source of the ability chose as it entered. */
       readonly chosenCardType?: true;
       /** "protection from the chosen color" (Flickering Ward, D-652, CR 702.16a): the color the source chose as it entered; `exceptSource`: "This effect doesn't remove ~." */

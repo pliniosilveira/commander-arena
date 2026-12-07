@@ -2383,6 +2383,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'greatestSharedCreatureType',
     // D-187: "for each time it has attacked this turn" (a static ability's +N/+N).
     'timesAttacked',
+    // CR 205.3m (Coat of Arms): "for each other creature that shares a creature type with it".
+    'sharedCreatureTypes',
     // Issue 81 (Omnath): "for each unspent mana you have" (a static ability's +N/+N).
     'unspentMana',
     // CR 122.1: "for each unity counter on this enchantment" (a static ability's +N/+N).
@@ -4085,6 +4087,8 @@ export const AMOUNT_KINDS = [
   'greatestSharedCreatureType',
   /** "For each time it has attacked this turn" (CR 508.1, D-187): the engine's `timesAttacked`, a static ability's +N/+N. */
   'timesAttacked',
+  /** "For each other creature on the battlefield that shares a creature type with it" (CR 205.3m, Coat of Arms): the engine's `sharedCreatureTypes`, a static ability's +N/+N. */
+  'sharedCreatureTypes',
   /** "For each unspent mana you have" (CR 106.4, issue 81): the engine's `unspentMana`, a static ability's +N/+N. */
   'unspentMana',
   /** "For each unity counter on this enchantment" (CR 122.1, 613.4c): the engine's `countersOnSource`, a static ability's +N/+N. */

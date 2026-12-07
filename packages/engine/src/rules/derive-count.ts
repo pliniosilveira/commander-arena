@@ -17,10 +17,11 @@
  */
 import type { Ability, DefinedPtAmount, Keyword, ObjectFilter, StaticPtAmount } from '../ast/types';
 import type { Color } from '../characteristics';
+import { CREATURE_TYPES } from '../data/creature-types';
 import { manaValue } from '../mana';
 import { definitionOf, getSeat, objectsInZone, opponentsOf } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
-import { chosenOf } from './chosen';
+import { chosenOf, sameCreatureType } from './chosen';
 import { lifeBelowHalfStarting } from './condition-reads';
 import { controllerOf } from './control';
 import { countersOfKind } from './counters-of-kind';
@@ -350,6 +351,28 @@ export function commandersCastCount(state: GameState, seat: GameObject['controll
   return total;
 }
 
+const CREATURE_TYPE_SET: ReadonlySet<string> = new Set(CREATURE_TYPES);
+
+/**
+ * CR 205.3m, 702.73a (Coat of Arms): how many creatures other than `recipient` on the battlefield share at least one creature type with it, as they have them after layers 1, 4 and
+ * 5 (`typeViewOf`: a changeling has every type, and no count reads layer 7, CR 613.8). Zero when `recipient` is not a creature or has no creature type.
+ */
+function sharedCreatureTypesCount(state: GameState, recipient: GameObject): number {
+  const mine = typeViewOf(state, recipient);
+  const types = mine.subtypes.filter((s) => CREATURE_TYPE_SET.has(s));
+  if (!mine.types.includes('creature') || types.length === 0) return 0;
+  let n = 0;
+  for (const id of objectsInZone(state, 'battlefield')) {
+    if (id === recipient.id) continue;
+    const obj = state.objects[id];
+    if (obj === undefined) continue;
+    const theirs = typeViewOf(state, obj);
+    if (!theirs.types.includes('creature')) continue;
+    if (theirs.subtypes.some((s) => types.some((t) => sameCreatureType(s, t)))) n += 1;
+  }
+  return n;
+}
+
 /** The number a static ability's or a characteristic-defining ability's amount stands for right now. */
 export function staticAmountOf(
   state: GameState,
@@ -368,6 +391,8 @@ export function staticAmountOf(
   if (amount.kind === 'timesAttacked') {
     return state.turnLog.attacked.filter((id) => id === recipient.id).length;
   }
+  // CR 205.3m, 613.4c (Coat of Arms): the other creatures on the battlefield with a creature type the permanent affected has, each counted once.
+  if (amount.kind === 'sharedCreatureTypes') return sharedCreatureTypesCount(state, recipient);
   // CR 121.1, 613.4c (issue 128, Knowledge Is Power): the cards the controller has drawn so far this turn.
   if (amount.kind === 'cardsDrawnThisTurn')
     return getSeat(state, controllerOf(state, source)).cardsDrawnThisTurn;
