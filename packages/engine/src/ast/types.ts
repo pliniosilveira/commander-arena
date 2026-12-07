@@ -8508,6 +8508,11 @@ export type Trigger =
        * "One or more" (CR 603.2c): the ability triggers once for the spell or ability that chose the targets, however many of the permanents `what` names it targets, not once for each of them.
        */
       readonly batch?: true;
+      /**
+       * "Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls" (Unsettled Mariner, CR 603.2, 601.2c, 115.1): the player who controls this
+       * ability becoming the target triggers it too, besides the permanents `what` names. Not with `batch`.
+       */
+      readonly orYou?: true;
     }
   /**
    * A chapter ability of a Saga (CR 714.2): "I", "II", "I, II" and so on. `from` and `to` are the
@@ -12365,6 +12370,11 @@ export type Ability =
        * (CR 400.7) and may activate it again. Counted when the activation is complete (a cancelled one does not count).
        */
       readonly oncePerTurn?: true;
+      /**
+       * "Activate no more than twice each turn." (CR 602.5b): this ability of this object may be activated at most this many times in a turn (a whole number of 2 or more; once is
+       * `oncePerTurn`, and not both). The object's own count, as `oncePerTurn` has it, counted when the activation is complete.
+       */
+      readonly timesPerTurn?: number;
       /**
        * "{X}{G}: ... X can't be 0." (Lair of the Hydra, CR 107.3a, 602.2b): the X announced as the ability is activated is at least 1, so the ability can be
        * activated only when its cost can be paid with X = 1. The cost has an {X}.

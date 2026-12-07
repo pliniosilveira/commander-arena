@@ -2148,6 +2148,8 @@ export interface IrTrigger extends IrNode {
   readonly spellOnly?: true;
   /** 'becomesTarget' (Limit Break deck, Professor Hojo, CR 602.2): only an activated ability triggers it. */
   readonly activatedOnly?: true;
+  /** 'becomesTarget' (Unsettled Mariner, CR 603.2, 115.1): "you or a permanent you control becomes the target": the controller of the ability as a player triggers it too. */
+  readonly orYou?: true;
   /**
    * 'dealsCombatDamage': what the damage went to (stage P18, CR 120.2a); none is "any". 'noncombatDamageDealt' (issue 25, D-333, CR 120.2b): the player
    * damaged, `player` or `opponent` (never a creature). `playerOrPlaneswalker` (D-373): "to a player or planeswalker".

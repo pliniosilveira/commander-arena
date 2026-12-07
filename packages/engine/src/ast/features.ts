@@ -114,6 +114,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'costReducedIfTargets',
     // D-139: "Activate only once each turn."
     'oncePerTurn',
+    // CR 602.5b: "Activate no more than twice each turn." (`ActivatedAbility.timesPerTurn`).
+    'timesPerTurn',
     // CR 107.3a, 602.2b: "X can't be 0" on an activated ability (`ActivatedAbility.xNotZero`).
     'activatedXNotZero',
     // Issue 345 (CR 702.177a): "Exhaust — {cost}: ..." (`ActivatedAbility.exhaust`).
@@ -977,6 +979,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'becomesTargetSpell',
     // Professor Hojo: "one or more creatures you control become the target of an activated ability" (`becomesTarget` with `activatedOnly` and `batch`).
     'becomesTargetActivated',
+    // Unsettled Mariner: "whenever you or a permanent you control becomes the target of a spell or ability an opponent controls" (`becomesTarget` with `orYou`).
+    'becomesTargetOrYou',
     // D-229: "casts their second spell each turn" (`castSpell` with `nth`).
     'castNth',
     // Issue 100: "whenever you cast your first instant or sorcery spell each turn" (`castSpell` with `firstOfKind`).
@@ -2697,6 +2701,8 @@ export const ABILITY_FEATURES = [
   /** Wayta (CR 601.2c, 602.2b): `ActivatedAbility.costReducedIfTargets`, a reduction read once the targets are chosen. */
   'costReducedIfTargets',
   'oncePerTurn',
+  /** "Activate no more than twice each turn." (CR 602.5b): `ActivatedAbility.timesPerTurn`. */
+  'timesPerTurn',
   /** "{X}{G}: ... X can't be 0." (CR 107.3a, 602.2b): `ActivatedAbility.xNotZero`. */
   'activatedXNotZero',
   /** "Exhaust — {cost}: ..." (CR 702.177a, issue 345): `ActivatedAbility.exhaust`, activated only once. */
@@ -2979,6 +2985,8 @@ export const TRIGGER_FEATURES = [
   'becomesTargetSpell',
   /** "Whenever one or more creatures you control become the target of an activated ability" (CR 603.2c, 602.2): the engine's `becomesTarget` with `activatedOnly` and `batch`. */
   'becomesTargetActivated',
+  /** "Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls" (CR 603.2, 115.1): the engine's `becomesTarget` with `orYou`. */
+  'becomesTargetOrYou',
   /** "Whenever an opponent casts their second spell each turn" (CR 601.2i, D-229): the engine's `castSpell` with `nth`. */
   'castNth',
   /** "Whenever you cast your first instant or sorcery spell each turn" (CR 601.2i): the engine's `castSpell` with `firstOfKind`. */
@@ -4289,6 +4297,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   costReducedBy: true,
   costReducedIfTargets: true,
   oncePerTurn: true,
+  timesPerTurn: true,
   activatedXNotZero: true,
   exhaust: true,
   activatorOpponents: true,
@@ -4777,6 +4786,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   triggerCondition: true,
   becomesTargetSpell: true,
   becomesTargetActivated: true,
+  becomesTargetOrYou: true,
   castNth: true,
   castFirstOfKind: true,
   castDuringOpponentTurn: true,

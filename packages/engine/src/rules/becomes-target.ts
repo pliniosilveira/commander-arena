@@ -20,8 +20,16 @@ export function becameTargetEvents(
 ): GameEvent[] {
   const targets = state.objects[stackObject]?.stack?.chosenTargets ?? [];
   const seen = new Set<ObjectId>();
+  const seenPlayers = new Set<SeatId>();
   const events: GameEvent[] = [];
   for (const t of targets) {
+    if (t.kind === 'player') {
+      if (!seenPlayers.has(t.seat)) {
+        seenPlayers.add(t.seat);
+        events.push({ kind: 'playerBecameTarget', player: t.seat, by: stackObject, seat });
+      }
+      continue;
+    }
     if (t.kind !== 'object' || seen.has(t.id)) continue;
     seen.add(t.id);
     events.push({ kind: 'becameTarget', object: t.id, by: stackObject, seat });
