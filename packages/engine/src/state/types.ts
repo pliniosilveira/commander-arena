@@ -3010,6 +3010,8 @@ export interface ThisWayCounts {
   readonly destroyedObjects?: readonly ObjectId[];
   /** The permanents `tap` effects tapped (Urge to Feed: "put a +1/+1 counter on each of those Vampires", CR 608.2c), by id; left out until some are. */
   readonly tappedObjects?: readonly ObjectId[];
+  /** The cards a `revealUntil` with `rest: 'stay'` revealed, the card found included (Plargg, Dean of Chaos: "all revealed cards not cast this way", CR 701.20, 608.2c), by id; read by `bottomRevealed`; left out until some are. */
+  readonly revealedObjects?: readonly ObjectId[];
   /** The permanents `removeFromCombat` effects took out of combat (Illusionist's Gambit: "remove all attacking creatures from combat and untap them"), by id; left out until some are. */
   readonly removedFromCombat?: readonly ObjectId[];
   /** Not kept by a resolution: set for the one object an `addCounters` with `perController` reads, to the total of the player who controls it (`exiledPowerBy`). */

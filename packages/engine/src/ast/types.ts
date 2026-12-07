@@ -7003,6 +7003,12 @@ export type Effect =
    * ("then draw that many cards plus one": `movedCount`); with no card chosen it names nothing.
    */
   | { readonly kind: 'putFromHandOnBottom'; readonly anyNumber?: true }
+  /**
+   * "Put all revealed cards not cast this way on the bottom of your library in a random order" (Plargg, Dean of Chaos; CR 701.20, 608.2c, 401.4, 401.5): after a `revealUntil` with
+   * `rest: 'stay'` (nothing moved) and what followed it (a `castFree` of the card found), every card that reveal revealed that is still in its owner's library (the card cast is not) goes
+   * on the bottom of that library in one random order from the seeded generator, the card found and not cast with the others. Nothing happens when no card was revealed.
+   */
+  | { readonly kind: 'bottomRevealed' }
   | {
       readonly kind: 'choosePlayer';
       /** `mostLife`: "Choose a player with the most life or tied for most life" (CR 608.2d, 119.1): the controller of the effect chooses among the players with the greatest life total; one candidate is chosen without asking. */

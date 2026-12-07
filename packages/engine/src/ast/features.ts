@@ -573,6 +573,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'putFromHandOnTop',
     // Issue 81 (Jace, Multiverse Architect): "put a card from your hand on the bottom of your library".
     'putFromHandOnBottom',
+    // CR 701.20, 401.4 (Plargg, Dean of Chaos): "Put all revealed cards not cast this way on the bottom of your library in a random order".
+    'bottomRevealed',
     // Issue 81 (Jace, Multiverse Architect): "creatures they control can't attack Jaces you control this turn".
     'cantAttackPlaneswalkers',
     // Riders of Rohan deck, group B (Call for Aid): "You can't attack that player this turn", "You can't sacrifice those creatures this turn".
@@ -4551,6 +4553,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   revealAndSeparate: true,
   putFromHandOnTop: true,
   putFromHandOnBottom: true,
+  bottomRevealed: true,
   cantAttackPlaneswalkers: true,
   youCantAttackPlayers: true,
   youCantSacrifice: true,

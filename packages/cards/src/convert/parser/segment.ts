@@ -1397,6 +1397,9 @@ const CAST_THIS_WAY_PAY_LIFE =
  */
 const PLAYER_EXILES_UNTIL_CAST =
   /^(?:target (?:opponent|player) exiles cards from the top of their library until they exile|exile cards from the top of your library until you exile) [^.]*\.$/i;
+/** Plargg, Dean of Chaos (CR 701.20, 401.4): the third sentence of `effect.reveal-until-may-cast`, "Put all revealed cards not cast this way on the bottom of your library in a random order." */
+const PUT_REVEALED_NOT_CAST_BOTTOM =
+  /^put all revealed cards not cast this way on the bottom of your library in a random order\.$/i;
 const MAY_CAST_THAT_CARD_FREE = /^you may cast that card without paying its mana cost\.$/i;
 /**
  * "Then if you cast it from your hand, exile cards from the top of your library until you exile a nonland card. You may cast that card by paying an amount of {E} equal to its mana value
@@ -2176,7 +2179,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       c !== undefined &&
       said(a, REVEAL_UNTIL) &&
       said(b, MAY_CAST_THAT_CARD_FREE) &&
-      said(c, PUT_THE_REST)
+      said(c, PUT_REVEALED_NOT_CAST_BOTTOM)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
