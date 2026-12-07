@@ -3442,6 +3442,12 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         false,
         false,
         Array.isArray(a.cost) && hasXCost(a.cost),
+        false,
+        false,
+        false,
+        false,
+        // CR 602.2b (Mogg Assassin): the controller of an earlier slot's target may choose a slot of the ability.
+        true,
       );
       // Kozilek, the Great Distortion (CR 202.3, 602.2b): "Discard a card with mana value X" reads the mana value of the spell the first target slot chooses.
       if (

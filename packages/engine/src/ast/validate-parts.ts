@@ -1334,6 +1334,8 @@ export function declareTargets(
   chosenByAllowed = false,
   /** Karplusan Minotaur (CR 603.3d): the one target slot of a triggered ability with no modes can be chosen by an opponent of the controller. */
   chosenByOpponentAllowed = false,
+  /** Mogg Assassin (CR 602.2b): only the slot of an activated ability can be chosen by the controller of an earlier slot's target. */
+  controllerChoiceAllowed = false,
 ): Map<string, TargetKind> {
   const declared = new Map<string, TargetKind>();
   if (specs === undefined) return declared;
@@ -1828,6 +1830,26 @@ export function declareTargets(
           out,
           `${p}.differentFrom`,
           'differentFrom names an earlier target slot of the same ability',
+        );
+      }
+    }
+    if (spec.chosenByControllerOf !== undefined) {
+      // CR 601.2c, 602.2b, 109.4 (Mogg Assassin): "that opponent chooses target creature": one object target of an activated ability, after an earlier object slot whose target's controller chooses it.
+      if (
+        !controllerChoiceAllowed ||
+        typeof spec.chosenByControllerOf !== 'string' ||
+        declared.get(spec.chosenByControllerOf) !== 'object' ||
+        what?.kind !== 'object' ||
+        (spec.min ?? 1) !== 1 ||
+        (spec.max ?? 1) !== 1 ||
+        spec.anyNumber === true ||
+        spec.countX === true ||
+        spec.divide !== undefined
+      ) {
+        issue(
+          out,
+          `${p}.chosenByControllerOf`,
+          'chosenByControllerOf names an earlier object target slot of the same activated ability; the slot is one object target',
         );
       }
     }
@@ -12509,6 +12531,23 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // Locke, Treasure Hunter: "you may cast a spell from among those cards": the cards a mill of the resolution milled, for the rest of the turn.
       if (e.duration !== 'untilEndOfTurn') {
         issue(out, `${path}.duration`, 'a cast permission lasts until end of turn');
+      }
+      break;
+    case 'doubleNextCombatDamage':
+      // Impulsive Maneuvers: the creature whose next combat damage is doubled, one object; until end of turn.
+      if (kindOf(e.by) === 'each') {
+        issue(
+          out,
+          `${path}.by`,
+          "'by' names one creature ('this', a target or the trigger subject)",
+        );
+      } else if (kindOf(e.by) === 'triggerSubject') {
+        checkSubjectRef(e.by, 'permanent', `${path}.by`, scope, out);
+      } else {
+        checkRef(e.by, 'object', `${path}.by`, scope, out);
+      }
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(out, `${path}.duration`, 'a one-shot damage effect lasts until end of turn');
       }
       break;
     case 'mayCastHandFree':

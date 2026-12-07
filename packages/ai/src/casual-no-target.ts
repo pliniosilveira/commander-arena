@@ -28,6 +28,7 @@ export const hasNoTargetToChoose = (d: TargetsDecision): boolean =>
   d.forTrigger !== true &&
   d.forCopy !== true &&
   d.forChange !== true &&
+  d.forActivator === undefined &&
   (d.specs.some((s) => s.min > 0 && s.legal.length === 0) ||
     // CR 115.3: slots that must differ (or share a controller) each have targets, but no answer fills them together.
     (d.specs.some(

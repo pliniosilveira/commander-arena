@@ -1140,6 +1140,13 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.draw-per-flip-won': spell((e) => `Choose a number. Flip that many coins. ${cap(e)}.`),
   'effect.damage-per-flip-lost': spell((e) => `Choose a number. Flip that many coins. ${cap(e)}.`),
   'effect.may-cast-hand-free': spell((e) => `${cap(e)}.`),
+  // Impulsive Maneuvers: about the creature a trigger is about.
+  'effect.next-combat-damage-double': permanent(
+    (e) => `Whenever a creature attacks, ${e.charAt(0).toLowerCase()}${e.slice(1)}.`,
+  ),
+  'effect.next-combat-damage-prevent': permanent(
+    (e) => `Whenever a creature attacks, ${e.charAt(0).toLowerCase()}${e.slice(1)}.`,
+  ),
   // Fiery Gambit: flips with a choice to stop.
   'effect.flip-until-lose-or-stop': spell((e) => `${cap(e)}.`),
   'effect.no-effect-after-flip-loss': spell(

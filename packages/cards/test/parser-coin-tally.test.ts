@@ -87,3 +87,43 @@ describe('Sakashima the Impostor wording', () => {
     expect(read(SAKASHIMA, 'creature').unparsed).toEqual([]);
   });
 });
+
+describe('Mogg Assassin wording', () => {
+  const MOGG =
+    '{T}: You choose target creature an opponent controls, and that opponent chooses target creature. Flip a coin. If you win the flip, destroy the creature you chose. If you lose the flip, destroy the creature your opponent chose.';
+
+  test('the whole ability is read', () => {
+    expect(read(MOGG, 'creature').unparsed).toEqual([]);
+  });
+
+  test('the sentences about what each side chose are refused alone', () => {
+    expect(
+      read('Flip a coin. If you win the flip, destroy the creature you chose.', 'instant').unparsed
+        .length,
+    ).toBeGreaterThan(0);
+    expect(
+      read(
+        'You choose target creature an opponent controls, and that opponent chooses target creature.',
+        'instant',
+      ).unparsed.length,
+    ).toBeGreaterThan(0);
+  });
+});
+
+describe('Impulsive Maneuvers wording', () => {
+  const MANEUVERS =
+    'Whenever a creature attacks, flip a coin. If you win the flip, the next time that creature would deal combat damage this turn, it deals double that damage instead. If you lose the flip, the next time that creature would deal combat damage this turn, prevent that damage.';
+
+  test('the whole ability is read', () => {
+    expect(read(MANEUVERS, 'enchantment').unparsed).toEqual([]);
+  });
+
+  test('the sentences about that creature are refused outside a trigger about a creature', () => {
+    expect(
+      read(
+        'The next time that creature would deal combat damage this turn, prevent that damage.',
+        'instant',
+      ).unparsed.length,
+    ).toBeGreaterThan(0);
+  });
+});

@@ -100,6 +100,7 @@ import {
   runDealDamageToSelf,
   runDealDividedDamage,
 } from './damage-effects';
+import { runDoubleNextCombatDamage } from './damage-once';
 import { askingFlow, type OrderFlow, quietFlow } from './damage-order';
 import { derive } from './derive';
 import { UNEARTH_EXILE_ABILITY } from './derive-alt';
@@ -3783,6 +3784,9 @@ function runEffect(
     case 'mayCastOneMilled':
       // CR 601.2, 611.2a (Locke, Treasure Hunter): "you may cast a spell from among those cards" (rules/may-effects.ts).
       return runMayCastOneMilled(state, res);
+    case 'doubleNextCombatDamage':
+      // CR 614.1a, 615.8, 611.2c (Impulsive Maneuvers): "the next time that creature would deal combat damage this turn, it deals double that damage instead" (rules/damage-bonus.ts).
+      return runDoubleNextCombatDamage(state, effect, ctx, targets);
     case 'mayCastHandFree':
       // CR 118.9, 611.2a (Yusri, Fortune's Flame): "You may cast spells from your hand this turn without paying their mana costs" (rules/may-effects.ts).
       return runMayCastHandFree(state, res);

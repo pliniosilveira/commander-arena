@@ -227,6 +227,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseFromCommandZone',
     // Ahoy Mateys deck, group 3 (Zara): "You may put a creature card from defending player's hand onto the battlefield" (`ChooseSelector.fromHandOf`).
     'chooseFromDefendersHand',
+    // "{T}: You choose target creature an opponent controls, and that opponent chooses target creature" (`TargetSpec.chosenByControllerOf`, CR 601.2c, 602.2b, 109.4).
+    'targetChosenByControllerOf',
     // Grand Larceny deck, group B (Oblivion Sower): "put any number of land cards that player owns from exile onto the battlefield under your control" (`ChooseSelector.fromExileOf`).
     'chooseFromExileOwnedBy',
     // Yedora, Grave Gardener (CR 708.2, 708.3): "return it to the battlefield face down ... It's a Forest land" (`moveToZone.faceDownAs`).
@@ -688,6 +690,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'mayCastSpells',
     // Yusri, Fortune's Flame: "You may cast spells from your hand this turn without paying their mana costs".
     'mayCastHandFree',
+    // Impulsive Maneuvers: "the next time that creature would deal combat damage this turn, it deals double that damage instead" (`doubleNextCombatDamage`, CR 614.1a, 615.8, 510.2).
+    'doubleNextCombatDamage',
     // Locke, Treasure Hunter: "Until end of turn, you may cast a spell from among those cards" after a mill (one spell, whoever owns the cards).
     'mayCastOneMilled',
     // Issue 159: "this creature gains all activated abilities of that card until end of turn".
@@ -2775,6 +2779,8 @@ export const ABILITY_FEATURES = [
   'chooseFromCommandZone',
   /** "You may put a creature card from defending player's hand onto the battlefield" (Zara, CR 608.2d, 402.3): the engine's `ChooseSelector.fromHandOf` of a `moveToZone` onto the battlefield. */
   'chooseFromDefendersHand',
+  /** "... and that opponent chooses target creature" (CR 601.2c, 602.2b, 109.4): the engine's `TargetSpec.chosenByControllerOf`. */
+  'targetChosenByControllerOf',
   /** "Put any number of land cards that player owns from exile onto the battlefield under your control" (Oblivion Sower, CR 608.2d, 108.3): the engine's `ChooseSelector.fromExileOf` of a `moveToZone` onto the battlefield. */
   'chooseFromExileOwnedBy',
   /** "Return it to the battlefield face down ... It's a Forest land" (Yedora, CR 708.2, 708.3, 613.2b): the engine's `moveToZone.faceDownAs`, a face-down land with the Forest subtype. */
@@ -4296,6 +4302,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   moveWithCountersAmount: true,
   chooseFromCommandZone: true,
   chooseFromDefendersHand: true,
+  targetChosenByControllerOf: true,
   chooseFromExileOwnedBy: true,
   moveFaceDownLand: true,
   manifestFromHand: true,
@@ -4563,6 +4570,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   mayCast: true,
   mayCastSpells: true,
   mayCastHandFree: true,
+  doubleNextCombatDamage: true,
   mayCastOneMilled: true,
   gainActivatedAbilitiesOf: true,
   gainFlashbackFromManaCost: true,

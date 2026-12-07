@@ -553,4 +553,98 @@ export const SYNTHETIC_COIN_LIST: readonly CardDefinition[] = [
       },
     },
   }),
+  // "{T}: You choose target creature an opponent controls, and that opponent chooses target creature. Flip a coin. If you win the flip, destroy the creature you chose. If you lose the flip, destroy the creature your opponent chose." (Mogg Assassin)
+  singleFace({
+    name: 'SYNTHETIC Coin Assassin',
+    manaCost: ['2', 'R'],
+    types: ['creature'],
+    subtypes: ['Goblin', 'Assassin'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    power: 2,
+    toughness: 1,
+    oracleText:
+      '{T}: You choose target creature an opponent controls, and that opponent chooses target creature. Flip a coin. If you win the flip, destroy the creature you chose. If you lose the flip, destroy the creature your opponent chose.',
+    abilities: [
+      {
+        kind: 'activated',
+        cost: [{ kind: 'tap' }],
+        targets: [
+          {
+            id: 't1',
+            what: {
+              kind: 'object',
+              filter: { zone: 'battlefield', types: ['creature'], controller: 'opponent' },
+            },
+          },
+          {
+            id: 't2',
+            what: { kind: 'object', filter: { zone: 'battlefield', types: ['creature'] } },
+            chosenByControllerOf: 't1',
+          },
+        ],
+        effect: {
+          kind: 'sequence',
+          effects: [
+            FLIP_A_COIN,
+            {
+              kind: 'conditional',
+              condition: { kind: 'coinFlipWon' },
+              effect: { kind: 'destroy', objects: { kind: 'target', id: 't1' } },
+            },
+            {
+              kind: 'conditional',
+              condition: { kind: 'not', term: { kind: 'coinFlipWon' } },
+              effect: { kind: 'destroy', objects: { kind: 'target', id: 't2' } },
+            },
+          ],
+        },
+      },
+    ],
+  }),
+  // "Whenever a creature attacks, flip a coin. If you win the flip, the next time that creature would deal combat damage this turn, it deals double that damage instead. If you lose the flip, the next
+  // time that creature would deal combat damage this turn, prevent that damage." (Impulsive Maneuvers)
+  singleFace({
+    name: 'SYNTHETIC Coin Maneuvers',
+    manaCost: ['2', 'R', 'R'],
+    types: ['enchantment'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    oracleText:
+      'Whenever a creature attacks, flip a coin. If you win the flip, the next time that creature would deal combat damage this turn, it deals double that damage instead. If you lose the flip, the next time that creature would deal combat damage this turn, prevent that damage.',
+    abilities: [
+      {
+        kind: 'triggered',
+        trigger: { kind: 'attacks', what: { types: ['creature'] } },
+        effect: {
+          kind: 'sequence',
+          effects: [
+            FLIP_A_COIN,
+            {
+              kind: 'conditional',
+              condition: { kind: 'coinFlipWon' },
+              effect: {
+                kind: 'doubleNextCombatDamage',
+                by: { kind: 'triggerSubject' },
+                duration: 'untilEndOfTurn',
+              },
+            },
+            {
+              kind: 'conditional',
+              condition: { kind: 'not', term: { kind: 'coinFlipWon' } },
+              effect: {
+                kind: 'preventDamage',
+                scope: 'combat',
+                amount: 'all',
+                to: { kind: 'any' },
+                by: { kind: 'triggerSubject' },
+                once: true,
+                duration: 'untilEndOfTurn',
+              },
+            },
+          ],
+        },
+      },
+    ],
+  }),
 ];

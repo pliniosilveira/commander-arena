@@ -278,7 +278,8 @@ export function toActivationTargets(state: GameState, events: GameEvent[] = []):
         source: casting.object,
         specs: targetChoiceSpecs(
           state,
-          specs,
+          // CR 601.2c, 602.2b (Mogg Assassin): a slot another player chooses is asked after the activator has chosen the others (`answerTargets`).
+          specs.filter((spec) => spec.chosenByControllerOf === undefined),
           ctx,
           modal === null ? undefined : specModes(modal, object.stack?.chosenModes ?? []),
           activation.x,

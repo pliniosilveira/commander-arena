@@ -1180,7 +1180,10 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
       // CR 115.7a (D-181): the new target of a spell or ability a resolving effect changes the target of; there is no cancel.
       if (d.forChange === true) return answerChangeTargetChoice(state, action);
       if (state.triggering !== null) return answerTriggerTargetChoice(state, action);
-      if (action.kind === 'cancel') return cancelCast(state);
+      // Mogg Assassin (CR 602.2b): the player who chooses the slot the activator left to them cannot take the activation back.
+      if (action.kind === 'cancel') {
+        return d.forActivator === undefined ? cancelCast(state) : fail('Choose the target');
+      }
       if (action.kind !== 'chooseTargets') return fail('Choose targets or cancel');
       return answerTargets(state, action.targets);
     }

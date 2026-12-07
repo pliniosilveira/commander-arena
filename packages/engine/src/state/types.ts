@@ -1406,6 +1406,10 @@ export interface CastingContext {
    * (CR 903.9b, D-139): the permanents still to return, the first being the commander. Absent otherwise.
    */
   readonly bounce?: { readonly queue: readonly ObjectId[] };
+  /**
+   * Mogg Assassin (CR 602.2b, `TargetSpec.chosenByControllerOf`): the targets the activator chose, kept while the controller of one of them chooses the slot that is theirs; absent otherwise.
+   */
+  readonly targetsSoFar?: readonly ChosenTarget[];
   /** Set when this transaction activates an ability (CR 602.2) instead of casting a spell. */
   readonly activation: ActivationContext | null;
   readonly snapshot: GameState;
@@ -3468,11 +3472,26 @@ export type ContinuousChange =
       readonly countersPrevented?: { readonly counter: string; readonly controller: SeatId };
       /** The shield is used up by the first damage event it prevents (CR 615.8, `preventDamage.once`). */
       readonly once?: true;
+      /**
+       * With `once` (Impulsive Maneuvers, CR 510.2, 615.8): the step of the turn in which the shield prevented combat damage ("turn:step"), set by the first event it prevents. The shield goes
+       * on preventing the combat damage of the same step (one creature's damage to several recipients is one time) and applies to no later one. Absent until it has been used.
+       */
+      readonly spentAt?: string;
       /** "... deals that much damage to that source's controller" (CR 615.5, `preventDamage.reflect`): `origin` is the spell or ability that made the shield, the source of the new damage. */
       readonly reflect?: {
         readonly to: 'sourceController' | 'creatureOrController';
         readonly origin: ObjectId;
       };
+    }
+  /**
+   * "The next time that creature would deal combat damage this turn, it deals double that damage instead" (Impulsive Maneuvers, CR 614.1a, 615.8, `doubleNextCombatDamage`): a one-shot
+   * replacement effect read where combat damage is dealt (`rules/damage-bonus.ts`). It doubles the combat damage `sources` deal, all of it in the first step in which they deal any
+   * (`spentAt`, "turn:step", set by the first event it doubles), and nothing in a later one.
+   */
+  | {
+      readonly kind: 'doubleDamageOnce';
+      readonly sources: readonly ObjectId[];
+      readonly spentAt?: string;
     }
   /**
    * "All damage that would be dealt this turn to you and permanents you control is dealt to the chosen permanent instead" (Gideon's Sacrifice, CR 614.9, 616.1): a redirection effect

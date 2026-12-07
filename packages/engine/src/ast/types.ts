@@ -2256,6 +2256,12 @@ export interface TargetSpec {
    */
   readonly chosenBy?: 'triggerPlayer' | 'opponent';
   /**
+   * "{T}: You choose target creature an opponent controls, and that opponent chooses target creature" (Mogg Assassin, CR 601.2c, 602.2b, 115.1, 109.4): the slot is chosen by the controller
+   * of the object chosen for the earlier object slot this id names, as the ability is activated, after that slot is chosen; the activator stays the controller of the ability (hexproof,
+   * ward and "you" read the activator's). The legal targets are those the activator could target. Only a slot of an activated ability, one target (`min` and `max` 1).
+   */
+  readonly chosenByControllerOf?: string;
+  /**
    * "Put a -1/-1 counter on target creature, two -1/-1 counters on another target creature, and three -1/-1 counters on a third target creature" (CR 115.3): also none of the
    * targets of these earlier slots of the same ability (`differentFrom` names the nearest one; a third target differs from both). Only with `differentFrom`.
    */
@@ -3922,6 +3928,18 @@ export type Effect =
    * `duration` is `untilEndOfTurn`.
    */
   | { readonly kind: 'mayCastHandFree'; readonly duration: 'untilEndOfTurn' }
+  /**
+   * "The next time that creature would deal combat damage this turn, it deals double that damage instead." (Impulsive Maneuvers, CR 614.1a, 615.8, 120.3, 510.2, 611.2c): a one-shot
+   * replacement effect until end of turn about the combat damage the creature `by` names (a `this`, `target` or `triggerSubject` reference, fixed now) deals: the damage it deals at
+   * the next time it deals any, all of it (one creature's damage to several recipients in one combat damage step is one time) is doubled, and the effect is then used up; the damage of a
+   * later step, a double strike creature's regular damage after its first strike damage included, is dealt as it is. It is ordered with the other effects that change the event (CR 616.1).
+   * A creature that has left the battlefield or is no longer found is not affected. `duration` is `untilEndOfTurn`.
+   */
+  | {
+      readonly kind: 'doubleNextCombatDamage';
+      readonly by: ObjectRef;
+      readonly duration: 'untilEndOfTurn';
+    }
   /**
    * "Each instant and sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost." (CR 702.34a, 613.1f, 611.2a, 611.2c): the instant
    * and sorcery cards that `what` describes in the controller's graveyard as the effect resolves have flashback until the end of the turn, with the cost equal to their own mana cost

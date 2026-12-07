@@ -277,7 +277,11 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
         ...acc.map((targets) => ({ kind: 'chooseTargets' as const, targets })),
         // A triggered ability goes on the stack whatever the player thinks (CR 603.3d): no cancel. Nor does a copy of a
         // spell, which is on the stack already (CR 707.10c, D-129).
-        ...(d.forTrigger === true || d.forCopy === true || d.forChange === true
+        // Mogg Assassin (CR 602.2b): nor does the player who chooses the slot the activator left to them.
+        ...(d.forTrigger === true ||
+        d.forCopy === true ||
+        d.forChange === true ||
+        d.forActivator !== undefined
           ? []
           : [{ kind: 'cancel' as const }]),
         { kind: 'concede' },

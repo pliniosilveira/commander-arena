@@ -131,7 +131,14 @@ function castNow(
 
 /** The agent's own removal pick for a removal spell's targets, from the caster's seat; null for the default. */
 function aimRemoval(view: GameView, d: TargetsDecision, w: AgentWeights): Action | null {
-  if (d.forTrigger === true || d.forCopy === true || d.forChange === true) return null;
+  if (
+    d.forTrigger === true ||
+    d.forCopy === true ||
+    d.forChange === true ||
+    d.forActivator !== undefined
+  ) {
+    return null;
+  }
   const source = findObject(view, d.source);
   if (source === undefined) return null;
   const pick = chooseRemovalTargets(view, source, d.specs, w);

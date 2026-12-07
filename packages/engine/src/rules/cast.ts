@@ -33,7 +33,7 @@
  * an illegal cast is rewound (CR 733, Handling Illegal Actions).
  */
 
-import type { Ability, Cost } from '../ast/types';
+import type { Ability, Cost, TargetSpec } from '../ast/types';
 import { CARD_TYPES, type CardType, COLORS } from '../characteristics';
 import { isOutlaw } from '../data/outlaw';
 import type { ObjectId, SeatId } from '../ids';
@@ -98,6 +98,7 @@ import { answerOffspring as answerOffspringWith, toOffspring } from './cast-offs
 import { isUnlimitedOnceCast } from './cast-once';
 import { leastAllowedX } from './cast-restrictions';
 import { commanderCreatureTypes } from './commander-identity';
+import { controllerOf } from './control';
 import { crimeEvents } from './crime';
 import { derive } from './derive';
 import { emergeCandidates, emergeOf } from './emerge';
@@ -1714,6 +1715,30 @@ export function answerCastAdditionalExilePayment(state: GameState): Result {
   return payAdditionalCosts(state, [], finishCast);
 }
 
+/** The slots of the ability being activated that another player chooses (`TargetSpec.chosenByControllerOf`, Mogg Assassin), in order. */
+function deferredTargetSpecs(state: GameState, obj: GameObject): TargetSpec[] {
+  return targetSpecsOf(state, obj).filter((spec) => spec.chosenByControllerOf !== undefined);
+}
+
+/**
+ * The player who chooses the deferred slots: the controller of the object the activator chose for the slot they name (CR 109.4), as it is now. When it is gone from the battlefield or
+ * its controller has left the game, the activator chooses (nothing it can be, CR 608.2b would find the target illegal anyway).
+ */
+function deferredChooser(
+  state: GameState,
+  deferred: readonly TargetSpec[],
+  chosen: readonly ChosenTarget[],
+): SeatId {
+  const named = chosen.find((t) => t.specId === deferred[0]?.chosenByControllerOf);
+  const casting = state.casting;
+  const fallback = casting?.seat ?? 0;
+  if (named === undefined || named.kind !== 'object') return fallback;
+  const obj = state.objects[named.id];
+  if (obj === undefined) return fallback;
+  const who = controllerOf(state, obj);
+  return getSeat(state, who).hasLost ? fallback : who;
+}
+
 export function answerTargets(state: GameState, chosen: readonly ChosenTarget[]): Result {
   const casting = state.casting;
   const pending = state.pending;
@@ -1723,8 +1748,33 @@ export function answerTargets(state: GameState, chosen: readonly ChosenTarget[])
   const obj = getObject(state, casting.object);
   const stack = obj.stack;
   if (!stack) return fail('The spell is not on the stack');
-  const next = patchObject({ ...state, pending: null }, casting.object, {
-    stack: { ...stack, chosenTargets: chosen },
+  // CR 601.2c, 602.2b, 109.4 (Mogg Assassin): "You choose target creature an opponent controls, and that opponent chooses target creature": once the activator has chosen the other
+  // slots, the controller of the object chosen for the slot a deferred slot names chooses the target of that slot.
+  const deferred = casting.activation === null ? [] : deferredTargetSpecs(state, obj);
+  if (deferred.length > 0 && casting.targetsSoFar === undefined) {
+    const chooser = deferredChooser(state, deferred, chosen);
+    return ok(
+      setPending(
+        { ...state, casting: { ...casting, targetsSoFar: chosen } },
+        {
+          kind: 'targets',
+          seat: chooser,
+          source: casting.object,
+          forActivator: casting.seat,
+          specs: targetChoiceSpecs(state, deferred, {
+            controller: casting.seat,
+            source: casting.activation?.source ?? casting.object,
+            stackObject: casting.object,
+          }),
+        },
+      ),
+      [],
+    );
+  }
+  const all = casting.targetsSoFar === undefined ? chosen : [...casting.targetsSoFar, ...chosen];
+  const { targetsSoFar: _kept, ...castingNow } = casting;
+  const next = patchObject({ ...state, pending: null, casting: castingNow }, casting.object, {
+    stack: { ...stack, chosenTargets: all },
   });
   // CR 602.2b: an activation goes on from the targets to its costs, a spell to its total cost.
   return casting.activation ? payCosts(reduceForChosenTargets(next), []) : toPayment(next, []);

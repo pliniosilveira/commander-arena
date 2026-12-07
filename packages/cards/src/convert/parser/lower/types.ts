@@ -211,6 +211,8 @@ export interface LowerContext {
   numberChosen: boolean;
   /** True once the text flipped coins that the tally counts (CR 705.2): "for each flip you win", "for each coin that comes up heads" read it. */
   coinTallied: boolean;
+  /** True once "You choose target creature an opponent controls, and that opponent chooses target creature" gave the ability its two slots, t1 and t2 (Mogg Assassin, CR 602.2b). */
+  eachSideTargets: boolean;
   /** "If you lose a flip, ~ has no effect" (Fiery Gambit, CR 705.2): the instructions after it run only when the last flip was not lost. */
   noEffectOnLoss: boolean;
   /**
@@ -688,6 +690,7 @@ export function newContext(
     flippedByOther: false,
     numberChosen: false,
     coinTallied: false,
+    eachSideTargets: false,
     noEffectOnLoss: false,
     eachMentions: new Map(),
     chosenObjectRefs: new Set(),
