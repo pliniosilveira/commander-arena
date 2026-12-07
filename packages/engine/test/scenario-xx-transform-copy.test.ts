@@ -189,11 +189,17 @@ const board = (graveyard: readonly string[], seats: 2 | 3 = 2) => {
   return b.at('precombatMain', { active: 0 }).build();
 };
 
+const faceOf = (i: number): CardFace => {
+  const f = NECRO.faces[i];
+  if (!f) throw new Error(`no face ${i}`);
+  return f;
+};
+
 describe('the cards are valid', () => {
   test('the back face may have the replacement, the front face may not', () => {
     expect(validateCard(NECRO)).toEqual([]);
-    const front = NECRO.faces[0];
-    const back = NECRO.faces[1];
+    const front = faceOf(0);
+    const back = faceOf(1);
     const swapped: CardDefinition = {
       ...NECRO,
       faces: [{ ...front, abilities: [...front.abilities, AS_TRANSFORMS] }, back],
@@ -206,9 +212,9 @@ describe('the cards are valid', () => {
     const bad = (replacement: Record<string, unknown>): CardDefinition => ({
       ...NECRO,
       faces: [
-        NECRO.faces[0],
+        faceOf(0),
         {
-          ...NECRO.faces[1],
+          ...faceOf(1),
           abilities: [
             { kind: 'replacement', replacement: { ...AS_TRANSFORMS.replacement, ...replacement } },
           ] as never,
@@ -228,7 +234,7 @@ describe('the cards are valid', () => {
 
 describe('a permanent that transforms into a face with "as it transforms, it becomes a copy"', () => {
   test('copies the card it exiled, with every exception, and gets a counter for each card', () => {
-    const g = board([BEAR.faces[0].name]);
+    const g = board([BEAR.name]);
     g.act(0).activate('necro', { x: 1, pay: true });
     g.passAll();
     const v = viewOf(g, 'necro');
@@ -246,11 +252,11 @@ describe('a permanent that transforms into a face with "as it transforms, it bec
   });
 
   test('with several cards exiled its controller chooses which to copy; every card counts', () => {
-    const g = board([BEAR.faces[0].name, WYRM.faces[0].name]);
+    const g = board([BEAR.name, WYRM.name]);
     g.act(0).activate('necro', { x: 2, pay: true });
     g.passAll();
     g.expect.pending('chooseCards', 0);
-    g.act(0).chooseCards({ name: WYRM.faces[0].name, zone: 'exile' });
+    g.act(0).chooseCards({ name: WYRM.name, zone: 'exile' });
     const v = viewOf(g, 'necro');
     expect(v.name).toBe('SYNTHETIC Necro Hubris');
     expect([...v.subtypes].sort()).toEqual(['Dragon', 'Zombie']);
@@ -279,10 +285,10 @@ describe('a permanent that transforms into a face with "as it transforms, it bec
       .seat(0)
       .battlefield(NECRO.name, { label: 'necro' })
       .battlefield(...Array.from({ length: 6 }, () => 'Island'))
-      .graveyard(BEAR.faces[0].name)
+      .graveyard(BEAR.name)
       .library(...Array.from({ length: 6 }, () => 'Island'))
       .seat(1)
-      .exile(WYRM.faces[0].name)
+      .exile(WYRM.name)
       .library(...Array.from({ length: 6 }, () => 'Island'))
       .at('precombatMain', { active: 0 })
       .build();
@@ -300,7 +306,7 @@ describe('a permanent that transforms into a face with "as it transforms, it bec
       .battlefield(NECRO.name, { label: 'necro' })
       .battlefield(GIANT.name, { label: 'giant' })
       .battlefield(...Array.from({ length: 8 }, () => 'Island'))
-      .graveyard(BEAR.faces[0].name)
+      .graveyard(BEAR.name)
       .hand(MIMIC.name)
       .library(...Array.from({ length: 6 }, () => 'Island'))
       .seat(1)
@@ -315,7 +321,7 @@ describe('a permanent that transforms into a face with "as it transforms, it bec
     game.passAll();
     const v = viewOf(game, 'necro');
     // The later copy effect replaces the earlier one entirely (name included); the counter stays (CR 707.2).
-    expect(v.name).toBe(GIANT.faces[0].name);
+    expect(v.name).toBe(GIANT.name);
     expect([...v.subtypes]).toEqual(['Giant']);
     expect(v.keywords).not.toContain('trample');
     game.expect.counters('necro', { '+1/+1': 1 });
@@ -331,7 +337,7 @@ describe('a permanent that transforms into a face with "as it transforms, it bec
       .battlefield(NECRO.name, { label: 'necro' })
       .battlefield(GIANT.name, { label: 'giant' })
       .battlefield(...Array.from({ length: 8 }, () => 'Island'))
-      .graveyard(BEAR.faces[0].name)
+      .graveyard(BEAR.name)
       .hand(MIMIC.name)
       .library(...Array.from({ length: 6 }, () => 'Island'))
       .seat(1)
@@ -354,7 +360,7 @@ describe('a permanent that transforms into a face with "as it transforms, it bec
   });
 
   test('in a game of three seats the other seats are not asked and the card of any owner is not read', () => {
-    const g = board([BEAR.faces[0].name], 3);
+    const g = board([BEAR.name], 3);
     g.act(0).activate('necro', { x: 1, pay: true });
     g.passAll();
     expect(viewOf(g, 'necro').name).toBe('SYNTHETIC Necro Hubris');

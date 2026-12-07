@@ -686,3 +686,4 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Boreas Charger with no opponent who controls more lands still does a search of zero cards and shuffles the library, which shows in the log.
 - Morophon, the Boundless (`colorCostReduction`): hybrid halves are chosen to remove the most symbols; when two such choices leave different hybrid symbols, the engine picks one and does not ask the caster (CR 118.7e).
 - Tile power and toughness colours: a card that is a copy made "except" with another power and toughness is compared with the printed card of that name when its owner's deck stores one (the view has no base values).
+- Valki, God of Lies // Tibalt, Cosmic Impostor stays unsupported: Tibalt's "you get an emblem" replacement, an emblem that reads cards exiled with a permanent, and the "linked" check of the reveal-and-exile ability are not built.

@@ -30,11 +30,12 @@ const nameOf = (g: ReturnType<typeof game>) =>
 describe('Ludevic, Necrogenius // Olag, Ludevic’s Hubris', () => {
   test('the card is read completely, with the exile cost linked to the back face', () => {
     expect(LUDEVIC.layout).toBe('transform');
-    const exile = LUDEVIC.faces[0].abilities.flatMap((a) =>
-      a.kind === 'activated' ? a.cost.filter((c) => c.kind === 'exileFromGraveyard') : [],
-    );
+    const exile =
+      LUDEVIC.faces[0]?.abilities.flatMap((a) =>
+        a.kind === 'activated' ? a.cost.filter((c) => c.kind === 'exileFromGraveyard') : [],
+      ) ?? [];
     expect(exile).toEqual([expect.objectContaining({ countX: true, linked: true })]);
-    expect(LUDEVIC.faces[1].abilities).toContainEqual({
+    expect(LUDEVIC.faces[1]?.abilities).toContainEqual({
       kind: 'replacement',
       replacement: {
         kind: 'asTransforms',
@@ -90,7 +91,7 @@ describe('Ludevic, Necrogenius // Olag, Ludevic’s Hubris', () => {
 
   test('X can not be 0', () => {
     const g = game(['Grizzly Bears']);
-    g.act(0).try.activate('ludevic', { x: 0, pay: true });
+    expect(() => g.act(0).activate('ludevic', { x: 0, pay: true })).toThrow();
     g.passAll();
     expect(nameOf(g)).toBe('Ludevic, Necrogenius');
     g.expect.counters('ludevic', {});
