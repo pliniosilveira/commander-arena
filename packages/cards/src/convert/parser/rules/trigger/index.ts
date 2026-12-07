@@ -1593,6 +1593,7 @@ function stepRule(
   more: { readonly examples: readonly string[]; readonly rejects: readonly string[] },
   bare = false,
   monarch = false,
+  enchanted = monarch,
 ) {
   return defineRule<IrTrigger>({
     id,
@@ -1606,12 +1607,12 @@ function stepRule(
     parse: (ctx, pos) => {
       const r = sequence(
         literal('the beginning of '),
-        monarch
+        monarch || enchanted
           ? choice(
               // CR 725.2: "the monarch's end step" is the turn of whoever is the monarch as it begins (before "the ", the bare reading of `stepOwner`).
-              map(pattern(/the monarch['’]s /i), () => 'monarch' as const),
-              // CR 303.4m, 603.2b (Tenuous Truce): "enchanted opponent's end step" is the turn of the player the Aura is attached to.
-              map(pattern(/enchanted opponent['’]s /i), () => 'enchanted' as const),
+              ...(monarch ? [map(pattern(/the monarch['’]s /i), () => 'monarch' as const)] : []),
+              // CR 303.4m, 603.2b (Tenuous Truce, Curse of Unbinding): "enchanted opponent's end step", "enchanted player's upkeep" is the turn of the player the Aura is attached to.
+              map(pattern(/enchanted (?:opponent|player)['’]s /i), () => 'enchanted' as const),
               stepOwner(bare),
             )
           : stepOwner(bare),
@@ -1636,22 +1637,39 @@ function stepRule(
 }
 
 /** `trigger.upkeep`: "the beginning of your upkeep", "the beginning of each upkeep" (CR 503.1a). */
-export const TRIGGER_UPKEEP = stepRule('trigger.upkeep', 'upkeep', 'upkeep', {
-  examples: [
-    'the beginning of your upkeep',
-    'the beginning of each upkeep',
-    "the beginning of each opponent's upkeep",
-    "the beginning of each player's upkeep",
-  ],
-  rejects: [
-    'the beginning of the upkeep',
-    "the beginning of your opponent's upkeep",
-    "the beginning of each opponent's",
-    'the beginning of combat',
-    'your upkeep',
-    'the beginning of your end step',
-  ],
-});
+export const TRIGGER_UPKEEP = stepRule(
+  'trigger.upkeep',
+  'upkeep',
+  'upkeep',
+  {
+    examples: [
+      'the beginning of your upkeep',
+      'the beginning of each upkeep',
+      "the beginning of each opponent's upkeep",
+      "the beginning of each player's upkeep",
+      // Curse of Unbinding (CR 303.4m, 603.2b): the upkeep of the player the Aura enchants.
+      "the beginning of enchanted player's upkeep",
+      'the beginning of enchanted player’s upkeep',
+      "the beginning of enchanted opponent's upkeep",
+    ],
+    rejects: [
+      'the beginning of the upkeep',
+      "the beginning of your opponent's upkeep",
+      "the beginning of each opponent's",
+      'the beginning of combat',
+      'your upkeep',
+      'the beginning of your end step',
+      "the beginning of enchanted players' upkeep",
+      "the beginning of each enchanted player's upkeep",
+      "the beginning of enchanted player's end step",
+      "the beginning of enchanted player's",
+      "the beginning of the monarch's upkeep",
+    ],
+  },
+  false,
+  false,
+  true,
+);
 
 /** `trigger.end-step`: "the beginning of your end step", "... each end step" (CR 513.1a). */
 export const TRIGGER_END_STEP = stepRule(
@@ -1669,6 +1687,7 @@ export const TRIGGER_END_STEP = stepRule(
       'the beginning of the monarch’s end step',
       // Tenuous Truce (CR 303.4m, 603.2b): the end step of the player the Aura enchants.
       "the beginning of enchanted opponent's end step",
+      "the beginning of enchanted player's end step",
     ],
     rejects: [
       "the beginning of enchanted opponents' end step",
