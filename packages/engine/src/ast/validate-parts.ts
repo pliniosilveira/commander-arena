@@ -8882,14 +8882,24 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'opponentChoosesCard':
       // D-660 (CR 608.2d): an opponent chooses among the cards an earlier effect moved, which a filter describes (cards in exile: no zone, controller or owner).
-      if (kindOf(e.objects) !== 'moved') {
+      if (kindOf(e.objects) !== 'moved' && kindOf(e.objects) !== 'linkedExile') {
         issue(
           out,
           `${path}.objects`,
-          "an opponent chooses among the cards an effect before moved ('moved')",
+          "an opponent chooses among the cards an effect before moved ('moved') or the cards exiled with this permanent ('linkedExile')",
         );
       } else {
         checkRef(e.objects as ObjectRef, 'object', `${path}.objects`, scope, out);
+        if (
+          kindOf(e.objects) === 'linkedExile' &&
+          (e.byController !== true || e.zone !== undefined)
+        ) {
+          issue(
+            out,
+            `${path}.objects`,
+            'the cards exiled with this permanent are chosen by the controller (byController, keepChosen), in exile',
+          );
+        }
       }
       checkLibraryFilter(e.filter, `${path}.filter`, out, scope);
       if (e.byController !== undefined && e.byController !== true) {
