@@ -3388,6 +3388,13 @@ export type Effect =
       readonly cost?: readonly Cost[];
     }
   /**
+   * "You may cast a copy of it from exile without paying its mana cost" for a card that is named by its card, not by an object (Paradigm, `rules/paradigm.ts`; CR 707.12, 608.2g, 704.5e):
+   * the copy of the card `card` is made in exile for the controller of the effect, wherever the card is now (a delayed ability is about the card, and the copy is made even if the card
+   * has left exile since), and the controller may cast it without paying its mana cost, once, as `copyCardAndCast` lets them. A copy that is not cast ceases to exist (CR 704.5e).
+   * Engine-only: `validateCard` refuses it in card data.
+   */
+  | { readonly kind: 'copyCardByIdAndCast'; readonly card: CardId }
+  /**
    * "Choose target creature with a counter on it. When that creature dies this turn, return that card to its owner's hand." (CR 603.7, 603.7c, 603.7d, 603.10a, 700.4, 514.2, Together
    * Forever): for each permanent `objects` names as the effect resolves, a delayed triggered ability of the controller of the spell or ability, created as it resolves, that triggers when
    * that permanent dies (is put into a graveyard from the battlefield) before the end of the turn, once, and ends with the turn if it has not (CR 514.2). It is about that object only
@@ -8869,6 +8876,13 @@ export type Keyword =
    * A copy of the spell is not a card and is not encoded. Multiple instances are redundant.
    */
   | { readonly kind: 'cipher' }
+  /**
+   * Paradigm (CR number unchecked: the CR text was not available): "Then exile this spell. After you first resolve a spell with this name, you may cast a copy of it from exile without
+   * paying its mana cost at the beginning of each of your first main phases." A static ability of an instant or a sorcery that works while the spell is on the stack: as it resolves
+   * (not when it is countered or fizzles) the card is exiled instead of going to the graveyard, and the first time a spell with its name resolves for its controller the engine creates
+   * the delayed triggered ability (`rules/paradigm.ts`), which lasts the rest of the game whatever becomes of the card. Multiple instances are redundant.
+   */
+  | { readonly kind: 'paradigm' }
   /**
    * CR 702.56a (Replicate, D-129): "Replicate [cost]" means "As an additional cost to cast this spell, you may pay
    * [cost] any number of times" and "When you cast this spell, if a replicate cost was paid for it, copy it for each

@@ -496,7 +496,8 @@ export function checkCastFace(
       | 'offspring'
       | 'retrace'
       | 'rebound'
-      | 'cipher',
+      | 'cipher'
+      | 'paradigm',
   ) => abilities.some((a) => a.kind === 'keyword' && a.keyword.kind === kind);
   if (has('flashback') && !face.types.includes('instant') && !face.types.includes('sorcery')) {
     issue(out, `${path}.abilities`, 'flashback is on an instant or a sorcery (CR 702.34a)');
@@ -571,6 +572,10 @@ export function checkCastFace(
   // CR 702.99: "Cipher appears on some instants and sorceries".
   if (has('cipher') && !face.types.includes('instant') && !face.types.includes('sorcery')) {
     issue(out, `${path}.abilities`, 'cipher is on an instant or a sorcery (CR 702.99)');
+  }
+  // Paradigm "appears on some instants and sorceries" (CR number unchecked: the CR text was not available).
+  if (has('paradigm') && !face.types.includes('instant') && !face.types.includes('sorcery')) {
+    issue(out, `${path}.abilities`, 'paradigm is on an instant or a sorcery');
   }
   // D-129: "if a replicate cost was paid for it" needs a replicate ability to pay.
   const replicable = abilities.some((a) => a.kind === 'keyword' && a.keyword.kind === 'replicate');

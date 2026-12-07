@@ -44,6 +44,7 @@ import { faceDownBy } from './face-down';
 import { isAdventureSpell, isOmenSpell } from './layouts';
 import { faceOf, targetSpecsOf } from './legality';
 import { chosenEffect, modalOfObject } from './modes';
+import { paradigmCard, paradigms, paradigmTrigger } from './paradigm';
 import { runPayAmount } from './pay-amount';
 import type { ManualTap } from './pay-manual';
 import {
@@ -762,11 +763,17 @@ function finish(state: GameState, events: GameEvent[]): ResolveOutcome {
       permanent,
       elsewhere: adventure || exiled || timeCounters !== null || boughtBack || omen,
     });
+    // Paradigm: "Then exile this spell" instead of the graveyard, for a card that resolves and that no other effect or keyword sends elsewhere.
+    const paradigm = paradigms(faceOf(next, obj), obj, {
+      permanent,
+      elsewhere: adventure || exiled || timeCounters !== null || boughtBack || omen || rebound,
+    });
     // CR 702.99 (Cipher): after its other effects, the controller of the spell may choose a creature they control to encode the card on; the card is then exiled instead of
     // going to the graveyard. Asked once, with a creature to choose; a spell that another effect or keyword already places keeps that place.
     const cipherable = ciphers(faceOf(next, obj), obj, {
       permanent,
-      elsewhere: adventure || exiled || timeCounters !== null || boughtBack || omen || rebound,
+      elsewhere:
+        adventure || exiled || timeCounters !== null || boughtBack || omen || rebound || paradigm,
     });
     if (cipherable && res.cipherOn === undefined) {
       const legal = cipherCandidates(next, obj);
@@ -793,7 +800,7 @@ function finish(state: GameState, events: GameEvent[]): ResolveOutcome {
       object: res.object,
       to: permanent
         ? 'battlefield'
-        : adventure || exiled || timeCounters !== null || rebound || encodedOn !== null
+        : adventure || exiled || timeCounters !== null || rebound || paradigm || encodedOn !== null
           ? 'exile'
           : boughtBack
             ? 'hand'
@@ -907,6 +914,17 @@ function finish(state: GameState, events: GameEvent[]): ResolveOutcome {
             reboundTrigger(moved.newObject, controllerOf(state, obj)),
           ],
         };
+      }
+      // Paradigm, CR 603.7, 603.7d: the first time a spell with the keyword resolves for its controller (a card or a copy of it), they get the delayed ability of its card.
+      const paradigmOf = permanent ? null : paradigmCard(faceOf(state, obj), obj);
+      if (paradigmOf !== null) {
+        const made = paradigmTrigger(
+          next,
+          paradigmOf,
+          moved.newObject ?? res.object,
+          controllerOf(state, obj),
+        );
+        if (made !== null) next = { ...next, delayedTriggers: [...next.delayedTriggers, made] };
       }
       // CR 702.99 (Cipher): the card exiled as it resolved is encoded on the creature, which has the ability to copy it and cast the copy for as long as it stays on the battlefield.
       if (
