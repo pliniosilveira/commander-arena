@@ -1826,6 +1826,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'nonbasicLandType',
     // CR 122.1 (Wave Goodbye): "without a counter on it" (`ObjectFilter.noCounter`).
     'noCounter',
+    // CR 122.1 (Hadana's Climb): "three or more +1/+1 counters on it" (`ObjectFilter.countersAtLeast`).
+    'countersAtLeast',
     // Puca's Covenant: "another target permanent card ... from your graveyard" of a trigger about a creature that died (`ObjectFilter.notTriggerCard`).
     'notTriggerCard',
     'commander',
@@ -3447,6 +3449,8 @@ export const SELECTOR_KINDS = [
   'nonbasicLandType',
   /** "A creature without a counter on it" (CR 122.1): the engine's `ObjectFilter.noCounter`. */
   'noCounter',
+  /** "Three or more +1/+1 counters on it" (CR 122.1, Hadana's Climb): the engine's `ObjectFilter.countersAtLeast`. */
+  'countersAtLeast',
   /** "Another target permanent card" besides the card the creature that died became (CR 400.7, 603.10a, 109.1): the engine's `ObjectFilter.notTriggerCard`. */
   'notTriggerCard',
   /** "Target commander" (CR 903.3, D-145): the engine's `ObjectFilter.commander`. */

@@ -161,6 +161,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:hasCounter',
   'selector:nonbasicLandType',
   'selector:noCounter',
+  'selector:countersAtLeast',
   'selector:commander',
   'selector:enteredThisTurn',
   'selector:dealtDamageThisTurn',
@@ -382,6 +383,7 @@ function lowerFilterAt(
   if (filter.hasCounter !== undefined) parts.push('selector:hasCounter');
   if (filter.nonbasicLandType === true) parts.push('selector:nonbasicLandType');
   if (filter.noCounter !== undefined) parts.push('selector:noCounter');
+  if (filter.countersAtLeast !== undefined) parts.push('selector:countersAtLeast');
   if (filter.commander !== undefined) parts.push('selector:commander');
   if (filter.notCommander === true) parts.push('selector:notCommander');
   if (filter.isSelf === true) parts.push('selector:isSource');
@@ -823,6 +825,14 @@ function lowerFilterAt(
     ...(filter.hasCounter === undefined ? {} : { hasCounter: filter.hasCounter }),
     ...(filter.nonbasicLandType === true ? { nonbasicLandType: true as const } : {}),
     ...(filter.noCounter === undefined ? {} : { noCounter: filter.noCounter }),
+    ...(filter.countersAtLeast === undefined
+      ? {}
+      : {
+          countersAtLeast: {
+            counter: filter.countersAtLeast.counter,
+            count: filter.countersAtLeast.count,
+          },
+        }),
     ...(filter.commander === undefined ? {} : { commander: filter.commander }),
     ...(filter.notCommander === true ? { notCommander: true as const } : {}),
     ...(filter.isSelf === true ? { isSource: true as const } : {}),

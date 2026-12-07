@@ -1294,6 +1294,11 @@ export interface ObjectFilter {
    */
   readonly noCounter?: true | string;
   /**
+   * "Has three or more +1/+1 counters on it" (Hadana's Climb, CR 122.1): the object has at least `count` counters of the kind `counter` (a counter named as the engine writes it: "+1/+1", "stun",
+   * "page"; `count` a whole number from 1). Read from the object as it is, or as it last was when it has left (CR 113.7a), as `hasCounter` is.
+   */
+  readonly countersAtLeast?: { readonly counter: string; readonly count: number };
+  /**
    * "Modified creature", "enchant modified creature", "other modified creatures you control" (CR 700.9, D-416): the permanent has a counter on it, is
    * equipped (an Equipment is attached to it), or is enchanted by an Aura that its controller controls (an Aura an opponent controls is no modification).
    * Read where the filter is matched against the game with the permanent's attachments (`select.ts`: a target slot, an `each` selector, an enchant

@@ -453,6 +453,16 @@ export function checkFilter(
   ) {
     issue(out, `${path}.hasCounter`, 'hasCounter must be true or the name of a counter');
   }
+  // CR 122.1 (Hadana's Climb): "three or more +1/+1 counters on it" names the kind of counter and a count from 1.
+  if (f.countersAtLeast !== undefined) {
+    const c = f.countersAtLeast;
+    if (typeof c?.counter !== 'string' || c.counter === '') {
+      issue(out, `${path}.countersAtLeast.counter`, 'countersAtLeast names the kind of counter');
+    }
+    if (!Number.isSafeInteger(c?.count) || (c?.count ?? 0) < 1) {
+      issue(out, `${path}.countersAtLeast.count`, 'count must be a positive integer');
+    }
+  }
   if (f.nonbasicLandType !== undefined && f.nonbasicLandType !== true) {
     issue(out, `${path}.nonbasicLandType`, 'nonbasicLandType must be true');
   }

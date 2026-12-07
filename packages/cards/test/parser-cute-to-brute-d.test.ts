@@ -80,6 +80,54 @@ describe('Treasure Map', () => {
   });
 });
 
+describe("Hadana's Climb", () => {
+  const text =
+    'At the beginning of combat on your turn, put a +1/+1 counter on target creature you control. Then if that creature has three or more +1/+1 counters on it, transform ~.';
+
+  test('a counter on a target, then the transform only with three or more of them on it', () => {
+    expect(abilities(text, 'enchantment')).toMatchObject([
+      {
+        kind: 'triggered',
+        targets: [{ id: 't1' }],
+        effect: {
+          kind: 'sequence',
+          effects: [
+            { kind: 'addCounters', counter: '+1/+1', count: 1 },
+            {
+              kind: 'conditional',
+              condition: {
+                kind: 'objectMatches',
+                of: { kind: 'target', id: 't1' },
+                filter: { countersAtLeast: { counter: '+1/+1', count: 3 } },
+              },
+              effect: { kind: 'transform', objects: { kind: 'this' } },
+            },
+          ],
+        },
+      },
+    ]);
+  });
+
+  test('another count or kind is another reading; a bare number is not read', () => {
+    expect(
+      abilities(
+        text.replace('three or more +1/+1 counters', 'five or more charge counters'),
+        'enchantment',
+      ),
+    ).toMatchObject([
+      {
+        effect: {
+          effects: [
+            {},
+            { condition: { filter: { countersAtLeast: { counter: 'charge', count: 5 } } } },
+          ],
+        },
+      },
+    ]);
+    expect(dropped(text.replace('three or more', 'three'), 'enchantment')).toBeDefined();
+  });
+});
+
 describe('Guardian Project', () => {
   const text =
     "Whenever a nontoken creature you control enters, if it doesn't have the same name as another creature you control or a creature card in your graveyard, draw a card.";

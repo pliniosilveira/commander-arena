@@ -482,6 +482,8 @@ export interface IrFilter {
   readonly nonbasicLandType?: true;
   /** "without a counter on it", "without a +1/+1 counter on it" (CR 122.1; Wave Goodbye): the engine's `noCounter`, the same values as `hasCounter`. */
   readonly noCounter?: true | string;
+  /** "has three or more +1/+1 counters on it" (Hadana's Climb, CR 122.1): the engine's `ObjectFilter.countersAtLeast`. */
+  readonly countersAtLeast?: { readonly counter: string; readonly count: number };
   /**
    * "commander" (stage P32, D-147, CR 903.3): the object is a card a player designated as a commander, wherever it is; stage P33 (D-150):
    * `'yours'` is "your commander", a commander its owner designated and that owner is the player who controls the ability.

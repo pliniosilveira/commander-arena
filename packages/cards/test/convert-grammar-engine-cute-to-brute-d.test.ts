@@ -66,3 +66,43 @@ describe('Treasure Map // Treasure Cove: the third landmark counter transforms i
     g.expect.invariants();
   });
 });
+
+const CLIMB = real("Hadana's Climb // Winged Temple of Orazca");
+
+describe("Hadana's Climb // Winged Temple of Orazca: the third +1/+1 counter on the creature transforms it (CR 701.27, 122.1)", () => {
+  const board = (counters: Record<string, number>, extraSeats = 0) => {
+    let b = scenario({ seats: (2 + extraSeats) as 2 | 3 | 4 })
+      .define(CLIMB)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(CLIMB.name, { label: 'climb' })
+      .battlefield('Grizzly Bears', { counters, label: 'bears' });
+    for (let seat = 1; seat < 2 + extraSeats; seat++)
+      b = b.seat(seat as 1 | 2 | 3).library(...LIBRARY);
+    return b.at('precombatMain', { active: 0 }).build();
+  };
+
+  test('two counters and the new one: three, so it transforms', () => {
+    const g = board({ '+1/+1': 2 });
+    g.advanceTo('beginningOfCombat');
+    g.passAll();
+    expect(g.object('bears').counters['+1/+1']).toBe(3);
+    expect(g.object('climb').face).toBe(1);
+    g.expect.invariants();
+  });
+
+  test('no counter and the new one: one, so it stays the enchantment', () => {
+    const g = board({});
+    g.advanceTo('beginningOfCombat');
+    g.passAll();
+    expect(g.object('bears').counters['+1/+1']).toBe(1);
+    expect(g.object('climb').face).toBe(0);
+  });
+
+  test('it works with four seats too: only the creature of its controller is aimed at', () => {
+    const g = board({ '+1/+1': 2 }, 2);
+    g.advanceTo('beginningOfCombat');
+    g.passAll();
+    expect(g.object('climb').face).toBe(1);
+  });
+});
