@@ -10457,6 +10457,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           checkStateAmount(limit, `${path}.take.manaValueAtMost`, out, 'a mana value limit');
         }
       }
+      if (e.take?.totalManaValueAtMost !== undefined) {
+        // CR 202.3 (Smelting Vat): a total mana value read as the effect runs, with the cards put onto the battlefield and no fixed total.
+        if (e.take.to !== 'battlefield' || e.take.totalManaValue !== undefined) {
+          issue(
+            out,
+            `${path}.take.totalManaValueAtMost`,
+            'totalManaValueAtMost is for cards put onto the battlefield, and has no totalManaValue',
+          );
+        }
+        checkAmount(e.take.totalManaValueAtMost, `${path}.take.totalManaValueAtMost`, scope, out);
+      }
       if (e.take?.totalManaValue !== undefined) {
         // D-230: a whole number, with the cards put onto the battlefield.
         if (

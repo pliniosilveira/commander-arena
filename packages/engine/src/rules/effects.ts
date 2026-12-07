@@ -5095,6 +5095,15 @@ function runEffect(
             ...(effect.take.totalManaValue === undefined
               ? {}
               : { totalManaValue: effect.take.totalManaValue }),
+            // CR 202.3, 608.2h (Smelting Vat): "total mana value less than or equal to the sacrificed artifact's mana value", worked out as the effect runs.
+            ...(effect.take.totalManaValueAtMost === undefined
+              ? {}
+              : {
+                  totalManaValue: Math.max(
+                    0,
+                    amountOf(state, effect.take.totalManaValueAtMost, ctx, targets),
+                  ),
+                }),
             // D-324 (CR 701.20a): "Put two of them into your hand" does not reveal them.
             ...(effect.take.hidden === true ? { hidden: true as const } : {}),
             // CR 608.2c: "If you don't, put a card from among them into your hand."
