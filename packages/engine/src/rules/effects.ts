@@ -53,7 +53,7 @@ import { runBehold } from './behold';
 import { runBlight } from './blight-effect';
 import { runBolster } from './bolster';
 import { runBottomRevealed } from './bottom-revealed';
-import { copyCardsAndCast, makeCardCopy } from './card-copy';
+import { copyCardsAndCast } from './card-copy';
 import { changeTargetInstructions } from './change-source';
 import { runOpponentChoosesCard, startOpponentChoosesCard } from './choose-aside';
 import { runChooseEach } from './choose-each';
