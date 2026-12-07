@@ -1123,6 +1123,15 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Whenever you cast an instant or sorcery spell, flip a coin. If you lose the flip, ${e}.`,
   ),
+  // Squee's Revenge: after the flips of a chosen number.
+  'condition.you-win-all-the-flips': spell(
+    (e) =>
+      `Choose a number. Flip a coin that many times or until you lose a flip, whichever comes first. If ${e}, you gain 1 life.`,
+  ),
+  'effect.flip-coin-that-many-times-or-lose': spell((e) => `Choose a number. ${cap(e)}.`),
+  'effect.flip-that-many-coins': spell((e) => `Choose a number. ${cap(e)}.`),
+  'effect.extra-turn-per-heads': spell((e) => `Flip five coins. ${cap(e)}.`),
+  'effect.draw-two-per-flip': spell((e) => `Flip five coins. ${cap(e)}.`),
   'condition.you-win-the-flip': spell((e) => `Flip a coin. If ${e}, you gain 1 life.`),
   'condition.die-result': spell((e) => `Roll a twenty-sided die. If ${e}, you gain 1 life.`),
   'condition.die-result-range': spell((e) => `Roll a twenty-sided die. If ${e}, you gain 1 life.`),

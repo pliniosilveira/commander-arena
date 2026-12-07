@@ -6,7 +6,7 @@ import type { Condition } from '../ast/types';
 import { isPermanentType } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
 import { getObject, getSeat, objectsInZone, opponentsOf } from '../state/ops';
-import type { ChosenTarget, GameState, ThisWayCounts } from '../state/types';
+import type { ChosenTarget, CoinTally, GameState, ThisWayCounts } from '../state/types';
 import { resolutionCount } from './action-taken';
 import { amountOf, playerStatOf, statOf, thisWayCount } from './amounts';
 import { castInOwnMainPhase } from './cast-phase';
@@ -106,6 +106,8 @@ export interface ConditionContext {
   readonly clashWon?: boolean;
   /** Whether the controller won the latest coin flip of the resolution, for `coinFlipWon` (CR 705.2). Absent where none was flipped, which fails that condition closed. */
   readonly coinFlipWon?: boolean;
+  /** The coin flips of the resolution so far, for `coinFlipsAllWon` (CR 705.2). Absent where none was flipped, which fails that condition closed. */
+  readonly coinTally?: CoinTally;
   /** The tally of the latest vote of the resolution (CR 701.38a), for `voteMost` and `voteTied`: the votes for each option, an option nobody chose left out. Absent where no vote finished, which fails those conditions closed. */
   readonly votes?: Readonly<Record<string, number>>;
   /** What the earlier instructions of this resolution did, for `thisWayAtLeast` (D-210). */
@@ -843,6 +845,13 @@ export function evaluateCondition(
       const tally = Object.entries(ctx.votes ?? {});
       return tally.length > 0 && tally.every(([option]) => option === condition.option);
     }
+    case 'coinFlipsAllWon':
+      // CR 705.2 (Squee's Revenge): every flip of the resolution was won, and there was one.
+      return (
+        ctx.coinTally !== undefined &&
+        ctx.coinTally.made > 0 &&
+        ctx.coinTally.won === ctx.coinTally.made
+      );
     case 'coinFlipWon':
       // CR 705.2: the call of the coin flipped earlier in this resolution matched its result.
       return ctx.coinFlipWon === true;

@@ -4540,10 +4540,11 @@ function runEffect(
           : (resolvePlayers(next, effect.player, ctx, targets)[0] ?? res.controller);
       const flipped = flipCoinReplaced(next, flipper, effect.call ?? null);
       // CR 705.2 (Yusri, Ral Zarek): the tally of the flips of this resolution.
-      const before = res.coinTally ?? { made: 0, won: 0, heads: 0 };
+      const before = res.coinTally ?? { made: 0, won: 0, lost: 0, heads: 0 };
       const coinTally = {
         made: before.made + 1,
         won: before.won + (flipped.won ? 1 : 0),
+        lost: before.lost + (effect.call !== undefined && !flipped.won ? 1 : 0),
         heads: before.heads + (flipped.heads ? 1 : 0),
       };
       return {
@@ -4604,15 +4605,35 @@ function runEffect(
     case 'repeatWhile': {
       // CR 608.2c (Grist, the Hunger Tide): the effects, then the test as an instruction of its own (read after them, so `moved` is what the last of them moved); when it holds
       // `then` is done and this effect comes up again. The test is a `conditional`, so it ends the repeat when nothing was milled (the library ran out) or no card matches.
-      const again: Effect = {
-        kind: 'conditional',
-        condition: effect.condition,
-        effect: { kind: 'sequence', effects: [...(effect.beforeAgain ?? []), effect] },
-      };
+      // CR 705.2 (Yusri, Squee's Revenge): at most `limit` passes; the amount is read once, then carried down as a plain number.
+      let again: Effect | null;
+      if (effect.limit === undefined) {
+        again = {
+          kind: 'conditional',
+          condition: effect.condition ?? { kind: 'coinFlipWon' },
+          effect: { kind: 'sequence', effects: [...(effect.beforeAgain ?? []), effect] },
+        };
+      } else {
+        const passes = Math.floor(amountOf(state, effect.limit, ctx, targets));
+        if (passes <= 0) return done(state);
+        const rest: Effect = {
+          kind: 'sequence',
+          effects: [...(effect.beforeAgain ?? []), { ...effect, limit: passes - 1 }],
+        };
+        again =
+          passes <= 1
+            ? null
+            : effect.condition === undefined
+              ? rest
+              : { kind: 'conditional', condition: effect.condition, effect: rest };
+      }
       return done(
         state,
         [],
-        [...effect.effects, again].map((e) => ({ kind: 'effect' as const, effect: e })),
+        [...effect.effects, ...(again === null ? [] : [again])].map((e) => ({
+          kind: 'effect' as const,
+          effect: e,
+        })),
       );
     }
 
@@ -5716,6 +5737,7 @@ function runEffect(
         ...(res.dieResult === undefined ? {} : { dieResult: res.dieResult }),
         ...(res.clashWon === undefined ? {} : { clashWon: res.clashWon }),
         ...(res.coinFlipWon === undefined ? {} : { coinFlipWon: res.coinFlipWon }),
+        ...(res.coinTally === undefined ? {} : { coinTally: res.coinTally }),
       });
       const chosen = holds ? effect.effect : effect.else;
       return chosen === undefined

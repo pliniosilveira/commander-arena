@@ -142,6 +142,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 
 - Krark's Thumb (`coinFlipTwice`): the controller never chooses which flip to ignore; the engine keeps a won flip when any coin won. A flip that is better lost, or an ignore the player would rather choose, is not offered.
 - Karplusan Minotaur (`TargetSpec.chosenBy` opponent): in 3 or 4 seats the first opponent in turn order chooses the target, not each opponent in turn.
+- "Choose a number" with no bound (`chooseNumber`) offers 0 to 20 only; a larger number is not offered.
 - `randomSplit` (Sinister Waltz): if several cards are left over (fewer than all targets picked), they go to the library bottom in target order, not in the order their owner chooses (CR 401.4 unverified here).
 - "Put a counter on each of those Vampires" after tapping a chosen set reads only a regular plural creature type (not Elves or Merfolk); the words are refused for those, never guessed.
 - Narci, Fable Singer: a final chapter ability that resolves after its Saga left the battlefield does not trigger it (read as no longer a Saga you control; CR 714 unverified here).

@@ -73,6 +73,7 @@ import { CHOOSE_PER_OPPONENT_COPY_EFFECT_RULES } from './choose-per-opponent-cop
 import { CHOSEN_COLOR_MANA_EFFECT_RULES } from './chosen-color-mana';
 import { CLASH_DEFENDING_EFFECT_RULES } from './clash-defending';
 import { CLOAK_EFFECT_RULES } from './cloak';
+import { COIN_COUNT_EFFECT_RULES } from './coin-counts';
 import { COLORS_AMONG_MANA_EFFECT_RULES } from './colors-among-mana';
 import { COMBAT_RULE_EFFECT_RULES } from './combat-rules';
 import { CONTROL_EFFECT_RULES } from './control';
@@ -2164,6 +2165,7 @@ export const EFFECT_RULES = [
   ...CROSS_ZONE_EFFECT_RULES,
   // Stage P69 (D-271): rolling a die, "roll a four-sided die".
   ...ARDEN_EFFECT_RULES,
+  ...COIN_COUNT_EFFECT_RULES,
   // Revivify (CR 706.3): "return those cards ..." in a row of a results table.
   ...DICE_TABLE_EFFECT_RULES,
   ...CLASH_DEFENDING_EFFECT_RULES,

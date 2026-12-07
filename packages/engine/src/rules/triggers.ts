@@ -620,7 +620,9 @@ function occurrences(
     case 'winsCoinFlip':
       // CR 705.2 (Setzer): the player who flipped the coin and whose call matched the result.
       // "Whenever you lose a coin flip" (Karplusan Minotaur): the flip whose call did not match.
-      return event.kind === 'coinFlipped' && event.won !== null && event.won !== (trigger.lost === true)
+      return event.kind === 'coinFlipped' &&
+        event.won !== null &&
+        event.won !== (trigger.lost === true)
         ? [{ subject: null, seat: event.seat, player: event.seat }]
         : [];
     case 'winsClash':

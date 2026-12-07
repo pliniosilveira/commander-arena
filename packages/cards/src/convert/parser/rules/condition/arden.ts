@@ -139,13 +139,13 @@ export const CONDITION_YOU_WIN_CLASH = defineRule<IrCondition>({
     'an opponent wins',
     'you win a coin flip',
     'you win the flip',
+    'you win all the flips',
     'you win or lose',
   ],
   parse: (ctx, pos) => {
-    const r = spanned(pattern(/you win(?![\p{L}\p{N}])(?! the game)(?! the flip)(?! or )/iu))(
-      ctx,
-      pos,
-    );
+    const r = spanned(
+      pattern(/you win(?![\p{L}\p{N}])(?! the game)(?! the flip)(?! all the flips)(?! or )/iu),
+    )(ctx, pos);
     if (!r.ok) return r;
     return {
       ok: true,

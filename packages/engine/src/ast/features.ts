@@ -2009,6 +2009,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'clashWon',
     // CR 705.2: "If you win the flip" after "flip a coin".
     'coinFlipWon',
+    // CR 705.2: "If you win all the flips" (Squee's Revenge).
+    'coinFlipsAllWon',
     // CR 701.38a: "If time gets more votes", "if the vote is tied" after a vote.
     'voteMost',
     'voteTied',
@@ -2432,6 +2434,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'coinFlipsMade',
     'coinFlipsWon',
     'coinFlipsHeads',
+    'coinFlipsLost',
     'chosenNumber',
   ],
   // D-405: 'library' is "then shuffle and put that card on top".
@@ -3633,6 +3636,8 @@ export const CONDITION_KINDS = [
   'clashWon',
   /** "If you win the flip" after "flip a coin" (CR 705.2): the engine's `coinFlipWon`. */
   'coinFlipWon',
+  /** "If you win all the flips" (Squee's Revenge, CR 705.2): the engine's `coinFlipsAllWon`. */
+  'coinFlipsAllWon',
   /** "If time gets more votes" after a vote (CR 701.38a): the engine's `voteMost`. */
   'voteMost',
   /** "If the vote is tied" after a vote (CR 701.38a): the engine's `voteTied`. */
@@ -4126,6 +4131,7 @@ export const AMOUNT_KINDS = [
   'coinFlipsMade',
   'coinFlipsWon',
   'coinFlipsHeads',
+  'coinFlipsLost',
   'chosenNumber',
   'bound',
 ] as const;

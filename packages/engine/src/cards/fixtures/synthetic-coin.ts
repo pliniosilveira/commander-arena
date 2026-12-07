@@ -286,6 +286,105 @@ export const SYNTHETIC_COIN_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "When this creature enters, flip three coins. You gain 1 life for each coin that comes up heads. Take an extra turn after this one for each coin that comes up heads." (Ral Zarek)
+  singleFace({
+    name: 'SYNTHETIC Coin Counter',
+    manaCost: ['2', 'R'],
+    types: ['creature'],
+    subtypes: ['Human'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    power: 2,
+    toughness: 2,
+    oracleText:
+      'When this creature enters, flip three coins. You gain 1 life for each coin that comes up heads. Take an extra turn after this one for each coin that comes up heads.',
+    abilities: [
+      {
+        kind: 'triggered',
+        trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
+        effect: {
+          kind: 'sequence',
+          effects: [
+            { kind: 'repeatWhile', effects: [{ kind: 'coinFlip' }], limit: 3 },
+            { kind: 'gainLife', player: { kind: 'you' }, amount: { kind: 'coinFlipsHeads' } },
+            { kind: 'extraTurn', player: { kind: 'you' }, count: { kind: 'coinFlipsHeads' } },
+          ],
+        },
+      },
+    ],
+  }),
+  // "When this creature enters, choose a number between 1 and 5. Flip that many coins. For each flip you win, you gain 1 life. For each flip you lose, you lose 2 life." (Yusri)
+  singleFace({
+    name: 'SYNTHETIC Coin Numberer',
+    manaCost: ['2', 'R'],
+    types: ['creature'],
+    subtypes: ['Human'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    power: 2,
+    toughness: 2,
+    oracleText:
+      'When this creature enters, choose a number between 1 and 5. Flip that many coins. For each flip you win, you gain 1 life. For each flip you lose, you lose 2 life.',
+    abilities: [
+      {
+        kind: 'triggered',
+        trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
+        effect: {
+          kind: 'sequence',
+          effects: [
+            { kind: 'chooseNumber', min: 1, max: 5 },
+            { kind: 'repeatWhile', effects: [FLIP_A_COIN], limit: { kind: 'chosenNumber' } },
+            { kind: 'gainLife', player: { kind: 'you' }, amount: { kind: 'coinFlipsWon' } },
+            {
+              kind: 'loseLife',
+              player: { kind: 'you' },
+              amount: { kind: 'multiple', factor: 2, of: { kind: 'coinFlipsLost' } },
+            },
+          ],
+        },
+      },
+    ],
+  }),
+  // "When this creature enters, choose a number between 1 and 5. Flip a coin that many times or until you lose a flip, whichever comes first. If you win all the flips, draw two cards for each flip." (Squee's Revenge)
+  singleFace({
+    name: 'SYNTHETIC Coin Chain',
+    manaCost: ['2', 'R'],
+    types: ['creature'],
+    subtypes: ['Human'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    power: 2,
+    toughness: 2,
+    oracleText:
+      'When this creature enters, choose a number between 1 and 5. Flip a coin that many times or until you lose a flip, whichever comes first. If you win all the flips, draw two cards for each flip.',
+    abilities: [
+      {
+        kind: 'triggered',
+        trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
+        effect: {
+          kind: 'sequence',
+          effects: [
+            { kind: 'chooseNumber', min: 1, max: 5 },
+            {
+              kind: 'repeatWhile',
+              effects: [FLIP_A_COIN],
+              condition: { kind: 'coinFlipWon' },
+              limit: { kind: 'chosenNumber' },
+            },
+            {
+              kind: 'conditional',
+              condition: { kind: 'coinFlipWon' },
+              effect: {
+                kind: 'draw',
+                player: { kind: 'you' },
+                count: { kind: 'multiple', factor: 2, of: { kind: 'coinFlipsMade' } },
+              },
+            },
+          ],
+        },
+      },
+    ],
+  }),
   // "Cumulative upkeep—Flip a coin. / Whenever you win a coin flip, this creature deals 1 damage to any target. / Whenever you lose a coin flip, this creature deals 1 damage to any target of an opponent's choice."
   singleFace({
     name: 'SYNTHETIC Coin Minotaur',

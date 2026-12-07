@@ -76,6 +76,8 @@ export type Amount =
   | { readonly kind: 'coinFlipsMade' }
   | { readonly kind: 'coinFlipsWon' }
   | { readonly kind: 'coinFlipsHeads' }
+  /** The flips the controller lost (a call that did not match); a flip with no call is neither won nor lost. */
+  | { readonly kind: 'coinFlipsLost' }
   /** The number a `chooseNumber` effect earlier in the same resolution had its controller choose (Yusri, CR 608.2d, 107.1), 0 when none was. */
   | { readonly kind: 'chosenNumber' }
   /**
@@ -5584,8 +5586,15 @@ export type Effect =
   | {
       readonly kind: 'repeatWhile';
       readonly effects: readonly Effect[];
-      readonly condition: Condition;
+      /** The test that runs the process again; left out only with `limit` (the process then runs exactly `limit` times). */
+      readonly condition?: Condition;
       readonly beforeAgain?: readonly Effect[];
+      /**
+       * "Flip that many coins" (Yusri), "flip a coin that many times or until you lose a flip" (Squee's Revenge; CR 705.2, 608.2d): at most this many passes, the amount read as the
+       * first pass starts (an amount of 0 or less runs none). With `condition` the process stops earlier when the test fails. Only a process of coin flips, one
+       * `chooseOne` of `coinFlip` calls (the flip is made as the player calls it).
+       */
+      readonly limit?: Amount;
     }
   /**
    * "You get {E}{E}" (CR 107.14, 122.1, D-209): each player the selector names gets `amount` energy counters (a player's own counters, kept for the rest of the
@@ -9948,6 +9957,11 @@ export type Condition =
    * Only in a `conditional` after a coin flip of the same sequence (`validateCard` checks it); false if no coin was flipped.
    */
   | { readonly kind: 'coinFlipWon' }
+  /**
+   * "If you win all the flips" (Squee's Revenge, CR 705.2): the controller flipped at least one coin in this resolution and won every one of them. Only after a flip of the same sequence,
+   * as `coinFlipWon` is.
+   */
+  | { readonly kind: 'coinFlipsAllWon' }
   /**
    * "If time gets more votes" (CR 701.38a, Plea for Power): the option got more votes than each other option of the latest `vote` of this resolution (the tally of that vote,
    * `ResolutionContext.votes`). Only in a `conditional` after a `vote` of the same sequence that offers `option` (`validateCard` checks it); false if nobody voted for it.

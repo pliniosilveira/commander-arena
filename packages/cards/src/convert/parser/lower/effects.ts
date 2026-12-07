@@ -50,6 +50,7 @@ import { CHOSEN_COLOR_MANA_LOWERINGS } from './chosen-color-mana';
 import { CLASH_DEFENDING_LOWERINGS } from './clash-defending';
 import { amountArg, arg, type Effects, eachObject, failure, operand } from './clauses';
 import { CLOAK_LOWERINGS } from './cloak';
+import { COIN_COUNT_LOWERINGS } from './coin-counts';
 import { lowerCondition } from './conditions';
 import {
   BECOMES,
@@ -3735,6 +3736,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...PREVENT_REFLECT_LOWERINGS,
   ...QUANDRIX_D1_LOWERINGS,
   ...ARDEN_LOWERINGS,
+  ...COIN_COUNT_LOWERINGS,
   ...CLASH_DEFENDING_LOWERINGS,
   // Locke, Treasure Hunter (issue 97): "you may cast a spell from among those cards" after a mill.
   ...LOCKE_LOWERINGS,

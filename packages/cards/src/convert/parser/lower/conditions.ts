@@ -253,6 +253,13 @@ export function lowerCondition(
         ? ok({ kind: 'coinFlipWon' })
         : ok({ kind: 'not', term: { kind: 'coinFlipWon' } });
     }
+    case 'coinFlipsAllWon': {
+      // CR 705.2 (Squee's Revenge): every coin the text flipped before this condition was won.
+      const blocked = missingFeatures(['condition:coinFlipsAllWon']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.coinTallied !== true) return failure(c, []);
+      return ok({ kind: 'coinFlipsAllWon' });
+    }
     case 'clashWon': {
       // CR 701.30d: who won the clash the text made before this condition; a condition with no clash before it in the text is not one of the text.
       const blocked = missingFeatures(['condition:clashWon']);

@@ -486,6 +486,7 @@ export function amountOf(
   if (amount.kind === 'coinFlipsMade') return ctx.coinTally?.made ?? 0;
   if (amount.kind === 'coinFlipsWon') return ctx.coinTally?.won ?? 0;
   if (amount.kind === 'coinFlipsHeads') return ctx.coinTally?.heads ?? 0;
+  if (amount.kind === 'coinFlipsLost') return ctx.coinTally?.lost ?? 0;
   // CR 608.2d, 107.1 (Yusri): the number the controller chose earlier in this resolution.
   if (amount.kind === 'chosenNumber') return ctx.chosenNumber ?? 0;
   // CR 706.3 (Reckless Endeavor): "the other result" of the two dice rolled, the one the controller did not choose.

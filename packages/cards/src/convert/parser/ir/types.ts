@@ -1138,6 +1138,8 @@ export interface IrCondition extends IrNode {
     // `they`: "If they lose the flip" (Planar Chaos): the flip of another player ("that player flips a coin") the text made before it.
     | { readonly kind: 'coinFlipWon'; readonly they?: true }
     | { readonly kind: 'coinFlipLost'; readonly they?: true }
+    // "If you win all the flips" (Squee's Revenge, CR 705.2)
+    | { readonly kind: 'coinFlipsAllWon' }
     // "If X is 10 or more" (CR 107.3, 608.2c): the X announced for the spell, against a number
     // D-271 (CR 113.6b, 603.4): "~ is in your graveyard": the card itself, in its owner's graveyard
     | { readonly kind: 'thisInYourGraveyard' }

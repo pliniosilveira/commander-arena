@@ -150,6 +150,7 @@ export const EFFECT_FLIP_COIN = defineRule<Clauses>({
     'flip two coins',
     'flip a coin until you lose a flip',
     'flip a coin and draw a card',
+    'flip a coin that many times',
     'flip coins',
     'flips a coin',
     'each player flips a coin',
@@ -157,10 +158,9 @@ export const EFFECT_FLIP_COIN = defineRule<Clauses>({
     'flip a',
   ],
   parse: (ctx, pos) => {
-    const r = spanned(pattern(new RegExp(`flip a coin${BOUNDARY}(?! and\\b| until\\b)`, 'iu')))(
-      ctx,
-      pos,
-    );
+    const r = spanned(
+      pattern(new RegExp(`flip a coin${BOUNDARY}(?! and\\b| until\\b| that many\\b)`, 'iu')),
+    )(ctx, pos);
     if (!r.ok) return r;
     return {
       ok: true,

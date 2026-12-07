@@ -2986,6 +2986,13 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       if (!scope.xAllowed)
         issue(out, path, 'X is used but nothing in this ability or spell has an X');
       break;
+    case 'coinFlipsMade':
+    case 'coinFlipsWon':
+    case 'coinFlipsHeads':
+    case 'coinFlipsLost':
+    case 'chosenNumber':
+      // CR 705.2, 608.2d (Yusri, Squee's Revenge, Ral Zarek): read from the flips and the choice of this resolution, 0 where there were none.
+      break;
     case 'dieResult':
       // CR 706.2 (Galadriel group 3): "Scry X, where X is the result": the die rolled earlier in the same sequence (`scope.dieSides` is set after a `rollDie`).
       if (scope.dieSides === undefined) {
@@ -5498,6 +5505,7 @@ export function checkCondition(
         issue(out, `${path}.atLeast`, 'atLeast must be a positive integer');
       }
       break;
+    case 'coinFlipsAllWon':
     case 'coinFlipWon':
       // CR 705.2: who won a flip is read in the `conditional` after the flip (`checkEffectCondition`), nowhere else.
       issue(
@@ -7252,6 +7260,7 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
         issue(out, path, 'diedThisWay needs a destroy before it in the same sequence');
       }
       break;
+    case 'coinFlipsAllWon':
     case 'coinFlipWon':
       // CR 705.2: "If you win the flip": the coin flipped earlier in the same sequence.
       if (scope.flipped !== true) {
@@ -7835,6 +7844,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           ) {
             after = { ...after, flipped: true };
           }
+          // CR 705.2 (Squee's Revenge): after a bounded process of calls the last flip is the one "if you win the flip" reads.
+          if (child?.kind === 'repeatWhile' && child.limit !== undefined) {
+            after = { ...after, flipped: true };
+          }
           // CR 608.2c (Illusionist's Gambit): after a removal from combat, "them" can name the creatures removed.
           if (child?.kind === 'removeFromCombat') after = { ...after, removedAvailable: true };
           // D-194: after a vote, the amount `votesFor` can read the tally of its options.
@@ -8274,7 +8287,33 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         typeof last.effect.objects.count === 'number' &&
         last.effect.objects.count >= 1 &&
         e.effects.slice(0, -1).every((child) => REPEATABLE_BEFORE_OFFER.includes(child?.kind));
-      if (last?.kind !== 'mill' && !clashes && !exileOffer && !flipsUntilLose) {
+      // CR 705.2 (Yusri, Squee's Revenge): or a bounded process of coin flips, run at most `limit` times, stopping earlier when the flip is lost if the test says so.
+      const boundedFlips =
+        e.limit !== undefined &&
+        e.effects.length === 1 &&
+        // "Flip five coins" (Ral Zarek): a flip with no call, which is not won or lost.
+        ((last?.kind === 'coinFlip' && last.call === undefined && e.condition === undefined) ||
+          (last?.kind === 'chooseOne' &&
+            Array.isArray(last.options) &&
+            last.options.length > 0 &&
+            last.options.every(
+              (o: { readonly effect?: { readonly kind?: string } }) =>
+                o?.effect?.kind === 'coinFlip',
+            ) &&
+            (e.condition === undefined || e.condition.kind === 'coinFlipWon')));
+      if (e.limit !== undefined) {
+        checkAmount(e.limit, `${path}.limit`, scope, out);
+        if (!boundedFlips) {
+          issue(
+            out,
+            `${path}.limit`,
+            'a limit bounds a process of coin flips (a chooseOne of coinFlip)',
+          );
+        }
+      } else if (e.condition === undefined) {
+        issue(out, `${path}.condition`, 'a repeated process without a limit needs a test');
+      }
+      if (last?.kind !== 'mill' && !clashes && !exileOffer && !flipsUntilLose && !boundedFlips) {
         issue(
           out,
           `${path}.effects`,
@@ -8286,11 +8325,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         ...scope,
         movedAvailable: true,
         ...(clashes ? { clashed: true } : {}),
-        ...(flipsUntilLose ? { flipped: true } : {}),
+        ...(flipsUntilLose || boundedFlips ? { flipped: true } : {}),
         ...(exileOffer ? { mayAvailable: true } : {}),
       };
-      checkEffectCondition(e.condition, `${path}.condition`, after, out);
-      if (exileOffer) {
+      if (e.condition !== undefined) {
+        checkEffectCondition(e.condition, `${path}.condition`, after, out);
+      }
+      if (boundedFlips) {
+        // The bound and the test were checked above.
+      } else if (exileOffer) {
         if (e.condition?.kind !== 'didPrevious') {
           issue(
             out,

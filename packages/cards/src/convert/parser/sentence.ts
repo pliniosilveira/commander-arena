@@ -248,6 +248,8 @@ const LEAD_CONDITIONS = [
   'condition.you-win-clash',
   // CR 705.2: "If you win the flip, ..." / "If you lose the flip, ..." after "flip a coin".
   'condition.you-win-the-flip',
+  // CR 705.2 (Squee's Revenge): "If you win all the flips, ...".
+  'condition.you-win-all-the-flips',
   // CR 400.7 (Frenetic Sliver): "If ~ is on the battlefield, ...".
   'condition.self-on-battlefield',
   // Stage P52 (D-210): "If a creature card was discarded this way, ..." after a discard.

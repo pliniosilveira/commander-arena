@@ -67,7 +67,11 @@ export function flipCoinReplaced(
     const flipped = flipCoin(current, seat, call);
     current = flipped.state;
     // With no call the heads are the better result (Ral Zarek counts them).
-    if (kept === undefined || (flipped.won && !kept.won) || (call === null && flipped.heads && !kept.heads))
+    if (
+      kept === undefined ||
+      (flipped.won && !kept.won) ||
+      (call === null && flipped.heads && !kept.heads)
+    )
       kept = flipped;
   }
   if (kept === undefined) return flipCoin(state, seat, call);

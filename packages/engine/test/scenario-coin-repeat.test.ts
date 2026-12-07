@@ -87,7 +87,7 @@ describe('pay and repeat', () => {
       let rounds = 0;
       while (g.state.pending?.kind === 'confirmOptional' && rounds < 4) {
         g.act(0).accept();
-        if (g.state.pending?.kind === 'payMana') g.act(0).payAuto();
+        if ((g.state.pending?.kind as string) === 'payMana') g.act(0).payAuto();
         // Paid: a new call, with no new targets, and nothing destroyed yet.
         const call = g.state.pending;
         expect(call?.kind).toBe('chooseOption');

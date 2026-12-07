@@ -207,6 +207,10 @@ export interface LowerContext {
   flipped: boolean;
   /** True when the flip the text made was another player's ("that player flips a coin", CR 705.2): "If they lose the flip" reads it, and "you" does not. */
   flippedByOther: boolean;
+  /** True once the text chose a number ("Choose a number between 1 and 5.", CR 608.2d): "flip that many coins" reads it. */
+  numberChosen: boolean;
+  /** True once the text flipped coins that the tally counts (CR 705.2): "for each flip you win", "for each coin that comes up heads" read it. */
+  coinTallied: boolean;
   /**
    * The groups of "each" a text named so far, by the reference the binding pass gave them (D-517, CR 608.2c): "Tap all creatures target player controls. Those creatures don't
    * untap during that player's next untap step." reads "those creatures" as the same group, which the engine names by the selector again (the group is the same one as the
@@ -680,6 +684,8 @@ export function newContext(
     clashed: false,
     flipped: false,
     flippedByOther: false,
+    numberChosen: false,
+    coinTallied: false,
     eachMentions: new Map(),
     chosenObjectRefs: new Set(),
     staticCondition: false,
