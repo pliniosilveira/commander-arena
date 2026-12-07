@@ -27,9 +27,28 @@ const RULE = 'effect.flicker';
  */
 const RETURN_BACK = spanned(
   pattern(
-    /, then return (?:it|that card) to the battlefield( tapped)? under (its owner['’]s|your) control(?! at the beginning of the next end step)/i,
+    /, then return (it|that card|him|her) to the battlefield( tapped)?( transformed)? under (its owner['’]s|his owner['’]s|her owner['’]s|your) control(?! at the beginning of the next end step)/i,
   ),
 );
+
+/**
+ * CR 712.14a, 400.7j, 110.2 (rules text unchecked): "return him to the battlefield transformed under his owner's control" is read for the permanent a double-faced card is, back
+ * with its back face up; the pronoun and the owner word agree ("it ... its", "him ... his", "her ... her"), and only "transformed" lets "him" or "her" stand: any other return
+ * is as before ("it" or "that card", "its owner's" or "your", tapped or not).
+ */
+function returnBackReads(
+  pronoun: string,
+  tapped: boolean,
+  transformed: boolean,
+  whose: string,
+): boolean {
+  const p = pronoun.toLowerCase();
+  const w = whose.toLowerCase().replace(/[’]/g, "'");
+  if (!transformed)
+    return (p === 'it' || p === 'that card') && (w === "its owner's" || w === 'your');
+  if (tapped || p === 'that card') return false;
+  return w === (p === 'it' ? "its owner's" : p === 'him' ? "his owner's" : "her owner's");
+}
 
 export const EFFECT_FLICKER = defineRule<Clauses>({
   id: RULE,
@@ -51,6 +70,9 @@ export const EFFECT_FLICKER = defineRule<Clauses>({
     "exile target creature, then return it to the battlefield tapped under its owner's control",
     "exile ~, then return it to the battlefield tapped under its owner's control",
     "exile ~, then return it to the battlefield under its owner's control",
+    "exile ~, then return him to the battlefield transformed under his owner's control",
+    "exile ~, then return her to the battlefield transformed under her owner's control",
+    "exile ~, then return it to the battlefield transformed under its owner's control",
   ],
   rejects: [
     "exile target creature, then return it to the battlefield under its owner's control at the beginning of the next end step",
@@ -66,6 +88,11 @@ export const EFFECT_FLICKER = defineRule<Clauses>({
     "exile target creature, return it to the battlefield under its owner's control",
     "exile target card from a graveyard, then return it to the battlefield under its owner's control",
     'exile ~, then return it to your hand',
+    "exile ~, then return him to the battlefield under his owner's control",
+    "exile ~, then return her to the battlefield transformed under his owner's control",
+    'exile ~, then return it to the battlefield transformed under your control',
+    "exile ~, then return it to the battlefield tapped transformed under its owner's control",
+    "exile ~, then return him to the battlefield transformed under his owner's control at the beginning of the next end step",
     "exile ~ and target creature, then return them to the battlefield under their owners' control",
   ],
   parse: (ctx, pos) => {
@@ -85,11 +112,16 @@ export const EFFECT_FLICKER = defineRule<Clauses>({
     )(ctx, pos);
     if (!r.ok) return r;
     const [, objects, back] = r.value;
+    const [, pronoun = '', tappedWord, transformedWord, whose = ''] = back.value;
+    const tapped = tappedWord !== undefined;
+    const transformed = transformedWord !== undefined;
+    if (!returnBackReads(pronoun, tapped, transformed, whose)) return fail(ctx, pos);
     const to: IrZoneSpec = {
       kind: 'zoneSpec',
       zone: 'battlefield',
-      whose: /^your/i.test((back.value[2] ?? '').trim()) ? 'you' : 'owner',
-      ...(back.value[1] === undefined ? {} : { tapped: true }),
+      whose: /^your/i.test(whose.trim()) ? 'you' : 'owner',
+      ...(tapped ? { tapped: true } : {}),
+      ...(transformed ? { transformed: true } : {}),
       span: back.span,
       rule: RULE,
     };

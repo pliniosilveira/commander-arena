@@ -673,6 +673,11 @@ export const FLICKER: Lowering<IrClause, Effects> = {
     const to = arg(clause, 'to');
     if (what?.kind !== 'noun' || to?.kind !== 'zoneSpec') return failure(clause);
     if (to.zone !== 'battlefield' || to.whose === undefined) return failure(clause);
+    // CR 712.14a: "... then return him to the battlefield transformed under his owner's control": the permanent comes back with its back face up.
+    if (to.transformed === true) {
+      const blocked = missingFeatures(['ability:enterTransformed']);
+      if (blocked.length > 0) return failure(clause, blocked);
+    }
     // Hylda group 3 (Ojutai Exemplars): "Exile ~, then return it ...": the permanent with the ability, which must still be there to be exiled; a spell, or an ability whose
     // permanent is gone by now (a "dies" trigger), has nothing to flicker.
     if (what.det === 'self' && (ctx.owner === 'spell' || ctx.selfGone)) return failure(clause);
@@ -683,6 +688,7 @@ export const FLICKER: Lowering<IrClause, Effects> = {
       objects: { kind: 'moved' },
       to: 'battlefield',
       ...(to.tapped === true ? { tapped: true } : {}),
+      ...(to.transformed === true ? { transformed: true as const } : {}),
       controller: to.whose,
     };
     return {

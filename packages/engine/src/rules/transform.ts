@@ -10,7 +10,7 @@ import type { GameEvent } from '../state/events';
 import { allocateTimestamp, definitionOf, patchObject } from '../state/ops';
 import type { ChosenTarget, GameState, ResolutionContext } from '../state/types';
 import { hasDayNightKeyword } from './day-night';
-import { transformedFace } from './layouts';
+import { transformedFace, turnedOverPatch } from './layouts';
 import { resolveObjects, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
 
@@ -54,7 +54,11 @@ export function runTransform(
       continue;
     }
     const [stamp, stamped] = allocateTimestamp(next);
-    next = patchObject(stamped, id, { face, transformedAt: stamp });
+    next = patchObject(stamped, id, {
+      face,
+      transformedAt: stamp,
+      ...(obj.card === null ? {} : turnedOverPatch(definitionOf(next, obj.card), obj, face)),
+    });
     // CR 701.27e: "When this permanent transforms into ..." looks at this event.
     events.push({ kind: 'transformed', object: id });
     transformed += 1;

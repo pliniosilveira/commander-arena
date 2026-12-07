@@ -488,14 +488,13 @@ export function layoutSupportIssues(def: CardDefinition): AstIssue[] {
     });
   }
   if (def.layout === 'transform') {
-    // CR 306.5b, 310.4b: a planeswalker or battle gets its loyalty or defense counters as it
-    // enters, not as it transforms.
+    // CR 310.4b: a battle gets its defense counters as it enters, not as it transforms. A planeswalker back face is run: it gets its loyalty as it transforms
+    // (CR 306.5b, 712.18; `turnedOverPatch` in `rules/layouts.ts`) or enters transformed (CR 712.14a).
     def.faces.forEach((face, i) => {
-      if (i > 0 && (face.types.includes('planeswalker') || face.types.includes('battle'))) {
+      if (i > 0 && face.types.includes('battle')) {
         out.push({
           path: `faces[${i}].types`,
-          message:
-            'layout transform with a planeswalker or battle back face is not implemented by the engine yet',
+          message: 'layout transform with a battle back face is not implemented by the engine yet',
         });
       }
     });

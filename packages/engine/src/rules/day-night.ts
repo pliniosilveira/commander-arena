@@ -21,7 +21,7 @@ import { allocateTimestamp, definitionOf, patchObject } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { derive } from './derive';
 import { abilitiesHaveKeyword } from './keywords';
-import { transformedFace } from './layouts';
+import { transformedFace, turnedOverPatch } from './layouts';
 
 type DayNight = 'day' | 'night';
 type Outcome = { readonly state: GameState; readonly events: GameEvent[] };
@@ -112,7 +112,11 @@ export function settleDayNight(input: GameState): Outcome | null {
       const face = transformedFace(definitionOf(state, card), obj.face);
       if (face === null) continue;
       const [stamp, stamped] = allocateTimestamp(state);
-      state = patchObject(stamped, obj.id, { face, transformedAt: stamp });
+      state = patchObject(stamped, obj.id, {
+        face,
+        transformedAt: stamp,
+        ...turnedOverPatch(definitionOf(state, card), obj, face),
+      });
       events.push({ kind: 'transformed', object: obj.id }); // CR 701.27e
     }
   }
