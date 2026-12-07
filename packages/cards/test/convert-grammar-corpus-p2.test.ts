@@ -191,8 +191,8 @@ const ACTIVATED: readonly Line[] = [
   },
   {
     kind: 'creature',
-    text: '{T}: ~ gets +1/+1 until your next turn.',
-    expect: no('until your next turn.', 'effect.pump'),
+    text: '{T}: ~ gets +1/+1 until your next end step.',
+    expect: no('until your next end step.', 'effect.pump'),
     note: 'only "until end of turn" has an end the engine runs',
   },
   {

@@ -533,8 +533,8 @@ describe('diagnostics point at the clause that did not parse', () => {
       'effect.cant-be-regenerated',
     ],
     [
-      'Draw a card. Target creature gets +2/+2 until your next turn.',
-      'until your next turn.',
+      'Draw a card. Target creature gets +2/+2 until your next end step.',
+      'until your next end step.',
       'effect.pump',
     ],
     // Lorehold group 3 reads "discards their hand" (D-623); a graveyard is not a hand.
@@ -569,7 +569,7 @@ describe('diagnostics point at the clause that did not parse', () => {
   });
 
   test('the good line of an instant is kept, the bad one reported with its index', () => {
-    const parsed = spellFace('Draw a card.\nTarget creature gets +1/+1 until your next turn.');
+    const parsed = spellFace('Draw a card.\nTarget creature gets +1/+1 until your next end step.');
     expect(parsed.spell?.effect).toEqual({ kind: 'draw', player: { kind: 'you' }, count: 1 });
     expect(parsed.unparsed).toMatchObject([{ ability: 1 }]);
   });
@@ -585,7 +585,7 @@ describe('out of scope stays unparsed', () => {
     'Search your library for two basic land cards and put them onto the battlefield tapped.',
     // Lorehold group 3 reads "Target player discards their hand." (D-623); two hands are not one.
     'Target player discards their hands.',
-    'Target creature gets +3/+3 until your next turn.',
+    'Target creature gets +3/+3 until your next end step.',
     'The next time a source of your choice would deal damage to you this turn, prevent that damage.',
     '~ deals damage to target creature equal to its power.',
     'Destroy target creature. It can’t be regenerated this turn.',

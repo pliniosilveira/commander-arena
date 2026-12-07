@@ -550,7 +550,6 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - A planeswalker with X loyalty shows a loyalty of 0 in a hand and a library; the web does not draw "X" for it.
 - A planeswalker with X loyalty: the agents announce the greatest X they can pay; a smaller X that keeps mana for other spells is not planned.
 - Nissa, Steward of Elements: the agents do not plan to attack with the lands the −6 animates.
-- "They become 6/6 Elemental creatures. They're still lands." with no duration (the −7 of Nissa, Sage Animist) is not read.
 - "[Creature type]cycling {N}" is read; the supertype and card type forms of CR 702.29e ("Snow-covered landcycling", "artifact landcycling") are not.
 - "For each X and each Y" is read in a static +N/+N only: not in a spell ("Draw a card for each ... and each ..."), with three counts, or with a step other than +1/+1.
 - A graveyard ability may return other permanents to the hand as a cost; a sacrifice of another permanent, a discard or any other cost of an ability that works from the graveyard is refused.

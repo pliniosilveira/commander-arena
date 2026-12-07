@@ -33,7 +33,7 @@ const MORE_AFTER = /^(?:,| and\b| then\b|\.\s+if it['’]s\b)/iu;
 
 /** ". Otherwise, put that card into your hand": the second place of a card that is not of the kind (the two sentences are kept together by the segmenter). */
 const OTHERWISE_INTO_HAND = new RegExp(
-  `\\.\\s+otherwise, put that card into your hand${BOUNDARY}`,
+  `\\.\\s+otherwise, put (?:that card|it) into your hand${BOUNDARY}`,
   'iu',
 );
 
@@ -73,6 +73,8 @@ export const EFFECT_REVEAL_TOP_THEN = defineRule<Clauses>({
     "reveal the top card of your library. If it's a creature or land card, draw a card",
     // Issue 310 (Coiling Oracle, CR 608.2c): the card that is not of the kind goes into the hand.
     "reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put that card into your hand",
+    // Nissa, Sage Animist (CR 608.2c): the same card, said "it".
+    "reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put it into your hand",
     'reveal the top card of your library. If a land card is revealed this way, put it onto the battlefield tapped',
     'reveal the top card of your library. If a creature card is revealed this way, draw a card',
     'reveal the top card of your library. If a land card is revealed this way, put it onto the battlefield',
@@ -259,6 +261,8 @@ export const EFFECT_THEY_BECOME_CREATURES = defineRule<Clauses>({
   ],
   examples: [
     "they become 5/5 Elemental creatures with flying and haste until end of turn. They're still lands",
+    // Nissa, Sage Animist (CR 611.2a): no duration, so for as long as they stay on the battlefield.
+    "they become 6/6 Elemental creatures. They're still lands",
     "they become 4/4 Elemental creatures until end of turn. They're still lands",
     "They become 3/3 Elemental creatures with haste until end of turn. They're still lands",
     'they become 5/5 Elemental creatures with flying, trample, and haste until end of turn. They’re still lands',
@@ -270,6 +274,7 @@ export const EFFECT_THEY_BECOME_CREATURES = defineRule<Clauses>({
     "they become Elemental creatures with flying and haste until end of turn. They're still lands",
     "they become 5/5 creatures with flying and haste until end of turn. They're still lands",
     "they become 5/5 Elemental creatures with flying and haste. They're still lands",
+    "they become 6/6 Elemental creatures. They're lands",
     "it becomes a 5/5 Elemental creature with flying and haste until end of turn. It's still a land",
     "they become 5/5 blue Elemental creatures with flying and haste until end of turn. They're still lands",
     "they become 5/5 Elemental creatures with flying and sparkle until end of turn. They're still lands",
@@ -285,13 +290,16 @@ export const EFFECT_THEY_BECOME_CREATURES = defineRule<Clauses>({
       spanned(CREATURE_TYPE_LIST),
       literal(' creatures'),
       optional(spanned(sequence(literal(' with '), KEYWORD_WORDS)), null),
-      literal(' '),
-      family<IrDuration>('duration'),
+      optional(sequence(literal(' '), family<IrDuration>('duration')), null),
       pattern(new RegExp(`\\. they['’]re still (?:${STILL_TYPES})${BOUNDARY}`, 'iu')),
     )(ctx, pos);
     if (!r.ok) return r;
     if (MORE_AFTER.test(ctx.text.slice(r.pos))) return fail(ctx, pos);
-    const [, pt, types, , keywords, , duration] = r.value;
+    const [, pt, types, , keywords, lasting] = r.value;
+    // CR 611.2a (Nissa, Sage Animist): with no duration the change lasts for as long as the permanents stay, which only the types and the base power and toughness do here; a keyword
+    // with no duration is not read.
+    if (lasting === null && keywords !== null) return fail(ctx, pos);
+    const duration = lasting === null ? undefined : lasting[1];
     // The permanents the text names are the ones the sentence before it did (the binding pass reads the plural "they").
     const subject: IrNoun = {
       kind: 'noun',
@@ -322,7 +330,7 @@ export const EFFECT_THEY_BECOME_CREATURES = defineRule<Clauses>({
     const clauses: IrClause[] = [
       {
         ...makeClause(id, 'becomes', { objects: subject, types: typeList, basePt }, types.span),
-        duration,
+        ...(duration === undefined ? {} : { duration }),
         ...(keywords === null ? {} : { connector: 'and' as const }),
       },
     ];
@@ -333,7 +341,7 @@ export const EFFECT_THEY_BECOME_CREATURES = defineRule<Clauses>({
         const clause = makeClause(id, 'grantKeyword', { objects: subject, keyword }, keywords.span);
         clauses.push({
           ...clause,
-          duration,
+          ...(duration === undefined ? {} : { duration }),
           ...(i < words.length - 1 ? { connector: 'and' as const } : {}),
         });
       });
