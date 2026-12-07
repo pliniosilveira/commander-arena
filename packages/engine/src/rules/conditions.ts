@@ -843,6 +843,21 @@ export function evaluateCondition(
           state.turnLog.attackedWith.filter((a) => a.seat === ctx.controller).map((a) => a.object),
         ).size >= condition.atLeast
       );
+    case 'thisAndOthersAttackedThisCombat': {
+      // CR 508.1, 506.1 (Kytheon; unchecked): the source and at least `others` more creatures are among the attackers declared in this combat.
+      const attackers = state.combat?.attackers ?? [];
+      return (
+        ctx.source !== null &&
+        attackers.some((a) => a.object === ctx.source) &&
+        attackers.filter((a) => a.object !== ctx.source).length >= condition.others
+      );
+    }
+    case 'thisDealtDamageThisTurn':
+      // CR 120.3 (Chandra, Fire of Kaladesh; unchecked): the damage the source itself has dealt this turn, from the turn log.
+      return (
+        ctx.source !== null &&
+        (state.turnLog.damageBySource?.[ctx.source] ?? 0) >= condition.atLeast
+      );
     case 'thisAttackedThisTurn':
       // CR 702.142a (Boast): the source itself was declared as an attacker this turn (any combat phase).
       return ctx.source !== null && state.turnLog.attacked.includes(ctx.source);

@@ -212,10 +212,49 @@ export const NOUN_EACH_PLAYER_SACRIFICED = defineRule<IrNoun>({
   ),
 });
 
+/**
+ * `noun.each-player-dealt-damage`: "each player dealt damage this way" (Chandra, Fire of Kaladesh; CR 120.3, 101.4, 608.2c, unchecked): the players the damage of the instruction
+ * before it was really dealt to, in turn order. The engine's `PlayerSelector` `damagedThisWay`. Not read: "each opponent dealt damage this way", another verb, "this way" missing, a
+ * single player.
+ */
+export const NOUN_EACH_PLAYER_DEALT_DAMAGE = defineRule<IrNoun>({
+  id: 'noun.each-player-dealt-damage',
+  family: 'noun',
+  leading: ['each'],
+  cites: [
+    'CR 120.3 (Damage)',
+    'CR 101.4 (Handling Simultaneous Decisions)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
+  examples: ['each player dealt damage this way', 'Each player dealt damage this way'],
+  rejects: [
+    'each opponent dealt damage this way',
+    'each player dealt damage',
+    'each player dealt combat damage this way',
+    'each player who was dealt damage this way',
+    'each players dealt damage this way',
+    'a player dealt damage this way',
+    'each player dealt damage this turn',
+  ],
+  parse: node<string, IrNoun>(
+    'noun.each-player-dealt-damage',
+    map(literal('each player dealt damage this way'), (raw) => raw),
+    (raw) => ({
+      kind: 'noun',
+      det: 'damagedThisWay',
+      filter: { raw },
+      upTo: false,
+      plural: true,
+      other: false,
+    }),
+  ),
+});
+
 export const VRASKA_NOUN_RULES = [NOUN_TARGET_TRIGGERED_ABILITY_OR_SPELL];
 
 /** Before `noun.player`, which would read "each player" and stop there. */
 export const VRASKA_EARLY_NOUN_RULES = [
+  NOUN_EACH_PLAYER_DEALT_DAMAGE,
   NOUN_EACH_PLAYER_DISCARDED,
   NOUN_EACH_PLAYER_DISCARDED_HAND,
   NOUN_EACH_PLAYER_CANT_SACRIFICE,

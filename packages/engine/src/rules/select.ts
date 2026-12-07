@@ -1513,6 +1513,12 @@ export function resolvePlayers(
       return ctx.declinedPlayer === undefined || getSeat(state, ctx.declinedPlayer).hasLost
         ? []
         : [ctx.declinedPlayer];
+    case 'damagedThisWay':
+      // CR 120.3, 608.2c, 101.4 (Chandra, Fire of Kaladesh): "each player dealt damage this way": the players the `dealDamage` effects of this resolution dealt damage to.
+      return apnapOrder(
+        state,
+        (ctx.thisWay?.damagedPlayers ?? []).filter((seat) => !getSeat(state, seat).hasLost),
+      );
     case 'discardedThisWay': {
       // D-210: "each player who discarded a card this way": the players of the `discard` effects of this resolution that discarded, in the order of CR 101.4.
       // CR 701.9a (Snort): with `hand`, the players whose discard of their hand ran, an empty hand included; `of` narrows them to every player or every opponent.
@@ -1728,6 +1734,7 @@ export function isPlayerSelector(sel: ObjectSelector | PlayerSelector): sel is P
     sel.kind === 'enteredChosenPlayer' ||
     sel.kind === 'triggerPlayer' ||
     sel.kind === 'discardedThisWay' ||
+    sel.kind === 'damagedThisWay' ||
     sel.kind === 'couldntSacrificeThisWay' ||
     sel.kind === 'sacrificedThisWay' ||
     sel.kind === 'actedThisWay' ||

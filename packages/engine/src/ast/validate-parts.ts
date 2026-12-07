@@ -2280,6 +2280,7 @@ export function selectsSeveralPlayers(sel: PlayerSelector | undefined): boolean 
     case 'lifeBelowHalfStarting':
     case 'combatDamagedThisTurn':
     case 'discardedThisWay':
+    case 'damagedThisWay':
     case 'actedThisWay':
     case 'sacrificedThisWay':
     case 'putCountersThisWay':
@@ -2470,6 +2471,16 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
         }
       }
       break;
+    case 'damagedThisWay':
+      // CR 120.3, 608.2c (Chandra, Fire of Kaladesh): "each player dealt damage this way": a damage effect before it in the same sequence.
+      if (!(scope.thisWay ?? []).includes('damageDealt')) {
+        issue(
+          out,
+          path,
+          "'damagedThisWay' needs a dealDamage effect before it in the same sequence",
+        );
+      }
+      break;
     case 'discardedThisWay':
       // D-210: "each player who discarded a card this way": a discard before it in the same sequence.
       if (!(scope.thisWay ?? []).includes('discarded')) {
@@ -2658,6 +2669,7 @@ export const PLAYER_ONLY = [
   'lifeBelowHalfStarting',
   'combatDamagedThisTurn',
   'discardedThisWay',
+  'damagedThisWay',
   'actedThisWay',
   'putCountersThisWay',
   'eachPlayerWithoutVotes',
@@ -5590,6 +5602,18 @@ export function checkCondition(
         path,
         `${c.kind} reads the die rolled earlier in the same resolution: it is only valid in a conditional effect after a rollDie of the same sequence`,
       );
+      break;
+    case 'thisDealtDamageThisTurn':
+      // CR 120.3 (Chandra, Fire of Kaladesh): the damage the permanent the ability belongs to has dealt this turn.
+      if (!isCount(c.atLeast) || c.atLeast < 1) {
+        issue(out, `${path}.atLeast`, 'atLeast must be a positive integer');
+      }
+      break;
+    case 'thisAndOthersAttackedThisCombat':
+      // CR 508.1 (Kytheon): the permanent the ability belongs to and `others` more of the combat's attackers.
+      if (!isCount(c.others) || c.others < 1) {
+        issue(out, `${path}.others`, 'others must be a positive integer');
+      }
       break;
     case 'thisAttackedThisTurn':
       // CR 702.142a (Boast): no parameters; the permanent the ability belongs to.
@@ -8551,6 +8575,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           `${path}.duration`,
           "this player effect lasts until end of turn or until the controller's next turn",
         );
+      }
+      break;
+    case 'requireObjectsAttackSource':
+      // CR 508.1d: each creature named attacks the permanent with the ability during its controller's next turn.
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      if (e.duration !== 'untilEndOfTheirNextTurn') {
+        issue(out, `${path}.duration`, "this lasts through the end of its controller's next turn");
       }
       break;
     case 'requireAttackSource':

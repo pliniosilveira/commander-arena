@@ -361,6 +361,14 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.pay-energy': permanent((e) => `${e}: Draw a card.`),
   'cost.pay-x-energy': permanent((e) => `{T}, ${e}: Draw X cards.`),
   'cost.energy': spell((e) => `Draw a card. Then discard a card at random unless you pay ${e}.`),
+  // Kytheon, Hero of Akros (CR 508.1, 603.4): the creature and others attacked this combat, as an intervening "if".
+  'condition.self-and-others-attacked-this-combat': permanent(
+    (e) => `At end of combat, if ${e}, you gain 1 life.`,
+  ),
+  // Chandra, Fire of Kaladesh (CR 120.3, 603.4): the damage the permanent dealt this turn, as an intervening "if".
+  'condition.self-has-dealt-damage-this-turn': permanent(
+    (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
+  ),
   'condition.control-commander': permanent(
     (e) => `If ${e}, you may cast ~ without paying its mana cost.`,
   ),
@@ -1658,6 +1666,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.opponent-attacks-draws-casts': whenever,
   'trigger.opponent-attacks-you': whenever,
   'trigger.opponent-attacks-you-or-planeswalkers': whenever,
+  'trigger.opponent-attacks-planeswalkers': whenever,
   'trigger.you-attack-initiative-holder': whenever,
   'trigger.you-complete-dungeon': whenever,
   'trigger.you-expend': whenever,
@@ -1859,6 +1868,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.discarded-this-way': permanent(
     (e) =>
       `At the beginning of your end step, each player may discard a card. If ${e}, you gain 1 life.`,
+  ),
+  // Chandra, Fire of Kaladesh (CR 120.3): the players the damage before it was dealt to, as the subject of the next sentence.
+  'noun.each-player-dealt-damage': permanent(
+    (e) => `When ~ enters, ~ deals 1 damage to each opponent. ${cap(e)} draws a card.`,
   ),
   'noun.each-player-discarded': permanent(
     (e) =>

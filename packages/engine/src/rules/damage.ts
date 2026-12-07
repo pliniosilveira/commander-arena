@@ -308,6 +308,18 @@ export function dealDamageAsking(
     { kind: 'damageDealt', source, to, amount, combat, ...(excess > 0 ? { excess } : {}) },
   ];
 
+  // CR 120.3, 608.2c (Chandra, Fire of Kaladesh): "if ~ has dealt 3 or more damage this turn": the total this source has dealt this turn, after prevention.
+  state = {
+    ...state,
+    turnLog: {
+      ...state.turnLog,
+      damageBySource: {
+        ...state.turnLog.damageBySource,
+        [source]: (state.turnLog.damageBySource?.[source] ?? 0) + amount,
+      },
+    },
+  };
+
   if (to.kind === 'player') {
     // D-139: "whose controller was dealt combat damage by this creature this turn".
     if (combat) {

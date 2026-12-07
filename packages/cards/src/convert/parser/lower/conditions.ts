@@ -241,6 +241,20 @@ export function lowerCondition(
         ? failure(c, blocked)
         : ok({ kind: 'attackedWithCreaturesThisTurn', atLeast: test.atLeast });
     }
+    case 'thisAndOthersAttackedThisCombat': {
+      // CR 508.1 (Kytheon): the source and `others` more creatures among the attackers of the combat that is happening.
+      const blocked = missingFeatures(['condition:thisAndOthersAttackedThisCombat']);
+      return blocked.length > 0
+        ? failure(c, blocked)
+        : ok({ kind: 'thisAndOthersAttackedThisCombat', others: test.others });
+    }
+    case 'thisDealtDamageThisTurn': {
+      // CR 120.3 (Chandra, Fire of Kaladesh): the damage the source itself has dealt this turn, from the turn log.
+      const blocked = missingFeatures(['condition:thisDealtDamageThisTurn']);
+      return blocked.length > 0
+        ? failure(c, blocked)
+        : ok({ kind: 'thisDealtDamageThisTurn', atLeast: test.atLeast });
+    }
     case 'clashWon': {
       // CR 701.30d: who won the clash the text made before this condition; a condition with no clash before it in the text is not one of the text.
       const blocked = missingFeatures(['condition:clashWon']);
@@ -1458,6 +1472,8 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:sacrificedThisTurn',
   'condition:spellsCastLastTurn',
   'condition:attackedWithCreaturesThisTurn',
+  'condition:thisAndOthersAttackedThisCombat',
+  'condition:thisDealtDamageThisTurn',
   'condition:dieResult',
   'condition:dieResultAbove',
   'condition:thisInYourGraveyard',

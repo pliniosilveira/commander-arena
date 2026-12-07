@@ -531,6 +531,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackRandomOpponent',
     // "During target opponent's next turn, creatures that player controls attack this planeswalker if able" (CR 508.1d).
     'requireAttackSource',
+    // Gideon, Battle-Forged: "Up to one target creature an opponent controls attacks ~ during its controller's next turn if able" (CR 508.1d).
+    'requireObjectsAttackSource',
     // "Until your next turn, creatures can't attack you." (CR 508.1a, 611.2a, Chronomantic Escape).
     'creaturesCantAttackYou',
     'attackOnlyNearestOpponent',
@@ -1814,6 +1816,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'giftRecipient',
     // D-210: "each player who discarded a card this way" (`PlayerSelector` `discardedThisWay`).
     'discardedThisWay',
+    // Chandra, Fire of Kaladesh: "each player dealt damage this way" (`PlayerSelector` `damagedThisWay`).
+    'damagedThisWay',
     // Scythe Specter (CR 202.3, 608.2c): "each player who discarded a card with the greatest mana value among cards discarded this way" (`PlayerSelector` `discardedThisWay` with `greatest`).
     'discardedThisWayGreatest',
     // CR 701.21a (Plaguecrafter): "each player who can't" (`PlayerSelector` `couldntSacrificeThisWay`) and `discard.together`.
@@ -2049,6 +2053,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'loyaltyAbilityActivatedThisTurn',
     // CR 702.142a: "Boast" ("Activate only if this creature attacked this turn").
     'thisAttackedThisTurn',
+    // Chandra, Fire of Kaladesh: "If ~ has dealt 3 or more damage this turn".
+    'thisDealtDamageThisTurn',
+    // Kytheon: "if ~ and at least two other creatures attacked this combat".
+    'thisAndOthersAttackedThisCombat',
     // D-271: "if the result is 1" (after a die roll), "if this card is in your graveyard".
     'dieResult',
     // Sword of Hours (CR 706.2): "if the result is greater than the damage dealt".
@@ -3460,6 +3468,8 @@ export const SELECTOR_KINDS = [
   'giftRecipient',
   /** "Each player who discarded a card this way" (CR 701.9, D-210): the engine's `PlayerSelector` `discardedThisWay`. */
   'discardedThisWay',
+  /** "Each player dealt damage this way" (Chandra, Fire of Kaladesh, CR 120.3, 608.2c): the engine's `PlayerSelector` `damagedThisWay`. */
+  'damagedThisWay',
   /** "Each player who discarded a card with the greatest mana value among cards discarded this way" (Scythe Specter, CR 202.3): the engine's `PlayerSelector` `discardedThisWay` with `greatest`. */
   'discardedThisWayGreatest',
   /** "Each player who can't" after a sacrifice (CR 701.21a, Plaguecrafter): the engine's `PlayerSelector` `couldntSacrificeThisWay`. */
@@ -3712,6 +3722,10 @@ export const CONDITION_KINDS = [
   'loyaltyAbilityActivatedThisTurn',
   /** "Boast —" (CR 702.142a): "Activate only if this creature attacked this turn", the engine's `thisAttackedThisTurn`. */
   'thisAttackedThisTurn',
+  /** "If ~ has dealt 3 or more damage this turn" (Chandra, Fire of Kaladesh, CR 120.3): the engine's `thisDealtDamageThisTurn`. */
+  'thisDealtDamageThisTurn',
+  /** "If ~ and at least two other creatures attacked this combat" (Kytheon, CR 508.1, 603.4): the engine's `thisAndOthersAttackedThisCombat`. */
+  'thisAndOthersAttackedThisCombat',
   /** "If the result is 1" after a die roll (CR 706.2, D-271): the engine's `dieResult`. */
   'dieResult',
   /** "If the result is greater than the damage dealt" (Sword of Hours, CR 706.2): the engine's `dieResultAbove`. */
@@ -4549,6 +4563,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   requireAttack: true,
   attackRandomOpponent: true,
   requireAttackSource: true,
+  requireObjectsAttackSource: true,
   creaturesCantAttackYou: true,
   attackOnlyNearestOpponent: true,
   restrictGroup: true,

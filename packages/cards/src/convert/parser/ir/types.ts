@@ -149,6 +149,7 @@ export interface IrNoun extends IrNode {
     | 'sacrificed' // "the sacrificed creature": what the cost of the ability sacrificed (stage P29, D-133)
     | 'attackedBy' // "the player or planeswalker it's attacking" (stage P31, D-140): what the creature `of` attacks
     | 'linkedExile' // "the exiled card" (stage P32, D-147, CR 607.2a): what the linked ability of this permanent exiled
+    | 'damagedThisWay' // "each player dealt damage this way" (Chandra, Fire of Kaladesh, CR 120.3): the players the damage before it was dealt to
     | 'discardedThisWay' // "each player who discarded a card this way" (stage P52, D-210): the players of the discard before it
     | 'sacrificedThisWay' // "each player who sacrificed a creature this way" (CR 701.21a): the players the sacrifice before it took a permanent from
     | 'couldntSacrificeThisWay' // "each player who can't" after a sacrifice (CR 701.21a): the players the sacrifice before it found nothing for
@@ -1149,6 +1150,10 @@ export interface IrCondition extends IrNode {
       }
     // Issue 279 (CR 508.1): "you attacked with three or more creatures this turn"
     | { readonly kind: 'attackedWithCreaturesThisTurn'; readonly atLeast: number }
+    // Kytheon (CR 508.1): "~ and at least two other creatures attacked this combat"
+    | { readonly kind: 'thisAndOthersAttackedThisCombat'; readonly others: number }
+    // Chandra, Fire of Kaladesh (CR 120.3): "~ has dealt 3 or more damage this turn"
+    | { readonly kind: 'thisDealtDamageThisTurn'; readonly atLeast: number }
     // D-271 (CR 706.2, 706.3a): "the result is 1", "the result is 4 or more": the die the roll before it in the same text rolled
     | { readonly kind: 'dieResult'; readonly compare: IrComparison }
     // CR 706.2 (Sword of Hours): "the result is greater than the damage dealt": the die the roll before it rolled, against an amount
@@ -2231,6 +2236,8 @@ export interface IrTrigger extends IrNode {
   readonly attackedYou?: true;
   /** 'attackBatch' "Whenever an opponent attacks you and/or one or more planeswalkers you control" (Cunning Rhetoric, CR 508.1b, 508.6): the controller of the ability or a planeswalker they control was declared as attacked. */
   readonly attackedYouOrPlaneswalkers?: true;
+  /** 'attackBatch' "Whenever an opponent attacks one or more planeswalkers you control" (Mila, Crafty Companion, CR 508.1b, 508.6, unchecked): a planeswalker of the controller was declared as attacked. */
+  readonly attackedPlaneswalkers?: true;
   /** 'attackBatch' "Whenever you attack the player who has the initiative" (Loot Dispute, CR 726.1, 508.1b): the player who has the initiative was declared as attacked as a player. */
   readonly attackedInitiativeHolder?: true;
   /** 'attackBatch' "Whenever an opponent attacks another one of your opponents" (Karazikar, CR 508.1b, 508.6): an opponent of the controller other than the attacker was declared as attacked as a player. */

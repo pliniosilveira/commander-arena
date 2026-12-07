@@ -50,6 +50,7 @@ export const PLAYER_ONLY_KINDS: readonly string[] = [
   'triggerDamagedPlayers',
   'triggerSourceControllers',
   'discardedThisWay',
+  'damagedThisWay',
   'couldntSacrificeThisWay',
   'sacrificedThisWay',
   'actedThisWay',

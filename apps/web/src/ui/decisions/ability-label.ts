@@ -620,6 +620,8 @@ function recipientText(
         ? `each ${group} who discarded their hand this way`
         : `each ${group} who discarded a card this way`;
     }
+    case 'damagedThisWay':
+      return 'each player dealt damage this way';
     case 'couldntSacrificeThisWay':
       return "each player who can't";
     case 'sacrificedThisWay':
@@ -861,6 +863,7 @@ function payerWords(player: PlayerSelector): { readonly who: string; readonly th
       return { who: 'the player who declined', third: true };
     case 'giftRecipient':
       return { who: 'the chosen player', third: true };
+    case 'damagedThisWay':
     case 'discardedThisWay':
     case 'couldntSacrificeThisWay':
     case 'sacrificedThisWay':

@@ -130,10 +130,24 @@ export function runDealDamage(
   }
   // Issue 159: "you gain life equal to the damage dealt this way" reads the damage that was dealt, after prevention (CR 615.6).
   const dealt = events.reduce((n, e) => (e.kind === 'damageDealt' ? n + e.amount : n), 0);
+  // CR 120.3, 608.2c (Chandra, Fire of Kaladesh): "each player dealt damage this way": the players the damage was really dealt to, after prevention.
+  const damagedPlayers = [
+    ...new Set(
+      events.flatMap((e) =>
+        e.kind === 'damageDealt' && e.to.kind === 'player' && e.amount > 0 ? [e.to.seat] : [],
+      ),
+    ),
+  ];
   return {
     ...done(next, events),
     ...(dealt > 0
-      ? { thisWay: { damageDealt: dealt, ...(excess > 0 ? { excessDamageDealt: excess } : {}) } }
+      ? {
+          thisWay: {
+            damageDealt: dealt,
+            ...(excess > 0 ? { excessDamageDealt: excess } : {}),
+            ...(damagedPlayers.length > 0 ? { damagedPlayers } : {}),
+          },
+        }
       : {}),
   };
 }

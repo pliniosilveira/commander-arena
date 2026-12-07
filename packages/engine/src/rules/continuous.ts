@@ -654,6 +654,41 @@ export function runRequireAttackSource(
 }
 
 /**
+ * "Up to one target creature an opponent controls attacks ~ during its controller's next turn if able" (CR 508.1d, 611.2a, 611.2c): for each creature the effect names, one continuous
+ * effect on that creature that ends with the cleanup step of its controller's next turn (`turnEnd`, the one after this moment: a turn of theirs that has begun already is not counted),
+ * so it covers the whole turn. It does nothing when the permanent with the ability is no longer on the battlefield (CR 608.2b).
+ */
+export function runRequireObjectsAttackSource(
+  state: GameState,
+  node: Extract<Effect, { kind: 'requireObjectsAttackSource' }>,
+  ctx: SelectContext,
+  targets: readonly ChosenTarget[],
+): StepOutcome {
+  const source = ctx.source;
+  if (source === null || state.objects[source]?.zone !== 'battlefield') return done(state);
+  let next = state;
+  const made: ContinuousEffect[] = [];
+  for (const id of resolveObjects(state, node.objects, ctx, targets)) {
+    const creature = state.objects[id];
+    if (creature?.zone !== 'battlefield' || !derive(state, creature).types.includes('creature')) {
+      continue;
+    }
+    const seat = controllerOf(state, creature);
+    const [timestamp, stamped] = allocateTimestamp(next);
+    next = stamped;
+    made.push({
+      id: `ce${timestamp}`,
+      timestamp,
+      objects: [id],
+      until: { kind: 'turnEnd', seat, turnsTaken: (next.seats[seat]?.turnsTaken ?? 0) + 1 },
+      change: { kind: 'mustAttackObjectPermanent', permanent: source },
+    });
+  }
+  if (made.length === 0) return done(state);
+  return done({ ...next, continuousEffects: [...next.continuousEffects, ...made] });
+}
+
+/**
  * "Until your next turn, creatures your opponents control enter tapped" (D-519, CR 614.1c, 614.12, 611.2a): one continuous effect with no set of objects, read where a
  * permanent enters the battlefield (`enteredTappedByEffect`), for the permanents its filter matches then. `until` as for `runRequireAttack`.
  */
