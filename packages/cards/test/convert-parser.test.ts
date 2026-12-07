@@ -1106,6 +1106,7 @@ describe('unmatched abilities', () => {
       'effect.pay-hand-or-cant-attack-you',
       'effect.player-reveals-until-you-put',
       'effect.controller-reveals-until-puts',
+      'effect.that-player-reveals-until-you-put-rest-graveyard',
       'effect.that-player-exiles-until-cast-by-paying-life',
       'effect.target-player-exiles-until-cast-bottom',
       'effect.player-exiles-until-cast',
