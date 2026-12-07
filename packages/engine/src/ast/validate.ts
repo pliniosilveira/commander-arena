@@ -2101,6 +2101,25 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         );
       }
       break;
+    case 'leavesBatch':
+      // CR 603.10a, 603.2c (Oni-Cult Anvil): one or more permanents that `what` names leave together: a filter of battlefield permanents, as they were.
+      checkFilter(t.what, `${path}.what`, out);
+      if (
+        filterSome(
+          t.what,
+          (f) => f.zone !== undefined || f.owner !== undefined || f.stackKind !== undefined,
+        )
+      ) {
+        issue(
+          out,
+          `${path}.what`,
+          'the permanents that leave were on the battlefield: no zone, owner or stackKind',
+        );
+      }
+      if (t.duringTurn !== undefined && t.duringTurn !== 'you') {
+        issue(out, `${path}.duringTurn`, 'duringTurn is you');
+      }
+      break;
     case 'becomesAttached':
       // CR 701.3 (Siona): the attachment and the permanent it became attached to are both permanents on the battlefield, read as they are now.
       for (const key of ['what', 'to'] as const) {
@@ -2385,6 +2404,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'becomesBlockedBy':
     case 'landfall':
     case 'diesBatch':
+    case 'leavesBatch':
     case 'entersBatch':
     case 'becomesAttached':
     case 'discarded':

@@ -591,6 +591,8 @@ export interface StackData {
    * cost, and it is the permanent sacrificed as the cost is paid (CR 601.2h). Absent until the choice is made, and for a spell not cast for an emerge cost.
    */
   readonly emergeSacrifice?: ObjectId;
+  /** The permanent chosen to be sacrificed for the offering of the spell (CR 702.48a, 702.48b): its mana cost is taken off the total cost and it is sacrificed as the cost is paid. Absent until chosen, and when none is. */
+  readonly offeringSacrifice?: ObjectId;
   /**
    * True when cast from the graveyard by paying its flashback cost (CR 702.34a): the spell is
    * exiled instead of going anywhere else when it leaves the stack. Always false for an ability.
@@ -1321,6 +1323,7 @@ export interface CastingContext {
     | 'linkedExile'
     | 'harmonize'
     | 'emerge'
+    | 'offering'
     | 'sacrifice'
     | 'discard'
     | 'exile'
@@ -1330,6 +1333,8 @@ export interface CastingContext {
     | 'blight'
     | 'untap'
     | 'removeCounters';
+  /** True once the offering question (CR 702.48a) has been asked or settled for this cast, so it is asked once. */
+  readonly offeringAsked?: true;
   /**
    * The spell is being cast only because of its own conditional flash ("You may cast this spell as though it had flash if it targets a commander", D-408,
    * CR 601.3b, 601.3d): its targets are chosen from the objects this filter matches. Absent for every other cast.

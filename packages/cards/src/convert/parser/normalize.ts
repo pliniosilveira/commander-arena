@@ -418,8 +418,16 @@ function splitLinkedLeaves(normalized: string): string {
     .replace(LINKED_LEAVES, (_match, offset: number) =>
       (normalized.slice(0, offset).match(/["”“]/gu)?.length ?? 0) % 2 === 0 ? '\n' : ' ',
     )
-    .replace(FLASHBACK_THEN_LESS, '$1\n');
+    .replace(FLASHBACK_THEN_LESS, '$1\n')
+    .replace(ENTERS_TAPPED_AND_STAYS, "~ enters tapped.\n~ doesn't untap during your untap step.");
 }
+
+/**
+ * "~ enters tapped and doesn't untap during your untap step." (Traxos, Scourge of Kroog; CR 614.1d, 502.3): one sentence that states two abilities, the replacement effect of entering
+ * tapped and the static ability of staying tapped, so each is read as the line of its own.
+ */
+const ENTERS_TAPPED_AND_STAYS =
+  /^~ enters (?:the battlefield )?tapped and doesn['\u2019]t untap during your untap step\.$/gmu;
 
 /**
  * "Flashback {8}{W}{W}. ~ costs {X} less to cast this way, where X is ..." (Visions of Glory, CR 702.34a, 601.2f): the Oracle text prints the keyword and the reduction of its cost in the same

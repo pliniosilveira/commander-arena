@@ -72,6 +72,7 @@ import { HOFRI_TRIGGER_RULES } from './hofri';
 import { HYLDA_G1_TRIGGER_RULES } from './hylda-g1';
 import { JESKAI_CASTFREE_TRIGGER_RULES } from './jeskai-castfree';
 import { KORVOLD_TRIGGER_RULES } from './korvold';
+import { LEAVES_BATCH_TRIGGER_RULES } from './leaves-batch';
 import { LIMIT_BREAK_G4_TRIGGER_RULES } from './limit-break-g4';
 import { LOOT_DISPUTE_TRIGGER_RULES } from './loot-dispute';
 import { LOSE_GAME_TRIGGER_RULES } from './lose-game';
@@ -1983,6 +1984,7 @@ export const TRIGGER_RULES = [
   ...HASHATON_G9_TRIGGER_RULES,
   // Stage P49 (D-206): "one or more other creatures and/or artifacts you control die", "you discard a card".
   ...VRASKA_TRIGGER_RULES,
+  ...LEAVES_BATCH_TRIGGER_RULES,
   // Hashaton deck, group 1 (D-374): "you cycle or discard another card".
   ...HASHATON_G1_TRIGGER_RULES,
   // Mind Flayarrrs deck, group 4: "a player mills one or more creature cards".

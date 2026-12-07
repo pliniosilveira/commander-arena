@@ -811,6 +811,19 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (missing.length > 0) return failure(t, missing);
       return ok({ kind: 'diesBatch', what: filter.value });
     }
+    case 'leavesBatch': {
+      // "Whenever one or more artifacts you control leave the battlefield during your turn" (Oni-Cult Anvil, CR 603.10a, 603.2c, 603.6c).
+      if (t.subject === undefined) return failure(t);
+      const filter = lowerFilter(t.subject);
+      if (!filter.ok) return filter;
+      const missing = missingFeatures(['trigger:leavesBatch']);
+      if (missing.length > 0) return failure(t, missing);
+      return ok({
+        kind: 'leavesBatch',
+        what: filter.value,
+        ...(t.duringTurn === 'you' ? { duringTurn: 'you' as const } : {}),
+      });
+    }
     case 'discarded': {
       // "Whenever you discard a card" (stage P49, D-206, CR 701.9a): the player is relative to the controller.
       const who = whoOf(t.actor);
@@ -2830,6 +2843,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:combatDamageBatch',
   'trigger:damageBatch',
   'trigger:diesBatch',
+  'trigger:leavesBatch',
   'trigger:becomesAttached',
   'trigger:discarded',
   'trigger:exerted',

@@ -95,6 +95,26 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
         }
       }
       return true;
+    case 'offering':
+      // CR 702.48a: "[Quality] offering": the permanents the caster controls on the battlefield that may be sacrificed.
+      if (k.filter === undefined || k.filter === null || typeof k.filter !== 'object') {
+        issue(out, `${path}.filter`, 'offering needs the quality of the permanent: a filter');
+      } else {
+        checkFilter(k.filter, `${path}.filter`, out);
+        if (filterSome(k.filter, (f) => f.controller !== undefined && f.controller !== 'you')) {
+          issue(out, `${path}.filter`, 'offering sacrifices a permanent the caster controls');
+        }
+        if (filterSome(k.filter, (f) => f.zone !== undefined && f.zone !== 'battlefield')) {
+          issue(out, `${path}.filter`, 'offering sacrifices a permanent on the battlefield');
+        }
+        if (filterSome(k.filter, (f) => readsCombatOrSource(f) || readsKeywords(f))) {
+          issue(out, `${path}.filter`, 'offering names a quality, not combat, power or keywords');
+        }
+        if (filterSome(k.filter, (f) => f.owner !== undefined || f.stackKind !== undefined)) {
+          issue(out, `${path}.filter`, 'offering sets neither owner nor stackKind');
+        }
+      }
+      return true;
     case 'bloodthirst':
       // CR 702.54a: "Bloodthirst N": N is a number, at least 1.
       if (!isCount(k.count) || k.count < 1) {

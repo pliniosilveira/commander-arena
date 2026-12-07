@@ -846,6 +846,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'turnedFaceUp',
     'discarded',
     'diesBatch',
+    'leavesBatch',
     'entersBatch',
     // D-229: "one or more cards leave your graveyard", "one or more cards are put into exile from your library and/or your graveyard".
     'leftGraveyard',
@@ -1122,6 +1123,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'flanking',
     'extort',
     'affinity',
+    // CR 702.48a: "Artifact offering" (Blast-Furnace Hellkite).
+    'offering',
     // CR 702.125a: Undaunted.
     'undaunted',
     'convoke',
@@ -2638,6 +2641,7 @@ export const RESTRICTABLE_BY_EFFECT: readonly Restriction[] = [
 export const LOOK_BACK_TRIGGER_KINDS: readonly Trigger['kind'][] = [
   'dies',
   'diesBatch',
+  'leavesBatch',
   'permanentSacrificed',
   'leavesBattlefield',
 ];
@@ -4664,6 +4668,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   turnedFaceUp: true,
   discarded: true,
   diesBatch: true,
+  leavesBatch: true,
   entersBatch: true,
   leftGraveyard: true,
   exiledFromLibraryOrGraveyard: true,
@@ -4836,6 +4841,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   flanking: true,
   extort: true,
   affinity: true,
+  offering: true,
   undaunted: true,
   convoke: true,
   improvise: true,
