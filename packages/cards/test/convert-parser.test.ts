@@ -848,6 +848,8 @@ describe('unmatched abilities', () => {
       'effect.player-chooses-cards-from-their-hand',
       'effect.look-at-that-players-hand',
       'effect.look-at-those-cards',
+      'effect.that-player-exiles-that-many-top',
+      'effect.may-play-lands-from-among-while-exiled',
       'effect.may-cast-spend-any-color',
       'effect.may-cast-any-type',
       'effect.may-cast-while-exiled-any-color',
