@@ -4,9 +4,11 @@
  * `cardCopy`. Casting it is the ordinary cast of CR 608.2g (`rules/cast-free.ts`): it moves to the stack as a copy of a spell (`rules/zones.ts`). One that is not cast ceases to exist at
  * the next state-based check (`rules/sba.ts`, CR 704.5e).
  */
+import type { Cost } from '../ast/types';
 import type { CardId, ObjectId, SeatId } from '../ids';
 import { addToZone, allocateObjectId, allocateTimestamp, setObject } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
+import { done, type StepOutcome } from './step-outcome';
 
 /** Makes the copy of `card` in exile for `controller`, who owns it. Returns the state and the copy. */
 export function makeCardCopy(
@@ -37,4 +39,45 @@ export function makeCardCopy(
     stack: null,
   };
   return { state: addToZone(setObject(s2, copy), 'exile', null, id), copy: id };
+}
+
+/**
+ * "Copy it. You may cast the copy" for each card in `cards` (CR 707.12, 608.2g): `times` copies of each are made in exile for `controller`, and the instruction to cast them for free (or for
+ * `cost`, CR 118.9) follows, asked once for one copy and as often as the controller wants for several. Nothing happens when `cards` is empty.
+ */
+export function copyCardsAndCast(
+  state: GameState,
+  cards: readonly CardId[],
+  times: number,
+  cost: readonly Cost[] | undefined,
+  controller: SeatId,
+): StepOutcome {
+  if (cards.length === 0) return done(state);
+  let withCopies = state;
+  const copies: ObjectId[] = [];
+  for (const card of cards) {
+    // CR 707.12: "Copy that card three times" makes each copy separately (`times`).
+    for (let n = 0; n < times; n += 1) {
+      const made = makeCardCopy(withCopies, card, controller);
+      withCopies = made.state;
+      copies.push(made.copy);
+    }
+  }
+  return {
+    ...done(
+      withCopies,
+      [],
+      [
+        {
+          kind: 'castFree',
+          objects: { kind: 'moved' },
+          play: false,
+          chosen: null,
+          ...(copies.length > 1 ? { remaining: 'any' as const } : {}),
+          ...(cost === undefined ? {} : { payInstead: cost }),
+        },
+      ],
+    ),
+    lastMoved: copies,
+  };
 }

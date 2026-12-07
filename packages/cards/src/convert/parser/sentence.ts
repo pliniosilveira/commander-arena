@@ -135,6 +135,8 @@ const RECURSION_LEAD_CONDITIONS = [
   'condition.madness-cost-paid',
   // Issue 233 (Martial Coup): "If X is 5 or more, destroy all other creatures."
   'condition.x-at-least',
+  // Multiple Choice: "If X is 3, create a 4/4 blue and red Elemental creature token."
+  'condition.x-exactly',
   // Yavimaya Bloomsage: "Then if that creature has power 7 or greater, ~ becomes prepared."
   'condition.that-object-power',
   // Conformer Shuriken: "If that creature has greater power than ~, put a number of +1/+1 counters on ~ equal to the difference."
@@ -252,6 +254,8 @@ const LEAD_CONDITIONS = [
   ...TRIGGER_SPELL_CONDITIONS,
   ...RESOLUTION_CONDITIONS,
   ...DIE_CONDITIONS,
+  // Regenerations Restored (CR 122.1, 608.2c): "Then if ~ has no time counters on it, exile it." after other instructions.
+  'condition.this-has-no-counters',
   // CR 701.30d (Hoarder's Greed): "If you win, repeat this process." after a clash.
   'condition.you-win-clash',
   // Stage P52 (D-210): "If a creature card was discarded this way, ..." after a discard.
@@ -417,6 +421,8 @@ const TRAILING_UNLESS_CONDITIONS = [
   'condition.returned-land-had-nonbasic-land-type',
   // Crimson Honor Guard: "~ deals 4 damage to that player unless they control a commander." (CR 903.3d, 608.2c).
   'condition.the-player-controls-commander',
+  // Anthropological Mission (CR 122.1, 608.2c): "Then discard a card unless ~ has three or more quest counters on it." after a draw, in a trigger's body.
+  'condition.this-counter-count',
 ] as const;
 
 /**
@@ -895,6 +901,11 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
       if (word.ok) {
         leadingInstead = true;
         at = word.pos;
+      } else {
+        // Finale of Glory (CR 608.2c): "If X is 10 or more, also create X 4/4 ..." says the instruction is done in addition to the sentences before it, which is what a
+        // leading test with no "instead" does already: "also" adds nothing to the reading.
+        const also = literal('also ')(ctx, at);
+        if (also.ok) at = also.pos;
       }
     }
     let delayed: IrSentence['delayed'];

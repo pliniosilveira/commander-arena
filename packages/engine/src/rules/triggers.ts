@@ -855,6 +855,13 @@ function occurrences(
       return event.kind === 'counterRemoved' && event.counter === trigger.counter && event.count > 0
         ? [{ subject: event.object, seat: null, counter: event.counter }]
         : [];
+    case 'countersRemoved':
+      // CR 122.1, 603.2: one occurrence for each instance of removing counters (one event), of the kind the trigger names when it names one.
+      return event.kind === 'counterRemoved' &&
+        event.count > 0 &&
+        (trigger.counter === undefined || event.counter === trigger.counter)
+        ? [{ subject: event.object, seat: null, counter: event.counter }]
+        : [];
     case 'playerAttacksOpponent': {
       // CR 508.1, 508.6, 603.2c (D-648): once for each player the declaration attacks (a planeswalker or a battle attacked is no player), however many creatures attack them.
       if (event.kind !== 'attackersDeclared') return [];
@@ -1410,6 +1417,9 @@ function matches(
         (subject?.counters[trigger.counter] ?? 0) === 0 &&
         matchesWhat(state, trigger.what, subject, candidate)
       );
+    case 'countersRemoved':
+      // CR 122.1: the permanent the ability belongs to is the one the counters came off.
+      return matchesWhat(state, trigger.what, subject, candidate);
     case 'playerAttacksOpponent': {
       // "One of your opponents": a player other than the controller of the ability (D-648).
       const attacked = occ.attacked?.[0];

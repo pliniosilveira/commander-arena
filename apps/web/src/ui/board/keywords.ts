@@ -115,6 +115,7 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   // Rebound (CR 702.88a): on an instant or a sorcery.
   rebound: ['Rbd', 'Rebound'],
   cipher: ['Cph', 'Cipher'],
+  paradigm: ['Prd', 'Paradigm'],
   // Buyback (Galadriel group 3, CR 702.27a): the cost rides in the chip (`PARAMETERIZED`).
   buyback: ['Bb', 'Buyback'],
   // Offspring (CR 702.175a): the cost rides in the chip (`PARAMETERIZED`).

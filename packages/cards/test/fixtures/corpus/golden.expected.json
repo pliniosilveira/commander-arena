@@ -1,5 +1,5 @@
 {
-  "parserVersion": 261,
+  "parserVersion": 262,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -7081,6 +7081,14 @@
       "reasons": [],
       "ast": "f5ee9ab1"
     },
+    "535c0280-fdb5-4ff8-8608-c2f98b8a7ffc": {
+      "name": "Anthropological Mission",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4c8c207e"
+    },
     "535e2af0-7b08-4026-b1bf-87626407dd42": {
       "name": "Archfiend of Ifnir",
       "group": "acceptance",
@@ -8974,6 +8982,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "7e31830e"
+    },
+    "68273453-1059-4eab-8c27-5d96f998f3b1": {
+      "name": "Finale of Glory",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "7f243efa"
     },
     "6832f9e2-294a-44a2-8af9-eb16ccfdfc36": {
       "name": "Empowered Autogenerator",
@@ -12399,6 +12415,14 @@
       "reasons": [],
       "ast": "b336eef8"
     },
+    "9127ac59-4c7b-4652-b1e5-d82af47f2717": {
+      "name": "Emergency Powers",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "caae2fad"
+    },
     "912d6e44-b479-4e07-88a8-9ab5132163f4": {
       "name": "Temporal Tribulation",
       "group": "acceptance",
@@ -14071,6 +14095,14 @@
       "reasons": [],
       "ast": "5a58e6f8"
     },
+    "a1e691f3-a3e9-4cfa-a761-d7e020364dfa": {
+      "name": "Regenerations Restored",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "92b94eae"
+    },
     "a1f3da21-af6d-450e-bf0b-985d158418e6": {
       "name": "Hardened Scales",
       "group": "acceptance",
@@ -15723,6 +15755,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "861ce866"
+    },
+    "b4d23acf-ff1f-4a6a-9ede-2667a99e9665": {
+      "name": "Multiple Choice",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "3f52f003"
     },
     "b4dbbf56-d7df-4183-bb48-cfc6b4d0468f": {
       "name": "Armored Skyhunter",
@@ -21752,6 +21792,14 @@
       "reasons": [],
       "ast": "50ff0433"
     },
+    "fd0a27a9-7d7e-4a16-9dd0-0715e6c97b36": {
+      "name": "Restoration Seminar",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f123f3be"
+    },
     "fd51dce2-8e8a-4686-910e-1bbc2825d190": {
       "name": "Radical Idea",
       "group": "acceptance",
@@ -21913,6 +21961,14 @@
       "reasons": [],
       "ast": "8032ef5c"
     },
+    "ff6bc9f5-5a83-42d9-b1a4-f0979aed28ad": {
+      "name": "Live Long and Prosper",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c4091fa1"
+    },
     "ff70d743-280e-476f-a3b8-92026419419d": {
       "name": "Summon: Yojimbo",
       "group": "acceptance",
@@ -21980,8 +22036,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2455,
-      "total": 2471
+      "supported": 2462,
+      "total": 2478
     }
   }
 }

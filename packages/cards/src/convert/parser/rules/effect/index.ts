@@ -66,6 +66,7 @@ import { CAST_FREE_HAND_VALUE_EFFECT_RULES } from './cast-free-hand-value';
 import { CAST_MILLED_EFFECT_RULES } from './cast-milled';
 import { EFFECT_CHANGE_TARGET } from './change-target';
 import { CHANGE_TEXT_EFFECT_RULES } from './change-text';
+import { CHOOSE_A_PLAYER_EFFECT_RULES } from './choose-a-player';
 import { CHOOSE_COPY_PAY_EFFECT_RULES } from './choose-copy-pay';
 import { CHOOSE_NEW_TARGETS_EFFECT_RULES } from './choose-new-targets';
 import { CHOOSE_ONE_OF_THEM_EFFECT_RULES } from './choose-one-of-them';
@@ -121,6 +122,7 @@ import { DESTROY_COUNTERED_SOURCE_EFFECT_RULES } from './destroy-countered-sourc
 import { DICE_TABLE_EFFECT_RULES } from './dice-table';
 import { DINOSAUR_EFFECT_RULES } from './dinosaurs';
 import { DIVIDED_INSTEAD_EFFECT_RULES } from './divided-instead';
+import { DO_ALL_ABOVE_EFFECT_RULES } from './do-all-above';
 import { DOD_STATICS_EFFECT_RULES } from './dod-statics';
 import { DRAGON_EFFECT_RULES } from './dragons';
 import { DRAGON_LIBRARY_EFFECT_RULES } from './dragons-more';
@@ -2067,6 +2069,8 @@ export const EFFECT_RULES = [
   ...POPULATE_EFFECT_RULES,
   ...CLOAK_EFFECT_RULES,
   ...EACH_RETURNS_EFFECT_RULES,
+  ...CHOOSE_A_PLAYER_EFFECT_RULES,
+  ...DO_ALL_ABOVE_EFFECT_RULES,
   ...EACH_PLAYER_CHOOSES_EXILE_RULES,
   ...CAST_FREE_HAND_VALUE_EFFECT_RULES,
   // Geode Golem (CR 903.8): "you may cast your commander from the command zone without paying its mana cost".
