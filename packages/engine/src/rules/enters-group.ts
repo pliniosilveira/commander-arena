@@ -7,7 +7,7 @@
  * "other" leaves that permanent out), against the characteristics the entering permanent has as it would be on the battlefield; a count is
  * made without the entering permanent, which is not there yet ("for each Angel you already control").
  */
-import type { ObjectFilter, Replacement } from '../ast/types';
+import type { Effect, ObjectFilter, Replacement } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import { allocateTimestamp } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
@@ -18,7 +18,9 @@ import { controllerOf } from './control';
 import { copiableValues } from './copiable';
 import { derive } from './derive';
 import { manaSpentOf } from './mana-spent';
+import { effectEnd } from './player-flash';
 import { countMatching, matchesFilter } from './select';
+import { done, type StepOutcome } from './step-outcome';
 
 type OthersEnter = Extract<Replacement, { kind: 'othersEnterWithCounters' }>;
 
@@ -197,6 +199,21 @@ function groupEntryEffects(
   }
   own();
   for (const effect of sources.graveyard) apply(effect.replacement, effect.ctx);
+  // CR 614.1c, 614.12, 611.2a: "Until your next turn, each creature you control enters with an additional +1/+1 counter on it" (`grantEntersWithCounters`), a replacement effect of the game.
+  for (const timed of state.continuousEffects) {
+    const change = timed.change;
+    const controller = timed.players?.[0];
+    if (change.kind !== 'groupEntersWithCounters' || controller === undefined) continue;
+    apply(
+      {
+        kind: 'othersEnterWithCounters',
+        what: change.what,
+        counter: change.counter,
+        count: change.count,
+      },
+      { controller, source: entering.id },
+    );
+  }
   const thirst = bloodthirstOf(state, entering, sources);
   if (thirst > 0) added['+1/+1'] = (added['+1/+1'] ?? 0) + thirst;
   return { counters: added, subtypes: types };
@@ -342,4 +359,35 @@ export function addCounterMaps(
   const out: Record<string, number> = { ...base };
   for (const [counter, n] of Object.entries(more)) out[counter] = (out[counter] ?? 0) + n;
   return out;
+}
+
+/**
+ * "Until your next turn, each creature you control enters with an additional +1/+1 counter on it." (CR 614.1c, 614.12, 611.2a): a continuous effect of the game for the controller of
+ * the ability, which `groupEntryEffects` reads as a permanent enters, until the duration ends.
+ */
+export function runGrantEntersWithCounters(
+  state: GameState,
+  node: Extract<Effect, { kind: 'grantEntersWithCounters' }>,
+  controller: SeatId,
+): StepOutcome {
+  const [timestamp, stamped] = allocateTimestamp(state);
+  return done({
+    ...stamped,
+    continuousEffects: [
+      ...stamped.continuousEffects,
+      {
+        id: `ce${timestamp}`,
+        timestamp,
+        objects: [],
+        players: [controller],
+        until: effectEnd(stamped, node.duration, controller),
+        change: {
+          kind: 'groupEntersWithCounters',
+          what: node.what,
+          counter: node.counter,
+          count: node.count,
+        },
+      },
+    ],
+  });
 }

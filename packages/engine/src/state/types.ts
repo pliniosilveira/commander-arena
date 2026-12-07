@@ -3276,7 +3276,17 @@ export type ContinuousChange =
    */
   | { readonly kind: 'playerHexproof' }
   /** "You may cast spells this turn as though they had flash" (`grantCastAsThoughFlash`, CR 601.3b): the effect's `players` may cast any spell at instant timing while it lasts. No layer: read in `castTiming`. */
-  | { readonly kind: 'playerCastAsThoughFlash' }
+  | { readonly kind: 'playerCastAsThoughFlash'; readonly spells?: ObjectFilter }
+  /**
+   * "Until your next turn, each creature you control enters with an additional +1/+1 counter on it" (`grantEntersWithCounters`, CR 614.1c, 614.12): while it lasts, each permanent that
+   * `what` matches (`controller: 'you'` is the one effect `players` names) enters with `count` more counters of the kind. No layer: read as a permanent enters (`rules/enters-group.ts`).
+   */
+  | {
+      readonly kind: 'groupEntersWithCounters';
+      readonly what: ObjectFilter;
+      readonly counter: string;
+      readonly count: number;
+    }
   /**
    * "Until end of turn, any time you could activate a mana ability, you may pay 1 life. If you do, add {C}" (`grantPlayerManaAbility`, CR 605.1a, 118.3, 611.2): the effect's
    * `players` have a mana ability that belongs to no permanent while it lasts. `source` is the spell that gave it (the mana it makes has it as its source), `life` the life

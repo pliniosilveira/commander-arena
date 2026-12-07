@@ -128,6 +128,7 @@ import { requireAttackingPlayer } from './encore';
 import { gainEnergy, loseEnergy } from './energy';
 import { runEnterAttacking } from './enter-attacking';
 import { auraTokenCanEnterAttached, runEnterToken } from './enter-token';
+import { runGrantEntersWithCounters } from './enters-group';
 import { runGainEscape } from './escape-grant';
 import { runExchangeLifeWithPt } from './exchange-life';
 import { runExileAnyNumber } from './exile-any-number';
@@ -5955,6 +5956,10 @@ function runEffect(
     case 'grantCastAsThoughFlash':
       // CR 601.3b (Alchemist's Refuge): the players may cast spells as though they had flash until end of turn (`rules/player-flash.ts`).
       return runGrantCastAsThoughFlash(state, effect, ctx, targets);
+
+    case 'grantEntersWithCounters':
+      // CR 614.1c, 614.12 (rules/enters-group.ts): the creatures the controller's permanents enter with extra counters until the duration ends.
+      return runGrantEntersWithCounters(state, effect, ctx.controller);
 
     case 'grantPlayerManaAbility':
       // CR 605.1a, 118.3 (Channel): the players have a mana ability of their own until end of turn (`rules/player-mana.ts`).

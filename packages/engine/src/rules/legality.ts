@@ -112,7 +112,7 @@ export function castTiming(
   // CR 601.3b (D-139): "You may cast artifact spells as though they had flash": a permanent of the caster's gives the permission.
   if (flashPermitted(state, seat, obj)) return free;
   // CR 601.3b (Alchemist's Refuge): "You may cast spells this turn as though they had flash": an effect of this turn gives the permission.
-  if (hasGrantedFlashCasting(state, seat)) return free;
+  if (hasGrantedFlashCasting(state, seat, obj)) return free;
   // CR 601.3b (Progenitor's Icon): "The next spell of the chosen type you cast this turn can be cast as though it had flash."
   if (nextSpellFlash(state, seat, obj)) return free;
   if (hasSorceryTiming(state, seat)) return free;

@@ -1327,6 +1327,7 @@ describe('unmatched abilities', () => {
       'effect.you-and-permanents-gain-hexproof',
       'effect.win-game',
       'effect.cast-as-though-flash',
+      'effect.lead-flash-spells-and-enter-counters',
       'effect.player-mana-ability',
       'effect.spend-only-qualities',
       'effect.spend-only-from-graveyard',
