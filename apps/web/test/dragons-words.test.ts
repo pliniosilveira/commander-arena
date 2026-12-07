@@ -86,6 +86,9 @@ describe('exiling the top cards and playing them', () => {
     expect(delayedWords({ step: 'upkeep', whose: 'each' })).toBe(
       'At the beginning of the next upkeep',
     );
+    expect(delayedWords({ step: 'endStep', whose: 'owner' })).toBe(
+      "At the beginning of its owner's next end step",
+    );
     expect(delayedWords({ step: 'beginCombat', whose: 'you' })).toBeNull();
   });
 
