@@ -5295,6 +5295,12 @@ export type Effect =
        */
       readonly putWithSource?: true;
       /**
+       * "Return this card to the battlefield transformed" (Journey to Eternity, CR 712.14a; rules text unchecked): each card that is put onto the battlefield enters with its back face up. A card with no
+       * back face enters as it is (nothing to transform). The card enters as that face, so an Aura card does not choose what it enchants (CR 303.4f reads the face it
+       * enters as). Only with `to` `battlefield`, and not with `faceDownAs`, `attachTo` or a `choose` selector.
+       */
+      readonly transformed?: true;
+      /**
        * "Return each Aura card from your graveyard to the battlefield. Only creatures can be enchanted this way." (CR 303.4f, 303.4g, Retether): an Aura card put onto the battlefield by this
        * effect enters only if what it is attached to as it enters has one of these types, on top of what its own enchant ability allows; one with no such object stays where it is. Only with
        * `to` `battlefield`, and not with `attachTo`.

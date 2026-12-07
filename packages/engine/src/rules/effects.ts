@@ -111,6 +111,7 @@ import { runVenture } from './dungeon';
 import {
   amountOf,
   gainLifeOf,
+  hasBackFace,
   loseLifeOf,
   moveInstructions,
   moving,
@@ -796,6 +797,8 @@ export function runInstruction(
       ...(instruction.entersFaceDown === undefined
         ? {}
         : { entersFaceDown: instruction.entersFaceDown }),
+      // CR 712.14a: "return this card to the battlefield transformed".
+      ...(instruction.face === undefined ? {} : { face: instruction.face }),
       // CR 712.21b (D-279): the controller of the effect is the player who exiles a melded permanent.
       by: res.controller,
       ...(instruction.alt === undefined ? {} : { alt: instruction.alt }),
@@ -2069,13 +2072,21 @@ function runEffect(
             )
           : plainMoves;
       // CR 708.3: "return it to the battlefield face down. It's a Forest land": each card is put onto the battlefield face down, with that status.
-      const moves =
+      const faced =
         effect.faceDownAs !== undefined && effect.to === 'battlefield'
           ? placed.map(
               (m): Instruction =>
                 m.kind === 'move' ? { ...m, entersFaceDown: effect.faceDownAs ?? 'forestLand' } : m,
             )
           : placed;
+      // CR 712.14a: "return this card to the battlefield transformed": a card with a back face enters with it up; one with none enters as it is.
+      const moves =
+        effect.transformed === true && effect.to === 'battlefield'
+          ? faced.map(
+              (m): Instruction =>
+                m.kind === 'move' && hasBackFace(state, m.object) ? { ...m, face: 1 } : m,
+            )
+          : faced;
       // CR 303.4f (D-149): an Aura card put onto the battlefield chooses what it enchants as it enters.
       // CR 303.4g, 303.4i (D-207): "attached to target creature ...": the effect names the object, so the Aura does not choose; it enters attached to the target
       // when that is still a legal object to enchant, and stays where it is when the target is gone.

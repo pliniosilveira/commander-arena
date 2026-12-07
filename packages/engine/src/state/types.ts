@@ -2657,6 +2657,8 @@ export type Instruction =
       readonly withCounters?: EntryCounter | readonly EntryCounter[];
       /** Enters the battlefield face down (`moveToZone.faceDownAs`, CR 708.3): what made it face down. */
       readonly entersFaceDown?: FaceDownBy;
+      /** Enters the battlefield with this face up (`moveToZone.transformed`, CR 712.14a: 1, the back face). */
+      readonly face?: number;
       /** The new object is not added to `moved` (the cards manifest dread puts into the graveyard are not "that creature", CR 608.2c, 701.62a). */
       readonly notMoved?: true;
       /** The permanent returns by unearth (CR 702.84a, D-124): it remembers it, and a delayed exile is created. */

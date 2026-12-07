@@ -8,7 +8,7 @@ import type { ObjectId, SeatId } from '../ids';
 import { shuffle } from '../rng';
 import type { NewDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
-import { getSeat, loseLifeBy, patchSeat, zoneList } from '../state/ops';
+import { definitionOf, getSeat, loseLifeBy, patchSeat, zoneList } from '../state/ops';
 import type { ChosenTarget, GameState, Instruction } from '../state/types';
 import { amountOf } from './amounts';
 import { valuesToCopy } from './copiable';
@@ -216,6 +216,14 @@ export function moveInstructions(
     ...(withCounters === undefined ? {} : { withCounters }),
     ...(to === 'battlefield' && ids.length > 1 ? { together: true as const } : {}),
   }));
+}
+
+/** Whether the card behind `id` has a back face to enter with (CR 712.14a, "transformed"); a card that cannot transform (a modal double-faced card, a card of one face) or a token has none. */
+export function hasBackFace(state: GameState, id: ObjectId): boolean {
+  const obj = state.objects[id];
+  if (obj === undefined || obj.token !== null || obj.card === null) return false;
+  const def = definitionOf(state, obj.card);
+  return def.layout === 'transform' && def.faces.length === 2;
 }
 
 /**

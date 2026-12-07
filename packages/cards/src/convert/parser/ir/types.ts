@@ -1660,6 +1660,8 @@ export interface IrZoneSpec extends IrNode {
   readonly tapped?: boolean;
   /** "to the battlefield face up or face down" (Deathmist Raptor, CR 708.2a, 708.3): the controller chooses as the effect resolves whether the card enters face up or face down. */
   readonly faceChoice?: true;
+  /** "return this card to the battlefield transformed" (Journey to Eternity, CR 712.14a): the card enters with its back face up (`moveToZone.transformed`). */
+  readonly transformed?: true;
   /** "return it to the battlefield face down under your control" (Ashcloud Phoenix, CR 708.2a, 708.3): the card enters face down, as a morph does (`faceDownAs` `morph`). */
   readonly faceDown?: true;
   /** "onto the battlefield tapped and attacking" (stage P34, D-152, CR 508.4): the permanent enters attacking, never declared as an attacker. */

@@ -1027,6 +1027,36 @@ const RETURN: Lowering<IrClause, Effects> = {
     const refused = selfRefusal(clause, ctx);
     if (refused !== null) return refused;
     const chosen = operand(clause, 'objects');
+    // "... then return this card to the battlefield transformed under your control" (Journey to Eternity, CR 712.14a): the Aura card that went to the graveyard with the creature it
+    // enchanted, entering with its back face up. Read nowhere else: "transformed" is never dropped from another return.
+    if (to.transformed === true) {
+      if (
+        zone !== 'battlefield' ||
+        !ctx.auraDies ||
+        chosen?.kind !== 'noun' ||
+        chosen.det !== 'thisCard' ||
+        to.tapped === true ||
+        to.counters !== undefined ||
+        operand(clause, 'attachTo') !== undefined
+      ) {
+        return failure(clause);
+      }
+      const blockedFace = missingFeatures(['selector:thisCard', 'ability:enterTransformed']);
+      if (blockedFace.length > 0) return failure(clause, blockedFace);
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'moveToZone',
+            objects: { kind: 'thisCard' },
+            to: 'battlefield',
+            controller: to.whose ?? 'you',
+            transformed: true,
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     // "Return it to the battlefield" of a dies or leaves trigger (D-568): `it` is the card the
     // permanent became. The same words in a spell or an unrelated trigger do not establish a card to return.
     if (
@@ -1084,13 +1114,13 @@ const RETURN: Lowering<IrClause, Effects> = {
       };
     }
     // "When enchanted creature dies, return that card to the battlefield under its owner's control" (issue 89, Gift of Immortality, CR 400.7, 603.10a): "that card" is the card the
-    // enchanted creature became in the graveyard, not the creature the Aura was attached to (the binding pass names that one).
+    // enchanted creature became in the graveyard, not the creature the Aura was attached to (the binding pass names that one). "Return it" (Journey to Eternity) is the same card.
     if (
       ctx.auraDies &&
       zone === 'battlefield' &&
       chosen?.kind === 'noun' &&
       chosen.det === 'enchanted' &&
-      chosen.rule === 'noun.that-card' &&
+      (chosen.rule === 'noun.that-card' || chosen.rule === 'noun.it') &&
       operand(clause, 'attachTo') === undefined
     ) {
       const blocked = missingFeatures(['selector:triggerCard', 'selector:triggerSubject']);

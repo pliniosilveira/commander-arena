@@ -10179,6 +10179,22 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           issue(out, `${path}.faceDownAs`, 'manifest puts a card chosen from the hand');
         }
       }
+      // CR 712.14a (Journey to Eternity): "return this card to the battlefield transformed".
+      if (e.transformed !== undefined) {
+        if (
+          e.transformed !== true ||
+          e.to !== 'battlefield' ||
+          e.faceDownAs !== undefined ||
+          e.attachTo !== undefined ||
+          kindOf(e.objects) === 'choose'
+        ) {
+          issue(
+            out,
+            `${path}.transformed`,
+            "transformed is true, with to 'battlefield', a selector that is no choose, and no faceDownAs or attachTo",
+          );
+        }
+      }
       // Retether (CR 303.4f): "Only creatures can be enchanted this way": the types the host of an Aura entering must have, when the Aura chooses its host.
       if (e.hostTypes !== undefined) {
         if (

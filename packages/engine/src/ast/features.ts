@@ -365,6 +365,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'reflexivePerThisWay',
     'attachedToMoved',
     'delayedReturnAttached',
+    // CR 712.14a (Journey to Eternity): "return this card to the battlefield transformed" (`moveToZone.transformed`).
+    'enterTransformed',
     // CR 400.7, 303.4: "Return enchanted creature card to the battlefield ..., attach this Aura to it" (Animate Dead): `moveToZone.putWithSource`, the permanent remembers the Aura.
     'putWithSource',
     // CR 303.4f (Retether): "Only creatures can be enchanted this way": `moveToZone.hostTypes`.
@@ -2934,6 +2936,8 @@ export const ABILITY_FEATURES = [
   'attachedToMoved',
   /** "Return this card to the battlefield attached to that creature at the beginning of the next end step" (CR 603.7c, 303.4f, issue 89): a delayed `moveToZone` of `thisCard` with `attachTo` `moved`. */
   'delayedReturnAttached',
+  /** "Return this card to the battlefield transformed" (CR 712.14a, Journey to Eternity): a `moveToZone` to the battlefield with `transformed`. */
+  'enterTransformed',
   /** "Return enchanted creature card to the battlefield ... attach this Aura to it" (CR 400.7, 303.4, Animate Dead): `moveToZone` with `putWithSource`. */
   'putWithSource',
   /** "Return each Aura card from your graveyard to the battlefield. Only creatures can be enchanted this way." (CR 303.4f, Retether): `moveToZone` with `hostTypes`. */
@@ -4397,6 +4401,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   reflexivePerThisWay: true,
   attachedToMoved: true,
   delayedReturnAttached: true,
+  enterTransformed: true,
   putWithSource: true,
   moveHostTypes: true,
   attachedCardChoice: true,
