@@ -169,7 +169,7 @@ describe('Auras (CR 303.4a, 702.5a)', () => {
     }
   });
 
-  test('a search that puts a possible Aura onto the battlefield is refused, a land search is not', () => {
+  test('a search that puts a possible Aura onto the battlefield is valid: the Aura chooses what it enchants (CR 303.4f)', () => {
     const search = (filter: ObjectFilter) =>
       singleFace({
         name: 'SYNTHETIC Test Search',
@@ -190,9 +190,8 @@ describe('Auras (CR 303.4a, 702.5a)', () => {
           },
         },
       });
-    expect(messages(search({ subtypes: ['Aura'] }))).toEqual([
-      expect.stringContaining('Aura onto the battlefield'),
-    ]);
+    expect(messages(search({ subtypes: ['Aura'] }))).toEqual([]);
+    expect(messages(search({ supertypes: ['legendary'] }))).toEqual([]);
     expect(messages(search({ types: ['land'], supertypes: ['basic'] }))).toEqual([]);
   });
 });

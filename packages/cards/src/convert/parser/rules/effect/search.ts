@@ -28,6 +28,8 @@ const NOUN = 'noun.library-card';
 const COUNTED = 'noun.library-cards-counted';
 /** Finale of Devastation: "a creature card with mana value X or less", tried first: the plain noun would read "a creature card" and leave the rest. */
 const MV_X = 'noun.library-card-mana-value-x';
+/** Sisay, Weatherlight Captain: "a legendary permanent card with mana value less than ~'s power". */
+const MV_BELOW_POWER = 'noun.library-card-mana-value-below-power';
 
 type Place = Pick<IrZoneSpec, 'zone' | 'whose' | 'tapped'>;
 
@@ -333,7 +335,7 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
       const zones = zonesOf(where.value[1] ?? '', { start: pos, end: where.pos });
       if (zones === 'bad') return fail(ctx, pos);
       const noun = choice(
-        quiet(family<IrNoun>('noun', { only: [MV_X] })),
+        quiet(family<IrNoun>('noun', { only: [MV_X, MV_BELOW_POWER] })),
         family<IrNoun>('noun', { only: [NOUN, COUNTED] }),
       )(ctx, where.pos);
       if (!noun.ok) return noun;

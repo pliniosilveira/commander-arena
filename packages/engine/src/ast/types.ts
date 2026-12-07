@@ -6978,8 +6978,11 @@ export type Effect =
   /**
    * "Put a card from your hand on the bottom of your library" (Jace, Multiverse Architect, CR 401.4, issue 81): the controller chooses one card of their hand (the hand when it holds
    * one) and puts it on the bottom of their library. Only one card: with more, the order they go in would matter and nothing asks it.
+   * `anyNumber` ("Put any number of cards from your hand on the bottom of your library", CR 401.4, 608.2d): the controller chooses none up to every card of their hand, and the order
+   * they go on the bottom in is the order of the answer (the first chosen ends deepest), which stays hidden. The cards put are what `moved` names for the effects after it
+   * ("then draw that many cards plus one": `movedCount`); with no card chosen it names nothing.
    */
-  | { readonly kind: 'putFromHandOnBottom' }
+  | { readonly kind: 'putFromHandOnBottom'; readonly anyNumber?: true }
   | {
       readonly kind: 'choosePlayer';
       /** `mostLife`: "Choose a player with the most life or tied for most life" (CR 608.2d, 119.1): the controller of the effect chooses among the players with the greatest life total; one candidate is chosen without asking. */

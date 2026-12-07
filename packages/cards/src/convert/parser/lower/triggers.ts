@@ -2392,7 +2392,10 @@ function lowerTriggeredAbility(
       c.verb === 'attachOwnToSelf' ||
       // Death Toll deck, group D (CR 608.2c, 608.2d): "you may mill three cards. Then if ..., ...": with sentences after it that do not depend on the offer, the "you may" is the
       // engine's `may` of the mill alone (the ability's own `optional` would cover the whole effect); a trigger of the one offer keeps the ability's `optional`.
-      (c.verb === 'mill' && sentences.length > 1));
+      (c.verb === 'mill' && sentences.length > 1) ||
+      // Search for Azcanta (CR 608.2d, 701.27): "surveil 1. Then if you have seven or more cards in your graveyard, you may transform ~": the "you may" is the engine's `may` of the transform
+      // alone (the surveil is not optional); a single sentence keeps the ability's own `optional`.
+      (c.verb === 'transform' && sentences.length > 1));
   // D-660 (Ajani's Chosen): "If that enchantment is an Aura, you may attach it to the token": the offer is the `may` of the attach, which sits beside the condition (the ability's own
   // `optional` could not). Without a condition the "you may" of an attach stays the ability's.
   const conditionalAttach = (s: Sentence) =>

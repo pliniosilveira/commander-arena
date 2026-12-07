@@ -24,6 +24,8 @@ export function runTransform(
 ): StepOutcome {
   let next = state;
   const events: GameEvent[] = [];
+  // CR 608.2c: "you may transform ~. If you do, ..." reads whether a permanent was turned over (`performed`).
+  let transformed = 0;
   // CR 701.27f: this is an ability that was put on the stack at the time its object was created.
   const ability = state.objects[res.object];
   const abilityStamp = ability?.stack?.kind === 'ability' ? ability.timestamp : null;
@@ -55,6 +57,7 @@ export function runTransform(
     next = patchObject(stamped, id, { face, transformedAt: stamp });
     // CR 701.27e: "When this permanent transforms into ..." looks at this event.
     events.push({ kind: 'transformed', object: id });
+    transformed += 1;
   }
-  return done(next, events);
+  return { ...done(next, events), performed: transformed };
 }

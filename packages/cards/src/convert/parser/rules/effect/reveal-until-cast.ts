@@ -1,0 +1,67 @@
+/**
+ * Effect rule of the From Cute to Brute deck, group C (Plargg, Dean of Chaos): "Reveal cards from the top of your library until you reveal a nonlegendary, nonland card with mana value 3 or
+ * less. You may cast that card without paying its mana cost. Put the rest on the bottom of your library in a random order."
+ */
+import { literal, optional, sequence } from '../../combinators';
+import type { IrNoun } from '../../ir/types';
+import { comparisonSuffix, withComparison } from '../noun/phrases';
+import { defineRule } from '../registry';
+import { TAKEN_CARD } from './library';
+import { type Clauses, single } from './operands';
+
+/**
+ * `effect.reveal-until-may-cast`: "reveal cards from the top of your library until you reveal a nonlegendary, nonland card with mana value 3 or less. You may cast that card without paying
+ * its mana cost. Put the rest on the bottom of your library in a random order" (CR 701.20 Reveal, 608.2g, 118.9, 401.4, 401.5, 202.3). Three sentences that `splitSentences` keeps
+ * together: the cards are revealed until one of the kind shows up (the library to its end when none does), the controller may cast the card found without paying its mana cost, and
+ * the rest go on the bottom in a random order. The card found is not moved by the reveal: a card that is not cast stays in the library. The engine's `revealUntil` with `put: 'none'`, then
+ * the `castFree` of the card found. Not read: another player's library, a count of cards, another place for the rest, "if you don't", a rider.
+ */
+export const EFFECT_REVEAL_UNTIL_MAY_CAST = defineRule<Clauses>({
+  id: 'effect.reveal-until-may-cast',
+  family: 'effect',
+  leading: ['reveal'],
+  cites: [
+    'CR 701.20 (Reveal)',
+    'CR 608.2g (Resolving Spells and Abilities)',
+    'CR 118.9 (Alternative Costs)',
+    'CR 401.4 (Library)',
+    'CR 202.3 (Mana Value)',
+  ],
+  examples: [
+    'reveal cards from the top of your library until you reveal a nonlegendary, nonland card with mana value 3 or less. You may cast that card without paying its mana cost. Put the rest on the bottom of your library in a random order',
+    'reveal cards from the top of your library until you reveal a nonland card. You may cast that card without paying its mana cost. Put the rest on the bottom of your library in a random order',
+    'reveal cards from the top of your library until you reveal a creature card with mana value 4 or less. You may cast that card without paying its mana cost. Put the rest on the bottom of your library in a random order',
+  ],
+  rejects: [
+    'reveal cards from the top of your library until you reveal a nonland card. You may cast that card without paying its mana cost',
+    'reveal cards from the top of your library until you reveal a nonland card. Cast that card without paying its mana cost. Put the rest on the bottom of your library in a random order',
+    'reveal cards from the top of your library until you reveal a nonland card. You may cast that card. Put the rest on the bottom of your library in a random order',
+    'reveal cards from the top of your library until you reveal a nonland card. You may cast that card without paying its mana cost. Put the rest on the bottom of your library in any order',
+    "reveal cards from the top of your library until you reveal a nonland card. You may cast that card without paying its mana cost. If you don't, put it into your hand. Put the rest on the bottom of your library in a random order",
+    'reveal cards from the top of your library until you reveal two nonland cards. You may cast that card without paying its mana cost. Put the rest on the bottom of your library in a random order',
+    'reveal cards from the top of target player’s library until you reveal a nonland card. You may cast that card without paying its mana cost. Put the rest on the bottom of your library in a random order',
+    'reveal cards from the top of your library until you reveal a nonland card with power 3 or less. You may cast that card without paying its mana cost. Put the rest on the bottom of your library in a random order',
+  ],
+  parse: single(
+    'effect.reveal-until-may-cast',
+    sequence(
+      literal('reveal cards from the top of your library until you reveal '),
+      TAKEN_CARD,
+      optional(comparisonSuffix(['manaValue']), undefined),
+      literal(
+        '. you may cast that card without paying its mana cost. put the rest on the bottom of your library in a random order',
+      ),
+    ),
+    ([, card, comparison]) => {
+      const noun: IrNoun = {
+        ...card,
+        filter: withComparison(card.filter, comparison),
+        upTo: false,
+        plural: false,
+      };
+      return { verb: 'revealUntilMayCast', args: { card: noun } };
+    },
+  ),
+});
+
+export const REVEAL_UNTIL_CAST_EFFECT_RULES = [EFFECT_REVEAL_UNTIL_MAY_CAST];

@@ -166,6 +166,7 @@ import { GRAVEYARD_COPY_LOWERINGS } from './graveyard-copy';
 import { GROUP_BECOMES_COPY_LOWERINGS } from './group-becomes-copy';
 import { GUFF_LOWERINGS } from './guff';
 import { GYCAST_LOWERINGS } from './gycast';
+import { HAND_BOTTOM_ANY_LOWERINGS } from './hand-bottom-any';
 import { HASHATON_G5_LOWERINGS } from './hashaton-g5';
 import { HASHATON_G7_LOWERINGS } from './hashaton-g7';
 import { HASHATON_G9_LOWERINGS } from './hashaton-g9';
@@ -246,6 +247,7 @@ import { REVEAL_TAKE_LOWERINGS } from './reveal-take';
 import { REVEAL_TOP_CARD_LOWERINGS } from './reveal-top-card';
 import { REVEAL_TOP_DUEL_LOWERINGS } from './reveal-top-duel';
 import { REVEAL_TOP_MAY_PUT_LOWERINGS } from './reveal-top-may-put';
+import { REVEAL_UNTIL_CAST_LOWERINGS } from './reveal-until-cast';
 import { REVIVAL_TRANCE_LOWERINGS } from './revival-trance';
 import { RIDERS_B_LOWERINGS } from './riders-b';
 import { SAME_COUNTERS_LOWERINGS } from './same-counters';
@@ -547,10 +549,13 @@ function transformsSelf(clause: IrClause): boolean {
 function simple(
   verb: 'destroy' | 'exile' | 'counter' | 'tap' | 'untap' | 'transform' | 'explore',
 ): Lowering<IrClause, Effects> {
-  return {
+  const lowering: Lowering<IrClause, Effects> = {
     head: verb,
     id: `lower.${verb}`,
     needs: [`effect:${verb}`],
+    // Search for Azcanta (CR 701.27, 608.2d): "Then if you have seven or more cards in your graveyard, you may transform ~": the controller's choice is the engine's `may` of the transform,
+    // so a sentence after others (its own condition beside it) is asked on its own, not for the ability as a whole.
+    ...(verb === 'transform' ? { acceptsOptional: true as const } : {}),
     lower: (clause, ctx) =>
       // CR 701.27a: only the permanent with the ability is transformed; "it" counts only where the binding pass resolved it to `~` (Elbrus: "unattach ~, then transform it").
       (verb === 'transform' && !transformsSelf(clause) ? failure(clause) : null) ??
@@ -603,6 +608,20 @@ function simple(
                     { triggerSubject: true }
                   : {},
       ),
+  };
+  if (verb !== 'transform') return lowering;
+  return {
+    ...lowering,
+    lower(clause, ctx) {
+      const result = lowering.lower({ ...clause, optional: false }, ctx);
+      if (!clause.optional || !result.ok) return result;
+      const blocked = missingFeatures(['effect:may']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      return {
+        ...result,
+        value: result.value.map((effect): Effect => ({ kind: 'may', effect })),
+      };
+    },
   };
 }
 
@@ -3912,6 +3931,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...PILES_LOWERINGS,
   ...REVEAL_TAKE_LOWERINGS,
   ...LOOK_ELSE_LOWERINGS,
+  ...REVEAL_UNTIL_CAST_LOWERINGS,
+  ...HAND_BOTTOM_ANY_LOWERINGS,
   ...LIBRARY_TOP_LOWERINGS,
   ...DAWNBREAK_LOWERINGS,
   ...PREPARE_LOWERINGS,
