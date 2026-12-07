@@ -1512,6 +1512,7 @@ describe('unmatched abilities', () => {
       'effect.become-copy-of-those-cards',
       'effect.opponent-splits-exiled',
       'effect.for-each-player-choose-keep',
+      'effect.for-each-player-choose-creature-keep',
       'effect.each-exiles-then-counters',
       'effect.exiled-owner-creates-token',
       'effect.look-put-total',
