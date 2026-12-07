@@ -833,6 +833,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.damage-batch': whenever,
   'trigger.tapped-for-mana': whenever,
   'trigger.taps-for-mana': whenever,
+  'trigger.you-tap-self-for-mana': whenever,
   'trigger.state': whenever,
   // Counter Intelligence deck, group 3 (Darksteel Reactor): "~ has twenty or more charge counters on it".
   'trigger.state-has': whenever,

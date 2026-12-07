@@ -499,6 +499,7 @@ describe('unmatched abilities', () => {
       'trigger.ring-bearer-chosen',
       'trigger.exerted',
       'trigger.taps-for-mana',
+      'trigger.you-tap-self-for-mana',
       'trigger.life-gained',
       'trigger.investigates',
       'trigger.life-lost',
