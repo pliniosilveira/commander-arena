@@ -1290,6 +1290,14 @@ function withoutChosenColorOnly(ability: Activated): [Activated, boolean] {
   return [{ ...ability, body: { ...ability.body, sentences: sentences.slice(0, -1) } }, true];
 }
 
+/**
+ * Whether lowered effects name the source itself (`{ kind: 'this' }`). An ability that works from the graveyard may have several sentences ("Choose target creature. Put ... counters on
+ * that creature.") as long as no later sentence reads the card the cost exiled (CR 113.7a, 400.7): one that does is refused, not guessed.
+ */
+function refersToThis(effects: readonly Effect[]): boolean {
+  return JSON.stringify(effects).includes('"kind":"this"');
+}
+
 /** An ordinary activated ability: costs, then an effect on the stack (CR 602.2). */
 function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<readonly Ability[]> {
   // Issue 144 (Throne of Eldraine, CR 602.2b): the last sentence "Spend only mana of the chosen color to activate this ability." restricts the mana cost, not the effect.
@@ -1335,7 +1343,7 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
   // owner's hand: Return this card from your graveyard to your hand").
   if (
     functionsInGraveyard &&
-    (ability.body.sentences.length !== 1 ||
+    ((ability.body.sentences.length !== 1 && refersToThis(sentenced.value)) ||
       !costs.every(
         (c) =>
           c.kind === 'mana' ||
