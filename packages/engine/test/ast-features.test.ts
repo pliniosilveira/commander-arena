@@ -185,6 +185,7 @@ describe('the dimensions', () => {
       // CR 702.175a: "if its offspring cost was paid".
       'offspringPaid',
       'opponentControlsAtLeast',
+      'opponentControlsNone',
       // D-139: "if you control the artifact with the greatest mana value or tied".
       'controlsGreatest',
       'duringStep',

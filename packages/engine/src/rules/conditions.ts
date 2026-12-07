@@ -516,6 +516,22 @@ export function evaluateCondition(
         return count >= condition.count;
       });
     }
+    case 'opponentControlsNone': {
+      // CR 109.4 (Hagra Mauling): some one opponent controls no battlefield permanent that matches, as "you" is that opponent.
+      return opponentsOf(state, ctx.controller).some((opponent) => {
+        const filter = {
+          ...condition.filter,
+          zone: 'battlefield' as const,
+          controller: 'you' as const,
+        };
+        return !objectsInZone(state, 'battlefield').some((id) =>
+          matchesFilter(state, getObject(state, id), filter, {
+            controller: opponent,
+            source: ctx.source,
+          }),
+        );
+      });
+    }
     case 'controlsGreatest': {
       // D-139: among the permanents that match, the largest value of the stat; the condition's controller controls one that
       // has it (a tie counts for each tied permanent). A permanent with no such stat is left out.

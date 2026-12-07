@@ -1956,6 +1956,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 702.175a: "if its offspring cost was paid".
     'offspringPaid',
     'opponentControlsAtLeast',
+    // CR 109.4 (Hagra Mauling): "if an opponent controls no basic lands".
+    'opponentControlsNone',
     // D-139: "if you control the artifact with the greatest mana value or tied for the greatest mana value".
     'controlsGreatest',
     // D-139: "when this artifact enters during the declare attackers step" (`duringStep`).
@@ -3561,6 +3563,8 @@ export const CONDITION_KINDS = [
   'offspringPaid',
   /** "If an opponent controls four or more nonbasic lands" (D-135): the engine's `opponentControlsAtLeast`. */
   'opponentControlsAtLeast',
+  /** "If an opponent controls no basic lands" (CR 109.4): the engine's `opponentControlsNone`. */
+  'opponentControlsNone',
   /** "If you do" (CR 603.12, D-135): the engine's `didPrevious`, after a `may` effect. */
   'didPrevious',
   /** "If the total mana value of the cards exiled this way is 13 or less" (CR 202.3, 608.2c, D-661): the engine's `movedTotalManaValue`. */

@@ -9721,6 +9721,11 @@ export type Condition =
       readonly count: number;
     }
   /**
+   * "If an opponent controls no basic lands" (Hagra Mauling, CR 109.4, 102.2): some one opponent of the controller controls no permanent on the battlefield that matches the filter
+   * (not "no opponent does": with several opponents it holds when any one of them has none). `filter` names no zone or controller.
+   */
+  | { readonly kind: 'opponentControlsNone'; readonly filter: ObjectFilter }
+  /**
    * "If you control the artifact with the greatest mana value or tied for the greatest mana value", "if you control the creature with
    * the greatest power" (D-139): among all the battlefield permanents the filter matches, whoever controls them, the one or ones with
    * the largest `stat` (as `derive` gives it now; a permanent with no such stat, a noncreature's power, is left out); true when the

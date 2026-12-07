@@ -5007,6 +5007,20 @@ export function checkCondition(
     case 'opponentPoisonAtLeast':
       if (!positive(c.count)) issue(out, `${path}.count`, 'count must be a positive integer');
       break;
+    case 'opponentControlsNone':
+      // CR 109.4 (Hagra Mauling): the same filter rules as `opponentControlsAtLeast`.
+      checkFilter(c.filter, `${path}.filter`, out);
+      if (filterSome(c.filter, (f) => f.zone !== undefined && f.zone !== 'battlefield')) {
+        issue(out, `${path}.filter.zone`, 'only permanents on the battlefield can be counted');
+      }
+      if (filterSome(c.filter, (f) => f.controller !== undefined)) {
+        issue(
+          out,
+          `${path}.filter.controller`,
+          'the opponent is named by the condition: the filter sets no controller',
+        );
+      }
+      break;
     case 'opponentControlsAtLeast':
       // D-135: some one opponent's battlefield permanents that match the filter; whose they are and where they are are the condition's.
       checkFilter(c.filter, `${path}.filter`, out);

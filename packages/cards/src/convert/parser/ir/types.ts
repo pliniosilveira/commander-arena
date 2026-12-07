@@ -1248,6 +1248,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'wasCast'; readonly from?: 'hand' }
     // "an opponent controls four or more nonbasic lands" (stage P30): some one opponent controls that many
     | { readonly kind: 'opponentControls'; readonly noun: IrNoun; readonly atLeast: IrAmount }
+    // "an opponent controls no basic lands" (Hagra Mauling, CR 109.4): some one opponent controls none that match
+    | { readonly kind: 'opponentControlsNone'; readonly noun: IrNoun }
     // "it escaped" (CR 702.138b), stage P23: the permanent was cast with its escape cost; the rule that reads
     // it is the "unless" of a sacrifice (`condition.unless-escaped`), which wraps it in `not`
     | { readonly kind: 'escaped' }

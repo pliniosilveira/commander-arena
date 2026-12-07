@@ -907,6 +907,14 @@ export function lowerCondition(
         count: test.atLeast.value,
       });
     }
+    case 'opponentControlsNone': {
+      // CR 109.4 (Hagra Mauling): some one opponent controls no permanent that matches.
+      const blocked = missingFeatures(['condition:opponentControlsNone']);
+      if (blocked.length > 0) return failure(c, blocked);
+      const filter = lowerFilter(test.noun);
+      if (!filter.ok) return filter;
+      return ok({ kind: 'opponentControlsNone', filter: filter.value });
+    }
     case 'controlsGreatest': {
       // Stage P31 (D-140): among all the permanents of the kind, whoever controls them; the filter names no controller.
       const blocked = missingFeatures(['condition:controlsGreatest']);
@@ -1377,6 +1385,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:giftPromised',
   'condition:wasCast',
   'condition:opponentControlsAtLeast',
+  'condition:opponentControlsNone',
   'condition:controlsGreatest',
   'condition:attackersAttackedYou',
   'condition:attackersAtYouAtLeast',
