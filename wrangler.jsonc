@@ -5,5 +5,7 @@
   // Preview command: npx wrangler versions upload
   "name": "commander-arena",
   "compatibility_date": "2026-10-01",
-  "assets": { "directory": "./apps/web/dist" }
+  // The one server route: Archidekt deck import (issue 308, apps/web/worker). Files of the build are served before it runs.
+  "main": "./apps/web/worker/index.ts",
+  "assets": { "directory": "./apps/web/dist", "binding": "ASSETS" }
 }
