@@ -903,6 +903,13 @@ export type StaticPtAmount =
    */
   | { readonly kind: 'greatestPowerAmong'; readonly filter: ObjectFilter }
   /**
+   * "~ gets +X/+0, where X is the greatest mana value among artifacts you control" (Glint Raker, CR 202.3, 613.4c, 107.3c): the largest mana value the battlefield permanents `filter`
+   * matches have, read through the layers 1, 4 and 5 like a count (`typeViewOf`: a copy, a token that copies a card, counts its copied mana value, CR 202.3, 707.2; a token that is no
+   * copy has no mana cost, so 0, CR 202.1b), so it follows the board and reads nothing of layer 7 (a mana value is no layer 7 characteristic, CR 613.8). No object matched is 0. `filter`
+   * names no zone but the battlefield, and reads no power, toughness, keyword, combat or source power (as a `countOf` here). Plain (+X/+X) only.
+   */
+  | { readonly kind: 'greatestManaValueAmong'; readonly filter: ObjectFilter }
+  /**
    * "Each creature you control gets +1/+0 for each time it has attacked this turn" (D-187, CR 508.1): how many times the creature this static ability
    * affects was declared as an attacker this turn (a creature that attacks in two combat phases counts twice), read from the turn log (`TurnLog.attacked`).
    * Plain (+N/+N) only, in a `modifyPt` whose subject is a group of permanents, so "it" is each of them; read for the permanent being looked at.
@@ -3062,6 +3069,11 @@ export type TokenSpec =
        * or `halfPt`.
        */
       readonly ptAmounts?: { readonly power: Amount; readonly toughness: Amount };
+      /**
+       * "..., except its name is Mishra's Warform" (Mishra, Eminent One, CR 707.9a, 707.9b): the copy has this name instead of the name of the original, part of its copiable values
+       * (a copy of it has the name too). Not empty. Written with the card's own short name where the text said the tilde, so the name is that of the card the text is on.
+       */
+      readonly setName?: string;
       /** "..., except it has no mana cost" (D-382, CR 707.9b, 202.1b): the copy's mana cost is nothing, so its mana value is 0. */
       readonly noManaCost?: true;
       /** "..., except it's not legendary" (Galadriel group 3, CR 707.9b, 205.4a): the copy does not have the supertype legendary; its other supertypes stay. Only `true`. */
@@ -6786,6 +6798,12 @@ export type Effect =
          */
         readonly totalManaValue?: number;
         /**
+         * "Put up to two noncreature artifact cards with total mana value less than or equal to the sacrificed artifact's mana value from among them onto the battlefield" (Smelting Vat, CR 202.3,
+         * 608.2h, 113.7a): as `totalManaValue`, but the limit is an amount worked out as the effect runs (here the mana value of the permanent sacrificed to pay the cost, last-known
+         * information), at least 0. With `to: 'battlefield'` and no `totalManaValue`; `max` is the most cards taken.
+         */
+        readonly totalManaValueAtMost?: Amount;
+        /**
          * "Put two of them into your hand" (Stock Up, D-324): the cards taken are put into the hand without being revealed, so the other players learn nothing of them
          * (CR 401.5, 701.20a: nothing says reveal). Only with `to: 'hand'` (or left out); every other take reveals (the cards go to the hand or the battlefield) or hides
          * already (`exileFaceDown`). With `min` equal to `max` and as many cards matching as `min`, nothing is asked: they are all taken.
@@ -7868,6 +7886,13 @@ export type Trigger =
        * "Copy the next loyalty ability you activate this turn" (CR 606.2, 602.2, Jaya's Phoenix): only a loyalty ability, an activated ability with a loyalty symbol in its cost.
        */
       readonly loyalty?: true;
+      /**
+       * "Whenever you activate an ability of an artifact or creature that isn't a mana ability, if one or more permanents were sacrificed to activate it" (Ashnod the Uncaring, CR 602.2b,
+       * 118.3, 701.21a, 603.4): only an ability whose activation cost had a sacrifice that was paid (`StackData.sacrificedAsCost` of the ability on the stack is not empty). A permanent
+       * sacrificed to pay a mana ability's cost (a Treasure for mana, CR 605.3a) is no cost of this ability and does not count. The condition is about the event itself, so it is read as
+       * the ability is activated.
+       */
+      readonly sacrificedAsCost?: true;
     }
   | { readonly kind: 'upkeep'; readonly whose: 'you' | 'each' }
   | { readonly kind: 'endStep'; readonly whose: 'you' | 'each' }
@@ -8207,6 +8232,13 @@ export type Trigger =
    * that dies with the others is seen. `triggerSubject` is the first of them.
    */
   | { readonly kind: 'diesBatch'; readonly what: ObjectFilter }
+  /**
+   * "Whenever one or more artifacts you control leave the battlefield during your turn" (CR 603.10a, 603.2c, 603.6c, Oni-Cult Anvil): a batch trigger. The permanents that leave the
+   * battlefield for any zone in one run of events (a sacrifice cost, a destroy effect, an exile) are one occurrence: the ability triggers once however many `what` names left together,
+   * each as it was on the battlefield (the controller of this ability is "you" in the filter; a token leaves too). It looks back in time. `triggerSubject` is the first of them.
+   * `duringTurn` (CR 603.2): only while the active player is the controller of this ability.
+   */
+  | { readonly kind: 'leavesBatch'; readonly what: ObjectFilter; readonly duringTurn?: 'you' }
   /**
    * "Whenever one or more cards leave your graveyard" (CR 400.7, 603.2c, D-229): a batch trigger. The cards that leave the graveyard of the controller of
    * this ability for any other zone in one run of events (a spell that returns two of them, a cost that exiles them) are one occurrence: the ability
@@ -9161,6 +9193,15 @@ export type Keyword =
    * applies (CR 702.41b).
    */
   | { readonly kind: 'affinity'; readonly filter: ObjectFilter }
+  /**
+   * CR 702.48a (Offering): "[Quality] offering" means "As an additional cost to cast this spell, you may sacrifice a [quality] permanent. If you chose to pay the additional cost, this
+   * spell's total cost is reduced by the sacrificed permanent's mana cost, and you may cast this spell any time you could cast an instant." A static ability that functions on the stack
+   * (`rules/offering.ts`): the permanent is chosen as the spell is cast (CR 702.48b, 601.2b, before X and the targets: `StackData.offeringSacrifice`) and sacrificed as the total cost is
+   * paid (CR 601.2h); its mana cost comes off the total cost, generic mana from generic mana and each colored or colorless symbol from a symbol of the same type, any excess from generic
+   * mana (CR 702.48c, 118.7). `filter` describes the quality ("artifact" is `{ types: ['artifact'] }`, "Goblin" is `{ subtypes: ['Goblin'] }`): permanents the caster controls, on the
+   * battlefield. A permanent whose mana cost has a hybrid or Phyrexian symbol is not offered (a known limit). When the spell could not be cast now without it, the choice is not optional.
+   */
+  | { readonly kind: 'offering'; readonly filter: ObjectFilter }
   /**
    * CR 702.125a (Undaunted): "This spell costs {1} less to cast for each opponent you have." A static ability that functions on the stack: the cost reduction of
    * `rules/cast-cost.ts` by the number of opponents the caster has still in the game (CR 702.125b). Every instance applies (CR 702.125c).
@@ -10680,6 +10721,11 @@ export type Replacement =
        * ones it copies, part of its copiable values. Never empty; each is a static ability.
        */
       readonly addStatics?: readonly Ability[];
+      /**
+       * "..., except it's an artifact and it has \"{T}: Add {U}.\"" (Machine God's Effigy, CR 707.9b, 707.9a): activated and mana abilities the permanent has besides the ones it copies,
+       * part of its copiable values (a copy of it has them too). Never empty; each is an activated or a mana ability.
+       */
+      readonly addActivated?: readonly Ability[];
       /**
        * "..., except it's an Illusion in addition to its other types and it has \"When this creature becomes the target of a spell or ability, sacrifice it.\"" (Phantasmal Image,
        * CR 707.9b, 707.9a): triggered abilities the permanent has besides the ones it copies, part of its copiable values (a copy of it has them too). Never empty; each is a

@@ -114,6 +114,13 @@ export function lowerCopyToken(
       exceptions = { ...exceptions, setColors: colors };
     }
   }
+  // "..., except its name is ~'s Warform" (Mishra, Eminent One, CR 707.9a, 707.9b): the name of the copy, with the card's own short name where the text said the tilde.
+  if (token.copyName !== undefined) {
+    const missing = missingFeatures(['token:copyExceptions']);
+    if (missing.length > 0) return { ok: false, needs: missing, ...at };
+    if (token.copyName.includes('~') && ctx.selfName === '') return { ok: false, needs: [], ...at };
+    exceptions = { ...exceptions, setName: token.copyName.split('~').join(ctx.selfName) };
+  }
   // "..., except it's not legendary and its starting loyalty is 1" (Galadriel deck group 3, CR 707.9b, 205.4a, 306.5b): the supertype and the loyalty of the copy.
   if (token.copyNotLegendary === true || token.copyStartingLoyalty !== undefined) {
     const missing = missingFeatures(['token:copyExceptions']);

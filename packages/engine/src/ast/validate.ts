@@ -1848,7 +1848,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         }
       }
       if (t.kind === 'activatesAbility') {
-        for (const flag of ['xCost', 'anySource'] as const) {
+        for (const flag of ['xCost', 'anySource', 'sacrificedAsCost'] as const) {
           if (t[flag] !== undefined && t[flag] !== true) {
             issue(out, `${path}.${flag}`, 'must be true when present');
           }
@@ -2190,6 +2190,25 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         );
       }
       break;
+    case 'leavesBatch':
+      // CR 603.10a, 603.2c (Oni-Cult Anvil): one or more permanents that `what` names leave together: a filter of battlefield permanents, as they were.
+      checkFilter(t.what, `${path}.what`, out);
+      if (
+        filterSome(
+          t.what,
+          (f) => f.zone !== undefined || f.owner !== undefined || f.stackKind !== undefined,
+        )
+      ) {
+        issue(
+          out,
+          `${path}.what`,
+          'the permanents that leave were on the battlefield: no zone, owner or stackKind',
+        );
+      }
+      if (t.duringTurn !== undefined && t.duringTurn !== 'you') {
+        issue(out, `${path}.duringTurn`, 'duringTurn is you');
+      }
+      break;
     case 'becomesAttached':
       // CR 701.3 (Siona): the attachment and the permanent it became attached to are both permanents on the battlefield, read as they are now.
       for (const key of ['what', 'to'] as const) {
@@ -2475,6 +2494,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'becomesBlockedBy':
     case 'landfall':
     case 'diesBatch':
+    case 'leavesBatch':
     case 'entersBatch':
     case 'becomesAttached':
     case 'discarded':
@@ -4142,6 +4162,24 @@ function checkFace(
     statics.forEach((inner, j) => {
       if (inner?.kind !== 'static') {
         issue(out, `${at}[${j}]`, 'addStatics holds static abilities only');
+      } else {
+        checkAbility(inner, `${at}[${j}]`, out);
+      }
+    });
+  });
+  // CR 707.9b (Machine God's Effigy): "except it has \"{T}: Add {U}.\"": a non-empty list of activated or mana abilities, each checked as an ability of its own.
+  face.abilities.forEach((a, i) => {
+    if (a?.kind !== 'replacement' || a.replacement?.kind !== 'entersAsCopy') return;
+    const activated = a.replacement.addActivated;
+    if (activated === undefined) return;
+    const at = `${path}.abilities[${i}].replacement.addActivated`;
+    if (!Array.isArray(activated) || activated.length === 0) {
+      issue(out, at, 'addActivated is a non-empty list when present');
+      return;
+    }
+    activated.forEach((inner, j) => {
+      if (inner?.kind !== 'activated' && inner?.kind !== 'mana') {
+        issue(out, `${at}[${j}]`, 'addActivated holds activated and mana abilities only');
       } else {
         checkAbility(inner, `${at}[${j}]`, out);
       }

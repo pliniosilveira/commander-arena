@@ -1118,6 +1118,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'notCast' }
     // "if that spell's mana cost or that ability's activation cost contains {X}" (Quandrix Unlimited deck group I, CR 107.3, 603.4): part of the events of the cast-or-activate trigger, read by its lowering
     | { readonly kind: 'costContainsX' }
+    // "if one or more permanents were sacrificed to activate it" (Ashnod the Uncaring, CR 602.2b, 603.4): part of the event of the activation trigger, read by its lowering
+    | { readonly kind: 'sacrificedToActivate' }
     // "you control a commander" (CR 903.3d), stage P13; stage P29: "you control your commander" (`yours`, CR 903.3)
     | { readonly kind: 'controlCommander'; readonly yours?: true }
     // Stage P29 (D-133): "you have 30 or more life", "you have at least 7 life more than your starting life total"
@@ -1888,6 +1890,11 @@ export interface IrToken extends IrNode {
   };
   readonly copyStartingLoyalty?: number;
   /**
+   * "..., except its name is ~'s Warform and it's a 4/4 Construct artifact creature in addition to its other types" (Mishra, Eminent One, CR 707.9a, 707.9b): with `copyOf`, the name the
+   * copy has instead of the name of the original, as written, `~` for the card's own name (the engine's `copyOf.setName`, the tilde written back from the short name the text gave).
+   */
+  readonly copyName?: string;
+  /**
    * "..., except they have \"When ~ enters, it fights up to one target creature you don't control.\"" (Aggressive Biomancy, CR 707.9b): with `copyOf`, the abilities in quotes the
    * copies have besides the ones they copy, part of their copiable values (the engine's `copyOf.abilities`).
    */
@@ -2159,7 +2166,7 @@ export interface IrTrigger extends IrNode {
   readonly expend?: number;
   /** 'classLevel': the level a Class became (CR 716.2). */
   readonly level?: number;
-  /** 'cast' and 'sacrifice' (the latter only `you`): only while the active player is an opponent of this ability's controller (`opponent`) or is the controller (`you`, "during your turn"). */
+  /** 'cast', 'sacrifice' (the latter only `you`) and 'leavesBatch' (only `you`): only while the active player is an opponent of this ability's controller (`opponent`) or is the controller (`you`, "during your turn"). */
   readonly duringTurn?: 'you' | 'opponent';
   /** 'enters' (issue 102, River Kelpie, CR 603.6a): "enters from a graveyard", the permanent came from a graveyard. */
   readonly fromGraveyard?: true;

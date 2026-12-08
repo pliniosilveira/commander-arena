@@ -9,7 +9,7 @@
  * The sentence about the new targets is read with the clause (it is a second sentence in the text, but only
  * means something next to the copy). ", then return it to its owner's hand" after a targeted spell (Narset's
  * Reversal) is a second instruction on the same target: the copy is made first, and the original then leaves the stack for
- * its owner's hand (CR 400.3, 608.2b). Not read: "except" copies, copies of abilities and "for each" counts. "it" is read
+ * its owner's hand (CR 400.3, 608.2b). Also read: a target ability or permanent spell you control (Lithoform Engine, Strionic Resonator). Not read: "except" copies and "for each" counts. "it" is read
  * as the spell of a cast trigger (Quandrix Unlimited group E); the lowering refuses it anywhere the binding pass did not make it that spell.
  */
 import {
@@ -79,6 +79,46 @@ const TARGET_SPELL = node<{ filter: IrFilter; yours: boolean }, IrNoun>(
   }),
 );
 
+/**
+ * "target activated or triggered ability you control", "target triggered ability you control" and "target permanent spell you control" (Lithoform Engine, Strionic Resonator; CR 707.10,
+ * 113.3b, 113.3c, 405.1): a stack object of the controller that is an ability (`stackKind` 'ability': an activated or a triggered ability; 'triggeredAbility': one that a trigger put there,
+ * CR 603.3) or a spell that will enter the battlefield as a permanent (neither an instant nor a sorcery, CR 110.4a). "You control" is required: the copies of the objects of other players
+ * are not read.
+ */
+const TARGET_STACK_OBJECT = node<{ filter: IrFilter }, IrNoun>(
+  'effect.copy-spell',
+  map(
+    pattern(
+      new RegExp(
+        `target (?:(activated or triggered ability)|(triggered ability)|(permanent spell)) you control${BOUNDARY}`,
+        'iu',
+      ),
+    ),
+    (m): { filter: IrFilter } => ({
+      filter:
+        m[1] !== undefined
+          ? { zone: 'stack', stackKind: 'ability', controller: 'you', raw: m[0] }
+          : m[2] !== undefined
+            ? { zone: 'stack', stackKind: 'triggeredAbility', controller: 'you', raw: m[0] }
+            : {
+                zone: 'stack',
+                stackKind: 'spell',
+                notTypes: ['instant', 'sorcery'],
+                controller: 'you',
+                raw: m[0],
+              },
+    }),
+  ),
+  ({ filter }) => ({
+    kind: 'noun',
+    det: 'target',
+    filter,
+    upTo: false,
+    plural: false,
+    other: false,
+  }),
+);
+
 /** "that spell" or "it": the spell whose casting triggered the ability, bound by the binding pass (the lowering reads "it" only there, CR 707.10). */
 const THAT_SPELL = node<RegExpExecArray, IrNoun>(
   'effect.copy-spell',
@@ -139,6 +179,11 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
   examples: [
     'copy target instant or sorcery spell. you may choose new targets for the copy',
     'copy target instant or sorcery spell you control. you may choose new targets for the copy',
+    // Lithoform Engine, Strionic Resonator (CR 707.10, 707.10c): an ability or a permanent spell of the controller on the stack.
+    'copy target activated or triggered ability you control. you may choose new targets for the copy',
+    'copy target triggered ability you control. you may choose new targets for the copy',
+    'copy target triggered ability you control',
+    'copy target permanent spell you control',
     'copy target spell. you may choose new targets for the copy',
     'copy target instant or sorcery spell',
     'copy that spell',
@@ -169,7 +214,11 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
     'copy target instant or sorcery spell you don’t control',
     'copy target instant or sorcery spell with mana value X or less',
     'copy target instant spell, sorcery spell, activated ability, or triggered ability',
-    'copy target triggered ability you control',
+    'copy target activated ability you control',
+    'copy target triggered ability',
+    'copy target permanent spell',
+    'copy target activated or triggered ability',
+    'copy target activated or triggered ability your opponents control',
     'copy target instant or sorcery',
     'copy target creature',
     'copy target spells',
@@ -208,6 +257,8 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
             (c, p) => {
               const target = TARGET_SPELL(c, p);
               if (target.ok) return target;
+              const stackObject = TARGET_STACK_OBJECT(c, p);
+              if (stackObject.ok) return stackObject;
               const that = THAT_SPELL(c, p);
               return that.ok ? that : IT_SPELL(c, p);
             },

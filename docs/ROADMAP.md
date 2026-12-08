@@ -143,6 +143,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - "~ and at least two other creatures attacked this combat" (Kytheon): a creature removed from combat is no longer counted. CR 508.1 and 506.1 text unchecked (CR file missing).
 - "Attacks ~ during its controller's next turn if able" (Gideon, Battle-Forged): the controller is read as the effect resolves; a creature that changes controller before then still carries the requirement.
 - A planeswalker that "becomes a 5/5 Werewolf creature" without "still a planeswalker" is a creature only while the effect lasts (CR 205.1a unchecked; its real ruling not fetched). "Enters with an additional counter" until a turn reads one counter.
+- Offering (Blast-Furnace Hellkite): a sacrificed permanent whose mana cost has a hybrid or Phyrexian symbol is not offered, and offering is not asked when cast with an alternative cost (CR 702.48).
 - A per-permanent attack limit (The Eternal Wanderer) is not reconciled with "attacks this planeswalker if able" requirements on the same creature; the engine only enforces the limit. The web shows the engine's refusal, not the limit.
 - Assimilate (no CR text held): Borg is not in the creature type table, so a changeling is not made a Borg; one effect that assimilates permanents and cards together shares `moved`.
 - Molten Slagheap: removing X = 0 counters for no mana is not offered (the combination of colors needs at least one counter removed).
@@ -394,6 +395,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - `token.copy-except` reads one shape ("except it's a P/T <colors> <creature types>"), not "it has no mana cost", "in addition to its other types" or a list of separate exceptions as a card line.
 - "Enters as a copy, except it has \"...\"" (`addStatics`) reads one quoted static ability. The plural token copy "except they're 3/3 Dragon creatures ... and they have flying" needs the keyword clause. `sameNameAsSource` matches only in a static subject.
 - `setCreatureTypes` keeps the original's other subtypes and card types (a copy of an artifact creature card is an artifact creature Zombie); read from CR 205.3d and 707.9b alone, unverified against Hashaton's rulings.
+- "Enters as a copy, except it's an artifact and it has \"{T}: Add {U}.\"" reads the card type as added to the copy's others, not replacing them; unverified against the CR text and rulings (not available).
 - `trigger.discarded` reads one card kind ("a creature card", "a nonland card"), not "a creature or land card", a creature type or a color; the filter is read against the card where it went, not the hand it left.
 - Madness given by a permanent (Falkenrath Gorger) is lost when that permanent leaves before the madness trigger resolves; and the filter "if it has madness" (Anje Falkenrath) reads printed madness only.
 - A copy of a card discarded with madness: when the card is cast with madness before the ability resolves, the copy is made from its last-known information.

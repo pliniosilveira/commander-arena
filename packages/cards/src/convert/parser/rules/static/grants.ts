@@ -657,8 +657,11 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
     'Creatures you control with no abilities get +1/+1.',
     // Tricky Terrain deck (Dryad of the Ilysian Grove, CR 205.3i, 305.6, 613.1d): every basic land type added to a group of lands.
     'Lands you control are every basic land type in addition to their other types.',
+    // Blast-Furnace Hellkite (CR 508.1b, 506.3, 702.4b): the attackers of an opponent as a player, whoever controls them.
+    'Creatures attacking your opponents have double strike.',
   ],
   rejects: [
+    'Creatures attacking your opponents and/or planeswalkers they control have double strike.',
     'Lands you control are every basic land type.',
     'Lands you control are every basic land types in addition to their other types.',
     'Lands you control are every basic land type in addition to its other types.',
@@ -713,6 +716,8 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
       'noun.creatures-named',
       // Desert Bloom deck, group G5 (Dune Chanter): before `noun.plain-permanents`, which would stop after "lands you control".
       'noun.permanents-and-cards-off-battlefield',
+      // Mishra's Burnished Banner deck, group D (Blast-Furnace Hellkite): before `noun.plain-permanents`, which would stop after "creatures".
+      'noun.attacking-opponent-players',
       // Miracle Worker deck (Secret Arcade): before `noun.plain-permanents`, which would stop after "nonland permanents you control".
       'noun.nonland-permanents-and-permanent-spells',
       'noun.plain-permanents',
