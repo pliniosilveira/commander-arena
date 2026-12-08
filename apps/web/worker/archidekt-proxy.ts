@@ -2,9 +2,10 @@
  * The site's one server route (issue 308): it reads public Archidekt decks for the import screen. Archidekt's API answers a browser
  * page only on `http://localhost:3000` (its CORS header), so the page asks its own address and this route asks Archidekt.
  *
- * It forwards exactly two kinds of request, each checked before anything is sent, and nothing else:
+ * It forwards exactly three kinds of request, each checked before anything is sent, and nothing else:
  * - `GET /api/archidekt/deck/<id>`: one deck (`https://archidekt.com/api/decks/<id>/`).
  * - `GET /api/archidekt/user/<username>?page=<n>`: one page of a player's public decks (`/api/decks/v3/?ownerUsername=<username>`).
+ * - `GET /api/archidekt/folder/<id>?page=<n>`: one page of a folder, its decks and subfolders (`/api/decks/folders/<id>/`).
  *
  * The answer gets no CORS header, so another site's page cannot use the route. Pure: the fetch is passed in, so the Worker
  * (`index.ts`), the Vite dev server (`vite.config.ts`) and the tests run the same code.
@@ -14,7 +15,7 @@ export const ARCHIDEKT_PREFIX = '/api/archidekt/';
 
 const ARCHIDEKT_API = 'https://archidekt.com/api';
 
-/** A deck id: digits only, as Archidekt's deck links have them. */
+/** A deck or folder id: digits only, as Archidekt's links have them. */
 const DECK_ID = /^[1-9]\d{0,9}$/;
 
 /** A username: letters, digits, `_`, `.` and `-`, as Archidekt's player links have them. */
@@ -43,6 +44,13 @@ export function archidektTarget(url: URL): string | { readonly refused: string }
     if (!DECK_ID.test(value)) return { refused: 'not a deck id' };
     return `${ARCHIDEKT_API}/decks/${value}/`;
   }
+  const page = url.searchParams.get('page') ?? '1';
+  if (!/^\d{1,2}$/.test(page) || Number(page) < 1 || Number(page) > MAX_PAGES)
+    return { refused: 'not a page number' };
+  if (kind === 'folder') {
+    if (!DECK_ID.test(value)) return { refused: 'not a folder id' };
+    return `${ARCHIDEKT_API}/decks/folders/${value}/?page=${page}`;
+  }
   if (kind === 'user') {
     let name: string;
     try {
@@ -51,9 +59,6 @@ export function archidektTarget(url: URL): string | { readonly refused: string }
       return { refused: 'not a username' };
     }
     if (!USERNAME.test(name)) return { refused: 'not a username' };
-    const page = url.searchParams.get('page') ?? '1';
-    if (!/^\d{1,2}$/.test(page) || Number(page) < 1 || Number(page) > MAX_PAGES)
-      return { refused: 'not a page number' };
     return `${ARCHIDEKT_API}/decks/v3/?ownerUsername=${encodeURIComponent(name)}&pageSize=${PAGE_SIZE}&page=${page}`;
   }
   return { refused: 'unknown path' };

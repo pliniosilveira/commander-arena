@@ -141,7 +141,7 @@ The ready-made decks work without any setup:
 
 Press **Import a deck** and paste a Commander list copied from Moxfield, Archidekt, Arena or MTGO. The game looks the cards up, checks the list against the Commander rules, and tells you which cards it can play.
 
-On Archidekt you can also paste a link instead: a deck's link brings that deck, and a player's page (`archidekt.com/u/name`) brings all of that player's public decks. If a deck with the same name is already saved, the game asks before replacing it.
+On Archidekt you can also paste a link instead: a deck's link brings that deck, a folder's link brings the public decks in it and its subfolders, and a player's page (`archidekt.com/u/name`) brings all of that player's public decks. If a deck with the same name is already saved, the game asks before replacing it.
 
 A deck can be played only when the game supports every card in it. The game never guesses at a card it does not fully understand, so a card is either supported or not. If some of your cards are not supported yet, the report says why, and the button **Ask for support on GitHub** opens a request with everything already filled in. You only press Submit. Requests are worked through in the order they arrive.
 
