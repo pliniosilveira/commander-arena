@@ -1,19 +1,26 @@
 /** The deck screen: every card of a deck in a grid, grouped by type; a click shows it large. */
 
-import { frontFaceName, type PrintingArtMap, type StoredCard } from '@commander-arena/cards';
+import {
+  frontFaceName,
+  type PrintingArt,
+  type PrintingArtMap,
+  printingKey,
+  type StoredCard,
+} from '@commander-arena/cards';
 import { useEffect, useMemo, useState } from 'react';
 import type { ImportReport, ImportService } from '../../import/types';
 import { CardPrintsDialog } from './CardPrintsDialog';
 import { type CardPrint, listedKey, printArtOf, useListedImages } from './card-prints';
 import { printingInText, printingsInText, withPrinting } from './deck-text';
 import { deckTokens } from './deck-tokens';
-import { groupEntries, imageOf } from './deck-view-model';
+import { deckCardPicture, groupEntries } from './deck-view-model';
 import { TokenSection } from './TokenSection';
 
 export function DeckScreen({
   name,
   text,
   service,
+  printingArt = {},
   onBack,
   onSave,
   onSaveAll,
@@ -21,6 +28,8 @@ export function DeckScreen({
   name: string;
   text: string;
   service: ImportService;
+  /** The picture links stored with the deck for the printings its list names: those cards are drawn at once, with no request. */
+  printingArt?: PrintingArtMap;
   onBack: () => void;
   /** Stores the deck's new text (a printing was chosen) and that printing's picture links; absent when this deck cannot be changed. */
   onSave?: (text: string, art: PrintingArtMap) => Promise<void>;
@@ -46,25 +55,34 @@ export function DeckScreen({
   }, [service, text, name]);
 
   const listed = printingsInText(current);
-  const images = useListedImages(
+  /** The links stored with the deck for the printing its list names for a card. */
+  const keptOf = (card: StoredCard): PrintingArt | undefined => {
+    const printing = listed.get(frontFaceName(card.name).toLowerCase());
+    const kept =
+      printing === undefined
+        ? undefined
+        : printingArt[printingKey(printing.set, printing.collector)];
+    return kept?.normal === null ? undefined : kept;
+  };
+  // Only the printings the deck keeps no links for are looked up.
+  const { images, pending } = useListedImages(
     report !== null
       ? report.entries.flatMap(({ card }) => {
           const printing = listed.get(frontFaceName(card.stored.name).toLowerCase());
-          return printing === undefined ? [] : [printing];
+          return printing === undefined || keptOf(card.stored) !== undefined ? [] : [printing];
         })
       : [],
   );
-  /** The picture of a card in the grid: the printing chosen in this visit, then the listed one, then the default. */
-  const gridImage = (card: StoredCard): string | null => {
+  const gridImage = (card: StoredCard): string | null | undefined => {
     const printing = listed.get(frontFaceName(card.name).toLowerCase());
-    const image = printing === undefined ? undefined : images.get(listedKey(printing));
-    // A list that names the printing of another card must not draw that card.
-    const own =
-      image !== undefined &&
-      frontFaceName(image.name).toLowerCase() === frontFaceName(card.name).toLowerCase();
-    return (
-      picked.get(card.oracleId)?.normal ?? (own ? image.normal : null) ?? imageOf(card, 'normal')
-    );
+    return deckCardPicture({
+      card,
+      chosen: picked.get(card.oracleId)?.normal,
+      listed: printing !== undefined,
+      kept: keptOf(card),
+      found: printing === undefined ? undefined : images.get(listedKey(printing)),
+      pending,
+    });
   };
 
   const writePrint = async (card: StoredCard, print: CardPrint) => {
@@ -108,9 +126,12 @@ export function DeckScreen({
                     <button
                       type="button"
                       className="deck-card"
+                      aria-label={url === undefined ? card.stored.name : undefined}
                       onClick={() => setOpen(card.stored.oracleId)}
                     >
-                      {url === null ? (
+                      {url === undefined ? (
+                        <span className="deck-card-name" />
+                      ) : url === null ? (
                         <span className="deck-card-name">{card.stored.name}</span>
                       ) : (
                         <img src={url} alt={card.stored.name} loading="lazy" />
@@ -128,6 +149,7 @@ export function DeckScreen({
       {shown !== undefined && (
         <CardPrintsDialog
           card={shown}
+          picture={gridImage(shown) ?? null}
           listed={printingInText(current, shown.name)}
           onClose={() => setOpen(null)}
           {...(onSave === undefined

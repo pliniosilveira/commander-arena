@@ -65,3 +65,47 @@ test('a deck cell draws its commander from the printing links stored with the de
   renderToStaticMarkup(createElement(PreconsProvider, { precons, children: createElement(Probe) }));
   expect(first).toBe(listed);
 });
+
+test('a deck cell whose listed printing is still looked up shows no picture, not the default it would replace', async () => {
+  // SYNTHETIC: a precon whose list names a printing of its commander, with no links stored for it.
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { PreconsProvider } = await import('../src/ui/precons-context');
+  const { ImportProvider } = await import('../src/ui/import/import-context');
+  const { useDeckChoices } = await import('../src/ui/use-deck-choices');
+  const precon = (id: string, decklist: string) => ({
+    id,
+    name: id,
+    blurb: '',
+    commander: 'Some Commander',
+    commanderImage: 'https://cards.scryfall.io/art_crop/front/c/d/default.jpg',
+    decklist,
+  });
+  const precons = {
+    list: [
+      precon('listed', 'Commander\n1x Some Commander (abc) 7\n'),
+      precon('plain', 'Commander\n1x Some Commander\n'),
+    ],
+    prepare: () => Promise.reject(new Error('unused')),
+    editorService: () => ({ run: () => Promise.reject(new Error('unused')) }),
+  } as never;
+  const never = () => new Promise<never>(() => undefined);
+  const environment = {
+    service: { run: never },
+    decks: { list: never, overrides: never },
+  } as never;
+  let first: readonly (string | undefined)[] | undefined;
+  function Probe() {
+    first ??= useDeckChoices().choices.map((c) => c.commanderImage);
+    return null;
+  }
+  // A server render is the first render only: the lookup of the listed printing has not answered.
+  renderToStaticMarkup(
+    createElement(ImportProvider, {
+      environment,
+      children: createElement(PreconsProvider, { precons, children: createElement(Probe) }),
+    }),
+  );
+  // The deck that names a printing waits; the one that names none keeps the default at once.
+  expect(first).toEqual([undefined, 'https://cards.scryfall.io/art_crop/front/c/d/default.jpg']);
+});
