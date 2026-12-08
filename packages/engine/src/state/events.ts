@@ -669,6 +669,16 @@ export type GameEvent =
       readonly seat: SeatId;
     }
   /**
+   * `player` became the target of the spell or ability `by` on the stack, whose controller is `seat` (CR 601.2c, 602.2b, 603.3d), emitted with the `becameTarget` events of an object.
+   * Read by "Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls" (`Trigger.becomesTarget.orYou`).
+   */
+  | {
+      readonly kind: 'playerBecameTarget';
+      readonly player: SeatId;
+      readonly by: ObjectId;
+      readonly seat: SeatId;
+    }
+  /**
    * CR 704.5j (Legend rule): `seat` controlled several legendary permanents named `name` and chose
    * to keep `kept` (an id on the battlefield); the others went to their owners' graveyards, which
    * their `zoneChanged` events show.

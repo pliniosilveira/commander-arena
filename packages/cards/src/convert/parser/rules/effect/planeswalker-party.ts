@@ -9,6 +9,7 @@ import type {
   IrColorSpec,
   IrCounterSpec,
   IrDuration,
+  IrFlag,
   IrNoun,
   IrTypeList,
 } from '../../ir/types';
@@ -246,6 +247,65 @@ export const EFFECT_EACH_DEALS_DAMAGE_TO_THAT = defineRule<Clauses>({
           EACH_DEALS_ID,
           'dealDamageFromEach',
           { sources, amount, to },
+          { start: pos, end: r.pos },
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+const EACH_DEALS_POWER_ID = 'effect.each-deals-damage-equal-to-power-to-that';
+
+/**
+ * `effect.each-deals-damage-equal-to-power-to-that`: "each creature with power 4 or greater you control deals damage equal to its power to that permanent" (The Bears of Littjara; CR 120.3,
+ * 608.2h: every creature of a group the controller controls is a source of damage of its own, as much as its power was as the effect began, to the permanent the sentence before chose).
+ * The engine's `dealDamageFromEach` with `amount: 'power'`. Not read: a number of damage, another recipient than "that creature" or "that permanent", a group that is not "each ... you
+ * control", "its toughness", the singular.
+ */
+export const EFFECT_EACH_DEALS_DAMAGE_EQUAL_TO_POWER_TO_THAT = defineRule<Clauses>({
+  id: EACH_DEALS_POWER_ID,
+  family: 'effect',
+  leading: ['each'],
+  cites: ['CR 120.3 (Damage)', 'CR 608.2h (Resolving Spells and Abilities)'],
+  examples: [
+    'each creature with power 4 or greater you control deals damage equal to its power to that permanent',
+    'each creature you control deals damage equal to its power to that creature',
+  ],
+  rejects: [
+    'each creature you control deals damage to that permanent',
+    'each creature you control deals 2 damage to that permanent',
+    'each creature deals damage equal to its power to that permanent',
+    'each creature you control deals damage equal to its toughness to that permanent',
+    'each creature you control deals damage equal to its power to target creature',
+    'each creature you control deals damage equal to its power to that player',
+    'each creature you control deals damage equal to its power to that permanent and draws a card',
+    'each creature you control deal damage equal to its power to that permanent',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      satisfy(
+        family<IrNoun>('noun', { only: ['noun.each-permanent'] }),
+        (n) => n.filter.controller === 'you' && !n.other,
+      ),
+      literal(' deals damage equal to its power to '),
+      family<IrNoun>('noun', { only: ['noun.that-object'] }),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [sources, , to] = r.value;
+    const power: IrFlag = {
+      kind: 'flag',
+      value: true,
+      span: { start: pos, end: r.pos },
+      rule: EACH_DEALS_POWER_ID,
+    };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          EACH_DEALS_POWER_ID,
+          'dealDamageFromEach',
+          { sources, to, power },
           { start: pos, end: r.pos },
         ),
       ],
@@ -779,6 +839,7 @@ export const PLANESWALKER_PARTY_EFFECT_RULES = [
   quietly(EFFECT_MAY_CAST_MOVED_CARD),
   quietly(EFFECT_LEAD_MAY_CAST_KIND_FROM_THOSE_FREE),
   quietly(EFFECT_EACH_DEALS_DAMAGE_TO_THAT),
+  quietly(EFFECT_EACH_DEALS_DAMAGE_EQUAL_TO_POWER_TO_THAT),
   quietly(EFFECT_LEAD_EACH_BECOMES_CREATURE),
   quietly(EFFECT_LEAD_THEY_BECOME_COLORED_CREATURES_ABILITY),
   ...GUFF_EFFECT_RULES.map(quietly),

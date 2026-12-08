@@ -30,6 +30,7 @@ import {
   checkAttachmentFace,
   checkBattlefieldFilter,
   checkGrantedKeyword,
+  checkProtectionSubtypes,
   checkProtectionTypes,
   checkStaticSubject,
 } from './validate-attach';
@@ -307,6 +308,11 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
       }
       if (k.from === 'cardType') {
         checkProtectionTypes(k.types, `${path}.types`, out);
+        break;
+      }
+      // CR 702.16a, 205.3m: protection from creature types (Feline Sovereign).
+      if (k.from === 'subtype') {
+        checkProtectionSubtypes(k.subtypes, `${path}.subtypes`, out);
         break;
       }
       if (k.from !== 'color') {
@@ -1792,10 +1798,13 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (t.spellOnly !== undefined && t.spellOnly !== true) {
         issue(out, `${path}.spellOnly`, 'spellOnly is true when present');
       }
-      for (const flag of ['activatedOnly', 'batch'] as const) {
+      for (const flag of ['activatedOnly', 'batch', 'orYou'] as const) {
         if (t[flag] !== undefined && t[flag] !== true) {
           issue(out, `${path}.${flag}`, `${flag} is true when present`);
         }
+      }
+      if (t.orYou === true && t.batch === true) {
+        issue(out, `${path}.orYou`, 'orYou is for one permanent, not a batch');
       }
       if (t.spellOnly === true && t.activatedOnly === true) {
         issue(
@@ -3413,6 +3422,26 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         }
         if (a.functionsIn !== undefined && a.functionsIn !== 'battlefield') {
           issue(out, `${path}.activator`, 'only an ability of the battlefield has an activator');
+        }
+      }
+      // CR 602.5b: "Activate no more than twice each turn": a count of two or more, instead of oncePerTurn; a loyalty ability has CR 606.3's limit.
+      if (a.timesPerTurn !== undefined) {
+        if (!Number.isInteger(a.timesPerTurn) || a.timesPerTurn < 2) {
+          issue(out, `${path}.timesPerTurn`, 'timesPerTurn is a whole number of 2 or more');
+        }
+        if (a.oncePerTurn !== undefined || a.exhaust !== undefined) {
+          issue(
+            out,
+            `${path}.timesPerTurn`,
+            'timesPerTurn and oncePerTurn or exhaust are different limits: one of them',
+          );
+        }
+        if (a.cost?.some((c) => c?.kind === 'loyalty') === true) {
+          issue(
+            out,
+            `${path}.timesPerTurn`,
+            'a loyalty ability is limited by CR 606.3: no timesPerTurn',
+          );
         }
       }
       // CR 107.3a, 602.2b: "X can't be 0" needs an X to announce: an {X} in the mana cost.

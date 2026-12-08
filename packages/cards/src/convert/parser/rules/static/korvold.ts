@@ -317,8 +317,71 @@ export const STATIC_PT_TIMES_ATTACKED = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.pt-shared-creature-types`: "Each creature gets +1/+1 for each other creature on the battlefield that shares at least one creature type with it." (Coat of Arms; CR 205.3m,
+ * 611.3a, 613.4c): a bonus for each creature of the group on its own, for each other creature on the battlefield, whoever controls it, that has a creature type that creature has.
+ * It follows the board and is not locked in. The step is +1 or +0 for each of power and toughness (not both 0). Not read: another step, "you control", another subject or another count.
+ */
+export const STATIC_PT_SHARED_CREATURE_TYPES = defineRule<IrStatic>({
+  id: 'static.pt-shared-creature-types',
+  family: 'static',
+  leading: ['each'],
+  cites: [
+    'CR 205.3m (Subtypes)',
+    'CR 611.3a (Continuous Effects)',
+    'CR 613.4c (Interaction of Continuous Effects)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: [
+    'Each creature gets +1/+1 for each other creature on the battlefield that shares at least one creature type with it.',
+    'Each creature gets +1/+0 for each other creature on the battlefield that shares at least one creature type with it.',
+  ],
+  rejects: [
+    'Each creature gets +1/+1 for each other creature on the battlefield that shares at least one creature type with it',
+    'Each creature gets +2/+2 for each other creature on the battlefield that shares at least one creature type with it.',
+    'Each creature gets +0/+0 for each other creature on the battlefield that shares at least one creature type with it.',
+    'Each creature gets -1/-1 for each other creature on the battlefield that shares at least one creature type with it.',
+    'Each creature gets +1/+1 for each creature on the battlefield that shares at least one creature type with it.',
+    'Each creature gets +1/+1 for each other creature you control that shares at least one creature type with it.',
+    'Each creature gets +1/+1 for each other creature on the battlefield that shares a card type with it.',
+    'Each creature you control gets +1/+1 for each other creature on the battlefield that shares at least one creature type with it.',
+    'Each creature gets +1/+1 for each other creature on the battlefield that shares at least one creature type with it until end of turn.',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      quiet(family<IrNoun>('noun', { only: ['noun.each-permanent'] })),
+      pattern(/ gets \+([01])\/\+([01])(?![\p{L}\p{N}/])/u),
+      pattern(
+        / for each other creature on the battlefield that shares at least one creature type with it(?![\p{L}\p{N}])/iu,
+      ),
+      PERIOD,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [subject, step] = r.value;
+    const power = Number(step[1]);
+    const toughness = Number(step[2]);
+    if (power === 0 && toughness === 0) return fail(ctx, pos);
+    // Only creatures: the subject is "each creature" and no other kind.
+    if (subject.filter.types?.join() !== 'creature' || subject.filter.controller !== undefined) {
+      return fail(ctx, pos);
+    }
+    return {
+      ok: true,
+      value: staticOf(
+        'static.pt-shared-creature-types',
+        subject,
+        [{ kind: 'ptSharedCreatureTypes', power: power === 1, toughness: toughness === 1 }],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
 export const KORVOLD_STATIC_RULES = [
   STATIC_PT_TIMES_ATTACKED,
+  STATIC_PT_SHARED_CREATURE_TYPES,
   STATIC_OPPONENTS_CANT_CAST,
   STATIC_GROUP_ENTERS_UNTAPPED,
   STATIC_GROUP_ENTERS_TAPPED,

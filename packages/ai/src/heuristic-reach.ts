@@ -117,7 +117,10 @@ function burnOf(
 ): Burn | null {
   const amount = burnAmount(ability);
   if (amount <= 0) return null;
-  let uses = ability.oncePerTurn === true || ability.exhaust === true ? 1 : MAX_USES;
+  let uses =
+    ability.oncePerTurn === true || ability.exhaust === true
+      ? 1
+      : (ability.timesPerTurn ?? MAX_USES);
   let mana = 0;
   const sacrifices: { what: unknown; count: number }[] = [];
   const life = view.seats.find((s) => s.id === view.viewer)?.life ?? 0;

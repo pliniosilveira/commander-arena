@@ -1255,6 +1255,28 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
         if (typeof c?.counter !== 'string' || c.counter === '') {
           issue(out, `${path}.extraCounters[${i}].counter`, 'a kind of counter');
         }
+        if (c?.count !== undefined && (!Number.isInteger(c.count) || c.count < 1)) {
+          issue(out, `${path}.extraCounters[${i}].count`, 'count is a positive whole number');
+        }
+      });
+    }
+  }
+  if (r.gainsIfCreature !== undefined) {
+    if (!Array.isArray(r.gainsIfCreature) || r.gainsIfCreature.length === 0) {
+      issue(
+        out,
+        `${path}.gainsIfCreature`,
+        'gainsIfCreature lists at least one keyword, or is absent',
+      );
+    } else {
+      r.gainsIfCreature.forEach((k, i) => {
+        if (k?.kind !== 'changeling' && !GRANTABLE_KEYWORDS.includes(k?.kind)) {
+          issue(
+            out,
+            `${path}.gainsIfCreature[${i}]`,
+            'only keywords without parameters can be gained',
+          );
+        }
       });
     }
   }

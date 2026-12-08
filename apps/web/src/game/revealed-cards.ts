@@ -10,6 +10,8 @@ import type { GameEvent, GameState, ObjectView, SeatId, Zone } from '@commander-
 export interface RevealedCard {
   readonly key: string;
   readonly seat: SeatId;
+  /** The card's owner: its picture is the printing that player's deck list names (issue 837). */
+  readonly owner: SeatId;
   readonly from: Zone;
   readonly name: string;
   readonly manaCost: ObjectView['manaCost'];
@@ -38,6 +40,7 @@ export function revealedCards(
         {
           key: `${i}-${n}-${id}`,
           seat: event.seat,
+          owner: card?.owner ?? event.seat,
           from: event.from,
           name: face.name,
           manaCost: face.manaCost,

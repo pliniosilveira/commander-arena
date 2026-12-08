@@ -9,12 +9,15 @@ const withoutQuery = (url: string | null): string | null => url?.split('?')[0] ?
 
 export function CardPrintsDialog({
   card,
+  picture: shown,
   listed,
   onUse,
   onUseForAll,
   onClose,
 }: {
   card: StoredCard;
+  /** The picture the deck screen draws the card with: the dialog shows the same one until another printing is picked. */
+  picture: string | null;
   /** The printing the deck's text lists for this card, when it lists one. */
   listed: { readonly set: string; readonly collector: string } | null;
   /** Writes the printing into the deck; rejects with the reason when it cannot. */
@@ -52,7 +55,9 @@ export function CardPrintsDialog({
   };
   // A built-in deck is only looked at: its printings are not offered (`onUse` absent).
   const selectable = onUse !== undefined;
-  const picture = selected?.large ?? imageOf(card, 'large');
+  // The card keeps the picture it has on the deck screen; only a printing the player picks replaces it.
+  const picked = chosen === null ? undefined : prints.find((p) => p.id === chosen);
+  const picture = picked?.large ?? shown ?? current?.large ?? imageOf(card, 'large');
 
   return (
     <Dialog title={card.name} onClose={onClose} wide>

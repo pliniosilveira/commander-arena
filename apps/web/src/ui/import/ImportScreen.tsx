@@ -50,6 +50,7 @@ export function ImportScreen() {
     readonly name: string;
     readonly text: string;
     readonly service: ImportService;
+    readonly printingArt?: PrintingArtMap;
     /** Absent for a built-in deck: its printings are not offered. */
     readonly onSave?: (text: string, art: PrintingArtMap) => Promise<void>;
     readonly onSaveAll?: (cardName: string, print: CardPrint) => Promise<void>;
@@ -133,6 +134,10 @@ export function ImportScreen() {
       name: precon.name,
       text: mine?.text ?? defaultListOf(precon.id),
       service: precons.editorService(precon.id),
+      printingArt: {
+        ...precons.list.find((p) => p.id === precon.id)?.printingArt,
+        ...mine?.printingArt,
+      },
     });
   };
 
@@ -235,6 +240,7 @@ export function ImportScreen() {
                 name: deck.name,
                 text: deck.text,
                 service: env.service,
+                ...(deck.printingArt === undefined ? {} : { printingArt: deck.printingArt }),
                 onSave: (text, art) =>
                   savePickedPrinting(env.decks, deck.name, text, art).then(refreshDecks),
                 onSaveAll: async (cardName, print) => {

@@ -477,13 +477,15 @@ export const EFFECT_BECOMES = defineRule<Clauses>({
 export const EFFECT_BASE_PT = defineRule<Clauses>({
   id: 'effect.base-pt',
   family: 'effect',
-  leading: ['~', 'target', 'it'],
+  leading: ['~', 'target', 'it', 'any'],
   cites: [
     'CR 613.4b (Interaction of Continuous Effects)',
     'CR 613.4c (Interaction of Continuous Effects)',
     'CR 611.2a (Continuous Effects)',
   ],
   examples: [
+    // The Bears of Littjara (CR 115.1, 611.2a, 611.2c): any number of targets, no duration: the objects named as it resolves keep it.
+    'any number of target Shapeshifter creatures you control have base power and toughness 4/4',
     'target creature has base power and toughness 4/4 until end of turn',
     '~ has base power and toughness 0/1 until end of turn',
     'it has base power and toughness 2/2 until end of turn',
@@ -497,9 +499,23 @@ export const EFFECT_BASE_PT = defineRule<Clauses>({
     'target creature have base power and toughness 4/4 until end of turn',
     'target creatures have base power and toughness 4/4 until end of turn',
     'target creature has base power and toughness 4/4 until your next turn',
+    'any number of target creatures has base power and toughness 4/4',
+    'any number of target creatures have base power and toughness +4/+4',
+    'any number of creatures you control have base power and toughness 4/4',
   ],
   parse: (ctx, pos) => {
     const rule = 'effect.base-pt';
+    // "Any number of target Shapeshifter creatures you control have base power and toughness 4/4." (The Bears of Littjara): the targets are fixed as it resolves (CR 611.2c) and keep it (CR 611.2a).
+    const many = sequence(
+      family<IrNoun>('noun', { only: ['noun.any-number-targets'] }),
+      literal(' have '),
+      BASE_PT(rule),
+    )(ctx, pos);
+    if (many.ok) {
+      const [subject, , basePt] = many.value;
+      const clause = makeClause(rule, 'setPt', { objects: subject, basePt }, basePt.span);
+      return { ok: true, value: [clause], pos: many.pos };
+    }
     const r = sequence(
       family<IrNoun>('noun', { only: SINGLE_SUBJECTS }),
       literal(' has '),

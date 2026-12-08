@@ -1957,6 +1957,13 @@ function runEffect(
             graveyards.map((graveyard) => ({
               kind: 'chooseMove' as const,
               ...(graveyard === undefined ? {} : { graveyardOf: graveyard }),
+              // Realmbreaker (CR 404.1, 608.2d): "a land card from their graveyard": the graveyard of the one player the selector names (nothing to choose when it names none).
+              ...(sel.fromGraveyardOf === undefined
+                ? {}
+                : (() => {
+                    const [owner] = resolvePlayers(state, sel.fromGraveyardOf, ctx, targets);
+                    return owner === undefined ? { among: [] } : { graveyardOf: owner };
+                  })()),
               ...(effect.linked === true && res.source !== null ? { linkTo: res.source } : {}),
               ...(effect.untilSourceLeaves === true && res.source !== null
                 ? { untilLeaves: res.source }

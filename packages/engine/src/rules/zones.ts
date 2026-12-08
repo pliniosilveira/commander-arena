@@ -1404,11 +1404,15 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     const types = derive(next, getObject(next, newId)).types;
     for (const extra of copyRule.extraCounters) {
       if (!types.includes(extra.type)) continue;
-      counters = { ...counters, [extra.counter]: (counters[extra.counter] ?? 0) + 1 };
+      const more = extra.count ?? 1;
+      counters = { ...counters, [extra.counter]: (counters[extra.counter] ?? 0) + more };
       const copy = getObject(next, newId);
       next = setObject(next, {
         ...copy,
-        counters: { ...copy.counters, [extra.counter]: (copy.counters[extra.counter] ?? 0) + 1 },
+        counters: {
+          ...copy.counters,
+          [extra.counter]: (copy.counters[extra.counter] ?? 0) + more,
+        },
       });
     }
   }

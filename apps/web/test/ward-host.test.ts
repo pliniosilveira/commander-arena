@@ -268,6 +268,12 @@ describe('log wording of the new events', () => {
     );
   });
 
+  test('playerBecameTarget: a player chosen as a target, as a minor line', () => {
+    const you = line({ kind: 'playerBecameTarget', player: 1, by: 'o1', seat: 0 }, 0);
+    expect(you?.text).toBe('You target Opponent with Bolt.');
+    expect(you?.level).toBe('detail');
+  });
+
   test('legendRule: you keep, the opponent keeps', () => {
     const keep = (seat: number) =>
       line({ kind: 'legendRule', seat, name: 'Ancient Knight', kept: 'o1' }, 0);

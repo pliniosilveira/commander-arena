@@ -150,6 +150,14 @@ export function activationRefusal(
   ) {
     return 'That ability can be activated only once each turn';
   }
+  // CR 602.5b: "Activate no more than twice each turn": this object's ability was activated fewer times than allowed this turn.
+  if (
+    ability.timesPerTurn !== undefined &&
+    state.turnLog.activated.filter((a) => a.object === obj.id && a.abilityIndex === abilityIndex)
+      .length >= ability.timesPerTurn
+  ) {
+    return `That ability can be activated no more than ${ability.timesPerTurn} times each turn`;
+  }
   // CR 702.177a (issue 345): an exhaust ability may be activated only once.
   if (ability.exhaust === true && obj.exhaustUsed?.includes(abilityIndex) === true) {
     return 'That exhaust ability was already activated';

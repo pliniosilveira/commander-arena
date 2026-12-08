@@ -74,6 +74,37 @@ const LOOK_TAKE_KINDS: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Look at the top six cards of your library. You may reveal up to two Cleric, Rogue, Warrior, Wizard, and/or Ally cards from among them and put them into your hand. Put the rest on
+ * the bottom of your library in a random order." (Tazri, Beacon of Unity, CR 701.20, 401.4): the engine's `lookAtTop` taking at most `max` cards of the kinds.
+ */
+const LOOK_TAKE_UP_TO: Lowering<IrClause, Effects> = {
+  head: 'lookTakeUpTo',
+  id: 'lower.look-take-up-to',
+  needs: ['effect:lookAtTop'],
+  lower(clause, ctx) {
+    const count = amountArg(clause, 'count', ctx);
+    if (!count.ok) return count;
+    const max = arg(clause, 'max');
+    const take = arg(clause, 'take');
+    if (max?.kind !== 'number' || take?.kind !== 'noun') return failure(clause);
+    const filter = lowerFilter(take);
+    if (!filter.ok) return filter;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'lookAtTop',
+          count: count.value,
+          take: { filter: filter.value, max: max.value },
+          rest: 'bottomRandom',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Look at the top four cards of target opponent's library, exile one of them face down, then put the rest on the bottom of that library in a random order. You may cast that card for as
  * long as it remains exiled, and mana of any type can be spent to cast that spell." (Gonti, Lord of Luxury, CR 401.2, 406.3, 609.4b): the engine's `lookAtTop` of the library of the
  * target player, the card taken exiled face down and remembered by nobody, then a `mayPlay` of that card (`moved`) that lasts while it is exiled, to cast only, looking at it, any mana type.
@@ -133,4 +164,5 @@ export const PARTY_TIME_LIBRARY_LOWERINGS: readonly Lowering<IrClause, Effects>[
   LOOK_EXILE_CAST_ANY_TYPE,
   EXILE_ANY_NUMBER_UNTIL_LEAVES,
   LOOK_TAKE_KINDS,
+  LOOK_TAKE_UP_TO,
 ];

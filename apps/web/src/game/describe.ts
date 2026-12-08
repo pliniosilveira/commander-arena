@@ -1370,6 +1370,15 @@ export function describeEvent(
         [event.object, event.by],
         'CR 601.2c',
       );
+    case 'playerBecameTarget':
+      // CR 601.2c, 114.1 (Unsettled Mariner): a player is chosen as the target of a spell or ability. A detail line, like `becameTarget`.
+      return line(
+        'detail',
+        `${who(event.seat)} ${verb(event.seat, 'target', 'targets')} ${who(event.player)} with ${label(event.by)}.`,
+        event.seat,
+        [event.by],
+        'CR 601.2c',
+      );
     case 'crimeCommitted':
       // CR 700.13 (D-464): the spell or ability targets an opponent, something an opponent controls or a card in an opponent's graveyard.
       // A detail line: the main log leaves it out as noise; a trigger it causes logs "X triggers." as usual.

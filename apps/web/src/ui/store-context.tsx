@@ -3,6 +3,7 @@ import { createContext, type ReactNode, useContext, useSyncExternalStore } from 
 import { useStore } from 'zustand';
 import type { LookedCard } from '../game/looked-cards';
 import type { DefinedPtNote } from '../game/protocol';
+import type { PrintedTypes } from '../game/type-changes';
 import type { AppActions, AppState, AppStore } from '../store';
 
 const StoreContext = createContext<AppStore | null>(null);
@@ -100,3 +101,18 @@ export function useLookedCards(): readonly LookedCard[] {
 }
 
 const NO_LOOKED: readonly LookedCard[] = [];
+
+/**
+ * The printed type line of a visible permanent whose types an effect changed (issue 838, `type-changes.ts`), from the latest
+ * snapshot. Undefined for any other object, and outside a `StoreProvider`.
+ */
+export function usePrintedTypes(id: ObjectId): PrintedTypes | undefined {
+  const store = useContext(StoreContext);
+  const read = (state: AppState | undefined): PrintedTypes | undefined =>
+    state?.snapshot?.typeChanges?.[id];
+  return useSyncExternalStore(
+    (notify) => store?.subscribe(notify) ?? (() => undefined),
+    () => read(store?.getState()),
+    () => read(store?.getInitialState()),
+  );
+}
